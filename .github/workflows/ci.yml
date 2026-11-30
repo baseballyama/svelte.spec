@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Requirement coverage
+        run: pnpm coverage
+
+      - name: Conformance suite (reference implementation)
+        if: ${{ !cancelled() }}
+        run: pnpm test
+
+      - name: Grammar check
+        if: ${{ !cancelled() }}
+        run: pnpm test:grammar
+
+      - name: Build site
+        if: ${{ !cancelled() }}
+        run: pnpm build
+        env:
+          BASE_PATH: /svelte.spec
+
+  lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Detect Lean project
+        id: detect
+        run: |
+          if [ -f formal/lean/lakefile.lean ] || [ -f formal/lean/lakefile.toml ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "No formal/lean/lakefile; skipping Lean build."
+          fi
+
+      - name: Build and check Lean proofs
+        if: steps.detect.outputs.found == 'true'
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: formal/lean

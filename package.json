@@ -1,0 +1,32 @@
+{
+	"name": "svelte-spec",
+	"private": true,
+	"version": "0.0.0",
+	"type": "module",
+	"description": "Svelte 5 Language Specification and conformance test suite",
+	"license": "MIT",
+	"imports": {
+		"#harness": "./tests/harness/api.js"
+	},
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"preview": "vite preview",
+		"test": "node tests/harness/run.js",
+		"test:grammar": "node grammar/check.js",
+		"coverage": "node tools/coverage.js",
+		"check": "pnpm coverage && pnpm test:grammar && pnpm test"
+	},
+	"devDependencies": {
+		"@sveltejs/adapter-static": "4.0.1",
+		"@sveltejs/kit": "3.4.1",
+		"@sveltejs/vite-plugin-svelte": "7.3.2",
+		"mdsvex": "1.1.0",
+		"svelte": "5.59.2",
+		"vite": "8.4.0",
+		"jsdom": "31.0.1",
+		"acorn": "8.15.0",
+		"yaml": "2.8.1"
+	},
+	"packageManager": "pnpm@10.18.0"
+}
