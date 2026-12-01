@@ -1,0 +1,1 @@
+{#snippet arguments()}x{/snippet}

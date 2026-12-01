@@ -66,9 +66,9 @@ Other flags combine with `--spec-dir`.
 | File | Role |
 |---|---|
 | `extract.js` | Finds `grammar` fences in `spec/**/*.md` (sorted, deterministic). Skips a block when the closest non-blank line before it is `<!-- grammar: informative -->`. Records file and line. |
-| `parse-notation.js` | Parses the notation into an AST (`choice`, `seq`, `opt`/`star`/`plus`, `and`/`not`, `ref`, `ext`, `lit` (with `ci` for `i"..."`), `class`, `any`). Errors carry `file:line:column`. Also `show(expr)`. |
-| `wellformed.js` | Checks the grammar: duplicate definitions, undefined nonterminals, unknown externals, PascalCase names (`_`/`__` exempt), helper prefix rule (warning), nullability, repetition of a nullable expression (`e*` where `e` can match empty would loop forever), left recursion (direct and indirect, through nullable prefixes and lookaheads), and reachability from `Component`. |
-| `peg.js` | Packrat PEG interpreter over code points. Each production compiles to a closure and is memoized per position. Externals are memoized per position. Records the furthest failure. Builds a parse tree of nonterminal matches. Nonterminals whose name starts with `_` are hidden from the tree. |
+| `parse-notation.js` | Parses the notation into an AST (`choice`, `seq`, `opt`/`star`/`plus`, `and`/`not`, `ref`, `ext`, `lit` (with `ci` for `i"..."`), `class`, `any`, `capture` for `$name:e`, `backref` for `$=name`). `$name:` is a prefix operator like `&`/`!`, so `$x:e*` captures `e*`. Errors carry `file:line:column`. Also `show(expr)`. |
+| `wellformed.js` | Checks the grammar: duplicate definitions, undefined nonterminals, unknown externals, PascalCase names (`_`/`__` exempt), helper prefix rule (warning), nullability, repetition of a nullable expression (`e*` where `e` can match empty would loop forever), left recursion (direct and indirect, through nullable prefixes and lookaheads), reachability from `Component`, and captures (below). |
+| `peg.js` | Packrat PEG interpreter over code points. Each production compiles to a closure and is memoized per position (and per capture environment, see below). Externals are memoized per position. Records the furthest failure. Builds a parse tree of nonterminal matches. Nonterminals whose name starts with `_` are hidden from the tree. |
 | `externals.js` | External nonterminals (`@Expression`, `@EachBlockExpression`, `@Pattern`, `@SnippetParameters`, `@LexicalDeclaration`, `@Program`, `@StyleSheet`, `@UnicodeIDStart`, `@UnicodeIDContinue`, `@UnicodeUppercaseLetter`), the [TS] parameter, and source preprocessing. Each one mirrors a reading strategy of the reference parser. |
 | `reference.js` | Loads `svelte/compiler`, plus the exact acorn and `@sveltejs/acorn-typescript` module instances the pinned svelte uses, resolved from svelte's own dependencies rather than this repository's. |
 | `differential.js` | Corpus listing, reference parse, comparison, categorization, report. |
@@ -77,7 +77,7 @@ Other flags combine with `--spec-dir`.
 | `test-externals.js` | Checks every reference read site in the corpus (about 17,000) against the externals, plus hand-written negative cases. |
 | `EXTERNALS.md` | Exact definitions of the externals, the [TS] parameter and preprocessing, for the notational conventions clause. |
 | `KNOWN-DIFFERENCES.md` | Context-sensitive behavior a PEG cannot express, and how the spec and the differential test handle it. |
-| `fixtures/mini/spec/` | A small but realistic grammar (Component, script/style, Fragment, Text, Comment, ExpressionTag, RegularElement with attributes, IfBlock, Identifier) used to test the tooling. |
+| `fixtures/mini/spec/` | A small but realistic grammar (Component, script/style, Fragment, Text, Comment, ExpressionTag, RegularElement with attributes and a back-referenced end tag, IfBlock, Identifier) used to test the tooling. |
 
 ### How the differential test compares
 
@@ -108,6 +108,38 @@ nonterminal appears in `node-map.js`. Choice nonterminals such as `Node`,
 `Element` and `Block` are transparent. If the spec uses a different name for
 a construct, add it to `grammarKinds` in `node-map.js`.
 
+### Captures and back-references
+
+`$name:e` matches `e` and binds the matched text to `name`. `$=name` matches
+exactly (case-sensitively) the text of the most recent visible binding of
+`name`. In `peg.js`:
+
+- Bindings belong to one production invocation. Within it, a later capture of
+  the same name wins. A nonterminal call sees the bindings of its callers
+  (dynamic scope), and its own bindings are dropped when it returns.
+- Captures do not leak out of anything that fails: a failed sequence, a failed
+  alternative of `/`, the failed last step of `e*`/`e+`/`e?`. Captures inside
+  `&e` and `!e` are always discarded.
+- `$=name` with no visible binding fails (the `--try` output shows
+  `$=name (nothing captured)`; on a mismatch it shows the expected text).
+- Memoization: a rule whose body, or any rule it can call, contains `$=x` is
+  memoized per position plus the visible text of each such `x`. Other rules are
+  memoized per position only. This is conservative: in the mini fixture every
+  rule that can reach `EndTag` (`Component`, `Fragment`, `Node`, `Element`,
+  `RegularElement`) is keyed on `tag`, with no measurable cost.
+
+`wellformed.js` adds two warnings:
+
+- `backref-without-capture`: `$=x` in a production where no `$x:` can be in
+  scope, i.e. `x` is not captured in that production nor in any production
+  that can (transitively) call it. Such a `$=x` always fails. The check
+  ignores order within a production, so it can miss a `$=x` that comes before
+  the only `$x:`.
+- `unused-capture`: `$x:` with no `$=x` anywhere in the grammar.
+
+For nullability, `$=x` is treated as possibly empty and `$x:e` as nullable when
+`e` is.
+
 ### Performance
 
 The whole corpus (about 5,000 files) takes around 10–20 seconds for the
@@ -125,6 +157,9 @@ about the same.
 - Attributes are separated by optional white space, not required white space
   (`<div a="1"b="2">` is accepted). `//` and `/* */` comments may appear
   between attributes.
+- Match end tag names with a capture and a back-reference
+  (`"<" $tag:ElementName ...` and `EndTag ::= "</" $=tag _ ">"`), see
+  KNOWN-DIFFERENCES.md KD-1 and the mini fixture.
 - Use `node grammar/check.js --try=<YourProduction> '<input>'` on small inputs
   while writing productions, then run the full differential and read the
   categories that mention your constructs.

@@ -1,0 +1,1 @@
+<svelte:document title="x" />

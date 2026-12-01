@@ -1,0 +1,7 @@
+{#if a}
+	x
+{:else}
+	y
+{:else}
+	z
+{/if}

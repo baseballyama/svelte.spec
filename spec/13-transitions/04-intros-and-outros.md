@@ -1,0 +1,151 @@
+---
+id: sec-intros-outros
+title: Intros and outros
+---
+
+This clause specifies which transitions play when content is added to or removed from the document, and how outros delay the removal of content.
+
+## Transition scopes {#sec-transition-scopes}
+
+Content is added and removed in units. A **removable unit** is the content instantiated for:
+
+- a branch of an if block ([[ref:sec-if-block]]): the fragment of the `{#if}`, of an `{:else if}` or of the `{:else}` clause that is rendered;
+- an item of an each block, or the `{:else}` fragment of an each block ([[ref:sec-each-block]]);
+- a branch of an await block ([[ref:sec-await-block]]);
+- the content of a key block ([[ref:sec-key-block]]);
+- a render tag ([[ref:sec-render-tag]]), a dynamic component (`<svelte:component>`, or a component element whose constructor is not constant, [[ref:sec-components]]), and the element of a `<svelte:element>` ([[ref:sec-svelte-element]]), when the snippet, the component or the tag that they render changes.
+
+The if, each, await and key blocks are **scoping blocks**. Render tags, dynamic components, `<svelte:element>`, `<svelte:boundary>`, component instances and the `{:else if}` clauses of an if block are not: an `{:else if}` clause belongs to the if block that contains it ([[ref:if.elseif.local-transitions]]).
+
+The structure that these terms refer to is the tree of instantiated content, not the source text: the content of a component instance is enclosed by the place where the component is rendered, and the content of a snippet is enclosed by the render tag that renders it.
+
+For an element *E* with a transition directive and a removable unit *U* that contains *E*, *E* is **directly in** *U* if no scoping block that is itself contained in *U* encloses *E*.
+
+> EXAMPLE: In `{#if a}<p in:f></p>{#if b}<span in:f></span>{/if}{/if}`, the `p` element is directly in the branch of the outer if block, and the `span` element is directly in the branch of the inner if block but not directly in the branch of the outer one. An element of a child component rendered at the top level of the outer branch, or of a snippet rendered there, is directly in that branch.
+
+## Intros {#sec-intros}
+
+The agent state of the client runtime ([[ref:sec-reactivity-agent-state]]) has a Boolean field **IntrosEnabled**, which is true except while `mount` or `hydrate` instantiates a component with intros disabled ([[ref:transition.intro.mount-option]]) and while a `<svelte:element>` replaces its element ([[ref:transition.svelte-element.replace]]).
+
+### MaybeScheduleIntro ( manager ) {#sec-maybescheduleintro}
+
+```algorithm
+MaybeScheduleIntro(manager)
+1. If IntrosEnabled is false, return.
+2. If manager.[[Global]] is false, then
+   a. Let B be the innermost scoping block that encloses manager.[[Element]], or empty if there is none.
+   b. If B is not empty and B is running for the first time (it is creating its initial content), return.
+3. Create an effect in the current effect that, when it runs, performs TransitionIn(manager) with signal reads untracked ([[ref:sec-untrack]]).
+4. Return.
+```
+
+The effect of step 3 runs during the flush that creates the element, after the element has been inserted into the document ([[ref:transition.fn.timing]]). If the element's content is destroyed before the effect runs, the intro does not play.
+
+- [[req:transition.intro.global]] When an element with a global `transition:` or `in:` directive is created while IntrosEnabled is true, its intro MUST play, whatever caused the element to be created.
+- [[req:transition.intro.local]] When an element with a local `transition:` or `in:` directive is created while IntrosEnabled is true, its intro MUST play if and only if the innermost scoping block enclosing it has already completed its first run, or there is no such block. Thus a local intro plays when its own block adds content because of a change of state (a branch selected, an item added, a key changed, a promise settled), and does not play when the content is created together with its block, for example because an enclosing block created it.
+- [[req:transition.intro.local.transparent]] Content added by a render tag, a dynamic component or a `<svelte:element>` whose snippet, component or tag changes MUST play the local intros of the elements directly in it if the innermost scoping block enclosing it has already completed its first run, or there is no such block.
+
+> NOTE: Whether the pending content of an await block is created by the block's first run is implementation-defined ([[ref:sec-await-block]], Annex E). In the reference it is created a microtask later, so its local intros play even when the await block is created together with an enclosing block.
+
+### The intro option of mount and hydrate {#sec-transition-intro-option}
+
+- [[req:transition.intro.mount-option]] `mount(component, options)` ([[ref:sec-api-mount]]) MUST set IntrosEnabled to the value of `options.intro` while it instantiates the component synchronously, and restore it afterwards. When `options.intro` is `undefined` it defaults to `true`. Intros of elements created while IntrosEnabled is false do not play, whether local or global.
+- [[req:transition.intro.hydrate-option]] `hydrate(component, options)` MUST behave in the same way, except that `options.intro` defaults to `false`: by default no intro plays for content created by hydration.
+- [[req:transition.intro.after-mount]] The intro option MUST only affect elements created while the component is instantiated by `mount` or `hydrate`. Content created later, by updates, plays its intros as specified above.
+
+## Outros {#sec-outros}
+
+When a construct removes a removable unit *U* because of a change of state, it does not remove *U*'s DOM nodes immediately. It performs PauseTransitions(*U*, *done*), where *done* destroys *U* ([[ref:sec-destroyeffect]]) and removes its DOM nodes. This is how PauseEffect ([[ref:sec-pauseeffect]]) handles transitions.
+
+### TransitionsOf ( U ) {#sec-transitionsof}
+
+TransitionsOf(*U*) is the List of the transition managers *M* of the elements contained in *U* such that *M*.[[Global]] is true or *M*.[[Element]] is directly in *U*, excluding the managers of content that is already being removed (whose own removal has started earlier and has not been reverted).
+
+### PauseTransitions ( U, done ) {#sec-pausetransitions}
+
+```algorithm
+PauseTransitions(U, done)
+1. Let managers be TransitionsOf(U).
+2. Let remaining be the number of elements of managers.
+3. If remaining is 0, call done and return.
+4. For each manager M of managers, in tree order, do
+   a. Perform TransitionOut(M, a closure that performs the following steps):
+      i. Set remaining to remaining - 1.
+      ii. If remaining is 0, call done.
+5. Return.
+```
+
+### ResumeTransitions ( U ) {#sec-resumetransitions}
+
+When a construct selects a removable unit *U* again while it is being removed (for example an if block whose condition becomes truthy again during the outro of the branch, [[ref:if.update.resume-outro]]), the removal is cancelled: *done* is never called, and the construct performs ResumeTransitions(*U*).
+
+```algorithm
+ResumeTransitions(U)
+1. For each manager M of TransitionsOf(U), do
+   a. Perform TransitionIn(M).
+2. Return.
+```
+
+ResumeEffect ([[ref:sec-resumeeffect]]) performs ResumeTransitions for the content of the resumed effect.
+
+### TransitionIn ( manager ) {#sec-transitionin}
+
+```algorithm
+TransitionIn(manager)
+1. Let element be manager.[[Element]].
+2. Set element.inert to manager.[[InitialInert]].
+3. If manager.[[Intro]] is false, then
+   a. If manager.[[OutroRun]] is not empty, perform AbortRun(manager.[[OutroRun]]) and ResetRun(manager.[[OutroRun]]).
+   b. Return.
+4. If manager.[[Outro]] is false and manager.[[IntroRun]] is not empty, perform AbortRun(manager.[[IntroRun]]).
+5. Let config be ? GetTransitionConfiguration(manager).
+6. Set manager.[[IntroRun]] to RunTransition(element, config, manager.[[OutroRun]], 1, onBegin, onFinish), where
+   a. onBegin dispatches the event introstart at element ([[ref:sec-transition-events]]);
+   b. onFinish dispatches the event introend at element, then performs AbortRun(manager.[[IntroRun]]) (which removes the styles of the run), sets manager.[[IntroRun]] and manager.[[Config]] to empty, and restores any inline style that the implementation set on element to support the run.
+7. Return.
+```
+
+When manager.[[Outro]] is false, manager.[[OutroRun]] is always empty, so a new intro of an `in:` directive always starts at progress 0.
+
+### TransitionOut ( manager, done ) {#sec-transitionout}
+
+```algorithm
+TransitionOut(manager, done)
+1. If manager.[[Outro]] is false, then
+   a. Call done.
+   b. Set manager.[[Config]] to empty.
+   c. Return.
+2. Set manager.[[Element]].inert to true.
+3. Let config be ? GetTransitionConfiguration(manager).
+4. Set manager.[[OutroRun]] to RunTransition(manager.[[Element]], config, manager.[[IntroRun]], 0, onBegin, onFinish), where
+   a. onBegin dispatches the event outrostart at manager.[[Element]];
+   b. onFinish dispatches the event outroend at manager.[[Element]] and then calls done.
+5. Return.
+```
+
+### StopTransitions ( manager ) {#sec-stoptransitions}
+
+When content is destroyed without PauseTransitions (because it is removed together with an enclosing unit whose removal does not wait for it, or because its component is unmounted), the implementation performs StopTransitions(*M*) for each transition manager *M* of the destroyed content: AbortRun(*M*.[[IntroRun]]) and AbortRun(*M*.[[OutroRun]]) for those that are not empty.
+
+### Requirements {#sec-outros-requirements}
+
+- [[req:transition.outro.wait]] When a removable unit is removed and TransitionsOf the unit is not empty, all DOM nodes of the unit, including elements without transitions, MUST stay in the document until every outro started for it has finished, and MUST then be removed.
+- [[req:transition.outro.immediate]] When TransitionsOf a removed unit is empty, its DOM nodes MUST be removed during the flush that removes it.
+- [[req:transition.outro.local]] A local outro MUST play when the removable unit that its element is directly in is removed, and MUST NOT play when its element is removed as part of an enclosing unit in which it is not directly in (its element is then removed together with that unit, without waiting for it).
+- [[req:transition.outro.global]] A global outro MUST play when any removable unit containing its element is removed.
+- [[req:transition.outro.inert]] While an outro of an element runs, the element's `inert` property MUST be true. When the element's content is selected again, its `inert` property MUST be restored to the value it had when the element was created.
+- [[req:transition.outro.in-only]] An `in:` directive MUST NOT delay the removal of its element.
+- [[req:transition.outro.resume]] When a removable unit is selected again while it is being removed, its DOM nodes MUST be kept, and TransitionIn MUST be performed for each manager of TransitionsOf the unit: bidirectional transitions reverse ([[ref:sec-transition-reversal]]), `out:` outros are aborted, and `in:` intros play from the start.
+- [[req:transition.outro.nested-global-resume]] When a unit is selected again while it is being removed, the global transitions of elements in scoping blocks nested in it MUST also play their intros.
+- [[req:transition.stop]] When content with running transitions is destroyed without waiting for them, the runs MUST be aborted: their styles are removed, and no further `tick` calls and transition events occur for them.
+
+## Elements of svelte:element {#sec-transition-svelte-element}
+
+A `<svelte:element>` may carry transition directives ([[ref:transition.syntax]]). Its element is a removable unit whose content includes the element itself:
+
+- [[req:transition.svelte-element.replace]] When the tag of a `<svelte:element>` changes from one non-empty tag name to another, the previous element and its content MUST be destroyed immediately, without playing outros, and the new element and its content MUST be created with IntrosEnabled false, so that no intro plays for them.
+- [[req:transition.svelte-element.toggle]] When the tag changes from a tag name to a nullish value, the element MUST be removed after its outros as for any removable unit; when it changes from a nullish value to a tag name, the intros of the new element MUST play as specified in [[ref:sec-intros]].
+
+## Runtime semantics: hydration {#sec-transitions-hydration}
+
+Hydration creates the transition managers of the elements that it adopts, as the client does when it creates them. With the default `intro` option, no intro plays during hydration ([[ref:transition.intro.hydrate-option]]); after hydration, transitions behave as on the client.

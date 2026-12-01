@@ -1,0 +1,52 @@
+---
+id: sec-debug-tag
+title: The debug tag
+---
+
+## Syntax {#sec-debug-tag-syntax}
+
+```grammar
+DebugTag ::= "{" _ "@debug" (_ "}" / @Expression _ "}")
+```
+
+The **arguments** of a debug tag are empty if the first alternative matches. Otherwise they are the operands of the `@Expression` if it is a sequence expression, and the `@Expression` itself if it is not.
+
+- [[req:debug.syntax]] An implementation MUST accept every debug tag matched by `DebugTag`, subject to the early errors below, including `{@debug}`, `{@debug x}` and `{@debug x, y, z}`.
+
+> NOTE: No white space is required between `@debug` and the first argument: the reference implementation reads `{@debugx}` as a debug tag with the argument `x`.
+
+## Static semantics: early errors {#sec-debug-tag-early-errors}
+
+- [[req:debug.invalid-arguments]] It is a compile error with code `debug_tag_invalid_arguments` if an argument is not an identifier (with redundant parentheses removed), for example a member expression, a literal, a call or a unary expression.
+- In runes mode, the opening tag is subject to [[ref:render.special.opening-whitespace]].
+
+## Runtime semantics: client {#sec-debug-tag-runtime}
+
+### RenderDebugTag ( tag ) {#sec-renderdebugtag}
+
+```algorithm
+RenderDebugTag(tag)
+1. Perform CreateEffect(render, a closure that performs the following steps when run):
+   a. Let object be OrdinaryObjectCreate(%Object.prototype%).
+   b. For each argument a of tag, in order, do
+      i. Let value be ? Evaluate(a).
+      ii. Perform ! CreateDataPropertyOrThrow(object, the name of a, $state.snapshot(value)) ([[ref:sec-state-snapshot]]).
+   c. Perform ? Call(console.log, console, « object »).
+   d. Execute a debugger statement (ECMA-262 DebuggerStatement).
+2. Return unused.
+```
+
+In runes mode the snapshot reads are tracked, so the effect depends on the arguments, including the properties of state proxies that the snapshot reads.
+
+- [[req:debug.log]] When the fragment that contains a debug tag is instantiated, the client MUST call `console.log` once with a single argument: an object with one property per argument, in order, named after the argument and whose value is a snapshot ([[ref:sec-state-snapshot]]) of its value. A debug tag without arguments logs an empty object.
+- [[req:debug.rerun]] In runes mode, when the value of an argument changes, including a deep change inside a state proxy, the client MUST log again (once per flush in which a change occurred). Changes of state that is not an argument do not cause a new log.
+- [[req:debug.legacy-rerun]] In legacy mode, when the value of an argument changes, the client MUST log again.
+- After logging, a `debugger` statement is executed; its effect depends on the host (it has no effect when no debugger is attached).
+
+> NOTE: The reference implementation reads the arguments untracked in legacy mode, so that a debug tag logs only once and never again; this contradicts the documented behavior ("logs the values ... whenever they change") and is treated as a defect.
+
+Whether a debug tag without arguments logs again when other state changes is implementation-defined (Annex E); the reference implementation logs only once.
+
+## Runtime semantics: server {#sec-debug-tag-server}
+
+- [[req:debug.server]] On the server, a debug tag MUST call `console.log` once, when it is rendered, with an object whose properties are the arguments' values, and then execute a `debugger` statement.

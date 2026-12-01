@@ -1,0 +1,13 @@
+---
+id: sec-annex-e-05-derived-effects
+title: Derived state and effects
+---
+
+## Implementation-defined aspects of derived state and effects {#sec-annex-e-05-derived-effects-list}
+
+- The exception thrown when a derived reads itself during its own evaluation outside development mode ([[ref:derived.self-reference]]). The reference implementation overflows the call stack and throws a `RangeError`.
+- How many times the function of a derived is called on the server outside the rendering of a component, for example for a derived at the top level of a Svelte module ([[ref:sec-derived-runtime-server]]). The reference implementation calls it at every read.
+- The number of flush iterations after which `effect_update_depth_exceeded` is thrown ([[ref:effect.update-depth]]). The reference implementation throws after more than 1000 iterations of one flush.
+- The interleaving of a child component's `$effect.pre` functions with the template updates of its parent components within one flush, beyond what tree order requires ([[ref:sec-effect-ordering]]).
+- The messages of the errors `derived_references_self`, `effect_orphan`, `effect_in_teardown`, `effect_in_unowned_derived`, `effect_update_depth_exceeded`, `effect_pending_outside_reaction`, `state_unsafe_mutation` and of the warning `derived_inert`, and of the compile errors and warnings of [[ref:sec-derived-early-errors]] and [[ref:sec-effects-early-errors]].
+- Whether `effect_update_depth_exceeded` is accompanied by additional diagnostic output (the reference implementation logs the stack traces of the offending writes with `console.error` in development mode).

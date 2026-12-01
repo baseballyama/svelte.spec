@@ -1,0 +1,135 @@
+---
+id: sec-bind-form-controls
+title: Bindings of form controls
+---
+
+This clause specifies `bind:value` on `input` and `textarea`, `bind:checked`, `bind:indeterminate`, `bind:group` and `bind:files`. `bind:value` on `select` is specified by [[ref:sec-bind-select]].
+
+Two values are **the same** if SameValue holds for them after replacing each state proxy by the object it proxies ([[ref:sec-state-proxies]]).
+
+## Form reset {#sec-bind-form-reset}
+
+The bindings of this clause and of [[ref:sec-bind-select]] register a **reset handler** on their element. When a `reset` event is dispatched to a form (the runtime listens on the document in the capture phase), the runtime waits for a microtask, so that the browser has reset the controls, and then, if the event was not canceled, runs the reset handlers of every element of the form's `elements` collection, in that order. An element with several such bindings (for example `bind:checked` and `bind:group`) runs their reset handlers in the order the bindings were set up.
+
+## bind:value on input and textarea {#sec-bind-value}
+
+An `input` is **number-like** if its `type` property is `number` or `range` at the time of the conversion. ToBoundNumber(s) is null if s is the empty String, and ToNumber(s) otherwise.
+
+### BindValue ( input, accessors ) {#sec-bindvalue}
+
+```algorithm
+BindValue(input, accessors)
+1. Let Resync be a new abstract closure with parameter written that performs the following steps:
+   a. Let current be ? accessors.[[Get]]().
+   b. If current is not written (strict inequality), set the value property of input to current, or to the empty String if current is undefined or null, keeping the selection where possible.
+2. Add a listener for `input` to input that performs the following steps:
+   a. If in development mode and the type property of input is `checkbox`, throw a runtime error with code `bind_invalid_checkbox_value`.
+   b. Let value be the value property of input; if input is number-like, set value to ToBoundNumber(value).
+   c. Perform ? accessors.[[Set]](value).
+   d. After the next tick ([[ref:sec-tick]]), perform Resync(value).
+3. Register a reset handler that performs step 2 with the defaultValue property of input in place of its value property.
+4. If the runtime is hydrating and the defaultValue property of input differs from its value property, or Untrack(accessors.[[Get]]) is undefined or null and the value property of input is not the empty String, then
+   a. Let value be the value property of input; if input is number-like, set value to ToBoundNumber(value).
+   b. Perform ? accessors.[[Set]](value).
+5. Create a binding effect that performs the following steps:
+   a. If in development mode and the type property of input is `checkbox`, throw a runtime error with code `bind_invalid_checkbox_value`.
+   b. Let value be ? accessors.[[Get]]().
+   c. If input is number-like and value is ToBoundNumber(the value property of input), return.
+   d. If the type property of input is `date`, value is falsy and the value property of input is the empty String, return.
+   e. If value is not the value property of input (strict inequality), set the value property of input to value, or to the empty String if value is undefined or null.
+6. Return unused.
+```
+
+Setting the value property converts the value to a String (DOM). The value is written as a property: the `value` content attribute is not set.
+
+- [[req:bind.value.initial]] When the binding is set up, the value property of the input MUST be set to the bound value, or to the empty String if the bound value is `undefined` or `null`; such a nullish value is not changed when the input is empty.
+- [[req:bind.value.property]] `bind:value` MUST write the value property and MUST NOT set the `value` content attribute of the element on the client.
+- [[req:bind.value.input-event]] After an `input` event on the element, the binding MUST assign the value property of the element (a String).
+- [[req:bind.value.number]] For a number-like input, the binding MUST assign ToNumber of the value property, or null if the value property is the empty String.
+- [[req:bind.value.number-same]] For a number-like input, the binding effect MUST NOT write the value property when ToBoundNumber of its current value is the bound value (so that `00` typed by the user is not replaced by `0`).
+- [[req:bind.value.resync]] After an `input` event, once the next tick has passed, if the bound value (read again through \[\[Get\]\]) is not the value that the binding assigned, the value property MUST be set to the bound value. This shows values that a function binding or a setter transformed or rejected.
+- [[req:bind.value.default-value]] If the bound value is `undefined` or `null` when the binding is set up and the input's value property is not the empty String (for example because of a `defaultValue` attribute), the binding MUST assign the value of the input, converted as for an `input` event.
+- [[req:bind.value.form-reset]] On a form reset ([[ref:sec-bind-form-reset]]), the binding MUST assign the defaultValue property of the input, converted as for an `input` event.
+- [[req:bind.value.textarea]] `bind:value` on a `textarea` MUST behave as on a text input; the children of the `textarea` are not used on the client ([[ref:sec-textarea-value]]).
+- [[req:bind.value.checkbox]] In development mode, if the type property of an input with `bind:value` is `checkbox` when the binding effect runs or when an `input` event is handled, the runtime MUST throw a runtime error with code `bind_invalid_checkbox_value`.
+
+> NOTE: The documentation of the reference implementation says that an empty or invalid number input yields `undefined`; the implementation yields `null`, which this specification requires.
+
+When the element is focused and the binding effect runs again during a batch in which the binding itself assigned the value (for example because the update was deferred by asynchronous work, [[ref:sec-async-batches]]), the binding effect does not write the value property. Step 5.d keeps a partially typed date intact.
+
+## bind:checked and bind:indeterminate {#sec-bind-checked}
+
+### BindChecked ( input, accessors ) {#sec-bindchecked}
+
+```algorithm
+BindChecked(input, accessors)
+1. Add a listener for `change` to input that performs ? accessors.[[Set]](the checked property of input).
+2. Register a reset handler that performs ? accessors.[[Set]](the defaultChecked property of input).
+3. If the runtime is hydrating and the defaultChecked property of input differs from its checked property, or Untrack(accessors.[[Get]]) is undefined or null, perform ? accessors.[[Set]](the checked property of input).
+4. Create a binding effect that sets the checked property of input to ToBoolean(? accessors.[[Get]]()).
+5. Return unused.
+```
+
+- [[req:bind.checked.initial]] When the binding is set up and whenever the bound value changes, the checked property MUST be set to ToBoolean of the bound value.
+- [[req:bind.checked.nullish]] If the bound value is `undefined` or `null` when the binding is set up, the binding MUST assign the checked property of the input (`false` unless `defaultChecked` is set).
+- [[req:bind.checked.change-event]] After a `change` event, the binding MUST assign the checked property.
+- [[req:bind.checked.form-reset]] On a form reset, the binding MUST assign the defaultChecked property.
+- [[req:bind.indeterminate]] `bind:indeterminate` is BindProperty(input, `indeterminate`, « `change` », accessors, two-way) ([[ref:sec-bindproperty]]): the indeterminate property is set to the bound value, and read back after `change` events (when clicking clears it).
+
+## bind:group {#sec-bind-group}
+
+The **group value** of an `input` is the value of its `value` attribute, not converted to a String; it is `undefined` if the element has no `value` attribute. When the `value` attribute changes, the group value changes, and the binding effect below runs again.
+
+### Binding groups {#sec-bind-group-identity}
+
+Group bindings are partitioned into **binding groups** statically and dynamically:
+
+1. Two `bind:group` directives of a component are in the same static group if their binding expressions have the same **key path** and their identifier references (excluding non-computed property names) resolve to the same bindings, in the same order. The key path of an expression is the sequence, in source order, of its identifier names, its literal values, and `this`, with computed member keys marked as computed. (So `bind:group={a[i]}` and `bind:group={a[j]}` are in different static groups even when `i` and `j` are equal.)
+2. For a directive inside each blocks, let the **contributing each blocks** be the enclosing each blocks, from the innermost outwards, such that the binding expression, or the collection expression of an inner contributing each block, references a binding declared by the each block (its context or index). Within a static group, two members are in the same binding group if, for every contributing each block, they belong to the same item of that block.
+
+- [[req:bind.group.identity]] Members whose binding expressions are in different static groups MUST be in different binding groups, and members bound to the same expression outside each blocks MUST be in one binding group.
+- [[req:bind.group.each]] Group bindings whose binding expression references an each block's context or index MUST form a separate binding group for each item of that each block.
+
+### BindGroup ( group, input, accessors ) {#sec-bindgroup}
+
+```algorithm
+BindGroup(group, input, accessors)
+1. Let isCheckbox be true if the `type` attribute of input is `checkbox`, and false otherwise.
+2. Append input to the members of group. At the next microtask, sort the members of group in document order.
+3. Add a listener for `change` to input that performs the following steps:
+   a. Let value be the group value of input.
+   b. If isCheckbox is true, set value to a new Array of the group values of the members of group whose checked property is true, in member order, without duplicates (SameValueZero), and without the group value of input if its checked property is false.
+   c. Perform ? accessors.[[Set]](value).
+4. Register a reset handler that performs ? accessors.[[Set]](a new empty Array if isCheckbox is true, null otherwise).
+5. Create a binding effect that performs the following steps:
+   a. Let value be ? accessors.[[Get]]().
+   b. If isCheckbox is true, then
+      i. If value is falsy, set value to a new empty Array.
+      ii. Set the checked property of input to ? Invoke(value, "includes", « the group value of input »).
+   c. Else, set the checked property of input to true if value and the group value of input are the same, and false otherwise.
+6. When the binding is destroyed, remove input from the members of group.
+7. Return unused.
+```
+
+- [[req:bind.group.radio]] For a radio button (a group member whose type is not `checkbox`), the checked property MUST be true exactly when its group value and the bound value are the same, and a `change` event MUST assign its group value.
+- [[req:bind.group.checkbox]] For a checkbox, the checked property MUST be true exactly when the bound array includes its group value (an `undefined` or `null` bound value counts as an empty array), and a `change` event MUST assign a new array of the group values of the checked members of the binding group.
+- [[req:bind.group.order]] The array assigned by a checkbox group MUST list the group values in the document order of the members.
+- [[req:bind.group.value-identity]] Group values MUST NOT be converted: an object given as the `value` attribute is assigned and compared by identity (same value).
+- [[req:bind.group.form-reset]] On a form reset, a radio group binding MUST assign null and a checkbox group binding MUST assign a new empty array, whatever the default checkedness of the members.
+
+## bind:files {#sec-bind-files}
+
+### BindFiles ( input, accessors ) {#sec-bindfiles}
+
+```algorithm
+BindFiles(input, accessors)
+1. Add a listener for `change` to input that performs ? accessors.[[Set]](the files property of input).
+2. Register a reset handler that performs the following steps:
+   a. If the host provides DataTransfer, set the files property of input to the files of a new DataTransfer.
+   b. Perform ? accessors.[[Set]](the files property of input).
+3. If the runtime is hydrating and the files property of input is not null, perform ? accessors.[[Set]](the files property of input).
+4. Create a binding effect that sets the files property of input to ? accessors.[[Get]]().
+5. Return unused.
+```
+
+- [[req:bind.files]] `bind:files` MUST assign the FileList of the input after each `change` event, and MUST set the files property of the input to the bound value when the binding is set up and whenever the bound value changes (the files setter ignores values that are not FileList objects, such as `undefined`).

@@ -1,0 +1,168 @@
+---
+id: sec-effects
+title: Effects
+---
+
+The runes `$effect` and `$effect.pre` create effects: functions that run after (respectively before) the DOM is updated, and that re-run when the reactive values they read change. Effects only run on the client.
+
+## Syntax {#sec-effects-syntax}
+
+An effect rune call has no grammar of its own; it is an ECMAScript `CallExpression` matched by `@Program` ([[ref:sec-runes]]). The single argument of `$effect(fn)` or `$effect.pre(fn)` is the **effect function**.
+
+## Static semantics: early errors {#sec-effects-early-errors}
+
+The rules of [[ref:sec-runes-early-errors]] apply. In addition:
+
+- [[req:effect.placement]] It is a compile error with code `effect_invalid_placement` if a rune call of `$effect` or `$effect.pre` is not the expression of an `ExpressionStatement`. For example `const x = $effect(fn)`, `return $effect(fn)`, `f($effect.pre(fn))` and `(0, $effect(fn))` are rejected, while `$effect(fn);` is accepted anywhere a statement may appear: at the top level of a script, in nested functions and blocks, and inside the function of another effect.
+- [[req:effect.arguments]] It is a compile error with code `rune_invalid_arguments_length` if a rune call of `$effect` or `$effect.pre` does not have exactly one argument.
+
+> NOTE: `$effect.root`, `$effect.tracking` and `$effect.pending` have no placement restriction: they are ordinary expressions ([[ref:sec-effect-root]], [[ref:sec-effect-tracking]], [[ref:sec-effect-pending]]).
+
+## Runtime semantics: client {#sec-effects-runtime-client}
+
+Evaluating `$effect(fn)` evaluates `fn` and performs `CreateUserEffect(fn)`; the value of the call expression is `undefined`. Evaluating `$effect.pre(fn)` evaluates `fn` and performs `CreatePreEffect(fn)`.
+
+### ValidateEffectCreation ( rune ) {#sec-validateeffectcreation}
+
+```algorithm
+ValidateEffectCreation(rune)
+1. If the current effect is null, then
+   a. If the active reaction is null, throw a runtime error with code effect_orphan.
+   b. Throw a runtime error with code effect_in_unowned_derived.
+2. If a teardown function is being called (see ExecuteTeardown), throw a runtime error with code effect_in_teardown.
+3. Return unused.
+```
+
+- [[req:effect.orphan]] Calling `$effect` or `$effect.pre` when there is no current effect and no active reaction (for example in an event handler, a timer callback, or a function of a Svelte module called outside any effect) MUST throw a runtime error with code `effect_orphan`.
+- [[req:effect.unowned-derived]] Calling `$effect` or `$effect.pre` during the evaluation of a derived whose owner is null MUST throw a runtime error with code `effect_in_unowned_derived`.
+- [[req:effect.in-teardown]] Calling `$effect` or `$effect.pre` while a teardown function is being called, when there is a current effect, MUST throw a runtime error with code `effect_in_teardown`.
+
+> NOTE: Component initialization runs with the component's branch effect as the current effect, so effects created while a component is being initialized (including in functions and class constructors called during initialization) are children of that component. `$effect.root` ([[ref:sec-effect-root]]) creates effects outside this structure.
+
+### CreateUserEffect ( fn ) {#sec-createusereffect}
+
+```algorithm
+CreateUserEffect(fn)
+1. Perform ? ValidateEffectCreation("$effect").
+2. Let ctx be CurrentComponentContext().
+3. If the active reaction is null, the current effect is the branch effect of a component instance, ctx is not null, and the initialization of ctx has not finished, then
+   a. Append fn to the deferred effects of ctx.
+   b. Return unused.
+4. Let e be CreateEffect(user, fn), a child of the current effect.
+5. If a flush is in progress, add e to the user effects collected by that flush (see Flush); otherwise ScheduleEffect(e).
+6. Return unused.
+```
+
+When the initialization of a component instance finishes (after its instance script and its template have been evaluated, see `InstantiateComponent`), `CreateEffect(user, f)` is performed for each function `f` of its deferred effects, in order, as children of the component's branch effect. They are therefore placed after every effect created by the component's template, including the effects of its child components.
+
+### CreatePreEffect ( fn ) {#sec-createpreeffect}
+
+```algorithm
+CreatePreEffect(fn)
+1. Perform ? ValidateEffectCreation("$effect.pre").
+2. Let e be CreateEffect(pre, fn), a child of the current effect.
+3. Perform UpdateEffect(e).
+4. Return unused.
+```
+
+An effect of kind `pre` is executed immediately when it is created, and thereafter in the same phase of a flush as the template updates (effects of kind `render` and `block`).
+
+### UpdateEffect ( e ) {#sec-updateeffect}
+
+```algorithm
+UpdateEffect(e)
+1. If e has been destroyed, return unused.
+2. For each child c of e, in order, do
+   a. If c is an effect of kind root, detach c from e (it becomes the root of its own effect tree).
+   b. Else, perform DestroyEffect(c).
+3. Perform ExecuteTeardown(e).
+4. Let previous be the current effect and set the current effect to e. Make e the active reaction, with an empty list of new dependencies.
+5. Let result be Call(e's function, undefined).
+6. Restore the previous active reaction and the current effect.
+7. Replace the dependencies of e with the signals read by tracked reads during step 5.
+8. If result is a normal completion and IsCallable(result.[[Value]]) is true, set the teardown of e to result.[[Value]]; otherwise set it to null.
+9. If result is an abrupt completion, propagate result.[[Value]] to the nearest error boundary ([[ref:sec-svelte-boundary]]), or rethrow it if there is none.
+10. Return unused.
+```
+
+### ExecuteTeardown ( e ) {#sec-executeteardown}
+
+```algorithm
+ExecuteTeardown(e)
+1. Let teardown be the teardown of e. If teardown is null, return unused.
+2. Make the active reaction null for the duration of the call.
+3. Let result be Call(teardown, null).
+4. If result is an abrupt completion, propagate result.[[Value]] to the nearest error boundary that contains e, or rethrow it if there is none.
+5. Return unused.
+```
+
+### Destroying an effect {#sec-effects-destroy}
+
+Destroying an effect (`DestroyEffect`, [[ref:sec-reactivity]]) first destroys its children in order (an effect of kind `root` is detached instead), then removes its dependencies, then performs `ExecuteTeardown(e)`, and finally marks it destroyed. A destroyed effect never runs again.
+
+### Requirements {#sec-effects-requirements}
+
+**Timing.**
+
+- [[req:effect.timing.mount]] The effect function of a top-level `$effect` of a component MUST NOT run during the initialization of the component nor during `mount` or `hydrate`; it runs during the next flush, after the DOM of the component has been inserted into the document. Effects of content created during a flush (for example a newly rendered `{#if}` branch) run in that same flush, after the content is in the document.
+- [[req:effect.timing.update]] When an effect re-runs because of changes, the DOM updates caused by the same changes MUST have been applied before the effect function is called.
+- [[req:effect.timing.microtask]] Writing to a dependency of an effect MUST NOT run the effect synchronously. The effect re-runs in a flush that the implementation schedules in a microtask, or earlier if `flushSync()` is called.
+- [[req:effect.batching]] Several writes to dependencies of an effect performed before a flush MUST cause at most one re-run of the effect in that flush; the effect observes the last values written.
+
+**Dependencies.**
+
+- [[req:effect.deps.sync]] The dependencies of an effect are the reactive values read synchronously by its most recent run, including reads performed by functions that the effect function calls. Values read after an `await`, or in callbacks that run later (timers, promise reactions, event handlers registered by the effect), are not dependencies.
+- [[req:effect.deps.dynamic]] A value that was read by an earlier run of an effect but not by its most recent run MUST NOT be a dependency of the effect.
+- [[req:effect.deps.untrack]] Values read inside `Untrack(fn)` during a run of an effect MUST NOT be dependencies of the effect.
+- [[req:effect.deps.granularity]] An effect depends on each individual source it reads. Reading a variable that holds a state proxy depends only on the variable, not on the properties of the proxy; reading a property depends on that property. A derived that evaluates to a new object is a change ([[ref:derived.equality]]).
+
+**Teardown.**
+
+- [[req:effect.teardown.rerun]] If the previous run of an effect returned a function, that function MUST be called immediately before the next run of the effect function.
+- [[req:effect.teardown.destroy]] If the last run of an effect returned a function, that function MUST be called when the effect is destroyed: when its parent effect re-runs or is destroyed, when the component that contains it is destroyed (for example by an `{#if}` block or by `unmount`), or when its effect root is destroyed.
+- [[req:effect.teardown.non-function]] A return value of the effect function that is not callable (for example `undefined`, a number, or the promise returned by an `async` function) MUST be ignored.
+- [[req:effect.teardown.this]] A teardown function MUST be called with `this` set to `null` and no arguments.
+- [[req:effect.teardown.order]] When an effect re-runs or is destroyed, the effects it created during its previous run MUST be destroyed (and their teardown functions called) before its own teardown function is called. Sibling effects are destroyed in the order in which they were created.
+- [[req:effect.teardown.values]] When a teardown function is called during a flush, because its effect re-runs or is destroyed as a consequence of writes, the state and deriveds it reads MUST have the values they had before those writes.
+
+**Nesting.**
+
+- [[req:effect.nested.rerun]] An effect created during the run of another effect is a child of it. When the parent re-runs, the child is destroyed and the parent's new run creates new children.
+- [[req:effect.nested.destroy]] When an effect is destroyed, all its descendants are destroyed. A destroyed effect MUST NOT run again, even if one of its dependencies was written in the same flush in which it is destroyed.
+- [[req:effect.class]] An effect created by a function or a class constructor called during the initialization of a component is a child of that component and is destroyed with it.
+
+**Self-invalidation.**
+
+- [[req:effect.self-invalidation]] If an effect writes to a value that it depends on, so that the value changes, the effect MUST be scheduled to run again; it re-runs in the same flush. An effect that writes values without reading them (or only reads them inside `Untrack`) is not re-run by its own writes.
+- [[req:effect.update-depth]] If a flush keeps scheduling effects without settling, the implementation MUST stop and throw a runtime error with code `effect_update_depth_exceeded` (propagated to the nearest error boundary, if any). The number of iterations after which this happens is implementation-defined.
+
+**`$effect.pre`.**
+
+- [[req:effect.pre.init]] A `$effect.pre` called during the initialization of a component MUST run its effect function synchronously, before the call returns (and therefore before the template of the component has been created).
+- [[req:effect.pre.timing]] When a dependency of a `$effect.pre` changes, its effect function MUST run in the next flush, before the template updates of the same component that follow it in tree order, and before any `$effect` function of that flush runs.
+- [[req:effect.pre.like-effect]] Apart from its timing, `$effect.pre` MUST behave as `$effect`: it tracks the same dependencies, its teardown function is called before it re-runs and when it is destroyed, and it may create nested effects.
+
+## Effect ordering {#sec-effect-ordering}
+
+Within one flush ([[ref:sec-reactivity]]), the effects of the effect tree are processed in two phases:
+
+1. The tree is traversed in tree order. Every dirty effect of kind `pre`, `render` or `block` that is reached is executed with `UpdateEffect` immediately (so its children, if it creates new ones, are then traversed). Every dirty effect of kind `user` that is reached is collected. Children of an effect that is inert are not traversed.
+2. The collected user effects are executed with `UpdateEffect`, in the order in which they were collected, skipping those that have been destroyed or have become inert since. User effects created during this phase are scheduled and executed in a later round of the same flush.
+
+If effects were scheduled during these phases, the flush repeats them until no effect is scheduled ([[ref:effect.update-depth]]).
+
+- [[req:effect.order.siblings]] User effects that run in the same flush MUST run in tree order, regardless of the order in which their dependencies were written. In particular sibling effects of one component run in the order in which they were created, and an effect created by an earlier `$effect.pre` runs before one created by a later part of the template.
+- [[req:effect.order.component]] The top-level `$effect`s of a component MUST run after the `$effect`s of the components rendered by its template, on mount and on later flushes (see [[ref:sec-createusereffect]]).
+- [[req:effect.order.pre-before-user]] In a flush, every `$effect.pre` function that runs MUST run before every `$effect` function that runs; `$effect.pre` functions run in tree order.
+
+> NOTE: Because a component's template effects are created after the child components that appear before them, the relative order of a child component's `$effect.pre` and the updates of the parent's template is a consequence of tree order. The documentation states that "DOM of parent components may already be updated"; the exact interleaving is implementation-defined ([[ref:sec-annex-e-05-derived-effects]]).
+
+> NOTE: When `experimental.async` is enabled, template effects and `$effect.pre` effects are collected during the traversal and run after it, before user effects ([[ref:sec-async]]).
+
+## Runtime semantics: server {#sec-effects-runtime-server}
+
+- [[req:effect.server]] During server rendering, `$effect` and `$effect.pre` MUST NOT call their effect function, and their teardown functions are never called. `$effect.tracking()` evaluates to `false` ([[ref:sec-effect-tracking]]), and the function passed to `$effect.root` is not called ([[ref:sec-effect-root]]).
+
+## Runtime semantics: hydration {#sec-effects-runtime-hydration}
+
+When a component is hydrated, effects run as if the component had been mounted by the client: top-level `$effect` functions run in the first flush after `hydrate`, when the hydrated DOM is in place, and `$effect.pre` functions run during initialization.

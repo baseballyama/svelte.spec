@@ -1,0 +1,1 @@
+<div onpointerenter={() => console.log('pointerenter')} onwheel={() => console.log('wheel')} ontouchcancel={() => console.log('touchcancel')} onpointerdowncapture={() => console.log('pointerdowncapture')}></div>

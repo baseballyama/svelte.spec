@@ -1,0 +1,22 @@
+---
+id: sec-element-directive-ordering
+title: Order of actions and attachments
+---
+
+Actions ([[ref:sec-use-directive]]) and attachments ([[ref:sec-attach-tag]]) run in `user` effects ([[ref:sec-createeffect]]) created when their host element is created. Their order therefore follows the tree order of effects ([[ref:sec-effect-ordering]]). This clause states the resulting order in terms of the template.
+
+## Application order {#sec-element-directive-application-order}
+
+When an element is instantiated ([[ref:sec-instantiateregularelement]]), its attributes, `class:` and `style:` directives and its content are created first (including the elements, blocks and components of its content, and their actions and attachments). Then, for each `use:` directive and attach tag of the element, in source order, ApplyAction ([[ref:sec-applyaction]]) or ApplyAttachment ([[ref:sec-applyattachment]]) is performed.
+
+- [[req:use.order.element]] The actions and attachments of one element MUST run in the source order of their `use:` directives and attach tags, interleaved (for `<div use:a {@attach b} use:c>`, `a`, then `b`, then `c`).
+- [[req:use.order.tree]] The actions and attachments of the elements inside an element (including elements rendered by blocks and by components in its content) MUST run before those of the element itself; the actions and attachments of elements that are not nested within one another MUST run in document order.
+- [[req:use.order.effects]] On mount, actions and attachments MUST run after every `$effect.pre` of the component has run, after the `$effect`s of the components rendered inside their host element, and before the top-level `$effect`s of the component whose template contains the host element.
+
+> EXAMPLE: For a component whose script has `$effect.pre(p)` and `$effect(e)` and whose template is `<div use:a><span {@attach b}></span><Child /></div>`, where `Child` has an `$effect(c)`, the functions run in the order `p`, `b`, `c`, `a`, `e`.
+
+## Destruction order {#sec-element-directive-destruction-order}
+
+When a host element is destroyed (because the block branch, component or effect that created it is destroyed), the effects created by ApplyAction and ApplyAttachment are destroyed with the effect that created the element ([[ref:sec-destroyeffect]]).
+
+- [[req:use.order.destroy]] When an element is destroyed, the element MUST be removed from the document before the `destroy` functions of its actions and the cleanup functions of its attachments are called. These functions MUST be called in the same relative order as the actions and attachments were applied: those of elements inside the element first, and for one element in the source order of its `use:` directives and attach tags.

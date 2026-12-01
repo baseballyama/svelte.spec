@@ -1,0 +1,47 @@
+---
+id: sec-bindable-rune
+title: The `$bindable` rune
+---
+
+## Syntax {#sec-bindable-rune-syntax}
+
+`$bindable()` and `$bindable(fallback)` mark a prop of a props declaration ([[ref:sec-props-rune-syntax]]) as **bindable**: a parent component may then pass it with a `bind:` directive ([[ref:sec-bind-component-props]]) and receive the values the child assigns to it.
+
+```svelte
+<script>
+	let { value = $bindable(), items = $bindable([]) } = $props();
+</script>
+```
+
+## Static semantics: early errors {#sec-bindable-rune-early-errors}
+
+- [[req:bindable.early.location]] It is a compile error with code `bindable_invalid_location` if a `$bindable` call is not the entire initializer of a property of the pattern form of a props declaration. Precisely, the call's parent must be an `AssignmentPattern` whose parent is a property of an `ObjectPattern` that is the target of a `VariableDeclarator` whose initializer is a `$props()` call. In particular, `$bindable` is rejected as a variable initializer, in a pattern initialized by anything other than `$props()`, inside a larger fallback expression, as the argument of another `$bindable` call, as an expression statement, in template expressions, and in modules.
+- [[req:bindable.early.arguments]] It is a compile error with code `rune_invalid_arguments_length` if a `$bindable` call has more than one argument, and with code `rune_invalid_spread` if its argument is a `SpreadElement`.
+
+> NOTE: When the props declaration itself is misplaced (for example inside a function), `props_invalid_placement` is reported ([[ref:props.early.placement]]).
+
+## Runtime semantics: client {#sec-bindable-rune-client}
+
+A bindable prop is initialized by InitializeProp ([[ref:sec-initializeprop]]) with *bindable* true; its fallback expression is the argument of `$bindable`, if any.
+
+- [[req:bindable.bound.read]] When the prop is bound (IsBoundProp is true), reading it reads the parent's binding through the props object, so parent updates reach the child as for any prop.
+- [[req:bindable.bound.write]] When the prop is bound, assigning to its local binding calls the setter of the props object with the assigned value, which assigns the parent's binding ([[ref:sec-bind-component-props]]); every reader of that binding, in the parent and in the child, observes the new value. This includes assignments made while the child's instance script runs.
+- [[req:bindable.unbound.local]] When the prop is not bound, it behaves like a non-bindable prop: assignments are local ([[ref:props.reassign.local]]) and last until the parent passes a different value ([[ref:props.reassign.parent-wins]]).
+- [[req:bindable.fallback.unbound]] When the prop is not bound and its value in the props object is undefined, reading it yields the fallback value, as for any prop ([[ref:sec-props-fallback]]).
+- [[req:bindable.fallback.proxy]] The fallback value of a bindable prop is converted with MaybeProxy ([[ref:sec-propvalue]]): a plain object or array fallback is a deeply reactive state proxy, and mutating it updates its readers.
+- [[req:bindable.assign.proxy]] A plain object or array assigned to an unbound bindable prop is converted to a state proxy ([[ref:sec-writepropreference]]), so later mutations of it update its readers.
+- [[req:bindable.bind-undefined]] If the prop is bound, its fallback expression is present, and the value of the parent's binding is undefined when the child is instantiated, the runtime MUST throw a runtime error with code `props_invalid_value`, in development and in production mode. Without a fallback expression, binding an undefined value is allowed.
+- [[req:bindable.mutation]] Mutating a state proxy received through a bound prop does not emit `ownership_invalid_mutation` ([[ref:props.mutate.warning]]).
+- [[req:bindable.not-bindable]] A parent MAY use `bind:` on a prop that the child did not declare bindable. This is not an error, in development or production mode. The child reads the parent's value as for any prop, and assignments in the child are local ([[ref:props.reassign.local]]); they are not propagated to the parent.
+
+> NOTE: The reference implementation defines a runtime error code `bind_not_bindable` but, since version 5.17, never emits it: binding validation was removed deliberately (sveltejs/svelte#14946). A conforming implementation MUST NOT reject such a binding.
+
+> NOTE: The reference implementation treats the fallback `$bindable(undefined)`, written as the identifier `undefined`, as having no fallback for the purpose of [[ref:bindable.bind-undefined]]. See Annex E.
+
+## Runtime semantics: server {#sec-bindable-rune-server}
+
+During server rendering, `$bindable(fallback)` contributes only its fallback expression to the destructuring described in [[ref:props.server.fallback]].
+
+- [[req:bindable.server.writeback]] After a child component has been rendered on the server, for each bindable prop that the parent bound, if the value of the parent's binding was undefined and the final value of the child's local binding is not undefined, that value is assigned to the parent's binding, which causes the parent to render again ([[ref:sec-server-bind-rerender]]). Assignments to bound props whose parent value was not undefined are not propagated during server rendering.
+
+> NOTE: Server rendering does not detect the condition of [[ref:bindable.bind-undefined]]; see Annex E.

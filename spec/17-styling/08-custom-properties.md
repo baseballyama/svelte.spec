@@ -1,0 +1,28 @@
+---
+id: sec-component-custom-properties
+title: Component custom properties
+---
+
+An attribute of a component (a `ComponentElement`, `svelte:component` or `svelte:self`, [[ref:sec-components]]) whose name starts with `--` is a **custom property attribute**. It is not a prop of the component: it sets a CSS custom property on a wrapper element around the content of the component.
+
+## Runtime semantics: client {#sec-component-custom-properties-client}
+
+When a component has at least one custom property attribute, it is rendered inside a **wrapper element**:
+
+- if the namespace of the position of the component is SVG ([[ref:sec-namespaces]]), a `g` element in the SVG namespace, without other attributes;
+- otherwise, an element `svelte-css-wrapper` (in the HTML namespace) whose `style` attribute initially is `display: contents`.
+
+The content of the component is rendered inside the wrapper element. A render effect ([[ref:sec-effects]]) keeps the custom properties up to date: for each custom property attribute, in order, if its value is `null`, `undefined` or the empty string, the property is removed from the wrapper's inline style (`style.removeProperty`); otherwise it is set to the value (`style.setProperty`). The effect re-runs when the values of the attributes change.
+
+- [[req:css.custom-property.not-prop]] A custom property attribute MUST NOT be passed to the component as a prop.
+- [[req:css.custom-property.wrapper]] A component with at least one custom property attribute, in HTML, MUST be rendered inside a `svelte-css-wrapper` element whose inline style has `display: contents` and the custom properties; a component without custom property attributes has no wrapper.
+- [[req:css.custom-property.svg]] In SVG, the wrapper MUST be a `g` element whose inline style has the custom properties (and no `display`).
+- [[req:css.custom-property.inherit]] The custom properties MUST be inherited by the content of the component, so that `var(--name)` in the component's styles resolves to the value passed.
+- [[req:css.custom-property.dynamic]] When the value of a custom property attribute changes, the inline style of the wrapper MUST be updated.
+- [[req:css.custom-property.nullish]] A custom property whose value is `null`, `undefined` or the empty string MUST NOT be set on the wrapper (and is removed if it was set before).
+
+## Runtime semantics: server {#sec-component-custom-properties-server}
+
+- [[req:css.custom-property.server]] Server rendering MUST output the wrapper element around the component's HTML: `<svelte-css-wrapper style="display: contents; ...">` in HTML, or `<g style="...">` in SVG, where `...` is `name: value;` for each custom property attribute whose value is not `null`, `undefined` or the empty string, in order and separated by a space, with the value escaped as an attribute value.
+
+> NOTE: The wrapper element is an element of the DOM: it takes part in selector matching, so a `>` combinator does not match from an element outside the wrapper to the component's root elements.

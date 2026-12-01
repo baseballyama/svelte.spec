@@ -1,0 +1,38 @@
+---
+id: sec-css-output
+title: Style sheet output and injection
+---
+
+The effective style sheet of a component ([[ref:sec-effective-style-sheet]]) reaches the document in one of two ways, selected by the `css` compile option or the `css` attribute of `<svelte:options>` ([[ref:sec-compile-options-semantics]], [[ref:options.css.injected]]).
+
+## External style sheets {#sec-css-output-external}
+
+With `css: "external"` (the default), the compiler returns the effective style sheet as CSS text beside the JavaScript module, for every compilation target. The application is responsible for adding it to the document; the compiled component never adds it, and server rendering does not include it in the `head`.
+
+- [[req:css.output.external]] With `css: "external"`, when the returned CSS is in the document, the component's rules MUST apply as specified by [[ref:sec-scoped-styles]]; the component MUST NOT add a `style` element to the document, and the `head` of server rendering MUST NOT contain the style sheet.
+
+## Injected style sheets {#sec-css-output-injected}
+
+With `css: "injected"`, the compiler does not return CSS; the compiled component adds its effective style sheet to the document itself. Custom elements always behave as with `css: "injected"` ([[ref:sec-custom-elements]]).
+
+### Runtime semantics: client {#sec-css-output-injected-client}
+
+```algorithm
+AppendStyles(anchor, component)
+1. When the first effects of the component instance run ([[ref:sec-effects]]), let root be the root node of the node at which the instance is inserted (the shadow root, if that node is in a shadow tree, or the document).
+2. If root is a shadow root, let target be root; otherwise let target be the head element of the document.
+3. If target does not contain a style element that the implementation identifies as holding the style sheet of component, then append to target a new style element whose text is the effective style sheet of component.
+```
+
+- [[req:css.injected.client]] On the client, mounting a component compiled with `css: "injected"` MUST add a `style` element containing its effective style sheet to the document's `head`, so that its rules apply.
+- [[req:css.injected.once]] Mounting several instances of the same component (in the same document or shadow root) MUST add the style sheet only once.
+- [[req:css.injected.per-component]] Each component compiled with `css: "injected"` MUST add its own style sheet.
+- [[req:css.injected.persist]] The added `style` element MUST NOT be removed when component instances are destroyed.
+- [[req:css.injected.shadow-root]] When the component is mounted inside a shadow tree, the style element MUST be appended to that shadow root instead of the document's `head`.
+
+### Runtime semantics: server {#sec-css-output-injected-server}
+
+- [[req:css.injected.server]] Server rendering of a component compiled with `css: "injected"` MUST append to the `head` of the result one `style` element containing the effective style sheet, after the rest of the head content (including `title`), for each such component rendered at least once.
+- [[req:css.injected.hydrate]] Hydrating a server-rendered page whose `head` contains the style element of a component MUST NOT add a second copy of it.
+
+The text of the injected style sheet (for example whether it is minified), and the way the implementation identifies an existing copy (the reference uses an `id` attribute equal to the scope class name), are implementation-defined (Annex E).

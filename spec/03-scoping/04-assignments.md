@@ -1,0 +1,47 @@
+---
+id: sec-assignments
+title: Assignments
+---
+
+This clause restricts the targets of assignments, in the scripts and in the template. An **assignment** is an *AssignmentExpression* with any assignment operator (`=`, compound operators such as `+=`, and logical assignment operators such as `??=`), an *UpdateExpression* (`++`, `--`), or a `bind:` directive whose expression is not a getter/setter pair ([[ref:sec-bind-directive]]). The assignments of a `for-in` or `for-of` head are also assignments.
+
+The **assigned names** of an assignment target are computed as follows:
+
+### AssignedNames ( target ) {#sec-assignednames}
+
+```algorithm
+AssignedNames(target)
+1. If target is an identifier reference, return « target ».
+2. If target is an array pattern (or array literal used as a destructuring target), return the list-concatenation of AssignedNames(e) for every element e that is not an elision.
+3. If target is an object pattern (or object literal used as a destructuring target), return the list-concatenation of AssignedNames(v) for the value v of every property, and AssignedNames(r) for a rest element r.
+4. If target is a rest element, return AssignedNames of its argument.
+5. If target is a destructuring default (`t = default`), return AssignedNames(t).
+6. Return a new empty List.
+```
+
+A member expression target (`a.b = c`, `a[i]++`) has no assigned names: it mutates an object and never reassigns a binding.
+
+## Static semantics: early errors {#sec-assignments-early-errors}
+
+For each assignment, let *names* be AssignedNames of its target (of its expression, for `bind:`). For each identifier *id* in *names*, let *b* be ResolveBinding(*id*, the scope of the assignment).
+
+- [[req:scope.assign.const]] It is an early error with code `constant_assignment` if *b* is declared by `const` (in a script, a declaration tag or a `{@const}` tag), is an each block index, is the value of a `{:then}` or the error of a `{:catch}` clause, or is declared by a `let:` directive, and the assignment is not a `bind:` directive.
+- [[req:scope.assign.import]] It is an early error with code `constant_assignment` if *b* is declared by an import declaration (named, default or namespace import) and the assignment is not a `bind:` directive.
+- [[req:scope.assign.binding-const]] It is an early error with code `constant_binding` if the assignment is a `bind:` directive (including `bind:this`) and *b* is a binding that [[ref:scope.assign.const]] or [[ref:scope.assign.import]] describes.
+- [[req:scope.assign.each-item]] In runes mode, it is an early error with code `each_item_invalid_assignment` if *b* is declared by the context pattern of an each block. In legacy mode such an assignment is permitted ([[ref:sec-legacy-each-item-assignment]]).
+- [[req:scope.assign.snippet-param]] It is an early error with code `snippet_parameter_assignment` if *b* is declared by a parameter of a snippet block, in either mode.
+- [[req:scope.assign.props-id]] In runes mode, it is an early error with code `constant_assignment` if *b* is the binding declared by `$props.id()` ([[ref:sec-props-id]]) with `let` or `var`, including when the assignment is a `bind:` directive. When that binding is declared with `const`, [[ref:scope.assign.const]] and [[ref:scope.assign.binding-const]] apply instead, so a `bind:` directive is an error with code `constant_binding`.
+- [[req:scope.assign.patterns]] The checks of [[ref:scope.assign.const]], [[ref:scope.assign.import]] and [[ref:scope.assign.binding-const]] MUST be applied to a target that is an identifier, to every element of an array pattern and to the value of every property of an object pattern, recursively. The checks of [[ref:scope.assign.each-item]] and [[ref:scope.assign.snippet-param]] MUST be applied to every name in AssignedNames, including names inside rest elements, destructuring defaults and nested patterns, and to the heads of `for-in` and `for-of` statements.
+
+For a `const` or import binding whose name occurs in AssignedNames only inside a rest element or a destructuring default, or in the head of a `for-in` or `for-of` statement, the compiler MAY reject the assignment with code `constant_assignment`. If it does not, the assignment behaves as ECMA-262 specifies: it throws a `TypeError` when it is evaluated. Which of the two happens is implementation-defined.
+
+> NOTE: The reference implementation applies [[ref:scope.assign.each-item]] and [[ref:scope.assign.snippet-param]] only when the whole target is an identifier, and applies none of the checks of this clause to the heads of `for-in` and `for-of` statements. A destructuring assignment to an each item then writes to the collection as in legacy mode, and one to a snippet parameter produces generated code that fails to load. These are defects of the reference implementation.
+
+- [[req:scope.assign.allowed]] Assignments to bindings declared by `let`, `var`, function and class declarations, snippet names, and global references, and assignments whose target is a member expression (including a member of a constant, an import, an each item or a snippet parameter), MUST NOT be rejected by this clause.
+- [[req:scope.assign.invalid-target]] An assignment target that is not a valid ECMAScript *LeftHandSideExpression* for the operator (for example `f() = 1` or `1++`) is an early error of ECMA-262 and MUST be rejected with code `js_parse_error`.
+
+> NOTE: Assignments to a store subscription `$name` are defined by [[ref:sec-store-subscription-assignment]]. Assignments to `$state`, `$derived` and prop bindings are defined by [[ref:sec-state]], [[ref:sec-derived]] and [[ref:sec-props-rune]].
+
+## Runtime semantics {#sec-assignments-runtime}
+
+- [[req:scope.assign.template-runtime]] An assignment in a template expression MUST assign the binding denoted by its target, with the same effect as the same assignment in the instance script.

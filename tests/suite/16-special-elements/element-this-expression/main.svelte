@@ -1,0 +1,3 @@
+<script>let tag = 'div';</script>
+<svelte:element this={tag} />
+<svelte:element this="{tag}" />

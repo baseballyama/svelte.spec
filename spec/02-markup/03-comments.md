@@ -1,0 +1,80 @@
+---
+id: sec-comments
+title: Comments
+---
+
+## Syntax {#sec-comments-syntax}
+
+```grammar
+Comment ::= "<!--" (!"-->" .)* "-->"
+```
+
+The **data** of a comment is the text between `<!--` and the first following `-->`. It is not decoded ([[ref:text.charref.no-other-decoding]]).
+
+- [[req:markup.comment.syntax]] A comment MUST end at the first `-->` after its `<!--`. The data may contain `--` and any other code points; `<!---->` is a comment with empty data.
+- [[req:markup.comment.unterminated]] A comment without a closing `-->` is a syntax error (compile error `expected_token`; `unexpected_eof` when the source text ends immediately after `<!--`). In particular `<!-->` is not a complete comment.
+
+## Runtime semantics {#sec-comments-runtime}
+
+- [[req:markup.comment.removed]] When the compile option `preserveComments` ([[ref:sec-compile-options]]) is false (the default), comments MUST NOT produce DOM nodes and MUST NOT appear in server-rendered output, and they are removed before white space processing ([[ref:sec-whitespace]]).
+- [[req:markup.comment.preserved]] When `preserveComments` is true, each comment of a fragment that is instantiated as part of an element's content or a fragment MUST produce a DOM `Comment` node with its data, at its position.
+
+> NOTE: The reference does not render preserved comments in server output identically in every position; conformance tests only observe comments on the client.
+
+## svelte-ignore comments {#sec-svelte-ignore}
+
+A comment is a **`svelte-ignore` comment** if its data matches the regular expression `^\s*svelte-ignore\s` (ECMAScript syntax). The text after that match is its **code list text**. The same applies to a JavaScript line or block comment (in the instance or module script, in an expression, or in an attribute expression) whose content (the text after `//`, or between `/*` and `*/`) matches the regular expression.
+
+### SvelteIgnoreCodes ( text, runes ) {#sec-svelteignorecodes}
+
+Let *warningCodes* be the set of all compile warning codes (Annex C, [[ref:sec-diagnostic-codes]]) together with the runtime warning codes `await_waterfall`, `await_reactivity_loss`, `state_snapshot_uncloneable`, `binding_property_non_reactive`, `hydration_attribute_changed`, `hydration_html_changed`, `ownership_invalid_binding` and `ownership_invalid_mutation`. Let *legacyCodes* be the table:
+
+| legacy code | code |
+|---|---|
+| `non-top-level-reactive-declaration` | `reactive_declaration_invalid_placement` |
+| `module-script-reactive-declaration` | `reactive_declaration_module_script` |
+| `empty-block` | `block_empty` |
+| `avoid-is` | `attribute_avoid_is` |
+| `invalid-html-attribute` | `attribute_invalid_property_name` |
+| `a11y-structure` | `a11y_figcaption_parent` |
+| `illegal-attribute-character` | `attribute_illegal_colon` |
+| `invalid-rest-eachblock-binding` | `bind_invalid_each_rest` |
+| `unused-export-let` | `export_let_unused` |
+
+The **replacement** of a word *w* is *legacyCodes*[*w*] if present, and otherwise *w* with every `-` replaced by `_`.
+
+```algorithm
+SvelteIgnoreCodes(text, runes)
+1. Let codes be a new empty List.
+2. If runes is true, then
+   a. For each successive match m of the regular expression /([\w$-]+)(,)?/g in text, do
+      i. Let code be the first capture of m.
+      ii. If code is in warningCodes, append code to codes.
+      iii. Else if the replacement of code is in warningCodes, emit the warning `legacy_code`.
+      iv. Else emit the warning `unknown_code`.
+      v. If m has no second capture (no `,` immediately follows code), stop the iteration.
+3. Else,
+   a. For each successive match m of the regular expression /[\w$-]+/g in text, do
+      i. Append m to codes.
+      ii. If m is not in warningCodes and the replacement of m is in warningCodes, append the replacement to codes.
+4. Return codes.
+```
+
+- [[req:markup.ignore.syntax]] A comment whose data starts (after optional white space) with `svelte-ignore` followed by white space MUST be treated as a `svelte-ignore` comment; `svelte-ignore` followed by any other code point (for example `:`) is an ordinary comment.
+- [[req:markup.ignore.runes-list]] In runes mode, the codes of a `svelte-ignore` comment are separated by commas; the list ends at the first code that is not immediately followed by `,`, and the rest of the comment is prose.
+- [[req:markup.ignore.legacy-list]] In legacy mode, every word of the code list text is a code (separated by any non-word code points), and each word whose replacement is a known code also ignores that replacement.
+- [[req:markup.ignore.unknown-code]] In runes mode, the compiler MUST emit the warning `unknown_code` for each listed word that is neither a warning code nor a legacy code.
+- [[req:markup.ignore.legacy-code]] In runes mode, the compiler MUST emit the warning `legacy_code` for each listed word that is not a warning code but whose replacement is; the word does not suppress anything.
+
+### Scope of a `svelte-ignore` comment {#sec-svelte-ignore-scope}
+
+For a node *n* of a fragment that is neither a comment nor a text node, the **ignored codes** of *n* are the union of SvelteIgnoreCodes(c, runes) for each `svelte-ignore` comment *c* that precedes *n* in the same fragment with only comments and text nodes between *c* and *n*. For any other node, the ignored codes are those of the JavaScript `svelte-ignore` comments immediately preceding it. A node **inherits** the ignored codes of every enclosing node.
+
+- [[req:markup.ignore.suppress]] The compiler MUST NOT emit a compile warning with code *c* for a node, or for any node nested inside it (its attributes, directives, expressions and content), when *c* is among its ignored or inherited codes.
+- [[req:markup.ignore.text-between]] Text nodes (including non-white-space text) and other comments between a `svelte-ignore` comment and the node MUST NOT end the comment's effect; any other node (for example an element or an expression tag) does.
+- [[req:markup.ignore.not-siblings]] A `svelte-ignore` comment MUST NOT suppress warnings for nodes that follow the first node it applies to.
+- [[req:markup.ignore.script]] A JavaScript `svelte-ignore` comment MUST suppress the listed warnings for the statement, declaration or expression it precedes.
+- [[req:markup.ignore.runtime]] In dev mode, listing one of the runtime warning codes above MUST suppress that runtime warning for the runtime behavior of the node ([[ref:attr.runtime.hydration-src-warning]] for `hydration_attribute_changed`).
+- [[req:markup.ignore.parse-warnings]] A `svelte-ignore` comment MUST NOT suppress warnings that the compiler emits while parsing; the only such warning is `element_implicitly_closed`.
+
+> NOTE: Text nodes do not receive ignored codes from preceding comments in the general way; the warning `bidirectional_control_characters` of a text node has its own rule ([[ref:text.warning.bidi-ignore]]).

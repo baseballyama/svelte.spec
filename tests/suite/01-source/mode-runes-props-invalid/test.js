@@ -1,0 +1,8 @@
+import { defineTest } from '#harness';
+
+export default defineTest({
+spec: ["mode.runes.props-invalid"],
+	description: "$$props in runes mode",
+	kind: 'compile-error',
+	error: { code: "legacy_props_invalid" }
+});

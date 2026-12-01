@@ -1,0 +1,1 @@
+<p>{new.target}</p>

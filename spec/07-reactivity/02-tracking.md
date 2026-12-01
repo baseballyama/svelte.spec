@@ -1,0 +1,97 @@
+---
+id: sec-reactivity-tracking
+title: Reading signals and dependency tracking
+---
+
+## Get ( signal ) {#sec-get}
+
+Get is what reading a `$state` variable, a state proxy property or a `$derived` variable does on the client.
+
+```algorithm
+Get(signal)
+1. If ActiveReaction is not null and Untracking is false, then
+   a. If ActiveEffect is not null and ActiveEffect has been destroyed, do nothing.
+   b. Else, if signal is an owned source of ActiveReaction (see [[ref:sec-reactivity-owned-sources]]), do nothing.
+   c. Else, perform AddDependency(ActiveReaction, signal).
+2. If InTeardown is true, then
+   a. Let held be TeardownValue(signal) ([[ref:sec-teardownvalue]]).
+   b. If held is not empty, then
+      i. If held is an error value, throw held's value.
+      ii. Return held's value.
+3. If signal is a derived, then
+   a. Let shouldConnect be true if signal.[[Connected]] is false, Untracking is false, ActiveReaction is not null and ActiveReaction is connected; otherwise false.
+   b. If shouldConnect is true, set signal.[[Connected]] to true.
+   c. Perform ? UpdateDerived(signal).
+   d. If shouldConnect is true and signal.[[HasRun]] was true before step c, perform Reconnect(signal).
+4. If signal.[[IsError]] is true, throw signal.[[Value]].
+5. Return signal.[[Value]].
+```
+
+An effect is always connected; a derived is connected as defined in [[ref:sec-reactivity-connection]].
+
+### AddDependency ( reaction, signal ) {#sec-adddependency}
+
+While a reaction runs, the machine accumulates the list of signals it reads, in order of first read. The list replaces the reaction's [[Deps]] when the run ends ([[ref:sec-commitdependencies]]).
+
+```algorithm
+AddDependency(reaction, signal)
+1. Let run be the record of the run of reaction in progress ([[ref:sec-updatereaction]]).
+2. If run.[[Reads]] contains signal, return.
+3. Append signal to run.[[Reads]].
+```
+
+- [[req:reactivity.get.tracks]] A read of a signal while a reaction runs, outside `untrack`, MUST make the signal a dependency of the reaction: when the signal changes, the reaction is invalidated. A change to a signal that the reaction did not read MUST NOT invalidate it.
+- [[req:reactivity.get.dynamic]] The dependencies of a reaction MUST be exactly the signals read by its most recent run. A signal read by an earlier run but not by the latest one is no longer a dependency.
+- [[req:reactivity.get.dedupe]] Reading the same signal several times in one run MUST record it once; a change of the signal invalidates the reaction once.
+- [[req:reactivity.get.no-reaction]] A read made while ActiveReaction is null records nothing. This is the case in event handlers, in timers and promise callbacks, at the top level of a component's script, in the function of a branch or root effect (in particular the template code that creates DOM, as opposed to the effects that update it), and in teardown functions.
+- [[req:reactivity.get.teardown-untracked]] Reads made by a teardown function MUST NOT record dependencies: ActiveReaction is null while a teardown runs ([[ref:sec-runteardown]]).
+
+> NOTE: A read made after an `await` inside a reaction is specified by [[ref:sec-async]].
+
+## Owned sources {#sec-reactivity-owned-sources}
+
+The **owned sources** of a running reaction are the sources (and, outside experimental async mode, the deriveds) created by CreateSource or CreateDerived while it runs (step 3 of [[ref:sec-createsource]]). They exist only for the duration of the run.
+
+- [[req:reactivity.owned.derived]] A source created while a derived is evaluated MUST NOT become a dependency of that derived when it reads it during the same evaluation, and writing it during that evaluation is allowed ([[ref:reactivity.set.unsafe-mutation.owned]]).
+- [[req:reactivity.owned.effect-sync]] Outside experimental async mode, a source created while an effect runs MUST NOT become a dependency of that effect when it reads it during the same run, and writing it during that run MUST NOT schedule the effect again ([[ref:sec-scheduleselfinvalidation]]).
+
+> NOTE: In experimental async mode, sources created while an effect runs are ordinary dependencies of it: an effect that creates a source, reads it and then writes it is scheduled again. This is specified and tested by [[ref:sec-async]].
+
+## Untrack ( fn ) {#sec-untrack}
+
+`untrack(fn)`, exported by `svelte`, performs Untrack(fn).
+
+```algorithm
+Untrack(fn)
+1. Let previous be Untracking.
+2. Set Untracking to true.
+3. Let result be Completion(Call(fn, undefined)).
+4. Set Untracking to previous.
+5. Return ? result.
+```
+
+- [[req:untrack.reads]] Reads made while fn runs MUST NOT record dependencies, including reads of deriveds (which are still evaluated if needed, [[ref:sec-updatederived]]).
+- [[req:untrack.returns]] `untrack(fn)` MUST call fn exactly once, with no arguments, and return its result.
+- [[req:untrack.nested]] Calls of `untrack` nest: when an inner call returns, reads are still untracked until the outermost call returns; after that, reads are tracked again.
+- [[req:untrack.throws]] If fn throws, `untrack` MUST propagate the exception after restoring the previous tracking state.
+
+Untrack also exempts writes from the `state_unsafe_mutation` check ([[ref:reactivity.set.unsafe-mutation.untracked]]).
+
+## Connection {#sec-reactivity-connection}
+
+A derived is **connected** when it is reachable from an effect through the [[Reactions]] lists: some effect depends on it, directly or through other connected deriveds. Only connected reactions appear in the [[Reactions]] of their dependencies, so only they are reached by MarkReactions ([[ref:sec-markreactions]]).
+
+- A derived becomes connected when it is read (outside `untrack`) by a running reaction that is connected (step 3 of Get).
+- A derived becomes disconnected when the last reaction in its [[Reactions]] is removed from it ([[ref:sec-commitdependencies]]). Then its own dependencies drop it from their [[Reactions]], recursively, and its status becomes `maybe-dirty` if it has dependencies. If a run of it requested an abort signal, the signal is aborted ([[ref:reactivity.abort.disconnect]]), and its status becomes `dirty`.
+
+### Reconnect ( derived ) {#sec-reconnect}
+
+```algorithm
+Reconnect(derived)
+1. Set derived.[[Connected]] to true.
+2. For each (dep, version) of derived.[[Deps]], do
+   a. If dep.[[Reactions]] does not contain derived, append derived to dep.[[Reactions]].
+   b. If dep is a derived and dep.[[Connected]] is false, perform Reconnect(dep).
+```
+
+Connection is not observable through values: a disconnected derived checks the versions of its dependencies on every read ([[ref:sec-isdirty]]) and so never returns a stale value. It is observable through the moment a derived is re-evaluated ([[ref:reactivity.derived.evaluated-by-dependents]]) and through abort signals.

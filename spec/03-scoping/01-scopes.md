@@ -1,0 +1,130 @@
+---
+id: sec-scopes
+title: Scopes and bindings
+---
+
+A **scope** is a mapping from names to **bindings**, with an optional parent scope. A **binding** records a declared name, the scope that declares it, and its **declaration form** (the syntactic construct that declared it). Scopes are determined statically from the source text, before any code runs.
+
+## Scope tree of a component {#sec-scope-tree}
+
+The scopes of a component form a tree:
+
+1. The **module scope** is the root. It contains the declarations at the top level of the module script, and every import declaration of the component (see [[ref:scope.import-hoisting]]).
+2. The **instance scope** is a child of the module scope. It contains the declarations at the top level of the instance script.
+3. The **template scope** is a child of the instance scope. It is the scope of the root fragment of the template.
+4. Inside a script, new scopes are created as specified by ECMA-262 for [function bodies, blocks, `for` statements, `switch` statements, `catch` clauses and class static blocks](https://tc39.es/ecma262/#sec-syntax-directed-operations-scope-analysis).
+5. Inside the template, new scopes are created by the constructs listed in [[ref:sec-template-declarations]].
+6. A class expression that has a name creates a **class scope** that contains only that name and whose child is the scope of the class body, as ECMA-262 specifies in [ClassDefinitionEvaluation](https://tc39.es/ecma262/#sec-runtime-semantics-classdefinitionevaluation). A function expression that has a name likewise declares it in a scope that encloses its parameters and body.
+
+The scopes of a module (`.svelte.js`) form a tree whose root is the **module scope** of that module; it contains the top-level declarations of the module.
+
+- [[req:scope.module-scope]] Bindings of the module scope MUST be visible in the module script, the instance script and the template.
+- [[req:scope.instance-scope]] Bindings of the instance scope MUST be visible in the instance script and the template, and MUST NOT be visible in the module script.
+- [[req:scope.instance-shadows-module]] A declaration at the top level of the instance script with the same name as a declaration at the top level of the module script is not a duplicate declaration: within the instance script and the template, the name MUST resolve to the instance binding. The exception is a variable declaration that has the same name as an import of the module script ([[ref:scope.module-import-conflict]]).
+- [[req:scope.import-hoisting]] An import declaration in the instance script declares its bindings in the module scope. They are therefore also visible in the module script.
+- [[req:scope.class-expression]] The name of a class expression MUST be visible inside the class body and nowhere else: a reference to that name inside the class body denotes the class, even if an enclosing scope declares the same name or the name starts with `$`.
+
+> NOTE: The reference implementation does not declare the names of class expressions. A reference to the name inside the class body is resolved in the enclosing scopes instead: a `$`-prefixed name (`class $C { ... $C ... }`) is then classified as a store subscription, and the generated code rewrites the class name itself and fails to load. This is a defect of the reference implementation.
+
+> NOTE: [[ref:scope.import-hoisting]] reflects the fact that ECMAScript import declarations are only allowed at the top level of a module: an implementation emits the imports of both scripts at the top level of the generated module.
+
+### FunctionDepth ( scope ) {#sec-functiondepth}
+
+The abstract operation FunctionDepth takes a scope and returns a non-negative integer. It is used by [[ref:sec-dollar-prefix]].
+
+```algorithm
+FunctionDepth(scope)
+1. If scope is the module scope of a component or of a module, return 0.
+2. If scope is the instance scope, return 1.
+3. If scope is the template scope, return 2.
+4. Let parent be the parent of scope.
+5. If scope is the scope of a function body (the block statement that is the body of a function declaration, function expression, method, getter, setter or arrow function), of a class static block, or of a legacy reactive statement (Annex B), return FunctionDepth(parent) + 1.
+6. If scope is a template scope created by an element, a component, a block or a branch of a block (see [[ref:sec-template-declarations]]), return FunctionDepth(parent) + 1.
+7. Return FunctionDepth(parent).
+```
+
+> NOTE: Block statements, `for`, `for-in`, `for-of` and `switch` statements, `catch` clauses, class scopes, and the scope that holds the parameters (and, for a function expression, the name) of a function do not increase the depth. The parameters of a function declared at the top level of the instance script therefore have depth 1, and the variables declared in its body have depth 2. Every template scope has depth 2 or more.
+
+## Template declarations {#sec-template-declarations}
+
+The following template constructs declare bindings. Each row gives the scope that receives the binding. "Constant" bindings cannot be assigned ([[ref:sec-assignments]]).
+
+| Construct | Names declared | Declaring scope | Assignable |
+|---|---|---|---|
+| `{#each}` block | the identifiers of the context pattern | the each scope (see below) | runes mode: no (each item); legacy mode: yes |
+| `{#each}` block | the index identifier | the each scope | no (constant) |
+| `{#snippet}` block | the snippet name | the scope that contains the snippet block | yes |
+| `{#snippet}` block | the identifiers of the parameters | the snippet scope | no (snippet parameter) |
+| `{@const}` tag | the identifiers of the pattern | the scope of the enclosing fragment | no (constant) |
+| declaration tag `{let ...}` / `{const ...}` | the identifiers of the patterns | the scope of the enclosing fragment | `let`: yes, `const`: no |
+| `{:then}` clause | the identifiers of the value pattern | the scope of the `then` branch | no (constant) |
+| `{:catch}` clause | the identifiers of the error pattern | the scope of the `catch` branch | no (constant) |
+| `let:` directive (Annex B) | the directive name or the identifiers of its pattern | the scope of the element or component | no (constant) |
+
+The constructs above are defined by [[ref:sec-each-block]], [[ref:sec-snippet-block]], [[ref:sec-const-tag]], [[ref:sec-declaration-tag]], [[ref:sec-await-block]] and [[ref:sec-let-directive]].
+
+- [[req:scope.fragment]] Every fragment of the template (the root fragment, the children of an element or component, and every branch of a block) has its own scope, whose parent is the scope in which the fragment occurs. A binding declared in a fragment MUST be visible in that fragment, including its nested fragments, and MUST NOT be visible outside it.
+- [[req:scope.each]] An each block has an **each scope**, a child of the scope in which the block occurs. It contains the context and index bindings and the declarations at the top level of the block's body. The collection expression and the `{:else}` branch MUST be evaluated in the scope in which the block occurs, not in the each scope; the key expression and the body MUST be evaluated in the each scope.
+- [[req:scope.await]] The value of a `{:then}` clause MUST be visible only in the `then` branch, and the error of a `{:catch}` clause only in the `catch` branch. The awaited expression and the pending branch MUST be evaluated in the scope in which the block occurs.
+
+> NOTE: In the reference implementation, when a `{:catch}` name shadows an outer binding that is not reactive state, client-side references to the outer binding outside the `catch` branch read the wrong value. This is a defect of the reference implementation.
+- [[req:scope.snippet]] A snippet block has a **snippet scope**, a child of the scope in which the block occurs, which contains the parameter bindings. The body of the snippet MUST be evaluated in a scope whose parent is the snippet scope. The snippet name is declared in the scope in which the block occurs, and is therefore visible in the snippet's own body and to its siblings.
+- [[req:scope.shadowing]] A binding declared in a template scope shadows a binding of the same name in an enclosing scope (including the instance and module scopes): within the declaring scope and its descendants, the name MUST resolve to the inner binding.
+- [[req:scope.top-level-snippet]] A snippet block at the top level of the root fragment MUST be visible in the instance script, as if it were declared at the top level of the instance script. Its value is available before any statement of the instance script runs. This visibility does not extend to store subscriptions: ClassifyDollarReferences ([[ref:sec-classifydollarreferences]]) looks up store names in the instance scope, which does not contain the snippet, so `$name` for a snippet `name` never subscribes to the snippet: in the template it is an error with code `store_invalid_scoped_subscription` ([[ref:store.sub.scoped]]), and in the instance script it is classified as a dollar reference whose store name is not declared ([[ref:store.sub.global]]).
+- [[req:scope.top-level-snippet-shadows-module]] A snippet block at the top level of the root fragment whose name is also declared in the module scope (by the module script or by an import) shadows that binding: in the instance script and the template, the name MUST resolve to the snippet.
+
+> NOTE: The reference implementation emits a snippet that does not reference instance-level state at the top level of the generated module. When the module scope already declares the snippet's name, the generated module then declares the name twice and fails to load. This is a defect of the reference implementation.
+
+## Static semantics: early errors {#sec-scopes-early-errors}
+
+- [[req:scope.duplicate]] It is an early error with code `declaration_duplicate` if a scope receives two bindings with the same name, unless at least one of the two is declared by a `var` declaration. Function parameters and the variables of the function body are in different scopes and do not conflict. This applies in particular to two function declarations with the same name at the top level of one function body, although ECMA-262 allows them there. It also applies in particular to: two names in one each context pattern, or an each context name that is equal to the index name; a context or index name that is also declared at the top level of the each block's body (`{@const}`, declaration tag, or snippet name); a snippet parameter name that is also declared at the top level of the snippet's body; two `{@const}` tags, declaration tags or snippet blocks with the same name in the same fragment; and an import of the instance script whose name is also declared at the top level of the module script.
+- [[req:scope.top-level-namespace]] It is an early error with code `declaration_duplicate` if a snippet block or a declaration tag at the top level of the root fragment declares a name that is also declared at the top level of the instance script (other than by an import declaration, which declares in the module scope).
+- [[req:scope.module-import-conflict]] It is an early error with code `declaration_duplicate_module_import` if a variable declaration (`var`, `let` or `const`) at the top level of the instance script declares a name that is declared by an import declaration of the module script.
+- [[req:scope.arguments]] It is an early error with code `invalid_arguments_usage` if an identifier reference `arguments` occurs in a component (in either script or in the template) or in a module and is not contained in a function declaration or function expression (including methods, getters and setters). Arrow functions do not count, because they do not bind `arguments`.
+
+> NOTE: Duplicate lexical declarations within one script are already early errors of ECMA-262 (`js_parse_error`, see [[ref:sec-source-text]]). Function declarations, class declarations and variable declarations of the instance script whose names are imported by the module script are not covered by [[ref:scope.module-import-conflict]]; they shadow the import.
+
+## Identifier resolution {#sec-identifier-resolution}
+
+### ResolveBinding ( name, scope ) {#sec-resolvebinding}
+
+```algorithm
+ResolveBinding(name, scope)
+1. If scope declares a binding for name, return that binding.
+2. If scope has a parent, return ResolveBinding(name, the parent of scope).
+3. Return unresolved.
+```
+
+A **reference** is an identifier in a reference position as defined by ECMA-262 (an IdentifierReference, including the identifier of a shorthand property), or one of the following names of the template: the name of a shorthand attribute (`{name}`) and of a shorthand `bind:`, `class:` or `style:` directive (`style:color` references `color`); the first segment of the name of a `use:`, `transition:`, `in:`, `out:` or `animate:` directive; and the first segment of the tag name of a component (`C` in `<C />`, `Foo` in `<Foo.Bar />`). The **scope of a reference** is the innermost scope that contains it.
+
+- [[req:scope.resolution]] Every reference in the instance script, module script and template MUST be resolved with ResolveBinding(name, the scope of the reference), regardless of whether the declaration precedes the reference in source order. A resolved reference denotes the binding; the runtime value is that of the binding's variable at the time of evaluation.
+- [[req:scope.global]] A reference for which ResolveBinding returns unresolved (and that is not a store subscription, see [[ref:sec-store-subscriptions]], or a rune name, see [[ref:sec-runes]]) is a **global reference**. When evaluated, it MUST be resolved against the global object as an ECMAScript reference with an unresolvable base in the global environment would be: a property of the global object is read, and a missing property throws a `ReferenceError`.
+
+> NOTE: The template is not an ECMAScript scope, but [[ref:scope.resolution]] gives it the same lexical behavior: template expressions see the bindings of the scopes that enclose them, and nothing else.
+
+## Runtime semantics {#sec-scopes-runtime}
+
+- [[req:scope.hygiene]] Names introduced by the implementation in generated code MUST NOT be observable: a component MAY declare and reference any name that is not reserved by [[ref:sec-dollar-prefix]], and every reference to such a name MUST denote the user's binding.
+- [[req:scope.hygiene-globals]] The same holds for global references: a global reference ([[ref:scope.global]]) MUST denote the property of the global object even when its name is one that the implementation uses in generated code.
+
+A template binding whose name is `$` or starts with `$$` is accepted ([[ref:scope.dollar.unchecked]]), but such names are reserved for the implementation ([[ref:sec-dollar-prefix]]), and the runtime behavior of a component that declares one is implementation-defined.
+
+> NOTE: In the reference implementation, a template binding named `$` collides with the namespace of its runtime helpers, and one named `$$anchor` or `$$props` collides with parameters of generated functions; the generated code then fails to load or throws when it runs.
+- [[req:scope.per-instance]] Each instantiation of a component MUST create fresh variables for the bindings of the instance scope and of the template scopes. Bindings of the module scope are created once, when the module of the component is evaluated, and MUST be shared by all instances.
+
+> EXAMPLE
+>
+> ```svelte
+> <script module>
+> 	let created = 0;
+> </script>
+>
+> <script>
+> 	created += 1;
+> 	const id = created;
+> </script>
+>
+> <p>{id}</p>
+> ```
+>
+> Each instance renders its own `id`; `created` counts all instances.

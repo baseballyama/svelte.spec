@@ -1,0 +1,37 @@
+---
+id: sec-event-other-elements
+title: Events on components and other elements
+---
+
+## Callback props {#sec-event-callback-props}
+
+A component communicates events to its parent through **callback props**: props whose values are functions that the component calls. By convention their names start with `on`, but nothing in the language distinguishes them from other props ([[ref:sec-props-rune]]).
+
+```svelte
+<!-- Stepper.svelte -->
+<script>
+	let { onincrement } = $props();
+</script>
+
+<button onclick={() => onincrement?.(1)}>+</button>
+```
+
+- [[req:event.component.prop]] An attribute of a component whose name starts with `on` MUST be passed to the component as a prop like any other attribute: no listener is added to any element, the value is not restricted to expressions (`onclick="text"` passes the String `"text"`), and it is evaluated as a prop ([[ref:sec-props-reading]]), not as a handler expression.
+- [[req:event.component.no-listener]] An event dispatched on an element rendered by a component MUST NOT call a function passed to the component as an `on`-prefixed prop, unless the component itself uses that prop as an event attribute or spreads it onto the element.
+- [[req:event.component.forward]] When a component spreads its props (or rest props) onto an element, the `on`-prefixed props become spread event handlers of that element ([[ref:sec-event-spread]]), so the parent's functions are called for the element's events.
+
+The early error `attribute_invalid_event_handler` and the warning `attribute_global_event_reference` do not apply to attributes of components ([[ref:sec-event-attributes-early-errors]]).
+
+## The svelte:element element {#sec-event-svelte-element}
+
+- [[req:event.svelte-element]] The event attributes of a `svelte:element` MUST be handled as spread event handlers ([[ref:sec-event-spread]]): handlers for delegated event types without the `capture` suffix are delegated, the others are managed listeners on the element, and handler expressions are evaluated with the other attributes of the element. This includes the attribute named exactly `on`, which handles events whose type is the empty String and is not set as an attribute.
+
+## Custom elements {#sec-event-custom-elements}
+
+- [[req:event.custom-element]] An event attribute of a custom element (a regular element whose name contains a hyphen, [[ref:sec-custom-elements]]) MUST be handled like that of any other regular element: it adds a listener (or a delegated handler) and is not set as a property or attribute of the custom element.
+
+## Special elements {#sec-event-special-elements}
+
+Event attributes of `svelte:window`, `svelte:document` and `svelte:body` are never delegated: each adds a managed listener ([[ref:sec-addmanagedlistener]]) to the window, the document or the body element, which is removed when the component is destroyed. Their classification ([[ref:sec-eventattributetarget]]), handler functions ([[ref:sec-createhandlerfunction]]) and passive rule ([[ref:event.attach.passive]]) are those of this chapter; the rest is specified by [[ref:sec-special-elements]].
+
+- [[req:event.special.after-delegated]] The handlers of bubble-phase event attributes of `svelte:body`, `svelte:document` and `svelte:window` MUST run after the delegated handlers of the same dispatch, in the order of the event path (body, then document, then window). When a delegated handler stops propagation, they MUST NOT run ([[ref:event.delegate.stop]]).

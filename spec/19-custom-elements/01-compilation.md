@@ -1,0 +1,87 @@
+---
+id: sec-custom-element-compilation
+title: Compiling a component as a custom element
+---
+
+## Static semantics {#sec-custom-element-compilation-static}
+
+A component is a **custom element component** if isCustomElement of its effective options is true ([[ref:sec-resolvecomponentoptions]]): either the `customElement` compile option is (or returns) `true`, or its `svelte:options` element has a `customElement` attribute whose value is not `null` ([[ref:sec-svelte-options-custom-element]]). The **custom element configuration** of the component is its customElementOptions Record ([[ref:sec-readcustomelementoption]]) if present, and otherwise an empty Record. Its fields [[Tag]], [[Props]], [[Shadow]] and [[Extend]] are used below; other properties of the object literal are ignored.
+
+- [[req:ce.compile.option-alone]] A component whose `svelte:options` element has a `customElement` attribute with a tag name MUST be a custom element component, and its tag MUST be defined ([[ref:ce.compile.define]]), even when the `customElement` compile option is `false`. The compiler emits the warning `options_missing_custom_element` in that case ([[ref:options.element.missing-custom-element]]).
+- [[req:ce.compile.null]] `customElement={null}` MUST NOT make a component a custom element component: when the `customElement` compile option is `false`, the component is an ordinary component.
+
+The following lists are determined by static analysis of a custom element component:
+
+- The **slot names**: the value of the `name` attribute of each `slot` element of the template, or `"default"` for a `slot` element without one ([[ref:sec-special-elements-legacy]]), without duplicates.
+- The **export names**: the exported name of each instance-script export of the component other than a prop (a function or constant exported with `export`, [[ref:sec-component-instantiation]]).
+- The **declared props**: the props of the component that are declared individually, in declaration order. In runes mode these are the properties of the `$props()` destructuring pattern other than the rest element; in legacy mode, the `export let` and `export var` declarations ([[ref:sec-annex-b-legacy]]). The name of a declared prop is the name under which it is passed (the property key of the pattern, for example `b-az` in `let { 'b-az': baz } = $props()`), and never starts with `$$`.
+- The **props definition** ([[ref:sec-props-definition]]).
+
+### PropDefinition Records {#sec-props-definition}
+
+A PropDefinition Record has the fields [[Name]] (a String), [[Attribute]] (a String or empty), [[Reflect]] (a Boolean) and [[Type]] (one of `"String"`, `"Number"`, `"Boolean"`, `"Array"`, `"Object"`, or empty).
+
+```algorithm
+PropsDefinition(component, configuration)
+1. Let definition be a new empty list.
+2. If configuration.[[Props]] is present, for each property p of configuration.[[Props]], in source order, do
+   a. Let name be the key of p.
+   b. Let d be the PropDefinition Record { [[Name]]: name, [[Attribute]]: the value of the `attribute` property of p's value if any, else empty, [[Reflect]]: true if the value of its `reflect` property is true, else false, [[Type]]: the value of its `type` property if any, else empty }.
+   c. If d.[[Type]] is empty and name is a declared prop of component whose fallback value is a Boolean literal (`true` or `false`), set d.[[Type]] to "Boolean".
+   d. Append d to definition.
+3. For each declared prop name of component, in declaration order, do
+   a. If definition contains no Record whose [[Name]] is name, append the PropDefinition Record { [[Name]]: name, [[Attribute]]: empty, [[Reflect]]: false, [[Type]]: empty } to definition.
+4. Return definition.
+```
+
+> NOTE: A prop that is not declared individually (for example one that the component reads from a rest element or from `let props = $props()`) is part of the props definition only if it is listed in the `props` property of the configuration. This is why the compiler warns with `custom_element_props_identifier` when such a component has no `props` configuration ([[ref:props.warn.custom-element]]).
+
+- [[req:ce.compile.boolean-inference]] A prop listed in the `props` configuration without a `type`, whose declaration has a Boolean literal as fallback value, MUST be treated as having the type `"Boolean"`.
+- [[req:ce.compile.no-inference-unlisted]] A declared prop that is not listed in the `props` configuration MUST have no type (its attribute values are passed as Strings), whatever its fallback value.
+
+## Static semantics: warnings {#sec-custom-element-compilation-warnings}
+
+- [[req:ce.compile.slot-no-deprecation]] In runes mode, a `slot` element in a custom element component MUST NOT cause the warning `slot_element_deprecated`, which it causes in other runes-mode components ([[ref:sec-special-elements-legacy]]): in a custom element component, `slot` elements are the way to render the element's light DOM children ([[ref:sec-custom-element-slots]]).
+
+## Static semantics: early errors {#sec-custom-element-compilation-early-errors}
+
+- [[req:ce.compile.slot-and-render-tag]] A custom element component MAY contain both `slot` elements and render tags: the compile error `slot_snippet_conflict`, which forbids that combination in other components ([[ref:sec-special-elements-legacy]]), MUST NOT be raised for a custom element component because of its `slot` elements. (It is still raised if the component also uses `$$slots`.)
+
+## Runtime semantics: client {#sec-custom-element-compilation-client}
+
+The client module of a custom element component, when evaluated, performs DefineComponentElement(component). The component is otherwise an ordinary component, with the differences listed in this sub-clause.
+
+### DefineComponentElement ( component ) {#sec-definecomponentelement}
+
+```algorithm
+DefineComponentElement(component)
+1. Let configuration be the custom element configuration of component.
+2. Let shadowInit be the Record { mode: "open" }.
+3. If configuration.[[Shadow]] is "none", set shadowInit to empty.
+4. Else if configuration.[[Shadow]] is an object literal, set shadowInit to the result of evaluating that object literal.
+5. Let extend be empty. If configuration.[[Extend]] is present, set extend to the result of evaluating it.
+6. Let C be CreateCustomElementClass(component, PropsDefinition(component, configuration), the slot names of component, the export names of component, shadowInit, extend) ([[ref:sec-createcustomelementclass]]).
+7. If configuration.[[Tag]] is a non-empty String, perform ? customElements.define(configuration.[[Tag]], C).
+8. Return unused.
+```
+
+The expressions of `shadow` and `extend` are evaluated in the scope of the module script of the component, after the module script's own top-level statements. When the component has `lang="ts"`, TypeScript syntax in the `extend` expression is removed like that of the scripts; only erasable syntax is supported there.
+
+- [[req:ce.compile.element]] The value exported by the client module of a custom element component MUST have a property `element` whose value is the class C of DefineComponentElement (or the class returned by `extend`, [[ref:ce.class.extend]]). C is a constructor whose prototype inherits from `HTMLElement.prototype`.
+- [[req:ce.compile.no-element]] The component of a component that is not a custom element component MUST NOT have an `element` property (its value is undefined).
+- [[req:ce.compile.define]] If the configuration has a non-empty tag, evaluating the client module MUST define that tag in the global `customElements` registry with C, so that `customElements.get(tag)` is the `element` property of the component.
+- [[req:ce.compile.no-define]] If the configuration has no tag, evaluating the client module MUST NOT define any custom element. The class can then be registered by user code with `customElements.define(name, Component.element)`, under any name.
+
+The behavior when the tag is the empty String (which [[ref:sec-validatecustomelementtagname]] accepts) is implementation-defined (Annex E).
+
+### Accessors {#sec-custom-element-accessors}
+
+- [[req:ce.compile.accessors]] The object returned by `mount` or `hydrate` for a custom element component (and the instance created by a host, [[ref:sec-custom-element-lifecycle]]) MUST have, for each declared prop, an enumerable accessor property with the prop's name. Its getter returns the current value of the prop. In runes mode this holds although components that are not custom element components have no such accessors.
+- [[req:ce.compile.accessor-sync]] Setting such an accessor property MUST update the prop and then perform Flush() ([[ref:sec-flush]]): when the assignment returns, the DOM and the effects that depend on the prop have been updated.
+- [[req:ce.compile.accessor-fallback]] In runes mode, setting such an accessor property to undefined MUST set the prop to its fallback value (as if the parent had passed undefined, [[ref:sec-props-rune]]).
+
+### Styles {#sec-custom-element-styles}
+
+- [[req:ce.compile.css-injected]] The styles of a custom element component MUST be injected by the compiled component, as with `css: "injected"` ([[ref:options.css.injected]]), whatever the value of the `css` option; the compiler does not return them as separate CSS. When an instance of the component is created, its style sheet is added to the root node of the instance's anchor: to the shadow root if the anchor is in a shadow tree, otherwise to the `head` of the document. A style sheet is added at most once per root node.
+
+The style sheet is added in an effect, so it is present after the next flush following the creation of the instance, not necessarily synchronously. Because styles are added to a shadow root, styles of the document (including `:global(...)` rules of other components) do not apply inside the shadow root of a host, and the styles of the component do not apply outside it. Shadow tree encapsulation is defined by [DOM](https://dom.spec.whatwg.org/#shadow-trees) and [CSS Scoping](https://www.w3.org/TR/css-scoping-1/).

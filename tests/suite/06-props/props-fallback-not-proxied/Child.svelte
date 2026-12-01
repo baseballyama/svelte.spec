@@ -1,0 +1,5 @@
+<script>
+	let { object = { count: 0 } } = $props();
+</script>
+
+<button onclick={() => object.count++}>{object.count}</button>

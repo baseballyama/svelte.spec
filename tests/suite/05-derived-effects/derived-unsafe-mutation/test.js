@@ -1,0 +1,9 @@
+import { defineTest } from '#harness';
+
+export default defineTest({
+	spec: ["derived.unsafe-mutation"],
+	description: "Writing to a source that was not created during the evaluation of a derived throws state_unsafe_mutation (client only)",
+	kind: 'runtime',
+	modes: ['client'],
+	runtimeError: 'state_unsafe_mutation'
+});

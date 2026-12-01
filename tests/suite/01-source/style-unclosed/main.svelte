@@ -1,0 +1,4 @@
+<p>a</p>
+
+<style>
+	p { color: red; }

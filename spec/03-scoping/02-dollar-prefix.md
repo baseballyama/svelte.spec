@@ -1,0 +1,38 @@
+---
+id: sec-dollar-prefix
+title: Reserved names
+---
+
+Names that start with `$` are reserved: `$name` denotes a store subscription ([[ref:sec-store-subscriptions]]) or a rune ([[ref:sec-runes]]), and names that start with `$$` are reserved for the implementation (`$$props`, `$$restProps` and `$$slots` are defined by Annex B and [[ref:sec-props-rune]]). This clause defines which declarations and references of such names are rejected.
+
+## Static semantics: early errors {#sec-dollar-prefix-early-errors}
+
+### CheckDeclaredName ( binding ) {#sec-checkdeclaredname}
+
+The abstract operation CheckDeclaredName is applied to every binding when it is declared, with the restrictions given by the requirements below.
+
+```algorithm
+CheckDeclaredName(binding)
+1. If binding is declared by a function parameter (including a rest parameter and the identifiers of a destructuring parameter), return unused.
+2. If binding is declared by a type-only import (`import type { $T } from '...'`, or a specifier written `type $T`), return unused.
+3. Let name be the name of binding.
+4. If name is `$`, throw a compile error with code `dollar_binding_invalid`.
+5. If the first code unit of name is `$`, throw a compile error with code `dollar_prefix_invalid`.
+6. Return unused.
+```
+
+- [[req:scope.dollar.binding]] It is an early error with code `dollar_binding_invalid` if CheckDeclaredName is applied to a binding named `$`.
+- [[req:scope.dollar.prefix]] It is an early error with code `dollar_prefix_invalid` if CheckDeclaredName is applied to a binding whose name starts with `$` and is not `$`. This includes names that start with `$$`.
+- [[req:scope.dollar.depth]] CheckDeclaredName MUST be applied to every binding of the instance script, the module script and a module whose declaring scope `s` satisfies FunctionDepth(`s`) ≤ 1 ([[ref:sec-functiondepth]]). This covers: the top level of both scripts (including blocks, `for` heads and `catch` parameters that are not inside a function body), imports, function and class names at those levels, the names of function expressions that occur outside any function body of the instance script, and, in the module script and in a module, declarations in the body of a top-level function.
+- [[req:scope.dollar.runes-declarations]] In runes mode, and in a module, CheckDeclaredName MUST additionally be applied to every binding declared by a variable declarator (`var`, `let`, `const`, including a declaration tag), a function declaration or a class declaration, at any depth.
+- [[req:scope.dollar.params-exempt]] Parameters of functions, methods and arrow functions MAY have names that start with `$`, at any depth and in either mode.
+- [[req:scope.dollar.type-import-exempt]] Type-only imports MAY have names that start with `$`.
+- [[req:scope.dollar.unchecked]] Bindings that are not covered by [[ref:scope.dollar.depth]] or [[ref:scope.dollar.runes-declarations]] are not checked and MAY start with `$`. In particular, each context and index names, snippet names and parameters, `{@const}` names, `{:then}` and `{:catch}` names, `let:` directive names, the names of class expressions ([[ref:scope.class-expression]]), and (in legacy mode) any declaration inside a function body of the instance script. The runtime behavior of a component with a template binding named `$` or starting with `$$` is implementation-defined ([[ref:sec-scopes-runtime]]).
+
+> NOTE: The depth limit preserves Svelte 4 behavior, where `$`-prefixed names were allowed below the top level of the component. A `$`-prefixed template binding shadows the store subscription of the same name: inside `{#each items as $item}`, `$item` denotes the each item.
+
+### Global references {#sec-dollar-global-references}
+
+- [[req:scope.dollar.global-reference]] It is an early error with code `global_reference_invalid` if a component or a module contains a reference whose name is `$`, or starts with `$$` and is not `$$props`, `$$restProps` or `$$slots`, and that reference does not resolve to a binding (ResolveBinding returns unresolved).
+
+> NOTE: A global variable with such a name can still be read as a property: `globalThis.$`. A reference `$name` with any other name is a store subscription or a rune; see [[ref:sec-store-subscription-classification]], which also defines when `$name` with an undeclared `name` is a `global_reference_invalid` error.

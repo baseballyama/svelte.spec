@@ -1,0 +1,198 @@
+---
+id: sec-elements
+title: Elements
+---
+
+## Syntax {#sec-elements-syntax}
+
+```grammar
+Element ::= SvelteOptionsElement / SpecialElement / ComponentElement / RegularElement
+ElementName ::= [^\t\n\u{B}\f\r \u{A0}\u{1680}\u{2000}-\u{200A}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}\u{FEFF}/>]+
+ElementNameEnd ::= __ / "/" / ">" / !.
+EndTag ::= "</" $=tag _ ">"
+```
+
+`ElementName` is the **tag name**: the code points after `<` up to (not including) the first white space code point, `/` or `>`. Every element production captures its tag name under `tag`; `EndTag` matches only an end tag whose name is exactly (case-sensitively) the tag name of the element it closes.
+
+```grammar
+RegularElement ::=
+    &("<" RegularElementVoidName) "<" $tag:ElementName StartTag "/"? ">"
+  / &("<" RegularElementRawTextName) "<" $tag:ElementName StartTag
+      ("/>" / ">" (!("</" $=tag ">") .)* "</" $=tag ">")
+  / &("<" "textarea" ElementNameEnd) "<" $tag:ElementName StartTag
+      ("/>" / ">" RegularElementTextareaContent RegularElementTextareaEnd)
+  / &("<" "li" ElementNameEnd) "<" $tag:ElementName StartTag
+      ("/>" / ">" (!RegularElementClosedByLi Node)* (EndTag / &RegularElementClosedByLi / RegularElementMismatchedEnd))
+  / &("<" ("dt" / "dd") ElementNameEnd) "<" $tag:ElementName StartTag
+      ("/>" / ">" (!RegularElementClosedByDt Node)* (EndTag / &RegularElementClosedByDt / RegularElementMismatchedEnd))
+  / &("<" "p" ElementNameEnd) "<" $tag:ElementName StartTag
+      ("/>" / ">" (!RegularElementClosedByP Node)* (EndTag / &RegularElementClosedByP / RegularElementMismatchedEnd))
+  / &("<" ("rt" / "rp") ElementNameEnd) "<" $tag:ElementName StartTag
+      ("/>" / ">" (!RegularElementClosedByRt Node)* (EndTag / &RegularElementClosedByRt / RegularElementMismatchedEnd))
+  / &("<" "optgroup" ElementNameEnd) "<" $tag:ElementName StartTag
+      ("/>" / ">" (!RegularElementClosedByOptgroup Node)* (EndTag / &RegularElementClosedByOptgroup / RegularElementMismatchedEnd))
+  / &("<" "option" ElementNameEnd) "<" $tag:ElementName StartTag
+      ("/>" / ">" (!RegularElementClosedByOption Node)* (EndTag / &RegularElementClosedByOption / RegularElementMismatchedEnd))
+  / &("<" ("thead" / "tbody") ElementNameEnd) "<" $tag:ElementName StartTag
+      ("/>" / ">" (!RegularElementClosedByTbody Node)* (EndTag / &RegularElementClosedByTbody / RegularElementMismatchedEnd))
+  / &("<" "tfoot" ElementNameEnd) "<" $tag:ElementName StartTag
+      ("/>" / ">" (!RegularElementClosedByTfoot Node)* (EndTag / &RegularElementClosedByTfoot / RegularElementMismatchedEnd))
+  / &("<" "tr" ElementNameEnd) "<" $tag:ElementName StartTag
+      ("/>" / ">" (!RegularElementClosedByTr Node)* (EndTag / &RegularElementClosedByTr / RegularElementMismatchedEnd))
+  / &("<" ("td" / "th") ElementNameEnd) "<" $tag:ElementName StartTag
+      ("/>" / ">" (!RegularElementClosedByTd Node)* (EndTag / &RegularElementClosedByTd / RegularElementMismatchedEnd))
+  / "<" !RegularElementExcludedName $tag:ElementName StartTag
+      ("/>" / ">" Fragment (EndTag / RegularElementMismatchedEnd))
+RegularElementVoidName ::= ("area" / "base" / "br" / "col" / "command" / "embed" / "hr" / "img"
+  / "input" / "keygen" / "link" / "meta" / "param" / "source" / "track" / "wbr" / i"!doctype") ElementNameEnd
+RegularElementRawTextName ::= ("script" / "style") ElementNameEnd
+RegularElementExcludedName ::= "svelte:" / RegularElementComponentName
+  / RegularElementVoidName / RegularElementRawTextName
+  / ("textarea" / "li" / "dt" / "dd" / "p" / "rt" / "rp" / "optgroup" / "option" / "thead"
+     / "tbody" / "tfoot" / "tr" / "td" / "th") ElementNameEnd
+RegularElementComponentName ::=
+    @UnicodeUppercaseLetter (RegularElementComponentNamePart / ".")* ElementNameEnd
+  / @UnicodeIDStart RegularElementComponentNamePart* ("." RegularElementComponentNamePart+)+ ElementNameEnd
+RegularElementComponentNamePart ::= @UnicodeIDContinue / "$" / "\u{200C}" / "\u{200D}"
+RegularElementMismatchedEnd ::= &("</" !($=tag ElementNameEnd))
+RegularElementTextareaContent ::= (AttributeValueExpression / !RegularElementTextareaEnd [^{])*
+RegularElementTextareaEnd ::= "</" i"textarea" (__ [^>]*)? ">"
+```
+
+```grammar
+RegularElementClosedByLi ::= "<" "li" ElementNameEnd
+RegularElementClosedByDt ::= "<" ("dt" / "dd") ElementNameEnd
+RegularElementClosedByP ::= "<" ("address" / "article" / "aside" / "blockquote" / "div" / "dl"
+  / "fieldset" / "footer" / "form" / "h1" / "h2" / "h3" / "h4" / "h5" / "h6" / "header"
+  / "hgroup" / "hr" / "main" / "menu" / "nav" / "ol" / "pre" / "p" / "section" / "table"
+  / "ul") ElementNameEnd
+RegularElementClosedByRt ::= "<" ("rt" / "rp") ElementNameEnd
+RegularElementClosedByOptgroup ::= "<" "optgroup" ElementNameEnd
+RegularElementClosedByOption ::= "<" ("option" / "optgroup") ElementNameEnd
+RegularElementClosedByTbody ::= "<" ("tbody" / "tfoot") ElementNameEnd
+RegularElementClosedByTfoot ::= "<" "tbody" ElementNameEnd
+RegularElementClosedByTr ::= "<" ("tr" / "tbody") ElementNameEnd
+RegularElementClosedByTd ::= "<" ("td" / "th" / "tr") ElementNameEnd
+```
+
+The alternatives of `RegularElement` are tried in order. A start tag whose name is a void element name ([[ref:sec-void-elements]]) has no content and no end tag. A nested `script` or `style` element ([[ref:sec-raw-text-elements]]) contains raw text up to its end tag. A `textarea` element contains text and expression tags up to its end tag. The elements with an optional end tag ([[ref:sec-implicitly-closed-elements]]) end in front of a start tag that closes them implicitly. Every other non-void regular element contains a `Fragment`. Except for raw text elements and `textarea`, a regular element whose content is followed by an end tag that does not name it ends without consuming that end tag (`RegularElementMismatchedEnd`); see [[ref:sec-implicitly-closed-elements]].
+
+The production `RegularElement` never matches a start tag whose name starts with `svelte:` or is a component name ([[ref:sec-element-classification]]); those start tags begin a special element or a component.
+
+- [[req:markup.element.syntax]] A regular element MUST consist of a start tag (`<`, the tag name, attributes, then `>` or `/>`), its content, and an end tag `</` tag name `>`, except as specified for void, self-closing, raw text and implicitly closed elements.
+- [[req:markup.element.end-tag-whitespace]] An end tag MAY contain white space between the tag name and `>`; it MUST NOT contain attributes or a `/` before `>`.
+- [[req:markup.element.end-tag-case]] The tag name of an end tag MUST match the tag name of the start tag exactly, including case: `<p>a</P>` does not close the `p` element.
+
+## Element classification {#sec-element-classification}
+
+### ClassifyElement ( name, ancestors ) {#sec-classifyelement}
+
+The kind of an element is determined from its tag name alone (and, for two names, from its ancestors):
+
+```algorithm
+ClassifyElement(name, ancestors)
+1. If name starts with `svelte:`, then
+   a. If name is one of `svelte:head`, `svelte:options`, `svelte:window`, `svelte:document`, `svelte:body`, `svelte:element`, `svelte:component`, `svelte:self`, `svelte:fragment`, `svelte:boundary`, return special element.
+   b. Throw a compile error with code `svelte_meta_invalid_tag`.
+2. If IsComponentName(name) is true, return component.
+3. If name is `title` and the nearest ancestor that is a regular element, a component or `svelte:head` is `svelte:head`, return title element ([[ref:sec-special-elements]]).
+4. If name is `slot` and no ancestor is a regular element with an attribute named `shadowrootmode`, return slot element ([[ref:sec-annex-b-legacy]]).
+5. Return regular element.
+```
+
+### IsComponentName ( name ) {#sec-iscomponentname}
+
+IsComponentName(name) is true if and only if name matches, in its entirety, either
+
+- a code point with the Unicode General_Category `Lu` followed by zero or more code points that are `$`, U+200C, U+200D, `.` or have the property `ID_Continue`; or
+- a code point with the property `ID_Start` followed by zero or more code points that are `$`, U+200C, U+200D or `ID_Continue`, followed by one or more groups each consisting of `.` and one or more such code points.
+
+- [[req:markup.classify.component-capitalized]] An element whose tag name starts with an uppercase letter (General_Category `Lu`) and otherwise consists of identifier code points and `.` MUST be a component ([[ref:sec-component-elements]]), not a regular element.
+- [[req:markup.classify.component-dotted]] An element whose tag name is a dotted identifier path (for example `ui.button`) MUST be a component, even if it starts with a lowercase letter.
+- [[req:markup.classify.custom-element]] An element whose tag name starts with an uppercase letter but contains a code point that is not an identifier code point or `.` (for example `A-b`) MUST NOT be a component; it is a regular element.
+- [[req:markup.classify.special]] An element whose tag name starts with `svelte:` MUST be one of the special elements of [[ref:sec-special-elements]]; any other `svelte:` name is the compile error `svelte_meta_invalid_tag`.
+- [[req:markup.classify.regular]] Every other element MUST be a regular element. In particular, a lowercase tag name that is not a known HTML, SVG or MathML element name is a regular element, never a reference to a component in scope.
+
+## Static semantics: element names {#sec-element-names}
+
+### IsValidElementName ( name ) {#sec-isvalidelementname}
+
+IsValidElementName(name) is true if and only if name matches, in its entirety, one of the following regular expressions (ECMAScript syntax, flag `u`):
+
+- `^![a-zA-Z]+$` (a document type declaration such as `!DOCTYPE`);
+- `^[a-zA-Z][a-zA-Z0-9]*:[a-zA-Z][a-zA-Z0-9-]*[a-zA-Z0-9]$` (a name with a namespace prefix, such as `svelte:head` or `xlink:foo`);
+- `^[a-zA-Z][a-zA-Z0-9]*(-[a-zA-Z0-9.\-_\u00B7\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u037D\u037F-\u1FFF\u200C-\u200D\u203F-\u2040\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD\u{10000}-\u{EFFFF}]*)?$` (an HTML, SVG or MathML element name, or a custom element name).
+
+- [[req:markup.name.invalid]] It is a compile error with code `tag_invalid_name` if the tag name of a start tag is neither a valid element name (IsValidElementName) nor a component name (IsComponentName). This includes an empty name (`<` followed by white space, `/` or `>`).
+- [[req:markup.name.valid-forms]] Names of the forms above MUST be accepted: ASCII names, names with one namespace prefix, custom element names (which may contain non-ASCII code points after the first `-`), and `!`-prefixed names.
+
+## Static semantics: warnings {#sec-elements-warnings}
+
+- [[req:markup.warning.component-name-lowercase]] The compiler MUST emit the warning `component_name_lowercase` for a regular element whose tag name is the name of an import binding of the instance script that is never referenced elsewhere.
+
+> NOTE: Such an element is a regular element (for example a custom element), not the imported component; the warning points out the likely mistake.
+
+## Void elements {#sec-void-elements}
+
+The **void element names** are `area`, `base`, `br`, `col`, `command`, `embed`, `hr`, `img`, `input`, `keygen`, `link`, `meta`, `param`, `source`, `track` and `wbr`, compared case-sensitively, and any name that is an ASCII case-insensitive match for `!doctype`.
+
+- [[req:markup.void.no-content]] A regular element with a void element name MUST have no content and no end tag; its start tag MAY end with `/>` or `>`.
+- [[req:markup.void.end-tag]] It is a compile error with code `void_element_invalid_content` if an end tag names a void element name.
+- [[req:markup.void.case-sensitive]] Void element names MUST be compared case-sensitively: `<bR>` is not a void element.
+
+## Self-closing tags {#sec-self-closing-tags}
+
+A start tag that ends with `/>` is **self-closing**. The `/` must be immediately followed by `>`.
+
+- [[req:markup.self-closing.empty]] A self-closing regular element MUST have empty content and no end tag, whatever its name.
+- [[req:markup.self-closing.space]] A start tag ending in `/` followed by white space and `>` is a syntax error (compile error `expected_token`).
+- [[req:markup.warning.self-closing]] The compiler MUST emit the warning `element_invalid_self_closing_tag` for a self-closing regular element unless its tag name, with every prefix matching `[a-zA-Z-]*:` removed, is a void element name, an SVG element name ([[ref:sec-namespaces]]) or a MathML element name.
+
+> NOTE: The HTML parser ignores the `/` of a self-closing tag of an HTML element, so `<div/>` followed by text would be parsed by a browser as a `div` containing that text. Svelte gives the self-closing form its XML meaning, which is why the warning exists.
+
+## Raw text and escapable raw text elements {#sec-raw-text-elements}
+
+A regular element named exactly `script` or `style` that is not a top-level `script` or `style` element of the component ([[ref:sec-source-text]]) is a **nested raw text element**.
+
+- [[req:markup.raw-text.content]] The content of a nested raw text element that is not self-closing MUST be the source text up to the first occurrence of `</script>` (respectively `</style>`), exactly (no white space, case-sensitive). It is a single text node whose value is the raw text, without character reference decoding, and without expression tags.
+- [[req:markup.raw-text.unterminated]] If there is no such occurrence, it is a syntax error (compile error `expected_token`).
+
+A regular element named exactly `textarea` has **escapable raw text** content.
+
+- [[req:markup.textarea.content]] The content of a `textarea` element that is not self-closing MUST be the longest sequence of text and expression tags (`{` expression `}`) that ends before the first match of the regular expression `</textarea(\s[^>]*)?>` with flag `i`; that match is the end tag. Element syntax is not recognized in the content.
+- [[req:markup.textarea.decoding]] When the content of a `textarea` contains an expression tag, its text chunks MUST be decoded with DecodeCharacterReferences(raw, true) (as attribute values are). The decoding of content that is a single text node follows the host HTML parser on the client and is otherwise implementation-defined (Annex E).
+- [[req:markup.textarea.block]] It is a compile error with code `block_invalid_placement` if an expression tag in `textarea` content starts with `{#`, and with code `tag_invalid_placement` if it starts with `{@`.
+- [[req:markup.textarea.eof]] If the content is not followed by an end tag, it is a syntax error (compile error `unexpected_eof`).
+- [[req:markup.textarea.value-conflict]] It is a compile error with code `textarea_invalid_content` if a `textarea` element has both non-empty content and an attribute named `value`.
+
+The runtime semantics of `textarea` content are in [[ref:sec-textarea-value]].
+
+## Runtime semantics: client {#sec-elements-runtime}
+
+### InstantiateRegularElement ( element, parent, anchor, namespace ) {#sec-instantiateregularelement}
+
+```algorithm
+InstantiateRegularElement(element, parent, anchor, namespace)
+1. Let ns be ElementNamespace(element, namespace) ([[ref:sec-namespaces]]).
+2. Let name be the tag name of element. If ns is the HTML namespace, set name to name converted to ASCII lowercase.
+3. Let el be the result of creating an element with local name name in namespace ns (as by `document.createElementNS`).
+4. Perform ApplyAttributes(element, el) ([[ref:sec-attribute-runtime]]), together with the directives of element ([[ref:sec-directives]]).
+5. If element is not a void element and its content is not handled specially ([[ref:sec-element-special-cases]]), perform InstantiateFragment(the content of element, el, null).
+6. Insert el into parent before anchor.
+7. Return el.
+```
+
+- [[req:markup.element.create]] A regular element MUST produce one DOM element with the element's tag name (ASCII-lowercased in the HTML namespace) in the namespace given by [[ref:sec-namespaces]], containing the DOM nodes of its content.
+- [[req:markup.element.lowercase]] In the HTML namespace, the local name of the DOM element MUST be the ASCII lowercase form of the tag name (`<dIV>` creates a `div` element). In the SVG and MathML namespaces the case MUST be preserved (`<clipPath>`).
+- [[req:markup.element.destroy]] When the fragment containing a regular element is destroyed, the DOM element MUST be removed from the document.
+- [[req:markup.element.noscript]] On the client, the content of a `noscript` element MUST NOT be instantiated: the element is created empty.
+- [[req:markup.element.script]] A nested `script` element MUST be created with its raw text as content.
+
+> NOTE: Elements created through an HTML template are inert; the reference replaces each nested `script` element by a freshly created copy after insertion so that the browser executes it. The conformance environment does not execute scripts, so this is not tested.
+
+## Runtime semantics: server {#sec-elements-server}
+
+- [[req:markup.element.server]] Server rendering MUST output a regular element as its start tag (the tag name, ASCII-lowercased in the HTML namespace, followed by the serialized attributes, [[ref:sec-attribute-runtime-server]]), its content and its end tag. A void element has no end tag. The content of `noscript` MUST be rendered.
+- [[req:markup.element.server-raw]] The content of a nested raw text element MUST be output verbatim (not escaped).
+
+> NOTE: How a `!doctype` element inside a component is rendered is implementation-defined (Annex E). Browsers ignore a document type declaration that is not at the start of a document.

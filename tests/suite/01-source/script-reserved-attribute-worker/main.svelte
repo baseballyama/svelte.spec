@@ -1,0 +1,1 @@
+<script worker></script>

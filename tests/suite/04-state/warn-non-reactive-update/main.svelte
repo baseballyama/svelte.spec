@@ -1,0 +1,7 @@
+<svelte:options runes />
+
+<script>
+	let count = 0;
+</script>
+
+<button onclick={() => count++}>{count}</button>

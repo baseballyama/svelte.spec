@@ -1,0 +1,21 @@
+---
+id: sec-annex-e-00-front
+title: Front matter and notational conventions
+---
+
+## Implementation-defined aspects of the front matter {#sec-annex-e-00-front-list}
+
+- The text of generated JavaScript and CSS, the module structure of compiled output, and the internal modules of the runtime (`svelte/internal` and its subpaths) ([[ref:sec-implementation-defined-behavior]]).
+- The abstract syntax tree returned by `parse` and `parseCss`, and the data structures used to represent abstract syntax ([[ref:sec-grammar-notation-abstract-syntax]]).
+- Comments inserted into the DOM or into server-rendered HTML (including hydration markers), white space that the HTML comparison of the conformance suite treats as insignificant, the order of attributes, and CSS scoping class names ([[ref:sec-requirement-markers-tests]]).
+- The wording of the messages of compile errors, compile warnings, runtime errors and runtime warnings, and any additional information they carry (URLs, frames, hints such as the reference implementation's suggestion to add `lang="ts"`), other than their codes ([[ref:sec-diagnostic-codes]]).
+- The positions reported with diagnostics, and whether they are given as code point offsets, UTF-16 code unit offsets, or line and column numbers ([[ref:sec-grammar-notation-semantics]]).
+- Which compile error is reported when a source text has more than one error condition, and the order in which compile warnings are reported ([[ref:sec-grammar-notation-syntax-errors]], [[ref:sec-conformance-compiler]]).
+- How a compile error and a compile warning are represented, provided their codes can be determined ([[ref:conformance.diag.compile-error]], [[ref:conformance.diag.compile-warning]]).
+- How a runtime error is represented and how the arguments of the `console.warn` call of a runtime warning are formatted, provided their codes can be determined ([[ref:conformance.diag.runtime-error]], [[ref:conformance.diag.runtime-warning]]).
+- In production mode, whether a condition for which a runtime error is required only in development mode is detected, and what is thrown if it is ([[ref:sec-diagnostic-codes-runtime-errors]]).
+- The exact set of TypeScript syntax accepted when [TS] is true, beyond the syntax exercised by the conformance suite ([[ref:sec-external-nonterminals-ecmascript-parser]]).
+- The version of Unicode used for the properties `ID_Start`, `ID_Continue` and General Category `Lu` ([[ref:sec-external-unicode]]).
+- Source maps.
+- The behavior of an implementation that does not claim an optional profile when it is given the compile options of that profile, other than the rejections required by [[ref:conformance.profile.experimental-async.gated]] and [[ref:conformance.profile.custom-renderers.gated]] ([[ref:sec-conformance-profiles]]).
+- The effect of compile options that only affect the generated text (for example `cssHash`, `outputFilename`, `cssOutputFilename`, `sourcemap`, `name`) ([[ref:sec-scope-subject-matter]]).

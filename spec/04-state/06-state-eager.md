@@ -1,0 +1,33 @@
+---
+id: sec-state-eager
+title: The $state.eager rune
+---
+
+`$state.eager(expression)` evaluates an expression against the most recent values of the state it reads, even while a batch that changed that state is still pending because of asynchronous work ([[ref:sec-async]]), and updates as soon as that state changes. It takes exactly one argument ([[ref:sec-runes-early-errors]]) and may be used in any expression position.
+
+- [[req:state.eager.anywhere]] A rune call of `$state.eager` MUST be accepted in any expression position, including a template expression, an attribute value and a variable initializer.
+
+## Runtime semantics: client {#sec-state-eager-runtime-client}
+
+### EvaluateEager ( fn ) {#sec-evaluateeager}
+
+`fn` is a function that evaluates the argument of the rune call.
+
+```algorithm
+EvaluateEager(fn)
+1. Let reaction be the currently running reaction, or null.
+2. If reaction is null, return ? fn().
+3. Let version be the eager version source of reaction, creating it with CreateSource(0) if reaction has none. All $state.eager calls evaluated by the same reaction share one eager version source.
+4. Perform Get(version).
+5. Evaluate fn() with the latest value of every source it reads, ignoring the values that pending batches hide from the current view, and record the sources it reads as the dependencies of a new eager effect E. Let value be the result.
+6. When one of the dependencies of E changes, schedule, in a microtask, a synchronous flush that increments version. This re-runs reaction.
+7. Return value.
+```
+
+- [[req:state.eager.outside-reaction]] Outside a reaction (for example in an event handler or at the top level of a script), `$state.eager(e)` evaluates to the value of `e`.
+- [[req:state.eager.no-pending]] When no batch is pending, `$state.eager(e)` in a template expression evaluates to the same value as `e` and is updated when the state that `e` reads changes.
+- [[req:state.eager.pending]] When a change to state read by `e` belongs to a batch that is waiting for asynchronous work (with `experimental.async`), a template expression containing `$state.eager(e)` MUST show the new value without waiting for that work, while other expressions that read the same state keep showing the old value until the batch is committed.
+
+## Runtime semantics: server {#sec-state-eager-runtime-server}
+
+- [[req:state.eager.server]] On the server, `$state.eager(e)` evaluates to the value of `e`.

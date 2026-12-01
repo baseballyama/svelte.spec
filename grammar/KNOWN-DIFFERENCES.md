@@ -1,6 +1,7 @@
 # Known differences between the PEG and the reference parser
 
-The notation is a plain PEG plus external nonterminals. The reference parser is
+The notation is a PEG plus external nonterminals and captures/back-references
+(`$name:e`, `$=name`; CONTRIBUTING.md section 5). The reference parser is
 a hand-written, stack-based recursive-descent parser. Some of its behavior is
 context-sensitive and cannot be written as a PEG production. This file lists
 those places, says how the specification is expected to handle each one, and
@@ -24,11 +25,28 @@ top level. Those belong to the conformance suite and to `test-externals.js`.
 ## KD-1 End tag names must match the start tag
 
 `<div></span>` is rejected by the reference (`element_invalid_closing_tag`). A
-PEG cannot check that two names are equal. **Spec:** `EndTag` accepts any name.
-An early error requires the end tag name to equal the name of the element it
-closes. The error codes `element_invalid_closing_tag` and
-`element_invalid_closing_tag_autoclosed` are listed in
-`early-error-codes.json`.
+plain PEG cannot check that two names are equal; the capture/back-reference
+extension can. **Spec:** capture the start tag name and match the end tag with a
+back-reference, as the mini fixture does
+(`fixtures/mini/spec/02-markup/02-elements.md`):
+
+```
+RegularElement ::= ... / "<" $tag:ElementName RegularElementAttributes ("/>" / ">" Fragment EndTag)
+EndTag ::= "</" $=tag _ ">"
+```
+
+`EndTag` sees the `tag` captured by the innermost enclosing `RegularElement`
+invocation (dynamic scope), and the comparison is exact (case-sensitive), as in
+the reference. With this, `<div></span>` is rejected by the grammar and the
+differential test counts it as "both reject". On the mini fixture this removed
+the `early-error element_invalid_closing_tag` row (1 file, now a match).
+
+`element_invalid_closing_tag` and `element_invalid_closing_tag_autoclosed` are
+still listed in `early-error-codes.json`, so a spec that keeps an any-name
+`EndTag` plus an early error remains valid. The `_autoclosed` case
+(`<p><pre></pre></p>`: `<pre>` implicitly closes the `p`, so `</p>` has nothing
+to close) depends on KD-2, not on name equality. It stays "allowed" for the
+mini fixture, which does not model implicit closing.
 
 ## KD-2 Implicitly closed elements
 
@@ -45,23 +63,18 @@ element with an omissible end tag a production that may end in front of the
 start tags that close it. The second case needs the name of an ancestor, so
 it is context-sensitive. **Spec:** handle it in a "Supplemental syntax"
 paragraph of the markup chapter (a tree-construction step, like HTML's), or
-use a notation extension (below). Until then the differential test reports
-such files as `false-reject @ ... near "</element"`. They are real
-mismatches; nothing allows them.
+with the capture extension. Until then the differential test reports such
+files as `false-reject @ ... near "</element"` (with the KD-1 back-reference in
+place, the failure is reported at the end tag, `expected $=tag "li"`, rather
+than at the end of input). They are real mismatches; nothing allows them.
 
-Notation extension that would make KD-1 and KD-2 expressible (proposal only,
-not implemented): a capture and a back-reference, scoped to one invocation of
-the enclosing production.
-
-```
-RegularElement ::= "<" $tag:ElementName ... ">" Fragment "</" $=tag _ ">"
-```
-
-`$x:e` matches `e` and binds the matched text to `x`. `$=x` matches exactly the
-text bound to `x`, case-sensitively. A `$=x` in a nonterminal called from the
-production can see bindings of its callers (dynamic scope). That makes
-"close up to the named ancestor" expressible. Packrat memoization must then
-key on the visible bindings as well as the position.
+A `$=tag` only sees the innermost `tag`, so the ancestor names are not
+directly visible. A possible encoding (a sketch, not implemented or tested in
+the mini fixture): let an element end without consuming anything in front of
+an end tag that does not name it, `&("</" !($=tag _ ">"))`, and let the
+ancestors check the name in turn. If no ancestor matches, the outermost
+`Fragment` cannot consume the end tag and the whole match fails, like the
+reference's `element_invalid_closing_tag`.
 
 ## KD-3 Raw text elements
 

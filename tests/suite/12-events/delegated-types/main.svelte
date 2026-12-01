@@ -1,0 +1,54 @@
+<script>
+	const log = (e) => console.log(e.type + ' attribute');
+</script>
+
+<div id="parent">
+	<span
+		onbeforeinput={log}
+		onclick={log}
+		onchange={log}
+		ondblclick={log}
+		oncontextmenu={log}
+		onfocusin={log}
+		onfocusout={log}
+		oninput={log}
+		onkeydown={log}
+		onkeyup={log}
+		onmousedown={log}
+		onmousemove={log}
+		onmouseout={log}
+		onmouseover={log}
+		onmouseup={log}
+		onpointerdown={log}
+		onpointermove={log}
+		onpointerout={log}
+		onpointerover={log}
+		onpointerup={log}
+		ontouchend={log}
+		ontouchmove={log}
+		ontouchstart={log}
+		onfocus={log}
+		onblur={log}
+		onmouseenter={log}
+		onmouseleave={log}
+		onsubmit={log}
+		onkeypress={log}
+		onwheel={log}
+		onscroll={log}
+		onpointerenter={log}
+		onpointerleave={log}
+		onpointercancel={log}
+		ontouchcancel={log}
+		onload={log}
+		ontoggle={log}
+		ondragstart={log}
+		ondrop={log}
+		oncopy={log}
+		onpaste={log}
+		onreset={log}
+		onselect={log}
+		onanimationend={log}
+		ontransitionend={log}
+		ongotpointercapture={log}
+	></span>
+</div>

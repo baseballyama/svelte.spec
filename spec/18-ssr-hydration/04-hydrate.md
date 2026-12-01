@@ -1,0 +1,58 @@
+---
+id: sec-api-hydrate
+title: The hydrate function
+---
+
+`hydrate` is exported by the `svelte` module. Like `mount`, it creates a root instance of a component compiled with `generate: "client"`; instead of creating new DOM nodes, it adopts the nodes of the `body` of a server output of the same component that are children of the target ([[ref:sec-hydration]]).
+
+```js
+import { hydrate } from 'svelte';
+import App from './App.svelte';
+
+const app = hydrate(App, {
+	target: document.querySelector('#app'),
+	props: { name: 'world' }
+});
+```
+
+## hydrate ( component, options ) {#sec-hydrate}
+
+The options are those of `mount` ([[ref:sec-mount]]), except that `anchor` and `renderer` are not used, `intro` defaults to false ([[ref:transition.intro.hydrate-option]]), and the option `recover` is added:
+
+| Option | Meaning | Default |
+|---|---|---|
+| `recover` | whether a failed hydration falls back to emptying the target and mounting the component | true |
+
+```algorithm
+hydrate(component, options)
+1. Let target be options.target. If options.intro is undefined, the intro option is false.
+2. Let start be the first child node of target that is the hydration start marker of a root instance ([[ref:sec-hydration-markers]]), or none if there is no such child.
+3. If start is none, let failure be a hydration failure without a warning, and go to step 6.
+4. Let completion be Completion(HydrateRoot(component, options, start)) ([[ref:sec-hydrateroot]]).
+5. If completion is a normal completion, return completion.[[Value]]. Otherwise let failure be completion.[[Value]].
+6. If failure is a Svelte runtime error, throw failure.
+7. If options.recover is false, throw a runtime error with code `hydration_failed`.
+8. Remove every child node of target.
+9. Return ? mount(component, options) ([[ref:sec-mount]]).
+```
+
+A hydration failure is raised by HydrateRoot when the DOM does not have the structure that the component expects, after emitting the warning `hydration_mismatch` ([[ref:sec-hydration-mismatch]]). A user exception thrown during hydration, for example by an instance script, also makes the hydration fail.
+
+## Requirements {#sec-hydrate-requirements}
+
+- [[req:api.hydrate.adopt]] When the target contains, as children, the `body` of a server output of the component rendered with props equal to the hydration props, `hydrate` MUST adopt the existing nodes: the elements of the server output remain in the document and become the elements of the instance, and no second copy of the content is created.
+- [[req:api.hydrate.interactive]] After `hydrate`, the instance MUST behave as an instance created by `mount`: its event handlers are attached to the adopted elements, and changes of its state update the adopted DOM.
+- [[req:api.hydrate.returns]] `hydrate` MUST return the instance exports object of the root instance ([[ref:sec-component-instance-exports]]).
+- [[req:api.hydrate.options]] The `props` and `context` options of `hydrate` MUST have the meaning they have for `mount`.
+- [[req:api.hydrate.surrounding]] Child nodes of the target that precede or follow the server output of the component MUST be kept, in place, by a successful hydration.
+- [[req:api.hydrate.no-output]] When the target does not contain a server output of a component as children (for example when it is empty, or contains only HTML that was not produced by server rendering, or contains the server output only inside another element), `hydrate` with `recover` not false MUST remove every child node of the target and mount the component in it, as `mount` does.
+- [[req:api.hydrate.no-output-no-recover]] In the situation of [[ref:api.hydrate.no-output]], `hydrate` with `recover: false` MUST throw a runtime error with code `hydration_failed`.
+- [[req:api.hydrate.mismatch-recover]] When hydration fails because of a hydration mismatch ([[ref:sec-hydration-mismatch]]), `hydrate` with `recover` not false MUST remove every child node of the target, including nodes that precede or follow the server output, and mount the component in it, as `mount` does; the instance exports object of that instance is returned.
+- [[req:api.hydrate.mismatch-no-recover]] When hydration fails because of a hydration mismatch, `hydrate` with `recover: false` MUST throw a runtime error with code `hydration_failed`.
+- [[req:api.hydrate.user-exception]] When a user exception is thrown during hydration and is not handled by an error boundary, `hydrate` with `recover` not false MUST remove every child node of the target and mount the component as `mount` does; if mounting throws, `hydrate` throws that exception.
+- [[req:api.hydrate.user-exception-no-recover]] When a user exception is thrown during hydration and is not handled by an error boundary, `hydrate` with `recover: false` MUST throw a runtime error with code `hydration_failed`.
+- [[req:api.hydrate.svelte-error]] When a Svelte runtime error is thrown during hydration and is not handled by an error boundary, `hydrate` MUST throw that error, whatever the value of `recover`, and MUST NOT mount the component again.
+
+The state of the target after `hydrate` throws `hydration_failed` is implementation-defined (Annex E). Whether the implementation reports a user exception that makes hydration fail (the reference writes it with `console.warn`) is implementation-defined.
+
+> NOTE: Because a failed hydration discards the server-rendered DOM and creates it again, a mismatch costs a second rendering and may lose state that the user entered before hydration (such as text typed into an input). The repairs specified in [[ref:sec-hydration-repairs]] avoid such failures for the common differences between the server and the client.

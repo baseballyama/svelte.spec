@@ -1,0 +1,27 @@
+---
+id: sec-svelte-motion
+title: The svelte/motion module
+---
+
+The module `svelte/motion` provides values that move towards a target over time: the classes `Spring` ([[ref:sec-spring]]) and `Tween` ([[ref:sec-tween]]), the deprecated store factories `spring` and `tweened` ([[ref:sec-motion-legacy-stores]]), and the media query `prefersReducedMotion` ([[ref:sec-prefers-reduced-motion]]).
+
+- [[req:lib.motion.exports]] The module `svelte/motion` MUST export `Spring`, `Tween`, `spring`, `tweened` and `prefersReducedMotion`.
+
+The values of `Spring` and `Tween` objects advance in frame tasks ([[ref:sec-frame-tasks]]). Their `current` and `target` values are stored in sources, so reading them in a reaction makes the reaction depend on them, and their methods write those sources with Set ([[ref:sec-set]]); in particular, calling `set` (or assigning `target`) on an object created outside a derived while that derived is evaluated throws `state_unsafe_mutation` ([[ref:sec-state-unsafe-mutation]]).
+
+- [[req:lib.motion.unsafe-mutation]] Calling `set` on a `Spring` or `Tween` that was not created during the current evaluation of a derived, from inside that evaluation, MUST throw a runtime error with code `state_unsafe_mutation`; calling it on an object created during that evaluation MUST NOT throw.
+
+## Value types {#sec-motion-value-types}
+
+A `Spring` can animate a **springable value**: a Number, a Date object (a value for which `Object.prototype.toString` returns `"[object Date]"`), an Array of springable values, or an object whose enumerable properties are springable values. A `Tween` can animate any value for which its interpolation function ([[ref:sec-getinterpolator]]) returns an interpolator.
+
+## prefersReducedMotion {#sec-prefers-reduced-motion}
+
+`prefersReducedMotion` is an instance of `MediaQuery` of `svelte/reactivity` ([[ref:sec-mediaquery]]) created, when the module is evaluated, for the media query `(prefers-reduced-motion: reduce)` ([Media Queries 5](https://drafts.csswg.org/mediaqueries-5/#prefers-reduced-motion)).
+
+- [[req:lib.motion.reduced.instance]] `prefersReducedMotion` MUST be an instance of the `MediaQuery` class exported by `svelte/reactivity`.
+- [[req:lib.motion.reduced.current]] On the client, `prefersReducedMotion.current` MUST be the `matches` value of the `MediaQueryList` returned by `window.matchMedia("(prefers-reduced-motion: reduce)")`.
+- [[req:lib.motion.reduced.reactive]] On the client, reading `prefersReducedMotion.current` in a reaction MUST make the reaction re-run when that `MediaQueryList` dispatches a `change` event.
+- [[req:lib.motion.reduced.server]] During server rendering, `prefersReducedMotion.current` MUST be `false`.
+
+> NOTE: Because `prefersReducedMotion` is created when the module is evaluated, evaluating `svelte/motion` on the client requires `window.matchMedia` (the reference throws a `TypeError` while evaluating the module in a host without it). The conformance harness's DOM does not implement `matchMedia`; the tests of this chapter install a minimal implementation before they import `svelte/motion`.

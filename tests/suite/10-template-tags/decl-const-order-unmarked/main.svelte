@@ -1,0 +1,5 @@
+{#if true}
+	{const a = 1}
+	{@const b = a + 1}
+	<p>{b}</p>
+{/if}

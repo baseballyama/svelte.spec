@@ -1,0 +1,16 @@
+---
+id: sec-annex-e-element-directives
+title: Actions, attachments, class and style directives
+---
+
+## Implementation-defined aspects of actions, attachments, class and style directives {#sec-annex-e-element-directives-list}
+
+- The meaning of a `use:` directive whose name does not start with an IdentifierName, or starts with a reserved word, and of a shorthand `class:` or `style:` directive whose name is not an IdentifierName or is a reserved word (for example `use:foo-bar`, `class:foo-bar` or `style:--x` without a value) ([[ref:sec-use-directive-static-semantics]], [[ref:sec-class-directive-syntax]], [[ref:sec-style-directive-syntax]]). The reference does not reject them and generates code that evaluates a different expression (`foo - bar`, `--x`).
+- Whether a Symbol that was not returned by `createAttachmentKey` is recognized as an attachment key in a spread object; the reference recognizes every Symbol whose description is `@attach` ([[ref:sec-attachment-keys]]).
+- For an attach tag on a component: the value stored in the props under its attachment key, when and how often the attachment expression is evaluated, and whether the attachment is cleaned up and called again when a signal read by the expression changes but the expression evaluates to the same function ([[ref:sec-attach-component]]).
+- The order of the classes in the value of the `class` attribute of an element with `class:` directives, the white space between them, whether a class that is in the `class` attribute and also set by a truthy directive appears once or twice in the attribute value, and whether an empty `class` attribute remains after an update that removes the last class ([[ref:sec-classtokenset]]).
+- How a falsy `class:` directive removes its class name from a `class` attribute value in which the name is adjacent to a white space code point that is not ASCII white space (U+000B, U+00A0, U+FEFF); the reference treats these code points as separators when removing the name ([[ref:sec-classtokenset]]).
+- The text of the `style` attribute of an element with `style:` directives (order of the declarations, white space, separators and trailing `;`), how a `style` attribute value that is not a well-formed declaration list (unbalanced quotes, parentheses or comments) is split into declarations, and whether an empty `style` attribute remains after an update that removes the last declaration ([[ref:sec-styledeclarations]]).
+- The effect of `class:` and `style:` directives on `<svelte:window>`, `<svelte:document>` and `<svelte:body>`; the reference accepts them and ignores them ([[ref:sec-class-directive-runtime]], [[ref:sec-style-directive-runtime]]).
+- The order in which the parameter expression of a `use:` directive and the render effects of the template are re-evaluated within one flush, beyond the ordering of `update` calls relative to the effects of [[ref:sec-effect-ordering]] ([[ref:sec-applyaction]]).
+- The wording of the messages of `directive_missing_name`, `directive_invalid_value`, `style_directive_invalid_modifier`, `component_invalid_directive`, `illegal_await_expression`, `attribute_invalid_sequence_expression` (which mentions runes mode also when it is reported in legacy mode for an attach tag on a component), `expected_whitespace` and `expected_tag`.

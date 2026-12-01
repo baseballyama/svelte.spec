@@ -1,0 +1,79 @@
+---
+id: sec-scoped-styles
+title: Scoped styles
+---
+
+This clause specifies which elements the rules of a component's style sheet apply to once the style sheet is in the document ([[ref:sec-css-output]]). Each rule is replaced by an **effective rule**, obtained from the analysis results of [[ref:sec-css-selector-analysis]]; the effective rules are ordinary CSS and are interpreted as such by the document ([CSS Cascading and Inheritance](https://www.w3.org/TR/css-cascade-5/), [Selectors Level 4](https://www.w3.org/TR/selectors-4/)), where the class selector `.S` written below matches exactly the element instances that bear the component scope ([[ref:sec-css-scoped-elements]]).
+
+## The effective style sheet {#sec-effective-style-sheet}
+
+The **effective style sheet** of a component is obtained from its style sheet as follows.
+
+1. Each top-level rule and each nested rule that is not nested in the block of a global block rule, and whose selector list has no used complex selector, is removed (with its block).
+2. In each remaining selector list (except those of rules nested in the block of a global block rule), the complex selectors that are not used are removed.
+3. Each rule that is a lone global block (`:global { ... }`) is replaced by the contents of its block.
+4. Every other selector list of a rule is replaced by its **effective selector list** ([[ref:sec-effective-selector]]).
+5. The content of `@keyframes` at-rules is unchanged, and their names are scoped as specified by [[ref:sec-css-keyframes]]. Declarations are unchanged except for `animation` and `animation-name` declarations ([[ref:sec-css-keyframes]]). Every other at-rule (`@media`, `@supports`, `@layer`, `@container`, `@font-face`, `@import`, `@page`, `@charset`, `@namespace`, and unknown at-rules) is kept, and the rules inside it are processed in the same way.
+
+An implementation MAY additionally remove rules that have no observable effect (rules without declarations whose nested rules are all removed), MAY minify white space, and MAY keep unused rules as comments; none of this is observable.
+
+- [[req:css.scope.unused]] An unused complex selector MUST NOT match any element: a rule applies only through its used complex selectors, even if an element later acquires the classes or attributes that the selector requires.
+- [[req:css.scope.at-rules]] Rules inside conditional group at-rules (`@media`, `@supports`, `@layer`, `@container`) MUST be scoped in the same way as top-level rules; other at-rules MUST be kept unchanged.
+
+## Effective selectors {#sec-effective-selector}
+
+### ScopeSelectorList ( list, state ) {#sec-scopeselectorlist}
+
+The effective selector list of the selector list of a rule R is ScopeSelectorList(list, state), where state is a record whose field [[Bumped]] is true if some ancestor rule of R has local selectors ([[ref:sec-global-blocks]]), and false otherwise. ScopeSelectorList applies ScopeComplexSelector to each complex selector of list, in order, with the same state record.
+
+### ScopeComplexSelector ( c, state ) {#sec-scopecomplexselector}
+
+```algorithm
+ScopeComplexSelector(c, state)
+1. Let before be state.[[Bumped]].
+2. For each relative selector r of c, in order, do
+   a. If r satisfies IsGlobalRelativeSelector, then
+      i. Let g be the first simple selector of r.
+      ii. If g has arguments, replace g by the selectors of its argument list, unchanged.
+      iii. Else (a bare :global), remove g; if the combinator of r is the descendant combinator, also remove that combinator, so that the remaining simple selectors of r (if any) are appended to the compound selector of the preceding relative selector; if the rule of c has a parent rule and r has no combinator, put a nesting selector & in the place of g.
+      iv. Continue with the next r.
+   b. Replace each :global(...) simple selector of r by the selectors of its argument list, and remove each bare :global simple selector of r.
+   c. If r is scoped ([[ref:sec-applyselector]]), r does not consist of a single :is(...) or :where(...) pseudo-class, and r contains no nesting selector, then
+      i. If state.[[Bumped]] is false, let m be the class selector .S; otherwise let m be :where(.S).
+      ii. Set state.[[Bumped]] to true.
+      iii. If r contains a simple selector that is not a pseudo-class or pseudo-element selector, add m to the compound selector of r (if the last such simple selector is * without a namespace, m replaces it). Otherwise, unless the first simple selector of r is :root or :host, add m to the compound selector of r.
+3. For each pseudo-class selector p in c named is, where, has or not that has arguments, apply ScopeSelectorList(the arguments of p, state).
+4. Set state.[[Bumped]] to before.
+```
+
+The selectors in the arguments of `:global(...)` and of pseudo-element selectors are not scoped. Inside `:is`, `:where`, `:has` and `:not`, only the relative selectors that the analysis marked as scoped receive the scope requirement; for `:not`, these are only the relative selectors of argument selectors with more than one relative selector ([[ref:sec-relativeselectormightapply]]).
+
+> EXAMPLE: With scope class `.S`: `p` becomes `p.S`; `div p` becomes `div.S p:where(.S)`; `div > *` becomes `div.S > :where(.S)`; `p :global(.x)` becomes `p.S .x`; `:global(.x) p` becomes `.x p.S`; `div :global.x` becomes `div.S.x`; `p:is(.a, .b)` becomes `p.S:is(.a:where(.S), .b:where(.S))`; `p:not(.c)` becomes `p.S:not(.c)`; `:root p` becomes `:root p.S`; `div { p { ... } }` becomes `div.S { p:where(.S) { ... } }`.
+
+## Runtime semantics {#sec-scoped-styles-runtime}
+
+- [[req:css.scope.only-own-elements]] A rule of a component's style sheet whose effective selector contains the scope requirement in its subject compound selector MUST NOT apply to elements rendered by other components (including child components and parents), nor to elements created by `{@html ...}`.
+- [[req:css.scope.own-elements]] Such a rule MUST apply to every element instance of the component that matches its effective selector, in every instance of the component, including elements in blocks, in snippets (wherever the snippet is rendered) and in the children passed to other components.
+- [[req:css.scope.per-component]] Two different components MUST have different scopes: a selector of one component never matches an element of the other on account of the scope requirement, even if their style sheets are identical.
+- [[req:css.scope.descendant]] In a scoped complex selector, every scoped relative selector, not only the subject, MUST be matched by an element that bears the component scope: `div p` does not match a `p` of the component whose only `div` ancestor belongs to another component.
+- [[req:css.scope.specificity]] A scoped complex selector MUST have the specificity of the selector as written plus (0,1,0), regardless of how many of its relative selectors are scoped; a selector in which no relative selector is scoped, or whose only scope requirements are inside `:where(...)`, keeps its specificity.
+- [[req:css.scope.specificity-nested]] A nested rule whose ancestor rule has local selectors MUST NOT receive an additional (0,1,0): its specificity is that of CSS nesting applied to the effective selectors.
+- [[req:css.scope.specificity-is]] For `:is(...)`, `:has(...)` and `:not(...)`, the (0,1,0) is counted once for the whole complex selector: when it is already added outside the pseudo-class, the scope requirements inside do not increase the specificity; for a relative selector consisting only of `:is(...)`, the scope requirement inside it adds the (0,1,0).
+- [[req:css.scope.where]] A relative selector consisting only of `:where(...)` MUST NOT receive the scope requirement itself; its argument selectors do, inside the zero-specificity `:where`, so the effective selector has the specificity of the selector as written.
+
+### :global {#sec-scoped-styles-global}
+
+- [[req:css.global.fn]] A relative selector that satisfies IsGlobalRelativeSelector MUST be matched without the scope requirement, as if `:global(` and `)` were absent: `:global(body)` matches the document body, and `div :global(strong)` matches any `strong` element inside a `div` of the component.
+- [[req:css.global.fn-compound]] `:global(...)` inside a compound selector with other simple selectors (`p:global(.x)`, `:global(.x).y`) MUST be replaced by its argument, the compound selector remaining scoped.
+- [[req:css.global.fn-list]] A complex selector that is a single `:global(...)` whose argument list has several complex selectors MUST match each of them, globally.
+- [[req:css.global.block]] The rules in the block of a lone global block (`:global { ... }`) MUST be global: they apply to any matching element of the document, without the scope requirement.
+- [[req:css.global.block-prefixed]] The rules in the block of a global block rule `X :global { ... }` MUST be matched as CSS nesting rules of `X`, where `X` is scoped and the nested selectors are not.
+- [[req:css.global.block-inline]] In a complex selector `X :global Y`, `Y` and everything after it MUST be matched without the scope requirement, while `X` is scoped; `X :global.y` means `X.y`.
+- [[req:css.global.block-nested]] A bare `:global` at the start of a nested rule (`div { :global.x { ... } }`, `div { :global { ... } }`) MUST refer to the parent rule's elements without scoping what follows it: `div { :global.x { ... } }` matches the scoped `div` elements that have class `x`.
+- [[req:css.global.root]] `:root`, `:host` and the view-transition pseudo-elements MUST NOT receive the scope requirement; in `:root p`, `p` is scoped; in `:root:has(p)`, `p` is scoped and the selector gains no specificity from scoping.
+- [[req:css.global.nested-rules]] Rules nested in the block of a rule whose selector list is global (`:global(.x) { p { ... } }`) MUST be scoped as usual, with the (0,1,0) added.
+
+### Nesting {#sec-scoped-styles-nesting}
+
+- [[req:css.nesting.scope]] A relative selector that contains a nesting selector `&` MUST NOT receive the scope requirement: it is matched through the parent rule's effective selector (`p { &:hover { ... } }` matches hovered scoped `p` elements).
+- [[req:css.nesting.implicit]] A nested rule without `&` MUST be matched as a descendant of the parent rule's elements, as in CSS nesting, with its own selectors scoped.

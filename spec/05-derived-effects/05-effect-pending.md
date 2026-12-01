@@ -1,0 +1,35 @@
+---
+id: sec-effect-pending
+title: Pending work
+---
+
+The rune `$effect.pending()` returns the number of promises that are pending in the current boundary, not including child boundaries. Its interaction with asynchronous rendering is specified by [[ref:sec-async]]; this clause specifies its general behavior.
+
+## Static semantics {#sec-effect-pending-static}
+
+`$effect.pending()` has no placement restriction. Arguments are not checked by the compiler; they are ignored.
+
+## Runtime semantics: client {#sec-effect-pending-runtime-client}
+
+### EvaluateEffectPending ( ) {#sec-evaluateeffectpending}
+
+```algorithm
+EvaluateEffectPending()
+1. If the current effect is null, throw a runtime error with code effect_pending_outside_reaction.
+2. Let b be the nearest boundary that contains the current effect (a `svelte:boundary`, or the boundary that the implementation places at the root of a mounted component tree), or null.
+3. If b is null, return 0.
+4. Let count be the reactive value holding the number of pending promises of b, excluding child boundaries.
+5. If the active reaction is not null, perform Get(count) (a tracked read).
+6. Return the current value of count.
+```
+
+- [[req:effect.pending]] `$effect.pending()` MUST return `0` when no asynchronous work is pending in the current boundary, including when there is no enclosing boundary. It may be used in the template, in a derived, in an effect, and in a component's instance script, including as the initializer of a declaration.
+- [[req:effect.pending.outside]] Calling `$effect.pending()` when there is no current effect (for example in an event handler) MUST throw a runtime error with code `effect_pending_outside_reaction`.
+
+> NOTE: The reference implementation drops every declaration whose initializer is a `$effect.pending()` call (`const p = $effect.pending();`), in any scope, from both the client and the server output, so later references to the variable throw a `ReferenceError` on the client and render as empty on the server: the client and server code generators omit `$effect.pending` from their list of runes whose calls are kept as initializers. The test `05-derived-effects/effect-pending-declaration` is a proposed expected failure.
+
+> NOTE: In the reference implementation, calling `$effect.pending()` on the client when a current effect exists but no reaction is active (for example at the top level of a component's instance script) throws a `TypeError`: the reactive pending count of the boundary is only created when the call is tracked, and is then read anyway. This document requires the call to return the pending count; the test `05-derived-effects/effect-pending-untracked` is a proposed expected failure.
+
+## Runtime semantics: server {#sec-effect-pending-runtime-server}
+
+On the server, `$effect.pending()` evaluates to `0`.

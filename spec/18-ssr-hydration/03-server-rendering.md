@@ -1,0 +1,90 @@
+---
+id: sec-ssr
+title: Server rendering
+---
+
+**Server rendering** produces the HTML of a component instance tree as text ([[ref:sec-term-server-rendering]]). It runs the code of components compiled with `generate: "server"` with the server build of the runtime (the `svelte` module resolved without the `browser` export condition). There is no DOM, no reactivity and no scheduling: every instance script runs once, the template is turned into text once, from top to bottom, and the result is final.
+
+## RenderComponent ( component, options, mode ) {#sec-rendercomponent}
+
+*mode* is `sync` or `async`. RenderComponent is performed by the render result ([[ref:sec-render-result]]).
+
+```algorithm
+RenderComponent(component, options, mode)
+1. If options.idPrefix is a String that contains "--", throw a runtime error with code `invalid_id_prefix`.
+2. Let render be a new render record with [[Mode]] mode, [[IdPrefix]] options.idPrefix, [[Csp]] options.csp, [[TransformError]] options.transformError, an empty [[Head]] list, an empty [[Body]] list, an empty [[Title]] String, an empty [[Styles]] list, and a new AbortController [[Controller]].
+3. Let ctx be a new component context with [[Parent]] null whose context map is options.context if it is given, and empty otherwise. Set the current component context to ctx.
+4. Let props be options.props if it is not undefined; otherwise a new empty object.
+5. Let completion be Completion(RenderInstance(component, props, render)), where RenderInstance runs the instance script of component and appends the HTML of its template to render.[[Body]] (and the HTML of `svelte:head` content to render.[[Head]]), in document order, as specified for each construct ([[ref:sec-ssr-construct-output]]).
+6. If mode is async, wait until every asynchronous piece of work started by step 5 outside a boundary with a `pending` snippet has settled ([[ref:sec-async-server]]); if mode is sync and such work was started, set completion to a throw completion with a runtime error with code `await_invalid`.
+7. If mode is async and completion is normal, let script be ? SerializeHydratables(render) ([[ref:sec-serializehydratables]]).
+8. Run the `onDestroy` callbacks registered during the render ([[ref:lifecycle.ondestroy.server]]).
+9. Abort render.[[Controller]] ([[ref:sec-async-abort-signal-server]]). Restore the current component context.
+10. If completion is a throw completion, throw completion.[[Value]].
+11. Let head be the concatenation of script (if any), the strings of render.[[Head]], render.[[Title]] and the strings of render.[[Styles]] ([[ref:sec-ssr-output]]).
+12. Let body be the concatenation of the strings of render.[[Body]].
+13. Return the record { head, body, hashes: the CSP hashes collected by step 7 }.
+```
+
+## Output {#sec-ssr-output}
+
+The `body` of the server output is the HTML of the template of the root instance, which includes the HTML of every descendant instance at the position of its component element. The `head` is the concatenation, in this order, of:
+
+1. in async mode, the inline `script` element produced by `hydratable` values, if any ([[ref:sec-hydratable-server]]);
+2. the HTML of the content of the `svelte:head` elements of the rendered instances, in the order in which they were rendered ([[ref:sec-svelte-head-server]]);
+3. the last rendered `title` element of a `svelte:head` element, if any ([[ref:svelte-head.title.server]]);
+4. one `style` element per rendered component compiled with `css: "injected"` ([[ref:sec-css-output-injected-server]]).
+
+- [[req:ssr.output.body]] The `body` of the server output MUST be the HTML of the template of the root instance, as specified for each construct ([[ref:sec-ssr-construct-output]]), and MUST NOT contain the content of `svelte:head` elements.
+- [[req:ssr.output.head-empty]] When no rendered instance has `svelte:head` content, no component is compiled with `css: "injected"` and no `hydratable` value is serialized, the `head` of the server output MUST contain no element and no text.
+- [[req:ssr.output.order]] The parts of the `head` MUST appear in the order given above.
+- [[req:ssr.output.markers]] Any information that the implementation adds to the server output for hydration MUST be in comment nodes or in the inline `script` element of `hydratable` values: parsing `body` as HTML and removing its comments MUST yield the HTML specified by this document.
+
+The comments that the implementation adds are the **hydration markers** ([[ref:sec-hydration-markers]]). Their text, number and position are implementation-defined (Annex E).
+
+## What runs on the server {#sec-ssr-execution}
+
+During server rendering:
+
+- each instance script runs once, when its component element is reached ([[ref:sec-component-instantiation-server]]); state variables behave as ordinary variables ([[ref:state.server.value]]), deriveds are computed on demand ([[ref:derived.server]]);
+- `$effect`, `$effect.pre` and `onMount` callbacks are never called ([[ref:effect.server]], [[ref:lifecycle.onmount.server]]); `onDestroy` callbacks are called after the whole tree has been rendered ([[ref:lifecycle.ondestroy.server]]);
+- event attributes and event handlers ([[ref:event.server.omitted]]), actions ([[ref:use.server]]), attachments ([[ref:attach.server]]) and transitions and animations ([[ref:transition.server]]) are not evaluated and produce nothing;
+- bindings contribute the current value of the bound expression to the HTML of the element where the binding has a server rendering, and nothing otherwise ([[ref:sec-bind-server]]);
+- the scheduling functions of `svelte` have trivial behavior ([[ref:sec-reactivity-server]]).
+
+- [[req:ssr.single-pass]] Each expression tag, attribute value and block expression of a template MUST be evaluated at most once per rendering of the template that contains it, in document order, and the HTML produced for it MUST NOT change when state is changed afterwards. The only case in which a template is rendered more than once is [[ref:sec-server-bind-rerender]].
+
+### Component bindings {#sec-server-bind-rerender}
+
+When the template of an instance contains a component element with a `bind:` directive, a child instance may assign the parent's binding during the render, for example when the parent's value is undefined and the child's bindable prop has a fallback value ([[ref:bindable.server.writeback]]). The HTML that the parent has already produced may then be stale. The implementation therefore renders the template of the parent again until no binding is assigned during a rendering of it, and only the HTML of the last rendering is part of the output.
+
+- [[req:ssr.bind.rerender]] When a child instance assigns a binding of its parent during server rendering, the server output of the parent's template MUST be that of a rendering in which the bound variable already has the assigned value, also for content that precedes the component element.
+
+How many times the template is rendered, and therefore how many times its expressions and the instance scripts of its child components run, is implementation-defined (Annex E).
+
+## HTML of each construct {#sec-ssr-construct-output}
+
+The server output of each construct is specified in the clause of that construct. Comments that are not hydration markers are not part of the output unless `preserveComments` is set ([[ref:markup.comment.removed]]).
+
+| Construct | Clause |
+|---|---|
+| text, expression tags (escaping of `&` and `<`) | [[ref:sec-text-server]], [[ref:sec-expression-tag-server]] |
+| regular elements, void and raw text elements, namespaces | [[ref:sec-elements-server]], [[ref:sec-namespaces-server]] |
+| attributes (escaping, boolean attributes, omission of `undefined` and `null`, spread attributes) | [[ref:sec-attribute-runtime-server]] |
+| `class` and `style` attributes, `class:` and `style:` directives | [[ref:attr.class.server]], [[ref:attr.style.server]], [[ref:sec-class-directive-server]], [[ref:sec-style-directive-server]] |
+| `textarea` content, `select` and `option` selection | [[ref:html.textarea.server]], [[ref:html.select.server]] |
+| bindings (including `contenteditable` bindings) | [[ref:sec-bind-server]] |
+| event attributes and spread event handlers | [[ref:sec-event-attributes-server]], [[ref:sec-event-spread-server]] |
+| `use:`, attach tags, `transition:`, `in:`, `out:`, `animate:` | [[ref:sec-use-directive-server]], [[ref:sec-attach-tag-server]], [[ref:sec-transition-directive-server]] |
+| `{#if}`, `{#each}`, `{#key}`, `{#await}` | [[ref:sec-blocks-server]] |
+| `{@html}`, `{@render}`, `{@const}`, `{@debug}`, snippets | [[ref:sec-template-tags]] |
+| component elements, CSS custom properties | [[ref:sec-component-instantiation-server]], [[ref:sec-component-custom-properties-server]] |
+| `svelte:head`, `title` | [[ref:sec-svelte-head-server]] |
+| `svelte:window`, `svelte:document`, `svelte:body` | [[ref:sec-svelte-window-server]], [[ref:sec-svelte-document-server]], [[ref:sec-svelte-body-server]] |
+| `svelte:element` | [[ref:sec-svelte-element-server]] |
+| `svelte:boundary` | [[ref:sec-svelte-boundary-server]] |
+| scoped CSS classes, injected CSS | [[ref:sec-css-output-injected-server]] |
+| `await` expressions | [[ref:sec-async-server]] |
+| `$props.id()` | [[ref:sec-props-id-server]] |
+
+In development mode, server rendering also reports elements whose placement the HTML parser would repair ([[ref:html.placement.ssr-dev]]).

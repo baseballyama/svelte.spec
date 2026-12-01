@@ -1,0 +1,9 @@
+import { defineTest } from '#harness';
+
+export default defineTest({
+	spec: ['transition.component'],
+	description: 'An out: directive on svelte:component is component_invalid_directive',
+	kind: 'compile-error',
+	compileOptions: {runes: false},
+	error: { code: 'component_invalid_directive' }
+});

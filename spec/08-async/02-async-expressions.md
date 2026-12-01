@@ -1,0 +1,102 @@
+---
+id: sec-async-expressions
+title: Await expressions in the template
+---
+
+A template expression that contains a suspending await expression ([[ref:sec-issuspendingawait]]) is an *async expression*. This clause specifies how async expressions are evaluated on the client. The server is specified in [[ref:sec-async-server]].
+
+> EXAMPLE
+>
+> ```svelte
+> <script>
+> 	let a = $state(1);
+> 	let b = $state(2);
+>
+> 	async function add(a, b) {
+> 		await new Promise((f) => setTimeout(f, 500));
+> 		return a + b;
+> 	}
+> </script>
+>
+> <p>{a} + {b} = {await add(a, b)}</p>
+> ```
+
+## Runtime semantics: client {#sec-async-expressions-runtime}
+
+### CreateAsyncExpression ( fn ) {#sec-createasyncexpression}
+
+The abstract operation CreateAsyncExpression takes a function `fn` (the compiled async expression, which returns a promise or another value) and returns an *async signal*: a source ([[ref:sec-reactivity]]) whose value is initially *uninitialized*, together with the effect that keeps it up to date.
+
+```algorithm
+CreateAsyncExpression(fn)
+1. Let signal be CreateSource(uninitialized).
+2. Let effect be CreateEffect(block, the steps below), owned by the active effect.
+   a. Let batch be CurrentBatch().
+   b. Let result be ? Call(fn), tracking dependencies as specified in
+      [[ref:sec-async-dependency-tracking]].
+   c. Let promise be ! PromiseResolve(%Promise%, result).
+   d. Let run be a new run of signal in batch. Any earlier run of signal in batch becomes obsolete.
+   e. Perform AddPendingWork(batch, run, effect).
+   f. When promise settles, perform SettleRun(signal, run, outcome), where outcome is the
+      fulfillment value or the rejection reason.
+3. When effect is destroyed, every pending run of signal becomes obsolete.
+4. Return signal.
+```
+
+### AddPendingWork ( batch, run, effect ) {#sec-addpendingwork}
+
+```algorithm
+AddPendingWork(batch, run, effect)
+1. Add run to the pending work of batch.
+2. Let boundary be the nearest boundary of effect (see [[ref:sec-svelte-boundary]]); if the
+   root of the component tree has no explicit boundary, this is the root boundary created
+   by mount or hydrate.
+3. Increment the pending count of boundary that is observed by $effect.pending()
+   ([[ref:sec-async-effect-pending]]).
+4. Let pendingBoundary be the nearest boundary, starting at boundary and going outwards,
+   that has a pending snippet, if any. If pendingBoundary exists and is showing its
+   pending snippet, record run as work that pendingBoundary waits for
+   ([[ref:sec-async-pending]]).
+5. Return unused.
+```
+
+### SettleRun ( signal, run, outcome ) {#sec-settlerun}
+
+```algorithm
+SettleRun(signal, run, outcome)
+1. Remove run from the pending work of its batch and decrement the pending counts that
+   AddPendingWork incremented.
+2. If run is obsolete, return unused. The outcome is discarded.
+3. If outcome is a rejection, then
+   a. Record, in the batch of run, that reading signal throws the rejection reason, which
+      is then handled as specified by [[ref:async.error.boundary]].
+4. Else, record outcome as the value of signal in the batch of run. If it is equal to the
+   current value of signal (by the equality of deriveds, see [[ref:sec-derived]]),
+   reactions that depend only on signal are not marked dirty.
+5. If the batch of run has no pending work left, perform CommitBatch(batch)
+   ([[ref:sec-async-batches]]).
+6. Return unused.
+```
+
+### Instantiating template content that uses async expressions {#sec-async-template-instantiation}
+
+When a template node (an expression tag, an attribute, a block, a component with props, ...) uses one or more async expressions, the runtime creates an async signal for each of them with CreateAsyncExpression, all at the same time, and creates the DOM content that depends on them only once every one of those signals has a value. Until then the content does not exist. Synchronous expressions of the same template node are evaluated together with it.
+
+- [[req:async.expr.value]] The value used for an async expression is the fulfillment value of the promise of its run. If the awaited operand is not a thenable, its value is used, as for ECMAScript `await`.
+- [[req:async.expr.concurrent]] Async expressions of the same template that do not depend on each other MUST be evaluated without waiting for each other: each is started when the template is instantiated, before any of them has settled.
+- [[req:async.expr.update]] When a dependency of an async expression changes, the expression MUST be evaluated again in the batch of the change, and the DOM MUST show the new value once that batch is committed ([[ref:sec-async-batches]]).
+- [[req:async.expr.destroyed]] When the effect of an async expression is destroyed (for example, because the enclosing `{#if}` branch is removed) while a run is pending, the outcome of that run MUST be ignored: it changes nothing in the DOM and is not reported as an error.
+- [[req:async.error.boundary]] When the promise of a run that is not obsolete rejects, the rejection reason MUST be handled as an error thrown by the content that uses the expression: it is passed to the nearest `svelte:boundary` that handles errors, as specified in [[ref:sec-svelte-boundary]]. This applies to async expressions in the template, to async deriveds and to top-level awaits of instance scripts.
+
+## Runtime semantics: dependency tracking across `await` {#sec-async-dependency-tracking}
+
+ECMAScript resumes an async function after an `await` in a new job, in which no reaction is active. Async expressions are compiled so that the reactive context is restored after each suspending await of the expression itself: when the evaluation resumes after a suspending await, the runtime makes the effect of the async expression the active reaction again (as well as the component context and the batch), until the next suspension point. Reads of signals in each synchronous segment of the expression are therefore dependencies of the expression.
+
+- [[req:async.expr.context-restored]] State read after a suspending await in a template expression or a `$derived` expression MUST be a dependency of that expression, exactly like state read before the first `await`.
+- [[req:async.expr.function-not-restored]] The context is not restored inside functions called by the expression. State read by an async function after one of its own `await`s MUST NOT become a dependency of the async expression that called the function.
+
+> NOTE: Pass the state the function needs as arguments, so that it is read before the function suspends: `{await sum(a, b)}` rather than `{await sum()}`.
+
+## Runtime semantics: warnings {#sec-async-expressions-warnings}
+
+- [[req:async.warn.reactivity-loss]] In development mode, when state is read without `untrack` inside an async function called by an async expression, after an `await` of that function, while no batch is being processed, and the state is not already a direct dependency of the async expression, the runtime MUST emit the runtime warning `await_reactivity_loss` (at most once per run). It MUST NOT emit it for state that is passed as arguments, read before the function's first `await`, or read with `untrack`.

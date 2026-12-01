@@ -1,0 +1,5 @@
+{#await p}
+	a
+{:then }
+	b
+{/await}

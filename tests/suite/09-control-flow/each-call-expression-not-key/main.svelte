@@ -1,0 +1,3 @@
+{#each a (b)}
+	x
+{/each}

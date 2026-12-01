@@ -1,0 +1,21 @@
+---
+id: sec-reactivity-abort-signal
+title: Abort signals of reactions
+---
+
+`getAbortSignal()`, exported by `svelte`, returns an [`AbortSignal`](https://dom.spec.whatwg.org/#interface-AbortSignal) tied to the current run of the running reaction. Its use with async expressions is specified by [[ref:sec-async-abort-signal]].
+
+## Abort signals of runs {#sec-reactivity-abort-runs}
+
+`getAbortSignal()` performs GetAbortSignal ([[ref:sec-getabortsignal]]). In terms of this chapter, the "current evaluation" of a reaction is the run in progress of UpdateReaction ([[ref:sec-updatereaction]]), and the active reaction is ActiveReaction.
+
+When the run ends, its controller (if any) replaces the controller of the previous run of the reaction.
+
+The **stale reaction error** is an object that is an instance of `Error` whose `name` property is `"StaleReactionError"`. Aborting a controller of this section means calling its `abort` method with the stale reaction error, while ActiveReaction and ActiveEffect are null.
+
+- [[req:reactivity.abort.outside-reaction]] `getAbortSignal()` called while no reaction runs MUST throw a runtime error with code `get_abort_signal_outside_reaction`.
+- [[req:reactivity.abort.same-run]] Calls of `getAbortSignal()` during the same run of a reaction MUST return the same signal, which is not aborted while the run is current.
+- [[req:reactivity.abort.rerun]] The signal of a run MUST be aborted before the next run of the same reaction starts (step 5 of [[ref:sec-updatereaction]]).
+- [[req:reactivity.abort.reason]] The abort reason MUST be the stale reaction error: `reason instanceof Error` is true and `reason.name` is `"StaleReactionError"`.
+- [[req:reactivity.abort.destroy]] The signal of an effect MUST be aborted when the effect is destroyed, before its teardown runs.
+- [[req:reactivity.abort.disconnect]] The signal of a derived MUST be aborted when the derived becomes disconnected ([[ref:sec-reactivity-connection]]); the derived is then re-evaluated when it is next read.

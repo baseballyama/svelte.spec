@@ -1,0 +1,8 @@
+import { defineTest } from '#harness';
+
+export default defineTest({
+	spec: ["each.key-without-as"],
+	description: "A keyed each block without an as clause is rejected with each_key_without_as",
+	kind: 'compile-error',
+	error: { code: 'each_key_without_as' }
+});

@@ -1,0 +1,63 @@
+---
+id: sec-snippets-children
+title: Snippets passed to components
+---
+
+A snippet is a value and can be passed to a component like any other prop (`<Table {row} />`, `<Table row={row} />`). In addition, the content of a component element ([[ref:sec-components]]) is turned into props as specified in this clause.
+
+## Static semantics: component content {#sec-snippets-children-content}
+
+The **content** of a component element is its fragment (the nodes between its start tag and its end tag). This clause applies to elements that are components, `svelte:component` elements and `svelte:self` elements; it does not apply to regular elements or to `svelte:boundary` ([[ref:sec-svelte-boundary]]), whose snippet children have their own meaning.
+
+- A snippet block that is a direct child of the content is a **snippet prop**.
+- The other nodes of the content form the **implicit children content**, excluding text nodes that consist only of white space, comments, and nodes that have a `slot` attribute (an element, `svelte:element`, a component or `svelte:fragment` with a `slot` attribute is passed to a legacy named slot instead, Annex B). In this clause **white space** has the meaning of [[ref:sec-whitespace]] (U+0020, U+0009, U+000D and U+000A only); other code points, such as U+00A0 NO-BREAK SPACE (`&nbsp;`) or U+2003 EM SPACE, are content. Const tags and declaration tags are nodes of the implicit children content.
+
+### ComponentSnippetProps ( element ) {#sec-componentsnippetprops}
+
+```algorithm
+ComponentSnippetProps(element)
+1. Let props be a new empty List of Records { [[Name]], [[Value]] }.
+2. For each snippet block s that is a direct child of the content of element, do
+   a. Append { [[Name]]: the name of s, [[Value]]: the snippet of s } to props.
+3. Let children be the implicit children content of element.
+4. If children contains at least one node and element has no attribute named children, then
+   a. Append { [[Name]]: "children", [[Value]]: a snippet with no parameters whose body is children } to props.
+5. Return props.
+```
+
+The snippet props, and the implicit `children` snippet, are passed to the component in addition to its attributes ([[ref:sec-component-props-object]]).
+
+- [[req:snippet.props.named]] A snippet block that is a direct child of the content of a component MUST be passed to the component as a prop whose name is the snippet's name; the child component receives it through `$props()` and can render it with a render tag.
+- [[req:snippet.props.named-scope]] A snippet prop is declared in the scope of the component's content: it MUST NOT be visible outside the component element (it is not a sibling binding of the component element).
+- [[req:snippet.props.children]] When the implicit children content contains at least one node, the component MUST receive a prop named `children` whose value is a snippet with no parameters that renders the implicit children content.
+- [[req:snippet.props.children-whitespace]] When the content consists only of white space, comments, snippet blocks and nodes that have a `slot` attribute, the component MUST NOT receive a `children` prop from its content.
+- [[req:snippet.props.children-explicit]] A snippet block named `children` that is a direct child of the content MUST be passed as the `children` prop; it can have parameters, to which the child component passes arguments with `{@render children(...)}`.
+- [[req:snippet.props.children-reactive]] The implicit children content MUST be reactive like any other part of the parent's template: it is evaluated in the parent's scope, and updates when the parent's state changes.
+- [[req:snippet.props.children-attribute]] When the component element also has an attribute named `children` (and no snippet block named `children`), the value of that attribute MUST be the `children` prop; the implicit children content is not passed as the `children` prop.
+
+> NOTE: In the case of [[ref:snippet.props.children-attribute]] the reference implementation passes the implicit children content as the legacy default slot (Annex B). Authors should not combine a `children` attribute with content.
+
+## Static semantics: early errors {#sec-snippets-children-early-errors}
+
+- [[req:snippet.props.shadowing]] It is a compile error with code `snippet_shadowing_prop` if a snippet block that is a direct child of the content of a component element that is neither `svelte:component` nor `svelte:self` (a component name, including a dotted name such as `x.C`) has the same name as an attribute of that element (`name={...}`, `name="..."`, `{name}` or `bind:name`). Spread attributes and `on:` directives are not considered.
+- [[req:snippet.props.shadowing-dynamic]] For `svelte:component` and `svelte:self`, a snippet block with the same name as an attribute is not an error: the component MUST receive the snippet as the value of the prop of that name (the snippet prop replaces the attribute).
+- [[req:snippet.props.let-conflict]] It is a compile error with code `let_directive_snippet_conflict` if a component, `svelte:component` or `svelte:self` element that has no `slot` attribute has a `let:` directive (Annex B) and a snippet block named `children` that is a direct child of its content. A snippet block with another name, or a `slot` attribute on the element, does not cause the error.
+- [[req:snippet.props.conflict]] It is a compile error with code `snippet_conflict` if a snippet block named `children` is a direct child of the content of a component element (a component, `svelte:component` or `svelte:self`) whose implicit children content contains at least one node. Const tags and declaration tags count as nodes of the implicit children content, and so does text that contains a code point other than white space (for example `&nbsp;`).
+
+> NOTE: The reference implementation uses two definitions of white space here. It builds the implicit children content with the white space of [[ref:sec-whitespace]], but for `snippet_conflict` it ignores text whose `String.prototype.trim()` is empty, which also removes U+00A0 and other Unicode white space. As a result `<C>&nbsp;{#snippet children(a)}...{/snippet}</C>` compiles without `snippet_conflict` and the `&nbsp;` content silently replaces the explicit `children` snippet. This is a defect of the reference implementation.
+
+> NOTE: [[ref:snippet.props.conflict]] does not apply to regular elements, where a snippet named `children` is an ordinary local snippet.
+
+## Static semantics: const tags in component content {#sec-snippets-children-const}
+
+Lexically, the implicit children content and the snippet props of a component element are in the same scope ([[ref:sec-template-declarations]]). A const tag or declaration tag of the implicit children content belongs to the `children` snippet, which is rendered by the child component independently of the snippet props. Its bindings are therefore not available to the snippet props of the same element.
+
+- [[req:snippet.props.const-reference-async]] When the `experimental.async` compile option is enabled, it is a compile error with code `const_tag_invalid_reference` if a snippet prop of a component element (or a `failed` or `pending` snippet that is a direct child of `svelte:boundary`) references a binding declared by a const tag or a declaration tag of the implicit children content of the same element. References from snippets nested deeper (inside another component or boundary in the content) and declarations inside the snippet itself are allowed.
+- [[req:snippet.props.const-reference]] When `experimental.async` is not enabled, the same reference from a snippet prop of a component element MUST also be rejected with `const_tag_invalid_reference`. A snippet prop of a component nested in the content can read the const tags of the outer content.
+- [[req:snippet.props.boundary-const-reference]] When `experimental.async` is not enabled, a `failed` or `pending` snippet that is a direct child of `svelte:boundary` MUST be able to read the bindings of the const tags and declaration tags of the boundary content, and it sees their current values when it is rendered.
+
+> NOTE: Without `experimental.async` the reference implementation accepts the reference of [[ref:snippet.props.const-reference]] and the rendered snippet then throws a `ReferenceError` (on the client and on the server), because the binding does not exist where the snippet prop is evaluated. This is a defect of the reference implementation. For `svelte:boundary` the reference copies the const tags and declaration tags into the `failed` and `pending` snippets, which is why [[ref:snippet.props.boundary-const-reference]] holds; with `experimental.async` it rejects the reference instead ([[ref:snippet.props.const-reference-async]]).
+
+## Runtime semantics: `let:` directives and the children snippet {#sec-snippets-children-let}
+
+- [[req:snippet.props.invalid-default]] When a parent uses a `let:` directive on a component element (Annex B) and has no explicit `children` snippet, the `children` prop that the component receives is a function that throws a runtime error with code `invalid_default_snippet` when it is rendered with a render tag (`{@render children(...)}`); the content is only available to the component as the legacy default slot.

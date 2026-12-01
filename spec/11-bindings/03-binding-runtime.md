@@ -1,0 +1,68 @@
+---
+id: sec-bind-runtime
+title: Runtime model of bindings
+---
+
+## Setting up a binding {#sec-bind-runtime-setup}
+
+When a bound element that is a regular element or `svelte:element` is instantiated, each of its `bind:` directives is **set up**: the runtime computes BindingAccessors(directive) ([[ref:sec-bindingaccessors]]) and performs the operation that the clause of the binding name defines, with the element and the accessors. Bindings of `svelte:window`, `svelte:document` and `svelte:body` are set up as specified by [[ref:sec-special-elements]]; bindings on components by [[ref:sec-bind-component-props]]; `bind:this` by [[ref:sec-bind-this]].
+
+- [[req:bind.runtime.after-attributes]] A binding other than `bind:this` MUST be set up after the attributes of its element, including spread attributes, have been applied for the first time, so that the binding observes them (for example the `type` of an `input` given by a spread attribute).
+- [[req:bind.runtime.update]] When an element changes in a way that a two-way or read-only binding observes (the events of [[ref:sec-bind-targets-table]] and the notifications defined by the clause of the binding), the runtime MUST read the element property and call \[\[Set\]\] with it synchronously, during the dispatch of the event. Readers of the bound value are then updated as for any other assignment ([[ref:sec-reactivity]]): template content that depends on it is updated by the next flush.
+- [[req:bind.runtime.member]] For an assignment binding whose binding expression is a member expression, \[\[Set\]\] assigns the property denoted by the expression at the time of the assignment: computed keys are evaluated again for every assignment, and \[\[Get\]\] reads the same property.
+- [[req:bind.runtime.function]] For a function binding, the runtime MUST obtain the value to write to the element by calling the getter, and MUST call the setter with the new value instead of assigning; nothing else is assigned.
+- [[req:bind.runtime.function-readonly]] A read-only binding MUST NOT call the getter of a function binding, so any getter expression, including `null`, is allowed.
+- [[req:bind.runtime.store]] When the binding expression is a store subscription `$store`, \[\[Set\]\] MUST call the `set` method of the store with the new value ([[ref:sec-store-subscription-assignment]]); on elements and on components alike.
+
+The \[\[Set\]\] calls made by a binding happen outside of any reaction ([[ref:sec-reactivity-tracking]]): they are not tracked, and they are allowed even when the element changes while an effect is running (for example when a focused element is removed).
+
+### Two-way bindings {#sec-bind-runtime-two-way}
+
+A two-way binding keeps the element up to date with the bound value through a **binding effect**: an effect (kind `render` unless the clause of the binding says otherwise) that calls \[\[Get\]\], so that it depends on the signals read by the binding expression or getter, and writes the result to the element as the clause of the binding specifies. The binding effect runs when the binding is set up, and again whenever one of those signals changes.
+
+### Read-only bindings {#sec-bind-runtime-read-only}
+
+- [[req:bind.readonly.initial]] Unless the clause of the binding says otherwise, a read-only binding MUST call \[\[Set\]\] with the current value of the element property when it is set up, and again after each of its events.
+- [[req:bind.readonly.not-written]] Assigning the bound value of a read-only binding MUST NOT change the element.
+
+### BindProperty ( element, property, events, accessors, direction ) {#sec-bindproperty}
+
+The abstract operation BindProperty is used by the bindings of [[ref:sec-bind-targets-table]] that read and write a single property of the element and are notified by events.
+
+```algorithm
+BindProperty(element, property, events, accessors, direction)
+1. Let handler be a new abstract closure with no parameters that performs the following steps:
+   a. Let value be ? Get(element, property).
+   b. Perform ? accessors.[[Set]](value).
+   c. Return unused.
+2. For each event name e of events, add an event listener for e to element that performs handler().
+3. If direction is two-way, then
+   a. Create a binding effect that performs the following steps:
+      i. Let value be ? accessors.[[Get]]().
+      ii. Perform ? Set(element, property, value, true).
+4. Else,
+   a. Perform handler().
+5. Return unused.
+```
+
+- [[req:bind.property.bidirectional]] A two-way binding set up with BindProperty (`indeterminate`, `open`) MUST write the bound value to the property without conversion when it is set up and whenever it changes, and MUST NOT write the property back to the bound value when it is set up.
+- [[req:bind.property.readonly]] A read-only binding set up with BindProperty (`naturalWidth`, `naturalHeight`, `videoWidth`, `videoHeight`, `duration`) MUST assign the current value of the property when it is set up, and again after each of its events.
+
+## Event ordering {#sec-bind-runtime-events}
+
+The listeners that a binding adds to its element are added with `addEventListener` on the element itself.
+
+- [[req:bind.runtime.handler-order-delegated]] For an event that is delegated ([[ref:sec-event-delegation]]), such as `input` and `change`, the handler of an event attribute on the bound element MUST observe the bound value already assigned by the binding.
+- [[req:bind.runtime.handler-order-direct]] For an event that is not delegated, such as `toggle`, the listener of an event attribute on the bound element MUST be added before the listeners of the bindings of the element, whatever their order in the start tag; such a handler observes the bound value before the binding assigns it.
+
+## Development mode diagnostics {#sec-bind-runtime-dev}
+
+- [[req:bind.dev.non-reactive]] In development mode on the client, for an assignment binding in runes mode whose binding expression is a member expression `o.p` (or `o[k]`) whose innermost object is not a store subscription, the runtime MUST, when the binding is set up, read the property `p` of the value of `o` in a tracking context, and if that read depends on no signal, emit the runtime warning `binding_property_non_reactive` once for that binding. For `bind:this`, this applies only when the bound element is inside an if, each, await or key block. The warning is not emitted for function bindings, and it is suppressed by a `svelte-ignore binding_property_non_reactive` comment that applies to the bound element ([[ref:sec-svelte-ignore]]).
+
+The development mode warning `ownership_invalid_binding`, emitted when a component binds a prop that it did not receive as bound, is specified by [[ref:props.ownership.binding]].
+
+> NOTE: The reference implementation defines the runtime error codes `bind_not_bindable` and `bind_invalid_export` but never emits them; a conforming implementation does not reject a binding to a prop that is not bindable ([[ref:bindable.not-bindable]]).
+
+## Interaction with actions {#sec-bind-runtime-actions}
+
+When a regular element has both `bind:` directives (other than `bind:this`) and `use:` directives, the bindings are set up in an effect, after the element has been inserted; the relative order of setting up the bindings and running the actions is implementation-defined.

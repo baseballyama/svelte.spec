@@ -1,0 +1,1 @@
+<svelte:options {@attach (node) => {}} />

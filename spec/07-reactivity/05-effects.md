@@ -1,0 +1,217 @@
+---
+id: sec-reactivity-effects
+title: Effects
+---
+
+## Effect records {#sec-reactivity-effect-records}
+
+An **effect** is a reaction with the following fields.
+
+| Field | Value |
+|---|---|
+| [[Kind]] | one of the kinds of [[ref:sec-reactivity-effect-kinds]] |
+| [[Fn]] | the function to run, or null for an effect that only holds a teardown |
+| [[Deps]], [[Status]] | as for any reaction ([[ref:sec-reactivity-reactions]]) |
+| [[Parent]] | an effect or null |
+| [[Children]] | an ordered List of effects |
+| [[Teardown]] | a function or null: the function returned by the last run |
+| [[Inert]] | Boolean: set while the effect is in a paused subtree ([[ref:sec-pauseeffect]]) |
+| [[Destroyed]] | Boolean |
+| [[HasRun]] | Boolean |
+| [[Context]] | the component context current when the effect was created |
+| [[AbortController]] | an AbortController or null ([[ref:sec-reactivity-abort-signal]]) |
+
+Effects are always connected. The **effect tree** is given by [[Parent]] and [[Children]]; **tree order** is the order of a depth-first, pre-order traversal in which the children of an effect are visited in the order of [[Children]].
+
+## Kinds of effects {#sec-reactivity-effect-kinds}
+
+| Kind | Created by | Runs |
+|---|---|---|
+| `root` | `$effect.root`, `mount`, `hydrate` ([[ref:sec-effect-root]]) | once, synchronously when created; never re-runs. ActiveReaction is null while it runs. A root effect created while another effect runs is a child of it in the tree (and is traversed with it), but it is not destroyed with it: when its parent is destroyed or re-runs, it becomes an independent root. |
+| `branch` | the content of a block branch, of a component, of a snippet | once, synchronously when created. ActiveReaction is null while it runs. |
+| `block` | a control-flow block or other template construct that chooses which branches exist (`{#if}`, `{#each}`, `{#key}`, `{#await}`, components with dynamic `this`, ...) | synchronously when created; re-runs during the traversal of a flush, in tree order. |
+| `render` | template expressions that update the DOM; also called template effects | synchronously when created; re-runs during the traversal, in tree order. |
+| `pre` | `$effect.pre` | synchronously when created; re-runs during the traversal, in tree order. |
+| `user` | `$effect` | after the traversal of a flush, in tree order ([[ref:sec-reactivity-scheduling]]). A top-level `$effect` of a component's script is created when the script and template of the component have been run, so it comes after the template effects of the component in tree order. |
+| `eager` | `$inspect` ([[ref:sec-inspect-rune]]), `$state.eager` ([[ref:sec-state-eager]]) | synchronously, right after each write that marks it (outside the flush). |
+
+A block effect's re-run keeps its branch children (they are paused, resumed or destroyed by the block, [[ref:sec-control-flow]]); a re-run of any other kind of effect destroys all of its children first ([[ref:sec-runeffect]]).
+
+## CreateEffect ( kind, fn ) {#sec-createeffect}
+
+```algorithm
+CreateEffect(kind, fn)
+1. Let parent be ActiveEffect.
+2. Let effect be a new effect with [[Kind]] kind, [[Fn]] fn, [[Deps]] a new empty List, [[Status]] dirty, [[Parent]] parent,
+   [[Children]] a new empty List, [[Teardown]] null, [[Inert]] (true if parent is not null and parent.[[Inert]] is true, false otherwise),
+   [[Destroyed]] false, [[HasRun]] false, [[Context]] the current component context, [[AbortController]] null.
+3. If parent is not null, append effect to parent.[[Children]].
+4. If ActiveReaction is a derived and kind is not root, append effect to ActiveReaction.[[OwnedEffects]].
+5. If kind is user, then
+   a. If CollectedEffects is not null, append effect to CollectedEffects.
+   b. Else, perform ScheduleEffect(effect, dirty).
+6. Else, if fn is not null, then
+   a. Let result be Completion(RunEffect(effect)).
+   b. If result is an abrupt completion, perform DestroyEffect(effect) and return ? result.
+7. Return effect.
+```
+
+The rune-level rules for creating effects (`effect_orphan`, `effect_in_teardown`, `effect_in_unowned_derived`, and the deferral of a component's top-level `$effect` until the component has been initialized) are specified by [[ref:sec-effects]].
+
+- [[req:reactivity.effect.pre-during-init]] A `pre` effect MUST run synchronously when it is created; in particular a top-level `$effect.pre` of a component runs while the component's script runs, before the component's DOM exists.
+- [[req:reactivity.effect.user-after-mount]] A `user` effect MUST NOT run when it is created; it runs in the next flush, after the template effects of the flush have run, so the DOM it sees is up to date.
+- [[req:reactivity.effect.children]] An effect created while another effect runs is a child of it. A child effect has its own dependencies and re-runs independently of its parent.
+- [[req:reactivity.effect.no-dependencies]] An effect whose run reads no signal never re-runs; its teardown, if any, runs when it is destroyed.
+
+## RunEffect ( effect ) {#sec-runeffect}
+
+```algorithm
+RunEffect(effect)
+1. If effect.[[Destroyed]] is true, return unused.
+2. Set effect.[[Status]] to clean.
+3. Let previousEffect be ActiveEffect. Set ActiveEffect to effect.
+4. If effect is a block effect, destroy each child of effect that is not a branch effect (DestroyEffect); otherwise, perform DestroyEffectChildren(effect).
+5. Perform RunTeardown(effect).
+6. Let result be Completion(UpdateReaction(effect)).
+7. Set ActiveEffect to previousEffect.
+8. If result is a normal completion, set effect.[[Teardown]] to result's value if IsCallable(result's value) is true, null otherwise.
+9. Return ? result.
+```
+
+- [[req:reactivity.effect.children-destroyed-first]] Before an effect re-runs, its children MUST be destroyed (their teardowns run, children before parent, [[ref:sec-destroyeffect]]), then its own teardown MUST run, then its function.
+- [[req:reactivity.effect.teardown-before-rerun]] The teardown returned by a run of an effect MUST run before the next run of that effect.
+
+## UpdateReaction ( reaction ) {#sec-updatereaction}
+
+UpdateReaction runs the function of a derived or an effect, recording what it reads.
+
+```algorithm
+UpdateReaction(reaction)
+1. Save ActiveReaction, Untracking, the current component context and the current run record.
+2. Let run be a new run record with [[Reaction]] reaction, [[Reads]] a new empty List, [[Writes]] a new empty List, [[Owned]] a new empty List.
+3. Set ActiveReaction to null if reaction is a branch or root effect, reaction otherwise.
+4. Set Untracking to false. Set the current component context to reaction's [[Context]].
+5. If a previous run of reaction requested an abort signal, abort it ([[ref:sec-reactivity-abort-signal]]).
+6. Let completion be Completion(Call(reaction.[[Fn]], undefined)).
+7. If completion is a normal completion, then
+   a. Set reaction.[[HasRun]] to true.
+   b. Perform CommitDependencies(reaction, run, completion's value, false).
+   c. If reaction is an effect, the runes flag is true, run.[[Reads]] is not empty, run.[[Writes]] is not empty and reaction.[[Status]] is clean, perform ScheduleSelfInvalidation(reaction, run.[[Writes]]).
+8. Else,
+   a. Let error be completion's value.
+   b. Let handled be Completion(HandleError(error)) ([[ref:sec-handleerror]]).
+   c. If handled is a normal completion, perform CommitDependencies(reaction, run, handled's value, handled's value is error); let completion be handled.
+   d. Else, perform CommitDependencies(reaction, run, error, true); let completion be handled.
+9. Restore the values saved in step 1.
+10. Return ? completion.
+```
+
+### CommitDependencies ( reaction, run, value, isError ) {#sec-commitdependencies}
+
+```algorithm
+CommitDependencies(reaction, run, value, isError)
+1. If reaction is an effect that was destroyed during the run, return.
+2. Let old be the signals of reaction.[[Deps]].
+3. Set reaction.[[Deps]] to the List of (s, s.[[Version]]) for each s of run.[[Reads]], in order.
+4. If reaction is connected, then
+   a. For each s of run.[[Reads]] that is not in old, append reaction to s.[[Reactions]].
+   b. For each s of old that is not in run.[[Reads]], perform RemoveReaction(s, reaction).
+5. If reaction is a derived, perform SetDerivedValue(reaction, value, isError).
+```
+
+The version recorded for a dependency is its version when the run ends. A write to the dependency that happens during the run after it was read marks the reaction (if it was already connected to the dependency) or is caught by ScheduleSelfInvalidation, so the run is still repeated.
+
+```algorithm
+RemoveReaction(signal, reaction)
+1. Remove reaction from signal.[[Reactions]].
+2. If signal is a derived, signal.[[Reactions]] is now empty, and signal is not among the reads of the run in progress of ActiveReaction, then
+   a. Set signal.[[Connected]] to false.
+   b. If a run of signal requested an abort signal, abort it and set signal.[[Status]] to dirty.
+   c. Otherwise, if signal.[[HasRun]] is true, set signal.[[Status]] to maybe-dirty if it has dependencies, clean otherwise.
+   d. Suspend the effects in signal.[[OwnedEffects]] (run their teardowns; they run again if the derived is connected again).
+   e. For each (dep, version) of signal.[[Deps]], perform RemoveReaction(dep, signal).
+```
+
+## Teardown functions {#sec-reactivity-teardown}
+
+### RunTeardown ( effect ) {#sec-runteardown}
+
+```algorithm
+RunTeardown(effect)
+1. Let teardown be effect.[[Teardown]].
+2. If teardown is null, return.
+3. Save InTeardown and ActiveReaction. Set InTeardown to true and ActiveReaction to null.
+4. Let completion be Completion(Call(teardown, null)).
+5. Restore InTeardown and ActiveReaction.
+6. If completion is an abrupt completion, perform ? InvokeErrorBoundary(completion's value, effect.[[Parent]]) ([[ref:sec-invokeerrorboundary]]).
+```
+
+### Teardown view {#sec-teardown-view}
+
+A teardown is the counterpart of the run that returned it, so it sees the world as that run saw it. While a batch is flushed, the **teardown view** of the flush maps each source written by the batch to the value (and version) it had before the batch's first write to it (RecordPreviousValue, called by InternalSet, records it). A write made while a teardown runs removes the source from the view, so the teardown sees its own writes.
+
+#### TeardownValue ( signal ) {#sec-teardownvalue}
+
+```algorithm
+TeardownValue(signal)
+1. If TeardownView is null, return empty.
+2. If signal is a source and TeardownView has an entry for signal, return that entry.
+3. If signal is a derived, then
+   a. If TeardownView has a cached value for signal, return it.
+   b. If none of signal's dependencies has a different value in TeardownView than the one signal last read, let held be signal's current value.
+   c. Otherwise, evaluate signal's function with Get reading through the teardown view, without storing the result in signal; let held be the result (a value or an error value).
+   d. Cache held for signal in TeardownView and return it.
+4. Return empty.
+```
+
+- [[req:reactivity.effect.teardown-previous-values]] A teardown that runs during a flush (because its effect re-runs or is destroyed by the flush) MUST see, when it reads sources and deriveds, the values they had before the writes of the batch being flushed. Writes made by the teardown itself are visible to it.
+- [[req:reactivity.effect.teardown-current-values-outside-flush]] A teardown that runs outside a flush (for example because an effect root is destroyed by an event handler, or a component is unmounted) MUST see the current values, including writes that have not been flushed yet.
+
+## DestroyEffect ( effect ) {#sec-destroyeffect}
+
+```algorithm
+DestroyEffect(effect)
+1. Remove the DOM nodes owned by effect, if any (only for the topmost destroyed effect that owns nodes; descendants' nodes are removed with it).
+2. Perform DestroyEffectChildren(effect).
+3. For each (s, v) of effect.[[Deps]], perform RemoveReaction(s, effect).
+4. Stop the transitions of effect ([[ref:sec-transitions]]).
+5. Perform RunTeardown(effect).
+6. Set effect.[[Destroyed]] to true. Remove effect from its parent's [[Children]].
+
+DestroyEffectChildren(effect)
+1. For each child c of effect.[[Children]], in order, do
+   a. If c has requested an abort signal, abort it.
+   b. If c is a root effect, set c.[[Parent]] to null (it becomes independent).
+   c. Else, perform DestroyEffect(c).
+2. Set effect.[[Children]] to a new empty List.
+```
+
+- [[req:reactivity.effect.teardown-on-destroy]] Destroying an effect MUST run the teardowns of all its descendants and then its own: the children of an effect are destroyed in the order of [[Children]] (creation order), each child's descendants before the child.
+- [[req:reactivity.effect.destroyed-not-run]] A destroyed effect MUST NOT run again, even if it was scheduled before it was destroyed in the same flush.
+
+## Pausing and resuming {#sec-reactivity-pause}
+
+A subtree is **paused** while it plays outro transitions before being destroyed ([[ref:sec-transitions]]).
+
+### PauseEffect ( effect, callback ) {#sec-pauseeffect}
+
+```algorithm
+PauseEffect(effect, callback)
+1. Mark effect as the root of a paused subtree.
+2. Set [[Inert]] to true on effect and on its descendants (stopping at root effects), collecting the outro transitions of the subtree that apply (local transitions, and global ones of descendants).
+3. When all collected transitions have finished (immediately if there are none), perform DestroyEffect(effect) and call callback, if any.
+```
+
+### ResumeEffect ( effect ) {#sec-resumeeffect}
+
+```algorithm
+ResumeEffect(effect)
+1. Unmark effect as the root of a paused subtree.
+2. For effect and each descendant d that is inert (skipping subtrees that were paused for their own reasons), do
+   a. Set d.[[Inert]] to false.
+   b. If d.[[Status]] is not clean, perform ScheduleEffect(d, maybe-dirty).
+   c. Play the intro transitions of d that apply.
+```
+
+- [[req:reactivity.effect.paused-not-run]] An inert effect MUST NOT run, even if its dependencies change.
+- [[req:reactivity.effect.resume]] When an inert effect is resumed, it MUST be scheduled if a dependency changed while it was inert, so that it re-runs with the current values.

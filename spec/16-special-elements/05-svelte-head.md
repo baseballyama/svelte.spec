@@ -1,0 +1,87 @@
+---
+id: sec-svelte-head
+title: The svelte:head element
+---
+
+The `<svelte:head>` element inserts its content into the `head` element of the document (`document.head`) for as long as the component instance that contains it exists. In server rendering its content is part of the `head` of the result rather than of the body. It is a root-only special element ([[ref:sec-special-elements-syntax]]).
+
+```svelte
+<svelte:head>
+	<title>{title}</title>
+	<meta name="description" content={description} />
+</svelte:head>
+```
+
+## Static semantics: early errors {#sec-svelte-head-early-errors}
+
+The placement and uniqueness rules are those of [[ref:sec-special-elements-early-errors]]. The content of `svelte:head` may be any fragment.
+
+- [[req:svelte-head.attributes]] It is a compile error with code `svelte_head_illegal_attribute` if a `svelte:head` element has any attribute, spread attribute, directive or attachment.
+
+## The title element {#sec-svelte-head-title}
+
+An element whose tag name is exactly `title` is a **title element** if the nearest of its ancestors that is a regular element, a component or `svelte:head` is a `svelte:head` element ([[ref:sec-classifyelement]]). Blocks, snippet blocks, and special elements other than `svelte:head` (for example `svelte:boundary` and `svelte:element`) are passed through when looking for that ancestor. A `title` element anywhere else, for example inside an `svg` element in `svelte:head` or outside `svelte:head`, is a regular element.
+
+- [[req:svelte-head.title.attributes]] It is a compile error with code `title_illegal_attribute` if a title element has any attribute, spread attribute, directive or attachment.
+- [[req:svelte-head.title.content]] It is a compile error with code `title_invalid_content` if the content of a title element contains a node that is neither text nor an expression tag: an element, a comment, a block, or a special tag such as `{@html}`, `{@const}` or `{@render}`.
+- [[req:svelte-head.title.regular-elsewhere]] A `title` element that is not a title element MUST NOT be subject to these two rules; it is a regular element.
+
+The **title text** of a title element is the concatenation, in order, of its text nodes (after character reference decoding) and of the values of its expression tags, each converted with ToString after replacing undefined and null by the empty String.
+
+### Runtime semantics: client {#sec-svelte-head-title-client}
+
+A title element does not create a DOM node itself. Instead, an effect sets the document's title.
+
+#### InstantiateTitleElement ( element ) {#sec-instantiatetitleelement}
+
+```algorithm
+InstantiateTitleElement(element)
+1. Create an effect (kind `render` if the title text depends on state, otherwise a one-time effect) that, when it runs, computes the title text t of element and performs the assignment `document.title = t`.
+2. Return unused.
+```
+
+- [[req:svelte-head.title.client]] On the client, a title element MUST set `document.title` to its title text after the component is mounted, and MUST set it again whenever the title text changes.
+- [[req:svelte-head.title.nullish]] An expression tag of a title element whose value is undefined or null MUST contribute the empty String to the title text.
+- [[req:svelte-head.title.no-reset]] Destroying the component instance that contains a title element MUST NOT change `document.title`.
+
+> NOTE: Assigning `document.title` creates a `title` element in the document's `head` if there is none ([HTML, document.title](https://html.spec.whatwg.org/multipage/dom.html#document.title)); the implementation itself does not insert a `title` element on the client.
+
+### Runtime semantics: server {#sec-svelte-head-title-server}
+
+- [[req:svelte-head.title.server]] Server rendering MUST output a title element as `<title>`, its escaped title text, and `</title>` in the head of the result. If several title elements are rendered, only the one rendered last ([[ref:sec-svelte-head-order]]) MUST be output, and it is placed after all the other head content.
+
+## Order of head content {#sec-svelte-head-order}
+
+The `svelte:head` element of a component is **hoisted**: it is instantiated (on the client) or rendered (on the server) before the other nodes of the component's template, wherever it appears in the template. The `svelte:window`, `svelte:document` and `svelte:body` elements are hoisted in the same way. Consequently, the head content of a component precedes the head content of the components that its template renders.
+
+- [[req:svelte-head.hoisted]] The content of the `svelte:head` of a component MUST be placed in `document.head` (on the client) and in the `head` of the server result before the head content of any component rendered by its template, even if the `svelte:head` element comes after that component in the source.
+
+## Runtime semantics: client {#sec-svelte-head-client}
+
+### InstantiateHead ( element ) {#sec-instantiatehead}
+
+```algorithm
+InstantiateHead(element)
+1. Let anchor be a new node that the implementation uses to mark the position of the content.
+2. Append anchor to the children of document.head (after every node that is already there).
+3. Create an effect (kind `block`) with a branch that instantiates the content of element before anchor, as InstantiateFragment does ([[ref:sec-markup]]).
+4. Return unused.
+```
+
+When the component instance is destroyed, the branch is destroyed: its nodes, and anchor, are removed from `document.head`.
+
+- [[req:svelte-head.client.insert]] On the client, the DOM nodes of the content of `svelte:head` MUST be inserted into `document.head`, after the nodes that `document.head` contains when the `svelte:head` element is instantiated, and MUST NOT be inserted into the target of the component.
+- [[req:svelte-head.client.order]] When several components with `svelte:head` content are instantiated, the content of each MUST be placed after the content of the components whose `svelte:head` was instantiated before it ([[ref:sec-svelte-head-order]]), and each component's content stays in place when it is updated (for example when a block in it changes branch).
+- [[req:svelte-head.client.reactive]] The content of `svelte:head` MUST be updated like any other content of the component: attributes, text and blocks in it react to state changes.
+- [[req:svelte-head.client.destroy]] When the component instance is destroyed, the nodes it inserted into `document.head` MUST be removed.
+
+## Runtime semantics: server {#sec-svelte-head-server}
+
+- [[req:svelte-head.server]] Server rendering MUST output the HTML of the content of `svelte:head` in the `head` property of the result of `render` ([[ref:sec-ssr]]), and nothing in the body at the position of the element.
+- [[req:svelte-head.server.order]] The head content of the components of a render MUST appear in the `head` in the order in which their `svelte:head` elements are rendered ([[ref:sec-svelte-head-order]]), except for title elements ([[ref:svelte-head.title.server]]).
+
+## Runtime semantics: hydration {#sec-svelte-head-hydration}
+
+When hydrating, the implementation looks in `document.head` for the content that server rendering produced for the component and claims it instead of creating new nodes. Each component's head content is delimited by markers that the implementation chooses (Annex E). If no such content is found, for example because the application did not insert the `head` of the server result into the document, the content is created as on the client.
+
+- [[req:svelte-head.hydrate]] When the head HTML produced by server rendering has been inserted into `document.head`, hydration MUST reuse those nodes: after hydration, `document.head` MUST NOT contain a second copy of the content of `svelte:head`, and updates MUST apply to the server-rendered nodes.

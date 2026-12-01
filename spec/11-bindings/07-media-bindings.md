@@ -1,0 +1,41 @@
+---
+id: sec-bind-media
+title: Media and image bindings
+---
+
+This clause specifies the bindings of `audio` and `video` elements ([HTMLMediaElement](https://html.spec.whatwg.org/multipage/media.html#htmlmediaelement)), the size bindings of `video`, and the natural size bindings of `img`. None of them is rendered on the server ([[ref:sec-bind-server]]).
+
+## Read-only media bindings {#sec-bind-media-read-only}
+
+A **time range array** for a TimeRanges object r is a new Array that contains, for each index i from 0 to r.length − 1, a new ordinary object `{ start: r.start(i), end: r.end(i) }`.
+
+The read-only media bindings assign, when they are set up and after each of the listed events, the listed value:
+
+| Binding | Events | Value assigned |
+|---|---|---|
+| `duration` | `durationchange` | the duration property |
+| `buffered` | `loadedmetadata`, `progress`, `timeupdate`, `seeking` | a time range array of the buffered property, only if it differs from the last assigned array (by length, or by the start or end of a range) |
+| `seekable` | `loadedmetadata` | a time range array of the seekable property |
+| `played` | `timeupdate` | a time range array of the played property |
+| `seeking` | `seeking`, `seeked` | the seeking property |
+| `ended` | `timeupdate`, `ended` | the ended property |
+| `readyState` | `loadedmetadata`, `loadeddata`, `canplay`, `canplaythrough`, `playing`, `waiting`, `emptied` | the readyState property |
+| `videoWidth`, `videoHeight` | `resize` | the videoWidth or videoHeight property |
+
+- [[req:bind.media.readonly-initial]] Each read-only media binding MUST assign its value when it is set up.
+- [[req:bind.media.event-table]] Each read-only media binding, and `videoWidth` and `videoHeight`, MUST assign its value after each event listed for it in the table above, and only then.
+- [[req:bind.media.time-ranges]] The bindings `buffered`, `seekable` and `played` MUST assign time range arrays, not TimeRanges objects; `buffered` assigns a new array only when the ranges changed.
+
+## Two-way media bindings {#sec-bind-media-two-way}
+
+- [[req:bind.media.current-time]] `bind:currentTime`: when the binding is set up and whenever the bound value changes, if ToNumber of the bound value is not NaN and differs from the last value read or written by the binding, the binding MUST set the currentTime property to it. The binding MUST assign the currentTime property, when it differs from the last value read or written, after each `timeupdate` event and in an animation frame callback that the binding requests when it is set up and that requests the next frame for as long as the media is not paused.
+- [[req:bind.media.paused]] `bind:paused`: if the bound value is `undefined` or `null` when the binding is set up, the binding MUST assign the paused property. After `play`, `pause` and `canplay` events, the binding MUST assign the paused property if it differs from the last known value. In an effect (after the element has been inserted) that runs when the binding is set up and whenever the bound value changes, if ToBoolean of the bound value differs from the paused property, the binding MUST call `pause()` if it is true and `play()` otherwise; if the promise returned by `play()` rejects, the binding MUST assign `true` and rethrow the rejection reason (an unhandled rejection).
+- [[req:bind.media.volume]] `bind:volume`: if the bound value is `undefined` or `null` when the binding is set up, the binding MUST assign the volume property; after each `volumechange` event it MUST assign the volume property; when it is set up and whenever the bound value changes, if ToNumber of the bound value is not NaN and differs from the volume property, it MUST set the volume property to it.
+- [[req:bind.media.muted]] `bind:muted`: if the bound value is `undefined` or `null` when the binding is set up, the binding MUST assign the muted property; after each `volumechange` event it MUST assign the muted property; when it is set up and whenever the bound value changes, it MUST set the muted property to ToBoolean of the bound value if they differ.
+- [[req:bind.media.playback-rate]] `bind:playbackRate`: in an effect (after the element has been inserted, because inserting a media element resets its playback rate), when the binding is set up and whenever the bound value changes, if ToNumber of the bound value is not NaN and differs from the playbackRate property, the binding MUST set the playbackRate property to it; from that effect on, it MUST assign the playbackRate property after each `ratechange` event.
+
+> NOTE: `bind:playbackRate` does not assign the initial playback rate when the bound value is nullish; `bind:volume` and `bind:muted` do.
+
+## Image bindings {#sec-bind-image}
+
+- [[req:bind.natural-size]] `bind:naturalWidth` and `bind:naturalHeight` on an `img` are BindProperty(img, the binding name, « `load` », accessors, read-only) ([[ref:sec-bindproperty]]): they assign the property when the binding is set up and after each `load` event.

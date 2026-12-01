@@ -1,0 +1,1 @@
+{#snippet(a)}x{/snippet}

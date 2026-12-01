@@ -1,0 +1,9 @@
+import { defineTest } from '#harness';
+
+export default defineTest({
+	spec: ["scope.dollar.prefix","scope.dollar.runes-declarations"],
+	description: "A declaration tag whose name starts with $ is rejected",
+	kind: 'compile-error',
+	compileOptions: {runes: true},
+	error: {code: "dollar_prefix_invalid"}
+});

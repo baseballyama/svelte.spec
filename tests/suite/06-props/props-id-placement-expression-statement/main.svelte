@@ -1,0 +1,3 @@
+<script>
+	$props.id();
+</script>
