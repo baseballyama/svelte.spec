@@ -85,10 +85,30 @@ function describe_error(error) {
  * @param {string} what
  */
 function assert_codes(actual, expected, what) {
+	if (what === 'compile warnings') {
+		// Annex E: whether these warnings are emitted for every compilation or only once per
+		// compiler instance is implementation-defined. An expected one that this worker's compiler
+		// already emitted for an earlier compilation is therefore not required again.
+		const missing_once = expected.filter((c) => ONCE_PER_PROCESS.has(c) && !actual.includes(c) && seen_warnings.has(c));
+		for (const c of actual) seen_warnings.add(c);
+		expected = expected.filter((c) => !missing_once.includes(c));
+	}
 	const a = [...actual].sort();
 	const e = [...expected].sort();
 	assert_strict.deepEqual(a, e, `${what}: expected [${e.join(', ')}] but got [${a.join(', ')}]`);
 }
+
+/** Compile-option warnings whose repetition is implementation-defined (Annex E, 01-source-text). */
+const ONCE_PER_PROCESS = new Set([
+	'options_deprecated_accessors',
+	'options_deprecated_immutable',
+	'options_removed_loop_guard_timeout',
+	'options_removed_enable_sourcemap',
+	'options_removed_hydratable',
+	'options_renamed_ssr_dom'
+]);
+/** @type {Set<string>} */
+const seen_warnings = new Set();
 
 /**
  * @template T
@@ -275,6 +295,7 @@ async function main() {
 						);
 					}
 					const codes = /** @type {import('./adapter.js').CompileResult} */ (result).warnings.map((w) => w.code);
+					for (const c of codes) seen_warnings.add(c);
 					if (def.warnings !== undefined) assert_codes(codes, def.warnings, 'compile warnings');
 				}
 			} catch (e) {
@@ -318,6 +339,7 @@ async function main() {
 				compileOptions,
 				targets
 			});
+			for (const t of targets) for (const w of compiled.warnings[t] ?? []) seen_warnings.add(w.code);
 			if (def.warnings !== undefined) {
 				const t = targets.includes('client') ? 'client' : 'server';
 				assert_codes(
