@@ -5,9 +5,9 @@ title: "Annex F (informative): Known defects of the reference implementation"
 
 This annex lists the known deviations of the reference implementation, svelte 5.59.2, from this document. It adds no requirement. Every entry of the expected failures of the reference (`tests/adapters/reference.expected-failures.json`) is described here.
 
-A deviation is listed as a **confirmed defect** only if the history of the code supports it: the pull request or commit that introduced the code, issues, documentation, the tests of the reference implementation and the behavior of earlier versions were read for each candidate, and a second review tried to show that the behavior is intended. Where the behavior turned out to be intended, this document was corrected instead ([[ref:sec-annex-f-intended]]). Where the sources do not settle the question, the item is listed as unclear ([[ref:sec-annex-f-unclear]]). Some tests share the cause of a reviewed defect and were reproduced, but not reviewed separately; their entries say so. The proofs of Annex D.1 ([[ref:sec-annex-d-lean]]) hold for the specified algorithms under the abstractions that clause states; a deviation from a proved property is a defect if the algorithm expresses the intended behavior, which is why the model defects are reviewed like the others.
+A deviation is listed as a **confirmed defect** if a review of the sources that were found (the commits and pull requests that introduced or changed the code, issues, documentation, tests of the reference implementation, earlier versions) supports it, and a second review, which tried to show that the behavior is intended, agreed. Which of these sources exist, and what they say, differs between the items; that no source speaks of intent is not by itself taken as evidence of a defect. That two tests of an entry show a similar symptom does not mean that one change would correct both; where this was tried, the entry says so. Where the behavior turned out to be intended, this document was corrected instead ([[ref:sec-annex-f-intended]]). Where the sources do not settle the question, the item is listed as unclear ([[ref:sec-annex-f-unclear]]). A consequence that was reproduced but not reviewed is marked as such. The proofs of Annex D.1 ([[ref:sec-annex-d-lean]]) hold for the specified algorithms under the abstractions that clause states; a deviation from a proved property is a defect if the algorithm expresses the intended behavior, which is why the model defects are reviewed like the others.
 
-Each entry names the violated requirements, describes the behavior of the reference implementation, and gives a minimal reproduction, which is the source of one conformance test. The evidence is abridged: the NOTE next to the violated requirement has the details, including commits. Unless an entry says otherwise, the defect is present on the main branch of the reference implementation at commit b3d8f3e68. "No issue found" means that the review found no issue or pull request that reports the defect.
+Each entry names the violated requirements, describes the behavior of the reference implementation, and gives a minimal reproduction, which is the source of one conformance test. The evidence is abridged: the NOTE next to the violated requirement has the details, including commits. The expected failures were also run against the main branch of the reference implementation at commit b3d8f3e68: all of them fail there too, except the one of [[ref:sec-annex-f-fixed]]. "No issue found" means that the searches of the reviews found no issue or pull request that reports the defect; they were not exhaustive.
 
 ## Confirmed defects {#sec-annex-f-confirmed}
 
@@ -188,7 +188,7 @@ Minimal reproduction (test `03-scoping/assign-snippet-param-pattern`):
 
 #### `for` heads are not assignments to reactive bindings {#sec-annex-f-for-heads}
 
-Violates [[ref:store.sub.assign-pattern]], [[ref:state.decl.for-head]], [[ref:props.reassign.for-head]]. A store subscription, a state variable or a prop as the head of a `for`-`in` or `for`-`of` statement is not treated as assigned. The store case generates code that fails to load; a state variable is compiled to an ordinary variable and not updated.
+Violates [[ref:store.sub.assign-pattern]], [[ref:state.decl.for-head]], [[ref:props.reassign.for-head]]. A store subscription, a state variable or a prop as the head of a `for`-`in` or `for`-`of` statement is not treated as assigned. A state variable that is not assigned elsewhere is compiled to an ordinary variable and not updated; a store subscription or a prop becomes a call in the head (`for (a() of list)`), which throws a ReferenceError when the statement runs.
 
 Minimal reproduction (test `04-state/assign-for-of-head`):
 
@@ -204,7 +204,7 @@ Minimal reproduction (test `04-state/assign-for-of-head`):
 ```
 
 - Expected failures: `03-scoping/store-sub-assign-for-of`, `04-state/assign-for-of-head [client]`, `04-state/assign-for-of-head [hydrate]`, `06-props/assign-for-of-head [client]`, `06-props/assign-for-of-head [hydrate]`.
-- Evidence: Plain and destructuring assignments of the same bindings are supported; `for (x of list)` is an ECMAScript assignment. The state and prop cases share the cause of the reviewed store case and were reproduced, but not reviewed separately.
+- Evidence: Plain and destructuring assignments of the same bindings are supported; `for (x of list)` is an ECMAScript assignment. The documentation says that state is updated "like you would update any other variable" and that a child can temporarily override a prop. The gap dates from the initial Svelte 5 compiler (commit fe8a9ce31) and is not a regression: Svelte 4.2.19 does not invalidate for such a head either. No statement that the form is unsupported was found. The causes overlap and are not one: the client transform visits the head as a read, and the analysis does not record it as an update. In experiments, correcting the former alone fixed the store test on the client only (the server needs a change of its own), and the state and prop tests needed both.
 - Upstream: no issue found.
 
 #### `{:catch}` name captures outer references {#sec-annex-f-await-catch}
@@ -522,7 +522,7 @@ Minimal reproduction (test `04-state/dev-ownership-mutation-renamed`):
 
 #### State field checks confuse field names {#sec-annex-f-state-fields}
 
-Violates [[ref:state.field.invalid-assignment-field-identifier-key]], [[ref:state.field.static-same-name]]. `[x] = 1` and `static x = 1` are treated as the field `x`: before `x = $state(0)` they are rejected, and after it the client drops them.
+Violates [[ref:state.field.invalid-assignment-field-identifier-key]], [[ref:state.field.invalid-assignment-field-after]], [[ref:state.field.static-same-name]]. `[x] = 1` and `static x = 1` are treated as the field `x`: before `x = $state(0)` they are rejected, and after it the client drops them, as it drops `['x'] = 1`.
 
 Minimal reproduction (test `04-state/field-static-same-name`):
 
@@ -534,7 +534,7 @@ export class A {
 ```
 
 - Expected failures: `04-state/field-computed-identifier-key-ok`, `04-state/field-computed-literal-after-kept [client]`, `04-state/field-computed-literal-after-kept [hydrate]`, `04-state/field-static-after-kept [client]`, `04-state/field-static-after-kept [hydrate]`, `04-state/field-static-same-name`.
-- Evidence: Static and computed members are separate properties; the check (sveltejs/svelte#15820) and its corrections sveltejs/svelte#16524 and sveltejs/svelte#16526 concern the same field. The two dropped-field tests were reproduced, but not reviewed separately.
+- Evidence: Static and instance members are separate properties, which sveltejs/svelte#16526 (issue sveltejs/svelte#16524) established for `duplicate_class_field`. Both lookups ignore `static` and `computed` since sveltejs/svelte#15820 (commit d103adff9), but they are two: the analysis (`PropertyDefinition.js`) rejects, the client transform (`ClassBody.js`) drops. In experiments, a correction of one fixed no test of the other, and within the latter the static and the literal-key tests needed a condition each. The drop is a regression of 5.31.0: 5.30.2 keeps both fields, and the server still keeps the fields of the two tests. (The server drops `static x = 1` after `x = $derived(0)`; no test.) sveltejs/svelte#16502 rejects a later `x = 1` with `duplicate_class_field` and leaves computed keys out without a stated reason, so that `['x'] = 1` must be kept rests on ECMAScript, the server and 5.30.2.
 - Upstream: no issue found.
 
 #### Rune in `return` of a constructor is accepted {#sec-annex-f-constructor-return}
@@ -960,7 +960,7 @@ Minimal reproduction (test `07-reactivity/derived-stale-edge-no-rerun`):
 ```
 
 - Expected failures: `07-reactivity/derived-stale-edge-no-rerun [client]`.
-- Evidence: A regression of 5.58.1 (sveltejs/svelte#19030), whose design documents allow extra checks but not extra runs; theorem E'' of [[ref:sec-annex-d-lean-violated]] is violated.
+- Evidence: A regression of 5.58.1 (sveltejs/svelte#19030), whose design documents allow extra checks but not extra runs; theorem E'' of [[ref:sec-annex-d-lean-violated]] is violated. After an exception leaves a flush (an effect that throws is enough), a batch stays linked and the edges of every derived are retained for good, without another pending batch ([[ref:sec-annex-d-model-history]]); this consequence was reproduced on 5.58.1, 5.59.2 and main, and not reviewed separately.
 - Upstream: sveltejs/svelte#19461 (issue sveltejs/svelte#19460) is a partial correction on main.
 
 #### Self-invalidation after a nested `flushSync` {#sec-annex-f-model-self}
@@ -1196,7 +1196,7 @@ Minimal reproduction (test `10-template-tags/const-forward-reference-closure`):
 ```
 
 - Expected failures: `10-template-tags/const-forward-reference-closure [client]`, `10-template-tags/const-forward-reference-closure [hydrate]`, `10-template-tags/const-forward-reference-closure-dev [client]`, `10-template-tags/const-forward-reference-closure-dev [hydrate]`, `10-template-tags/const-recursive-function [client]`, `10-template-tags/const-recursive-function [hydrate]`, `10-template-tags/snippet-params-default-closure [client]`, `10-template-tags/snippet-params-default-closure [hydrate]`.
-- Evidence: The reference is evaluated after initialization, where the value is defined; the code generator registers the read of a binding only when it reaches its declaration. The recursive and snippet parameter tests share this cause and were reproduced, but not reviewed separately.
+- Evidence: The reference is evaluated after initialization, where the value is defined; the code generator registers the read of a binding only after it has visited the initializer. For const tags this is a regression of 5.0.0-next.214 (sveltejs/svelte#12780, "chore: transformers", which does not mention it); next.213 compiled both the forward and the recursive reference correctly, as `{const f = $derived(...)}` is today. In legacy mode the recursive tag is rejected with `const_tag_cycle`; runes mode has no such check and the server renders it, so the failure on the client is a defect either way. Snippet parameters have the same kind of error in other code (`SnippetBlock.js`), already in the earliest version that compiled the test (5.0.0-next.200 of those tried); the documentation describes the parameters as "like function declarations" with default values. In experiments, the forward reference, the recursive reference and the snippet parameter each needed a change of its own.
 - Upstream: no issue found.
 
 #### Comment hides an unparenthesized sequence {#sec-annex-f-const-sequence}
@@ -1396,7 +1396,7 @@ Minimal reproduction (test `11-bindings/input-default-value-server`):
 ```
 
 - Expected failures: `11-bindings/checked-default-checked-server [server]`, `11-bindings/input-default-value-server`.
-- Evidence: sveltejs/svelte#14289 introduced the defaults and left the server for later; sveltejs/svelte#16481 (issue sveltejs/svelte#16479), sveltejs/svelte#18733 and sveltejs/svelte#18591 corrected neighbouring cases. The `checked` test shares the cause and was reproduced, but not reviewed separately.
+- Evidence: sveltejs/svelte#14289 introduced the defaults and left the server for later; sveltejs/svelte#16481 (issue sveltejs/svelte#16479), sveltejs/svelte#18733 and sveltejs/svelte#18591 corrected neighbouring cases. The documentation states for both that the binding takes precedence for the initial render "unless it is `null` or `undefined`". The checklist of sveltejs/svelte#14289 says of the server "not for now", which is a deferral, and an early comment on sveltejs/svelte#16481 calls the missing server part a conscious decision; that pull request and sveltejs/svelte#18733 then implemented it, without a case for a nullish binding. The two tests share their cause: in an experiment, one change of the precedence check in `attributes()` fixed both. Not a regression (5.36.0 and 5.51.5 omit `checked` too).
 - Upstream: sveltejs/svelte#18446 (open).
 
 #### File inputs render `value` if `type` follows the binding {#sec-annex-f-file-value}
@@ -1547,9 +1547,9 @@ Minimal reproduction (test `12-events/delegate-errors-falsy`):
 - Evidence: The truthiness test was introduced by sveltejs/svelte#11840, a refactoring for speed.
 - Upstream: no issue found.
 
-#### Delegated handlers run twice when an event is dispatched again {#sec-annex-f-delegate-path}
+#### Delegated handlers of the target run twice {#sec-annex-f-delegate-path}
 
-Violates [[ref:event.delegate.path-order]]. When the node at which an earlier dispatch ended is not on the new path (another application, or nested closed shadow roots), the handlers of the target run twice.
+Violates [[ref:event.delegate.path-order]]. When the node at which the previous walk over the event ended is not on the current path, the handlers of the target run twice: when an event is dispatched again in another application, or for a single event in an application inside a closed shadow root whose host belongs to another application.
 
 Minimal reproduction (test `12-events/delegate-redispatch-other-root-after-stop`):
 
@@ -1575,7 +1575,7 @@ Minimal reproduction (test `12-events/delegate-redispatch-other-root-after-stop`
 ```
 
 - Expected failures: `12-events/delegate-closed-shadow-root-nested [client]`, `12-events/delegate-redispatch-other-root-after-stop`.
-- Evidence: A regression of 5.55.10 (sveltejs/svelte#18268); the unguarded index dates from sveltejs/svelte#12024. The shadow root test shares the cause and was reproduced, but not reviewed separately.
+- Evidence: A regression of 5.55.10 (sveltejs/svelte#18268); the unguarded index dates from sveltejs/svelte#12024. 5.55.9 runs each handler of both tests once. The shadow root test needs no event object that is dispatched again, so the comment in the code that accepts a second call for that "super rare" case does not cover it; it was also reproduced in Chrome. The two tests share their cause: in an experiment, one guard for an index of -1 fixed both. sveltejs/svelte#18268 names one intended difference, which is another one.
 - Upstream: no issue found.
 
 #### Arrow handlers lose lexical `this` in development mode {#sec-annex-f-arrow-this}
@@ -1657,7 +1657,7 @@ Minimal reproduction (test `14-element-directives/class-shorthand-derived-spread
 ```
 
 - Expected failures: `14-element-directives/class-shorthand-derived-spread-server [server]`, `14-element-directives/class-shorthand-store-spread-server`, `14-element-directives/style-shorthand-derived-server [server]`, `14-element-directives/style-shorthand-store-server`.
-- Evidence: Shorthands are documented as equal to the long form (sveltejs/svelte#4104, sveltejs/svelte#11421, sveltejs/svelte#12392). The store case dates from sveltejs/svelte#11660, the derived case from 5.52.0 (sveltejs/svelte#17674).
+- Evidence: Shorthands are documented as equal to the long form (sveltejs/svelte#4104, sveltejs/svelte#11421, sveltejs/svelte#12392). The store case dates from sveltejs/svelte#11660, which says that its shortcut makes no observable difference, the derived case from 5.52.0 (sveltejs/svelte#17674): 5.51.5 is correct. Three lines of `element.js` have the same omission, one for class directives with a spread, one for style directives with a spread, and one for style directives without; in experiments, the first alone fixed both class tests, the last alone the style store test, and the style derived test needed both style lines. No statement by a maintainer about it was found.
 - Upstream: sveltejs/svelte#19100 (open).
 
 ### Components {#sec-annex-f-chapter-15-components}
@@ -1723,7 +1723,7 @@ Minimal reproduction (test `16-special-elements/boundary-pending-nullish-attribu
 ```
 
 - Expected failures: `16-special-elements/boundary-pending-nullish-attribute-snippet-server [server]`, `16-special-elements/boundary-pending-snippet-wins-server`.
-- Evidence: sveltejs/svelte#16855 changed this code for the nullish attribute without the case of both; for `failed`, added by sveltejs/svelte#17672, the snippet is used. The nullish test shares the cause and was reproduced, but not reviewed separately.
+- Evidence: sveltejs/svelte#16855 changed this code for the nullish attribute without the case of both; for `failed`, added by sveltejs/svelte#17672, the snippet is used. For the nullish attribute, a maintainer wrote in sveltejs/kit#14447, from which sveltejs/svelte#16855 was made, that the presence of the attribute was incorrectly interpreted as a guarantee that it is not nullish. The documentation says that during server rendering a boundary with a `pending` snippet renders that snippet (sveltejs/svelte#18922); it does not discuss an attribute next to it, so which of the two wins rests on this sentence, the client and `failed`. The nullish test is a defect by itself: in experiments, preferring the snippet fixed both tests, and preferring it for a literal `null` fixed only this one.
 - Upstream: no issue found.
 
 #### `reset` is unusable after `onerror` threw {#sec-annex-f-boundary-reset}
@@ -2274,7 +2274,7 @@ Minimal reproduction (test `91-legacy/let-destructure-rest`):
 ```
 
 - Expected failures: `91-legacy/let-destructure-default [client]`, `91-legacy/let-destructure-default [hydrate]`, `91-legacy/let-destructure-rest [client]`, `91-legacy/let-destructure-rest [hydrate]`.
-- Evidence: The server supports them; Svelte 4 rejected some forms (`invalid-let`), so rejecting would be another remedy. The rest test shares the cause and was reproduced, but not reviewed separately.
+- Evidence: The server supports them; Svelte 4 rejected some forms (`invalid-let`), so rejecting would be another remedy, but Svelte 5 has no error for them. The helper that collects the identifiers (`extract_identifiers_from_destructuring`, commit fe8a9ce31) is marked as incomplete and lacks a case for each form; comments nearby say that the pattern cannot contain spread elements, although object rest is collected. In experiments, a case for rest fixed only the rest test and a case for defaults only the default test.
 - Upstream: no issue found.
 
 #### Exported class is compiled as a prop {#sec-annex-f-export-class}
@@ -2298,7 +2298,7 @@ Minimal reproduction (test `91-legacy/props-export-class-specifier`):
 
 #### Classes used as legacy state crash the component {#sec-annex-f-each-class}
 
-Violates [[ref:legacy.state.each-item-class]], [[ref:legacy.state.assignment]]. A class referenced in an each collection whose item is updated, or mutated and referenced in the template, becomes a source that is never initialized.
+Violates [[ref:legacy.state.each-item-class]], [[ref:legacy.state.mutated-class]]. A class referenced in an each collection whose item is updated, or mutated and referenced in the template, becomes a source that is never initialized.
 
 Minimal reproduction (test `91-legacy/state-mutated-class`):
 
@@ -2312,7 +2312,7 @@ Minimal reproduction (test `91-legacy/state-mutated-class`):
 ```
 
 - Expected failures: `91-legacy/state-each-class-collection [client]`, `91-legacy/state-each-class-collection [hydrate]`, `91-legacy/state-mutated-class [client]`, `91-legacy/state-mutated-class [hydrate]`.
-- Evidence: The same defect was fixed for imports (sveltejs/svelte#13892, issue sveltejs/svelte#13876) and functions (sveltejs/svelte#17431, issue sveltejs/svelte#17393); Svelte 4 renders such a component. The mutated-class test shares the cause and was reproduced, but not reviewed separately.
+- Evidence: Svelte 4 renders both components and updates them; 5.0.0 and the later versions tried throw. A class binding is classified as state, and the client transform has no case that makes its declaration a source. The tests are classified in two places: in experiments, excluding classes in one fixed only the mutated-class test, and excluding them in the other, or in both, did not fix the each test. For the each case, the same crash was fixed for imports (sveltejs/svelte#13892, issue sveltejs/svelte#13876) and functions (sveltejs/svelte#17431, issue sveltejs/svelte#17393); these changes do not touch the mutated case, for which they are an analogy only.
 - Upstream: no issue found.
 
 ### Diagnostics {#sec-annex-f-chapter-92-diagnostics}
@@ -2380,6 +2380,8 @@ For the following confirmed defects only the remedy is unclear:
 - [[ref:sec-annex-f-default-value-server]] and [[ref:sec-annex-f-textarea-hydrate]]: is the server (hydration) to follow mount in full, including the value of the bound variable?
 - [[ref:sec-annex-f-attach-order]]: is the code to be corrected, or the documented order to be limited to delegated events?
 - [[ref:sec-annex-f-let-destructure]]: are these patterns to be supported or rejected?
+- [[ref:sec-annex-f-for-heads]]: is such a head to assign, or to be rejected?
+- [[ref:sec-annex-f-state-fields]]: is `['x'] = 1` after `x = $state(0)` to be kept, or to be rejected as a duplicate?
 - [[ref:sec-annex-f-each-class]]: is the class to become reactive, as in Svelte 4, or only not to crash?
 
 ## Behavior found to be intended {#sec-annex-f-intended}
@@ -2406,7 +2408,16 @@ These were noticed during the review. They have no test, and whether they are de
 - Listeners of custom elements may be registered again when an element is connected again.
 - The documentation says that an empty number input yields `undefined`; the runtime gives `null`.
 - `prop++` with a BigInt or string value, and updates of deriveds with a string value on the server, may not convert like ECMAScript (from reading only).
+- In legacy mode a function declaration that is mutated and referenced in the template crashes the component like a class ([[ref:sec-annex-f-each-class]]; reproduced, no test).
+- A snippet parameter default that refers to its own parameter in a closure is compiled like the reference to a later one ([[ref:sec-annex-f-const-closure]]; compiled output only).
 - Other checks of the runes flag may be affected like [[ref:sec-annex-f-unsafe-mutation]].
-- Seeds 778, 1015, 4041, 4079, 4343 and 4666 of the executable model are undecided ([[ref:sec-annex-d-model]]).
+- The executable model isolated further mechanisms in which the reference and the specification, or both and the documentation, differ ([[ref:sec-annex-d-model-open]]). Reproduced, not reviewed:
+  - A derived that the running effect has read is disconnected when another derived stops depending on it, and the effect misses later writes. The specification has the same step ([[ref:sec-removereaction]]), so no test fails.
+  - A batch that a write creates after a nested `flushSync()` in the traversal is dropped, and its effects stay pending. The specification has the same step ([[ref:sec-processbatch]]); related: sveltejs/svelte#18546, sveltejs/svelte#18209.
+  - An effect created in the first run of a `pre` effect that then calls `flushSync()` never runs; the specification gives the same (sveltejs/svelte#18522, sveltejs/svelte#19481).
+  - An effect re-entered by its own flush throws a `TypeError` if the inner run reads fewer signals (since 5.58.1); not the code of [[ref:sec-annex-f-model-lost-deps]].
+  - An effect whose first run threw is run again by the specification although the versions it recorded hold, and by the reference only up to 5.58.0 ([[ref:sec-isdirty]]).
+  - An effect that was invalidated by its own write and read nothing is removed from the tree before it runs again (since 5.58.1); the documentation does not ask for the run.
+  - Dirty deriveds are checked against runs that a batch keeps, and batches are merged outside async mode, which changes the order or number of evaluations and runs.
 
 When the pinned version is updated, sveltejs/svelte#19467 (commit 90718c0d8, `bind:this` in custom renderers) and sveltejs/svelte#19437 (commit 0f61bdd1b, `checked` and `value` passed as they are) change behavior that this document specifies.

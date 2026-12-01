@@ -20,6 +20,19 @@ import module from 'node:module';
 const HARNESS_COMPILE_VERSION = '1';
 
 /**
+ * Compile-option warnings whose repetition is implementation-defined (Annex E, 01-source-text), and their options.
+ * What a compilation with such an option reports depends on the earlier ones, so its output is not reused.
+ */
+export const ONCE_PER_PROCESS = new Map([
+	['options_deprecated_accessors', 'accessors'],
+	['options_deprecated_immutable', 'immutable'],
+	['options_removed_loop_guard_timeout', 'loopGuardTimeout'],
+	['options_removed_enable_sourcemap', 'enableSourcemap'],
+	['options_removed_hydratable', 'hydratable'],
+	['options_renamed_ssr_dom', 'generate']
+]);
+
+/**
  * @param {string} dir
  * @returns {string[]} relative file paths
  */
@@ -116,13 +129,14 @@ export async function compileDir({ adapter, adapterKey, dir, outDir, dev, compil
 	files.forEach((f, i) => hash.update('\0' + f + '\0' + sources[i]));
 	const digest = hash.digest('hex');
 
+	const reusable = ![...ONCE_PER_PROCESS.values()].some((option) => option in compileOptions);
 	const stamp_file = path.join(outDir, '.stamp.json');
 	/** @type {CompiledDir['dirs']} */
 	const dirs = { client: path.join(outDir, 'client'), server: path.join(outDir, 'server') };
 
 	try {
 		const stamp = JSON.parse(fs.readFileSync(stamp_file, 'utf-8'));
-		if (stamp.hash === digest) {
+		if (reusable && stamp.hash === digest) {
 			return { dirs, warnings: stamp.warnings, css: stamp.css, cached: true };
 		}
 	} catch {

@@ -127,7 +127,7 @@ For a simple fallback expression, the following are implementation-defined (Anne
 - [[req:props.reassign.not-proxied]] An object assigned to a non-bindable prop is not converted to a state proxy.
 - [[req:props.reassign.for-head]] When the local binding of a prop is the target of the head of a `for`-`in` or `for`-`of` statement, each value that the statement assigns MUST be assigned as by an assignment expression ([[ref:props.reassign.local]]).
 
-> NOTE: The reference implementation does not treat such a head as an assignment: for `let { a = 1 } = $props()`, `for (a of list)` throws or has no effect on the client, depending on the declaration. This is a defect with the same cause as [[ref:state.decl.for-head]]; the test `06-props/assign-for-of-head` is an expected failure.
+> NOTE: The reference implementation does not treat such a head as an assignment: for `let { a = 1 } = $props()`, `for (a of list)` throws or has no effect on the client, depending on the declaration. This is a defect with the two causes of [[ref:state.decl.for-head]]; the test `06-props/assign-for-of-head` is an expected failure.
 
 ### Mutating props {#sec-props-mutation}
 

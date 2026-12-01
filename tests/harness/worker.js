@@ -16,7 +16,7 @@ import { loadAdapter } from './adapter.js';
 import { installHooks, withGraph } from './hooks.js';
 import { setupDom, resetDocument, raf } from './dom.js';
 import { htmlEqual, setScopingClassPredicate } from './html.js';
-import { compileDir, compileFile, fileKind } from './compile.js';
+import { ONCE_PER_PROCESS, compileDir, compileFile, fileKind } from './compile.js';
 import { validateTest } from './api.js';
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -98,15 +98,7 @@ function assert_codes(actual, expected, what) {
 	assert_strict.deepEqual(a, e, `${what}: expected [${e.join(', ')}] but got [${a.join(', ')}]`);
 }
 
-/** Compile-option warnings whose repetition is implementation-defined (Annex E, 01-source-text). */
-const ONCE_PER_PROCESS = new Set([
-	'options_deprecated_accessors',
-	'options_deprecated_immutable',
-	'options_removed_loop_guard_timeout',
-	'options_removed_enable_sourcemap',
-	'options_removed_hydratable',
-	'options_renamed_ssr_dom'
-]);
+/** The warnings of ONCE_PER_PROCESS (see compile.js) that the compiler of this worker has emitted */
 /** @type {Set<string>} */
 const seen_warnings = new Set();
 
@@ -268,6 +260,8 @@ async function main() {
 					result = await compileFile(adapter, abs, source, 'client', dev, compileOptions);
 				} catch (e) {
 					thrown = e;
+					// a compilation that fails does not report its warnings, but has emitted them
+					for (const [code, option] of ONCE_PER_PROCESS) if (option in compileOptions) seen_warnings.add(code);
 				}
 
 				if (def.kind === 'compile-error') {

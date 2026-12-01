@@ -1,0 +1,85 @@
+{
+	"disagreements": {
+		"154": {
+			"attribution": "merge",
+			"reason": "Equal if batches are not merged. A merge drops a third batch here, as in sec-annex-f-model-lost-effects, but processing that batch does not make the traces equal, and no live effect of it is left out of date. So the order or number of runs after a merge differs. Not reviewed, and the runs were not analyzed seed by seed."
+		},
+		"212": {
+			"attribution": "self-invalidation+merge",
+			"reason": "As 154, after the confirmed crash is patched away."
+		},
+		"391": {
+			"attribution": "dropped-batch",
+			"reason": "Both sides drop the batch that a write creates in the traversal after a nested flush (step 6 of ProcessBatch). In the reference the batch stays linked and a later batch is merged into it, so that some of its effects run after all; the model leaves them pending. Not reviewed which behavior the specification is to have."
+		},
+		"580": {
+			"attribution": "merge",
+			"reason": "As 154."
+		},
+		"609": {
+			"attribution": "dropped-batch",
+			"reason": "As 391."
+		},
+		"659": {
+			"attribution": "dropped-batch",
+			"reason": "As 391."
+		},
+		"756": {
+			"attribution": "self-invalidation+merge",
+			"reason": "As 154, after the confirmed crash is patched away."
+		},
+		"773": {
+			"attribution": "self-invalidation+merge",
+			"reason": "Once the confirmed crash is patched away, the model runs an effect twice in one commit (it is collected twice) and the reference once, after a merge, which collects effects without duplicates: without duplicates in the model too, the crash alone explains the traces. Not reviewed whether the order and number of runs is to be specified here."
+		},
+		"778": {
+			"attribution": "first-run-threw+merge",
+			"reason": "After a flush that was stopped by the update depth limit (the error is swallowed by a destroyed effect), the model runs an effect whose first run threw although its dependencies have the recorded versions (step 4.a of IsDirty); the reference does not (since 5.58.1), as reactivity.derived.maybe-dirty-check requires. A question to chapter 07. The part that needs the merge was not analyzed; processing the batch that the merge drops does not replace it."
+		},
+		"827": {
+			"attribution": "merge",
+			"reason": "As 154."
+		},
+		"1197": {
+			"attribution": "merge",
+			"reason": "Equal if batches are not merged. The model runs an effect twice in one commit, the reference once, in the shrunk program; that duplicates as in 773 are the cause is not shown (collecting without duplicates in the model does not make the traces equal)."
+		},
+		"1313": {
+			"attribution": "merge",
+			"reason": "As 154."
+		},
+		"1518": {
+			"attribution": "self-invalidation+kept-run+merge | self-invalidation+merge+retention",
+			"reason": "Besides a confirmed defect, the reference merges batches and checks a dirty derived against the previous run that a batch keeps of it, which evaluates deriveds in another order. That batches keep previous runs is deliberate (sveltejs/svelte#19030); reactivity.derived.check-order only covers maybe-dirty reactions. Not reviewed; the part that needs the merge was not analyzed."
+		},
+		"1611": {
+			"attribution": "dropped-batch",
+			"reason": "The reference drops a batch as in 391 and later merges a batch into it, which runs an effect again in a nested flush, before the write that follows the flush. Not reviewed."
+		},
+		"1713": {
+			"attribution": "retained-edges+disconnected",
+			"reason": "The reference runs an effect that the model leaves unaware of a change: RemoveReaction disconnects a derived that the running effect has read (step 2 only looks at the innermost run). The reference has the same step, but retained edges (a confirmed defect) keep the derived connected in this program. A question to chapter 07 and a probable defect of the reference."
+		},
+		"1858": {
+			"attribution": "self-invalidation+reentered+merge",
+			"reason": "Besides two confirmed defects, the mechanism of 154; processing the dropped batch does not make the traces equal. Not reviewed."
+		}
+	},
+	"invariant": {
+		"351": "An effect created in the first run of a pre effect that then calls flushSync() never runs (reference, too).",
+		"383": "After a flush that was stopped by the update depth limit.",
+		"391": "The batch dropped by step 6 of ProcessBatch; passes with the variant of that step.",
+		"548": "As 351.",
+		"659": "As 391.",
+		"778": "As 383.",
+		"941": "As 391.",
+		"1147": "As 391.",
+		"1713": "The derived disconnected by step 2 of RemoveReaction; passes with the variant of that step."
+	},
+	"history": {
+		"reason": "Batches that stay linked after an exception leaves a flush, a merge or a dropped batch make the runtime retain the edges of every derived (02-model.md, Dependence on earlier programs). Reproduced on main, not reviewed separately.",
+		"first": 1,
+		"runs": 2000,
+		"seeds": [86, 100, 140, 170, 188, 207, 268, 295, 354, 388, 615, 632, 647, 700, 1063, 1075, 1280, 1330, 1616, 1675, 1739, 1796, 1882, 1885, 1911, 1997]
+	}
+}

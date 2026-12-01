@@ -33,6 +33,20 @@ function ThrowRuntimeError(code) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// Variants (NOT part of the specification, all off by default). Each one replaces one step that a disagreement puts in
+// doubt. The differential tester only enables them to find the cause of a disagreement (02-model.md): a disagreement
+// that disappears when a step of the model is replaced is caused by that step, not by the reference.
+
+export const variants = {
+	/** IsDirty step 4.a: "If no run of reaction has committed dependencies" (a run that threw commits them, too) */
+	'first-run-threw': false,
+	/** RemoveReaction step 2: "... and signal is not among the reads of any run in progress, then" */
+	'reads-of-enclosing-runs': false,
+	/** ProcessBatch step 6: "If CurrentBatch is batch, set CurrentBatch to null." */
+	'batch-of-nested-flush': false
+};
+
+// ---------------------------------------------------------------------------------------------------------------
 // Agent state (sec-reactivity-agent-state)
 
 /** The round limit of sec-reactivity-update-depth: the reference throws on round 1002 (NOTE of batch.depth-limit). */
@@ -67,6 +81,8 @@ export const agent = {
 	ViewReads: null,
 	/** "the flush round counter" of ProcessBatch step 5.a */
 	FlushRoundCounter: 0,
+	/** "the effect most recently scheduled" of ProcessBatch step 5.a.ii: the last argument of ScheduleEffect */
+	LastScheduledEffect: null,
 	/** the runes flag (sec-reactivity-agent-state); the model only covers runes mode */
 	RunesFlag: true,
 	/** the current component context; the model never has one */
@@ -92,6 +108,7 @@ export function ResetAgent() {
 	agent.InTeardown = false;
 	agent.ViewReads = null;
 	agent.FlushRoundCounter = 0;
+	agent.LastScheduledEffect = null;
 	id_counter = 0;
 }
 
@@ -323,7 +340,7 @@ export function Reconnect(derived) {
 	// 2. Set derived.[[Connected]] to true.
 	derived.Connected = true;
 	// 3. For each (dep, version) of derived.[[Deps]], do
-	for (const dep of edgesOf(derived)) {
+	for (const { signal: dep } of derived.Deps) {
 		// a. If dep.[[Reactions]] does not contain derived, append derived to dep.[[Reactions]].
 		if (!dep.Reactions.includes(derived)) dep.Reactions.push(derived);
 		// b. If dep is a derived and dep.[[Connected]] is false, perform ? Reconnect(dep).
@@ -484,7 +501,7 @@ export function IsDirty(reaction) {
 	// 4. Else,
 	else {
 		// a. If reaction has never completed a run, return true.
-		if (!reaction.HasRun) return true;
+		if (variants['first-run-threw'] ? !reaction.Committed : !reaction.HasRun) return true;
 		// b. For each (dep, version) of reaction.[[Deps]], in order, do
 		for (const { signal: dep, version } of reaction.Deps) {
 			// i. Perform ? UpdateDerived(dep) (nothing happens if dep is a source).
@@ -505,7 +522,6 @@ export function UpdateDerived(signal) {
 	if (!isDerived(signal)) return;
 	// 2. If ? IsDirty(signal) is false, return unused.
 	if (IsDirty(signal) === false) return;
-	if (compat.staleEdges && CompatPromoteRecord(signal)) return;
 	// 3. Perform ? ExecuteDerived(signal).
 	ExecuteDerived(signal);
 	// 4. Return unused.
@@ -792,14 +808,11 @@ export function CommitDependencies(reaction, run, value, isError) {
 	if (isEffect(reaction) && reaction.Destroyed) return;
 	// 2. Let old be the signals of reaction.[[Deps]].
 	const old = reaction.Deps.map((d) => d.signal);
-	if (compat.staleEdges) reaction.PreviousDeps = reaction.Deps;
 	// 3. Set reaction.[[Deps]] to the List of (s, s.[[Version]]) for each s of run.[[Reads]], in order.
 	reaction.Deps = run.Reads.map((s) => ({ signal: s, version: s.Version }));
-	if (compat.staleEdges && isDerived(reaction)) {
-		CompatCommitEdges(reaction, run, old);
-	}
+	reaction.Committed = true; // (only read by the variant `first-run-threw`)
 	// 4. If reaction is connected, then
-	else if (isConnected(reaction)) {
+	if (isConnected(reaction)) {
 		// a. For each s of run.[[Reads]] that is not in old, append reaction to s.[[Reactions]].
 		for (const s of run.Reads) if (!old.includes(s)) s.Reactions.push(reaction);
 		// b. For each s of old that is not in run.[[Reads]], perform RemoveReaction(s, reaction).
@@ -807,75 +820,6 @@ export function CommitDependencies(reaction, run, value, isError) {
 	}
 	// 5. If reaction is a derived, perform SetDerivedValue(reaction, value, isError).
 	if (isDerived(reaction)) SetDerivedValue(reaction, value, isError);
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// Compatibility emulation (NOT part of the specification). The differential tester uses it only to classify a
-// disagreement: when the model agrees with the reference once it is enabled, the disagreement is an instance of the
-// reference defect "retained edges" described in spec/93-annex-d-formal/02-model.md. It approximates
-// `update_record`/`keep_global_run` of the reference (runtime.js): while a batch other than the one being processed
-// exists, a run of a derived keeps the edges of its previous run (they are only pruned by a later run made when no
-// batch holds a record of the derived), so a write to a signal that the derived no longer reads still reaches it.
-
-export const compat = { staleEdges: false };
-
-function edgesOf(derived) {
-	if (compat.staleEdges && derived.Edges !== undefined) return derived.Edges.slice();
-	return derived.Deps.map((d) => d.signal);
-}
-
-function CompatCommitEdges(derived, run, old) {
-	const edges = derived.Edges ?? old;
-	const multi =
-		agent.ProcessingBatch !== null && agent.CurrentBatch !== null && agent.CurrentBatch !== agent.ProcessingBatch;
-	// keep_global_run: the run that this one replaces is kept as a record by the other batch (not a run that read
-	// nothing)
-	if (multi && old.length > 0 && (derived.Record == null || derived.Record.Batch.Released)) {
-		derived.Record = {
-			Batch: agent.CurrentBatch,
-			Deps: derived.PreviousDeps,
-			Value: derived.Value,
-			Version: derived.Version,
-			IsError: derived.IsError
-		};
-	}
-	// edges are only pruned by a run while no batch holds a record of the derived
-	const keep = derived.Record != null && !derived.Record.Batch.Released;
-	// a global run replaces the record of the batch being processed
-	if (derived.Record != null && derived.Record.Batch === agent.ProcessingBatch) derived.Record = null;
-	const connected = isConnected(derived);
-	if (keep) {
-		for (const s of run.Reads) {
-			if (!edges.includes(s)) {
-				edges.push(s);
-				if (connected) s.Reactions.push(derived);
-			}
-		}
-		derived.Edges = edges;
-	} else {
-		for (const e of edges) if (!run.Reads.includes(e) && connected) RemoveReaction(e, derived);
-		for (const s of run.Reads) if (!edges.includes(s) && connected) s.Reactions.push(derived);
-		derived.Edges = run.Reads.slice();
-	}
-}
-
-// `update_derived` of the reference: a dirty derived whose previous run is kept as a record by the batch being processed
-// is checked against that run, in the order of its dependencies (bringing derived dependencies up to date), and the
-// run is promoted instead of evaluating the derived if they still hold the versions it read.
-function CompatPromoteRecord(derived) {
-	const record = derived.Record;
-	if (record == null || record.Batch !== agent.ProcessingBatch || record.Batch.Released) return false;
-	derived.Record = null;
-	for (const { signal: dep, version } of record.Deps) {
-		UpdateDerived(dep);
-		if (dep.Version !== version) return false;
-	}
-	derived.Deps = record.Deps;
-	derived.Value = record.Value;
-	derived.Version = record.Version;
-	derived.IsError = record.IsError;
-	derived.Status = derived.Connected || derived.Deps.length === 0 ? 'clean' : 'maybe-dirty';
-	return true;
 }
 
 /** RemoveReaction ( signal, reaction ) (sec-removereaction) */
@@ -886,7 +830,11 @@ export function RemoveReaction(signal, reaction) {
 	// 2. If signal is a derived, signal.[[Reactions]] is now empty, and signal is not among the reads of the run in
 	//    progress of ActiveReaction, then
 	const activeRun = agent.ActiveReaction === null ? null : runOf(agent.ActiveReaction);
-	if (isDerived(signal) && signal.Reactions.length === 0 && !(activeRun !== null && activeRun.Reads.includes(signal))) {
+	let read = activeRun !== null && activeRun.Reads.includes(signal);
+	if (variants['reads-of-enclosing-runs']) {
+		for (let run = agent.CurrentRun; run !== null; run = run.Saved) if (run.Reads.includes(signal)) read = true;
+	}
+	if (isDerived(signal) && signal.Reactions.length === 0 && !read) {
 		// a. Set signal.[[Connected]] to false.
 		signal.Connected = false;
 		// b. If a run of signal requested an abort signal, abort it and set signal.[[Status]] to dirty. (out of scope)
@@ -896,7 +844,7 @@ export function RemoveReaction(signal, reaction) {
 		// d. Perform ? SuspendOwnedEffects(signal).
 		SuspendOwnedEffects(signal);
 		// e. For each (dep, version) of signal.[[Deps]], perform ? RemoveReaction(dep, signal).
-		for (const dep of edgesOf(signal)) RemoveReaction(dep, signal);
+		for (const { signal: dep } of signal.Deps) RemoveReaction(dep, signal);
 	}
 }
 
@@ -1157,6 +1105,8 @@ export function RecordPreviousValue(batch, source) {
 
 /** ScheduleEffect ( effect [ , status ] ) (sec-scheduleeffect) */
 export function ScheduleEffect(effect, status) {
+	// (for ProcessBatch step 5.a.ii)
+	agent.LastScheduledEffect = effect;
 	// 1. If status is not present, set status to dirty.
 	if (status === undefined) status = 'dirty';
 	// 2. Let batch be EnsureBatch().
@@ -1205,6 +1155,7 @@ export function FlushBatch(batch) {
 		// 4. Set the flush round counter to 0. Set TeardownView to previousView. Set CurrentBatch, ProcessingBatch,
 		//    ViewBatch, CollectedEffects, TraversalUpdates and EagerBlocks to null.
 		agent.FlushRoundCounter = 0;
+		agent.LastScheduledEffect = null;
 		if (previousView !== null) agent.SavedTeardownViews.pop();
 		agent.TeardownView = previousView;
 		agent.CurrentBatch = null;
@@ -1254,7 +1205,7 @@ export function ProcessBatch(batch) {
 			// i. Let error be a new runtime error with code `effect_update_depth_exceeded`.
 			const error = new SvelteRuntimeError('effect_update_depth_exceeded');
 			// ii. Perform ? InvokeErrorBoundary(error, the effect most recently scheduled).
-			InvokeErrorBoundary(error, batch.Scheduled[batch.Scheduled.length - 1]);
+			InvokeErrorBoundary(error, agent.LastScheduledEffect);
 		}
 		// b. Let roots be ResolveRoots(batch).
 		const roots = ResolveRoots(batch);
@@ -1269,7 +1220,7 @@ export function ProcessBatch(batch) {
 	}
 	// 6. Set CurrentBatch to null. Set CollectedEffects to null. Let updates be TraversalUpdates. Set
 	//    TraversalUpdates to null.
-	agent.CurrentBatch = null;
+	if (!variants['batch-of-nested-flush'] || agent.CurrentBatch === batch) agent.CurrentBatch = null;
 	agent.CollectedEffects = null;
 	const updates = updatesList;
 	agent.TraversalUpdates = null;
@@ -1280,7 +1231,6 @@ export function ProcessBatch(batch) {
 		// b. For each effect e of updates whose [[Status]] is not clean, perform ScheduleEffect(e, maybe-dirty).
 		for (const e of updates) if (e.Status !== 'clean') ScheduleEffect(e, 'maybe-dirty');
 	}
-	if (compat.staleEdges) batch.Released = true;
 	// 8. Perform each step of batch.[[CommitActions]], in order, and empty the list. (no blocks in the model)
 	for (const action of batch.CommitActions) action();
 	batch.CommitActions = [];
