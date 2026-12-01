@@ -11,6 +11,8 @@ Two values are **the same** if SameValue holds for them after replacing each sta
 
 The bindings of this clause and of [[ref:sec-bind-select]] register a **reset handler** on their element. When a `reset` event is dispatched to a form (the runtime listens on the document in the capture phase), the runtime waits for a microtask, so that the browser has reset the controls, and then, if the event was not canceled, runs the reset handlers of every element of the form's `elements` collection, in that order. An element with several such bindings (for example `bind:checked` and `bind:group`) runs their reset handlers in the order the bindings were set up.
 
+- [[req:bind.form-reset.canceled]] If the default action of the `reset` event was prevented (its `defaultPrevented` attribute is true when the microtask runs), the runtime MUST NOT run the reset handlers, so the bound values stay unchanged.
+
 ## bind:value on input and textarea {#sec-bind-value}
 
 An `input` is **number-like** if its `type` property is `number` or `range` at the time of the conversion. ToBoundNumber(s) is null if s is the empty String, and ToNumber(s) otherwise.
@@ -87,10 +89,11 @@ The **group value** of an `input` is the value of its `value` attribute, not con
 
 Group bindings are partitioned into **binding groups** statically and dynamically:
 
-1. Two `bind:group` directives of a component are in the same static group if their binding expressions have the same **key path** and their identifier references (excluding non-computed property names) resolve to the same bindings, in the same order. The key path of an expression is the sequence, in source order, of its identifier names, its literal values, and `this`, with computed member keys marked as computed. (So `bind:group={a[i]}` and `bind:group={a[j]}` are in different static groups even when `i` and `j` are equal.)
+1. Two `bind:group` directives of a component, evaluated in the same component instance, are in the same static group if their binding expressions have the same **key path** and their identifier references (excluding non-computed property names) resolve to the same bindings, in the same order. The key path of an expression is the sequence, in source order, of its identifier names, its literal values, and `this`, with computed member keys marked as computed. (So `bind:group={a[i]}` and `bind:group={a[j]}` are in different static groups even when `i` and `j` are equal.)
 2. For a directive inside each blocks, let the **contributing each blocks** be the enclosing each blocks, from the innermost outwards, such that the binding expression, or the collection expression of an inner contributing each block, references a binding declared by the each block (its context or index). Within a static group, two members are in the same binding group if, for every contributing each block, they belong to the same item of that block.
 
 - [[req:bind.group.identity]] Members whose binding expressions are in different static groups MUST be in different binding groups, and members bound to the same expression outside each blocks MUST be in one binding group.
+- [[req:bind.group.per-instance]] Binding groups belong to a component instance: group bindings set up in different instances MUST be in different binding groups, even when they come from the same directive of the same component and are bound to the same value (for example through a `$bindable` prop). A change of a checkbox in one instance assigns an array built from the members in that instance only.
 - [[req:bind.group.each]] Group bindings whose binding expression references an each block's context or index MUST form a separate binding group for each item of that each block.
 
 ### BindGroup ( group, input, accessors ) {#sec-bindgroup}

@@ -102,7 +102,8 @@ InitializeDerivedDeclarator(declarator)
    a. Let fn be a new function that, when called, returns ? Evaluate(call.arguments[0]) in the lexical environment of the declaration.
 4. If declarator.id is an Identifier, then
    a. Let d be CreateDerived(fn).
-   b. Bind declarator.id to d.
+   b. If experimental async mode is off, ActiveReaction is not null, ActiveReaction is not a derived, and ActiveReaction is running, append d to the owned sources of the running reaction ([[ref:sec-reactivity-owned-sources]]).
+   c. Bind declarator.id to d.
 5. Else,
    a. Perform DesugarDerivedDestructuring(declarator), using fn as the function of whole.
 6. Return unused.
@@ -110,38 +111,22 @@ InitializeDerivedDeclarator(declarator)
 
 A derived created by `CreateDerived` records its owner (the current effect, or null) and the current component context; the derived function is always called with that component context as the current one ([[ref:sec-reactivity]]).
 
-- [[req:derived.not-callable]] A `$derived.by` declaration whose argument does not evaluate to a callable value MUST NOT throw. Each evaluation of the derived then completes abruptly with the `TypeError` thrown by Call in step 6 of `EvaluateDerived`, which is handled as any exception of a derived function ([[ref:derived.error]]).
+- [[req:derived.not-callable]] A `$derived.by` declaration whose argument does not evaluate to a callable value MUST NOT throw. Each evaluation of the derived then completes abruptly with the `TypeError` thrown by Call in step 6 of UpdateReaction ([[ref:sec-updatereaction]]), which is handled as any exception of a derived function ([[ref:derived.error]]).
 - [[req:derived.lazy]] Creating a derived MUST NOT call its function. The function is called the first time the derived is read. A derived that is never read is never evaluated.
 
 Evaluating a reference to a derived variable `v` backed by derived `d` performs `Get(d)` and returns its result. `Get(d)` brings `d` up to date as follows.
 
-### EvaluateDerived ( d ) {#sec-evaluatederived}
+### Evaluating a derived {#sec-evaluatederived}
 
-```algorithm
-EvaluateDerived(d)
-1. If no teardown function is being called (see ExecuteTeardown), the owner of d is not null, the owner has been destroyed or is inert (paused, see PauseEffect), and d has been evaluated before, then
-   a. Emit a runtime warning with code derived_inert.
-   b. Return the current value of d.
-2. If d is being evaluated (EvaluateDerived(d) is already on the execution stack), then
-   a. In development mode, throw a runtime error with code derived_references_self.
-   b. Otherwise, the behavior is implementation-defined, except that an exception MUST be thrown.
-3. Destroy every effect that was created by the previous evaluation of d (see [[ref:sec-effects-in-deriveds]]).
-4. Let previous be the current effect and set the current effect to the owner of d.
-5. Make d the active reaction, with an empty list of new dependencies.
-6. Let result be Call(d's function, undefined).
-7. Restore the previous active reaction, and set the current effect to previous.
-8. Replace the dependencies of d with the signals read by tracked reads during step 6, in the order of their first read.
-9. If result is an abrupt completion, then
-   a. If the owner of d is not null, the owner has completed its first run, and an error boundary among the ancestors of the owner handles result.[[Value]] ([[ref:reactivity.error.derived-boundary]]), set result to NormalCompletion(undefined).
-   b. Else,
-      i. Store result.[[Value]] as the error of d.
-      ii. Return unused.
-10. If d has no current value, or IsStrictlyEqual(current value of d, result.[[Value]]) is false, then
-   a. Set the value of d to result.[[Value]] and mark d as changed, so that reactions that depend on d are considered dirty.
-11. Return unused.
-```
+A derived is evaluated by ExecuteDerived ([[ref:sec-executederived]]), which the reactivity model performs through Get ([[ref:sec-get]]) and UpdateDerived ([[ref:sec-updatederived]]). In terms of the rune, an evaluation of `d`:
 
-`Get(d)` performs `EvaluateDerived(d)` if `d` has never been evaluated, or if at least one of its dependencies has changed since its last evaluation (checking dependencies that are themselves deriveds first brings them up to date, recursively). Otherwise it uses the memoized value. Then, if `d` holds an error, `Get(d)` throws that error; otherwise it returns the value of `d`.
+- emits `derived_inert` and returns the current value of `d`, without calling its function, when `d` has been evaluated before and its owner has been destroyed or is inert, unless a teardown function is running (step 2 of ExecuteDerived);
+- throws `derived_references_self` in development mode when `d` is read while it is being evaluated (step 3 of ExecuteDerived); outside development mode the behavior is implementation-defined, except that an exception is thrown;
+- destroys the effects created by the previous evaluation of `d` ([[ref:sec-effects-in-deriveds]]) and calls the function of `d` with the owner of `d` as the current effect and `d` as the active reaction (UpdateReaction, [[ref:sec-updatereaction]]);
+- replaces the dependencies of `d` with the signals read by tracked reads during the call, in the order of their first read (CommitDependencies, [[ref:sec-commitdependencies]]);
+- stores the result as the value of `d` if it is not equal to the current value, or stores an exception of the function as the error of `d` unless an error boundary handles it ([[ref:sec-setderivedvalue]], [[ref:reactivity.error.derived-boundary]]).
+
+`Get(d)` evaluates `d` if `d` has never been evaluated, or if at least one of its dependencies has changed since its last evaluation (checking dependencies that are themselves deriveds first brings them up to date, recursively). Otherwise it uses the memoized value. Then, if `d` holds an error, `Get(d)` throws that error; otherwise it returns the value of `d`.
 
 - [[req:derived.memo]] A derived read several times without a change of any of its dependencies in between MUST be evaluated at most once.
 - [[req:derived.lazy.recompute]] When a dependency of a derived changes, the derived MUST NOT be re-evaluated at the time of the write. It is re-evaluated when it is next read: by a reaction that runs during a flush, or by any other code.
@@ -155,15 +140,15 @@ EvaluateDerived(d)
 - [[req:derived.no-proxy]] The value of a derived MUST NOT be passed to `CreateStateProxy`. Mutating a plain object that a derived returned is not reactive; mutating a state proxy that a derived returned is reactive as specified by [[ref:sec-state-proxies]].
 - [[req:derived.error]] If the function of a derived throws, and the exception is not handled by an error boundary ([[ref:derived.error.boundary]]), reading the derived MUST throw the same value. The derived is not re-evaluated by later reads until one of the dependencies read before the exception changes.
 - [[req:derived.error.boundary]] If the function of a derived throws, the owner of the derived is not null and has completed its first run, and an error boundary among the ancestors of the owner handles the exception ([[ref:reactivity.error.derived-boundary]]), the read that caused the evaluation MUST NOT throw; it returns `undefined`, which becomes the value of the derived. This holds even when the reader catches exceptions, for example in an event handler.
-- [[req:derived.self-reference]] A derived that reads itself, directly or through other deriveds, during its own evaluation MUST cause the read to throw. In development mode the thrown error MUST be a runtime error with code `derived_references_self`; otherwise the exception is implementation-defined.
-- [[req:derived.inert]] Reading a derived whose owner has been destroyed, after the derived has been evaluated at least once, when one of its dependencies has changed since its last evaluation, MUST return its last value without evaluating its function and MUST emit a runtime warning with code `derived_inert`. A read with no such change returns the memoized value and MUST NOT emit the warning.
-- [[req:derived.inert.teardown]] While a teardown function is being called ([[ref:sec-executeteardown]]), a derived whose owner has been destroyed is brought up to date like any other derived: its function is evaluated if a dependency changed, and no `derived_inert` warning is emitted.
+- [[req:derived.self-reference]] A derived that reads itself, directly or through other deriveds, during its own evaluation MUST cause the read to throw. In development mode the thrown error MUST be a runtime error with code `derived_references_self` ([[ref:reactivity.derived.self-reference]]); otherwise the exception is implementation-defined.
+- [[req:derived.inert]] Reading a derived whose owner has been destroyed, after the derived has been evaluated at least once, when one of its dependencies has changed since its last evaluation, MUST return its last value without evaluating its function and MUST emit a runtime warning with code `derived_inert` ([[ref:reactivity.derived.inert]]). A read with no such change returns the memoized value and MUST NOT emit the warning.
+- [[req:derived.inert.teardown]] While a teardown function is being called ([[ref:sec-runteardown]]), a derived whose owner has been destroyed is brought up to date like any other derived: its function is evaluated if a dependency changed, and no `derived_inert` warning is emitted.
 
 > NOTE: The reference also emits `derived_inert` when the owner is not destroyed but paused while an outro transition runs, and the derived would have to be re-evaluated. Reading such a derived returns its stale value.
 
 ### Writes during the evaluation of a derived {#sec-derived-unsafe-mutation}
 
-Every write performed while a derived is the active reaction is checked by `CheckStateMutation` ([[ref:sec-checkstatemutation]]).
+Every write performed while a derived is the active reaction is checked by `CheckMutation` ([[ref:sec-checkmutation]]).
 
 - [[req:derived.unsafe-mutation]] Writing to a state variable, a state proxy or a derived that was not created during the current evaluation of a derived, while that derived is the active reaction, MUST throw a runtime error with code `state_unsafe_mutation`. This applies when the write is performed by a function that the derived function calls, and regardless of whether the derived is read by an effect, the template or other code.
 - [[req:derived.unsafe-mutation.exceptions]] A write performed inside `Untrack(fn)` during the evaluation of a derived, and a write to state created during that evaluation, MUST NOT throw. Neither does a write performed while an effect created during the evaluation is running synchronously (the function of a `$effect.pre`, or the function of a `$effect.root`, during which the derived is not the active reaction).
@@ -178,8 +163,8 @@ A derived variable declared with `let` (and a derived field) can be assigned. An
 
 ```algorithm
 AssignDerived(d, value)
-1. Perform CheckStateMutation(d).
-2. If d needs to be evaluated (it was never evaluated, or a dependency changed since its last evaluation), perform EvaluateDerived(d), so that its dependencies are known and its value is up to date.
+1. Perform CheckMutation(d).
+2. If d needs to be evaluated (it was never evaluated, or a dependency changed since its last evaluation), evaluate d ([[ref:sec-evaluatederived]]), so that its dependencies are known and its value is up to date.
 3. If IsStrictlyEqual(value, current value of d) is true and d does not hold an error, return unused.
 4. Set the value of d to value and mark d as changed.
 5. Return unused.
@@ -225,7 +210,7 @@ The function of a derived may create effects (for example a class whose construc
 A derived that no reaction reads any more is **disconnected** ([[ref:sec-reactivity-connection]]); it is connected again when a reaction reads it. The effects owned by a derived follow these transitions:
 
 - [[req:effect.owned-derived.disconnect]] When a derived that owns effects becomes disconnected, each owned effect that has a teardown function MUST have that teardown function called and its child effects destroyed, and it MUST stop tracking its dependencies. The effect remains owned by the derived.
-- [[req:effect.owned-derived.reconnect]] When such a derived is connected again and does not need to be re-evaluated, each owned effect whose teardown function was called on disconnection MUST run its effect function again (as by `UpdateEffect`), without the derived function being called. If the derived needs to be re-evaluated, the owned effects are destroyed and new ones are created by the evaluation, as for any re-evaluation.
+- [[req:effect.owned-derived.reconnect]] When such a derived is connected again and does not need to be re-evaluated, each owned effect whose teardown function was called on disconnection MUST run its effect function again (as by RunEffect, [[ref:sec-runeffect]]), without the derived function being called. If the derived needs to be re-evaluated, the owned effects are destroyed and new ones are created by the evaluation, as for any re-evaluation.
 
 > NOTE: An owned effect that has no teardown function is left unchanged when its derived becomes disconnected.
 

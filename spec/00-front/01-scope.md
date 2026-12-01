@@ -22,7 +22,7 @@ The following are in scope:
 The following are not specified:
 
 - The generated JavaScript and CSS text, its module structure, and the private runtime modules it imports (`svelte/internal` and its subpaths). Only the observable behavior of the generated code is specified.
-- The abstract syntax tree returned by `parse` and `parseCss` of `svelte/compiler`, and the functions `preprocess`, `migrate`, `print` and `walk` of `svelte/compiler`. This document uses abstract syntax only as a device for stating static and runtime semantics ([[ref:sec-grammar-notation-abstract-syntax]]).
+- The abstract syntax tree returned by `parse` and `parseCss` of `svelte/compiler`, the functions `preprocess`, `migrate`, `print` and `walk` of `svelte/compiler`, and its export `VERSION` (a string that identifies the version of the implementation). This document uses abstract syntax only as a device for stating static and runtime semantics ([[ref:sec-grammar-notation-abstract-syntax]]).
 - Type declarations (for example the type-only modules `svelte/elements` and `svelte/action`), type checking of TypeScript in components, and editor tooling.
 - Build tool integration, preprocessors, module resolution of imports, and application frameworks built on Svelte.
 - The wording of diagnostic messages, source maps, and every other aspect listed in Annex E (for the front matter, [[ref:sec-annex-e-00-front]]).

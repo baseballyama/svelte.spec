@@ -26,7 +26,7 @@ The specification defines **observable behavior**:
 
 The following are **implementation-defined** and must never be asserted by a test: generated JavaScript and CSS text, CSS scoping class names and hashes, hydration marker comments, error/warning message wording (codes are normative, messages are not), source map contents, the internal module structure of the runtime (`svelte/internal/*`), and the timing of anything the spec explicitly leaves unspecified. Annex E lists every implementation-defined aspect; when you leave something implementation-defined, add a bullet to `spec/94-annex-e-implementation-defined/` in your chapter's own file (see section 8).
 
-Write the spec from the behavior of the reference implementation (`/Users/baseballyama/git/svelte`, which is at the pinned version), not from documentation alone. Documentation is informative; source code and observed behavior are the ground truth. When the reference behavior is clearly a bug (contradicts docs, is inconsistent, crashes), specify the intended behavior, add a NOTE explaining the divergence, and add an expected-failures entry. Be conservative: "surprising" is not "buggy".
+Write the spec from the behavior of the reference implementation (a checkout of sveltejs/svelte at the pinned version, by default `../svelte`, or `SVELTE_REPO`), not from documentation alone. Documentation is informative; source code and observed behavior are the ground truth. When the reference behavior is clearly a bug (contradicts docs, is inconsistent, crashes), specify the intended behavior, add a NOTE explaining the divergence, and add an expected-failures entry. Be conservative: "surprising" is not "buggy".
 
 ## 3. Repository layout
 

@@ -106,6 +106,16 @@ export const raf = {
 		raf.flush();
 	},
 	reset() {
+		// Let animation loops left by the previous test run to completion. The runtime only
+		// requests a frame when its task set becomes non-empty, so dropping a pending callback
+		// would stop its loop for every later test in this worker.
+		for (let i = 0; i < 100 && (frame_callbacks.size > 0 || animations.size > 0); i++) {
+			try {
+				raf.tick(raf.time + 10_000);
+			} catch {
+				// errors from a previous test's leftovers are not attributed to the next test
+			}
+		}
 		raf.time = 0;
 		animations.clear();
 		pending_finishes.clear();

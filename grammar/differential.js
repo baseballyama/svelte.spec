@@ -1,7 +1,8 @@
 // Differential test: run the spec grammar (from `Component`) and the reference
 // parser on a corpus of .svelte files and compare
 //   1. acceptance, and
-//   2. for accepted files, the kinds and [start, end) spans of the top-level nodes.
+//   2. for accepted files, the kinds and [start, end) spans of the top-level nodes,
+//      and then of every nested template node (the whole template tree).
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,6 +20,8 @@ export const defaultReferenceRepo = process.env.SVELTE_REPO ?? path.resolve(repo
  * @typedef {ReturnType<typeof import('./peg.js').compileGrammar>} Grammar
  * @typedef {{ kind: string, start: number, end: number }} Span
  * @typedef {{ name: string, start: number, end: number }} GrammarSpan
+ * @typedef {{ kind: string, start: number, end: number, depth: number }} DeepSpan
+ * @typedef {{ name: string, start: number, end: number, depth: number, specific?: boolean }} GrammarDeepSpan
  * @typedef {{
  *   file: string,
  *   status: 'match' | 'mismatch' | 'allowed',
@@ -31,7 +34,8 @@ export const defaultReferenceRepo = process.env.SVELTE_REPO ?? path.resolve(repo
 
 /**
  * The corpus: every .svelte file below a `samples` directory of the reference
- * test suite, plus every .svelte file of this repository's conformance suite.
+ * test suite, plus every .svelte file of this repository's conformance suite,
+ * plus the hand-written edge cases in grammar/corpus/.
  * @param {{ referenceRepo?: string, filter?: string }} [opts]
  * @returns {string[]}
  */
@@ -63,6 +67,7 @@ export function listCorpus(opts = {}) {
 		walk(referenceTests, false);
 	}
 	walk(path.join(repoRoot, 'tests/suite'), true);
+	walk(path.join(here, 'corpus'), true);
 	return opts.filter ? files.filter((f) => f.includes(/** @type {string} */ (opts.filter))) : files;
 }
 
@@ -92,7 +97,7 @@ export function referenceParse(source) {
 		for (const key of ['instance', 'module', 'css']) if (ast[key]) nodes.push(refSpan(ast[key]));
 		if (ast.options) nodes.push({ kind: 'SvelteOptions', start: ast.options.start, end: ast.options.end });
 		nodes.sort((a, b) => a.start - b.start);
-		return { ok: true, nodes };
+		return { ok: true, nodes, deep: referenceTree(ast) };
 	} catch (/** @type {any} */ e) {
 		return {
 			ok: false,
@@ -102,6 +107,89 @@ export function referenceParse(source) {
 		};
 	}
 }
+
+/** Properties of reference template nodes that hold a child fragment. */
+const FRAGMENT_KEYS = ['fragment', 'consequent', 'alternate', 'body', 'fallback', 'pending', 'then', 'catch'];
+
+/**
+ * Elements whose content the grammar does not decompose into nodes: nested
+ * raw text elements and `textarea` (see KNOWN-DIFFERENCES.md KD-13).
+ */
+const OPAQUE_ELEMENTS = new Set(['script', 'style', 'textarea']);
+
+/**
+ * Every template node of the reference AST (all nested fragments, not
+ * attribute values), in source order, with its nesting depth. An `{:else if}`
+ * is an IfBlock with `elseif: true` whose end is that of the enclosing block;
+ * it gets the kind `ElseIf` and no end (-1).
+ * @param {any} ast
+ * @returns {DeepSpan[]}
+ */
+export function referenceTree(ast) {
+	/** @type {DeepSpan[]} */
+	const out = [];
+	/** @param {any} fragment @param {number} depth */
+	const walk = (fragment, depth) => {
+		for (const node of fragment.nodes) {
+			const elseif = node.type === 'IfBlock' && node.elseif;
+			out.push({
+				kind: elseif ? 'ElseIf' : (referenceKinds[node.type] ?? `?${node.type}`),
+				start: node.start,
+				end: elseif ? -1 : node.end,
+				depth
+			});
+			if (node.type === 'RegularElement' && OPAQUE_ELEMENTS.has(node.name)) continue;
+			for (const key of FRAGMENT_KEYS) if (node[key]?.nodes) walk(node[key], depth + 1);
+		}
+	};
+	walk(ast.fragment, 0);
+	return out.sort((a, b) => a.start - b.start || a.depth - b.depth);
+}
+
+/**
+ * Every node of the grammar parse tree whose nonterminal is listed in
+ * node-map.js, below the root, in source order, with its nesting depth (the
+ * number of enclosing listed nodes). Start tags (attributes) and the top-level
+ * script, style and options elements are not descended into. A listed node
+ * with the same span as the closest enclosing listed node is the same node
+ * (for example `SpecialElement` and `SvelteHead`); the inner name is kept.
+ * `IfBlockElseIf` gets the name `ElseIf` and no end (-1).
+ * @param {Node} root
+ * @param {Int32Array} cpToU16
+ * @returns {GrammarDeepSpan[]}
+ */
+export function grammarTree(root, cpToU16) {
+	/** @type {GrammarDeepSpan[]} */
+	const out = [];
+	/** @param {Node} node @param {number} depth @param {GrammarDeepSpan | null} enclosing */
+	const visit = (node, depth, enclosing) => {
+		for (const child of node.children) {
+			if (SKIP_IN_TREE.has(child.name)) continue;
+			const start = cpToU16[child.start];
+			const end = cpToU16[child.end];
+			if (child.name === 'IfBlockElseIf') {
+				const span = { name: 'ElseIf', start, end: -1, depth };
+				out.push(span);
+				visit(child, depth + 1, span);
+			} else if (child.name in grammarKinds) {
+				if (enclosing && enclosing.name !== 'ElseIf' && enclosing.start === start && enclosing.end === end) {
+					enclosing.name = child.name;
+					visit(child, depth, enclosing);
+				} else {
+					const span = { name: child.name, start, end, depth };
+					out.push(span);
+					visit(child, depth + 1, span);
+				}
+			} else {
+				visit(child, depth, enclosing);
+			}
+		}
+	};
+	visit(root, 0, null);
+	return out.sort((a, b) => a.start - b.start || a.depth - b.depth);
+}
+
+const SKIP_IN_TREE = new Set(['StartTag', 'ScriptElement', 'StyleElement', 'SvelteOptionsElement']);
 
 /** @param {any} node @returns {Span} */
 function refSpan(node) {
@@ -248,6 +336,39 @@ export function compareSource(grammar, source, earlyCodes) {
 			};
 		}
 	}
+
+	// both accept, same top level: compare the whole template tree
+	const refTree = /** @type {DeepSpan[]} */ (ref.deep).filter((r) => r.kind !== 'SvelteOptions');
+	const pegTree = peg.tree ? grammarTree(peg.tree, peg.cpToU16) : [];
+	const m = Math.max(refTree.length, pegTree.length);
+	for (let i = 0; i < m; i++) {
+		const r = refTree[i];
+		const g = pegTree[i];
+		const same =
+			r && g && (r.kind === g.name || kindMatches(g.name, r.kind)) && r.start === g.start && r.end === g.end && r.depth === g.depth;
+		if (!same) {
+			const at = r?.start ?? g?.start ?? 0;
+			const sub = !r
+				? 'extra'
+				: !g
+					? 'missing'
+					: !(r.kind === g.name || kindMatches(g.name, r.kind))
+						? 'kind'
+						: r.depth !== g.depth
+							? 'depth'
+							: 'span';
+			const what = !r ? `extra grammar node ${g.name}` : !g ? `missing node for reference ${r.kind}` : `${r.kind} vs ${g.name}`;
+			const show = (/** @type {any} */ x, /** @type {string} */ k) =>
+				x ? `${x[k]} [${x.start},${x.end}) depth ${x.depth}` : '(none)';
+			return {
+				status: 'mismatch',
+				category: `nested ${sub}: ${what}`,
+				detail: `tree node #${i}: reference ${show(r, 'kind')}, grammar ${show(g, 'name')}`,
+				snippet: snippetAt(pre.text, Math.min(at, pre.text.length)),
+				ms
+			};
+		}
+	}
 	return { status: 'match', category: 'both-accept', ms };
 }
 
@@ -258,6 +379,7 @@ export function compareSource(grammar, source, earlyCodes) {
  *   referenceRepo?: string,
  *   filter?: string,
  *   earlyCodes?: Set<string>,
+ *   referenceDefects?: Set<string>,
  *   reportPath?: string,
  *   specDir?: string,
  *   log?: (s: string) => void,
@@ -269,14 +391,26 @@ export function runDifferential(grammar, opts = {}) {
 	const log = opts.log ?? ((s) => console.log(s));
 	const files = opts.files ?? listCorpus({ referenceRepo: opts.referenceRepo, filter: opts.filter });
 	const earlyCodes = opts.earlyCodes ?? loadEarlyErrorCodes();
+	const defects = opts.referenceDefects ?? loadReferenceDefects();
 	const t0 = performance.now();
 
 	/** @type {FileResult[]} */
 	const results = [];
+	/** @type {string[]} */
+	const staleDefects = [];
 	for (const file of files) {
 		const source = fs.readFileSync(file, 'utf8');
 		const r = compareSource(grammar, source, earlyCodes);
-		results.push({ file: path.relative(repoRoot, file), ...r });
+		const rel = path.relative(repoRoot, file);
+		if (defects.has(rel)) {
+			if (r.status === 'mismatch') {
+				r.status = 'allowed';
+				r.category = `reference-defect (${r.category})`;
+			} else {
+				staleDefects.push(rel);
+			}
+		}
+		results.push({ file: rel, ...r });
 	}
 	const elapsed = (performance.now() - t0) / 1000;
 
@@ -294,6 +428,7 @@ export function runDifferential(grammar, opts = {}) {
 		mismatch: count('mismatch'),
 		bothAccept: byCategory.get('both-accept')?.length ?? 0,
 		bothReject: byCategory.get('both-reject')?.length ?? 0,
+		staleDefects: staleDefects.length,
 		seconds: Math.round(elapsed * 10) / 10
 	};
 	const categories = [...byCategory.entries()]
@@ -316,6 +451,7 @@ export function runDifferential(grammar, opts = {}) {
 		summary,
 		categories,
 		slowest,
+		staleDefects,
 		mismatches: results
 			.filter((r) => r.status === 'mismatch')
 			.map(({ file, category, detail }) => ({ file, category, detail }))
@@ -330,7 +466,7 @@ export function runDifferential(grammar, opts = {}) {
 	log(
 		`differential: ${summary.files} files in ${summary.seconds}s: ` +
 			`${summary.match} match (${summary.bothAccept} both accept, ${summary.bothReject} both reject), ` +
-			`${summary.allowed} early errors accepted by the grammar, ${summary.mismatch} mismatches`
+			`${summary.allowed} allowed (early errors accepted by the grammar, reference defects), ${summary.mismatch} mismatches`
 	);
 	const mismatchCats = categories.filter((c) => c.status === 'mismatch');
 	if (mismatchCats.length) {
@@ -349,12 +485,25 @@ export function runDifferential(grammar, opts = {}) {
 	}
 	const allowedCats = categories.filter((c) => c.status === 'allowed');
 	if (allowedCats.length) {
-		log(`\nreference early errors accepted by the grammar (allowed by grammar/early-error-codes.json):`);
+		log(
+			`\nallowed differences (early errors accepted by the grammar, grammar/early-error-codes.json; ` +
+				`reference defects, grammar/reference-defects.json):`
+		);
 		for (const c of allowedCats) log(`  ${String(c.count).padStart(5)}  ${c.category}`);
+	}
+	if (staleDefects.length) {
+		log(`\nstale entries in grammar/reference-defects.json (the file no longer mismatches):`);
+		for (const f of staleDefects) log(`         ${f}`);
 	}
 	log(`\nfull report: ${path.relative(process.cwd(), reportPath)}`);
 
 	return report;
+}
+
+/** Corpus paths (relative to the repository root) listed in reference-defects.json. */
+export function loadReferenceDefects() {
+	const data = JSON.parse(fs.readFileSync(path.join(here, 'reference-defects.json'), 'utf8'));
+	return new Set(Object.keys(data.files));
 }
 
 export function loadEarlyErrorCodes() {

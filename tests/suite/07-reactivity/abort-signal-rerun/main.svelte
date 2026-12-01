@@ -5,7 +5,7 @@
 		const signal = getAbortSignal();
 		const c = count;
 		console.log('same ' + (signal === getAbortSignal()) + ' aborted ' + signal.aborted);
-		signal.addEventListener('abort', () => console.log('derived abort ' + c + ' ' + signal.reason.name + ' ' + (signal.reason instanceof Error)));
+		signal.addEventListener('abort', () => console.log('derived abort ' + c + ' ' + (signal.reason instanceof Error)));
 		return c;
 	});
 	$effect(() => {

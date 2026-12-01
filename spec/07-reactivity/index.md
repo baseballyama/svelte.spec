@@ -56,7 +56,7 @@ The machine has the following global state. Each field is saved and restored by 
 | TraversalUpdates | a List of effects or null | While a batch traverses the effect tree, the effects marked by writes of user code ([[ref:sec-processbatch]]). |
 | EagerBlocks | a List of effects or null | While a user effect of a flush runs, and right after it, the block effects that its writes marked ([[ref:sec-runusereffects]]). |
 | the current run record | a run record or null | The record of the innermost UpdateReaction in progress ([[ref:sec-updatereaction]]). |
-| TeardownView | a teardown view or null | The values that teardown functions see during a flush ([[ref:sec-teardown-view]]). |
+| TeardownView | a teardown view or null | The values that teardown functions see during a flush, and the deriveds that a teardown run outside a flush has evaluated ([[ref:sec-teardown-view]]). |
 | InTeardown | Boolean | Whether a teardown function is running. |
 
 The **runes flag** of an execution context is true when the running code belongs to a component or module in runes mode ([[ref:sec-term-runes-mode]]). The operations of this chapter are specified for runes mode; where legacy mode differs, the difference is stated and specified in Annex B ([[ref:sec-annex-b-legacy]]).

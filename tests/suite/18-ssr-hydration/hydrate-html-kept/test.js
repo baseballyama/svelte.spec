@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ['hydrate.html.kept', 'hydrate.html.update', 'hydrate.html.warning', 'hydrate.html.no-warning'],
+	spec: ['hydrate.html.kept', 'hydrate.html.update', 'html-tag.hydrate.warning', 'hydrate.html.no-warning'],
 	description: 'In development mode, a differing {@html} value keeps the server content and emits hydration_html_changed; an equal value emits nothing; a later change replaces the content (hydrate only: hydrates with props that differ from the server render)',
 	kind: 'runtime',
 	modes: ['hydrate'],

@@ -25,13 +25,36 @@ jobs:
       - name: Requirement coverage
         run: pnpm coverage
 
+      - name: Diagnostic code coverage
+        if: ${{ !cancelled() }}
+        run: pnpm check:diagnostics
+
       - name: Conformance suite (reference implementation)
         if: ${{ !cancelled() }}
         run: pnpm test
 
+      - name: Annex A up to date
+        if: ${{ !cancelled() }}
+        run: node grammar/check.js --check-annex
+
+      - name: Checkout reference test corpus
+        if: ${{ !cancelled() }}
+        uses: actions/checkout@v5
+        with:
+          repository: sveltejs/svelte
+          ref: svelte@5.59.2
+          path: .reference/svelte
+          sparse-checkout: packages/svelte/tests
+
       - name: Grammar check
         if: ${{ !cancelled() }}
         run: pnpm test:grammar
+        env:
+          SVELTE_REPO: ${{ github.workspace }}/.reference/svelte
+
+      - name: Reactivity model (differential testing against the reference runtime)
+        if: ${{ !cancelled() }}
+        run: pnpm test:model
 
       - name: Build site
         if: ${{ !cancelled() }}
@@ -59,3 +82,8 @@ jobs:
         uses: leanprover/lean-action@v1
         with:
           lake-package-directory: formal/lean
+          # Fail on any warning (including `declaration uses 'sorry'`); the axiom audit in
+          # SvelteReactivity/Axioms.lean fails the build on non-standard axioms.
+          build-args: "--wfail"
+          # Re-check every declaration with the kernel checker bundled with the toolchain.
+          leanchecker: "true"

@@ -42,7 +42,7 @@ Like every effect, these effects do not run again because of writes that they ma
 ### Writes made by the callbacks {#sec-legacy-lifecycle-self-write}
 
 - [[req:legacy.lifecycle.self-write]] A write to legacy state made by a `beforeUpdate` or `afterUpdate` callback MUST NOT cause the callbacks of the same list to run again in the same flush. The template is updated with the written value, and a write made by an `afterUpdate` callback to an update signal causes the `beforeUpdate` callbacks to run once more (and the template to be updated) before the flush ends; the `afterUpdate` callbacks do not run again because of their own write.
-- [[req:legacy.lifecycle.runes]] `beforeUpdate` or `afterUpdate` called during the initialization of a runes-mode component MUST throw a runtime error with code `lifecycle_legacy_only` ([[ref:lifecycle.legacy-only]]).
+Step 3 of the registration algorithm is required by [[ref:lifecycle.legacy-only]].
 
 ## Runtime semantics: server {#sec-legacy-lifecycle-server}
 

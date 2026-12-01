@@ -7,7 +7,7 @@ Before snippets ([[ref:sec-snippet-block]]), content was passed to components th
 
 ## Slot elements {#sec-slot-element}
 
-A `slot` element that is not inside a regular element having an attribute named `shadowrootmode` is a **slot element** ([[ref:sec-classifyelement]]); it has the syntax of a regular element ([[ref:sec-elements-syntax]]). Its **slot name** is the text of its `name` attribute, or `default` if it has none. Its other attributes and its spread attributes define its **slot props**; its content is its **fallback content**.
+A `slot` element that is not inside a regular element having an attribute named `shadowrootmode` is a **slot element** ([[ref:sec-classifyelement]]); it has the syntax of a regular element ([[ref:sec-elements-syntax]]). Its **slot name** is the text of its `name` attribute, or `default` if it has none. Its attributes other than `name` and `slot`, and its spread attributes, define its **slot props** (the `slot` attribute is used for forwarding, [[ref:legacy.slot.forward]]); its content is its **fallback content**.
 
 - [[req:legacy.slot.shadowroot]] A `slot` element inside a regular element with a `shadowrootmode` attribute MUST be rendered as a regular `slot` element, not as a slot element.
 
@@ -33,7 +33,7 @@ The slot content passed to a component instance is held in its props object as a
 RenderSlotElement(slot, anchor)
 1. Let props be the props object of the current component instance.
 2. Let name be the slot name of slot.
-3. Let slotProps be an object whose properties are the slot props of slot: for each attribute a other than name, in source order, a property named by a whose value is the value of a ([[ref:sec-attributepropdefinition]]), read each time it is accessed; and the properties of each spread attribute.
+3. Let slotProps be an object whose properties are the slot props of slot: for each attribute a other than `name` and `slot`, in source order, a property named by a whose value is the value of a ([[ref:sec-attributepropdefinition]]), read each time it is accessed; and the properties of each spread attribute.
 4. Let f be the slot map of props for name, or absent.
 5. If f is true, then
    a. Let s be ? Get(props, "children") if name is "default", and ? Get(props, name) otherwise.
@@ -50,7 +50,7 @@ For a custom element component, slot elements are rendered as native `slot` elem
 - [[req:legacy.slot.fallback]] When the parent passes no content for a slot, the slot element MUST render its fallback content. Default slot content that consists only of white space text is no content.
 - [[req:legacy.slot.multiple]] Each slot element (including each rendering of a slot element inside an each block) MUST render its own instance of the slot content; each instance is updated independently.
 - [[req:legacy.slot.content-scope]] Slot content MUST be evaluated in the scope of the parent component and stay bound to the parent's state: it updates when the parent's state changes.
-- [[req:legacy.slot.props]] The slot props of a slot element MUST be the values of its attributes other than `name`, and the properties of its spread attributes; they are available to the slot content through `let:` directives.
+- [[req:legacy.slot.props]] The slot props of a slot element MUST be the values of its attributes other than `name` and `slot`, and the properties of its spread attributes; a `slot` attribute of a slot element is not a slot prop, whether or not the slot element forwards a slot; they are available to the slot content through `let:` directives.
 - [[req:legacy.slot.props-reactive]] When the value of a slot prop changes, the slot content that uses it through a `let:` directive MUST be updated.
 
 ### Runtime semantics: server {#sec-slot-element-server}

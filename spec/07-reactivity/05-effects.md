@@ -155,9 +155,9 @@ RemoveReaction(signal, reaction)
 RunTeardown(effect)
 1. Let teardown be effect.[[Teardown]].
 2. If teardown is null, return unused.
-3. Save InTeardown and ActiveReaction. Set InTeardown to true and ActiveReaction to null.
+3. Save InTeardown, ActiveReaction and TeardownView. Set InTeardown to true and ActiveReaction to null.
 4. Let completion be Completion(Call(teardown, null)).
-5. Restore InTeardown and ActiveReaction.
+5. Restore InTeardown, ActiveReaction and TeardownView.
 6. If completion is an abrupt completion, perform ? InvokeErrorBoundary(completion's value, effect.[[Parent]]) ([[ref:sec-invokeerrorboundary]]).
 7. Return unused.
 ```
@@ -180,12 +180,12 @@ TeardownWrite(source)
 
 ```algorithm
 TeardownValue(signal)
-1. If TeardownView is null, return empty.
+1. If TeardownView is null, set TeardownView to a new teardown view with no entries (RunTeardown discards it when the teardown returns).
 2. If signal is a source and TeardownView has an entry for signal, return that entry.
 3. If signal is a derived, then
    a. If TeardownView has a cached value for signal, return it.
-   b. If none of signal's dependencies has a different value in TeardownView than the one signal last read, let held be signal's current value.
-   c. Otherwise, evaluate signal's function with Get reading through the teardown view, without storing the result in signal; let held be the result (a value or an error value).
+   b. If signal.[[HasRun]] is true and, for each (dep, version) of signal.[[Deps]], the version of dep in TeardownView equals version, let held be signal's current value.
+   c. Otherwise, evaluate signal's function with Get reading through the teardown view, without storing the result in signal. Let held be the result (a value or an error value), with version M, where M is the greatest version, in TeardownView, of the signals that the evaluation read outside `untrack` (0 if none). However, if the result is not an error value, signal.[[HasRun]] is true, signal.[[IsError]] is false, signal.[[Version]] < M, and signal.[[Equals]](result, signal.[[Value]]) is true, held has signal.[[Version]].
    d. Cache held for signal in TeardownView and return it.
 4. Return empty.
 ```

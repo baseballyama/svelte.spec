@@ -65,7 +65,7 @@ The result for a Symbol value is implementation-defined (Annex E). On the client
 
 - [[req:html-tag.hydrate.adopt]] When hydrating, an HTML tag MUST adopt the nodes that server rendering produced for it, without parsing its value again.
 - [[req:html-tag.hydrate.mismatch]] When the value computed on the client differs from the value rendered on the server and its string value on the client is not empty, the server-rendered nodes MUST be kept (the client value is ignored); the DOM changes only when the value changes after hydration, and then as on the client ([[ref:hydrate.html.kept]], [[ref:hydrate.html.update]]).
-- [[req:html-tag.hydrate.warning]] In development mode (both the server rendering and the client), when the client value differs from the server value and is not empty, the client MUST emit the runtime warning `hydration_html_changed`, unless the HTML tag is preceded by a `svelte-ignore hydration_html_changed` comment ([[ref:sec-diagnostic-codes]]).
+- [[req:html-tag.hydrate.warning]] In development mode (both the server rendering and the client), when the client value differs from the server value and its string value on the client is not empty, hydration MUST emit a runtime warning with code `hydration_html_changed`, unless the HTML tag is covered by a `svelte-ignore hydration_html_changed` comment ([[ref:sec-svelte-ignore]]).
 
 When the string value on the client is empty (`undefined`, `null` or `""`) and the server rendered a non-empty value, what hydration does is implementation-defined, as in [[ref:sec-hydration-repairs]] (Annex E). The reference implementation emits `hydration_mismatch`, abandons hydration and renders the component again on the client.
 

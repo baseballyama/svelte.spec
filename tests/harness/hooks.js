@@ -94,14 +94,16 @@ export function installHooks({ adapterUrl, packageName, dev, testsRoot }) {
 				if (is_svelte_bare(specifier)) {
 					specifier = packageName + specifier.slice('svelte'.length);
 				}
-				parentURL = adapterUrl;
+				parentURL = withGraph(adapterUrl, graph);
 			} else {
 				graph = graphOf(parentURL);
 				if (!graph) return nextResolve(specifier, context);
 
 				if (is_svelte_bare(specifier) && parentURL?.startsWith(tests_prefix)) {
 					specifier = packageName + specifier.slice('svelte'.length);
-					parentURL = adapterUrl;
+					// Node caches resolution by specifier + parentURL and ignores conditions, so the
+					// parent must differ per graph or the server graph may get the browser build.
+					parentURL = withGraph(adapterUrl, graph);
 				}
 			}
 

@@ -48,15 +48,7 @@ onDestroy(fn)
 
 ### beforeUpdate ( fn ) and afterUpdate ( fn ) {#sec-beforeupdate-afterupdate}
 
-`beforeUpdate` and `afterUpdate` are legacy lifecycle functions, specified in Annex B. In runes mode they are rejected:
-
-```algorithm
-beforeUpdate(fn)   (afterUpdate(fn) is identical with the name "afterUpdate")
-1. Let ctx be CurrentComponentContext().
-2. If ctx is null, throw a runtime error with code `lifecycle_outside_component`.
-3. If ctx belongs to a component in runes mode, throw a runtime error with code `lifecycle_legacy_only`.
-4. Otherwise see Annex B.
-```
+`beforeUpdate` and `afterUpdate` are legacy lifecycle functions. Their algorithm, including the check that rejects them when the current component context belongs to a component in runes mode, is defined in Annex B ([[ref:sec-legacy-lifecycle-registration]]).
 
 Importing `beforeUpdate` or `afterUpdate` in the instance script of a runes mode component is a compile error ([[ref:sec-script-imports-early-errors]]); the runtime check applies when they are called by other code, for example a function of another module.
 
@@ -76,7 +68,7 @@ Importing `beforeUpdate` or `afterUpdate` in the instance script of a runes mode
 - [[req:lifecycle.ondestroy.server]] During server rendering, `onDestroy` callbacks MUST run after the whole component tree has been rendered: the callbacks of descendants before those of their ancestors, siblings in document order, and within an instance in registration order.
 - [[req:lifecycle.legacy-only]] On the client, `beforeUpdate` and `afterUpdate` called during the initialization of a component in runes mode MUST throw a runtime error with code `lifecycle_legacy_only`. During server rendering, `beforeUpdate` and `afterUpdate` do nothing.
 
-Calling `onMount` or `onDestroy` from a derived or an effect of a component after its initialization (when the current component context is that of the reaction) is implementation-defined (Annex E). During server rendering, the behavior of `onDestroy` called outside the rendering of a component, and whether `onDestroy` callbacks run when the rendering throws, are implementation-defined.
+Calling `onMount` or `onDestroy` from a derived or an effect of a component after its initialization (when the current component context is that of the reaction) is implementation-defined (Annex E). During server rendering, the behavior of `onDestroy` called outside the rendering of a component is implementation-defined. When the rendering throws, the `onDestroy` callbacks registered before the failure still run and the rendering fails with its own exception ([[ref:ssr.render.ondestroy-throw-failed]]).
 
 > NOTE: The Svelte documentation describes `onDestroy` callbacks as running immediately before the component is unmounted. In the reference implementation, and in this specification, the nodes of the instance are already removed when they run ([[ref:lifecycle.ondestroy.after-removal]]); state of the instance (such as a `bind:this` reference) is still readable.
 

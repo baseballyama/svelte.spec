@@ -49,7 +49,7 @@ The effect of step 3 runs during the flush that creates the element, after the e
 
 ### The intro option of mount and hydrate {#sec-transition-intro-option}
 
-- [[req:transition.intro.mount-option]] `mount(component, options)` ([[ref:sec-api-mount]]) MUST set IntrosEnabled to the value of `options.intro` while it instantiates the component synchronously; IntrosEnabled is true again when `mount` returns. When `options.intro` is `undefined` it defaults to `true`. Intros of elements created while IntrosEnabled is false do not play, whether local or global.
+- [[req:transition.intro.mount-option]] `mount(component, options)` ([[ref:sec-mount]]) MUST set IntrosEnabled to the value of `options.intro` while it instantiates the component synchronously; IntrosEnabled is true again when `mount` returns. When `options.intro` is `undefined` it defaults to `true`. Intros of elements created while IntrosEnabled is false do not play, whether local or global.
 - [[req:transition.intro.hydrate-option]] `hydrate(component, options)` MUST behave in the same way, except that `options.intro` defaults to `false`: by default no intro plays for content created by hydration.
 - [[req:transition.intro.after-mount]] The intro option MUST only affect elements created while the component is instantiated by `mount` or `hydrate`. Content created later, by updates, plays its intros as specified above.
 

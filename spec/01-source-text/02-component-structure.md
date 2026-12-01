@@ -69,10 +69,10 @@ The **content** of a `ScriptElement` is the text matched by `@Program`: everythi
 ### Style element {#sec-style-element}
 
 ```grammar
-StyleElement ::= "<style" !ComponentTagNameChar _ (ComponentStaticAttribute _)* ">" @StyleSheet "</style" (_ ">")?
+StyleElement ::= "<style" !ComponentTagNameChar _ (ComponentStaticAttribute _)* ">" Css "</style" (_ ">")?
 ```
 
-The **content** of a `StyleElement` is the style sheet matched by `@StyleSheet` ([[ref:sec-external-nonterminals]], [[ref:sec-styling]]). The `>` of the end tag may be omitted.
+The **content** of a `StyleElement` is the style sheet matched by `Css` ([[ref:sec-style-sheet-syntax]]). `Css` cannot match `</style` between two top-level rules, and a `</style` inside a comment, a string or a block is part of the style sheet, so the content ends at the first `</style` before which it is a complete style sheet; this is the text matched by the external nonterminal `@StyleSheet` ([[ref:sec-external-style-sheet]]). The `>` of the end tag may be omitted.
 
 - [[req:source.style.self-closing]] A top-level `style` element MUST have an end tag: `<style />` is a syntax error with code `expected_token`.
 - [[req:source.style.unclosed]] A top-level `style` element whose content is a well-formed style sheet up to the end of [[Source]] (including an empty one) and that has no `</style` end tag is a syntax error with code `expected_token`.

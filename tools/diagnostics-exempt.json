@@ -1,0 +1,35 @@
+{
+	"$comment": "Diagnostic codes of the reference implementation that no conformance test expects. Each entry gives a category and a proof. unreachable: the reference never emits the code (no call site outside the generated message modules). internal: the code is only raised when an internal consistency check of the reference fails, so expecting it would assert a reference bug. host: the code depends on a host facility that the harness host always provides. harness: the code is reachable but the condition cannot be expressed by a test of the conformance harness. Searches below are in packages/svelte/src of the reference (svelte@5.59.2), excluding the generated src/compiler/{errors,warnings}.js and src/internal/*/{errors,warnings}.js.",
+	"a11y_incorrect_aria_attribute_type_id": {
+		"category": "unreachable",
+		"reason": "No call site: validate_aria_attribute_value (src/compiler/phases/2-analyze/visitors/shared/a11y/index.js) handles type `id` together with `string` and reports a11y_incorrect_aria_attribute_type. The spec reserves the code (a11y.aria-type.id-reserved), and the near-miss test 92-diagnostics/aria-type-id checks that it is not emitted."
+	},
+	"bind_invalid_export": {
+		"category": "unreachable",
+		"reason": "No call site since sveltejs/svelte#14946 (commit ce4f9722d, 'fix: remove bindable prop validation'), which removed the binding validation that threw it."
+	},
+	"bind_not_bindable": {
+		"category": "unreachable",
+		"reason": "No call site since sveltejs/svelte#14946 (commit ce4f9722d, 'fix: remove bindable prop validation'). The spec requires that such a binding is not rejected (bindable.not-bindable)."
+	},
+	"flush_sync_in_effect": {
+		"category": "unreachable",
+		"reason": "No call site since sveltejs/svelte#17139 (commit 84b261886, 'chore: lift \"flushSync cannot be called in effects\" restriction')."
+	},
+	"invariant_violation": {
+		"category": "internal",
+		"reason": "Only thrown by invariant() in src/internal/shared/dev.js, called (inside `if (DEV)`) from src/internal/client/reactivity/batch.js ('Batch has scheduled effects') and src/internal/client/reactivity/deriveds.js ('Batch is currently active'). Both are assertions about the scheduler's own state; reaching one is a bug of the implementation, which no conforming program can rely on."
+	},
+	"custom_renderer_unsupported_operation": {
+		"category": "internal",
+		"reason": "Only thrown by DOM-only operations in src/internal/client/dom/operations.js (textContent, innerHTML, cloneNode, importNode, dispatchEvent) when a custom renderer is active. Their callers are DOM-only features that the compiler rejects in a custom renderer component with incompatible_with_custom_renderer ({@html}, transitions, svelte:head) or hydration, which a custom renderer does not support; template cloning is not used for custom renderer components. They are therefore reached only through reference bugs (see the NOTE in sec-custom-renderer-snippets about legacy slot content); Annex E leaves reachability implementation-defined."
+	},
+	"async_local_storage_unavailable": {
+		"category": "host",
+		"reason": "Thrown by with_render_context (src/internal/server/render-context.js) only when import('node:async_hooks') failed. The harness requires Node 22.15 or later, where node:async_hooks always exists, so the code cannot be reached in the conformance environment; whether such a host API is needed is implementation-defined (Annex E, async)."
+	},
+	"options_renamed_ssr_dom": {
+		"category": "harness",
+		"reason": "Emitted by src/compiler/validate-options.js only for compile option generate: 'dom' or 'ssr'. The harness always sets generate itself (tests/harness/compile.js: { ...compileOptions, filename, generate, dev }), so no test can pass these values; the reference also emits the warning at most once per process (warn_once). Specified in sec-compile-options and in sec-diagnostics-uncovered."
+	}
+}

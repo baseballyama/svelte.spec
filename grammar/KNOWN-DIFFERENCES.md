@@ -11,16 +11,75 @@ What the differential test compares:
 
 - **acceptance**: the grammar matches the whole preprocessed source from
   `Component` if and only if the reference `parse(source, { modern: true })`
-  succeeds. The one exception is a rejection whose error code is listed in
-  `early-error-codes.json`. Such a code is an early error of the spec (static
-  semantics), so the grammar is allowed to accept the text.
+  succeeds. There are two exceptions, both explicit allow lists:
+  - a rejection whose error code is listed in `early-error-codes.json`. Such a
+    code is an early error of the spec (static semantics), so the grammar is
+    allowed to accept the text. Each entry cites the clause that defines the
+    early error, and `check.js` fails if that clause id does not exist;
+  - a corpus file listed in `reference-defects.json`, on which the reference is
+    defective (KD-14). Each entry cites the clause that specifies the intended
+    behavior. An entry whose file no longer mismatches is reported as stale and
+    fails the check.
 - **top-level structure** (when both accept): the kinds and `[start, end)` spans
   (UTF-16 offsets) of the reference's top-level nodes (`fragment.nodes`, plus
   `instance`, `module`, `css` and `options`) must equal the outermost parse-tree
   nodes whose nonterminal is listed in `node-map.js`.
+- **template tree** (when both accept and the top level agrees): every node of
+  every nested fragment of the reference AST (element content, block branches,
+  snippet bodies; not attribute values), in source order, with its kind, span
+  and nesting depth, must equal the parse-tree nodes listed in `node-map.js`, in
+  source order, with their span and the number of enclosing listed nodes. A
+  listed node with the same span as the closest enclosing listed node counts as
+  the same node (`SpecialElement` around `SvelteHead`). An `{:else if}` is
+  compared by its start only: the reference gives it the end of the whole
+  block, the grammar (`IfBlockElseIf`) the end of its branch. The content of
+  nested `script`, `style` and `textarea` elements is not compared (KD-13).
 
-It does **not** compare error codes, error positions, or anything below the
-top level. Those belong to the conformance suite and to `test-externals.js`.
+It does **not** compare error codes, error positions, attributes, or the
+contents of expressions. Those belong to the conformance suite and to
+`test-externals.js`.
+
+The corpus is the reference test samples, the conformance suite
+(`tests/suite/`), and the hand-written edge cases in `grammar/corpus/` (implicit
+closing, end tag matching, raw text, block branches).
+
+## Current numbers
+
+Run on 2026-12-01 against svelte@5.59.2 (`node grammar/check.js`). The corpus
+grows with the conformance suite, so the totals change; the allowed rows are
+what each deviation below accounts for.
+
+| result | files |
+|---|---|
+| corpus | 9942 |
+| both accept, same top level and same template tree | 9318 |
+| both reject | 437 |
+| allowed: reference early error, grammar accepts (`early-error-codes.json`) | 186 |
+| allowed: reference defect (`reference-defects.json`, KD-14) | 1 |
+| mismatches | 0 |
+
+Allowed early errors by code: `attribute_duplicate` 24,
+`directive_invalid_value` 19, `svelte_meta_invalid_placement` 17,
+`svelte_options_invalid_attribute_value` 17, `directive_missing_name` 16,
+`tag_invalid_name` 8, `svelte_meta_duplicate` 8,
+`svelte_options_invalid_tagname` 6,
+`svelte_options_invalid_customelement_props` 6, `svelte_meta_invalid_tag` 5,
+`svelte_element_missing_this` 5, `script_duplicate` 5,
+`svelte_options_invalid_customelement` 5, `script_reserved_attribute` 5,
+`render_tag_invalid_expression` 5, `svelte_meta_invalid_content` 4,
+`debug_tag_invalid_arguments` 4, `script_invalid_context` 3,
+`svelte_options_reserved_tagname` 3, `svelte_options_invalid_attribute` 3,
+`const_tag_invalid_expression` 2, `style_duplicate` 2,
+`svelte_options_unknown_attribute` 2, `script_invalid_attribute_value` 2,
+`declaration_tag_invalid_type` 2, `svelte_component_invalid_this` 2,
+`element_invalid_closing_tag` 2 (KD-4), `svelte_options_invalid_customelement_shadow` 1,
+`svelte_options_deprecated_tag` 1, `svelte_component_missing_this` 1,
+`element_invalid_closing_tag_autoclosed` 1 (KD-4).
+
+Each of these is a static semantic rule over an otherwise well-formed text: a
+uniqueness or placement rule (KD-6), a validation of a name, an attribute value
+or a parsed expression, or the context-dependent classification of KD-4. The
+clause that states each one is in `early-error-codes.json`.
 
 ## KD-1 End tag names must match the start tag
 
@@ -41,12 +100,11 @@ the reference. With this, `<div></span>` is rejected by the grammar and the
 differential test counts it as "both reject". On the mini fixture this removed
 the `early-error element_invalid_closing_tag` row (1 file, now a match).
 
-`element_invalid_closing_tag` and `element_invalid_closing_tag_autoclosed` are
-still listed in `early-error-codes.json`, so a spec that keeps an any-name
-`EndTag` plus an early error remains valid. The `_autoclosed` case
-(`<p><pre></pre></p>`: `<pre>` implicitly closes the `p`, so `</p>` has nothing
-to close) depends on KD-2, not on name equality. It stays "allowed" for the
-mini fixture, which does not model implicit closing.
+The spec (`spec/02-markup/05-elements.md`) does this: every element production
+captures `tag`, and `EndTag ::= "</" $=tag _ ">"`. `element_invalid_closing_tag`
+and `element_invalid_closing_tag_autoclosed` stay in `early-error-codes.json`
+only for the `title` and `slot` cases of KD-4; every other end tag that names no
+open element is rejected by the grammar.
 
 ## KD-2 Implicitly closed elements
 
@@ -57,24 +115,33 @@ omitted end tags (`closing_tag_omitted`). Both cases below are accepted:
 - `<div><p>a</div>`: an end tag closes every open element above the one it
   names, and emits the warning `element_implicitly_closed`.
 
-Which element gets closed depends on the stack of open elements, and in the
-second case on the end tag's name. A PEG can express the first case. Give each
-element with an omissible end tag a production that may end in front of the
-start tags that close it. The second case needs the name of an ancestor, so
-it is context-sensitive. **Spec:** handle it in a "Supplemental syntax"
-paragraph of the markup chapter (a tree-construction step, like HTML's), or
-with the capture extension. Until then the differential test reports such
-files as `false-reject @ ... near "</element"` (with the KD-1 back-reference in
-place, the failure is reported at the end tag, `expected $=tag "li"`, rather
-than at the end of input). They are real mismatches; nothing allows them.
+**Spec:** both cases are expressed in the grammar of
+`spec/02-markup/05-elements.md`, and the markup chapter also states them as
+"Supplemental syntax" with the stack algorithm (`HandleStartTag`,
+`HandleEndTag`) in `spec/02-markup/06-html-structure.md`. There is no
+remaining deviation:
 
-A `$=tag` only sees the innermost `tag`, so the ancestor names are not
-directly visible. A possible encoding (a sketch, not implemented or tested in
-the mini fixture): let an element end without consuming anything in front of
-an end tag that does not name it, `&("</" !($=tag _ ">"))`, and let the
-ancestors check the name in turn. If no ancestor matches, the outermost
-`Fragment` cannot consume the end tag and the whole match fails, like the
-reference's `element_invalid_closing_tag`.
+- **closed by a start tag.** Each closable element has a content production
+  that stops in front of a start tag that closes it (`RegularElementClosedByLi`
+  and so on, the table of the HTML optional end tag rules). The reference
+  checks only the innermost open node, and pops only once: in `<tr><td>a<tr>`,
+  the second `tr` closes the `td` and then becomes a child of the first `tr`,
+  even though `tr` also closes `tr`. The content productions express this with
+  `RegularElementOmittedEnd`, which matches a closable element that ends in
+  front of a closing start tag: the closer check is made only for a node that
+  does not immediately follow such a chain
+  (`(!RegularElementClosedByTr RegularElementOmittedEnd* Node)*`). Before this,
+  the grammar closed both elements; the top level was the same, so only the
+  template-tree comparison and the `implicit-close-*-chain*` files of
+  `grammar/corpus/` show it.
+- **closed by an end tag.** Every regular element (other than raw text
+  elements and `textarea`) may also end, without consuming anything, in front
+  of an end tag that does not name it: `RegularElementMismatchedEnd ::=
+  &("</" !($=tag ElementNameEnd))`. The enclosing nodes then try the end tag
+  in turn. Components, special elements and blocks have no such alternative,
+  so an end tag cannot close an element across them, and an end tag that names
+  no open element is not consumed by anything and the match fails, like the
+  reference's `element_invalid_closing_tag`.
 
 ## KD-3 Raw text elements
 
@@ -94,6 +161,19 @@ The reference parses `title` inside `svelte:head` as `TitleElement`, and
 `SlotElement`. The syntax is that of a regular element. **Differential:** the
 grammar nonterminal `RegularElement` may match the reference kinds
 `RegularElement`, `TitleElement` and `SlotElement` (see `node-map.js`).
+
+One consequence on acceptance: the reference closes only nodes of type
+`RegularElement` implicitly at an end tag (KD-2), so an end tag that would
+close a `TitleElement` or a `SlotElement` implicitly is rejected
+(`element_invalid_closing_tag`, or `element_invalid_closing_tag_autoclosed`
+when the end tag names the element most recently closed by a start tag). The
+grammar matches these elements with `RegularElement` and accepts. Whether a
+`slot` is a slot element depends on an attribute of an ancestor, which the
+grammar does not track, so the spec states the rule in `HandleEndTag` and
+`ClassifyElement` (`spec/02-markup/06-html-structure.md`,
+`spec/02-markup/05-elements.md`) and the codes are in `early-error-codes.json`.
+Count: 3 files, all in `grammar/corpus/` (`early-closing-tag-*`); no reference
+sample has this shape.
 
 ## KD-5 Top-level `script` / `style`
 
@@ -126,14 +206,18 @@ assertion. It also reads `{#each items, i}` as a sequence expression and then
 backs up. All of this is inside `@EachBlockExpression` (see EXTERNALS.md), so
 there is no deviation.
 
-## KD-8 `@StyleSheet` boundary
+## KD-8 Style sheet boundary
 
-`@StyleSheet` ends at the first `</style` before which the text is a complete
-style sheet. The reference ends at the first `</style` that it reaches between
-two top-level rules. The two agree whenever the CSS reader does not look past
-the end of a complete rule. No corpus file is known where they disagree. One
-theoretical case is a statement at-rule without a semicolon right before
-`</style`.
+`StyleElement` uses the style sheet grammar of the styling chapter directly:
+`">" Css "</style"`. `Css` cannot begin a top-level item with `<`, and a
+`</style` inside a comment, a string or a block is part of the style sheet, so
+`Css` stops at the first `</style` between two top-level rules, which is where
+the reference stops. The external `@StyleSheet` (defined in 00-front and still
+checked by `test-externals.js`) ends at the first `</style` before which the
+text is a complete style sheet; the two agree because no `Css` production looks
+past the end of a complete top-level rule. The differential test agrees on
+every corpus file with a top-level `style` element. The one corpus file where
+the reference fails while reading CSS is a reference defect (KD-14).
 
 ## KD-9 Unicode tables
 
@@ -160,3 +244,26 @@ C), and `compile-error` conformance tests check those codes.
 The interpreter is recursive. Markup nested thousands of levels deep can
 exceed the JavaScript stack and is reported as `grammar-exception`. No corpus
 file comes close.
+
+## KD-13 Content of raw text elements and `textarea`
+
+The grammar matches the content of a nested `script` or `style` element as
+raw text and the content of a `textarea` as text and `AttributeValueExpression`
+(KD-3); it produces no `Text` or `ExpressionTag` nodes there. The reference
+AST has such nodes in the element's fragment. Acceptance and the element's own
+span are compared; the template-tree comparison does not descend into these
+three elements. This is a difference of tree shape only, not of the accepted
+language.
+
+## KD-14 Reference defects
+
+`reference-defects.json` lists corpus files on which the reference parser is
+defective. There is one:
+
+- `tests/suite/17-styling/syntax-escape-out-of-range/main.svelte`: the CSS
+  identifier escape `\110000` denotes a code point above U+10FFFF. The
+  reference throws a `RangeError` (no error code); the styling chapter
+  (`sec-style-sheet-syntax-identifiers`) replaces the escape with U+FFFD and
+  accepts the style sheet, and the grammar accepts it. The conformance test is
+  a proposed expected failure of the reference.
+

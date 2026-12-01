@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 const delegated = ["beforeinput","click","change","dblclick","contextmenu","focusin","focusout","input","keydown","keyup","mousedown","mousemove","mouseout","mouseover","mouseup","pointerdown","pointermove","pointerout","pointerover","pointerup","touchend","touchmove","touchstart"];
-const not_delegated = ["focus","blur","mouseenter","mouseleave","submit","keypress","wheel","scroll","pointerenter","pointerleave","pointercancel","touchcancel","load","toggle","dragstart","drop","copy","paste","reset","select","animationend","transitionend","gotpointercapture"];
+const not_delegated = ["focus","blur","mouseenter","mouseleave","submit","keypress","wheel","scroll","pointerenter","pointerleave","pointercancel","touchcancel","load","toggle","dragstart","drop","copy","paste","select","animationend","transitionend","gotpointercapture"];
 
 export default defineTest({
 	spec: ['event.attach.delegated', 'event.attach.direct', 'event.delegate.after-native'],

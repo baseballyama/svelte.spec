@@ -40,7 +40,7 @@ CreateComponentProps(element)
    f. Else, a is `bind:this`, an `on:` directive or a `let:` directive; it does not contribute a prop here ([[ref:sec-bind-this]], Annex B).
 3. For each directive d of bindings, add to the last static layer (as in step 2.b) the definition of name of d with the getter and setter of BindingAccessors(d) ([[ref:sec-bindingaccessors]], [[ref:sec-bind-component-props]]).
 4. For each snippet block s that is a direct child of element, in source order, add to the last static layer the definition of the name of s whose value is the snippet ([[ref:sec-snippet-block]]).
-5. Let content be the content of element without the snippet blocks that are direct children of element. If content contains a node other than a comment and a text node consisting only of children white space (U+0020, U+0009, U+000A and U+000D after character references are decoded, [[ref:component.snippet-conflict]]), and element has no attribute named `children`, add to the last static layer the definition of `children` whose value is a snippet with no parameters whose body is content ([[ref:sec-component-children]]).
+5. Let content be the content of element without the snippet blocks that are direct children of element. If content contains a node other than a comment and a text node consisting only of children white space (U+0020, U+0009, U+000A and U+000D after character references are decoded, [[ref:sec-component-elements-early-errors]]), and element has no attribute named `children`, add to the last static layer the definition of `children` whose value is a snippet with no parameters whose body is content ([[ref:sec-component-children]]).
 6. Return the props object whose layers are layers.
 ```
 

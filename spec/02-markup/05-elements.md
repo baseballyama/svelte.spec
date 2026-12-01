@@ -22,25 +22,25 @@ RegularElement ::=
   / &("<" "textarea" ElementNameEnd) "<" $tag:ElementName StartTag
       ("/>" / ">" RegularElementTextareaContent RegularElementTextareaEnd)
   / &("<" "li" ElementNameEnd) "<" $tag:ElementName StartTag
-      ("/>" / ">" (!RegularElementClosedByLi Node)* (EndTag / &RegularElementClosedByLi / RegularElementMismatchedEnd))
+      ("/>" / ">" RegularElementLiContent (EndTag / &RegularElementClosedByLi / RegularElementMismatchedEnd))
   / &("<" ("dt" / "dd") ElementNameEnd) "<" $tag:ElementName StartTag
-      ("/>" / ">" (!RegularElementClosedByDt Node)* (EndTag / &RegularElementClosedByDt / RegularElementMismatchedEnd))
+      ("/>" / ">" RegularElementDtContent (EndTag / &RegularElementClosedByDt / RegularElementMismatchedEnd))
   / &("<" "p" ElementNameEnd) "<" $tag:ElementName StartTag
-      ("/>" / ">" (!RegularElementClosedByP Node)* (EndTag / &RegularElementClosedByP / RegularElementMismatchedEnd))
+      ("/>" / ">" RegularElementPContent (EndTag / &RegularElementClosedByP / RegularElementMismatchedEnd))
   / &("<" ("rt" / "rp") ElementNameEnd) "<" $tag:ElementName StartTag
-      ("/>" / ">" (!RegularElementClosedByRt Node)* (EndTag / &RegularElementClosedByRt / RegularElementMismatchedEnd))
+      ("/>" / ">" RegularElementRtContent (EndTag / &RegularElementClosedByRt / RegularElementMismatchedEnd))
   / &("<" "optgroup" ElementNameEnd) "<" $tag:ElementName StartTag
-      ("/>" / ">" (!RegularElementClosedByOptgroup Node)* (EndTag / &RegularElementClosedByOptgroup / RegularElementMismatchedEnd))
+      ("/>" / ">" RegularElementOptgroupContent (EndTag / &RegularElementClosedByOptgroup / RegularElementMismatchedEnd))
   / &("<" "option" ElementNameEnd) "<" $tag:ElementName StartTag
-      ("/>" / ">" (!RegularElementClosedByOption Node)* (EndTag / &RegularElementClosedByOption / RegularElementMismatchedEnd))
+      ("/>" / ">" RegularElementOptionContent (EndTag / &RegularElementClosedByOption / RegularElementMismatchedEnd))
   / &("<" ("thead" / "tbody") ElementNameEnd) "<" $tag:ElementName StartTag
-      ("/>" / ">" (!RegularElementClosedByTbody Node)* (EndTag / &RegularElementClosedByTbody / RegularElementMismatchedEnd))
+      ("/>" / ">" RegularElementTbodyContent (EndTag / &RegularElementClosedByTbody / RegularElementMismatchedEnd))
   / &("<" "tfoot" ElementNameEnd) "<" $tag:ElementName StartTag
-      ("/>" / ">" (!RegularElementClosedByTfoot Node)* (EndTag / &RegularElementClosedByTfoot / RegularElementMismatchedEnd))
+      ("/>" / ">" RegularElementTfootContent (EndTag / &RegularElementClosedByTfoot / RegularElementMismatchedEnd))
   / &("<" "tr" ElementNameEnd) "<" $tag:ElementName StartTag
-      ("/>" / ">" (!RegularElementClosedByTr Node)* (EndTag / &RegularElementClosedByTr / RegularElementMismatchedEnd))
+      ("/>" / ">" RegularElementTrContent (EndTag / &RegularElementClosedByTr / RegularElementMismatchedEnd))
   / &("<" ("td" / "th") ElementNameEnd) "<" $tag:ElementName StartTag
-      ("/>" / ">" (!RegularElementClosedByTd Node)* (EndTag / &RegularElementClosedByTd / RegularElementMismatchedEnd))
+      ("/>" / ">" RegularElementTdContent (EndTag / &RegularElementClosedByTd / RegularElementMismatchedEnd))
   / "<" !RegularElementExcludedName $tag:ElementName StartTag
       ("/>" / ">" Fragment (EndTag / RegularElementMismatchedEnd))
 RegularElementVoidName ::= ("area" / "base" / "br" / "col" / "command" / "embed" / "hr" / "img"
@@ -73,9 +73,30 @@ RegularElementClosedByTbody ::= "<" ("tbody" / "tfoot") ElementNameEnd
 RegularElementClosedByTfoot ::= "<" "tbody" ElementNameEnd
 RegularElementClosedByTr ::= "<" ("tr" / "tbody") ElementNameEnd
 RegularElementClosedByTd ::= "<" ("td" / "th" / "tr") ElementNameEnd
+RegularElementOmittedEnd ::=
+    &("<" "li" ElementNameEnd) "<" $tag:ElementName StartTag ">" RegularElementLiContent &RegularElementClosedByLi
+  / &("<" ("dt" / "dd") ElementNameEnd) "<" $tag:ElementName StartTag ">" RegularElementDtContent &RegularElementClosedByDt
+  / &("<" "p" ElementNameEnd) "<" $tag:ElementName StartTag ">" RegularElementPContent &RegularElementClosedByP
+  / &("<" ("rt" / "rp") ElementNameEnd) "<" $tag:ElementName StartTag ">" RegularElementRtContent &RegularElementClosedByRt
+  / &("<" "optgroup" ElementNameEnd) "<" $tag:ElementName StartTag ">" RegularElementOptgroupContent &RegularElementClosedByOptgroup
+  / &("<" "option" ElementNameEnd) "<" $tag:ElementName StartTag ">" RegularElementOptionContent &RegularElementClosedByOption
+  / &("<" ("thead" / "tbody") ElementNameEnd) "<" $tag:ElementName StartTag ">" RegularElementTbodyContent &RegularElementClosedByTbody
+  / &("<" "tfoot" ElementNameEnd) "<" $tag:ElementName StartTag ">" RegularElementTfootContent &RegularElementClosedByTfoot
+  / &("<" "tr" ElementNameEnd) "<" $tag:ElementName StartTag ">" RegularElementTrContent &RegularElementClosedByTr
+  / &("<" ("td" / "th") ElementNameEnd) "<" $tag:ElementName StartTag ">" RegularElementTdContent &RegularElementClosedByTd
+RegularElementLiContent ::= (!RegularElementClosedByLi RegularElementOmittedEnd* Node)*
+RegularElementDtContent ::= (!RegularElementClosedByDt RegularElementOmittedEnd* Node)*
+RegularElementPContent ::= (!RegularElementClosedByP RegularElementOmittedEnd* Node)*
+RegularElementRtContent ::= (!RegularElementClosedByRt RegularElementOmittedEnd* Node)*
+RegularElementOptgroupContent ::= (!RegularElementClosedByOptgroup RegularElementOmittedEnd* Node)*
+RegularElementOptionContent ::= (!RegularElementClosedByOption RegularElementOmittedEnd* Node)*
+RegularElementTbodyContent ::= (!RegularElementClosedByTbody RegularElementOmittedEnd* Node)*
+RegularElementTfootContent ::= (!RegularElementClosedByTfoot RegularElementOmittedEnd* Node)*
+RegularElementTrContent ::= (!RegularElementClosedByTr RegularElementOmittedEnd* Node)*
+RegularElementTdContent ::= (!RegularElementClosedByTd RegularElementOmittedEnd* Node)*
 ```
 
-The alternatives of `RegularElement` are tried in order. A start tag whose name is a void element name ([[ref:sec-void-elements]]) has no content and no end tag. A nested `script` or `style` element ([[ref:sec-raw-text-elements]]) contains raw text up to its end tag. A `textarea` element contains text and expression tags up to its end tag. The elements with an optional end tag ([[ref:sec-implicitly-closed-elements]]) end in front of a start tag that closes them implicitly. Every other non-void regular element contains a `Fragment`. Except for raw text elements and `textarea`, a regular element whose content is followed by an end tag that does not name it ends without consuming that end tag (`RegularElementMismatchedEnd`); see [[ref:sec-implicitly-closed-elements]].
+The alternatives of `RegularElement` are tried in order. A start tag whose name is a void element name ([[ref:sec-void-elements]]) has no content and no end tag. A nested `script` or `style` element ([[ref:sec-raw-text-elements]]) contains raw text up to its end tag. A `textarea` element contains text and expression tags up to its end tag. The elements with an optional end tag ([[ref:sec-implicitly-closed-elements]]) end in front of a start tag that closes them implicitly (`RegularElementClosedBy...`). Only the innermost open element is closed this way: in the content of such an element, a start tag that closes it is checked only where it does not immediately follow a child element that was itself closed implicitly (`RegularElementOmittedEnd`, which matches exactly the closable elements that end in front of a closing start tag). After such a child, the start tag that closed it is the next node of the content, whatever its name; for example, in `<tr><td>a<tr>`, the second `tr` closes the `td` and is a child of the first `tr`. Every other non-void regular element contains a `Fragment`. Except for raw text elements and `textarea`, a regular element whose content is followed by an end tag that does not name it ends without consuming that end tag (`RegularElementMismatchedEnd`); see [[ref:sec-implicitly-closed-elements]].
 
 The production `RegularElement` never matches a start tag whose name starts with `svelte:` or is a component name ([[ref:sec-element-classification]]); those start tags begin a special element or a component.
 
@@ -177,7 +198,7 @@ The runtime semantics of `textarea` content are in [[ref:sec-textarea-value]].
 InstantiateRegularElement(element, parent, anchor, namespace)
 1. Let ns be ElementNamespace(element, namespace) ([[ref:sec-namespaces]]).
 2. Let name be the tag name of element. If ns is the HTML namespace, set name to name converted to ASCII lowercase.
-3. Let el be the result of creating an element with local name name in namespace ns (as by `document.createElementNS`).
+3. Let el be the result of creating an element with local name name in namespace ns (as by `document.createElementNS`). If ns is the HTML namespace and element has an attribute named `is` whose value is text-only, pass the decoded text of that value as the `is` option (as by `document.createElementNS(ns, name, { is })`), so that el is a customized built-in element if one is defined for that name ([HTML, customized built-in element](https://html.spec.whatwg.org/multipage/custom-elements.html#customized-built-in-element)). That attribute is also set as a content attribute in step 5.
 4. If name is `noscript`, insert el into parent before anchor and return el (no attributes, directives or content are applied).
 5. Perform ApplyAttributes(element, el) ([[ref:sec-attribute-runtime]]), together with the directives of element ([[ref:sec-directives]]).
 6. If element is not a void element and its content is not handled specially ([[ref:sec-element-special-cases]]), perform InstantiateFragment(the content of element, el, null).
@@ -189,9 +210,13 @@ InstantiateRegularElement(element, parent, anchor, namespace)
 - [[req:markup.element.lowercase]] In the HTML namespace, the local name of the DOM element MUST be the ASCII lowercase form of the tag name (`<dIV>` creates a `div` element). In the SVG and MathML namespaces the case MUST be preserved (`<clipPath>`).
 - [[req:markup.element.destroy]] When the fragment containing a regular element is destroyed, the DOM element MUST be removed from the document.
 - [[req:markup.element.noscript]] On the client, a `noscript` element MUST be created empty and without attributes: neither its content nor its attributes (static or dynamic) nor its directives are applied. Server rendering outputs its attributes and content ([[ref:markup.element.server]]).
+- [[req:markup.element.noscript-hydrate]] During hydration, the server-rendered `noscript` element MUST be adopted with its attributes and content left as they are (its content is not hydrated, and its attributes and directives are not applied), and hydration MUST continue with the nodes that follow it without a mismatch.
+- [[req:markup.element.is-static]] On the client, a regular element in the HTML namespace with an attribute named `is` whose value is text-only MUST be created with that value as its `is` value, so that it becomes the customized built-in element defined for that name (and is upgraded and connected as such), also when the element has spread attributes. During hydration the element is the one created by the HTML parser from the server output, which uses the `is` attribute in the same way.
 - [[req:markup.element.script]] A nested `script` element MUST be created with its raw text as content.
 
-> NOTE: Elements created through an HTML template are inert; the reference replaces each nested `script` element by a freshly created copy after insertion so that the browser executes it. The conformance environment does not execute scripts, so this is not tested.
+> NOTE: For an `is` attribute whose value is an expression, and for an `is` property of a spread attribute, the value is only set as a content attribute after the element has been created ([[ref:sec-attribute-runtime]]); by the HTML standard such an element does not become a customized built-in element when it is created on the client. Whether an implementation creates it as one is implementation-defined (Annex E). The reference treats an expression whose value it can determine at compile time to be a String (for example `is={'x-a'}`) like a text-only value.
+
+> NOTE: Whether, and when, a nested `script` element created on the client (including one inside `svelte:head` or created by `svelte:element`) is executed, and whether a server-rendered `script` element is executed again during hydration, is implementation-defined (Annex E). Elements created through an HTML template are inert; the reference replaces each nested `script` element by a freshly created copy after insertion so that the browser executes it once, and does not do so during hydration, where the browser has already executed the server-rendered script. The conformance environment (jsdom without script execution) does not execute scripts, so this cannot be tested.
 
 ## Runtime semantics: server {#sec-elements-server}
 

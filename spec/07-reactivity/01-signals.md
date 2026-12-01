@@ -7,7 +7,7 @@ A **signal** is a source or a derived. A **reaction** is a derived or an effect.
 
 ## Versions {#sec-reactivity-versions}
 
-Every value that a signal takes is identified by a **version**, an integer. Versions are only ever compared for equality: a reaction records the version of each signal it read, and a later difference between the recorded version and the signal's version is what makes the reaction **dirty**.
+Every value that a signal takes is identified by a **version**, an integer. Versions are compared for equality, with one exception (step 3.c of [[ref:sec-teardownvalue]], which takes the greatest of several versions): a reaction records the version of each signal it read, and a later difference between the recorded version and the signal's version is what makes the reaction **dirty**.
 
 ### NewVersion ( ) {#sec-newversion}
 

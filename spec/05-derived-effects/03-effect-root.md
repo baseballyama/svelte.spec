@@ -19,13 +19,9 @@ The rune `$effect.root(fn)` creates an effect of kind `root`: the root of a new 
 
 ```algorithm
 CreateEffectRoot(fn)
-1. Let r be CreateEffect(root, fn). If the current effect is not null, r is recorded as a child of it, but it is never destroyed by it (see UpdateEffect and DestroyEffect).
-2. Let previous be the current effect and set the current effect to r. Set the active reaction to null.
-3. Let result be ? Call(fn, undefined).
-4. Restore the previous active reaction and set the current effect to previous.
-5. If IsCallable(result) is true, set the teardown of r to result.
-6. Ensure that a flush is scheduled, so that user effects created by fn run.
-7. Return a new function destroy that, when called, performs DestroyEffect(r) and returns undefined.
+1. Perform EnsureBatch() ([[ref:sec-ensurebatch]]), so that a flush is scheduled in which user effects created by fn run.
+2. Let r be CreateEffect(root, fn) ([[ref:sec-createeffect]]). CreateEffect calls fn with ActiveEffect set to r and ActiveReaction set to null, and sets the teardown of r to the value fn returns if it is callable. If the current effect is not null, r is recorded as a child of it, but it is never destroyed by it ([[ref:sec-destroyeffectchildren]]).
+3. Return a new function destroy that, when called, performs DestroyEffect(r) and returns undefined.
 ```
 
 Evaluating `$effect.root(fn)` evaluates `fn` and returns `CreateEffectRoot(fn)`.

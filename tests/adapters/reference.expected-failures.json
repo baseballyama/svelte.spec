@@ -1,1 +1,674 @@
-[]
+[
+	{
+		"test": "01-source/export-derived-module-reexport-same-name",
+		"reason": "sec-script-exports-early-errors (source.export.reexport-not-local, source.export.derived-module-specifier): The reference implementation checks the local name of every export specifier of the module script and of a Svelte module against the bindings of the script, including the specifiers of a declaration with a from clause, so it rejects let d = $derived(1); export { d } from './x.js';. The specifier does not refer to the local d; this document requires the code to be accepted."
+	},
+	{
+		"test": "01-source/export-star-as-default",
+		"reason": "sec-script-exports-early-errors (source.export.star-as-default): The reference implementation does not reject export * as default from '...' in a component script; it generates a JavaScript module with two default exports, which fails to link. This document requires the compile error."
+	},
+	{
+		"test": "01-source/export-state-module-reexport-same-name",
+		"reason": "sec-script-exports-early-errors (source.export.reexport-not-local, source.export.state-module-specifier): The reference implementation checks the local name of every export specifier of the module script and of a Svelte module against the bindings of the script, including the specifiers of a declaration with a from clause, so it rejects let d = $derived(1); export { d } from './x.js';. The specifier does not refer to the local d; this document requires the code to be accepted."
+	},
+	{
+		"test": "01-source/import-before-update-string-name",
+		"reason": "sec-script-imports-early-errors (source.import.before-after-update): The reference implementation checks only imported names written as identifiers, and accepts import { \"beforeUpdate\" as b } from 'svelte' in runes mode and in Svelte modules. A string-literal module export name ([ECMA-262 16.2.2](https://tc39.es/ecma262/#sec-imports)) denotes the same export as the identifier, so this document requires the error in both cases."
+	},
+	{
+		"test": "01-source/module-derived-reexport-same-name",
+		"reason": "sec-script-exports-early-errors (source.export.reexport-not-local, source.module.derived-invalid-export): The reference implementation checks the local name of every export specifier of the module script and of a Svelte module against the bindings of the script, including the specifiers of a declaration with a from clause, so it rejects let d = $derived(1); export { d } from './x.js';. The specifier does not refer to the local d; this document requires the code to be accepted."
+	},
+	{
+		"test": "01-source/tla-for-await-instance",
+		"reason": "sec-script-top-level-await-early-errors (source.tla.for-await): The reference implementation accepts for await at the top level of the instance script without experimental.async and generates a component function containing for await, which is not a valid JavaScript program. This document requires the experimental_async error."
+	},
+	{
+		"test": "02-markup/attr-boolean-empty-string [client]",
+		"reason": "sec-applyattribute (attr.runtime.boolean): For required={''}, disabled={''} and the other boolean attribute names, the empty String means \"present\", as in markup (<input required=\"\">) and in server rendering. The reference implementation applies these names through the property when the element has no spread attribute, so that on the client '' makes the attribute absent; this is a defect of the reference (attr.runtime.boolean)."
+	},
+	{
+		"test": "02-markup/attr-boolean-empty-string [hydrate]",
+		"reason": "sec-applyattribute (attr.runtime.boolean): For required={''}, disabled={''} and the other boolean attribute names, the empty String means \"present\", as in markup (<input required=\"\">) and in server rendering. The reference implementation applies these names through the property when the element has no spread attribute, so that on the client '' makes the attribute absent; this is a defect of the reference (attr.runtime.boolean)."
+	},
+	{
+		"test": "02-markup/bidi-js-two-strings",
+		"reason": "sec-text-warnings (text.warning.bidi-js): The reference tests JavaScript string values with a regular expression that has the g flag, and keeps its lastIndex between tests. It therefore misses the warning for a string value when the previous tested string value contained one of the code points (in the same or in an earlier compilation of the process) and the code point is before the lastIndex left by that test."
+	},
+	{
+		"test": "02-markup/class-empty-literal [server]",
+		"reason": "sec-toclassattribute (attr.class.nullish, attr.class.server): The reference server renderer writes a class attribute whose expression is a string literal directly into the output, so class={''} renders class=\"\" on the server, while the client (and attr.class.nullish) produces no class attribute. This is a defect of the reference."
+	},
+	{
+		"test": "02-markup/ignore-script-element-unknown-code",
+		"reason": "sec-svelte-ignore (markup.ignore.script-element, markup.ignore.unknown-code): in runes mode a svelte-ignore comment before the top-level script element that lists an unknown code makes the reference compiler fail with an internal error without a code (\"An impossible situation occurred\") instead of emitting unknown_code. A crash on valid input is a defect."
+	},
+	{
+		"test": "02-markup/ns-math-after-svg [client]",
+		"reason": "sec-elementnamespace (ns.svg-root-element): The reference creates the elements of a fragment by parsing an HTML template in the context of the fragment's namespace. When InferFragmentNamespace gives a root fragment (or block branch, component children or snippet body) the MathML namespace and it also contains an svg element, this creates the svg element in the MathML namespace, and when it gives the SVG namespace and the fragment also contains a math element (for example <svg></svg><math><mi>x</mi></math>), this creates the math element and its content in the SVG namespace, contrary to ns.svg-root-element."
+	},
+	{
+		"test": "02-markup/ns-svg-in-math",
+		"reason": "sec-elementnamespace (ns.svg-root-element): The reference creates the elements of a fragment by parsing an HTML template in the context of the fragment's namespace. When InferFragmentNamespace gives a root fragment (or block branch, component children or snippet body) the MathML namespace and it also contains an svg element, this creates the svg element in the MathML namespace, and when it gives the SVG namespace and the fragment also contains a math element (for example <svg></svg><math><mi>x</mi></math>), this creates the math element and its content in the SVG namespace, contrary to ns.svg-root-element."
+	},
+	{
+		"test": "02-markup/self-closing-implicit-close",
+		"reason": "sec-self-closing-tags (markup.warning.self-closing, html.autoclose.warning-end): The reference decides whether an element is self-closing by testing whether the code point two positions before the end of the element in the source text is /. For an element closed implicitly (sec-implicitly-closed-elements), the end of the element is the start of the following tag, so an implicitly closed element whose content ends with / followed by one code point (for example the p in <div><p>x/y</div>) also gets the warning."
+	},
+	{
+		"test": "02-markup/textarea-server-default-value [server]",
+		"reason": "sec-textarea-value (html.textarea.server-default-value): The reference server renderer omits the defaultValue attribute of a textarea and renders an empty element. This is a defect of the reference."
+	},
+	{
+		"test": "02-markup/textarea-server-newline-dynamic [server]",
+		"reason": "sec-textarea-value (html.textarea.server): The reference adds the line feed only when the first chunk of the value is a text chunk that starts with a line feed. For a value whose first chunk is an expression (for example value={'\\n' + x}), it outputs the value unchanged, so that the HTML parser drops its leading line feed and the server-rendered textarea has a different value than the client-rendered one until hydration sets the value property."
+	},
+	{
+		"test": "03-scoping/assign-each-item-for-of",
+		"reason": "sec-assignments-early-errors (scope.assign.each-item, scope.assign.patterns): The reference implementation applies scope.assign.each-item, scope.assign.snippet-param and scope.assign.props-id only when the whole target is an identifier (after the TypeScript wrappers of AssignedNames step 2 are removed), and applies none of the checks of this clause to the heads of for-in and for-of statements. A destructuring assignment to an each item then writes to the collection as in legacy mode, one to a snippet parameter produces generated code that fails to load, and one to the $props.id() binding declared with let ([id] = ['x']) is accepted."
+	},
+	{
+		"test": "03-scoping/assign-each-item-pattern",
+		"reason": "sec-assignments-early-errors (scope.assign.each-item, scope.assign.patterns): The reference implementation applies scope.assign.each-item, scope.assign.snippet-param and scope.assign.props-id only when the whole target is an identifier (after the TypeScript wrappers of AssignedNames step 2 are removed), and applies none of the checks of this clause to the heads of for-in and for-of statements. A destructuring assignment to an each item then writes to the collection as in legacy mode, one to a snippet parameter produces generated code that fails to load, and one to the $props.id() binding declared with let ([id] = ['x']) is accepted."
+	},
+	{
+		"test": "03-scoping/assign-props-id-destructure",
+		"reason": "sec-assignments-early-errors (scope.assign.props-id, scope.assign.patterns): The reference implementation applies scope.assign.each-item, scope.assign.snippet-param and scope.assign.props-id only when the whole target is an identifier (after the TypeScript wrappers of AssignedNames step 2 are removed), and applies none of the checks of this clause to the heads of for-in and for-of statements. A destructuring assignment to an each item then writes to the collection as in legacy mode, one to a snippet parameter produces generated code that fails to load, and one to the $props.id() binding declared with let ([id] = ['x']) is accepted."
+	},
+	{
+		"test": "03-scoping/assign-snippet-param-for-in",
+		"reason": "sec-assignments-early-errors (scope.assign.snippet-param, scope.assign.patterns): The reference implementation applies scope.assign.each-item, scope.assign.snippet-param and scope.assign.props-id only when the whole target is an identifier (after the TypeScript wrappers of AssignedNames step 2 are removed), and applies none of the checks of this clause to the heads of for-in and for-of statements. A destructuring assignment to an each item then writes to the collection as in legacy mode, one to a snippet parameter produces generated code that fails to load, and one to the $props.id() binding declared with let ([id] = ['x']) is accepted."
+	},
+	{
+		"test": "03-scoping/assign-snippet-param-pattern",
+		"reason": "sec-assignments-early-errors (scope.assign.snippet-param, scope.assign.patterns): The reference implementation applies scope.assign.each-item, scope.assign.snippet-param and scope.assign.props-id only when the whole target is an identifier (after the TypeScript wrappers of AssignedNames step 2 are removed), and applies none of the checks of this clause to the heads of for-in and for-of statements. A destructuring assignment to an each item then writes to the collection as in legacy mode, one to a snippet parameter produces generated code that fails to load, and one to the $props.id() binding declared with let ([id] = ['x']) is accepted."
+	},
+	{
+		"test": "03-scoping/await-scope-catch [client]",
+		"reason": "sec-template-declarations (scope.await, scope.shadowing): In the reference implementation, when a {:catch} name shadows an outer binding that is not reactive state, client-side references to the outer binding outside the catch branch read the wrong value. This is a defect of the reference implementation."
+	},
+	{
+		"test": "03-scoping/await-scope-catch [hydrate]",
+		"reason": "sec-template-declarations (scope.await, scope.shadowing): In the reference implementation, when a {:catch} name shadows an outer binding that is not reactive state, client-side references to the outer binding outside the catch branch read the wrong value. This is a defect of the reference implementation."
+	},
+	{
+		"test": "03-scoping/class-expression-dollar-name",
+		"reason": "sec-checkdeclaredname (scope.dollar.unchecked, scope.class-expression): The reference implementation looks up the name of a function declaration that is not at depth 1 from the scope of the function itself. When one of the function's own parameters has the same name, it finds the parameter binding, which is exempt, and does not reject the name: in runes mode, function $f($f) {} and function $($) {} inside a function body are accepted."
+	},
+	{
+		"test": "03-scoping/class-expression-dollar-name-lowercase",
+		"reason": "sec-checkdeclaredname (scope.dollar.unchecked, scope.class-expression): The reference implementation looks up the name of a function declaration that is not at depth 1 from the scope of the function itself. When one of the function's own parameters has the same name, it finds the parameter binding, which is exempt, and does not reject the name: in runes mode, function $f($f) {} and function $($) {} inside a function body are accepted."
+	},
+	{
+		"test": "03-scoping/class-expression-dollar-name-module-script",
+		"reason": "sec-checkdeclaredname (scope.dollar.unchecked, scope.class-expression): The reference implementation looks up the name of a function declaration that is not at depth 1 from the scope of the function itself. When one of the function's own parameters has the same name, it finds the parameter binding, which is exempt, and does not reject the name: in runes mode, function $f($f) {} and function $($) {} inside a function body are accepted."
+	},
+	{
+		"test": "03-scoping/class-expression-name-scope",
+		"reason": "sec-scope-tree (scope.class-expression, scope.dollar.unchecked): The reference implementation does not declare the names of class expressions, and it treats the name itself (not only references to it inside the class body) as an identifier reference resolved in the enclosing scopes. A class expression whose name starts with $ is therefore classified as a dollar reference (sec-store-subscription-classification): class $foo {} is rejected with global_reference_invalid in the instance script and in the template, any class $C {} in the module script is rejected with store_invalid_subscription (in either mode), one whose store name is declared in a module is ..."
+	},
+	{
+		"test": "03-scoping/dollar-prefix-runes-nested-function-param-same-name",
+		"reason": "sec-checkdeclaredname (scope.dollar.runes-declarations): The reference implementation looks up the name of a function declaration that is not at depth 1 from the scope of the function itself. When one of the function's own parameters has the same name, it finds the parameter binding, which is exempt, and does not reject the name: in runes mode, function $f($f) {} and function $($) {} inside a function body are accepted."
+	},
+	{
+		"test": "03-scoping/store-global-not-identifier",
+		"reason": "sec-isstoresubscription (store.sub.global): The reference implementation checks only whether the first character of the store name is an ASCII lowercase letter. It accepts $1foo and emits a subscription to 1foo, which is not valid ECMAScript, so the generated code fails to load."
+	},
+	{
+		"test": "03-scoping/store-module-script-rune-argument",
+		"reason": "sec-store-subscriptions-early-errors (store.sub.module-script): The reference implementation does not report store_invalid_subscription for a store subscription in the module script that is an argument of a rune call (for example const x = $state($count)); the generated module then throws a ReferenceError when it is evaluated. This is a defect of the reference implementation."
+	},
+	{
+		"test": "03-scoping/store-scoped-each-collection",
+		"reason": "sec-store-subscriptions-early-errors (store.sub.scoped, scope.each): The scope of a reference in the collection expression of an each block is the scope in which the block occurs (scope.each), so {#each $items as items} subscribes to the top-level items and is not an error. The reference implementation checks such a reference against the each scope and rejects it with store_invalid_scoped_subscription (it accepts the same reference in the {:else} branch)."
+	},
+	{
+		"test": "03-scoping/store-sub-assign-for-of",
+		"reason": "sec-store-subscription-assignment (store.sub.assign-pattern): The reference implementation accepts a store subscription as the head of a for-in or for-of statement, but the generated code puts a call in the head and fails to load. This is a defect of the reference implementation."
+	},
+	{
+		"test": "03-scoping/store-sub-update-expression-non-number",
+		"reason": "sec-store-subscription-assignment (store.sub.update-expression): The reference implementation applies + to the current value and the Number 1 or -1 without ToNumeric. For a string value '1', $s++ then sets '11' and evaluates to '1', and --$s on '5' sets '5-1'."
+	},
+	{
+		"test": "03-scoping/top-level-snippet-shadows-module",
+		"reason": "sec-template-declarations (scope.top-level-snippet-shadows-module): The reference implementation emits a snippet that does not reference instance-level state at the top level of the generated module. When the module scope already declares the snippet's name, the generated module then declares the name twice and fails to load."
+	},
+	{
+		"test": "03-scoping/ts-class-index-signature",
+		"reason": "sec-typescript-erasure (ts.erase.declarations): The reference implementation does not remove abstract property declarations (it emits abstract x;) or the overload signatures of methods and constructors (it emits m(a);). The generated code is not valid ECMAScript and fails to load."
+	},
+	{
+		"test": "03-scoping/ts-declare-global-var",
+		"reason": "sec-typescript-early-errors (ts.invalid.namespace, ts.erase.declarations): The reference implementation also rejects a declare namespace, declare module or declare global declaration whose body contains a declaration without its own declare modifier (for example declare module 'x' { export const y: number; }, or the common global augmentation declare global { var foo: number }), although such a declaration is ambient. This is a defect of the reference implementation."
+	},
+	{
+		"test": "03-scoping/ts-declare-namespace-ambient-values",
+		"reason": "sec-typescript-early-errors (ts.invalid.namespace, ts.erase.declarations): The reference implementation also rejects a declare namespace, declare module or declare global declaration whose body contains a declaration without its own declare modifier (for example declare module 'x' { export const y: number; }, or the common global augmentation declare global { var foo: number }), although such a declaration is ambient. This is a defect of the reference implementation."
+	},
+	{
+		"test": "03-scoping/ts-erase-abstract-field",
+		"reason": "sec-typescript-erasure (ts.erase.declarations): The reference implementation does not remove abstract property declarations (it emits abstract x;) or the overload signatures of methods and constructors (it emits m(a);). The generated code is not valid ECMAScript and fails to load."
+	},
+	{
+		"test": "03-scoping/ts-erase-method-overload",
+		"reason": "sec-typescript-erasure (ts.erase.declarations): The reference implementation does not remove abstract property declarations (it emits abstract x;) or the overload signatures of methods and constructors (it emits m(a);). The generated code is not valid ECMAScript and fails to load."
+	},
+	{
+		"test": "03-scoping/ts-namespace-dotted-types-only",
+		"reason": "sec-typescript-erasure (ts.erase.declarations): The reference implementation does not remove abstract property declarations (it emits abstract x;) or the overload signatures of methods and constructors (it emits m(a);). The generated code is not valid ECMAScript and fails to load."
+	},
+	{
+		"test": "03-scoping/ts-parameter-property-override",
+		"reason": "sec-typescript-early-errors (ts.invalid.parameter-property): The reference implementation also rejects a declare namespace, declare module or declare global declaration whose body contains a declaration without its own declare modifier (for example declare module 'x' { export const y: number; }, or the common global augmentation declare global { var foo: number }), although such a declaration is ambient. This is a defect of the reference implementation."
+	},
+	{
+		"test": "04-state/array-length-string",
+		"reason": "sec-stateproxyset (state.array.length-coercion): Steps 5.a to 5.d convert the new length as ArraySetLength does for an ordinary array ([ECMA-262](https://tc39.es/ecma262/#sec-arraysetlength)). The reference implementation omits them: it stores the assigned value itself as the length and clears the indices by counting from that value with += 1, so a.length = '0' makes a.length the string '0' and leaves index 1 present (the counter becomes '01', a string concatenation), and a.length = 1.5 stores 1.5 without throwing and clears no index."
+	},
+	{
+		"test": "04-state/dev-equality-array-target",
+		"reason": "sec-unwrap (state.dev.equality-operator, state.dev.equality-array-methods): In development mode, the reference implementation creates the state proxy of an array over an internal wrapper of the array (a Proxy used for debugging tools) instead of the array itself, and unwraps an array state proxy to that wrapper. Comparing an array state proxy with the array it was created from ($state(arr) === arr), or searching for that array in an array that contains the proxy, therefore emits no warning, while the same comparisons with a plain object do."
+	},
+	{
+		"test": "04-state/dev-ownership-mutation-renamed",
+		"reason": "sec-state-dev-ownership (state.dev.ownership-mutation): The reference implementation looks up the prop by the name of the local binding instead of the prop name. For a renamed prop (let { object: renamed } = $props()), it finds no prop named renamed, considers the prop unset, and never warns."
+	},
+	{
+		"test": "04-state/field-computed-identifier-key-ok",
+		"reason": "sec-state-fields-early-errors (state.field.invalid-assignment-field-identifier-key): The reference implementation takes the name of a computed key that is an Identifier to be the identifier's name, so const x = 'y'; class A { [x] = 1; x = $state(0); } is rejected with state_field_invalid_assignment although the computed field is named y. The test 04-state/field-computed-identifier-key-ok is an expected failure of the reference implementation."
+	},
+	{
+		"test": "04-state/field-static-same-name",
+		"reason": "sec-checkduplicateclassmembers (state.field.static-same-name): The reference implementation rejects static x = 1; x = $state(0); (and static x = 1; together with this.x = $state(0) in the constructor) with state_field_invalid_assignment: the check that a field initializer does not assign a state field before its declaration ignores whether the field is static. A static field is a property of the class constructor, not of instances, so it cannot assign the state field."
+	},
+	{
+		"test": "04-state/placement-constructor-return",
+		"reason": "sec-isvalidstateruneplacement (state.placement.constructor-return): The reference implementation accepts return this.x = $state(0); in a constructor: its placement check looks only at the depth of the assignment in the constructor, not at the kind of the enclosing statement, while the class analysis only registers state fields declared by expression statements. The field is then not a state field and the internal source object leaks into the program as the value of this.x."
+	},
+	{
+		"test": "04-state/proxy-define-property-as-set",
+		"reason": "sec-stateproxydefineownproperty (state.proxy.define-value): The reference implementation stores the descriptor's value without CreateStateProxy when the key has no source yet (but with it when it has one), and does not increment [[Version]] when the key is new, so Object.keys readers are not re-run. Both are inconsistent with assignment and with each other."
+	},
+	{
+		"test": "04-state/proxy-set-inherited-key",
+		"reason": "sec-stateproxyset (state.proxy.set-inherited-key): In the reference implementation step 6.a is false for such a key (it exists on the target through the prototype chain, but is not an own writable property), so the assignment is silently ignored: after obj.toString = f, obj.toString is still Object.prototype.toString. This contradicts the documented intent that a state proxy behaves like the object it wraps; the intended behavior is to create a source as in step 6.a.i."
+	},
+	{
+		"test": "04-state/rune-as-call-argument",
+		"reason": "sec-runes-early-errors (state.rune.missing-parentheses-argument): The reference implementation accepts a rune reference used as an argument of a call (console.log($state), fn($state.raw)), because it only checks that the parent node is a CallExpression. The compiled code then reads a global variable of that name; in development mode on the client this throws rune_outside_svelte, otherwise a ReferenceError."
+	},
+	{
+		"test": "04-state/snapshot-server-declaration",
+		"reason": "sec-snapshot-clone (state.snapshot.server-declaration): The server compiler of the reference implementation translates let s = $state.snapshot(e) (a declaration whose initializer is the rune call) to let s = e, without copying, while $state.snapshot(e) in any other position is copied. On the server, a snapshot declared that way is therefore the object itself, and later mutations of it are visible through the \"snapshot\"."
+	},
+	{
+		"test": "04-state/unsafe-mutation-legacy-loaded",
+		"reason": "sec-state-unsafe-mutation (state.unsafe-mutation.derived, state.unsafe-mutation.mode): In the reference implementation, the runes flag is taken from the current component context; a runes-mode component that needs no component context of its own (no effects, no props, no context API calls) runs without one, and once any legacy-mode component has been loaded the runtime then treats its code as legacy-mode code and skips the check. The tests of this clause give the component a context (an empty $effect) so that they do not depend on this; the test 04-state/unsafe-mutation-legacy-loaded exercises the case directly and is an expected failure of the reference implementation."
+	},
+	{
+		"test": "05-derived-effects/derived-field-literal-key-server",
+		"reason": "sec-derived-runtime-server (derived.server, derived.class-field): On the server, the reference implementation compiles a derived field declared by a constructor assignment with a literal key (this['x'] = $derived(...)) into an accessor pair backed by a private field, but leaves the constructor assignment unchanged, so the assignment calls the setter, which calls the still undefined private field and throws a TypeError. The client handles this form correctly."
+	},
+	{
+		"test": "05-derived-effects/derived-override-stale-equal",
+		"reason": "sec-assignderived (derived.override, derived.override.stale): The reference implementation performs step 3 before step 2: it compares the assigned value with the stale memoized value. When they are equal, the assignment is discarded and the next read re-evaluates the derived and returns the computed value instead of the assigned one (for let d = $derived(n) with n equal to 5, n = 6; d = 5; then reads 6)."
+	},
+	{
+		"test": "05-derived-effects/derived-override-then-dependency-write [server]",
+		"reason": "sec-derived-runtime-server (derived.override.reset, derived.server): The reference implementation deviates from this requirement in three ways. On the server, a derived created during rendering is evaluated at most once even if a state it reads is written afterwards (test 05-derived-effects/derived-read-then-dependency-write); a derived that was assigned is never re-evaluated (test derived-override-then-dependency-write, acknowledged by a TODO comment in the server compiler); and assigning undefined or null to a derived is ignored (test derived-override-undefined)."
+	},
+	{
+		"test": "05-derived-effects/derived-override-undefined [server]",
+		"reason": "sec-derived-runtime-server (derived.override, derived.server): The reference implementation deviates from this requirement in three ways. On the server, a derived created during rendering is evaluated at most once even if a state it reads is written afterwards (test 05-derived-effects/derived-read-then-dependency-write); a derived that was assigned is never re-evaluated (test derived-override-then-dependency-write, acknowledged by a TODO comment in the server compiler); and assigning undefined or null to a derived is ignored (test derived-override-undefined)."
+	},
+	{
+		"test": "05-derived-effects/derived-placement-constructor-return",
+		"reason": "sec-derived-early-errors (derived.placement.invalid): The reference implementation accepts a constructor assignment return this.x = $derived(...), which IsValidStateRunePlacement rejects; see the note on state.placement.constructor-return. The test 05-derived-effects/derived-placement-constructor-return is a proposed expected failure."
+	},
+	{
+		"test": "05-derived-effects/derived-read-then-dependency-write [server]",
+		"reason": "sec-derived-runtime-server (derived.lazy.recompute, derived.server): The reference implementation deviates from this requirement in three ways. On the server, a derived created during rendering is evaluated at most once even if a state it reads is written afterwards (test 05-derived-effects/derived-read-then-dependency-write); a derived that was assigned is never re-evaluated (test derived-override-then-dependency-write, acknowledged by a TODO comment in the server compiler); and assigning undefined or null to a derived is ignored (test derived-override-undefined)."
+	},
+	{
+		"test": "05-derived-effects/effect-pending-declaration",
+		"reason": "sec-evaluateeffectpending (effect.pending): The reference implementation drops every declaration whose initializer is a $effect.pending() call (const p = $effect.pending();), in any scope, from both the client and the server output, so later references to the variable throw a ReferenceError on the client and render as empty on the server: the client and server code generators omit $effect.pending from their list of runes whose calls are kept as initializers. The test 05-derived-effects/effect-pending-declaration is a proposed expected failure."
+	},
+	{
+		"test": "05-derived-effects/effect-pending-untracked [client]",
+		"reason": "sec-evaluateeffectpending (effect.pending): In the reference implementation, calling $effect.pending() on the client when a current effect exists but no reaction is active (for example at the top level of a component's instance script) throws a TypeError: the reactive pending count of the boundary is only created when the call is tracked, and is then read anyway. This document requires the call to return the pending count; the test 05-derived-effects/effect-pending-untracked is a proposed expected failure."
+	},
+	{
+		"test": "05-derived-effects/effect-pending-untracked [hydrate]",
+		"reason": "sec-evaluateeffectpending (effect.pending): In the reference implementation, calling $effect.pending() on the client when a current effect exists but no reaction is active (for example at the top level of a component's instance script) throws a TypeError: the reactive pending count of the boundary is only created when the call is tracked, and is then read anyway. This document requires the call to return the pending count; the test 05-derived-effects/effect-pending-untracked is a proposed expected failure."
+	},
+	{
+		"test": "06-props/host-only-rune",
+		"reason": "sec-host-rune-runtime (host.value): In the reference implementation, $host() in a component that has no other use of its props object (no $props() and no other construct that needs it) compiles to a reference to an undeclared variable and throws a ReferenceError when evaluated. This is a defect; this specification requires the behavior above in all cases."
+	},
+	{
+		"test": "06-props/inspect-expression-value [client]",
+		"reason": "sec-evaluateinspect (inspect.value): In production mode, the reference implementation replaces the expression with nothing, which yields a syntactically invalid program when the expression is not an expression statement (for example const x = $inspect(a); or a template expression {$inspect(a)}), and in server-side development mode it evaluates const y = $inspect(a).with(cb) to cb without calling it. In client development mode, a variable declarator whose initializer is the .with form (const y = $inspect(a).with(cb);) is removed entirely: the callback is never called and y is not declared."
+	},
+	{
+		"test": "06-props/inspect-expression-value [hydrate]",
+		"reason": "sec-evaluateinspect (inspect.value): In production mode, the reference implementation replaces the expression with nothing, which yields a syntactically invalid program when the expression is not an expression statement (for example const x = $inspect(a); or a template expression {$inspect(a)}), and in server-side development mode it evaluates const y = $inspect(a).with(cb) to cb without calling it. In client development mode, a variable declarator whose initializer is the .with form (const y = $inspect(a).with(cb);) is removed entirely: the callback is never called and y is not declared."
+	},
+	{
+		"test": "06-props/inspect-expression-value [server]",
+		"reason": "sec-evaluateinspect (inspect.value): In production mode, the reference implementation replaces the expression with nothing, which yields a syntactically invalid program when the expression is not an expression statement (for example const x = $inspect(a); or a template expression {$inspect(a)}), and in server-side development mode it evaluates const y = $inspect(a).with(cb) to cb without calling it. In client development mode, a variable declarator whose initializer is the .with form (const y = $inspect(a).with(cb);) is removed entirely: the callback is never called and y is not declared."
+	},
+	{
+		"test": "06-props/inspect-with-declarator-dev",
+		"reason": "sec-evaluateinspect (inspect.with.init, inspect.value): In production mode, the reference implementation replaces the expression with nothing, which yields a syntactically invalid program when the expression is not an expression statement (for example const x = $inspect(a); or a template expression {$inspect(a)}), and in server-side development mode it evaluates const y = $inspect(a).with(cb) to cb without calling it. In client development mode, a variable declarator whose initializer is the .with form (const y = $inspect(a).with(cb);) is removed entirely: the callback is never called and y is not declared."
+	},
+	{
+		"test": "06-props/props-illegal-name-string-key",
+		"reason": "sec-props-rune-early-errors (props.early.illegal-name): The reference implementation applies props_illegal_name only when the key is an IdentifierName, and accepts { '$$foo': foo } = $props(). That is inconsistent with the purpose of the check (names starting with $$ are reserved for the implementation, see sec-props-conventions), so this specification applies it to every key form."
+	},
+	{
+		"test": "06-props/props-rest-numeric-key [client]",
+		"reason": "sec-props-rest (props.rest.contents): The reference implementation's client runtime puts the number itself, not the string \"1\", in its list of excluded keys, so the property stays visible on the rest object (in ownKeys, get and has). Server rendering excludes it."
+	},
+	{
+		"test": "06-props/props-rest-numeric-key [hydrate]",
+		"reason": "sec-props-rest (props.rest.contents): The reference implementation's client runtime puts the number itself, not the string \"1\", in its list of excluded keys, so the property stays visible on the rest object (in ownKeys, get and has). Server rendering excludes it."
+	},
+	{
+		"test": "07-reactivity/flushsync-callback-throws-pending-flushed",
+		"reason": "sec-flush (batch.flushsync.callback-throws): The reference implementation does not queue a microtask for the changes left pending by a callback that threw: the batch that fn's writes created was created while IsFlushingSync was true, so EnsureBatch queued no microtask, and it stays the current batch. All later writes go to that batch too and queue no microtask either, so nothing is flushed until the next flushSync() or tick()."
+	},
+	{
+		"test": "08-async/ce-for-await-requires-option",
+		"reason": "sec-async-enabling-early-errors (async.enable.required-tla): The reference implementation does not treat a top-level for await statement as suspending: it accepts it without the option and generates invalid JavaScript. This specification requires the experimental_async error (and, in async mode, suspension of the script), as for any other top-level await."
+	},
+	{
+		"test": "08-async/warn-await-waterfall [client]",
+		"reason": "sec-async-derived-warnings (async.warn.waterfall): In the ordinary case, the reference implementation checks whether the new value differs from the current one only after it has already stored the new value, so the check fails and await_waterfall is not emitted (version 5.59.2). The value is not stored at once, and the warning is emitted, when the async derived re-resolves inside a fork (sec-async-fork) or when a later batch has also written the derived."
+	},
+	{
+		"test": "09-control-flow/await-sync-thenable [hydrate]",
+		"reason": "sec-await-block-hydration (await.sync-settle): When a thenable fulfils synchronously from within then during hydration, the reference implementation adopts the pending fragment after the then branch has been selected, and the DOM ends up as the server-rendered pending element containing the then content. This is a defect of the reference implementation (await.sync-settle); the hydrate mode of the conformance test await-sync-thenable is an expected failure."
+	},
+	{
+		"test": "09-control-flow/await-then-whitespace-long",
+		"reason": "sec-await-block-early-errors (await.opening-whitespace): The reference implementation detects white space before :then and :catch only when the { lies within the 10 code units that precede the pattern, so {          :then v} is accepted. This is a defect of the reference implementation; the conformance test await-then-whitespace-long is an expected failure."
+	},
+	{
+		"test": "09-control-flow/each-collection-array-like-length [server]",
+		"reason": "sec-each-block-server (each.collection.array-like, each.server): The reference server renderer converts the collection differently: a falsy value gives an empty list, a value whose length property is not undefined is indexed from 0 to length - 1, and any other value is passed to Array.from. This agrees with EachCollectionToList except in two cases."
+	},
+	{
+		"test": "09-control-flow/each-collection-length-and-iterator [server]",
+		"reason": "sec-each-block-server (each.collection.iterable, each.server): The reference server renderer converts the collection differently: a falsy value gives an empty list, a value whose length property is not undefined is indexed from 0 to length - 1, and any other value is passed to Array.from. This agrees with EachCollectionToList except in two cases."
+	},
+	{
+		"test": "09-control-flow/each-collection-string-code-points [server]",
+		"reason": "sec-each-block-server (each.collection.iterable, each.server): The reference server renderer converts the collection differently: a falsy value gives an empty list, a value whose length property is not undefined is indexed from 0 to length - 1, and any other value is passed to Array.from. This agrees with EachCollectionToList except in two cases."
+	},
+	{
+		"test": "09-control-flow/each-controlled-outro",
+		"reason": "sec-each-block-transitions (each.remove-transition): When an each block is the only child of an element, the reference implementation removes all items at once by emptying that element when every remaining item is removed and none of them has outro transitions. This also removes the content of items that are still outroing from an earlier update."
+	},
+	{
+		"test": "09-control-flow/each-destructuring-default-tdz [client]",
+		"reason": "sec-each-block-rendering (each.context-pattern.tdz): In production mode the reference client binds the identifiers of a destructuring context to getter functions, and a default value that refers to a later identifier reads that function instead of throwing; for { a, b = c, c } the identifier b evaluates to the source text of the compiled getter. Development mode and server rendering throw a ReferenceError."
+	},
+	{
+		"test": "09-control-flow/each-item-destructuring-assignment",
+		"reason": "sec-each-block-scope (each.context-bindings, scope.assign.each-item): The reference implementation accepts a destructuring assignment whose target pattern contains an each item binding, as in [item] = [x], although it is a reassignment of the each item binding. scope.assign.each-item rejects it; the conformance test is an expected failure of the reference implementation."
+	},
+	{
+		"test": "09-control-flow/each-key-nan-not-volatile",
+		"reason": "sec-each-block-keys (each.key.volatile): The reference implementation compares the two evaluations with !==, so a key that is NaN each time throws each_key_volatile in development mode although such a key is stable under SameValueZero and works as a key in production mode. This is a defect of the reference implementation; the conformance test each-key-nan-not-volatile is an expected failure."
+	},
+	{
+		"test": "10-template-tags/const-cycle-legacy-boundary",
+		"reason": "sec-const-tag-early-errors (const.cycle): The reference implementation decides whether the sequence is parenthesized by looking for a ( in the source text between = and the start of the initializer, so a comment that contains ( there makes it accept an unparenthesized sequence. This is a defect of the reference implementation."
+	},
+	{
+		"test": "10-template-tags/const-forward-reference-closure [client]",
+		"reason": "sec-legacytagorder (const.value, const.forward-reference-runes): In the client output of the reference implementation, the const tags that are direct children of svelte:boundary are neither reordered nor checked for cycles in legacy mode (server output is). An earlier const tag then reads an internal object instead of the value of a later one ([object Object]1 instead of 2), and a cycle compiles without const_tag_cycle when compiling for the client."
+	},
+	{
+		"test": "10-template-tags/const-forward-reference-closure [hydrate]",
+		"reason": "sec-legacytagorder (const.value, const.forward-reference-runes): In the client output of the reference implementation, the const tags that are direct children of svelte:boundary are neither reordered nor checked for cycles in legacy mode (server output is). An earlier const tag then reads an internal object instead of the value of a later one ([object Object]1 instead of 2), and a cycle compiles without const_tag_cycle when compiling for the client."
+	},
+	{
+		"test": "10-template-tags/const-forward-reference-closure-dev [client]",
+		"reason": "sec-legacytagorder (const.value, const.forward-reference-runes): In the client output of the reference implementation, the const tags that are direct children of svelte:boundary are neither reordered nor checked for cycles in legacy mode (server output is). An earlier const tag then reads an internal object instead of the value of a later one ([object Object]1 instead of 2), and a cycle compiles without const_tag_cycle when compiling for the client."
+	},
+	{
+		"test": "10-template-tags/const-forward-reference-closure-dev [hydrate]",
+		"reason": "sec-legacytagorder (const.value, const.forward-reference-runes): In the client output of the reference implementation, the const tags that are direct children of svelte:boundary are neither reordered nor checked for cycles in legacy mode (server output is). An earlier const tag then reads an internal object instead of the value of a later one ([object Object]1 instead of 2), and a cycle compiles without const_tag_cycle when compiling for the client."
+	},
+	{
+		"test": "10-template-tags/const-forward-reference-runes [client]",
+		"reason": "sec-legacytagorder (const.forward-reference-runes): The reference implementation does not throw for const.forward-reference-runes on the client outside development mode: the earlier const tag reads an internal object instead of the later binding's value (the observed output is for example [object Object]). A reference inside a closure to a later const tag also reads that internal object on the client, in development mode too, so the closure example above yields [object Object]."
+	},
+	{
+		"test": "10-template-tags/const-legacy-order-boundary [client]",
+		"reason": "sec-legacytagorder (const.legacy-order): In the client output of the reference implementation, the const tags that are direct children of svelte:boundary are neither reordered nor checked for cycles in legacy mode (server output is). An earlier const tag then reads an internal object instead of the value of a later one ([object Object]1 instead of 2), and a cycle compiles without const_tag_cycle when compiling for the client."
+	},
+	{
+		"test": "10-template-tags/const-legacy-order-boundary [hydrate]",
+		"reason": "sec-legacytagorder (const.legacy-order): In the client output of the reference implementation, the const tags that are direct children of svelte:boundary are neither reordered nor checked for cycles in legacy mode (server output is). An earlier const tag then reads an internal object instead of the value of a later one ([object Object]1 instead of 2), and a cycle compiles without const_tag_cycle when compiling for the client."
+	},
+	{
+		"test": "10-template-tags/const-sequence-comment",
+		"reason": "sec-const-tag-early-errors (const.sequence): The reference implementation decides whether the sequence is parenthesized by looking for a ( in the source text between = and the start of the initializer, so a comment that contains ( there makes it accept an unparenthesized sequence. This is a defect of the reference implementation."
+	},
+	{
+		"test": "10-template-tags/debug-legacy-rerun",
+		"reason": "sec-renderdebugtag (debug.legacy-rerun): The reference implementation reads the arguments untracked in legacy mode, so that a debug tag logs only once and never again; this contradicts the documented behavior (\"logs the values ... whenever they change\") and is treated as a defect."
+	},
+	{
+		"test": "10-template-tags/decl-const-order-unmarked [hydrate]",
+		"reason": "sec-evaluatedeclarationtag (decl.const-order): In legacy mode the server output of the reference implementation moves every const tag of a fragment before the declaration tags of that fragment, so a const tag that reads a preceding declaration tag throws a ReferenceError during server rendering. The client conforms."
+	},
+	{
+		"test": "10-template-tags/decl-const-order-unmarked [server]",
+		"reason": "sec-evaluatedeclarationtag (decl.const-order): In legacy mode the server output of the reference implementation moves every const tag of a fragment before the declaration tags of that fragment, so a const tag that reads a preceding declaration tag throws a ReferenceError during server rendering. The client conforms."
+	},
+	{
+		"test": "10-template-tags/decl-var-dollar-identifier",
+		"reason": "sec-declaration-tag-early-errors (decl.invalid-type): The first case of decl.invalid-type is checked on the source text before the declaration is parsed. The reference implementation uses the regular expression \\b to detect the end of the keyword, which treats only ASCII letters, digits and _ as word characters."
+	},
+	{
+		"test": "10-template-tags/decl-var-non-ascii-identifier",
+		"reason": "sec-declaration-tag-early-errors (decl.invalid-type, decl.syntax.not-declaration): The first case of decl.invalid-type is checked on the source text before the declaration is parsed. The reference implementation uses the regular expression \\b to detect the end of the keyword, which treats only ASCII letters, digits and _ as word characters."
+	},
+	{
+		"test": "10-template-tags/html-tag-hydrate-client-only",
+		"reason": "sec-html-tag-hydration (html-tag.hydrate.mismatch, html-tag.hydrate.warning): When the server value is empty and the client value is not, the reference implementation keeps the (empty) server content and emits hydration_html_changed as required, but it takes ownership of the hydration anchor that follows the tag, so a later change of the value is never inserted. This violates html-tag.hydrate.mismatch and hydrate.html.update and is a defect of the reference implementation."
+	},
+	{
+		"test": "10-template-tags/snippet-children-conflict-nbsp",
+		"reason": "sec-snippets-children-early-errors (snippet.props.conflict): The reference implementation uses two definitions of white space here. It builds the implicit children content with the white space of sec-whitespace, but for snippet_conflict it ignores text whose String.prototype.trim() is empty, which also removes U+00A0 and other Unicode white space."
+	},
+	{
+		"test": "10-template-tags/snippet-parameter-assignment-destructuring",
+		"reason": "sec-snippet-block-early-errors (snippet.parameter-assignment): The reference implementation rejects only an assignment or update expression whose target is the parameter identifier itself, and bind:. It accepts a destructuring assignment and a for-in/for-of head that target a parameter, and then emits JavaScript that fails to load with a SyntaxError ([a()] = [1])."
+	},
+	{
+		"test": "10-template-tags/snippet-parameter-assignment-for-of",
+		"reason": "sec-snippet-block-early-errors (snippet.parameter-assignment): The reference implementation rejects only an assignment or update expression whose target is the parameter identifier itself, and bind:. It accepts a destructuring assignment and a for-in/for-of head that target a parameter, and then emits JavaScript that fails to load with a SyntaxError ([a()] = [1])."
+	},
+	{
+		"test": "10-template-tags/snippet-params-default-tdz [client]",
+		"reason": "sec-rendersnippet (snippet.params.defaults-tdz): The reference implementation conforms to snippet.params.defaults-tdz on the server and in development mode on the client. On the client outside development mode the default value reads an internal object instead of the later parameter (the observed output is for example [object Object])."
+	},
+	{
+		"test": "10-template-tags/snippet-prop-const-reference [compile-error]",
+		"reason": "sec-snippets-children-const (snippet.props.const-reference): Without experimental.async the reference implementation accepts the reference of snippet.props.const-reference and the rendered snippet then throws a ReferenceError (on the client and on the server), because the binding does not exist where the snippet prop is evaluated. This is a defect of the reference implementation."
+	},
+	{
+		"test": "10-template-tags/snippet-prop-const-reference-async-nested",
+		"reason": "sec-snippets-children-const (snippet.props.const-reference-async): Without experimental.async the reference implementation accepts the reference of snippet.props.const-reference and the rendered snippet then throws a ReferenceError (on the client and on the server), because the binding does not exist where the snippet prop is evaluated. This is a defect of the reference implementation."
+	},
+	{
+		"test": "10-template-tags/snippet-scope-not-outside-server",
+		"reason": "sec-snippet-block-scoping (snippet.scope.not-outside): The reference implementation violates snippet.scope.not-outside in server rendering: a snippet declared inside a regular element is visible in the enclosing fragment and replaces an outer snippet of the same name there. Client rendering conforms."
+	},
+	{
+		"test": "11-bindings/function-binding-parens-comment-brace",
+		"reason": "sec-bind-directive-early-errors (bind.early.parens): The reference implementation finds the parentheses of bind.early.parens by scanning the source backwards from the start of the sequence expression to the first { character, skipping ( characters inside leading comments. A { inside such a comment ends the scan early, so bind:value={(/* { */ () => v, (x) => (v = x))} is accepted."
+	},
+	{
+		"test": "11-bindings/group-server-undefined-checkbox",
+		"reason": "sec-bind-server-rendering (bind.server.group-nullish): For bind.server.default-value, the reference implementation renders no value attribute when the bound value is nullish and a defaultValue attribute is present, so the server output differs from what the client shows (bind.value.default-value); for bind.server.group-nullish the reference implementation throws a TypeError while rendering. Both are treated as defects; the corresponding tests are proposed expected failures."
+	},
+	{
+		"test": "11-bindings/group-unresolved-member",
+		"reason": "sec-bind-directive-early-errors (bind.early.unresolved): For bind.early.unresolved, the reference implementation rejects a bind:group directive whose member expression has an innermost object that does not resolve (bind:group={window.x}) by throwing an internal error that has no code (\"Cannot find declaration for bind:group\"), while it accepts the same expression with other binding names. An internal error without a code is not a diagnostic of this specification, so this is treated as a defect; the corresponding test is a proposed expected failure."
+	},
+	{
+		"test": "11-bindings/input-default-value-server",
+		"reason": "sec-bind-server-rendering (bind.server.default-value): For bind.server.default-value, the reference implementation renders no value attribute when the bound value is nullish and a defaultValue attribute is present, so the server output differs from what the client shows (bind.value.default-value); for bind.server.group-nullish the reference implementation throws a TypeError while rendering. Both are treated as defects; the corresponding tests are proposed expected failures."
+	},
+	{
+		"test": "11-bindings/input-file-value-server-order",
+		"reason": "sec-bind-server-rendering (bind.server.file-value): The reference implementation deviates from this clause in three further cases, treated as defects with proposed expected failures: for bind.server.file-value it only looks for a type=\"file\" attribute before the directive, so <input bind:value type=\"file\"> renders a value attribute; for bind.server.omitted, on a select that has bind:value (or a value or defaultValue attribute, or a spread attribute), it renders every other binding of the element as an attribute, including bind:this and bindings marked \"no\" (<select bind:value bind:clientWidth={w}> renders clientwidth=\"...\"); and for bind.ser..."
+	},
+	{
+		"test": "11-bindings/input-spread-precedence-server",
+		"reason": "sec-bind-server-rendering (bind.server.spread, bind.runtime.spread): The reference implementation deviates from this clause in three further cases, treated as defects with proposed expected failures: for bind.server.file-value it only looks for a type=\"file\" attribute before the directive, so <input bind:value type=\"file\"> renders a value attribute; for bind.server.omitted, on a select that has bind:value (or a value or defaultValue attribute, or a spread attribute), it renders every other binding of the element as an attribute, including bind:this and bindings marked \"no\" (<select bind:value bind:clientWidth={w}> renders clientwidth=\"...\"); and for bind.ser..."
+	},
+	{
+		"test": "11-bindings/select-multiple-initial-undefined",
+		"reason": "sec-bindselectvalue (bind.select.multiple-initial-undefined): For bind.select.multiple-initial-undefined, the reference implementation performs step 5.c.ii above for multiple selects as well and assigns the option value of the first selected option instead of an array. The binding of a multiple select assigns arrays everywhere else, so this is treated as a defect; the corresponding test is a proposed expected failure."
+	},
+	{
+		"test": "11-bindings/select-server-omitted-bindings",
+		"reason": "sec-bind-server-rendering (bind.server.omitted): The reference implementation deviates from this clause in three further cases, treated as defects with proposed expected failures: for bind.server.file-value it only looks for a type=\"file\" attribute before the directive, so <input bind:value type=\"file\"> renders a value attribute; for bind.server.omitted, on a select that has bind:value (or a value or defaultValue attribute, or a spread attribute), it renders every other binding of the element as an attribute, including bind:this and bindings marked \"no\" (<select bind:value bind:clientWidth={w}> renders clientwidth=\"...\"); and for bind.ser..."
+	},
+	{
+		"test": "11-bindings/textarea-children-initial-hydrate",
+		"reason": "sec-bindvalue (bind.value.textarea, bind.hydrate.textarea-children): The documentation of the reference implementation says that an empty or invalid number input yields undefined; the implementation yields null, which this specification requires."
+	},
+	{
+		"test": "12-events/attach-after-bindings-non-delegated",
+		"reason": "sec-attacheventattribute (event.attach.after-bindings): For event types that are not delegated, the reference implementation adds the listener of an event attribute to the element before the listener of a binding of the same element, so the handler runs before the binding updates its state (for example ontoggle together with bind:open on a details element). This contradicts the documented guarantee that event attributes fire after binding events, which the reference meets only for delegated event types."
+	},
+	{
+		"test": "12-events/delegate-errors-falsy",
+		"reason": "sec-event-delegation-requirements (event.delegate.errors): The reference implementation keeps the first exception in a variable and tests it for truthiness. A falsy thrown value is therefore never reported when it is the only one, and when it is followed by a truthy one, the truthy one is thrown from the listener as if it were the first."
+	},
+	{
+		"test": "12-events/delegate-redispatch-other-root-after-stop",
+		"reason": "sec-event-delegation-requirements (event.delegate.path-order, event.delegate.redispatch): In the reference implementation, step 7.e is performed even when atIndex is -1, that is when the node at which an earlier dispatch of the same Event object ended is not on the new path (for example after a delegated handler stopped propagation in one application and user code dispatches the same object on an element of another application). The walk then starts before the target, and the target's delegated handler runs twice in one dispatch."
+	},
+	{
+		"test": "12-events/handler-arrow-lexical-this-dev",
+		"reason": "sec-createhandlerfunction (event.handler.function, event.handler.arrow-lexical): In dev mode, the reference implementation rewrites an arrow function used as the handler expression of an event attribute of a regular element (without spread attributes), svelte:window, svelte:document or svelte:body into a named function expression, for debugging. The handler then sees the element as its this value, and the event arguments as arguments, in dev mode only."
+	},
+	{
+		"test": "12-events/spread-passive",
+		"reason": "sec-applyspreadeventhandler (event.spread.passive): The reference implementation adds the managed listener of a spread event handler with the capture option only, so ontouchstartcapture and ontouchmovecapture in a spread (or on a svelte:element) are not passive, while the same attributes on an element without spread attributes are. This specification requires the documented behavior for both (event.spread.passive)."
+	},
+	{
+		"test": "12-events/spread-update-falsy-to-null",
+		"reason": "sec-applyspreadeventhandler (event.spread.update): Step 3 tests whether previous is undefined or null. The reference implementation tests whether previous is truthy instead."
+	},
+	{
+		"test": "12-events/spread-update-from-falsy",
+		"reason": "sec-applyspreadeventhandler (event.spread.update): Step 3 tests whether previous is undefined or null. The reference implementation tests whether previous is truthy instead."
+	},
+	{
+		"test": "13-transitions/intro-svelte-element-hydrate",
+		"reason": "sec-transition-intro-option (transition.intro.hydrate-option): In the reference, a <svelte:element> (sec-svelte-element) sets IntrosEnabled to true after each run of its block, including the first run during mount with intro: false and during hydrate with the default intro. Because the reference creates the transition managers of a template after all of the template's DOM, including the <svelte:element>, the intros of the elements of the component that contains the <svelte:element> then play, whether they come before or after it, as do the intros of content created later in the same instantiation."
+	},
+	{
+		"test": "13-transitions/intro-svelte-element-mount-false [client]",
+		"reason": "sec-transition-intro-option (transition.intro.mount-option): In the reference, a <svelte:element> (sec-svelte-element) sets IntrosEnabled to true after each run of its block, including the first run during mount with intro: false and during hydrate with the default intro. Because the reference creates the transition managers of a template after all of the template's DOM, including the <svelte:element>, the intros of the elements of the component that contains the <svelte:element> then play, whether they come before or after it, as do the intros of content created later in the same instantiation."
+	},
+	{
+		"test": "13-transitions/intro-svelte-element-mount-false [hydrate]",
+		"reason": "sec-transition-intro-option (transition.intro.mount-option): In the reference, a <svelte:element> (sec-svelte-element) sets IntrosEnabled to true after each run of its block, including the first run during mount with intro: false and during hydrate with the default intro. Because the reference creates the transition managers of a template after all of the template's DOM, including the <svelte:element>, the intros of the elements of the component that contains the <svelte:element> then play, whether they come before or after it, as do the intros of content created later in the same instantiation."
+	},
+	{
+		"test": "14-element-directives/class-shorthand-store-spread-server",
+		"reason": "sec-class-directive-syntax (class.shorthand, class.spread): The reference server renderer does not handle a shorthand class: directive whose name is a store subscription on an element with spread attributes: it references an undeclared $active and throws a ReferenceError. This is a reference bug; the client and server rendering without spread attributes follow class.shorthand."
+	},
+	{
+		"test": "14-element-directives/style-shorthand-store-server",
+		"reason": "sec-style-directive-syntax (style.shorthand, style.server): The reference server renderer does not handle a shorthand style: directive whose name is a store subscription: it references an undeclared $color and throws a ReferenceError. This is a reference bug; the client follows style.shorthand."
+	},
+	{
+		"test": "15-components/context-alias-set-no-leak",
+		"reason": "sec-currentcomponentcontext (context.set.no-effect-on-ancestors, context.set): In production builds, the reference implementation omits the component context of an instance whose code contains no call that the compiler considers able to reach a context or lifecycle function. It treats calls of local bindings that are not imports or props, calls of unresolved globals, and tagged templates as unable to reach them."
+	},
+	{
+		"test": "15-components/lifecycle-alias-call-ondestroy [client]",
+		"reason": "sec-currentcomponentcontext (lifecycle.during-init, lifecycle.onmount.order, lifecycle.onmount.cleanup, lifecycle.ondestroy): In production builds, the reference implementation omits the component context of an instance whose code contains no call that the compiler considers able to reach a context or lifecycle function. It treats calls of local bindings that are not imports or props, calls of unresolved globals, and tagged templates as unable to reach them."
+	},
+	{
+		"test": "15-components/lifecycle-alias-call-ondestroy [hydrate]",
+		"reason": "sec-currentcomponentcontext (lifecycle.during-init, lifecycle.onmount.order, lifecycle.onmount.cleanup, lifecycle.ondestroy): In production builds, the reference implementation omits the component context of an instance whose code contains no call that the compiler considers able to reach a context or lifecycle function. It treats calls of local bindings that are not imports or props, calls of unresolved globals, and tagged templates as unable to reach them."
+	},
+	{
+		"test": "15-components/snippet-conflict-nbsp",
+		"reason": "sec-snippets-children-early-errors (snippet.props.conflict): The reference implementation tests this condition with String.prototype.trim, which also removes the other ECMAScript white space code points (such as U+00A0 and U+FEFF). For content such as &nbsp; next to a children snippet block it reports no error, and then passes the content, not the snippet block, as the children prop (step 5 of sec-createcomponentprops), silently discarding the snippet block."
+	},
+	{
+		"test": "16-special-elements/boundary-pending-snippet-wins-server",
+		"reason": "sec-svelte-boundary-static-semantics (svelte-boundary.snippet-wins): In server rendering, the reference implementation uses the pending attribute rather than the pending snippet when both are present, while it uses the failed snippet over the failed attribute and the client uses the snippet in both cases. This specification requires the snippet to be used consistently."
+	},
+	{
+		"test": "16-special-elements/boundary-reset-after-onerror-throws",
+		"reason": "sec-svelte-boundary-client-requirements (svelte-boundary.reset-after-onerror-throws): the reference sets its 'in onerror' flag before calling onerror and clears it only when onerror returns normally, so after an onerror that threw, the saved reset function always throws svelte_boundary_reset_onerror and the content is never recreated. The flag must describe only the duration of the onerror call."
+	},
+	{
+		"test": "16-special-elements/element-ns-mathml",
+		"reason": "sec-elementcreationnamespace (svelte-element.ns.mathml): The reference implementation creates a svelte:element whose static namespace is MathML in the SVG namespace on the client (it passes a single \"foreign namespace\" flag to the runtime, which interprets it as SVG). Server rendering and hydration are not affected, because the element is created by the HTML parser."
+	},
+	{
+		"test": "16-special-elements/head-hydrate-each-headonly [hydrate]",
+		"reason": "sec-svelte-head-hydration (svelte-head.hydrate): When the items of an each block are instances of a component that renders head content and nothing else in the body, the reference implementation's hydration of the each block finds no server-rendered nodes for the items, assumes that the server rendered fewer items, and stops hydrating: the head content of those instances is created again and the server-rendered copies stay in document.head. This is a defect; svelte-head.hydrate specifies the intended behavior."
+	},
+	{
+		"test": "17-styling/analysis-attribute-name-escape",
+		"reason": "sec-possibleattributevalues (css.analysis.escapes, css.analysis.attribute): The reference implementation decodes hexadecimal escapes in all names, but replaces non-hexadecimal escapes (\\-) by the escaped character only in type, class and id selectors. In the name of an attribute selector it keeps the backslash, so p[data\\-x] is reported as unused and removed although it matches <p data-x=\"1\"> in a browser."
+	},
+	{
+		"test": "17-styling/analysis-attribute-quote-in-value",
+		"reason": "sec-attributemightmatch (css.analysis.attribute): The expected value passed to AttributeMightMatch for an attribute selector is its value as defined in sec-style-sheet-abstract-syntax, with the quotes already removed. The reference implementation removes quotes a second time, and does so incorrectly: when the value (without its quotes) begins with \", or begins and ends with ', it drops the first and last code points of the value."
+	},
+	{
+		"test": "17-styling/analysis-sibling-svelte-component",
+		"reason": "sec-possibleelementsiblings (css.analysis.sibling): The reference implementation treats only a ComponentElement as a component in step 2.a.ii, in NestedSiblings and in step 4.c.i of ApplyCombinator: a svelte:component or svelte:self sibling is skipped entirely. As a result, in <div><svelte:component this={C} /><p class=\"a\">x</p></div>, the selector :global(.x) + p.a is reported as unused and removed, although an element with class x rendered by C can precede the p."
+	},
+	{
+		"test": "17-styling/global-block-list-mixed-order",
+		"reason": "sec-style-early-errors-global-block (css.global-block.list-mixed): The reference implementation applies css.global-block.list-mixed only to complex selectors that follow the first one that contains :global: it accepts .y, .x :global { ... } while it rejects .x :global, .y { ... }. This specification requires both to be rejected; the test 17-styling/global-block-list-mixed-order is a proposed expected failure of the reference."
+	},
+	{
+		"test": "17-styling/syntax-escape-out-of-range",
+		"reason": "sec-style-sheet-syntax-identifiers (css.syntax.accept): The reference implementation uses the code point itself for a hexadecimal escape that denotes zero or a surrogate, and fails with an internal exception (a RangeError without an error code) for an escape above U+10FFFF, such as .\\110000. The test 17-styling/syntax-escape-out-of-range is a proposed expected failure of the reference."
+	},
+	{
+		"test": "18-ssr-hydration/render-hashes-sync",
+		"reason": "sec-render-result (api.render.hashes): The reference implementation returns an empty String instead of an empty list as hashes.script of a render result that is read synchronously (render(App).hashes.script === ''). This is a defect: the type declarations of the reference describe a list, and the awaited result has a list."
+	},
+	{
+		"test": "19-custom-elements/event-remove-before-creation",
+		"reason": "sec-addcomponenteventlistener (ce.event.remove-before-creation): The reference implementation does not forget a listener that is removed before the instance exists, and still calls it for component events. It also keeps at most one registration per listener function, whatever the type: adding the same function for the types a and b and then removing it for a removes the registration for b, and the function is still called for a."
+	},
+	{
+		"test": "19-custom-elements/event-remove-per-type",
+		"reason": "sec-addcomponenteventlistener (ce.event.remove, ce.event.registration-per-type): The reference implementation does not forget a listener that is removed before the instance exists, and still calls it for component events. It also keeps at most one registration per listener function, whatever the type: adding the same function for the types a and b and then removing it for a removes the registration for b, and the function is still called for a."
+	},
+	{
+		"test": "20-stdlib-reactivity/derived-diamond-many [client]",
+		"reason": "sec-derivedstart (lib.store.derived.glitch-free): The reference implementation records the pending dependencies in a 32-bit integer mask indexed by 1 << i. For a derived store with more than 32 dependencies, indices that differ by a multiple of 32 share a bit, and fn can be called with a mix of old and new values, violating lib.store.derived.glitch-free."
+	},
+	{
+		"test": "20-stdlib-reactivity/derived-sparse-array [client]",
+		"reason": "sec-derivedstart (lib.store.derived.falsy): The reference implementation checks the elements with Array.prototype.every and subscribes with Array.prototype.map, which both skip holes. derived([, a], fn) therefore does not throw; the store calls fn with a values array that has a hole, and the stop of the store throws a TypeError because its list of unsubscribers has a hole. The test 20-stdlib-reactivity/derived-sparse-array is a proposed expected failure of the reference implementation."
+	},
+	{
+		"test": "20-stdlib-reactivity/map-constructor-falsy [client]",
+		"reason": "sec-sveltemap-constructor (lib.reactivity.map.constructor-invalid): In production mode the reference implementation diverges from step 8 in two ways. It tests the argument for truthiness instead of comparing it with undefined and null, so the falsy non-iterable values 0, false, NaN and 0n create an empty map instead of throwing."
+	},
+	{
+		"test": "20-stdlib-reactivity/map-constructor-string-entry [client]",
+		"reason": "sec-sveltemap-constructor (lib.reactivity.map.constructor-invalid): In production mode the reference implementation diverges from step 8 in two ways. It tests the argument for truthiness instead of comparing it with undefined and null, so the falsy non-iterable values 0, false, NaN and 0n create an empty map instead of throwing."
+	},
+	{
+		"test": "20-stdlib-reactivity/set-constructor-falsy [client]",
+		"reason": "sec-svelteset-constructor (lib.reactivity.set.constructor): In production mode the reference implementation tests the argument for truthiness instead of comparing it with undefined and null (step 8), so the falsy non-iterable values 0, false, NaN and 0n create an empty set instead of throwing a TypeError as new Set(0) does. In development mode it validates the argument with new Set(iterable) first and therefore conforms."
+	},
+	{
+		"test": "20-stdlib-reactivity/tostore-restart",
+		"reason": "sec-store-tostore (lib.store.tostore.initial): The reference implementation compares get's value with initialValue, the value get returned when toStore was called, in step 3.a, instead of with the store's current value. On the first start the two are the same."
+	},
+	{
+		"test": "21-stdlib-motion/legacy-tweened-duration-zero-all",
+		"reason": "sec-legacy-tweened (lib.motion.legacy.tweened.immediate): As for Tween, the reference implementation remembers only the frame task of the last set and stops only that task, so a movement that is still running because the set after it is in its delay keeps changing the value after a later movement, or a set with duration 0, has ended. The tests 21-stdlib-motion/legacy-tweened-supersede-all and 21-stdlib-motion/legacy-tweened-duration-zero-all are proposed expected failures of the reference."
+	},
+	{
+		"test": "21-stdlib-motion/legacy-tweened-supersede-all",
+		"reason": "sec-legacy-tweened (lib.motion.legacy.tweened.promise): As for Tween, the reference implementation remembers only the frame task of the last set and stops only that task, so a movement that is still running because the set after it is in its delay keeps changing the value after a later movement, or a set with duration 0, has ended. The tests 21-stdlib-motion/legacy-tweened-supersede-all and 21-stdlib-motion/legacy-tweened-duration-zero-all are proposed expected failures of the reference."
+	},
+	{
+		"test": "21-stdlib-motion/tween-duration-zero-all",
+		"reason": "sec-tween-set (lib.motion.tween.duration-zero): The reference implementation remembers only the frame task of the last set, and stops only that task: in step 5 it aborts the task of the last set, and in step 8.b.v it aborts the task of the set immediately before. A movement that is still running because the set after it is in its delay is then not stopped."
+	},
+	{
+		"test": "21-stdlib-motion/tween-supersede-all",
+		"reason": "sec-tween-set (lib.motion.tween.supersede): The reference implementation remembers only the frame task of the last set, and stops only that task: in step 5 it aborts the task of the last set, and in step 8.b.v it aborts the task of the set immediately before. A movement that is still running because the set after it is in its delay is then not stopped."
+	},
+	{
+		"test": "22-custom-renderers/attribute-spread-function-value",
+		"reason": "sec-custom-renderer-attributes (renderer.attr.spread, renderer.attr.value-as-is): The reference implementation at the pinned version does not pass a spread property whose value is a function (and whose key is not an event handler) to setAttribute, as it does for DOM elements (attr.spread.skipped). This contradicts renderer.attr.value-as-is, and was corrected in a later version of the reference implementation (pull request 19433); the test attribute-spread-function-value checks the intended behavior."
+	},
+	{
+		"test": "22-custom-renderers/class-component-dom-target",
+		"reason": "sec-custom-renderer-class-components (renderer.mount.class-component): For a component compiled with compatibility.componentApi set to 4, the reference implementation makes the custom renderer current before it creates the class instance, so new with a DOM target uses the custom renderer for DOM nodes and throws (for the object-tree renderer of the conformance suite, a TypeError). This is a reference bug; the test class-component-dom-target checks the intended behavior. createClassComponent is not affected."
+	},
+	{
+		"test": "22-custom-renderers/context-across-crossings [hydrate]",
+		"reason": "sec-custom-renderer-server-rendering (renderer.cross.context, renderer.server.hydrate): when the custom renderer component is the only content of the hydrated root component, the reference inserts the node of the crossing before the hydration start marker, outside the range of the root, and does not remove it on unmount, so the target is not empty after unmount (see the NOTE in 22-custom-renderers/07-server). Context itself crosses correctly (the client mode passes)."
+	},
+	{
+		"test": "22-custom-renderers/custom-element-style-not-injected",
+		"reason": "sec-custom-renderer-css (renderer.ce.crossing, renderer.css.not-injected): The reference implementation injects the styles of a custom renderer component compiled as a custom element (styles are always injected for custom elements), and passes the node of the custom renderer at which the component is rendered to the DOM operation that finds the shadow root, which throws a TypeError when the custom element is created. This is a reference bug; the test custom-element-style-not-injected checks the intended behavior."
+	},
+	{
+		"test": "22-custom-renderers/element-noscript",
+		"reason": "sec-custom-renderer-nodes (renderer.tree.elements): The reference implementation creates an element named exactly noscript (case-sensitively) without its attributes, event attributes and children, as it does for the noscript element of a DOM component (markup.element.noscript). This contradicts renderer.tree.elements and the documentation of the reference implementation, which states that the elements of a custom renderer component have no special meaning; it is a reference bug, and the test element-noscript checks the intended behavior."
+	},
+	{
+		"test": "22-custom-renderers/hydrate-sole-custom-child",
+		"reason": "sec-custom-renderer-hydration (renderer.server.hydrate): The reference implementation does not remove the node of the crossing on unmount when the custom renderer component is the only content of the hydrated root component (the node is inserted before the hydration start marker, outside the range of the root). In addition, hydrate of a custom renderer component as the root component fails on its first attempt when no DOM component has been loaded (the DOM operations are not initialized), logs a non-Svelte warning and falls back to mounting, which leaves the node of the crossing in the target after unmount."
+	},
+	{
+		"test": "22-custom-renderers/slot-let-custom-into-dom",
+		"reason": "sec-custom-renderer-slots (renderer.snippet.slots): The reference implementation records a renderer only for the default slot content of a component element that is passed as the children snippet, that is without let: directives. The content of named slots and of default slots with let: directives is rendered with the renderer that is current at the <slot> element: DOM slot content rendered by a custom renderer component throws custom_renderer_unsupported_operation, and custom renderer slot content rendered by a DOM component is created as DOM elements."
+	},
+	{
+		"test": "22-custom-renderers/slot-let-dom-into-custom",
+		"reason": "sec-custom-renderer-slots (renderer.snippet.slots): The reference implementation records a renderer only for the default slot content of a component element that is passed as the children snippet, that is without let: directives. The content of named slots and of default slots with let: directives is rendered with the renderer that is current at the <slot> element: DOM slot content rendered by a custom renderer component throws custom_renderer_unsupported_operation, and custom renderer slot content rendered by a DOM component is created as DOM elements."
+	},
+	{
+		"test": "22-custom-renderers/slot-named-custom-into-dom",
+		"reason": "sec-custom-renderer-slots (renderer.snippet.slots): The reference implementation records a renderer only for the default slot content of a component element that is passed as the children snippet, that is without let: directives. The content of named slots and of default slots with let: directives is rendered with the renderer that is current at the <slot> element: DOM slot content rendered by a custom renderer component throws custom_renderer_unsupported_operation, and custom renderer slot content rendered by a DOM component is created as DOM elements."
+	},
+	{
+		"test": "22-custom-renderers/slot-named-dom-into-custom",
+		"reason": "sec-custom-renderer-slots (renderer.snippet.slots): The reference implementation records a renderer only for the default slot content of a component element that is passed as the children snippet, that is without let: directives. The content of named slots and of default slots with let: directives is rendered with the renderer that is current at the <slot> element: DOM slot content rendered by a custom renderer component throws custom_renderer_unsupported_operation, and custom renderer slot content rendered by a DOM component is created as DOM elements."
+	},
+	{
+		"test": "91-legacy/create-class-component-sync-false",
+		"reason": "sec-legacy-component-api (legacy.api.create-class-component-sync): the reference condition is `!options.props.$$host || options.sync === false`, so it flushes when sync is false, contrary to its own comment (src/legacy/legacy-client.js)."
+	},
+	{
+		"test": "91-legacy/let-destructure-default [client]",
+		"reason": "sec-let-directive-runtime (legacy.let.destructure): The reference client declares the bindings of an array pattern that has default values (let:x={[a = 1]}) in a block that the slot content cannot see, so instantiating the content throws a ReferenceError; the reference server handles it correctly."
+	},
+	{
+		"test": "91-legacy/let-destructure-default [hydrate]",
+		"reason": "sec-let-directive-runtime (legacy.let.destructure): The reference client declares the bindings of an array pattern that has default values (let:x={[a = 1]}) in a block that the slot content cannot see, so instantiating the content throws a ReferenceError; the reference server handles it correctly."
+	},
+	{
+		"test": "91-legacy/props-export-class-specifier [client]",
+		"reason": "sec-legacy-props-declarations (legacy.props.exports, legacy.props.specifier-class): The reference implementation analyses a class declaration like a let declaration, so it treats class Foo {} export { Foo } as the declaration of a prop Foo: every read of Foo becomes a read of the prop accessor, which calls the class without new and throws a TypeError when the component is instantiated. This specification follows rule 3 (legacy.props.specifier-class)."
+	},
+	{
+		"test": "91-legacy/props-export-class-specifier [hydrate]",
+		"reason": "sec-legacy-props-declarations (legacy.props.exports, legacy.props.specifier-class): The reference implementation analyses a class declaration like a let declaration, so it treats class Foo {} export { Foo } as the declaration of a prop Foo: every read of Foo becomes a read of the prop accessor, which calls the class without new and throws a TypeError when the component is instantiated. This specification follows rule 3 (legacy.props.specifier-class)."
+	},
+	{
+		"test": "91-legacy/state-each-class-collection [client]",
+		"reason": "sec-islegacystate (legacy.state.each-item-class): the reference analyses a class declaration like a let declaration, so a class referenced in the collection expression of an each block whose item is updated becomes a source that is never initialized and the component throws when the collection is evaluated. A class declaration is not legacy state."
+	},
+	{
+		"test": "91-legacy/state-each-class-collection [hydrate]",
+		"reason": "sec-islegacystate (legacy.state.each-item-class): the reference analyses a class declaration like a let declaration, so a class referenced in the collection expression of an each block whose item is updated becomes a source that is never initialized and the component throws when the collection is evaluated. A class declaration is not legacy state."
+	},
+	{
+		"test": "92-diagnostics/prototype-names [compile]",
+		"reason": "sec-a11y-element-specific-checks (a11y.prototype-names): The reference implementation looks up required attributes by tag name in a plain JavaScript object, so a tag name equal to an inherited property name (for example constructor) finds a function, and compilation fails with an internal TypeError instead of succeeding. This is a reference bug; this specification requires such elements to be treated like any other element without an entry."
+	}
+]

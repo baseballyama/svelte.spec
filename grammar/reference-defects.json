@@ -1,0 +1,9 @@
+{
+	"$comment": "Corpus files on which the reference parser is defective, so that a difference between the grammar and the reference is the reference's fault. Keys are corpus paths relative to the repository root. Each entry names the clause that specifies the intended behavior; the conformance test, if any, is a proposed expected failure of the reference. The differential test reports a mismatch on such a file as allowed (category `reference-defect ...`), and reports an entry whose file no longer mismatches as stale.",
+	"files": {
+		"tests/suite/17-styling/syntax-escape-out-of-range/main.svelte": {
+			"clause": "sec-style-sheet-syntax-identifiers",
+			"reason": "The reference throws a RangeError (no error code) for the CSS escape `\\110000`, a code point above U+10FFFF; the spec replaces such an escape with U+FFFD and accepts the style sheet."
+		}
+	}
+}

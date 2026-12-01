@@ -26,6 +26,33 @@ A conforming runtime, used with the code produced by a conforming compiler:
 - [[req:conformance.runtime.warning-code]] MUST, where this document requires a runtime warning, emit it with the specified runtime warning code, and MUST NOT emit runtime warnings this document does not require.
 - [[req:conformance.runtime.exports]] MUST provide every export of the public modules of the profiles it claims, with the behavior specified for it.
 
+### Exports of the public modules {#sec-conformance-runtime-exports}
+
+The following table lists the exports of the public modules, other than type-only exports, and the profile ([[ref:sec-conformance-profiles]]) each belongs to. Every export listed is a function. Each export is provided both by the runtime used with client code and by the runtime used with server code; what it does in each is specified by the clause named.
+
+| Module | Exports | Profile | Specified by |
+|---|---|---|---|
+| `svelte` | `mount`, `unmount`, `flushSync`, `tick`, `settled`, `untrack`, `onMount`, `onDestroy`, `getContext`, `setContext`, `hasContext`, `getAllContexts`, `createContext`, `createRawSnippet`, `getAbortSignal` | core | the chapters on reactivity, components and the imperative API |
+| `svelte` | `hydrate` | hydration | [[ref:sec-api-hydrate]] |
+| `svelte` | `createEventDispatcher`, `beforeUpdate`, `afterUpdate` | legacy | [[ref:sec-createeventdispatcher]], [[ref:sec-beforeupdate-afterupdate]] |
+| `svelte` | `fork`, `hydratable` | experimental-async | [[ref:sec-fork]], [[ref:sec-hydratable]] |
+| `svelte/server` | `render` | ssr | [[ref:sec-api-render]] |
+| `svelte/legacy` | `asClassComponent`, `createClassComponent`, `run`, `handlers`, `createBubbler`, `preventDefault`, `stopPropagation`, `stopImmediatePropagation`, `self`, `trusted`, `once`, `passive`, `nonpassive` | legacy | [[ref:sec-legacy-component-api]] |
+| `svelte/renderer` | `createRenderer` | custom-renderers | [[ref:sec-renderer-interface]] |
+
+The exports of the other public modules of the core profile are listed by [[ref:lib.store.exports]], [[ref:lib.reactivity.exports]], [[ref:lib.window.exports]], [[ref:lib.motion.exports]], [[ref:lib.transition.exports]], [[ref:lib.animate.exports]], [[ref:lib.easing.exports]], [[ref:lib.events.exports]] and [[ref:lib.attachments.exports]].
+
+A conforming runtime that claims the profile named in parentheses:
+
+- [[req:conformance.runtime.exports.core]] (core) MUST provide the exports of `svelte` that the table assigns to the core profile, each a function, in the client and in the server runtime.
+- [[req:conformance.runtime.exports.ssr]] (ssr) MUST provide the module `svelte/server` with the export `render`, a function.
+- [[req:conformance.runtime.exports.hydration]] (hydration) MUST provide the export `hydrate` of `svelte`, a function, in the client and in the server runtime.
+- [[req:conformance.runtime.exports.legacy]] (legacy) MUST provide the exports `createEventDispatcher`, `beforeUpdate` and `afterUpdate` of `svelte` and the 13 exports of `svelte/legacy` listed in the table, each a function, in the client and in the server runtime.
+- [[req:conformance.runtime.exports.experimental-async]] (experimental-async) MUST provide the exports `fork` and `hydratable` of `svelte`, each a function, in the client and in the server runtime.
+- [[req:conformance.runtime.exports.custom-renderers]] (custom-renderers) MUST provide the module `svelte/renderer` with the export `createRenderer`, a function, in the client and in the server runtime.
+
+> NOTE: By [[ref:sec-conformance-extensions]], an implementation may provide further exports. The reference implementation provides every export in the table whichever profiles are claimed. What an export of an unclaimed profile does is not specified, except for `fork` and `hydratable`, whose behavior outside async mode is given in [[ref:sec-conformance-profiles]].
+
 ## Extensions {#sec-conformance-extensions}
 
 A conforming implementation MAY provide additional compile options, additional exports of public modules, additional modules, and additional runtime behavior, provided that no such extension changes the observable behavior of a component, module or program that does not use it. Syntax and early errors are not extension points:

@@ -41,8 +41,8 @@ EnsureBatch()
 
 ```algorithm
 RecordPreviousValue(batch, source)
-1. If InTeardown is true, perform TeardownWrite(source) ([[ref:sec-teardownwrite]]) and return.
-2. If batch.[[Previous]] has no entry for source and source has a value (it is not uninitialized), set batch.[[Previous]][source] to source's value, version and error flag.
+1. If batch.[[Previous]] has no entry for source and source has a value (it is not uninitialized), set batch.[[Previous]][source] to source's value, version and error flag.
+2. If InTeardown is true, perform TeardownWrite(source) ([[ref:sec-teardownwrite]]) and return.
 3. If TeardownView is not null and batch.[[Previous]] has an entry for source, set TeardownView's entry for source to it and clear the cached deriveds of TeardownView.
 ```
 
@@ -96,12 +96,12 @@ When an exception propagates out of ProcessBatch (an exception of an effect, a t
 
 ```algorithm
 ProcessBatch(batch)
-1. Set CurrentBatch and ProcessingBatch to batch. Set batch.[[Started]] to true.
+1. Set CurrentBatch and ProcessingBatch to batch. Set batch.[[Started]] to true. If TeardownView is not null, clear its cached deriveds.
 2. For each (e, s) of batch.[[Unprocessed]], in order, do
    a. If e.[[Status]] is not dirty, set e.[[Status]] to s.
    b. Append e to batch.[[Scheduled]].
 3. Set batch.[[Unprocessed]] to a new empty List.
-4. Let effects be a new empty List. Set CollectedEffects to effects. Set TraversalUpdates to a new empty List.
+4. Let effects be a new empty List. Set CollectedEffects to effects. Let updates be a new empty List. Set TraversalUpdates to updates.
 5. Repeat, while batch.[[Scheduled]] is not empty,
    a. Set the flush round counter to the counter + 1. If the counter before the increment was greater than the implementation's round limit ([[ref:batch.depth-limit]]), then
       i. Let error be a new runtime error with code `effect_update_depth_exceeded`.
@@ -109,7 +109,7 @@ ProcessBatch(batch)
    b. Let roots be ResolveRoots(batch) ([[ref:sec-resolveroots]]).
    c. For each root of roots, perform ? TraverseEffectTree(root, effects, batch).
    d. If batch.[[Scheduled]] is not empty, then (effects scheduled during the traversal are processed in another round; the user effects collected so far are re-collected so that they stay in tree order) set batch.[[Scheduled]] to the concatenation of batch.[[Scheduled]] and effects, and empty effects.
-6. Set CurrentBatch to null. Set CollectedEffects to null. Let updates be TraversalUpdates. Set TraversalUpdates to null.
+6. Set CurrentBatch to null. Set CollectedEffects to null. Set TraversalUpdates to null.
 7. If updates is not empty, then
    a. Perform EnsureBatch().
    b. For each effect e of updates whose [[Status]] is not clean, perform ScheduleEffect(e, maybe-dirty).
@@ -145,7 +145,7 @@ ResolveRoots(batch)
 4. Return roots.
 ```
 
-ResolveRoots marks the branch and root effects on the path from each scheduled effect to the root of its tree, so that the traversal enters them.
+ResolveRoots marks the branch and root effects on the path from each scheduled effect to the root of its tree, so that the traversal enters them. When effects of several independent effect trees are scheduled in the same batch, the relative order of those trees in roots is implementation-defined ([[ref:sec-annex-e-07-reactivity]]).
 
 ### TraverseEffectTree ( root, effects, batch ) {#sec-traverseeffecttree}
 

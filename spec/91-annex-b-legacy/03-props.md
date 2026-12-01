@@ -21,7 +21,10 @@ In a legacy component, each `ExportNamedDeclaration` at the top level of the ins
 - [[req:legacy.props.specifier-class]] An export specifier whose local binding is declared by a class declaration MUST make the class an export of the component, not a prop: reading the binding in the component yields the class. (The reference implementation fails this requirement; see the NOTE above.)
 - [[req:legacy.props.exports]] Exported `const`, function and class declarations, and export specifiers of other bindings, MUST be properties of the instance exports object ([[ref:sec-component-instance-exports]]) under their exported names, and MUST NOT be props: a value passed by the parent under such a name does not change them. Declared props are not properties of the instance exports object unless accessors are enabled ([[ref:sec-legacy-accessors]]).
 - [[req:legacy.props.exports-bind]] In a legacy component, a parent MAY bind to an export of the child (`bind:name={x}` where `name` is an export): the parent's binding receives the value of the export.
-- [[req:legacy.props.runes-invalid]] In runes mode, `export let` in the instance script is a compile error with code `legacy_export_invalid` ([[ref:source.export.let-runes]]), and a free reference to `$$props` or `$$restProps` is a compile error with code `legacy_props_invalid` or `legacy_rest_props_invalid` ([[ref:mode.runes.props-invalid]], [[ref:mode.runes.rest-props-invalid]]). An export specifier of a `let` binding is not an error in runes mode; it is an export.
+- [[req:legacy.props.exports-bind.destroy]] When the child instance whose export a parent binds to with `bind:` is destroyed, the runtime MUST assign null to the parent's binding.
+In runes mode, `export let` in the instance script is a compile error with code `legacy_export_invalid` ([[ref:source.export.let-runes]]), and a free reference to `$$props` or `$$restProps` is a compile error with code `legacy_props_invalid` or `legacy_rest_props_invalid` ([[ref:mode.runes.props-invalid]], [[ref:mode.runes.rest-props-invalid]]).
+
+- [[req:legacy.props.runes-invalid]] In runes mode, an export specifier of a `let` binding MUST NOT be an error; it is an export.
 
 ## Static semantics: warnings {#sec-legacy-props-warnings}
 

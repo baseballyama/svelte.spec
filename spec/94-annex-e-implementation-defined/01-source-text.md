@@ -21,5 +21,6 @@ title: Source text and component structure
 - The behavior when `filename` is not a string; the reference throws a `TypeError` rather than a compile error ([[ref:sec-validatecompileoptions]]).
 - Which error is reported when an options object has more than one invalid option ([[ref:sec-validatecompileoptions]]).
 - Whether the warnings `options_deprecated_accessors`, `options_deprecated_immutable`, `options_removed_loop_guard_timeout`, `options_removed_enable_sourcemap`, `options_removed_hydratable` and `options_renamed_ssr_dom` caused by compile options are emitted for every compilation or only once per compiler instance; the reference emits each at most once per process ([[ref:sec-compile-options-warnings]]).
+- The value returned by `compile` and `compileModule` other than the compile error and the warning codes, the compiled code's behavior and the separate CSS: its shape and property names, source maps, the abstract syntax tree, how an absent style sheet is represented (the reference uses `css: null`), and metadata such as the reference's `metadata.runes` ([[ref:sec-compile-result]]).
 - The properties, other than `code`, of the object passed to `warningFilter` ([[ref:options.compile.warning-filter]]).
 - How the client creates the DOM of a fragment for each value of `fragments` ([[ref:options.fragments]]).

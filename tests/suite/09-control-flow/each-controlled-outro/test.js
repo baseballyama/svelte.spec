@@ -20,10 +20,13 @@ export default defineTest({
 		clear.click();
 		flushSync();
 		raf.tick(20);
-		assert.equal(a.isConnected, true);
-		assert.deepEqual([...ul.querySelectorAll('li')], [a]);
-
-		raf.tick(200);
+		try {
+			assert.equal(a.isConnected, true);
+			assert.deepEqual([...ul.querySelectorAll('li')], [a]);
+		} finally {
+			// let the outro finish even when an assertion fails, so no animation loop task outlives the test
+			raf.tick(200);
+		}
 		assert.equal(ul.querySelectorAll('li').length, 0);
 	}
 });

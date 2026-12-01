@@ -2,7 +2,7 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ["markup.element.noscript","markup.element.server"],
-	description: "noscript is created on the client without attributes or content, and rendered with both on the server (hydrate is skipped: it adopts the server-rendered element)",
+	description: "noscript is created on the client without attributes or content, and rendered with both on the server (hydrate is covered by element-noscript-hydrate)",
 	kind: "runtime",
 	modes: ["client","server"],
 	html: "<noscript></noscript>",

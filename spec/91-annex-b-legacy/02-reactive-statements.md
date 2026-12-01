@@ -19,7 +19,9 @@ A labelled statement with label `$` that is not a direct element of the body of 
 
 ## Static semantics: early errors {#sec-legacy-reactive-early-errors}
 
-- [[req:legacy.reactive.runes-invalid]] In runes mode, a reactive statement is a compile error with code `legacy_reactive_statement_invalid` ([[ref:mode.runes.reactive-statement]]). A statement labelled `$` that is not at the top level of the instance script is not an error in runes mode; it is an ordinary labelled statement.
+In runes mode, a reactive statement is a compile error with code `legacy_reactive_statement_invalid` ([[ref:mode.runes.reactive-statement]]).
+
+- [[req:legacy.reactive.runes-invalid]] In runes mode, a statement labelled `$` that is not at the top level of the instance script MUST NOT be an error; it is an ordinary labelled statement.
 - [[req:legacy.reactive.cycle]] It is a compile error with code `reactive_declaration_cycle` if the dependency graph of the reactive statements of a component (defined by [[ref:sec-orderreactivestatements]]) contains a cycle. A statement that reads a binding it also assigns does not by itself form a cycle.
 
 ## Static semantics: warnings {#sec-legacy-reactive-warnings}

@@ -82,9 +82,11 @@ When the component instance is destroyed, the branch is destroyed: its nodes, an
 
 ## Runtime semantics: hydration {#sec-svelte-head-hydration}
 
-When hydrating, the implementation looks in `document.head` for the content that server rendering produced for the component and claims it instead of creating new nodes. Each component's head content is delimited by markers that the implementation chooses (Annex E). If no such content is found, for example because the application did not insert the `head` of the server result into the document, the content is created as on the client.
+When hydrating, the implementation looks in `document.head` for the content that server rendering produced for the component and claims it instead of creating new nodes. Each component's head content is delimited by markers that the implementation chooses (Annex E). If no such content is found, for example because the application did not insert the `head` of the server result into the document, the content is created as on the client ([[ref:sec-instantiatehead]]).
 
 - [[req:svelte-head.hydrate]] When the head HTML produced by server rendering has been inserted into `document.head`, hydration MUST reuse those nodes: after hydration, `document.head` MUST NOT contain a second copy of the content of `svelte:head`, and updates MUST apply to the server-rendered nodes.
+
+- [[req:svelte-head.hydrate.missing]] When the server-rendered head content of a component instance is not in `document.head`, hydration MUST NOT fail and MUST NOT emit a warning for it: the content of `svelte:head` MUST be created in `document.head` once, after the nodes that `document.head` contains, as [[ref:svelte-head.client.insert]] specifies, and it is updated and removed like content created on the client. The rest of the component is hydrated as usual.
 
 This holds for every instance of a component, including several instances of the same component (each claims its own server-rendered head content) and the content of blocks, `{@html}` tags and components inside `svelte:head`.
 

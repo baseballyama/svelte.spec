@@ -10,11 +10,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { extractGrammar } from './extract.js';
+import { extractGrammar, listMarkdown as listMarkdownFiles } from './extract.js';
 import { checkGrammar, START_SYMBOL } from './wellformed.js';
 import { externals, detectTypeScript, preprocess } from './externals.js';
 import { compileGrammar } from './peg.js';
 import { runDifferential, repoRoot, defaultReferenceRepo, snippetAt } from './differential.js';
+import { generateAnnexA, ANNEX_FILE } from '../tools/gen-annex-a.js';
 
 const { values, positionals } = parseArgs({
 	allowPositionals: true,
@@ -36,6 +37,7 @@ const { values, positionals } = parseArgs({
 		preprocess: { type: 'boolean', default: false },
 		depth: { type: 'string' },
 		'print-grammar': { type: 'boolean', default: false },
+		'check-annex': { type: 'boolean', default: false },
 		help: { type: 'boolean', short: 'h', default: false }
 	}
 });
@@ -45,12 +47,15 @@ if (values.help) {
   node grammar/check.js [--spec-dir DIR] [--allow-incomplete] [--skip-diff]
                         [--filter SUBSTRING] [--reference-repo DIR] [--report FILE]
                         [--examples N] [--categories N] [--print-grammar]
+  node grammar/check.js --check-annex
   node grammar/check.js [--spec-dir DIR] --try NONTERMINAL (INPUT | --file FILE)
                         [--ts | --js] [--prefix] [--preprocess] [--depth N]
 
   --spec-dir DIR        directory with the spec markdown (default: spec/)
   --allow-incomplete    report undefined / unreachable nonterminals as warnings
   --skip-diff           skip the differential test (alias: --no-diff)
+  --check-annex         only check that ${ANNEX_FILE} (Annex A) is up to date
+                        (the normal mode checks it too, for the default spec/)
   --filter S            only corpus files whose path contains S
   --try NT INPUT        parse INPUT from nonterminal NT and print the parse tree,
                         or the furthest failure with the expected tokens
@@ -63,6 +68,23 @@ if (values.help) {
 }
 
 const specDir = path.resolve(values['spec-dir'] ?? path.join(repoRoot, 'spec'));
+const isMainSpec = specDir === path.join(repoRoot, 'spec');
+
+/** Annex A is generated from the grammar blocks; it must match them. */
+function annexIsCurrent() {
+	const file = path.join(repoRoot, ANNEX_FILE);
+	const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+	return current === generateAnnexA(specDir);
+}
+
+if (values['check-annex']) {
+	if (!annexIsCurrent()) {
+		console.error(`error: ${ANNEX_FILE} is out of date; run \`pnpm gen:annex-a\``);
+		process.exit(1);
+	}
+	console.log(`grammar: ${ANNEX_FILE} is up to date`);
+	process.exit(0);
+}
 const rel = (/** @type {string} */ p) => path.relative(process.cwd(), p) || '.';
 const fmtLoc = (/** @type {any} */ loc) => (loc ? `${loc.file}:${loc.line}:${loc.column}: ` : '');
 
@@ -171,6 +193,32 @@ for (const d of checked.diagnostics) {
 	}
 }
 
+// Annex A and the clause ids cited by the differential test's allow lists
+if (isMainSpec) {
+	if (!annexIsCurrent()) {
+		console.error(`error: ${ANNEX_FILE} is out of date; run \`pnpm gen:annex-a\`  [annex-a]`);
+		errors++;
+	}
+	const ids = new Set();
+	for (const file of listMarkdownFiles(specDir)) {
+		const text = fs.readFileSync(file, 'utf8');
+		for (const m of text.matchAll(/^id:\s*(sec-[a-z0-9-]+)\s*$/gm)) ids.add(m[1]);
+		for (const m of text.matchAll(/\{#(sec-[a-z0-9-]+)\}/g)) ids.add(m[1]);
+	}
+	for (const [json, key] of [
+		['early-error-codes.json', 'codes'],
+		['reference-defects.json', 'files']
+	]) {
+		const data = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, json), 'utf8'))[key];
+		for (const [name, entry] of Object.entries(data)) {
+			if (!entry || typeof entry.clause !== 'string' || !ids.has(entry.clause)) {
+				console.error(`error: grammar/${json}: ${name} must cite an existing clause id (got ${JSON.stringify(entry?.clause)})  [allow-list]`);
+				errors++;
+			}
+		}
+	}
+}
+
 const nBlocks = extracted.blocks.length;
 const nProductions = extracted.productions.length;
 console.log(
@@ -212,8 +260,10 @@ const report = runDifferential(grammar, {
 	filter: values.filter,
 	reportPath: values.report ? path.resolve(values.report) : undefined,
 	specDir,
+	// the reference defects name files of the main specification's corpus entries
+	referenceDefects: isMainSpec ? undefined : new Set(),
 	maxExamples: values.examples ? Number(values.examples) : undefined,
 	maxCategories: values.categories ? Number(values.categories) : undefined
 });
 
-process.exit(report.summary.mismatch ? 1 : 0);
+process.exit(report.summary.mismatch || report.summary.staleDefects ? 1 : 0);

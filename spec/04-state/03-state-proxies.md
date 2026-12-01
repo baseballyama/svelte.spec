@@ -62,7 +62,7 @@ CreateStateProxy(value)
 
 ```algorithm
 CreatePropertySource(P, key, value)
-1. Let s be CreateSource(value), created as if by the reaction in which P was created: it is not a dependency of the currently running reaction, and CheckStateMutation treats it as created when P was created.
+1. Let s be CreateSource(value), created as if by the reaction in which P was created: it is not a dependency of the currently running reaction, and CheckMutation treats it as created when P was created.
 2. Append (key, s) to P.[[Sources]].
 3. Return s.
 ```
@@ -111,7 +111,7 @@ The `[[Set]]` internal method of a state proxy `P` returns `? StateProxySet(P, k
 
 ```algorithm
 StateProxySet(P, key, value, receiver)
-1. Perform ? CheckStateMutation(P.[[Version]]).
+1. Perform ? CheckMutation(P.[[Version]]).
 2. Let target be P.[[Target]].
 3. Let s be the source of key in P.[[Sources]], or undefined.
 4. Let has be ! HasProperty(target, key).
@@ -142,7 +142,7 @@ StateProxySet(P, key, value, receiver)
 11. Return true.
 ```
 
-In steps 6, 7 and 10, `Set` on sources owned by `P` does not perform `CheckStateMutation` again (it was performed in step 1).
+In steps 6, 7 and 10, `Set` on sources owned by `P` does not perform `CheckMutation` again (it was performed in step 1).
 
 > NOTE: Steps 5.a to 5.d convert the new length as `ArraySetLength` does for an ordinary array ([ECMA-262](https://tc39.es/ecma262/#sec-arraysetlength)). The reference implementation omits them: it stores the assigned value itself as the length and clears the indices by counting from that value with `+= 1`, so `a.length = '0'` makes `a.length` the string `'0'` and leaves index 1 present (the counter becomes `'01'`, a string concatenation), and `a.length = 1.5` stores `1.5` without throwing and clears no index. The test `04-state/array-length-string` is an expected failure of the reference implementation.
 
@@ -214,7 +214,7 @@ The `[[Delete]]` internal method of a state proxy `P` returns `? StateProxyDelet
 
 ```algorithm
 StateProxyDelete(P, key)
-1. Perform ? CheckStateMutation(P.[[Version]]).
+1. Perform ? CheckMutation(P.[[Version]]).
 2. Let s be the source of key in P.[[Sources]], or undefined.
 3. If s is undefined, then
    a. If ! HasProperty(P.[[Target]], key) is true, then

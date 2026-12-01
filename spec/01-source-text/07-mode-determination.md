@@ -103,4 +103,9 @@ The following legacy constructs are early errors in runes mode. Their meaning in
 - [[req:mode.runes.reactive-statement]] In runes mode, it is a compile error with code `legacy_reactive_statement_invalid` if the top level of the instance script contains a statement labeled `$`.
 - In runes mode, `export let` in the instance script is an error ([[ref:sec-script-exports-early-errors]]).
 
+Only a statement labeled `$` at the top level of the instance script is a legacy construct. Every other labelled statement is an ordinary ECMAScript `LabelledStatement` ([ECMA-262 §14.13](https://tc39.es/ecma262/#sec-labelled-statements)) in runes mode:
+
+- [[req:mode.runes.other-labels]] In runes mode, a statement at the top level of the instance script labeled with an identifier other than `$` MUST be accepted. It is evaluated once, when the instance script is evaluated, as ECMAScript specifies; it is not a reactive statement and MUST NOT be evaluated again when the state it reads changes.
+- [[req:mode.runes.nested-dollar-label]] In runes mode, a statement labeled `$` that is not at the top level of the instance script (for example inside a block or a function) MUST be accepted; it is an ordinary labelled statement.
+
 Other constructs that are errors in one mode and not in the other are specified with the constructs (for example `on:` directives together with event attributes, slots, `beforeUpdate`, and top-level `await`).

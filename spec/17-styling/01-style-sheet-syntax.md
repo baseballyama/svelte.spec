@@ -3,7 +3,7 @@ id: sec-style-sheet-syntax
 title: Style sheet syntax
 ---
 
-The content of the top-level `style` element of a component ([[ref:sec-style-element]]) is matched by the external nonterminal `@StyleSheet` ([[ref:sec-external-style-sheet]]). A text is a **well-formed style sheet** if and only if it is matched in its entirety by the nonterminal `Css` defined in this clause. The language is a subset of, and in places a relaxation of, the syntax of [CSS Syntax Module Level 3](https://www.w3.org/TR/css-syntax-3/): it is the language that the reference implementation reads before it hands the style sheet to the browser unchanged except for scoping ([[ref:sec-scoped-styles]]).
+The content of the top-level `style` element of a component ([[ref:sec-style-element]]) is matched by the nonterminal `Css` defined in this clause, which `StyleElement` references directly; the same text is matched by the external nonterminal `@StyleSheet` ([[ref:sec-external-style-sheet]]). A text is a **well-formed style sheet** if and only if it is matched in its entirety by `Css`. The language is a subset of, and in places a relaxation of, the syntax of [CSS Syntax Module Level 3](https://www.w3.org/TR/css-syntax-3/): it is the language that the reference implementation reads before it hands the style sheet to the browser unchanged except for scoping ([[ref:sec-scoped-styles]]).
 
 ## Syntax {#sec-style-sheet-syntax-grammar}
 

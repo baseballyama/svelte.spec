@@ -116,7 +116,7 @@ const ids = discover().filter(matches);
 
 /** @type {Map<string, TestResult>} */
 const results = new Map();
-/** @type {Array<{ id: string, dir: string, dev: boolean, timeout: number }>} */
+/** @type {Array<{ id: string, dir: string, dev: boolean, async: boolean, timeout: number }>} */
 const runnable = [];
 
 for (const id of ids) {
@@ -130,6 +130,7 @@ for (const id of ids) {
 			id,
 			dir,
 			dev: !!def.compileOptions?.dev,
+			async: !!def.compileOptions?.experimental?.async,
 			timeout: (def.timeout ?? 5000) * modes + 15000
 		});
 	} catch (e) {
@@ -260,19 +261,26 @@ function run_worker(tests, dev) {
 	});
 }
 
-const groups = [false, true].map((dev) => runnable.filter((t) => t.dev === dev));
+// `experimental.async` sets a process-wide flag in the runtime once such a component loads, so
+// async tests get their own workers, as do dev tests.
+const groups = [
+	[false, false],
+	[false, true],
+	[true, false],
+	[true, true]
+].map(([dev, async]) => ({ dev, tests: runnable.filter((t) => t.dev === dev && t.async === async) }));
 const max_workers = args.workers ? Math.max(1, Number(args.workers)) : Math.max(1, os.availableParallelism() - 1);
 const total_workers = Math.max(1, Math.min(max_workers, Math.ceil(runnable.length / 20)));
 
 /** @type {Promise<void>[]} */
 const jobs = [];
-for (const [index, group] of groups.entries()) {
+for (const { dev, tests: group } of groups) {
 	if (group.length === 0) continue;
 	const share = Math.max(1, Math.round((total_workers * group.length) / Math.max(1, runnable.length)));
 	/** @type {Array<typeof runnable>} */
 	const chunks = Array.from({ length: Math.min(share, group.length) }, () => []);
 	group.forEach((t, i) => chunks[i % chunks.length].push(t));
-	for (const chunk of chunks) jobs.push(run_worker(chunk, index === 1));
+	for (const chunk of chunks) jobs.push(run_worker(chunk, dev));
 }
 await Promise.all(jobs);
 if (!args.verbose && process.stdout.isTTY && results.size > 0) process.stdout.write('\n');

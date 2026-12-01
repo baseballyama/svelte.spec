@@ -42,7 +42,7 @@ The following option names are **removed**: in a component compilation, `legacy`
 
 ## Static semantics: errors {#sec-compile-options-errors}
 
-Errors in the options object are compile errors: compilation fails with the given code, whatever the source text.
+Errors in the options object are compile errors: compilation fails with the given code, whatever the source text. The one exception is a `css` value that is not a function: it is validated only when the compilation uses it ([[ref:sec-resolvecomponentoptions]]), and is therefore not validated in a component whose `<svelte:options>` has a `css` attribute.
 
 ### ValidateCompileOptions ( options, schema ) {#sec-validatecompileoptions}
 
@@ -60,11 +60,12 @@ ValidateCompileOptions(options, schema)
    d. If o is a removed option that is ignored and v is not undefined, emit a warning with the code of [[ref:sec-compile-options-warnings]].
    e. If v is undefined, use the default of o.
    f. Else if o has nested options (`experimental`, `compatibility`), perform ValidateCompileOptions(v, the nested rows of o).
-   g. Else if v is not an accepted value of o, throw a compile error with code `options_invalid_value`.
+   g. Else if o is `css`, continue (the value is validated by ResolveComponentOptions).
+   h. Else if v is not an accepted value of o, throw a compile error with code `options_invalid_value`.
 4. Return the validated options.
 ```
 
-Only undefined selects the default (step 3e). A nested option whose value is null, or any other value that is not an object, is rejected by step 1 of the nested validation: `experimental: null` and `compatibility: null` are `options_invalid_value`.
+Only undefined selects the default (step 3e). The accepted values of a function option include every function; the result of the function is validated when it is called (see EvaluateFunctionOption below). A nested option whose value is null, or any other value that is not an object, is rejected by step 1 of the nested validation: `experimental: null` and `compatibility: null` are `options_invalid_value`.
 
 > NOTE: The reference implementation reaches the same result differently for null and the other falsy values: it passes the value null (or `false`, `0`, `""`) on to each nested option, and every nested option rejects it. It throws a `TypeError` rather than a compile error when the options object itself is undefined or null.
 
@@ -73,8 +74,11 @@ Whether an option name that is also the name of a property of %Object.prototype%
 The value of a function option (for example `css: () => "x"`) is validated each time the function is called; a result that is not an accepted value is a compile error with code `options_invalid_value`. The `runes` option is not validated: a value of `runes` other than a Boolean or undefined (or a function returning one) has implementation-defined effects (Annex E).
 
 - [[req:options.compile.unrecognised]] An option name that is not in the schema (and that is not the name of a property of %Object.prototype%) MUST be rejected with code `options_unrecognised`, at the top level and inside `experimental` and `compatibility`, for a component compilation and for a module compilation.
-- [[req:options.compile.invalid-value]] An option value that is not accepted MUST be rejected with code `options_invalid_value`. In particular: `css: true`, `css: false` and `css: "none"`; a `namespace` that is not `"html"`, `"svg"` or `"mathml"` (namespace URIs are not accepted here, unlike in `<svelte:options>`); a non-Boolean `dev`, `preserveComments`, `preserveWhitespace`, `discloseVersion`, `hmr`, `modernAst`, `accessors`, `immutable` or `experimental.async`; a non-Boolean `customElement`; a `compatibility.componentApi` other than `4` or `5`; a `fragments` other than `"html"` or `"tree"`; a non-string `name`, `rootDir`, `outputFilename` or `cssOutputFilename`; a non-function `warningFilter` or `cssHash`; an `experimental` or `compatibility` value that is not an object, is null or is an array.
-- [[req:options.compile.css-function]] A `css` function option MUST be called with `{ filename }` and its result validated; a result other than `"external"` or `"injected"` MUST be rejected with code `options_invalid_value`.
+- [[req:options.compile.invalid-value]] An option value that is not accepted MUST be rejected with code `options_invalid_value`, except for a `css` value, which is specified by [[ref:options.compile.css-value]]. In particular: a `namespace` that is not `"html"`, `"svg"` or `"mathml"` (namespace URIs are not accepted here, unlike in `<svelte:options>`); a non-Boolean `dev`, `preserveComments`, `preserveWhitespace`, `discloseVersion`, `hmr`, `modernAst`, `accessors`, `immutable` or `experimental.async`; a non-Boolean `customElement`; a `compatibility.componentApi` other than `4` or `5`; a `fragments` other than `"html"` or `"tree"`; a non-string `name`, `rootDir`, `outputFilename` or `cssOutputFilename`; a non-function `warningFilter` or `cssHash`; an `experimental` or `compatibility` value that is not an object, is null or is an array.
+- [[req:options.compile.css-value]] In a component compilation in which the component's `<svelte:options>` has no `css` attribute, a `css` value that is not a function and is not `"external"` or `"injected"` (for example `true`, `false`, `"none"` or `"inline"`) MUST be rejected with code `options_invalid_value`.
+- [[req:options.compile.css-unused]] When the component's `<svelte:options>` has a `css` attribute, the `css` compile option MUST NOT be validated: any value, including `true`, `false`, `"none"` and a function (which is not called), is accepted ([[ref:sec-resolvecomponentoptions]], step 3).
+- [[req:options.compile.css-function]] A `css` function option MUST be called with `{ filename }` when the component's `<svelte:options>` has no `css` attribute, and its result validated; a result other than `"external"` or `"injected"` MUST be rejected with code `options_invalid_value`.
+- [[req:options.compile.custom-element-function]] A `customElement` function option MUST be called with `{ filename }` once for each component compilation, also when the component's `<svelte:options>` has a `customElement` attribute; a result that is not a Boolean (for example `"yes"` or `1`) MUST be rejected with code `options_invalid_value`.
 - [[req:options.compile.custom-renderer-value]] An `experimental.customRenderer` value that is not `true`, a string or a function, or that is a string beginning with `./` or `../` (or `.\` or `..\`, or that is exactly `.` or `..`), MUST be rejected with code `options_invalid_value`.
 - [[req:options.compile.custom-renderer-function]] When `experimental.customRenderer` is a function, it is called with `{ filename }` for each component compilation in which the component's `<svelte:options>` has no `customRenderer` attribute; a result that is neither a string nor null (including undefined) MUST be rejected with code `options_invalid_value`. When the component's `<svelte:options>` has a `customRenderer` attribute, the function is not called and its result is not validated ([[ref:sec-custom-renderers]]).
 - [[req:options.compile.removed]] The options `legacy`, `format`, `tag`, `sveltePath`, `errorMode` and `varsReport` MUST be rejected with code `options_removed` when their value is not undefined.
@@ -93,6 +97,20 @@ An implementation MAY emit each of the warnings of this sub-clause at most once 
 
 ## Combining compile options and svelte:options {#sec-compile-options-combination}
 
+### EvaluateFunctionOption ( v, accepted, filename ) {#sec-evaluatefunctionoption}
+
+*v* is the value of a `css` or `customElement` compile option after ValidateCompileOptions (the default if it was undefined); *accepted* is the list of accepted non-function values of the option (`"external"` and `"injected"` for `css`; `true` and `false` for `customElement`).
+
+```algorithm
+EvaluateFunctionOption(v, accepted, filename)
+1. If IsCallable(v) is true, let r be ? Call(v, undefined, « an object whose only property is filename: filename »).
+2. Else, let r be v.
+3. If accepted does not contain r, throw a compile error with code `options_invalid_value`.
+4. Return r.
+```
+
+For `customElement`, a non-function value that is not a Boolean has already been rejected by ValidateCompileOptions, so step 3 only rejects a function result.
+
 ### ResolveComponentOptions ( compileOptions, record, filename ) {#sec-resolvecomponentoptions}
 
 *compileOptions* is the result of ValidateCompileOptions for a component; *record* is the options record of the component ([[ref:sec-svelteoptionsrecord]]).
@@ -102,11 +120,12 @@ ResolveComponentOptions(compileOptions, record, filename)
 1. Let effective be a copy of compileOptions.
 2. For each field name f of [[Namespace]], [[Immutable]], [[Accessors]], [[PreserveWhitespace]], do
    a. If record.f is present, set the corresponding option of effective to record.f.
-3. If record.[[Css]] is present, set effective.css to "injected"; else set effective.css to the result of compileOptions.css for filename.
+3. If record.[[Css]] is present, set effective.css to "injected"; else set effective.css to ? EvaluateFunctionOption(compileOptions.css, « "external", "injected" », filename).
 4. If record.[[Runes]] is present, set effective.runes to record.[[Runes]]; else set effective.runes to the result of compileOptions.runes for filename (undefined if absent).
 5. Set effective.customElementOptions to record.[[CustomElement]] (absent if the record has none or its value was null).
-6. Set effective.isCustomElement to true if effective.customElementOptions is present or the result of compileOptions.customElement for filename is true; otherwise false.
-7. Return effective.
+6. Let ceOption be ? EvaluateFunctionOption(compileOptions.customElement, « true, false », filename).
+7. Set effective.isCustomElement to true if effective.customElementOptions is present or ceOption is true; otherwise false.
+8. Return effective.
 ```
 
 - [[req:options.combine.element-wins]] An option set by `<svelte:options>` MUST take precedence over the same compile option: `runes`, `namespace`, `css`, `immutable`, `accessors` and `preserveWhitespace`.
@@ -130,3 +149,9 @@ The custom element semantics of isCustomElement and customElementOptions are spe
 - `filename`, `rootDir`, `name`, `cssHash`, `cssOutputFilename`, `outputFilename`, `sourcemap`, `modernAst`, `hmr`: tooling options whose effect on the generated code is implementation-defined (Annex E). `filename` is also the value passed to function options.
 
 > NOTE: `warningFilter` receives the warning objects of the reference implementation, which have more properties than `code`; only `code` is specified.
+
+## Result of a compilation {#sec-compile-result}
+
+This document observes a compilation only through whether it fails and with which error code, the codes of the warnings it reports ([[ref:sec-conformance-compiler]]), the behavior of the component or module it produces, and, with `css: "external"`, the style sheet it returns beside the JavaScript ([[ref:options.css.external]]). Every other aspect of the value returned by a compilation is implementation-defined (Annex E): its shape and property names, the source maps, whether an abstract syntax tree is returned, how an absent style sheet is represented, and any metadata about the component.
+
+> NOTE: The reference implementation's `compile` and `compileModule` return an object with the properties `js` (`code` and `map`), `css` (null, or an object with `code`, `map` and `hasGlobal`), `warnings`, `metadata` and `ast`. For a component, `metadata.runes` is `true` when DetermineComponentMode ([[ref:sec-determinecomponentmode]]) returns ~runes~ and `false` otherwise; for a module it is always `true`. `css` is null when the component has no style sheet and when its CSS is injected.

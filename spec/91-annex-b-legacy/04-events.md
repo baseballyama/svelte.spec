@@ -58,6 +58,7 @@ Each wrapper calls the wrapped function with the same this value and arguments. 
 When an element with `on:` directives is created, after its attributes are set, each `on:` directive *d* of the element, in source order, adds a listener with AddManagedListener(element, the event type of *d*, OnDirectiveHandler(*d*), options) ([[ref:sec-addmanagedlistener]]), where options has `capture` set to true if the modifiers contain `capture`, and `passive` set to true if they contain `passive`, to false if they contain `nonpassive`, and absent otherwise. Unlike event attributes, `on:` directives never use event delegation. The listener is removed when the element's effect is destroyed. For `svelte:window`, `svelte:document` and `svelte:body` the target is the window, the document or the body element ([[ref:sec-special-elements]]).
 
 - [[req:legacy.on.element]] An `on:` directive with a handler expression on an element MUST add a listener for its event type to the element; when the event is dispatched, the handler is called with the event as its only argument and the element as this value.
+- [[req:legacy.on.binding-order]] The listeners of the `on:` directives and of the bindings ([[ref:sec-bindings]]) of one element MUST be added in the source order of the directives, also when the element has actions. So, for one event type, the handler of an `on:` directive written before a binding that listens to that event type is called before the binding assigns the bound value, and the handler of one written after it is called after (`on:input` before `bind:value` sees the old value, after it the new one).
 - [[req:legacy.on.multiple]] Several `on:` directives for the same event type on one element MUST all be added, and called in source order.
 - [[req:legacy.on.handler-dynamic]] When the value of a handler expression changes (for example when it is legacy state that is reassigned), the next dispatch MUST call the new value.
 - [[req:legacy.on.special-elements]] An `on:` directive on `svelte:window`, `svelte:document` or `svelte:body` MUST add the listener to the window, the document or the body element, and remove it when the component is destroyed.
@@ -108,7 +109,7 @@ createEventDispatcher()
 3. Return a new function dispatch(type, detail, options) that performs:
    a. Let listeners be the List of functions of the listener map of context.[[Props]] for type.
    b. If listeners is absent or empty, return true.
-   c. Let bubbles be options.bubbles if options is an object, otherwise false; let cancelable be options.cancelable if options is an object, otherwise false.
+   c. If options is undefined, let bubbles and cancelable be false. Otherwise, let o be ? ToObject(options) (this throws a TypeError when options is null); let bubbles be ? Get(o, "bubbles") and cancelable be ? Get(o, "cancelable"), each replaced by false if it is undefined.
    d. Let event be a new CustomEvent of type type with detail detail, and bubbles and cancelable set accordingly.
    e. For each f of a copy of listeners, in order, perform ? Call(f, context.[[Exports]], « event »).
    f. Return true if event.defaultPrevented is false, and false otherwise.
@@ -116,6 +117,7 @@ createEventDispatcher()
 
 - [[req:legacy.dispatcher.dispatch]] Calling a dispatcher MUST call each component event listener of the instance for the given type, in order, with a `CustomEvent` whose `type` is the type and whose `detail` is the given detail; by default the event does not bubble and is not cancelable.
 - [[req:legacy.dispatcher.result]] A dispatcher MUST return false if the event is cancelable (`{ cancelable: true }`) and a listener called `preventDefault()`, and true otherwise, including when there is no listener.
+- [[req:legacy.dispatcher.options]] The options argument of a dispatcher MUST be read only when the event type has listeners, as in step 3c: `null` options then throw a TypeError before any listener is called, and options that are not objects but not `null` or `undefined` (for example a number) give an event that does not bubble and is not cancelable.
 - [[req:legacy.dispatcher.outside]] `createEventDispatcher` called when there is no current component context MUST throw a runtime error with code `lifecycle_outside_component`.
 - [[req:legacy.dispatcher.server]] During server rendering, `createEventDispatcher` MUST return a function that does nothing.
 

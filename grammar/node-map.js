@@ -1,6 +1,6 @@
 // Maps reference AST node types (svelte/compiler parse(..., { modern: true }))
-// to grammar nonterminals, for the top-level span comparison of the
-// differential test.
+// to grammar nonterminals, for the span comparison of the differential test
+// (top-level nodes first, then the whole template tree).
 //
 // The comparison works on "kinds". Each reference node type has one kind.
 // Each grammar nonterminal listed in `grammarKinds` matches a set of kinds;
@@ -73,6 +73,9 @@ export const grammarKinds = /** @type {Record<string, string[]>} */ ({
 	KeyBlock: ['KeyBlock'],
 	SnippetBlock: ['SnippetBlock'],
 	RegularElement: ['RegularElement', 'TitleElement', 'SlotElement'],
+	// a closable element that ends in front of the start tag closing it, when it
+	// is matched as part of a chain inside the content of a closable element
+	RegularElementOmittedEnd: ['RegularElement'],
 	TitleElement: ['TitleElement'],
 	SlotElement: ['SlotElement'],
 	ComponentElement: ['Component'],

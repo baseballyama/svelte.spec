@@ -36,6 +36,8 @@ hydrate(component, options)
 9. Return ? mount(component, opts) ([[ref:sec-mount]]).
 ```
 
+Whether `hydrate` assigns the `intro` property of the options object given by the caller, instead of only using its own copy, is implementation-defined (Annex E). The reference assigns `options.intro ?? false` to `options.intro` before step 2: after the call, an options object that had no `intro` property has one whose value is false, and the call throws a `TypeError` when that property cannot be assigned (for example when the options object is frozen). `mount` does not modify its options object in the reference.
+
 A hydration failure is raised by HydrateRoot when the DOM does not have the structure that the component expects, after emitting the warning `hydration_mismatch` ([[ref:sec-hydration-mismatch]]). A user exception thrown during hydration, for example by an instance script, also makes the hydration fail.
 
 ## Requirements {#sec-hydrate-requirements}

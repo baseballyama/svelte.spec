@@ -23,7 +23,7 @@ The rules of [[ref:sec-runes-early-errors]] apply. In addition:
 
 Evaluating `$effect(fn)` evaluates `fn` and performs `CreateUserEffect(fn)`; the value of the call expression is `undefined`. Evaluating `$effect.pre(fn)` evaluates `fn` and performs `CreatePreEffect(fn)`.
 
-- [[req:effect.not-callable]] The value of `fn` is not checked when the rune call is evaluated: a `$effect` call whose argument is not callable MUST NOT throw. When the effect runs, Call in step 5 of `UpdateEffect` throws a `TypeError`, which is handled as any exception of an effect function.
+- [[req:effect.not-callable]] The value of `fn` is not checked when the rune call is evaluated: a `$effect` call whose argument is not callable MUST NOT throw. When the effect runs, Call in step 6 of UpdateReaction ([[ref:sec-updatereaction]]) throws a `TypeError`, which is handled as any exception of an effect function.
 
 ### ValidateEffectCreation ( rune ) {#sec-validateeffectcreation}
 
@@ -32,7 +32,7 @@ ValidateEffectCreation(rune)
 1. If the current effect is null, then
    a. If the active reaction is null, throw a runtime error with code effect_orphan.
    b. Throw a runtime error with code effect_in_unowned_derived.
-2. If a teardown function is being called (see ExecuteTeardown), throw a runtime error with code effect_in_teardown.
+2. If a teardown function is being called (InTeardown is true, [[ref:sec-runteardown]]), throw a runtime error with code effect_in_teardown.
 3. Return unused.
 ```
 
@@ -53,9 +53,8 @@ CreateUserEffect(fn)
 3. If the active reaction is null, the current effect is the branch effect of a component instance, ctx is not null, and the initialization of ctx has not finished, then
    a. Append fn to the deferred effects of ctx.
    b. Return unused.
-4. Let e be CreateEffect(user, fn), a child of the current effect.
-5. If a flush is in progress, add e to the user effects collected by that flush (see Flush); otherwise ScheduleEffect(e).
-6. Return unused.
+4. Perform CreateEffect(user, fn) ([[ref:sec-createeffect]]). The new effect is a child of the current effect; step 4 of CreateEffect adds it to the user effects collected by the flush in progress, or schedules it.
+5. Return unused.
 ```
 
 When the initialization of a component instance finishes (after its instance script and its template have been evaluated, see `InstantiateComponent`), `CreateEffect(user, f)` is performed for each function `f` of its deferred effects, in order, as children of the component's branch effect. They are therefore placed after every effect created by the component's template, including the effects of its child components.
@@ -65,45 +64,15 @@ When the initialization of a component instance finishes (after its instance scr
 ```algorithm
 CreatePreEffect(fn)
 1. Perform ? ValidateEffectCreation("$effect.pre").
-2. Let e be CreateEffect(pre, fn), a child of the current effect.
-3. Perform UpdateEffect(e).
-4. Return unused.
+2. Perform CreateEffect(pre, fn) ([[ref:sec-createeffect]]). The new effect is a child of the current effect, and step 5 of CreateEffect runs it.
+3. Return unused.
 ```
 
 An effect of kind `pre` is executed immediately when it is created, and thereafter in the same phase of a flush as the template updates (effects of kind `render` and `block`).
 
-### UpdateEffect ( e ) {#sec-updateeffect}
+### Running and destroying effects {#sec-effects-destroy}
 
-```algorithm
-UpdateEffect(e)
-1. If e has been destroyed, return unused.
-2. For each child c of e, in order, do
-   a. If c is an effect of kind root, detach c from e (it becomes the root of its own effect tree).
-   b. Else, perform DestroyEffect(c).
-3. Perform ExecuteTeardown(e).
-4. Let previous be the current effect and set the current effect to e. Make e the active reaction, with an empty list of new dependencies.
-5. Let result be Call(e's function, undefined).
-6. Restore the previous active reaction and the current effect.
-7. Replace the dependencies of e with the signals read by tracked reads during step 5.
-8. If result is a normal completion and IsCallable(result.[[Value]]) is true, set the teardown of e to result.[[Value]]; otherwise set it to null.
-9. If result is an abrupt completion, propagate result.[[Value]] to the nearest error boundary ([[ref:sec-svelte-boundary]]), or rethrow it if there is none.
-10. Return unused.
-```
-
-### ExecuteTeardown ( e ) {#sec-executeteardown}
-
-```algorithm
-ExecuteTeardown(e)
-1. Let teardown be the teardown of e. If teardown is null, return unused.
-2. Make the active reaction null for the duration of the call.
-3. Let result be Call(teardown, null).
-4. If result is an abrupt completion, propagate result.[[Value]] to the nearest error boundary that contains e, or rethrow it if there is none.
-5. Return unused.
-```
-
-### Destroying an effect {#sec-effects-destroy}
-
-Destroying an effect (`DestroyEffect`, [[ref:sec-reactivity]]) first destroys its children in order (an effect of kind `root` is detached instead), then removes its dependencies, then performs `ExecuteTeardown(e)`, and finally marks it destroyed. A destroyed effect never runs again.
+An effect created by `$effect` or `$effect.pre` runs by RunEffect ([[ref:sec-runeffect]]): its children are destroyed (an effect of kind `root` is detached instead), its teardown function is called (RunTeardown, [[ref:sec-runteardown]]), and its function is called with the effect as the current effect and the active reaction (UpdateReaction, [[ref:sec-updatereaction]]); the value it returns becomes its teardown function if it is callable. An exception of the function or of a teardown function is propagated to the nearest error boundary ([[ref:sec-handleerror]], [[ref:sec-invokeerrorboundary]]). Destroying an effect (DestroyEffect, [[ref:sec-destroyeffect]]) destroys its children in order, removes its dependencies, calls its teardown function, and marks it destroyed. A destroyed effect never runs again.
 
 ### Requirements {#sec-effects-requirements}
 
@@ -151,8 +120,8 @@ Destroying an effect (`DestroyEffect`, [[ref:sec-reactivity]]) first destroys it
 
 Within one flush ([[ref:sec-reactivity]]), the effects of the effect tree are processed in one or more **rounds**. Each round has two phases:
 
-1. The tree is traversed in tree order. Every dirty effect of kind `pre`, `render` or `block` that is reached is executed with `UpdateEffect` immediately (so its children, if it creates new ones, are then traversed). Every dirty effect of kind `user` that is reached is collected. Children of an effect that is inert are not traversed.
-2. The collected user effects are executed with `UpdateEffect`, in the order in which they were collected, skipping those that have been destroyed or have become inert since. User effects created during this phase are scheduled and executed in a later round of the same flush.
+1. The tree is traversed in tree order. Every dirty effect of kind `pre`, `render` or `block` that is reached is executed with RunEffect immediately (so its children, if it creates new ones, are then traversed). Every dirty effect of kind `user` that is reached is collected. Children of an effect that is inert are not traversed.
+2. The collected user effects are executed with RunEffect, in the order in which they were collected, skipping those that have been destroyed or have become inert since. User effects created during this phase are scheduled and executed in a later round of the same flush.
 
 If effects were scheduled during these phases (for example because a user effect wrote to a dependency of another effect, or created a new user effect), the flush performs another round, until no effect is scheduled ([[ref:effect.update-depth]]).
 

@@ -19,16 +19,22 @@ With `css: "injected"`, the compiler does not return CSS; the compiled component
 
 ```algorithm
 AppendStyles(anchor, component)
-1. When the first effects of the component instance run ([[ref:sec-effects]]), let root be the root node of the node at which the instance is inserted (the shadow root, if that node is in a shadow tree, or the document).
-2. If root is a shadow root, let target be root; otherwise let target be the head element of the document.
-3. If target does not contain a style element that the implementation identifies as holding the style sheet of component, then append to target a new style element whose text is the effective style sheet of component.
+1. When the first effects of the component instance run ([[ref:sec-effects]]), let root be the root node ([DOM](https://dom.spec.whatwg.org/#concept-tree-root)) of the node at which the instance is inserted.
+2. If root is a ShadowRoot, let target be root.
+3. Else, if root is a Document, let target be the head element of root.
+4. Else (the node is not in a document or shadow tree, for example a detached element or a DocumentFragment), let target be the head element of the node document of root.
+5. If target does not contain a style element that the implementation identifies as holding the style sheet of component, then append to target a new style element whose text is the effective style sheet of component.
 ```
+
+The behavior when the selected document has no head element is implementation-defined (Annex E).
 
 - [[req:css.injected.client]] On the client, mounting a component compiled with `css: "injected"` MUST add a `style` element containing its effective style sheet to the document's `head`, so that its rules apply.
 - [[req:css.injected.once]] Mounting several instances of the same component (in the same document or shadow root) MUST add the style sheet only once.
 - [[req:css.injected.per-component]] Each component compiled with `css: "injected"` MUST add its own style sheet.
 - [[req:css.injected.persist]] The added `style` element MUST NOT be removed when component instances are destroyed.
 - [[req:css.injected.shadow-root]] When the component is mounted inside a shadow tree, the style element MUST be appended to that shadow root instead of the document's `head`.
+- [[req:css.injected.detached]] When the component is mounted into a node whose root is neither a Document nor a ShadowRoot (for example an element that is not connected), the style element MUST be appended to the `head` of that node's node document.
+- [[req:css.injected.other-document]] When the component is mounted into a node of a document other than the global `document` (for example an `iframe` document or one created by `document.implementation.createHTMLDocument()`), the style element MUST be appended to the `head` of that document, not to the `head` of the global `document`.
 
 ### Runtime semantics: server {#sec-css-output-injected-server}
 

@@ -14,7 +14,10 @@
 		"preview": "vite preview",
 		"test": "node tests/harness/run.js",
 		"test:grammar": "node grammar/check.js",
+		"test:model": "node formal/model/fuzz.js --runs 2000 --seed 1",
+		"gen:annex-a": "node tools/gen-annex-a.js",
 		"coverage": "node tools/coverage.js",
+		"check:diagnostics": "node tools/check-diagnostics.js",
 		"check": "pnpm coverage && pnpm test:grammar && pnpm test"
 	},
 	"devDependencies": {

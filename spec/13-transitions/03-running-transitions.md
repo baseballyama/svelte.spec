@@ -70,6 +70,8 @@ StartRun(r)
 10. When animation finishes, perform FinishRun(r).
 ```
 
+> NOTE: An implementation may also set inline styles on the target to work around host bugs while a run plays, and restore them afterwards. Which styles, and when they are restored, is implementation-defined (Annex E, [[ref:sec-annex-e-transitions-list]]). The reference sets the inline `overflow` to `hidden` between steps 6 and 7 when a keyframe of step 6 contains `overflow: hidden`.
+
 > NOTE: Steps 3 and 8 make the run continuous with the run it replaces: a reversed transition starts at the progress the other one had reached and takes a proportional part of the duration ([[ref:sec-transition-reversal]]).
 
 ### FinishRun ( r ) {#sec-finishrun}

@@ -4,7 +4,7 @@
 	const proto = window.EventTarget.prototype;
 	const original = proto.addEventListener;
 	proto.addEventListener = function (type, fn, options) {
-		if (type === 'touchstart' || type === 'touchmove') console.log('add', type, options?.passive);
+		if ((type === 'touchstart' || type === 'touchmove') && this.nodeName === 'DIV') console.log('add', type, options?.passive);
 		return original.call(this, type, fn, options);
 	};
 	onDestroy(() => {

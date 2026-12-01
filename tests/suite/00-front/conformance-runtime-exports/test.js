@@ -58,7 +58,7 @@ const expected = {
 };
 
 export default defineTest({
-	spec: ["conformance.runtime.exports"],
+	spec: ["conformance.runtime.exports", "conformance.runtime.exports.core"],
 	description: "The core profile provides the exports of its public modules (svelte, svelte/store, svelte/reactivity, svelte/transition, svelte/animate, svelte/events, svelte/attachments) as functions",
 	kind: "runtime",
 	test: function ({ module, assert }) {

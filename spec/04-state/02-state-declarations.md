@@ -111,6 +111,7 @@ InitializeStateVariable(id, value, rune)
 
 - [[req:state.decl.initial-value]] The value of a state variable is its initial argument, or `undefined` when the rune call has no argument.
 - [[req:state.decl.read]] Evaluating a reference to a state variable performs `Get(s)` on its source `s`, so that a reaction that reads a state variable depends on it.
+- [[req:state.decl.var-hoisting]] A state variable declared with `var` is hoisted as in ECMAScript ([VariableStatement](https://tc39.es/ecma262/#sec-variable-statement)): it has no source until `InitializeStateDeclarator` has run for its declarator. Evaluating a reference that reads it before that point, including from a function called before that point, MUST evaluate to `undefined` and MUST NOT throw. From that point on, reads and writes behave as specified by [[ref:state.decl.read]] and [[ref:state.decl.write]], including the reads made later by functions that were created before that point. The same holds for a `var` state declaration inside a function, for each call of that function.
 - [[req:state.decl.write]] An assignment to a state variable `v` with the operator `=` that assigns a value `w` performs `Set(s, CreateStateProxy(w))` if `v` is declared with `$state`, and `Set(s, w)` if `v` is a raw state variable.
 - [[req:state.decl.logical-assignment]] An assignment to a state variable `v` with the operator `&&=`, `||=` or `??=` evaluates the right operand only when ECMAScript would (when `v` is truthy, falsy, or nullish respectively), computes `w` as the value of `v && right`, `v || right` or `v ?? right`, and then always performs the `Set` of [[ref:state.decl.write]] with `w`, also when the operator short-circuits. When it short-circuits, `w` is the current value, so `Set` is not a change ([[ref:state.equality.strict]]), but [[ref:sec-checkmutation]] is still performed: `flag ||= false` with a truthy `flag` inside a derived throws `state_unsafe_mutation`.
 - [[req:state.decl.destructuring-assignment]] When a state variable `v` is a target of a destructuring assignment pattern (`({ a } = obj)`, `[b] = arr`), the value `w` that the pattern assigns to `v` is stored as by [[ref:state.decl.write]]: `Set(s, CreateStateProxy(w))` for `$state`. The object or array being destructured is not modified.
@@ -133,7 +134,7 @@ InitializeStateVariable(id, value, rune)
 
 ### Unsafe mutation {#sec-state-unsafe-mutation}
 
-`Set` on the source of a state variable or of a state field, and every write performed by a state proxy trap (`StateProxySet`, `StateProxyDelete`, [[ref:sec-state-proxies]]), first performs `CheckStateMutation` ([[ref:sec-checkstatemutation]]), that is `CheckMutation` ([[ref:sec-checkmutation]]), on the affected source (for a state proxy: on its `[[Version]]` source). `CheckMutation` throws `state_unsafe_mutation` when the running reaction is a derived, a block effect, an async reaction or an eager effect and the source is not owned by it, except for writes made inside `Untrack(fn)` ([[ref:sec-untrack]]) by a reaction that is not an eager effect. The sources of a state variable or a state proxy created during the evaluation of a derived (including the version and property sources of such a proxy) are owned by that derived.
+`Set` on the source of a state variable or of a state field, and every write performed by a state proxy trap (`StateProxySet`, `StateProxyDelete`, [[ref:sec-state-proxies]]), first performs `CheckMutation` ([[ref:sec-checkmutation]]) on the affected source (for a state proxy: on its `[[Version]]` source). `CheckMutation` throws `state_unsafe_mutation` when the running reaction is a derived, a block effect, an async reaction or an eager effect and the source is not owned by it, except for writes made inside `Untrack(fn)` ([[ref:sec-untrack]]) by a reaction that is not an eager effect. The sources of a state variable or a state proxy created during the evaluation of a derived (including the version and property sources of such a proxy) are owned by that derived.
 
 - [[req:state.unsafe-mutation.derived]] Assigning a state variable that was not created during the current evaluation of a derived, from inside that evaluation, MUST throw a runtime error with code `state_unsafe_mutation`.
 - [[req:state.unsafe-mutation.proxy]] Assigning or deleting a property of a state proxy that was not created during the current evaluation of a derived, from inside that evaluation, MUST throw a runtime error with code `state_unsafe_mutation`.
@@ -144,15 +145,6 @@ InitializeStateVariable(id, value, rune)
 - [[req:state.unsafe-mutation.mode]] Whether the check applies depends only on the mode of the component or module whose code performs the write ([[ref:sec-reactivity-agent-state]], runes flag): a write in a derived of a runes-mode component throws `state_unsafe_mutation` even when legacy-mode components are loaded in the same application.
 
 > NOTE: In the reference implementation, the runes flag is taken from the current component context; a runes-mode component that needs no component context of its own (no effects, no props, no context API calls) runs without one, and once any legacy-mode component has been loaded the runtime then treats its code as legacy-mode code and skips the check. The tests of this clause give the component a context (an empty `$effect`) so that they do not depend on this; the test `04-state/unsafe-mutation-legacy-loaded` exercises the case directly and is an expected failure of the reference implementation.
-
-#### CheckStateMutation ( source ) {#sec-checkstatemutation}
-
-This operation is kept as an alias for other clauses that refer to it; it is exactly `CheckMutation`.
-
-```algorithm
-CheckStateMutation(source)
-1. Return ? CheckMutation(source).
-```
 
 ## Runtime semantics: server {#sec-state-runtime-server}
 

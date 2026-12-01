@@ -53,7 +53,7 @@ UpdateDerived(signal)
 ExecuteDerived(derived)
 1. Let owner be derived.[[Owner]].
 2. If InTeardown is false, owner is not null, derived.[[HasRun]] is true, and owner has been destroyed or is inert, then
-   a. In development mode, emit a runtime warning with code `derived_inert`.
+   a. Emit a runtime warning with code `derived_inert`.
    b. Set derived.[[Status]] to clean if derived is connected or has no dependencies, maybe-dirty otherwise.
    c. Return derived.[[Value]].
 3. If development mode is on and derived is already being evaluated (it is on the stack of deriveds being evaluated), throw a runtime error with code `derived_references_self`.
@@ -86,7 +86,7 @@ SetDerivedValue(derived, value, isError)
 
 > NOTE: In production mode the reference implementation does not detect the cycle, which typically ends with a `RangeError` from stack exhaustion (Annex E).
 
-- [[req:reactivity.derived.inert]] When a derived whose owner effect has been destroyed, or is inert ([[ref:sec-pauseeffect]], for example because its branch is playing an outro transition), needs re-evaluation outside a teardown, it MUST NOT be evaluated: the read returns its last value, and in development mode the runtime emits a warning with code `derived_inert`.
+- [[req:reactivity.derived.inert]] When a derived whose owner effect has been destroyed, or is inert ([[ref:sec-pauseeffect]], for example because its branch is playing an outro transition), needs re-evaluation outside a teardown, it MUST NOT be evaluated: the read returns its last value, and the runtime emits a warning with code `derived_inert` (in development and in production mode).
 - [[req:reactivity.derived.owned-effects]] Effects created while a derived is evaluated are owned by the derived (as well as being children of ActiveEffect, which is the derived's owner). They MUST be destroyed, running their teardowns, before the derived is evaluated again.
 
 ## Owned effects of disconnected deriveds {#sec-reactivity-derived-owned-effects}

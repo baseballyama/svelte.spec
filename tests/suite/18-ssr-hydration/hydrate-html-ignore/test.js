@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ['hydrate.html.warning'],
+	spec: ['html-tag.hydrate.warning'],
 	description: 'A svelte-ignore hydration_html_changed comment suppresses the warning for a differing {@html} value (hydrate only: hydrates with props that differ from the server render)',
 	kind: 'runtime',
 	modes: ['hydrate'],

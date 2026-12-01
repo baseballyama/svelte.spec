@@ -1,0 +1,13 @@
+/-
+  Annex D.1 of the Svelte 5 Language Specification: a Lean 4 model of the core
+  reactivity semantics (spec/07-reactivity) with machine-checked proofs.
+  See spec/93-annex-d-formal/01-lean.md.
+-/
+import SvelteReactivity.Basic
+import SvelteReactivity.Derived
+import SvelteReactivity.DerivedProofs
+import SvelteReactivity.Effects
+import SvelteReactivity.EffectProofs
+import SvelteReactivity.Theorems
+import SvelteReactivity.Axioms
+import SvelteReactivity.Examples

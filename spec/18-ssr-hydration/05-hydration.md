@@ -34,7 +34,7 @@ The client does not compare the static parts of the template (element names, sta
 An attribute that the server rendered on an element but that the client does not render at all, such as a key that exists in the spread object of the server but not in that of the client, is not covered by [[ref:hydrate.attribute.repair]]: whether hydration removes it is implementation-defined (Annex E). The reference keeps it.
 - [[req:hydrate.html.kept]] When the value of an `{@html}` tag differs from the value that the server rendered for it and its string value on the client is not empty, hydration MUST keep the server-rendered content: the claimed nodes are kept, and the client value is not applied.
 - [[req:hydrate.html.update]] After hydration, a change of the value of an `{@html}` tag MUST replace its content as on the client.
-- [[req:hydrate.html.warning]] In development mode, when the value of an `{@html}` tag differs from the value that the server rendered for it and its string value on the client is not empty, hydration MUST emit a runtime warning with code `hydration_html_changed`, unless the tag is covered by a `svelte-ignore hydration_html_changed` comment ([[ref:sec-svelte-ignore]]).
+In development mode, such a difference is reported with the runtime warning `hydration_html_changed` ([[ref:html-tag.hydrate.warning]]).
 - [[req:hydrate.html.no-warning]] Hydration MUST NOT emit `hydration_html_changed` when the value of an `{@html}` tag is equal to the value that the server rendered, and MUST NOT emit it in production mode.
 
 When the string value of an `{@html}` tag on the client is empty (including `null` and `undefined`) and the server rendered content for it, what hydration does is implementation-defined (Annex E).

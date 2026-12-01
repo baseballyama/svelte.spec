@@ -6,7 +6,7 @@ title: Special elements
 ## Implementation-defined aspects of special elements {#sec-annex-e-special-elements-list}
 
 - The anchor nodes that the implementation inserts into `document.head` for the content of `svelte:head`, and the markers (comments) around each component's head content in server-rendered HTML, used to find that content during hydration ([[ref:sec-svelte-head-hydration]]).
-- How hydration proceeds when the server-rendered head content of a component is not found in `document.head`, beyond the requirement that the content is then created ([[ref:sec-svelte-head-hydration]]).
+- How hydration proceeds when the server-rendered head content of a component is not found in `document.head`, beyond the requirement that the content is then created ([[ref:svelte-head.hydrate.missing]]).
 - The effect of `transition:`, `in:`, `out:` and `animate:` directives on `svelte:window`, `svelte:document` and `svelte:body` ([[ref:sec-svelte-window-early-errors]]).
 - The order in which the event listeners, bindings, actions and attachments of `svelte:window`, `svelte:document` and `svelte:body` are set up relative to each other and to the other content of the component ([[ref:sec-instantiatewindowelement]]).
 - Which changes of a value bound with `bind:scrollX` or `bind:scrollY` are ignored because the window is considered to be scrolling, and for how long (the reference uses 100 milliseconds after a `scroll` event, after the initial read and after each scroll it performs) ([[ref:svelte-window.bind.scroll-write]]).

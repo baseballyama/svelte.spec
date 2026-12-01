@@ -48,6 +48,8 @@ createClassComponent(options)
 
 - [[req:legacy.api.as-class-component]] `asClassComponent(component)` MUST return a constructor that, called with `new` and Svelte 4 constructor options, behaves as `createClassComponent` with those options and `component`.
 - [[req:legacy.api.render]] In the server build of `svelte/legacy`, the constructor returned by `asClassComponent` MUST also have a static method `render(props, options)` that renders the component on the server ([[ref:sec-render]]) with the props `props` and, when `options` is present, the context `options.context`, and returns an object with the properties `html` (the body), `head` and `css` (an object `{ code: '', map: null }`). The object is also a thenable whose `then(onfulfilled)` calls `onfulfilled` with an object that has the same `html`, `head` and `css`.
+- [[req:legacy.api.render.options]] The static method `render` of [[ref:legacy.api.render]] MUST pass the `csp` and `transformError` properties of `options` to `render` as its options of the same names ([[ref:sec-render-options]]): `transformError` transforms the errors caught by error boundaries with a `failed` snippet ([[ref:sec-svelte-boundary-server]]), and a `csp` with both a truthy `hash` and a truthy `nonce` makes the call to the static method throw a runtime error with code `invalid_csp` ([[ref:api.render.csp-invalid]]).
+- [[req:legacy.api.render.async]] When the implementation is in async mode ([[ref:sec-compile-options]]), the `then(onfulfilled, onrejected)` method of the object returned by the static method `render` MUST wait for the asynchronous rendering to complete ([[ref:api.render.thenable]]) and then call `onfulfilled` with an object whose `html` is the body, `head` the head, `css` the record `{ code: '', map: null }`, and `hashes` the CSP hashes of the render result ([[ref:api.render.hashes]]); if the rendering fails, it MUST call `onrejected` with the reason. So awaiting the object yields the complete output of asynchronous rendering.
 
 ## run ( fn ) {#sec-legacy-run}
 
@@ -71,7 +73,7 @@ The `svelte/legacy` module exports `preventDefault`, `stopPropagation`, `stopImm
 - [[req:legacy.api.modifiers]] Each of `preventDefault(fn)`, `stopPropagation(fn)`, `stopImmediatePropagation(fn)`, `self(fn)`, `trusted(fn)` and `once(fn)` MUST return a handler that behaves like `fn` wrapped by the step of OnDirectiveHandler for the modifier of the same name ([[ref:sec-ondirectivehandler]]); `once` keeps its state per returned handler.
 - [[req:legacy.api.passive]] `passive` and `nonpassive`, used as actions with the parameter `[type, getHandler]`, MUST add to the node a listener for `type` that calls the function returned by `getHandler()`, with the `passive` option true (for `passive`) or false (for `nonpassive`), and remove it when the action is destroyed.
 
-On the server, all the functions of this section are functions that do nothing.
+- [[req:legacy.api.server-stubs]] In the server build of `svelte/legacy`, each of `handlers`, `createBubbler`, `preventDefault`, `stopPropagation`, `stopImmediatePropagation`, `self`, `trusted`, `once`, `passive` and `nonpassive` MUST be a function that, whatever its arguments, does nothing, does not throw (also when there is no current component context) and returns undefined. In particular, on the server `createBubbler()` and `handlers(...)` return undefined, not a function.
 
 ## Static semantics: warnings {#sec-legacy-component-api-warnings}
 
