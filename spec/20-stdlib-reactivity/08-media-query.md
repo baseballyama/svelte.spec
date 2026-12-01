@@ -35,7 +35,9 @@ NormalizeMediaQuery(query)
 
 The comparison of step 3 is case-sensitive.
 
-### get MediaQuery.prototype.current {#sec-mediaquery-current}
+### The current accessor of MediaQuery instances {#sec-mediaquery-current}
+
+In the client variant, a `MediaQuery` instance has an accessor property `current`, reached through its prototype chain. Whether the accessor is defined on `MediaQuery.prototype` or on another object of the prototype chain is implementation-defined ([[ref:sec-createreactivevalue]]); in the reference implementation it is defined on the prototype of an internal superclass of `MediaQuery`, and `MediaQuery.prototype` has no own property `current`. Its getter performs the following steps:
 
 ```algorithm
 1. Let O be the this value.

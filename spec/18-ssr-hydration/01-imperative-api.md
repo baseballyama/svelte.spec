@@ -23,7 +23,7 @@ The options of `mount` and `hydrate` are:
 | `anchor` | optional | not used | a child of `target` before which the content is inserted | [[ref:sec-mount]] |
 | `props` | optional | optional | the props object of the root instance; default a new empty object | [[ref:sec-mount]] |
 | `context` | optional | optional | a `Map` of context entries visible to the root instance | [[ref:sec-mount]], [[ref:sec-context]] |
-| `intro` | default `true` | default `false` | whether intro transitions of the initial render play | [[ref:sec-transition-intro-option]] |
+| `intro` | default `true` | default `false`, also for the mount performed when hydration fails | whether intro transitions of the initial render play | [[ref:sec-transition-intro-option]], [[ref:api.hydrate.recover-intro]] |
 | `events` | optional | optional | legacy component events | Annex B ([[ref:sec-annex-b-legacy]]) |
 | `transformError` | optional | optional | transforms errors caught by error boundaries | [[ref:sec-svelte-boundary]] |
 | `recover` | not used | default `true` | whether a failed hydration falls back to mounting | [[ref:sec-api-hydrate]] |
@@ -37,7 +37,7 @@ The options of `render` are `props`, `context`, `idPrefix`, `csp` and `transform
 
 The basic behavior of `mount` and `unmount` is specified by [[ref:sec-component-mount]]. In addition:
 
-- [[req:api.mount.throw]] If the instantiation of the root instance throws an exception (and no error boundary handles it), `mount` MUST throw that exception, and the child nodes of the target MUST then be the nodes it had before the call.
+- [[req:api.mount.throw]] If the instantiation of the root instance throws an exception (and no error boundary handles it), `mount` MUST throw that exception, and the target MUST then contain no element and no non-empty text produced by the component: its elements and the text it contains are those it had before the call. Whether an empty text node used as an anchor remains in the target is implementation-defined (Annex E).
 - [[req:api.mount.context-copy]] The `Map` given as the `context` option MUST NOT be modified by the component: `setContext` called by the root instance adds an entry that is visible to the root instance and its descendants but not to the `Map` given by the caller.
 - [[req:api.mount.multiple]] Several root instances MAY be mounted in the same target. Each one MUST be independent: unmounting one of them MUST remove only its own nodes.
 - [[req:api.unmount.hydrated]] `unmount` MUST accept the exports object returned by `hydrate`, and destroy the hydrated instance as it destroys a mounted one: its nodes (the adopted server-rendered nodes) are removed from the target.
@@ -47,9 +47,9 @@ The basic behavior of `mount` and `unmount` is specified by [[ref:sec-component-
 Components of Svelte 5 are functions, not classes, and their exports objects have no methods other than the exports of the component ([[ref:sec-component-instance-exports]]). In development mode, the implementation detects code written for the class component API of earlier versions of Svelte:
 
 - [[req:api.misuse.new]] In development mode, calling a component compiled without `compatibility.componentApi: 4` ([[ref:sec-compile-options]]) as a constructor (with `new`) MUST throw a runtime error with code `component_api_invalid_new`.
-- [[req:api.misuse.legacy-methods]] In development mode, the exports object returned by `mount` or `hydrate` for a component compiled without `compatibility.componentApi: 4` MUST have the properties `$set`, `$on` and `$destroy`, and calling any of them MUST throw a runtime error with code `component_api_changed`.
+- [[req:api.misuse.legacy-methods]] In development mode, the instance exports object ([[ref:sec-component-instance-exports]]) of every instance of a component compiled without `compatibility.componentApi: 4`, whether it is returned by `mount` or `hydrate` or obtained with `bind:this`, MUST have the properties `$set`, `$on` and `$destroy`, and calling any of them MUST throw a runtime error with code `component_api_changed`.
 
-In production mode, calling a component with `new` and the presence of these three properties are implementation-defined (Annex E). The behavior with `compatibility.componentApi: 4` is specified in Annex B ([[ref:sec-annex-b-legacy]]).
+In production mode, calling a component with `new` and the presence of these three properties on instance exports objects are implementation-defined (Annex E). The behavior with `compatibility.componentApi: 4` is specified in Annex B ([[ref:sec-annex-b-legacy]]).
 
 The functions of the client and server builds that cannot work in the other environment throw:
 
@@ -58,8 +58,8 @@ The functions of the client and server builds that cannot work in the other envi
 | `mount`, `hydrate`, `unmount` of `svelte` during server rendering (in the server build of the runtime) | `lifecycle_function_unavailable` | [[ref:component.mount.server]] |
 | `fork` of `svelte` in the server build | `lifecycle_function_unavailable` | [[ref:sec-async-fork-server]] |
 | `hydratable` without `experimental.async` | `experimental_async_required` | [[ref:sec-async-enabling]] |
-| `hydratable` in the server build outside an asynchronous render | `server_context_required` | [[ref:sec-hydratable-server]] |
+| `hydratable` in the server build when the call has no current render (outside the asynchronous execution context of any asynchronous render) | `server_context_required` | [[ref:sec-hydratable-server]] |
 | `render` with both `csp.hash` and `csp.nonce` | `invalid_csp` | [[ref:sec-render-options]] |
 | `render` with an `idPrefix` that contains `--` | `invalid_id_prefix` | [[ref:sec-render-options]] |
 | `hydrate` with `recover: false` on a target it cannot hydrate | `hydration_failed` | [[ref:sec-api-hydrate]] |
-| `unmount` of a value that is not a mounted root instance | warning `lifecycle_double_unmount` | [[ref:sec-unmount]] |
+| `unmount` of a value that is not a mounted root instance, in development mode | warning `lifecycle_double_unmount` (in production mode, nothing is emitted) | [[ref:sec-unmount]] |

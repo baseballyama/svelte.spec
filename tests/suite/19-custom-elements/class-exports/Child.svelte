@@ -4,6 +4,8 @@
 	let count = $state(0);
 
 	export const label = 'exported';
+	const x = 5;
+	export { x as y };
 
 	export function increment() {
 		count += 1;

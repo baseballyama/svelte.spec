@@ -20,7 +20,7 @@ SvelteURLSearchParams(init)
 1. If NewTarget is undefined, throw a TypeError exception.
 2. Let params be ? Construct(%URLSearchParams%, « init », NewTarget).
 3. Set params.[[VersionSource]] to CreateSource(0).
-4. Set params.[[URLObject]] to ConstructingURL (null unless the constructor is called by step 5 of the SvelteURL constructor, [[ref:sec-svelteurl-constructor]]).
+4. Set params.[[URLObject]] to ConstructingURL (null unless the constructor is called by step 6 of the SvelteURL constructor, [[ref:sec-svelteurl-constructor]]).
 5. Set params.[[Updating]] to false.
 6. Return params.
 ```

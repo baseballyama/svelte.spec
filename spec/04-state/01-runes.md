@@ -51,7 +51,9 @@ GetRuneName(call, scope)
 9. Return null.
 ```
 
-A CallExpression `call` is a **rune call** of rune `r` if `GetRuneName(call, scope)` is `r`, where `scope` is the scope of `call`. Optional calls and optional member accesses (`$state?.(0)`, `$state?.raw(0)`) are not rune calls; they are rejected by the placement rules of the rune.
+A CallExpression `call` is a **rune call** of rune `r` if `GetRuneName(call, scope)` is `r`, where `scope` is the scope of `call`. `GetRuneName` ignores whether a call or a member access is optional, so `$state?.(0)`, `$state?.raw(0)` and `$state.snapshot?.(x)` are rune calls. The parent of an optional rune call is the `ChainExpression` that wraps it; the placement rules of the rune are applied to that parent, so an optional call of a rune that has placement rules (for example `let x = $state?.(0)`) is rejected by them ([[ref:state.placement.optional-call]]).
+
+- [[req:state.rune.optional-call]] An optional rune call of a rune that may appear in any expression position MUST behave as the corresponding non-optional rune call: `$state.snapshot?.(x)` returns `$state.snapshot(x)`.
 
 > NOTE: TypeScript type annotations and assertions (`$state<number>(0)`, `$state(0) as number`, `$state(0)!`, `$state(0) satisfies number`) are removed before analysis and do not change whether a call is a rune call or where it is placed.
 
@@ -97,7 +99,12 @@ In a component in legacy mode, an identifier whose name starts with `$` and that
 
 - [[req:state.rune.legacy-store-subscription]] In a component compiled with `runes: false` (compile option or `<svelte:options runes={false} />`), `$state(0)` and `$state.raw(0)` MUST be accepted; they denote a call of the value of the store subscription `$state`.
 
-> NOTE: The compiler of the reference implementation defines the code `rune_invalid_usage` ("Cannot use `$state` rune in non-runes mode") and checks for it in legacy mode, but the check is unreachable: in legacy mode every `$`-prefixed undeclared name has already been turned into a store subscription when the check runs, and a component that is not explicitly in legacy mode is put in runes mode as soon as it refers to a rune. A conforming compiler never emits `rune_invalid_usage`.
+The compiler nevertheless rejects the declaration forms of three runes in a legacy-mode component where no store subscription can exist:
+
+- [[req:state.rune.invalid-usage]] In a component in legacy mode, it is a compile error with code `rune_invalid_usage` if a `VariableDeclarator` has an init that is a `CallExpression` whose callee is the `Identifier` `$state`, `$derived` or `$props`, and that identifier does not resolve to a store subscription binding ([[ref:sec-store-subscriptions]]). Because store subscriptions are only created in the instance script, this applies to such declarations in the module script (`<script module>`), for example `let count = $state(0);` there.
+- [[req:state.rune.invalid-usage-instance]] The same declaration in the instance script of a component in legacy mode (`let count = $state(0);`) declares a variable initialized with a call of the store subscription `$state` and MUST NOT cause `rune_invalid_usage`.
+
+> NOTE: The rule looks only at a callee that is an identifier. In the module script of a legacy-mode component, `let x = $state.raw(0);` and other references to `$`-prefixed names are rejected with `store_invalid_subscription` instead ([[ref:sec-store-subscriptions]]).
 
 ## Runtime semantics: runes outside Svelte code {#sec-runes-outside-svelte}
 

@@ -25,8 +25,10 @@ The **CSS name** of a `style:` directive is its property name if the property na
 
 - [[req:style.syntax]] An implementation MUST accept every `style:` directive matched by `StyleDirective` on a regular element or a `<svelte:element>`, subject to the early errors below. White space is allowed around `=`.
 - [[req:style.text-value]] The value of a `style:` directive MAY be a text (`style:color="red"`, `style:color=red`), a sequence of text and expression chunks (`style:width="{w}px"`), or an empty quoted value; its value is EvaluateAttributeValue of it. No `directive_invalid_value` error applies.
-- [[req:style.shorthand]] A shorthand directive `style:name` MUST be equivalent to `style:name={name}`.
+- [[req:style.shorthand]] A shorthand directive `style:name` MUST be equivalent to `style:name={name}`. This includes a name that refers to a store subscription ([[ref:sec-store-subscriptions]]): `style:$color` is equivalent to `style:$color={$color}`.
 - [[req:style.sequence]] The expression of a single expression value MAY be an unparenthesized sequence expression; its value is the value of the sequence expression.
+
+> NOTE: The reference server renderer does not handle a shorthand `style:` directive whose name is a store subscription: it references an undeclared `$color` and throws a `ReferenceError`. This is a reference bug; the client follows [[ref:style.shorthand]].
 
 If a shorthand directive's property name is not an IdentifierName, or is a reserved word, the meaning of the directive is implementation-defined (Annex E).
 
@@ -36,7 +38,9 @@ If a shorthand directive's property name is not an IdentifierName, or is a reser
 - [[req:style.modifier.invalid]] It is a compile error with code `style_directive_invalid_modifier` if a `style:` directive has more than one modifier, or a modifier other than `important` (including an empty modifier, as in `style:color|`).
 - [[req:style.component]] It is a compile error with code `component_invalid_directive` if a `style:` directive is placed on a component ([[ref:sec-component-elements]]).
 
-Two `style:` directives of one element with the same property name (compared case-sensitively, whatever their modifiers) are rejected with `attribute_duplicate` ([[ref:attr.duplicate]]); a `style:` directive and a `style` attribute do not conflict.
+- [[req:style.duplicate]] It is a compile error with code `attribute_duplicate` ([[ref:attr.duplicate]]) if two `style:` directives of one element have the same property name, whatever their modifiers and values (including a shorthand directive and a directive with a value). Property names are compared case-sensitively: `style:color` and `style:COLOR` do not conflict. A `style:` directive and a `style` attribute do not conflict.
+
+The result of two `style:` directives of one element whose CSS names are equal (property names that differ only in case) is implementation-defined (Annex E).
 
 ## Static semantics: unused selectors {#sec-style-directive-css}
 
@@ -59,25 +63,37 @@ StyleDeclarations(base, directives)
 3. If ToBoolean(base) is true, then for each declaration d of the CSS declaration list ? ToString(base) (comments removed), in order:
    a. Let n be the property name of d, converted to ASCII lowercase unless it starts with `--`.
    b. If reserved does not contain n, append d to declarations.
-4. For each (name, value, important) of directives whose important is false, in order: if value is not absent, append the declaration of name with value ? ToString(value) to declarations.
-5. For each (name, value, important) of directives whose important is true, in order: if value is not absent, append the declaration of name with value ? ToString(value) and the `!important` priority to declarations.
+4. For each (name, value, important) of directives whose important is false, in order: if value is not absent, append the declaration of name with value ? StyleDirectiveString(value) to declarations.
+5. For each (name, value, important) of directives whose important is true, in order: if value is not absent, append the declaration of name with value ? StyleDirectiveString(value) and the `!important` priority to declarations.
 6. Return declarations.
 ```
 
-The inline style of the element is the result of parsing the declarations as a CSS declaration block (as by setting `cssText`); a declaration whose value is not valid for its property is dropped by the CSS parser.
+StyleDirectiveString(value) is ? ToString(value) when value is not an Object. When value is an Object, it is implementation-defined whether it is ? ToString(value) or ? ToString(? ToPrimitive(value)) (Annex E); the two differ only for an object whose `valueOf` and `toString` methods return different values.
+
+The inline style of the element is the result of parsing the declarations as a CSS declaration block (as by setting `cssText`).
+
+The requirements below apply to directive values whose String is a valid value of the directive's property ([[ref:sec-style-directive-invalid]]).
 
 - [[req:style.set]] A `style:` directive whose value is not absent MUST set the property named by its CSS name in the element's inline style to the value converted to a String (for example `style:opacity={0.5}` sets `opacity` to `0.5`).
-- [[req:style.absent]] A `style:` directive whose value is `undefined`, `null` or the empty String MUST NOT set the property; when the value becomes absent on update, the property MUST be removed from the inline style.
+- [[req:style.absent]] A `style:` directive whose value is `undefined`, `null` or the empty String MUST NOT set the property; when the value becomes absent on update, the property MUST be removed from the inline style. Other falsy values are not absent: `style:opacity={0}` sets `opacity` to `0`.
 - [[req:style.important]] A `style:` directive with the `important` modifier MUST set its property with the `important` priority.
 - [[req:style.custom-property]] A `style:` directive whose property name starts with `--` MUST set the custom property with that exact name (its case is preserved).
 - [[req:style.name.case]] For a property name that does not start with `--`, the case of the property name MUST NOT matter (`style:Background-Color` sets `background-color`).
 - [[req:style.precedence]] A `style:` directive MUST take precedence over the `style` attribute: every declaration of the `style` attribute whose property has the directive's CSS name is discarded, including declarations with the `!important` priority, and including when the directive's value is absent. The other declarations of the `style` attribute are kept.
 - [[req:style.update]] When the value of a `style:` directive changes, its property MUST be updated (set, or removed if the value is absent); when the value of the `style` attribute changes, the inline style MUST be recomputed with StyleDeclarations from the new value and the current directive values.
-- [[req:style.no-attribute]] An element with `style:` directives and without a `style` attribute MUST NOT have a `style` attribute after mounting if every directive value is absent.
+- [[req:style.no-attribute]] After mounting, an element with `style:` directives MUST NOT have a `style` attribute if StyleDeclarations(base, directives) is empty, whether or not the element has a `style` attribute (as in `<i style="" style:color={null}>` or `<b style={null} style:color={null}>`).
 - [[req:style.spread]] On an element with spread attributes, the base MUST be the `style` property of the merged object, and the directives MUST be applied on top of it as above, on mount and whenever the merged object is recomputed.
 - [[req:style.svelte-element]] `style:` directives on `<svelte:element>` MUST apply to the element it renders.
 
 The text of the resulting `style` attribute (the order of declarations, white space, separators), the parsing of a `style` attribute value that is not a well-formed declaration list, and whether an empty `style` attribute remains when all declarations are removed after an update, are implementation-defined (Annex E).
+
+How many times, and when, the value of a `style:` directive is evaluated is implementation-defined, except as required by [[ref:style.update]] (Annex E); the reference evaluates each directive value only when a signal it read changes.
+
+### Values that are not valid for the property {#sec-style-directive-invalid}
+
+The result of a `style:` directive whose value, converted to a String, is not a valid value for its property, or contains declaration-list syntax (`;`, `!important`, an unbalanced quote, parenthesis or comment), is implementation-defined, on mount, on update and in server rendering (Annex E).
+
+> NOTE: On mount and in server rendering, the reference pastes the value into the text of the declaration list, so `style:color={'red; background: blue'}` also sets `background`, and an invalid value is dropped by the CSS parser. On update it sets the single property with `setProperty`, which ignores an invalid value, so the previous value of the property stays: with `style:color={on ? 'red' : false}`, the element has no `color` on mount with `on` false, but keeps `color: red` after `on` changes to true and back to false.
 
 > NOTE: `style:` directives on `<svelte:window>`, `<svelte:document>` and `<svelte:body>` are accepted by the reference and have no effect; this is implementation-defined (Annex E).
 

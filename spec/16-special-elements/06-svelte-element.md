@@ -87,6 +87,8 @@ CreateSvelteElement(element, anchor)
    a. Let initial be ? Evaluate(the tag expression of element).
    b. If ToBoolean(initial) is true and initial is not a String, throw a runtime error with code `svelte_element_invalid_this_value`.
    c. If ToBoolean(initial) is true, initial is a void element name ([[ref:sec-void-elements]]), and element has any content (any node, including white space text), emit a warning with code `dynamic_void_element_content`.
+
+   The number of times the tag expression is evaluated by step 1 is implementation-defined (Annex E): the reference evaluates it once for step 1b and, when element has content, once more for step 1c.
 2. Let slot be CreateBranchSlot(anchor) ([[ref:sec-blocks]]).
 3. Perform CreateEffect(block, a closure that performs the following steps when run):
    a. Let tag be ? Evaluate(the tag expression of element).
@@ -115,11 +117,13 @@ UpdateBranchSlot keys the branch on tag: the element is kept while the tag is th
 - [[req:svelte-element.tag-change]] When the value of the tag expression changes to a different String, the existing element and its content MUST be destroyed and a new element with the new tag name MUST be created, with its attributes and content instantiated anew. `bind:this` is updated to the new element.
 - [[req:svelte-element.tag-same]] When the tag expression is evaluated again and yields the same String, the existing element MUST be kept.
 - [[req:svelte-element.tag-toggle]] When the value changes from a falsy value to a String, the element MUST be created; when it changes from a String to a falsy value, the element MUST be removed.
+- [[req:svelte-element.bind-this-null]] When the element is removed because the value of the tag expression became falsy, a `bind:this` directive of the `svelte:element` MUST set its bound expression to null.
 - [[req:svelte-element.intro]] When the element is recreated because the tag changed from one String to another, intro transitions of the new element MUST NOT run; when it is created because the value changed from a falsy value to a String, they run as for an element created by a block ([[ref:sec-transitions]]).
 - [[req:svelte-element.attributes]] The attributes, event attributes, `class:` and `style:` directives, `use:` actions, attachments and `bind:this` of a `svelte:element` MUST apply to the created element as on a regular element.
+- [[req:svelte-element.custom-element-props]] Because the attributes are applied as with a spread attribute, when the tag is the name of a custom element, an attribute whose name is a property of the created element MUST be set as that property; when the element is recreated with an HTML tag that has no such property, the same attribute MUST be set as a content attribute ([[ref:sec-attribute-runtime]]).
 - [[req:svelte-element.void]] When the tag is a void element name, the content of the `svelte:element` MUST NOT be observable in the element's serialization: the element is rendered without children in server output, and its HTML serialization on the client has no children.
 - [[req:svelte-element.invalid-this-value]] In development mode, if the initial value of the tag expression is truthy and not a String, a runtime error with code `svelte_element_invalid_this_value` MUST be thrown when the element is instantiated (on the client and on the server).
-- [[req:svelte-element.void-content-warning]] In development mode, when the initial value of the tag expression is a void element name and the `svelte:element` has content, the runtime MUST emit the warning `dynamic_void_element_content`. This warning is development-only.
+- [[req:svelte-element.void-content-warning]] In development mode, when the initial value of the tag expression is a void element name and the `svelte:element` has content, the runtime MUST emit the warning `dynamic_void_element_content`, on the client and during server rendering. This warning is development-only.
 - [[req:svelte-element.invalid-name-client]] On the client, if the tag is a String that is not a valid element name for the DOM ([DOM, createElement](https://dom.spec.whatwg.org/#dom-document-createelement)), creating the element MUST throw the DOM exception (`InvalidCharacterError`); such an exception is handled like any other exception thrown while rendering ([[ref:sec-reactivity-errors]]).
 
 Whether the tag expression is validated again (step 1) when its value changes after instantiation is implementation-defined (Annex E).
@@ -127,9 +131,14 @@ Whether the tag expression is validated again (step 1) when its value changes af
 ## Runtime semantics: server {#sec-svelte-element-server}
 
 - [[req:svelte-element.server]] Server rendering MUST output a `svelte:element` whose tag is truthy as a start tag with that name and the serialized attributes ([[ref:sec-attribute-runtime-server]]), its content, and an end tag; if the tag is a void element name, the content and end tag are omitted. If the tag is falsy, nothing is output.
+- [[req:svelte-element.server.placement-dev]] In development mode, the rendered tag of a `svelte:element` MUST take part in the server-side nesting check of [[ref:html.placement.ssr-dev]], both as the parent and as the child of other elements, as a regular element with that tag name would.
 - [[req:svelte-element.server.invalid-tag]] If the tag is truthy and does not match the regular expression of valid tag names below, server rendering MUST throw a runtime error with code `dynamic_element_invalid_tag`, in development and production mode.
 
 The valid tag names for server rendering are those that match, in their entirety, `^[a-zA-Z][a-zA-Z0-9]*(-[a-zA-Z0-9.\-_·À-ÖØ-öø-ͽͿ-῿‌-‍‿-⁀⁰-↏Ⰰ-⿯、-퟿豈-﷏ﷰ-�\u{10000}-\u{EFFFF}]*)?$` (flag `u`), the third form of IsValidElementName ([[ref:sec-isvalidelementname]]). This prevents a value such as `div onclick=alert(1)` from injecting markup.
+
+Server rendering compares the tag with the void element names exactly (case-sensitively, [[ref:sec-void-elements]]), while the client creates HTML elements with the lowercased tag.
+
+> NOTE: For a tag such as `BR` that matches a void element name only ASCII case-insensitively, the reference implementation outputs the content and an end tag on the server (`<BR>x</BR>`), while the client creates a `br` element; hydrating that output reports `hydration_mismatch`. The server output and the hydration of such a tag are implementation-defined (Annex E).
 
 ## Runtime semantics: hydration {#sec-svelte-element-hydration}
 

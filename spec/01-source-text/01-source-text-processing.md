@@ -27,9 +27,10 @@ PreprocessComponentSource(text)
 The grammar is matched against [[Source]] ([[ref:sec-grammar-notation-goal]]). [[Text]] is the text over which the TypeScript parameter is computed ([[ref:sec-istypescriptsource]]) and to which all positions refer.
 
 - [[req:source.bom.leading]] A single U+FEFF at the start of the source text of a component MUST be ignored: it is not part of the template and produces no text node.
-- [[req:source.bom.module]] A single U+FEFF at the start of the source text of a Svelte module MUST be ignored.
 - [[req:source.bom.not-elsewhere]] A U+FEFF that is not the first code point of the source text MUST NOT be removed by preprocessing; in a text of the template it is character data like any other code point.
 - [[req:source.trailing-whitespace]] Trailing WhiteSpace and LineTerminator code points of a component's source text MUST be ignored. This includes code points such as U+00A0 (NO-BREAK SPACE) and U+3000 that are not white space in HTML: a component whose source text ends in U+00A0 after its last element produces no text node for it.
+
+> NOTE: For a Svelte module, removing a leading U+FEFF has no observable effect other than on positions: U+FEFF is ECMAScript WhiteSpace ([ECMA-262 12.2](https://tc39.es/ecma262/#sec-white-space)), so a module that starts with one or more U+FEFF code points is a well-formed *Module* either way.
 
 > NOTE: Step 3 is `String.prototype.trimEnd`. Removing trailing white space is not the same as the whitespace handling of the template ([[ref:sec-markup]]), which applies to white space inside the template and only to HTML white space.
 
@@ -61,14 +62,15 @@ IsTypeScriptSource(text)
 The first alternative of *R* matches an HTML comment; its purpose is to skip `script` start tags inside comments. The second alternative matches the text of a start tag that begins with `<script` followed by white space and contains `lang=` followed by an optionally quoted value. Only the first such match that is not inside a comment counts.
 
 - [[req:source.ts.lang-attribute]] A component whose instance or module `script` element has the attribute `lang="ts"`, `lang='ts'` or `lang=ts` (and no earlier match of *R* decides otherwise) MUST be parsed with [TS] true: TypeScript syntax in its scripts and in its template expressions is accepted.
-- [[req:source.ts.other-values]] A `lang` value other than exactly `ts` (for example `typescript`, `TS` or `js`) MUST give [TS] false; TypeScript-only syntax in such a component is then a syntax error with code `js_parse_error`.
+- [[req:source.ts.other-values]] A `lang` value other than exactly `ts` (for example `typescript`, `TS` or `js`) MUST give [TS] false; TypeScript-only syntax in such a component is then a syntax error. Its code is determined by [[ref:notation.syntax-error.ts-retry]]: `js_parse_error` when the component would be matched with [TS] true and the match contains TypeScript syntax (for example `{a as number}` or `{#each items as item: string}`), and otherwise the code of the original syntax error (for example `expected_token` for `{#each items as item: }`, which is not TypeScript either).
 - [[req:source.ts.first-match]] Only the first match of *R* outside HTML comments decides [TS]. For example, a component whose first script is `<script lang="js">` and whose module script is `<script module lang="ts">` has [TS] false.
 - [[req:source.ts.comment]] A `<script lang="ts">` start tag that occurs inside an HTML comment (`<!-- ... -->`) MUST NOT make [TS] true.
 - [[req:source.ts.raw-text]] [TS] is computed over the raw text: a match of *R* anywhere in the text decides [TS], including inside a JavaScript string literal, inside an expression tag, in a nested (non-top-level) `script` element, or in an attribute whose name merely ends in `lang` (such as `data-lang="ts"`).
+- [[req:source.ts.no-space-after-equals]] *R* requires the value to follow `lang=` directly. A start tag `<script lang= "ts">`, whose static attribute `lang` has the value `ts` ([[ref:sec-script-element]]), does not match *R* and gives [TS] false; TypeScript syntax in its script is then a syntax error ([[ref:source.ts.other-values]]).
 - [[req:source.ts.case-sensitive]] The match is case-sensitive: `<SCRIPT lang="ts">` does not make [TS] true.
 
 > NOTE: These rules reproduce the reference implementation's detection exactly. They are deliberately textual so that a tool can decide [TS] without parsing. Authors should write `lang="ts"` on the first `script` element and avoid the text `<script` followed by white space elsewhere.
 
-> NOTE: When a component fails to parse with code `js_parse_error` or `expected_token` and [TS] is false, the reference implementation re-parses it with [TS] true and, if that succeeds, adds a hint to the error message. The code is unchanged ([[ref:sec-grammar-notation-syntax-errors]]).
+> NOTE: When [TS] is false, the code of a syntax error is subject to [[ref:notation.syntax-error.ts-retry]]: if the component would be matched with [TS] true and that match contains TypeScript syntax, the code is `js_parse_error`, even when the error would otherwise be `expected_token`. The reference implementation also adds a hint to suggest `lang="ts"` to the message; messages are implementation-defined.
 
 For a Svelte module, see [[ref:sec-svelte-modules]]: the module entry point always parses JavaScript.

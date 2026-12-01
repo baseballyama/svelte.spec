@@ -2,7 +2,7 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ['component.function.wrapper'],
-	description: 'A function that calls a component with the arguments it receives and returns the result can be used as a component; it runs in the context of the component instance being created',
+	description: 'A function that calls a component with the arguments it receives and returns the result can be used as a component element; context it sets before the call is visible to the created instance',
 	kind: 'runtime',
 	html: '<button>change</button><p>hello world</p>',
 

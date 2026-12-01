@@ -36,12 +36,14 @@ Clsx(value)
 
 ```algorithm
 ToClassAttribute(value)
-1. If value is undefined or null, let s be the empty String; otherwise let s be ? ToString(value).
+1. If value is undefined or null, let s be the empty String; otherwise let s be ? ToString(? ToPrimitive(value)) (the default hint, as `'' + value`).
 2. If s is the empty String, return null (no attribute).
 3. Return s.
 ```
 
-The value of a `class` attribute whose value is an expression value (or a single expression chunk) is ToClassValue(the expression's value), unless the expression is a literal, a template literal or a binary expression, in which case it is the value itself. A value with several chunks is the concatenation of [[ref:sec-evaluateattributevalue]].
+The value of a `class` attribute whose value is an unquoted expression value (including the shorthand `{class}`) is ToClassValue(the expression's value), unless the expression is a literal, a template literal or a binary expression, in which case it is the value itself. The value of a quoted `class` value that consists of a single expression chunk (`class="{x}"`) is the expression's value itself, without ToClassValue. A value with several chunks is the concatenation of [[ref:sec-evaluateattributevalue]]. The class String is ToClassAttribute of that value, on the client and on the server.
+
+- [[req:attr.class.quoted-expression]] A quoted `class` value consisting of a single expression chunk MUST NOT be converted with Clsx: an array or object value is converted to a String with ToClassAttribute (for example `class="{['a', { b: true }]}"` gives the class `a,[object Object]`, while `class={['a', { b: true }]}` gives `a b`).
 
 - [[req:attr.class.string]] A `class` attribute whose value is a String MUST set the element's class attribute to that String.
 - [[req:attr.class.static-empty]] A `class` attribute with a static empty value (`class=""`) MUST NOT produce a class attribute; a `class` attribute without a value MUST produce an empty class attribute.
@@ -52,6 +54,8 @@ The value of a `class` attribute whose value is an expression value (or a single
 - [[req:attr.class.update]] When the value changes, the class attribute MUST be recomputed from the new value.
 - [[req:attr.class.svg]] On SVG and MathML elements the class MUST be set as the `class` attribute (there is no `className` String property).
 - [[req:attr.class.server]] Server rendering MUST output the same class String as the client, escaped as an attribute value, or no class attribute when it is null.
+
+> NOTE: The reference server renderer writes a `class` attribute whose expression is a string literal directly into the output, so `class={''}` renders `class=""` on the server, while the client (and [[ref:attr.class.nullish]]) produces no class attribute. This is a defect of the reference.
 - [[req:attr.class.spread]] A `class` property of a spread object MUST be converted with ToClassValue when it is truthy.
 
 > NOTE: Server rendering may collapse runs of white space in a static `class` or `style` value to single spaces and trim it (Annex E). The set of class names is unaffected.

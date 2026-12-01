@@ -28,31 +28,85 @@ The placement of the rune call itself is checked by [[ref:sec-isvalidstaterunepl
 
 - [[req:state.field.duplicate]] It is a compile error with code `state_field_duplicate` if a class has two state field declarations with the same name, whether in the class body, in the constructor, or one in each.
 - [[req:state.field.invalid-assignment]] It is a compile error with code `state_field_invalid_assignment` if the constructor of a class contains, before (in source order) the constructor's state field declaration of name `n`, an assignment or update expression whose target is `this.n` (or `this[literal]` with the same name), and that expression is not inside a nested function. Reading the field before its declaration is not an error.
+- [[req:state.field.invalid-assignment-field]] It is a compile error with code `state_field_invalid_assignment` if a class has a non-static, computed class field whose key is a string or numeric `Literal` with the name `n` (for example `['x'] = 1`), that has an initializer, and that precedes (in source order) the state field declaration of name `n`, whether that declaration is a class field or is in the constructor. A computed field without an initializer (`['x'];`) is not an error.
+- [[req:state.field.invalid-assignment-field-after]] A computed class field with a literal key and an initializer that follows the state field declaration of the same name in the class body (`x = $state(0); ['x'] = 1;`) MUST be accepted.
+
+> NOTE: In that order the computed field defines an own data property of each instance that hides the accessor of the state field on the client ([[ref:sec-state-fields-runtime-client]]), so reading `instance.x` returns the value of the computed field and is not reactive. The reference implementation accepts it; this document does too.
+
+- [[req:state.field.invalid-assignment-field-identifier-key]] A computed class field whose key is not a literal (for example `[x] = 1`, where `x` is a variable, or `` [`x`] = 1 ``) is not considered by [[ref:state.field.invalid-assignment-field]]: its name is only known at run time, and it MUST NOT cause `state_field_invalid_assignment`.
+
+> NOTE: The reference implementation takes the name of a computed key that is an `Identifier` to be the identifier's name, so `const x = 'y'; class A { [x] = 1; x = $state(0); }` is rejected with `state_field_invalid_assignment` although the computed field is named `y`. The test `04-state/field-computed-identifier-key-ok` is an expected failure of the reference implementation.
+
 - [[req:state.field.assignment-in-nested-function]] An assignment to `this.n` inside a function nested in the constructor, before the state field declaration of `n`, MUST NOT cause `state_field_invalid_assignment`.
 
 ### Duplicate class members {#sec-state-fields-duplicate-members}
 
-In runes mode the compiler also rejects duplicate class members, because a state field is compiled to an accessor pair and would otherwise silently conflict with a method or field of the same name. Members are compared by name; static members are compared only with static members, and only methods (not fields) are considered among static members.
+In runes mode the compiler also rejects some duplicate class members, because a state field is compiled to an accessor pair and would otherwise silently conflict with a method or field of the same name. The check is an ordered scan of the class body, followed by a check of the state fields.
+
+#### CheckDuplicateClassMembers ( C ) {#sec-checkduplicateclassmembers}
+
+```algorithm
+CheckDuplicateClassMembers(C)
+1. Let kinds be a new empty Map from Strings to Lists of Strings.
+2. For each element m of the ClassBody of C, in source order, do
+   a. If m is a class field (PropertyDefinition) that is not static and not computed, then
+      i. If m is a state field declaration f, perform CheckStateFieldMember(kinds, the name of f).
+      ii. Let k be the name of m (as for state fields, [[ref:sec-state-field-declarations]]).
+      iii. If kinds has an entry for k, throw a compile error with code `duplicate_class_field`.
+      iv. Add an entry k → « "assigned" » to kinds if m has an initializer, and k → « "field" » otherwise.
+   b. Else, if m is a MethodDefinition whose kind is not "constructor" and that is not computed, then
+      i. Let k be the name of m, prefixed with "@" if m is static.
+      ii. If kinds has no entry for k, add an entry k → « m.kind » and continue with the next element.
+      iii. Let list be the entry of k in kinds.
+      iv. If list contains m.kind, "field" or "assigned", throw a compile error with code `duplicate_class_field`.
+      v. If m.kind is "get" and list is « "set" », or m.kind is "set" and list is « "get" », append m.kind to list and continue with the next element.
+      vi. If m.kind is "method", append "method" to list and continue with the next element.
+      vii. Throw a compile error with code `duplicate_class_field`.
+3. For each state field declaration f in the body of the constructor of C, in source order, perform CheckStateFieldMember(kinds, the name of f).
+4. Return unused.
+```
+
+```algorithm
+CheckStateFieldMember(kinds, n)
+1. If kinds has an entry for n whose list is not « "field" », throw a compile error with code `duplicate_class_field`.
+2. Return unused.
+```
+
+Static class fields and computed members are not considered. Static methods are keyed separately from instance members.
 
 - [[req:state.field.duplicate-member]] It is a compile error with code `duplicate_class_field` if a class in runes mode has a state field and a method, getter, setter or class field with an initializer of the same name (and the same staticness), for example `x = $state(0); x() {}`, or `x = 1;` together with `this.x = $state(0)` in the constructor.
-- [[req:state.field.duplicate-member-plain]] It is a compile error with code `duplicate_class_field` if a class in runes mode has two non-static class fields with the same name, two methods of the same kind with the same name, two getters or two setters with the same name, or a method and a non-static field with the same name.
+- [[req:state.field.duplicate-member-plain]] It is a compile error with code `duplicate_class_field`, by [[ref:sec-checkduplicateclassmembers]], if a class in runes mode has two non-static, non-computed class fields with the same name; two methods with the same name and staticness; two getters or two setters with the same name; a non-static class field and a method, getter or setter of the same name, in either order; or a getter or setter that follows a method of the same name.
+- [[req:state.field.duplicate-member-order]] A method that follows a getter or a setter of the same name (`get x() {} x() {}`) MUST be accepted: the scan only rejects a member whose kind is already recorded, or a getter or setter whose name has a different kind recorded.
+- [[req:state.field.duplicate-member-static-fields]] Static class fields are not checked: two static fields with the same name MUST be accepted.
 - [[req:state.field.duplicate-member-accessor-pair]] A getter and a setter with the same name, and a static method and an instance method with the same name, MUST NOT cause `duplicate_class_field`.
 - [[req:state.field.predeclared]] A class field without an initializer and with the same name as a state field declared in the constructor (`count;` together with `this.count = $state(0)`) MUST be accepted; it does not create an own property that would hide the state field.
 - [[req:state.field.static-same-name]] A static class field MUST NOT conflict with an instance state field of the same name: `static x = 1; x = $state(0);` MUST be accepted.
 
 > NOTE: The reference implementation rejects `static x = 1; x = $state(0);` (and `static x = 1;` together with `this.x = $state(0)` in the constructor) with `state_field_invalid_assignment`: the check that a field initializer does not assign a state field before its declaration ignores whether the field is static. A static field is a property of the class constructor, not of instances, so it cannot assign the state field. The test `04-state/field-static-same-name` is an expected failure of the reference implementation.
 
+## Static semantics: warnings {#sec-state-fields-warnings}
+
+Creating a class (and so its state field accessors) each time a function runs is slow. The compiler warns about class declarations and class expressions that are evaluated repeatedly. The rules of this sub-clause apply to components in either mode and to Svelte modules.
+
+The **function depth** of a node is the number of the following nodes that contain it: the body (a `BlockStatement`) of a function declaration, a function expression (including a method or an accessor) or an arrow function, and a class static block. An arrow function whose body is an expression does not count. In a component, 1 is added for a node in the instance script or in the template; a node in the module script and a node of a Svelte module get no addition.
+
+- [[req:state.perf.inline-class]] The compiler MUST emit a warning with code `perf_avoid_inline_class` for a `NewExpression` whose callee is a `ClassExpression` (`new class { ... }()`) and whose function depth is greater than 0. In particular, it is emitted for such an expression at the top level of the instance script or in the template, and not for one at the top level of a Svelte module or of a module script.
+- [[req:state.perf.nested-class]] The compiler MUST emit a warning with code `perf_avoid_nested_class` for a class declaration whose function depth is greater than 1 in the instance script or a Svelte module, or greater than 0 in the module script of a component. A class expression that is not the callee of `new` does not cause it.
+
+> NOTE: Because the instance script and Svelte modules have different base depths, a class declared in a top-level function of a Svelte module does not cause `perf_avoid_nested_class`, while the same function in the instance script or in the module script of a component does.
+
 ## Runtime semantics: client {#sec-state-fields-runtime-client}
 
 For each state field `f` of a class `C` with rune `$state` or `$state.raw`:
 
 1. A source `s` is created when the declaration of `f` is evaluated: for a class field, when the field initializers of the instance run, in field order ([ECMA-262, InitializeInstanceElements](https://tc39.es/ecma262/#sec-initializeinstanceelements)); for a constructor declaration, when the expression statement runs. The value of `s` is the argument of the rune call (or `undefined`), passed through `CreateStateProxy` for `$state`.
-2. If `f` is private, `this.#name` reads `Get(s)` and assignments to it perform the same operations as an assignment to a state variable ([[ref:state.decl.write]]).
+2. If `f` is private, a member expression `o.#name` whose private name is the name of `f` (with `this` or any other object `o` of class `C` as its object) reads `Get(s)` for the source `s` of `o`, and assignments and updates to it perform the same operations as for a state variable ([[ref:state.decl.write]]).
 3. If `f` is not private, `C.prototype` has an accessor property named by the name of `f`, whose getter returns `Get(s)` for the source `s` of `this`, and whose setter `set(v)` performs `Set(s, CreateStateProxy(v))` for a `$state` field and `Set(s, v)` for a `$state.raw` field.
 
 - [[req:state.field.accessor]] On the client, a non-private state field is an accessor property of the class prototype: it is not an own property of instances, so it is not enumerable on instances (`Object.keys(instance)` and `JSON.stringify(instance)` do not include it), while `name in instance` is true.
 - [[req:state.field.reactive]] Reading a state field in a reaction makes the reaction depend on it, and assigning it re-runs those reactions, for public and private fields alike.
 - [[req:state.field.proxy]] A plain object or array stored in a `$state` field (initially or by assignment) is a state proxy; a value stored in a `$state.raw` field is stored as is.
+- [[req:state.field.private-receiver]] A private state field accessed on another instance of the class (`other.#count++` in a method) MUST read and write that instance's source, reactively. A public state field and a private state field whose names differ only by the `#` (`count` and `#count`) are distinct fields with distinct sources.
 - [[req:state.field.per-instance]] Each instance has its own sources: assigning a state field of one instance does not affect another instance.
 - [[req:state.field.subclass]] State fields declared by a base class and by a subclass both work on instances of the subclass, including state fields declared in the subclass constructor after `super()`.
 - [[req:state.field.this-binding]] The accessors and methods are ordinary class members: a method passed as a callback without its receiver (for example `onclick={obj.method}`) is called with another `this`, while an arrow function stored in a class field keeps the instance as `this`.

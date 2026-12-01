@@ -5,13 +5,6 @@
 		a = 5;
 		return n;
 	});
-	function read() {
-		try {
-			b;
-		} catch (e) {
-			console.log(e.message.includes('state_unsafe_mutation'));
-		}
-	}
 </script>
 
-<button onclick={read}>read</button>
+<button onclick={() => b}>read</button>

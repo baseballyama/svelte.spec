@@ -3,7 +3,9 @@ id: sec-custom-element-class
 title: The custom element class
 ---
 
-## CreateCustomElementClass ( component, definition, slotNames, exportNames, shadowInit, extend ) {#sec-createcustomelementclass}
+## Creating the class {#sec-custom-element-class-creation}
+
+### CreateCustomElementClass ( component, definition, slotNames, exportNames, shadowInit, extend ) {#sec-createcustomelementclass}
 
 ```algorithm
 CreateCustomElementClass(component, definition, slotNames, exportNames, shadowInit, extend)
@@ -11,10 +13,12 @@ CreateCustomElementClass(component, definition, slotNames, exportNames, shadowIn
    a. Perform ? super() (the HTMLElement constructor). Let host be the this value.
    b. Initialize the internal slots of host as listed in [[ref:sec-custom-elements-conventions]]: host.[[Component]] is component, host.[[Definition]] is definition, host.[[SlotNames]] is slotNames.
    c. If shadowInit is not empty, set host.[[ShadowRoot]] to ? host.attachShadow(shadowInit) (calling the attachShadow method found on host).
-2. Define on C a static getter `observedAttributes` that returns a new Array containing, for each d of definition in order, the ASCII lowercase of d.[[Attribute]] if it is not empty, otherwise of d.[[Name]].
+2. Define on C a static getter `observedAttributes` that returns a new Array containing, for each d of definition in order, the result of String.prototype.toLowerCase (full Unicode default case conversion, not only ASCII) applied to d.[[Attribute]] if it is not empty, otherwise to d.[[Name]].
 3. Define on C.prototype the methods `connectedCallback` ([[ref:sec-host-connected]]), `disconnectedCallback` ([[ref:sec-host-disconnected]]), `attributeChangedCallback` ([[ref:sec-host-attribute-changed]]), `addEventListener` and `removeEventListener` ([[ref:sec-host-event-listeners]]).
-4. For each d of definition, define on C.prototype an accessor property named d.[[Name]] with get HostPropGet(d.[[Name]]) and set HostPropSet(d.[[Name]]) ([[ref:sec-host-prop-accessors]]).
-5. For each name of exportNames, define on C.prototype an accessor property named name with no setter, whose getter, called on host, returns host.[[Instance]][name] if host.[[Instance]] is not empty, and undefined otherwise.
+4. For each d of definition, define on C.prototype an accessor property named d.[[Name]] with get HostPropGet(d.[[Name]]) and set HostPropSet(d.[[Name]]) ([[ref:sec-hostpropget]], [[ref:sec-hostpropset]]).
+5. For each name of exportNames, do
+   a. If definition contains a Record whose [[Name]] is name (which happens when the `props` configuration lists an export name), the behavior is implementation-defined (Annex E).
+   b. Define on C.prototype an accessor property named name with no setter, whose getter, called on host, returns host.[[Instance]][name] if host.[[Instance]] is not empty, and undefined otherwise.
 6. If extend is not empty, set C to ? Call(extend, undefined, « C »).
 7. Set component.element to C.
 8. Return C.
@@ -25,7 +29,9 @@ The internal methods and properties that the implementation uses to hold the int
 - [[req:ce.class.shadow-default]] When the configuration has no `shadow` property, or `shadow: "open"`, the constructor MUST attach an open shadow root to the element: `element.shadowRoot` is a ShadowRoot whose mode is `"open"` as soon as the element is constructed, before it is connected and before the component instance exists.
 - [[req:ce.class.shadow-none]] With `shadow: "none"`, the constructor MUST NOT attach a shadow root: `element.shadowRoot` stays null, and the component instance renders into the element itself ([[ref:sec-host-connected]]).
 - [[req:ce.class.shadow-init]] With a `shadow` object literal, the constructor MUST call `attachShadow` with the value of that object literal (for example `{ mode: "closed" }`), and render into the shadow root it returns even when that shadow root is closed (and `element.shadowRoot` is therefore null).
-- [[req:ce.class.observed-attributes]] The `observedAttributes` of the class MUST be the lowercased attribute names of the props definition, in its order: the `attribute` of a prop when configured, otherwise the prop name.
+- [[req:ce.class.observed-attributes]] The `observedAttributes` of the class MUST be the attribute names of the props definition, lowercased with String.prototype.toLowerCase (so that, for example, `Äb` becomes `äb`), in the order of the props definition: the `attribute` of a prop when configured, otherwise the prop name.
+
+The position in that order of prop names that are array indices (for example `'1'` in `let { '1': one } = $props()`) is implementation-defined (Annex E).
 - [[req:ce.class.exports]] For each export name, the element MUST have a getter-only property that returns the current value of that export of the hosted instance, and undefined while there is no hosted instance (before the instance is created, and after it is destroyed).
 - [[req:ce.class.extend]] When the configuration has an `extend` function, it MUST be called once, when the module is evaluated, with the class C as its only argument, and the class it returns MUST be the one defined for the tag and stored as `Component.element`. Members added by the returned class (methods, fields, static properties such as `formAssociated`) are available on every element, including before the component instance exists.
 
@@ -52,14 +58,18 @@ ConvertHostValue(d, value, direction)
 7. Return value.
 ```
 
-### HostPropGet ( name ) and HostPropSet ( name ) {#sec-host-prop-get-set}
+### HostPropGet ( name ) {#sec-hostpropget}
 
 ```algorithm
 HostPropGet(name), called on host
 1. Let instance be host.[[Instance]].
 2. If instance is not empty and instance has a property name, return instance[name].
 3. Return host.[[Data]][name] (undefined if absent).
+```
 
+### HostPropSet ( name ) {#sec-hostpropset}
+
+```algorithm
 HostPropSet(name), called on host with argument value
 1. Let d be the Record of host.[[Definition]] whose [[Name]] is name.
 2. Set value to ConvertHostValue(d, value, none).
@@ -67,7 +77,7 @@ HostPropSet(name), called on host with argument value
 4. Let instance be host.[[Instance]].
 5. If instance is empty, return.
 6. If instance has an accessor property name ([[ref:ce.compile.accessors]]), set instance[name] to value.
-7. Else perform SetInstanceProp(instance, name, value).
+7. Else perform SetInstanceProp(instance, name, value) ([[ref:sec-setinstanceprop]]).
 ```
 
 - [[req:ce.prop.get]] Reading a prop property of an element MUST return the current value of the prop in the hosted instance when the prop is a declared prop and an instance exists; otherwise it returns the value last stored for that name by a property assignment, an attribute or the initial attributes (or undefined).

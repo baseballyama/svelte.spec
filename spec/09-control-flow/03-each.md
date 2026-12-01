@@ -32,7 +32,7 @@ The parts of an each block are:
 
 In addition to [[ref:sec-blocks-syntax-errors]]:
 
-- [[req:each.pattern]] When `as` and white space are followed by neither an identifier nor `{` or `[`, the code is `expected_pattern`. A `{` or `[` that does not start a valid destructuring pattern is rejected with `js_parse_error`.
+- [[req:each.pattern]] The context is read with `@Pattern`, and the codes are those of ExternalPattern ([[ref:sec-externalpattern]]): when `as` and white space are followed by a template reserved word (as in `{#each items as class}`), the code is `unexpected_reserved_word` ([[ref:sec-identifier-syntax-errors]]); when they are followed by neither an identifier nor `{` or `[`, the code is `expected_pattern`; a `{` or `[` whose brackets do not match is rejected with `expected_token`, one that is not closed before the end of the source text with `unexpected_eof` ([[ref:block.eof-in-tag]]), and one that does not start a valid destructuring pattern with `js_parse_error`.
 - [[req:each.index-identifier]] When `,` (and optional white space) is not followed by an identifier, the code is `expected_identifier`; when it is followed by a reserved word, the code is `unexpected_reserved_word` ([[ref:sec-identifier-syntax-errors]]).
 - [[req:each.else-duplicate]] When a second `{:else}` continuation tag occurs in an each block, the code is `block_duplicate_clause`.
 - [[req:each.continuation-invalid]] When the `:` of a continuation tag of an each block is not immediately followed by `else`, or `else` is not followed by optional white space and `}` (for example `{:else if x}`), the code is `expected_token`.
@@ -55,8 +55,8 @@ IsKeyedEachBlock(block)
 ### Scope {#sec-each-block-scope}
 
 - [[req:each.scope]] The collection expression and the else fragment are in the scope that encloses the each block. The context pattern, the index, the key expression and the body are in a new scope, child of the enclosing scope, in which the identifiers of the context pattern and the index are declared ([[ref:sec-scopes]]). Within it these declarations shadow bindings of the same names in enclosing scopes; outside it they are not visible.
-- [[req:each.context-bindings]] Each identifier declared by the context pattern is an **each item binding**. In runes mode, an assignment or `bind:` directive whose target is such an identifier is rejected with `each_item_invalid_assignment` ([[ref:scope.assign.each-item]]); assignments to members of it, and bindings to members of it, are allowed ([[ref:scope.assign.allowed]]).
-- [[req:each.index-binding]] The index is a constant binding: an assignment to it is rejected with `constant_assignment` ([[ref:scope.assign.const]]).
+- [[req:each.context-bindings]] Each identifier declared by the context pattern is an **each item binding**. In runes mode, an assignment or `bind:` directive (including `bind:this`) whose target is such an identifier is rejected with `each_item_invalid_assignment` ([[ref:scope.assign.each-item]]); assignments to members of it, and bindings to members of it, are allowed ([[ref:scope.assign.allowed]]).
+- [[req:each.index-binding]] The index is a constant binding: an assignment to it is rejected with `constant_assignment` ([[ref:scope.assign.const]]), and a `bind:` directive whose target is the index is rejected with `constant_binding` ([[ref:scope.assign.binding-const]]), in runes mode and in legacy mode.
 
 > NOTE: The reference implementation accepts a destructuring assignment whose target pattern contains an each item binding, as in `[item] = [x]`, although it is a reassignment of the each item binding. [[ref:scope.assign.each-item]] rejects it; the conformance test is an expected failure of the reference implementation.
 
@@ -68,7 +68,7 @@ IsKeyedEachBlock(block)
 
 ## Static semantics: warnings {#sec-each-block-warnings}
 
-- [[req:each.bind-rest]] Emit a compile warning with code `bind_invalid_each_rest` for each `bind:` directive whose expression is a member expression whose innermost object is an identifier declared, by the context pattern of an enclosing each block, inside a rest element (`...rest`). Such a binding writes to the object or array created by the rest element, not to the item.
+- [[req:each.bind-rest]] Emit a compile warning with code `bind_invalid_each_rest` for each `bind:` directive whose expression is an identifier, or a member expression whose innermost object is an identifier, that is declared by the context pattern of an enclosing each block inside a rest element (the rest identifier itself, as in `...rest`, or an identifier of a pattern nested in it, as in `...[third]`). Such a binding writes to the object or array created by the rest element, not to the item. In runes mode the identifier form is rejected earlier by [[ref:each.context-bindings]], so the warning is emitted for it only in legacy mode.
 
 ## Runtime semantics: client {#sec-each-block-runtime}
 
@@ -110,28 +110,30 @@ CreateEachBlock(block, anchor)
       iii. If the component is compiled in development mode, then
          1. Let again be ? EachItemKey(block, value, i).
          2. If SameValueZero(key, again) is false, throw a runtime error with code each_key_volatile.
-      iv. If keys contains an element k such that SameValueZero(k, key) is true, throw a runtime error with code each_key_duplicate.
-      v. Append key to keys.
-      vi. If items contains an item whose [[Key]] is SameValueZero to key, then
+      iv. Append key to keys.
+      v. If items contains an item whose [[Key]] is SameValueZero to key, then
          1. Perform Set(item.[[Value]], value) and Set(item.[[Index]], i).
          2. If item.[[Effect]] is paused because its outro transitions are running, perform ResumeEffect(item.[[Effect]]).
-      vii. Else,
+      vi. Else,
          1. Let item be the Record { [[Key]]: key, [[Value]]: CreateSource(value), [[Index]]: CreateSource(i), [[Effect]]: empty }.
          2. Set item.[[Effect]] to CreateEffect(branch, a closure that instantiates the body of block with the context pattern bound to Get(item.[[Value]]) and the index bound to Get(item.[[Index]])).
          3. Append item to items.
-   e. For each item of items whose [[Key]] is not SameValueZero to an element of keys, and that is not already paused, do
+   e. If keys contains two elements k1 and k2 at different positions such that SameValueZero(k1, k2) is true, throw a runtime error with code each_key_duplicate.
+   f. For each item of items whose [[Key]] is not SameValueZero to an element of keys, and that is not already paused, do
       i. Perform PauseEffect(item.[[Effect]]). When its outro transitions have finished (immediately if there are none), remove item from items and perform DestroyEffect(item.[[Effect]]).
-   f. Move DOM nodes so that, for the items whose keys are in keys, the content of the items appears before anchor in the order of keys.
-   g. If length is 0 and block has an else fragment, then
+   g. Move DOM nodes so that, for the items whose keys are in keys, the content of the items appears before anchor in the order of keys.
+   h. If length is 0 and block has an else fragment, then
       i. If fallback is empty, set fallback to CreateEffect(branch, a closure that instantiates the else fragment before anchor).
       ii. Else if fallback is paused, perform ResumeEffect(fallback).
-   h. Else if fallback is not empty and not paused, then
+   i. Else if fallback is not empty and not paused, then
       i. Perform PauseEffect(fallback). When its outro transitions have finished, perform DestroyEffect(fallback) and set fallback to empty.
-   i. Return unused.
+   j. Return unused.
 4. Return unused.
 ```
 
 The context pattern is bound to the item's value as by a [BindingPattern](https://tc39.es/ecma262/2025/#prod-BindingPattern): each identifier it declares reads, when evaluated, the corresponding part of Get(item.`[[Value]]`), evaluating a default value only when the corresponding part is `undefined`. In runes mode, `[[Value]]` is a source with the equality of [[ref:sec-state-equality]], so a reused item is not updated when its new value is the same value.
+
+Because the duplicate check (step 3.e) follows the loop, the keys of all elements, and in development mode the volatility checks of all elements, are computed before `each_key_duplicate` is thrown: when an earlier element has a duplicate key and a later element has a volatile key, development mode throws `each_key_volatile`. Whether the content of the items is instantiated before `each_key_duplicate` is thrown is implementation-defined (Annex E); the reference instantiates it.
 
 #### Collections {#sec-each-block-collections}
 
@@ -146,7 +148,10 @@ The context pattern is bound to the item's value as by a [BindingPattern](https:
 - [[req:each.render]] The content of an each block MUST be one instance of the body per element of the list, in list order, each with the context bound to the element and the index bound to its position.
 - [[req:each.no-context]] An each block without a context renders the body once per element; only the index (if declared) is available to the body.
 - [[req:each.fallback]] When the list is empty and the block has an else fragment, the content MUST be the else fragment. When the list becomes non-empty, the else fragment's content MUST be removed (after its outro transitions).
-- [[req:each.context-pattern]] When the context is a destructuring pattern, each declared identifier MUST evaluate to the corresponding part of the element, with default values applied to parts that are `undefined` and rest elements collecting the remaining properties or elements.
+- [[req:each.context-pattern]] When the context is a destructuring pattern, each declared identifier MUST evaluate to the corresponding part of the element, with default values applied to parts that are `undefined` and rest elements collecting the remaining properties or elements. A default value MAY refer to identifiers declared earlier in the same pattern.
+- [[req:each.context-pattern.tdz]] As for a BindingPattern, an identifier of the context pattern is not initialized before the part of the pattern that declares it: when a default value that is evaluated refers to an identifier declared later in the same pattern (as `c` in `{ a, b = c, c }`), the evaluation MUST throw a ReferenceError.
+
+> NOTE: In production mode the reference client binds the identifiers of a destructuring context to getter functions, and a default value that refers to a later identifier reads that function instead of throwing; for `{ a, b = c, c }` the identifier `b` evaluates to the source text of the compiled getter. Development mode and server rendering throw a ReferenceError. This is a defect of the reference implementation; the conformance test `each-destructuring-default-tdz` (production mode, client) is an expected failure.
 - [[req:each.item.reactive]] The body of an item MUST reflect the current element of the list at the item's position: changes of the element itself (when the collection changes), and changes of deeply reactive state inside the element, update the content.
 - [[req:each.bind-member]] A `bind:` directive whose expression is a member of the context (as in `bind:value={item.name}`), or a member of the collection accessed through the index (as in `bind:value={items[i].name}`), MUST write the bound value to that member of the element.
 
@@ -184,13 +189,18 @@ An unkeyed each block uses the index as the key ([[ref:sec-eachitemkey]]). There
 
 - [[req:each.remove-transition]] The content of a removed item, and of an else fragment that is removed, MUST stay in the DOM until its outro transitions have finished ([[ref:sec-transitions]]).
 
+> NOTE: When an each block is the only child of an element, the reference implementation removes all items at once by emptying that element when every remaining item is removed and none of them has outro transitions. This also removes the content of items that are still outroing from an earlier update. This is a defect of the reference implementation; the conformance test `each-controlled-outro` is an expected failure. The same block followed by a sibling node behaves as specified.
+
 ## Runtime semantics: server {#sec-each-block-server}
 
 - [[req:each.server]] Server rendering MUST output, for each element of EachCollectionToList(*value*) in order, the HTML of the body with the context and index bound as in [[ref:each.render]]; if the list is empty and the block has an else fragment, the HTML of the else fragment.
 - [[req:each.server.key]] Server rendering MUST NOT evaluate the key expression.
 
-> NOTE: The reference server renderer converts the collection differently: a falsy value gives an empty list, a value whose `length` property is not `undefined` is indexed from 0 to `length` - 1, and any other value is passed to `Array.from`. This agrees with EachCollectionToList except for values that have both a `length` property and an iterator that yields something else; for a string containing code points outside the Basic Multilingual Plane it renders one item per UTF-16 code unit, so the server and the client disagree. This is a defect of the reference implementation; the server mode of the conformance test `each-collection-string-code-points` is an expected failure.
+> NOTE: The reference server renderer converts the collection differently: a falsy value gives an empty list, a value whose `length` property is not `undefined` is indexed from 0 to `length` - 1, and any other value is passed to `Array.from`. This agrees with EachCollectionToList except in two cases. First, for an array-like whose `length` is not a non-negative integer Number (for example `2.5`, `-1`, `'0'` or `null`), the server does not apply ToLength: it renders an item for each integer index below the raw `length` (three items for `2.5`), and, because it tests `length !== 0`, it renders neither items nor the else fragment for `'0'`, `-1` or `null`, where the client renders the else fragment. Second, for values that have both a `length` property and an iterator, the server indexes by `length` instead of iterating; for a string containing code points outside the Basic Multilingual Plane it renders one item per UTF-16 code unit, so the server and the client disagree. This is a defect of the reference implementation; the server modes of the conformance tests `each-collection-string-code-points`, `each-collection-length-and-iterator` and `each-collection-array-like-length` are expected failures.
 
 ## Runtime semantics: hydration {#sec-each-block-hydration}
 
 - [[req:each.hydrate.mismatch]] When, during hydration, the server rendered the else fragment but the client list is not empty, or the server rendered items but the client list is empty, the implementation MUST remove the server-rendered content of the block and render the block as on the client, without throwing.
+- [[req:each.hydrate.count]] When, during hydration, the server rendered *n* > 0 items and the client list has *m* > 0 elements with *m* ≠ *n*, the block MUST end up with the content of the *m* items in list order, as if rendered by the client, without throwing.
+
+> NOTE: The reference implementation adopts the server-rendered items for the positions that both have; when it reaches the end of the server-rendered items it stops hydrating and creates the remaining items, and it removes server-rendered content after the last client item.

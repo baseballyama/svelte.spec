@@ -1,3 +1,4 @@
 {const x = $state.snapshot({ a: 1 })}
 {const y = $effect.tracking()}
-{x.a} {y}
+{const w = $inspect(1)}
+{x.a} {y} {typeof w}

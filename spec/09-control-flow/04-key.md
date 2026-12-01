@@ -29,18 +29,20 @@ CreateKeyBlock(block, anchor)
 1. Let slot be CreateBranchSlot(anchor).
 2. Perform CreateEffect(block, a closure that performs the following steps when run):
    a. Let key be ? Evaluate(the key expression of block).
-   b. If the component is in legacy mode and key is an Object, set key to a new ordinary object.
+   b. If the component is in legacy mode, key is an Object and IsCallable(key) is false, set key to a new ordinary object.
    c. Perform UpdateBranchSlot(slot, key, a closure that instantiates the content of block before its argument).
    d. Return unused.
 3. Return unused.
 ```
 
-The block effect depends on the signals read while evaluating the key expression, and runs again when one of them changes. Step 2.b gives every evaluation of an object key in legacy mode a fresh key, so that the content is recreated whenever the block runs again ([[ref:sec-annex-b-legacy]]).
+The block effect depends on the signals read while evaluating the key expression, and runs again when one of them changes. Step 2.b gives every evaluation of a non-callable object key in legacy mode a fresh key, so that the content is recreated whenever the block runs again ([[ref:sec-annex-b-legacy]]). A function key is compared like any other key.
 
 - [[req:key.initial]] The content of a key block MUST be its fragment, rendered once.
 - [[req:key.change]] When the block runs again and the key is not equal (SameValueZero) to the previous key, the existing content MUST be destroyed (after its outro transitions) and the content MUST be created anew: elements are new DOM nodes, and components inside it are instantiated again. Without outro transitions, the teardown functions of effects in the old content run before the effects of the new content.
 - [[req:key.equality]] Keys are compared with SameValueZero: a key that is `NaN` again, or that changes between `+0` and `-0`, is unchanged.
 - [[req:key.same]] When the block runs again and the key is equal (SameValueZero) to the previous key, the content MUST be kept; only the parts that depend on changed state are updated.
+- [[req:key.legacy-object]] In legacy mode, when the key is an object that is not callable, the content MUST be created anew each time the block runs again, even if the key is the same object (for example after `obj.x += 1` or `obj = obj`). A key that is a function or a primitive is compared as in [[ref:key.equality]], so the content is kept when the same value is assigned again.
+- [[req:key.resume-outro]] When the block runs again and the key is equal (SameValueZero) to the key of earlier content that is still in the DOM because its outro transitions are running, the outro MUST be aborted and that content kept (its DOM nodes are not recreated), and the content of the current key MUST be removed after its outro transitions.
 - [[req:key.transition]] When the key changes and the old content has outro transitions, the new content MUST be created immediately and inserted after the old content, which stays in the DOM until its outro transitions have finished. Intro transitions of the new content play ([[ref:sec-transitions]]).
 
 ## Runtime semantics: server {#sec-key-block-server}

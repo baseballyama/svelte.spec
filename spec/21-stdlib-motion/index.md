@@ -43,13 +43,12 @@ CreateFrameTask(callback)
 
 ### RunFrameTasks ( ) {#sec-runframetasks}
 
-In each animation frame in which RunFrameTasks runs, the implementation performs, for each frame task task whose [[Active]] is true and that was created before the frame started:
+In each animation frame in which RunFrameTasks runs, the implementation reads the current time once, as now, and then performs RunFrameTask(task, now) for each frame task task whose [[Active]] is true and that was created before the frame started (whether a task created by a callback during the frame also runs in that frame is implementation-defined). All the frame tasks of one run of RunFrameTasks are therefore called with the same time.
 
 ```algorithm
-RunFrameTask(task)
-1. Let now be the current time.
-2. Let continue be ? Call(task.[[Callback]], undefined, « now »).
-3. If ToBoolean(continue) is false, then
+RunFrameTask(task, now)
+1. Let continue be ? Call(task.[[Callback]], undefined, « now »).
+2. If ToBoolean(continue) is false, then
    a. Set task.[[Active]] to false.
    b. Resolve task.[[Promise]] with undefined.
 ```
@@ -68,6 +67,6 @@ An aborted task's [[Promise]] is never settled.
 - [[req:lib.motion.frame.next-frame]] The callback of a frame task MUST NOT be called synchronously by the operation that creates the task: it is first called in the next animation frame, with the current time of that frame.
 - [[req:lib.motion.frame.abort]] The callback of an aborted frame task MUST NOT be called again, and its promise MUST NOT be settled.
 
-The order in which the callbacks of several frame tasks run within one animation frame, and the behavior when a callback throws (the reference stops running the frame tasks of that frame and does not schedule further frames until a new frame task is created after the throwing task has been aborted), are implementation-defined (Annex E).
+The order in which the callbacks of several frame tasks run within one animation frame, whether RunFrameTasks may run more than once in one animation frame (the reference runs it twice in the next frame when a frame task is aborted and another is created before that frame, each run reading the current time again, so the callback of the new task is called twice), and the behavior when a callback throws (the reference stops running the frame tasks of that frame and does not schedule further frames until a new frame task is created after the throwing task has been aborted), are implementation-defined (Annex E).
 
 > NOTE: Server rendering has no animation frames. In the reference implementation, frame tasks created on the server never run, so the values of `Spring` and `Tween` objects used during server rendering change only through the operations that complete synchronously (an instant `set`, a `set` with `duration` 0, or the `target` value itself). Whether frame tasks run outside a browser is implementation-defined (Annex E).

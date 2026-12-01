@@ -8,7 +8,11 @@ export default defineTest({
 	html: '<p>1 b</p>',
 
 	test({ assert, target, instance, logs }) {
-		assert.deepEqual(Object.keys(instance).sort(), ['a', 'b']);
+		for (const key of ['a', 'b']) {
+			const descriptor = Object.getOwnPropertyDescriptor(instance, key);
+			assert.equal(typeof descriptor.get, 'function');
+			assert.equal(descriptor.enumerable, true);
+		}
 		assert.equal(instance.a, 1);
 		assert.deepEqual(logs, ['effect 1']);
 

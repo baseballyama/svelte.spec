@@ -26,7 +26,7 @@ The **expression** of an HTML tag is the `@Expression`.
 
 *namespace* is the namespace of the fragment that contains the tag ([[ref:sec-namespaces]]).
 
-An HTML tag is **sole** if, after white space processing ([[ref:sec-whitespace]]), it is the only node of the children of a regular element (not `svelte:element`), and its expression contains no `await` expression. The **parent** of a sole HTML tag is that element.
+An HTML tag is **sole** if, after white space processing ([[ref:sec-whitespace]]), it is the only node of the children of a regular element (not `svelte:element`), and its expression is not asynchronous: it contains no suspending `await` expression ([[ref:sec-issuspendingawait]]), and it does not reference (directly, or inside a function in the expression) a binding whose initialization is asynchronous, that is, a binding of the instance script that depends on a script step ([[ref:sec-async-script-steps]]), or a binding declared by a const tag or a declaration tag that is evaluated asynchronously because of a suspending `await` expression. The last two cases arise only with `experimental.async`. The **parent** of a sole HTML tag is that element.
 
 ```algorithm
 RenderHtmlTag(tag, anchor, namespace)
@@ -48,23 +48,27 @@ RenderHtmlTag(tag, anchor, namespace)
 
 - [[req:html-tag.insert]] An HTML tag MUST insert the nodes obtained by parsing the String value of its expression as an HTML fragment, at the position of the tag, without escaping (markup in the String becomes elements).
 - [[req:html-tag.nullish]] When the expression evaluates to `undefined` or `null`, nothing MUST be inserted.
-- [[req:html-tag.tostring]] A value that is not a String and not nullish MUST be converted with ToString (for example a number, or an object with a `toString` method).
+- [[req:html-tag.tostring]] A value that is not a String, not a Symbol and not nullish MUST be converted with ToString (for example a number, or an object with a `toString` method).
 - [[req:html-tag.siblings]] The inserted nodes MUST be siblings of the other nodes of the containing fragment, between the nodes that precede and follow the tag; they are not wrapped in an element.
 - [[req:html-tag.update]] When the value of the expression changes, the nodes inserted for the previous value MUST be removed and the nodes for the new value inserted in their place. When the new value is strictly equal (`===`) to the previous one, the DOM is not changed.
 - [[req:html-tag.namespace]] Inside an SVG element (or a fragment in the SVG namespace), the HTML MUST be parsed in the SVG namespace, so that the inserted elements are SVG elements; likewise in the MathML namespace.
-- [[req:html-tag.only-child]] When the HTML tag is sole, its value MUST be parsed with its parent as the fragment parsing context, and an update MUST replace all children of the parent. Otherwise the value MUST be parsed in a `template` element (or an `svg` or `math` element in those namespaces). The difference is observable: `<table>{@html '<tr>...</tr>'}</table>` produces an implicit `tbody`, while the same tag followed by a sibling inserts the `tr` directly.
+- [[req:html-tag.only-child]] When the HTML tag is sole, its value MUST be parsed with its parent as the fragment parsing context, and an update MUST replace all children of the parent. Otherwise the value MUST be parsed in a `template` element (or an `svg` or `math` element in those namespaces). The difference is observable: `<table>{@html '<tr>...</tr>'}</table>` produces an implicit `tbody`, while the same tag followed by a sibling, inside a `svelte:element`, or with an asynchronous expression, inserts the `tr` directly.
 - [[req:html-tag.scripts]] `script` elements inserted by an HTML tag MUST NOT be executed.
 
 ## Runtime semantics: server {#sec-html-tag-server}
 
-- [[req:html-tag.server]] On the server, an HTML tag MUST output the result of ToString of the value of its expression verbatim, without escaping; `undefined` and `null` output nothing.
+- [[req:html-tag.server]] On the server, an HTML tag MUST output the result of ToString of the value of its expression verbatim, without escaping, for a value that is not a Symbol; `undefined` and `null` output nothing.
+
+The result for a Symbol value is implementation-defined (Annex E). On the client, setting `innerHTML` to a Symbol throws a `TypeError`; the reference implementation's server rendering converts the value with `String(value)` and outputs the Symbol's description (`Symbol(s)`) instead.
 
 ## Runtime semantics: hydration {#sec-html-tag-hydration}
 
 - [[req:html-tag.hydrate.adopt]] When hydrating, an HTML tag MUST adopt the nodes that server rendering produced for it, without parsing its value again.
-- [[req:html-tag.hydrate.mismatch]] When the value computed on the client differs from the value rendered on the server, the server-rendered nodes MUST be kept (the client value is ignored); the DOM changes only when the value changes after hydration.
-- [[req:html-tag.hydrate.warning]] In development mode (both the server rendering and the client), when the client value differs from the server value, the client MUST emit the runtime warning `hydration_html_changed`, unless the HTML tag is preceded by a `svelte-ignore hydration_html_changed` comment ([[ref:sec-diagnostic-codes]]).
+- [[req:html-tag.hydrate.mismatch]] When the value computed on the client differs from the value rendered on the server and its string value on the client is not empty, the server-rendered nodes MUST be kept (the client value is ignored); the DOM changes only when the value changes after hydration, and then as on the client ([[ref:hydrate.html.kept]], [[ref:hydrate.html.update]]).
+- [[req:html-tag.hydrate.warning]] In development mode (both the server rendering and the client), when the client value differs from the server value and is not empty, the client MUST emit the runtime warning `hydration_html_changed`, unless the HTML tag is preceded by a `svelte-ignore hydration_html_changed` comment ([[ref:sec-diagnostic-codes]]).
 
-> NOTE: The reference implementation violates [[ref:html-tag.hydrate.mismatch]] when exactly one of the two values is empty (`undefined`, `null` or `""`). When the server value is non-empty and the client value is empty, it emits `hydration_mismatch` instead of `hydration_html_changed`, abandons hydration and renders the component again on the client, so the server nodes are lost. When the server value is empty and the client value is non-empty, it emits `hydration_html_changed` but takes ownership of the hydration anchor that follows the tag, so later values are never inserted. These are defects of the reference implementation.
+When the string value on the client is empty (`undefined`, `null` or `""`) and the server rendered a non-empty value, what hydration does is implementation-defined, as in [[ref:sec-hydration-repairs]] (Annex E). The reference implementation emits `hydration_mismatch`, abandons hydration and renders the component again on the client.
+
+> NOTE: When the server value is empty and the client value is not, the reference implementation keeps the (empty) server content and emits `hydration_html_changed` as required, but it takes ownership of the hydration anchor that follows the tag, so a later change of the value is never inserted. This violates [[ref:html-tag.hydrate.mismatch]] and [[ref:hydrate.html.update]] and is a defect of the reference implementation.
 
 > NOTE: The comparison of [[ref:html-tag.hydrate.warning]] uses a hash of the server value that the server embeds in a hydration marker in development mode; the hash function and its collisions are implementation-defined, and carriage return characters are ignored by the reference implementation's hash.

@@ -49,13 +49,21 @@ The effect of step 3 runs during the flush that creates the element, after the e
 
 ### The intro option of mount and hydrate {#sec-transition-intro-option}
 
-- [[req:transition.intro.mount-option]] `mount(component, options)` ([[ref:sec-api-mount]]) MUST set IntrosEnabled to the value of `options.intro` while it instantiates the component synchronously, and restore it afterwards. When `options.intro` is `undefined` it defaults to `true`. Intros of elements created while IntrosEnabled is false do not play, whether local or global.
+- [[req:transition.intro.mount-option]] `mount(component, options)` ([[ref:sec-api-mount]]) MUST set IntrosEnabled to the value of `options.intro` while it instantiates the component synchronously; IntrosEnabled is true again when `mount` returns. When `options.intro` is `undefined` it defaults to `true`. Intros of elements created while IntrosEnabled is false do not play, whether local or global.
 - [[req:transition.intro.hydrate-option]] `hydrate(component, options)` MUST behave in the same way, except that `options.intro` defaults to `false`: by default no intro plays for content created by hydration.
 - [[req:transition.intro.after-mount]] The intro option MUST only affect elements created while the component is instantiated by `mount` or `hydrate`. Content created later, by updates, plays its intros as specified above.
+
+The value of IntrosEnabled for the rest of an instantiation with intros disabled, after a nested call of `mount` or `hydrate` made synchronously during it (for example from the top level of a component's script), is implementation-defined (Annex E). The reference sets IntrosEnabled to true when the nested call returns, instead of restoring false.
+
+> NOTE: In the reference, a `<svelte:element>` ([[ref:sec-svelte-element]]) sets IntrosEnabled to true after each run of its block, including the first run during `mount` with `intro: false` and during `hydrate` with the default `intro`. Because the reference creates the transition managers of a template after all of the template's DOM, including the `<svelte:element>`, the intros of the elements of the component that contains the `<svelte:element>` then play, whether they come before or after it, as do the intros of content created later in the same instantiation. This specification treats that as a bug of the reference: [[ref:transition.intro.mount-option]] and [[ref:transition.intro.hydrate-option]] apply whatever the content contains. The tests `13-transitions/intro-svelte-element-mount-false` and `13-transitions/intro-svelte-element-hydrate` are proposed expected failures.
 
 ## Outros {#sec-outros}
 
 When a construct removes a removable unit *U* because of a change of state, it does not remove *U*'s DOM nodes immediately. It performs PauseTransitions(*U*, *done*), where *done* destroys *U* ([[ref:sec-destroyeffect]]) and removes its DOM nodes. This is how PauseEffect ([[ref:sec-pauseeffect]]) handles transitions.
+
+An each block ([[ref:sec-each-block]]) is the exception: the items that one update removes form an **outro group**. The each block performs PauseTransitions(*I*, *done*) for each item *I* of the group, where *done* only marks *I* as finished, and destroys all the items of the group, which removes their DOM nodes, when every item of the group is finished ([[ref:transition.outro.each-group]]).
+
+When *done* is called after an outro finishes, outside a flush, *U* is destroyed with TeardownView ([[ref:sec-teardown-view]]) set to the teardown view of the flush that called PauseTransitions(*U*, *done*), with no derived values cached in it ([[ref:transition.outro.teardown-view]]).
 
 ### TransitionsOf ( U ) {#sec-transitionsof}
 
@@ -68,7 +76,7 @@ PauseTransitions(U, done)
 1. Let managers be TransitionsOf(U).
 2. Let remaining be the number of elements of managers.
 3. If remaining is 0, call done and return.
-4. For each manager M of managers, in tree order, do
+4. For each manager M of managers, in an implementation-defined order (Annex E), do
    a. Perform TransitionOut(M, a closure that performs the following steps):
       i. Set remaining to remaining - 1.
       ii. If remaining is 0, call done.
@@ -95,7 +103,7 @@ TransitionIn(manager)
 1. Let element be manager.[[Element]].
 2. Set element.inert to manager.[[InitialInert]].
 3. If manager.[[Intro]] is false, then
-   a. If manager.[[OutroRun]] is not empty, perform AbortRun(manager.[[OutroRun]]) and ResetRun(manager.[[OutroRun]]).
+   a. If manager.[[OutroRun]] is not empty, perform AbortRun(manager.[[OutroRun]]) ([[ref:sec-abortrun]]) and ResetRun(manager.[[OutroRun]]) ([[ref:sec-resetrun]]).
    b. Return.
 4. If manager.[[Outro]] is false and manager.[[IntroRun]] is not empty, perform AbortRun(manager.[[IntroRun]]).
 5. Let config be ? GetTransitionConfiguration(manager).
@@ -129,13 +137,18 @@ When content is destroyed without PauseTransitions (because it is removed togeth
 
 ### Requirements {#sec-outros-requirements}
 
-- [[req:transition.outro.wait]] When a removable unit is removed and TransitionsOf the unit is not empty, all DOM nodes of the unit, including elements without transitions, MUST stay in the document until every outro started for it has finished, and MUST then be removed.
+- [[req:transition.outro.wait]] When a removable unit is removed and TransitionsOf the unit is not empty, all DOM nodes of the unit, including elements without transitions, MUST stay in the document until every outro started for it has finished, and MUST then be removed (for the items of an each block, when the other items of the same outro group can be removed too, [[ref:transition.outro.each-group]]).
 - [[req:transition.outro.immediate]] When TransitionsOf a removed unit is empty, its DOM nodes MUST be removed during the flush that removes it.
 - [[req:transition.outro.local]] A local outro MUST play when the removable unit that its element is directly in is removed, and MUST NOT play when its element is removed as part of an enclosing unit in which it is not directly in (its element is then removed together with that unit, without waiting for it).
 - [[req:transition.outro.global]] A global outro MUST play when any removable unit containing its element is removed.
 - [[req:transition.outro.inert]] While an outro of an element runs, the element's `inert` property MUST be true. When the element's content is selected again, its `inert` property MUST be restored to the value it had when the element was created.
 - [[req:transition.outro.in-only]] An `in:` directive MUST NOT delay the removal of its element.
 - [[req:transition.outro.resume]] When a removable unit is selected again while it is being removed, its DOM nodes MUST be kept, and TransitionIn MUST be performed for each manager of TransitionsOf the unit: bidirectional transitions reverse ([[ref:sec-transition-reversal]]), `out:` outros are aborted, and `in:` intros play from the start.
+- [[req:transition.outro.each-group]] When an update of an each block removes several items and TransitionsOf at least one of them is not empty, no item of that outro group MUST be removed from the document before the outros of all items of the group have finished, including items whose outros finish during the update and items for which TransitionsOf is empty; the items of the group MUST then be removed together.
+- [[req:transition.outro.each-group-resume]] When an item of an outro group is selected again while the group is being removed, it MUST leave the group; if no other item of the group still has an outro running, the other items of the group MUST be removed during the update that selects it.
+- [[req:transition.outro.teardown-view]] When content is destroyed because its outros have finished, its teardown functions (including those of `$effect` and `onDestroy`) MUST see each source written by the batch whose flush started the removal with the value that source had before that batch, and every other source with its current value; deriveds are evaluated through that view, ignoring values cached for it before the outros finished.
+
+> NOTE: A source written by the batch that started the removal is seen with its value from before that batch even if it has been written again since. This differs from other teardowns that run outside a flush ([[ref:reactivity.effect.teardown-current-values-outside-flush]]), which see current values.
 - [[req:transition.outro.nested-global-resume]] When a unit is selected again while it is being removed, the global transitions of elements in scoping blocks nested in it MUST also play their intros.
 - [[req:transition.stop]] When content with running transitions is destroyed without waiting for them, the runs MUST be aborted: their styles are removed, and no further `tick` calls and transition events occur for them.
 

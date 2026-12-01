@@ -16,7 +16,7 @@ The rune `$effect.pending()` returns the number of promises that are pending in 
 ```algorithm
 EvaluateEffectPending()
 1. If the current effect is null, throw a runtime error with code effect_pending_outside_reaction.
-2. Let b be the nearest boundary that contains the current effect (a `svelte:boundary`, or the boundary that the implementation places at the root of a mounted component tree), or null.
+2. Let b be the nearest boundary that contains the current effect (a `svelte:boundary`, or the boundary that the implementation places at the root of a mounted component tree), or null. b is null when the current effect belongs to an effect tree that is not inside a mounted component, for example one created by `$effect.root` in a Svelte module outside any component.
 3. If b is null, return 0.
 4. Let count be the reactive value holding the number of pending promises of b, excluding child boundaries.
 5. If the active reaction is not null, perform Get(count) (a tracked read).

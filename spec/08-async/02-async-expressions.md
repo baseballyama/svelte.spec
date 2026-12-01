@@ -39,7 +39,10 @@ CreateAsyncExpression(fn)
    e. Perform AddPendingWork(batch, run, effect).
    f. When promise settles, perform SettleRun(signal, run, outcome), where outcome is the
       fulfillment value or the rejection reason.
-3. When effect is destroyed, every pending run of signal becomes obsolete.
+3. When effect is destroyed, every pending run of signal becomes obsolete, and is removed at once
+   from the pending work of its batch and of its boundary, decrementing the pending counts that
+   AddPendingWork incremented (see [[ref:async.pending.destroyed-work]]). Its promise is no
+   longer waited for.
 4. Return signal.
 ```
 
@@ -64,8 +67,8 @@ AddPendingWork(batch, run, effect)
 
 ```algorithm
 SettleRun(signal, run, outcome)
-1. Remove run from the pending work of its batch and decrement the pending counts that
-   AddPendingWork incremented.
+1. If run is still part of the pending work of its batch, remove it and decrement the pending
+   counts that AddPendingWork incremented.
 2. If run is obsolete, return unused. The outcome is discarded.
 3. If outcome is a rejection, then
    a. Record, in the batch of run, that reading signal throws the rejection reason, which
@@ -87,6 +90,15 @@ When a template node (an expression tag, an attribute, a block, a component with
 - [[req:async.expr.update]] When a dependency of an async expression changes, the expression MUST be evaluated again in the batch of the change, and the DOM MUST show the new value once that batch is committed ([[ref:sec-async-batches]]).
 - [[req:async.expr.destroyed]] When the effect of an async expression is destroyed (for example, because the enclosing `{#if}` branch is removed) while a run is pending, the outcome of that run MUST be ignored: it changes nothing in the DOM and is not reported as an error.
 - [[req:async.error.boundary]] When the promise of a run that is not obsolete rejects, the rejection reason MUST be handled as an error thrown by the content that uses the expression: it is passed to the nearest `svelte:boundary` that handles errors, as specified in [[ref:sec-svelte-boundary]]. This applies to async expressions in the template, to async deriveds and to top-level awaits of instance scripts.
+- [[req:async.error.no-boundary]] When no `svelte:boundary` that handles errors encloses the content, the rejection reason MUST propagate as an error of an effect without a boundary ([[ref:reactivity.error.effect-no-boundary]]): it is thrown out of the flush that processes the settlement, and is therefore reported as an uncaught exception.
+
+> NOTE: A run is obsolete only in the cases listed in [[ref:sec-async-commit]], [[ref:sec-createasyncexpression]] and [[ref:async.abort.discard-outcome]]. In particular, when two batches each start a run of the same expression and the run of the earlier batch settles first, that run is not obsolete: its batch is committed ([[ref:async.batch.overlap]]), and if the run rejected, the rejection is handled as above.
+
+### The expression of an await block {#sec-async-await-block}
+
+The expression of an `{#await}` block ([[ref:sec-await-block]]) is an exception to the rules above. When it contains a suspending await expression, it is still evaluated as an async expression, but the block does not wait for it: the promise of each run is the operand of the await block.
+
+- [[req:async.expr.await-block]] When the expression of an `{#await}` block contains a suspending await expression, the promise of the run of that expression MUST be used as the thenable of the await block, and MUST NOT be pending work of the batch or of any boundary: on creation and on every update, the block shows its pending branch while the run is pending (other changes of the update are applied without waiting for it), then its then or catch branch. On the server, the block is rendered as for any thenable ([[ref:await.server.pending]]): its pending branch, or nothing if it has none.
 
 ## Runtime semantics: dependency tracking across `await` {#sec-async-dependency-tracking}
 
@@ -99,4 +111,7 @@ ECMAScript resumes an async function after an `await` in a new job, in which no 
 
 ## Runtime semantics: warnings {#sec-async-expressions-warnings}
 
-- [[req:async.warn.reactivity-loss]] In development mode, when state is read without `untrack` inside an async function called by an async expression, after an `await` of that function, while no batch is being processed, and the state is not already a direct dependency of the async expression, the runtime MUST emit the runtime warning `await_reactivity_loss` (at most once per run). It MUST NOT emit it for state that is passed as arguments, read before the function's first `await`, or read with `untrack`.
+The warning below concerns `await` expressions that the implementation compiles: those in components and in `.svelte.js`/`.svelte.ts` modules. An async function in a plain JavaScript module is not compiled, so reads after its `await`s are not detected.
+
+- [[req:async.warn.reactivity-loss]] In development mode, when state is read without `untrack` inside an async function called by an async expression, after an `await` of that function that is in a component or in a `.svelte.js`/`.svelte.ts` module, while no batch is being processed, and the state is not already a direct dependency of the async expression, the runtime MUST emit the runtime warning `await_reactivity_loss` (at most once per run). It MUST NOT emit it for state that is passed as arguments, read before the function's first `await`, or read with `untrack`.
+- [[req:async.warn.reactivity-loss-ignore]] The warning MUST NOT be emitted for reads that follow an `await` covered by a `svelte-ignore await_reactivity_loss` comment (see [[ref:sec-svelte-ignore]]).

@@ -13,7 +13,7 @@ With `css: "external"` (the default), the compiler returns the effective style s
 
 ## Injected style sheets {#sec-css-output-injected}
 
-With `css: "injected"`, the compiler does not return CSS; the compiled component adds its effective style sheet to the document itself. Custom elements always behave as with `css: "injected"` ([[ref:sec-custom-elements]]).
+With `css: "injected"`, the compiler does not return CSS; the compiled component adds its effective style sheet to the document itself. On the client, a component compiled as a custom element always behaves as with `css: "injected"`, adding its style sheet to its shadow root ([[ref:sec-custom-elements]]); its server rendering adds no style sheet ([[ref:ce.server.no-css]]).
 
 ### Runtime semantics: client {#sec-css-output-injected-client}
 
@@ -32,7 +32,7 @@ AppendStyles(anchor, component)
 
 ### Runtime semantics: server {#sec-css-output-injected-server}
 
-- [[req:css.injected.server]] Server rendering of a component compiled with `css: "injected"` MUST append to the `head` of the result one `style` element containing the effective style sheet, after the rest of the head content (including `title`), for each such component rendered at least once.
+- [[req:css.injected.server]] Server rendering of a component compiled with `css: "injected"` MUST append to the `head` of the result one `style` element containing the effective style sheet, after the rest of the head content (including `title`), for each such component rendered at least once. This does not apply to a component compiled as a custom element ([[ref:ce.server.no-css]]).
 - [[req:css.injected.hydrate]] Hydrating a server-rendered page whose `head` contains the style element of a component MUST NOT add a second copy of it.
 
 The text of the injected style sheet (for example whether it is minified), and the way the implementation identifies an existing copy (the reference uses an `id` attribute equal to the scope class name), are implementation-defined (Annex E).

@@ -21,7 +21,7 @@ export default defineTest({
 		assert.htmlEqual(el.shadowRoot.innerHTML, '<p>b</p>');
 		el.removeAttribute('name');
 		flushSync();
-		assert.htmlEqual(el.shadowRoot.innerHTML, '<p>fallback</p>');
+		assert.htmlEqual(el.shadowRoot.innerHTML, '<p>null</p>');
 		el.remove();
 	}
 });

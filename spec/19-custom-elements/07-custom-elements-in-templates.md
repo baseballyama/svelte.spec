@@ -16,26 +16,34 @@ SetCustomElementData(el, name, value)
 1. Perform the remaining steps with no active reaction or effect: reads of reactive state made by code they call (such as a property setter of el) are not tracked ([[ref:sec-effect-tracking]]).
 2. Let key be the value of el's `is` attribute if it has one, otherwise el's local name.
 3. If customElements.get(key) is not undefined, or a previous SetCustomElementData for an element with the same key found it defined, then
-   a. Let setters be SetterNames(el).
+   a. Let setters be SetterNames(el) ([[ref:sec-setternames]]).
    b. Let useProperty be true if setters contains name, false otherwise.
-4. Else let useProperty be true if value is an Object (and not null), false otherwise.
+4. Else let useProperty be true if value is an Object that does not have a [[Call]] internal method (`typeof value` is `"object"`, and value is not null), false otherwise. A function value is therefore not assigned as a property.
 5. If useProperty is true, set the property name of el to value.
 6. Else if value is undefined or null, remove the attribute name of el if present.
 7. Else, if ToString(value) differs from the value this algorithm last set for the attribute name of el, call el.setAttribute(name, ToString(value)).
 8. Return unused.
 ```
 
+### SetterNames ( el ) {#sec-setternames}
+
 SetterNames(*el*) is the set of the names of the properties that have a setter on *el* or on an object of its prototype chain before `Element.prototype`, excluding `innerHTML`, `textContent` and `innerText`. The implementation MAY compute it once per key (the first time an element with that key is seen while the key is defined) and reuse the result for other elements with the same key.
 
 - [[req:ce.data.setter]] When the custom element is defined (registered in `customElements` under its name or `is` value) and has a property setter named like the attribute, the value MUST be assigned to that property, unchanged (not converted to a String).
 - [[req:ce.data.defined-no-setter]] When the custom element is defined and has no such setter, the value MUST be set as an attribute, converted to a String (an object becomes `"[object Object]"`).
-- [[req:ce.data.undefined-object]] When the custom element is not defined, a value that is an object (including an array) MUST be assigned to the property of the same name.
-- [[req:ce.data.undefined-primitive]] When the custom element is not defined, a value that is not an object MUST be set as an attribute converted to a String (true becomes `"true"`, including for an attribute written without a value), and undefined or null MUST remove the attribute.
+- [[req:ce.data.undefined-object]] When the custom element is not defined, a value that is an object (including an array, but not a function) MUST be assigned to the property of the same name.
+- [[req:ce.data.undefined-primitive]] When the custom element is not defined, a value that is not an object, or is a function, MUST be set as an attribute converted to a String (true becomes `"true"`, including for an attribute written without a value), and undefined or null MUST remove the attribute.
 - [[req:ce.data.case]] The property name MUST be the attribute name as written in the source, with its case preserved (for example `camelCase={value}` assigns the property `camelCase`).
 - [[req:ce.data.update]] When the value of a dynamic attribute changes, SetCustomElementData MUST be performed again with the new value.
 - [[req:ce.data.is-attribute]] A regular element with an `is` attribute MUST be treated as a custom element whose key is the value of `is`.
 - [[req:ce.data.untracked]] Code run by the assignment (such as a setter of the element) MUST run outside of any reaction: `$effect.tracking()` returns false in it, and reactive state it reads does not become a dependency of the template effect.
 - [[req:ce.data.svelte-element]] A Svelte custom element (of a class created by [[ref:sec-createcustomelementclass]]) rendered in a template MUST receive its declared props as property assignments, so that values of any type, including objects, arrays, Booleans and functions, reach the hosted instance unchanged.
+
+### Spread attributes on custom elements {#sec-custom-element-data-spread}
+
+Spread attributes are not applied with SetCustomElementData but with ApplySpreadAttributes ([[ref:sec-applyspreadattributes]]), which treats custom elements differently:
+
+- [[req:ce.data.spread]] A property of a spread attribute on a custom element MUST be applied as follows, whether or not the element is defined: when the element has a property setter with that name (SetterNames of the element), the value is assigned to the property, unchanged, whatever its type (including a String); otherwise, undefined or null removes the attribute (it is not assigned as a property), a function value is not applied at all, and any other value, including an object on an element that is not defined, is set as an attribute converted to a String (an object becomes `"[object Object]"`).
 
 ## Runtime semantics: hydration {#sec-custom-element-data-hydration}
 

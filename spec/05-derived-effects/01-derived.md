@@ -10,9 +10,9 @@ The runes `$derived` and `$derived.by` declare values that are computed from oth
 A derived declaration has no grammar of its own. It is written with ECMAScript syntax and is matched by `@Program` ([[ref:sec-runes]]). The following forms are **derived declarations**:
 
 - a `VariableDeclarator` whose initializer is a rune call of `$derived` or `$derived.by` (a **derived declarator**); its pattern may be an `Identifier`, an `ObjectPattern` or an `ArrayPattern`;
-- a class field (`PropertyDefinition`) whose value is such a rune call, or an assignment `this.name = $derived(...)` that is an expression statement at the top level of a constructor body (a **derived field**, see [[ref:sec-derived-fields]]).
+- a class field (`PropertyDefinition`) whose value is such a rune call, or an assignment `this.name = $derived(...)`, `this.#name = $derived(...)` or `this[literal] = $derived(...)` (a computed key that is a literal) that is an expression statement at the top level of a constructor body (a **derived field**, see [[ref:sec-derived-fields]]). The exact rule is `IsValidStateRunePlacement` ([[ref:sec-isvalidstateruneplacement]]).
 
-The single argument of `$derived` is the **derived expression**. The single argument of `$derived.by` is the **derived function**; it is evaluated once, when the declaration is evaluated, and must evaluate to a function.
+The single argument of `$derived` is the **derived expression**. The single argument of `$derived.by` is the **derived function**; it is evaluated once, when the declaration is evaluated. It is not checked to be callable at that time ([[ref:derived.not-callable]]).
 
 > EXAMPLE
 >
@@ -35,15 +35,18 @@ The rules of [[ref:sec-runes-early-errors]] apply to rune calls of `$derived` an
 
 - [[req:derived.arguments]] It is a compile error with code `rune_invalid_arguments_length` if a rune call of `$derived` or `$derived.by` does not have exactly one argument.
 - [[req:derived.placement.invalid]] It is a compile error with code `state_invalid_placement` if `IsValidStateRunePlacement(call)` ([[ref:sec-isvalidstateruneplacement]]) is false for a rune call `call` of `$derived` or `$derived.by`. Examples: an expression statement `$derived(1);`, an argument `f($derived(1))`, an assignment to a variable `x = $derived(1)`, a static or computed class field, an assignment to a member of `this` outside the top level of a constructor body, and the declaration of a `{@const}` tag.
-- [[req:derived.placement.valid]] A rune call of `$derived` or `$derived.by` for which `IsValidStateRunePlacement(call)` is true MUST be accepted. This includes `let`, `const` and `var` declarations, declarations with destructuring patterns, declarations inside nested functions, public and private class fields, and constructor assignments to `this.name` or `this.#name`.
-- [[req:derived.export]] It is a compile error with code `derived_invalid_export` if a binding introduced by a derived declarator is exported, by an `export` declaration (`export const d = $derived(...)`, also `export let` in a component instance script), by an export specifier (`export { d }`) or by `export default d`. This applies to Svelte modules and to the instance and module scripts of components.
+- [[req:derived.placement.valid]] A rune call of `$derived` or `$derived.by` for which `IsValidStateRunePlacement(call)` is true MUST be accepted. This includes `let`, `const` and `var` declarations, declarations with destructuring patterns, declarations inside nested functions, public and private class fields, and constructor assignments to `this.name`, `this.#name` or `this[literal]` (for example `this['x']` or `this[0]`).
+- [[req:derived.export]] It is a compile error with code `derived_invalid_export` if a binding introduced by a derived declarator is exported by an `export` declaration (`export const d = $derived(...)`, also `export let` in a component instance script) or by an export specifier (`export { d }`), in a Svelte module or in the instance or module script of a component. In a Svelte module, `export default d` is also a compile error with code `derived_invalid_export`. In a component, `export default d` is rejected with code `module_illegal_default_export` ([[ref:source.export.default-declaration]]), whatever the kind of `d`.
 - [[req:derived.override.const]] It is a compile error with code `constant_assignment` if a binding introduced by a derived declarator of a `const` declaration is the target of an assignment or the operand of an update expression ([[ref:sec-scoping]]).
+- [[req:derived.override.const-binding]] It is a compile error with code `constant_binding` if the expression of a `bind:` directive is a binding introduced by a derived declarator of a `const` declaration ([[ref:scope.assign.binding-const]]). A `bind:` directive whose expression is a derived variable declared with `let` (including one bound by a destructuring pattern) is accepted.
 
-> NOTE: When an exported binding is both a derived variable and declared with `export let` in a component instance script, the reference reports `derived_invalid_export` rather than `legacy_export_invalid`. Which code is reported when several rules apply is otherwise implementation-defined ([[ref:sec-annex-e-04-state]]).
+> NOTE: When an exported binding is both a derived variable and declared with `export let` in a component instance script, the reference reports `derived_invalid_export` rather than `legacy_export_invalid`. Likewise, `export { d as default }` in a component, where `d` is a derived variable, violates both this rule and [[ref:source.export.default-specifier]]; the reference reports `derived_invalid_export` in the module script and `module_illegal_default_export` in the instance script. Which code is reported when several rules apply is otherwise implementation-defined ([[ref:sec-annex-e-04-state]]).
+
+> NOTE: The reference implementation accepts a constructor assignment `return this.x = $derived(...)`, which `IsValidStateRunePlacement` rejects; see the note on [[ref:state.placement.constructor-return]]. The test `05-derived-effects/derived-placement-constructor-return` is a proposed expected failure.
 
 ## Static semantics: warnings {#sec-derived-warnings}
 
-- [[req:derived.referenced-locally]] The compiler MUST emit a warning with code `state_referenced_locally` for each read of a derived variable `v` (a reference that is not the left operand of an assignment nor the operand of an update expression) whose closest enclosing function is the closest enclosing function of the declaration of `v` (the top level of the script counts as one function), and that is not inside the argument of a `$derived` rune call. A reference inside a nested function (including the function passed to `$derived.by` or `$effect`), inside the derived expression of another derived declaration, or in the template outside any function MUST NOT cause the warning.
+- [[req:derived.referenced-locally]] The compiler MUST emit a warning with code `state_referenced_locally` for each read of a derived variable `v` (a reference that is not the left operand of an assignment nor the operand of an update expression) whose closest enclosing function is the closest enclosing function of the declaration of `v` (the top level of the script counts as one function), and that is not inside the argument of a `$derived` or `$inspect` rune call. A reference inside a nested function (including the function passed to `$derived.by` or `$effect`), inside the derived expression of another derived declaration, inside the arguments of `$inspect(...)` ([[ref:sec-inspect-rune]]), or in the template outside any function MUST NOT cause the warning. Any other read at the same function depth warns, including reads of a variable bound by a destructuring derived declarator, reads in a class field initializer, and reads in the argument of another rune such as `$state(...)`, `$state.snapshot(...)` or `$effect.root(...)`.
 
 > NOTE: A read at the same function depth only sees the value at that moment; it does not track later changes. [[ref:state.warn.referenced-locally]] states the same rule for state variables.
 
@@ -57,14 +60,32 @@ Every identifier bound by the pattern of a derived declarator is a **derived var
 DesugarDerivedDestructuring(declarator)
 1. Let pattern be declarator.id and let call be declarator.init.
 2. Let whole be a new derived whose function evaluates the derived expression of call (for $derived) or calls the derived function of call (for $derived.by).
-3. For each identifier id bound by pattern, in source order, do
-   a. Let path be the sequence of property accesses, iteration steps, rest collections and default values that pattern applies to obtain the value bound to id.
-   b. Bind id to a new derived whose function performs Get(whole) and applies path to the result, as ECMAScript destructuring would.
+3. Perform BindDerivedPattern(pattern, whole).
 4. Return unused.
 ```
 
+```algorithm
+BindDerivedPattern(pattern, source)
+1. If pattern is an ArrayPattern, then
+   a. Let list be a new derived whose function performs Get(source) and returns a new list of the values that ECMAScript array destructuring obtains from it with pattern: it gets an iterator from the value once and performs as many iteration steps as pattern has elements, or iterates until the iterator is done if pattern has a rest element, then closes the iterator if it is not done.
+   b. For each element e of pattern, at index i, do
+      i. If e is a RestElement, let f be a function that performs Get(list) and returns a new array of the values at index i and after.
+      ii. Otherwise, let f be a function that performs Get(list) and returns the value at index i, replaced by the default value of e (evaluated when f is called) if that value is undefined and e has a default value.
+      iii. If the target of e is an Identifier id, bind id to a new derived whose function is f.
+      iv. Else, perform BindDerivedPattern(target of e, a new derived whose function is f).
+2. Else (pattern is an ObjectPattern),
+   a. For each property or rest element p of pattern, in source order, do
+      i. Let f be a function that performs Get(source) and applies p to the result as ECMAScript object destructuring would (a property access with its default value, or the collection of the remaining own enumerable properties for a rest element).
+      ii. If the target of p is an Identifier id, bind id to a new derived whose function is f.
+      iii. Else, perform BindDerivedPattern(target of p, a new derived whose function is f).
+3. Return unused.
+```
+
 - [[req:derived.destructure]] Each derived variable introduced by a destructuring derived declarator MUST be reactive: when the value of the derived expression changes, each variable has the value that ECMAScript destructuring of the new value would bind to it. Object and array patterns, nested patterns, default values and rest elements are supported. The derived expression (or derived function) is evaluated at most once per change of its dependencies, however many variables the pattern binds.
+- [[req:derived.destructure.iterable]] For an array pattern, the value of the derived expression MUST be iterated once per evaluation, however many variables the pattern binds: with a one-shot iterator such as a generator object, the variables receive consecutive values produced by that iterator.
 - [[req:derived.destructure.override]] A derived variable introduced by a destructuring declarator declared with `let` can be assigned ([[ref:sec-derived-override]]); the assignment affects only that variable.
+
+> NOTE: The reference implementation reads the elements of an `Array` value directly instead of iterating it, and accepts a non-iterable array-like value (an object with a `length` property), which ECMAScript array destructuring rejects with a `TypeError`. The result of destructuring a non-iterable value with an array pattern is implementation-defined ([[ref:sec-annex-e-05-derived-effects]]).
 
 > NOTE: When the derived expression of `$derived` is an `Identifier`, the reference creates no intermediate derived and each variable reads the identifier directly. The difference is not observable.
 
@@ -89,6 +110,7 @@ InitializeDerivedDeclarator(declarator)
 
 A derived created by `CreateDerived` records its owner (the current effect, or null) and the current component context; the derived function is always called with that component context as the current one ([[ref:sec-reactivity]]).
 
+- [[req:derived.not-callable]] A `$derived.by` declaration whose argument does not evaluate to a callable value MUST NOT throw. Each evaluation of the derived then completes abruptly with the `TypeError` thrown by Call in step 6 of `EvaluateDerived`, which is handled as any exception of a derived function ([[ref:derived.error]]).
 - [[req:derived.lazy]] Creating a derived MUST NOT call its function. The function is called the first time the derived is read. A derived that is never read is never evaluated.
 
 Evaluating a reference to a derived variable `v` backed by derived `d` performs `Get(d)` and returns its result. `Get(d)` brings `d` up to date as follows.
@@ -97,7 +119,7 @@ Evaluating a reference to a derived variable `v` backed by derived `d` performs 
 
 ```algorithm
 EvaluateDerived(d)
-1. If the owner of d is not null, the owner has been destroyed or is inert (paused, see PauseEffect), and d has been evaluated before, then
+1. If no teardown function is being called (see ExecuteTeardown), the owner of d is not null, the owner has been destroyed or is inert (paused, see PauseEffect), and d has been evaluated before, then
    a. Emit a runtime warning with code derived_inert.
    b. Return the current value of d.
 2. If d is being evaluated (EvaluateDerived(d) is already on the execution stack), then
@@ -110,8 +132,10 @@ EvaluateDerived(d)
 7. Restore the previous active reaction, and set the current effect to previous.
 8. Replace the dependencies of d with the signals read by tracked reads during step 6, in the order of their first read.
 9. If result is an abrupt completion, then
-   a. Store result.[[Value]] as the error of d.
-   b. Return unused.
+   a. If the owner of d is not null, the owner has completed its first run, and an error boundary among the ancestors of the owner handles result.[[Value]] ([[ref:reactivity.error.derived-boundary]]), set result to NormalCompletion(undefined).
+   b. Else,
+      i. Store result.[[Value]] as the error of d.
+      ii. Return unused.
 10. If d has no current value, or IsStrictlyEqual(current value of d, result.[[Value]]) is false, then
    a. Set the value of d to result.[[Value]] and mark d as changed, so that reactions that depend on d are considered dirty.
 11. Return unused.
@@ -129,9 +153,11 @@ EvaluateDerived(d)
 - [[req:derived.equality]] When a derived is re-evaluated and its new value is strictly equal (IsStrictlyEqual) to its previous value, the derived MUST NOT be considered changed: reactions and deriveds that depend only on it are not re-run or re-evaluated. Consequently a derived whose value is `NaN` is changed on every re-evaluation, a new object is a change even if it is structurally equal to the previous one, and `+0` and `-0` are equal.
 - [[req:derived.consistency]] A reaction that runs during a flush MUST observe values of all deriveds it reads that are consistent with the current values of their sources. A reaction that depends on several deriveds of the same source runs at most once per flush for one change of that source.
 - [[req:derived.no-proxy]] The value of a derived MUST NOT be passed to `CreateStateProxy`. Mutating a plain object that a derived returned is not reactive; mutating a state proxy that a derived returned is reactive as specified by [[ref:sec-state-proxies]].
-- [[req:derived.error]] If the function of a derived throws, reading the derived MUST throw the same value. The derived is not re-evaluated by later reads until one of the dependencies read before the exception changes.
+- [[req:derived.error]] If the function of a derived throws, and the exception is not handled by an error boundary ([[ref:derived.error.boundary]]), reading the derived MUST throw the same value. The derived is not re-evaluated by later reads until one of the dependencies read before the exception changes.
+- [[req:derived.error.boundary]] If the function of a derived throws, the owner of the derived is not null and has completed its first run, and an error boundary among the ancestors of the owner handles the exception ([[ref:reactivity.error.derived-boundary]]), the read that caused the evaluation MUST NOT throw; it returns `undefined`, which becomes the value of the derived. This holds even when the reader catches exceptions, for example in an event handler.
 - [[req:derived.self-reference]] A derived that reads itself, directly or through other deriveds, during its own evaluation MUST cause the read to throw. In development mode the thrown error MUST be a runtime error with code `derived_references_self`; otherwise the exception is implementation-defined.
-- [[req:derived.inert]] Reading a derived whose owner has been destroyed, after the derived has been evaluated at least once, MUST return its last value without evaluating its function and MUST emit a runtime warning with code `derived_inert`.
+- [[req:derived.inert]] Reading a derived whose owner has been destroyed, after the derived has been evaluated at least once, when one of its dependencies has changed since its last evaluation, MUST return its last value without evaluating its function and MUST emit a runtime warning with code `derived_inert`. A read with no such change returns the memoized value and MUST NOT emit the warning.
+- [[req:derived.inert.teardown]] While a teardown function is being called ([[ref:sec-executeteardown]]), a derived whose owner has been destroyed is brought up to date like any other derived: its function is evaluated if a dependency changed, and no `derived_inert` warning is emitted.
 
 > NOTE: The reference also emits `derived_inert` when the owner is not destroyed but paused while an outro transition runs, and the derived would have to be re-evaluated. Reading such a derived returns its stale value.
 
@@ -139,8 +165,8 @@ EvaluateDerived(d)
 
 Every write performed while a derived is the active reaction is checked by `CheckStateMutation` ([[ref:sec-checkstatemutation]]).
 
-- [[req:derived.unsafe-mutation]] Writing to a state variable, a state proxy or a derived that was not created during the current evaluation of a derived, while that derived is being evaluated, MUST throw a runtime error with code `state_unsafe_mutation`. This applies when the write is performed by a function that the derived function calls, and regardless of whether the derived is read by an effect, the template or other code.
-- [[req:derived.unsafe-mutation.exceptions]] A write performed inside `Untrack(fn)` during the evaluation of a derived, and a write to state created during that evaluation, MUST NOT throw.
+- [[req:derived.unsafe-mutation]] Writing to a state variable, a state proxy or a derived that was not created during the current evaluation of a derived, while that derived is the active reaction, MUST throw a runtime error with code `state_unsafe_mutation`. This applies when the write is performed by a function that the derived function calls, and regardless of whether the derived is read by an effect, the template or other code.
+- [[req:derived.unsafe-mutation.exceptions]] A write performed inside `Untrack(fn)` during the evaluation of a derived, and a write to state created during that evaluation, MUST NOT throw. Neither does a write performed while an effect created during the evaluation is running synchronously (the function of a `$effect.pre`, or the function of a `$effect.root`, during which the derived is not the active reaction).
 
 > NOTE: The rule only applies in runes mode. In a component in legacy mode, writes during the evaluation of a derived (for example a `$:` statement) are not checked ([[ref:sec-annex-b-legacy]]).
 
@@ -153,15 +179,20 @@ A derived variable declared with `let` (and a derived field) can be assigned. An
 ```algorithm
 AssignDerived(d, value)
 1. Perform CheckStateMutation(d).
-2. If IsStrictlyEqual(value, current value of d) is true and d does not hold an error, return unused.
-3. If d needs to be evaluated (it was never evaluated, or a dependency changed since its last evaluation), perform EvaluateDerived(d), so that its dependencies are known.
+2. If d needs to be evaluated (it was never evaluated, or a dependency changed since its last evaluation), perform EvaluateDerived(d), so that its dependencies are known and its value is up to date.
+3. If IsStrictlyEqual(value, current value of d) is true and d does not hold an error, return unused.
 4. Set the value of d to value and mark d as changed.
 5. Return unused.
 ```
 
+- [[req:derived.override.stale]] Assigning a value to a derived one of whose dependencies has changed since its last evaluation MUST override it with the assigned value, even when that value is strictly equal to the value the derived had before the change.
+
+> NOTE: The reference implementation performs step 3 before step 2: it compares the assigned value with the stale memoized value. When they are equal, the assignment is discarded and the next read re-evaluates the derived and returns the computed value instead of the assigned one (for `let d = $derived(n)` with `n` equal to 5, `n = 6; d = 5;` then reads 6). Whether an assignment holds then depends on whether the derived happened to be read since the change, which this document considers a defect. The test `05-derived-effects/derived-override-stale-equal` is a proposed expected failure.
+
 The assigned value holds until a dependency of `d` (as determined by its most recent evaluation) changes; `d` is then re-evaluated at its next read, as for any change.
 
-- [[req:derived.override]] Assigning a value to a derived variable declared with `let`, or to a derived field, MUST set the value of the derived to the assigned value, and reactions that depend on the derived MUST be notified as for a change. Assigning a value strictly equal to the current one notifies nothing.
+- [[req:derived.override]] Assigning a value to a derived variable declared with `let`, or to a derived field, MUST set the value of the derived to the assigned value, and reactions that depend on the derived MUST be notified as for a change. Assigning a value strictly equal to the current (up-to-date) one notifies nothing.
+- [[req:derived.override.binding]] A write performed by a `bind:` directive whose expression is a derived variable declared with `let` performs `AssignDerived` ([[ref:sec-bind-directive]]): the bound value overrides the derived until one of its dependencies changes, and the binding then reflects the re-evaluated value.
 - [[req:derived.override.reset]] After an assignment, the derived MUST be re-evaluated (discarding the assigned value) once one of its dependencies changes. This holds even if the derived had never been evaluated before the assignment.
 - [[req:derived.override.update]] An update expression on a derived variable evaluates like an update expression on an ordinary variable holding the derived's value (postfix returns the old value, prefix the new one, BigInt values are incremented by `1n`) and assigns the new value with `AssignDerived`.
 
@@ -187,9 +218,16 @@ The assigned value holds until a dependency of `d` (as determined by its most re
 
 ### Effects created by a derived {#sec-effects-in-deriveds}
 
-The function of a derived may create effects (for example a class whose constructor calls `$effect`). While a derived is evaluated, the current effect is its owner, so such effects are children of the owner in the effect tree. They are also owned by the derived: they are destroyed when the derived is re-evaluated. If the owner of the derived is null, creating an effect throws `effect_in_unowned_derived` ([[ref:sec-validateeffectcreation]]).
+The function of a derived may create effects (for example a class whose constructor calls `$effect`). While a derived is evaluated, the current effect is its owner, so such effects are children of the owner in the effect tree. Effects of kind `user` and `pre` created this way are also owned by the derived: they are destroyed when the derived is re-evaluated. If the owner of the derived is null, creating such an effect throws `effect_in_unowned_derived` ([[ref:sec-validateeffectcreation]]). Effect roots are excluded from both rules ([[ref:effect.root.in-derived]]).
 
 - [[req:effect.owned-derived]] An effect created during the evaluation of a derived whose owner is not null MUST be created; it MUST be destroyed (its teardown function called) before the next evaluation of that derived.
+
+A derived that no reaction reads any more is **disconnected** ([[ref:sec-reactivity-connection]]); it is connected again when a reaction reads it. The effects owned by a derived follow these transitions:
+
+- [[req:effect.owned-derived.disconnect]] When a derived that owns effects becomes disconnected, each owned effect that has a teardown function MUST have that teardown function called and its child effects destroyed, and it MUST stop tracking its dependencies. The effect remains owned by the derived.
+- [[req:effect.owned-derived.reconnect]] When such a derived is connected again and does not need to be re-evaluated, each owned effect whose teardown function was called on disconnection MUST run its effect function again (as by `UpdateEffect`), without the derived function being called. If the derived needs to be re-evaluated, the owned effects are destroyed and new ones are created by the evaluation, as for any re-evaluation.
+
+> NOTE: An owned effect that has no teardown function is left unchanged when its derived becomes disconnected.
 
 ### Derived fields {#sec-derived-fields}
 
@@ -209,5 +247,7 @@ During server rendering there are no effects and no flushes. A derived declarati
 - [[req:derived.server]] On the server, the value read from a derived variable or derived field MUST be the value that the client would read at the same point of component initialization: the value of the derived expression computed from the current values of the state it reads, unless a value has been assigned to the derived and none of its dependencies has been written since. In particular, the rendered HTML MUST be the same as the HTML the client renders initially. During the server rendering of a component, a derived whose dependencies were not written since its last evaluation is evaluated at most once.
 
 > NOTE: The reference implementation deviates from this requirement in three ways. On the server, a derived created during rendering is evaluated at most once even if a state it reads is written afterwards (test `05-derived-effects/derived-read-then-dependency-write`); a derived that was assigned is never re-evaluated (test `derived-override-then-dependency-write`, acknowledged by a TODO comment in the server compiler); and assigning `undefined` or `null` to a derived is ignored (test `derived-override-undefined`). The client follows this document in all three cases, so the server HTML differs from the client HTML and hydration produces a mismatch. These tests are proposed expected failures.
+
+> NOTE: On the server, the reference implementation compiles a derived field declared by a constructor assignment with a literal key (`this['x'] = $derived(...)`) into an accessor pair backed by a private field, but leaves the constructor assignment unchanged, so the assignment calls the setter, which calls the still undefined private field and throws a `TypeError`. The client handles this form correctly. The test `05-derived-effects/derived-field-literal-key-server` is a proposed expected failure.
 
 > NOTE: A derived created on the server outside a component render (for example at the top level of a Svelte module) is re-evaluated at each read in the reference implementation. How many times the derived function is called on the server outside a render is implementation-defined ([[ref:sec-annex-e-05-derived-effects]]).

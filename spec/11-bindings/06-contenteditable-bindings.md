@@ -15,11 +15,11 @@ BindContent(property, element, accessors)
    b. Let current be ? Get(element, property).
    c. If current is value, return.
    d. If value is undefined or null, perform ? accessors.[[Set]](current).
-   e. Else, perform ? Set(element, property, ? ToString(value), true).
+   e. Else, perform ? Set(element, property, ? ToString(? ToPrimitive(value)), true).
 3. Return unused.
 ```
 
-- [[req:bind.content.set]] When the binding is set up and whenever the bound value changes, if the bound value is neither `undefined` nor `null` and differs from the current property value, the property (`innerHTML`, `innerText` or `textContent`) MUST be set to the bound value converted to a String; this replaces the children of the element. For `innerHTML` the String is parsed as HTML; for the other two it is inserted as text.
+- [[req:bind.content.set]] When the binding is set up and whenever the bound value changes, if the bound value is neither `undefined` nor `null` and differs from the current property value, the property (`innerHTML`, `innerText` or `textContent`) MUST be set to the bound value converted to a String as by the expression `value + ""`, that is ToString(ToPrimitive(value)) with no preferred type, so that the `valueOf` method of an object is tried before its `toString` method; this replaces the children of the element. For `innerHTML` the String is parsed as HTML; for the other two it is inserted as text.
 - [[req:bind.content.nullish]] If the bound value is `undefined` or `null`, the element MUST NOT be changed, and the binding MUST assign the current property value (for example the text or HTML of the children written in the template).
 - [[req:bind.content.input-event]] After an `input` event on the element, the binding MUST assign the current property value.
 

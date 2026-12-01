@@ -22,19 +22,34 @@ title: Hydratable values
 
 Each asynchronous render ([[ref:sec-rendercomponent]]) has a **hydratable table**: an ordered map from keys to entries, initially empty. An entry holds the value returned by *fn*.
 
+The **current render** of a call of `hydratable` is the asynchronous render whose RenderComponent started the evaluation that performs the call. It is propagated along the asynchronous execution context of the render, in the way that Node's [`AsyncLocalStorage`](https://nodejs.org/api/async_context.html#class-asynclocalstorage) propagates a store: it is the same for code that runs synchronously during the render and for the continuations of the render (the code after an `await` in an instance script or in the template, the instance scripts of components rendered after asynchronous work, and the reactions of promises created by the render). A call that is not in the asynchronous execution context of any asynchronous render (for example a call outside of any render, a call during a synchronous render, or a call of a function created during a render from code that is not itself part of a render, such as the code that awaited the render) has no current render.
+
 ```algorithm
 hydratable(key, fn)   (server)
-1. If there is no current asynchronous render (hydratable is called outside of the rendering of a component that is awaited, or during a synchronous render), throw a runtime error with code `server_context_required`.
+1. If the call has no current render, throw a runtime error with code `server_context_required`.
 2. Let table be the hydratable table of the current render.
 3. If table has an entry for key, then
-   a. In development mode, let other be ? Call(fn); once the promises in other and in the entry have settled, if Serialize(other) differs from Serialize(entry value), the render fails with a runtime error with code `hydratable_clobbering`.
+   a. In development mode, let other be ? Call(fn), and perform ? Serialize(other) ([[ref:sec-hydratable-serialize]]); once the promises in other and in the value of the entry have settled, if the serialization of other differs from that of the value of the entry, the render fails with a runtime error with code `hydratable_clobbering`.
    b. Return the value of the entry.
 4. Let value be ? Call(fn).
-5. Add an entry for key with value to table.
-6. Return value.
+5. Perform ? Serialize(value) ([[ref:sec-hydratable-serialize]]).
+6. Add an entry for key with value to table.
+7. Return value.
 ```
 
-**Serializable values** are those that the `uneval` function of the `devalue` library serializes (primitives including `undefined`, `-0`, `NaN`, `Infinity` and BigInts, arrays, plain objects, `Map`, `Set`, `Date`, `RegExp`, `URL`, typed arrays, and cyclic or repeated references among them), and promises, at any depth, whose fulfillment value is serializable. Functions, symbols and instances of other classes are not serializable.
+Because step 5 serializes the value when `hydratable` is called, a value that is not serializable makes `hydratable` itself throw: the exception can be caught by the caller, or by an error boundary ([[ref:sec-svelte-boundary-server]]), in which case the render does not fail and the key has no entry. A value that is not serializable inside a promise is only detected when the promise is fulfilled, and makes the render fail with `hydratable_serialization_failed` (SerializeHydratables).
+
+### Serialize ( value ) {#sec-hydratable-serialize}
+
+**Serializable values** are those that the `uneval` function of the [`devalue`](https://github.com/sveltejs/devalue) library serializes (primitives including `undefined`, `-0`, `NaN`, `Infinity` and BigInts, arrays, plain objects, `Map`, `Set`, `Date`, `RegExp`, `URL`, typed arrays, and cyclic or repeated references among them), and promises, at any depth, whose fulfillment value is serializable. Functions, symbols and instances of other classes are not serializable.
+
+```algorithm
+Serialize(value)
+1. If value, ignoring the fulfillment values of the promises that it contains, is not serializable, throw an exception.
+2. Return a serialization of value: a representation from which a value equal to value can be reconstructed, in which each promise that value contains is represented by the serialization of its fulfillment value once the promise is fulfilled.
+```
+
+Two values **serialize identically** when their serializations, after every promise that they contain has been fulfilled, are equal. Equal serializations reconstruct equal values: the same primitive values (with `-0`, `NaN` and BigInts preserved), the same keys and entries, the same prototypes among the supported classes, and the same structure of repeated and cyclic references.
 
 ### SerializeHydratables ( render ) {#sec-serializehydratables}
 
@@ -43,30 +58,37 @@ SerializeHydratables(render)
 1. Let table be the hydratable table of render. If table is empty, return the empty String.
 2. For each promise p contained in the value of an entry of table that has not settled when the content of the render has been produced, emit a runtime warning with code `unresolved_hydratable`.
 3. Wait until every promise contained in the value of an entry of table has settled.
-4. If one of them is rejected, throw a runtime error with code `hydratable_serialization_failed`.
-5. If the value of an entry is not serializable, throw an exception.
-6. Return the HTML of one `script` element whose text, when executed as a classic script in the document before `hydrate` is called, makes every entry of table (key and value) available to `hydratable` on the client ([[ref:sec-hydratable-client]]), and whose attributes are given by [[ref:sec-hydratable-csp]].
+4. If one of them is rejected, or its fulfillment value is not serializable, throw a runtime error with code `hydratable_serialization_failed`.
+5. Return the HTML of one `script` element whose text, when executed as a classic script in the document before `hydrate` is called, makes the serialization of every entry of table (key and value) available to `hydratable` on the client ([[ref:sec-hydratable-client]]), and whose attributes are given by [[ref:sec-hydratable-csp]].
 ```
 
 - [[req:api.hydratable.server.value]] During an asynchronous render, the first call of `hydratable` with a key MUST call *fn* once and return its result.
 - [[req:api.hydratable.server.same-key]] Later calls of `hydratable` with the same key during the same render MUST return the value of the first call.
-- [[req:api.hydratable.server.clobbering]] In development mode, when a later call with the same key produces a value whose serialization differs from that of the first call, the render MUST fail with a runtime error with code `hydratable_clobbering`.
-- [[req:api.hydratable.server.clobbering-equal]] Later calls with the same key whose values serialize identically MUST NOT make the render fail.
-- [[req:api.hydratable.server.context]] Calling `hydratable` outside an asynchronous render, including during a synchronous render and outside any render, MUST throw a runtime error with code `server_context_required`.
+- [[req:api.hydratable.server.clobbering]] In development mode, when a later call with the same key produces a value that does not serialize identically to that of the first call, including when they differ only in the fulfillment value of a promise, the render MUST fail with a runtime error with code `hydratable_clobbering`.
+- [[req:api.hydratable.server.clobbering-equal]] Later calls with the same key whose values serialize identically MUST NOT make the render fail, even when their promises settle at different times.
+- [[req:api.hydratable.server.context]] Calling `hydratable` when the call has no current render, including during a synchronous render, outside any render, and from a function created during a render but called from code that is not part of any render, MUST throw a runtime error with code `server_context_required`.
+- [[req:api.hydratable.server.async-context]] Calling `hydratable` after an `await` in an instance script, or in a component rendered after asynchronous work, MUST add the entry to the hydratable table of the render that is being performed.
+- [[req:api.hydratable.server.isolation]] Concurrent asynchronous renders MUST have independent hydratable tables: a call of `hydratable` in one render never returns, compares with or transfers a value of another render.
 - [[req:api.hydratable.server.script]] When the hydratable table of a render is not empty, the `head` of the server output MUST start with one `script` element that transfers the entries to the client as specified by SerializeHydratables; when it is empty, no such element is added.
-- [[req:api.hydratable.server.promise]] The render MUST wait for every promise contained in a hydratable value, and the transferred value MUST contain, at the place of each promise, a promise fulfilled with the serialization of its fulfillment value.
+- [[req:api.hydratable.server.promise]] The render MUST wait for every promise contained in a hydratable value, and the transferred value MUST contain, at the place of each promise, a promise fulfilled with the reconstruction of its fulfillment value.
 - [[req:api.hydratable.server.rejected]] When a promise contained in a hydratable value is rejected, the render MUST fail with a runtime error with code `hydratable_serialization_failed`.
-- [[req:api.hydratable.server.unserializable]] When a hydratable value is not serializable, the render MUST fail.
+- [[req:api.hydratable.server.unserializable]] When the value returned by *fn* is not serializable, ignoring the fulfillment values of the promises that it contains, the call of `hydratable` MUST throw; the exception propagates to the caller like any other exception of the component, and the value is not added to the table.
+- [[req:api.hydratable.server.unserializable-promise]] When the fulfillment value of a promise contained in a hydratable value is not serializable, `hydratable` MUST NOT throw because of it, and the render MUST fail with a runtime error with code `hydratable_serialization_failed`.
 - [[req:api.hydratable.server.unresolved]] When a promise contained in a hydratable value has not settled once the content of the render has been produced (because no part of the rendered content awaited it), the implementation MUST emit a runtime warning with code `unresolved_hydratable`, and still wait for it as specified above.
 - [[req:api.hydratable.server.escape]] The text of the `script` element MUST NOT contain the sequence `</script` or `<!--` produced by a serialized value, whatever the strings contained in the values.
 
-Which exception is thrown for a value that is not serializable (the reference propagates the exception of `devalue`), whether *fn* is called again for a key that is already in the table in production mode, and the text of the `script` element, are implementation-defined (Annex E).
+Which exception `hydratable` throws for a value that is not serializable (the reference propagates the exception of `devalue`), whether *fn* is called again for a key that is already in the table in production mode, the text of the `script` element, and what happens when `hydratable` is called, after the render has completed, from asynchronous work that was started by the render and therefore still runs in its asynchronous execution context (the reference adds the entry to the table of the completed render, which is never serialized again, and does not throw), are implementation-defined (Annex E).
 
 ## Content Security Policy {#sec-hydratable-csp}
 
 The `script` element of SerializeHydratables is an inline script, which a [Content Security Policy](https://www.w3.org/TR/CSP3/) may block. The `csp` option of `render` ([[ref:sec-render-options]]) allows it:
 
-- [[req:api.hydratable.csp.nonce]] When the `csp` option has a `nonce` String, the `script` element MUST have a `nonce` attribute whose value is that String.
+- [[req:api.hydratable.csp.nonce]] When the `csp` option has a non-empty `nonce` String, the `script` element MUST have a `nonce` attribute whose value is that String.
+- [[req:api.hydratable.csp.nonce-empty]] A `nonce` that is the empty String MUST behave as an absent `nonce`: the `script` element has no `nonce` attribute, and the `csp` option may also have a truthy `hash` ([[ref:api.render.csp-invalid]]).
+
+The value of `nonce` SHOULD match the `base64-value` production of [CSP3](https://www.w3.org/TR/CSP3/#grammardef-base64-value), whose characters never need escaping in an attribute value. The `nonce` attribute produced for a value that contains characters that need escaping in an attribute value (`"`, `&`, `<`) is implementation-defined (Annex E).
+
+> NOTE: The reference implementation inserts the nonce into the attribute without escaping it, so a nonce that contains `"` produces markup whose `nonce` attribute is a prefix of the given String.
 - [[req:api.hydratable.csp.hash]] When the `csp` option has a truthy `hash`, the `hashes.script` list of the awaited render result MUST contain, for the `script` element, the String `sha256-` followed by the base64 encoding of the SHA-256 digest of the UTF-8 encoding of the text of the element, and the element MUST NOT have a `nonce` attribute.
 - [[req:api.hydratable.csp.none]] Without the `csp` option, the `script` element MUST NOT have a `nonce` attribute and `hashes.script` MUST be empty.
 
@@ -87,3 +109,5 @@ hydratable(key, fn)   (client)
 - [[req:api.hydratable.client.missing-prod]] In production mode, during hydration, when the server transferred no value for the key, `hydratable` MUST emit a runtime warning with code `hydratable_missing_but_expected`, then call *fn* and return its result.
 
 The mechanism by which the executed `script` element makes the values available (the reference stores them in a `Map` on a global property of `window`) is implementation-defined (Annex E). The values are available only if the `head` of the server output was inserted in the document so that its `script` element runs before `hydrate` is called.
+
+Whether a call of `hydratable` that an instance script makes after an `await`, while the instance is being hydrated, counts as made during hydration (and therefore returns the transferred value) is implementation-defined (Annex E). The reference does not treat it as made during hydration: it calls *fn* and does not emit a warning or throw. A component that needs the transferred value should call `hydratable` before its first `await`, as in the example at the start of this clause.

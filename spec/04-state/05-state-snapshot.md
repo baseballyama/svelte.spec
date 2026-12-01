@@ -27,8 +27,8 @@ Snapshot(value, warn)
 Clone(value, cloned, path, uncloned, original)
 1. If value is an Object, then
    a. If cloned has an entry for value, return that entry's value.
-   b. If value has a [[MapData]] internal slot, return a new Map with the same entries as value (entries are not cloned).
-   c. If value has a [[SetData]] internal slot, return a new Set with the same elements as value (elements are not cloned).
+   b. If ! OrdinaryHasInstance(%Map%, value) is true, return ? Construct(%Map%, « value ») (entries are not cloned).
+   c. If ! OrdinaryHasInstance(%Set%, value) is true, return ? Construct(%Set%, « value ») (elements are not cloned).
    d. If ! IsArray(value) is true, then
       i. Let copy be a new Array whose length is value.length.
       ii. Add an entry value → copy to cloned, and an entry original → copy if original is not null.
@@ -57,6 +57,7 @@ Clone(value, cloned, path, uncloned, original)
 - [[req:state.snapshot.array-holes]] Holes of an array are preserved: an index that the array does not have is not a property of the copy, and the copy has the same length.
 - [[req:state.snapshot.cycles]] Cycles are preserved: an object reached again during the same snapshot yields the same copy.
 - [[req:state.snapshot.map-set]] A `Map` or `Set` is copied shallowly: the copy is a new `Map` or `Set` whose entries are the same values as in the original.
+- [[req:state.snapshot.map-set-detection]] A value is copied as a `Map` or `Set` if `%Map%.prototype` or `%Set%.prototype` is on its prototype chain (`value instanceof Map`, `value instanceof Set` in the realm of the runtime), and the copy is made by `new Map(value)` or `new Set(value)`, so that errors thrown while iterating `value` propagate: `$state.snapshot(Object.create(Map.prototype))` throws a `TypeError`. A `Map` or `Set` of another realm is not detected by this step and is structured-cloned.
 - [[req:state.snapshot.date]] A `Date` is copied to a new `Date` with the same time value.
 - [[req:state.snapshot.tojson]] An object that is not a plain object, array, `Map`, `Set` or `Date` and has a callable `toJSON` property is replaced by the snapshot of the value returned by `toJSON()`.
 - [[req:state.snapshot.plain-tojson]] A `toJSON` property of a plain object is not called by `$state.snapshot`: it is copied like any other property.

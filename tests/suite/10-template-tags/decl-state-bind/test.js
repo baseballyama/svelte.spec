@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ["decl.state"],
+	spec: ["decl.state", "decl.const-binding"],
 	description: "A state declared in a declaration tag can be bound with bind:value",
 	kind: "runtime",
 	modes: ["client", "hydrate"],

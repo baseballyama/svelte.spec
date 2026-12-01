@@ -76,7 +76,9 @@ CreateSource(v, equals)
 4. Return source.
 ```
 
-> NOTE: Step 3 applies to sources created by `$state` and `$state.raw` declarations. Sources created internally by state proxies and by the classes of `svelte/reactivity` for their bookkeeping are not owned in this sense.
+Step 3 applies to the sources created by `$state` and `$state.raw` declarations, and to the sources that CreateStateProxy ([[ref:sec-state]]) and the reactive classes of `svelte/reactivity` (such as `SvelteMap`, `SvelteSet`, `SvelteDate` and `SvelteURL`) create during the run in which the proxy or the instance was created: the property sources and the version source of a proxy, and the internal sources of an instance. A source that a proxy or an instance creates later, outside the run that created it (for example for a property added afterwards by another reaction), is created as if ActiveReaction were null and is not owned.
+
+- [[req:reactivity.owned.proxy]] The sources of a state proxy and of an instance of a reactive class of `svelte/reactivity` created while a derived is evaluated MUST be owned by that evaluation: mutating the proxy or the instance during the same evaluation does not throw `state_unsafe_mutation`.
 
 - [[req:reactivity.source.read-after-write]] A source's value MUST change as soon as Set returns: Get of the source, from any code, returns the new value immediately, without waiting for a flush.
 

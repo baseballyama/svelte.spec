@@ -36,7 +36,9 @@ Two attributes with the same name are rejected with `attribute_duplicate` ([[ref
 
 ## Runtime semantics: client {#sec-svelte-boundary-client}
 
-A boundary is **able to handle errors** if its `onerror` or its `failed` property is not undefined or null at the time an error reaches it. The attribute expressions are evaluated in the scope that encloses the boundary; when they depend on state, the current value is read each time the property is used.
+A boundary is **able to handle errors** if ToBoolean of the current value of its `onerror` property or of its `failed` property is true at the time an error reaches it. The attribute expressions are evaluated in the scope that encloses the boundary; when they depend on state, the current value is read each time the property is used.
+
+- [[req:svelte-boundary.able]] A boundary whose `onerror` and `failed` properties are both falsy (for example `failed={false}` and `onerror={0}`, not only undefined or null) MUST NOT handle exceptions; a boundary with a truthy `onerror` or a truthy `failed` property MUST handle them.
 
 ### CreateBoundary ( boundary, anchor ) {#sec-createboundary}
 
@@ -57,46 +59,68 @@ BoundaryHandleError is the operation that InvokeErrorBoundary calls "the boundar
 ```algorithm
 BoundaryHandleError(b, error)
 1. If b is not able to handle errors, throw error.
-2. Destroy the effects of the content, of the pending snippet and of the failed snippet of b, if they exist; their DOM nodes are removed, without outro transitions, and their teardown functions run.
+2. If async mode is enabled ([[ref:sec-async-enabling]]) and the current batch is a fork ([[ref:sec-fork]]), then
+   a. Skip the effects of the content, of the pending snippet and of the failed snippet of b in that fork: they are not run while the fork is computed.
+   b. Register a callback that runs when the fork is committed and performs: if b has not been destroyed, perform BoundaryHandleErrorNow(b, error). The callback is not run if the fork is discarded.
+   c. Return unused.
+3. Perform BoundaryHandleErrorNow(b, error).
+4. Return unused.
+```
+
+### BoundaryHandleErrorNow ( b, error ) {#sec-boundaryhandleerrornow}
+
+```algorithm
+BoundaryHandleErrorNow(b, error)
+1. Destroy the effects of the content, of the pending snippet and of the failed snippet of b, if they exist; their DOM nodes are removed, without outro transitions, and their teardown functions run.
+2. Let failed be the current value of the `failed` property of b.
 3. Queue a boundary task (see below) that performs the following steps:
    a. If b has been destroyed, return.
    b. Let result be Completion(Call(b.[[TransformError]], undefined, « error »)).
-   c. If result is an abrupt completion, perform InvokeErrorBoundary(result's value, the parent of b's effect) and return.
-   d. If result's value is a thenable, wait for it to settle; if it is rejected with reason r, perform InvokeErrorBoundary(r, the parent of b's effect) and return. Otherwise set result to its fulfillment value.
-   e. Perform BoundaryFail(b, result).
+   c. If result is an abrupt completion, perform ? InvokeErrorBoundary(result's value, the parent of b's effect) and return.
+   d. If result's value is a thenable, wait for it to settle; if it is rejected with reason r, perform ? InvokeErrorBoundary(r, the parent of b's effect) and return. Otherwise set result to its fulfillment value.
+   e. Perform ? BoundaryFail(b, result, failed).
 4. Return unused.
 ```
+
+The `failed` property is read once, in step 2, when the boundary takes the error: before `transformError` and `onerror` run. A change that `onerror` makes to the value of the `failed` attribute expression does not change which snippet (if any) BoundaryFail renders.
+
+> NOTE: In the reference implementation, the read of step 2 happens while the boundary's own effect is the active reaction when the exception was thrown while the content was being created. The boundary's effect then depends on the state read by the `failed` attribute expression, and if `onerror` changes that state, the boundary's content is created again (and, if it throws again, the error is handled again and `onerror` is called again). Whether this happens is implementation-defined (Annex E).
 
 ### BoundaryFail ( b, value ) {#sec-boundaryfail}
 
 ```algorithm
-BoundaryFail(b, value)
+BoundaryFail(b, value, failed)
 1. If b has been destroyed, return unused.
 2. Let reset be a new reset function for b (see below).
 3. Let onerror be the current value of the `onerror` property of b.
 4. If onerror is not undefined or null, then
-   a. Let result be Completion(Call(onerror, undefined, « value, reset »)).
-   b. If result is an abrupt completion, perform InvokeErrorBoundary(result's value, the parent of b's effect).
+   a. Let result be Completion(Call(onerror, undefined, « value, reset »)). While this call runs, reset is **in its onerror call**; it no longer is once the call completes, normally or abruptly.
+   b. If result is an abrupt completion, perform ? InvokeErrorBoundary(result's value, the parent of b's effect).
 5. If b has been destroyed, return unused.
-6. Let failed be the current value of the `failed` property of b.
-7. If failed is not undefined or null, then
+6. If ToBoolean(failed) is true, then
    a. Create a branch effect whose boundary is b, that renders the snippet failed before the anchor of b with the arguments value and reset (as `{@render failed(value, reset)}` would, [[ref:sec-render-tag]]).
-   b. If an exception e is thrown synchronously while creating that branch, perform InvokeErrorBoundary(e, the parent of b's effect).
-8. Return unused.
+   b. If an exception e is thrown synchronously while creating that branch, perform ? InvokeErrorBoundary(e, the parent of b's effect).
+7. Return unused.
 ```
 
-A **boundary task** is run, in the order queued, before the next Flush ([[ref:sec-flush]]) returns, or in a microtask, whichever comes first. Errors thrown inside the failed snippet after it has been created (for example by an effect in it) are handled by b again.
+In step 4b, when no enclosing boundary handles the exception thrown by `onerror`, InvokeErrorBoundary throws it: BoundaryFail ends without rendering the failed snippet, and the exception propagates out of the boundary task (out of the Flush that runs it, or as an uncaught exception of the microtask). A truthy `onerror` that is not callable makes step 4a throw a TypeError, which is handled in the same way.
+
+A **boundary task** is run, in the order queued, before the next Flush ([[ref:sec-flush]]) returns, or in a microtask, whichever comes first.
+
+Because the branch effect of the failed snippet has b as its boundary, exceptions thrown inside the failed snippet after it has been created (for example by an effect in it, or by an update of one of its template expressions) are handled by b again: the failed snippet is destroyed, `onerror` is called again, and the failed snippet is rendered anew.
 
 The **reset function** of a boundary, when called, performs:
 
 1. If b has been destroyed, return.
 2. If this reset function has been called before, emit the warning `svelte_boundary_reset_noop` and return.
 3. Mark this reset function as called.
-4. If the call happens while the `onerror` handler that received this function is running, throw a runtime error with code `svelte_boundary_reset_onerror`.
+4. If this reset function is in its onerror call (see BoundaryFail step 4a), throw a runtime error with code `svelte_boundary_reset_onerror`.
 5. If the failed snippet of b is rendered, remove it (running its outro transitions).
 6. Perform CreateBoundaryContent(b) again, with b's effect active: the content is created anew.
 
 The reset function takes no arguments and returns undefined.
+
+> NOTE: The reference implementation sets its "in its onerror call" flag before calling `onerror` and clears it only when `onerror` returns normally. When `onerror` throws and the boundary survives (no enclosing boundary destroys it), a reset function saved from that call throws `svelte_boundary_reset_onerror` whenever it is called later, and the content is not recreated. This is a defect; [[ref:svelte-boundary.reset-after-onerror-throws]] specifies the intended behavior.
 
 ### Requirements {#sec-svelte-boundary-client-requirements}
 
@@ -111,28 +135,48 @@ The reset function takes no arguments and returns undefined.
 - [[req:svelte-boundary.timing]] On the client, `onerror` and the rendering of the `failed` snippet MUST happen before the next `flushSync()` returns, or in a microtask, whichever comes first, after the exception was thrown; they MUST NOT happen synchronously during the throw.
 - [[req:svelte-boundary.onerror-only]] A boundary with an `onerror` function and no `failed` snippet MUST handle the exception: the content is removed and nothing is rendered in its place.
 - [[req:svelte-boundary.no-handler]] A boundary that has neither `onerror` nor `failed` MUST NOT handle exceptions: they propagate to the next enclosing boundary or, if there is none, to the caller of `mount` (or of `flushSync()`, [[ref:sec-reactivity-errors]]).
+- [[req:svelte-boundary.no-handler-update]] When an exception thrown by an update of the content of a boundary that has neither `onerror` nor `failed` propagates (out of `flushSync()`, for example), the content of the boundary MUST NOT be removed: it stays in the DOM as it was before the failing update.
 - [[req:svelte-boundary.nested]] An exception MUST be handled by the innermost enclosing boundary that is able to handle errors; outer boundaries are not affected.
-- [[req:svelte-boundary.onerror-throws]] If `onerror` throws, the exception it throws MUST be handled by the next enclosing boundary that is able to handle errors (or propagate if there is none), and the `failed` snippet of the boundary whose `onerror` threw MUST NOT be rendered if that next boundary removes it.
+- [[req:svelte-boundary.onerror-throws]] If `onerror` throws, the exception it throws MUST be handled by the next enclosing boundary that is able to handle errors, or propagate if there is none; in both cases the `failed` snippet of the boundary whose `onerror` threw MUST NOT be rendered.
+- [[req:svelte-boundary.failed-read]] The `failed` property MUST be read when the boundary takes the exception, before `transformError` and `onerror` are called: a change that `onerror` makes to a non-reactive value used by the `failed` attribute expression has no effect on what is rendered.
+- [[req:svelte-boundary.failed-falsy]] When a boundary handles an exception and its `failed` property is falsy (for example `failed={false}`), nothing MUST be rendered in place of the content; `onerror` is still called.
 - [[req:svelte-boundary.failed-throws]] An exception thrown synchronously while the `failed` snippet is rendered MUST be handled by the next enclosing boundary, not by the boundary itself.
+- [[req:svelte-boundary.failed-effect-error]] An exception thrown inside the `failed` snippet after it has been rendered (by an effect or a template update in it) MUST be handled by the same boundary again: `onerror` is called again and the `failed` snippet is rendered anew.
 - [[req:svelte-boundary.reset]] Calling the reset function MUST remove the `failed` snippet and create the content of the boundary anew, as when the boundary was first created.
 - [[req:svelte-boundary.reset-again]] If the content created by a reset throws again, the boundary MUST handle the new exception as the first one, with a new reset function.
 - [[req:svelte-boundary.reset-noop]] Calling the same reset function a second time MUST do nothing except emit the runtime warning `svelte_boundary_reset_noop`. The warning is emitted in development and in production mode.
 - [[req:svelte-boundary.reset-onerror]] Calling the reset function synchronously from within the `onerror` call that received it MUST throw a runtime error with code `svelte_boundary_reset_onerror`, in development and in production mode. Like any exception thrown by `onerror`, it is handled by the next enclosing boundary or propagates; the boundary's content is not recreated.
+- [[req:svelte-boundary.reset-after-onerror-throws]] A reset function MUST NOT throw `svelte_boundary_reset_onerror` when it is called after the `onerror` call that received it has completed, even if that call threw: if the boundary has not been destroyed, the reset function recreates the content.
 - [[req:svelte-boundary.reset-destroyed]] Calling the reset function after the boundary has been destroyed MUST do nothing.
 - [[req:svelte-boundary.transform-error]] When the application was mounted or hydrated with a `transformError` option ([[ref:sec-ssr]]), the value passed to `onerror` and to the `failed` snippet MUST be the result of calling `transformError` with the exception; if that result is a thenable, its fulfillment value is used once it is fulfilled.
+- [[req:svelte-boundary.fork-deferred]] In async mode, an exception that reaches a boundary while the current batch is a fork that has not been committed MUST NOT be handled while the fork is pending: the content stays as it is and `onerror` is not called. If the fork is committed, the exception MUST then be handled; if the fork is discarded, it MUST NOT be handled.
 - [[req:svelte-boundary.pending-sync]] Outside async mode ([[ref:sec-async-enabling]]), the `pending` snippet of a boundary MUST NOT be rendered on the client when the boundary is created; the content is rendered instead.
 
 The use of the `pending` snippet in async mode is specified by [[ref:sec-async-pending]].
 
 ## Runtime semantics: server {#sec-svelte-boundary-server}
 
-A boundary does not catch exceptions during server rendering unless it has a `failed` snippet and the `transformError` option of `render` handles the exception ([[ref:sec-ssr]]).
+On the server, a boundary takes part in error handling only if its `failed` property is truthy; `onerror` is never called on the server. A boundary whose `failed` property is falsy behaves, for error handling, as if its content were not inside a boundary: an exception thrown in its content goes to the nearest enclosing boundary with a truthy `failed` property. An exception is caught by such a boundary only when the `transformError` option of `render` ([[ref:sec-ssr]]) is given.
+
+When an exception reaches a boundary with a truthy `failed` property during server rendering, the boundary performs:
+
+1. If `render` was called without a `transformError` option, rethrow the exception: it goes to the next enclosing boundary, which rethrows it in the same way, and so out of `render`.
+2. Let result be Completion(Call(transformError, undefined, « exception »)). If result is an abrupt completion, its exception propagates out of `render`.
+3. Discard everything that the content of the boundary added to the output: its body HTML, and the head content (including `title` elements) added by components rendered in it.
+4. If result's value is a Promise (an object for which `instanceof Promise` is true; other thenables are used as values), then: in synchronous rendering, throw a runtime error with code `await_invalid`; in asynchronous rendering ([[ref:sec-async-enabling]]), wait for it and set result to its fulfillment value (a rejection propagates out of `render`).
+5. Render the `failed` snippet in place of the content, with the arguments result and a function that does nothing and returns undefined. An exception thrown while the `failed` snippet is rendered goes to the next enclosing boundary.
 
 - [[req:svelte-boundary.server.content]] Server rendering of a boundary without a `pending` property MUST output the HTML of its content.
-- [[req:svelte-boundary.server.no-failed]] If an exception is thrown while the content of a boundary that has no `failed` snippet is server-rendered, the exception MUST propagate out of `render` (whatever the boundary's `onerror`).
+- [[req:svelte-boundary.server.no-failed]] If an exception is thrown while the content of a boundary whose `failed` property is falsy is server-rendered, the exception MUST propagate to the nearest enclosing boundary with a truthy `failed` property, or out of `render` if there is none (whatever the boundary's `onerror`).
+- [[req:svelte-boundary.server.nested]] If `render` is called with a `transformError` function and an exception is thrown in the content of an inner boundary without a `failed` property that is inside an outer boundary with a `failed` snippet, the outer boundary's `failed` snippet MUST be rendered in place of the outer boundary's content.
 - [[req:svelte-boundary.server.default-rethrow]] If `render` is called without a `transformError` option, an exception thrown in the content of a boundary with a `failed` snippet MUST propagate out of `render`.
-- [[req:svelte-boundary.server.failed]] If `render` is called with a `transformError` function and an exception is thrown in the content of a boundary with a `failed` snippet, the output of the content MUST be discarded and the `failed` snippet MUST be rendered in its place, with the value returned by `transformError` as its first argument and a function that does nothing as its second argument. `onerror` MUST NOT be called on the server.
+- [[req:svelte-boundary.server.failed]] If `render` is called with a `transformError` function and an exception is thrown in the content of a boundary with a `failed` snippet or a truthy `failed` attribute, the output of the content MUST be discarded and the `failed` snippet MUST be rendered in its place, with the value returned by `transformError` as its first argument and a function that does nothing as its second argument. `onerror` MUST NOT be called on the server.
+- [[req:svelte-boundary.server.failed-head]] When the `failed` snippet replaces the content of a boundary on the server, no head content produced by the content (including `title` elements and the `svelte:head` content of components rendered in it) MUST be part of the head of the result.
+- [[req:svelte-boundary.server.failed-throws]] An exception thrown while a boundary renders its `failed` snippet on the server MUST be handled by the next enclosing boundary with a truthy `failed` property (or propagate out of `render` if there is none), not by the boundary itself.
+- [[req:svelte-boundary.server.transform-throws]] An exception thrown by `transformError` during server rendering MUST propagate out of `render`.
+- [[req:svelte-boundary.server.transform-promise]] If `transformError` returns a Promise during server rendering, asynchronous rendering MUST wait for it and pass its fulfillment value to the `failed` snippet; synchronous rendering MUST throw a runtime error with code `await_invalid`.
 - [[req:svelte-boundary.server.pending]] Server rendering of a boundary that has a `pending` snippet MUST output the `pending` snippet instead of the content, also outside async mode; the content is not evaluated ([[ref:async.ssr.pending]]).
+- [[req:svelte-boundary.server.pending-nullish]] A `pending` attribute whose value is undefined or null gives the boundary no `pending` property: server rendering MUST output the content.
 
 ## Runtime semantics: hydration {#sec-svelte-boundary-hydration}
 

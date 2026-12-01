@@ -1,1 +1,2 @@
-<textarea value={"\nx"}></textarea>
+<textarea value="
+x"></textarea>

@@ -26,7 +26,8 @@ CreateBoundaryContent(boundary)
 4. Effects created inside the content, other than render and block effects, are deferred:
    they do not run while boundary is pending.
 5. When all the recorded work (including work started later inside the content while it is
-   pending) has settled, remove the pending snippet, insert the content, mark boundary as no
+   pending) has settled or has been withdrawn because its effect was destroyed
+   ([[ref:sec-createasyncexpression]], step 3), remove the pending snippet, insert the content, mark boundary as no
    longer pending, and run the deferred effects.
 6. Return unused.
 ```
@@ -35,13 +36,14 @@ CreateBoundaryContent(boundary)
 - [[req:async.pending.only-if-pending]] On the client, if the content of a boundary with a `pending` snippet has no pending async work when the boundary is created, the content MUST be shown immediately and the `pending` snippet MUST NOT be rendered.
 - [[req:async.pending.not-for-updates]] Once the content of a boundary has been shown, the `pending` snippet MUST NOT be shown again for later updates: updates of the content are synchronized as specified in [[ref:sec-async-batches]], and the current content stays visible until they are committed.
 - [[req:async.pending.nearest]] Pending work MUST be attributed to the nearest enclosing boundary that has a `pending` snippet. Work inside an inner boundary with a `pending` snippet MUST NOT delay the content of an outer boundary.
+- [[req:async.pending.destroyed-work]] When the effect of a pending run is destroyed (for example, because the enclosing `{#if}` branch is removed), its work MUST be withdrawn at once: it stops counting for `$effect.pending()`, and a boundary that waits only for withdrawn work MUST stop showing its `pending` snippet, show its content and run its deferred effects, even if the promise of the run never settles.
 - [[req:async.pending.effects-deferred]] Effects created inside the content of a boundary that shows its `pending` snippet MUST NOT run before the content is shown. Effects outside the boundary are not affected.
 
 ## `$effect.pending()` {#sec-async-effect-pending}
 
 The `$effect.pending()` rune takes no arguments. It is specified in [[ref:sec-effect-pending]]; this clause specifies what it counts in async mode.
 
-- [[req:async.effect-pending.count]] On the client, `$effect.pending()` MUST return the number of runs of async expressions (and pending script steps) whose nearest boundary is the nearest boundary of the reading effect, that are pending and belong to batches that have not been committed. It is `0` when no such work is pending.
+- [[req:async.effect-pending.count]] On the client, `$effect.pending()` MUST return the number of runs of async expressions (and pending script steps) whose nearest boundary is the nearest boundary of the reading effect, that are pending and belong to batches that have not been committed. It is `0` when no such work is pending. The nearest boundary is the nearest enclosing `svelte:boundary` whether or not it has a `pending` snippet: work inside an inner boundary without a `pending` snippet is counted by `$effect.pending()` read in that inner boundary, not by one read in an outer boundary.
 - [[req:async.effect-pending.reactive]] Reading `$effect.pending()` in a template expression, derived or effect MUST make the reader depend on the count, so that the reader is updated when the count changes.
 - [[req:async.effect-pending.root]] Content that is not inside any `svelte:boundary` belongs to the root boundary of the component tree, so `$effect.pending()` read there MUST count the pending work of that content.
 

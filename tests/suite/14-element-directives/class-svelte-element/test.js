@@ -9,15 +9,23 @@ const parse = (html) => {
 
 export default defineTest({
 	spec: ["class.svelte-element"],
-	description: "class: directives apply to the element rendered by svelte:element",
+	description: "class: directives apply to the element rendered by svelte:element, with or without a class attribute, also after the tag changes",
 	kind: 'runtime',
 	test({ target, assert, flushSync }) {
-		assert.deepEqual(classes(target, 'div'), ["on"]);
-		target.querySelector('button').click();
+		const [toggle, tag] = target.querySelectorAll('button');
+		assert.deepEqual(classes(target, 'div'), ['on', 'on']);
+		toggle.click();
 		flushSync();
-		assert.deepEqual(classes(target, 'div'), ['x']);
+		assert.deepEqual(classes(target, 'div'), ['x', '']);
+		tag.click();
+		flushSync();
+		assert.deepEqual(classes(target, 'span'), ['x', '']);
+		toggle.click();
+		flushSync();
+		assert.deepEqual(classes(target, 'span'), ['on', 'on']);
+		assert.equal(target.querySelectorAll('span')[1].title, 't');
 	},
 	testServer({ html, assert }) {
-		assert.deepEqual(classes(parse(html), 'div'), ["on"]);
+		assert.deepEqual(classes(parse(html), 'div'), ['on', 'on']);
 	}
 });

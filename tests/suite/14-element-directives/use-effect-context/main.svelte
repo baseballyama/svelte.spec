@@ -4,7 +4,7 @@
 	function paint(node) {
 		console.log('action');
 		$effect(() => {
-			node.style.color = color;
+			node.setAttribute('data-color', color);
 			console.log('effect', color);
 			return () => console.log('teardown', color);
 		});

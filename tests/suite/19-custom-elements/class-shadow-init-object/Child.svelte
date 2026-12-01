@@ -14,3 +14,10 @@
 />
 
 <p>closed</p>
+<slot />
+
+<style>
+	p {
+		color: red;
+	}
+</style>

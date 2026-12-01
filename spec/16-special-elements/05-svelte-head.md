@@ -85,3 +85,7 @@ When the component instance is destroyed, the branch is destroyed: its nodes, an
 When hydrating, the implementation looks in `document.head` for the content that server rendering produced for the component and claims it instead of creating new nodes. Each component's head content is delimited by markers that the implementation chooses (Annex E). If no such content is found, for example because the application did not insert the `head` of the server result into the document, the content is created as on the client.
 
 - [[req:svelte-head.hydrate]] When the head HTML produced by server rendering has been inserted into `document.head`, hydration MUST reuse those nodes: after hydration, `document.head` MUST NOT contain a second copy of the content of `svelte:head`, and updates MUST apply to the server-rendered nodes.
+
+This holds for every instance of a component, including several instances of the same component (each claims its own server-rendered head content) and the content of blocks, `{@html}` tags and components inside `svelte:head`.
+
+> NOTE: When the items of an each block are instances of a component that renders head content and nothing else in the body, the reference implementation's hydration of the each block finds no server-rendered nodes for the items, assumes that the server rendered fewer items, and stops hydrating: the head content of those instances is created again and the server-rendered copies stay in `document.head`. This is a defect; [[ref:svelte-head.hydrate]] specifies the intended behavior.

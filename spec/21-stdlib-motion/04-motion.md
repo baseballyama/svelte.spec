@@ -7,13 +7,14 @@ The module `svelte/motion` provides values that move towards a target over time:
 
 - [[req:lib.motion.exports]] The module `svelte/motion` MUST export `Spring`, `Tween`, `spring`, `tweened` and `prefersReducedMotion`.
 
-The values of `Spring` and `Tween` objects advance in frame tasks ([[ref:sec-frame-tasks]]). Their `current` and `target` values are stored in sources, so reading them in a reaction makes the reaction depend on them, and their methods write those sources with Set ([[ref:sec-set]]); in particular, calling `set` (or assigning `target`) on an object created outside a derived while that derived is evaluated throws `state_unsafe_mutation` ([[ref:sec-state-unsafe-mutation]]).
+The values of `Spring` and `Tween` objects advance in frame tasks ([[ref:sec-frame-tasks]]). Their `current` and `target` values are stored in sources, so reading them in a reaction makes the reaction depend on them, and their methods write those sources with Set ([[ref:sec-set]]); in particular, calling `set`, or assigning one of the accessor properties `target`, `stiffness`, `damping` or `precision`, on an object created outside a derived while that derived is evaluated throws `state_unsafe_mutation` ([[ref:sec-state-unsafe-mutation]]).
 
-- [[req:lib.motion.unsafe-mutation]] Calling `set` on a `Spring` or `Tween` that was not created during the current evaluation of a derived, from inside that evaluation, MUST throw a runtime error with code `state_unsafe_mutation`; calling it on an object created during that evaluation MUST NOT throw.
+- [[req:lib.motion.unsafe-mutation]] In runes mode, calling `set` on a `Spring` or `Tween` that was not created during the current evaluation of a derived, from inside that evaluation, MUST throw a runtime error with code `state_unsafe_mutation`; calling it on an object created during that evaluation MUST NOT throw.
+- [[req:lib.motion.unsafe-mutation.accessors]] In runes mode, assigning `target`, `stiffness`, `damping` or `precision` of a `Spring`, or `target` of a `Tween`, that was not created during the current evaluation of a derived, from inside that evaluation, MUST throw a runtime error with code `state_unsafe_mutation`.
 
 ## Value types {#sec-motion-value-types}
 
-A `Spring` can animate a **springable value**: a Number, a Date object (a value for which `Object.prototype.toString` returns `"[object Date]"`), an Array of springable values, or an object whose enumerable properties are springable values. A `Tween` can animate any value for which its interpolation function ([[ref:sec-getinterpolator]]) returns an interpolator.
+A `Spring` can animate a **springable value**: a Number, a Date object (a value for which `Object.prototype.toString` returns `"[object Date]"`), an Array of springable values, or an object that is not a function and whose enumerable properties are springable values. A function is not springable, even if its properties are. A `Tween` can animate any value for which its interpolation function ([[ref:sec-getinterpolator]]) returns an interpolator.
 
 ## prefersReducedMotion {#sec-prefers-reduced-motion}
 

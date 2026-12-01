@@ -7,9 +7,9 @@ An **external nonterminal**, written `@Name` in a production, delegates the reco
 
 ## General conventions {#sec-external-nonterminals-conventions}
 
-An external nonterminal is a function of the source text *S* (after preprocessing, [[ref:sec-grammar-notation-goal]]), a position *i* in *S*, and the parse parameter [TS]. It either **fails** or **matches** *S*[*i*, *e*) for exactly one end position *e* ≥ *i*. Like every parsing expression it is deterministic and possessive: when the grammar backtracks over it, it is not retried with another end position.
+An external nonterminal `@Name` is a function of the source text *S* (after preprocessing, [[ref:sec-grammar-notation-goal]]), a position *i* in *S*, and the parse parameter [TS]. It either **fails** or **matches** *S*[*i*, *e*) for exactly one end position *e* ≥ *i*. Like every parsing expression it is deterministic and possessive: when the grammar backtracks over it, it is not retried with another end position.
 
-The definitions below use the following terms.
+Each external nonterminal `@Name` other than the Unicode ones is defined by an abstract operation External*Name*(*S*, *i*) (for example ExternalPattern for `@Pattern`); the Unicode externals are defined in [[ref:sec-external-unicode]]. The definitions below use the following terms.
 
 ### The ECMAScript parser {#sec-external-nonterminals-ecmascript-parser}
 
@@ -36,12 +36,14 @@ This **fails** if no complete expression can be parsed, if an early error is det
 
 **Bracket matching** from an opening bracket at position *i*, with a set of bracket pairs (by default `{}`, `()` and `[]`), is performed as follows. Scan forward from *i*, keeping a stack of open brackets:
 
-1. A string literal delimited by `'`, `"` or `` ` `` is skipped; inside it a backslash escapes the next code point. Inside a template literal, `${` begins a nested bracket match.
+1. A string literal delimited by `'`, `"` or `` ` `` is skipped; inside it a backslash escapes the next code point. Inside a template literal, `${` begins a nested bracket match with the default pairs. If the end of the text is reached before the closing delimiter, bracket matching fails with the syntax error code `unterminated_string_constant`.
 2. An opening bracket is pushed on the stack.
 3. A closing bracket pops the stack; if it is not the partner of the popped bracket, bracket matching fails with the syntax error code `expected_token`. If the stack becomes empty, bracket matching ends after this closing bracket.
 4. If the end of the text is reached, bracket matching fails with the syntax error code `unexpected_eof`.
 
 Comments and regular expression literals are **not** recognized by bracket matching. With the single pair `<>` (used by `@SnippetParameters`), a `>` immediately preceded by `=` is not a bracket.
+
+- [[req:notation.external.bracket-matching.unterminated-string]] A string or template literal that is not closed before the end of the text during bracket matching MUST be rejected with `unterminated_string_constant`: `{#each xs as {a = "x}` and the same with a template literal are rejected with that code, while `{#each xs as [a` (no literal) is rejected with `unexpected_eof`.
 
 ## The parse parameter [TS] {#sec-external-nonterminals-ts}
 
@@ -49,9 +51,15 @@ The grammar has one parse parameter, [TS], which determines whether embedded ECM
 
 ## External nonterminal @Expression {#sec-external-expression}
 
-`@Expression` matches the text consumed by parsing an Expression at *i* in *S* ([[ref:sec-external-nonterminals-parse-expression]]), and fails if that fails.
+### ExternalExpression ( S, i ) {#sec-externalexpression}
 
-It is used for expression tags in fragments and attribute values, the expressions of `{#if}`, `{:else if}`, `{#key}`, `{#await}`, `{@html}`, `{@render}`, `{@debug}`, `{@const}` (initializer) and `{@attach}`, spread attributes, and the key of an each block.
+```algorithm
+ExternalExpression(S, i)
+1. Parse an Expression at i in S. If this fails, fail.
+2. Match S[i, end), where end is the end of the parse.
+```
+
+`@Expression` is used for expression tags in fragments and attribute values, the expressions of `{#if}`, `{:else if}`, `{#key}`, `{#await}`, `{@html}`, `{@render}`, `{@debug}`, `{@const}` (initializer) and `{@attach}`, spread attributes, and the key of an each block.
 
 - [[req:notation.external.expression.comments]] Comments MAY appear before and after the expression; a comment MAY contain `}`. For example `{/* } */ 1}` and `{1 // }` followed by a line terminator and `}` are expression tags whose expression is `1`.
 - [[req:notation.external.expression.sequence]] A comma expression is an Expression: `{a, b}` is an expression tag whose expression is the sequence `a, b`.
@@ -64,8 +72,10 @@ It is used for expression tags in fragments and attribute values, the expression
 
 `@EachBlockExpression` is the collection expression of an each block ([[ref:sec-control-flow]]). It is read so that a following `as` clause is not consumed by a TypeScript `as` assertion, and so that `{#each items, i}` (without `as`) works. Let *i* be the position immediately after the white space that follows `#each`.
 
+### ExternalEachBlockExpression ( S, i ) {#sec-externaleachblockexpression}
+
 ```algorithm
-EachBlockExpression(S, i)
+ExternalEachBlockExpression(S, i)
 1. Let T be S.
 2. Repeat,
    a. Parse an Expression at i in T. If this succeeds, let E be the expression and end its end, and exit the loop.
@@ -92,8 +102,10 @@ EachBlockExpression(S, i)
 
 `@Pattern` is a binding pattern: the context of an each block, the `then` value and `catch` error of an await block, and the like.
 
+### ExternalPattern ( S, i ) {#sec-externalpattern}
+
 ```algorithm
-Pattern(S, i)
+ExternalPattern(S, i)
 1. If IdentifierStart IdentifierPart* ([[ref:sec-identifier]]) matches at i, then
    a. Let e be the end of that match.
    b. If the matched name is a template reserved word, fail with the syntax error code `unexpected_reserved_word`.
@@ -123,8 +135,10 @@ Pattern(S, i)
 
 `@SnippetParameters` is the signature of a snippet block after its name and white space ([[ref:sec-template-tags]]): optional type parameters (only when [TS] is true) and a parenthesized parameter list.
 
+### ExternalSnippetParameters ( S, i ) {#sec-externalsnippetparameters}
+
 ```algorithm
-SnippetParameters(S, i)
+ExternalSnippetParameters(S, i)
 1. Let k be i.
 2. If [TS] is true and S[k] is "<", perform bracket matching with the single pair "<>" from k (fail if it fails) and set k to the position after the closing ">".
 3. Skip white space from k. If S[k] is not "(", fail with the syntax error code `expected_token`. Set k to k + 1.
@@ -137,44 +151,56 @@ SnippetParameters(S, i)
 - [[req:notation.external.snippet-parameters.arrow]] The parameter list is validated as the parameter list of an arrow function: default values and destructuring MUST be accepted.
 - [[req:notation.external.snippet-parameters.no-strings]] Step 4 does not recognize string literals or comments: a parenthesis inside a string literal is counted, so `{#snippet f(a = ")")}` is rejected (with `js_parse_error`) and `{#snippet f(a = "(")}` is rejected (with `expected_token`).
 - [[req:notation.external.snippet-parameters.type-parameters]] When [TS] is true, type parameters MAY precede the parameter list (`{#snippet f<T>(a: T)}`); a `>` preceded by `=` (as in `() => void`) does not close them.
-- [[req:notation.external.snippet-parameters.no-ts-type-parameters]] When [TS] is false, `<` after the snippet name is not accepted (rejected with `expected_token`).
+- [[req:notation.external.snippet-parameters.no-ts-type-parameters]] When [TS] is false, `<` after the snippet name is not accepted: step 3 fails with `expected_token`, which is the code of the rejection unless the rule of [[ref:notation.syntax-error.ts-retry]] changes it to `js_parse_error`. For example `{#snippet f<T>(a)}` is rejected with `expected_token`, and `{#snippet f<T>(a: T)}`, whose parameters contain a type annotation, with `js_parse_error`.
 
 ## External nonterminal @LexicalDeclaration {#sec-external-lexical-declaration}
 
 `@LexicalDeclaration` is the `let` or `const` declaration of a declaration tag ([[ref:sec-template-tags]]).
 
+### ExternalLexicalDeclaration ( S, i ) {#sec-externallexicaldeclaration}
+
 ```algorithm
-LexicalDeclaration(S, i)
+ExternalLexicalDeclaration(S, i)
 1. If the text at i is "var", "interface" or "enum", followed by a position at which \b of an ECMAScript regular expression matches, fail (an early error of the declaration tag applies).
 2. If the text at i is not "let", "const" or "type", each followed by such a position, fail.
-3. Parse an ECMAScript StatementListItem at i with the ECMAScript parser; fail if this fails.
+3. Parse an ECMAScript StatementListItem at i with the ECMAScript parser. If this fails at position |S| (the parser reaches the end of the source text), fail with the syntax error code `unexpected_eof`. Otherwise, if this fails, fail with the syntax error code `js_parse_error`.
 4. If the statement is not a lexical or variable declaration whose kind is let or const (for example an expression statement such as `type = 1`, or a TypeScript type alias), fail.
 5. Match up to the end of the statement, including a ";" if present. Automatic semicolon insertion applies before "}".
 ```
 
 - [[req:notation.external.lexical-declaration.match]] `{let x = 1}`, `{const y = 2}`, a declaration with several declarators, and a declaration terminated by `;` or by a line terminator before `}` MUST be accepted as declaration tags.
+- [[req:notation.external.lexical-declaration.eof]] A declaration that is incomplete at the end of the source text MUST be rejected with `unexpected_eof`: `{let x = ` as the whole source text.
+- [[req:notation.external.lexical-declaration.error]] A declaration that the ECMAScript parser rejects before the end of the source text MUST be rejected with `js_parse_error`: `{let x = )}`.
+
+> NOTE: `{let x = 1` at the end of the source text is a complete declaration (by automatic semicolon insertion); the declaration tag then lacks its `}`, which is `expected_token`.
+
 - [[req:notation.external.lexical-declaration.type-expression]] When step 4 fails because the statement is an expression statement, the tag is not a declaration tag: `{type = 1}` is an expression tag assigning to `type`.
 
 ## External nonterminal @Program {#sec-external-program}
 
 `@Program` is the content of the top-level `script` element ([[ref:sec-source-text]]).
 
+### ExternalProgram ( S, i ) {#sec-externalprogram}
+
 ```algorithm
-Program(S, i)
+ExternalProgram(S, i)
 1. Let k be the start of the first match at or after i of the regular expression /<\/script\s*>/. If there is none, fail.
-2. Parse S[i, k) as an ECMAScript Module (TypeScript-extended when [TS] is true) with the ECMAScript parser, except that the early error for an `export { x }` that names a binding not declared in the module does not apply. If parsing fails, fail with `js_parse_error`.
+2. Parse S[i, k) as an ECMAScript Module (TypeScript-extended when [TS] is true) with the ECMAScript parser, except that the early error for an `export { x }` that names a binding not declared in the module does not apply, and that S[i, k) is not the start of the parsed text, so that a *HashbangComment* is not permitted at its beginning. If parsing fails, fail with `js_parse_error`.
 3. Match S[i, k).
 ```
 
 - [[req:notation.external.program.end-tag]] The script content ends at the first `</script` followed by optional white space (including line terminators) and `>`, even inside a string or template literal or a comment, which then makes the content fail to parse (`js_parse_error`).
+- [[req:notation.external.program.no-hashbang]] A hashbang comment (`#!`) at the start of the content of an instance or module script MUST be rejected with `js_parse_error`.
 - [[req:notation.external.program.undeclared-export]] `export { x }` where `x` is not declared in the script MUST NOT be rejected by the ECMAScript parser (other clauses give it meaning).
 
 ## External nonterminal @StyleSheet {#sec-external-style-sheet}
 
 `@StyleSheet` is the content of the top-level `style` element ([[ref:sec-styling]]).
 
+### ExternalStyleSheet ( S, i ) {#sec-externalstylesheet}
+
 ```algorithm
-StyleSheet(S, i)
+ExternalStyleSheet(S, i)
 1. For each occurrence position k of "</style" at or after i, in order,
    a. If S[i, k) is a well-formed style sheet as defined by [[ref:sec-styling]], match S[i, k).
 2. Fail.

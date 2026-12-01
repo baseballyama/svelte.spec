@@ -2,7 +2,7 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ['ce.class.exports'],
-	description: 'Exports are getter-only properties of the element that return the export of the hosted instance, or undefined while there is none (client only)',
+	description: 'Exports are getter-only properties of the element that return the export of the hosted instance, or undefined while there is none; an aliased export uses its exported name (client only)',
 	kind: 'runtime',
 	modes: ['client'],
 	compileOptions: { customElement: true },
@@ -20,6 +20,9 @@ export default defineTest({
 		await Promise.resolve();
 		assert.equal(el.label, 'exported');
 		assert.equal(el.increment(), 1);
+		assert.equal(el.y, 5);
+		assert.equal(el.x, undefined);
+		assert.equal('x' in instance.element.prototype, false);
 		flushSync();
 		assert.htmlEqual(el.shadowRoot.innerHTML, '<p>1</p>');
 		el.remove();

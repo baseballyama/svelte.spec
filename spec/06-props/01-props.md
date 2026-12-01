@@ -29,7 +29,10 @@ In the pattern form, each property other than the rest property declares one **p
 
 ## Static semantics: early errors {#sec-props-rune-early-errors}
 
-- [[req:props.early.placement]] It is a compile error with code `props_invalid_placement` if a `$props()` call is not the initializer of a `VariableDeclarator` whose `VariableDeclaration` is a statement at the top level of the instance script ([[ref:sec-script-content]]). In particular, `$props()` is rejected in the module script, in a `.svelte.js` or `.svelte.ts` module, inside a function or a nested block, as an expression statement, as the right-hand side of an assignment, as the object of a member expression, and in template expressions.
+- [[req:props.early.placement]] It is a compile error with code `props_invalid_placement` if a `$props()` call is not the initializer of a `VariableDeclarator` in the instance script ([[ref:sec-script-content]]) whose innermost enclosing scope ([[ref:sec-scope-tree]]) is the instance scope. In particular, `$props()` is rejected in the module script, in a `.svelte.js` or `.svelte.ts` module, inside a function, a nested block or the head of a `for` statement, as an expression statement, as the right-hand side of an assignment, as the object of a member expression, and in template expressions.
+- [[req:props.early.placement-unbraced]] Because statements that create no scope do not change the innermost scope, a props declaration is accepted when its `VariableDeclaration` is a `var` declaration that is the body of an `if`, `while` or labelled statement without a block (`if (c) var p = $props();`, `l: var p = $props();`), and when it is the declaration of an `export` declaration (`export const p = $props();`).
+
+> NOTE: When such a declaration is not executed (`if (false) var { a } = $props();`), the reference implementation still binds the props on the client (the declaration is compiled away and reads of `a` read the props object), while server rendering follows ECMAScript and leaves `a` undefined. The runtime behavior of a props declaration whose statement is not executed is implementation-defined (Annex E).
 - [[req:props.decl.kinds]] The `VariableDeclaration` of a props declaration MAY be a `let`, `const` or `var` declaration, MAY contain other declarators, and MAY carry a type annotation when the component uses TypeScript ([[ref:sec-typescript]]).
 - [[req:props.early.duplicate]] It is a compile error with code `props_duplicate` if a component contains more than one `$props()` call. A `$props.id()` call ([[ref:sec-props-id]]) does not count as a `$props()` call.
 - [[req:props.early.arguments]] It is a compile error with code `rune_invalid_arguments` if a `$props()` call has any argument.
@@ -38,13 +41,15 @@ In the pattern form, each property other than the rest property declares one **p
 - [[req:props.early.computed]] It is a compile error with code `props_invalid_pattern` if a property of the pattern form has a computed key.
 - [[req:props.early.nested]] It is a compile error with code `props_invalid_pattern` if the element of a property of the pattern form, after removing its initializer, is not a `BindingIdentifier` (a nested object or array pattern).
 - [[req:props.early.illegal-name]] It is a compile error with code `props_illegal_name` if the prop name of a property of the pattern form starts with `$$`.
+- [[req:props.early.illegal-member]] It is a compile error with code `props_illegal_name` if a `MemberExpression` that is not computed, anywhere in the component (instance script or template), has as object an `Identifier` that resolves ([[ref:sec-resolvebinding]]) to the rest binding of the pattern form or to the identifier-form binding, and its property `IdentifierName` starts with `$$` (for example `rest.$$slots` or `props.$$events`). A computed member expression (`props['$$events']`), a property name starting with a single `$` (`props.$foo`), and a member expression on the local binding of a prop (`a.$$x`) are not affected.
 
 > NOTE: The reference implementation applies `props_illegal_name` only when the key is an `IdentifierName`, and accepts `{ '$$foo': foo } = $props()`. That is inconsistent with the purpose of the check (names starting with `$$` are reserved for the implementation, see [[ref:sec-props-conventions]]), so this specification applies it to every key form. A shorthand property such as `{ $$foo }` is rejected earlier with `dollar_prefix_invalid`, because it declares a binding whose name starts with `$` ([[ref:sec-dollar-prefix]]). A prop whose name starts with a single `$` is valid when it is renamed (`{ $a: a }`).
 
 ## Static semantics: warnings {#sec-props-rune-warnings}
 
 - [[req:props.warn.custom-element]] When the component is compiled as a custom element ([[ref:sec-svelte-options-custom-element]]) and its `customElement` options do not include a `props` property, the compiler MUST emit a warning with code `custom_element_props_identifier` for a props declaration in the identifier form, and for one in the pattern form that has a rest property. No warning is emitted for a pattern without a rest property.
-- [[req:props.warn.referenced-locally]] The compiler MUST emit a warning with code `state_referenced_locally` ([[ref:state.warn.referenced-locally]]) for a read of the local binding of a non-bindable prop, of the rest binding, or of the identifier-form binding, when the read occurs at the same function depth as the props declaration (that is, not inside a function, a `$derived` expression, or a fallback expression of the props declaration). Reads of bindable props do not cause this warning.
+- [[req:props.warn.referenced-locally]] The compiler MUST emit a warning with code `state_referenced_locally` ([[ref:state.warn.referenced-locally]]) for a read of the local binding of a non-bindable prop, of the rest binding, or of the identifier-form binding, when the read occurs at the same function depth as the props declaration (that is, not inside a function, a `$derived` expression, a fallback expression of the props declaration, or an argument of an `$inspect` call). Reads of bindable props do not cause this warning.
+- [[req:props.warn.referenced-locally-inspect]] A read inside an argument of an `$inspect(...)` call, including the `$inspect` call of the `.with` form, does not cause `state_referenced_locally` ([[ref:inspect.no-referenced-locally]]). A read in the callback expression of the `.with` form is not exempt.
 
 ## Static semantics {#sec-props-rune-static-semantics}
 
@@ -69,6 +74,18 @@ ExcludedPropNames(declarator)
 3. Return names.
 ```
 
+### IsSimpleFallback ( expr ) {#sec-issimplefallback}
+
+```algorithm
+IsSimpleFallback(expr)
+1. If expr is a Literal, an Identifier, an ArrowFunction or a FunctionExpression, return true.
+2. If expr is a ConditionalExpression, return true if IsSimpleFallback is true for its test, its consequent and its alternate; otherwise return false.
+3. If expr is a BinaryExpression or a LogicalExpression whose left operand is not a PrivateIdentifier, return true if IsSimpleFallback is true for both operands; otherwise return false.
+4. Return false.
+```
+
+A fallback expression for which IsSimpleFallback is true is **simple**. For simple fallback expressions, several aspects of evaluation are implementation-defined ([[ref:sec-props-fallback]]). Parentheses are not significant (`(1)` is a Literal).
+
 Every prop of a props declaration is classified as **written** if the component contains an assignment or update expression whose target is its local binding, or a member assignment or update rooted at its local binding, or a `bind:` directive whose expression is its local binding.
 
 ## Runtime semantics: client {#sec-props-rune-client}
@@ -77,6 +94,7 @@ When the instance script executes a props declaration with props object *P*, eac
 
 - The identifier form binds the identifier to CreateRestProps(*P*, « ») ([[ref:sec-createrestprops]]).
 - The rest property of the pattern form binds its identifier to CreateRestProps(*P*, ExcludedPropNames(*declarator*)).
+- [[req:props.rest.reassign]] The rest binding and the identifier-form binding are ordinary variables. Assigning to them is allowed (no compile error or warning); it changes only the variable, not the props object, and is not reactive: reactions and template expressions that read the variable are not updated by the assignment.
 - Every other property binds its local binding to the prop reference returned by InitializeProp(*P*, *name*, *fallback*, *bindable*, *written*) ([[ref:sec-initializeprop]]), where *name* is the prop name, *fallback* is the fallback expression or ~empty~, *bindable* indicates whether the prop is bindable, and *written* indicates whether the prop is written. Reading the local binding performs ReadPropReference ([[ref:sec-readpropreference]]); assigning to it performs WritePropReference ([[ref:sec-writepropreference]]).
 
 ### Reading props {#sec-props-reading}
@@ -90,29 +108,40 @@ When the instance script executes a props declaration with props object *P*, eac
 
 - [[req:props.fallback.undefined]] When the value of the prop in the props object is undefined (including when the property is absent), reading the prop yields its fallback value. Values other than undefined, including null, 0 and the empty string, are used as they are.
 - [[req:props.fallback.reapply]] The fallback applies on every read for which the value in the props object is undefined, including after the parent changed a previously defined value to undefined.
-- [[req:props.fallback.lazy]] The fallback expression is evaluated only when a read needs the fallback value; it is not evaluated if the value in the props object is never undefined when read.
+- [[req:props.fallback.init]] When the value of the prop in the props object is undefined when the props declaration is evaluated, the fallback expression is evaluated at that point, during initialization (step 4 of [[ref:sec-initializeprop]]), even if the prop is never read afterwards.
+- [[req:props.fallback.lazy]] A fallback expression that is not simple ([[ref:sec-issimplefallback]]) is not evaluated if the value in the props object is not undefined when the props declaration is evaluated and at every later read. It is evaluated later only when a read needs the fallback value.
 - [[req:props.fallback.reactive]] The fallback value is the value of a derived ([[ref:sec-derived]]) whose function evaluates the fallback expression. While the fallback is in use, a change of a signal read by the fallback expression updates the prop.
 - [[req:props.fallback.memo]] As for every derived, the fallback expression is not re-evaluated while the signals it read are unchanged: when the prop becomes undefined again, the previously computed fallback value is reused.
 - [[req:props.fallback.not-proxied]] The fallback value of a non-bindable prop is not converted to a state proxy: mutating a fallback object does not update anything that reads it. (Fallbacks of bindable props are, see [[ref:bindable.fallback.proxy]].)
 
-> NOTE: A fallback expression consisting only of literals and identifiers that do not refer to reactive state is observably the same whether it is evaluated eagerly or lazily; implementations may evaluate such expressions eagerly.
+For a simple fallback expression, the following are implementation-defined (Annex E): whether it is evaluated when the props declaration is evaluated even though the prop has a value (which is observable, for example through a `valueOf` call made by a binary operator, a variable that is still in its temporal dead zone, or a variable that is reassigned later); whether it is evaluated again later or its first value is reused; and, for a written prop, whether a read after a local assignment ([[ref:props.reassign.fallback]]) yields the fallback value or the locally assigned value.
+
+> NOTE: The reference implementation evaluates a simple fallback expression once, when the props declaration is evaluated, whether or not the prop has a value, and uses that value as the fallback; it does not create a derived for it. An identifier that refers to a state variable, a derived, a prop or a store subscription is compiled to a signal read and is therefore treated as not simple. For a bindable prop, a fallback expression that the reference implementation may need to convert to a state proxy (for example an identifier whose declaration initializes it with an object literal, or a conditional expression) is also treated as not simple. Every other fallback expression is evaluated lazily as specified by [[ref:sec-propvalue]].
 
 ### Reassigning props {#sec-props-reassign}
 
 - [[req:props.reassign.local]] Assigning a value to the local binding of a prop that is not bound (IsBoundProp is false) changes the value read through that binding in the component, and does not change the parent's state or the props object.
 - [[req:props.reassign.parent-wins]] A locally assigned value is kept until a signal read by the props object's property getter changes; the prop then again reads the props object. If the parent writes its state without changing it (for example `value = value`), the local value is kept.
+- [[req:props.reassign.fallback]] For a prop with a fallback expression that is not simple, if a signal read by the props object's property getter changes after a local assignment and the getter still yields undefined, the prop reads its fallback value again; the locally assigned value is discarded.
+- [[req:props.reassign.element-binding]] A `bind:` directive on an element whose expression is the local binding of a non-bindable prop makes the prop written. Values written by the binding (for example by user input) are local assignments ([[ref:props.reassign.local]]): the component reads them, and the parent's state and the props object are not changed.
 - [[req:props.reassign.not-proxied]] An object assigned to a non-bindable prop is not converted to a state proxy.
 
 ### Mutating props {#sec-props-mutation}
 
-- [[req:props.mutate.plain]] Mutating a property of a prop value that is not a state proxy changes the object but does not update anything that reads it.
+- [[req:props.mutate.plain]] Mutating a property of a prop value that is not a state proxy changes the object but does not update anything that reads it, except in the cases of [[ref:bindable.mutation.notify]].
 - [[req:props.mutate.proxy]] Mutating a property of a prop value that is a state proxy owned by an ancestor updates every reader of that state, in the parent and in the child.
-- [[req:props.mutate.warning]] In development mode, when a component mutates (by assignment or update expression) a property reached from the local binding of a prop through state proxies only, the prop is present in the props object and not bound, and the component has a parent component, the runtime MUST emit a warning with code `ownership_invalid_mutation` ([[ref:state.dev.ownership-mutation]], which defines this warning for all props). No warning is emitted when the prop is bound, when it is absent from the props object (so its fallback is in use), or in production mode.
-- [[req:props.ownership.binding]] In development mode, when a component passes the local binding of one of its props to a child component with `bind:`, and that prop is present in the props object, not bound, and its value is a state proxy, the runtime MUST emit a warning with code `ownership_invalid_binding` when the child component is created ([[ref:state.dev.ownership-binding]]). No warning is emitted when the component itself received the prop with `bind:`.
+- [[req:props.mutate.warning]] In development mode, the runtime MUST emit a warning with code `ownership_invalid_mutation` ([[ref:state.dev.ownership-mutation]], which defines this warning for all props) when a component mutates (by assignment or update expression) a member expression *m* and all of the following hold: the innermost object of *m* is the local binding of a prop declared in shorthand form (`{ name }` or `{ name = fallback }`, so that the local binding and the prop name coincide); every property of the member chain of *m* is a non-computed `IdentifierName`, or a computed `Identifier` or `Literal`; the prop has not been assigned locally; the prop is present in the props object and not bound; the component has a parent component; and every value reached from the value of the prop by the keys of the chain, except the last key, is a state proxy. No warning is emitted when the prop is bound, when it is absent from the props object (so its fallback is in use), or in production mode.
+- [[req:props.ownership.binding]] In development mode, when a component passes the local binding of one of its props declared in shorthand form to a child component with `bind:`, and that prop is present in the props object, not bound, and its value is a state proxy, the runtime MUST emit a warning with code `ownership_invalid_binding` when the child component is created ([[ref:state.dev.ownership-binding]]). No warning is emitted when the component itself received the prop with `bind:`.
+
+Whether `ownership_invalid_mutation` and `ownership_invalid_binding` are emitted in the other cases (a renamed prop, a member chain with another kind of computed key, a prop that was assigned locally) is implementation-defined (Annex E). These warnings are diagnostics only.
+
+> NOTE: The reference implementation identifies the prop by its local binding name and follows the member chain from the props object rather than from the local value. It therefore never warns for a renamed prop (unless the props object happens to have a property named like the local binding), never warns for a member chain with another kind of computed key (`obj[k.key]++`), and, after a local assignment, warns according to the parent's value rather than the local one.
 
 ### Rest props {#sec-props-rest}
 
-- [[req:props.rest.contents]] The rest object of the pattern form exposes exactly the properties of the props object whose keys are not in ExcludedPropNames and are not implementation-reserved; its own keys are listed in the order of the props object.
+- [[req:props.rest.contents]] The rest object of the pattern form exposes exactly the properties of the props object whose keys are not in ExcludedPropNames and are not implementation-reserved; its own keys are listed in the order of the props object. This includes a property destructured with a numeric key: `{ 1: one, ...rest }` excludes the key `"1"` from the rest object.
+
+> NOTE: The reference implementation's client runtime puts the number itself, not the string `"1"`, in its list of excluded keys, so the property stays visible on the rest object (in `ownKeys`, `get` and `has`). Server rendering excludes it. This is a defect of the reference implementation; [[ref:props.rest.contents]] states the intended behavior, which the server already follows.
 - [[req:props.identifier.contents]] The object bound by the identifier form exposes exactly the properties of the props object that are not implementation-reserved, including `children` when the parent passed content ([[ref:sec-snippets-children]]).
 - [[req:props.rest.reactive]] Reading a property of the rest object or of the identifier-form object reads the props object at the time of the read, with the same dependency tracking as [[ref:props.read.reactive]].
 - [[req:props.rest.readonly]] Assigning a property of the rest object or of the identifier-form object does not change it. In development mode, the runtime MUST throw a runtime error with code `props_rest_readonly`. In production mode, the [[Set]] internal method returns false, so the assignment throws a `TypeError` in strict mode code.
@@ -144,14 +173,15 @@ InitializeProp(P, key, fallback, bindable, written)
 2. If bindable is true and IsBoundProp(P, key) is true, set ref.[[Setter]] to a function that performs ? Set(P, key, v, true) for its argument v.
 3. Let initial be ? Get(P, key).
 4. If initial is undefined and fallback is not ~empty~, then
-   a. If ref.[[Setter]] is not ~empty~, throw a runtime error with code `props_invalid_value`.
+   a. Perform ? FallbackValue(ref).
+   b. If ref.[[Setter]] is not ~empty~, throw a runtime error with code `props_invalid_value`.
 5. If written is false, return ref.
 6. If ref.[[Setter]] is not ~empty~, return ref.
 7. Set ref.[[Local]] to CreateDerived(() => PropValue(ref)).
 8. Return ref.
 ```
 
-The error in step 4.a is specified in [[ref:bindable.bind-undefined]].
+The error in step 4.b is specified in [[ref:bindable.bind-undefined]]. Step 4.a is what makes the fallback expression evaluated during initialization ([[ref:props.fallback.init]]).
 
 ### PropValue ( ref ) {#sec-propvalue}
 
@@ -160,10 +190,18 @@ PropValue(ref)
 1. Let value be ? Get(ref.[[Props]], ref.[[Key]]).
 2. If value is not undefined, return value.
 3. If ref.[[Fallback]] is ~empty~, return undefined.
-4. If ref.[[FallbackDerived]] is ~empty~, then
+4. Return ? FallbackValue(ref).
+```
+
+### FallbackValue ( ref ) {#sec-fallbackvalue}
+
+```algorithm
+FallbackValue(ref)
+1. Assert: ref.[[Fallback]] is not ~empty~.
+2. If ref.[[FallbackDerived]] is ~empty~, then
    a. If ref.[[Bindable]] is true, set ref.[[FallbackDerived]] to CreateDerived(() => MaybeProxy(? Evaluate(ref.[[Fallback]]))).
    b. Else, set ref.[[FallbackDerived]] to CreateDerived(() => ? Evaluate(ref.[[Fallback]])).
-5. Return Get(ref.[[FallbackDerived]]).
+3. Return Get(ref.[[FallbackDerived]]).
 ```
 
 MaybeProxy(*v*) is CreateStateProxy(*v*) ([[ref:sec-state-proxies]]) when *v* is an array or a plain object, and *v* otherwise.

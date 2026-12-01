@@ -21,8 +21,8 @@ Syntax errors use the defaults of [[ref:sec-grammar-notation-syntax-errors]]; in
 
 > NOTE: The reference implementation decides whether the sequence is parenthesized by looking for a `(` in the source text between `=` and the start of the initializer, so a comment that contains `(` there makes it accept an unparenthesized sequence. This is a defect of the reference implementation.
 
-- [[req:const.placement]] It is a compile error with code `const_tag_invalid_placement` if a const tag is not a direct child of the fragment of one of: an if block (any branch, including `{:else if}` and `{:else}`), an each block (body or `{:else}`), an await block (any branch), a key block, a snippet block, a component element (a component or `svelte:component`; not `svelte:self`), `svelte:fragment`, `svelte:boundary`, or a regular element or `svelte:element` that has a `slot` attribute (Annex B). In particular, a const tag at the top level of the root fragment, or directly inside a regular element without a `slot` attribute, is rejected.
-- [[req:const.runes-in-initializer]] A rune call of `$state`, `$state.raw`, `$derived` or `$derived.by` as the initializer of a const tag is rejected with `state_invalid_placement` ([[ref:state.placement.const-tag]]); `$props()` is rejected with `props_invalid_placement`; `$effect` and `$effect.pre` are rejected with `effect_invalid_placement`. Any other rune is allowed or rejected in the initializer exactly as in the initializer of a variable declaration of the instance script (for example `$state.snapshot(...)`, `$effect.tracking()` and `$effect.pending()` are allowed).
+- [[req:const.placement]] It is a compile error with code `const_tag_invalid_placement` if a const tag is not a direct child of the fragment of one of: an if block (any branch, including `{:else if}` and `{:else}`), an each block (body or `{:else}`), an await block (any branch), a key block, a snippet block, a component element (a component or `svelte:component`; not `svelte:self`), `svelte:fragment`, `svelte:boundary`, or a regular element or `svelte:element` that has a `slot` attribute (Annex B). In particular, a const tag at the top level of the root fragment, directly inside a regular element or `svelte:element` without a `slot` attribute, or directly inside `svelte:head`, is rejected.
+- [[req:const.runes-in-initializer]] A rune call of `$state`, `$state.raw`, `$derived` or `$derived.by` as the initializer of a const tag is rejected with `state_invalid_placement` ([[ref:state.placement.const-tag]]); `$props()` is rejected with `props_invalid_placement`; `$props.id()` is rejected with `props_id_invalid_placement` (although it is allowed as the initializer of a variable declaration at the top level of the instance script); `$bindable()` is rejected with `bindable_invalid_location`; `$effect` and `$effect.pre` are rejected with `effect_invalid_placement`. Any other rune is allowed or rejected in the initializer exactly as in the initializer of a variable declaration of the instance script (for example `$state.snapshot(...)`, `$effect.tracking()`, `$effect.pending()` and `$inspect(...)` are allowed).
 - [[req:const.assignment]] The bindings declared by a const tag are constant: an assignment to one of them is rejected with `constant_assignment`, and binding to one with `bind:` with `constant_binding` ([[ref:sec-assignments-early-errors]]).
 - [[req:const.cycle]] In legacy mode, it is a compile error with code `const_tag_cycle` if the const tags that are direct children of one fragment have cyclic dependencies, that is, if following the references of their initializers to bindings declared by const tags of the same fragment leads back to the starting const tag. This applies to every fragment in which const tags are allowed, including the content of `svelte:boundary`.
 - In runes mode, the opening tag is subject to [[ref:render.special.opening-whitespace]].
@@ -40,7 +40,7 @@ EvaluateConstTags(fragment)
 1. Let tags be the const tags and declaration tags that are direct children of fragment, in source order.
 2. If the component is in legacy mode, set tags to LegacyTagOrder(tags).
 3. For each element t of tags, do
-   a. If t is a declaration tag, perform ? EvaluateDeclarationTag(t) ([[ref:sec-evaluatedeclarationtags]]) and continue.
+   a. If t is a declaration tag, perform ? EvaluateDeclarationTag(t) ([[ref:sec-evaluatedeclarationtag]]) and continue.
    b. Let d be CreateDerived(a closure that evaluates the initializer of t and returns the result).
    c. Bind each name n of the pattern of t to a reactive read: reading n performs Get(d), destructures the result with the pattern of t, and returns the value assigned to n.
 4. Return unused.
@@ -55,14 +55,14 @@ LegacyTagOrder(tags)
 1. Let result be a new empty List.
 2. Let Visit be an abstract closure with parameter t that performs the following steps:
    a. If t is an element of result, return unused.
-   b. If t is a const tag, then for each const tag u of tags whose bindings the initializer of t references, in source order, perform Visit(u).
+   b. If t is a const tag, then for each const tag u of tags whose bindings the initializer of t references, in the order of the first reference to a binding of u in the initializer of t (source text order of the references within the initializer, including references inside functions), perform Visit(u).
    c. Append t to result.
    d. Return unused.
 3. For each element t of tags, in order, perform Visit(t).
 4. Return result.
 ```
 
-Because cycles are rejected ([[ref:const.cycle]]), Visit terminates. A const tag is moved earlier only when a const tag that precedes it references it, and then directly before that const tag; declaration tags are never moved for their own references.
+Because cycles are rejected ([[ref:const.cycle]]), Visit terminates. A const tag is moved earlier only when a const tag that precedes it references it, and then before that const tag; declaration tags are never moved for their own references. For example, with `{@const a = b + c}{@const c = 1}{@const b = 2}` the order is `b`, `c`, `a`: `b` is referenced first in the initializer of `a`.
 
 - [[req:const.value]] Each name of the pattern MUST have the value that destructuring the value of the initializer with the pattern assigns to it (for an identifier pattern, the value of the initializer).
 - [[req:const.reactive]] A const tag is a derived ([[ref:sec-derived]]): when the signals read by its initializer change, the bindings MUST have the new value the next time they are read, and the parts of the fragment that read them are updated.

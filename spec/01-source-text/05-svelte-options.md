@@ -18,6 +18,9 @@ SvelteOptionsElement ::= "<svelte:options" !ComponentTagNameChar StartTag
 
 The start tag of `<svelte:options>` has the attribute syntax of every element (`StartTag`, [[ref:sec-attributes]]): attributes, directives, spread attributes and attachments are all matched by the grammar, and JavaScript comments may appear between them. The restrictions on which attributes are allowed are early errors. `SvelteOptionsElement` is one of the alternatives of `Element` ([[ref:sec-markup]]).
 
+- [[req:options.element.unclosed]] A `<svelte:options>` start tag that is not self-closing and that is not followed by a matching `</svelte:options>` end tag before the end of [[Source]] ([[ref:sec-preprocesscomponentsource]]) is a syntax error with code `block_unclosed`. Any content after the start tag is content of the element, so the code is the same whether content follows or not (for example `<svelte:options runes>` and `<svelte:options runes><p></p>`).
+- [[req:options.element.eof]] If [[Source]] ends inside the start tag of a `<svelte:options>` element (for example `<svelte:options runes`), it is a syntax error with code `unexpected_eof`.
+
 ## Static semantics: early errors {#sec-svelte-options-early-errors}
 
 - [[req:options.element.duplicate]] It is a compile error with code `svelte_meta_duplicate` if a component contains more than one `<svelte:options>` element.
@@ -30,7 +33,7 @@ The start tag of `<svelte:options>` has the attribute syntax of every element (`
 - [[req:options.element.namespace-value]] It is a compile error with code `svelte_options_invalid_attribute_value` if the StaticOptionValue of a `namespace` attribute is not one of the strings `"html"`, `"svg"`, `"mathml"`, `"http://www.w3.org/2000/svg"` or `"http://www.w3.org/1998/Math/MathML"`.
 - [[req:options.element.css-value]] It is a compile error with code `svelte_options_invalid_attribute_value` if the StaticOptionValue of a `css` attribute is not the string `"injected"`.
 - [[req:options.element.custom-renderer-value]] It is a compile error with code `svelte_options_invalid_attribute_value` if a `customRenderer` attribute is a boolean attribute, or its value is not a single text or a single expression tag whose expression is a string literal or `null`.
-- [[req:options.element.custom-renderer-disabled]] It is a compile error with code `svelte_options_customrenderer_disabled` if the start tag has a `customRenderer` attribute and the `experimental.customRenderer` compile option is not set ([[ref:sec-custom-renderers]]).
+- [[req:options.element.custom-renderer-disabled]] It is a compile error with code `svelte_options_customrenderer_disabled` if the start tag has a `customRenderer` attribute and the `experimental.customRenderer` compile option is not set ([[ref:sec-custom-renderers]]). The option is **set** if its value is truthy (ToBoolean); an absent option and the empty string `""` (which the option validation accepts, [[ref:options.compile.custom-renderer-value]]) are not set.
 - The value of a `customElement` attribute is validated by [[ref:sec-svelte-options-custom-element]].
 
 The attributes are checked in source order, and each attribute is checked completely before the next one; content is checked after the attributes. Duplicate attribute names are an error of the markup ([[ref:sec-markup]], code `attribute_duplicate`).
@@ -138,7 +141,7 @@ ReadCustomElementOption(attribute)
 ```algorithm
 ValidateCustomElementTagName(tag)
 1. If tag is not a String, throw a compile error with code `svelte_options_invalid_tagname`.
-2. If tag is the empty String, return unused.
+2. If tag is the empty String, return unused (no tag name is defined, [[ref:sec-custom-elements]]).
 3. If tag is not matched in full by the regular expression TagNameRegExp below, throw a compile error with code `svelte_options_invalid_tagname`.
 4. If tag is one of "annotation-xml", "color-profile", "font-face", "font-face-src", "font-face-uri", "font-face-format", "font-face-name", "missing-glyph", throw a compile error with code `svelte_options_reserved_tagname`.
 5. Return unused.
@@ -155,4 +158,5 @@ TagNameRegExp is `^[a-z]C*-C*$` with the `u` flag, where `C` is the character cl
 - [[req:options.ce.reserved]] A reserved tag name MUST be rejected with `svelte_options_reserved_tagname`.
 - [[req:options.ce.props]] An invalid `props` value MUST be rejected with `svelte_options_invalid_customelement_props`.
 - [[req:options.ce.shadow]] An invalid `shadow` value MUST be rejected with `svelte_options_invalid_customelement_shadow`.
+- [[req:options.ce.empty-tag]] An empty tag name, `customElement=""` or `customElement={{ tag: "" }}`, MUST be accepted (step 2 of ValidateCustomElementTagName).
 - [[req:options.ce.valid-object]] An object literal value with valid `tag`, `props`, `shadow` and `extend` properties, and any properties with other identifier keys, MUST be accepted.

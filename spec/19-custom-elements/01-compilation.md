@@ -27,7 +27,7 @@ PropsDefinition(component, configuration)
 2. If configuration.[[Props]] is present, for each property p of configuration.[[Props]], in source order, do
    a. Let name be the key of p.
    b. Let d be the PropDefinition Record { [[Name]]: name, [[Attribute]]: the value of the `attribute` property of p's value if any, else empty, [[Reflect]]: true if the value of its `reflect` property is true, else false, [[Type]]: the value of its `type` property if any, else empty }.
-   c. If d.[[Type]] is empty and name is a declared prop of component whose fallback value is a Boolean literal (`true` or `false`), set d.[[Type]] to "Boolean".
+   c. If d.[[Type]] is empty and the top-level scope of the instance script (including the bindings of the module script that it sees) has a binding named name whose initial value is a Boolean literal (`true` or `false`), set d.[[Type]] to "Boolean". The initial value of a declared prop is its fallback value; that of any other variable is its initializer (so `let x = false` counts even when `x` is not a prop, and `let x = $state(false)` does not).
    d. Append d to definition.
 3. For each declared prop name of component, in declaration order, do
    a. If definition contains no Record whose [[Name]] is name, append the PropDefinition Record { [[Name]]: name, [[Attribute]]: empty, [[Reflect]]: false, [[Type]]: empty } to definition.
@@ -36,7 +36,7 @@ PropsDefinition(component, configuration)
 
 > NOTE: A prop that is not declared individually (for example one that the component reads from a rest element or from `let props = $props()`) is part of the props definition only if it is listed in the `props` property of the configuration. This is why the compiler warns with `custom_element_props_identifier` when such a component has no `props` configuration ([[ref:props.warn.custom-element]]).
 
-- [[req:ce.compile.boolean-inference]] A prop listed in the `props` configuration without a `type`, whose declaration has a Boolean literal as fallback value, MUST be treated as having the type `"Boolean"`.
+- [[req:ce.compile.boolean-inference]] A name listed in the `props` configuration without a `type` MUST be treated as having the type `"Boolean"` when a binding with that name in the top-level scope of the instance script has a Boolean literal as initial value: a declared prop (in runes mode or legacy mode) whose fallback value is a Boolean literal, or any other variable of the instance or module script initialized with a Boolean literal, whether or not it is a prop. The attribute values of that name are then converted to Booleans, also when they reach the component only through a rest element.
 - [[req:ce.compile.no-inference-unlisted]] A declared prop that is not listed in the `props` configuration MUST have no type (its attribute values are passed as Strings), whatever its fallback value.
 
 ## Static semantics: warnings {#sec-custom-element-compilation-warnings}
@@ -56,29 +56,35 @@ The client module of a custom element component, when evaluated, performs Define
 ```algorithm
 DefineComponentElement(component)
 1. Let configuration be the custom element configuration of component.
-2. Let shadowInit be the Record { mode: "open" }.
-3. If configuration.[[Shadow]] is "none", set shadowInit to empty.
-4. Else if configuration.[[Shadow]] is an object literal, set shadowInit to the result of evaluating that object literal.
-5. Let extend be empty. If configuration.[[Extend]] is present, set extend to the result of evaluating it.
-6. Let C be CreateCustomElementClass(component, PropsDefinition(component, configuration), the slot names of component, the export names of component, shadowInit, extend) ([[ref:sec-createcustomelementclass]]).
-7. If configuration.[[Tag]] is a non-empty String, perform ? customElements.define(configuration.[[Tag]], C).
-8. Return unused.
+2. If the `hmr` compile option is true, configuration.[[Tag]] is a non-empty String and customElements.get(configuration.[[Tag]]) is not undefined, return unused (no class is created and component.element is not set).
+3. Let shadowInit be the Record { mode: "open" }.
+4. If configuration.[[Shadow]] is "none", set shadowInit to empty.
+5. Else if configuration.[[Shadow]] is an object literal, set shadowInit to the result of evaluating that object literal.
+6. Let extend be empty. If configuration.[[Extend]] is present, set extend to the result of evaluating it.
+7. Let C be ? CreateCustomElementClass(component, PropsDefinition(component, configuration), the slot names of component, the export names of component, shadowInit, extend) ([[ref:sec-createcustomelementclass]]).
+8. If configuration.[[Tag]] is a non-empty String, perform ? customElements.define(configuration.[[Tag]], C).
+9. Return unused.
 ```
 
-The expressions of `shadow` and `extend` are evaluated in the scope of the module script of the component, after the module script's own top-level statements. When the component has `lang="ts"`, TypeScript syntax in the `extend` expression is removed like that of the scripts; only erasable syntax is supported there.
+- [[req:ce.compile.config-scope]] The expressions of `shadow` and `extend` MUST be evaluated at the end of the evaluation of the client module, in a scope that contains the top-level bindings of the module script and the bindings introduced by the import declarations of the instance script (import declarations are module-level in both scripts), but no other binding of the instance script.
+
+When the component has `lang="ts"`, TypeScript syntax in the `extend` expression is removed like that of the scripts; only erasable syntax is supported there.
 
 - [[req:ce.compile.element]] The value exported by the client module of a custom element component MUST have a property `element` whose value is the class C of DefineComponentElement (or the class returned by `extend`, [[ref:ce.class.extend]]). C is a constructor whose prototype inherits from `HTMLElement.prototype`.
 - [[req:ce.compile.no-element]] The component of a component that is not a custom element component MUST NOT have an `element` property (its value is undefined).
 - [[req:ce.compile.define]] If the configuration has a non-empty tag, evaluating the client module MUST define that tag in the global `customElements` registry with C, so that `customElements.get(tag)` is the `element` property of the component.
+- [[req:ce.compile.define-twice]] If the tag is already defined in the global `customElements` registry when the client module is evaluated (for example by another component with the same tag), evaluating the module MUST throw the exception of `customElements.define` (a `NotSupportedError` DOMException), unless the `hmr` option is true.
+- [[req:ce.compile.define-hmr]] If the `hmr` compile option is true and the tag is already defined when the client module is evaluated, evaluating the module MUST NOT throw and MUST NOT change the registry; the component then has no `element` property.
 - [[req:ce.compile.no-define]] If the configuration has no tag, evaluating the client module MUST NOT define any custom element. The class can then be registered by user code with `customElements.define(name, Component.element)`, under any name.
 
 The behavior when the tag is the empty String (which [[ref:sec-validatecustomelementtagname]] accepts) is implementation-defined (Annex E).
 
 ### Accessors {#sec-custom-element-accessors}
 
-- [[req:ce.compile.accessors]] The object returned by `mount` or `hydrate` for a custom element component (and the instance created by a host, [[ref:sec-custom-element-lifecycle]]) MUST have, for each declared prop, an enumerable accessor property with the prop's name. Its getter returns the current value of the prop. In runes mode this holds although components that are not custom element components have no such accessors.
+- [[req:ce.compile.accessors]] The object returned by `mount` or `hydrate` for a custom element component (and the instance created by a host, [[ref:sec-custom-element-lifecycle]]) MUST have, for each declared prop, an enumerable accessor property with the prop's name. Its getter returns the current value of the prop. In runes mode this holds although components that are not custom element components have no such accessors. The object MAY have other own properties (for example, in development mode, the reference implementation adds `$set`, `$on` and `$destroy`).
 - [[req:ce.compile.accessor-sync]] Setting such an accessor property MUST update the prop and then perform Flush() ([[ref:sec-flush]]): when the assignment returns, the DOM and the effects that depend on the prop have been updated.
 - [[req:ce.compile.accessor-fallback]] In runes mode, setting such an accessor property to undefined MUST set the prop to its fallback value (as if the parent had passed undefined, [[ref:sec-props-rune]]).
+- [[req:ce.compile.accessor-legacy-undefined]] In legacy mode, setting such an accessor property to undefined MUST set the prop to undefined: the initializer of an `export let` declaration is not used again ([[ref:sec-annex-b-legacy]]).
 
 ### Styles {#sec-custom-element-styles}
 

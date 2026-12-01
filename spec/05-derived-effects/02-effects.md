@@ -14,6 +14,7 @@ An effect rune call has no grammar of its own; it is an ECMAScript `CallExpressi
 The rules of [[ref:sec-runes-early-errors]] apply. In addition:
 
 - [[req:effect.placement]] It is a compile error with code `effect_invalid_placement` if a rune call of `$effect` or `$effect.pre` is not the expression of an `ExpressionStatement`. For example `const x = $effect(fn)`, `return $effect(fn)`, `f($effect.pre(fn))` and `(0, $effect(fn))` are rejected, while `$effect(fn);` is accepted anywhere a statement may appear: at the top level of a script, in nested functions and blocks, and inside the function of another effect.
+- [[req:effect.placement.ts]] When the component is parsed as TypeScript, a non-null assertion, a `satisfies` expression, an `as` expression or an angle-bracket type assertion around a rune call of `$effect` or `$effect.pre` is ignored when determining whether the call is the expression of an `ExpressionStatement` ([[ref:ts.erase.static]]): `$effect(fn)!;` and `($effect(fn) satisfies any);` are accepted, and `const x = $effect(fn) as any;` is rejected.
 - [[req:effect.arguments]] It is a compile error with code `rune_invalid_arguments_length` if a rune call of `$effect` or `$effect.pre` does not have exactly one argument.
 
 > NOTE: `$effect.root`, `$effect.tracking` and `$effect.pending` have no placement restriction: they are ordinary expressions ([[ref:sec-effect-root]], [[ref:sec-effect-tracking]], [[ref:sec-effect-pending]]).
@@ -21,6 +22,8 @@ The rules of [[ref:sec-runes-early-errors]] apply. In addition:
 ## Runtime semantics: client {#sec-effects-runtime-client}
 
 Evaluating `$effect(fn)` evaluates `fn` and performs `CreateUserEffect(fn)`; the value of the call expression is `undefined`. Evaluating `$effect.pre(fn)` evaluates `fn` and performs `CreatePreEffect(fn)`.
+
+- [[req:effect.not-callable]] The value of `fn` is not checked when the rune call is evaluated: a `$effect` call whose argument is not callable MUST NOT throw. When the effect runs, Call in step 5 of `UpdateEffect` throws a `TypeError`, which is handled as any exception of an effect function.
 
 ### ValidateEffectCreation ( rune ) {#sec-validateeffectcreation}
 
@@ -36,6 +39,8 @@ ValidateEffectCreation(rune)
 - [[req:effect.orphan]] Calling `$effect` or `$effect.pre` when there is no current effect and no active reaction (for example in an event handler, a timer callback, or a function of a Svelte module called outside any effect) MUST throw a runtime error with code `effect_orphan`.
 - [[req:effect.unowned-derived]] Calling `$effect` or `$effect.pre` during the evaluation of a derived whose owner is null MUST throw a runtime error with code `effect_in_unowned_derived`.
 - [[req:effect.in-teardown]] Calling `$effect` or `$effect.pre` while a teardown function is being called, when there is a current effect, MUST throw a runtime error with code `effect_in_teardown`.
+
+> NOTE: A teardown function called during a flush (because its effect re-runs or is destroyed by a block) has a current effect, so creating an effect there throws `effect_in_teardown`. A teardown function called outside a flush, for example when an effect root is destroyed from an event handler or when a component is destroyed by `unmount`, may run with no current effect and no active reaction; creating an effect there throws `effect_orphan` (step 1 of `ValidateEffectCreation` is checked first).
 
 > NOTE: Component initialization runs with the component's branch effect as the current effect, so effects created while a component is being initialized (including in functions and class constructors called during initialization) are children of that component. `$effect.root` ([[ref:sec-effect-root]]) creates effects outside this structure.
 
@@ -139,21 +144,22 @@ Destroying an effect (`DestroyEffect`, [[ref:sec-reactivity]]) first destroys it
 **`$effect.pre`.**
 
 - [[req:effect.pre.init]] A `$effect.pre` called during the initialization of a component MUST run its effect function synchronously, before the call returns (and therefore before the template of the component has been created).
-- [[req:effect.pre.timing]] When a dependency of a `$effect.pre` changes, its effect function MUST run in the next flush, before the template updates of the same component that follow it in tree order, and before any `$effect` function of that flush runs.
+- [[req:effect.pre.timing]] When a dependency of a `$effect.pre` changes, its effect function MUST run in the next flush, before the template updates of the same component that follow it in tree order, and before the `$effect` functions of the same round of that flush ([[ref:sec-effect-ordering]]).
 - [[req:effect.pre.like-effect]] Apart from its timing, `$effect.pre` MUST behave as `$effect`: it tracks the same dependencies, its teardown function is called before it re-runs and when it is destroyed, and it may create nested effects.
 
 ## Effect ordering {#sec-effect-ordering}
 
-Within one flush ([[ref:sec-reactivity]]), the effects of the effect tree are processed in two phases:
+Within one flush ([[ref:sec-reactivity]]), the effects of the effect tree are processed in one or more **rounds**. Each round has two phases:
 
 1. The tree is traversed in tree order. Every dirty effect of kind `pre`, `render` or `block` that is reached is executed with `UpdateEffect` immediately (so its children, if it creates new ones, are then traversed). Every dirty effect of kind `user` that is reached is collected. Children of an effect that is inert are not traversed.
 2. The collected user effects are executed with `UpdateEffect`, in the order in which they were collected, skipping those that have been destroyed or have become inert since. User effects created during this phase are scheduled and executed in a later round of the same flush.
 
-If effects were scheduled during these phases, the flush repeats them until no effect is scheduled ([[ref:effect.update-depth]]).
+If effects were scheduled during these phases (for example because a user effect wrote to a dependency of another effect, or created a new user effect), the flush performs another round, until no effect is scheduled ([[ref:effect.update-depth]]).
 
-- [[req:effect.order.siblings]] User effects that run in the same flush MUST run in tree order, regardless of the order in which their dependencies were written. In particular sibling effects of one component run in the order in which they were created, and an effect created by an earlier `$effect.pre` runs before one created by a later part of the template.
-- [[req:effect.order.component]] The top-level `$effect`s of a component MUST run after the `$effect`s of the components rendered by its template, on mount and on later flushes (see [[ref:sec-createusereffect]]).
-- [[req:effect.order.pre-before-user]] In a flush, every `$effect.pre` function that runs MUST run before every `$effect` function that runs; `$effect.pre` functions run in tree order.
+- [[req:effect.order.rounds]] Effects scheduled during a round of a flush, including user effects created during phase 2 and effects invalidated by writes in user effects, MUST run in a later round of the same flush (before `flushSync()` returns), after all user effects of the current round.
+- [[req:effect.order.siblings]] User effects that run in the same round of a flush MUST run in tree order, regardless of the order in which their dependencies were written. In particular sibling effects of one component run in the order in which they were created, and an effect created by an earlier `$effect.pre` runs before one created by a later part of the template. A user effect created by another user effect runs in a later round, after the later siblings of its parent ([[ref:effect.order.rounds]]).
+- [[req:effect.order.component]] The top-level `$effect`s of a component MUST run after the `$effect`s of the components rendered by its template, on mount and on later flushes (see [[ref:sec-createusereffect]]). Only the effects deferred by step 3 of `CreateUserEffect` are placed after the child components: a `$effect` created during initialization inside the function of a `$effect.root` or of a `$effect.pre` is created immediately, and runs before the effects of the child components and before the top-level `$effect`s of the component.
+- [[req:effect.order.pre-before-user]] In each round of a flush, every `$effect.pre` function that runs in the round MUST run before every `$effect` function of the round; `$effect.pre` functions run in tree order. A `$effect.pre` invalidated by a `$effect` function runs in a later round of the same flush, after the `$effect` functions of the earlier round.
 
 > NOTE: Because a component's template effects are created after the child components that appear before them, the relative order of a child component's `$effect.pre` and the updates of the parent's template is a consequence of tree order. The documentation states that "DOM of parent components may already be updated"; the exact interleaving is implementation-defined ([[ref:sec-annex-e-05-derived-effects]]).
 
@@ -162,6 +168,7 @@ If effects were scheduled during these phases, the flush repeats them until no e
 ## Runtime semantics: server {#sec-effects-runtime-server}
 
 - [[req:effect.server]] During server rendering, `$effect` and `$effect.pre` MUST NOT call their effect function, and their teardown functions are never called. `$effect.tracking()` evaluates to `false` ([[ref:sec-effect-tracking]]), and the function passed to `$effect.root` is not called ([[ref:sec-effect-root]]).
+- [[req:effect.server.arguments]] On the server, the argument expression of a rune call of `$effect`, `$effect.pre` or `$effect.root` MUST NOT be evaluated, whether the call is an expression statement or part of a larger expression (for example `const stop = $effect.root(make())`). This is an observable difference from the client, which evaluates the argument.
 
 ## Runtime semantics: hydration {#sec-effects-runtime-hydration}
 

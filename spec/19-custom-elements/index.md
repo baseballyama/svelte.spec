@@ -45,6 +45,16 @@ In this chapter, *host* is an element whose class is a custom element class crea
 | [[ReflectEffect]] | the root effect that reflects props to attributes, or empty |
 | [[PendingListeners]] | an ordered map from event types to lists of listeners, initially empty |
 
-The hosted component instance is created with the legacy component interface ([[ref:sec-annex-b-legacy]]): its props are held in a **props record** whose properties are individually reactive, so that setting a property of the props record (SetInstanceProp) schedules the update of whatever depends on it, as an assignment to a source does ([[ref:sec-scheduleeffect]]). The update is applied at the next flush, which happens in a microtask or at the next `flushSync()` ([[ref:sec-microtask-flush]]).
+The hosted component instance is created with the legacy component interface ([[ref:sec-annex-b-legacy]]): its props are held in a **props record** whose properties are individually reactive.
+
+### SetInstanceProp ( instance, name, value ) {#sec-setinstanceprop}
+
+```algorithm
+SetInstanceProp(instance, name, value)
+1. Set the property name of the props record of instance to value, as an assignment to a source does ([[ref:sec-scheduleeffect]]): whatever depends on that prop is scheduled to update.
+2. Return unused.
+```
+
+The update is not applied synchronously: it is applied at the next flush, which happens in a microtask or at the next `flushSync()` ([[ref:sec-microtask-flush]]).
 
 The custom element class is only created by client code. Custom elements are defined by [HTML](https://html.spec.whatwg.org/multipage/custom-elements.html); the terms *connected*, *upgrade*, `connectedCallback`, `disconnectedCallback`, `attributeChangedCallback` and `observedAttributes` have their HTML meaning.

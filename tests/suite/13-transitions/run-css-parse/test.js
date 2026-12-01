@@ -14,6 +14,7 @@ export default defineTest({
 		const p = /** @type {HTMLElement} */ (target.querySelector('p'));
 		assert.equal(p.style.marginLeft, '50px');
 		assert.equal(p.style.backgroundColor, 'red');
+		assert.equal(p.style.getPropertyValue('float'), 'left');
 		assert.equal(p.style.opacity, '');
 	}
 });

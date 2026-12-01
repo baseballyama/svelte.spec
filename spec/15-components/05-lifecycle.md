@@ -18,7 +18,9 @@ A component instance has two lifecycle events: it is **mounted** when its initia
 </script>
 ```
 
-## onMount ( fn ) {#sec-onmount}
+## Lifecycle functions {#sec-lifecycle-functions}
+
+### onMount ( fn ) {#sec-onmount}
 
 ```algorithm
 onMount(fn)
@@ -34,7 +36,7 @@ onMount(fn)
 
 The effect created in step 4 reads no signal (step 4.a is untracked), so it runs once; the function returned by *fn*, if any, is its teardown, called when the instance is destroyed.
 
-## onDestroy ( fn ) {#sec-ondestroy}
+### onDestroy ( fn ) {#sec-ondestroy}
 
 ```algorithm
 onDestroy(fn)
@@ -44,7 +46,7 @@ onDestroy(fn)
 4. Return undefined.
 ```
 
-## beforeUpdate ( fn ) and afterUpdate ( fn ) {#sec-beforeupdate-afterupdate}
+### beforeUpdate ( fn ) and afterUpdate ( fn ) {#sec-beforeupdate-afterupdate}
 
 `beforeUpdate` and `afterUpdate` are legacy lifecycle functions, specified in Annex B. In runes mode they are rejected:
 
@@ -69,10 +71,13 @@ Importing `beforeUpdate` or `afterUpdate` in the instance script of a runes mode
 - [[req:lifecycle.onmount.cleanup]] If an `onMount` callback returns a function synchronously, that function MUST be called when the instance is destroyed. Any other return value, including a promise returned by an async function, is ignored.
 - [[req:lifecycle.ondestroy]] An `onDestroy` callback MUST be called once, when the instance is destroyed.
 - [[req:lifecycle.ondestroy.order]] When an instance is destroyed, the destruction callbacks of its descendants MUST run before its own; those of sibling instances run in document order; within an instance, `onDestroy` callbacks and functions returned by `onMount` callbacks run in the order in which they were registered.
+- [[req:lifecycle.ondestroy.after-removal]] When an instance is destroyed without an outro (or after its outros have finished), its DOM nodes MUST be removed from the document before its `onMount` cleanups and `onDestroy` callbacks run: destroying an effect removes its DOM nodes before running the teardowns of the effect and its descendants ([[ref:sec-destroyeffect]]).
 - [[req:lifecycle.onmount.server]] During server rendering, `onMount` MUST do nothing: its callback is never called.
 - [[req:lifecycle.ondestroy.server]] During server rendering, `onDestroy` callbacks MUST run after the whole component tree has been rendered: the callbacks of descendants before those of their ancestors, siblings in document order, and within an instance in registration order.
 - [[req:lifecycle.legacy-only]] On the client, `beforeUpdate` and `afterUpdate` called during the initialization of a component in runes mode MUST throw a runtime error with code `lifecycle_legacy_only`. During server rendering, `beforeUpdate` and `afterUpdate` do nothing.
 
 Calling `onMount` or `onDestroy` from a derived or an effect of a component after its initialization (when the current component context is that of the reaction) is implementation-defined (Annex E). During server rendering, the behavior of `onDestroy` called outside the rendering of a component, and whether `onDestroy` callbacks run when the rendering throws, are implementation-defined.
+
+> NOTE: The Svelte documentation describes `onDestroy` callbacks as running immediately before the component is unmounted. In the reference implementation, and in this specification, the nodes of the instance are already removed when they run ([[ref:lifecycle.ondestroy.after-removal]]); state of the instance (such as a `bind:this` reference) is still readable.
 
 > NOTE: `tick()` ([[ref:sec-tick]]) can be used where code must run after the DOM has been updated; `$effect` and `$effect.pre` ([[ref:sec-effects]]) replace `afterUpdate` and `beforeUpdate` in runes mode.

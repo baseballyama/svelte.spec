@@ -77,7 +77,9 @@ An **attachment key** is a Symbol that the runtime recognizes as designating an 
 
 ### Attachments in spread attributes {#sec-attach-spread}
 
-When an element has spread attributes, the merged object of ApplySpreadAttributes ([[ref:sec-applyspreadattributes]]) also receives the own Symbol-keyed properties of the spread objects (as by object spread). Every time the merged object is recomputed, the runtime performs the following steps, where effects is a mapping from Symbols to effects, initially empty and kept for the lifetime of the element, next is the merged object, and previous is the previous merged object (or undefined the first time).
+When an element has spread attributes, the merged object of ApplySpreadAttributes ([[ref:sec-applyspreadattributes]]) also receives the own Symbol-keyed properties of the spread objects (as by object spread). Every time the merged object is recomputed, the runtime performs ApplySpreadAttachments(el, next, previous, effects) ([[ref:sec-applyspreadattachments]]), where effects is a mapping from Symbols to effects, initially empty and kept for the lifetime of the element, next is the merged object, and previous is the previous merged object (or undefined the first time).
+
+#### ApplySpreadAttachments ( el, next, previous, effects ) {#sec-applyspreadattachments}
 
 ```algorithm
 ApplySpreadAttachments(el, next, previous, effects)
@@ -97,8 +99,9 @@ ApplySpreadAttachments(el, next, previous, effects)
 ### Attachments on components {#sec-attach-component}
 
 - [[req:attach.component.prop]] An attach tag on a component MUST add to the props of the component instance a property whose key is a new attachment key (one distinct key for each attach tag of the component tag, created once per instance). The key is a Symbol, so it is not listed by `Object.keys` of the props object.
-- [[req:attach.component.spread]] When the component spreads its props object, or a rest props object containing that property ([[ref:sec-props-rest]]), onto an element, the attachment MUST be applied to that element as if the attach tag had been written on it: the value of the attachment expression is called with the element, and a returned function is called when the element is destroyed.
+- [[req:attach.component.spread]] When the component spreads its props object, or a rest props object containing that property ([[ref:sec-props-rest]]), or in legacy mode `$$props` or `$$restProps` ([[ref:sec-legacy-dollar-props]]), onto an element (also when the component is dynamic, as with `<svelte:component>` or a component tag whose name is a reactive binding, in which case each new instance receives the attachment), the attachment MUST be applied to that element as if the attach tag had been written on it: the value of the attachment expression is called with the element, and a returned function is called when the element is destroyed.
 - [[req:attach.component.update]] When a signal read by the attachment expression changes and the expression evaluates to a different value, the cleanup of the previous attachment MUST run and the new value MUST be applied to the same element; when it evaluates to a falsy value, the previous attachment is cleaned up and nothing is applied.
+- [[req:attach.component.stable]] When the props of a component change, but no signal read by the attachment expression of an attach tag on the component changes, the attachment applied through the spread MUST NOT be cleaned up nor called again.
 - [[req:attach.component.unused]] If the component does not spread the property onto an element, the attachment MUST NOT be called.
 
 The value stored under the attachment key, when the attachment expression is evaluated, and whether the attachment is cleaned up and called again when the expression is re-evaluated to the same function, are implementation-defined (Annex E).

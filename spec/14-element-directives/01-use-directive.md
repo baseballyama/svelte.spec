@@ -43,7 +43,7 @@ The **action reference** of a `use:` directive is an ECMAScript expression deriv
 - if the part is an IdentifierName consisting only of ASCII letters, ASCII digits, `_` and `$`, and not starting with a digit, a property access with that name (`a.b`, or `a?.b` if the part follows `?.`);
 - otherwise a computed property access with the part as a String (`a["b-c"]`, or `a?.["b-c"]` if the part follows `?.`).
 
-The first part is resolved as an identifier reference in the scope of the host element ([[ref:sec-scoping]]) and counts as a reference to the binding it resolves to.
+- [[req:use.name.scope]] The first part MUST be resolved as an identifier reference in the scope of the host element ([[ref:sec-scoping]]), and counts as a reference to the binding it resolves to: an each block context, a snippet parameter or a `{@const}` declaration that shadows an outer binding of the same name is the binding used.
 
 - [[req:use.name.member]] A name containing `.` MUST refer to a property of the object named by the first part (`use:a.b.c` applies the function `a.b.c`, called as a method of `a.b`).
 - [[req:use.name.optional]] A name containing `?.` MUST use an optional property access at that point: `use:a?.b` applies no action, and throws no error, when `a` is `undefined` or `null`.
@@ -62,7 +62,7 @@ ApplyAction(directive, el)
 1. Perform CreateEffect(user, actionFn), where actionFn is a closure with no parameters that performs the following steps when called:
    a. Let payload be ? Untrack(callAction), where callAction is a closure with no parameters that performs the following steps when called:
       i. If directive has a parameter expression, let args be « el, ? Evaluate(the parameter expression) »; otherwise let args be « el ».
-      ii. Return ? Evaluate the ECMAScript expression actionRef?.(...args), where actionRef is the action reference of directive.
+      ii. Return ? Evaluate the ECMAScript expression actionRef?.(...args), where actionRef is the action reference of directive; if the name of directive contains neither `.` nor `?.`, the this value of the call is implementation-defined (Annex E).
    b. If ToBoolean(payload) is false, set payload to OrdinaryObjectCreate(%Object.prototype%).
    c. If directive has a parameter expression and ToBoolean(? GetV(payload, "update")) is true, then
       i. Let initialized be false.
@@ -79,23 +79,31 @@ ApplyAction(directive, el)
 2. Return unused.
 ```
 
-The effect created in step 1 is a `user` effect ([[ref:sec-createeffect]]) and is a child of the effect that creates the element. It has no dependencies (the call is untracked), so it runs once, and its teardown, the function returned in step 1.d, runs when the element's effects are destroyed ([[ref:sec-destroyeffect]]). The `render` effect of step 1.c.iii is a child of that user effect; it runs once synchronously when it is created (with initialized false, so `update` is not called), and again whenever a signal read while evaluating the parameter expression or by DeepReadState changes.
+The effect created in step 1 is a `user` effect ([[ref:sec-createeffect]]) and is a child of the effect that creates the element. The call of step 1.a is untracked, so the effect runs once, and its teardown, the function returned in step 1.d, runs when the element's effects are destroyed ([[ref:sec-destroyeffect]]). Whether the reads of the `update` and `destroy` properties in steps 1.c and 1.d are tracked is implementation-defined (Annex E): in the reference they are, so when the action returns a state proxy and one of these properties is changed, the effect re-runs, which calls `destroy` and then calls the action again.
+
+The `render` effect of step 1.c.iii is a child of that user effect; it runs once synchronously when it is created (with initialized false, so `update` is not called), and again whenever a signal read while evaluating the parameter expression, by DeepReadState, or synchronously by a call of `update` changes.
 
 ### DeepReadState ( value ) {#sec-deepreadstate}
 
-DeepReadState makes the calling reaction depend on every property of every state proxy ([[ref:sec-state-proxies]]) reachable from value.
+DeepReadState makes the calling reaction depend on every property of every state proxy ([[ref:sec-state-proxies]]) that is value itself or the value of a property of value. An Array that is not a state proxy, and a function, are not traversed.
 
 ```algorithm
 DeepReadState(value)
-1. If value is not an Object, or value is an EventTarget, return unused.
+1. If value is not an Object, or IsCallable(value) is true, or value is an EventTarget, return unused.
 2. If value is a state proxy, perform DeepRead(value, a new empty List) and return unused.
 3. If value is not an Array, then for each String key k enumerated by a `for-in` statement over value, in order:
    a. Let p be ? Get(value, k).
    b. If p is a state proxy, perform DeepRead(p, a new empty List).
 4. Return unused.
+```
 
+### DeepRead ( value, visited ) {#sec-deepread}
+
+DeepRead reads every property of value, at any depth, so that the calling reaction depends on every signal behind them.
+
+```algorithm
 DeepRead(value, visited)
-1. If value is not an Object, or value is an EventTarget, or visited contains value, return unused.
+1. If value is not an Object, or IsCallable(value) is true, or value is an EventTarget, or visited contains value, return unused.
 2. Append value to visited.
 3. If value is a Date, call value.getTime().
 4. For each String key k enumerated by a `for-in` statement over value, in order: let p be Completion(Get(value, k)); if p is a normal completion, perform DeepRead(p's value, visited).
@@ -105,7 +113,7 @@ DeepRead(value, visited)
 
 **Calling the action.**
 
-- [[req:use.call]] On mount, the action MUST be called exactly once, as by the ECMAScript call `actionRef?.(...args)` (so the this value is `undefined` for a name without `.`, and the object of the last property access otherwise), with the host element as its only argument when the directive has no value, and with the host element and the value of the parameter expression (two arguments) when it has one.
+- [[req:use.call]] On mount, the action MUST be called once, as by the ECMAScript call `actionRef?.(...args)` (for a name containing `.` or `?.`, the this value is the object of the last property access; for other names it is implementation-defined), with the host element as its only argument when the directive has no value, and with the host element and the value of the parameter expression (two arguments) when it has one.
 - [[req:use.timing]] When the action is called, the host element MUST already be in the document, with its attributes, its `class:` and `style:` directives and its content applied.
 - [[req:use.untracked]] The call of the action, including the evaluation of the action reference and of the parameter expression, MUST be untracked: a change of state read during the call does not call the action again.
 - [[req:use.not-reapplied]] When the binding named by the action reference is reassigned, the action MUST NOT be applied again; the already applied action stays in effect.
@@ -119,7 +127,8 @@ DeepRead(value, visited)
 - [[req:use.return.ignored]] If the action returns a falsy value, or a value without truthy `update` and `destroy` properties, the return value MUST be ignored.
 - [[req:use.update]] If the directive has a parameter expression and the action returns an object whose `update` property is truthy, then whenever a signal read while evaluating the parameter expression (or by DeepReadState) changes, the parameter expression MUST be re-evaluated and, subject to [[ref:use.update.comparison]], `update` MUST be called as a method of the returned object with the new value as its only argument. `update` is not called on mount.
 - [[req:use.update.comparison]] `update` MUST be called when the re-evaluated value is not equal under SafeEquals ([[ref:sec-safeequals]]) to the value passed in the previous `update` call; before the first `update` call, every re-evaluation calls `update` (even if the value equals the value the action was called with). In particular an object or function value always calls `update`.
-- [[req:use.update.deep]] When the value of the parameter expression is a state proxy, or a plain object or array (not itself a state proxy) whose own enumerable properties hold state proxies, a change of any property of those proxies, at any depth, MUST cause a re-evaluation and therefore an `update` call with the same object.
+- [[req:use.update.deep]] When the value of the parameter expression is a state proxy, or an object that is neither a state proxy, an Array nor a function and whose enumerable properties hold state proxies, a change of any property of those proxies, at any depth, MUST cause a re-evaluation and therefore an `update` call with the same object ([[ref:sec-deepreadstate]]). When the value is an Array that is not a state proxy, or a function, the state proxies it holds MUST NOT be read: a change of one of their properties does not call `update`.
+- [[req:use.update.tracked]] Signals read synchronously by a call of `update` MUST be tracked by the effect that calls it: when one of them changes, the parameter expression MUST be re-evaluated and `update` called subject to [[ref:use.update.comparison]] (so it is called again for an object value, and not for an unchanged primitive value).
 - [[req:use.update.absent]] `update` MUST NOT be called if the directive has no value, nor if the `update` property of the returned object is falsy when the action returns.
 - [[req:use.destroy]] If the action returns an object whose `destroy` property is truthy, `destroy` MUST be called once, as a method of that object and with no arguments, when the host element is destroyed: after its outro transitions, if any, have finished and after it has been removed from the document ([[ref:use.order.destroy]]).
 

@@ -22,8 +22,11 @@ The warning `attribute_global_event_reference` applies to its event attributes (
 
 ## Runtime semantics: client {#sec-svelte-body-client}
 
-InstantiateBodyElement(element) is InstantiateWindowElement ([[ref:sec-instantiatewindowelement]]) with `document.body` (the value at the time the element is instantiated) as target. Bindings of `svelte:body` are those of an element ([[ref:sec-bindings]]) with `document.body` as the element.
+### InstantiateBodyElement ( element ) {#sec-instantiatebodyelement}
 
+InstantiateBodyElement is InstantiateWindowElement ([[ref:sec-instantiatewindowelement]]) with `document.body` (the value at the time the element is instantiated) as target. Bindings of `svelte:body` are those of an element ([[ref:sec-bindings]]) with `document.body` as the element.
+
+- [[req:svelte-body.bind-this]] `bind:this` on `svelte:body` MUST set its bound expression to `document.body`.
 - [[req:svelte-body.event]] An event attribute of `svelte:body` MUST add a listener for its event type to `document.body` (never delegated): dispatching that event on the body element, or an event that bubbles to it, calls the handler.
 - [[req:svelte-body.event.non-bubbling]] Because the listener is on the body element itself, events that do not bubble, such as `mouseenter` and `mouseleave` dispatched on the body element, MUST reach the handler.
 - [[req:svelte-body.event.teardown]] When the component instance is destroyed, the listeners of `svelte:body` MUST be removed.
@@ -33,4 +36,6 @@ InstantiateBodyElement(element) is InstantiateWindowElement ([[ref:sec-instantia
 
 - [[req:svelte-body.server]] Server rendering MUST output nothing for `svelte:body`, MUST NOT add attributes to any body element, and MUST NOT evaluate the expressions of its attributes and directives.
 
-Hydration performs InstantiateBodyElement as on the client.
+## Runtime semantics: hydration {#sec-svelte-body-hydration}
+
+Hydration performs InstantiateBodyElement ([[ref:sec-instantiatebodyelement]]) as on the client.

@@ -3,4 +3,4 @@
 	const result = $inspect(count);
 </script>
 
-<p>{typeof result}</p>
+<p>{String(result)}</p>

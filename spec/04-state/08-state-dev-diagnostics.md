@@ -9,16 +9,32 @@ In development mode, the client runtime and the code produced by the compiler em
 
 ## Proxy equality {#sec-state-dev-equality}
 
-A state proxy and its target are different values ([[ref:state.proxy.identity]]), so comparing a proxy with the object it was created from is false. Let `Unwrap(v)` be `v.[[Target]]` if `v` is a state proxy, and `v` otherwise.
+A state proxy and its target are different values ([[ref:state.proxy.identity]]), so comparing a proxy with the object it was created from is false.
+
+### Unwrap ( v ) {#sec-unwrap}
+
+```algorithm
+Unwrap(v)
+1. If v is an Object and ? IsStateProxy(v) is true, then
+   a. Let P be the state proxy that v is or that its [[HasProperty]] reached ([[ref:sec-isstateproxy]]).
+   b. Return P.[[Target]].
+2. Return v.
+```
 
 - [[req:state.dev.equality-operator]] In development mode, when an equality expression with operator `===`, `!==`, `==` or `!=` in a component or Svelte module is evaluated on the client, and its result differs from the result of the same operator applied to `Unwrap(left)` and `Unwrap(right)`, the runtime MUST emit a warning with code `state_proxy_equality_mismatch`. The value of the expression is unchanged.
-- [[req:state.dev.equality-array-methods]] In development mode on the client, once a component has been mounted or hydrated, when `Array.prototype.indexOf`, `lastIndexOf` or `includes` does not find a value, but an element of the searched range is a state proxy whose target is that value, the runtime MUST emit a warning with code `state_proxy_equality_mismatch`. The result of the method is unchanged.
+- [[req:state.dev.equality-array-methods]] In development mode on the client, once a component has been mounted or hydrated, when `Array.prototype.indexOf`, `lastIndexOf` or `includes` called with a value `item` does not find it, but an element at a scanned index `i` satisfies `Unwrap(array[i]) === item`, the runtime MUST emit a warning with code `state_proxy_equality_mismatch`. The result of the method is unchanged.
+- [[req:state.dev.equality-array-methods-range]] The scanned indices are: for `includes`, every index from 0 to `length - 1`, regardless of `fromIndex`; for `indexOf`, every index from `fromIndex` (default 0, used as given, so a negative `fromIndex` starts at 0) to `length - 1`; for `lastIndexOf`, every index from 0 to `fromIndex` (default `length - 1`, used as given, so a negative `fromIndex` scans no index).
+
+> NOTE: In development mode, the reference implementation creates the state proxy of an array over an internal wrapper of the array (a Proxy used for debugging tools) instead of the array itself, and unwraps an array state proxy to that wrapper. Comparing an array state proxy with the array it was created from (`$state(arr) === arr`), or searching for that array in an array that contains the proxy, therefore emits no warning, while the same comparisons with a plain object do. This document requires the warning for arrays too; the test `04-state/dev-equality-array-target` is an expected failure of the reference implementation.
 
 > NOTE: The reference implementation replaces the three `Array.prototype` methods globally in development mode, so the check also applies to code that is not compiled by Svelte.
 
 ## Logging state {#sec-state-dev-console}
 
-- [[req:state.dev.console-log]] In development mode on the client, when a call of a method `debug`, `dir`, `error`, `group`, `groupCollapsed`, `info`, `log`, `trace` or `warn` of the global `console` in a component or Svelte module receives an argument that is a state proxy, the runtime MUST emit a warning with code `console_log_state`. The original call still happens with the original arguments.
+A **console call** is a `CallExpression` in a component or Svelte module whose callee is a `MemberExpression` whose object is the `Identifier` `console`, that identifier does not resolve to a binding ([[ref:sec-scoping]]), and whose property is an `Identifier` named `debug`, `dir`, `error`, `group`, `groupCollapsed`, `info`, `log`, `trace` or `warn` (written `console.log(...)`; the compiler does not distinguish `console[log](...)`, where `log` is an identifier, from it).
+
+- [[req:state.dev.console-log]] In development mode on the client, when a console call receives an argument that is a state proxy, the runtime MUST emit a warning with code `console_log_state`. The original call still happens with the original arguments.
+- [[req:state.dev.console-log-syntactic]] A call that is not a console call MUST NOT emit `console_log_state`, even if it calls a method of `console`: for example `console['log'](p)`, or `log(p)` after `const log = console.log`.
 - [[req:state.dev.console-log-no-proxy]] A `console` call whose arguments contain no state proxy MUST NOT emit `console_log_state`.
 
 The runtime MAY additionally log a snapshot of the arguments; whether and how it does is implementation-defined ([[ref:sec-annex-e-04-state]]).
@@ -34,9 +50,14 @@ The value of an assignment to a property of a state proxy is the right operand, 
 
 A component that receives a state proxy as a prop does not own it. Mutating it, or binding it to a child, without the parent having bound it, is discouraged.
 
-A prop `k` of a component instance `c` is **bound or unset** if the parent passes `k` with `bind:` (so the props object has a setter for `k`), if `k` is not passed at all, or if `c` was instantiated by `mount` or `hydrate` with a props object that is a state proxy and has `k`.
+The checks of this sub-clause apply to props declared by name in the `$props()` destructuring pattern ([[ref:sec-props-rune]]); they do not apply to a rest property of that pattern. A component instantiated by `mount` or `hydrate` has no parent component, whatever component's code called them.
 
-- [[req:state.dev.ownership-mutation]] In development mode on the client, when a component instance assigns or updates a property reached from one of its props `k` (for example `object.count += 1` where `object` is a prop), `k` is not bound or unset, the instance has a parent component, and every object along the member path (starting with the value of the prop) is a state proxy, the runtime MUST emit a warning with code `ownership_invalid_mutation`.
+A prop `k` of a component instance `c` is **bound or unset** if the parent passes `k` with `bind:` (so the props object has a setter for `k`), or if `k` is not passed at all (for example when `c` uses the fallback of `$bindable(...)`).
+
+- [[req:state.dev.ownership-mutation]] In development mode on the client, when a component instance assigns or updates a property reached from one of its props `k` (for example `object.count += 1` where `object` is a prop, or `renamed.count += 1` where the pattern is `{ object: renamed }` and `k` is `object`), `k` is not bound or unset, the instance has a parent component, and every object along the member path (starting with the value of the prop) is a state proxy, the runtime MUST emit a warning with code `ownership_invalid_mutation`.
+- [[req:state.dev.ownership-rest]] Mutating an object reached through a rest property of the `$props()` pattern (`rest.object.count += 1`) MUST NOT emit `ownership_invalid_mutation`.
+
+> NOTE: The reference implementation looks up the prop by the name of the local binding instead of the prop name. For a renamed prop (`let { object: renamed } = $props()`), it finds no prop named `renamed`, considers the prop unset, and never warns. This document requires the warning; the test `04-state/dev-ownership-mutation-renamed` is an expected failure of the reference implementation.
 - [[req:state.dev.ownership-mutation-bound]] If the prop is passed with `bind:`, or the mutated value is not a state proxy (for example an instance of a class with state fields), `ownership_invalid_mutation` MUST NOT be emitted.
 - [[req:state.dev.ownership-binding]] In development mode on the client, when a component instance passes its prop `k` to a child component with `bind:`, `k` is not bound or unset, the instance has a parent component, and the value of `k` is a state proxy, the runtime MUST emit a warning with code `ownership_invalid_binding`.
 - [[req:state.dev.ownership-ignore]] A `svelte-ignore ownership_invalid_mutation` comment before the mutating expression, or `svelte-ignore ownership_invalid_binding` before the child component, MUST suppress the corresponding warning.

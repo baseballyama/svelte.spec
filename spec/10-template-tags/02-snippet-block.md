@@ -57,7 +57,7 @@ A snippet block at the top level of the root fragment is visible in the instance
 
 A snippet can be exported from the component's module by an export specifier of the module script (`export { name }` or `export { name as alias }`) ([[ref:source.export.snippet]]).
 
-### IsExportableSnippet ( snippet ) {#sec-isexportablesnippet}
+### IsExportableSnippet ( snippet [ , visited ] ) {#sec-isexportablesnippet}
 
 ```algorithm
 IsExportableSnippet(snippet, visited)
@@ -80,6 +80,8 @@ IsExportableSnippet(snippet, visited)
 - [[req:snippet.export.invalid]] It is a compile error with code `snippet_invalid_export` if an export specifier of the module script names a snippet block for which IsExportableSnippet is false, for example a snippet that references a binding of the instance script (directly or through another snippet), a declaration tag or const tag of the root fragment, or a snippet that is not at the top level of the root fragment.
 
 - [[req:snippet.export.module-visible]] A snippet block s for which IsExportableSnippet(s) is true MUST also be a binding of the module scope: a reference to its name in the module script (not only in an export specifier) resolves to the snippet (for example `export const x = typeof foo` in the module script yields `"function"`). For any other snippet block, a reference in the module script does not resolve to the snippet; it resolves as it would if the snippet block did not exist (to a module-scope binding of that name, or to a global).
+
+- [[req:snippet.export.instance]] A snippet block at the top level of the root fragment MAY be named by an export specifier of the instance script (`<script>export { foo };</script>`), whether or not IsExportableSnippet is true. The instance exports of the component ([[ref:sec-component-instance-exports]]) then have a property of that name whose value is the snippet of that instance; it can be rendered by another component with a render tag (for example a parent that obtains the exports with `bind:this`).
 
 > NOTE: An exported snippet is evaluated once per module, not once per component instance; this is why it cannot depend on per-instance bindings.
 
@@ -106,7 +108,7 @@ RenderSnippet(snippet, anchor, argumentThunks)
 2. Let scope be a new snippet scope whose parent is the scope that snippet closes over.
 3. For each parameter p of block, with index i, do
    a. Let thunk be argumentThunks[i] if i < the number of elements of argumentThunks, otherwise an abstract closure that returns undefined.
-   b. For each name n bound by p, bind n in scope to a reactive read: reading n evaluates thunk() and, if the result is undefined and p has a default value, the default value (evaluated in scope at most once per value of thunk()), then applies the destructuring pattern of p (if any), and returns the value that the pattern assigns to n.
+   b. For each name n bound by p, bind n in scope to a reactive read: reading n evaluates thunk() and, if the result is undefined and p has a default value, takes the current value of the default value instead, then applies the destructuring pattern of p (if any), and returns the value that the pattern assigns to n. The default value is evaluated in scope as a derived (CreateDerived, [[ref:sec-derived]]): it is evaluated again when the signals that it reads change, so the parameter follows them while the argument is undefined.
    c. While the default value or the destructuring pattern of p is evaluated, the names bound by p and by the parameters that follow p are in their temporal dead zone: reading one of them throws a ReferenceError, as for ECMAScript formal parameters ([ECMA-262 FunctionDeclarationInstantiation](https://tc39.es/ecma262/#sec-functiondeclarationinstantiation)).
 4. Instantiate the body of block before anchor, in scope ([[ref:sec-instantiatefragment]]).
 5. Return unused.
@@ -116,12 +118,16 @@ RenderSnippet(snippet, anchor, argumentThunks)
 - [[req:snippet.render.instances]] Each render of a snippet MUST create a new, independent instance of its body: rendering the same snippet several times creates separate DOM nodes, separate effects and separate state for declaration tags in the body.
 - [[req:snippet.params.values]] Each parameter MUST be bound to the value of the corresponding argument of the render tag. A parameter without a corresponding argument has the value `undefined`.
 - [[req:snippet.params.defaults]] When the value of the argument is `undefined` and the parameter has a default value, the parameter MUST have the value of the default value, evaluated in the snippet scope; the default value is not evaluated when the argument is not `undefined`.
+- [[req:snippet.params.defaults-reactive]] The default value is reactive: while the argument is `undefined`, when the signals read by the default value change, the parameter MUST take the new value of the default value, and the parts of the body that read the parameter are updated in place (the body is not recreated).
 - [[req:snippet.params.defaults-tdz]] A default value that reads a parameter of the same snippet that follows it (`{#snippet f(a = b, b = 1)}`) MUST throw a `ReferenceError` when it is evaluated.
 - [[req:snippet.params.destructuring]] A parameter that is a destructuring pattern MUST bind its names as the ECMAScript destructuring of the argument value, including nested patterns, default values inside the pattern and rest elements inside the pattern.
+- [[req:snippet.params.destructuring-nullish]] When a parameter is a destructuring pattern without a default value and its argument is `undefined` or `null` (including a missing argument), reading a name bound by the pattern MUST throw a `TypeError`, as the ECMAScript destructuring of a nullish value does.
 - [[req:snippet.params.reactive]] Parameters are reactive: when the signals read by an argument expression change, every part of the body that reads the corresponding parameter MUST be updated, without recreating the body (existing DOM nodes are kept).
 - [[req:snippet.destroy]] When the render tag is removed (for example because the branch that contains it is destroyed), the instance of the body MUST be destroyed: its DOM nodes are removed and its effects are destroyed, running their teardown functions.
 
 > NOTE: The reference implementation conforms to [[ref:snippet.params.defaults-tdz]] on the server and in development mode on the client. On the client outside development mode the default value reads an internal object instead of the later parameter (the observed output is for example `[object Object]`). This is a defect of the reference implementation.
+
+Whether the `TypeError` of [[ref:snippet.params.destructuring-nullish]] is also thrown when the snippet is rendered but none of the names bound by the pattern is read is implementation-defined (Annex E). The reference implementation throws it on the server and in development mode on the client (where it destructures every parameter when the snippet is rendered), and does not throw it on the client outside development mode.
 
 > NOTE: How often an argument expression is evaluated (once per read of the parameter, or once per change of its dependencies) is implementation-defined; it is not observable unless the argument expression has side effects.
 

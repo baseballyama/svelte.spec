@@ -64,13 +64,13 @@ The accessors are defined on `Spring.prototype`.
 Spring.prototype.set(value, options)
 1. Let S be the this value.
 2. If S.[[Deferred]] is not empty, reject S.[[Deferred]].[[Promise]] with a new Error object.
-3. If options is not undefined and ToBoolean(? Get(options, "instant")) is true, or S.[[Current]].[[Value]] is undefined, then
+3. If options is neither undefined nor null and ToBoolean(? Get(options, "instant")) is true, or S.[[Current]].[[Value]] is undefined, then
    a. If S.[[Task]] is not empty, perform AbortFrameTask(S.[[Task]]) and set S.[[Task]] to empty.
    b. Perform ? Set(S.[[Target]], value).
    c. Perform ? Set(S.[[Current]], value).
    d. Set S.[[LastValue]] to value.
    e. Return a promise resolved with undefined.
-4. If options is not undefined, let momentum be ? Get(options, "preserveMomentum"); if ToBoolean(momentum) is true, then
+4. If options is neither undefined nor null, let momentum be ? Get(options, "preserveMomentum"); if ToBoolean(momentum) is true, then
    a. Set S.[[InverseMass]] to 0.
    b. Set S.[[Momentum]] to momentum.
 5. Let d be NewPromiseCapability(%Promise%). Mark d.[[Promise]] as handled.
@@ -79,6 +79,10 @@ Spring.prototype.set(value, options)
 8. When p is fulfilled: if S.[[Deferred]] is d, resolve d.[[Promise]] with undefined.
 9. Return d.[[Promise]].
 ```
+
+Only the options `instant` and `preserveMomentum` are read: the options `hard` and `soft` of the `spring` store ([[ref:sec-legacy-spring]]) are ignored, and unlike the store, a `Spring` whose `stiffness` and `damping` are both 1 is not set immediately.
+
+- [[req:lib.motion.spring.set-options]] `set` MUST read only the options `instant` and `preserveMomentum`, and MUST treat `null` options as no options: a `set` with the option `hard` or `soft`, a `set` with `null` options, and a `set` on a `Spring` whose `stiffness` and `damping` are both 1 MUST NOT change `current` synchronously (when `current` is not `undefined`).
 
 "Mark as handled" means that rejecting the promise does not report an unhandled rejection ([ECMA-262 HostPromiseRejectionTracker](https://tc39.es/ecma262/#sec-host-promise-rejection-tracker)).
 
@@ -129,7 +133,7 @@ SpringStep(ctx, last, current, target)
    j. If current is a Date object, return a new Date object whose time value is current.getTime() + d.
    k. Return current + d.
 2. If IsArray(current) is true, return a new Array with, for each index i of current (as by Array.prototype.map), ? SpringStep(ctx, last[i], current[i], target[i]).
-3. If Type(current) is Object or current is null, then
+3. If typeof current is "object" (current is null, or an Object that has no [[Call]] internal method), then
    a. Let next be a new ordinary object.
    b. For each enumerable property key k of current, in for-in order, set next[k] to ? SpringStep(ctx, last[k], current[k], target[k]).
    c. Return next.
@@ -143,18 +147,21 @@ SpringStep(ctx, last, current, target)
 - [[req:lib.motion.spring.undefined-current]] When `current` is `undefined`, `set` MUST behave as an instant set.
 - [[req:lib.motion.spring.step]] In each animation frame while the spring is moving, `current` MUST become the result of SpringStep with the time step computed from the current time and the time of the previous frame (or of the `set` that started the animation, for the first frame).
 - [[req:lib.motion.spring.dt-clamp]] The elapsed time used for a frame MUST be at most 1000/30 milliseconds, however long the time since the previous frame.
-- [[req:lib.motion.spring.dt-zero]] When a frame runs at the same time as the previous frame (a time step of 0), the velocity MUST be computed with a time step of 1/60 and the value MUST NOT move.
-- [[req:lib.motion.spring.settle]] When both the movement of a frame and the distance to the target are smaller than `precision`, `current` MUST become the target value itself (the same value, not a copy) and the animation MUST stop.
+- [[req:lib.motion.spring.dt-zero]] When a frame runs at the same time as the previous frame (a time step of 0), the velocity MUST be computed with a time step of 1/60 and the step *d* MUST be 0: the value does not move, unless the spring settles in that frame because the distance to the target is below `precision`, in which case `current` becomes the target.
+- [[req:lib.motion.spring.settle]] When both the movement of a frame and the distance to the target are smaller than `precision`, the animation MUST stop and `current` MUST become the target: for a Number or a Date object, the target value itself (the same value, not a copy); for an Array or an object, a new Array or object whose components are the settled target components ([[ref:lib.motion.spring.compound]]), so that `current` is not the same value as `target`.
 - [[req:lib.motion.spring.continue]] Calling `set` while the spring is moving MUST NOT restart the animation: the next frame continues from the current value with the current velocity (computed from the value before the last frame) towards the new target.
 - [[req:lib.motion.spring.live-params]] Changes to `stiffness`, `damping` and `precision` while the spring is moving MUST apply from the next frame.
 - [[req:lib.motion.spring.compound]] Arrays MUST be animated element by element and objects property by property (recursively), with the same time step for all components; the spring settles when every component has settled, and a settled component takes the target component's value.
 - [[req:lib.motion.spring.date]] A Date value MUST be animated by its time value, and every frame that does not settle MUST produce a new Date object.
-- [[req:lib.motion.spring.invalid-type]] When the current value (or a component of it) is not a Number, a Date object, an Array or an object, the frame MUST throw an `Error`.
+- [[req:lib.motion.spring.invalid-type]] When the current value (or a component of it) is not a Number, a Date object, an Array or an object (in particular when it is a String, a Boolean or a function), the frame MUST throw an `Error`.
 - [[req:lib.motion.spring.promise]] The promise returned by a `set` that starts or continues an animation MUST be resolved after the frame in which the spring settles, provided no other `set` has been called in the meantime.
 - [[req:lib.motion.spring.promise-reject]] When `set` is called again, the promise returned by the previous `set` (if it is not settled yet) MUST be rejected with an `Error`.
 - [[req:lib.motion.spring.momentum]] When `set` is called with a truthy `preserveMomentum` option *m* and no animation is running, the inverse mass MUST be 0 and MUST then increase by `1000 / (m * 60)` before each frame (up to 1), so that during the first frames the spring keeps its velocity and is not accelerated towards the target.
+- [[req:lib.motion.spring.momentum-persist]] The momentum given by the last `set` with a truthy `preserveMomentum` option, and the inverse mass reached so far, MUST be kept by the `Spring` for later calls: an instant `set` resets neither, and a later `set` without `preserveMomentum` that starts an animation MUST recover the inverse mass by `1000 / (m * 60)` per frame from its current value, where *m* is that momentum.
 
 > NOTE: The rate of step 3.b of SpringUpdate is computed only when a frame task is created. When `set` is called with `preserveMomentum` while a frame task is running, the inverse mass is set to 0 but recovers at the rate of the running task (by default immediately, in the next frame).
+
+> NOTE: The time value of a Date object is an integer: `new Date(t)` truncates *t* towards zero ([ECMA-262 TimeClip](https://tc39.es/ecma262/#sec-timeclip)). For a positive time value this rounds down, so a step *d* with 0 < *d* < 1 leaves the value unchanged, while a step with -1 < *d* < 0 still decreases it by 1. A Date spring can therefore stop at a time value that differs from the target (before it, or past it: from 1003 to 1000 it stops at 998), and it settles only if both *d* and the remaining distance are then below `precision`. With the default `precision` of `0.01`, a Date spring generally never settles: its frame task keeps running and the promise of `set` is not resolved. This follows from SpringStep and is the behavior of the reference implementation.
 
 > NOTE: A spring whose current value is `null` is not instant (step 3 of `set` tests only for `undefined`); its behavior is implementation-defined (Annex E). The reference assigns the target to the current value without notifying reactions.
 

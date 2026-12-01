@@ -14,3 +14,4 @@ The following aspects of [[ref:sec-async]] are implementation-defined:
 - Whether asynchronous server rendering needs a host API such as Node.js `AsyncLocalStorage`, and the error raised when it is unavailable (the reference implementation throws `async_local_storage_unavailable`).
 - The markers that the server inserts around content of boundaries and async blocks for hydration.
 - How a program that loads components compiled both with and without `experimental.async` behaves before the first async component is loaded, and how the runtime async mode is represented ([[ref:sec-async-runtime-mode]]).
+- Whether the remaining steps of an instance script on which no template content depends are still evaluated after a synchronous read of the result of `render()` has returned ([[ref:async.ssr.sync-independent-step]]; the reference implementation evaluates them afterwards).

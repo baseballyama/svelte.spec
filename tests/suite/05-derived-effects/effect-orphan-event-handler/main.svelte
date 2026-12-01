@@ -1,10 +1,8 @@
 <script>
 	function onclick() {
-		try {
-			$effect(() => {});
-		} catch (e) {
-			console.log(e.message.includes('effect_orphan'));
-		}
+		console.log('before');
+		$effect(() => {});
+		console.log('after');
 	}
 </script>
 

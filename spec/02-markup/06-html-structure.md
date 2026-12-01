@@ -154,6 +154,8 @@ For a regular element *e* with tag name *c* whose nearest enclosing regular elem
 
 ### Runtime semantics: server, dev mode {#sec-content-restrictions-server}
 
-- [[req:html.placement.ssr-dev]] When a component compiled with `dev: true` is rendered on the server and a regular element is rendered inside another regular element such that IsValidChild or IsValidDescendant (over the rendered ancestors, across component boundaries) is false, the server renderer MUST report it: it writes an error message that starts with `node_invalid_placement_ssr` to `console.error`, and adds to the head output a `script` element that logs the same message, once per distinct message per process.
+- [[req:html.placement.ssr-dev]] When a component compiled with `dev: true` is rendered on the server and a regular element is rendered inside another regular element such that IsValidChild or IsValidDescendant (over the rendered ancestors, across component boundaries) is false, the server renderer MUST report it by adding to the head output a `script` element that, when executed in the browser, reports an error message containing the code `node_invalid_placement_ssr` (the reference calls `console.error`). The renderer also reports the message on the server (the reference calls `console.error`).
+
+> NOTE: The wording and location format of the message, and whether a message identical to one already reported earlier in the same process is reported again, are implementation-defined (Annex E). The reference reports each distinct message once per process.
 
 > NOTE: Unlike compile-time checking, this check sees the actual rendered nesting, including elements rendered by child components and snippets.

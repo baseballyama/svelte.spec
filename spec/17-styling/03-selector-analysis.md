@@ -21,7 +21,7 @@ The analysis works on the template of the component as a tree of nodes ([[ref:se
 The **path** of a node is the list of its ancestors in the template, the root first. The **element parent** of a node is its nearest ancestor that is an element, or none. Each snippet block has a set of **render sites**: the render tags `{@render f()}` and components that may render it, as follows.
 
 - A render tag whose callee is an identifier bound to a snippet declared in the component may render that snippet. A render tag whose callee is an identifier that is not bound, is bound by an import, or is a prop, renders no snippet of the component. Any other render tag may render every snippet of the component.
-- A component (including `svelte:component` and `svelte:self`) whose attributes are only literals, identifiers that are bound to snippets of the component, imports, props, or unbound, and that has no spread attribute and no `bind:` directive, may render exactly the snippets referenced by those identifiers and the snippets declared directly in its children. Any other component may render every snippet of the component.
+- A component (including `svelte:component` and `svelte:self`) is **unresolved** if it has a spread attribute, a `bind:` directive, or an attribute whose value is a single expression tag (`name={e}`, or `name="{e}"` with nothing else in the quotes) where e is neither a literal nor an identifier that is unbound, bound by an import, a prop (including a rest prop), or bound to a snippet declared in the component. Only these attributes are examined: attributes with a text value, with a value mixing text and expression tags (`title="x{n}"`), or without a value, and directives other than `bind:`, do not make a component unresolved. A component that is not unresolved may render exactly the snippets referenced by its single-expression-tag attributes whose expression is an identifier bound to a snippet, and the snippets declared directly in its children. An unresolved component may render every snippet of the component.
 
 ### AncestorElements ( node, adjacentOnly, seen ) {#sec-ancestorelements}
 
@@ -72,7 +72,7 @@ PossibleElementSiblings(node, direction, adjacentOnly, seen)
 2. Repeat, for each fragment F that contains current, from the innermost outwards:
    a. For each node n of F after current (if direction is ~forward~) or before current (if ~backward~), nearest first, do
       i. If n is a RegularElement without a slot attribute, set result[n] to definitely; if adjacentOnly is true, return result.
-      ii. Else if n is an if, each, await or key block, a slot element, or a component, then
+      ii. Else if n is an if, each, await or key block, a slot element, or a component (a ComponentElement, svelte:component or svelte:self), then
          1. If n is a slot element or a component, set result[n] to probably.
          2. Let m be NestedSiblings(n, direction, adjacentOnly) and merge m into result.
          3. If adjacentOnly is true, n is not a component, and m has a definitely entry, return result.
@@ -89,6 +89,8 @@ PossibleElementSiblings(node, direction, adjacentOnly, seen)
 ```
 
 When two mappings are merged, a node keeps the stronger of its two values (definitely is stronger than probably).
+
+> NOTE: The reference implementation treats only a ComponentElement as a component in step 2.a.ii, in NestedSiblings and in step 4.c.i of ApplyCombinator: a `svelte:component` or `svelte:self` sibling is skipped entirely. As a result, in `<div><svelte:component this={C} /><p class="a">x</p></div>`, the selector `:global(.x) + p.a` is reported as unused and removed, although an element with class `x` rendered by `C` can precede the `p`. This contradicts the over-approximation that the analysis relies on, and this specification requires all three forms to be treated alike; the test `17-styling/analysis-sibling-svelte-component` is a proposed expected failure of the reference.
 
 ```algorithm
 NestedSiblings(n, direction, adjacentOnly)
@@ -114,9 +116,20 @@ PruneStyleSheet(styleSheet, elements)
    a. For each complex selector c of the selector list of R, do
       i. Let selectors be MatchingSelectors(c).
       ii. If EveryIsGlobal(selectors, 0, the length of selectors, R) is true, mark c as used.
-      iii. For each element e of elements, if e is not inside svelte:head and ApplySelector(selectors, R, e, ~backward~, 0, the length of selectors) is true, mark c as used.
+      iii. If IsNestedInGlobalParent(c, R) is true, mark c as used.
+      iv. For each element e of elements, if e is not inside svelte:head and ApplySelector(selectors, R, e, ~backward~, 0, the length of selectors) is true, mark c as used.
 2. Return unused.
 ```
+
+```algorithm
+IsNestedInGlobalParent(c, R)
+1. If R has no parent rule, return false. Let P be the parent rule of R.
+2. Let r be the first relative selector of c. If the first simple selector of r is not a nesting selector, return false.
+3. Let next be the second simple selector of r, if any. If next exists, is a pseudo-class selector, and does not satisfy IsUnscopedPseudoClass, return false.
+4. Return true if some complex selector of the selector list of P consists of exactly one relative selector and that relative selector satisfies IsGlobalRelativeSelector, and false otherwise.
+```
+
+A nested rule that starts with `&` (optionally followed by a simple selector that is not a scoped pseudo-class) inside a rule with a global selector is used whatever the elements of the component are: in `:global(.foo) { &.bar { ... } }` and `:global(.foo) { & .bar { ... } }`, the nested selectors are never reported, and they apply to matching elements anywhere in the document unless a relative selector of them is scoped by a match (`.bar` receives the scope requirement only if some element of the component might match it). `:global(.foo) { &:is(.q) { ... } }` is not covered by this rule.
 
 Every call is evaluated for its effects: ApplySelector marks the elements and relative selectors that take part in a match as scoped, and marks complex selectors in arguments as used, even when an enclosing call returns false.
 
@@ -261,6 +274,8 @@ TestAttribute(operator, expected, ci, v)
 5. If operator is "^=", "$=" or "*=", return whether v starts with, ends with, or contains expected, respectively.
 ```
 
+> NOTE: The expected value passed to AttributeMightMatch for an attribute selector is its value as defined in [[ref:sec-style-sheet-abstract-syntax]], with the quotes already removed. The reference implementation removes quotes a second time, and does so incorrectly: when the value (without its quotes) begins with `"`, or begins and ends with `'`, it drops the first and last code points of the value. So `span[title='"q"']` is reported as unused and removed although `<span title='"q"'>` matches it in a browser. This specification requires the value to be used as written; the test `17-styling/analysis-attribute-quote-in-value` is a proposed expected failure of the reference.
+
 ### PossibleAttributeValues ( a ) {#sec-possibleattributevalues}
 
 The possible values of an expression e (for a `class` attribute, isClass is true) are computed by Gather(e, isClass, nested = false), which returns a set of strings or unknown:
@@ -304,6 +319,10 @@ PossibleAttributeValues(a)
 
 - [[req:css.analysis.type]] A type selector MUST be treated as possibly matching an element whose name is ASCII case-insensitively equal to it, every element for `*`, and every `svelte:element`; and as not matching other elements.
 - [[req:css.analysis.class-static]] A class selector MUST be treated as not matching an element whose `class` attribute is static text that does not contain the class, and that has no `class:` directive with that name and no spread attribute.
+- [[req:css.analysis.escapes]] Type, class, id and attribute names of selectors MUST be compared by the value of their identifier ([[ref:sec-style-sheet-syntax-identifiers]]), with escapes replaced: `.a\:b` might match `class="a:b"` and `.\63 ` might match `class="c"`, and `[data\-x]` might match an element with a `data-x` attribute.
+
+> NOTE: The reference implementation decodes hexadecimal escapes in all names, but replaces non-hexadecimal escapes (`\-`) by the escaped character only in type, class and id selectors. In the name of an attribute selector it keeps the backslash, so `p[data\-x]` is reported as unused and removed although it matches `<p data-x="1">` in a browser. The test `17-styling/analysis-attribute-name-escape` is a proposed expected failure of the reference.
+
 - [[req:css.analysis.class-dynamic]] A class selector MUST be treated as possibly matching an element whose `class` attribute value has possible values containing the class, or unknown possible values.
 - [[req:css.analysis.class-directive]] A class selector `.x` MUST be treated as possibly matching an element with a `class:x` directive.
 - [[req:css.analysis.class-object-array]] For a `class` attribute whose value is an object or array expression, the keys of the object and the possible values of the array elements MUST be the possible classes; a falsy left operand of `&&` inside an array does not contribute.
@@ -320,6 +339,7 @@ PossibleAttributeValues(a)
 - [[req:css.analysis.is-where]] An `:is(...)` or `:where(...)` pseudo-class MUST be treated as matching when one of its argument selectors might match the element, or is global, or is a complex selector with more than one relative selector.
 - [[req:css.analysis.not]] A `:not(...)` pseudo-class MUST NOT prevent a selector from being treated as matching, and the selectors in its arguments are never unused.
 - [[req:css.analysis.nesting]] A nested rule MUST be matched as if its selector were preceded by the selectors of its parent rule: an explicit nesting selector stands for the parent rule's selectors, and a selector without a nesting selector is treated as a descendant of them.
+- [[req:css.analysis.nesting-global-parent]] A complex selector c of a nested rule for which IsNestedInGlobalParent(c, R) is true MUST be treated as used, even if no element of the component might match it, so it is not reported and is kept in the effective style sheet.
 
 ## Scoped elements {#sec-css-scoped-elements}
 

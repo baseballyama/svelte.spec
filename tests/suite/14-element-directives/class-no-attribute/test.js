@@ -1,21 +1,26 @@
 import { defineTest } from '#harness';
 
 const classes = (root, selector) => [...root.querySelectorAll(selector)].map((el) => [...el.classList].sort().join(' '));
+const has = (root) => [...root.querySelectorAll('div')].map((el) => el.hasAttribute('class'));
 const parse = (html) => {
 	const template = document.createElement('template');
 	template.innerHTML = html;
 	return template.content;
 };
+const expected_classes = ['', 'a', '', '', '', ''];
+const expected_has = [false, true, false, false, false, false];
 
 export default defineTest({
 	spec: ["class.no-attribute","class.server"],
-	description: "An element with class: directives, without class attribute, has no class attribute when no condition is truthy",
+	description: "After mounting, an element with class: directives has no class attribute when its class set is empty, with or without a class attribute",
 	kind: 'runtime',
-	html: "<div></div><div class=\"a\"></div>",
-	test({ target, assert, flushSync }) {
-		assert.deepEqual(classes(target, 'div'), ["","a"]);
+	test({ target, assert }) {
+		assert.deepEqual(classes(target, 'div'), expected_classes);
+		assert.deepEqual(has(target), expected_has);
 	},
 	testServer({ html, assert }) {
-		assert.deepEqual(classes(parse(html), 'div'), ["","a"]);
+		const root = parse(html);
+		assert.deepEqual(classes(root, 'div'), expected_classes);
+		assert.deepEqual(has(root), expected_has);
 	}
 });

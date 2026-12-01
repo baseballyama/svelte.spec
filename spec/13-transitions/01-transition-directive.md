@@ -57,7 +57,7 @@ The **function reference** of a transition directive is derived from its name. T
 
 - [[req:transition.name.member]] If the part is an IdentifierName consisting only of ASCII letters, ASCII digits, `_` and `$`, and not starting with a digit, a property access with that name (`a.b`, or `a?.b` if the part follows `?.`); otherwise a computed property access with the part as a string (`a["my-fn"]`).
 
-The first part is resolved as an identifier reference in the scope of the element ([[ref:sec-scoping]]); it counts as a reference to the binding it resolves to.
+The first part is resolved as an identifier reference in the scope of the element ([[ref:sec-scoping]]); it counts as a reference to the binding it resolves to. If the first part is not an IdentifierName, or is a reserved word (as in `in:my-fn`, `in:a{b}` or `transition:a:b`), the directive is still accepted ([[ref:transition.syntax]]), but its meaning is implementation-defined (Annex E).
 
 > EXAMPLE: `in:fly` refers to the binding `fly`; `transition:t.slide` evaluates `t.slide`; `out:t?.fade` evaluates `t?.fade`.
 

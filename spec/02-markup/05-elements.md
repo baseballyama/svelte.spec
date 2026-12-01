@@ -128,7 +128,7 @@ IsValidElementName(name) is true if and only if name matches, in its entirety, o
 
 ## Static semantics: warnings {#sec-elements-warnings}
 
-- [[req:markup.warning.component-name-lowercase]] The compiler MUST emit the warning `component_name_lowercase` for a regular element whose tag name is the name of an import binding of the instance script that is never referenced elsewhere.
+- [[req:markup.warning.component-name-lowercase]] The compiler MUST emit the warning `component_name_lowercase` for a regular element whose tag name is the name of an import binding in scope (of the instance script or of the module script) that is never referenced elsewhere.
 
 > NOTE: Such an element is a regular element (for example a custom element), not the imported component; the warning points out the likely mistake.
 
@@ -147,6 +147,8 @@ A start tag that ends with `/>` is **self-closing**. The `/` must be immediately
 - [[req:markup.self-closing.empty]] A self-closing regular element MUST have empty content and no end tag, whatever its name.
 - [[req:markup.self-closing.space]] A start tag ending in `/` followed by white space and `>` is a syntax error (compile error `expected_token`).
 - [[req:markup.warning.self-closing]] The compiler MUST emit the warning `element_invalid_self_closing_tag` for a self-closing regular element unless its tag name, with every prefix matching `[a-zA-Z-]*:` removed, is a void element name, an SVG element name ([[ref:sec-namespaces]]) or a MathML element name.
+
+> NOTE: The reference decides whether an element is self-closing by testing whether the code point two positions before the end of the element in the source text is `/`. For an element closed implicitly ([[ref:sec-implicitly-closed-elements]]), the end of the element is the start of the following tag, so an implicitly closed element whose content ends with `/` followed by one code point (for example the `p` in `<div><p>x/y</div>`) also gets the warning. This is a defect of the reference; such an element is not self-closing.
 
 > NOTE: The HTML parser ignores the `/` of a self-closing tag of an HTML element, so `<div/>` followed by text would be parsed by a browser as a `div` containing that text. Svelte gives the self-closing form its XML meaning, which is why the warning exists.
 
@@ -176,16 +178,17 @@ InstantiateRegularElement(element, parent, anchor, namespace)
 1. Let ns be ElementNamespace(element, namespace) ([[ref:sec-namespaces]]).
 2. Let name be the tag name of element. If ns is the HTML namespace, set name to name converted to ASCII lowercase.
 3. Let el be the result of creating an element with local name name in namespace ns (as by `document.createElementNS`).
-4. Perform ApplyAttributes(element, el) ([[ref:sec-attribute-runtime]]), together with the directives of element ([[ref:sec-directives]]).
-5. If element is not a void element and its content is not handled specially ([[ref:sec-element-special-cases]]), perform InstantiateFragment(the content of element, el, null).
-6. Insert el into parent before anchor.
-7. Return el.
+4. If name is `noscript`, insert el into parent before anchor and return el (no attributes, directives or content are applied).
+5. Perform ApplyAttributes(element, el) ([[ref:sec-attribute-runtime]]), together with the directives of element ([[ref:sec-directives]]).
+6. If element is not a void element and its content is not handled specially ([[ref:sec-element-special-cases]]), perform InstantiateFragment(the content of element, el, null).
+7. Insert el into parent before anchor.
+8. Return el.
 ```
 
 - [[req:markup.element.create]] A regular element MUST produce one DOM element with the element's tag name (ASCII-lowercased in the HTML namespace) in the namespace given by [[ref:sec-namespaces]], containing the DOM nodes of its content.
 - [[req:markup.element.lowercase]] In the HTML namespace, the local name of the DOM element MUST be the ASCII lowercase form of the tag name (`<dIV>` creates a `div` element). In the SVG and MathML namespaces the case MUST be preserved (`<clipPath>`).
 - [[req:markup.element.destroy]] When the fragment containing a regular element is destroyed, the DOM element MUST be removed from the document.
-- [[req:markup.element.noscript]] On the client, the content of a `noscript` element MUST NOT be instantiated: the element is created empty.
+- [[req:markup.element.noscript]] On the client, a `noscript` element MUST be created empty and without attributes: neither its content nor its attributes (static or dynamic) nor its directives are applied. Server rendering outputs its attributes and content ([[ref:markup.element.server]]).
 - [[req:markup.element.script]] A nested `script` element MUST be created with its raw text as content.
 
 > NOTE: Elements created through an HTML template are inert; the reference replaces each nested `script` element by a freshly created copy after insertion so that the browser executes it. The conformance environment does not execute scripts, so this is not tested.

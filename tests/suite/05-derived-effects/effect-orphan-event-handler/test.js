@@ -5,8 +5,9 @@ export default defineTest({
 	description: "Calling $effect from an event handler throws effect_orphan",
 	kind: 'runtime',
 	modes: ['client', 'hydrate'],
+	runtimeError: 'effect_orphan',
 	test({ assert, target, logs }) {
 		target.querySelector('button').click();
-		assert.deepEqual(logs, [true]);
+		assert.deepEqual(logs, ['before']);
 	}
 });

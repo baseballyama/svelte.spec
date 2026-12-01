@@ -50,9 +50,12 @@ The machine has the following global state. Each field is saved and restored by 
 | Untracking | Boolean | Whether reads are currently untracked ([[ref:sec-untrack]]). |
 | WriteVersion | integer | The last version allocated. Starts at 1 and only increases. |
 | CurrentBatch | a batch or null | The batch that receives writes ([[ref:sec-currentbatch]]). |
-| ProcessingBatch | a batch or null | The batch being processed by a flush. |
+| ProcessingBatch | a batch or null | The batch being processed by a flush, from the start of its traversal until the end of its user effects (while it commits, writes go to another batch). |
 | IsFlushingSync | Boolean | Whether a `flushSync()` call is in progress. |
 | CollectedEffects | a List of effects or null | While a batch traverses the effect tree, the user effects to run after the traversal. |
+| TraversalUpdates | a List of effects or null | While a batch traverses the effect tree, the effects marked by writes of user code ([[ref:sec-processbatch]]). |
+| EagerBlocks | a List of effects or null | While a user effect of a flush runs, and right after it, the block effects that its writes marked ([[ref:sec-runusereffects]]). |
+| the current run record | a run record or null | The record of the innermost UpdateReaction in progress ([[ref:sec-updatereaction]]). |
 | TeardownView | a teardown view or null | The values that teardown functions see during a flush ([[ref:sec-teardown-view]]). |
 | InTeardown | Boolean | Whether a teardown function is running. |
 

@@ -51,7 +51,7 @@ Postfix operators (`?`, `*`, `+`) apply to a primary expression and cannot be st
 
 Inside a literal, the escape sequences `\n` (U+000A), `\t` (U+0009), `\r` (U+000D), `\f` (U+000C), `\u{X}` (the code point with the hexadecimal value *X*, one to six digits, at most 10FFFF), `\\` and `\"` may be used. A character class is a sequence of single code points and ranges *a*`-`*b* (inclusive, with *a* not greater than *b*); inside a class the same escapes may be used, with `\]`, `\[`, `\-` and `\^` instead of `\"`. A class must not be empty.
 
-ASCII case-insensitive comparison of two code points means that they are equal after each code point in the range U+0041 to U+005A is mapped to the code point 32 greater (as in the HTML term [ASCII case-insensitive](https://infra.spec.whatwg.org/#ascii-case-insensitive)).
+ASCII case-insensitive comparison of two code points means that they are equal after each code point in the range U+0041 to U+005A is mapped to the code point 32 greater (as in the Infra term [ASCII case-insensitive](https://infra.spec.whatwg.org/#ascii-case-insensitive)).
 
 ## Captures and back-references {#sec-grammar-notation-captures}
 
@@ -76,7 +76,9 @@ The input of the grammar is a sequence of Unicode code points *S* (the source te
 
 > NOTE: Positions in this document are code point offsets. The reference implementation works on UTF-16 code unit offsets; the difference is not observable, because no terminal or external nonterminal matches part of a surrogate pair.
 
-The meaning of a parsing expression *e* is given by the function Match(*e*, *i*, Γ), which returns either **failure** or a pair (*j*, Γ′) of an end offset *j* ≥ *i* and an environment Γ′. The expression *e* **matches** *S*[*i*, *j*) in that case. The parse parameters ([[ref:sec-external-nonterminals-ts]]) are fixed for the whole input and are implicit arguments of every external nonterminal.
+### Match ( e, i, Γ ) {#sec-match}
+
+The meaning of a parsing expression *e* is given by the abstract operation Match(*e*, *i*, Γ), which returns either **failure** or a pair (*j*, Γ′) of an end offset *j* ≥ *i* and an environment Γ′. The expression *e* **matches** *S*[*i*, *j*) in that case. The parse parameters ([[ref:sec-external-nonterminals-ts]]) are fixed for the whole input and are implicit arguments of every external nonterminal.
 
 ```algorithm
 Match(e, i, Γ)
@@ -93,7 +95,7 @@ Match(e, i, Γ)
    b. If r is failure, return failure.
    c. Let (j, Γ′) be r. Return (j, Γ).
 4. If e is an external nonterminal @N, then
-   a. Let r be the result of the definition of @N applied to S, i and the parse parameters.
+   a. Let r be the result of the abstract operation that defines @N ([[ref:sec-external-nonterminals]]) applied to S, i and the parse parameters.
    b. If r is failure, return failure. Otherwise r is an end offset j; return (j, Γ).
 5. If e is a back-reference $=x, then
    a. If x is not bound in Γ, return failure.
@@ -135,15 +137,18 @@ The parse tree of a match records, for each successful invocation of a nontermin
 
 ## Well-formedness of the grammar {#sec-grammar-notation-well-formedness}
 
-The grammar satisfies the following conditions, which guarantee that Match terminates on every input:
+The grammar satisfies the following conditions, which together guarantee that Match is defined (terminates) on every input:
 
 1. Every nonterminal that is used is defined exactly once, and every external nonterminal that is used is one of those defined in [[ref:sec-external-nonterminals]].
 2. No nonterminal is left-recursive, directly or through other nonterminals, nullable prefixes or lookaheads.
 3. No expression of the form `e*` or `e+` has an *e* that can match the empty sequence.
+
+Conditions 1 to 3 are checked by machine (Annex A). The grammar is also written to satisfy the following hygiene conditions, which do not affect termination:
+
 4. Every nonterminal is reachable from `Component`.
 5. A back-reference `$=x` occurs only where a capture of *x* can be visible.
 
-These conditions are checked by machine (Annex A).
+Condition 4 is checked by machine. Condition 5 is checked conservatively and is reported only as a warning: the check considers whether a production that contains, or invokes a production that contains, a capture of *x* exists, and ignores the order of a capture and a back-reference within a production. A back-reference that violates condition 5 is not an error of the notation: by step 5 of Match it fails.
 
 ## Abstract syntax {#sec-grammar-notation-abstract-syntax}
 
@@ -160,7 +165,7 @@ Some syntactic constraints depend on context in a way a PEG cannot express, or a
 
 A **syntax error** is the rejection of a source text that is not matched by the grammar. A syntax error is a compile error and has a code ([[ref:sec-diagnostic-codes]]). The code is determined by the construct being read where the source text stops being matchable, as the clause defining that construct specifies in its syntax or early errors sub-clause. Where that clause does not specify a code, the following defaults apply:
 
-- [[req:notation.syntax-error.expected-token]] When a literal terminal that is required after the start of a tag, comment or bracket has been reached and is absent (for example the `}` that ends an expression tag, the `)` that ends the key of an each block, or the `-->` that ends a comment), the code is `expected_token`.
+- [[req:notation.syntax-error.expected-token]] When a literal terminal that is required after the start of a tag, comment or bracket has been reached and is absent (for example the `}` that ends an expression tag, the `)` that ends the key of an each block, or the `-->` that ends a comment), the code is `expected_token`, subject to [[ref:notation.syntax-error.ts-retry]].
 - [[req:notation.syntax-error.js-parse-error]] When an external nonterminal fails because the ECMAScript parser ([[ref:sec-external-nonterminals-ecmascript-parser]]) rejects the text it is given, the code is `js_parse_error`.
 - [[req:notation.syntax-error.expected-whitespace]] When `__` is required and the next code point is not white space, the code is `expected_whitespace` ([[ref:sec-white-space]]).
 - When `Identifier` is required, the codes of [[ref:sec-identifier-syntax-errors]] apply.
@@ -168,4 +173,14 @@ A **syntax error** is the rejection of a source text that is not matched by the 
 
 When a source text contains more than one error condition, the code reported is that of one of them; which one is implementation-defined (Annex E). Conformance tests contain exactly one error condition.
 
-> NOTE: The position at which an implementation reports a syntax error, and its message, are implementation-defined. In particular, the reference implementation re-parses a component that fails with `js_parse_error` or `expected_token` and has no `lang="ts"` script as if it were TypeScript, and adds a hint to the message if that succeeds; the code is unchanged.
+### Syntax errors in components that look like TypeScript {#sec-grammar-notation-ts-retry}
+
+A component without a `lang="ts"` script may contain TypeScript syntax by mistake. Such a component is reported with `js_parse_error`, whatever construct it fails in:
+
+- [[req:notation.syntax-error.ts-retry]] When [TS] is false ([[ref:sec-external-nonterminals-ts]]) and the code of a syntax error determined by the rules above (or by the clause of the construct) is `expected_token` or `js_parse_error`, the source text is matched again with [TS] set to true. If that match succeeds and the text matched by some external nonterminal contains TypeScript syntax, other than the type parameters of a snippet block, the code of the syntax error is `js_parse_error`. Otherwise the code is unchanged.
+
+For example, without `lang="ts"`, `{#each [1] as item: number}` fails where the each block requires `}`, which would be `expected_token`; with [TS] true the context pattern accepts the type annotation, so the code is `js_parse_error`. Likewise `{#snippet f<T>(a: T)}` is rejected with `js_parse_error`, while `{#snippet f<T>(a)}`, whose TypeScript match contains no TypeScript syntax other than the type parameters of the snippet, is rejected with `expected_token` ([[ref:notation.external.snippet-parameters.no-ts-type-parameters]]).
+
+> NOTE: In the reference implementation the second match is the parse phase run again with TypeScript enabled; an early error detected during the parse phase also makes it fail, in which case the original code is kept. "TypeScript syntax" is any node of the TypeScript extension of the ECMAScript parser, except a Flow-style type cast `(x: T)`, which keeps the original code (a Flow-style cast is not TypeScript, so the second match fails under this document's definition of [TS] as well). The reference keeps the type parameters of a snippet as text rather than as syntax nodes, which is why they alone do not count. The reference also changes the message to suggest adding `lang="ts"`; messages are implementation-defined.
+
+> NOTE: The position at which an implementation reports a syntax error, and its message, are implementation-defined.

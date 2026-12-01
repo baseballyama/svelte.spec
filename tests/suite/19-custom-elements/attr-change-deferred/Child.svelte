@@ -4,4 +4,4 @@
 	let { name = 'fallback' } = $props();
 </script>
 
-<p>{name}</p>
+<p>{String(name)}</p>

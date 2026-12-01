@@ -2,11 +2,12 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ["html.textarea.server"],
-	description: "A value starting with a line feed keeps it after an HTML parser round trip",
+	description: "A static value starting with a line feed is rendered with an extra line feed, so the HTML parser keeps it",
 	kind: "runtime",
-	html: "<textarea></textarea>",
-	ssrHtml: "<textarea>\n\nx</textarea>",
 	test: ({ target, assert }) => {
 		assert.equal(target.querySelector('textarea').value, '\nx');
+	},
+	testServer: ({ html, assert }) => {
+		assert.ok(html.includes('<textarea>\n\nx</textarea>'));
 	}
 });

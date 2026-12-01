@@ -29,7 +29,7 @@ SvelteDate(...values)
 
 ## Reading methods {#sec-sveltedate-reading}
 
-The **reading methods** of `Date.prototype` are its own properties whose name is a String that starts with `"get"` or `"to"`, and the property `"valueOf"`. The **writing methods** are its own properties whose name is a String that starts with `"set"`. Which properties these are depends on the host (for example `getYear`, `setYear` and `toGMTString` of [ECMA-262 Annex B](https://tc39.es/ecma262/#sec-additional-properties-of-the-date.prototype-object)). `SvelteDate.prototype` has an own method for every reading and every writing method, with the same name.
+The **reading methods** of `Date.prototype` are its own properties whose name is a String that starts with `"get"` or `"to"`, and the property `"valueOf"`. The **writing methods** are its own properties whose name is a String that starts with `"set"`. Which properties these are depends on the host (for example `getYear`, `setYear` and `toGMTString` of [ECMA-262 Annex B](https://tc39.es/ecma262/#sec-additional-properties-of-the-date.prototype-object)). After the first `SvelteDate` has been constructed, `SvelteDate.prototype` has an own method for every reading and every writing method, with the same name ([[ref:sec-sveltedate-lazy-methods]]).
 
 For a reading method named *name*, `SvelteDate.prototype[name]` performs the following steps when called with arguments *args*:
 
@@ -76,3 +76,9 @@ For a writing method named *name*, `SvelteDate.prototype[name]` performs the fol
 - [[req:lib.reactivity.date.setter-returns]] A writing method MUST return what the built-in method returns (the new time value).
 - [[req:lib.reactivity.date.setter-same]] A writing method that leaves the time value unchanged MUST NOT re-run any reaction.
 - [[req:lib.reactivity.date.invalid]] Because time values are compared with IsStrictlyEqual, a write that leaves an invalid date invalid (time value NaN) is a change: the reactions that called `getTime()`, `valueOf()` or another reading method whose result is `NaN` re-run, while those whose result is unchanged (for example `toString()`, which returns `"Invalid Date"`) do not.
+
+## Installation of the methods {#sec-sveltedate-lazy-methods}
+
+The methods of [[ref:sec-sveltedate-reading]] and [[ref:sec-sveltedate-writing]] are installed on `SvelteDate.prototype` by the first call of the `SvelteDate` constructor, which enumerates the own property names of the host's `Date.prototype` at that time. Whether they are own properties of `SvelteDate.prototype` before the first `SvelteDate` is constructed, and whether a method added to `Date.prototype` after that enumeration is overridden, are implementation-defined. Before the first construction, an object created with `SvelteDate.prototype` as its prototype without running the constructor (for example with `Reflect.construct(Date, args, SvelteDate)`) uses the methods of `Date.prototype`; after it, calling a reading method on such an object throws a `TypeError` (step 2).
+
+- [[req:lib.reactivity.date.methods-installed]] In the client variant, after a `SvelteDate` has been constructed, `SvelteDate.prototype` MUST have an own property for each reading and each writing method of `Date.prototype`, which is not the method of `Date.prototype`.

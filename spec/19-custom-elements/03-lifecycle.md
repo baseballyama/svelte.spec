@@ -13,10 +13,10 @@ connectedCallback(), called on host
 2. If host.[[Instance]] is not empty, return.
 3. Wait until a microtask queued now runs (the rest of these steps run in that microtask).
 4. If host.[[Connected]] is false or host.[[Instance]] is not empty, return.
-5. Let existing be the set containing, for each child node n of host, the value of n's `slot` attribute if n is an element with a non-empty `slot` attribute, and "default" otherwise.
+5. Let existing be the set containing, for each child node n of host (of any node type, including text and comment nodes), the value of n's `slot` attribute if n is an element with a non-empty `slot` attribute, and "default" otherwise.
 6. Let slots be a new empty Record.
 7. For each name of host.[[SlotNames]], if existing contains name, do
-   a. If name is "default" and host.[[Data]] has no entry "children", set host.[[Data]]["children"] to CreateSlotSnippet("default") and set slots.default to true.
+   a. If name is "default" and host.[[Data]] has no entry "children" or ToBoolean(host.[[Data]]["children"]) is false, set host.[[Data]]["children"] to CreateSlotSnippet("default") and set slots.default to true.
    b. Otherwise set slots[name] to CreateSlotSnippet(name) ([[ref:sec-custom-element-slots]]).
 8. For each attribute a of host, in order, do
    a. Let name be PropNameForAttribute(host, a's local name) ([[ref:sec-propnameforattribute]]).
@@ -26,11 +26,13 @@ connectedCallback(), called on host
       i. Set host.[[Data]][d.[[Name]]] to Get(host, d.[[Name]]) (not converted).
       ii. Delete the own property d.[[Name]] of host.
 10. Let target be host.[[ShadowRoot]] if it is not null, otherwise host.
-11. Let props be a new props record whose properties are the entries of host.[[Data]], plus the implementation-reserved entries that carry slots and the value of `$host()` (host).
-12. Set host.[[Instance]] to ! the result of mounting host.[[Component]] in target with props, without context, without intro transitions, and without performing a flush afterwards ([[ref:sec-mount]]).
-13. Set host.[[ReflectEffect]] to CreateReflectEffect(host) ([[ref:sec-createreflecteffect]]).
-14. For each type → listeners of host.[[PendingListeners]], for each listener of listeners, perform AddComponentEventListener(host, type, listener) ([[ref:sec-host-event-listeners]]).
-15. Set host.[[PendingListeners]] to a new empty map.
+11. Let props be a new props record whose properties are the entries of host.[[Data]], plus the implementation-reserved entries that carry slots and the value of `$host()` (host). The reserved entries are not observable by the component: they are not part of a rest element or identifier of `$props()`, of `$$props` or of `$$restProps`.
+12. Let result be the result of mounting host.[[Component]] in target with props, without context, without intro transitions, and without performing a flush afterwards ([[ref:sec-mount]]).
+13. If result is an abrupt completion, report it as an exception thrown by this microtask (in the reference implementation, a rejection of the promise returned by `connectedCallback`, which is unhandled) and return; host.[[Instance]] stays empty.
+14. Set host.[[Instance]] to result.[[Value]].
+15. Set host.[[ReflectEffect]] to CreateReflectEffect(host) ([[ref:sec-createreflecteffect]]).
+16. For each type → listeners of host.[[PendingListeners]], for each listener of listeners, perform AddComponentEventListener(host, type, listener) ([[ref:sec-addcomponenteventlistener]]).
+17. Set host.[[PendingListeners]] to a new empty map.
 ```
 
 Step 9 handles properties that were set on an element before its class was defined: such an assignment creates an own data property, which shadows the accessor of the prototype after the upgrade. The value is taken as the prop's initial value and the own property is removed, so that the accessor takes effect.
@@ -43,6 +45,9 @@ Step 9 handles properties that were set on an element before its class was defin
 - [[req:ce.lifecycle.target]] The instance MUST be created with the shadow root of the element as its target when the element has one ([[ref:sec-createcustomelementclass]]), and with the element itself otherwise; in the latter case its nodes are appended after the existing children of the element.
 - [[req:ce.lifecycle.no-context]] The instance MUST be created without a parent component context: `getContext` in the hosted component does not see the contexts of a component whose template contains the element ([[ref:sec-getcontext]]).
 - [[req:ce.lifecycle.no-flush]] Creating the instance MUST NOT flush: the instance script and the template are evaluated when the instance is created, but the effects of the instance (including `$effect` and `onMount` callbacks) run at the next flush (a later microtask, or an explicit `flushSync()`).
+- [[req:ce.lifecycle.reserved]] The entries that connectedCallback adds to the props to carry slots and the host MUST NOT be observable as props: a rest element or identifier of `$props()`, and in legacy mode `$$props` and `$$restProps`, contain the attributes, stored prop values and the `children` prop, but none of them.
+- [[req:ce.lifecycle.no-intro]] Creating the instance MUST NOT run the intro transitions of the content rendered when it is created, including global ones (`in:fn|global`, [[ref:sec-transition-directive]]); content created later by the instance (for example by an `{#if}` block whose condition becomes true) runs its intro transitions as usual.
+- [[req:ce.lifecycle.creation-error]] If evaluating the instance script or the template throws while the instance is created, the exception MUST be reported as uncaught (it is not thrown to the code that connected the element, which has already returned), and the element MUST be left without an instance, so that it renders nothing and a later connection (after a disconnection) attempts to create the instance again.
 - [[req:ce.lifecycle.host]] Within the hosted instance, `$host()` MUST return the element ([[ref:host.value]]).
 
 ## disconnectedCallback ( ) {#sec-host-disconnected}

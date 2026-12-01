@@ -1,0 +1,1 @@
+<label>x <slot /></label>

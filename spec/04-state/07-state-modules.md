@@ -12,11 +12,14 @@ A state variable is **exported** if its name is exported by an `ExportNamedDecla
 - [[req:state.export.reassigned]] In a Svelte module, it is a compile error with code `state_invalid_export` if an exported state variable (declared with `$state` or `$state.raw`) is reassigned anywhere in the module, including by an update expression in a function.
 - [[req:state.export.reassigned-specifier]] The error `state_invalid_export` applies equally to state variables exported by an export specifier, with or without renaming, and by `export default`.
 - [[req:state.export.module-script]] The error `state_invalid_export` applies equally to state variables declared and exported in the module script (`<script module>`) of a component.
+- [[req:state.export.instance-script]] In the instance script of a component, it is a compile error with code `state_invalid_export` if a state variable declared by an exported variable declaration (`export var x = $state(0)`) is reassigned anywhere in the component. An exported state variable of the instance script that is never reassigned (`export const x = $state({})`) MUST be accepted. (`export let` is rejected in runes mode by [[ref:source.export.let-runes]]; when it declares a reassigned state variable, the reference implementation reports `state_invalid_export`, which of the two codes is reported being implementation-defined.) Export specifiers of the instance script do not cause `state_invalid_export`; they define the exports of the component ([[ref:sec-components]]).
 - [[req:state.export.not-reassigned]] Exporting a state variable that is never reassigned MUST be accepted, whether it holds a state proxy whose properties are changed or a primitive.
 
 > NOTE: Another module that imports a state variable receives the value stored in it when it was declared. For a state proxy that value is the proxy itself, so property changes are reactive in every module. A reassignment could not be observed by importers, which is why it is rejected.
 
 Exports of deriveds are specified by [[ref:sec-derived]] (`derived_invalid_export`).
+
+An exported state variable declared with `const` that is assigned violates both this rule and the rule that rejects assignments to constants (`constant_assignment`, [[ref:state.decl.const]]). Which of the two codes is reported is implementation-defined ([[ref:sec-annex-e-04-state]]); in the reference implementation it depends on the source order of the export and the assignment.
 
 ## Runtime semantics {#sec-state-modules-runtime}
 

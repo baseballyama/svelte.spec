@@ -13,6 +13,7 @@ title: Scoping, bindings, expressions, stores and TypeScript
 - Whether a logical assignment (`&&=`, `||=`, `??=`) to a store subscription that short-circuits still calls `set` with the current value; the reference calls it ([[ref:store.sub.compound]]).
 - What a component does after it has caught the `TypeError` thrown when `subscribe` returns `undefined` or `null`; the reference server renderer fails at the end of rendering ([[ref:store.sub.contract-nullish]]).
 - Which store subscription is set after a write to an each item when the collection expression references more than one store subscription ([[ref:store.sub.each-item-mutation]]).
+- During server rendering, whether a write to an each item (or to a member rooted at one) whose collection expression references a store subscription calls `set`; the reference does not call it ([[ref:store.sub.each-item-mutation]]).
 - The runtime behavior of a component that declares a template binding named `$` or starting with `$$` ([[ref:sec-scopes-runtime]]).
 - Whether an assignment to a `const` or import binding whose name occurs only inside a rest element or a destructuring default, or in the head of a `for-in` or `for-of` statement, is rejected with `constant_assignment` or throws a `TypeError` when evaluated ([[ref:sec-assignments-early-errors]]).
 - The exact TypeScript syntax accepted when `lang="ts"` is used, beyond the constructs listed in [[ref:sec-typescript]], and the TypeScript version it corresponds to.

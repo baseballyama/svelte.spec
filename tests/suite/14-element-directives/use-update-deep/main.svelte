@@ -1,12 +1,13 @@
 <script>
 	const state = $state({ deep: { value: 1 } });
 	const items = $state([1, 2]);
-	let received = [];
+	const fn = () => {};
+	fn.state = state;
 	function act(node, value) {
+		const label = node.nodeName;
 		return {
 			update(v) {
-				received.push(v);
-				console.log('update', JSON.stringify(v));
+				console.log('update', label, JSON.stringify(v));
 			}
 		};
 	}
@@ -16,3 +17,5 @@
 <button onclick={() => items.push(3)}>push</button>
 <div use:act={state}></div>
 <p use:act={{ list: items }}></p>
+<span use:act={[state, items]}></span>
+<i use:act={fn}></i>

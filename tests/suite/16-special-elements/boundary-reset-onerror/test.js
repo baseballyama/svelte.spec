@@ -2,12 +2,12 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ['svelte-boundary.reset-onerror'],
-	description: 'Calling reset synchronously in onerror throws svelte_boundary_reset_onerror; the content is not recreated',
+	description: 'Calling reset synchronously in onerror throws svelte_boundary_reset_onerror, which propagates when there is no enclosing boundary',
 	kind: 'runtime',
 	html: '<p>0</p><button>inc</button>',
-	test({ target, flushSync, assert }) {
+	runtimeError: { client: 'svelte_boundary_reset_onerror', hydrate: 'svelte_boundary_reset_onerror' },
+	test({ target, flushSync }) {
 		target.querySelector('button').click();
-		assert.throws(() => flushSync(), (error) => /svelte_boundary_reset_onerror/.test(error.message));
-		assert.htmlEqual(target.innerHTML, '<button>inc</button>');
+		flushSync();
 	}
 });

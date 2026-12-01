@@ -1,0 +1,1 @@
+<slot bind:value={v} />

@@ -3,7 +3,7 @@ id: sec-assignments
 title: Assignments
 ---
 
-This clause restricts the targets of assignments, in the scripts and in the template. An **assignment** is an *AssignmentExpression* with any assignment operator (`=`, compound operators such as `+=`, and logical assignment operators such as `??=`), an *UpdateExpression* (`++`, `--`), or a `bind:` directive whose expression is not a getter/setter pair ([[ref:sec-bind-directive]]). The assignments of a `for-in` or `for-of` head are also assignments.
+This clause restricts the targets of assignments, in the scripts and in the template of a component, and in a module (`.svelte.js`). An **assignment** is an *AssignmentExpression* with any assignment operator (`=`, compound operators such as `+=`, and logical assignment operators such as `??=`), an *UpdateExpression* (`++`, `--`), or a `bind:` directive whose expression is not a getter/setter pair ([[ref:sec-bind-directive]]). The assignments of a `for-in` or `for-of` head are also assignments.
 
 The **assigned names** of an assignment target are computed as follows:
 
@@ -12,11 +12,12 @@ The **assigned names** of an assignment target are computed as follows:
 ```algorithm
 AssignedNames(target)
 1. If target is an identifier reference, return « target ».
-2. If target is an array pattern (or array literal used as a destructuring target), return the list-concatenation of AssignedNames(e) for every element e that is not an elision.
-3. If target is an object pattern (or object literal used as a destructuring target), return the list-concatenation of AssignedNames(v) for the value v of every property, and AssignedNames(r) for a rest element r.
-4. If target is a rest element, return AssignedNames of its argument.
-5. If target is a destructuring default (`t = default`), return AssignedNames(t).
-6. Return a new empty List.
+2. If target is a TypeScript `as` expression, `satisfies` expression, non-null assertion (`x!`) or angle-bracket type assertion (`<T>x`), return AssignedNames(its operand) ([[ref:ts.erase.static]]).
+3. If target is an array pattern (or array literal used as a destructuring target), return the list-concatenation of AssignedNames(e) for every element e that is not an elision.
+4. If target is an object pattern (or object literal used as a destructuring target), return the list-concatenation of AssignedNames(v) for the value v of every property, and AssignedNames(r) for a rest element r.
+5. If target is a rest element, return AssignedNames of its argument.
+6. If target is a destructuring default (`t = default`), return AssignedNames(t).
+7. Return a new empty List.
 ```
 
 A member expression target (`a.b = c`, `a[i]++`) has no assigned names: it mutates an object and never reassigns a binding.
@@ -35,7 +36,7 @@ For each assignment, let *names* be AssignedNames of its target (of its expressi
 
 For a `const` or import binding whose name occurs in AssignedNames only inside a rest element or a destructuring default, or in the head of a `for-in` or `for-of` statement, the compiler MAY reject the assignment with code `constant_assignment`. If it does not, the assignment behaves as ECMA-262 specifies: it throws a `TypeError` when it is evaluated. Which of the two happens is implementation-defined.
 
-> NOTE: The reference implementation applies [[ref:scope.assign.each-item]] and [[ref:scope.assign.snippet-param]] only when the whole target is an identifier, and applies none of the checks of this clause to the heads of `for-in` and `for-of` statements. A destructuring assignment to an each item then writes to the collection as in legacy mode, and one to a snippet parameter produces generated code that fails to load. These are defects of the reference implementation.
+> NOTE: The reference implementation applies [[ref:scope.assign.each-item]], [[ref:scope.assign.snippet-param]] and [[ref:scope.assign.props-id]] only when the whole target is an identifier (after the TypeScript wrappers of AssignedNames step 2 are removed), and applies none of the checks of this clause to the heads of `for-in` and `for-of` statements. A destructuring assignment to an each item then writes to the collection as in legacy mode, one to a snippet parameter produces generated code that fails to load, and one to the `$props.id()` binding declared with `let` (`[id] = ['x']`) is accepted. These are defects of the reference implementation.
 
 - [[req:scope.assign.allowed]] Assignments to bindings declared by `let`, `var`, function and class declarations, snippet names, and global references, and assignments whose target is a member expression (including a member of a constant, an import, an each item or a snippet parameter), MUST NOT be rejected by this clause.
 - [[req:scope.assign.invalid-target]] An assignment target that is not a valid ECMAScript *LeftHandSideExpression* for the operator (for example `f() = 1` or `1++`) is an early error of ECMA-262 and MUST be rejected with code `js_parse_error`.

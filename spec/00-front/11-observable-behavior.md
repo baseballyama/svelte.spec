@@ -13,13 +13,13 @@ This document specifies the **observable behavior** of components, modules and t
 4. the order of observable side effects: the execution of effects and their teardown functions, event handlers, lifecycle callbacks, and calls that user code makes (for example to `console.log`);
 5. the HTML produced by server rendering, modulo comments and insignificant white space;
 6. the behavior of the public runtime modules ([[ref:sec-scope-subject-matter]]);
-7. the codes of runtime errors and runtime warnings.
+7. the codes of runtime errors and runtime warnings, and of the other development-mode diagnostics ([[ref:sec-diagnostic-codes-other]]).
 
 Behavior that cannot be observed through these means is not specified. In particular, an implementation may compile a component to any code, may batch, cache or reorder work, and may represent the reactivity model in any way, provided the observable behavior is the one specified.
 
 ## Implementation-defined behavior {#sec-implementation-defined-behavior}
 
-An aspect of behavior is **implementation-defined** when this document allows conforming implementations to differ in it. Every implementation-defined aspect is listed in Annex E ([[ref:sec-annex-e-implementation-defined]]). The following are implementation-defined throughout this document:
+An aspect of behavior is **implementation-defined** when this document allows conforming implementations to differ in it. Every implementation-defined aspect is listed in Annex E, which has one clause per chapter (for the front matter, [[ref:sec-annex-e-00-front]]). The following are implementation-defined throughout this document:
 
 - the text of generated JavaScript and CSS, and the module structure and internal modules of the runtime (`svelte/internal` and its subpaths);
 - CSS scoping class names and the hashes they contain;

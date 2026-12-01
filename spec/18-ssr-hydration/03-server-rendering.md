@@ -15,16 +15,34 @@ RenderComponent(component, options, mode)
 2. Let render be a new render record with [[Mode]] mode, [[IdPrefix]] options.idPrefix, [[Csp]] options.csp, [[TransformError]] options.transformError, an empty [[Head]] list, an empty [[Body]] list, an empty [[Title]] String, an empty [[Styles]] list, and a new AbortController [[Controller]].
 3. Let ctx be a new component context with [[Parent]] null whose context map is options.context if it is given, and empty otherwise. Set the current component context to ctx.
 4. Let props be options.props if it is not undefined; otherwise a new empty object.
-5. Let completion be Completion(RenderInstance(component, props, render)), where RenderInstance runs the instance script of component and appends the HTML of its template to render.[[Body]] (and the HTML of `svelte:head` content to render.[[Head]]), in document order, as specified for each construct ([[ref:sec-ssr-construct-output]]).
+5. Let completion be Completion(RenderInstance(component, props, render)) ([[ref:sec-renderinstance]]).
 6. If mode is async, wait until every asynchronous piece of work started by step 5 outside a boundary with a `pending` snippet has settled ([[ref:sec-async-server]]); if mode is sync and such work was started, set completion to a throw completion with a runtime error with code `await_invalid`.
-7. If mode is async and completion is normal, let script be ? SerializeHydratables(render) ([[ref:sec-serializehydratables]]).
-8. Run the `onDestroy` callbacks registered during the render ([[ref:lifecycle.ondestroy.server]]).
-9. Abort render.[[Controller]] ([[ref:sec-async-abort-signal-server]]). Restore the current component context.
-10. If completion is a throw completion, throw completion.[[Value]].
-11. Let head be the concatenation of script (if any), the strings of render.[[Head]], render.[[Title]] and the strings of render.[[Styles]] ([[ref:sec-ssr-output]]).
-12. Let body be the concatenation of the strings of render.[[Body]].
-13. Return the record { head, body, hashes: the CSP hashes collected by step 7 }.
+7. If mode is async and completion is normal, set completion to Completion(SerializeHydratables(render)) ([[ref:sec-serializehydratables]]), and if it is normal, let script be completion.[[Value]].
+8. If completion is a normal completion, then
+   a. Let first be none.
+   b. For each `onDestroy` callback cb registered during the render, in the order of [[ref:lifecycle.ondestroy.server]], do
+      i. Let c be Completion(Call(cb, undefined)).
+      ii. If c is a throw completion and first is none, set first to c.
+   c. Abort render.[[Controller]] ([[ref:sec-async-abort-signal-server]]).
+   d. If first is not none, set completion to first.
+9. Else,
+   a. Call each `onDestroy` callback registered during the render, in the order of [[ref:lifecycle.ondestroy.server]], ignoring the exceptions they throw, and abort render.[[Controller]]; the relative order of the abort and the callbacks is implementation-defined. In async mode, the implementation may wait for pending asynchronous work to settle after aborting.
+10. Restore the current component context.
+11. If completion is a throw completion, throw completion.[[Value]].
+12. Let head be the concatenation of script (if any), the strings of render.[[Head]], render.[[Title]] and the strings of render.[[Styles]] ([[ref:sec-ssr-output]]).
+13. Let body be the concatenation of the strings of render.[[Body]].
+14. Return the record { head, body, hashes: the CSP hashes collected by step 7 }.
 ```
+
+- [[req:ssr.render.ondestroy-before-abort]] When the render succeeds, the `onDestroy` callbacks MUST run before the abort signal of the render ([[ref:sec-async-abort-signal-server]]) is aborted: a signal obtained during the render is not yet aborted when they run.
+- [[req:ssr.render.ondestroy-throw]] When the content of the render has been produced without an exception and an `onDestroy` callback throws, every other callback MUST still run, and the render MUST fail with the first exception thrown by a callback: the synchronous read of the render result throws it, and the awaited render result is rejected with it.
+- [[req:ssr.render.ondestroy-throw-failed]] When the render fails, every `onDestroy` callback registered before the failure MUST still run, and the render MUST fail with its own exception, not with an exception thrown by a callback.
+
+When the render fails, whether the abort signal is aborted before or after the `onDestroy` callbacks run is implementation-defined (Annex E).
+
+### RenderInstance ( component, props, render ) {#sec-renderinstance}
+
+RenderInstance runs the instance script of *component* with the props object *props*, as specified by [[ref:sec-component-instantiation-server]], and appends the HTML of its template to render.[[Body]], and the HTML of the content of its `svelte:head` elements to render.[[Head]], in document order, as specified for each construct ([[ref:sec-ssr-construct-output]]). The instances of the child components of the template are rendered in the same way, at the position of their component elements, into the same render record. It returns unused, or propagates the exception of an instance script or of the evaluation of an expression that no error boundary handles.
 
 ## Output {#sec-ssr-output}
 

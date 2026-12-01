@@ -14,7 +14,9 @@ const app = mount(App, { target: document.body, props: { name: 'world' } });
 await unmount(app, { outro: true });
 ```
 
-## mount ( component, options ) {#sec-mount}
+## Mounting functions {#sec-mount-functions}
+
+### mount ( component, options ) {#sec-mount}
 
 *options* is an object with the following properties:
 
@@ -32,7 +34,7 @@ mount(component, options)
 1. Let target, anchor, props, context and intro be the corresponding properties of options, with the defaults above.
 2. Let root be CreateEffect(root, a closure that performs the following steps) ([[ref:sec-createeffect]]):
    a. Let a be anchor if anchor is given; otherwise, a new empty Text node appended to target.
-   b. Let ctx be a new component context with [[Parent]] null and [[Contexts]] context if given, empty otherwise. Set the current component context to ctx.
+   b. Let ctx be a new component context, the **root context** of the mounted tree, with [[Parent]] CurrentComponentContext() and [[Contexts]] context if given, empty otherwise. Set the current component context to ctx.
    c. While the component is instantiated, intro transitions play if and only if intro is true ([[ref:sec-transition-intro-option]]).
    d. Let exports be ? InstantiateComponent(component, props, a) ([[ref:sec-instantiatecomponent]]).
    e. Restore the previous current component context.
@@ -41,18 +43,23 @@ mount(component, options)
 4. Return exports.
 ```
 
-The content of the instance is created synchronously; its user effects, `onMount` callbacks and actions run in the next flush ([[ref:sec-flush]]), which `flushSync()` performs at once.
+CurrentComponentContext() in step 2.b is the component context that is current when `mount` is called: the context of a component whose initialization, effect, `onMount` callback, action or attachment calls `mount`, or null when `mount` is called from an event handler, a timer callback or code outside any component. The root context gives the mounted tree the context entries of that component, unless the `context` option is given ([[ref:sec-getcontextmap]]).
+
+When the `context` option is given, the Map itself becomes the context map of the root context. Component instances of the mounted tree create their own context maps from it on first use, so their `setContext` calls do not modify it ([[ref:context.mount-option]]). Whether `setContext` called by code that runs directly in the root context, such as a wrapper function ([[ref:component.function.wrapper]]), adds its entry to the given Map is implementation-defined (Annex E).
+
+The content of the instance is created synchronously; its user effects, `onMount` callbacks, actions and attachments run in the next flush ([[ref:sec-flush]]), which `flushSync()` performs at once.
 
 - [[req:component.mount.target]] `mount` without an `anchor` MUST append the content of the instance at the end of `target`, after the existing child nodes, which are kept.
 - [[req:component.mount.anchor]] `mount` with an `anchor` MUST insert the content immediately before the anchor node.
 - [[req:component.mount.props]] `mount` MUST pass `props` as the props object of the root instance, or an empty props object if `props` is not given. When `props` is a state proxy ([[ref:sec-state-proxies]]), changes to its properties MUST update the instance.
 - [[req:component.mount.context]] The context entries of the `context` option MUST be visible to the root instance and its descendants ([[ref:context.mount-option]]).
+- [[req:component.mount.context-parent]] When `mount` is called without a `context` option while a component context is current (during the initialization of a component, or in an effect, `onMount` callback, action or attachment of a component), the context entries visible to that component MUST be visible to the root instance of the mounted tree and its descendants. When no component context is current (for example in an event handler), no inherited entries are visible.
 - [[req:component.mount.intro]] By default, intro transitions of the initial render MUST play when the instance is mounted; with `intro: false` they MUST NOT play.
 - [[req:component.mount.returns]] `mount` (and `hydrate`) MUST return the instance exports object of the root instance ([[ref:sec-component-instance-exports]]).
-- [[req:component.mount.effects-deferred]] `mount` MUST create the DOM of the instance synchronously but MUST NOT run its user effects or `onMount` callbacks synchronously; they run at the next flush.
+- [[req:component.mount.effects-deferred]] `mount` MUST create the DOM of the instance synchronously but MUST NOT run its user effects, `onMount` callbacks, actions or attachments synchronously; they run at the next flush.
 - [[req:component.mount.server]] During server rendering, `mount`, `hydrate` and `unmount` imported from `svelte` MUST throw a runtime error with code `lifecycle_function_unavailable` when called.
 
-## unmount ( exports, options ) {#sec-unmount}
+### unmount ( exports, options ) {#sec-unmount}
 
 ```algorithm
 unmount(exports, options)
@@ -69,11 +76,14 @@ unmount(exports, options)
 6. Return promise.
 ```
 
+For step 4, the content of the mounted root is a removable unit ([[ref:sec-transition-scopes]]): PauseEffect plays the outros of TransitionsOf of that content ([[ref:sec-transitionsof]]), that is, its global transitions and the local transitions of the elements directly in it, including the elements at the top level of the root instance's template and of child instances rendered at its top level, but not elements inside a nested block. When there are no such transitions, the root is destroyed synchronously and the promise is resolved before `unmount` returns.
+
 Destroying the root effect destroys the instance and every instance below it ([[ref:component.instance.destroy]]), removes their DOM nodes from the target, and removes the anchor node that `mount` appended, if any.
 
 - [[req:component.unmount]] `unmount` without `outro: true` MUST destroy the instance synchronously: its DOM nodes are removed from the target, other nodes of the target are kept, and the teardowns and `onDestroy` callbacks of the instance and its descendants run before `unmount` returns.
 - [[req:component.unmount.promise]] `unmount` MUST return a promise; without `outro: true` it is already resolved when returned.
-- [[req:component.unmount.outro]] `unmount` with `outro: true` MUST play the outro transitions (global transitions) of the content before removing it; the returned promise MUST be resolved after the content has been removed.
+- [[req:component.unmount.outro]] `unmount` with `outro: true` MUST play the outros of the global transitions of the content and of the local transitions of the elements directly in the mounted root, as described above, before removing the content; local transitions inside nested blocks do not play, and their content is removed with the rest. The returned promise MUST be resolved after the content has been removed.
+- [[req:component.unmount.outro-none]] `unmount` with `outro: true` of content that has no such transitions MUST remove the content synchronously and MUST return a promise that is already resolved.
 - [[req:component.unmount.not-mounted]] `unmount` of a value that is not the exports of a currently mounted root instance (for example a second `unmount` of the same instance) MUST do nothing except, in development mode, emit a runtime warning with code `lifecycle_double_unmount`, and MUST return a resolved promise.
 
 Whether `mount` inserts auxiliary nodes (such as an empty text node used as an anchor) into the target is implementation-defined (Annex E); `assert.htmlEqual` style comparisons do not observe them.

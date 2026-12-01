@@ -15,6 +15,14 @@ The sequence of Unicode code points of a component or Svelte module, as given to
 
 The unit of compilation written in a `.svelte` file: a source text matched by the goal symbol `Component`, consisting of at most one instance script, at most one module script, at most one style sheet and a template. Compiling a component for a target produces a JavaScript module whose default export is the component, a function that the runtime uses to create component instances.
 
+### instance script {#sec-term-instance-script}
+
+The top-level `script` element of a component that has neither a `module` attribute nor `context="module"`, whose code runs once for each component instance when the instance is created ([[ref:sec-component-structure]]).
+
+### module script {#sec-term-module-script}
+
+The top-level `script` element of a component with the `module` attribute (or the legacy `context="module"`), whose code runs once, when the compiled JavaScript module is evaluated, and whose exports are exports of that module ([[ref:sec-component-structure]]).
+
 ### Svelte module {#sec-term-svelte-module}
 
 A JavaScript (`.svelte.js`) or TypeScript (`.svelte.ts`) module in which runes may be used. A Svelte module is always in runes mode.
@@ -41,7 +49,7 @@ A node written with a start tag. An element is a **regular element** (an HTML, S
 
 ### tag {#sec-term-tag}
 
-A construct delimited by `{` and `}` in a fragment or attribute value. An **expression tag** `{expression}` inserts the value of an expression. A **block tag** opens (`{#...}`), continues (`{:...}`) or closes (`{/...}`) a block. A **special tag** (`{@html ...}`, `{@render ...}`, `{@const ...}`, `{@debug ...}`, `{@attach ...}`) has a meaning defined by its keyword. A **declaration tag** declares template-local variables ([[ref:sec-template-tags]]).
+A construct delimited by `{` and `}` in a fragment or attribute value. An **expression tag** `{expression}` inserts the value of an expression. A **block tag** opens (`{#...}`), continues (`{:...}`) or closes (`{/...}`) a block. A **special tag** (`{@html ...}`, `{@render ...}`, `{@const ...}`, `{@debug ...}`) is a node of a fragment whose meaning is defined by its keyword. A **declaration tag** declares template-local variables ([[ref:sec-template-tags]]). An **attachment tag** `{@attach ...}` is not a node: it appears only among the attributes of a start tag ([[ref:sec-term-attachment]]).
 
 ### block {#sec-term-block}
 
@@ -69,7 +77,7 @@ A compile-time construct written with ECMAScript call syntax whose callee is one
 
 ### runes mode {#sec-term-runes-mode}
 
-The mode in which a component's script and template have the semantics of the body of this document. A component is in runes mode if the `runes` compile option or the `runes` attribute of `<svelte:options>` is `true`, or, when neither is set, if the component refers to a rune or uses `await` at the top level of its script or in its template ([[ref:sec-source-text]]). Svelte modules are always in runes mode.
+The mode in which a component's script and template have the semantics of the body of this document. Whether a component is in runes mode is determined in this order ([[ref:sec-determinecomponentmode]]): if `<svelte:options>` has a `runes` attribute, its value decides; otherwise, if the `runes` compile option is set, it decides; otherwise the component is in runes mode if it refers to a rune or uses `await` at the top level of its instance script or in its template. For example, a component with `<svelte:options runes={false} />` is in legacy mode even when compiled with `runes: true`. Svelte modules are always in runes mode.
 
 ### legacy mode {#sec-term-legacy-mode}
 
@@ -94,6 +102,14 @@ A signal whose value is computed by a function from other signals (created by `C
 ### effect {#sec-term-effect}
 
 A reaction that runs a function for its side effects and re-runs when one of its dependencies changes (created by `CreateEffect`). Effects form a tree: every effect except a root effect has a parent effect, and destroying an effect destroys its descendants. Effect kinds are `user`, `pre`, `render`, `block`, `branch` and `root`.
+
+### teardown function {#sec-term-teardown-function}
+
+A function returned by an effect function (or by an action or attachment), which the runtime calls before the effect runs again and when the effect is destroyed ([[ref:sec-reactivity-teardown]]).
+
+### fork {#sec-term-fork}
+
+A batch created by `fork(fn)` whose state changes are applied speculatively, without being committed to the DOM, until the fork is committed or discarded (experimental-async profile, [[ref:sec-async-fork]]).
 
 ### reaction {#sec-term-reaction}
 
@@ -140,6 +156,14 @@ Instantiating a component on the client over DOM that was produced from the HTML
 ### hydration mismatch {#sec-term-hydration-mismatch}
 
 A difference between the DOM found during hydration and the DOM the client would have created. How an implementation recovers is specified by [[ref:sec-ssr-hydration]].
+
+### error boundary {#sec-term-error-boundary}
+
+A `<svelte:boundary>` element: it catches errors thrown while its content is rendered or updated, and shows its `failed` snippet or calls its `onerror` handler instead of letting them propagate ([[ref:sec-svelte-boundary]]).
+
+### custom renderer {#sec-term-custom-renderer}
+
+An object that implements the renderer interface of `svelte/renderer`, selected with the `experimental.customRenderer` compile option or `<svelte:options customRenderer>`, through which a component creates and updates a tree of nodes other than the DOM (custom-renderers profile, [[ref:sec-custom-renderers]]).
 
 ### custom element {#sec-term-custom-element}
 

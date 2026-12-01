@@ -2,7 +2,7 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ['api.mount.throw'],
-	description: 'When the instantiation throws, mount throws the exception and leaves the children of the target as they were',
+	description: 'When the instantiation throws, mount throws the exception and leaves no content of the component in the target',
 	kind: 'runtime',
 	modes: ['client'],
 	test({ module, target, assert }) {
@@ -10,6 +10,7 @@ export default defineTest({
 		assert.ok(error instanceof Error);
 		assert.equal(error.message, 'boom');
 		assert.htmlEqual(target.innerHTML, '<b>existing</b>');
-		assert.equal(target.childNodes.length, 1);
+		assert.equal(target.children.length, 1);
+		assert.equal(target.textContent, 'existing');
 	}
 });

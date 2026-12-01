@@ -2,7 +2,7 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ['ce.attr.type-json'],
-	description: 'Attribute values of Array and Object props are parsed with JSON.parse, null after removal (client only)',
+	description: 'Attribute values of Array and Object props are parsed with JSON.parse, null after removal; the empty String is passed unchanged (client only)',
 	kind: 'runtime',
 	modes: ['client'],
 	compileOptions: { customElement: true },
@@ -22,6 +22,9 @@ export default defineTest({
 		el.setAttribute('obj', '{"z":2}');
 		flushSync();
 		assert.htmlEqual(el.shadowRoot.innerHTML, '<p>false null {"z":2}</p>');
+		el.setAttribute('obj', '');
+		flushSync();
+		assert.htmlEqual(el.shadowRoot.innerHTML, '<p>false null ""</p>');
 		host.remove();
 	}
 });

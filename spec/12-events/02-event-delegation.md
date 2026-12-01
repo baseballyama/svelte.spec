@@ -28,14 +28,16 @@ An element has at most one delegated handler per event type.
 
 ```algorithm
 CreateDelegationRoot(target)
-1. Let doc be the node document of target.
+1. Let doc be the global document: the `document` of the global object of the realm in which the runtime runs (which is not necessarily the node document of target).
 2. For each delegated event type type that some component of the program has registered with SetDelegatedHandler, now or later, do
    a. For each node of « target, doc », do
       i. If node does not already have a delegation listener for type, add one: node.addEventListener(type, L, { passive: IsPassiveEventType(type) }), where L is a function that, called with event and this value node, performs ? DispatchDelegated(node, event).
 3. Return a function that removes the delegation listeners of target, and those of doc when no other delegation root of doc remains.
 ```
 
-The listener on doc catches events from elements that user code moved out of target to elsewhere in the document; the listener on target catches events whose propagation stops between target and doc.
+The listener on doc catches events from elements that user code moved out of target to elsewhere in the document; the listener on target catches events whose propagation stops between target and doc, and events that never reach doc at all. In particular, target may be a ShadowRoot (or an element inside a shadow tree): an event that is not composed does not leave the shadow tree, so only the listener on target runs the delegated handlers for it, while a composed event also reaches doc (with step 7 of DispatchDelegated ensuring that each delegated handler still runs once).
+
+When the node document of target is not the global document (for example a document created with `document.implementation.createHTMLDocument()`, or the document of another browsing context), the algorithm above adds no delegation listener to that node document, so events of elements that user code moves out of target to elsewhere in that node document reach no delegation listener. An implementation MAY additionally listen on the node document of target in that case; whether it does is implementation-defined ([[ref:sec-annex-e-events]]).
 
 ## Dispatching delegated handlers {#sec-dispatching-delegated-handlers}
 
@@ -53,7 +55,7 @@ DispatchDelegated(boundary, event)
 6. Let handledAt be event.[[DelegationHandledAt]].
 7. If handledAt is not empty, then
    a. Let atIndex be the index of handledAt in path, or -1.
-   b. If atIndex is not -1, and boundary is a Document or a Window, then
+   b. If atIndex is not -1, and boundary is the global document or the global object (the Window), then
       i. Set event.[[DelegationHandledAt]] to boundary.
       ii. Return unused.
    c. Let boundaryIndex be the index of boundary in path, or -1.
@@ -123,11 +125,15 @@ The following requirements are consequences of the algorithms above, stated sepa
 - [[req:event.delegate.errors]] When a delegated handler throws, the delegated handlers of the nodes further out on the path MUST still run; the first exception is then thrown from the delegation listener (and is reported as an exception thrown by an event listener), and each further exception is thrown in a separate microtask. This holds for any thrown value, including falsy values such as `0`, `''`, `false`, `null` and undefined.
 
 > NOTE: The reference implementation keeps the first exception in a variable and tests it for truthiness. A falsy thrown value is therefore never reported when it is the only one, and when it is followed by a truthy one, the truthy one is thrown from the listener as if it were the first. This specification requires every thrown value to be reported, as step 15 of DispatchDelegated does ([[ref:event.delegate.errors]]).
-- [[req:event.delegate.outside-root]] A delegated handler MUST run for events dispatched on its element after user code has moved the element out of the mount target to another place in the same document, as long as the component is mounted.
+
+- [[req:event.delegate.outside-root]] When the node document of the mount target is the global document ([[ref:sec-createdelegationroot]]), a delegated handler MUST run for events dispatched on its element after user code has moved the element out of the mount target to another place in that document, as long as the component is mounted.
+- [[req:event.delegate.late-registration]] A delegated event type that is first registered with SetDelegatedHandler after a delegation root was created (for example by a component whose module is evaluated after `mount`, through a dynamic `import()`, or by a spread event handler whose key first appears in the merged object after the element was created) MUST be dispatched to the delegated handlers below that root, as step 2 of CreateDelegationRoot requires.
+- [[req:event.delegate.shadow-root]] When the mount target is a ShadowRoot, the delegated handlers of the elements inside it MUST run for a bubbling event dispatched on one of those elements, whether or not the event is composed, and each MUST run once per dispatch.
 - [[req:event.delegate.nested-roots]] When a component is mounted inside an element rendered by another mounted component, an event that crosses both delegation roots MUST run each delegated handler on its path once.
 - [[req:event.delegate.redispatch]] When user code dispatches the same Event object again, and the previous dispatch of that object was not stopped by a delegated handler (so it reached the document's delegation listener), the delegated handlers MUST run again.
 
 > NOTE: When the previous dispatch was stopped by a delegated handler, [[DelegationHandledAt]] is left at the delegation root, and by step 7 the next dispatch of the same object runs no delegated handler at that root (it then reaches the document, which resets the slot, so the dispatch after it runs them again). This is a known limitation of the reference implementation. Whether delegated handlers run in that case is implementation-defined ([[ref:sec-annex-e-events]]); an implementation MAY start the walk at index 0 instead.
+
 > NOTE: In the reference implementation, step 7.e is performed even when atIndex is -1, that is when the node at which an earlier dispatch of the same Event object ended is not on the new path (for example after a delegated handler stopped propagation in one application and user code dispatches the same object on an element of another application). The walk then starts before the target, and the target's delegated handler runs twice in one dispatch. This specification requires each delegated handler to run at most once per dispatch ([[ref:event.delegate.path-order]]), also in this case.
 
 - [[req:event.delegate.this]] A delegated handler MUST be called with the element as the this value and the event as its only argument (see [[ref:event.handler.this-and-arguments]]).

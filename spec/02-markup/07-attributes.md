@@ -33,7 +33,7 @@ An **attribute** is a `Attribute` match. Its **name** is the `AttributeName` mat
 The value `"/" &">"` (an unquoted value that is just `/` immediately followed by `>`) is a single text chunk `/`; the following `>` ends the start tag, which is then not self-closing.
 
 - [[req:attr.syntax.shorthand]] `{name}` MUST be equivalent to `name={name}`.
-- [[req:attr.syntax.shorthand-invalid]] It is a syntax error (compile error `attribute_empty_shorthand`) if `{` in a start tag is not followed (after optional white space) by `...`, `@attach` or an identifier; a reserved word as the identifier is the compile error `unexpected_reserved_word`.
+- [[req:attr.syntax.shorthand-invalid]] It is a syntax error (compile error `attribute_empty_shorthand`) if `{` in a start tag is not followed (after optional white space) by `...`, `@attach` or an identifier; a reserved word as the identifier is the compile error `unexpected_reserved_word`; an identifier that is not followed (after optional white space) by `}` (for example `{a.b}` or `{a` followed by `>`) is the compile error `expected_token` ([[ref:markup.error.expected-token]]).
 - [[req:attr.syntax.spread]] `{...expression}` MUST be a spread attribute.
 
 ## Attribute values {#sec-attribute-values}
@@ -60,7 +60,7 @@ AttributeValueExpression ::= "{" _ @Expression _ "}"
 - [[req:attr.duplicate]] It is a compile error with code `attribute_duplicate` if two attributes of the same element have the same name (compared case-sensitively). For this purpose a `bind:` directive counts as an attribute with the directive's name, and `class:` and `style:` directives are compared only with directives of the same kind; spread attributes and other directives are not considered. An attribute named `this` is exempt.
 - [[req:attr.name.invalid]] It is a compile error with code `attribute_invalid_name` if the name of an attribute of a regular element or `svelte:element` starts with an ASCII digit, `-` or `.`, or contains any of `^ $ @ % & # ? ! | ( ) [ ] { } * + ~ ;`.
 - [[req:attr.unquoted-sequence]] In runes mode, it is a compile error with code `attribute_unquoted_sequence` if an unquoted attribute value of a regular element, `svelte:element` or component consists of more than one chunk (for example `a=b{c}` or `a={b}{c}`). In legacy mode such values are allowed.
-- [[req:attr.sequence-expression]] In runes mode, it is a compile error with code `attribute_invalid_sequence_expression` if the expression of an expression value or expression chunk of an attribute of a regular element or `svelte:element` is an unparenthesized sequence expression (for example `a={x, y}`).
+- [[req:attr.sequence-expression]] In runes mode, it is a compile error with code `attribute_invalid_sequence_expression` if the value of an attribute of a regular element or `svelte:element` is an expression value, or a quoted value that consists of exactly one expression chunk, and its expression is an unparenthesized sequence expression (for example `a={x, y}` or `a="{x, y}"`). An expression chunk of a value with several chunks is not checked (`a="x{y, z}"` is accepted).
 
 Event handler attributes (names starting with `on`) have additional rules ([[ref:sec-event-attributes]]).
 

@@ -1,8 +1,8 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ['async.settled.resolves', 'async.settled.idle'],
-	description: 'settled() after a synchronous change resolves once the DOM reflects the change; with no pending change it still resolves (client only)',
+	spec: ['async.settled.idle'],
+	description: 'settled() resolves when no async work is pending, both after a synchronous change and with no change at all (client only)',
 	kind: 'runtime',
 	modes: ['client'],
 	compileOptions: { experimental: { async: true } },

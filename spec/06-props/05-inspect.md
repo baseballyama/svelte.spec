@@ -34,7 +34,7 @@ The value of both forms is undefined ([[ref:inspect.value]]).
 
 - [[req:inspect.production]] In production mode, evaluating either form evaluates neither the inspected expressions nor the callback expression, and has no other effect.
 
-In development mode, evaluating `$inspect(...)` performs EvaluateInspect(*thunk*, *inspector*, false), where *thunk* is a function that evaluates the inspected expressions in order (with spread arguments expanded) and returns the list of their values, and *inspector* is an implementation-defined function that writes the values to the console. Evaluating `$inspect(...).with(callback)` evaluates the callback expression to *callback* and performs EvaluateInspect(*thunk*, *callback*, true).
+In development mode, evaluating `$inspect(...)` performs EvaluateInspect(*thunk*, *inspector*, false), where *thunk* is a function that evaluates the inspected expressions in order (with spread arguments expanded) and returns the list of their values, and *inspector* is an implementation-defined function that writes the values to the console. Evaluating `$inspect(...).with(callback)` performs EvaluateInspect(*thunk*, *callbackThunk*, true), where *callbackThunk* is a function that evaluates the callback expression and returns its value.
 
 ### EvaluateInspect ( thunk, inspector, withType ) {#sec-evaluateinspect}
 
@@ -47,14 +47,18 @@ EvaluateInspect(thunk, inspector, withType)
    b. If result is an abrupt completion, then
       i. Optionally report result.[[Value]] by implementation-defined means.
       ii. Return unused.
-   c. Let values be a new List containing Snapshot(v, false) (see [[ref:sec-snapshot]]) for each element v of result.[[Value]], in order.
+   c. Let values be InspectSnapshot(result.[[Value]]).
    d. Perform Untrack(() => InvokeInspector(inspector, withType, initial, values)).
    e. Set initial to false.
    f. Return unused.
 4. Return undefined.
 ```
 
-InvokeInspector(*inspector*, *withType*, *initial*, *values*): if *withType* is true, perform ? Call(*inspector*, undefined, « *type* » followed by *values*), where *type* is `"init"` if *initial* is true and `"update"` otherwise; otherwise perform ? Call(*inspector*, undefined, *values*), which produces implementation-defined console output.
+InvokeInspector(*inspector*, *withType*, *initial*, *values*): if *withType* is true, let *callback* be ? Call(*inspector*, undefined, « ») (the callback expression is evaluated at this point, on every invocation) and perform ? Call(*callback*, undefined, « *type* » followed by *values*), where *type* is `"init"` if *initial* is true and `"update"` otherwise; otherwise perform ? Call(*inspector*, undefined, *values*), which produces implementation-defined console output.
+
+InspectSnapshot(*list*) returns the List of the elements of Clone(*A*, a new empty Map, "", a new empty List, null) ([[ref:sec-snapshot-clone]]), where *A* is a new Array whose elements are the elements of *list*, with one difference: step 1.g of Clone (the `toJSON` step) is skipped, so an object with a callable `toJSON` property is copied like any other object (a plain object keeps its `toJSON` property; an instance of a class is structured-cloned). Because a single Map is used for all the values, the same object passed several times yields the same copy each time. No `state_snapshot_uncloneable` warning is emitted.
+
+An implementation MAY evaluate the inspected expressions additional times, outside of *fn* and without invoking the inspector; how many times is implementation-defined (Annex E).
 
 CreateEagerEffect(*fn*) creates an effect owned by the current effect that runs *fn* immediately, tracking the signals it reads, and runs it again **synchronously** whenever one of those signals changes, as part of the `Set` that changed it ([[ref:sec-set]]), rather than when the batch is flushed. It is destroyed with its owner. Because Snapshot reads every property of a state proxy recursively, the effect depends on every signal reachable from the inspected values.
 
@@ -63,13 +67,17 @@ CreateEagerEffect(*fn*) creates an effect owned by the current effect that runs 
 - [[req:inspect.deep]] A change to any state reachable from an inspected state proxy, at any depth, causes an `"update"` call.
 - [[req:inspect.unchanged]] A write that does not change a signal ([[ref:sec-set]]) does not cause an `"update"` call.
 - [[req:inspect.snapshot]] The values passed to the callback are snapshots ([[ref:sec-state-snapshot]]): a state proxy is passed as a deep non-reactive copy, so the callback cannot observe or modify the state through them.
+- [[req:inspect.snapshot.no-tojson]] The snapshot does not call `toJSON` ([[ref:sec-evaluateinspect]], InspectSnapshot): an instance of a class with a `toJSON` method is passed as its structured clone, not as the result of `toJSON`, and the same object passed several times in one `$inspect` call is passed as the same copy.
+- [[req:inspect.with.callback-evaluation]] In development mode on the client, the callback expression is evaluated each time the callback is invoked (for `"init"` and for every `"update"`), after the inspected expressions, untracked; it is not evaluated once in advance.
+- [[req:inspect.unsafe-mutation]] In development mode, the inspected expressions and the callback run inside the eager effect of [[ref:sec-evaluateinspect]] (Untrack does not change the running reaction). Assigning state that was not created during that run, from within the callback or the inspected expressions, therefore throws a runtime error with code `state_unsafe_mutation` ([[ref:sec-checkstatemutation]]).
+- [[req:inspect.no-referenced-locally]] A read of a prop or of a reassigned state variable in an argument of an `$inspect` call at the top level of the instance script does not cause the warning `state_referenced_locally` ([[ref:props.warn.referenced-locally-inspect]]): the arguments are analyzed as if they were inside a function.
 - [[req:inspect.orphan]] In development mode, evaluating `$inspect` when there is no active effect and no active reaction (for example in an event handler, or at the top level of a module outside `$effect.root`) throws a runtime error with code `effect_orphan`. Component initialization runs inside the component's effect, so `$inspect` at the top level of the instance script is valid.
 - [[req:inspect.destroy]] After the component or effect in which `$inspect` was evaluated is destroyed, its callback is no longer called.
 - [[req:inspect.exception]] If evaluating the inspected expressions throws, the exception does not propagate to the code that changed the signal, and the callback is not called for that evaluation. A later evaluation that does not throw calls the callback normally.
 - [[req:inspect.value]] The value of an `$inspect(...)` or `$inspect(...).with(...)` expression is undefined, in development and in production mode, wherever the expression appears.
 
-> NOTE: In production mode, the reference implementation replaces the expression with nothing, which yields a syntactically invalid program when the expression is not an expression statement (for example `const x = $inspect(a);` or a template expression `{$inspect(a)}`), and in server-side development mode it evaluates `const y = $inspect(a).with(cb)` to `cb` without calling it. These are defects; [[ref:inspect.value]] states the intended behavior. Using `$inspect` as an expression statement avoids both.
+> NOTE: In production mode, the reference implementation replaces the expression with nothing, which yields a syntactically invalid program when the expression is not an expression statement (for example `const x = $inspect(a);` or a template expression `{$inspect(a)}`), and in server-side development mode it evaluates `const y = $inspect(a).with(cb)` to `cb` without calling it. In client development mode, a variable declarator whose initializer is the `.with` form (`const y = $inspect(a).with(cb);`) is removed entirely: the callback is never called and `y` is not declared. These are defects; [[ref:inspect.value]] and [[ref:inspect.with.init]] state the intended behavior. Using `$inspect` as an expression statement avoids both.
 
 ## Runtime semantics: server {#sec-inspect-rune-server}
 
-- [[req:inspect.server.with]] During server rendering in development mode, evaluating the `.with` form calls the callback once with `"init"` followed by the values of the inspected expressions (not snapshotted), and evaluating the plain form writes the values to the console by implementation-defined means. In production mode, neither form evaluates anything ([[ref:inspect.production]]).
+- [[req:inspect.server.with]] During server rendering in development mode, evaluating the `.with` form evaluates the callback expression, then the inspected expressions, and calls the callback once with `"init"` followed by the values of the inspected expressions (not snapshotted), and evaluating the plain form writes the values to the console by implementation-defined means. In production mode, neither form evaluates anything ([[ref:inspect.production]]).

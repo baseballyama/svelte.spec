@@ -31,10 +31,10 @@ IsValidStateRunePlacement(call)
 5. Return false.
 ```
 
-- [[req:state.placement.valid]] A rune call of `$state` or `$state.raw` for which `IsValidStateRunePlacement(call)` is true MUST be accepted. This includes `let`, `const` and `var` declarations, declarations with a destructuring pattern, declarations in nested functions and blocks, and the initializer of a `for` statement.
+- [[req:state.placement.valid]] A rune call of `$state` or `$state.raw` for which `IsValidStateRunePlacement(call)` is true MUST be accepted. This includes `let`, `const` and `var` declarations, declarations with a destructuring pattern, declarations in nested functions, blocks and class static blocks (`static { let x = $state(0); }`), and the initializer of a `for` statement.
 - [[req:state.placement.invalid]] It is a compile error with code `state_invalid_placement` if `IsValidStateRunePlacement(call)` is false for a rune call of `$state` or `$state.raw`. Examples: an expression statement `$state(0);`, an argument `f($state(0))`, an operand `c ? $state(0) : 1`, a property value `{ a: $state(0) }`, an assignment to a variable `x = $state(0)`, a default value `function f(a = $state(0)) {}`, an element of an array literal, and a template expression `{$state(0)}`.
 - [[req:state.placement.const-tag]] It is a compile error with code `state_invalid_placement` if a rune call of `$state` or `$state.raw` is the initializer of the declaration of a `{@const}` tag ([[ref:sec-const-tag]]).
-- [[req:state.placement.optional-call]] An optional call `$state?.(0)` is not a rune call; when used as a variable initializer it is a compile error with code `state_invalid_placement`.
+- [[req:state.placement.optional-call]] An optional rune call `$state?.(0)` or `$state.raw?.(0)` is a rune call whose parent is a `ChainExpression` ([[ref:sec-getrunename]]), so `IsValidStateRunePlacement` is false for it: `let x = $state?.(0)` is a compile error with code `state_invalid_placement`.
 - [[req:state.placement.constructor-return]] It is a compile error with code `state_invalid_placement` if a rune call of `$state` or `$state.raw` is the right operand of an assignment to a member of `this` in a constructor, and that assignment is not the expression of an expression statement of the constructor body (for example `return this.x = $state(0);`, or `this.x = $state(0), this.y = 1;`).
 
 > NOTE: The reference implementation accepts `return this.x = $state(0);` in a constructor: its placement check looks only at the depth of the assignment in the constructor, not at the kind of the enclosing statement, while the class analysis only registers state fields declared by expression statements. The field is then not a state field and the internal source object leaks into the program as the value of `this.x`. This document requires the compile error; the test `04-state/placement-constructor-return` is an expected failure of the reference implementation.
@@ -46,6 +46,12 @@ The placement rules for class fields and constructor assignments are further spe
 Let `d` be a `VariableDeclarator` whose init is a rune call of `$state` or `$state.raw`. Every identifier bound by the pattern of `d` ([[ref:sec-scoping]]) is a **state variable**. If the rune is `$state.raw`, it is a **raw state variable**. Each state variable is backed by its own source.
 
 The **initial argument** of `d` is the first argument of the rune call, or `undefined` if there is none.
+
+A binding is **reassigned** if it is the target of an assignment expression or an update expression whose target is the binding itself (not a member of it, including as an element of a destructuring assignment pattern), or of a `bind:` directive whose expression is the binding itself, anywhere in the component or module. In addition, in the instance script of a component in runes mode, a binding named by an export specifier (`export { x }`, `export { x as y }`) is also reassigned, whether or not it is assigned anywhere.
+
+- [[req:state.variable.reassigned-export-specifier]] In the instance script of a component in runes mode, a binding named by an export specifier MUST be treated as reassigned by the rules of [[ref:sec-state-warnings]]: `let x = 1; export { x };` with `{x}` in the template emits `non_reactive_update`, and `let x = $state({}); export { x }; console.log(x);` emits `state_referenced_locally`.
+
+For `state_referenced_locally`, whether a reference that precedes the export specifier in source order sees the binding as reassigned is implementation-defined ([[ref:sec-annex-e-04-state]]); the reference implementation marks the binding while it analyzes the instance script in source order, so only the references that follow the specifier see it.
 
 ## Static semantics: warnings {#sec-state-warnings}
 
@@ -68,7 +74,9 @@ A state variable `v` declared with `$state` is **locally referenceable** if it i
 - [[req:state.warn.referenced-locally-closure]] A reference inside a nested function (including an arrow function in the template, an event handler, or the function passed to `$derived.by` or `$effect`), and a reference in the template outside any function, MUST NOT cause `state_referenced_locally`.
 - [[req:state.warn.referenced-locally-object]] A reference to a state variable that is never reassigned and whose argument is not statically non-proxyable (for example `$state({})`, `$state([])`, `$state(f())`), or whose rune call has no argument, MUST NOT cause `state_referenced_locally`.
 
-The same warning applies to references to deriveds and props ([[ref:sec-derived]], [[ref:sec-props-rune]]). A reference that is the argument of `$derived(...)` is treated as inside a nested function.
+The same warning applies to references to deriveds and props ([[ref:sec-derived]], [[ref:sec-props-rune]]). A reference inside the argument of `$derived(...)` or inside the arguments of `$inspect(...)` (including the `$inspect(...)` of `$inspect(...).with(fn)`) is treated as inside a nested function.
+
+- [[req:state.warn.referenced-locally-inspect]] A reference to a locally referenceable state variable inside the arguments of `$inspect(...)` MUST NOT cause `state_referenced_locally`.
 
 A **plain variable** is a variable that is declared with `let` or `var` without a rune and is not a prop, an import, a function, a class or a template declaration.
 
@@ -103,7 +111,9 @@ InitializeStateVariable(id, value, rune)
 
 - [[req:state.decl.initial-value]] The value of a state variable is its initial argument, or `undefined` when the rune call has no argument.
 - [[req:state.decl.read]] Evaluating a reference to a state variable performs `Get(s)` on its source `s`, so that a reaction that reads a state variable depends on it.
-- [[req:state.decl.write]] An assignment to a state variable `v` with the operator `=`, `&&=`, `||=` or `??=` that assigns a value `w` performs `Set(s, CreateStateProxy(w))` if `v` is declared with `$state`, and `Set(s, w)` if `v` is a raw state variable.
+- [[req:state.decl.write]] An assignment to a state variable `v` with the operator `=` that assigns a value `w` performs `Set(s, CreateStateProxy(w))` if `v` is declared with `$state`, and `Set(s, w)` if `v` is a raw state variable.
+- [[req:state.decl.logical-assignment]] An assignment to a state variable `v` with the operator `&&=`, `||=` or `??=` evaluates the right operand only when ECMAScript would (when `v` is truthy, falsy, or nullish respectively), computes `w` as the value of `v && right`, `v || right` or `v ?? right`, and then always performs the `Set` of [[ref:state.decl.write]] with `w`, also when the operator short-circuits. When it short-circuits, `w` is the current value, so `Set` is not a change ([[ref:state.equality.strict]]), but [[ref:sec-checkmutation]] is still performed: `flag ||= false` with a truthy `flag` inside a derived throws `state_unsafe_mutation`.
+- [[req:state.decl.destructuring-assignment]] When a state variable `v` is a target of a destructuring assignment pattern (`({ a } = obj)`, `[b] = arr`), the value `w` that the pattern assigns to `v` is stored as by [[ref:state.decl.write]]: `Set(s, CreateStateProxy(w))` for `$state`. The object or array being destructured is not modified.
 - [[req:state.decl.assignment-value]] The value of an assignment expression whose target is a state variable is the value stored in its source: for a `$state` variable assigned a plain object or array, the state proxy, not the assigned object.
 
 > NOTE: This differs from an assignment to a property of a state proxy, whose value is the right operand as in ECMAScript ([[ref:sec-state-proxies]], [[ref:sec-state-dev-assignment-value-stale]]).
@@ -118,29 +128,31 @@ InitializeStateVariable(id, value, rune)
 ### Raw state {#sec-state-raw}
 
 - [[req:state.raw.no-proxy]] The value of a raw state variable is never passed to `CreateStateProxy`: reading it returns exactly the value assigned.
-- [[req:state.raw.mutation-not-reactive]] Mutating the value of a raw state variable (assigning a property of it, or calling a mutating method such as `push`) MUST NOT schedule reactions that read the raw state variable; only reassigning the variable does.
+- [[req:state.raw.mutation-not-reactive]] Mutating the value of a raw state variable (assigning a property of it, or calling a mutating method such as `push`) MUST NOT schedule reactions that read the raw state variable; only assigning the variable a value that is not strictly equal to its current value does ([[ref:state.equality.strict]]). In particular `list.push(2); list = list;` does not update.
 - [[req:state.raw.contains-proxy]] A raw state variable can hold a state proxy (for example an array of proxies); changes to that proxy are reactive as specified by [[ref:sec-state-proxies]].
 
 ### Unsafe mutation {#sec-state-unsafe-mutation}
 
-### CheckStateMutation ( source ) {#sec-checkstatemutation}
-
-```algorithm
-CheckStateMutation(source)
-1. Let reaction be the currently running reaction, or null.
-2. If reaction is null, return unused.
-3. If reaction is a derived, or an effect of kind block, or an eager effect used by $state.eager or $inspect, then
-   a. If source was created during the current execution of reaction (including the version and property sources of a state proxy created during that execution), return unused.
-   b. Throw a runtime error with code state_unsafe_mutation.
-4. Return unused.
-```
-
-`Set` on the source of a state variable, and every write performed by a state proxy trap, first performs `CheckStateMutation` on the affected source (for a state proxy: on its version source).
+`Set` on the source of a state variable or of a state field, and every write performed by a state proxy trap (`StateProxySet`, `StateProxyDelete`, [[ref:sec-state-proxies]]), first performs `CheckStateMutation` ([[ref:sec-checkstatemutation]]), that is `CheckMutation` ([[ref:sec-checkmutation]]), on the affected source (for a state proxy: on its `[[Version]]` source). `CheckMutation` throws `state_unsafe_mutation` when the running reaction is a derived, a block effect, an async reaction or an eager effect and the source is not owned by it, except for writes made inside `Untrack(fn)` ([[ref:sec-untrack]]) by a reaction that is not an eager effect. The sources of a state variable or a state proxy created during the evaluation of a derived (including the version and property sources of such a proxy) are owned by that derived.
 
 - [[req:state.unsafe-mutation.derived]] Assigning a state variable that was not created during the current evaluation of a derived, from inside that evaluation, MUST throw a runtime error with code `state_unsafe_mutation`.
 - [[req:state.unsafe-mutation.proxy]] Assigning or deleting a property of a state proxy that was not created during the current evaluation of a derived, from inside that evaluation, MUST throw a runtime error with code `state_unsafe_mutation`.
 - [[req:state.unsafe-mutation.template]] Assigning state that was not created during the evaluation while evaluating a template expression (the condition of an `{#if}` block, or an expression tag whose expression calls a function) MUST throw a runtime error with code `state_unsafe_mutation`.
 - [[req:state.unsafe-mutation.local]] State created during the evaluation of a derived (a state variable or a state proxy declared inside the function of `$derived.by`) MAY be written during that evaluation without error.
+- [[req:state.unsafe-mutation.untrack]] Assigning a state variable, or assigning a property of a state proxy, inside `untrack(fn)` called during the evaluation of a derived MUST NOT throw `state_unsafe_mutation`.
+- [[req:state.unsafe-mutation.eager]] Writing state that was not created during the evaluation while the argument of `$state.eager(...)` is evaluated, or while the callback of `$inspect(...).with(fn)` runs (in development mode), MUST throw a runtime error with code `state_unsafe_mutation`, also when the write is made inside `untrack`.
+- [[req:state.unsafe-mutation.mode]] Whether the check applies depends only on the mode of the component or module whose code performs the write ([[ref:sec-reactivity-agent-state]], runes flag): a write in a derived of a runes-mode component throws `state_unsafe_mutation` even when legacy-mode components are loaded in the same application.
+
+> NOTE: In the reference implementation, the runes flag is taken from the current component context; a runes-mode component that needs no component context of its own (no effects, no props, no context API calls) runs without one, and once any legacy-mode component has been loaded the runtime then treats its code as legacy-mode code and skips the check. The tests of this clause give the component a context (an empty `$effect`) so that they do not depend on this; the test `04-state/unsafe-mutation-legacy-loaded` exercises the case directly and is an expected failure of the reference implementation.
+
+#### CheckStateMutation ( source ) {#sec-checkstatemutation}
+
+This operation is kept as an alias for other clauses that refer to it; it is exactly `CheckMutation`.
+
+```algorithm
+CheckStateMutation(source)
+1. Return ? CheckMutation(source).
+```
 
 ## Runtime semantics: server {#sec-state-runtime-server}
 

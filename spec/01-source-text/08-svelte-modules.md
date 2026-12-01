@@ -16,18 +16,20 @@ The source text of a Svelte module, after removal of a leading U+FEFF ([[ref:sec
 
 ## Static semantics {#sec-svelte-modules-static-semantics}
 
-- [[req:source.module.runes]] A Svelte module MUST be compiled in runes mode: rune names refer to runes, whatever compile options are given. The `runes` compile option and the other component-only options have no effect on a Svelte module.
+- [[req:source.module.runes]] A Svelte module MUST be compiled in runes mode: rune names refer to runes, whatever compile options are given.
+
+The `runes` compile option and the other component-only options, including the removed option names, are accepted and have no effect on a Svelte module ([[ref:sec-validatecompileoptions]]).
 - [[req:source.module.top-level-await]] `await` at the top level of a Svelte module MUST be accepted without the `experimental.async` option; it has the semantics of top-level `await` in ECMAScript module code.
 - [[req:source.module.default-export]] A Svelte module MAY have a default export.
-- [[req:source.module.dollar-global]] A reference to a `$`-prefixed name that is not declared, that is not a rune, and whose second character is not `$` (for example `$foo`) is a reference to a global variable, as in ECMAScript; it is not a store subscription and not an error.
+- [[req:source.module.dollar-global]] A reference to a `$`-prefixed name that is not a rune, whose second character is not `$`, and whose name without the `$` is not declared at the top level of the module (for example `$foo`) is a reference to a global variable, as in ECMAScript; it is not a store subscription and not an error.
 - [[req:source.module.labeled-dollar]] A statement labeled `$` (`$: x = y`) in a Svelte module is an ordinary ECMAScript labeled statement: it is evaluated once, in order, like any other statement.
 
 ## Static semantics: early errors {#sec-svelte-modules-early-errors}
 
-- [[req:source.module.state-invalid-export]] It is a compile error with code `state_invalid_export` if a Svelte module exports (with an exported variable declaration, an export specifier, or `export default` of an identifier) a binding created by `$state` or `$state.raw` that is reassigned anywhere in the module.
-- [[req:source.module.derived-invalid-export]] It is a compile error with code `derived_invalid_export` if a Svelte module exports (with an exported variable declaration, an export specifier, or `export default` of an identifier) a binding that is a derived ([[ref:sec-derived]]).
+- [[req:source.module.state-invalid-export]] It is a compile error with code `state_invalid_export` if a Svelte module exports (with an exported variable declaration, an export specifier without a `from` clause, or `export default` of an identifier) a binding created by `$state` or `$state.raw` that is reassigned anywhere in the module.
+- [[req:source.module.derived-invalid-export]] It is a compile error with code `derived_invalid_export` if a Svelte module exports (with an exported variable declaration, an export specifier without a `from` clause, or `export default` of an identifier) a binding that is a derived ([[ref:sec-derived]]). An export specifier with a `from` clause is not checked against the bindings of the module ([[ref:source.export.reexport-not-local]]).
 - [[req:source.module.state-export-ok]] Exporting a binding created by `$state` that is never reassigned (its properties may be assigned) is not an error.
-- [[req:source.module.store-subscription]] It is a compile error with code `store_invalid_subscription_module` if a Svelte module contains a reference `$s` where `s` is a binding declared in the module and `$s` is not a rune name. Store subscriptions exist only in components ([[ref:sec-store-subscriptions]]).
+- [[req:source.module.store-subscription]] It is a compile error with code `store_invalid_subscription_module` if a Svelte module contains a reference `$s` where `s` is a binding declared at the top level of the module and `$s` is not a rune name. Store subscriptions exist only in components ([[ref:sec-store-subscriptions]]). A reference `$s` where `s` is declared only in a nested scope (for example inside a function) is not an error; it is a reference to a global variable ([[ref:source.module.dollar-global]]). A reference to a rune name (for example `$state(0)`) is a rune even when the module declares a binding named `state`.
 - [[req:source.module.dollar-dollar]] It is a compile error with code `global_reference_invalid` if a Svelte module contains a free reference to the name `$` or to a name that begins with `$$`, other than `$$props`, `$$restProps` and `$$slots`.
 - [[req:source.module.internal-import]] The early errors `import_svelte_internal_forbidden` and `runes_mode_invalid_import` ([[ref:sec-script-imports-early-errors]]) apply to Svelte modules.
 

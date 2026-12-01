@@ -6,7 +6,6 @@ title: The reactivity model
 ## Implementation-defined aspects of the reactivity model {#sec-annex-e-07-reactivity-list}
 
 - The representation of signals, reactions, versions, statuses and batches ([[ref:sec-reactivity]]): only the behavior observable through the public API and the DOM is normative.
-- Whether a flush skips subtrees of the effect tree that contain no scheduled effect ([[ref:sec-traverseeffecttree]]).
 - The round limit after which a flush throws `effect_update_depth_exceeded`, provided it is at least 1000 ([[ref:batch.depth-limit]]). The reference implementation throws on the 1002nd round of one flush, counting rounds across all batches that the flush processes.
 - Additional diagnostic output that accompanies `effect_update_depth_exceeded` (the reference implementation logs, in development mode, the stack traces of the repeated writes with `console.error`).
 - The exception thrown, outside development mode, when a derived reads itself during its own evaluation ([[ref:reactivity.derived.self-reference]]). The reference implementation exhausts the call stack.

@@ -1,0 +1,147 @@
+---
+id: sec-legacy-state
+title: Legacy state
+---
+
+In a legacy component there is no `$state` rune. Instead, the variables of the instance script that the template or a reactive statement can observe are reactive implicitly: assigning them, or mutating the objects they hold, updates everything that depends on them. Reactivity is triggered by assignment, not by reading or mutating through other references.
+
+## Static semantics: legacy state {#sec-legacy-state-classification}
+
+### IsLegacyState ( binding, component ) {#sec-islegacystate}
+
+```algorithm
+IsLegacyState(binding, component)
+1. Assert: component is a legacy component and binding is an instance binding of component.
+2. If binding is a prop ([[ref:sec-legacy-props]]) or is implicitly declared by a reactive statement ([[ref:sec-legacy-reactive-implicit]]), return false (it is reactive by those clauses).
+3. If binding is updated, then
+   a. If binding has a reference in the template of component (anywhere in the template, including inside functions defined in it, event handlers and directive values), return true.
+   b. If binding has a reference inside a reactive statement of component ([[ref:sec-legacy-reactive-declarations]]), return true.
+4. If binding is declared with let, var or const (not by a function or class declaration and not by an import declaration), then
+   a. If binding is referenced in the collection expression of an each block of the template one of whose context bindings ([[ref:sec-legacy-each-item-assignment]]) is updated, return true.
+   b. If binding is an element of EachCollectionBindings(b) ([[ref:sec-eachcollectionbindings]]) for an each block b of the template one of whose context bindings is mutated (it is the root of the target of an assignment or update expression whose target is a member expression, or of a `bind:` directive whose expression is a member expression), return true.
+5. Return false.
+```
+
+> NOTE: In the reference implementation a class declaration is analysed like a `let` declaration. A class referenced in the collection expression of an each block whose item is updated is therefore turned into a source whose value is never initialized, and the component throws when the collection expression is evaluated. This specification excludes class declarations, as written in step 4 ([[ref:legacy.state.each-item-class]]).
+
+An instance binding for which IsLegacyState is true is **legacy state**. A module-script binding is never legacy state, and neither is a binding declared inside a function of the instance script.
+
+- [[req:legacy.state.assignment]] Assigning a binding that is legacy state (with `=`, a compound assignment operator or an update expression) MUST update every part of the template and every reactive statement that depends on it, at the next flush.
+- [[req:legacy.state.classification]] An instance binding that is not legacy state MUST NOT be reactive: assigning it (for example inside a function of the instance script, when the binding is referenced neither in the template nor in a reactive statement) causes no update, no `beforeUpdate` or `afterUpdate` callback and no reactive statement to run.
+- [[req:legacy.state.const-mutation]] A `const` binding that is mutated in the component (an assignment or update expression whose target is a member expression rooted at it) and referenced in the template is legacy state: the mutation MUST update the template.
+- [[req:legacy.state.module-script]] Bindings of the module script MUST NOT be reactive in legacy mode: assigning them, even from the template, does not update the template.
+
+> NOTE: Whether a binding is legacy state depends only on static analysis of the component. A variable that is assigned only inside a function of the instance script and read only by other functions of the instance script is not legacy state even when those functions are called from the template.
+
+## Runtime semantics: legacy state {#sec-legacy-state-runtime}
+
+Each legacy state binding is held in a source ([[ref:sec-createsource]]) created when its declaration is evaluated, with the initializer value (or undefined) as initial value and with the equality function
+
+- SafeEquals ([[ref:sec-safeequals]]) if the component is not immutable;
+- StrictEquals ([[ref:sec-strictequals]]) if the component is immutable ([[ref:sec-legacy-immutable]]).
+
+A read of the binding is Get of its source. A write is performed as follows.
+
+### LegacyAssign ( binding, value ) {#sec-legacyassign}
+
+```algorithm
+LegacyAssign(binding, value)
+1. Let s be the source of binding.
+2. Perform Set(s, value) ([[ref:sec-set]]).
+3. Return value.
+```
+
+### LegacyMutate ( binding, mutation ) {#sec-legacymutate}
+
+*mutation* is an assignment or update expression whose target is a member expression rooted at *binding* (for example `obj.a.b = 1`, `arr[i]++`, `obj.n += 1`).
+
+```algorithm
+LegacyMutate(binding, mutation)
+1. Let result be ? Evaluate(mutation), reading binding with Untrack.
+2. Let s be the source of binding.
+3. Perform Set(s, the current value of s) ([[ref:sec-set]]).
+4. Return result.
+```
+
+Because the source of a mutated binding is set to the same object, the mutation invalidates the binding only if the equality function considers an object unequal to itself, which SafeEquals does and StrictEquals does not.
+
+- [[req:legacy.state.mutation]] An assignment or update expression whose target is a member expression rooted at a legacy state binding MUST invalidate that binding as a whole: every expression that reads the binding (not only those that read the mutated property) is updated, and every reactive statement that depends on the binding runs again.
+- [[req:legacy.state.equality]] Assigning a legacy state binding of a component that is not immutable MUST NOT invalidate the binding when the old and the new values are the same primitive value or are both NaN, and MUST invalidate it when the new value is an object, even the same object.
+- [[req:legacy.state.method-call]] Calling a method that mutates the value of a legacy state binding (for example `arr.push(x)`) is not an assignment and MUST NOT invalidate the binding.
+- [[req:legacy.state.self-assignment]] A self-assignment (`arr = arr`) of a legacy state binding whose value is an object MUST invalidate the binding.
+- [[req:legacy.state.import-mutation]] An assignment or update expression whose target is a member expression rooted at an import binding of the instance script MUST invalidate that import: the template expressions that read it are updated.
+
+> NOTE: The equality of a legacy state binding never changes how the source is set; it only decides whether reactions are invalidated ([[ref:sec-set]]).
+
+## Assignment to each block context bindings {#sec-legacy-each-item-assignment}
+
+In runes mode, assigning a binding declared by the context pattern of an each block is an error ([[ref:scope.assign.each-item]]). In legacy mode it is permitted, and writes through to the collection.
+
+### EachCollectionBindings ( block ) {#sec-eachcollectionbindings}
+
+*block* is an each block of a legacy component. The result is the bindings of its collection expression, followed transitively through implicitly declared reactive bindings ([[ref:sec-legacy-reactive-implicit]]).
+
+```algorithm
+EachCollectionBindings(block)
+1. Let result be a new empty List.
+2. Let Add(b) be the following steps:
+   a. If result contains b, return.
+   b. Append b to result.
+   c. If b is implicitly declared by a reactive statement, then let r be the last reactive statement, in source order, whose body is an assignment expression that assigns b, and for each dependency d of r ([[ref:sec-legacy-reactive-dependencies]]), perform Add(d).
+3. For each binding b referenced by an identifier in the collection expression of block that is not declared by a function declaration, perform Add(b).
+4. Return result.
+```
+
+A binding declared with `let` (or `var`) and then assigned by a reactive statement is not implicitly declared, so EachCollectionBindings does not follow it to the dependencies of that statement.
+
+### LegacyEachItemAssign ( binding, value ) {#sec-legacyeachitemassign}
+
+*binding* is a binding declared by the context pattern of an each block *b* (the whole context when the pattern is an identifier, or a binding of a destructuring pattern) in a legacy component. Let *collection* be the array of the current iteration of *b* and *i* the index of the item.
+
+```algorithm
+LegacyEachItemAssign(binding, value)
+1. If the context pattern of b is an identifier, perform ? Set(collection, ToString(i), value, true).
+2. Else, perform ? PutValue on the place in collection[i] that binding was destructured from (for example collection[i].n for the pattern { n }), with value.
+3. Invalidate every legacy state binding (and every implicitly declared reactive binding) that is an element of EachCollectionBindings(b), or of EachCollectionBindings(e) for an each block e that encloses b, as by LegacyMutate.
+4. Return value.
+```
+
+A mutation whose target is rooted at a context binding of *b* (for example `item.n += 1`) performs step 3 of LegacyEachItemAssign after the mutation.
+
+- [[req:legacy.state.each-item-assign]] In a legacy component, assigning (or binding with `bind:`) a binding declared by the context pattern of an each block MUST write the value into the corresponding element (or property of the element) of the collection, and MUST invalidate the bindings of EachCollectionBindings of the block.
+- [[req:legacy.state.each-item]] Mutating an each block item (an assignment whose target is a member expression rooted at a context binding) MUST invalidate the legacy state bindings referenced in the collection expression of the each block, so that everything that depends on them is updated (step 4 of IsLegacyState makes them legacy state).
+- [[req:legacy.state.each-item-transitive]] When the collection expression references an implicitly declared reactive binding, mutating an item (or binding a property of it with `bind:`) MUST also invalidate the dependencies of the reactive statement that assigns that binding, transitively, so that the statements and template expressions that depend on them run again. A binding declared with `let` and assigned by a reactive statement MUST NOT be followed in this way.
+- [[req:legacy.state.each-item-enclosing]] Assigning or mutating an item of an each block nested in other each blocks MUST also invalidate the bindings of EachCollectionBindings of the enclosing each blocks.
+- [[req:legacy.state.each-item-class]] A binding declared by a class declaration MUST NOT become legacy state because it is referenced in the collection expression of an each block whose item is updated; such a component MUST be instantiated normally. (The reference implementation fails this requirement; see the NOTE in [[ref:sec-islegacystate]].)
+
+## Select elements with bind:value {#sec-legacy-select-indirect}
+
+- [[req:legacy.state.select-indirect]] In a legacy component, when a `select` element has a `bind:value` directive whose expression is an identifier or a member expression rooted at a binding *s*, a mutation whose target is a member expression rooted at *s* (for example `s.label = 'X'`) MUST also invalidate every legacy state binding other than *s* that is referenced in the scope in which the `select` element appears (including references in nested scopes, such as the collection of an each block that renders its `option` elements). Assigning *s* itself does not do this, and without `bind:value` a mutation of *s* invalidates only *s*.
+
+## Template expressions {#sec-legacy-template-expressions}
+
+In runes mode, and in an unmarked legacy component, the dependencies of a template expression are the signals read while it is evaluated ([[ref:sec-get]]). In a marked legacy component, an expression that contains a call, a member expression or an assignment has **static dependencies** instead:
+
+### LegacyTemplateDependencies ( expression ) {#sec-legacytemplatedependencies}
+
+```algorithm
+LegacyTemplateDependencies(expression)
+1. Let deps be a new empty List.
+2. For each binding b referenced by an identifier in expression (including inside functions in expression), do
+   a. If b is a declared binding that is legacy state, a prop, an implicitly declared reactive binding, a store subscription, an import binding, a binding declared by the template (an each context, a let: directive, a snippet parameter, ...), $$props or $$restProps, append b to deps.
+3. Return deps.
+```
+
+The expression is then evaluated as follows: each binding of LegacyTemplateDependencies(expression) is read (with Get, and for props, template bindings, imports, `$$props` and `$$restProps`, by reading every property of the value recursively, so that changes to nested deeply reactive state are dependencies), and then the expression is evaluated with Untrack ([[ref:sec-untrack]]).
+
+- [[req:legacy.template.coarse]] In a marked legacy component, a template expression that contains a call MUST be updated when, and only when, one of its static dependencies changes; state that is read only inside the called function is not a dependency.
+- [[req:legacy.template.unmarked]] In an unmarked legacy component, a template expression MUST depend on the signals read during its evaluation, as in runes mode (including state read inside called functions).
+
+## The immutable option {#sec-legacy-immutable}
+
+A legacy component is **immutable** when the `immutable` compile option is `true` ([[ref:sec-compile-options]]) or its `svelte:options` element has the attribute `immutable` with the value `true` (or no value) ([[ref:sec-svelte-options]]). Runes-mode components behave as if immutable; the option has no other effect on them.
+
+- [[req:legacy.immutable.equality]] In an immutable component, the sources of legacy state bindings and of implicitly declared reactive bindings MUST use StrictEquals: assigning the same object does not invalidate the binding, and a mutation (which sets the same object) does not either.
+- [[req:legacy.immutable.svelte-options]] `<svelte:options immutable />` MUST have the same effect as the `immutable` compile option.
+- [[req:legacy.immutable.props]] In an immutable component, a prop MUST be considered changed only when the parent passes a value that is not the same (SameValue for objects, StrictEquals otherwise) as the previous one; a mutation of the object by the parent does not change the prop. Without `immutable`, a prop whose value is an object is considered changed whenever the parent invalidates it ([[ref:legacy.props.object-change]]).
+- [[req:legacy.immutable.deprecated]] The compiler MUST emit the warning `options_deprecated_immutable` when the `immutable` attribute of `svelte:options` is present in a component in runes mode. (The `immutable` compile option itself is warned about by option validation, [[ref:sec-compile-options]].)

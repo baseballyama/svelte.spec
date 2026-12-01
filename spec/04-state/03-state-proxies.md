@@ -24,15 +24,21 @@ A state proxy `P` has the following internal slots, in addition to those of a Pr
 
 ```algorithm
 IsStateProxy(value)
-1. Return true if value is a state proxy created by CreateStateProxy, and false otherwise.
+1. If value is not an Object, return false.
+2. Let marker be the private property key that the implementation uses to recognize state proxies (a Symbol not reachable by the program).
+3. Return ? HasProperty(value, marker).
 ```
+
+The `[[Has]]` internal method of a state proxy returns true for the marker key (without creating a source). Consequently `IsStateProxy` is true for a state proxy, and also for any object whose `[[Has]]` reaches a state proxy for that key: for example a user `Proxy` whose target is a state proxy and whose handler has no `has` trap (or forwards it), or an ordinary object whose prototype is a state proxy.
+
+- [[req:state.proxy.idempotent-wrapper]] `CreateStateProxy(w)` MUST return `w` when `w` is a user `Proxy` whose target is a state proxy and whose handler does not define `has`: `$state(new Proxy(p, {}))` and assigning that wrapper to a `$state` variable or to a property of a state proxy store the wrapper itself. A user `Proxy` whose target is a plain object is proxied as usual.
 
 ### CreateStateProxy ( value ) {#sec-createstateproxy}
 
 ```algorithm
 CreateStateProxy(value)
 1. If value is not an Object, return value.
-2. If IsStateProxy(value) is true, return value.
+2. If ? IsStateProxy(value) is true, return value.
 3. If value is the exports object of a component instance (the value returned by mount or hydrate, or bound with bind:this to a component), return value.
 4. Let proto be ! value.[[GetPrototypeOf]]().
 5. If proto is not %Object.prototype% and proto is not %Array.prototype%, return value.
@@ -75,7 +81,9 @@ A property of the target that is inherited, an accessor property, or a non-writa
 
 The internal methods of a state proxy that are not listed below (`[[GetPrototypeOf]]`, `[[IsExtensible]]`, `[[PreventExtensions]]`) behave as for a Proxy exotic object without the corresponding trap: they are forwarded to `[[Target]]`.
 
-### [[Get]] ( key, receiver ) {#sec-state-proxy-get}
+### StateProxyGet ( P, key, receiver ) {#sec-stateproxyget}
+
+The `[[Get]]` internal method of a state proxy `P`, called with `key` and `receiver`, returns `? StateProxyGet(P, key, receiver)`.
 
 ```algorithm
 StateProxyGet(P, key, receiver)
@@ -97,17 +105,23 @@ StateProxyGet(P, key, receiver)
 - [[req:state.proxy.get-missing]] Reading a property that the proxy does not have returns `undefined` and makes the reaction depend on that property, so that adding the property later re-runs the reaction.
 - [[req:state.proxy.get-accessor]] Reading an accessor property of the target calls its getter with the proxy as `this`, so that the state read by the getter is tracked.
 
-### [[Set]] ( key, value, receiver ) {#sec-state-proxy-set}
+### StateProxySet ( P, key, value, receiver ) {#sec-stateproxyset}
+
+The `[[Set]]` internal method of a state proxy `P` returns `? StateProxySet(P, key, value, receiver)`.
 
 ```algorithm
 StateProxySet(P, key, value, receiver)
-1. Perform CheckStateMutation(P.[[Version]]).
+1. Perform ? CheckStateMutation(P.[[Version]]).
 2. Let target be P.[[Target]].
 3. Let s be the source of key in P.[[Sources]], or undefined.
 4. Let has be ! HasProperty(target, key).
 5. If P.[[IsArray]] is true and key is "length", then
-   a. Let ls be the source of "length" in P.[[Sources]].
-   b. For each integer i such that value ≤ i < the value of ls, in ascending order, do
+   a. Let newLen be ? ToUint32(value).
+   b. Let numberLen be ? ToNumber(value).
+   c. If SameValueZero(newLen, numberLen) is false, throw a RangeError exception.
+   d. Set value to newLen.
+   e. Let ls be the source of "length" in P.[[Sources]].
+   f. For each integer i such that value ≤ i < the value of ls, in ascending order, do
       i. Let k be ! ToString(i).
       ii. If k has a source in P.[[Sources]], set that source to ~missing~.
       iii. Else, if ! HasProperty(target, k) is true, perform CreatePropertySource(P, k, ~missing~).
@@ -130,16 +144,20 @@ StateProxySet(P, key, value, receiver)
 
 In steps 6, 7 and 10, `Set` on sources owned by `P` does not perform `CheckStateMutation` again (it was performed in step 1).
 
+> NOTE: Steps 5.a to 5.d convert the new length as `ArraySetLength` does for an ordinary array ([ECMA-262](https://tc39.es/ecma262/#sec-arraysetlength)). The reference implementation omits them: it stores the assigned value itself as the length and clears the indices by counting from that value with `+= 1`, so `a.length = '0'` makes `a.length` the string `'0'` and leaves index 1 present (the counter becomes `'01'`, a string concatenation), and `a.length = 1.5` stores `1.5` without throwing and clears no index. The test `04-state/array-length-string` is an expected failure of the reference implementation.
+
 - [[req:state.proxy.set-deep]] A plain object or array assigned to a property of a state proxy is stored as a state proxy (`CreateStateProxy`), so it is deeply reactive.
 - [[req:state.proxy.set-notify]] Assigning a property re-runs the reactions that read that property, and, if the property did not exist, the reactions that enumerated the keys of the proxy or tested for the property with `in`.
 - [[req:state.proxy.set-accessor]] Assigning an accessor property of the target calls its setter with the proxy as `this`.
-- [[req:state.proxy.set-non-writable]] Assigning a non-writable data property of the target has no effect. If that property is also non-configurable (for example a property of a frozen object), the `true` returned by step 11 violates an invariant of the `[[Set]]` internal method of Proxy objects ([ECMA-262](https://tc39.es/ecma262/#sec-proxy-object-internal-methods-and-internal-slots-set-p-v-receiver)) and the assignment throws a `TypeError`; otherwise the assignment does not throw.
+- [[req:state.proxy.set-non-writable]] Assigning a non-writable data property of the target has no effect. If that property is also non-configurable (for example a property of a frozen object) and the assigned value is not SameValue to its current value, the `true` returned by step 11 violates an invariant of the `[[Set]]` internal method of Proxy objects ([ECMA-262](https://tc39.es/ecma262/#sec-proxy-object-internal-methods-and-internal-slots-set-p-v-receiver)) and the assignment throws a `TypeError`; otherwise the assignment does not throw.
 - [[req:state.proxy.set-assignment-value]] An assignment expression whose target is a property of a state proxy evaluates to its right operand, as in ECMAScript, even though the stored value is a state proxy.
 - [[req:state.proxy.set-inherited-key]] Assigning a property whose name is the name of an inherited property (for example `toString` or `constructor` on an object, `map` on an array) MUST create an own property of the proxy, as for an ordinary object.
 
 > NOTE: In the reference implementation step 6.a is false for such a key (it exists on the target through the prototype chain, but is not an own writable property), so the assignment is silently ignored: after `obj.toString = f`, `obj.toString` is still `Object.prototype.toString`. This contradicts the documented intent that a state proxy behaves like the object it wraps; the intended behavior is to create a source as in step 6.a.i. The test `04-state/proxy-set-inherited-key` is an expected failure of the reference implementation.
 
-### [[Has]] ( key ) {#sec-state-proxy-has}
+### StateProxyHas ( P, key ) {#sec-stateproxyhas}
+
+The `[[HasProperty]]` internal method of a state proxy `P` returns `StateProxyHas(P, key)`, except for the key used by [[ref:sec-isstateproxy]], for which it returns true.
 
 ```algorithm
 StateProxyHas(P, key)
@@ -156,7 +174,9 @@ StateProxyHas(P, key)
 
 - [[req:state.proxy.has]] `key in proxy` evaluated in a reaction makes the reaction depend on `key`, so that adding or deleting that property re-runs it.
 
-### [[GetOwnProperty]] ( key ) {#sec-state-proxy-getownproperty}
+### StateProxyGetOwnProperty ( P, key ) {#sec-stateproxygetownproperty}
+
+The `[[GetOwnProperty]]` internal method of a state proxy `P` returns `StateProxyGetOwnProperty(P, key)`.
 
 ```algorithm
 StateProxyGetOwnProperty(P, key)
@@ -173,7 +193,9 @@ StateProxyGetOwnProperty(P, key)
 
 - [[req:state.proxy.descriptor]] The property descriptor of a property added through the proxy is a data descriptor that is writable, enumerable and configurable, with the current value.
 
-### [[DefineOwnProperty]] ( key, desc ) {#sec-state-proxy-defineownproperty}
+### StateProxyDefineOwnProperty ( P, key, desc ) {#sec-stateproxydefineownproperty}
+
+The `[[DefineOwnProperty]]` internal method of a state proxy `P` returns `? StateProxyDefineOwnProperty(P, key, desc)`.
 
 ```algorithm
 StateProxyDefineOwnProperty(P, key, desc)
@@ -186,11 +208,13 @@ StateProxyDefineOwnProperty(P, key, desc)
 
 > NOTE: The reference implementation stores the descriptor's value without `CreateStateProxy` when the key has no source yet (but with it when it has one), and does not increment `[[Version]]` when the key is new, so `Object.keys` readers are not re-run. Both are inconsistent with assignment and with each other. The test `04-state/proxy-define-property-as-set` is an expected failure of the reference implementation.
 
-### [[Delete]] ( key ) {#sec-state-proxy-delete}
+### StateProxyDelete ( P, key ) {#sec-stateproxydelete}
+
+The `[[Delete]]` internal method of a state proxy `P` returns `? StateProxyDelete(P, key)`.
 
 ```algorithm
 StateProxyDelete(P, key)
-1. Perform CheckStateMutation(P.[[Version]]).
+1. Perform ? CheckStateMutation(P.[[Version]]).
 2. Let s be the source of key in P.[[Sources]], or undefined.
 3. If s is undefined, then
    a. If ! HasProperty(P.[[Target]], key) is true, then
@@ -202,9 +226,12 @@ StateProxyDelete(P, key)
 5. Return true.
 ```
 
-- [[req:state.proxy.delete]] Deleting a property makes it absent (`in` is false, it is not enumerated, reading it returns `undefined`) and re-runs the reactions that read it, tested it with `in`, or enumerated the keys of the proxy. The target is unchanged.
+- [[req:state.proxy.delete]] Deleting a property that is not a non-configurable property of the target makes it absent (`in` is false, it is not enumerated, reading it returns `undefined`) and re-runs the reactions that read it, tested it with `in`, or enumerated the keys of the proxy. The target is unchanged.
+- [[req:state.proxy.delete-non-configurable]] Deleting a property that is a non-configurable own property of the target (for example a property of a frozen object) throws a `TypeError`: the `true` returned by step 5 violates an invariant of the `[[Delete]]` internal method of Proxy objects ([ECMA-262](https://tc39.es/ecma262/#sec-proxy-object-internal-methods-and-internal-slots-delete-p)). The effects of steps 3 and 4 have already happened when the error is thrown; how the proxy behaves for that key afterwards is implementation-defined ([[ref:sec-annex-e-04-state]]).
 
-### [[OwnPropertyKeys]] ( ) {#sec-state-proxy-ownkeys}
+### StateProxyOwnKeys ( P ) {#sec-stateproxyownkeys}
+
+The `[[OwnPropertyKeys]]` internal method of a state proxy `P` returns `StateProxyOwnKeys(P)`.
 
 ```algorithm
 StateProxyOwnKeys(P)
@@ -222,7 +249,9 @@ StateProxyOwnKeys(P)
 
 The relative order of keys added through the proxy is implementation-defined ([[ref:sec-annex-e-04-state]]); in the reference implementation it is the order in which their sources were created, which can differ from the order of addition when a key was read before it was added.
 
-### [[SetPrototypeOf]] ( V ) {#sec-state-proxy-setprototypeof}
+### StateProxySetPrototypeOf ( P, V ) {#sec-stateproxysetprototypeof}
+
+The `[[SetPrototypeOf]]` internal method of a state proxy `P` returns `? StateProxySetPrototypeOf(P, V)`.
 
 ```algorithm
 StateProxySetPrototypeOf(P, V)
@@ -238,6 +267,7 @@ An array state proxy has a source for `length` from its creation. The methods of
 
 - [[req:state.array.length]] Assigning an index at or beyond the length increases the `length` of the proxy to that index plus one; reactions that read `length` re-run.
 - [[req:state.array.truncate]] Assigning a smaller `length` makes the elements at the removed indices absent; reactions that read them re-run.
+- [[req:state.array.length-coercion]] The value assigned to `length` is converted as for an ordinary array (step 5 of [[ref:sec-stateproxyset]]): `a.length = '0'` sets the length to the number `0` and removes every element, and assigning a value that is not an array length (such as `1.5` or `-1`) throws a `RangeError` and changes nothing.
 - [[req:state.array.methods]] The mutating methods `push`, `pop`, `shift`, `unshift`, `splice`, `sort`, `reverse`, `fill` and `copyWithin`, called on an array state proxy, MUST produce the same array contents as on an ordinary array, and re-run the reactions that read the affected elements or the length.
 - [[req:state.array.non-mutating]] Non-mutating methods (`map`, `filter`, `slice`, `includes`, `join`, iteration, ...) called in a reaction make it depend on the elements and length they read.
 - [[req:state.array.elements-proxied]] Plain objects and arrays added to an array state proxy (by index assignment or by a method) are stored as state proxies.

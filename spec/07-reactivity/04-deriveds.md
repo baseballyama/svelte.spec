@@ -11,7 +11,9 @@ Deriveds are **pull-based**: writes only mark them, and a derived is evaluated w
 - [[req:reactivity.derived.pull]] A read of a derived MUST return the value computed from the current values of its dependencies, even right after a write and before any flush.
 - [[req:reactivity.derived.evaluated-by-dependents]] A connected derived whose dependency changed is re-evaluated during the flush, when a reaction that depends on it is checked ([[ref:sec-isdirty]]), in the order in which reactions are checked ([[ref:sec-reactivity-scheduling]]); not when the dependency is written.
 
-## IsDirty ( reaction ) {#sec-isdirty}
+## Checking and updating deriveds {#sec-reactivity-derived-update}
+
+### IsDirty ( reaction ) {#sec-isdirty}
 
 ```algorithm
 IsDirty(reaction)
@@ -35,7 +37,7 @@ IsDirty(reaction)
 
 - [[req:reactivity.derived.glitch-free]] Reactions MUST NOT observe inconsistent values: when an effect runs, every derived it reads has been brought up to date with the current values of the sources, and each affected derived is evaluated at most once per change, regardless of the number of paths from the changed source to it (for example in a diamond `a → b, a → c, (b, c) → d`).
 
-## UpdateDerived ( signal ) {#sec-updatederived}
+### UpdateDerived ( signal ) {#sec-updatederived}
 
 ```algorithm
 UpdateDerived(signal)
@@ -45,7 +47,7 @@ UpdateDerived(signal)
 4. Return unused.
 ```
 
-## ExecuteDerived ( derived ) {#sec-executederived}
+### ExecuteDerived ( derived ) {#sec-executederived}
 
 ```algorithm
 ExecuteDerived(derived)
@@ -62,7 +64,9 @@ ExecuteDerived(derived)
 8. Return result.
 ```
 
-When the run completes, CommitDependencies ([[ref:sec-commitdependencies]]) stores the value with SetDerivedValue:
+Step 5 destroys each owned effect directly with DestroyEffect, not through DestroyEffectChildren, so the abort signals of these effects are not aborted ([[ref:reactivity.abort.derived-owned]]).
+
+When the run completes, CommitDependencies ([[ref:sec-commitdependencies]]) stores the value with SetDerivedValue.
 
 ### SetDerivedValue ( derived, value, isError ) {#sec-setderivedvalue}
 
@@ -82,8 +86,41 @@ SetDerivedValue(derived, value, isError)
 
 > NOTE: In production mode the reference implementation does not detect the cycle, which typically ends with a `RangeError` from stack exhaustion (Annex E).
 
-- [[req:reactivity.derived.inert]] When a derived whose owner effect has been destroyed (or is inert, [[ref:sec-pauseeffect]]) needs re-evaluation outside a teardown, it MUST NOT be evaluated: the read returns its last value, and in development mode the runtime emits a warning with code `derived_inert`.
+- [[req:reactivity.derived.inert]] When a derived whose owner effect has been destroyed, or is inert ([[ref:sec-pauseeffect]], for example because its branch is playing an outro transition), needs re-evaluation outside a teardown, it MUST NOT be evaluated: the read returns its last value, and in development mode the runtime emits a warning with code `derived_inert`.
 - [[req:reactivity.derived.owned-effects]] Effects created while a derived is evaluated are owned by the derived (as well as being children of ActiveEffect, which is the derived's owner). They MUST be destroyed, running their teardowns, before the derived is evaluated again.
+
+## Owned effects of disconnected deriveds {#sec-reactivity-derived-owned-effects}
+
+When a derived disconnects ([[ref:sec-removereaction]]), the owned effects that have a teardown or have requested an abort signal are **suspended**; they are resumed when the derived is connected again ([[ref:sec-reconnect]]). The other owned effects are not affected: they keep their dependencies and re-run when those change.
+
+### SuspendOwnedEffects ( derived ) {#sec-suspendownedeffects}
+
+```algorithm
+SuspendOwnedEffects(derived)
+1. For each effect e of derived.[[OwnedEffects]], in order, do
+   a. If e.[[Teardown]] is null and no run of e requested an abort signal, continue.
+   b. If e.[[Teardown]] is not null, perform ? Call(e.[[Teardown]], undefined). (InTeardown is not set; reads made by the call record no dependency.)
+   c. If a run of e requested an abort signal, abort it ([[ref:sec-reactivity-abort-signal]]).
+   d. If e.[[Fn]] is not null, set e.[[Teardown]] to a function that does nothing, and mark e as suspended.
+   e. For each (s, v) of e.[[Deps]], perform RemoveReaction(s, e) ([[ref:sec-removereaction]]).
+   f. Perform DestroyEffectChildren(e) ([[ref:sec-destroyeffectchildren]]).
+2. Return unused.
+```
+
+The teardown is called directly: it does not see the teardown view of the flush ([[ref:sec-teardown-view]]), so it sees the current values, and an exception it throws propagates to the code that caused the disconnection.
+
+### ResumeOwnedEffects ( derived ) {#sec-resumeownedeffects}
+
+```algorithm
+ResumeOwnedEffects(derived)
+1. For each effect e of derived.[[OwnedEffects]], in order, do
+   a. If e is marked as suspended, unmark it and perform ? RunEffect(e) ([[ref:sec-runeffect]]).
+2. Return unused.
+```
+
+The resumed effects run synchronously, during the Get that reconnects the derived, whatever their kind.
+
+- [[req:reactivity.derived.disconnect-owned-effects]] When a derived disconnects, each of its owned effects that has a teardown (or has requested an abort signal) MUST be suspended: its teardown runs and sees the current values (not the values from before the flush), then its signal is aborted, and it no longer depends on anything. When the derived is connected again, the suspended effects MUST run again. An owned effect with no teardown and no abort signal MUST NOT be suspended: it still re-runs when its dependencies change.
 
 ## Evaluation context {#sec-reactivity-derived-context}
 

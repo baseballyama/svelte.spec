@@ -4,7 +4,7 @@
 	function t(node) {
 		return {
 			duration: 100,
-			css: (t) => ` margin-left : ${t * 100}px;background-color:red;; opacity: 0.5`
+			css: (t) => ` margin-left : ${t * 100}px;background-color:red; float: left;; opacity: 0.5`
 		};
 	}
 </script>

@@ -10,5 +10,7 @@ export default defineTest({
 		assert.equal(texts(target.querySelector('tr')), 0);
 		assert.equal(texts(target.querySelector('tbody')), 0);
 		assert.equal(texts(target.querySelector('g')), 0);
+		assert.equal(texts(target.querySelector('datalist')), 0);
+		assert.equal(texts(target.querySelector('colgroup')), 0);
 	}
 });

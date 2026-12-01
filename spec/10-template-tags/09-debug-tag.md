@@ -39,6 +39,7 @@ RenderDebugTag(tag)
 In runes mode the snapshot reads are tracked, so the effect depends on the arguments, including the properties of state proxies that the snapshot reads.
 
 - [[req:debug.log]] When the fragment that contains a debug tag is instantiated, the client MUST call `console.log` once with a single argument: an object with one property per argument, in order, named after the argument and whose value is a snapshot ([[ref:sec-state-snapshot]]) of its value. A debug tag without arguments logs an empty object.
+- [[req:debug.log.uncloneable]] In development mode, when the snapshot of an argument contains a value that cannot be cloned (for example a function), the client MUST emit the runtime warning `state_snapshot_uncloneable` ([[ref:state.snapshot.warning]]); the logged property keeps that value as is ([[ref:state.snapshot.uncloneable]]).
 - [[req:debug.rerun]] In runes mode, when the value of an argument changes, including a deep change inside a state proxy, the client MUST log again (once per flush in which a change occurred). Changes of state that is not an argument do not cause a new log.
 - [[req:debug.legacy-rerun]] In legacy mode, when the value of an argument changes, the client MUST log again.
 - After logging, a `debugger` statement is executed; its effect depends on the host (it has no effect when no debugger is attached).
@@ -46,6 +47,8 @@ In runes mode the snapshot reads are tracked, so the effect depends on the argum
 > NOTE: The reference implementation reads the arguments untracked in legacy mode, so that a debug tag logs only once and never again; this contradicts the documented behavior ("logs the values ... whenever they change") and is treated as a defect.
 
 Whether a debug tag without arguments logs again when other state changes is implementation-defined (Annex E); the reference implementation logs only once.
+
+> NOTE: The documentation contradicts the reference implementation in both cases, but the two cases are treated differently on purpose. For a debug tag with arguments, the intended behavior is precise (log again when an argument changes), the reference implementation does exactly this in runes mode, and only legacy mode omits it, so the legacy behavior is an inconsistency and is treated as a defect. For a debug tag without arguments, the documentation says that it is triggered "when any state changes"; in the fine-grained reactivity model of Svelte 5 there is no component-wide update to which this could refer, and no implementation of the reference version gives the phrase a precise meaning (which state: of the component, of the fragment, of the whole application?), so this specification does not choose one and leaves it implementation-defined.
 
 ## Runtime semantics: server {#sec-debug-tag-server}
 

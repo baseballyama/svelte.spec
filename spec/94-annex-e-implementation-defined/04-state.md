@@ -17,3 +17,6 @@ title: State
 - Whether development mode additionally logs a snapshot of the arguments of a `console` call that received a state proxy ([[ref:sec-state-dev-console]]).
 - Whether the `Array.prototype` methods `indexOf`, `lastIndexOf` and `includes` are replaced globally in development mode to emit `state_proxy_equality_mismatch` ([[ref:state.dev.equality-array-methods]]), and from which point in time.
 - In development mode, the labels attached to sources and proxies for debugging tools such as `$inspect.trace`.
+- Which of `state_invalid_export` and `constant_assignment` is reported for an exported `const` state variable that is assigned, and which of `state_invalid_export` and `legacy_export_invalid` is reported for a reassigned state variable declared with `export let` in the instance script ([[ref:sec-state-exports]]).
+- Whether a reference to a binding that precedes, in source order, an export specifier of the instance script naming that binding sees the binding as reassigned for the purpose of `state_referenced_locally` ([[ref:state.variable.reassigned-export-specifier]]). The reference implementation does not.
+- The behavior of a state proxy for a key after an attempt to delete a non-configurable property of its target has thrown a `TypeError` ([[ref:state.proxy.delete-non-configurable]]).

@@ -34,9 +34,10 @@ Evaluating `$effect.root(fn)` evaluates `fn` and returns `CreateEffectRoot(fn)`.
 - [[req:effect.root.untracked]] Reads performed by `fn` itself MUST NOT be tracked: `fn` is called exactly once and is never re-run.
 - [[req:effect.root.destroy]] Calling the returned function MUST destroy the root: its descendant effects are destroyed (their teardown functions called) in order, then the function returned by `fn`, if any, is called. Afterwards, none of these effects run again.
 - [[req:effect.root.independent]] An effect root MUST NOT be destroyed when the component or effect that was current when it was created is destroyed or re-runs; only calling the returned function destroys it.
+- [[req:effect.root.in-derived]] An effect root created during the evaluation of a derived MUST NOT be owned by the derived: it is not destroyed when the derived is re-evaluated or disconnected ([[ref:sec-effects-in-deriveds]]). `$effect.root` does not perform `ValidateEffectCreation`, so it MUST NOT throw `effect_in_unowned_derived` when the owner of the derived is null.
 
 > NOTE: Effects created inside an effect root are not part of any component; creating an effect root inside a component and never destroying it keeps its effects alive after the component is destroyed.
 
 ## Runtime semantics: server {#sec-effect-root-runtime-server}
 
-On the server, `$effect.root(fn)` does not call `fn` and returns a function that does nothing ([[ref:effect.server]]). When `$effect.root(fn)` is an expression statement, `fn` is not evaluated either.
+- [[req:effect.root.server]] On the server, `$effect.root(fn)` MUST NOT call `fn` and MUST evaluate to a function that does nothing and returns `undefined` ([[ref:effect.server]]). The argument expression is not evaluated, whatever the position of the call ([[ref:effect.server.arguments]]).

@@ -9,11 +9,11 @@ title: Attributes and reflection
 PropNameForAttribute(host, attributeName)
 1. For each d of host.[[Definition]], in order, do
    a. If d.[[Attribute]] is not empty and d.[[Attribute]] is attributeName, return d.[[Name]].
-   b. If d.[[Attribute]] is empty and the ASCII lowercase of d.[[Name]] is attributeName, return d.[[Name]].
+   b. If d.[[Attribute]] is empty and the result of String.prototype.toLowerCase applied to d.[[Name]] is attributeName, return d.[[Name]].
 2. Return attributeName.
 ```
 
-- [[req:ce.attr.name-default]] An attribute whose name is the ASCII lowercase of the name of a prop without a configured `attribute` MUST set that prop: the attribute `camelprop` (and, in an HTML document, `camelProp` written in markup) sets the prop `camelProp`.
+- [[req:ce.attr.name-default]] An attribute whose name is the lowercased name (String.prototype.toLowerCase, which also lowercases non-ASCII letters) of a prop without a configured `attribute` MUST set that prop: the attribute `camelprop` (and, in an HTML document, `camelProp` written in markup) sets the prop `camelProp`, and the attribute `äb` sets the prop `Äb`.
 - [[req:ce.attr.name-configured]] An attribute whose name is the configured `attribute` of a prop MUST set that prop. Changes of an attribute with the prop's own name are then not observed.
 
 The comparison with a configured `attribute` is case-sensitive, whereas `observedAttributes` are lowercased and attribute names in HTML documents are lowercase; the behavior for a configured `attribute` that contains ASCII uppercase letters is implementation-defined (Annex E).
@@ -27,10 +27,10 @@ attributeChangedCallback(attributeName, oldValue, newValue), called on host
 1. If host.[[Reflecting]] is true, return.
 2. Let name be PropNameForAttribute(host, attributeName).
 3. Set host.[[Data]][name] to ? ConvertHostValue(the Record of host.[[Definition]] named name or empty, newValue, toProp).
-4. If host.[[Instance]] is not empty, perform SetInstanceProp(host.[[Instance]], name, host.[[Data]][name]).
+4. If host.[[Instance]] is not empty, perform SetInstanceProp(host.[[Instance]], name, host.[[Data]][name]) ([[ref:sec-setinstanceprop]]).
 ```
 
-- [[req:ce.attr.change]] Setting, changing or removing an observed attribute while the instance exists MUST update the corresponding prop at the next flush: after `setAttribute` returns, the DOM of the instance is unchanged until the next flush (a microtask, or `flushSync()`), after which it reflects the new value.
+- [[req:ce.attr.change]] Setting, changing or removing an observed attribute while the instance exists MUST update the corresponding prop at the next flush: after `setAttribute` returns, the DOM of the instance is unchanged until the next flush (a microtask, or `flushSync()`), after which it reflects the new value. Removing the attribute sets the prop to the converted value of null (null for a prop of type `"String"`, `"Number"`, `"Array"`, `"Object"` or no type), not to its fallback value.
 - [[req:ce.attr.change-before]] Setting an observed attribute before the instance is created MUST store the converted value, which is then the initial value of the prop.
 - [[req:ce.attr.unobserved]] Changing an attribute that is not observed while the instance exists MUST NOT change any prop.
 
@@ -38,8 +38,8 @@ The conversion of an attribute value (a String, or null when the attribute is re
 
 - [[req:ce.attr.type-string]] For a prop with no type or the type `"String"`, the prop value MUST be the attribute value unchanged (null after removal).
 - [[req:ce.attr.type-number]] For a prop of type `"Number"`, the prop value MUST be ToNumber of the attribute value, or null after removal.
-- [[req:ce.attr.type-boolean]] For a prop of type `"Boolean"`, the prop value MUST be true when the attribute is present (whatever its value, including `"false"` and the empty String) and false when it is absent or removed.
-- [[req:ce.attr.type-json]] For a prop of type `"Array"` or `"Object"`, the prop value MUST be the result of JSON.parse applied to the attribute value, or null after removal.
+- [[req:ce.attr.type-boolean]] For a prop of type `"Boolean"`, the prop value MUST be true when the attribute is present (whatever its value, including `"false"` and the empty String) and false after it is removed. An attribute that is absent when the instance is created provides no value: the prop then has its fallback value (or undefined).
+- [[req:ce.attr.type-json]] For a prop of type `"Array"` or `"Object"`, the prop value MUST be the result of JSON.parse applied to the attribute value, or null after removal. An attribute whose value is the empty String gives the empty String, without JSON.parse.
 
 What happens when the value of an `"Array"` or `"Object"` attribute is not valid JSON (the reference implementation throws the SyntaxError of JSON.parse from the callback) is implementation-defined (Annex E).
 
@@ -63,7 +63,7 @@ CreateReflectEffect(host)
 ```
 
 - [[req:ce.reflect.initial]] When the instance is created, the current value of each reflected declared prop (including a fallback value that no attribute or property provided) MUST be written to its attribute before the creating microtask ends.
-- [[req:ce.reflect.update]] When a reflected declared prop changes in the instance (for example because the component assigns to it), its attribute MUST be updated when the change is flushed; it is not updated before the flush.
+- [[req:ce.reflect.update]] When a reflected declared prop changes in the instance (for example because the component assigns to it, or because its observed attribute was set), its attribute MUST be updated when the change is flushed; it is not updated before the flush. Setting the observed attribute of a reflected prop therefore rewrites the attribute at the next flush with the value converted back from the prop value: `"false"` becomes the empty String for a prop of type `"Boolean"`, and `"007"` becomes `"7"` for a prop of type `"Number"`.
 - [[req:ce.reflect.attribute-name]] The attribute written for a reflected prop MUST be its configured `attribute` when there is one, and its name otherwise.
 - [[req:ce.reflect.remove]] When the converted value is undefined or null, the attribute MUST be removed.
 - [[req:ce.reflect.boolean]] For a reflected prop of type `"Boolean"`, the attribute MUST be present with the empty String as value when the prop is truthy, and removed otherwise.

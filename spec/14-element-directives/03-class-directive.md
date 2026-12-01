@@ -22,10 +22,12 @@ The abstract syntax of a `class:` directive ([[ref:sec-element-directives-termin
 The **condition expression** of a `class:` directive is the expression of its value, which is a single expression value (see the early errors below). A directive without a value is a **shorthand** directive: its condition expression is an identifier reference whose name is the class name.
 
 - [[req:class.syntax]] An implementation MUST accept every `class:` directive matched by `ClassDirective` on a regular element or a `<svelte:element>`, subject to the early errors below. White space is allowed around `=`, and a value consisting of a single expression chunk may be quoted (`class:a="{x}"` is equivalent to `class:a={x}`).
-- [[req:class.shorthand]] A shorthand directive `class:name` MUST be equivalent to `class:name={name}`.
-- [[req:class.name.verbatim]] The class name MUST be used verbatim as the class: its case is preserved, and code points such as `:` and `-` are part of it (`class:sm:flex={x}` toggles the class `sm:flex`).
+- [[req:class.shorthand]] A shorthand directive `class:name` MUST be equivalent to `class:name={name}`. This includes a name that refers to a store subscription ([[ref:sec-store-subscriptions]]): `class:$active` toggles the class `$active` according to the value of the store `active`.
+- [[req:class.name.verbatim]] The class name MUST be used verbatim as the class: its case is preserved, and code points such as `:` and `-` are part of it (`class:sm:flex={x}` toggles the class `sm:flex`), and character references in it are not decoded (`class:a&amp;b={x}` toggles the class `a&amp;b`).
 - [[req:class.modifiers]] Modifiers of a `class:` directive MUST be accepted and ignored.
 - [[req:class.sequence]] The condition expression MAY be an unparenthesized sequence expression; its value is the value of the sequence expression.
+
+> NOTE: The reference server renderer does not handle a shorthand `class:` directive whose name is a store subscription on an element with spread attributes: it references an undeclared `$active` and throws a `ReferenceError`. This is a reference bug; the client and server rendering without spread attributes follow [[ref:class.shorthand]].
 
 If a shorthand directive's class name is not an IdentifierName, or is a reserved word, the meaning of the directive is implementation-defined (Annex E).
 
@@ -63,10 +65,12 @@ ClassTokenSet(base, directives)
 - [[req:class.precedence]] A `class:` directive MUST take precedence over the `class` attribute: a class name that occurs in the value of the `class` attribute (after conversion with ToClassValue, so also as a key of an object or an element of an array) is removed when the directive's value is falsy, and a truthy directive adds its class name whether or not the `class` attribute contains it. The other classes of the `class` attribute are unaffected.
 - [[req:class.set]] The set of classes of the element MUST be the set of tokens of ClassTokenSet(base, directives).
 - [[req:class.update]] When the value of a condition expression changes, the class MUST be added or removed accordingly; when the value of the `class` attribute changes, the class list MUST be recomputed with ClassTokenSet from the new value and the current directive values.
-- [[req:class.no-attribute]] An element with `class:` directives and without a `class` attribute MUST NOT have a `class` attribute after mounting if no condition is truthy and it has no scoping class.
+- [[req:class.no-attribute]] After mounting, an element with `class:` directives MUST NOT have a `class` attribute if the set of tokens of ClassTokenSet(base, directives) is empty, whether or not the element has a `class` attribute (as in `<div class="a" class:a={false}>` or `<p class={null} class:a={false}>`). When base contains a white space code point, it is implementation-defined whether the element instead has a `class` attribute whose value consists of white space only (Annex E).
 - [[req:class.spread]] On an element with spread attributes, the base MUST be the class of the merged object (converted with ToClassValue), and the directives MUST be applied on top of it as above, on mount and whenever the merged object is recomputed.
 - [[req:class.svg]] `class:` directives on SVG and MathML elements MUST behave as on HTML elements (the class is set through the `class` attribute).
 - [[req:class.svelte-element]] `class:` directives on `<svelte:element>` MUST apply to the element it renders.
+
+How many times, and when, a condition expression is evaluated is implementation-defined, except as required by [[ref:class.update]] (Annex E); the reference evaluates each condition expression only when a signal it read changes.
 
 The order of the classes in the value of the `class` attribute, the white space between them, whether a class that is both in the `class` attribute and set by a truthy directive appears once or twice in the attribute value, and whether an empty `class` attribute remains when the set becomes empty after an update, are implementation-defined (Annex E).
 
@@ -74,7 +78,7 @@ The order of the classes in the value of the `class` attribute, the white space 
 
 ## Runtime semantics: server {#sec-class-directive-server}
 
-- [[req:class.server]] Server rendering MUST serialize the `class` attribute of an element with `class:` directives so that its set of classes is the set of tokens of ClassTokenSet(base, directives), and MUST omit the attribute when that set is empty.
+- [[req:class.server]] Server rendering MUST serialize the `class` attribute of an element with `class:` directives so that its set of classes is the set of tokens of ClassTokenSet(base, directives), and MUST omit the attribute when that set is empty, except that when base contains a white space code point it is implementation-defined whether an attribute whose value consists of white space only is emitted instead (Annex E). The value is escaped as an attribute value ([[ref:attr.server.escape]]), so a class name containing `&` or `<` is preserved.
 
 ## Runtime semantics: hydration {#sec-class-directive-hydration}
 

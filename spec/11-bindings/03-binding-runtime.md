@@ -8,6 +8,8 @@ title: Runtime model of bindings
 When a bound element that is a regular element or `svelte:element` is instantiated, each of its `bind:` directives is **set up**: the runtime computes BindingAccessors(directive) ([[ref:sec-bindingaccessors]]) and performs the operation that the clause of the binding name defines, with the element and the accessors. Bindings of `svelte:window`, `svelte:document` and `svelte:body` are set up as specified by [[ref:sec-special-elements]]; bindings on components by [[ref:sec-bind-component-props]]; `bind:this` by [[ref:sec-bind-this]].
 
 - [[req:bind.runtime.after-attributes]] A binding other than `bind:this` MUST be set up after the attributes of its element, including spread attributes, have been applied for the first time, so that the binding observes them (for example the `type` of an `input` given by a spread attribute).
+- [[req:bind.runtime.spread]] When a regular element has a spread attribute and a binding whose property the spread object also provides (for example `value` or `checked`), the bound value MUST win when the binding is set up, whatever the order of the spread attribute and the directive in the start tag, since the binding is set up after the attributes ([[ref:bind.runtime.after-attributes]]). When the spread attribute is later applied again with an object that provides the property, the element property takes the value of the spread, and the bound value is not assigned (until an event of the binding).
+- [[req:bind.runtime.after-blockers]] In async mode ([[ref:sec-async-enabling]]), a binding (including `bind:this` and function bindings) whose expression reads a binding declared or assigned in a step of the instance script ([[ref:sec-async-script]]) MUST be set up after that step has completed, so that it reads the value the step gave.
 - [[req:bind.runtime.update]] When an element changes in a way that a two-way or read-only binding observes (the events of [[ref:sec-bind-targets-table]] and the notifications defined by the clause of the binding), the runtime MUST read the element property and call \[\[Set\]\] with it synchronously, during the dispatch of the event. Readers of the bound value are then updated as for any other assignment ([[ref:sec-reactivity]]): template content that depends on it is updated by the next flush.
 - [[req:bind.runtime.member]] For an assignment binding whose binding expression is a member expression, \[\[Set\]\] assigns the property denoted by the expression at the time of the assignment: computed keys are evaluated again for every assignment, and \[\[Get\]\] reads the same property.
 - [[req:bind.runtime.function]] For a function binding, the runtime MUST obtain the value to write to the element by calling the getter, and MUST call the setter with the new value instead of assigning; nothing else is assigned.
@@ -57,7 +59,22 @@ The listeners that a binding adds to its element are added with `addEventListene
 
 ## Development mode diagnostics {#sec-bind-runtime-dev}
 
-- [[req:bind.dev.non-reactive]] In development mode on the client, for an assignment binding in runes mode whose binding expression is a member expression `o.p` (or `o[k]`) whose innermost object is not a store subscription, the runtime MUST, when the binding is set up, read the property `p` of the value of `o` in a tracking context, and if that read depends on no signal, emit the runtime warning `binding_property_non_reactive` once for that binding. For `bind:this`, this applies only when the bound element is inside an if, each, await or key block. The warning is not emitted for function bindings, and it is suppressed by a `svelte-ignore binding_property_non_reactive` comment that applies to the bound element ([[ref:sec-svelte-ignore]]).
+- [[req:bind.dev.non-reactive]] In development mode on the client, for an assignment binding in runes mode whose binding expression is a member expression `o.p` (or `o[k]`) whose innermost object is not a store subscription, the runtime MUST check the binding with CheckBindingReactivity below and emit the runtime warning `binding_property_non_reactive` at most once for that binding. For `bind:this` on a regular element or `svelte:element`, this applies only when the bound element has an enclosing if, each, await or key block in the template of the component; for `bind:this` and prop bindings on a component, it applies wherever the component is. The warning is not emitted for function bindings, and it is suppressed by a `svelte-ignore binding_property_non_reactive` comment that applies to the bound element ([[ref:sec-svelte-ignore]]).
+
+### CheckBindingReactivity ( directive ) {#sec-checkbindingreactivity}
+
+CheckBindingReactivity is performed when the binding is set up, in an effect (kind `render`), so it runs again whenever a signal read by its step 2 changes.
+
+```algorithm
+CheckBindingReactivity(directive)
+1. If the warning has already been emitted for directive, return.
+2. Let object be ? Evaluate(o) and key be the property key denoted by the member expression (evaluating k for o[k]), both tracked.
+3. If o is a store subscription at runtime, return.
+4. Read object[key] in a new tracking context (a nested effect), and let dependencies be the signals that the read depends on.
+5. If dependencies is empty, emit a runtime warning with code `binding_property_non_reactive` and remember that it has been emitted for directive.
+```
+
+The check therefore happens again when the object is replaced: binding to `o.a` where `o` is first a state proxy and later a plain object emits the warning after the replacement.
 
 The development mode warning `ownership_invalid_binding`, emitted when a component binds a prop that it did not receive as bound, is specified by [[ref:props.ownership.binding]].
 

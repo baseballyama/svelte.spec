@@ -51,7 +51,9 @@ type AnimationFunction = (
 
 A keyed each block whose body has an element with an animate directive is **animated**. Each item of an animated each block has an **animation record** with the item's element, a rectangle **from**, and the transition run of its current animation, or empty.
 
-When an animated each block updates its items ([[ref:sec-createeachblock]]), it performs these steps in addition to the reconciliation of the each block:
+When an animated each block updates its items ([[ref:sec-createeachblock]]), it performs AnimateEachUpdate in addition to the reconciliation of the each block.
+
+### AnimateEachUpdate ( block, newItems ) {#sec-animateeachupdate}
 
 ```algorithm
 AnimateEachUpdate(block, newItems)
@@ -59,17 +61,20 @@ AnimateEachUpdate(block, newItems)
 2. Before the DOM is changed, for each item i of newItems that existed before this update and whose content is in the document, do
    a. Set the from rectangle of i's animation record to the result of calling getBoundingClientRect() on its element.
    b. Append i to moving.
-3. For each item i that is removed by this update, measure its element as in step 2.a, then fix it ([[ref:sec-animate-fix]]). (An item without outro transitions is removed immediately after.)
-4. For each item i of moving whose removal had started and that is selected again by this update, unfix it and remove i from moving.
-5. Reconcile the items of block (create, move and remove items).
-6. In a microtask after the DOM has been updated (which Flush drains, [[ref:sec-flush]]), for each item i of moving, perform ApplyAnimation(i's animation record).
+3. For each item i of moving whose removal had started and that is selected again by this update, unfix it ([[ref:animate.unfix]]) and remove i from moving.
+4. Create the new items of block and move the existing items to their new positions.
+5. For each item i that is removed by this update, set the from rectangle of i's animation record to the result of calling getBoundingClientRect() on its element. Then, for each such item i, fix it ([[ref:sec-animate-fix]]).
+6. Remove the items that are removed by this update (performing PauseTransitions for them, [[ref:sec-outros]]).
+7. In a microtask after the DOM has been updated (which Flush drains, [[ref:sec-flush]]), for each item i of moving, perform ApplyAnimation(i's animation record).
 ```
+
+Step 5 measures the removed items after step 4 has inserted the new items and moved the existing ones, so their from rectangles, and the translation applied when they are fixed, reflect that layout.
 
 ### ApplyAnimation ( record ) {#sec-applyanimation}
 
 ```algorithm
 ApplyAnimation(record)
-1. If record has a running animation run, perform AbortRun of it.
+1. If record has a running animation run, perform AbortRun of it ([[ref:sec-abortrun]]).
 2. Let to be the result of calling getBoundingClientRect() on record's element.
 3. If from.left, from.right, from.top and from.bottom are respectively equal to to.left, to.right, to.top and to.bottom, return.
 4. Let fn be ? Evaluate(the function reference of the animate directive).
@@ -80,6 +85,7 @@ ApplyAnimation(record)
 
 - [[req:animate.run]] When the items of an animated each block are reordered, the animation function MUST be called, after the DOM has been updated and before the `flushSync()` that performed the update returns, for each item that existed before the update, is still present, and whose element's bounding client rectangle changed; its second argument has a `from` property with the rectangle measured before the update and a `to` property with the rectangle measured after it.
 - [[req:animate.run.unchanged]] The animation function MUST NOT be called for an item whose rectangle did not change, nor for an item that is added by the update or removed by it.
+- [[req:animate.run.resumed]] The animation function MUST NOT be called for an item whose removal had started and that is selected again by the update, even when its rectangle changes.
 - [[req:animate.params]] The third argument of the animation function MUST be the value of the parameters expression, evaluated when the animation starts, or `undefined` if the directive has no value.
 - [[req:animate.play]] The configuration returned by the animation function MUST be played as an intro run that does not replace another run ([[ref:sec-runtransition]]): progress goes from 0 to 1 over `duration` milliseconds after `delay`, `css` and `tick` behave as for transitions, and when the run finishes the styles applied by it are removed.
 - [[req:animate.no-events]] An animation MUST NOT dispatch transition events.
@@ -89,7 +95,8 @@ ApplyAnimation(record)
 
 While a removed item of an animated each block plays its outro transitions, it is taken out of the layout so that the remaining items can move into their new positions:
 
-- [[req:animate.fix]] When an item of an animated each block is removed and its element has no running Web Animations, and the computed `position` of its element is neither `absolute` nor `fixed`, the element's inline `position` MUST be set to `absolute` and its inline `width` and `height` to its computed width and height, and, if its rectangle changed as a result, a `translate(dx, dy)` transform MUST be appended to its inline `transform` so that it stays in its measured position.
+- [[req:animate.fix]] When an item of an animated each block is removed and its element has no running Web Animations, and the computed `position` of its element is neither `absolute` nor `fixed`, the element's inline `position` MUST be set to `absolute` and its inline `width` and `height` to the `width` and `height` of its computed style read before the change; then, if the `left` or the `top` of its bounding client rectangle differs from that of its from rectangle, the transform `translate(dx px, dy px)`, where *dx* is from.left − to.left and *dy* is from.top − to.top for its new rectangle *to*, MUST be appended (after a space) to its inline `transform`, or become it when it is empty.
+- [[req:animate.fix.positioned]] When the computed `position` of the element of a removed item is `absolute` or `fixed`, its inline `position`, `width`, `height` and `transform` MUST be left unchanged.
 - [[req:animate.unfix]] When such an item is selected again while it is being removed, the inline `position`, `width`, `height` and `transform` of its element MUST be restored to their previous values.
 
 ## Runtime semantics: server {#sec-animate-directive-server}

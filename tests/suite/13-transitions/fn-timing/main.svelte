@@ -11,8 +11,8 @@
 
 {#if visible}
 	<p in:t out:t></p>
-{/if}
-<!-- created and removed without transitions -->
-{#if false}
-	<p in:t out:t></p>
+	<!-- created and removed with the enclosing branch, without any of its (local) transitions playing -->
+	{#if true}
+		<span in:t out:t></span>
+	{/if}
 {/if}

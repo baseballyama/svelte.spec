@@ -63,4 +63,6 @@ EvaluateTextRun(run)
 
 - [[req:markup.expression-tag.server]] Server rendering MUST output EvaluateTextRun(run) of each text run, escaped as for text ([[ref:text.server.escape]]).
 
-> NOTE: For an object whose `valueOf` and `toString` methods return different values, the reference converts with the String hint (`ToString`) on the client but with the default hint (`value + ''`) on the server. Which conversion is used for objects with a `Symbol.toPrimitive` method or with differing `valueOf` and `toString` is implementation-defined (Annex E).
+Text runs are converted with ToString (the String hint) in all modes, so an object whose `valueOf` and `toString` methods return different values renders the result of `toString` on the client and on the server.
+
+> NOTE: For a Symbol value, ToString throws a `TypeError`, which the reference throws on the client. On the server the reference converts with the `String` function, which renders the Symbol's descriptive string (for example `Symbol(q)`). The result of a Symbol value in a text run on the server is implementation-defined (Annex E). The conversion of expression chunks of attribute values differs between client and server in another way; see [[ref:attr.eval.concatenation]].

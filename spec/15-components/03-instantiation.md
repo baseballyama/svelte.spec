@@ -20,9 +20,13 @@ While a component instance is being initialized, and while the reactions it crea
 
 CurrentComponentContext() returns the component context that is current, or null. It is set by InstantiateComponent while an instance is being initialized, by `mount` and `hydrate` for the root instance ([[ref:sec-component-mount]]), and, while a reaction runs, to the component context that was current when the reaction was created ([[ref:sec-updatereaction]]). At any other time (for example while an event handler, a timer callback or a promise reaction runs) it is null.
 
-> NOTE: In the reference implementation, a component whose code calls no context or lifecycle function and declares no effects may run without a component context of its own; it then runs in the component context of its parent. This is not observable through the public API.
+An instance has its own component context from the start of its initialization, whatever functions its code calls: context and lifecycle functions called during the initialization of a child, directly, through a local alias, through a tagged template or through functions of other modules, apply to the child's component context, never to the parent's ([[ref:lifecycle.during-init]], [[ref:context.set.no-effect-on-ancestors]]).
 
-## InstantiateComponent ( component, props, anchor ) {#sec-instantiatecomponent}
+> NOTE: In production builds, the reference implementation omits the component context of an instance whose code contains no call that the compiler considers able to reach a context or lifecycle function. It treats calls of local bindings that are not imports or props, calls of unresolved globals, and tagged templates as unable to reach them. A call through such a binding, for example `const register = reg; register()` where `reg` is an imported function that calls `onMount`, or `const set = setContext; set('k', v)`, then runs in the component context of the parent: the parent's `onMount` callbacks run first, the child's `onMount` cleanups and `onDestroy` callbacks do not run when the child is destroyed, and context set by the child is visible to its later siblings. Development builds are not affected. This specification treats this as a bug of the reference; the tests `15-components/lifecycle-alias-call-ondestroy` and `15-components/context-alias-set-no-leak` are proposed expected failures.
+
+## Creating component instances {#sec-component-instance-creation}
+
+### InstantiateComponent ( component, props, anchor ) {#sec-instantiatecomponent}
 
 InstantiateComponent creates a component instance on the client. *anchor* is the DOM node before which the content of the instance is inserted.
 
@@ -59,7 +63,9 @@ The order in which the expressions of the parent's own template are evaluated re
 
 The calling convention of a component, the arguments with which the runtime calls it and the value it returns, are implementation-defined ([[ref:sec-component-module-exports]]). The reference implementation uses a function called with an anchor node (client) or a renderer (server) and the props object. The following requirement makes it possible to write component wrappers portably:
 
-- [[req:component.function.wrapper]] A function *F* that calls a component *C* with the arguments that *F* receives, in the same order, and returns the result of that call, MUST be usable wherever a component is expected (as the component of a component element, and with `mount`, `hydrate` and `render`) and MUST behave as *C*, with the code of *F* that runs before the call running as part of the instantiation of the instance: in particular it may call `setContext` ([[ref:sec-context]]) and lifecycle functions ([[ref:sec-lifecycle]]), which apply to the instance being created.
+- [[req:component.function.wrapper]] A function *F* that calls a component *C* with the arguments that *F* receives, in the same order, and returns the result of that call, MUST be usable wherever a component is expected (as the component of a component element, and with `mount`, `hydrate` and `render`) and MUST behave as *C*. Context set by *F* with `setContext` before the call MUST be visible to the instance of *C* created by the call and to its descendants.
+
+The code of *F* runs in the component context that is current when *F* is called; it is not the component context of the instance of *C*, which is created by the call. Under `mount`, `hydrate` and `render`, that is the root context created for the mounted tree ([[ref:sec-mount]]), so context set by *F* is visible to that tree only ([[ref:context.mount-isolation]]). Which other instances see context set by *F*, and which instance the lifecycle functions called by *F* apply to, are otherwise implementation-defined (Annex E). The reference implementation runs *F*, when it is the component of a component element, in the component context of the parent instance: context set by *F* is also visible to the later siblings of the element and their descendants, and `onMount` and `onDestroy` callbacks registered by *F* belong to the parent instance.
 
 > EXAMPLE: A wrapper that provides context to the component it mounts:
 >
@@ -85,7 +91,7 @@ InstantiateComponentElement(element, anchor)
 2. If IsDynamicComponentElement(element) is false ([[ref:sec-isdynamiccomponentelement]]), then
    a. Let component be ? Evaluate(the component name expression of element).
    b. Let exports be ? InstantiateComponent(component, props, anchor).
-   c. If element has a `bind:this` directive, perform BindThis(exports, BindingAccessors(directive), parts) ([[ref:sec-bindthis]]).
+   c. If element has a `bind:this` directive *directive*, perform BindThis(exports, BindingAccessors(directive), parts), where parts are the each parts of directive ([[ref:sec-bindthis]]).
    d. Return unused.
 3. Let slot be CreateBranchSlot(anchor) ([[ref:sec-createbranchslot]]).
 4. Perform CreateEffect(block, a closure that performs the following steps when run):
@@ -93,14 +99,15 @@ InstantiateComponentElement(element, anchor)
    b. If component is undefined or null, perform UpdateBranchSlot(slot, null, empty).
    c. Else, perform UpdateBranchSlot(slot, component, a closure with parameter a that performs:
       i. Let exports be ? InstantiateComponent(component, props, a).
-      ii. If element has a `bind:this` directive, perform BindThis(exports, BindingAccessors(directive), parts).)
+      ii. If element has a `bind:this` directive *directive*, perform BindThis(exports, BindingAccessors(directive), parts), where parts are the each parts of directive.)
 5. Return unused.
 ```
 
 The block effect of step 4 depends on the signals read while evaluating the component name expression, and runs again when one of them changes ([[ref:sec-updatebranchslot]]). The same props object is passed to every instance created by the element.
 
 - [[req:component.dynamic.reactive]] In runes mode, the component of a dynamic component element MUST follow the value of its component name expression: when a signal read by that expression changes, the expression is evaluated again.
-- [[req:component.dynamic.switch]] When the new value is a different component (not SameValueZero to the current one), the current instance MUST be destroyed and an instance of the new component MUST be created with the same props; the new instance is inserted at once, while the old one stays in the DOM until its outro transitions (global transitions, [[ref:sec-transitions]]) have finished.
+- [[req:component.dynamic.switch]] When the new value is a different component (not SameValueZero to the current one), the current instance MUST be destroyed and an instance of the new component MUST be created with the same props; the new instance is inserted at once. The branch of the old instance is removed as a removable unit ([[ref:sec-outros]]): it stays in the DOM until the outros of TransitionsOf of that branch ([[ref:sec-transitionsof]]) have finished. These are its global transitions and the local transitions of the elements directly in the branch, which include the elements at the top level of the old instance's template and of child instances rendered at its top level, but not elements inside a nested block. Content inside a nested block stays, without animation, until then.
+
 - [[req:component.dynamic.nullish]] When the value of the component name expression of a dynamic component element is undefined or null, nothing MUST be rendered, and the current instance, if any, is destroyed.
 - [[req:component.dynamic.same]] When the expression is evaluated again and yields the same component, the current instance MUST be kept; its props continue to update in place.
 - [[req:component.bind.this.dynamic]] A `bind:this` directive on a dynamic component element MUST bind the instance exports object of the current instance: after a switch, the new instance.

@@ -2,7 +2,7 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ["lib.reactivity.map.getorinsertcomputed","lib.reactivity.map.getorinsert-tracks"],
-	description: "getOrInsertComputed calls the callback with the key only for an absent key; in a derived it throws before calling it",
+	description: "getOrInsertComputed calls the callback with the key only for an absent key (the throw in a derived is tested by map-unsafe-mutation)",
 	kind: "runtime",
 
 	test({ module: m, assert, flushSync }) {
@@ -23,16 +23,5 @@ export default defineTest({
 		flushSync();
 		assert.deepEqual(log, ['b!', 'B']);
 		stop();
-		const read = m.inDerived(() => {
-			try {
-				map.getOrInsertComputed('c', f);
-				return 'no error';
-			} catch (e) {
-				return e.message;
-			}
-		});
-		assert.match(read(), /state_unsafe_mutation/);
-		assert.deepEqual(calls, ['b']);
-		assert.equal(map.has('c'), false);
 	}
 });

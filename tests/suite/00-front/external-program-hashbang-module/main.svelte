@@ -1,0 +1,2 @@
+<script module>#!x
+</script>

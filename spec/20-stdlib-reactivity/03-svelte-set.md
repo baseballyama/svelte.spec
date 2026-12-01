@@ -33,6 +33,8 @@ SvelteSet(iterable)
 
 - [[req:lib.reactivity.set.constructor]] `new SvelteSet(iterable)` MUST create a set with the distinct elements of iterable in order of first occurrence; with no argument, `undefined` or `null` it MUST create an empty set; a non-iterable argument MUST throw a `TypeError`.
 
+> NOTE: In production mode the reference implementation tests the argument for truthiness instead of comparing it with undefined and null (step 8), so the falsy non-iterable values `0`, `false`, `NaN` and `0n` create an empty set instead of throwing a `TypeError` as `new Set(0)` does. In development mode it validates the argument with `new Set(iterable)` first and therefore conforms. The test `20-stdlib-reactivity/set-constructor-falsy` is a proposed expected failure of the reference implementation.
+
 ## Reading {#sec-svelteset-reading}
 
 ### SvelteSet.prototype.has ( value ) {#sec-svelteset-has}
@@ -97,7 +99,7 @@ SvelteSet(iterable)
 
 ### Methods that read the whole set {#sec-svelteset-read-methods}
 
-For each name *m* of « `forEach`, `isDisjointFrom`, `isSubsetOf`, `isSupersetOf` », `SvelteSet.prototype[m]` is a function that performs the following steps when called with arguments *args*:
+The methods of this clause are installed on `SvelteSet.prototype` by the first call of the `SvelteSet` constructor ([[ref:sec-svelteset-lazy-methods]]). Once a `SvelteSet` has been constructed, for each name *m* of « `forEach`, `isDisjointFrom`, `isSubsetOf`, `isSupersetOf` », `SvelteSet.prototype[m]` is a function that performs the following steps when called with arguments *args*:
 
 ```algorithm
 1. Let set be the this value.
@@ -106,7 +108,7 @@ For each name *m* of « `forEach`, `isDisjointFrom`, `isSubsetOf`, `isSupersetOf
 4. Return ? Call(%Set.prototype%[m], set, args).
 ```
 
-For each name *m* of « `difference`, `intersection`, `symmetricDifference`, `union` », `SvelteSet.prototype[m]` is a function that performs the following steps when called with arguments *args*:
+Once a `SvelteSet` has been constructed, for each name *m* of « `difference`, `intersection`, `symmetricDifference`, `union` », `SvelteSet.prototype[m]` is a function that performs the following steps when called with arguments *args*:
 
 ```algorithm
 1. Let set be the this value.
@@ -175,3 +177,9 @@ The built-in methods access the argument through its `size`, `has` and `keys` pr
 - [[req:lib.reactivity.set.delete-absent]] `delete(v)` where `v` is not an element MUST return false and MUST NOT re-run any reaction; `clear()` of an empty set MUST NOT re-run any reaction.
 
 The other members of `Set.prototype` are inherited unchanged; `SvelteSet.prototype` defines no other methods.
+
+## Installation of the whole-set methods {#sec-svelteset-lazy-methods}
+
+Whether the methods of [[ref:sec-svelteset-read-methods]] are own properties of `SvelteSet.prototype` before the first `SvelteSet` is constructed is implementation-defined. Before then, `SvelteSet.prototype.forEach` and the other names may resolve to the inherited methods of `Set.prototype`, which do not read [[VersionSource]] and do not return a `SvelteSet`. Because these methods can only be called with a `SvelteSet` as the this value once a `SvelteSet` exists, the difference is observable only through the properties of `SvelteSet.prototype` themselves, or by calling them on an object that was created with `SvelteSet.prototype` as its prototype without running the constructor.
+
+- [[req:lib.reactivity.set.methods-installed]] In the client variant, after a `SvelteSet` has been constructed, `SvelteSet.prototype` MUST have own properties `forEach`, `isDisjointFrom`, `isSubsetOf`, `isSupersetOf`, `difference`, `intersection`, `symmetricDifference` and `union`, which are not the methods of `Set.prototype`. They exist even when the host's `Set.prototype` lacks a method of that name ([[ref:sec-svelteset-read-methods]]).

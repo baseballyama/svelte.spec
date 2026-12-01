@@ -14,19 +14,24 @@ The **MathML element names** are `annotation`, `annotation-xml`, `maction`, `mat
 ### IsSvgElement ( element ) {#sec-issvgelement}
 
 ```algorithm
-IsSvgElement(element)
+IsSvgElementByAncestry(element)
 1. If the tag name of element is an SVG element name, return true.
-2. If the tag name is `a` or `title`, then
-   a. If element has an enclosing regular element, return IsSvgElement(the nearest enclosing regular element, walking through blocks, components and special elements).
-   b. If the tag name is `a`, then for each child c of element's content that is a regular element: if IsSvgElement(c) is true and c's tag name is not `svg`, return true.
+2. If the tag name is `a` or `title`, and element has an enclosing regular element in its component (walking towards the root through blocks, snippet blocks, components and special elements), return IsSvgElementByAncestry(the nearest such element).
+3. Return false.
+
+IsSvgElement(element)
+1. If IsSvgElementByAncestry(element) is true, return true.
+2. If the tag name is `a` and element has no nearest enclosing regular element in the sense of [[ref:sec-content-restrictions]] (that walk stops at components, `svelte:element`, `svelte:fragment` and snippet blocks), then for each node c of element's content that is a regular element: if IsSvgElement(c) is true and c's tag name is not `svg`, return true.
 3. Return false.
 ```
+
+The two tests are independent: an `a` element inside a snippet block, a component's children, `svelte:element` or `svelte:fragment` is classified by its children even when an HTML element encloses that construct.
 
 IsMathMLElement(element) is true if and only if the tag name of element is a MathML element name.
 
 - [[req:ns.svg-names]] An element whose tag name is an SVG element name MUST be classified as an SVG element; the comparison is case-sensitive.
-- [[req:ns.svg-a-title]] An `a` or `title` element MUST be classified as an SVG element if its nearest enclosing regular element is an SVG element.
-- [[req:ns.svg-a-children]] An `a` element without an enclosing regular element MUST be classified as an SVG element if one of its child regular elements, other than `svg`, is an SVG element.
+- [[req:ns.svg-a-title]] An `a` or `title` element MUST be classified as an SVG element if its nearest enclosing regular element in its component (found through blocks, snippet blocks, components and special elements) is classified as an SVG element by IsSvgElementByAncestry.
+- [[req:ns.svg-a-children]] An `a` element that has no nearest enclosing regular element in the sense of [[ref:sec-content-restrictions]] (for example at the top level, or directly inside a snippet block or the children of a component, whatever encloses that construct) MUST be classified as an SVG element if one of its child regular elements, other than `svg`, is an SVG element.
 - [[req:ns.mathml-names]] An element whose tag name is a MathML element name MUST be classified as a MathML element.
 
 ## Static semantics: namespace of a fragment {#sec-fragment-namespace}
@@ -70,10 +75,13 @@ The **namespace of a fragment** is InferFragmentNamespace(the namespace of the e
 
 ```algorithm
 ElementNamespace(element, fragmentNamespace)
-1. If the tag name of element is `svg`, return SVG.
-2. If the tag name of element is `math`, return MathML.
-3. Return fragmentNamespace.
+1. If fragmentNamespace is HTML, or element has no enclosing regular element in its component, then
+   a. If the tag name of element is `svg`, return SVG.
+   b. If the tag name of element is `math`, return MathML.
+2. Return fragmentNamespace.
 ```
+
+Inside the content of an SVG or MathML element, an `svg` or `math` element takes the namespace of its fragment, as the HTML parser does for foreign content (a `math` element inside an `svg` element is an SVG element).
 
 - [[req:ns.element]] A regular element MUST be created in the namespace ElementNamespace(element, the namespace of the fragment that contains it).
 - [[req:ns.children-svg]] The children of an SVG element other than `foreignObject` MUST be in the SVG namespace.
@@ -82,11 +90,12 @@ ElementNamespace(element, fragmentNamespace)
 - [[req:ns.children-html]] The children of an element that is neither an SVG nor a MathML element MUST be in the HTML namespace (for example a `rect` written directly inside a `div` is an HTML element).
 - [[req:ns.root-inferred]] A component root fragment (or block branch, component children or snippet body) whose regular elements are all SVG elements MUST be in the SVG namespace, even without a namespace option; a fragment that contains any element that is neither SVG nor MathML is in the HTML namespace.
 - [[req:ns.option]] The compile option `namespace` (or `<svelte:options namespace>`) MUST be used as the namespace of the root fragment when InferFragmentNamespace finds no element to decide it.
-- [[req:ns.svg-root-element]] An `svg` element MUST be in the SVG namespace and a `math` element in the MathML namespace, whatever the namespace of the enclosing fragment.
+- [[req:ns.svg-root-element]] An `svg` element MUST be in the SVG namespace and a `math` element in the MathML namespace when the namespace of its fragment is HTML or it has no enclosing regular element in its component, whatever namespace InferFragmentNamespace gives its fragment.
+- [[req:ns.nested-foreign]] An `svg` or `math` element inside the content of an SVG or MathML element (other than `foreignObject`) MUST be created in the namespace of its fragment: `math` inside `svg` is an SVG element, and `svg` inside `math` is a MathML element.
 
 > NOTE: The inference is a heuristic. In particular, with `namespace: 'svg'`, a root fragment that contains an element that is not an SVG element name (for example a top-level `a`) is nevertheless in the HTML namespace, and the branch of a block inside an `svg` element that contains an unknown element name is in the HTML namespace.
 
-> NOTE: The reference creates the elements of a fragment by parsing an HTML template in the context of the fragment's namespace. When a fragment in the MathML namespace contains an `svg` element, this creates the `svg` element in the MathML namespace, contrary to [[ref:ns.svg-root-element]]; this is a defect of the reference. HTML elements written directly inside SVG elements other than `foreignObject` are restructured by the HTML parser; their rendering is implementation-defined (Annex E).
+> NOTE: The reference creates the elements of a fragment by parsing an HTML template in the context of the fragment's namespace. When InferFragmentNamespace gives a root fragment (or block branch, component children or snippet body) the MathML namespace and it also contains an `svg` element, this creates the `svg` element in the MathML namespace, and when it gives the SVG namespace and the fragment also contains a `math` element (for example `<svg></svg><math><mi>x</mi></math>`), this creates the `math` element and its content in the SVG namespace, contrary to [[ref:ns.svg-root-element]]. Server rendering followed by the HTML parser gives them their own namespace. This is a defect of the reference. The namespace of an `svg` or `math` element at the top level of a block branch, component children or snippet body whose enclosing element (or, across components, whose enclosing element in another component) is an SVG or MathML element is implementation-defined (Annex E). HTML elements written directly inside SVG elements other than `foreignObject` are restructured by the HTML parser; their rendering is implementation-defined (Annex E).
 
 > NOTE: During hydration, the reference adopts the elements that the host HTML parser created from the server output. An element that [[ref:ns.root-inferred]] or [[ref:ns.svg-a-children]] places in the SVG namespace without an enclosing `svg` element is therefore an HTML element after hydration. Which namespace such an element has after hydration is implementation-defined (Annex E).
 

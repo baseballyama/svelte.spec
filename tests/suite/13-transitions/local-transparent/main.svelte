@@ -27,4 +27,5 @@
 	<Dynamic {t} name="dynamic" />
 	<svelte:element this={tag} transition:t>element</svelte:element>
 	{#if show}<p transition:t>nested</p>{/if}
+	<svelte:boundary><p transition:t>boundary</p></svelte:boundary>
 {/if}

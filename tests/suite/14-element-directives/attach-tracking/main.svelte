@@ -2,7 +2,7 @@
 	let color = $state('red');
 	let size = $state(1);
 	function colorize(node) {
-		node.style.color = color;
+		node.setAttribute('data-color', color);
 		console.log('colorize', color);
 		return () => console.log('uncolorize', color);
 	}

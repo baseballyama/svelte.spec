@@ -1,0 +1,97 @@
+---
+id: sec-legacy-reactive-declarations
+title: Reactive statements
+---
+
+A **reactive statement** is a statement of the instance script of a legacy component that runs again whenever the values it depends on change.
+
+## Syntax {#sec-legacy-reactive-syntax}
+
+A reactive statement is an ECMAScript `LabelledStatement` ([ECMA-262 §14.13](https://tc39.es/ecma262/#sec-labelled-statements)) whose label is `$` and which is a direct element of the body of the instance script (the top level of the program, not nested in a block, function or other statement). Its **body** is the labelled statement's `Statement` (an expression statement, a block, an `if` statement, ...). No grammar production is added: the instance script is parsed by `@Program` ([[ref:sec-external-nonterminals]]).
+
+```js
+let count = 0;
+$: doubled = count * 2;
+$: if (doubled > 10) console.log('big');
+```
+
+A labelled statement with label `$` that is not a direct element of the body of the instance script (inside a function or block, or in the module script) is an ordinary labelled statement.
+
+## Static semantics: early errors {#sec-legacy-reactive-early-errors}
+
+- [[req:legacy.reactive.runes-invalid]] In runes mode, a reactive statement is a compile error with code `legacy_reactive_statement_invalid` ([[ref:mode.runes.reactive-statement]]). A statement labelled `$` that is not at the top level of the instance script is not an error in runes mode; it is an ordinary labelled statement.
+- [[req:legacy.reactive.cycle]] It is a compile error with code `reactive_declaration_cycle` if the dependency graph of the reactive statements of a component (defined by [[ref:sec-orderreactivestatements]]) contains a cycle. A statement that reads a binding it also assigns does not by itself form a cycle.
+
+## Static semantics: warnings {#sec-legacy-reactive-warnings}
+
+- [[req:legacy.reactive.invalid-placement]] In legacy mode, the compiler MUST emit the warning `reactive_declaration_invalid_placement` for each statement labelled `$` anywhere in a legacy component that is not a reactive statement: one nested in a block or function of the instance script, one in the module script, or one in a template expression (for example in the body of an arrow function that is the value of an `on:` directive or of an event attribute). Such a statement is an ordinary labelled statement and runs once, when it is reached.
+- [[req:legacy.reactive.module-dependency]] The compiler MUST emit the warning `reactive_declaration_module_script_dependency` for each reference, inside a reactive statement, to a binding of the module script that is reassigned somewhere in the component. A reference to a module-script binding that is never reassigned is not warned about. (Module-script bindings are not reactive, [[ref:legacy.state.module-script]].)
+
+## Static semantics: implicit declarations {#sec-legacy-reactive-implicit}
+
+If the body of a reactive statement is an expression statement whose expression is an assignment expression with operator `=`, and its left-hand side is an identifier or a destructuring pattern, then each identifier of the left-hand side (the identifiers of the pattern, but not of member expressions in it) that
+
+1. does not start with `$`, and
+2. does not resolve to a binding of the instance script, of the module script or of an enclosing scope,
+
+is **implicitly declared**: a `let` binding of that name is declared at the top level of the instance script. An implicitly declared binding is held in a source like legacy state ([[ref:sec-legacy-state-runtime]]), initialized to undefined.
+
+- [[req:legacy.reactive.implicit-declaration]] An assignment `$: name = expression` (or `$: ({ a, b } = expression)`, `$: [a, b] = expression`) to identifiers that are not declared MUST declare them as reactive bindings of the instance script, usable in the template and in other statements. An assignment to an identifier that is already declared assigns that binding; an assignment to a member expression declares nothing.
+
+## Static semantics: dependencies and assignments {#sec-legacy-reactive-dependencies}
+
+For a reactive statement *r*:
+
+- The **dependencies** of *r* are the bindings referenced anywhere in *r* (including inside nested functions) that resolve to a declared binding of the component (not globals), except references that are only the target of an `=` assignment: a reference is excluded when it is the left-hand side of an assignment expression with operator `=`, or when it is contained in that left-hand side through a chain of member expressions only (as the object or as the computed property of each member expression of the chain). For example, in `obj[key] = value` both `obj` and `key` are excluded; in `obj[f(key)] = value`, `key` is not excluded because its parent is a call. A binding counts once even if referenced several times; if any of its references is not excluded, it is a dependency.
+- The **assignments** of *r* are the bindings that are the target of an assignment expression or an update expression anywhere in *r* (including inside nested functions): for an assignment, the identifiers of the left-hand side pattern (a member expression target contributes nothing); for an update expression, the identifier operand or the root identifier of a member expression operand.
+
+Only dependencies that are reactive (legacy state, props, implicitly declared bindings, store subscriptions, imports, `$$props` and `$$restProps`) can cause a re-run.
+
+- [[req:legacy.reactive.dependencies]] A reactive statement MUST run again when one of its reactive dependencies changes, and only then. References inside functions defined in the statement are dependencies; state read only inside a function that is defined elsewhere and called by the statement is not. A binding that is only the target of `=` assignments (directly, or reached from a member expression target through member expressions only, including as a computed key such as `key` in `obj[key] = v`) is not a dependency; the target of a compound assignment or update expression is.
+- [[req:legacy.reactive.store]] A store subscription (`$store`) referenced by a reactive statement MUST be a dependency: the statement runs again when the store's value changes.
+- [[req:legacy.reactive.props]] A prop referenced by a reactive statement MUST be a dependency: the statement runs again when the prop changes.
+- [[req:legacy.reactive.dollar-props]] When a reactive statement references `$$props` or `$$restProps`, it MUST run again when any prop of the component changes.
+
+### OrderReactiveStatements ( statements ) {#sec-orderreactivestatements}
+
+*statements* is the List of the reactive statements of a component, in source order.
+
+```algorithm
+OrderReactiveStatements(statements)
+1. Let edges be a new empty List of pairs of bindings.
+2. For each r of statements, for each a of the assignments of r, for each d of the dependencies of r that is not an assignment of r, append (a, d) to edges.
+3. If the graph whose edges are edges (each binding identified by its name) contains a cycle, throw a compile error with code reactive_declaration_cycle.
+4. Let ordered be a new empty List.
+5. Let Visit(r) be the following steps:
+   a. If ordered contains r, return.
+   b. For each d of the dependencies of r that is not an assignment of r, in order, for each statement s of statements (in source order) that has, among its assignments, a binding with the same name as d, perform Visit(s).
+   c. Append r to ordered.
+6. For each r of statements, in order, perform Visit(r).
+7. Return ordered.
+```
+
+- [[req:legacy.reactive.topological]] Reactive statements MUST run in the order computed by OrderReactiveStatements: a statement that assigns a binding runs before the statements that depend on that binding, even if it comes later in the source; statements that are not ordered by a dependency keep their source order.
+
+> NOTE: The ordering uses only the dependencies and assignments that the compiler sees in the statement. An assignment made inside a function that the statement calls does not order the statement before the statements that read the assigned binding. Conversely, because bindings are matched by name, an assignment to a local binding of a function defined in a statement (`$: { const f = () => { let x; x = 5; }; }`) orders that statement before the statements that depend on a top-level binding named `x`.
+
+## Runtime semantics: client {#sec-legacy-reactive-client}
+
+When the instance script of a legacy component is evaluated, each reactive statement is skipped where it occurs. After the last statement of the instance script has been evaluated (and before the template is instantiated), the runtime performs the following for each reactive statement *r* in the order of OrderReactiveStatements:
+
+1. Create a **reactive statement effect** for *r*: an effect of kind `render` ([[ref:sec-createeffect]]) whose function reads every reactive dependency of *r* (Get of its source; for props, `$$props` and `$$restProps`, every property of the value recursively) and then, unless *r* has already run in the current flush, evaluates the body of *r* with Untrack ([[ref:sec-untrack]]).
+2. Run it immediately, so the statements run once, in order, at initialization.
+
+After these effects, the runtime creates one more effect of kind `render` that, when any reactive statement effect of the component is dirty, runs the dirty ones in the order of OrderReactiveStatements and then marks every statement as not having run in this flush. Writes made by a reactive statement do not reschedule the reactive statement effects or the template effects of the same component; they are seen because those effects run later in the same flush.
+
+- [[req:legacy.reactive.initial-run]] Every reactive statement MUST run once during initialization, after all other statements of the instance script have run and before the template is evaluated, in the order of OrderReactiveStatements. A statement with no reactive dependencies runs only this once.
+- [[req:legacy.reactive.rerun]] When a dependency of a reactive statement changes, the statement MUST run again in the next flush.
+- [[req:legacy.reactive.timing]] Reactive statements MUST run in the flush, before the template of their component is updated: they do not run synchronously when a dependency is assigned, and the DOM of the component still shows the old values while they run.
+- [[req:legacy.reactive.once-per-flush]] A reactive statement MUST run at most once per run of the reactive statement effects of its component, however many of its dependencies changed: changes made before a flush cause one run. When an effect that runs later in the same flush (for example a reactive statement of a child that writes a prop bound with `bind:`) changes a dependency again, the statement MUST run again in that flush.
+- [[req:legacy.reactive.self-invalidation]] A reactive statement that assigns one of its own dependencies MUST NOT run again in the same flush because of that assignment; the new value is used by the template and by later statements.
+- [[req:legacy.reactive.statement-kinds]] The body of a reactive statement MAY be any statement, including a block and an `if` statement; it is executed as written.
+- [[req:legacy.reactive.break]] A `break $;` statement in the body of a reactive statement (outside nested functions and loops) MUST end the current run of the statement, on the client and on the server.
+- [[req:legacy.reactive.writes]] A reactive statement MAY assign any binding, including legacy state read by the template; this is not a `state_unsafe_mutation` error ([[ref:sec-checkmutation]]).
+
+## Runtime semantics: server {#sec-legacy-reactive-server}
+
+- [[req:legacy.reactive.server]] During server rendering, each reactive statement MUST run exactly once, after the other statements of the instance script and before the template is rendered, in the order of OrderReactiveStatements.

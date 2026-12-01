@@ -7,22 +7,26 @@ const styles = (root, selector) =>
 			.map((name) => `${name}: ${el.style.getPropertyValue(name)}${el.style.getPropertyPriority(name) ? ' !important' : ''}`)
 			.sort()
 	);
+const has = (root) => [...root.querySelectorAll('p')].map((el) => el.hasAttribute('style'));
 const parse = (html) => {
 	const template = document.createElement('template');
 	template.innerHTML = html;
 	return template.content;
 };
+const expected_styles = [[], ['color: red'], [], [], []];
+const expected_has = [false, true, false, false, false];
 
 export default defineTest({
 	spec: ["style.no-attribute","style.server"],
-	description: "An element with style: directives, without style attribute, has no style attribute when every value is absent",
+	description: "After mounting, an element with style: directives has no style attribute when it has no declaration, with or without a style attribute",
 	kind: 'runtime',
-	html: "<p></p><p style=\"color: red;\"></p>",
-	test({ target, assert, flushSync }) {
-		assert.deepEqual(styles(target, 'p'), [[],["color: red"]]);
-		assert.equal(target.querySelector('p').hasAttribute('style'), false);
+	test({ target, assert }) {
+		assert.deepEqual(styles(target, 'p'), expected_styles);
+		assert.deepEqual(has(target), expected_has);
 	},
 	testServer({ html, assert }) {
-		assert.deepEqual(styles(parse(html), 'p'), [[],["color: red"]]);
+		const root = parse(html);
+		assert.deepEqual(styles(root, 'p'), expected_styles);
+		assert.deepEqual(has(root), expected_has);
 	}
 });

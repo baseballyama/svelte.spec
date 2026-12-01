@@ -3,15 +3,19 @@ id: sec-reactivity-writes
 title: Writing sources
 ---
 
-## Set ( source, value ) {#sec-set}
+## Writing a source {#sec-reactivity-writing}
 
-Set is what an assignment to a `$state` variable or to a state proxy property does on the client (after the value is wrapped in a state proxy, [[ref:sec-state]]).
+### Set ( source, value ) {#sec-set}
+
+Set is what an assignment to a `$state` variable or to a state proxy property does on the client (after the value is wrapped in a state proxy, [[ref:sec-state]]). The reactive classes of `svelte/reactivity` write their internal sources with Set too.
 
 ```algorithm
 Set(source, value)
 1. Perform ? CheckMutation(source).
-2. Return InternalSet(source, value).
+2. Return InternalSet(source, value, user).
 ```
+
+The runtime also writes some sources of its own with InternalSet(source, value, internal), without CheckMutation: the item and index sources of `{#each}` blocks ([[ref:sec-control-flow]]), the value source of `{#await}` blocks, and the pending count of error boundaries ([[ref:sec-svelte-boundary]]). The second argument of InternalSet, the **origin** of the write, only matters while a batch traverses the effect tree ([[ref:sec-markreactions]]).
 
 ### CheckMutation ( source ) {#sec-checkmutation}
 
@@ -29,34 +33,38 @@ CheckMutation(source)
 - [[req:reactivity.set.unsafe-mutation.block]] Writing a source while a block effect evaluates the expression of a control-flow block (for example the condition of `{#if}`) MUST throw a runtime error with code `state_unsafe_mutation`.
 - [[req:reactivity.set.unsafe-mutation.owned]] Writing a source that the running derived created during the same evaluation MUST NOT throw.
 - [[req:reactivity.set.unsafe-mutation.untracked]] A write made inside `untrack` while a derived runs MUST NOT throw `state_unsafe_mutation`.
-- [[req:reactivity.set.effects-may-write]] Writes made while a `user`, `pre` or `render` effect runs (including the functions of template expressions) are allowed. They schedule the affected effects like any other write.
+- [[req:reactivity.set.unsafe-mutation.eager]] A write made while an eager effect runs (for example in the callback of `$inspect(...).with`, which runs untracked) MUST throw a runtime error with code `state_unsafe_mutation`, even inside `untrack`. The error propagates out of the write that ran the eager effect ([[ref:sec-reactivity-effect-kinds]]).
+- [[req:reactivity.set.effects-may-write]] Writes made by code that a `user`, `pre` or `render` effect runs directly are allowed; they schedule the affected effects like any other write. For a render effect this includes code reached from a template expression that the render effect evaluates itself (for example a getter reached by a member access in an expression tag). A template expression that the template memoizes in a derived (an expression that contains a call, [[ref:sec-state-unsafe-mutation]]) is evaluated by that derived, so a write made while it is evaluated throws `state_unsafe_mutation` ([[ref:reactivity.set.unsafe-mutation.derived]]).
 
 > NOTE: The `state_unsafe_mutation` rule keeps deriveds and block expressions free of side effects on state, so that their evaluation, which may happen at any time a value is needed, never invalidates other reactions. A render effect that writes a source it reads invalidates itself forever and ends in `effect_update_depth_exceeded` ([[ref:batch.depth-exceeded]]).
 
-### InternalSet ( source, value ) {#sec-internalset}
+### InternalSet ( source, value, origin ) {#sec-internalset}
 
 ```algorithm
-InternalSet(source, value)
-1. If source.[[IsError]] is false and source.[[Equals]](value, source.[[Value]]) is true, return value.
+InternalSet(source, value, origin)
+1. If source.[[IsError]] is false and source.[[Equals]](value, source.[[Value]]) is true, then
+   a. If InTeardown is true, perform TeardownWrite(source) ([[ref:sec-teardownwrite]]).
+   b. Return value.
 2. Let batch be EnsureBatch() ([[ref:sec-ensurebatch]]).
 3. If source is a derived whose [[Status]] is dirty and that has no assigned value, perform ExecuteDerived(source) (this is the assignment to a writable derived, [[ref:sec-derived]]).
-4. Perform RecordPreviousValue(batch, source) ([[ref:sec-teardown-view]]).
+4. Perform RecordPreviousValue(batch, source) ([[ref:sec-recordpreviousvalue]]).
 5. Set source.[[Value]] to value, source.[[IsError]] to false and source.[[Version]] to NewVersion().
 6. If source is a derived, mark the value as assigned (it holds until a dependency of the derived changes, [[ref:sec-derived]]).
-7. Perform MarkReactions(source, dirty).
-8. If the runes flag is true, ActiveEffect is not null, ActiveEffect is not a branch or root effect, and ActiveEffect is running and its status is `clean`, then
-   a. Append source to the writes of the run of ActiveEffect ([[ref:sec-scheduleselfinvalidation]]).
+7. Perform MarkReactions(source, dirty, origin).
+8. If the runes flag is true, ActiveEffect is not null, ActiveEffect is not a branch or root effect, and ActiveEffect.[[Status]] is `clean`, then
+   a. Let run be the run record of the innermost UpdateReaction in progress ([[ref:sec-updatereaction]]), if any.
+   b. If run is not null, append source to run.[[Writes]] ([[ref:sec-scheduleselfinvalidation]]).
 9. Return value.
 ```
 
 Set returns the written value; the assignment expression evaluates to it.
 
-- [[req:reactivity.set.schedules]] A write that changes a source MUST NOT run any effect synchronously (other than eager effects, [[ref:sec-reactivity-effect-kinds]]): the effects that depend on the source are scheduled in the current batch and run when the batch is flushed. The DOM is not updated before the flush.
+- [[req:reactivity.set.schedules]] A write that changes a source MUST NOT run any effect synchronously (other than eager effects, [[ref:sec-reactivity-effect-kinds]], and the eager re-run of block effects during the user effects of a flush, [[ref:sec-runusereffects]]): the effects that depend on the source are scheduled and run when the batch is flushed. The DOM is not updated before the flush.
 
-### MarkReactions ( signal, status ) {#sec-markreactions}
+### MarkReactions ( signal, status, origin ) {#sec-markreactions}
 
 ```algorithm
-MarkReactions(signal, status)
+MarkReactions(signal, status, origin)
 1. For each reaction r of signal.[[Reactions]], do
    a. If the runes flag is false and r is ActiveEffect, continue (legacy mode, [[ref:sec-annex-b-legacy]]).
    b. If r is an eager effect, then
@@ -64,15 +72,24 @@ MarkReactions(signal, status)
       ii. Add r to the eager effects to run once the write completes ([[ref:sec-reactivity-effect-kinds]]).
    c. Else, if r is a derived, then
       i. If r.[[Status]] is not dirty, set r.[[Status]] to status.
-      ii. Perform MarkReactions(r, maybe-dirty).
-   d. Else, if r.[[Status]] is not dirty, perform ScheduleEffect(r, status) ([[ref:sec-scheduleeffect]]).
+      ii. Perform MarkReactions(r, maybe-dirty, origin).
+   d. Else, if r.[[Status]] is not dirty, then
+      i. If r is a block effect and EagerBlocks is not null, set r.[[Status]] to status and append r to EagerBlocks if it is not already in it ([[ref:sec-runusereffects]]).
+      ii. If origin is user and TraversalUpdates is not null, then
+          1. Set r.[[Status]] to status.
+          2. Append r to TraversalUpdates ([[ref:sec-processbatch]]).
+      iii. Else, perform ScheduleEffect(r, status) ([[ref:sec-scheduleeffect]]).
 ```
 
 Marking never evaluates a derived. A derived reachable from the source through several paths is marked once per path; the result does not depend on the number of paths.
 
+TraversalUpdates is not null while a batch traverses the effect tree (step 3 of ProcessBatch). A write made by user code at that time (for example by a `pre` effect) marks the effects it affects as dirty without scheduling them: the traversal in progress runs those that it has not visited yet, and the others are scheduled in a new batch after the traversal ([[ref:reactivity.effect.invalidated-during-traversal]]). A write made by the runtime itself at that time (origin internal, for example when an `{#each}` block updates the item sources of its items) schedules the affected effects in the batch being processed, which traverses the tree again.
+
 ## Self-invalidation {#sec-reactivity-self-invalidation}
 
 An effect that writes a source and also depends on it must run again, otherwise the effect would not observe its own write the next time it runs. While the effect runs, the edge from the source to the effect may not exist yet (it is created when the run ends), so the writes of the run are recorded (step 8 of InternalSet) and checked afterwards.
+
+The writes recorded for a run include the writes recorded for the runs nested in it: when a run of a reaction ends normally inside the run of another reaction (for example a child effect created and run synchronously, or a derived evaluated, while a parent effect runs), its writes are appended to the writes of the enclosing run ([[ref:sec-updatereaction]]).
 
 ### ScheduleSelfInvalidation ( effect, writes ) {#sec-scheduleselfinvalidation}
 
@@ -82,15 +99,23 @@ This operation is performed at the end of a successful run of effect ([[ref:sec-
 ScheduleSelfInvalidation(effect, writes)
 1. For each source s of writes, do
    a. If experimental async mode is off and s is an owned source of the run, continue.
-   b. Perform Reach(s, true).
+   b. Perform ReachSelfInvalidation(effect, s, true).
 2. Return unused.
-
-where Reach(signal, direct) is:
-1. For each reaction r of signal.[[Reactions]], do
-   a. If r is a derived, perform Reach(r, false).
-   b. Else, if r is effect, perform ScheduleEffect(effect, dirty if direct is true, maybe-dirty otherwise).
 ```
 
-- [[req:reactivity.set.self-invalidation]] If, during a run, an effect changes a source and, at the end of that run, the effect depends on that source (directly, or through deriveds whose value then changes), the effect MUST be scheduled to run again in the same flush. This holds whether the write came before or after the read. A write to a source the effect does not depend on after the run does not schedule it.
+### ReachSelfInvalidation ( effect, signal, direct ) {#sec-reachselfinvalidation}
+
+```algorithm
+ReachSelfInvalidation(effect, signal, direct)
+1. For each reaction r of signal.[[Reactions]], do
+   a. If r is a derived, perform ReachSelfInvalidation(effect, r, false).
+   b. Else, if r is effect, perform ScheduleEffect(effect, dirty if direct is true, maybe-dirty otherwise).
+2. Return unused.
+```
+
+Since the edges were committed at the end of the run, an effect that reads the source through a derived is scheduled `maybe-dirty`, and IsDirty then decides: the effect runs again only if the derived, brought up to date, has a version different from the one the run recorded, which is the derived's version at the end of the run.
+
+- [[req:reactivity.set.self-invalidation]] If, during a run, an effect changes a source and, at the end of that run, the effect depends on that source directly, the effect MUST be scheduled to run again in the same flush, whether the write came before or after the read. If the effect depends on the source only through deriveds, it MUST run again only if one of those deriveds, brought up to date, has a value different from the one it had at the end of the run: a write made after the run read the derived re-runs the effect, a write made before the read (whose effect the run already saw) does not. A write to a source the effect does not depend on after the run does not schedule it.
+- [[req:reactivity.set.self-invalidation.nested]] Writes made by a run nested in the run of an effect (for example by a child `$effect.pre` that runs synchronously when the parent creates it) MUST count as writes of the enclosing run: if the parent depends on the written source at the end of its run, it runs again.
 
 > NOTE: An effect such as `$effect(() => { if (count < 3) count++; })` therefore runs until the condition stops it (here four times). An effect that always changes a source it reads never stops, and the flush ends with `effect_update_depth_exceeded` ([[ref:batch.depth-exceeded]]).

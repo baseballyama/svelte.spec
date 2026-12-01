@@ -19,13 +19,13 @@ The **local keyframes names** of a component are the names of its keyframes at-r
 In the effective style sheet ([[ref:sec-effective-style-sheet]]):
 
 1. The name of a keyframes at-rule whose name begins with `-global-` is that name without the `-global-` prefix.
-2. The name of a keyframes at-rule whose name is a local keyframes name is replaced by a **scoped keyframes name**: a name that is the same for every keyframes at-rule and reference with the same local name in the component, and that differs from that local name and from the scoped keyframes names of every other component.
+2. The name of a keyframes at-rule whose name is a local keyframes name is replaced by a **scoped keyframes name**: a name that is the same for every keyframes at-rule and reference with the same local name in the component, and that differs from that local name and from the scoped keyframes names of every other component compiled with a different `filename` option.
 3. The names of other keyframes at-rules (inside global blocks) are unchanged.
 4. In every declaration (in any rule, including global rules and rules in global blocks) whose property, ASCII-lowercased and without a vendor prefix, is `animation` or `animation-name`, each token of the value delimited by white space, `,`, `;` or `}` that is equal to a local keyframes name is replaced by the corresponding scoped keyframes name. Other tokens, and names that are not local keyframes names (including the names of `-global-` keyframes), are unchanged.
 
 - [[req:css.keyframes.scoped]] A keyframes at-rule of a component MUST be renamed to a scoped keyframes name that differs from the name written in the style sheet, so that it does not apply to animations of elements outside the component that use the written name.
 - [[req:css.keyframes.reference]] In `animation` and `animation-name` declarations of the component's style sheet (with or without a vendor prefix, in any letter case), a reference to a local keyframes name MUST refer to the scoped keyframes name, whether the keyframes at-rule appears before or after the declaration.
-- [[req:css.keyframes.per-component]] Two components that define keyframes with the same name MUST get different scoped keyframes names.
+- [[req:css.keyframes.per-component]] Two components that define keyframes with the same name and are compiled with different `filename` options (and without a `cssHash` option) MUST get different scoped keyframes names ([[ref:css.scope.per-component]]).
 - [[req:css.keyframes.global-prefix]] A keyframes at-rule whose name begins with `-global-` MUST define keyframes with the name without that prefix, which animations anywhere in the document (including other components) can use.
 - [[req:css.keyframes.global-block]] A keyframes at-rule inside a global block MUST keep its name, and references to that name are not rewritten.
 - [[req:css.keyframes.unknown]] A reference to a name that is not a local keyframes name MUST be left unchanged.

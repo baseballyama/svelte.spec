@@ -22,6 +22,7 @@ Subscribe(store, run)
 4. Return result.
 ```
 
+- [[req:store.sub.subscribe-untracked]] `subscribe` MUST be called as by Untrack (step 1 of Subscribe): a derived or effect whose evaluation first subscribes to a store MUST NOT depend on the signals that `subscribe` reads.
 - [[req:store.sub.contract-function]] When `subscribe` returns a function, calling the unsubscriber returned by Subscribe MUST call that function.
 - [[req:store.sub.contract-object]] When `subscribe` returns an object with an `unsubscribe` method, calling the unsubscriber returned by Subscribe MUST call that method with the object as the `this` value.
 - [[req:store.sub.contract-nullish]] When `subscribe` returns `undefined` or `null`, Subscribe, and therefore the evaluation of the store subscription that called it, MUST throw a `TypeError`.
@@ -48,11 +49,12 @@ ClassifyDollarReferences(component)
    d. If IsStoreSubscription(N, D, component) is false, then
       i. N is a rune reference (see [[ref:sec-runes]]). Continue with the next name.
    e. For each reference r in refs, if ResolveBinding(S, the scope of r) is a binding that is declared neither in the module scope nor in the instance scope, throw a compile error with code `store_invalid_scoped_subscription`.
-   f. If the runes option is not false, then
+   f. If S is not an IdentifierName, throw a compile error with code `global_reference_invalid` ([[ref:store.sub.global]]).
+   g. If the runes option is not false, then
       i. If D is unresolved and the first code unit of S is an ASCII lowercase letter (`a` to `z`), throw a compile error with code `global_reference_invalid`.
       ii. Else, if D is not unresolved and N is a rune name, then for each reference r in refs whose parent node is a call expression, emit a warning with code `store_rune_conflict`.
-   g. For each reference r in refs that occurs in the module script, unless N is a rune name and r is the callee of a call expression, throw a compile error with code `store_invalid_subscription`.
-   h. Declare in the instance scope a binding named N whose declaration form is "store subscription" and whose store is S.
+   h. For each reference r in refs that occurs in the module script, unless N is a rune name and r is the callee of a call expression, throw a compile error with code `store_invalid_subscription`.
+   i. Declare in the instance scope a binding named N whose declaration form is "store subscription" and whose store is S.
 ```
 
 ### IsStoreSubscription ( N, D, component ) {#sec-isstoresubscription}
@@ -73,11 +75,14 @@ IsStoreSubscription(N, D, component)
 
 - [[req:store.sub.declared-store]] A dollar reference whose store name is declared at the top level of the instance script or the module script, or by an import declaration, and that is not a rune reference by IsStoreSubscription, MUST be treated as a store subscription in the instance script and in the template.
 - [[req:store.sub.rune-name-undeclared]] When the runes option is not `false`, a dollar reference whose name is a rune name and whose store name is not declared at the top level is a rune reference, not a store subscription.
-- [[req:store.sub.rune-name-declared]] A dollar reference whose name is a rune name and whose store name is declared at the top level (other than by a rune call) MUST be treated as a store subscription. In particular, `$state` is a store subscription when `state` is a top-level `const`, `let`, function, class or import binding, or a prop declared by `$props()` destructuring.
-- [[req:store.sub.rune-declared-by-rune]] A dollar reference whose name is a rune name and whose store name is declared by a rune call other than `$props()` (for example `let state = $state(0)`), or by `$props()` when the store name is `props`, is a rune reference.
-- [[req:store.sub.derived-import]] `$derived` is a rune reference when `derived` is imported from `svelte/store`, and a store subscription when `derived` is imported from any other module.
+- [[req:store.sub.rune-name-declared]] When the runes option is not `false`, a dollar reference whose name is a rune name and whose store name is declared at the top level (other than by a rune call) MUST be treated as a store subscription. In particular, `$state` is a store subscription when `state` is a top-level `const`, `let`, function, class or import binding, or a prop declared by `$props()` destructuring.
+- [[req:store.sub.rune-declared-by-rune]] When the runes option is not `false`, a dollar reference whose name is a rune name and whose store name is declared by a rune call other than `$props()` (for example `let state = $state(0)`), or by `$props()` when the store name is `props`, is a rune reference.
+- [[req:store.sub.derived-import]] When the runes option is not `false`, `$derived` is a rune reference when `derived` is imported from `svelte/store`, and a store subscription when `derived` is imported from any other module.
 - [[req:store.sub.runes-false]] When the runes option is `false`, every dollar reference MUST be treated as a store subscription, including one whose store name is not declared, which then subscribes to a global reference.
-- [[req:store.sub.global]] When the runes option is not false and the store name is not declared at the top level, a dollar reference whose store name starts with an ASCII lowercase letter is an early error with code `global_reference_invalid`; any other such dollar reference (for example `$Foo` or `$_foo`) MUST be treated as a store subscription to the global reference of the store name.
+- [[req:store.sub.legacy-reassigned-let]] In legacy mode, when the store name *S* of a store subscription resolves to a binding declared by `let` at the top level of the instance script or of the module script (not a prop, [[ref:sec-legacy-props]]) and that binding is assigned anywhere in the component, the binding MUST be legacy state ([[ref:sec-islegacystate]]), even when the template does not reference it and even when it is declared in the module script. Reassigning it therefore re-evaluates the store subscription at the next flush: the previous store is unsubscribed, the new store is subscribed, and everything that reads `$S` is updated. In runes mode no such promotion happens: reassigning a `let` binding that is not declared with a rune does not update anything that reads `$S`.
+- [[req:store.sub.global]] When the runes option is not false and the store name is not declared at the top level, a dollar reference whose store name starts with an ASCII lowercase letter is an early error with code `global_reference_invalid`; any other such dollar reference whose store name is an *IdentifierName* (for example `$Foo` or `$_foo`) MUST be treated as a store subscription to the global reference of the store name. A dollar reference whose store name is not an *IdentifierName* (for example `$1foo`, whose store name `1foo` starts with a digit) cannot denote a store; in either mode, it is an early error with code `global_reference_invalid`.
+
+> NOTE: The reference implementation checks only whether the first character of the store name is an ASCII lowercase letter. It accepts `$1foo` and emits a subscription to `1foo`, which is not valid ECMAScript, so the generated code fails to load. This is a defect of the reference implementation.
 
 ### Static semantics: early errors {#sec-store-subscriptions-early-errors}
 
@@ -115,13 +120,14 @@ StoreGet(instance, N, store)
       ii. Set record.[[Unsubscribe]] to a function that does nothing.
    d. Else,
       i. Let first be true.
-      ii. Let run be a new function of one argument v that does: if first is true, set the value of record.[[Source]] to v without notifying its dependents; otherwise perform Set(record.[[Source]], v).
+      ii. Let run be a new function of one argument v that does: if first is true, set the value of record.[[Source]] to v without notifying its dependents (see [[ref:store.sub.initial-sync-values]]); otherwise perform Set(record.[[Source]], v).
       iii. Set record.[[Unsubscribe]] to ? Subscribe(store, run).
       iv. Set first to false.
 4. If instance has been destroyed and store is neither undefined nor null, return the value obtained by subscribing to store, reading the value passed to run, and unsubscribing immediately.
 5. Return Get(record.[[Source]]).
 ```
 
+- [[req:store.sub.initial-sync-values]] Values that the store passes to the subscriber synchronously during the first call to `subscribe` for a store value MUST be written to the source without notifying its dependents (step 3.d.ii of StoreGet). Such writes are therefore allowed during the evaluation of a derived (they are not unsafe mutations, [[ref:sec-reactivity]]), and the store subscription evaluates to the last of these values.
 - [[req:store.sub.value]] Evaluating a store subscription MUST return the most recent value that the store passed to the subscriber.
 - [[req:store.sub.update]] Reading a store subscription in a template expression, a derived or an effect MUST make it depend on the store: when the store calls the subscriber with a new value after the subscription was established, the dependents MUST be updated as if a source had been set.
 - [[req:store.sub.equality]] The source of a store subscription MUST compare values with SafeEquals: when the store calls the subscriber again with the object it passed last, the dependents MUST be updated; when it calls it again with the same primitive value, or with `NaN` after `NaN`, they MUST NOT be updated.
@@ -151,10 +157,11 @@ A store subscription may be the target of an assignment ([[ref:sec-assignments]]
 
 > NOTE: The reference implementation accepts a store subscription as the head of a `for-in` or `for-of` statement, but the generated code puts a call in the head and fails to load. This is a defect of the reference implementation.
 
-- [[req:store.sub.each-item-mutation]] When the collection expression of an each block references a store subscription `$name`, an assignment or a `bind:` write whose target is a context binding of that block, or a member expression rooted at one, MUST, after performing the write, call `store.set` with the current value of `$name`. In runes mode only member targets are possible ([[ref:scope.assign.each-item]]); in legacy mode, assigning the context binding writes the element of the collection ([[ref:sec-legacy-each-item-assignment]]) before `set` is called.
+- [[req:store.sub.each-item-mutation]] On the client, when the collection expression of an each block references a store subscription `$name`, an assignment or a `bind:` write whose target is a context binding of that block, or a member expression rooted at one, MUST, after performing the write, call `store.set` with the current value of `$name`. In runes mode only member targets are possible ([[ref:scope.assign.each-item]]); in legacy mode, assigning the context binding writes the element of the collection ([[ref:sec-legacy-each-item-assignment]]) before `set` is called.
 
-When the collection expression references more than one store subscription, which of them [[ref:store.sub.each-item-mutation]] applies to is implementation-defined.
+When the collection expression references more than one store subscription, which of them [[ref:store.sub.each-item-mutation]] applies to is implementation-defined. During server rendering, whether such a write calls `store.set` is implementation-defined; the reference implementation does not call it.
 - [[req:store.sub.bind]] A `bind:` directive whose expression is `$name` (or a member expression rooted at `$name`) MUST write through these rules: setting the bound value calls `store.set`.
+- [[req:store.sub.bind-component-mutation]] When a prop of a child component is bound to a store subscription (`<Child bind:form={$form} />`, [[ref:sec-bind-directive]]) and the child mutates the prop's value (an assignment whose target is a member expression rooted at the prop, on a value that is not a state proxy), the runtime MUST call `store.set` with the prop's current value, so that everything in the parent that reads `$form` is updated. This is an exception to [[ref:props.mutate.plain]]: the same mutation of a prop bound to a binding that is not a store subscription (for example `$state.raw`) updates nothing.
 
 ## Runtime semantics: server {#sec-store-subscriptions-server}
 

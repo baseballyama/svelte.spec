@@ -15,7 +15,20 @@ The grammar of embedded JavaScript is the ECMAScript 2025 syntactic grammar ([[r
 
 WHATWG, *HTML Living Standard*. [https://html.spec.whatwg.org/multipage/](https://html.spec.whatwg.org/multipage/)
 
-In particular: [void elements](https://html.spec.whatwg.org/multipage/syntax.html#void-elements), [optional tags](https://html.spec.whatwg.org/multipage/syntax.html#optional-tags), [named character references](https://html.spec.whatwg.org/multipage/named-characters.html#named-character-references), [the `template` element](https://html.spec.whatwg.org/multipage/scripting.html#the-template-element), [custom elements](https://html.spec.whatwg.org/multipage/custom-elements.html), [boolean attributes](https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#boolean-attributes), and [ASCII whitespace](https://infra.spec.whatwg.org/#ascii-whitespace) as defined by WHATWG Infra.
+In particular: [void elements](https://html.spec.whatwg.org/multipage/syntax.html#void-elements), [optional tags](https://html.spec.whatwg.org/multipage/syntax.html#optional-tags), [named character references](https://html.spec.whatwg.org/multipage/named-characters.html#named-character-references), [the `template` element](https://html.spec.whatwg.org/multipage/scripting.html#the-template-element), [custom elements](https://html.spec.whatwg.org/multipage/custom-elements.html), [boolean attributes](https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#boolean-attributes).
+
+## Infra {#sec-normative-references-infra}
+
+WHATWG, *Infra Living Standard*. [https://infra.spec.whatwg.org/](https://infra.spec.whatwg.org/)
+
+In particular: [ASCII case-insensitive](https://infra.spec.whatwg.org/#ascii-case-insensitive) (used by the case-insensitive literals of [[ref:sec-grammar-notation-expressions]]), [ASCII whitespace](https://infra.spec.whatwg.org/#ascii-whitespace), and [code point](https://infra.spec.whatwg.org/#code-point).
+
+## SVG and MathML {#sec-normative-references-svg-mathml}
+
+- W3C, *Scalable Vector Graphics (SVG) 2*. [https://www.w3.org/TR/SVG2/](https://www.w3.org/TR/SVG2/)
+- W3C, *MathML Core*. [https://www.w3.org/TR/mathml-core/](https://www.w3.org/TR/mathml-core/)
+
+They define the SVG and MathML elements that a component may contain, which are created in the SVG namespace and the MathML namespace (the `namespace` compile option and `<svelte:options namespace>` select the namespace of the template, [[ref:sec-markup]]). Where an element is used in HTML syntax, the [foreign elements](https://html.spec.whatwg.org/multipage/syntax.html#foreign-elements) rules of the HTML Standard apply.
 
 ## DOM {#sec-normative-references-dom}
 

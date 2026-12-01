@@ -47,16 +47,24 @@ ComponentStaticAttributeValue ::= "\"" [^"]* "\"" / "'" [^']* "'"
     / [^>\t\n\u{B}\f\r \u{A0}\u{1680}\u{2000}-\u{200A}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}\u{FEFF}]+
 ```
 
-The attributes of a top-level `script` or `style` start tag are **static attributes**: their values are plain text, never expression tags. `{` has no special meaning in them; `<script lang={x}>` has an attribute `lang` whose value is the text `{x}`. The **name** of a static attribute is the text matched by `ComponentStaticAttributeName`. Its **value** is absent when there is no `=` (a boolean attribute); otherwise it is the text matched by `ComponentStaticAttributeValue` without the enclosing quotes, in which character references are decoded as in an attribute value ([[ref:sec-markup]]).
+The attributes of a top-level `script` or `style` start tag are **static attributes**: their values are plain text, never expression tags. `{` has no special meaning in them; `<script lang={x}>` has an attribute `lang` whose value is the text `{x}`. The **name** of a static attribute is the text matched by `ComponentStaticAttributeName`. Its **value** is absent when there is no `=` (a boolean attribute). Otherwise, let *v* be the text matched by `ComponentStaticAttributeValue`; if the first code point of *v* is `"` or `'`, remove the first code point and, if any code point remains, the last code point of *v*. The value is *v* with character references decoded as in an attribute value ([[ref:sec-markup]]).
+
+> NOTE: The quote removal depends only on the first code point. For a value matched by one of the quoted alternatives it removes the enclosing quotes. A value matched by the unquoted alternative can also begin with a quote when its quotes do not match: in `<script context="module'>`, followed by no other `"` before the end of the start tag, `ComponentStaticAttributeValue` matches `"module'` and the value is `module`.
+
+- [[req:source.static-attribute.value-quotes]] The value of a static attribute MUST be computed as above: `<script context="module'>` (with no later `"` in the start tag) has a `context` attribute with value `module` and is a module script.
 
 The **content** of a `ScriptElement` is the text matched by `@Program`: everything up to the first occurrence of `</script` followed by optional white space and `>`, parsed as an ECMAScript *Module* ([[ref:sec-external-nonterminals]]). An occurrence of `</script>` inside a string literal, template literal or comment of the script ends the script all the same.
 
 - [[req:source.script.static-attributes]] The attribute values of a top-level `script` element MUST be read as static text; an expression tag syntax in such a value is not evaluated.
 - [[req:source.script.end-tag]] The content of a top-level `script` element MUST end at the first `</script`, followed by optional white space and `>`, regardless of JavaScript syntax.
 - [[req:source.script.self-closing]] A top-level `script` element MUST have an end tag: `<script />` is a syntax error with code `expected_token`.
-- [[req:source.script.unclosed]] A top-level `script` element whose end tag is missing is a syntax error with code `element_unclosed`.
+- [[req:source.script.unclosed]] A top-level `script` element whose start tag is followed by at least one code point of [[Source]] ([[ref:sec-preprocesscomponentsource]]) but no `</script` end tag is a syntax error with code `element_unclosed`.
+- [[req:source.script.eof]] If [[Source]] ends inside the start tag of a top-level `script` element (for example `<script` or `<script lang="ts"`), or immediately after the `>` of that start tag (for example a component that ends with `<script>` followed only by white space, which is trimmed), it is a syntax error with code `unexpected_eof`.
 - [[req:source.script.js-parse-error]] Content of a top-level `script` element that is not a well-formed ECMAScript *Module* (TypeScript-extended when [TS] is true) is a syntax error with code `js_parse_error`.
 - [[req:source.static-attribute.quote]] A quote character immediately following a static attribute name or value (for example `<script lang"ts">`) is a syntax error with code `expected_token`.
+- [[req:source.static-attribute.missing-value]] An `=` after a static attribute name that is not followed, after optional white space, by a `ComponentStaticAttributeValue` (for example `<script lang=>` or `<style media=>`) is a syntax error with code `expected_attribute_value`.
+- [[req:source.static-attribute.space-before-equals]] White space between a static attribute name and `=` is not permitted: in `<script lang ="ts">`, the `=` is neither the start of an attribute name nor `>`, and the start tag is a syntax error with code `expected_token`.
+- [[req:source.static-attribute.eof]] If [[Source]] ends inside the start tag of a top-level `script` or `style` element, the code is `unexpected_eof` ([[ref:source.script.eof]], [[ref:source.style.eof]]).
 
 ### Style element {#sec-style-element}
 
@@ -67,8 +75,10 @@ StyleElement ::= "<style" !ComponentTagNameChar _ (ComponentStaticAttribute _)* 
 The **content** of a `StyleElement` is the style sheet matched by `@StyleSheet` ([[ref:sec-external-nonterminals]], [[ref:sec-styling]]). The `>` of the end tag may be omitted.
 
 - [[req:source.style.self-closing]] A top-level `style` element MUST have an end tag: `<style />` is a syntax error with code `expected_token`.
-- [[req:source.style.unclosed]] A top-level `style` element whose end tag is missing is a syntax error with code `expected_token`.
-- [[req:source.style.end-tag-gt]] The `>` of the end tag of a top-level `style` element MAY be omitted: `<style>...</style` at the end of the source text is accepted.
+- [[req:source.style.unclosed]] A top-level `style` element whose content is a well-formed style sheet up to the end of [[Source]] (including an empty one) and that has no `</style` end tag is a syntax error with code `expected_token`.
+- [[req:source.style.unclosed-invalid-content]] If the text after the start tag of a top-level `style` element that has no `</style` end tag is not a well-formed style sheet (for example because markup follows it), the code is that of the style sheet syntax error ([[ref:sec-styling]]); for example `<style>` followed by `<h1>Hello</h1>` is rejected with `css_expected_identifier`.
+- [[req:source.style.eof]] If [[Source]] ends inside the start tag of a top-level `style` element (for example `<style`), it is a syntax error with code `unexpected_eof`.
+- [[req:source.style.end-tag-gt]] The `>` of the end tag of a top-level `style` element MAY be omitted, at the end of the source text or anywhere else: whatever follows `</style` (after optional white space, when no `>` follows) is template content. For example, in `<p>a</p><style>p{}</stylex` the text `x` is a text node of the template.
 - [[req:source.style.attributes]] The attributes of a top-level `style` element are static attributes and are not validated: any names and values are accepted and have no meaning.
 
 ## Static semantics: early errors {#sec-component-structure-early-errors}
@@ -88,6 +98,27 @@ The checks of a single `script` element are made in attribute order; for each at
 
 - [[req:source.script.unknown-attribute]] The compiler MUST emit a warning with code `script_unknown_attribute` for each attribute of a top-level `script` element whose name is not one of `context`, `generics`, `lang`, `module` (and that is not a reserved name, which is an error).
 - [[req:source.script.context-deprecated]] The compiler MUST emit a warning with code `script_context_deprecated` if the component is in runes mode ([[ref:sec-mode-determination]]) and its module script has a `context` attribute. No warning is emitted in legacy mode.
+
+### svelte-ignore comments before a script {#sec-script-svelte-ignore}
+
+An HTML comment of the template can suppress warnings in a top-level script ([[ref:sec-svelte-ignore]]). The comment that applies to a top-level `script` element is found by ScriptIgnoreComment.
+
+#### ScriptIgnoreComment ( script ) {#sec-scriptignorecomment}
+
+```algorithm
+ScriptIgnoreComment(script)
+1. Let nodes be the list of top-level nodes of the template (including a `<svelte:options>` element, but not the top-level `script` and `style` elements) whose source text precedes the start tag of script, in source order.
+2. If nodes is empty, return none.
+3. If the last element of nodes does not end immediately before the `<` of the start tag of script, return none.
+4. For each element n of nodes, in reverse source order, do
+   a. If n is a comment, return n.
+   b. If n is not a text node, or its data contains a code point that is not WhiteSpace or LineTerminator, return none.
+5. Return none.
+```
+
+- [[req:source.script.svelte-ignore]] If ScriptIgnoreComment(*script*) is a `svelte-ignore` comment *c*, the compiler MUST NOT emit, for code of *script* (the instance script or the module script), the warnings of static analysis whose codes are in SvelteIgnoreCodes(*t*, *runes*), where *t* is the code list text of *c* ([[ref:sec-svelteignorecodes]]). This applies to the whole script, whatever the distance between the comment and the code that would cause the warning.
+- [[req:source.script.svelte-ignore-scope]] Only the nearest preceding node counts: a comment that is separated from the script by an element, an expression tag, non-white-space text, another comment, or by a top-level `style` element that is not followed by text before the script (step 3), MUST NOT suppress warnings in the script.
+- [[req:source.script.svelte-ignore-parse]] A `svelte-ignore` comment before a script MUST NOT suppress the warnings emitted for the start tag of the script, such as `script_unknown_attribute` ([[ref:source.script.unknown-attribute]]).
 
 ## Static semantics {#sec-component-structure-static-semantics}
 

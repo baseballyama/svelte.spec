@@ -11,19 +11,17 @@ A **transition run** is a Record with the fields:
 
 | Field | Value |
 |---|---|
+| `[[Element]]` | The element that the run animates. |
+| `[[Counterpart]]` | The run in the opposite direction that this run replaces, or empty. |
 | `[[Target]]` | The progress at which the run ends: 1 for an intro or animation, 0 for an outro. |
-| `[[Aborted]]` | A Boolean, initially false. |
+| `[[Delay]]`, `[[Duration]]`, `[[Easing]]`, `[[Css]]`, `[[Tick]]` | The `delay`, `duration`, `easing`, `css` and `tick` properties of the run's configuration, with their defaults ([[ref:sec-transition-configuration]]); `[[Css]]` and `[[Tick]]` are empty when the property is absent or falsy. For a deferred run they are not used. |
+| `[[OnBegin]]` | An abstract closure called when the run starts. |
 | `[[OnFinish]]` | An abstract closure called when the run finishes, or a closure that does nothing once the run has been deactivated. |
+| `[[Aborted]]` | A Boolean, initially false. |
 | `[[Animation]]` | The Web Animations `Animation` object that times the run, or empty. |
 | `[[Progress]]` | An abstract closure that returns the current progress of the run. |
-| `[[Inner]]` | For a deferred configuration, the transition run started with the configuration it returned, or empty. |
-
-The operations on a transition run *r* are:
-
-- **AbortRun**(*r*): set *r*.[[Aborted]] to true; if *r*.[[Inner]] is not empty, perform AbortRun(*r*.[[Inner]]); if *r*.[[Animation]] is not empty, cancel it ([Web Animations, cancel()](https://drafts.csswg.org/web-animations-1/#dom-animation-cancel)), which removes the styles it applied, and ensure that its finish handler is never called. No callback of *r* is called after it has been aborted.
-- **DeactivateRun**(*r*): set *r*.[[OnFinish]] (and that of *r*.[[Inner]]) to a closure that does nothing. The run continues to play, but finishing it has no further effect.
-- **ResetRun**(*r*): if *r*.[[Target]] is 0 and the configuration of the run has a `tick` function, call it with arguments 1 and 0.
-- **RunProgress**(*r*): return *r*.[[Progress]](), or, for a deferred run whose [[Inner]] is empty, 1 − *r*.[[Target]].
+| `[[Deferred]]` | true if the run was started with a deferred configuration ([[ref:sec-transition-deferred]]), false otherwise. |
+| `[[Inner]]` | For a deferred run, the transition run started with the configuration that the deferred configuration returned, or empty. |
 
 ### RunTransition ( element, config, counterpart, target, onBegin, onFinish ) {#sec-runtransition}
 
@@ -31,48 +29,100 @@ The operations on a transition run *r* are:
 
 ```algorithm
 RunTransition(element, config, counterpart, target, onBegin, onFinish)
-1. Let r be a new transition run with [[Target]] target, [[Aborted]] false, [[OnFinish]] onFinish, [[Animation]] empty, [[Inner]] empty, and [[Progress]] a closure that returns 1 - target.
+1. Let r be a new transition run with [[Element]] element, [[Counterpart]] counterpart, [[Target]] target, [[OnBegin]] onBegin, [[OnFinish]] onFinish, [[Aborted]] false, [[Animation]] empty, [[Inner]] empty, [[Deferred]] false, and [[Progress]] a closure that returns 1 - target.
 2. If IsCallable(config) is true, then
-   a. Enqueue a task on the implementation's microtask queue (which Flush drains, [[ref:sec-flush]]) that performs:
+   a. Set r.[[Deferred]] to true.
+   b. Enqueue a task on the implementation's microtask queue (which Flush drains, [[ref:sec-flush]]) that performs:
       i. If r.[[Aborted]] is true, return.
       ii. Let options be a new object whose "direction" property is "in" if target is 1 and "out" otherwise.
       iii. Let c be ? Call(config, undefined, « options »).
       iv. Set r.[[Inner]] to RunTransition(element, c, counterpart, target, onBegin, r.[[OnFinish]]).
-   b. Return r.
-3. If counterpart is not empty, perform DeactivateRun(counterpart).
-4. Let delay, duration, easing, css and tick be the properties of config ([[ref:sec-transition-configuration]]), with their defaults.
-5. If ToBoolean(duration) is false and ToBoolean(delay) is false, then
-   a. Perform StartRun(r).
+   c. Return r.
+3. If counterpart is not empty, perform DeactivateRun(counterpart) ([[ref:sec-deactivaterun]]).
+4. Set r.[[Delay]], r.[[Duration]], r.[[Easing]], r.[[Css]] and r.[[Tick]] from the properties of config ([[ref:sec-transition-configuration]]).
+5. If ToBoolean(r.[[Duration]]) is false and ToBoolean(r.[[Delay]]) is false, then
+   a. Perform StartRun(r) ([[ref:sec-startrun]]).
 6. Else,
    a. Enqueue a task on the implementation's microtask queue that performs:
       i. If r.[[Aborted]] is true, return.
       ii. If target is 1 and counterpart is empty, then
-         1. If tick is present, call tick(0, 1).
-         2. If css is present, apply the styles of ParseTransitionCss(css(0, 1)) to element until the run starts.
-      iii. After delay milliseconds have elapsed on the animation clock, perform StartRun(r).
+         1. If r.[[Tick]] is not empty, call r.[[Tick]](0, 1).
+         2. If r.[[Css]] is not empty, apply the styles of ParseTransitionCss(r.[[Css]](0, 1)) to element until the run starts.
+      iii. After r.[[Delay]] milliseconds have elapsed on the animation clock, perform StartRun(r).
 7. Return r.
 ```
 
-StartRun(*r*) performs the following steps:
+### StartRun ( r ) {#sec-startrun}
 
 ```algorithm
 StartRun(r)
-1. Call onBegin.
-2. If counterpart is not empty, let t1 be RunProgress(counterpart) and perform AbortRun(counterpart); otherwise let t1 be 1 - target.
-3. Let delta be target - t1, and let d be duration × abs(delta).
-4. If d is 0, then
-   a. If css is present and target is 0, apply the styles of ParseTransitionCss(css(0, 1)) to element; they remain until element is removed.
-   b. Perform FinishRun(r) and return.
-5. If css is present, let keyframes be TransitionKeyframes(css, easing, t1, delta, d); otherwise let keyframes be an empty List.
-6. Let animation be the result of element.animate(keyframes, { duration: d, fill: "forwards" }), and set r.[[Animation]] to animation.
-7. Set r.[[Progress]] to a closure that returns t1 + delta × easing(e / d), where e is the current time of animation.
-8. If tick is present, then on each animation frame while animation is running, let t be r.[[Progress]]() and call tick(t, 1 - t).
-9. When animation finishes, perform FinishRun(r).
+1. Call r.[[OnBegin]]().
+2. Let counterpart be r.[[Counterpart]].
+3. If counterpart is not empty, let t1 be RunProgress(counterpart) ([[ref:sec-runprogress]]) and perform AbortRun(counterpart) ([[ref:sec-abortrun]]); otherwise let t1 be 1 - r.[[Target]].
+4. Let delta be r.[[Target]] - t1, and let d be r.[[Duration]] × abs(delta).
+5. If d is 0, then
+   a. If r.[[Css]] is not empty and r.[[Target]] is 0, apply the styles of ParseTransitionCss(r.[[Css]](0, 1)) to r.[[Element]]; they remain until the element is removed.
+   b. Perform FinishRun(r) ([[ref:sec-finishrun]]) and return.
+6. If r.[[Css]] is not empty, let keyframes be TransitionKeyframes(r.[[Css]], r.[[Easing]], t1, delta, d); otherwise let keyframes be an empty List.
+7. Let animation be the result of r.[[Element]].animate(keyframes, { duration: d, fill: "forwards" }), and set r.[[Animation]] to animation.
+8. Set r.[[Progress]] to a closure that returns t1 + delta × r.[[Easing]](e / d), where e is the current time of animation.
+9. If r.[[Tick]] is not empty, then on each animation frame while animation is running, let t be r.[[Progress]]() and call r.[[Tick]](t, 1 - t).
+10. When animation finishes, perform FinishRun(r).
 ```
 
-FinishRun(*r*) sets *r*.[[Progress]] to a closure that returns *r*.[[Target]], calls `tick(target, 1 - target)` if `tick` is present, and then calls *r*.[[OnFinish]].
+> NOTE: Steps 3 and 8 make the run continuous with the run it replaces: a reversed transition starts at the progress the other one had reached and takes a proportional part of the duration ([[ref:sec-transition-reversal]]).
 
-> NOTE: Steps 2 and 7 make the run continuous with the run it replaces: a reversed transition starts at the progress the other one had reached and takes a proportional part of the duration ([[ref:sec-transition-reversal]]).
+### FinishRun ( r ) {#sec-finishrun}
+
+```algorithm
+FinishRun(r)
+1. Set r.[[Progress]] to a closure that returns r.[[Target]].
+2. If r.[[Tick]] is not empty, call r.[[Tick]](r.[[Target]], 1 - r.[[Target]]).
+3. Call r.[[OnFinish]]().
+```
+
+### AbortRun ( r ) {#sec-abortrun}
+
+```algorithm
+AbortRun(r)
+1. Set r.[[Aborted]] to true.
+2. If r.[[Inner]] is not empty, perform AbortRun(r.[[Inner]]).
+3. If r.[[Animation]] is not empty, cancel it ([Web Animations, cancel()](https://drafts.csswg.org/web-animations-1/#dom-animation-cancel)), which removes the styles it applied, and ensure that its finish handler is never called.
+```
+
+No callback of *r* is called after it has been aborted.
+
+### DeactivateRun ( r ) {#sec-deactivaterun}
+
+```algorithm
+DeactivateRun(r)
+1. If r.[[Deferred]] is true, then
+   a. If r.[[Inner]] is not empty, perform DeactivateRun(r.[[Inner]]).
+   b. Return.
+2. Set r.[[OnFinish]] to a closure that does nothing.
+```
+
+The run continues to play, but finishing it has no further effect.
+
+### ResetRun ( r ) {#sec-resetrun}
+
+```algorithm
+ResetRun(r)
+1. If r.[[Deferred]] is true, then
+   a. If r.[[Inner]] is not empty, perform ResetRun(r.[[Inner]]).
+   b. Return.
+2. If r.[[Target]] is 0 and r.[[Tick]] is not empty, call r.[[Tick]](1, 0).
+```
+
+### RunProgress ( r ) {#sec-runprogress}
+
+```algorithm
+RunProgress(r)
+1. If r.[[Deferred]] is true, then
+   a. If r.[[Inner]] is empty, return 1 - r.[[Target]].
+   b. Return RunProgress(r.[[Inner]]).
+2. Return r.[[Progress]]().
+```
 
 ### Requirements {#sec-transition-run-requirements}
 

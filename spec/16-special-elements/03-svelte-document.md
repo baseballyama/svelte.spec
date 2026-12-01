@@ -52,6 +52,7 @@ CreateDocumentBinding(name, binding)
 
 The listeners are removed when the component instance is destroyed.
 
+- [[req:svelte-document.bind-this]] `bind:this` on `svelte:document` MUST set its bound expression to the `document` object.
 - [[req:svelte-document.bind.active-element]] `bind:activeElement` MUST set the bound expression to `document.activeElement` when the element is instantiated, and again when focus moves (after a `focusin` event, and after a `focusout` event whose `relatedTarget` is null, so that removing focus updates the value to `document.activeElement`, typically the `body` element).
 - [[req:svelte-document.bind.fullscreen-element]] `bind:fullscreenElement` MUST set the bound expression to `document.fullscreenElement` when the element is instantiated and after every `fullscreenchange` event on `document`.
 - [[req:svelte-document.bind.pointer-lock-element]] `bind:pointerLockElement` MUST set the bound expression to `document.pointerLockElement` when the element is instantiated and after every `pointerlockchange` event on `document`.
@@ -63,4 +64,6 @@ The listeners are removed when the component instance is destroyed.
 
 - [[req:svelte-document.server]] Server rendering MUST output nothing for `svelte:document` and MUST NOT evaluate the expressions of its attributes and directives.
 
-Hydration performs InstantiateDocumentElement as on the client.
+## Runtime semantics: hydration {#sec-svelte-document-hydration}
+
+Hydration performs InstantiateDocumentElement ([[ref:sec-instantiatedocumentelement]]) as on the client.

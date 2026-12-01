@@ -15,11 +15,18 @@ const parse = (html) => {
 
 export default defineTest({
 	spec: ["style.absent"],
-	description: "undefined, null and the empty String do not set the property, and remove it on update",
+	description: "undefined, null and the empty String do not set the property, and remove it on update; 0 is not absent",
 	kind: 'runtime',
 	test({ target, assert, flushSync }) {
 		assert.deepEqual(styles(target, 'p'), [["color: red"]]);
-		const button = target.querySelector('button');
+		assert.deepEqual(styles(target, 'div'), [["opacity: 0"]]);
+		const [button, toggle] = target.querySelectorAll('button');
+		toggle.click();
+		flushSync();
+		assert.deepEqual(styles(target, 'div'), [["opacity: 1"]]);
+		toggle.click();
+		flushSync();
+		assert.deepEqual(styles(target, 'div'), [["opacity: 0"]]);
 		for (let i = 0; i < 3; i++) {
 			button.click();
 			flushSync();
@@ -31,5 +38,6 @@ export default defineTest({
 	},
 	testServer({ html, assert }) {
 		assert.deepEqual(styles(parse(html), 'p'), [["color: red"]]);
+		assert.deepEqual(styles(parse(html), 'div'), [["opacity: 0"]]);
 	}
 });

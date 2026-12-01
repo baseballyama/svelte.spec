@@ -2,16 +2,12 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ['reactivity.server.flushsync', 'reactivity.server.untrack', 'reactivity.server.tick', 'reactivity.server.settled', 'reactivity.server.abort-signal'],
-	description: 'On the server, flushSync() returns undefined, untrack(fn) returns fn(), tick() and settled() return promises resolving to undefined, and getAbortSignal() returns a non-aborted signal even outside a reaction',
+	description: 'During server rendering, flushSync() returns undefined, untrack(fn) returns fn(), tick() and settled() return promises resolving to undefined, getAbortSignal() returns the non-aborted signal of the rendering, and outside a rendering it returns a new non-aborted signal (server mode only: these are the server build of the functions)',
 	kind: 'runtime',
 	modes: ['server'],
-	async testServer({ module, assert }) {
-		assert.deepEqual(await module.run(), [
-			'flushSync undefined',
-			'untrack 42',
-			'tick promise true undefined',
-			'settled promise true undefined',
-			'signal true false'
-		]);
+	html: '<p>undefined 42 true true true false</p>',
+	async testServer({ assert, logs }) {
+		await new Promise((r) => setTimeout(r, 10));
+		assert.deepEqual(logs, ['tick undefined', 'settled undefined', 'outside true false true']);
 	}
 });

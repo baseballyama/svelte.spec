@@ -50,12 +50,15 @@ Setting the value property converts the value to a String (DOM). The value is wr
 - [[req:bind.value.resync]] After an `input` event, once the next tick has passed, if the bound value (read again through \[\[Get\]\]) is not the value that the binding assigned, the value property MUST be set to the bound value. This shows values that a function binding or a setter transformed or rejected.
 - [[req:bind.value.default-value]] If the bound value is `undefined` or `null` when the binding is set up and the input's value property is not the empty String (for example because of a `defaultValue` attribute), the binding MUST assign the value of the input, converted as for an `input` event.
 - [[req:bind.value.form-reset]] On a form reset ([[ref:sec-bind-form-reset]]), the binding MUST assign the defaultValue property of the input, converted as for an `input` event.
-- [[req:bind.value.textarea]] `bind:value` on a `textarea` MUST behave as on a text input; the children of the `textarea` are not used on the client ([[ref:sec-textarea-value]]).
+- [[req:bind.value.textarea]] `bind:value` on a `textarea` MUST behave as on a text input. The children of the `textarea` give its initial value ([[ref:sec-textarea-value]]): a bound value that is neither `undefined` nor `null` replaces it when the binding is set up, and a nullish bound value takes it by [[ref:bind.value.default-value]].
 - [[req:bind.value.checkbox]] In development mode, if the type property of an input with `bind:value` is `checkbox` when the binding effect runs or when an `input` event is handled, the runtime MUST throw a runtime error with code `bind_invalid_checkbox_value`.
 
 > NOTE: The documentation of the reference implementation says that an empty or invalid number input yields `undefined`; the implementation yields `null`, which this specification requires.
 
-When the element is focused and the binding effect runs again during a batch in which the binding itself assigned the value (for example because the update was deferred by asynchronous work, [[ref:sec-async-batches]]), the binding effect does not write the value property. Step 5.d keeps a partially typed date intact.
+Step 5.d keeps a partially typed date intact. In addition, the binding effect of BindValue does not write the value property in the following case:
+
+- [[req:bind.value.focused-deferred]] If the input is the focused element of its document when the binding effect runs, and the batch whose state the binding effect observes ([[ref:sec-async-batches]]) is one in which the `input` listener of this binding (or step 4) assigned the bound value, the binding effect MUST NOT write the value property. So when updates started by typing are deferred by asynchronous work, committing an earlier batch does not replace what the user typed since.
+- [[req:bind.value.focused-programmatic]] A focused input MUST otherwise be written as usual: when its bound value is changed by other code (for example an event handler), in a batch that the binding did not start, the binding effect writes the value property.
 
 ## bind:checked and bind:indeterminate {#sec-bind-checked}
 
@@ -115,6 +118,8 @@ BindGroup(group, input, accessors)
 - [[req:bind.group.checkbox]] For a checkbox, the checked property MUST be true exactly when the bound array includes its group value (an `undefined` or `null` bound value counts as an empty array), and a `change` event MUST assign a new array of the group values of the checked members of the binding group.
 - [[req:bind.group.order]] The array assigned by a checkbox group MUST list the group values in the document order of the members.
 - [[req:bind.group.value-identity]] Group values MUST NOT be converted: an object given as the `value` attribute is assigned and compared by identity (same value).
+- [[req:bind.group.no-duplicates]] The array assigned by a checkbox group MUST contain each group value once (SameValueZero), even when several checked members have the same group value.
+- [[req:bind.group.member-removal]] When a group binding is destroyed (for example because its element is removed by an if block), its element MUST be removed from the members of the binding group: it no longer contributes to the arrays assigned by the other members.
 - [[req:bind.group.form-reset]] On a form reset, a radio group binding MUST assign null and a checkbox group binding MUST assign a new empty array, whatever the default checkedness of the members.
 
 ## bind:files {#sec-bind-files}
@@ -132,4 +137,5 @@ BindFiles(input, accessors)
 5. Return unused.
 ```
 
+- [[req:bind.files.form-reset]] On a form reset, the binding MUST give the input a new empty FileList if the host provides `DataTransfer`, and then assign the files property of the input.
 - [[req:bind.files]] `bind:files` MUST assign the FileList of the input after each `change` event, and MUST set the files property of the input to the bound value when the binding is set up and whenever the bound value changes (the files setter ignores values that are not FileList objects, such as `undefined`).

@@ -8,13 +8,6 @@
 		bump();
 		return count;
 	});
-	function read() {
-		try {
-			d;
-		} catch (e) {
-			console.log(e.message.includes('state_unsafe_mutation'));
-		}
-	}
 </script>
 
-<button onclick={read}>read</button>
+<button onclick={() => d}>read</button>

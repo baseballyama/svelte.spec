@@ -1,0 +1,122 @@
+---
+id: sec-on-directive
+title: The on directive and component events
+---
+
+The `on:` directive adds an event listener to an element, or a listener for **component events** to a component. Component events are dispatched by the child with a dispatcher created by `createEventDispatcher`, or forwarded from an element or another component. In runes mode, event attributes ([[ref:sec-event-attributes]]) and callback props ([[ref:sec-event-callback-props]]) replace them.
+
+## Syntax {#sec-on-directive-syntax}
+
+```grammar
+OnDirective ::= "on:" AttributeName? _ ("=" _ AttributeValue / !["'])
+```
+
+The text matched by `AttributeName` (possibly empty) is the **directive text**. It is split at each `|`:
+
+- the part before the first `|` is the **event type**; it may contain colons (in `on:a:b` the event type is `a:b`);
+- each further part is a **modifier**, in source order.
+
+The `AttributeValue`, if present, is the **directive value**. An `on:` directive without a value is a **forwarding directive**; otherwise the expression of its value is the **handler expression**.
+
+- [[req:legacy.on.syntax]] An implementation MUST accept every `on:` directive matched by `OnDirective` on a regular element, a `svelte:element`, `svelte:window`, `svelte:document`, `svelte:body`, a component, or `svelte:component` and `svelte:self`, subject to the early errors below. A quoted value consisting of exactly one expression tag (`on:click="{handler}"`) has the expression of that tag as handler expression.
+
+## Static semantics: early errors {#sec-on-directive-early-errors}
+
+- [[req:legacy.on.early.missing-name]] It is a compile error with code `directive_missing_name` if the event type is empty (`on:`, `on:={h}`, `on:|once={h}`).
+- [[req:legacy.on.early.value]] It is a compile error with code `directive_invalid_value` if the directive value contains text: an unquoted text value, an empty quoted value, or a quoted value that contains anything besides one expression tag.
+- [[req:legacy.on.early.modifier]] It is a compile error with code `event_handler_invalid_modifier` if an `on:` directive on a regular element or `svelte:element` has a modifier that is not one of `preventDefault`, `stopPropagation`, `stopImmediatePropagation`, `capture`, `once`, `passive`, `nonpassive`, `self` and `trusted`. The modifiers of `on:` directives on `svelte:window`, `svelte:document` and `svelte:body` are not validated (see [[ref:sec-on-directive-element]] for their effect).
+- [[req:legacy.on.early.passive]] It is a compile error with code `event_handler_invalid_modifier_combination` if an `on:` directive on a regular element or `svelte:element` has the modifier `passive` together with `preventDefault` or `nonpassive`, in any order.
+- [[req:legacy.on.early.component-modifier]] It is a compile error with code `event_handler_invalid_component_modifier` if an `on:` directive on a component, `svelte:component` or `svelte:self` has more than one modifier, or a modifier other than `once`.
+
+The rule that a component may not use both `on:` directives and event attributes on its elements is [[ref:event.early.mixed]].
+
+## Static semantics: warnings {#sec-on-directive-warnings}
+
+- [[req:legacy.on.deprecated]] In runes mode, the compiler MUST emit the warning `event_directive_deprecated` for each `on:` directive on a regular element or `svelte:element`. It MUST NOT emit it for `on:` directives on components, `svelte:window`, `svelte:document` or `svelte:body`, nor in legacy mode.
+- [[req:legacy.on.runes-mode]] `on:` directives MUST keep their meaning in runes mode.
+
+## Runtime semantics: element listeners {#sec-on-directive-element}
+
+### OnDirectiveHandler ( directive ) {#sec-ondirectivehandler}
+
+```algorithm
+OnDirectiveHandler(directive)
+1. If directive is a forwarding directive, let h be a new function that, when called with this value t and argument event, performs DispatchComponentEvent(the component context of the component containing directive, event.type, event, t) ([[ref:sec-dispatchcomponentevent]]).
+2. Else, let h be a new function that, when called with this value t and argument event, evaluates the handler expression (each time it is called, or once if the expression cannot change) to a value f and, if f is not undefined or null, returns ? Call(f, t, « event »).
+3. Let modifiers be the modifiers of directive.
+4. If modifiers contains "stopPropagation", set h to a function that calls event.stopPropagation() and then h.
+5. If modifiers contains "stopImmediatePropagation", set h to a function that calls event.stopImmediatePropagation() and then h.
+6. If modifiers contains "preventDefault", set h to a function that calls event.preventDefault() and then h.
+7. If modifiers contains "self", set h to a function that calls h only if event.target is the this value.
+8. If modifiers contains "trusted", set h to a function that calls h only if event.isTrusted is true.
+9. If modifiers contains "once", set h to a function that calls h the first time it is called and does nothing afterwards.
+10. Return h.
+```
+
+Each wrapper calls the wrapped function with the same this value and arguments. The wrappers are applied in this fixed order whatever the order of the modifiers in the source, so that, for example, `once` is checked first and `preventDefault` is not called when `self` rejects the event.
+
+When an element with `on:` directives is created, after its attributes are set, each `on:` directive *d* of the element, in source order, adds a listener with AddManagedListener(element, the event type of *d*, OnDirectiveHandler(*d*), options) ([[ref:sec-addmanagedlistener]]), where options has `capture` set to true if the modifiers contain `capture`, and `passive` set to true if they contain `passive`, to false if they contain `nonpassive`, and absent otherwise. Unlike event attributes, `on:` directives never use event delegation. The listener is removed when the element's effect is destroyed. For `svelte:window`, `svelte:document` and `svelte:body` the target is the window, the document or the body element ([[ref:sec-special-elements]]).
+
+- [[req:legacy.on.element]] An `on:` directive with a handler expression on an element MUST add a listener for its event type to the element; when the event is dispatched, the handler is called with the event as its only argument and the element as this value.
+- [[req:legacy.on.multiple]] Several `on:` directives for the same event type on one element MUST all be added, and called in source order.
+- [[req:legacy.on.handler-dynamic]] When the value of a handler expression changes (for example when it is legacy state that is reassigned), the next dispatch MUST call the new value.
+- [[req:legacy.on.special-elements]] An `on:` directive on `svelte:window`, `svelte:document` or `svelte:body` MUST add the listener to the window, the document or the body element, and remove it when the component is destroyed.
+- [[req:legacy.on.modifier.prevent-default]] The `preventDefault` modifier MUST call `preventDefault()` on the event before the handler is called.
+- [[req:legacy.on.modifier.stop-propagation]] The `stopPropagation` modifier MUST call `stopPropagation()` on the event before the handler is called.
+- [[req:legacy.on.modifier.stop-immediate-propagation]] The `stopImmediatePropagation` modifier MUST call `stopImmediatePropagation()` on the event before the handler is called, so that listeners added later to the same element are not called.
+- [[req:legacy.on.modifier.capture]] The `capture` modifier MUST add the listener for the capture phase.
+- [[req:legacy.on.modifier.once]] The `once` modifier MUST call the handler at most once.
+- [[req:legacy.on.modifier.passive]] The `passive` modifier MUST add a passive listener (`preventDefault()` has no effect in it).
+- [[req:legacy.on.modifier.nonpassive]] The `nonpassive` modifier MUST add a listener whose `passive` option is false, also for event types for which the user agent defaults to passive listeners.
+- [[req:legacy.on.modifier.self]] The `self` modifier MUST call the handler only when the event's target is the element itself.
+- [[req:legacy.on.modifier.trusted]] The `trusted` modifier MUST call the handler only when the event's `isTrusted` is true.
+- [[req:legacy.on.modifier.order]] The modifiers MUST be applied in the order of OnDirectiveHandler regardless of their order in the source.
+- [[req:legacy.on.modifier.duplicate]] A modifier that is given more than once MUST have the same effect as giving it once.
+
+## Runtime semantics: component events {#sec-component-events}
+
+The props object of a component instance carries a **listener map**: a Record from event types to Lists of functions. It is built from the `on:` directives of the component element, in source order, and from the `events` option of `mount` and `hydrate` ([[ref:sec-mount]]). It is not visible through `$$props`, `$$restProps` or `$props()`.
+
+For each `on:` directive *d* of a component element (or `svelte:component`, `svelte:self`):
+
+1. If *d* is a forwarding directive, the function added for the event type of *d* is one that, when called with this value *t* and argument *event*, performs DispatchComponentEvent(the component context of the component containing the element, *event*.type, *event*, *t*).
+2. Otherwise, the function added evaluates the handler expression and calls its value with the event (as for elements). If the modifiers of *d* contain `once`, it is wrapped so that it is called at most once.
+
+### DispatchComponentEvent ( context, type, event, thisValue ) {#sec-dispatchcomponentevent}
+
+```algorithm
+DispatchComponentEvent(context, type, event, thisValue)
+1. Let listeners be the List of functions of the listener map of context.[[Props]] for type, or a new empty List if there is none.
+2. For each f of a copy of listeners, in order, perform ? Call(f, thisValue, « event »).
+3. Return unused.
+```
+
+- [[req:legacy.on.component]] An `on:` directive with a handler expression on a component element MUST add a listener for component events of that type to the instance; it is called for the events dispatched by the child for that type, and only for those (DOM events inside the child that the child does not forward are not component events).
+- [[req:legacy.on.component-once]] The `once` modifier on a component element MUST call the listener at most once.
+- [[req:legacy.on.forward]] A forwarding `on:` directive on an element MUST call, for each event of its type on the element, the component event listeners of that type of the enclosing component, with the DOM event; if there are none, it does nothing.
+- [[req:legacy.on.forward-component]] A forwarding `on:` directive on a component element MUST call, for each component event of its type dispatched by the child, the component event listeners of that type of the enclosing component.
+- [[req:legacy.on.mount-events]] The `events` option of `mount` and `hydrate` (a Record from event types to functions) MUST provide component event listeners of the root instance.
+
+## createEventDispatcher ( ) {#sec-createeventdispatcher}
+
+`createEventDispatcher` is exported by the `svelte` module. It is deprecated in favour of callback props.
+
+```algorithm
+createEventDispatcher()
+1. Let context be CurrentComponentContext() ([[ref:sec-currentcomponentcontext]]).
+2. If context is null, throw a runtime error with code lifecycle_outside_component.
+3. Return a new function dispatch(type, detail, options) that performs:
+   a. Let listeners be the List of functions of the listener map of context.[[Props]] for type.
+   b. If listeners is absent or empty, return true.
+   c. Let bubbles be options.bubbles if options is an object, otherwise false; let cancelable be options.cancelable if options is an object, otherwise false.
+   d. Let event be a new CustomEvent of type type with detail detail, and bubbles and cancelable set accordingly.
+   e. For each f of a copy of listeners, in order, perform ? Call(f, context.[[Exports]], « event »).
+   f. Return true if event.defaultPrevented is false, and false otherwise.
+```
+
+- [[req:legacy.dispatcher.dispatch]] Calling a dispatcher MUST call each component event listener of the instance for the given type, in order, with a `CustomEvent` whose `type` is the type and whose `detail` is the given detail; by default the event does not bubble and is not cancelable.
+- [[req:legacy.dispatcher.result]] A dispatcher MUST return false if the event is cancelable (`{ cancelable: true }`) and a listener called `preventDefault()`, and true otherwise, including when there is no listener.
+- [[req:legacy.dispatcher.outside]] `createEventDispatcher` called when there is no current component context MUST throw a runtime error with code `lifecycle_outside_component`.
+- [[req:legacy.dispatcher.server]] During server rendering, `createEventDispatcher` MUST return a function that does nothing.
+
+`createEventDispatcher` may be called in components in either mode; a component in runes mode that dispatches events can be listened to with `on:` by its parent.

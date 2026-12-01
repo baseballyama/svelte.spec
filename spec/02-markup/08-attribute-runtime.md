@@ -23,6 +23,7 @@ EvaluateAttributeValue(value)
 
 - [[req:attr.eval.single-expression]] An attribute value that is a single expression, quoted or not, MUST evaluate to the value of the expression without conversion to a String.
 - [[req:attr.eval.concatenation]] An attribute value with several chunks MUST evaluate to the concatenation of the decoded text chunks and the stringified expression values, where `undefined` and `null` contribute the empty String.
+> NOTE: The client converts the expression chunks of a value with several chunks with ToString (the String hint), as StringifyTextValue does. The reference server renderer converts them with the default hint (`value + ''`), so an object whose `valueOf` and `toString` return different values gives different attribute values on the client and on the server. Which hint is used for an object with a `Symbol.toPrimitive` method or with differing `valueOf` and `toString` methods, in an attribute value with several chunks, is implementation-defined (Annex E). A value that is a single expression is not converted by EvaluateAttributeValue; its conversion is that of the attribute ([[ref:sec-applyattribute]], [[ref:sec-serializeattribute]], [[ref:sec-toclassattribute]]).
 - [[req:attr.eval.text]] A text-only value MUST evaluate to its decoded text ([[ref:text.charref.attribute-without-semicolon]]).
 
 The **attribute name** used at runtime is the name as written, except that for an element that is neither an SVG nor a MathML element ([[ref:sec-namespaces]]) it is ASCII-lowercased and then mapped through this alias table, which names the DOM property to use:
@@ -46,21 +47,28 @@ The **boolean attribute names** are `allowfullscreen`, `async`, `autofocus`, `au
 
 ## Runtime semantics: client {#sec-attribute-runtime-client}
 
-The attributes of a regular element without spread attributes are applied one by one with ApplyAttribute, in source order, when the element is created; an attribute whose value depends on reactive state is re-applied in a `render` effect whenever its value changes. A regular element with at least one spread attribute is handled by ApplySpreadAttributes ([[ref:sec-spread-attributes]]).
+The attributes of a regular element without spread attributes are applied one by one with ApplyAttribute, in source order, when the element is created; an attribute whose value depends on reactive state is re-applied in a `render` effect whenever its value changes.
+
+An attribute with a text-only value or no value (a **static attribute**) of an element that is not a custom element is set as a content attribute, with its name as written (which the HTML parser lowercases for an element in the HTML namespace) and its decoded text (or the empty String) as value, without ApplyAttribute, except for `class` and `style` attributes, a `value` attribute of a `textarea`, a `defaultValue` attribute of a `select` ([[ref:html.select.default-value]]), and attributes whose name is written exactly `autofocus`, `muted`, `defaultValue` or `defaultChecked`. Those are applied with ApplyAttribute. In particular, the alias table is not applied to other spellings of a static attribute: `defaultvalue="x"` creates a content attribute named `defaultvalue`.
+
+- [[req:attr.runtime.static-name-exact]] A static attribute MUST be applied through the `autofocus`, `muted`, `defaultValue` or `defaultChecked` special cases only when its name is written exactly in that case; a static attribute with another spelling of these names (for example `defaultvalue="x"`) MUST be set as a content attribute of that name. A regular element with at least one spread attribute is handled by ApplySpreadAttributes ([[ref:sec-spread-attributes]]).
 
 ### ApplyAttribute ( el, element, name, value ) {#sec-applyattribute}
 
 ```algorithm
 ApplyAttribute(el, element, name, value)
 1. If name is `class` or `style`, apply it as defined in [[ref:sec-class-attribute]] or [[ref:sec-style-attribute]] and return.
-2. If name starts with `on` and has more than two code points, it is an event handler attribute ([[ref:sec-event-attributes]]); return.
+2. If the name of the attribute as written in the source (before normalization) starts with `on` (case-sensitively) and has more than two code points, and value is an expression value, it is an event handler attribute ([[ref:sec-event-attributes]]); return.
 3. If element is a custom element, perform SetCustomElementData ([[ref:sec-custom-elements]]) and return.
 4. If name is `autofocus` and value is truthy, set el.autofocus to true and, in a microtask, call el.focus() if the document's active element is the body element. Return.
 5. If name is `muted`, set el.muted to value and return.
 6. If name is `value`, set el.value to value, or to the empty String if value is undefined or null (see also [[ref:sec-element-special-cases]] for `option`, `select` and `textarea`). Return.
 7. If name is `checked`, set el.checked to value and return.
 8. If name is `selected`, then if value is truthy, add the attribute `selected` with the empty String as value if it is absent; otherwise remove the attribute `selected`. Return.
-9. If name is `defaultValue` or `defaultChecked`, set the corresponding property of el (keeping the current `value` or `checked` property unchanged) and return.
+9. If name is `defaultValue` or `defaultChecked`, then
+   a. If name is `defaultValue` and element has an attribute written `value` whose value is text-only, or element is a `textarea` with non-empty content, or if name is `defaultChecked` and element has an attribute written `checked` without a value, set the `defaultValue` (`defaultChecked`) property of el to value while keeping the current `value` (`checked`) property unchanged.
+   b. Else, set the `defaultValue` (`defaultChecked`) property of el to value. (By the HTML standard, this also changes the current value or checkedness of a control whose value or checkedness has not been changed since it was created.)
+   c. Return. (For a `select` element, see [[ref:html.select.default-value]].)
 10. If name is a property attribute name, set the property name of el to value and return.
 11. If name starts with `xlink`, call el.setAttributeNS("http://www.w3.org/1999/xlink", name, value) and return.
 12. If value is undefined or null, remove the attribute name and return.
@@ -76,17 +84,21 @@ ApplyAttribute(el, element, name, value)
 - [[req:attr.runtime.case]] On an element that is neither an SVG nor a MathML element, attribute names MUST be ASCII-lowercased; on SVG and MathML elements the case MUST be preserved (`viewBox`).
 - [[req:attr.runtime.xlink]] An attribute whose name starts with `xlink:` MUST be set in the XLink namespace.
 - [[req:attr.runtime.update]] When the value of a reactive attribute changes, the attribute (or property) MUST be updated in the next `render` effect execution; an attribute whose evaluated value is unchanged (SameValue for the previous evaluated value) is not re-applied.
-- [[req:attr.runtime.value-property]] The `value` attribute of an `input` element MUST be applied to the `value` property (an `undefined` or `null` value sets it to the empty String); a static `value` attribute sets the `value` content attribute, and thereby the default value.
-- [[req:attr.runtime.checked-property]] The `checked` attribute of an `input` element MUST be applied to the `checked` property when its value is an expression.
+- [[req:attr.runtime.value-property]] The `value` attribute of an `input` element MUST be applied to the `value` property (an `undefined` or `null` value sets it to the empty String); a static `value` attribute sets the `value` content attribute, and thereby the default value. A `value` attribute whose value is an expression MUST NOT set the `value` content attribute, so the `defaultValue` property is left unchanged.
+- [[req:attr.runtime.checked-property]] The `checked` attribute of an `input` element MUST be applied to the `checked` property when its value is an expression; it then MUST NOT set the `checked` content attribute, so the `defaultChecked` property is left unchanged.
 - [[req:attr.runtime.selected]] The `selected` attribute of an `option` element MUST add or remove the `selected` content attribute according to the truthiness of the value.
-- [[req:attr.runtime.default-value]] An attribute named `defaultValue` (or `defaultChecked`) MUST set the `defaultValue` (or `defaultChecked`) property of the element without changing its current `value` (or `checked`) property.
+- [[req:attr.runtime.default-value]] An attribute named `defaultValue` (or `defaultChecked`) of an element that also has a static `value` attribute (or a `checked` attribute without a value), or of a `textarea` with content, MUST set the `defaultValue` (or `defaultChecked`) property of the element without changing its current `value` (or `checked`) property.
+- [[req:attr.runtime.default-value-plain]] An attribute named `defaultValue` (or `defaultChecked`) of an `input` or `textarea` without such an attribute or content MUST be applied by assigning the `defaultValue` (or `defaultChecked`) property, so that the value (checkedness) of a control that the user has not changed follows it, at creation and on update.
 - [[req:attr.runtime.autofocus]] An element with an `autofocus` attribute whose value is truthy MUST have its `autofocus` property set and MUST be focused after mounting, unless another element already has focus.
 - [[req:attr.runtime.muted]] The `muted` attribute of a media element MUST set the `muted` property.
-- [[req:attr.runtime.event-not-attribute]] An attribute (not a spread property) whose name starts with `on` followed by at least one code point, and whose value is an expression, MUST NOT be set as a DOM attribute on the client nor serialized on the server; it is an event attribute ([[ref:sec-event-attributes]]). A spread property whose name starts with `on`, case-insensitively, MUST NOT be set or serialized either.
+- [[req:attr.runtime.event-not-attribute]] An attribute (not a spread property) whose name as written starts with `on` (case-sensitively) followed by at least one code point, and whose value is an expression, MUST NOT be set as a DOM attribute on the client nor serialized on the server; it is an event attribute ([[ref:sec-event-attributes]]). A spread property whose name starts with `on`, case-insensitively, MUST NOT be set or serialized either.
+- [[req:attr.runtime.event-uppercase]] An attribute whose name starts with `on` in another case (for example `ONCLICK={f}`) is an ordinary attribute: on the client it is applied with ApplyAttribute under its lowercased name (so a function value is assigned to the `onclick` property through step 13, and acts as the element's event handler), and on the server it is serialized with SerializeAttribute (a function value is converted with ToString).
 
 > NOTE: For `required={''}`, `disabled={''}` and the other boolean attribute names, the empty String means "present", as in markup (`<input required="">`) and in server rendering. The reference implementation applies these names through the property when the element has no spread attribute, so that on the client `''` makes the attribute absent; this is a defect of the reference ([[ref:attr.runtime.boolean]]).
 
 ### Hydration {#sec-attribute-runtime-hydration}
+
+- [[req:attr.runtime.hydration-remove-defaults]] When an `input` element without `defaultValue` and `defaultChecked` attributes has a `value` or `checked` attribute whose value is not text-only, or a spread attribute, the `value` and `checked` content attributes rendered by the server MUST be removed after hydration, keeping the current `value` and `checked` properties, so that the element's default value and checkedness match a client-side mount. Likewise, the child text rendered by the server for a `textarea` with a `value` attribute whose value is not text-only, or with a spread attribute, MUST be removed after hydration, keeping the current `value` property. The removal happens no later than when a form reset handler of the element runs; its exact time is implementation-defined, as for [[ref:bind.hydrate.remove-defaults]].
 
 - [[req:attr.runtime.hydration-src]] During hydration, an attribute named `src` or `srcset`, or `href` on a `link` element, MUST NOT be re-applied when the server-rendered value differs, so that the resource is not requested again.
 - [[req:attr.runtime.hydration-src-warning]] In dev mode, when such a value differs (after resolving both values as URLs against the document base URL, and comparing `srcset` candidates individually), the runtime MUST emit the warning `hydration_attribute_changed`, unless the element is covered by a `svelte-ignore hydration_attribute_changed` comment ([[ref:sec-svelte-ignore]]).
@@ -115,9 +127,10 @@ ApplySpreadAttributes(el, element, previous)
    g. If el is not a custom element and k is `value` and v is not undefined or null, set el.value to v (if it differs) and continue.
    h. If el is an `option` element and k is `selected`, apply it as in step 8 of ApplyAttribute and continue.
    i. Let name be k, normalized as described above if el is in the HTML namespace.
-   j. If v is undefined or null and el is not a custom element, remove the attribute k (for `value` and `checked` on an `input` element, keep the default value) and continue.
-   k. If name is `defaultValue` or `defaultChecked`, or if (el is a custom element or v is not a String) and el has a property setter named name, set the property name of el to v and continue.
-   l. If v is not a function, call el.setAttribute(name, v).
+   j. If el is an `option` element, k is `value` and v is undefined or null, set el.value to the empty String, remember the empty String as the option's value ([[ref:html.option.value]]), and continue. (This step is performed even when v is SameValue to previous[k].)
+   k. If v is undefined or null and el is not a custom element, remove the attribute k (for `value` and `checked` on an `input` element, keep the default value) and continue.
+   l. If name is `defaultValue` or `defaultChecked`, or if (el is a custom element or v is not a String) and el has a property setter named name, set the property name of el to v and continue.
+   m. If v is not a function, call el.setAttribute(name, v).
 6. Return next.
 ```
 
@@ -151,4 +164,7 @@ isBoolean is true when the element is in the HTML namespace and the name is a bo
 - [[req:attr.server.nullish]] An attribute whose value is `undefined` or `null` MUST be omitted.
 - [[req:attr.server.escape]] Attribute values MUST be escaped so that `"`, `&` and `<` cannot break out of the value.
 - [[req:attr.server.spread]] For spread attributes, the server MUST serialize the merged object, omitting functions, names starting with `$$`, event handler names, the empty name and names containing a white space code point, `"`, `'`, `>`, `/`, `=` or another code point that cannot appear in an attribute name.
+- [[req:attr.server.default-value]] On an `input` element, server rendering MUST serialize a `defaultValue` attribute as a `value` attribute and a `defaultChecked` attribute as a `checked` attribute (a boolean attribute), unless the element also has a `value` (respectively `checked`) attribute, in which case the `defaultValue` (`defaultChecked`) attribute is omitted. On other elements, `defaultValue` and `defaultChecked` are not serialized as attributes; for `textarea` and `select`, see [[ref:html.textarea.server-default-value]] and [[ref:html.select.default-value]].
+- [[req:attr.server.hidden]] A `hidden` attribute whose value is the String `until-found` MUST be serialized as `hidden="until-found"`; any other value is serialized as a boolean attribute (step 1 of SerializeAttribute).
+- [[req:attr.runtime.alias-case]] On an element in the HTML namespace, an attribute whose value is an expression and whose name is a mixed-case or uppercase spelling of a boolean attribute name or of a name of the alias table (for example `READONLY={true}`) MUST be applied as that attribute (through its property on the client), and serialized under the lowercased name on the server.
 - [[req:attr.server.translate]] `translate={true}` and `translate={false}` MUST be serialized as `translate="yes"` and `translate="no"`.

@@ -5,7 +5,7 @@ title: The Tween class
 
 A `Tween` object holds a **target** value and a **current** value. When the target changes, the current value moves to it over a fixed duration, in frame tasks ([[ref:sec-frame-tasks]]), along an interpolation shaped by an easing function.
 
-A `Tween` object has the internal slots `[[Current]]` and `[[Target]]` (sources), `[[Defaults]]` (an object) and `[[Task]]` (a frame task or empty, initially empty).
+A `Tween` object has the internal slots `[[Current]]` and `[[Target]]` (sources), `[[Defaults]]` (an object) and `[[Tasks]]` (a List of the frame tasks of the movements that have not ended or been stopped, in creation order, initially empty).
 
 ## Tween options {#sec-tween-options}
 
@@ -30,6 +30,8 @@ MergeTweenOptions(defaults, options)
 6. Let interpolate be merged.interpolate, or GetInterpolator if it is undefined.
 7. Return the Record { [[Delay]]: delay, [[Duration]]: duration, [[Easing]]: easing, [[Interpolate]]: interpolate }.
 ```
+
+> NOTE: Because the options are merged by copying properties, a property of the options of `set` whose value is `undefined` replaces the constructor's option and then takes the default: `tween.set(v, { duration: undefined })` uses a duration of 400 even if the constructor's options give another duration.
 
 ## new Tween ( value [ , options ] ) {#sec-tween-constructor}
 
@@ -61,38 +63,46 @@ Tween.prototype.set(value, options)
 3. Let opts be ? MergeTweenOptions(T.[[Defaults]], options).
 4. Let duration be opts.[[Duration]].
 5. If duration is 0 (the Number 0, by IsStrictlyEqual), then
-   a. If T.[[Task]] is not empty, perform AbortFrameTask(T.[[Task]]).
-   b. Perform ? Set(T.[[Current]], value).
-   c. Return a promise resolved with undefined.
+   a. For each element e of T.[[Tasks]], perform AbortFrameTask(e).
+   b. Set T.[[Tasks]] to a new empty List.
+   c. Perform ? Set(T.[[Current]], value).
+   d. Return a promise resolved with undefined.
 6. Let start be the current time + opts.[[Delay]].
-7. Let previous be T.[[Task]].
-8. Let started be false, and let interpolator be undefined.
-9. Set T.[[Task]] to CreateFrameTask(a new function of now that performs the following steps):
+7. Let started be false, and let interpolator be undefined.
+8. Let task be CreateFrameTask(a new function of now that performs the following steps):
    a. If now < start, return true.
    b. If started is false, then
       i. Set started to true.
       ii. Let from be T.[[Current]].[[Value]].
       iii. Set interpolator to ? Call(opts.[[Interpolate]], undefined, « from, value »).
       iv. If duration is a function, set duration to ? Call(duration, undefined, « from, value »).
-      v. If previous is not empty, perform AbortFrameTask(previous) and set previous to empty.
+      v. For each element e of T.[[Tasks]] that precedes task, perform AbortFrameTask(e) and remove e from T.[[Tasks]].
    c. Let elapsed be now - start.
    d. If elapsed > duration, then
       i. Perform ? Set(T.[[Current]], value).
-      ii. Return false.
+      ii. Remove task from T.[[Tasks]].
+      iii. Return false.
    e. Perform ? Set(T.[[Current]], ? Call(interpolator, undefined, « ? Call(opts.[[Easing]], undefined, « elapsed / duration ») »)).
    f. Return true.
-10. Return T.[[Task]].[[Promise]].
+9. Append task to T.[[Tasks]].
+10. Return task.[[Promise]].
 ```
+
+A movement stops every movement of the same `Tween` that was started by an earlier `set`, when it starts (step 8.b.v), and a `set` with duration 0 stops every movement (step 5). Movements of earlier `set` calls whose delay has not yet elapsed are stopped too, so after the last movement ends no other movement changes `current`.
+
+> NOTE: The reference implementation remembers only the frame task of the last `set`, and stops only that task: in step 5 it aborts the task of the last `set`, and in step 8.b.v it aborts the task of the `set` immediately before. A movement that is still running because the `set` after it is in its delay is then not stopped. For example, with `tween.set(100)` running (A), `tween.set(-100, { delay: 5000 })` (B) and then `tween.set(0, { duration: 50 })` (C), C stops B but not A, and A keeps writing `current` after C has ended, so that `current` ends at 100 while `target` is 0; the same happens after a `set` with duration 0. This leaves `current` different from `target` after every movement has ended, which contradicts the purpose of `Tween` (`current` moves to `target`); this document requires all earlier movements to stop. The tests `21-stdlib-motion/tween-supersede-all` and `21-stdlib-motion/tween-duration-zero-all` are proposed expected failures of the reference.
+
+> NOTE: Unlike the `tweened` store (step 2 of [[ref:sec-legacy-tweened]]), `set` has no special case for a current value that is `undefined` or `null`: unless the duration is 0, the movement calls GetInterpolator with that value, which throws in the first frame of the movement when the target has another type ([[ref:lib.motion.interpolate.type-mismatch]]).
 
 - [[req:lib.motion.tween.defaults]] A new `Tween` MUST have `current` and `target` equal to the constructor's first argument, and its movements MUST use `delay` 0, `duration` 400, the identity easing and GetInterpolator unless options say otherwise.
 - [[req:lib.motion.tween.options-merge]] The options passed to `set` MUST take precedence over the options passed to the constructor, option by option; the constructor's options object MUST be read at each `set`, so later changes to it apply to later calls.
 - [[req:lib.motion.tween.set-target]] `set` MUST set `target` synchronously; unless the duration is 0, `current` MUST NOT change before the next animation frame.
 - [[req:lib.motion.tween.frames]] In each animation frame at time *now* from the start time (the time of `set` plus `delay`) up to the start time plus the duration, `current` MUST be `interpolator(easing((now - start) / duration))`, where the interpolator is obtained from the value of `current` at the first such frame and the target.
 - [[req:lib.motion.tween.end]] In the first animation frame at a time more than the duration after the start time, `current` MUST be set to the target value itself and the promise returned by `set` MUST then be resolved.
-- [[req:lib.motion.tween.duration-zero]] When the duration (after merging options) is 0, `set` MUST set `current` synchronously, stop any running movement, and return an already resolved promise.
+- [[req:lib.motion.tween.duration-zero]] When the duration (after merging options) is 0, `set` MUST set `current` synchronously, stop every movement started by an earlier `set` (running, or waiting for its delay), and return an already resolved promise; the promise returned by a `set` whose movement is stopped this way MUST never be settled.
 - [[req:lib.motion.tween.duration-fn]] When `duration` is a function, it MUST be called when the movement starts (at the first frame at or after the start time), with the value of `current` at that time and the target, and its result used as the duration.
 - [[req:lib.motion.tween.delay]] During the delay, `current` MUST NOT be changed by the new movement, and a movement started by a previous `set` MUST continue until the new movement starts.
-- [[req:lib.motion.tween.supersede]] When a movement starts, the movement of the previous `set` MUST stop; the promise of that previous `set` MUST never be settled.
+- [[req:lib.motion.tween.supersede]] When a movement starts, every movement started by an earlier `set` (running, or waiting for its delay) MUST stop; the promises of those earlier `set` calls MUST never be settled.
 - [[req:lib.motion.tween.interpolate-option]] The `interpolate` option MUST be called with the value of `current` and the target when the movement starts, and the function it returns MUST be called with the eased time fraction in each frame.
 - [[req:lib.motion.tween.current-readonly]] `current` MUST be an accessor property without a setter.
 - [[req:lib.motion.tween.target-setter]] Assigning `target` MUST behave as calling `set` with the assigned value and no options.

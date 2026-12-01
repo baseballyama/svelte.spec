@@ -5,8 +5,8 @@
 <div class="x"><p class="own">own</p><Child /></div>
 
 <style>
+:global(.x p.own) { color: blue; }
 :global(.x) {
 	p { color: red; }
 }
-:global(div.x p.own) { color: blue; }
 </style>

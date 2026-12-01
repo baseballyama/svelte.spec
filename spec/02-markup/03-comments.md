@@ -63,10 +63,13 @@ SvelteIgnoreCodes(text, runes)
 - [[req:markup.ignore.syntax]] A comment whose data starts (after optional white space) with `svelte-ignore` followed by white space MUST be treated as a `svelte-ignore` comment; `svelte-ignore` followed by any other code point (for example `:`) is an ordinary comment.
 - [[req:markup.ignore.runes-list]] In runes mode, the codes of a `svelte-ignore` comment are separated by commas; the list ends at the first code that is not immediately followed by `,`, and the rest of the comment is prose.
 - [[req:markup.ignore.legacy-list]] In legacy mode, every word of the code list text is a code (separated by any non-word code points), and each word whose replacement is a known code also ignores that replacement.
-- [[req:markup.ignore.unknown-code]] In runes mode, the compiler MUST emit the warning `unknown_code` for each listed word that is neither a warning code nor a legacy code.
-- [[req:markup.ignore.legacy-code]] In runes mode, the compiler MUST emit the warning `legacy_code` for each listed word that is not a warning code but whose replacement is; the word does not suppress anything.
+- [[req:markup.ignore.unknown-code]] In runes mode, when SvelteIgnoreCodes is evaluated for a comment ([[ref:sec-svelte-ignore-evaluation]]), the compiler MUST emit the warning `unknown_code` for each listed word that is neither a warning code nor a legacy code.
+- [[req:markup.ignore.legacy-code]] In runes mode, when SvelteIgnoreCodes is evaluated for a comment, the compiler MUST emit the warning `legacy_code` for each listed word that is not a warning code but whose replacement is; the word does not suppress anything.
+- [[req:markup.ignore.legacy-table]] A word of the *legacyCodes* table is replaced by the code the table gives, not by the `-` to `_` replacement: in legacy mode, `avoid-is` suppresses `attribute_avoid_is`; in runes mode it is reported with `legacy_code`.
 
 ### Scope of a `svelte-ignore` comment {#sec-svelte-ignore-scope}
+
+A `svelte-ignore` comment *c* **applies to** a node *n* of a fragment if *n* is neither a comment nor a text node, *c* precedes *n* in the same fragment, and only comments and text nodes lie between *c* and *n*. A comment applies to at most one node.
 
 For a node *n* of a fragment that is neither a comment nor a text node, the **ignored codes** of *n* are the union of SvelteIgnoreCodes(c, runes) for each `svelte-ignore` comment *c* that precedes *n* in the same fragment with only comments and text nodes between *c* and *n*. For any other node, the ignored codes are those of the JavaScript `svelte-ignore` comments immediately preceding it. A node **inherits** the ignored codes of every enclosing node.
 
@@ -75,6 +78,25 @@ For a node *n* of a fragment that is neither a comment nor a text node, the **ig
 - [[req:markup.ignore.not-siblings]] A `svelte-ignore` comment MUST NOT suppress warnings for nodes that follow the first node it applies to.
 - [[req:markup.ignore.script]] A JavaScript `svelte-ignore` comment MUST suppress the listed warnings for the statement, declaration or expression it precedes.
 - [[req:markup.ignore.runtime]] In dev mode, listing one of the runtime warning codes above MUST suppress that runtime warning for the runtime behavior of the node ([[ref:attr.runtime.hydration-src-warning]] for `hydration_attribute_changed`).
-- [[req:markup.ignore.parse-warnings]] A `svelte-ignore` comment MUST NOT suppress warnings that the compiler emits while parsing; the only such warning is `element_implicitly_closed`.
+- [[req:markup.ignore.script-element]] A `svelte-ignore` comment that is the last comment before a top-level `script` element (instance or module, [[ref:sec-source-text]]), with only white-space text between the comment and the start tag, MUST suppress the listed warnings for the whole content of that `script` element. Non-white-space text or any other node between them prevents this, and only the last such comment counts (an earlier comment separated from the `script` element by another comment has no effect on it).
+- [[req:markup.ignore.parse-warnings]] A `svelte-ignore` comment MUST NOT suppress warnings that the compiler emits while parsing. These are `element_implicitly_closed`, `svelte_element_invalid_this` ([[ref:sec-svelte-element]]) and `script_unknown_attribute` ([[ref:source.script.unknown-attribute]]).
+
+> NOTE: Because the top-level `script` element is not a node of the root fragment, a comment before it also applies to the first node that follows the `script` element if only text lies between them, as in `<!-- svelte-ignore a11y_missing_attribute -->` followed by a `script` element and an `img` element.
+
+> NOTE: The `style` counterpart of [[ref:markup.ignore.script-element]] is [[ref:css.unused.ignore]].
+
+### Evaluation of the codes of a comment {#sec-svelte-ignore-evaluation}
+
+SvelteIgnoreCodes, and with it the warnings `unknown_code` and `legacy_code`, is evaluated for an HTML `svelte-ignore` comment only in these cases:
+
+- once for the node the comment applies to, if any;
+- once when the comment is the comment before a top-level `script` element described in [[ref:markup.ignore.script-element]];
+- once for each text node that follows the comment in the same fragment and whose value contains the code points of [[ref:text.warning.bidi]] ([[ref:text.warning.bidi-ignore]]).
+
+It is evaluated for a JavaScript `svelte-ignore` comment once for the node it precedes.
+
+- [[req:markup.ignore.no-node]] A `svelte-ignore` comment for which none of these cases applies (for example a comment at the end of a fragment, or one followed only by text) MUST NOT cause `unknown_code` or `legacy_code` warnings.
+
+> NOTE: The warnings are therefore emitted more than once for a comment followed by a node and by text with bidirectional control characters. How many times they are emitted in that case is implementation-defined (Annex E).
 
 > NOTE: Text nodes do not receive ignored codes from preceding comments in the general way; the warning `bidirectional_control_characters` of a text node has its own rule ([[ref:text.warning.bidi-ignore]]).

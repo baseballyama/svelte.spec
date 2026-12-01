@@ -36,7 +36,7 @@ SvelteMap(iterable)
 - [[req:lib.reactivity.map.constructor]] `new SvelteMap(iterable)` MUST create a map with the entries of iterable, in order; `new SvelteMap()`, `new SvelteMap(undefined)` and `new SvelteMap(null)` MUST create an empty map.
 - [[req:lib.reactivity.map.constructor-invalid]] `new SvelteMap(iterable)` MUST throw a `TypeError` when iterable is not iterable or when one of its elements is not an Object, as `new Map(iterable)` does.
 
-> NOTE: In production mode the reference implementation reads the entries with array destructuring instead of AddEntriesFromIterable: an entry that is a string such as `'ab'` is accepted (as the key `'a'` with the value `'b'`) instead of throwing, and an entry that is an array-like object that is not iterable throws. In development mode it validates the argument with `new Map(iterable)` first and therefore conforms. The test `20-stdlib-reactivity/map-constructor-string-entry` is a proposed expected failure of the reference implementation.
+> NOTE: In production mode the reference implementation diverges from step 8 in two ways. It tests the argument for truthiness instead of comparing it with undefined and null, so the falsy non-iterable values `0`, `false`, `NaN` and `0n` create an empty map instead of throwing. It reads the entries with array destructuring instead of AddEntriesFromIterable, so an entry that is a string such as `'ab'` is accepted (as the key `'a'` with the value `'b'`) instead of throwing, and an entry that is an array-like object that is not iterable throws. In development mode it validates the argument with `new Map(iterable)` first and therefore conforms. The tests `20-stdlib-reactivity/map-constructor-string-entry` and `20-stdlib-reactivity/map-constructor-falsy` are proposed expected failures of the reference implementation.
 
 ## Reading {#sec-sveltemap-reading}
 
@@ -216,7 +216,7 @@ Step 7 also applies when key was already a key of the map but had no key source 
 
 ```algorithm
 1. Let map be the this value.
-2. If ! Call(%Map.prototype.has%, map, « key ») is false, perform ? Invoke(map, "set", « key, value »).
+2. If ? Call(%Map.prototype.has%, map, « key ») is false, perform ? Invoke(map, "set", « key, value »).
 3. Return ? Invoke(map, "get", « key »).
 ```
 
@@ -224,13 +224,15 @@ Step 7 also applies when key was already a key of the map but had no key source 
 
 ```algorithm
 1. Let map be the this value.
-2. Perform ? RequireInternalSlot(map, [[KeySources]]).
-3. If ! Call(%Map.prototype.has%, map, « key ») is false, then
-   a. Perform ? CheckMutation(map.[[VersionSource]]).
-   b. Let value be ? Call(callbackfn, undefined, « key »).
-   c. Perform ? Invoke(map, "set", « key, value »).
-4. Return ? Invoke(map, "get", « key »).
+2. If ? Call(%Map.prototype.has%, map, « key ») is false, then
+   a. Perform ? RequireInternalSlot(map, [[KeySources]]).
+   b. Perform ? CheckMutation(map.[[VersionSource]]).
+   c. Let value be ? Call(callbackfn, undefined, « key »).
+   d. Perform ? Invoke(map, "set", « key, value »).
+3. Return ? Invoke(map, "get", « key »).
 ```
+
+Like `getOrInsert`, the method performs no brand check when key is already a key of map: called with a `Map` that is not a `SvelteMap` as the this value, it returns the value of the key, and it throws a `TypeError` only when it would insert.
 
 - [[req:lib.reactivity.map.getorinsert]] `getOrInsert(k, v)` MUST insert `v` when `k` is not a key, notifying like `set`, and MUST return the value of `k` after that; when `k` is a key it MUST NOT change the map.
 - [[req:lib.reactivity.map.getorinsertcomputed]] `getOrInsertComputed(k, f)` MUST call `f(k)` once and insert its result when `k` is not a key, and MUST NOT call `f` when `k` is a key. When `k` is not a key and the call is not allowed to write ([[ref:sec-checkmutation]]), it MUST throw `state_unsafe_mutation` before calling `f`.

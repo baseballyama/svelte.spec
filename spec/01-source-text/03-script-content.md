@@ -17,7 +17,9 @@ Within this ECMAScript code, identifiers beginning with `$` have the meaning giv
 
 - [[req:source.import.internal-forbidden]] In a component in runes mode ([[ref:sec-mode-determination]]), it is a compile error with code `import_svelte_internal_forbidden` if the instance script or the module script contains an `import` declaration whose module specifier begins with `svelte/internal`. The same rule applies to Svelte modules ([[ref:sec-svelte-modules]]).
 - [[req:source.import.internal-legacy]] In a component in legacy mode, an `import` declaration whose module specifier begins with `svelte/internal` is not an early error. What it imports is implementation-defined (Annex E).
-- [[req:source.import.before-after-update]] In a component in runes mode, and in a Svelte module, it is a compile error with code `runes_mode_invalid_import` if an `import` declaration whose module specifier is `svelte` has an import specifier whose imported name is `beforeUpdate` or `afterUpdate` (whatever its local name).
+- [[req:source.import.before-after-update]] In a component in runes mode, and in a Svelte module, it is a compile error with code `runes_mode_invalid_import` if an `import` declaration whose module specifier is `svelte` has an import specifier whose imported name is `beforeUpdate` or `afterUpdate`, whatever its local name, and whether the imported name is written as an identifier or as a string literal (`import { "beforeUpdate" as b } from 'svelte'`).
+
+> NOTE: The reference implementation checks only imported names written as identifiers, and accepts `import { "beforeUpdate" as b } from 'svelte'` in runes mode and in Svelte modules. A string-literal module export name ([ECMA-262 16.2.2](https://tc39.es/ecma262/#sec-imports)) denotes the same export as the identifier, so this document requires the error in both cases.
 
 > NOTE: Only static `import` declarations are checked. A dynamic `import()` of `svelte/internal/...`, or a namespace import `import * as svelte from 'svelte'` followed by `svelte.beforeUpdate`, is not an early error; `svelte/internal` is not a public module and `beforeUpdate` is a legacy API (Annex B).
 
@@ -33,16 +35,17 @@ The **default export** of the JavaScript module produced from a component is the
 
 - [[req:source.export.let-runes]] In a component in runes mode, it is a compile error with code `legacy_export_invalid` if the instance script contains an exported `let` declaration (`export let x`). Props are declared with `$props()` ([[ref:sec-props-rune]]); in legacy mode `export let` declares a prop (Annex B).
 - [[req:source.export.derived]] It is a compile error with code `derived_invalid_export` if an exported variable declaration (`export const`, `export let` or `export var`) in the instance script or in the module script declares a binding that is a derived ([[ref:sec-derived]]).
-- [[req:source.export.derived-module-specifier]] It is a compile error with code `derived_invalid_export` if an export specifier of the module script (`export { d }` or `export { d as e }`, without a `from` clause) names a binding that is a derived.
+- [[req:source.export.derived-module-specifier]] It is a compile error with code `derived_invalid_export` if an export specifier of the module script without a `from` clause (`export { d }` or `export { d as e }`) names a binding that is a derived.
 - [[req:source.export.state-reassigned]] It is a compile error with code `state_invalid_export` if an exported variable declaration in the instance script or in the module script declares a binding created by `$state` or `$state.raw` ([[ref:sec-state]]) that is reassigned anywhere in the component.
-- [[req:source.export.state-module-specifier]] It is a compile error with code `state_invalid_export` if an export specifier of the module script names a binding created by `$state` or `$state.raw` that is reassigned anywhere in the component.
+- [[req:source.export.state-module-specifier]] It is a compile error with code `state_invalid_export` if an export specifier of the module script without a `from` clause names a binding created by `$state` or `$state.raw` that is reassigned anywhere in the component.
+- [[req:source.export.reexport-not-local]] An export specifier with a `from` clause (`export { d } from './x.js'`) refers to an export of the other module, not to a binding of the script: it MUST NOT be rejected with `derived_invalid_export` or `state_invalid_export` because the script declares a derived, or a reassigned state, with the same name. The same holds in a Svelte module ([[ref:sec-svelte-modules-early-errors]]).
+
+> NOTE: The reference implementation checks the local name of every export specifier of the module script and of a Svelte module against the bindings of the script, including the specifiers of a declaration with a `from` clause, so it rejects `let d = $derived(1); export { d } from './x.js';`. The specifier does not refer to the local `d`; this document requires the code to be accepted.
 - [[req:source.export.state-not-reassigned]] Exporting a binding created by `$state` that is only mutated (its properties are assigned) and never reassigned is not an error.
 - [[req:source.export.undefined]] It is a compile error with code `export_undefined` if an export specifier of the module script without a `from` clause names a binding that is not declared at the top level of the module script, unless the name is that of a snippet declared in the template, in which case the next rule applies.
 - [[req:source.export.snippet]] An export specifier of the module script MAY name a snippet declared at the top level of the template that references only bindings of the module script and globals ([[ref:sec-snippet-block]]); the snippet is then a named export of the component's module. It is a compile error with code `snippet_invalid_export` if the export specifier names a snippet that does not meet these conditions.
 
 > NOTE: An export specifier of the instance script is not checked against deriveds: `export { d }` where `d` is a derived declared in the instance script exports the current value of `d` as a property of the component's exports ([[ref:sec-component-interface]]).
-
-In these rules, the check of an exported declaration is made before the `legacy_export_invalid` check: `export let s = $state(0); s = 1;` in the instance script is rejected with `state_invalid_export`.
 
 ### Top-level await {#sec-script-top-level-await-early-errors}
 

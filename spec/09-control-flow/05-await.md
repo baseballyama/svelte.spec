@@ -34,7 +34,7 @@ An await block has at most one then clause and at most one catch clause, in eith
 
 In addition to [[ref:sec-blocks-syntax-errors]]:
 
-- [[req:await.pattern]] When `then` or `catch` (in the opening tag or in a continuation tag) and white space are followed by something that is neither `}` (allowed only in the opening tag), nor an identifier, nor `{` or `[`, the code is `expected_pattern`.
+- [[req:await.pattern]] When `then` or `catch` (in the opening tag or in a continuation tag) and white space are followed by something that is neither `}` (allowed only in the opening tag), nor an identifier, nor `{` or `[`, the code is `expected_pattern`. Otherwise the pattern is read with `@Pattern` and the codes are those of ExternalPattern ([[ref:sec-externalpattern]]): a template reserved word (as in `{#await p then class}` or `{:catch if}`) is `unexpected_reserved_word` ([[ref:sec-identifier-syntax-errors]]), brackets that do not match are `expected_token`, an unclosed bracket at the end of the source text is `unexpected_eof` ([[ref:block.eof-in-tag]]), and a bracketed text that is not a valid destructuring pattern is `js_parse_error`.
 - [[req:await.clause-duplicate]] When a `{:then}` tag occurs in an await block that already has a then clause, or a `{:catch}` tag occurs in an await block that already has a catch clause (including one given in the opening tag), the code is `block_duplicate_clause`.
 - [[req:await.continuation-invalid]] When the `:` of a continuation tag of an await block is followed by neither `then` nor `catch` (for example `{:else}`), the code is `expected_token`.
 
@@ -80,7 +80,7 @@ CreateAwaitBlock(block, anchor)
       ii. Let onFulfilled be a new function of one argument v that performs: if run is latest and the block effect is not destroyed, then set settled to true, perform Set(value, v), perform UpdateBranchSlot(slot, then, RenderThen), and perform Flush().
       iii. Let onRejected be a new function of one argument e that performs: if run is latest and the block effect is not destroyed, then set settled to true, perform Set(error, e), perform UpdateBranchSlot(slot, catch, RenderCatch); if RenderCatch is empty, report e as an error of the block ([[ref:sec-algorithm-completions]]); perform Flush().
       iv. Perform ? Invoke(input, "then", « onFulfilled, onRejected »).
-      v. If the component is being hydrated, perform UpdateBranchSlot(slot, pending, RenderPending).
+      v. If the component is being hydrated and settled is false, perform UpdateBranchSlot(slot, pending, RenderPending).
       vi. Else, enqueue a task that runs at the next microtask checkpoint or during the next Flush, whichever comes first, and performs: if settled is false and run is latest, perform UpdateBranchSlot(slot, pending, RenderPending).
    d. Else,
       i. Perform Set(value, input).
@@ -95,6 +95,9 @@ CreateAwaitBlock(block, anchor)
 - [[req:await.fulfilled]] When the thenable fulfils, the then clause MUST be rendered with the fulfilment value as the then value; the DOM is updated synchronously in the callback that observes the fulfilment, without waiting for another flush.
 - [[req:await.rejected]] When the thenable rejects and the block has a catch clause, the catch clause MUST be rendered with the rejection reason as the error, synchronously in the callback that observes the rejection.
 - [[req:await.rejected-without-catch]] When the thenable rejects and the block has no catch clause, the rejection reason MUST be reported as an error thrown by the block: it is handled by the nearest enclosing error boundary ([[ref:sec-special-elements]]).
+- [[req:await.sync-settle]] When the thenable calls the fulfilment (or rejection) callback synchronously from within its `then` method, the block MUST render the then (or catch) clause as in [[ref:await.fulfilled]] (or [[ref:await.rejected]]) and MUST NOT render the pending fragment afterwards. This applies during hydration too.
+- [[req:await.destroyed]] A settlement observed after the block has been destroyed MUST be ignored: nothing is rendered, the then and catch content is not instantiated, and a rejection is not reported, even if the block has no catch clause.
+- [[req:await.pending-kept]] When the block runs again with another thenable that has not settled while the pending fragment is rendered, the content of the pending fragment MUST be kept (its DOM nodes are not recreated).
 - [[req:await.latest]] Only the settlement of the thenable produced by the most recent evaluation of the expression is used: when an earlier thenable settles after the expression has been evaluated again, the settlement MUST be ignored.
 - [[req:await.then-update]] When the block runs again and selects the then clause while the then clause is rendered (for example when a non-thenable value changes), the content of the then clause MUST be kept and the then value updated.
 - [[req:await.missing-clauses]] When the clause for the current state is absent (no pending fragment, no then clause, or no catch clause with a rejection that is then reported), nothing is rendered for that state and the content of the previous branch is removed.
@@ -104,11 +107,13 @@ CreateAwaitBlock(block, anchor)
 
 - [[req:await.server.pending]] When the value of the expression is a thenable, server rendering MUST output the HTML of the pending fragment (nothing if there is none), even if the thenable has already settled. The then and catch clauses are never rendered for a thenable.
 - [[req:await.server.value]] When the value of the expression is not a thenable, server rendering MUST output the HTML of the then clause with the value as the then value (nothing if there is no then clause).
-- [[req:await.server.rejection]] Server rendering MUST attach a rejection handler to a thenable it renders, so that a rejection of it does not become an unhandled rejection.
+- [[req:await.server.rejection]] Server rendering MUST perform ? Invoke(*value*, `"then"`, « null, *noop* ») exactly once for a thenable it renders, where *noop* is a function that does nothing, so that a rejection of it does not become an unhandled rejection. The first argument is `null`: a thenable that calls its first argument unconditionally throws a TypeError during server rendering.
 
 > NOTE: With the `experimental.async` compile option, an `await` expression inside the expression of an await block is handled as specified by [[ref:sec-async]]; the value it produces is treated as above.
 
 ## Runtime semantics: hydration {#sec-await-block-hydration}
+
+> NOTE: When a thenable fulfils synchronously from within `then` during hydration, the reference implementation adopts the pending fragment after the then branch has been selected, and the DOM ends up as the server-rendered pending element containing the then content. This is a defect of the reference implementation ([[ref:await.sync-settle]]); the hydrate mode of the conformance test `await-sync-thenable` is an expected failure.
 
 - [[req:await.hydrate.pending]] During hydration, when the value of the expression is a thenable, the block MUST adopt the server-rendered pending fragment immediately, and then behave as on the client when the thenable settles.
 - [[req:await.hydrate.mismatch]] When, during hydration, the value of the expression is a thenable but the server rendered the then clause, or vice versa, the implementation MUST remove the server-rendered content of the block and render it as on the client, without throwing.

@@ -41,10 +41,12 @@ The following rules apply to a `bind:` directive whose bound element is a regula
 - [[req:bind.target.checked-type]] If *element* is `input`, *name* is `checked`, and the start tag has no `type` attribute or a static `type` attribute whose value is not `checkbox`, it is a compile error with code `bind_invalid_target`. (Radio buttons use `bind:group`.)
 - [[req:bind.target.files-type]] If *element* is `input`, *name* is `files`, and the start tag has no `type` attribute or a static `type` attribute whose value is not `file`, it is a compile error with code `bind_invalid_target`. The comparisons of this rule and of [[ref:bind.target.checked-type]] are case-sensitive.
 - [[req:bind.target.select-multiple]] If *element* is `select`, *name* is not `this`, and the start tag has a `multiple` attribute whose value is not static text and is not absent (`multiple={x}`, `{multiple}`, `multiple="{x}"`), it is a compile error with code `attribute_invalid_multiple`. A valueless or static `multiple` attribute is allowed; the multiple-ness of a bound `select` is fixed.
-- [[req:bind.target.svg-offset-width]] It is a compile error with code `bind_invalid_target` if *name* is `offsetWidth` and *element* is the name of an SVG element. The other dimension bindings, including `offsetHeight`, are accepted on SVG elements.
+- [[req:bind.target.svg-offset-width]] It is a compile error with code `bind_invalid_target` if *name* is `offsetWidth` and *element* is an SVG element name ([[ref:sec-namespaces]]; the comparison is case-sensitive). The rule depends on the tag name only, not on the namespace of the element: `font` and `unknown` are rejected outside `svg`, while elements whose tag names are not SVG element names, such as `a` and `title` inside `svg`, are accepted. The other dimension bindings, including `offsetHeight`, are accepted on SVG elements.
 - [[req:bind.target.contenteditable]] If *name* is `innerHTML`, `innerText` or `textContent`: it is a compile error with code `attribute_contenteditable_missing` if the start tag has no `contenteditable` attribute (a `contenteditable` property of a spread attribute does not count), and with code `attribute_contenteditable_dynamic` if the `contenteditable` attribute has a value that is not static text. A valueless or static `contenteditable` attribute is accepted, whatever its value.
 
 A static text value is an attribute value without expression tags; a valueless attribute (`type`, `multiple`, `contenteditable` alone) has the value true.
+
+- [[req:bind.target.attribute-names]] The `type`, `multiple` and `contenteditable` attributes of the rules above are the attributes ([[ref:sec-attributes]]) of the start tag whose names are exactly `type`, `multiple` and `contenteditable` (case-sensitive comparison); attributes such as `TYPE`, `MULTIPLE` or `CONTENTEDITABLE`, and properties of spread attributes, are not considered. For example `<input TYPE="checkbox" bind:checked>` is rejected with `bind_invalid_target` as if it had no `type` attribute.
 
 - [[req:bind.target.component]] On a component, any binding name MUST be accepted, including names of the table such as `value` and `group`, and names that are not in it; the rules above do not apply.
 
@@ -64,7 +66,7 @@ ValidateBindTarget(directive, element)
       i. If name is `checked` and type does not exist or its value is not `checkbox`, throw a compile error with code `bind_invalid_target`.
       ii. If name is `files` and type does not exist or its value is not `file`, throw a compile error with code `bind_invalid_target`.
 6. If the element name is `select` and name is not `this`, and element has a `multiple` attribute whose value is neither static text nor true, throw a compile error with code `attribute_invalid_multiple`.
-7. If name is `offsetWidth` and the element name is the name of an SVG element, throw a compile error with code `bind_invalid_target`.
+7. If name is `offsetWidth` and the element name is an SVG element name, throw a compile error with code `bind_invalid_target`.
 8. If name is `innerHTML`, `innerText` or `textContent`, then
    a. If element has no `contenteditable` attribute, throw a compile error with code `attribute_contenteditable_missing`.
    b. If its value is neither static text nor true, throw a compile error with code `attribute_contenteditable_dynamic`.

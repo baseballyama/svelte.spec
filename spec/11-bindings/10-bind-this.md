@@ -7,6 +7,8 @@ title: bind:this
 
 The **each parts** of a `bind:this` directive are the identifier references in its binding expression (or getter expression) that resolve to bindings declared by an enclosing each block (context or index) and that are not `$state` or `$derived` declarations. A **reference** to the bound element is either the bound element itself or a state proxy whose underlying object is the bound element.
 
+For an assignment binding, the reads of the bound value made by BindThis evaluate the binding expression with every member access made optional: `a.b.c` is read as `a?.b?.c`, so a nullish intermediate object yields `undefined` instead of throwing. The writes are ordinary assignments.
+
 ### BindThis ( target, accessors, parts ) {#sec-bindthis}
 
 ```algorithm
@@ -29,6 +31,8 @@ BindThis(target, accessors, parts)
 - [[req:bind.this.destroy]] When the bound element is destroyed, the binding MUST assign null, but only if reading the bound value still yields a reference to that element (another element bound to the same place in the meantime is not overwritten).
 - [[req:bind.this.function]] For a function binding, the setter is called with the element when the getter does not return a reference to it, and with null on destroy under the condition of [[ref:bind.this.destroy]].
 - [[req:bind.this.each]] When the binding expression uses variables of an enclosing each block (such as `els[i]`), each element MUST be assigned at the place denoted by the variables of its own item; when those variables change for an item, the element is assigned at the new place and null is assigned at the previous place if it still refers to the element; when the item is destroyed, null is assigned at its place.
+- [[req:bind.this.nullish-object]] When an object of the member chain of an assignment binding is `undefined` or `null` at the time BindThis reads the bound value (for example on destroy, after `obj.a` was set to `undefined` for `bind:this={obj.a.el}`), the read MUST yield `undefined`, so no exception is thrown and nothing is assigned.
+- [[req:bind.this.destroy-timing]] When the bound element is destroyed together with an ancestor block or component, the null of [[ref:bind.this.destroy]] MUST be assigned during the teardown of the outermost ancestor effect that is being destroyed (stopping at the effect of the component that contains the directive), before the other teardown steps of that effect and after the teardowns of its descendants: the `onDestroy` callbacks and `$effect` teardowns of the component that contains the directive still observe the element.
 - [[req:bind.this.component]] `bind:this` on a component MUST assign the component instance object when the component has been mounted, and null when it is destroyed.
 
 Server rendering does not evaluate or assign `bind:this` ([[ref:bind.server.omitted]]).
