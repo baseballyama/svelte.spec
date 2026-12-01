@@ -1,13 +1,14 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ["const.forward-reference-runes"],
-	description: "In runes mode, a const tag that reads a later const tag of the same fragment throws a ReferenceError (client, caught by a boundary)",
+	spec: ["const.forward-reference-runes.lazy"],
+	description: "In runes mode, outside development mode, a const tag that reads a later const tag of the same fragment does not throw (client only: server rendering throws a ReferenceError); the value read is unspecified",
 	kind: "runtime",
 	modes: ["client"],
-	html: "",
+	compileOptions: {"dev":false},
 
-	test({ assert, logs }) {
-		assert.deepEqual(logs, ['ReferenceError']);
+	test({ target, assert, logs }) {
+		assert.equal(target.querySelector('p').textContent, 'rendered');
+		assert.deepEqual(logs, []);
 	}
 });

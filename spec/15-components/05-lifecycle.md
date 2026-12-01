@@ -50,7 +50,7 @@ onDestroy(fn)
 
 `beforeUpdate` and `afterUpdate` are legacy lifecycle functions. Their algorithm, including the check that rejects them when the current component context belongs to a component in runes mode, is defined in Annex B ([[ref:sec-legacy-lifecycle-registration]]).
 
-Importing `beforeUpdate` or `afterUpdate` in the instance script of a runes mode component is a compile error ([[ref:sec-script-imports-early-errors]]); the runtime check applies when they are called by other code, for example a function of another module.
+Importing `beforeUpdate` or `afterUpdate` by an import specifier whose imported name is written as an identifier, in a runes mode component, is a compile error ([[ref:sec-script-imports-early-errors]]); the runtime check applies when they are called by other code, for example a function of another module, or through a namespace import or an import specifier whose imported name is a string literal.
 
 ## Requirements {#sec-lifecycle-requirements}
 

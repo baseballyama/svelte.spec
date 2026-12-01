@@ -3,8 +3,11 @@
 	let n = $state(1);
 </script>
 
-<Child>
-	{@const foo = n * 2}
-	{foo}
-	{#snippet prop()}{foo}{/snippet}
-</Child>
+<button onclick={() => n++}>inc</button>
+<svelte:boundary onerror={(e) => console.log(e.name)}>
+	<Child>
+		{@const foo = n * 2}
+		{foo}
+		{#snippet prop()}{foo}{/snippet}
+	</Child>
+</svelte:boundary>

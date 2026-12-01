@@ -1,8 +1,9 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ["scope.dollar.unchecked","scope.class-expression"],
-	description: "A class expression name that starts with $ followed by a lowercase letter is not a reference and is not rejected (proposed expected failure: the reference reports global_reference_invalid)",
-	kind: 'compile',
-	compileOptions: {runes: true}
+	spec: ['scope.dollar.class-expression'],
+	description: 'A class expression name that starts with $ is rejected with global_reference_invalid where a reference with that name would be',
+	kind: 'compile-error',
+	compileOptions: { runes: true },
+	error: { code: 'global_reference_invalid' }
 });

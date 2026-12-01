@@ -123,6 +123,7 @@ Because the effects of the model read signals with Get, Theorem B' also means th
 - **Theorem C** (`set_equal`). For any state, a Set whose value is equal to the current value of the source returns the same state: no version, status or schedule changes, and no effect is scheduled. ([[ref:reactivity.equality.strict]].) This holds for every state, reachable or not.
 - **Theorem E** (`propagation_deriveds`). If a Set changes the value of source `i`, then afterwards every derived that depends on `i` through its recorded dependencies, directly or through other deriveds (`DependsOn`), is not clean, and every derived that recorded `i` itself is `dirty`. ([[ref:sec-markreactions]].)
 - **Theorem E'** (`propagation_effects`). If a Set changes the value of source `i`, then afterwards every effect that depends on `i`, directly or through deriveds (`EffDependsOn`), is not clean and is scheduled. ([[ref:reactivity.set.schedules]], [[ref:reactivity.get.tracks]].)
+- **Theorem E''** (`propagation_exact`). A Set reaches nothing else: a derived that does not depend on source `i` keeps its status, and an effect that does not depend on it keeps its status and is not scheduled. Here "depends" means through the dependencies of the last run, directly or through other deriveds. This holds for every state, reachable or not. ([[ref:reactivity.get.dynamic]], [[ref:reactivity.derived.memo]].)
 - **Theorem F** (`new_version`). If a Set changes the value of source `i`, the new version of `i` is greater than the old one and differs from every version recorded by any derived, so a change followed by a change back still invalidates the dependents. ([[ref:reactivity.version.new-on-change]].)
 
 ### Flush {#sec-annex-d-lean-flush}
@@ -131,7 +132,22 @@ Because the effects of the model read signals with Get, Theorem B' also means th
 - **Theorem D'** (`flush_terminates_no_writes`). If no effect writes a source, a flush of `st` with a round limit of at least one completes, and each effect runs at most once during the whole flush.
 - **Theorem D''** (`flush_terminates`). With the round limit, every flush terminates: it either completes with nothing scheduled, or stops with `effect_update_depth_exceeded`. ([[ref:batch.depth-exceeded]].) In Lean, termination of the definition is itself checked; the theorem states the two possible outcomes.
 
+- **Theorem G** (`dirty_scheduled`). In every reachable state, an effect that is not clean is scheduled, so the next flush visits it: no effect is lost. ([[ref:batch.flushsync.applies]], [[ref:batch.cascade]].)
+
 An effect may legitimately run more than once in one flush when effects write sources (for example the self-incrementing effect of [[ref:reactivity.set.self-invalidation]]); Theorem D bounds the runs per round, and Theorem D'' bounds the rounds.
+
+### Theorems that the reference implementation violates {#sec-annex-d-lean-violated}
+
+The defects of [[ref:sec-annex-d-model-defects]] show that `svelte@5.59.2` does not have some of these properties. In each case the property is one that the Svelte documentation or the reference's own tests and comments state, so the theorems describe the intended behavior. The Lean model has no `flushSync()` call inside an effect (see the simplifications), so for the defects that involve `flushSync()` the theorem is the property of the model that the reference's extension to nested flushes fails to keep.
+
+| Theorem | Defect | Where the property is stated by Svelte |
+|---|---|---|
+| E'' | retained edges | `$derived` documentation, "Derived expressions are recalculated when their dependencies change"; `$effect` documentation, "An effect only depends on the values that it read the last time it ran" |
+| D'' | self-invalidation after flushSync | a flush completes or throws `effect_update_depth_exceeded`; an effect that writes what it reads runs again (tests `schedules rerun when writing to signal before reading it` and following in `packages/svelte/tests/signals/test.ts`, sveltejs/svelte#14989); `flushSync` is allowed in effects (sveltejs/svelte#17139) |
+| A'', G | lost effects after a nested flushSync | `flushSync` documentation, "Synchronously flush any pending updates"; `$effect` documentation, "When those dependencies change, the `$effect` schedules a re-run" |
+| E' | lost dependencies of a re-entered effect | `$effect` documentation, "registers them as dependencies. When those dependencies change, the `$effect` schedules a re-run" |
+
+Theorems A, A', B, B', B'', C, D, D', E and F are not violated by any disagreement that the tester found. Retained edges make more deriveds dirty than necessary, which Theorems A, B and E allow.
 
 ## Simplifications {#sec-annex-d-lean-simplifications}
 
@@ -141,6 +157,7 @@ The model leaves out the following parts of [[ref:sec-reactivity]]. The theorems
 - **Connection.** Every derived is treated as connected ([[ref:sec-reactivity-connection]]): the [[Reactions]] of a signal are the reactions whose recorded dependencies contain it. Reconnect, RemoveReaction, the `maybe-dirty` status of disconnected deriveds, owned effects and their suspension are not modelled. Since a disconnected derived checks its dependencies on every read, this changes when deriveds are evaluated, not the values they return.
 - **Recorded versions of deriveds.** The model records the version of a dependency of a derived at its first read in the run; CommitDependencies records the version at the end of the run. They are equal, because a derived cannot write a source (CheckMutation) and so no version changes during its run. For effects, which may write, the model records the versions at the end of the run, as the specification does.
 - **Effect tree and kinds.** Effects form a flat list whose order is the tree order; there are no parents, children, branches or roots, no teardowns, no destruction, pausing or inert effects, no eager effects, and no difference between `pre`, `render`, `block` and `user` effects. A round visits the effects scheduled when it starts, in tree order, and runs those that IsDirty finds dirty; effects scheduled during the round are visited in the next round. In the specification, block, render and pre effects invalidated during the traversal run in the same traversal when they come later in tree order ([[ref:reactivity.effect.invalidated-during-traversal]]); this ordering detail is not modelled.
+- **Nested flushes.** The program of an effect cannot call `flushSync()` ([[ref:batch.flushsync.nested]]). The executable model covers it ([[ref:sec-annex-d-model]]).
 - **Batches.** There is one batch: writes made during a flush schedule effects for the next round of the same flush, as writes of user effects schedule them in the next batch of the same FlushBatch. Step 4 of ScheduleEffect (outside a flush, the status is `maybe-dirty`) is not modelled; the model keeps the status that MarkReactions gives, and the NOTE under ScheduleEffect explains why this makes no difference to which effects run. Microtask flushes, `tick`, `settled`, previous values, teardown views, and async work ([[ref:sec-async]]) are not modelled.
 - **Reads inside reactions from outside.** Get is modelled outside any reaction (the top-level Get of the theorems) and inside the runs of deriveds and effects; `Untrack`, owned sources and writable deriveds (assignments to `$derived`) are not modelled.
 - **Errors.** Error boundaries and `derived_references_self` are not modelled; the round limit is a parameter of `flush` (the specification requires at least 1000 rounds, [[ref:batch.depth-limit]]).

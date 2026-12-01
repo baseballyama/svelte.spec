@@ -18,7 +18,8 @@
  * For each code it determines:
  *   - spec: the clauses that mention the code in code font (`` `code` ``, outside fenced code
  *     blocks), excluding the generated catalogue (spec/92-annex-c-diagnostics/02-catalogue.md) and
- *     Annex E (spec/94-annex-e-implementation-defined), which do not define conditions;
+ *     Annexes E (spec/94-annex-e-implementation-defined) and F (spec/95-annex-f-reference-defects),
+ *     which do not define conditions;
  *   - tests: the tests whose `defineTest({...})` call expects the code, statically: `error.code`,
  *     `warnings`, `runtimeError` and `runtimeWarnings` (string, array, or per-mode object).
  *
@@ -48,6 +49,7 @@ const SPEC_ROOT = path.join(ROOT, 'spec');
 const SUITE_ROOT = path.join(ROOT, 'tests', 'suite');
 const CATALOGUE = path.join(SPEC_ROOT, '92-annex-c-diagnostics', '02-catalogue.md');
 const ANNEX_E = path.join(SPEC_ROOT, '94-annex-e-implementation-defined');
+const ANNEX_F = path.join(SPEC_ROOT, '95-annex-f-reference-defects');
 const EXEMPT_FILE = path.join(ROOT, 'tools', 'diagnostics-exempt.json');
 
 const { values: args } = parseArgs({
@@ -172,8 +174,9 @@ const spec_mentions = new Map();
 const CODE_SPAN = /`([a-z_][a-z0-9_]*)`/g;
 
 for (const file of walk(SPEC_ROOT, (f) => f.endsWith('.md'))) {
-	// the catalogue only lists codes, and Annex E only lists implementation-defined aspects
-	if (file === CATALOGUE || file.startsWith(ANNEX_E + path.sep)) continue;
+	// the catalogue only lists codes, Annex E only lists implementation-defined aspects, and
+	// Annex F only lists defects of the reference implementation
+	if (file === CATALOGUE || [ANNEX_E, ANNEX_F].some((dir) => file.startsWith(dir + path.sep))) continue;
 	const text = fs.readFileSync(file, 'utf-8').replace(/\r\n/g, '\n');
 	const id = /^---\n[\s\S]*?^id:\s*(\S+)/m.exec(text)?.[1] ?? rel(file);
 	let fenced = false;

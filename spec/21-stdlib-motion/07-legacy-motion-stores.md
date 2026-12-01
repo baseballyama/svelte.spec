@@ -83,7 +83,7 @@ store.set(newValue, opts)
 
 As for `Tween` ([[ref:sec-tween-set]]), a movement stops every movement started by an earlier `set` of the same store, and a `set` with duration 0 stops every movement.
 
-> NOTE: As for `Tween`, the reference implementation remembers only the frame task of the last `set` and stops only that task, so a movement that is still running because the `set` after it is in its delay keeps changing the value after a later movement, or a `set` with duration 0, has ended. The tests `21-stdlib-motion/legacy-tweened-supersede-all` and `21-stdlib-motion/legacy-tweened-duration-zero-all` are proposed expected failures of the reference.
+> NOTE: As for `Tween`, the reference implementation remembers only the frame task of the last `set` and stops only that task, so a movement that is still running because the `set` after it is in its delay keeps changing the value after a later movement, or a `set` with duration 0, has ended. This is a defect of the reference: it contradicts sveltejs/svelte#1937 (commit b87f93000: "Any previous tweens won't be cancelled until the new one starts") and sveltejs/svelte#4847 (commit ef2a886c8, fixing sveltejs/svelte#4846: a `set` with duration 0 "will cancel any tweens that are in-progress so the value doesn't keep changing after snapping to the specified value"). See the note of [[ref:sec-tween-set]]. The tests `21-stdlib-motion/legacy-tweened-supersede-all` and `21-stdlib-motion/legacy-tweened-duration-zero-all` are expected failures of the reference.
 
 `store.update(fn, opts)` returns `store.set(? Call(fn, undefined, « target value, value »), opts)`.
 

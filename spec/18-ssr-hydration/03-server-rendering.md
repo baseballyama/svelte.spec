@@ -64,7 +64,7 @@ The comments that the implementation adds are the **hydration markers** ([[ref:s
 
 During server rendering:
 
-- each instance script runs once, when its component element is reached ([[ref:sec-component-instantiation-server]]); state variables behave as ordinary variables ([[ref:state.server.value]]), deriveds are computed on demand ([[ref:derived.server]]);
+- each instance script runs once, when its component element is reached ([[ref:sec-component-instantiation-server]]); state variables behave as ordinary variables ([[ref:state.server.value]]), deriveds are computed on demand and, when created during the render, memoized rather than recomputed ([[ref:derived.server]], [[ref:derived.server.memo]]);
 - `$effect`, `$effect.pre` and `onMount` callbacks are never called ([[ref:effect.server]], [[ref:lifecycle.onmount.server]]); `onDestroy` callbacks are called after the whole tree has been rendered ([[ref:lifecycle.ondestroy.server]]);
 - event attributes and event handlers ([[ref:event.server.omitted]]), actions ([[ref:use.server]]), attachments ([[ref:attach.server]]) and transitions and animations ([[ref:transition.server]]) are not evaluated and produce nothing;
 - bindings contribute the current value of the bound expression to the HTML of the element where the binding has a server rendering, and nothing otherwise ([[ref:sec-bind-server]]);

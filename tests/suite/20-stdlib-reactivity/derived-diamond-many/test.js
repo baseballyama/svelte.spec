@@ -2,7 +2,7 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ["lib.store.derived.glitch-free"],
-	description: "The glitch-free guarantee holds for a derived store of more than 32 stores (proposed expected failure: the reference tracks pending dependencies in a 32-bit mask)",
+	description: "The glitch-free guarantee holds for a derived store of more than 32 stores (expected failure: the reference tracks pending dependencies in a 32-bit mask, sveltejs/svelte#18706, sveltejs/svelte#19273)",
 	kind: "runtime",
 
 	test({ module: m, assert }) {

@@ -27,7 +27,7 @@ The tester runs under the `browser` export condition, so that `svelte` resolves 
 
 The model covers runes mode with experimental async mode off, and the parts of the machine that programs without a DOM can reach: sources, deriveds (connection and disconnection, owners, owned sources, inert owners), user, pre and root effects (the effect tree, teardowns, destruction), untracked reads, self-invalidation, batches, the microtask flush and `flushSync`, including `flushSync` called by an effect, the teardown view, and the update depth limit. Block, branch, render and eager effects, error boundaries, abort signals, assigned deriveds, legacy mode and async mode are out of scope; the steps that only concern them are present as comments.
 
-Where the tester showed that an algorithm of the specification did not describe the reference, the model implements the corrected text of [[ref:sec-annex-d-model-spec-findings]], and the comment of the step says so ("proposed"). These corrections have since been applied to the specification.
+Where the tester showed that an algorithm of the specification did not describe the reference, the model implements the corrected text of [[ref:sec-annex-d-model-spec-findings]], and the comment of most of these steps says so ("proposed"). These corrections have since been applied to the specification.
 
 The model also contains an emulation of one reference defect, `compat.staleEdges`, disabled by default. It is not part of the model of the specification: the tester only enables it to classify a disagreement ([[ref:sec-annex-d-model-defects]]).
 
@@ -68,17 +68,17 @@ With the corrections of [[ref:sec-annex-d-model-spec-findings]], the 2000 progra
 
 | Outcome | Programs |
 |---|---|
-| traces equal | 1955 |
+| traces equal | 1958 |
 | differ by the reference defect "retained edges" | 10 |
 | differ by the reference defect "self-invalidation after flushSync" | 22 |
-| differ by the reference defect "lost effects after a nested flushSync" | 13 |
+| differ by the reference defect "lost effects after a nested flushSync" | 10 |
 | unexplained | 0 |
 
 Before the corrections, about 3 % of the programs disagreed in ways that the defects do not explain; each such disagreement was reduced to a small program and led to one of the findings below. The next 3000 seeds (2001 to 5000, about 360000 trace events) give 2944 equal traces, 14, 25 and 17 programs for the three defects, and no unexplained disagreement.
 
 ### Findings in the specification {#sec-annex-d-model-spec-findings}
 
-Each of these was found by a disagreement, confirmed with a small program against the reference, and is implemented in the model as the corrected text. The corrections have been applied to the clauses named; the descriptions below state the text before the correction.
+Each of these was found by a disagreement, confirmed with a small program against the reference, and is implemented in the model as the corrected text. All corrections have been applied to the clauses named; the descriptions below state the text before the correction.
 
 1. **Deriveds declared in an effect are owned by its run.** The reference makes a derived declared with `$derived` while an effect runs an owned source of that run, like a source created by `$state` ([[ref:sec-createsource]] step 3): the effect does not depend on the derived. In `$effect(() => { const l = $derived(s * 2); log(l); $effect(() => log(l)); })`, writing `s` re-runs only the inner effect. [[ref:sec-createderived]] step 3 only does this when the running reaction is a derived, and [[ref:sec-initializederiveddeclarator]] performs CreateDerived alone. The model implements an added step of InitializeDerivedDeclarator.
 2. **`derived_inert` in production mode.** [[ref:sec-executederived]] step 2.a emits the warning in development mode only; the reference also emits it in production mode, as [[ref:derived.inert]] says.
@@ -89,31 +89,37 @@ Each of these was found by a disagreement, confirmed with a small program agains
 7. **`flushSync()` called during a traversal.** [[ref:sec-processbatch]] step 6 reads TraversalUpdates, which a `flushSync()` called by a `pre` effect during step 5 has set to null (step 4 of [[ref:sec-flushbatch]]). The reference keeps the list in a local variable of the processing of the batch.
 8. **Rune-level effect creation.** Read with [[ref:sec-createeffect]], the algorithms of [[ref:sec-effects]] run effects twice: [[ref:sec-createpreeffect]] step 3 runs the effect that CreateEffect already ran, [[ref:sec-createeffectroot]] steps 2 to 5 call the function that CreateEffect already called, and [[ref:sec-createusereffect]] step 5 schedules the effect that step 4 of CreateEffect already scheduled. The model performs each once, and performs step 6 of CreateEffectRoot (EnsureBatch) before the root is created, as the reference does.
 
+9. **Commit deferral after a nested `flushSync()`.** Step 3 of [[ref:sec-scheduleeffect]] tests ProcessingBatch, which a `flushSync()` called by a user effect has set to null (step 4 of [[ref:sec-flushbatch]]). So after such a call, a write in the rest of the same commit invalidated the effects that the committing batch had collected, and they ran in that commit, against [[ref:reactivity.effect.invalidated-during-user-effects]]. The reference restores the batch when `flushSync()` returns (`previous_view_batch` in `batch.js`, commit dd3f1c2ad, sveltejs/svelte#19030), and its test `flush-sync-nested-view` asserts the result. The corrected text and the model keep a separate ViewBatch for this step: ProcessBatch sets it to the batch, FlushBatch step 4 sets it to null, and Flush restores the value it had before the call, or null if that was CurrentBatch. The test `07-reactivity/flushsync-nested-commit-deferral` covers it. Before the correction, seeds 643, 1410 and 1570 were wrongly counted as the defect "lost effects after a nested flushSync".
+
 ### Independent effect roots {#sec-annex-d-model-roots}
 
 With `--multi-root`, a quarter of the programs have two effect roots. A few of them (2 of 500 with seeds 1 to 500, besides the reference defects) differ in the relative order of the effects of the two trees: ResolveRoots ([[ref:sec-resolveroots]]) returns the roots in the order in which writes reached their effects, which follows the order of the [[Reactions]] of the written sources. The reference removes a reaction from that list by moving the last element into its place (`remove_reaction` in `runtime.js`), and re-adds edges in an order of its own when a reaction runs again, so [[Reactions]] is not in the order that [[ref:sec-removereaction]] and [[ref:sec-commitdependencies]] give it. Making RemoveReaction swap with the last element fixes some of these programs and breaks others, so the order cannot be fixed by RemoveReaction alone. Programs with one root do not observe this order: all their scheduled effects resolve to the same root, which is traversed in tree order.
 
 ### Defects of the reference implementation {#sec-annex-d-model-defects}
 
-The remaining disagreements are classified automatically into three defects of the reference implementation (`svelte@5.59.2`). In each case the model, following the specification, is right.
+The remaining disagreements are classified automatically into three classes of defects of the reference implementation (`svelte@5.59.2`); a fourth defect was found in the last class. Each one violates a property that Svelte documents or tests ([[ref:sec-annex-d-lean-violated]]). All four reproduce unchanged on svelte main at b3d8f3e68. The commits after it up to bb1b2017a change neither `batch.js` nor `runtime.js`. Each cause was checked by patching a copy of main: with the patch named below, the programs of the class agree with the model, with the exceptions stated.
 
-**Retained edges.** While a flush has another batch pending (writes made by user effects during the flush), a derived that runs keeps the edges of its previous run (`keep_global_run` and `update_record` in `runtime.js`): a signal that its latest run no longer read still reaches it. Writing that signal then re-evaluates the derived, against [[ref:reactivity.derived.memo]] and [[ref:reactivity.get.dynamic]], and when the derived reads state with `untrack` the re-evaluation can produce a new value that effects observe:
+**Retained edges.** While a flush has another batch pending (writes made by user effects during the flush), a derived that runs keeps the edges of its previous run (`keep_global_run` and `update_record` in `runtime.js`): a signal that its latest run no longer read still reaches it and marks it `dirty`, so it is re-evaluated without comparing versions. This contradicts [[ref:reactivity.derived.memo]] and [[ref:reactivity.get.dynamic]]. When the derived creates an object, or reads state with `untrack`, effects run again although nothing they depend on changed:
 
 ```js
-let a = $state(1);
-const d = $derived.by(() => (untrack(() => a) % 2 ? a * 10 : 0));
+let useA = $state(true), a = $state(1), b = $state(1), n = $state(0);
+const d = $derived(useA ? { v: a } : { v: b });
 $effect.root(() => {
-	$effect(() => { log('E1 ' + d); if (untrack(() => a) === 1) a = 2; });
-	$effect(() => { log('E2 ' + d); });
+	$effect(() => { useA; untrack(() => n++); });
+	$effect(() => { log('E ' + d.v); });
 });
-flushSync(); // E1 10, E2 0, E1 0 (d's last run read no signal)
-a = 3;
-flushSync(); // reference: E1 30, E2 30; specification: nothing runs
+flushSync(); // E 1
+useA = false;
+flushSync(); // E 1 (d's last run read useA and b)
+a = 2;
+flushSync(); // reference: E 1 again; specification and svelte 5.58.0: nothing runs
 ```
+
+> NOTE: This is a regression of 5.58.1: 5.58.0 behaves as specified, and sveltejs/svelte#19030 (commit dd3f1c2ad) introduced the records. sveltejs/svelte#19460 reported that the edges accumulate without bound; sveltejs/svelte#19461 (commit bdae50e5b, after 5.59.2) fixes that, and states that the latest retained run keeps its edges until the next global run. That retention is deliberate, so it is not itself the defect. The design documents that sveltejs/svelte#19030 added say what an extra edge may cause: writes "notify dependent reactions that they may need attention", and a run is "current in a view when all its recorded dependency versions match" (`documentation/internals/reactivity-overview.md`). What remains, and what neither the PR nor the comments of `update_record` ("so that changes to any of them reach the reaction") accept, is that a write through such an edge re-evaluates the derived. No issue about it was found. The ten programs of this class all still disagree on main, and all agree when `keep_global_run` is not called outside async mode, where `batch_values` is always null.
 
 A related consequence is that a dirty derived of which a batch keeps a previous run is checked against that run, which evaluates its derived dependencies first ([[ref:reactivity.derived.check-order]] only applies to `maybe-dirty` reactions). The tester classifies a disagreement as this defect when the model agrees with the reference once `compat.staleEdges` is enabled, which approximates `keep_global_run`, `update_record` and the use of kept runs by `update_derived`.
 
-**Self-invalidation after flushSync.** An effect that writes a source it has read and then calls `flushSync()` in the same run crashes with a `TypeError` thrown by `schedule_possible_effect_self_invalidation` (`runtime.js`), which uses the current batch that the nested flush has set to null. [[ref:batch.flushsync.nested]] allows `flushSync()` in an effect, and [[ref:reactivity.set.self-invalidation]] requires the effect to run again:
+**Self-invalidation after flushSync.** An effect that writes a source that it read for the first time in the same run, and then calls `flushSync()`, crashes with a `TypeError` thrown by `schedule_possible_effect_self_invalidation` (`runtime.js`), which casts the current batch to non-null although the nested flush has set it to null. [[ref:batch.flushsync.nested]] allows `flushSync()` in an effect, and [[ref:reactivity.set.self-invalidation]] requires the effect to run again:
 
 ```js
 let s = $state(1);
@@ -122,7 +128,9 @@ $effect.root(() => {
 });
 ```
 
-**Lost effects after a nested flushSync.** When `flushSync()` is called by an effect while a flush is committing, the batch that the nested flush processes is merged into the earlier batch that is still committing (`#find_earlier_batch` and `#merge` in `batch.js`), and the effects that its own processing scheduled are dropped:
+> NOTE: sveltejs/svelte#18850 reports this crash with the same cause, and sveltejs/svelte#18956 reaches it by another route; both are open. It was introduced by sveltejs/svelte#17805 (commit 6fb7b4d26, "chore: refactor scheduling"); svelte 5.53.0 runs the effect again. sveltejs/svelte#18863 (open) schedules in `Batch.ensure()` instead. With that patch, 14 of the first 20 programs of the class agree; with the patch of the next defect too, 18 of 20. In the other two (seeds 1015 and 1858) an effect is re-entered by its own flush, see below.
+
+**Lost effects after a nested flushSync.** Outside async mode, when `flushSync()` is called by a user effect, the batch that is committing is still linked. A batch that the nested flush processes and that wrote one of its sources is merged into it (`#find_earlier_batch` and `#merge` in `batch.js`). If `pre` effects wrote sources while that batch was traversed, their dependents have been scheduled in a third batch, which is the current batch; returning the earlier batch replaces it, and its effects are dropped. They stay `dirty`, so later writes do not schedule them either:
 
 ```js
 let count = $state(0);
@@ -132,8 +140,31 @@ $effect.root(() => {
 });
 count = 0;
 flushSync();
-// reference: count is 2 and the pre effect last saw 1, also after later flushes;
-// specification: the pre effect runs until count is 3 (reactivity.set.self-invalidation, batch.flushsync.applies)
+// reference: count is 2, the pre effect last saw 1, and count = 10 does not run it again;
+// specification, svelte 5.53.0 and the reference in async mode: the pre effect runs until count is 3
 ```
 
-The tester classifies a disagreement as this defect when the program calls `flushSync()` in an effect and no other explanation applies; this classification is by construction, not by emulation, and also covers differences in the order of effects after a nested `flushSync()`.
+> NOTE: This is a regression of 5.55.6 (sveltejs/svelte#18205, commit 5122936ed, which merges batches to order async work): svelte 5.55.5 behaves as specified, 5.56.0 does not. The branch just before, for a batch with pending async work, does handle the third batch (it returns the current batch if there are updates), and the branch for earlier batches does not. A comment of the same function says of a related problem that "In sync mode flushSync can cause #commit to wrongfully think that there needs to be a rebase" and asks to fix the underlying cause (sveltejs/svelte#18040, commit d86cb5cc3). No issue about this program was found; sveltejs/svelte#18761, closed as completed by sveltejs/svelte#19030, reports another case in which the exit through the same merge leaves dirty effects that no batch owns, and the design documents state that processing one view "must not consume another batch's pending invalidations". The open sveltejs/svelte#19457 stops merging outside async mode, for bundle size, and says that no observable difference was found; that change fixes this program, and nine of the thirteen programs that were in the class (the other four are seeds 643, 1410 and 1570, see finding 9, and 778, undecided).
+
+The tester classifies a disagreement as this defect when the program calls `flushSync()` in an effect and no other explanation applies; this classification is by construction, not by emulation, so the class also contains the next defect and the programs left undecided below. Of the 27 programs counted in the class with seeds 1 to 5000, 18 agree when the reference does not merge batches outside async mode.
+
+**Lost dependencies of an effect re-entered by its own flush.** When an effect calls `flushSync()` and a write of that flush invalidates the effect, it is run again before its first run ends. `update_reaction` in `runtime.js` sets `REACTION_IS_UPDATING` with `|=` and clears it with `^=`, so the inner run clears the flag of the outer run, whose later reads are then not recorded as reads of the run; and the refresh of read versions is skipped when the previous reaction is the same reaction, so a signal that the inner run read is taken to be recorded already by the outer run. The dependencies that remain are those that the outer run read before `flushSync()`, against [[ref:reactivity.get.tracks]]:
+
+```js
+let s = $state(0), t = $state(0);
+$effect.root(() => {
+	$effect(() => {
+		if (t === 1) { t = 2; flushSync(); }
+		log('read ' + s);
+	});
+});
+flushSync(); // read 0
+t = 1;
+flushSync(); // read 0, more than once
+s = 5;
+flushSync(); // reference: nothing; specification: read 5
+```
+
+> NOTE: This program loses the dependency in svelte 5.53.0, 5.55.5, 5.58.0, 5.59.2 and on main at b3d8f3e68, in async mode too, so it is not a recent regression: the `^=` dates from sveltejs/svelte#15844 (commit 0672e4822) and the condition on the previous reaction from sveltejs/svelte#15777 (commit ea4843c5a). A variant in which a `pre` effect, not the effect itself, writes `t` re-enters the effect only since 5.58.1. No issue was found for this case; the open sveltejs/svelte#19484 and sveltejs/svelte#19486 report effects re-entered by a nested `flushSync`, and sveltejs/svelte#19509 dependencies lost through the same condition. Seeds 3180, 3548, 4446 and 4523, and the rest of the crashing seed 1858, agree when the flag is restored to its previous value and the refresh is not skipped. No theorem of [[ref:sec-annex-d-lean]] covers it; E' is the property it breaks.
+
+**Not decided.** In seed 778, and in seed 1015 after its crash has been patched away, an effect is also re-entered by its own flush and the two sides disagree on whether it runs once more. In seeds 4041, 4079, 4343 and 4666 the reference exceeds the stack size with nested flushes, which the model's round limit does not count. None of these has been reduced to a cause.

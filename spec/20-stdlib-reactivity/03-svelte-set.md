@@ -25,15 +25,17 @@ SvelteSet(iterable)
 5. Set set.[[VersionSource]] to CreateSource(0).
 6. Set set.[[SizeSource]] to CreateSource(0).
 7. Set set.[[CreationRun]] to the current run.
-8. If iterable is neither undefined nor null, then
+8. In development mode, set iterable to ? Construct(%Set%, « iterable »).
+9. If ToBoolean(iterable) is true, then
    a. For each value next produced by iterating iterable with ? GetIterator(iterable, sync), perform ! Call(%Set.prototype.add%, set, « next »).
    b. Set set.[[SizeSource]].[[Value]] to the number of elements of set.[[SetData]].
-9. Return set.
+10. Return set.
 ```
 
-- [[req:lib.reactivity.set.constructor]] `new SvelteSet(iterable)` MUST create a set with the distinct elements of iterable in order of first occurrence; with no argument, `undefined` or `null` it MUST create an empty set; a non-iterable argument MUST throw a `TypeError`.
+- [[req:lib.reactivity.set.constructor]] `new SvelteSet(iterable)` MUST create a set with the distinct elements of iterable in order of first occurrence; with no argument, `undefined` or `null` it MUST create an empty set; a truthy non-iterable argument MUST throw a `TypeError`, and in development mode any argument for which `new Set(iterable)` throws MUST throw a `TypeError`.
+- [[req:lib.reactivity.set.constructor-unvalidated]] In production mode, the client variant MUST create an empty set when iterable is falsy (including `0`, `false`, `NaN` and `0n`).
 
-> NOTE: In production mode the reference implementation tests the argument for truthiness instead of comparing it with undefined and null (step 8), so the falsy non-iterable values `0`, `false`, `NaN` and `0n` create an empty set instead of throwing a `TypeError` as `new Set(0)` does. In development mode it validates the argument with `new Set(iterable)` first and therefore conforms. The test `20-stdlib-reactivity/set-constructor-falsy` is a proposed expected failure of the reference implementation.
+> NOTE: Step 8 validates the argument with the native constructor, whose exception propagates. The validation is performed only in development mode by design: the reference implementation has the comment "If the value is invalid then the native exception will fire here" on a development-only construction (sveltejs/svelte#10781, commit 3f7fcf9ae; sveltejs/svelte#14103, commit 9883e7078). The server variant is the native `Set` and always validates.
 
 ## Reading {#sec-svelteset-reading}
 

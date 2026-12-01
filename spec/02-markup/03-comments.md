@@ -85,7 +85,7 @@ For a node *n* of a fragment that is neither a comment nor a text node, the **ig
 
 > NOTE: The `style` counterpart of [[ref:markup.ignore.script-element]] is [[ref:css.unused.ignore]].
 
-> NOTE: In runes mode, the reference implementation fails with an internal error that has no code ("An impossible situation occurred") when the comment before a top-level `script` element lists a word that is not a warning code, instead of emitting `unknown_code` ([[ref:markup.ignore.unknown-code]]). This is a defect of the reference implementation; the test `02-markup/ignore-script-element-unknown-code` is an expected failure.
+> NOTE: In runes mode, the reference implementation fails with an internal error that has no code ("An impossible situation occurred") when the comment before a top-level `script` element lists a word that is not a warning code (unknown or legacy), instead of emitting `unknown_code` or `legacy_code` ([[ref:markup.ignore.unknown-code]]): the comment is attached to the script without a source position (since sveltejs/svelte#10714, commit 881e84f98), which the warnings of sveltejs/svelte#11549 (commit 5cb432b7b) need. This is a defect of the reference implementation; sveltejs/svelte#19037 (open) corrects it. The test `02-markup/ignore-script-element-unknown-code` is an expected failure.
 
 ### Evaluation of the codes of a comment {#sec-svelte-ignore-evaluation}
 

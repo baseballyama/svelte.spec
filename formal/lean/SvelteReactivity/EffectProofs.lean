@@ -61,6 +61,31 @@ theorem DependsOn.affDer {ds ds' : DSt V} {s : Sig} {k : Nat} (hdeps : ds'.deps 
   | direct hd hs => exact affDer_of_direct (by rw [hdeps]; exact hd) hs
   | @trans k j d hd hs _ ih => exact affDer_of_trans (by rw [hdeps]; exact hd) hs (hb k d hd j hs) ih
 
+theorem DependsOn.congr {ds ds' : DSt V} {s : Sig} {k : Nat} (hdeps : ds'.deps = ds.deps)
+    (h : DependsOn ds' s k) : DependsOn ds s k := by
+  induction h with
+  | direct hd hs => exact .direct (by rw [← hdeps]; exact hd) hs
+  | trans hd hs _ ih => exact .trans (by rw [← hdeps]; exact hd) hs ih
+
+/-- The converse of `DependsOn.affDer`: MarkReactions reaches no derived that does not
+  depend on the signal. -/
+theorem DependsOn.of_affDer {ds : DSt V} {s : Sig} {k : Nat} (h : SvelteReactivity.affDer ds s k = true) :
+    DependsOn ds s k := by
+  induction k using Nat.strongRecOn with
+  | ind k ih =>
+    rw [SvelteReactivity.affDer, List.any_eq_true] at h
+    obtain ⟨⟨d, hd⟩, _, hp⟩ := h
+    simp only [Bool.or_eq_true, decide_eq_true_eq] at hp
+    rcases hp with hp | hp
+    · exact .direct hd hp
+    · split at hp
+      · rename_i j hj
+        split at hp
+        · rename_i hlt
+          exact .trans hd hj (ih j hlt hp)
+        · cases hp
+      · cases hp
+
 /-- Effect `e` depends on `s`, directly or through deriveds. -/
 def EffDependsOn (st : St V) (s : Sig) (e : Nat) : Prop :=
   ∃ d ∈ st.effDeps e, d.sig = s ∨ ∃ j, d.sig = .der j ∧ DependsOn st.ds s j
@@ -190,6 +215,51 @@ theorem set_marks_deriveds {st : St V} (hg : Good g st.src st.ds) (i : Nat) (v :
   show markStatus _ _ _ ≠ .clean
   rw [hd.affDer (ds := st.ds) (ds' := (bump st i v).ds) rfl hg.below]
   exact markStatus_true _ _
+
+/-- A Set changes the status of no derived that does not depend on the source. -/
+theorem set_keeps_deriveds {st : St V} (i : Nat) (v : V) (k : Nat)
+    (hd : ¬ DependsOn st.ds (.src i) k) : (set g st i v).ds.status k = st.ds.status k := by
+  by_cases hv : v = st.src.val i
+  · rw [set_eq_self g st i v hv]
+  rw [set_ne g st i v hv]
+  show markStatus (affDer (bump st i v).ds (.src i) k) _ _ = _
+  have ha : affDer (bump st i v).ds (.src i) k = false := by
+    cases h : affDer (bump st i v).ds (.src i) k
+    · rfl
+    · exact absurd (DependsOn.congr (ds := st.ds) (ds' := (bump st i v).ds) rfl (DependsOn.of_affDer h)) hd
+  rw [ha]
+  simp [markStatus]
+
+/-- A Set changes the status of, and schedules, no effect that does not depend on the
+  source. -/
+theorem set_keeps_effects {st : St V} (i : Nat) (v : V) (e : Nat)
+    (hd : ¬ EffDependsOn st (.src i) e) :
+    (set g st i v).effStatus e = st.effStatus e ∧ (e ∈ (set g st i v).sched → e ∈ st.sched) := by
+  by_cases hv : v = st.src.val i
+  · rw [set_eq_self g st i v hv]; exact ⟨rfl, id⟩
+  rw [set_ne g st i v hv]
+  have ha : affEff (bump st i v) (.src i) e = false := by
+    cases h : affEff (bump st i v) (.src i) e
+    · rfl
+    · exfalso
+      apply hd
+      simp only [affEff, List.any_eq_true, Bool.or_eq_true, decide_eq_true_eq] at h
+      obtain ⟨d, hdm, hp⟩ := h
+      refine ⟨d, hdm, ?_⟩
+      rcases hp with hp | hp
+      · exact Or.inl hp
+      · split at hp
+        · rename_i j hj
+          exact Or.inr ⟨j, hj, DependsOn.congr (ds := st.ds) (ds' := (bump st i v).ds) rfl (DependsOn.of_affDer hp)⟩
+        · cases hp
+  constructor
+  · simp only [mark, ha]
+    split <;> simp [markStatus]
+  · intro hm
+    simp only [mark] at hm
+    rcases List.mem_append.mp hm with h | h
+    · exact h
+    · rw [List.mem_filter, ha] at h; simp at h
 
 theorem set_marks_direct {st : St V} (i : Nat) (v : V) (hv : v ≠ st.src.val i) (k : Nat)
     (d : Dep V) (hd : d ∈ st.ds.deps k) (hs : d.sig = .src i) :

@@ -1,8 +1,8 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ['snippet.props.conflict'],
-	description: 'A text node containing U+00A0 is content that produces a children prop, so it conflicts with a children snippet block (proposed expected failure: the reference trims all ECMAScript white space and then silently replaces the snippet with the content)',
-	kind: 'compile-error',
-	error: { code: 'snippet_conflict' }
+	spec: ['snippet.props.conflict', 'snippet.props.children-override'],
+	description: 'A text node that consists of U+00A0 does not conflict with a children snippet block, and is passed as the children prop instead of it',
+	kind: 'runtime',
+	html: '<p>[&nbsp;]</p>'
 });

@@ -208,7 +208,7 @@ function runFrames(raf, from, each, more, limit = 2000) {
 
 export default defineTest({
 	spec: ["lib.motion.legacy.tweened.immediate"],
-	description: "A set with duration 0 stops every earlier movement of a tweened store, including one still running while the set after it is in its delay (proposed expected failure of the reference) (client only: frame tasks run in animation frames, which only exist in the browser)",
+	description: "A set with duration 0 stops every earlier movement of a tweened store, including one still running while the set after it is in its delay (expected failure of the reference) (client only: frame tasks run in animation frames, which only exist in the browser)",
 	kind: "runtime",
 	modes: ["client"],
 	async test({ module, assert, raf }) {

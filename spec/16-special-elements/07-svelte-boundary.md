@@ -24,7 +24,7 @@ The **content** of a boundary is its fragment without the snippet blocks named `
 - [[req:svelte-boundary.snippet-props]] A snippet block named `failed` or `pending` that is a direct child of a boundary MUST be used as the corresponding property of the boundary and MUST NOT be rendered as part of the content.
 - [[req:svelte-boundary.snippet-wins]] When a boundary has both an attribute and a direct child snippet that give the same property (`failed` or `pending`), the snippet MUST be used, on the client and on the server.
 
-> NOTE: In server rendering, the reference implementation uses the `pending` attribute rather than the `pending` snippet when both are present, while it uses the `failed` snippet over the `failed` attribute and the client uses the snippet in both cases. This specification requires the snippet to be used consistently.
+> NOTE: In server rendering, the reference implementation uses the `pending` attribute rather than the `pending` snippet when both are present, while it uses the `failed` snippet over the `failed` attribute and the client uses the snippet in both cases. This is a defect: hydration applies the `pending` snippet to the output of the `pending` attribute, and the same code path calls a `pending` attribute that is nullish although a `pending` snippet is present, so that server rendering `<svelte:boundary pending={null}>` with a `pending` snippet throws a TypeError (test `16-special-elements/boundary-pending-nullish-attribute-snippet-server`). The code path was last changed for the nullish attribute by sveltejs/svelte#16855 (commit 499973454af1081e19d7eaae87658f3b76d3d091), which did not handle the case where both are present; the `failed` property, for which the snippet is used, was added to this code by sveltejs/svelte#17672 (commit 2661513cd3ca959049b1b6a42ce24cca8f85b141). [[ref:svelte-boundary.snippet-wins]] specifies the intended behavior.
 
 ## Static semantics: early errors {#sec-svelte-boundary-early-errors}
 
@@ -120,7 +120,7 @@ The **reset function** of a boundary, when called, performs:
 
 The reset function takes no arguments and returns undefined.
 
-> NOTE: The reference implementation sets its "in its onerror call" flag before calling `onerror` and clears it only when `onerror` returns normally. When `onerror` throws and the boundary survives (no enclosing boundary destroys it), a reset function saved from that call throws `svelte_boundary_reset_onerror` whenever it is called later, and the content is not recreated. This is a defect; [[ref:svelte-boundary.reset-after-onerror-throws]] specifies the intended behavior.
+> NOTE: The reference implementation sets its "in its onerror call" flag before calling `onerror` and clears it only when `onerror` returns normally. When `onerror` throws and the boundary survives (no enclosing boundary destroys it), a reset function saved from that call throws `svelte_boundary_reset_onerror` whenever it is called later, and the content is not recreated. This is a defect, introduced with the check in sveltejs/svelte#16171 (commit 9e1e7139fb406e6ac94cf5fda99d04e6642aa522): the documentation of the error says that it is thrown when reset is called synchronously by `onerror`, "while an error is still being handled", and that `reset()` is typically called later, once the error has been resolved; [[ref:svelte-boundary.reset-after-onerror-throws]] specifies the intended behavior.
 
 ### Requirements {#sec-svelte-boundary-client-requirements}
 

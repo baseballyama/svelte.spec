@@ -54,7 +54,7 @@ RecordPreviousValue(batch, source)
 ScheduleEffect(effect, status)
 1. If status is not present, set status to dirty.
 2. Let batch be EnsureBatch().
-3. If ProcessingBatch is not null, ProcessingBatch is not batch, and effect is not ActiveReaction, then
+3. If ViewBatch is not null, ViewBatch is not batch, and effect is not ActiveReaction, then
    a. If effect is running (an UpdateReaction of it is in progress), let pending be status; otherwise let pending be maybe-dirty.
    b. If batch.[[Unprocessed]] has a pair for effect, set its status to pending unless it is dirty; otherwise append (effect, pending) to batch.[[Unprocessed]].
    c. Return unused. (effect.[[Status]] is not changed.)
@@ -86,7 +86,7 @@ FlushBatch(batch)
    a. Let result be Completion(ProcessBatch(next)).
    b. If result is an abrupt completion, perform step 4 and return ? result.
    c. Set next to result's value.
-4. Set the flush round counter to 0. Set TeardownView to previousView. Set CurrentBatch, ProcessingBatch, CollectedEffects, TraversalUpdates and EagerBlocks to null.
+4. Set the flush round counter to 0. Set TeardownView to previousView. Set CurrentBatch, ProcessingBatch, ViewBatch, CollectedEffects, TraversalUpdates and EagerBlocks to null.
 5. Return unused.
 ```
 
@@ -96,7 +96,7 @@ When an exception propagates out of ProcessBatch (an exception of an effect, a t
 
 ```algorithm
 ProcessBatch(batch)
-1. Set CurrentBatch and ProcessingBatch to batch. Set batch.[[Started]] to true. If TeardownView is not null, clear its cached deriveds.
+1. Set CurrentBatch, ProcessingBatch and ViewBatch to batch. Set batch.[[Started]] to true. If TeardownView is not null, clear its cached deriveds.
 2. For each (e, s) of batch.[[Unprocessed]], in order, do
    a. If e.[[Status]] is not dirty, set e.[[Status]] to s.
    b. Append e to batch.[[Scheduled]].
@@ -222,18 +222,25 @@ An eager re-run of a block effect selects its branches for CurrentBatch (the bat
 
 ```algorithm
 Flush(fn)
-1. Let previous be IsFlushingSync. Set IsFlushingSync to true.
+1. Let previous be IsFlushingSync. If ViewBatch is CurrentBatch, let previousView be null; otherwise let previousView be ViewBatch. Set IsFlushingSync to true.
 2. Let result be undefined.
 3. If fn is present and ToBoolean(fn) is true, then
-   a. Perform ? Flush().
-   b. Set result to ? Call(fn, undefined). (On an abrupt completion, go to step 5 first.)
+   a. Let nested be Completion(Flush()). If nested is an abrupt completion, set IsFlushingSync to previous, set ViewBatch to previousView and return ? nested.
+   b. Let completion be Completion(Call(fn, undefined)).
+   c. If completion is an abrupt completion, then
+      i. Set IsFlushingSync to previous and ViewBatch to previousView.
+      ii. If CurrentBatch is not null, ProcessingBatch is null and IsFlushingSync is false, queue a microtask that performs, for batch the value of CurrentBatch at this point: if batch.[[Started]] is false, FlushBatch(batch).
+      iii. Return ? completion.
+   d. Set result to completion's value.
 4. Repeat,
    a. Run the internal tasks that the runtime queued for the microtask flush (without waiting for the microtask).
    b. If CurrentBatch is null, go to step 5.
-   c. Perform ? FlushBatch(CurrentBatch).
-5. Set IsFlushingSync to previous.
+   c. Let flushed be Completion(FlushBatch(CurrentBatch)). If flushed is an abrupt completion, set IsFlushingSync to previous, set ViewBatch to previousView and return ? flushed.
+5. Set IsFlushingSync to previous and ViewBatch to previousView.
 6. Return result.
 ```
+
+ViewBatch is restored so that a `flushSync()` called by a user effect does not end the commit that runs the effect: the writes that follow the call in that commit still defer the effects they invalidate to the next batch ([[ref:reactivity.effect.invalidated-during-user-effects]]). A `flushSync()` called during the traversal of a batch, when ViewBatch is CurrentBatch, leaves ViewBatch null.
 
 - [[req:batch.flushsync.applies]] `flushSync()` MUST synchronously flush every pending batch: when it returns, the DOM is updated and every effect affected by the pending writes has run.
 - [[req:batch.flushsync.idle]] `flushSync()` with nothing pending MUST do nothing and return undefined.
@@ -242,7 +249,7 @@ Flush(fn)
 - [[req:batch.flushsync.callback-throws]] If fn throws, `flushSync(fn)` MUST propagate the exception without flushing the changes that fn made. Those changes remain pending and MUST be flushed by a microtask flush, as if they had been made outside `flushSync`.
 - [[req:batch.flushsync.nested]] `flushSync()` MAY be called while an effect runs (during a flush). It flushes the changes made so far, including those made by the running effect, and returns.
 
-> NOTE: The reference implementation does not queue a microtask for the changes left pending by a callback that threw: the batch that fn's writes created was created while IsFlushingSync was true, so EnsureBatch queued no microtask, and it stays the current batch. All later writes go to that batch too and queue no microtask either, so nothing is flushed until the next `flushSync()` or `tick()`. The test `07-reactivity/flushsync-callback-throws-pending-flushed` is proposed as an expected failure of the reference implementation for [[ref:batch.flushsync.callback-throws]]. The reference also defines the error code `flush_sync_in_effect` but never throws it.
+> NOTE: The reference implementation (5.59.2, unchanged on main at b3d8f3e68) omits step 3.c.ii. A batch created by fn gets no microtask because IsFlushingSync is true (`Batch.ensure`), and when fn throws `flushSync` exits without flushing the batch, which stays current. Later writes join it and queue no microtask either, so nothing is flushed until the next `flushSync()` or `tick()`; the next such call recovers. The same writes followed by a throw outside `flushSync` are flushed. svelte 5.36.0 to 5.36.3 flush the changes in a microtask, as required here; 5.36.4 does not, and contains sveltejs/svelte#16394 (commit 4947283fa), which stopped queuing the microtask in `flushSync` purely as an optimization. The condition took its current form (`is_flushing_sync`) in sveltejs/svelte#16482 (commit 8e2f4b51c). Versions 5.21.0 to 5.28.0 that were tested also flush; 5.29.0 to 5.35.7 do not. A similar stranded batch, created while another batch is processed, was reported as sveltejs/svelte#18761 and closed as completed by sveltejs/svelte#19030. In `fork`, whose callback runs inside `flushSync`, a throw is caught and the batch is discarded (sveltejs/svelte#19120); for ordinary writes the remedy (a microtask, or a flush before the exception propagates) is inferred. No issue reporting the case of a throwing callback was found. The test `07-reactivity/flushsync-callback-throws-pending-flushed` is an expected failure of the reference implementation for [[ref:batch.flushsync.callback-throws]]. The reference also defines the error code `flush_sync_in_effect` but never throws it.
 
 ### Tick ( ) {#sec-tick}
 

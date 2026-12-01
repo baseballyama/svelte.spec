@@ -2,7 +2,7 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ['async.warn.waterfall'],
-	description: 'In development mode, an async derived that resolves but is not read while a later async derived of the same script is still being created emits await_waterfall (client only: development warnings of the client runtime; proposed expected failure: the reference does not emit it outside forks, because it compares the new value after storing it)',
+	description: 'In development mode, an async derived that resolves but is not read while a later async derived of the same script is still being created emits await_waterfall (client only: development warnings of the client runtime; expected failure: a regression of sveltejs/svelte#19030 in the reference, which compares the new value after storing it)',
 	kind: 'runtime',
 	modes: ['client'],
 	compileOptions: { experimental: { async: true }, dev: true },

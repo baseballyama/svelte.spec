@@ -1,8 +1,8 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ["snippet.props.conflict"],
-	description: "A no-break space is not white space: content consisting of &nbsp; and a children snippet is rejected",
-	kind: "compile-error",
-	error: {"code":"snippet_conflict"}
+	spec: ["snippet.props.conflict", "snippet.props.children-override"],
+	description: "Content consisting of &nbsp; next to a children snippet is not a snippet_conflict; the content is passed as the children prop instead of the snippet",
+	kind: "runtime",
+	html: "<p>[&nbsp;]</p>"
 });

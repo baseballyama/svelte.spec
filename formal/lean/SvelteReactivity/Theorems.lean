@@ -129,6 +129,24 @@ theorem propagation_effects (hg : g.Acyclic) {st : St V} (hr : Reachable g st) (
   have hinv := reachable_inv g hg hr
   set_schedules_effects g hinv.1 hinv.2 i v hv e he hd
 
+/-- **Theorem E'' (exactness of propagation).** A Set reaches nothing else: a derived that
+  does not depend on the source through the dependencies of its last run keeps its status,
+  and an effect that does not depend on it keeps its status and is not scheduled
+  (reactivity.get.dynamic, reactivity.derived.memo). Holds for every state. -/
+theorem propagation_exact (st : St V) (i : Nat) (v : V) :
+    (∀ k, ¬ DependsOn st.ds (.src i) k → (set g st i v).ds.status k = st.ds.status k) ∧
+    (∀ e, ¬ EffDependsOn st (.src i) e →
+      (set g st i v).effStatus e = st.effStatus e ∧ (e ∈ (set g st i v).sched → e ∈ st.sched)) :=
+  ⟨fun k hk => set_keeps_deriveds g i v k hk, fun e he => set_keeps_effects g i v e he⟩
+
+/-- **Theorem G (no lost effects).** In every reachable state, an effect that is not clean is
+  scheduled, so it is visited by the next flush (batch.flushsync.applies, batch.cascade). -/
+theorem dirty_scheduled (hg : g.Acyclic) {st : St V} (hr : Reachable g st) (e : Nat)
+    (he : st.effStatus e ≠ .clean) : e ∈ st.sched := by
+  rcases ((reachable_inv g hg hr).2 e he).2 with h | h
+  · exact h
+  · cases h
+
 /-- **Theorem F (new version on change).** A Set that changes the value gives the source a
   version different from every version recorded by any derived, so a change followed by
   a change back still invalidates its dependents (reactivity.version.new-on-change). -/

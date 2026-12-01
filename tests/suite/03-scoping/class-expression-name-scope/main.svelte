@@ -1,9 +1,10 @@
 <script>
-	const c = class $C {
+	let C = $state(0);
+	const c = class C {
 		static who() {
-			return typeof $C;
+			return typeof C;
 		}
 	};
 </script>
 
-<p>{c.who()}</p>
+<button onclick={() => C++}>{c.who()} {C}</button>

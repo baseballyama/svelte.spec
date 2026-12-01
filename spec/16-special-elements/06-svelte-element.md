@@ -75,7 +75,7 @@ The namespace of the content of a `svelte:element` is determined from its static
 - [[req:svelte-element.ns.option]] A `svelte:element` at the top level of a component, or directly in the content of a component or snippet, MUST use the namespace of the `namespace` compile option ([[ref:options.namespace]]).
 - [[req:svelte-element.ns.dynamic-xmlns]] A `svelte:element` whose `xmlns` attribute is an expression MUST create its element in the namespace given by the value of that expression when the element is created.
 
-> NOTE: The reference implementation creates a `svelte:element` whose static namespace is MathML in the SVG namespace on the client (it passes a single "foreign namespace" flag to the runtime, which interprets it as SVG). Server rendering and hydration are not affected, because the element is created by the HTML parser. This is a defect; [[ref:svelte-element.ns.mathml]] specifies the intended behavior.
+> NOTE: The reference implementation creates a `svelte:element` whose static namespace is MathML in the SVG namespace on the client (it passes a single "foreign namespace" flag to the runtime, which interprets it as SVG). Server rendering and hydration are not affected, because the element is created by the HTML parser. This is a defect of the MathML support added by sveltejs/svelte#11387 (commit 8be6fdde54bb36d514c4295f5c9260ca45320d33), which records MathML separately from SVG for `svelte:element` but passes either to the `is_svg` parameter of the runtime; sveltejs/svelte#19295 (open, not merged) proposes a fix, and the documentation says that `xmlns` makes the namespace explicit; [[ref:svelte-element.ns.mathml]] specifies the intended behavior.
 
 ## Runtime semantics: client {#sec-svelte-element-client}
 

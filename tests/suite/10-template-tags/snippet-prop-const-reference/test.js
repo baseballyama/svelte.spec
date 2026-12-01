@@ -2,7 +2,13 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ["snippet.props.const-reference"],
-	description: "Without experimental.async, a snippet prop that references a const tag of the implicit children content is also rejected with const_tag_invalid_reference",
-	kind: "compile-error",
-	error: {"code":"const_tag_invalid_reference"}
+	description: "Without experimental.async, a snippet prop that references a const tag of the implicit children content compiles, and rendering it throws a ReferenceError (client; caught by a boundary)",
+	kind: "runtime",
+	modes: ["client"],
+	compileOptions: {"dev":false},
+	html: "<button>inc</button>",
+
+	test({ assert, logs }) {
+		assert.deepEqual(logs, ['ReferenceError']);
+	}
 });

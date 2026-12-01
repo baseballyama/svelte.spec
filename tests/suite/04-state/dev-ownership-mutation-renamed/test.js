@@ -2,7 +2,7 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ["state.dev.ownership-mutation"],
-	description: "Mutating an unbound prop that is renamed in the destructuring pattern warns like an unrenamed one (proposed expected failure of the reference implementation; development mode)",
+	description: "Mutating an unbound prop that is renamed in the destructuring pattern warns like an unrenamed one",
 	kind: 'runtime',
 	modes: ['client', 'hydrate'],
 	compileOptions: { dev: true },

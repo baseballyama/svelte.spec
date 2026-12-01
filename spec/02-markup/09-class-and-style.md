@@ -46,17 +46,17 @@ The value of a `class` attribute whose value is an unquoted expression value (in
 - [[req:attr.class.quoted-expression]] A quoted `class` value consisting of a single expression chunk MUST NOT be converted with Clsx: an array or object value is converted to a String with ToClassAttribute (for example `class="{['a', { b: true }]}"` gives the class `a,[object Object]`, while `class={['a', { b: true }]}` gives `a b`).
 
 - [[req:attr.class.string]] A `class` attribute whose value is a String MUST set the element's class attribute to that String.
-- [[req:attr.class.static-empty]] A `class` attribute with a static empty value (`class=""`) MUST NOT produce a class attribute; a `class` attribute without a value MUST produce an empty class attribute.
-- [[req:attr.class.nullish]] A `class` attribute whose computed class String (ToClassAttribute) is null MUST NOT be present; when it becomes null on update, it MUST be removed.
+- [[req:attr.class.static-empty]] A `class` attribute with a static empty value (`class=""`) MUST NOT produce a class attribute (except as [[ref:attr.class.server]] allows for an element with a spread attribute); a `class` attribute without a value MUST produce an empty class attribute.
+- [[req:attr.class.nullish]] A `class` attribute whose computed class String (ToClassAttribute) is null MUST NOT be present on an element created or hydrated by the client; when it becomes null on update, it MUST be removed. For the output of server rendering, see [[ref:attr.class.server]].
 - [[req:attr.class.object]] An object value MUST be converted with Clsx: the class String consists of the keys whose values are truthy, in property order, separated by single spaces.
 - [[req:attr.class.array]] An array value MUST be converted with Clsx: truthy elements are converted recursively (strings and numbers as themselves, arrays and objects as above), and falsy elements are skipped.
 - [[req:attr.class.falsy-primitive]] A primitive value other than `undefined` and `null` MUST be converted with ToString, so `false` gives the class `false` and `0` gives the class `0`.
 - [[req:attr.class.update]] When the value changes, the class attribute MUST be recomputed from the new value.
 - [[req:attr.class.svg]] On SVG and MathML elements the class MUST be set as the `class` attribute (there is no `className` String property).
-- [[req:attr.class.server]] Server rendering MUST output the same class String as the client, escaped as an attribute value, or no class attribute when it is null.
-
-> NOTE: The reference server renderer writes a `class` attribute whose expression is a string literal directly into the output, so `class={''}` renders `class=""` on the server, while the client (and [[ref:attr.class.nullish]]) produces no class attribute. This is a defect of the reference.
+- [[req:attr.class.server]] Server rendering MUST output the same class String as the client, escaped as an attribute value. When it is null, server rendering MUST NOT output a non-empty class attribute, and MUST output no class attribute, except that it is implementation-defined (Annex E) whether an empty class attribute (`class=""`) is output when the value of the attribute is the empty String and either the element has a spread attribute, or the value is not text-only, its expressions are known at compile time and the element has no `class:` directive.
 - [[req:attr.class.spread]] A `class` property of a spread object MUST be converted with ToClassValue when it is truthy.
+
+> NOTE: The reference server renderer outputs `class=""` for `class={''}` (a string literal, or several chunks that are folded to one, is inlined into the output) and for `{...{ class: '' }}` (the rule that omitted an empty class there was removed by sveltejs/svelte#15418, commit 30562b878). On the client both produce no class attribute, and hydration removes the server-rendered one. Nothing states whether the server must match the client here. The presence of an empty class attribute does not change the set of class names.
 
 > NOTE: Server rendering may collapse runs of white space in a static `class` or `style` value to single spaces and trim it (Annex E). The set of class names is unaffected.
 
@@ -65,6 +65,6 @@ The value of a `class` attribute whose value is an unquoted expression value (in
 - [[req:attr.style.string]] A `style` attribute MUST set the element's inline style to its value converted to a String, by setting the `cssText` of the element's style (so the browser parses and normalizes it).
 - [[req:attr.style.nullish]] A `style` attribute whose value is `undefined` or `null` MUST NOT be present, and MUST be removed when the value becomes `undefined` or `null`.
 - [[req:attr.style.update]] When the value changes, the inline style MUST be replaced by the new value.
-- [[req:attr.style.server]] Server rendering MUST output a dynamic `style` value converted to a String and escaped as an attribute value, and MUST omit it when it is `undefined`, `null` or the empty String.
+- [[req:attr.style.server]] Server rendering MUST output a dynamic `style` value converted to a String and escaped as an attribute value, and MUST omit it when it is `undefined`, `null` or the empty String, except that the omission for the empty String is implementation-defined (Annex E) when the element has a spread attribute, or when the expressions of the value are known at compile time and the element has no `style:` directive.
 
 > NOTE: A `style` attribute only accepts a String (or a value converted to one). Objects are not converted to declarations; use `style:` directives for individual properties.

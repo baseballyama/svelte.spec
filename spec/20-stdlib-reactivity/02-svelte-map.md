@@ -25,18 +25,22 @@ SvelteMap(iterable)
 5. Set map.[[VersionSource]] to CreateSource(0).
 6. Set map.[[SizeSource]] to CreateSource(0).
 7. Set map.[[CreationRun]] to the current run.
-8. If iterable is neither undefined nor null, then
-   a. Perform ? AddEntriesFromIterable(map, iterable, %Map.prototype.set%).
+8. In development mode, set iterable to ? Construct(%Map%, « iterable »).
+9. If ToBoolean(iterable) is true, then
+   a. For each value entry produced by iterating iterable with ? GetIterator(iterable, sync), do
+      i. Let key and v be the first two values of the destructuring of entry by the array pattern [key, v] (undefined for a missing one); if the destructuring throws, close the iterator and propagate the exception.
+      ii. Perform ! Call(%Map.prototype.set%, map, « key, v »).
    b. Set map.[[SizeSource]].[[Value]] to the number of entries of map.[[MapData]].
-9. Return map.
+10. Return map.
 ```
 
-[AddEntriesFromIterable](https://tc39.es/ecma262/#sec-add-entries-from-iterable) is the operation used by the `Map` constructor. The adder is the built-in `Map.prototype.set`, not the overriding method, so no source is written during construction.
+The entries are added with the built-in `Map.prototype.set`, not the overriding method, so no source is written during construction. Step 8 validates the argument with the native constructor, whose exception propagates. In production mode the argument is not validated, and an argument outside the contract of `Map` is handled by step 9 alone.
 
 - [[req:lib.reactivity.map.constructor]] `new SvelteMap(iterable)` MUST create a map with the entries of iterable, in order; `new SvelteMap()`, `new SvelteMap(undefined)` and `new SvelteMap(null)` MUST create an empty map.
-- [[req:lib.reactivity.map.constructor-invalid]] `new SvelteMap(iterable)` MUST throw a `TypeError` when iterable is not iterable or when one of its elements is not an Object, as `new Map(iterable)` does.
+- [[req:lib.reactivity.map.constructor-invalid]] `new SvelteMap(iterable)` MUST throw a `TypeError` when iterable is truthy and not iterable, or when one of its elements is not iterable and not an Object. In development mode it MUST throw a `TypeError` whenever `new Map(iterable)` does.
+- [[req:lib.reactivity.map.constructor-unvalidated]] In production mode, the client variant MUST create an empty map when iterable is falsy (including `0`, `false`, `NaN` and `0n`), and MUST take the first two values of the iteration of an element as its key and value, so that the element `'ab'` adds the key `'a'` with the value `'b'`; it MUST throw a `TypeError` for an element that is not iterable, even an array-like object.
 
-> NOTE: In production mode the reference implementation diverges from step 8 in two ways. It tests the argument for truthiness instead of comparing it with undefined and null, so the falsy non-iterable values `0`, `false`, `NaN` and `0n` create an empty map instead of throwing. It reads the entries with array destructuring instead of AddEntriesFromIterable, so an entry that is a string such as `'ab'` is accepted (as the key `'a'` with the value `'b'`) instead of throwing, and an entry that is an array-like object that is not iterable throws. In development mode it validates the argument with `new Map(iterable)` first and therefore conforms. The tests `20-stdlib-reactivity/map-constructor-string-entry` and `20-stdlib-reactivity/map-constructor-falsy` are proposed expected failures of the reference implementation.
+> NOTE: The validation is performed only in development mode by design: the reference implementation has the comment "If the value is invalid then the native exception will fire here" on a development-only construction (sveltejs/svelte#10803, commit fe3b3b463; sveltejs/svelte#14103, commit 9883e7078). The server variant is the native `Map` and always validates.
 
 ## Reading {#sec-sveltemap-reading}
 

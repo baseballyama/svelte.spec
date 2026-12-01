@@ -48,6 +48,11 @@ export const agent = {
 	WriteVersion: 1,
 	CurrentBatch: null,
 	ProcessingBatch: null,
+	/**
+	 * (02-model.md, finding 9) the batch whose commit defers the effects invalidated by writes
+	 * (ScheduleEffect step 3): ProcessingBatch, except that a nested Flush does not end it
+	 */
+	ViewBatch: null,
 	IsFlushingSync: false,
 	CollectedEffects: null,
 	TraversalUpdates: null,
@@ -76,6 +81,7 @@ export function ResetAgent() {
 	agent.WriteVersion = 1;
 	agent.CurrentBatch = null;
 	agent.ProcessingBatch = null;
+	agent.ViewBatch = null;
 	agent.IsFlushingSync = false;
 	agent.CollectedEffects = null;
 	agent.TraversalUpdates = null;
@@ -1155,8 +1161,8 @@ export function ScheduleEffect(effect, status) {
 	if (status === undefined) status = 'dirty';
 	// 2. Let batch be EnsureBatch().
 	const batch = EnsureBatch();
-	// 3. If ProcessingBatch is not null, ProcessingBatch is not batch, and effect is not ActiveReaction, then
-	if (agent.ProcessingBatch !== null && agent.ProcessingBatch !== batch && effect !== agent.ActiveReaction) {
+	// 3. If ViewBatch is not null, ViewBatch is not batch, and effect is not ActiveReaction, then
+	if (agent.ViewBatch !== null && agent.ViewBatch !== batch && effect !== agent.ActiveReaction) {
 		// a. If effect is running, let pending be status; otherwise let pending be maybe-dirty.
 		const pending = isRunning(effect) ? status : 'maybe-dirty';
 		// b. If batch.[[Unprocessed]] has a pair for effect, set its status to pending unless it is dirty;
@@ -1197,12 +1203,13 @@ export function FlushBatch(batch) {
 		}
 	} finally {
 		// 4. Set the flush round counter to 0. Set TeardownView to previousView. Set CurrentBatch, ProcessingBatch,
-		//    CollectedEffects, TraversalUpdates and EagerBlocks to null.
+		//    ViewBatch, CollectedEffects, TraversalUpdates and EagerBlocks to null.
 		agent.FlushRoundCounter = 0;
 		if (previousView !== null) agent.SavedTeardownViews.pop();
 		agent.TeardownView = previousView;
 		agent.CurrentBatch = null;
 		agent.ProcessingBatch = null;
+		agent.ViewBatch = null;
 		agent.CollectedEffects = null;
 		agent.TraversalUpdates = null;
 		agent.EagerBlocks = null;
@@ -1212,9 +1219,10 @@ export function FlushBatch(batch) {
 
 /** ProcessBatch ( batch ) (sec-processbatch) */
 export function ProcessBatch(batch) {
-	// 1. Set CurrentBatch and ProcessingBatch to batch. Set batch.[[Started]] to true.
+	// 1. Set CurrentBatch, ProcessingBatch and ViewBatch to batch. Set batch.[[Started]] to true.
 	agent.CurrentBatch = batch;
 	agent.ProcessingBatch = batch;
+	agent.ViewBatch = batch;
 	batch.Started = true;
 	// 1'. (proposed) If TeardownView is not null, clear its cached deriveds. (The reference clears them whenever
 	//     it starts processing a batch, `#process_step` in batch.js.)
@@ -1401,8 +1409,13 @@ export function RunEagerBlocks() {
 
 /** Flush ( [ fn ] ) (sec-flush) */
 export function Flush(fn) {
-	// 1. Let previous be IsFlushingSync. Set IsFlushingSync to true.
+	// 1. Let previous be IsFlushingSync. If ViewBatch is CurrentBatch, let previousView be null; otherwise let
+	//    previousView be ViewBatch. Set IsFlushingSync to true.
 	const previous = agent.IsFlushingSync;
+	//     (A `flushSync()` called by a user effect does not end the commit that runs the effect: writes that follow it
+	//     still defer the effects they invalidate to the next batch, as reactivity.effect.invalidated-during-user-effects
+	//     requires. The reference restores `view_batch` in the same way, `flushSync` in batch.js.)
+	const previousView = agent.ViewBatch === agent.CurrentBatch ? null : agent.ViewBatch;
 	agent.IsFlushingSync = true;
 	try {
 		// 2. Let result be undefined.
@@ -1425,8 +1438,9 @@ export function Flush(fn) {
 		// 6. Return result.
 		return result;
 	} finally {
-		// 5. Set IsFlushingSync to previous.
+		// 5. Set IsFlushingSync to previous and ViewBatch to previousView.
 		agent.IsFlushingSync = previous;
+		agent.ViewBatch = previousView;
 	}
 }
 

@@ -26,7 +26,7 @@ The specification defines **observable behavior**:
 
 The following are **implementation-defined** and must never be asserted by a test: generated JavaScript and CSS text, CSS scoping class names and hashes, hydration marker comments, error/warning message wording (codes are normative, messages are not), source map contents, the internal module structure of the runtime (`svelte/internal/*`), and the timing of anything the spec explicitly leaves unspecified. Annex E lists every implementation-defined aspect; when you leave something implementation-defined, add a bullet to `spec/94-annex-e-implementation-defined/` in your chapter's own file (see section 8).
 
-Write the spec from the behavior of the reference implementation (a checkout of sveltejs/svelte at the pinned version, by default `../svelte`, or `SVELTE_REPO`), not from documentation alone. Documentation is informative; source code and observed behavior are the ground truth. When the reference behavior is clearly a bug (contradicts docs, is inconsistent, crashes), specify the intended behavior, add a NOTE explaining the divergence, and add an expected-failures entry. Be conservative: "surprising" is not "buggy".
+Write the spec from the behavior of the reference implementation (a checkout of sveltejs/svelte at the pinned version, by default `../svelte`, or `SVELTE_REPO`), not from documentation alone. Documentation is informative; source code and observed behavior are the ground truth. When the reference behavior is clearly a bug (contradicts docs, is inconsistent, crashes), specify the intended behavior, add a NOTE explaining the divergence, add an expected-failures entry, and describe the defect in Annex F. Be conservative: "surprising" is not "buggy". Read the history of the code, the pull request that introduced it, the issues, the documentation and the reference's own tests before calling a behavior a bug; when they do not settle the question, specify the reference behavior (or leave it implementation-defined) and record the question in Annex F.
 
 ## 3. Repository layout
 
@@ -298,5 +298,8 @@ Each chapter owns its `spec/<chapter>/` folder, its `tests/suite/<area>/` folder
 | `92-annex-c-diagnostics` | `92-diagnostics` | `diag.`, `a11y.` |
 | `94-annex-e-implementation-defined` | none | |
 | `93-annex-d-formal` | none | |
+| `95-annex-f-reference-defects` | none | |
+
+Annex F (`95-annex-f-reference-defects`) is informative and lists the confirmed defects of the reference implementation. Every entry of `tests/adapters/reference.expected-failures.json` is described there; when you add or remove an entry, update the annex.
 
 Annex E (`94-annex-e-implementation-defined`) is shared: each chapter adds its own file named after the chapter (e.g. `09-control-flow.md`) and touches no other file there.

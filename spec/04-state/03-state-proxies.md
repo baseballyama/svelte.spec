@@ -114,7 +114,7 @@ StateProxySet(P, key, value, receiver)
 1. Perform ? CheckMutation(P.[[Version]]).
 2. Let target be P.[[Target]].
 3. Let s be the source of key in P.[[Sources]], or undefined.
-4. Let has be ! HasProperty(target, key).
+4. Let has be true if ! target.[[GetOwnProperty]](key) is not undefined, or if InheritedWriteIgnored(P, key) is true; otherwise false.
 5. If P.[[IsArray]] is true and key is "length", then
    a. Let newLen be ? ToUint32(value).
    b. Let numberLen be ? ToNumber(value).
@@ -144,16 +144,29 @@ StateProxySet(P, key, value, receiver)
 
 In steps 6, 7 and 10, `Set` on sources owned by `P` does not perform `CheckMutation` again (it was performed in step 1).
 
-> NOTE: Steps 5.a to 5.d convert the new length as `ArraySetLength` does for an ordinary array ([ECMA-262](https://tc39.es/ecma262/#sec-arraysetlength)). The reference implementation omits them: it stores the assigned value itself as the length and clears the indices by counting from that value with `+= 1`, so `a.length = '0'` makes `a.length` the string `'0'` and leaves index 1 present (the counter becomes `'01'`, a string concatenation), and `a.length = 1.5` stores `1.5` without throwing and clears no index. The test `04-state/array-length-string` is an expected failure of the reference implementation.
+> NOTE: Steps 5.a to 5.d convert the new length as `ArraySetLength` does for an ordinary array ([ECMA-262](https://tc39.es/ecma262/#sec-arraysetlength)). The reference implementation omits them: it stores the assigned value itself as the length, although its own code types the length source as `Source<number>`, and clears the indices by counting from that value with `+= 1`, although its comment (40c295638, sveltejs/svelte#10268) says "clear all signals with index >= value". So `a.length = '0'` makes `a.length` the string `'0'` and leaves index 1 present (the counter becomes `'01'`, a string concatenation), and `a.length = 1.5` stores `1.5` without throwing and clears no index, `a.length = NaN` stores `NaN`. The array is then inconsistent (`1 in a` while the length is zero), and the server, where the array is an ordinary one, behaves differently. No upstream issue was found. The test `04-state/array-length-string` is an expected failure of the reference implementation.
 
 - [[req:state.proxy.set-deep]] A plain object or array assigned to a property of a state proxy is stored as a state proxy (`CreateStateProxy`), so it is deeply reactive.
 - [[req:state.proxy.set-notify]] Assigning a property re-runs the reactions that read that property, and, if the property did not exist, the reactions that enumerated the keys of the proxy or tested for the property with `in`.
 - [[req:state.proxy.set-accessor]] Assigning an accessor property of the target calls its setter with the proxy as `this`.
 - [[req:state.proxy.set-non-writable]] Assigning a non-writable data property of the target has no effect. If that property is also non-configurable (for example a property of a frozen object) and the assigned value is not SameValue to its current value, the `true` returned by step 11 violates an invariant of the `[[Set]]` internal method of Proxy objects ([ECMA-262](https://tc39.es/ecma262/#sec-proxy-object-internal-methods-and-internal-slots-set-p-v-receiver)) and the assignment throws a `TypeError`; otherwise the assignment does not throw.
 - [[req:state.proxy.set-assignment-value]] An assignment expression whose target is a property of a state proxy evaluates to its right operand, as in ECMAScript, even though the stored value is a state proxy.
-- [[req:state.proxy.set-inherited-key]] Assigning a property whose name is the name of an inherited property (for example `toString` or `constructor` on an object, `map` on an array) MUST create an own property of the proxy, as for an ordinary object.
+- [[req:state.proxy.set-inherited-key]] Assigning a property whose name is the name of an inherited writable data property (for example `toString` or `constructor` on an object, `map` on an array) MUST create an own property of the proxy, as for an ordinary object, unless the target is not extensible.
 
-> NOTE: In the reference implementation step 6.a is false for such a key (it exists on the target through the prototype chain, but is not an own writable property), so the assignment is silently ignored: after `obj.toString = f`, `obj.toString` is still `Object.prototype.toString`. This contradicts the documented intent that a state proxy behaves like the object it wraps; the intended behavior is to create a source as in step 6.a.i. The test `04-state/proxy-set-inherited-key` is an expected failure of the reference implementation.
+#### InheritedWriteIgnored ( P, key ) {#sec-inheritedwriteignored}
+
+```algorithm
+InheritedWriteIgnored(P, key)
+1. Let target be P.[[Target]].
+2. If ! HasProperty(target, key) is false, or ! target.[[GetOwnProperty]](key) is not undefined, return false.
+3. If ! target.[[IsExtensible]]() is false, return true.
+4. Let desc be the property descriptor of key on the first object of the prototype chain of target that has key as an own property.
+5. Return true if desc is an accessor property descriptor or desc.[[Writable]] is false, and false otherwise.
+```
+
+A write for which it returns true (for example of `__proto__`, or of `toString` on a proxy of a frozen object) has no effect.
+
+> NOTE: The reference implementation uses HasProperty in step 4, so step 6.a is false for an inherited key and the assignment is silently ignored: after `obj.toString = f`, `obj.toString` is still `Object.prototype.toString`. This is a bug, reported in sveltejs/svelte#18942 (open; a fix is proposed in sveltejs/svelte#18953): the value is lost without an error, and the server, where the object is an ordinary one, keeps it. The trap wrote such values to the target until sveltejs/svelte#12916 (0812b1010) stopped writing to the target. The comment of the corresponding check in the `get` trap shows that skipping inherited keys was meant to avoid creating sources for methods that are read. The test `04-state/proxy-set-inherited-key` is an expected failure of the reference implementation.
 
 ### StateProxyHas ( P, key ) {#sec-stateproxyhas}
 
@@ -200,13 +213,22 @@ The `[[DefineOwnProperty]]` internal method of a state proxy `P` returns `? Stat
 ```algorithm
 StateProxyDefineOwnProperty(P, key, desc)
 1. If desc does not have a [[Value]] field, or desc.[[Configurable]] is false, or desc.[[Enumerable]] is false, or desc.[[Writable]] is false, throw a runtime error with code state_descriptors_fixed.
-2. Return ? StateProxySet(P, key, desc.[[Value]], P).
+2. If P.[[IsArray]] is true and key is "length", return ? StateProxySet(P, key, desc.[[Value]], P).
+3. Perform ? CheckMutation(P.[[Version]]).
+4. Let s be the source of key in P.[[Sources]], or undefined.
+5. If s is undefined, then
+   a. Let has be true if ! P.[[Target]].[[GetOwnProperty]](key) is not undefined, and false otherwise.
+   b. Set s to CreatePropertySource(P, key, undefined).
+6. Else, let has be true if the value of s is not ~missing~, and false otherwise.
+7. Perform Set(s, CreateStateProxy(desc.[[Value]])).
+8. If has is false, perform step 10.a of StateProxySet(P, key, desc.[[Value]], P), and perform Set(P.[[Version]], the value of P.[[Version]] + 1).
+9. Return true.
 ```
 
 - [[req:state.proxy.define-fixed]] `Object.defineProperty` on a state proxy with an accessor descriptor, or with a descriptor whose `configurable`, `enumerable` or `writable` field is `false`, MUST throw a runtime error with code `state_descriptors_fixed`. `Object.freeze(proxy)` on a proxy that has at least one property therefore throws this error. Absent fields are not `false`.
-- [[req:state.proxy.define-value]] `Object.defineProperty` on a state proxy with a data descriptor that is not rejected by step 1 MUST behave as an assignment of the descriptor's value: the value is stored as a state proxy if proxyable, and a new key re-runs the reactions that enumerate the keys of the proxy.
+- [[req:state.proxy.define-value]] `Object.defineProperty` on a state proxy with a data descriptor that is not rejected by step 1 MUST store the descriptor's value as an assignment does: the value is stored as a state proxy if proxyable, and a new key re-runs the reactions that enumerate the keys of the proxy. Unlike an assignment, it replaces an accessor property of the target without calling its setter.
 
-> NOTE: The reference implementation stores the descriptor's value without `CreateStateProxy` when the key has no source yet (but with it when it has one), and does not increment `[[Version]]` when the key is new, so `Object.keys` readers are not re-run. Both are inconsistent with assignment and with each other. The test `04-state/proxy-define-property-as-set` is an expected failure of the reference implementation.
+> NOTE: The reference implementation stores the descriptor's value without `CreateStateProxy` when the key has no source yet, but with it when it has one (both since sveltejs/svelte#12916, 0812b1010), so whether the stored value is reactive depends on whether the property was read before. It does not increment `[[Version]]` when the key is new, so `Object.keys` readers are not re-run (a fix is proposed in sveltejs/svelte#19065, open), and it does not update the length of an array when an index beyond it is defined. Step 3 was added by sveltejs/svelte#19405 (c47729b81), which treats a definition as a write like any other. The test `04-state/proxy-define-property-as-set` is an expected failure of the reference implementation.
 
 ### StateProxyDelete ( P, key ) {#sec-stateproxydelete}
 
@@ -240,7 +262,7 @@ StateProxyOwnKeys(P)
 3. For each key k of ! P.[[Target]].[[OwnPropertyKeys]](), do
    a. If k has no source in P.[[Sources]], or its source's value is not ~missing~, append k to keys.
 4. For each entry (k, s) of P.[[Sources]], in order, do
-   a. If the value of s is not ~missing~ and ! HasProperty(P.[[Target]], k) is false, append k to keys.
+   a. If the value of s is not ~missing~ and ! P.[[Target]].[[GetOwnProperty]](k) is undefined, append k to keys.
 5. Return keys.
 ```
 

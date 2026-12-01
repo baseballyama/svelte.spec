@@ -42,8 +42,7 @@ BindSelectValue(select, accessors)
    b. Perform SelectOptions(select, value, mounting).
    c. If mounting is true and value is undefined, then
       i. If select has the multiple attribute, then
-         1. Set value to ReadSelection(`:checked`).
-         2. Perform ? accessors.[[Set]](value).
+         1. If at least one option of select matches `:checked`, set value to ReadSelection(`:checked`) and perform ? accessors.[[Set]](value).
       ii. Else,
          1. Let option be the first option of select that matches `:checked`.
          2. If option is not null, set value to the option value of option and perform ? accessors.[[Set]](value).
@@ -63,11 +62,11 @@ When the options of the `select` change (options are inserted or removed, at any
 - [[req:bind.select.multiple]] For a `select` with the `multiple` attribute, the binding MUST select exactly the options whose option value the bound array includes, and after a `change` event MUST assign a new array of the option values of the selected options in tree order.
 - [[req:bind.select.multiple-nullish]] If the bound value of a multiple `select` is `undefined` or `null`, its selection MUST be left unchanged.
 - [[req:bind.select.multiple-invalid]] In development mode, if the bound value of a multiple `select` is neither nullish nor an Array, the runtime MUST emit the runtime warning `select_multiple_invalid_value` and leave the selection unchanged.
-- [[req:bind.select.multiple-initial-undefined]] If the bound value of a multiple `select` is `undefined` when the binding is set up, the binding MUST assign a new array of the option values of the initially selected options.
+- [[req:bind.select.multiple-initial-undefined]] If the bound value of a multiple `select` is `undefined` when the binding is set up and at least one option is selected, the binding MUST assign a new array of the option values of the initially selected options. If no option is selected, the binding MUST NOT assign the bound value.
 - [[req:bind.select.options-change]] When the options of a bound `select` change, the runtime MUST select the options that match the current value again, without assigning the bound value.
 - [[req:bind.select.default-value]] A `defaultValue` attribute of a bound `select` marks the options whose option value is the same as it (included in it, for `multiple`) with the `selected` attribute; a bound value that is not `undefined` takes precedence over it when the binding is set up, and an `undefined` bound value takes the value of the option it selects ([[ref:bind.select.initial-undefined]]).
 - [[req:bind.select.form-reset]] On a form reset, the binding MUST assign the value read as for a `change` event, using the options that have the `selected` attribute instead of the selected options.
 
-> NOTE: For [[ref:bind.select.multiple-initial-undefined]], the reference implementation performs step 5.c.ii above for multiple selects as well and assigns the option value of the first selected option instead of an array. The binding of a multiple `select` assigns arrays everywhere else, so this is treated as a defect; the corresponding test is a proposed expected failure.
+> NOTE: For [[ref:bind.select.multiple-initial-undefined]], the reference implementation performs step 5.c.ii above for multiple selects as well and assigns the option value of the first selected option instead of an array; it then emits `select_multiple_invalid_value` for the value it assigned itself. This is a defect: the documentation says that the bound variable of a `select multiple` "is an array with an entry corresponding to the `value` property of each selected `<option>`", that `selected` attributes of several options determine the initial selection "in the case of `<select multiple>`", and that the bound value takes precedence over it "if it's not `undefined`" (sveltejs/svelte#14289). The step dates from commit fe8a9ce31, when an `undefined` value of a multiple `select` threw; sveltejs/svelte#14816 (commit de8094910) made `null` and `undefined` valid ("to keep the selection as is") without adapting it. The corresponding test is an expected failure.
 
 - [[req:bind.select.focused-deferred]] If the `select` is the focused element of its document when the effect of step 5 runs, and the batch whose state the effect observes ([[ref:sec-async-batches]]) is one in which the `change` listener of this binding assigned the bound value, the effect MUST NOT change the selection (steps 5.b to 5.e are skipped). So when updates started by the user are deferred by asynchronous work, committing an earlier batch does not change the selection back. When the bound value is changed by other code, the selection is updated as usual.

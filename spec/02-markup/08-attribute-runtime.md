@@ -79,7 +79,7 @@ ApplyAttribute(el, element, name, value)
 - [[req:attr.runtime.static]] An attribute with a text-only value or no value MUST result in a DOM attribute with that name and the decoded text (or the empty String) as its value, except as specified for `class`, `autofocus`, `value`, `muted`, `defaultValue` and `defaultChecked`.
 - [[req:attr.runtime.nullish-removed]] An attribute whose value is `undefined` or `null` MUST NOT be present on the element; when the value changes to `undefined` or `null`, the attribute MUST be removed.
 - [[req:attr.runtime.stringified]] An attribute whose value is not a String and that is not applied through a property MUST be set to the value converted to a String (for example `false` becomes `"false"` and `0` becomes `"0"`).
-- [[req:attr.runtime.boolean]] An attribute whose name is a boolean attribute name, on an element in the HTML namespace, MUST be present if and only if its value is truthy or the empty String.
+- [[req:attr.runtime.boolean]] An attribute whose value is not text-only and whose name is a boolean attribute name, on an HTML element that is not a custom element and has no spread attribute, MUST be present if and only if its value is truthy. In particular, `required={''}` produces no attribute, while the text-only `required=""` produces one ([[ref:attr.runtime.static]]). For an element with a spread attribute, see [[ref:attr.spread.boolean]] and [[ref:attr.spread.boolean-string]].
 - [[req:attr.runtime.property]] For an attribute whose name has a property setter on the element (for example `hidden`, `title`, `translate`, `draggable`, `spellcheck`) and whose value is not a String, the corresponding DOM property MUST be set to the value, so that the attribute reflects the property (for example `translate={false}` produces `translate="no"` and `hidden={false}` produces no attribute).
 - [[req:attr.runtime.case]] On an element that is neither an SVG nor a MathML element, attribute names MUST be ASCII-lowercased; on SVG and MathML elements the case MUST be preserved (`viewBox`).
 - [[req:attr.runtime.xlink]] An attribute whose name starts with `xlink:` MUST be set in the XLink namespace.
@@ -95,7 +95,7 @@ ApplyAttribute(el, element, name, value)
 - [[req:attr.runtime.event-not-attribute]] An attribute (not a spread property) whose name as written starts with `on` (case-sensitively) followed by at least one code point, and whose value is an expression, MUST NOT be set as a DOM attribute on the client nor serialized on the server; it is an event attribute ([[ref:sec-event-attributes]]). A spread property whose name starts with `on`, case-insensitively, MUST NOT be set or serialized either.
 - [[req:attr.runtime.event-uppercase]] An attribute whose name starts with `on` in another case (for example `ONCLICK={f}`) is an ordinary attribute: on the client it is applied with ApplyAttribute under its lowercased name (so a function value is assigned to the `onclick` property through step 13, and acts as the element's event handler), and on the server it is serialized with SerializeAttribute (a function value is converted with ToString).
 
-> NOTE: For `required={''}`, `disabled={''}` and the other boolean attribute names, the empty String means "present", as in markup (`<input required="">`) and in server rendering. The reference implementation applies these names through the property when the element has no spread attribute, so that on the client `''` makes the attribute absent; this is a defect of the reference ([[ref:attr.runtime.boolean]]).
+> NOTE: The documentation says that a boolean attribute is included if its value is truthy and excluded if it is falsy, and the reference client and, before 5.57.0, the reference server do so for `required={''}`. Since sveltejs/svelte#18721 (commit 7c6f36aa9), which was meant for attribute objects (spread attributes) only, the reference server outputs `required=""` for an expression that evaluates to the empty String, so the attribute is present until hydration removes it. This is a defect of the reference server ([[ref:attr.server.boolean]]); sveltejs/svelte#19071 (open) corrects it for expressions that are not literals.
 
 ### Hydration {#sec-attribute-runtime-hydration}
 
@@ -139,6 +139,7 @@ ApplySpreadAttributes(el, element, previous)
 - [[req:attr.spread.removed]] When a property disappears from the merged object on update, the corresponding attribute MUST be removed.
 - [[req:attr.spread.update]] When a spread expression depends on reactive state, the merged object MUST be recomputed and re-applied when that state changes.
 - [[req:attr.spread.boolean]] A spread property whose name is a boolean attribute name and whose value is a non-String MUST be applied through the property (so that `false` removes the attribute and `true` adds it).
+- [[req:attr.spread.boolean-string]] On an element with a spread attribute, a property of the merged object whose name is a boolean attribute name and whose value is a String, including the empty String, MUST make the attribute present; server rendering MUST output it as `name=""` when its value is the empty String. This also applies to the attributes of the element that are not spread attributes (for example `disabled=""`).
 - [[req:attr.spread.skipped]] Spread properties whose value is a function, and properties whose names start with `$$`, MUST NOT be set as attributes.
 - [[req:attr.spread.value]] A spread `value` property MUST set the `value` property of the element rather than the `value` attribute.
 
@@ -160,8 +161,10 @@ SerializeAttribute(name, value, isBoolean)
 
 isBoolean is true when the element is in the HTML namespace and the name is a boolean attribute name.
 
+Before SerializeAttribute is performed for an attribute covered by [[ref:attr.runtime.boolean]] (a value that is not text-only, on an HTML element that is not a custom element and has no spread attribute), a value that is the empty String is replaced by null.
+
 - [[req:attr.server.serialize]] Server rendering MUST serialize each attribute with SerializeAttribute, using the attribute name ASCII-lowercased for elements that are neither SVG nor MathML elements.
-- [[req:attr.server.boolean]] A boolean attribute whose value is not a literal MUST be serialized as `name=""` when its value is truthy or the empty String, and omitted otherwise. When the value is a literal, the attribute MUST be omitted when the literal is falsy (other than the empty String) and present otherwise; the serialized value of a present attribute is then unspecified.
+- [[req:attr.server.boolean]] A boolean attribute whose value is not a literal MUST be serialized as `name=""` when its value makes the attribute present on the client ([[ref:attr.runtime.boolean]], [[ref:attr.spread.boolean-string]]), and omitted otherwise. When the value is a literal, the attribute MUST be omitted when the literal is falsy and present otherwise; the serialized value of a present attribute is then unspecified.
 - [[req:attr.server.nullish]] An attribute whose value is `undefined` or `null` MUST be omitted.
 - [[req:attr.server.escape]] Attribute values MUST be escaped so that `"`, `&` and `<` cannot break out of the value.
 - [[req:attr.server.spread]] For spread attributes, the server MUST serialize the merged object, omitting functions, names starting with `$$`, event handler names, the empty name and names containing a white space code point, `"`, `'`, `>`, `/`, `=` or another code point that cannot appear in an attribute name.

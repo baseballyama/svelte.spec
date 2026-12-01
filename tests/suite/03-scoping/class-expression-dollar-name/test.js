@@ -1,9 +1,9 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ["scope.dollar.unchecked","scope.class-expression"],
-	description: "The name of a class expression is not checked, may start with $, and is not a store subscription (proposed expected failure: the reference rewrites the class name and emits code that fails to load)",
-	kind: 'runtime',
-	compileOptions: {runes: true},
-	html: "<p>c</p>"
+	spec: ['scope.dollar.class-expression'],
+	description: 'A class expression name that starts with $ is rejected with dollar_prefix_invalid where a reference with that name would be a store subscription',
+	kind: 'compile-error',
+	compileOptions: { runes: true },
+	error: { code: 'dollar_prefix_invalid' }
 });

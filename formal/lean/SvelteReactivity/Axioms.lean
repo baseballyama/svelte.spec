@@ -45,3 +45,9 @@ open SvelteReactivity
 
 /-- info: 'SvelteReactivity.new_version' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms new_version
+
+/-- info: 'SvelteReactivity.propagation_exact' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms propagation_exact
+
+/-- info: 'SvelteReactivity.dirty_scheduled' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms dirty_scheduled

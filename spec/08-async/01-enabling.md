@@ -31,7 +31,7 @@ IsSuspendingAwait(node)
 4. Return false.
 ```
 
-An `AwaitExpression` for which IsSuspendingAwait returns true is a *suspending await expression*. A `for await` statement whose position satisfies step 1 suspends the instance script in the same way and is treated as a suspending await expression.
+An `AwaitExpression` for which IsSuspendingAwait returns true is a *suspending await expression*. A `for await` statement whose position satisfies step 1 is treated as a suspending await expression by the early errors of this clause. The behavior of a component that contains such a statement and is compiled in async mode is not defined by this specification.
 
 > NOTE: The reference implementation analyzes the destructuring pattern of a `$props()` declaration (for example a default value, `let { x = await p } = $props()`) and the arguments of `$inspect(...)` as if they were inside a function. It therefore accepts an `await` there with or without the `experimental.async` option, and in both cases generates client code that is not valid JavaScript (the `await` ends up in a function that is not async). Such an `await` is not a suspending await expression, and this specification does not define the behavior of a component that contains one.
 
@@ -53,7 +53,7 @@ In async mode a suspending await expression MAY appear:
 
 The following rules apply to every suspending await expression of a component (and, for the `$derived` rule, of a module). They are checked in this order, so a component that violates several reports the first.
 
-- [[req:async.enable.required-tla]] It is a compile error with code `experimental_async` if the instance script contains a suspending await expression that is not inside a `$derived(...)` argument (a top-level `await` or `for await`) and the `experimental.async` option is not `true`.
+- [[req:async.enable.required-tla]] It is a compile error with code `experimental_async` if the instance script contains a suspending await expression that is not inside a `$derived(...)` argument (a top-level `await`, or a top-level `for await` statement) and the `experimental.async` option is not `true`.
 - [[req:async.enable.required-derived]] It is a compile error with code `experimental_async` if the argument of a `$derived(...)` call, in a component or in a `.svelte.js`/`.svelte.ts` module, contains a suspending await expression and the `experimental.async` option is not `true`.
 - [[req:async.enable.required-template]] It is a compile error with code `experimental_async` if a template expression contains a suspending await expression and the `experimental.async` option is not `true`.
 - [[req:async.enable.order]] When the `experimental.async` option is not `true`, the `experimental_async` error MUST be reported for a suspending await expression even if the component is in legacy mode.
@@ -62,7 +62,7 @@ The following rules apply to every suspending await expression of a component (a
 
 - [[req:async.enable.non-suspending]] An `await` in an async function of the instance script, in an async function in the template, in a `$derived.by` callback or in the module script is not a suspending await expression and MUST NOT cause any of the errors above, whatever the value of `experimental.async`.
 
-> NOTE: The reference implementation does not treat a top-level `for await` statement as suspending: it accepts it without the option and generates invalid JavaScript. This specification requires the `experimental_async` error (and, in async mode, suspension of the script), as for any other top-level `await`.
+> NOTE: The reference implementation does not treat a top-level `for await` statement as suspending: with and without the option, it accepts it and generates client and server code that is not valid JavaScript (a `for await` statement in a function that is not async). This is a defect of the reference implementation, present since top-level `await` was introduced (sveltejs/svelte#15844, commit 0672e4822): its analysis handles only `AwaitExpression` nodes, both for the error and for the split of the instance script into steps. The message of `experimental_async` and the documentation make no exception for `for await` at the top level of a component, and a `for await` statement that has an `await` expression in its body is rejected without the option and compiled to a valid step with it. This specification requires the `experimental_async` error without the option; that this is the code is inferred from its documentation. Whether a top-level `for await` is to be supported with the option is undecided upstream (review of sveltejs/svelte#16521: "we need to decide whether we separately want to handle `for await` at the top level of components"), so the behavior with the option is left undefined.
 
 ## Runtime semantics: the runtime async mode {#sec-async-runtime-mode}
 
