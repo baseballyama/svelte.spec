@@ -5,6 +5,9 @@ A formal specification of the Svelte 5 component language and a conformance test
 - **Specification**: syntax (a machine-checked PEG grammar), static semantics (early errors and warnings with their codes) and runtime semantics (client, server, hydration), written as numbered clauses with ECMA-262 style algorithms.
 - **Conformance suite**: tests that an independent compiler and runtime can run to check that they implement the specification. It passes against the reference implementation, the `svelte` version pinned in `package.json`.
 
+> [!IMPORTANT]
+> This is an unofficial, community-written draft. It is not published or endorsed by the Svelte team, and it is not part of the Svelte project. Where it disagrees with Svelte, the [Svelte documentation](https://svelte.dev/docs) and the behavior of the released `svelte` package are authoritative. Annex F lists cases where this draft considers the reference implementation to be wrong; these are proposals, not confirmed Svelte bugs.
+
 Read it at https://baseballyama.github.io/svelte.spec/.
 
 ## Usage
