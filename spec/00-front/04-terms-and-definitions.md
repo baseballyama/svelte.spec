@@ -207,6 +207,10 @@ Behavior that a conforming implementation may choose freely, within the constrai
 
 A named set of features for which conformance can be claimed separately ([[ref:sec-conformance-profiles]]).
 
+### conformance level {#sec-term-conformance-level}
+
+One of **language**, **diagnostic** and **reference**: how much of what this document requires an implementation conforms to. Each level includes the one before it. Language conformance covers syntax, the rejection of source texts and runtime semantics; diagnostic conformance adds the codes of diagnostics and the conditions and counts of warnings; reference compatibility adds the requirements that are needed only to match the reference implementation exactly ([[ref:sec-conformance-levels]]).
+
 ### reference implementation {#sec-term-reference-implementation}
 
 The npm package `svelte` at the version pinned for this edition, against which this document and the conformance suite are checked.

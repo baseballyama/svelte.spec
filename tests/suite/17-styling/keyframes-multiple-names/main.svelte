@@ -1,0 +1,13 @@
+<h1>test</h1>
+<p>p</p>
+
+<style>
+	@keyframes a { 0% { transform: scale(1); } 100% { transform: scale(2); } }
+	@keyframes animation { 0% { transform: scale(1); } 100% { transform: scale(2); } }
+	h1 {
+		animation: 1s linear infinite a,animation 1s linear infinite;
+	}
+	p {
+		animation-name: a, b, animation;
+	}
+</style>

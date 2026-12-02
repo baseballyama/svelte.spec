@@ -36,7 +36,7 @@ If a shorthand directive's property name is not an IdentifierName, or is a reser
 
 - [[req:style.name.missing]] It is a compile error with code `directive_missing_name` if the property name of a `style:` directive is empty (as in `style:` or `style:|important`).
 - [[req:style.modifier.invalid]] It is a compile error with code `style_directive_invalid_modifier` if a `style:` directive has more than one modifier, or a modifier other than `important` (including an empty modifier, as in `style:color|`).
-- [[req:style.component]] It is a compile error with code `component_invalid_directive` if a `style:` directive is placed on a component ([[ref:sec-component-elements]]).
+- [[req:style.component]] It is a compile error with code `component_invalid_directive` if a `style:` directive is placed on a component ([[ref:sec-component-elements]]), including `<svelte:component>`.
 
 - [[req:style.duplicate]] It is a compile error with code `attribute_duplicate` ([[ref:attr.duplicate]]) if two `style:` directives of one element have the same property name, whatever their modifiers and values (including a shorthand directive and a directive with a value). Property names are compared case-sensitively: `style:color` and `style:COLOR` do not conflict. A `style:` directive and a `style` attribute do not conflict.
 
@@ -79,7 +79,7 @@ The requirements below apply to directive values whose String is a valid value o
 - [[req:style.important]] A `style:` directive with the `important` modifier MUST set its property with the `important` priority.
 - [[req:style.custom-property]] A `style:` directive whose property name starts with `--` MUST set the custom property with that exact name (its case is preserved).
 - [[req:style.name.case]] For a property name that does not start with `--`, the case of the property name MUST NOT matter (`style:Background-Color` sets `background-color`).
-- [[req:style.precedence]] A `style:` directive MUST take precedence over the `style` attribute: every declaration of the `style` attribute whose property has the directive's CSS name is discarded, including declarations with the `!important` priority, and including when the directive's value is absent. The other declarations of the `style` attribute are kept.
+- [[req:style.precedence]] A `style:` directive MUST take precedence over the `style` attribute, whatever their relative order in the start tag: every declaration of the `style` attribute whose property has the directive's CSS name is discarded, including declarations with the `!important` priority, and including when the directive's value is absent. The other declarations of the `style` attribute are kept.
 - [[req:style.update]] When the value of a `style:` directive changes, its property MUST be updated (set, or removed if the value is absent); when the value of the `style` attribute changes, the inline style MUST be recomputed with StyleDeclarations from the new value and the current directive values.
 - [[req:style.no-attribute]] After mounting, an element with `style:` directives MUST NOT have a `style` attribute if StyleDeclarations(base, directives) is empty, whether or not the element has a `style` attribute (as in `<i style="" style:color={null}>` or `<b style={null} style:color={null}>`).
 - [[req:style.spread]] On an element with spread attributes, the base MUST be the `style` property of the merged object, and the directives MUST be applied on top of it as above, on mount and whenever the merged object is recomputed.

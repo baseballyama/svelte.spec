@@ -2,7 +2,7 @@
  * Worker process: runs a list of tests sequentially for one `dev` setting.
  *
  * Protocol (IPC with run.js):
- *   parent -> worker  { type: 'run', adapter, dev, verbose, tests: [{ id, dir }] }
+ *   parent -> worker  { type: 'run', adapter, dev, verbose, level, tests: [{ id, dir }] }
  *   worker -> parent  { type: 'start', id }
  *                     { type: 'result', id, results: ModeResult[], output: string[] }
  *                     { type: 'done' }
@@ -22,6 +22,7 @@ import { validateTest } from './api.js';
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const TESTS_ROOT = path.resolve(HARNESS_DIR, '..');
 const OUTPUT_ROOT = path.join(TESTS_ROOT, '.output');
+const CATALOGUE_DIR = path.join(TESTS_ROOT, '..', 'spec', '92-annex-c-diagnostics');
 const DEFAULT_TIMEOUT = 5000;
 
 /**
@@ -80,6 +81,39 @@ function describe_error(error) {
 }
 
 /**
+ * The conformance level the suite runs at (spec clause sec-conformance-levels). Set from the
+ * `run` message.
+ * @type {'language' | 'diagnostic' | 'reference'}
+ */
+let level = 'reference';
+
+/**
+ * The codes this document defines: every table row of Annex C that starts with a code in code
+ * font (`` | `code` | ``). Loaded on first use.
+ * @type {Set<string> | null}
+ */
+let defined_codes = null;
+
+/** @returns {Set<string>} */
+function get_defined_codes() {
+	if (!defined_codes) {
+		defined_codes = new Set();
+		for (const file of fs.readdirSync(CATALOGUE_DIR)) {
+			if (!file.endsWith('.md')) continue;
+			for (const m of fs.readFileSync(path.join(CATALOGUE_DIR, file), 'utf-8').matchAll(/^\| `([a-z][a-z0-9_]*)` \|/gm)) {
+				defined_codes.add(m[1]);
+			}
+		}
+		if (defined_codes.size === 0) throw new Error(`no diagnostic codes found in ${CATALOGUE_DIR}`);
+	}
+	return defined_codes;
+}
+
+/**
+ * Compares diagnostic codes as the current level requires. At the language level codes are not
+ * checked at all (callers do not call this). At the diagnostic level, codes that this document
+ * does not define (implementation-specific warnings) are ignored, and the remaining multiset must
+ * equal the expected one. At the reference level the multisets must be equal.
  * @param {string[]} actual
  * @param {string[]} expected
  * @param {string} what
@@ -95,6 +129,17 @@ function assert_codes(actual, expected, what) {
 	}
 	const a = [...actual].sort();
 	const e = [...expected].sort();
+	if (level === 'diagnostic') {
+		const defined = get_defined_codes();
+		const relevant = a.filter((c) => defined.has(c) || e.includes(c));
+		assert_strict.deepEqual(
+			relevant,
+			e,
+			`${what}: expected [${e.join(', ')}] but got [${relevant.join(', ')}]` +
+				(relevant.length < a.length ? ` (and codes not defined by the specification, ignored at the diagnostic level: ${a.filter((c) => !relevant.includes(c)).join(', ')})` : '')
+		);
+		return;
+	}
 	assert_strict.deepEqual(a, e, `${what}: expected [${e.join(', ')}] but got [${a.join(', ')}]`);
 }
 
@@ -156,6 +201,8 @@ async function main() {
 	const { adapter, url: adapterUrl } = await loadAdapter(message.adapter);
 	const dev = !!message.dev;
 	const verbose = !!message.verbose;
+	level = message.level ?? 'reference';
+	const check_codes = level !== 'language';
 
 	installHooks({ adapterUrl, packageName: adapter.packageName, dev, testsRoot: TESTS_ROOT });
 
@@ -271,7 +318,8 @@ async function main() {
 								(result?.warnings.length ? ` (warnings: ${result.warnings.map((w) => w.code).join(', ')})` : '')
 						);
 					}
-					const code = adapter.errorCode(thrown);
+					// language level: the rejection is required, its code is not
+					const code = check_codes ? adapter.errorCode(thrown) : def.error.code;
 					if (code !== def.error.code) {
 						assert_strict.fail(
 							`expected compile error "${def.error.code}" but got ${
@@ -290,7 +338,7 @@ async function main() {
 					}
 					const codes = /** @type {import('./adapter.js').CompileResult} */ (result).warnings.map((w) => w.code);
 					for (const c of codes) seen_warnings.add(c);
-					if (def.warnings !== undefined) assert_codes(codes, def.warnings, 'compile warnings');
+					if (def.warnings !== undefined && check_codes) assert_codes(codes, def.warnings, 'compile warnings');
 				}
 			} catch (e) {
 				status = 'fail';
@@ -334,7 +382,7 @@ async function main() {
 				targets
 			});
 			for (const t of targets) for (const w of compiled.warnings[t] ?? []) seen_warnings.add(w.code);
-			if (def.warnings !== undefined) {
+			if (def.warnings !== undefined && check_codes) {
 				const t = targets.includes('client') ? 'client' : 'server';
 				assert_codes(
 					compiled.warnings[t].map((w) => w.code),
@@ -368,6 +416,7 @@ async function main() {
 			} else {
 				expected_warnings = mode === 'server' ? undefined : [];
 			}
+			if (!check_codes) expected_warnings = undefined;
 
 			/** @type {unknown} */
 			let thrown = null;
@@ -385,7 +434,7 @@ async function main() {
 					if (is_module) {
 						if (def.testServer) {
 							await with_timeout(
-								def.testServer({ module: mod, assert, logs: sink.logs, warnings: sink.warnings, props, mode, html: '', head: '' }),
+								def.testServer({ module: mod, assert, logs: sink.logs, warnings: sink.warnings, props, mode, level, html: '', head: '' }),
 								timeout,
 								'testServer()'
 							);
@@ -400,7 +449,7 @@ async function main() {
 						if (def.head !== undefined) htmlEqual(head, def.head, 'server-rendered head');
 						if (def.testServer) {
 							await with_timeout(
-								def.testServer({ html: body, head, assert, logs: sink.logs, warnings: sink.warnings, props, mode }),
+								def.testServer({ html: body, head, assert, logs: sink.logs, warnings: sink.warnings, props, mode, level }),
 								timeout,
 								'testServer()'
 							);
@@ -448,7 +497,8 @@ async function main() {
 									mode,
 									props,
 									instance,
-									module: is_module ? mod : undefined
+									module: is_module ? mod : undefined,
+									level
 								}),
 								timeout,
 								'test()'
@@ -482,7 +532,8 @@ async function main() {
 					if (!actual) {
 						assert_strict.fail(`expected runtime error "${expected_error}" but none was thrown`);
 					}
-					const code = adapter.errorCode(actual);
+					// language level: an error is required, its code is not
+					const code = check_codes ? adapter.errorCode(actual) : expected_error;
 					if (code !== expected_error) {
 						const e = new Error(
 							`expected runtime error "${expected_error}" but got ${code ? `"${code}"` : 'an error without a code'}:\n${describe_error(actual)}`

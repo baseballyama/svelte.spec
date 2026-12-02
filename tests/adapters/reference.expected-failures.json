@@ -28,6 +28,14 @@
 		"reason": "text.warning.bidi-js: String values in expressions are tested with a regular expression that has the g flag and keeps lastIndex, so a value can be missed after another value matched, also across compilations. BUG: The warning (sveltejs/svelte#15893) is documented for every occurrence. Upstream: no issue found. See sec-annex-f-bidi."
 	},
 	{
+		"test": "02-markup/class-empty-literal [server]",
+		"reason": "attr.class.server, attr.class.static-empty: For an empty class String, server rendering outputs class=\"\" when the value is a string literal (class={''}), chunks folded to one, or when the element has a spread attribute ({...{ class: '' }}, or class=\"\" or class={e} next to a spread), whereas the client produces no class attribute. BUG (decided by a Svelte maintainer): the server must match the client. The rule that omitted an empty class next to a spread attribute was removed by sveltejs/svelte#15418 (commit 30562b878). Upstream: no issue found. See sec-annex-f-class-empty."
+	},
+	{
+		"test": "02-markup/class-empty-server-forms [server]",
+		"reason": "attr.class.server, attr.class.static-empty: For an empty class String, server rendering outputs class=\"\" when the value is a string literal (class={''}), chunks folded to one, or when the element has a spread attribute ({...{ class: '' }}, or class=\"\" or class={e} next to a spread), whereas the client produces no class attribute. BUG (decided by a Svelte maintainer): the server must match the client. The rule that omitted an empty class next to a spread attribute was removed by sveltejs/svelte#15418 (commit 30562b878). Upstream: no issue found. See sec-annex-f-class-empty."
+	},
+	{
 		"test": "02-markup/ignore-script-element-unknown-code",
 		"reason": "markup.ignore.unknown-code: In runes mode a svelte-ignore comment with an unknown code before the top-level script element makes the compiler throw an internal error without a code instead of emitting unknown_code. BUG: The comment is attached to the script without a source position (sveltejs/svelte#10714), which the warnings of sveltejs/svelte#11549 need. A crash on valid input is a defect. Upstream: sveltejs/svelte#19037 (open) fixes it. See sec-annex-f-ignore-script."
 	},
@@ -381,7 +389,7 @@
 	},
 	{
 		"test": "10-template-tags/debug-legacy-rerun",
-		"reason": "sec-renderdebugtag (debug.legacy-rerun): UNCLEAR (Annex F). In legacy mode the debug tag reads its arguments untracked, so that it logs only once; the documentation says it logs whenever they change. sveltejs/svelte#13690 added the untrack; whether it was meant to stop re-logging is a question for the maintainers."
+		"reason": "debug.legacy-rerun: In legacy mode the debug tag reads its arguments untracked, so it logs only once and not again when an argument is reassigned. BUG (decided by a Svelte maintainer): the untrack of sveltejs/svelte#13690 (commit ad578a5da, svelte 5.0.5) was meant only for deep changes inside the snapshot, not for a reassignment of the argument; the documentation says the values are logged whenever they change. Upstream: no issue found. See sec-annex-f-debug-legacy."
 	},
 	{
 		"test": "10-template-tags/decl-const-order-unmarked [hydrate]",
@@ -402,6 +410,10 @@
 	{
 		"test": "10-template-tags/html-tag-hydrate-client-only",
 		"reason": "html-tag.hydrate.mismatch: When the server value is empty and the client value is not, the tag claims the anchor that follows it, so later values are not inserted. BUG: sveltejs/svelte#12979 handles only matching empty values. Upstream: sveltejs/svelte#19264 (open issue) and sveltejs/svelte#19266 (open pull request). See sec-annex-f-html-hydrate."
+	},
+	{
+		"test": "10-template-tags/snippet-children-conflict-nbsp",
+		"reason": "snippet.props.conflict: Content that consists only of &nbsp; (U+00A0) next to a snippet block named children is not reported as snippet_conflict, and replaces the snippet. BUG (decided by a Svelte maintainer): the check ignores every code point that String.prototype.trim removes (node.data.trim()), while the code that builds the children prop treats U+00A0 as content; the check and the transform must agree on what white space is. Upstream: no issue found (related: sveltejs/svelte#18658, sveltejs/svelte#18659). See sec-annex-f-snippet-conflict-nbsp."
 	},
 	{
 		"test": "10-template-tags/snippet-parameter-assignment-destructuring",
@@ -534,6 +546,10 @@
 	{
 		"test": "15-components/lifecycle-alias-call-ondestroy [hydrate]",
 		"reason": "context.set.no-effect-on-ancestors, lifecycle.during-init: In production a component whose calls are believed harmless (aliases of local bindings, globals, tagged templates) has no context of its own, so setContext and onDestroy act on the parent. BUG: The omission (sveltejs/svelte#11297, sveltejs/svelte#11319) is an optimization; sveltejs/svelte#14049 (issue sveltejs/svelte#14042) corrected another missed call. Upstream: no issue found. See sec-annex-f-context-omitted."
+	},
+	{
+		"test": "15-components/snippet-conflict-nbsp",
+		"reason": "snippet.props.conflict: Content that consists only of &nbsp; (U+00A0) next to a snippet block named children is not reported as snippet_conflict, and replaces the snippet. BUG (decided by a Svelte maintainer): the check ignores every code point that String.prototype.trim removes (node.data.trim()), while the code that builds the children prop treats U+00A0 as content; the check and the transform must agree on what white space is. Upstream: no issue found (related: sveltejs/svelte#18658, sveltejs/svelte#18659). See sec-annex-f-snippet-conflict-nbsp."
 	},
 	{
 		"test": "16-special-elements/boundary-pending-nullish-attribute-snippet-server [server]",

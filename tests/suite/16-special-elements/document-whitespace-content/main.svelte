@@ -1,0 +1,2 @@
+<svelte:document>
+</svelte:document>

@@ -1,0 +1,9 @@
+<svelte:options customElement="ce-t-props-object-legacy" />
+
+<script>
+	export let name;
+</script>
+
+<p>name: {name}</p>
+<p>$$props: {JSON.stringify($$props)}</p>
+<p>$$restProps: {JSON.stringify($$restProps)}</p>

@@ -119,7 +119,7 @@ BindGroup(group, input, accessors)
 
 - [[req:bind.group.radio]] For a radio button (a group member whose type is not `checkbox`), the checked property MUST be true exactly when its group value and the bound value are the same, and a `change` event MUST assign its group value.
 - [[req:bind.group.checkbox]] For a checkbox, the checked property MUST be true exactly when the bound array includes its group value (an `undefined` or `null` bound value counts as an empty array), and a `change` event MUST assign a new array of the group values of the checked members of the binding group.
-- [[req:bind.group.order]] The array assigned by a checkbox group MUST list the group values in the document order of the members.
+- [[req:bind.group.order]] The array assigned by a checkbox group MUST list the group values in the document order of the members. Members are put in document order at the microtask after a member is added; when members are moved in the document without a member being added (for example by a keyed each block), the order of the array is implementation-defined.
 - [[req:bind.group.value-identity]] Group values MUST NOT be converted: an object given as the `value` attribute is assigned and compared by identity (same value).
 - [[req:bind.group.no-duplicates]] The array assigned by a checkbox group MUST contain each group value once (SameValueZero), even when several checked members have the same group value.
 - [[req:bind.group.member-removal]] When a group binding is destroyed (for example because its element is removed by an if block), its element MUST be removed from the members of the binding group: it no longer contributes to the arrays assigned by the other members.

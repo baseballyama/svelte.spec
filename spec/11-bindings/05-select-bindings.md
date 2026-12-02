@@ -12,7 +12,7 @@ SelectOptions(select, value, mounting)
 1. If select has the multiple attribute, then
    a. If value is undefined or null, return unused.
    b. If value is not an Array, then
-      i. If in development mode, emit a runtime warning with code `select_multiple_invalid_value`.
+      i. Emit a runtime warning with code `select_multiple_invalid_value`.
       ii. Return unused.
    c. For each option o of select's options, set the selected property of o to ? Invoke(value, "includes", « the option value of o »).
    d. Return unused.
@@ -61,7 +61,7 @@ When the options of the `select` change (options are inserted or removed, at any
 - [[req:bind.select.change-event]] After a `change` event, a single `select` binding MUST assign the option value of the selected option, or, if no option is selected, of the first option that is not disabled, or null if there is none.
 - [[req:bind.select.multiple]] For a `select` with the `multiple` attribute, the binding MUST select exactly the options whose option value the bound array includes, and after a `change` event MUST assign a new array of the option values of the selected options in tree order.
 - [[req:bind.select.multiple-nullish]] If the bound value of a multiple `select` is `undefined` or `null`, its selection MUST be left unchanged.
-- [[req:bind.select.multiple-invalid]] In development mode, if the bound value of a multiple `select` is neither nullish nor an Array, the runtime MUST emit the runtime warning `select_multiple_invalid_value` and leave the selection unchanged.
+- [[req:bind.select.multiple-invalid]] If the bound value of a multiple `select` is neither nullish nor an Array, the runtime MUST emit the runtime warning `select_multiple_invalid_value`, in development and in production mode, and leave the selection unchanged.
 - [[req:bind.select.multiple-initial-undefined]] If the bound value of a multiple `select` is `undefined` when the binding is set up and at least one option is selected, the binding MUST assign a new array of the option values of the initially selected options. If no option is selected, the binding MUST NOT assign the bound value.
 - [[req:bind.select.options-change]] When the options of a bound `select` change, the runtime MUST select the options that match the current value again, without assigning the bound value.
 - [[req:bind.select.default-value]] A `defaultValue` attribute of a bound `select` marks the options whose option value is the same as it (included in it, for `multiple`) with the `selected` attribute; a bound value that is not `undefined` takes precedence over it when the binding is set up, and an `undefined` bound value takes the value of the option it selects ([[ref:bind.select.initial-undefined]]).

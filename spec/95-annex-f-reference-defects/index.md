@@ -93,6 +93,20 @@ Minimal reproduction: the test `02-markup/bidi-js-two-strings`.
 - Evidence: The warning (sveltejs/svelte#15893) is documented for every occurrence.
 - Upstream: no issue found.
 
+#### Empty class renders an empty attribute on the server {#sec-annex-f-class-empty}
+
+Violates [[ref:attr.class.server]], [[ref:attr.class.static-empty]]. For an empty class String, server rendering outputs `class=""` when the value is a string literal or chunks that are folded to one, and when the element has a spread attribute; the client produces no class attribute, and hydration removes it. This is the `class` counterpart of [[ref:sec-annex-f-attr-boolean-empty]]: in both, only the server mode is an expected failure. Empty `style` values were not part of the decision and stay implementation-defined ([[ref:attr.style.server]]).
+
+Minimal reproduction (test `02-markup/class-empty-literal`):
+
+```svelte
+<div class={''}></div><div {...{ class: '' }}></div>
+```
+
+- Expected failures: `02-markup/class-empty-literal [server]`, `02-markup/class-empty-server-forms [server]`.
+- Evidence: The rule that omitted an empty class next to a spread attribute was removed by sveltejs/svelte#15418 (commit 30562b878); string literals are inlined into the output. Decided by a Svelte maintainer: a defect; the server must match the client.
+- Upstream: no issue found.
+
 #### Unknown code in a `svelte-ignore` before the script crashes {#sec-annex-f-ignore-script}
 
 Violates [[ref:markup.ignore.unknown-code]]. In runes mode a `svelte-ignore` comment with an unknown code before the top-level script element makes the compiler throw an internal error without a code instead of emitting `unknown_code`.
@@ -1216,6 +1230,25 @@ Minimal reproduction (test `10-template-tags/const-sequence-comment`):
 - Evidence: The check (sveltejs/svelte#11357, issue sveltejs/svelte#11349) is about parentheses, not comments.
 - Upstream: no issue found.
 
+#### Legacy debug tag does not log again after a reassignment {#sec-annex-f-debug-legacy}
+
+Violates [[ref:debug.legacy-rerun]]. In legacy mode the arguments of a debug tag are read untracked, so the tag logs once and not again when an argument is reassigned. Runes mode logs again.
+
+Minimal reproduction (test `10-template-tags/debug-legacy-rerun`):
+
+```svelte
+<script>
+	let a = 1;
+</script>
+
+{@debug a}
+<button on:click={() => a++}>a</button>
+```
+
+- Expected failures: `10-template-tags/debug-legacy-rerun`.
+- Evidence: The untrack was added by sveltejs/svelte#13690 (commit ad578a5da, svelte 5.0.5) so that the tag would not log for every deep change; it also untracks the argument itself. The documentation says the values are logged whenever they change. Decided by a Svelte maintainer: a defect; the untrack was meant only for deep changes.
+- Upstream: no issue found.
+
 #### Server moves const tags before declaration tags {#sec-annex-f-decl-order}
 
 Violates [[ref:decl.const-order]]. In legacy mode, server output evaluates const tags before the declaration tags of the same fragment, so reading a declaration throws a ReferenceError.
@@ -1301,6 +1334,24 @@ Minimal reproduction (test `10-template-tags/snippet-prop-const-reference-async-
 
 - Expected failures: `10-template-tags/snippet-prop-const-reference-async-nested`.
 - Evidence: sveltejs/svelte#16643 introduced the error; the form without nesting is rejected. (The behavior without the option is intended, and the specification was corrected.)
+- Upstream: no issue found.
+
+#### No-break space next to a `children` snippet is not a conflict {#sec-annex-f-snippet-conflict-nbsp}
+
+Violates [[ref:snippet.props.conflict]]. Content that consists only of `&nbsp;` next to a snippet block named `children` is accepted, and the `&nbsp;` replaces the snippet as the `children` prop. The check ignores every code point that `String.prototype.trim` removes, while the code that builds the `children` prop treats U+00A0 as content.
+
+Minimal reproduction (test `10-template-tags/snippet-children-conflict-nbsp`):
+
+```svelte
+<script>
+	import Child from './Child.svelte';
+</script>
+
+<Child>&nbsp;{#snippet children(a)}{a}{/snippet}</Child>
+```
+
+- Expected failures: `10-template-tags/snippet-children-conflict-nbsp`, `15-components/snippet-conflict-nbsp`.
+- Evidence: The check (`SnippetBlock.js`) tests `node.data.trim()`; the children prop uses the white space of [[ref:sec-whitespace]]. Related: sveltejs/svelte#18658, sveltejs/svelte#18659 (white space kept by `preserveWhitespace`, closed as working as designed), sveltejs/svelte#10700, sveltejs/svelte#8359. Decided by a Svelte maintainer: a defect; the check and the transform must agree on what white space is, and the content is a `snippet_conflict`.
 - Upstream: no issue found.
 
 #### Server snippets are visible outside their element {#sec-annex-f-snippet-server-scope}
@@ -2358,14 +2409,14 @@ Minimal reproduction (test `22-custom-renderers/attribute-spread-function-value`
 
 ## Unclear items {#sec-annex-f-unclear}
 
-The sources do not settle whether these behaviors are intended. Except for the first item, this document follows the reference implementation or leaves the behavior implementation-defined, and no test is an expected failure. Each item ends with the question to the maintainers.
+No behavior is currently unclear. The six items that were listed here were decided by a Svelte maintainer, and this document was updated accordingly:
 
-- **Debug tag in legacy mode** ([[ref:debug.legacy-rerun]]). `{@debug x}` logs only once, because its arguments are read untracked (sveltejs/svelte#13690); the documentation says that the values are logged whenever they change. This document follows the documentation, and the test `10-template-tags/debug-legacy-rerun` is an expected failure. Was the untracking meant to stop logging again when `x` is reassigned, or only the deep reads that `$state.snapshot` makes?
-- **String-literal import of `beforeUpdate`** ([[ref:source.import.before-after-update]]). `import { "beforeUpdate" as x } from 'svelte'` is not a compile error in runes mode; calling it throws `lifecycle_legacy_only`. Must `runes_mode_invalid_import` be reported for this form too, or is the runtime error enough?
-- **Empty literal class on the server** ([[ref:attr.class.server]]). `class={''}` renders `class=""` on the server and no attribute on the client (sveltejs/svelte#15418). Must the server match the client, or is the empty attribute acceptable?
-- **Content that is only a no-break space next to a `children` snippet** ([[ref:snippet.props.conflict]], [[ref:snippet.props.children-override]]). The content is not reported as a conflict and replaces the snippet (related: sveltejs/svelte#18658, sveltejs/svelte#18659, sveltejs/svelte#10700, sveltejs/svelte#8359). Should it raise `snippet_conflict`, be ignored, or stay accepted with the content winning? One of the two reviews of this item called it a defect.
-- **Sparse dependency arrays of derived stores** ([[ref:lib.store.derived.falsy]]). A hole passes the check for falsy stores and the stop of the store throws (since sveltejs/svelte#10969; Svelte 4 tolerated holes). Reject, tolerate, or leave unspecified?
-- **Class components of custom renderers** ([[ref:renderer.mount.class-component-new]]). With `compatibility.componentApi` set to 4, `new Component({ target })` with a DOM target uses the custom renderer for DOM nodes and throws (sveltejs/svelte#19309). Should it mount with its own renderer, cross from the DOM, or be rejected at compile time?
+- **Debug tag in legacy mode** ([[ref:debug.legacy-rerun]]): a defect. The untrack of sveltejs/svelte#13690 was meant only for deep changes; a reassigned argument must be logged again ([[ref:sec-annex-f-debug-legacy]]).
+- **String-literal import of `beforeUpdate`** ([[ref:source.import.before-after-update]]): intended. The runtime error `lifecycle_legacy_only` is enough, and no compile error is required ([[ref:sec-annex-f-intended]]).
+- **Empty class on the server** ([[ref:attr.class.server]]): a defect. The server must output no class attribute, like the client ([[ref:sec-annex-f-class-empty]]).
+- **Content that is only a no-break space next to a `children` snippet** ([[ref:snippet.props.conflict]]): a defect. The content is a `snippet_conflict` ([[ref:sec-annex-f-snippet-conflict-nbsp]]).
+- **Holes and undefined elements in the dependency array of a derived store** ([[ref:lib.store.derived.falsy]]): undefined behavior. This document places no requirement on it, lists it in Annex E ([[ref:sec-annex-e-20-stdlib-reactivity]]), and no test asserts it.
+- **Class components of custom renderers** ([[ref:renderer.mount.class-component-new]], [[ref:renderer.mount.class-component-new-dom-target]]): intended. `new` mounts with the component's own renderer, so a target of that renderer works and a DOM target throws ([[ref:sec-annex-f-intended]]).
 
 For the following confirmed defects only the remedy is unclear:
 
@@ -2396,6 +2447,8 @@ The following candidates were intended behavior. The specification was corrected
 - Without `experimental.async`, a reference from a snippet prop to a const tag is not a compile error ([[ref:snippet.props.const-reference]]; sveltejs/svelte#16643).
 - Spread touch handlers are not passive in every form ([[ref:event.spread.passive]]; sveltejs/svelte#13322, sveltejs/svelte#12639).
 - The constructors of the reactive map and set accept falsy values in production mode, and entries are not validated there ([[ref:lib.reactivity.map.constructor-invalid]], [[ref:lib.reactivity.set.constructor]]; sveltejs/svelte#10803, sveltejs/svelte#10781, sveltejs/svelte#14103).
+- An import of `beforeUpdate` or `afterUpdate` from `svelte` whose imported name is a string literal is not a compile error in runes mode; calling it throws `lifecycle_legacy_only` ([[ref:source.import.before-after-update]]). Decided by a Svelte maintainer; this document already followed the reference implementation.
+- With `compatibility.componentApi` set to 4, `new` on a custom renderer component mounts it with its own renderer, so a target of that renderer works and a DOM target throws ([[ref:renderer.mount.class-component-new]], [[ref:renderer.mount.class-component-new-dom-target]]; sveltejs/svelte#19309). Decided by a Svelte maintainer; this document already followed the reference implementation and now states it more plainly.
 
 ## Observations not investigated {#sec-annex-f-observations}
 

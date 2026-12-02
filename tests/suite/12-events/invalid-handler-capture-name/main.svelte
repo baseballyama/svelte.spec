@@ -1,0 +1,1 @@
+<div onclickcapture="handle()"></div>

@@ -89,9 +89,9 @@ Both views can also be written, for compatibility with Svelte 4:
 
 ## Accessors {#sec-legacy-accessors}
 
-A legacy component has **accessors** when the `accessors` compile option is `true`, when its `svelte:options` element has the attribute `accessors` with the value `true` (or no value), or when `compatibility.componentApi` is `4` ([[ref:sec-legacy-component-api]]). Custom element components always have accessors ([[ref:ce.compile.accessors]]).
+A legacy component has **accessors** when its `svelte:options` element has the attribute `accessors` with the value `true` (or no value), when it has no such attribute and the `accessors` compile option is `true` (the attribute takes precedence over the option, [[ref:options.combine.element-wins]]), or, whatever the attribute and the option, when `compatibility.componentApi` is `4` ([[ref:sec-legacy-component-api]]). Custom element components always have accessors ([[ref:ce.compile.accessors]]).
 
 - [[req:legacy.accessors.option]] When a legacy component has accessors, the instance exports object MUST have, for each declared prop, an accessor property named by its prop name, whose getter returns the current value of the prop and whose setter sets the prop and then performs Flush ([[ref:sec-flush]]), so that the DOM is updated when the setter returns.
-- [[req:legacy.accessors.svelte-options]] `<svelte:options accessors />` MUST have the same effect as the `accessors` compile option.
+- [[req:legacy.accessors.svelte-options]] `<svelte:options accessors />` MUST have the same effect as the `accessors` compile option, and `<svelte:options accessors={false} />` MUST remove the accessors that the compile option would add.
 - [[req:legacy.accessors.runes]] In runes mode, the `accessors` option and attribute MUST NOT add accessors (except for custom elements).
 - [[req:legacy.accessors.deprecated]] The compiler MUST emit the warning `options_deprecated_accessors` when the `accessors` attribute of `svelte:options` is present in a component in runes mode. (The `accessors` compile option itself is warned about by option validation, [[ref:sec-compile-options]].)

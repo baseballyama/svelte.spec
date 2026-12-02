@@ -5,7 +5,7 @@ export default defineTest({
 	description: 'No non-reactive warning for a member of a store subscription, even though the store holds a plain object (dev only)',
 	kind: 'runtime',
 	modes: ['client', 'hydrate'],
-	compileOptions: { dev: true },
+	compileOptions: { dev: true, runes: true },
 	runtimeWarnings: [],
 
 	test({ target, assert }) {

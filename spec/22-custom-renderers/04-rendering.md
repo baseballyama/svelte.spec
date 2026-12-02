@@ -40,10 +40,25 @@ MountWithRenderer(component, options)
 The class component API ([[ref:sec-legacy-component-api]]) has no `renderer` option, and neither have custom elements.
 
 - [[req:renderer.mount.class-component]] Creating an instance of a custom renderer component with a DOM target with `createClassComponent` of `svelte/legacy` MUST render it across a crossing whose host is the DOM, as `mount` without the `renderer` option does ([[ref:renderer.cross.mount-dom-target]]).
-- [[req:renderer.mount.class-component-new]] Calling a custom renderer component that is compiled with `compatibility.componentApi` set to 4 with `new` ([[ref:legacy.api.v4.new]]) MUST NOT create a crossing: the renderer of the component is made current first, and the instance is then created, so that the `target` and the optional `anchor` are used as nodes of that renderer. Nodes of the DOM are not nodes of the renderer, so with a DOM target the constructor throws the error that the operations of the renderer throw for it.
+- [[req:renderer.mount.class-component-new]] When a custom renderer component compiled with `compatibility.componentApi` set to 4 is called with `new` ([[ref:legacy.api.v4.new]]), the instance MUST be created as by MountWithRenderer ([[ref:sec-custom-renderer-mount]]) with the renderer of the component as the renderer: the `target` and the optional `anchor` are nodes of that renderer, the content is inserted into the target with its operations, and no crossing is created. `$set`, `$destroy` and the other members of the instance work as for a DOM component.
+- [[req:renderer.mount.class-component-new-dom-target]] In the same case, the `target` and the `anchor` MUST be passed to the operations of the renderer as they are, even if they are DOM nodes: the implementation MUST NOT render the component across a crossing whose host is the DOM, as `mount` and `createClassComponent` do. When an operation of the renderer throws for such a node, the exception MUST propagate out of the constructor, and the renderer that was current before the call MUST be current again.
 - [[req:renderer.ce.crossing]] A custom renderer component compiled as a custom element ([[ref:sec-custom-elements]]) MUST render its content across a crossing whose host is the DOM, at its position in the shadow root (or in the element, without a shadow root).
 
-> NOTE: `new` therefore corresponds to `mount` with the renderer of the component as the `renderer` option, except that the target is still treated as a delegation root ([[ref:sec-delegation-roots]], [[ref:sec-annex-e-custom-renderers]]). No documentation, test or maintainer statement says whether `new` should instead cross from the DOM as `mount` and `createClassComponent` do, or be rejected by the compiler. The type `ComponentConstructorOptions` only allows DOM targets, and the crossing check of sveltejs/svelte#19309 explicitly skips `new`.
+> NOTE: In short, `new Component({ target })` on a custom renderer component means `mount(Component, { target, renderer })` with the component's own renderer, so the target must be created by that renderer. To render such a component into a DOM element, use `mount` without the `renderer` option, or `createClassComponent`, which create a crossing ([[ref:renderer.mount.class-component]], [[ref:renderer.cross.mount-dom-target]]). The only difference from MountWithRenderer is that the target is still treated as a delegation root ([[ref:sec-delegation-roots]], [[ref:sec-annex-e-custom-renderers]]). A Svelte maintainer decided that this behavior is intended ([[ref:sec-annex-f-intended]]). The type `ComponentConstructorOptions` describes DOM targets only, and the crossing check of sveltejs/svelte#19309 explicitly skips `new`.
+
+> EXAMPLE: With `Scene.svelte` using `<svelte:options customRenderer="./renderer.js" />` and compiled with `compatibility: { componentApi: 4 }`:
+>
+> ```js
+> import renderer from './renderer.js';
+> import Scene from './Scene.svelte';
+>
+> // works: the target is a node of the component's renderer
+> const root = renderer.createFragment();
+> const scene = new Scene({ target: root, props: { speed: 0.1 } });
+>
+> // throws: a DOM element is not a node of the renderer, and no crossing is created
+> new Scene({ target: document.body });
+> ```
 
 ## Component instantiation {#sec-custom-renderer-component-instantiation}
 

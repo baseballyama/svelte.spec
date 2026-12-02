@@ -14,6 +14,24 @@ inductive Sig where
   | der (i : Nat)
   deriving DecidableEq, Repr
 
+/-- A reaction as an element of a [[Reactions]] list (sec-reactivity-signals): a derived
+  or an effect, by index. -/
+inductive Rx where
+  | der (k : Nat)
+  | eff (e : Nat)
+  deriving DecidableEq, Repr
+
+/-- The variant of step 2 of RemoveReaction (sec-removereaction) that decides whether a
+  derived whose last reaction was removed is disconnected.
+  * `allRuns`: unless it is among the reads of any run in progress (the specification).
+  * `innermost`: unless it is among the reads of the run in progress of ActiveReaction
+    only (svelte 5.59.2, `remove_reaction` in `runtime.js`). This variant loses updates;
+    it is kept only to check that counterexample (`Examples.lean`). -/
+inductive Removal where
+  | allRuns
+  | innermost
+  deriving DecidableEq, Repr
+
 /-- [[Status]] of a reaction (sec-reactivity-reactions). -/
 inductive Status where
   | clean
@@ -51,6 +69,9 @@ structure Graph (V : Type) where
   fn : Nat → Prog V
   eff : Nat → Eff V
   nEff : Nat
+  /-- Not part of the program: the variant of RemoveReaction that the machine runs. Every
+    theorem assumes the specification's variant, `allRuns`. -/
+  removal : Removal := .allRuns
 
 /-- Pointwise function update. -/
 def fset {α : Type} (f : Nat → α) (a : Nat) (b : α) : Nat → α :=
@@ -64,6 +85,27 @@ theorem fset_ne {α : Type} (f : Nat → α) {a x : Nat} (b : α) (h : x ≠ a) 
 
 theorem fset_apply {α : Type} (f : Nat → α) (a : Nat) (b : α) (x : Nat) :
     fset f a b x = if x = a then b else f x := rfl
+
+/-- Pointwise update of a function on signals. -/
+def sset {α : Type} (f : Sig → α) (a : Sig) (b : α) : Sig → α :=
+  fun x => if x = a then b else f x
+
+@[simp] theorem sset_same {α : Type} (f : Sig → α) (a : Sig) (b : α) : sset f a b a = b := by
+  simp [sset]
+
+theorem sset_apply {α : Type} (f : Sig → α) (a : Sig) (b : α) (x : Sig) :
+    sset f a b x = if x = a then b else f x := rfl
+
+/-- The runs in progress, innermost first: for each, the signals it has read so far
+  ([[Reads]] of the run records of sec-updatereaction). -/
+abbrev Stk := List (List Sig)
+
+/-- Step 2 of RemoveReaction: whether `s` is protected from disconnection by the reads of
+  the runs in progress. -/
+def inRuns : Removal → Stk → Sig → Bool
+  | .allRuns, stk, s => stk.any (fun r => r.contains s)
+  | .innermost, [], _ => false
+  | .innermost, r :: _, s => r.contains s
 
 /-- First recorded value for a signal in a dependency list. -/
 def lookup {V : Type} : List (Dep V) → Sig → Option V

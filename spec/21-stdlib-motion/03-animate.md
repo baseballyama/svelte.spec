@@ -51,3 +51,7 @@ EffectiveZoom returns the effective zoom of the element ([CSS Viewport](https://
 - [[req:lib.animate.flip.zoom]] The translation MUST be divided by the effective zoom of the element (EffectiveZoom).
 - [[req:lib.animate.flip.duration]] When `duration` is a function (by default `d => Math.sqrt(d) * 120`), it MUST be called with the length of the translation, `Math.sqrt(dx * dx + dy * dy)`, and its result used as the duration; otherwise `duration` MUST be used as given.
 - [[req:lib.animate.flip.css]] The `css` function of `flip` MUST return a single `transform` declaration that keeps the element's base transform before the translation and the scale.
+
+## Use with the animate directive {#sec-animate-directive-use}
+
+- [[req:lib.animate.flip.directive]] When `flip` is used by an `animate:` directive of a keyed each block, the animation MUST run as specified by [[ref:sec-animate-directive]] with the configuration that `flip` returns for the item's element and its `from` and `to` rectangles: while it runs, the element's `transform` is the translation and scale of [[ref:lib.animate.flip.css]] for the current progress, and when it finishes the element is at its new position without a transform. The DOM order of the items after the update is that of the each block ([[ref:sec-each-block]]), whether or not an animation runs.

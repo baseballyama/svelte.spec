@@ -1,0 +1,3 @@
+<script>
+	for (let $i = 0; $i < 1; $i++) {}
+</script>

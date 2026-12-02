@@ -18,7 +18,8 @@ The **effective style sheet** of a component is obtained from its style sheet as
 An implementation MAY additionally remove rules that have no observable effect (rules without declarations whose nested rules are all removed), MAY minify white space, and MAY keep unused rules as comments; none of this is observable.
 
 - [[req:css.scope.unused]] An unused complex selector MUST NOT match any element: a rule applies only through its used complex selectors, even if an element later acquires the classes or attributes that the selector requires.
-- [[req:css.scope.at-rules]] Rules inside conditional group at-rules (`@media`, `@supports`, `@layer`, `@container`) MUST be scoped in the same way as top-level rules; other at-rules MUST be kept unchanged.
+- [[req:css.scope.at-rules]] Rules inside conditional group at-rules (`@media`, `@supports`, `@layer`, `@container`) MUST be scoped in the same way as top-level rules.
+- [[req:css.scope.at-rules-other]] Every other at-rule, known or unknown, MUST be kept in the effective style sheet with its name and prelude. Rules in its block (for example in `@starting-style`) are scoped in the same way as top-level rules; declarations and at-rules in its block (as in `@font-face` or `@page`) are unchanged. An at-rule without a block inside the block of a rule (`div { @apply --x; color: red; }`) is kept and does not affect the other declarations of the rule. The order in which `@layer` statements declare layers is kept.
 
 ## Effective selectors {#sec-effective-selector}
 

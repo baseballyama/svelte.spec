@@ -113,11 +113,11 @@ DeepRead(value, visited)
 
 **Calling the action.**
 
-- [[req:use.call]] On mount, the action MUST be called once, as by the ECMAScript call `actionRef?.(...args)` (for a name containing `.` or `?.`, the this value is the object of the last property access; for other names it is implementation-defined), with the host element as its only argument when the directive has no value, and with the host element and the value of the parameter expression (two arguments) when it has one.
+- [[req:use.call]] On mount, the action MUST be called once, as by the ECMAScript call `actionRef?.(...args)` (for a name containing `.` or `?.`, the this value is the object of the last property access; for other names it is implementation-defined), with the host element as its only argument when the directive has no value, and with the host element and the value of the parameter expression (two arguments) when it has one. An exception thrown while evaluating the parameter expression or the action reference (for example `use:a.b` when `a` is `undefined`), or thrown by the action, is thrown from the effect that applies the action and is handled as an error of that effect ([[ref:sec-handleerror]]).
 - [[req:use.timing]] When the action is called, the host element MUST already be in the document, with its attributes, its `class:` and `style:` directives and its content applied.
 - [[req:use.untracked]] The call of the action, including the evaluation of the action reference and of the parameter expression, MUST be untracked: a change of state read during the call does not call the action again.
 - [[req:use.not-reapplied]] When the binding named by the action reference is reassigned, the action MUST NOT be applied again; the already applied action stays in effect.
-- [[req:use.nullish]] If the action reference evaluates to `undefined` or `null`, no action is applied and no error is thrown.
+- [[req:use.nullish]] If the action reference evaluates to `undefined` or `null`, no action is applied and no error is thrown. The parameter expression, if the directive has one, is still evaluated once (step 1.a.i of ApplyAction).
 - [[req:use.not-callable]] If the action reference evaluates to a value that is neither callable nor `undefined` or `null`, a `TypeError` MUST be thrown from the effect that applies the action (and is handled as an error of that effect, [[ref:sec-handleerror]]).
 - [[req:use.effect-context]] The action MUST be called while an effect is active, so that `$effect` may be used inside it ([[ref:sec-effects]]); effects it creates are destroyed with the host element.
 - [[req:use.multiple]] Each `use:` directive MUST be applied independently, also when several directives of one element have the same name.

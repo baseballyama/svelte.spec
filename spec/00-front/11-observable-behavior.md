@@ -15,6 +15,8 @@ This document specifies the **observable behavior** of components, modules and t
 6. the behavior of the public runtime modules ([[ref:sec-scope-subject-matter]]);
 7. the codes of runtime errors and runtime warnings, and of the other development-mode diagnostics ([[ref:sec-diagnostic-codes-other]]).
 
+Items 1, 3, 4, 5 and 6, and the fact that a runtime error is thrown, make up language conformance; the codes of item 1, item 2 and item 7 are added by diagnostic conformance ([[ref:sec-conformance-levels]]).
+
 Behavior that cannot be observed through these means is not specified. In particular, an implementation may compile a component to any code, may batch, cache or reorder work, and may represent the reactivity model in any way, provided the observable behavior is the one specified.
 
 ## Implementation-defined behavior {#sec-implementation-defined-behavior}
@@ -28,7 +30,7 @@ An aspect of behavior is **implementation-defined** when this document allows co
 - source maps;
 - the timing of anything this document explicitly leaves unspecified.
 
-The conformance suite never asserts an implementation-defined aspect.
+The conformance suite never asserts an implementation-defined aspect. An aspect that a requirement of the reference level pins ([[ref:sec-conformance-levels-overrides]]) remains implementation-defined at the language and diagnostic levels, and only the tests of that level assert it.
 
 ## Defects of the reference implementation {#sec-observable-behavior-reference-defects}
 

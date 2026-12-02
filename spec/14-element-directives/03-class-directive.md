@@ -35,7 +35,7 @@ If a shorthand directive's class name is not an IdentifierName, or is a reserved
 
 - [[req:class.name.missing]] It is a compile error with code `directive_missing_name` if the class name of a `class:` directive is empty (as in `class:` or `class:|x`).
 - [[req:class.value.invalid]] It is a compile error with code `directive_invalid_value` if a `class:` directive has a value that is not a single expression value: a value containing a text chunk (including `""`) or a value with more than one chunk.
-- [[req:class.component]] It is a compile error with code `component_invalid_directive` if a `class:` directive is placed on a component ([[ref:sec-component-elements]]).
+- [[req:class.component]] It is a compile error with code `component_invalid_directive` if a `class:` directive is placed on a component ([[ref:sec-component-elements]]), including `<svelte:component>`.
 
 Two `class:` directives of one element with the same class name are rejected with `attribute_duplicate` ([[ref:attr.duplicate]]); a `class:` directive and a `class` attribute do not conflict.
 
@@ -62,7 +62,7 @@ ClassTokenSet(base, directives)
 ```
 
 - [[req:class.truthy]] The class name of a `class:` directive MUST be in the element's class list if and only if the value of the condition expression is truthy (ToBoolean).
-- [[req:class.precedence]] A `class:` directive MUST take precedence over the `class` attribute: a class name that occurs in the value of the `class` attribute (after conversion with ToClassValue, so also as a key of an object or an element of an array) is removed when the directive's value is falsy, and a truthy directive adds its class name whether or not the `class` attribute contains it. The other classes of the `class` attribute are unaffected.
+- [[req:class.precedence]] A `class:` directive MUST take precedence over the `class` attribute, whatever their relative order in the start tag: a class name that occurs in the value of the `class` attribute (after conversion with ToClassValue, so also as a key of an object or an element of an array) is removed when the directive's value is falsy, and a truthy directive adds its class name whether or not the `class` attribute contains it. The other classes of the `class` attribute are unaffected.
 - [[req:class.set]] The set of classes of the element MUST be the set of tokens of ClassTokenSet(base, directives).
 - [[req:class.update]] When the value of a condition expression changes, the class MUST be added or removed accordingly; when the value of the `class` attribute changes, the class list MUST be recomputed with ClassTokenSet from the new value and the current directive values.
 - [[req:class.no-attribute]] After mounting, an element with `class:` directives MUST NOT have a `class` attribute if the set of tokens of ClassTokenSet(base, directives) is empty, whether or not the element has a `class` attribute (as in `<div class="a" class:a={false}>` or `<p class={null} class:a={false}>`). When base contains a white space code point, it is implementation-defined whether the element instead has a `class` attribute whose value consists of white space only (Annex E).

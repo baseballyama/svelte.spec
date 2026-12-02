@@ -100,6 +100,7 @@ When the instance script executes a props declaration with props object *P*, eac
 ### Reading props {#sec-props-reading}
 
 - [[req:props.read.value]] Reading the local binding of a prop yields the value of the property of the props object named by the prop name, when that value is not undefined. This holds for shorthand, renamed, string-keyed and numeric-keyed properties.
+> NOTE: The reference implementation's client compiler reads a prop whose key is the empty string (`{ '': name } = $props()`) from the property named after the local binding (`name`) instead of the property `""`, because the client transform tests the key for truthiness (`else if (binding.prop_alias)` in `client/visitors/Program.js`, a check that dates back to sveltejs/svelte#9900, a9a5b11c7, and was carried over by sveltejs/svelte#12780, 57a7b0cd4). Server rendering and the other uses of the key compare it with `null` (`binding.prop_alias ?? name`) and read the property `""`. The defect is present at svelte 5.59.2 and unchanged on main at b3d8f3e68; the test `06-props/props-read-empty-string-key` fails on the client and in hydration. [[ref:props.read.value]] states the intended behavior, which the server already follows.
 - [[req:props.decl.rename]] The local binding of a renamed property (`key: name`) is `name`; the prop it reads is named by `key`.
 - [[req:props.read.current]] Each read of a prop reads the props object at the time of the read. A read that happens after the parent changed the value it passes, but before the change is flushed, yields the new value.
 - [[req:props.read.reactive]] A read of a prop inside a reaction ([[ref:sec-term-reaction]]) makes the reaction depend on the signals read by the props object's property getter, so that the reaction re-runs when the value passed by the parent changes. This includes props passed with a spread attribute in the parent, and properties that the spread object acquires later.
@@ -127,7 +128,7 @@ For a simple fallback expression, the following are implementation-defined (Anne
 - [[req:props.reassign.not-proxied]] An object assigned to a non-bindable prop is not converted to a state proxy.
 - [[req:props.reassign.for-head]] When the local binding of a prop is the target of the head of a `for`-`in` or `for`-`of` statement, each value that the statement assigns MUST be assigned as by an assignment expression ([[ref:props.reassign.local]]).
 
-> NOTE: The reference implementation does not treat such a head as an assignment: for `let { a = 1 } = $props()`, `for (a of list)` throws or has no effect on the client, depending on the declaration. This is a defect with the two causes of [[ref:state.decl.for-head]]; the test `06-props/assign-for-of-head` is an expected failure.
+> NOTE: The reference implementation does not treat such a head as an assignment: for `let { a = 1 } = $props()`, `for (a of list)` throws or has no effect on the client, depending on the declaration. This is a defect with the two causes of [[ref:state.decl.for-head]]; the tests `06-props/assign-for-of-head` and `06-props/assign-for-in-head` are expected failures.
 
 ### Mutating props {#sec-props-mutation}
 

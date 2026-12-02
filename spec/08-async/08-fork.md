@@ -55,6 +55,7 @@ Fork(fn)
 - [[req:async.fork.commit]] `commit()` MUST apply the fork's changes. If the fork's async work has settled, the DOM is updated in the same flush; otherwise it is updated when the work settles, as for any other batch ([[ref:sec-async-batches]]).
 - [[req:async.fork.commit-promise]] The promise returned by `commit()` MUST resolve after the fork's batch has been committed.
 - [[req:async.fork.commit-order]] A write of the fork to a state that a batch created after the fork has also written MUST NOT overwrite the later value when the fork is committed; the fork's other writes MUST be applied.
+- [[req:async.fork.commit-superseded]] If, when `commit()` is called, no write of the fork would take effect (every state it wrote has been written by a batch created after the fork and since committed, or its writes left every state unchanged), `commit()` MUST apply nothing, and the promise it returns MUST resolve; it MUST NOT reject.
 - [[req:async.fork.commit-again]] Calling `commit()` again on a committed fork MUST NOT apply its changes again; the promise it returns resolves.
 - [[req:async.fork.discard]] After `discard()`, the fork's changes MUST never be applied, and later updates MUST behave as if the fork had never existed.
 - [[req:async.fork.discard-after-commit]] Calling `discard()` on a fork that has been committed MUST have no effect.

@@ -1,0 +1,903 @@
+{
+	"src/compiler/phases/1-parse/index.js:334:7:ConditionalFalse": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Loose parsing (for editor tooling) is not part of the language this document specifies."
+	},
+	"src/compiler/phases/1-parse/index.js:96:9:ConditionalFalse": {
+		"verdict": "gap",
+		"requirement": "ts.lang",
+		"facet": "a component whose first `lang` attribute is not on a `script` element (for example `<style lang=\"scss\">` before `<script lang=\"ts\">`)",
+		"confidence": "high",
+		"note": "No test puts another element with a `lang` attribute before the TypeScript script."
+	},
+	"src/compiler/phases/1-parse/read/options.js:110:7:LogicalOperator#2": {
+		"verdict": "gap",
+		"requirement": "options.ce.props",
+		"facet": "a `props` definition whose property is computed, or whose value is not an object literal",
+		"confidence": "high",
+		"note": "Tests reject only some of the invalid shapes."
+	},
+	"src/compiler/phases/1-parse/read/options.js:179:5:RemoveAssignment": {
+		"verdict": "gap",
+		"requirement": "options.element.namespace-uri",
+		"facet": "`namespace=\"http://www.w3.org/1998/Math/MathML\"` in `svelte:options`",
+		"confidence": "high",
+		"note": "Only the SVG URI is tested."
+	},
+	"src/compiler/phases/1-parse/read/options.js:92:16:MethodExpression": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "The order of the collected properties only matters for duplicates, which are not allowed."
+	},
+	"src/compiler/phases/1-parse/state/element.js:974:6:ConditionalFalse": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Only reads the block or tag name for the message of `block_invalid_placement`/`tag_invalid_placement`."
+	},
+	"src/compiler/phases/1-parse/utils/bracket.js:136:5:RemoveAssignment": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Only used by loose parsing (editor tooling), which this document does not specify."
+	},
+	"src/compiler/phases/1-parse/utils/entities.js:1093:11:ConstantReplacement": {
+		"verdict": "gap",
+		"requirement": "text.charref.named",
+		"facet": "the code point of each named character reference (here `&Kappa;`)",
+		"confidence": "high",
+		"note": "The table has more than 2000 entries; tests check a few of them."
+	},
+	"src/compiler/phases/1-parse/utils/entities.js:1142:9:ConstantReplacement": {
+		"verdict": "gap",
+		"requirement": "text.charref.named-without-semicolon",
+		"facet": "the code point of each legacy named character reference (here `&atilde`)",
+		"confidence": "high",
+		"note": "The table has more than 2000 entries; tests check a few of them."
+	},
+	"src/compiler/phases/1-parse/utils/entities.js:1194:11:ConstantReplacement": {
+		"verdict": "gap",
+		"requirement": "text.charref.named",
+		"facet": "the code point of each named character reference (here `&bumpe;`)",
+		"confidence": "high",
+		"note": "The table has more than 2000 entries; tests check a few of them."
+	},
+	"src/compiler/phases/1-parse/utils/entities.js:1333:11:ConstantReplacement": {
+		"verdict": "gap",
+		"requirement": "text.charref.named",
+		"facet": "the code point of each named character reference (here `&minus;`)",
+		"confidence": "high",
+		"note": "The table has more than 2000 entries; tests check a few of them."
+	},
+	"src/compiler/phases/1-parse/utils/entities.js:1368:11:ConstantReplacement": {
+		"verdict": "gap",
+		"requirement": "text.charref.named",
+		"facet": "the code point of each named character reference (here `&nsube;`)",
+		"confidence": "high",
+		"note": "The table has more than 2000 entries; tests check a few of them."
+	},
+	"src/compiler/phases/1-parse/utils/entities.js:1628:8:ConstantReplacement": {
+		"verdict": "gap",
+		"requirement": "text.charref.named-without-semicolon",
+		"facet": "the code point of each legacy named character reference (here `&acute`)",
+		"confidence": "high",
+		"note": "The table has more than 2000 entries; tests check a few of them."
+	},
+	"src/compiler/phases/1-parse/utils/entities.js:1826:10:ConstantReplacement": {
+		"verdict": "gap",
+		"requirement": "text.charref.named",
+		"facet": "the code point of each named character reference (here `&qopf;`)",
+		"confidence": "high",
+		"note": "The table has more than 2000 entries; tests check a few of them."
+	},
+	"src/compiler/phases/1-parse/utils/entities.js:1858:10:ConstantReplacement": {
+		"verdict": "gap",
+		"requirement": "text.charref.named",
+		"facet": "the code point of each named character reference (here `&smte;`)",
+		"confidence": "high",
+		"note": "The table has more than 2000 entries; tests check a few of them."
+	},
+	"src/compiler/phases/1-parse/utils/entities.js:2169:6:ConstantReplacement": {
+		"verdict": "gap",
+		"requirement": "text.charref.named-without-semicolon",
+		"facet": "the code point of each legacy named character reference (here `&ETH`)",
+		"confidence": "high",
+		"note": "The table has more than 2000 entries; tests check a few of them."
+	},
+	"src/compiler/phases/1-parse/utils/entities.js:506:14:ConstantReplacement": {
+		"verdict": "gap",
+		"requirement": "text.charref.named",
+		"facet": "the code point of each named character reference (here `&varkappa;`)",
+		"confidence": "high",
+		"note": "The table has more than 2000 entries; tests check a few of them."
+	},
+	"src/compiler/phases/1-parse/utils/entities.js:736:12:ConstantReplacement": {
+		"verdict": "gap",
+		"requirement": "text.charref.named",
+		"facet": "the code point of each named character reference (here `&bigvee;`)",
+		"confidence": "high",
+		"note": "The table has more than 2000 entries; tests check a few of them."
+	},
+	"src/compiler/phases/1-parse/utils/entities.js:992:12:ConstantReplacement": {
+		"verdict": "gap",
+		"requirement": "text.charref.named",
+		"facet": "the code point of each named character reference (here `&square;`)",
+		"confidence": "high",
+		"note": "The table has more than 2000 entries; tests check a few of them."
+	},
+	"src/compiler/phases/1-parse/utils/html.js:129:5:ConditionalNegation": {
+		"verdict": "gap",
+		"requirement": "text.charref.named",
+		"facet": "a numeric character reference to a code point of the supplementary special-purpose plane",
+		"confidence": "high",
+		"note": "No test decodes such a reference."
+	},
+	"src/compiler/phases/2-analyze/css/css-analyze.js:157:28:ConstantReplacement": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "A relative selector always has at least one simple selector."
+	},
+	"src/compiler/phases/2-analyze/css/css-analyze.js:53:6:ConditionalTrue": {
+		"verdict": "gap",
+		"requirement": "css.keyframes.scoped",
+		"facet": "an at-rule other than `@keyframes` whose prelude is also used as an animation name",
+		"confidence": "low"
+	},
+	"src/compiler/phases/2-analyze/css/css-prune.js:100:7:StringLiteral": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "The type of the internal wildcard selector is never inspected."
+	},
+	"src/compiler/phases/2-analyze/css/css-prune.js:1024:9:ConditionalNegation": {
+		"verdict": "gap",
+		"requirement": "css.analysis.sibling",
+		"facet": "`+` combinator where the previous sibling definitely exists: siblings before it must not be considered",
+		"confidence": "high",
+		"note": "Tests do not observe the over-matching through `css_unused_selector` or styles."
+	},
+	"src/compiler/phases/2-analyze/css/css-prune.js:1076:25:EqualityOperator": {
+		"verdict": "gap",
+		"requirement": "css.analysis.sibling",
+		"facet": "a `+` combinator across a snippet rendered at one site whose last element definitely exists",
+		"confidence": "low"
+	},
+	"src/compiler/phases/2-analyze/css/css-prune.js:1123:3:RemoveEarlyExit": {
+		"verdict": "gap",
+		"requirement": "css.analysis.snippet",
+		"facet": "a snippet that renders itself recursively, with a style that the pruning must analyze",
+		"confidence": "high",
+		"note": "No test has a recursive snippet next to a sibling selector."
+	},
+	"src/compiler/phases/2-analyze/css/css-prune.js:829:51:StringLiteral": {
+		"verdict": "gap",
+		"requirement": "css.analysis.attribute",
+		"facet": "an attribute selector with a single-quoted value (`[type='text']`)",
+		"confidence": "high",
+		"note": "Tests use double quotes or no quotes."
+	},
+	"src/compiler/phases/2-analyze/css/css-prune.js:948:4:LogicalOperator": {
+		"verdict": "gap",
+		"requirement": "css.analysis.type",
+		"facet": "a selector that matches content of an `option` through a `selectedcontent` element",
+		"confidence": "high",
+		"note": "No test has a `selectedcontent` element with a style that matches through it."
+	},
+	"src/compiler/phases/2-analyze/css/utils.js:64:4:LogicalOperator": {
+		"verdict": "gap",
+		"requirement": "css.analysis.class-object-array",
+		"facet": "a `class` object with a spread or computed key, next to a style with a class selector",
+		"confidence": "high",
+		"note": "No test combines them."
+	},
+	"src/compiler/phases/2-analyze/index.js:1308:3:ConditionalNegation": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Both branches compute the same binding."
+	},
+	"src/compiler/phases/2-analyze/index.js:937:19:MethodExpression": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "The position of the added empty `class` attribute only changes attribute order, which is not observable."
+	},
+	"src/compiler/phases/2-analyze/visitors/AwaitExpression.js:133:8:ConditionalNegation": {
+		"verdict": "gap",
+		"facet": "an `await` in the key of a computed property in a template expression",
+		"confidence": "low"
+	},
+	"src/compiler/phases/2-analyze/visitors/AwaitExpression.js:149:11:BooleanLiteral": {
+		"verdict": "gap",
+		"requirement": "async.script.sequential",
+		"facet": "an `await` in the initializer of a variable declaration of the instance script and what it blocks",
+		"confidence": "low"
+	},
+	"src/compiler/phases/2-analyze/visitors/SvelteSelf.js:26:15:ConditionalTrue": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Only feeds the text of a diagnostic message."
+	},
+	"src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:110:9:StringLiteral": {
+		"verdict": "gap",
+		"requirement": "a11y.redundant-role",
+		"facet": "`<dfn role=\"term\">` (implicit role of `dfn`)",
+		"confidence": "high",
+		"note": "The implicit roles are a table; tests check a few entries."
+	},
+	"src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:111:1:ArrayDeclaration": {
+		"verdict": "gap",
+		"requirement": "a11y.redundant-role",
+		"facet": "`<dialog role=\"dialog\">` (implicit role of `dialog`)",
+		"confidence": "high",
+		"note": "The implicit roles are a table; tests check a few entries."
+	},
+	"src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:134:1:ArrayDeclaration": {
+		"verdict": "gap",
+		"requirement": "a11y.redundant-role",
+		"facet": "`<output role=\"status\">` (implicit role of `output`)",
+		"confidence": "high",
+		"note": "The implicit roles are a table; tests check a few entries."
+	},
+	"src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:138:2:StringLiteral": {
+		"verdict": "gap",
+		"requirement": "a11y.redundant-role",
+		"facet": "`<table role=\"table\">` (the implicit role of `table`)",
+		"confidence": "high",
+		"note": "The implicit roles are a table; tests check a few entries."
+	},
+	"src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:140:14:StringLiteral": {
+		"verdict": "gap",
+		"requirement": "a11y.redundant-role",
+		"facet": "`<textarea role=\"textbox\">` (implicit role of `textarea`)",
+		"confidence": "high",
+		"note": "The implicit roles are a table; tests check a few entries."
+	},
+	"src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:203:1:StringLiteral": {
+		"verdict": "gap",
+		"requirement": "a11y.autocomplete",
+		"facet": "`autocomplete=\"one-time-code\"` must not be reported",
+		"confidence": "high",
+		"note": "The valid tokens are a table; tests check a few of them."
+	},
+	"src/compiler/phases/2-analyze/visitors/shared/element.js:133:43:ConstantReplacement": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Only changes the text of the message of `event_handler_invalid_modifier`."
+	},
+	"src/compiler/phases/3-transform/client/transform-client.js:727:9:MethodExpression": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Moves the guarded `customElements.define` call to the start of the module body; the component function is hoisted."
+	},
+	"src/compiler/phases/3-transform/client/transform-template/index.js:56:42:StringLiteral": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "`fragments: 'tree'` changes how the generated code builds the DOM, not the DOM it builds."
+	},
+	"src/compiler/phases/3-transform/client/utils.js:75:28:LogicalOperator": {
+		"verdict": "gap",
+		"requirement": "legacy.immutable.props",
+		"facet": "a prop of an immutable legacy component that is mutated but never reassigned",
+		"confidence": "low"
+	},
+	"src/compiler/phases/3-transform/client/visitors/AssignmentExpression.js:223:4:LogicalOperator": {
+		"verdict": "gap",
+		"requirement": "props.ownership.binding",
+		"facet": "assignments in a function binding or in a component prop arrow, in development mode",
+		"confidence": "low"
+	},
+	"src/compiler/phases/3-transform/client/visitors/AssignmentExpression.js:225:21:StringLiteral": {
+		"verdict": "gap",
+		"requirement": "props.ownership.binding",
+		"facet": "an assignment in a function binding (`bind:value={get, set}`) in development mode",
+		"confidence": "low"
+	},
+	"src/compiler/phases/3-transform/client/visitors/AssignmentExpression.js:228:6:EqualityOperator": {
+		"verdict": "gap",
+		"requirement": "props.ownership.binding",
+		"facet": "assignments in a function binding passed to a component, in development mode",
+		"confidence": "low"
+	},
+	"src/compiler/phases/3-transform/client/visitors/AssignmentExpression.js:60:54:StringLiteral": {
+		"verdict": "gap",
+		"requirement": "derived.class-field",
+		"facet": "a derived field declared by a constructor assignment with `$derived.by`",
+		"confidence": "high",
+		"note": "Tests declare constructor deriveds with `$derived` only."
+	},
+	"src/compiler/phases/3-transform/client/visitors/BreakStatement.js:17:5:ConditionalTrue": {
+		"verdict": "gap",
+		"facet": "a `break` statement inside a loop of a legacy component script (it must not end a reactive statement)",
+		"confidence": "low",
+		"note": "The only covering test has no loop."
+	},
+	"src/compiler/phases/3-transform/client/visitors/IfBlock.js:46:7:ConditionalTrue": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Wrapping a condition without calls in a derived only adds memoization; the branch shown is the same."
+	},
+	"src/compiler/phases/3-transform/client/visitors/IfBlock.js:48:15:MethodExpression": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Reorders declarations of lazy deriveds in generated code; deriveds are evaluated on first read."
+	},
+	"src/compiler/phases/3-transform/client/visitors/RegularElement.js:44:14:ConditionalFalse": {
+		"verdict": "equivalent",
+		"confidence": "low",
+		"note": "The template is parsed as HTML, which lower-cases element names anyway."
+	},
+	"src/compiler/phases/3-transform/client/visitors/shared/component.js:63:2:ConditionalNegation": {
+		"verdict": "equivalent",
+		"confidence": "low",
+		"note": "Changes the name of a generated parameter only."
+	},
+	"src/compiler/phases/3-transform/css/index.js:255:8:ConditionalNegation": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Whether unused CSS is removed or commented out only changes the generated CSS text."
+	},
+	"src/compiler/phases/3-transform/css/index.js:355:38:EqualityOperator": {
+		"verdict": "gap",
+		"requirement": "css.global.root",
+		"facet": "pseudo-classes other than `:root` and `:host` at the start of a selector (the scope requirement is placed before them) and `:root`/`:host` (no scope requirement)",
+		"confidence": "high",
+		"note": "Tests do not observe which element a scoped pseudo-class selector applies to."
+	},
+	"src/compiler/phases/3-transform/css/index.js:87:10:EqualityOperator": {
+		"verdict": "gap",
+		"requirement": "css.keyframes.scoped",
+		"facet": "the name of a scoped `@keyframes` rule is rewritten together with the `animation` declarations that use it",
+		"confidence": "high",
+		"note": "Tests do not observe the computed animation of an element."
+	},
+	"src/compiler/phases/3-transform/server/visitors/AssignmentExpression.js:78:2:RemoveEarlyExit": {
+		"verdict": "gap",
+		"requirement": "store.sub.assign",
+		"facet": "server rendering of an assignment to `$name` where `name` is not declared in the component",
+		"confidence": "low"
+	},
+	"src/compiler/phases/3-transform/server/visitors/CallExpression.js:18:11:StringLiteral": {
+		"verdict": "gap",
+		"requirement": "async.ssr.script",
+		"facet": "`$effect.pre` after a top-level `await` of the instance script, in server rendering (it must do nothing)",
+		"confidence": "high",
+		"note": "Tests cover `$effect` there but not `$effect.pre`."
+	},
+	"src/compiler/phases/3-transform/server/visitors/DeclarationTag.js:83:14:EqualityOperator": {
+		"verdict": "gap",
+		"facet": "the server output of a declaration tag with several assignments, or with one, in async rendering",
+		"confidence": "low"
+	},
+	"src/compiler/phases/3-transform/server/visitors/RegularElement.js:186:6:EqualityOperator": {
+		"verdict": "equivalent",
+		"confidence": "low",
+		"note": "Only changes whether the generated code stores the content in a temporary."
+	},
+	"src/compiler/phases/3-transform/server/visitors/VariableDeclaration.js:139:17:MethodExpression": {
+		"verdict": "gap",
+		"facet": "server rendering of a rune declaration with several declarators, where a later one reads an earlier one",
+		"confidence": "high",
+		"note": "Reversing the declarators of such a declaration is not detected."
+	},
+	"src/compiler/phases/3-transform/server/visitors/VariableDeclaration.js:57:12:StringLiteral": {
+		"verdict": "gap",
+		"facet": "server rendering of a legacy-compatible `$props()` destructuring in a component that also uses `$$slots`",
+		"confidence": "high",
+		"note": "No test combines the two."
+	},
+	"src/compiler/phases/3-transform/server/visitors/shared/utils.js:67:25:EqualityOperator": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "The `tail` flag of a generated template element does not change the printed code."
+	},
+	"src/compiler/phases/3-transform/utils.js:425:5:ConditionalFalse": {
+		"verdict": "equivalent",
+		"confidence": "low",
+		"note": "The template is parsed as HTML, which already puts the children of `foreignObject` in the HTML namespace."
+	},
+	"src/compiler/phases/nodes.js:111:21:BooleanLiteral": {
+		"verdict": "equivalent",
+		"confidence": "low",
+		"note": "The flag only changes generated code for expressions that contain `await`, and is set explicitly for them."
+	},
+	"src/compiler/phases/nodes.js:216:8:ConditionalNegation": {
+		"verdict": "gap",
+		"requirement": "html.customizable-select.selectedcontent",
+		"facet": "an `optgroup` with content other than `option` elements (rich content of a customizable select)",
+		"harnessLimit": true,
+		"confidence": "high",
+		"note": "Decides whether the rich content path is used, which only acts on a host that supports customizable select elements."
+	},
+	"src/compiler/phases/scope.js:73:25:ArrayDeclaration": {
+		"verdict": "gap",
+		"facet": "a template expression that calls `String.fromCodePoint` with constant arguments",
+		"confidence": "low",
+		"note": "No test uses it; the compiler evaluates such calls statically."
+	},
+	"src/compiler/phases/scope.js:896:6:ConditionalNegation": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Changes only the names of generated identifiers (implementation-defined generated code); a conflict check keeps them unique."
+	},
+	"src/internal/client/constants.js:67:35:StringLiteral": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "The description of an internal symbol is not observable by components."
+	},
+	"src/internal/client/dev/assign.js:34:6:ConditionalTrue": {
+		"verdict": "gap",
+		"requirement": "state.dev.assignment-value-stale",
+		"facet": "an assignment with `??=` whose target holds a falsy value other than null or undefined, in development mode",
+		"confidence": "high",
+		"note": "The mutant makes `??=` behave as `||=` in development mode; no test uses `??=` on a member expression whose value is used."
+	},
+	"src/internal/client/dev/assign.js:56:5:ConditionalNegation": {
+		"verdict": "gap",
+		"requirement": "state.dev.assignment-value-stale",
+		"facet": "operator `&&=` with an `await` in the right-hand side",
+		"confidence": "high",
+		"note": "No test evaluates an awaited logical assignment to a member expression in development mode."
+	},
+	"src/internal/client/dev/debug.js:141:8:ConditionalNegation": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Internal debugging helper (`log_effect_tree`) that nothing in the runtime calls."
+	},
+	"src/internal/client/dev/debug.js:207:6:ConditionalTrue": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Internal debugging helper that nothing in the runtime calls."
+	},
+	"src/internal/client/dev/debug.js:207:7:BitwiseOperator": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Internal debugging helper that nothing in the runtime calls."
+	},
+	"src/internal/client/dev/debug.js:239:32:StringLiteral": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Internal debugging helper that nothing in the runtime calls."
+	},
+	"src/internal/client/dev/debug.js:403:4:RemoveCall": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Internal debugging helper that nothing in the runtime calls."
+	},
+	"src/internal/client/dev/debug.js:449:36:StringLiteral": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Internal debugging helper that nothing in the runtime calls."
+	},
+	"src/internal/client/dev/debug.js:457:6:ConditionalTrue": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Internal debugging helper that logs the effect tree; nothing in the runtime calls it."
+	},
+	"src/internal/client/dev/debug.js:476:3:RemoveCall": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Internal debugging helper that nothing in the runtime calls."
+	},
+	"src/internal/client/dev/elements.js:36:6:UnaryOperator": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Development-only source locations attached to elements (`__svelte_meta`) are internal and not specified."
+	},
+	"src/internal/client/dev/hmr.js:46:8:ConditionalNegation": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Hot module replacement of a component is outside the scope of this document (only `ce.compile.define-hmr` mentions the option)."
+	},
+	"src/internal/client/dev/tracing.js:105:5:ConditionalFalse": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "`$inspect.trace` output (implementation-defined)."
+	},
+	"src/internal/client/dev/tracing.js:135:6:BitwiseOperator": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Only changes the kind shown by `$inspect.trace`; its output is implementation-defined (Annex E, 06-props)."
+	},
+	"src/internal/client/dev/tracing.js:171:3:RemoveCall": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Removes the output of `$inspect.trace`, which is implementation-defined (Annex E, 06-props); the traced function still runs the same way."
+	},
+	"src/internal/client/dev/tracing.js:60:5:ConditionalFalse": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Only changes which signals `$inspect.trace` reports as changed; its output is implementation-defined (Annex E, 06-props)."
+	},
+	"src/internal/client/dev/tracing.js:81:15:ConditionalTrue": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Console styling of `$inspect.trace` output (implementation-defined)."
+	},
+	"src/internal/client/dev/tracing.js:89:10:StringLiteral": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Console styling of `$inspect.trace` output, implementation-defined (Annex E, 06-props)."
+	},
+	"src/internal/client/dev/tracing.js:89:2:SwapBranches": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Console styling of `$inspect.trace` output (implementation-defined)."
+	},
+	"src/internal/client/dom/blocks/boundary.js:430:11:MethodExpression": {
+		"verdict": "gap",
+		"requirement": "async.pending.effects-deferred",
+		"facet": "the order in which several effects deferred while a boundary was pending run when it resolves",
+		"confidence": "high",
+		"note": "No test observes the relative order of two deferred effects."
+	},
+	"src/internal/client/dom/blocks/boundary.js:505:38:BooleanLiteral": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Without the flag more microtasks are queued, but each sets the same count, and setting a source to an equal value notifies nothing."
+	},
+	"src/internal/client/dom/elements/attributes.js:431:5:RemoveAssignment": {
+		"verdict": "gap",
+		"requirement": "event.spread.handler",
+		"facet": "a non-delegated spread event handler that is removed and later added again",
+		"confidence": "low"
+	},
+	"src/internal/client/dom/elements/bindings/size.js:54:6:RemoveCall": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "`ResizeObserverSingleton.entries` is written but never read."
+	},
+	"src/internal/client/dom/elements/class.js:54:7:EqualityOperator": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "The previous directive object is never null on this branch, and toggling a class to the state it already has changes nothing."
+	},
+	"src/internal/client/dom/elements/customizable-select.js:37:6:ConditionalNegation": {
+		"verdict": "gap",
+		"requirement": "html.customizable-select.selectedcontent",
+		"facet": "a `selectedcontent` element outside a `select`",
+		"harnessLimit": true,
+		"confidence": "high",
+		"note": "Only runs on a host that supports customizable select elements, which the DOM of the harness does not."
+	},
+	"src/internal/client/dom/elements/customizable-select.js:54:81:BooleanLiteral": {
+		"verdict": "gap",
+		"requirement": "html.customizable-select.selectedcontent",
+		"facet": "the clone of the selected option is deep (`cloneNode(true)`) when the selection changes",
+		"harnessLimit": true,
+		"confidence": "high",
+		"note": "Only runs on a host that supports customizable select elements; the DOM of the harness (jsdom) does not, so no test can reach it."
+	},
+	"src/internal/client/dom/elements/customizable-select.js:92:4:RemoveCall": {
+		"verdict": "gap",
+		"requirement": "html.customizable-select.selectedcontent",
+		"facet": "hydration of the rich content of an `option`",
+		"harnessLimit": true,
+		"confidence": "high",
+		"note": "Only runs on a host that supports customizable select elements, which the DOM of the harness does not."
+	},
+	"src/internal/client/dom/elements/events.js:301:5:ConditionalFalse": {
+		"verdict": "gap",
+		"requirement": "event.delegate.stop",
+		"facet": "a delegated handler that stopped propagation is not run again by a second listener at the same root",
+		"confidence": "low"
+	},
+	"src/internal/client/dom/elements/events.js:363:23:ConstantReplacement": {
+		"verdict": "gap",
+		"requirement": "event.delegate.redispatch",
+		"facet": "the same event object dispatched again at the element that has the delegated handler (the target itself)",
+		"confidence": "high",
+		"note": "The redispatch tests dispatch at a descendant of the handler element."
+	},
+	"src/internal/client/dom/elements/misc.js:12:5:ConditionalTrue": {
+		"verdict": "gap",
+		"requirement": "attr.runtime.autofocus",
+		"facet": "an `autofocus` attribute whose value is falsy (the element must not be focused)",
+		"confidence": "high",
+		"note": "The only test sets a truthy value."
+	},
+	"src/internal/client/dom/operations.js:370:27:ConditionalFalse": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Merging adjacent text nodes during hydration only matters for texts of 65536 characters or more, which the HTML parser of a browser splits; parsed markup otherwise has no adjacent text nodes."
+	},
+	"src/internal/client/dom/operations.js:60:5:ConditionalNegation": {
+		"verdict": "equivalent",
+		"confidence": "low",
+		"note": "The prototype caches only speed up lookups; a missing cache entry and the default value are treated the same."
+	},
+	"src/internal/client/dom/operations.js:612:42:StringLiteral": {
+		"verdict": "gap",
+		"facet": "`defaultChecked` of an `input` rendered by a custom renderer",
+		"confidence": "high",
+		"note": "No requirement or test covers how `defaultChecked` reaches a custom renderer."
+	},
+	"src/internal/client/dom/template.js:320:48:StringLiteral": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "The `textContent` of a `script` element is never null."
+	},
+	"src/internal/client/dom/template.js:326:6:ConditionalFalse": {
+		"verdict": "gap",
+		"facet": "removing or moving a block whose content ends with a `script` element that the client re-created so that it runs",
+		"confidence": "high",
+		"note": "No requirement covers the cloning of `script` elements by the client."
+	},
+	"src/internal/client/reactivity/batch.js:1117:20:ConditionalBoundary": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Batch ids are unique and the batch itself is skipped, so `<` and `<=` never differ."
+	},
+	"src/internal/client/reactivity/batch.js:1198:43:ConstantReplacement": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "`decrement` is only called for effects that `increment` counted, so the default is never used."
+	},
+	"src/internal/client/reactivity/batch.js:1786:19:BitwiseOperator": {
+		"verdict": "gap",
+		"requirement": "async.batch.independent",
+		"facet": "re-runs of eager block effects skip branches destroyed or paused by an earlier re-run",
+		"confidence": "low"
+	},
+	"src/internal/client/reactivity/batch.js:1802:9:ConditionalTrue": {
+		"verdict": "gap",
+		"requirement": "async.batch.independent",
+		"facet": "writes made by an eager block re-run that are older than the captured version",
+		"confidence": "low",
+		"note": "The recorded writes are later compared by version, so the extra entries may not change anything."
+	},
+	"src/internal/client/reactivity/batch.js:558:4:RemoveCall": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Collects stack traces for the extra development output of `effect_update_depth_exceeded`, which is implementation-defined (Annex E, 05-derived-effects)."
+	},
+	"src/internal/client/reactivity/batch.js:767:4:RemoveEarlyExit": {
+		"verdict": "gap",
+		"requirement": "async.batch.independent",
+		"facet": "effects that depend on a committed source through a derived are re-validated in a batch that is still pending",
+		"confidence": "low",
+		"note": "Needs two overlapping batches where the pending one has an effect reading the changed state only through a derived."
+	},
+	"src/internal/client/reactivity/batch.js:778:15:BitwiseOperator#1": {
+		"verdict": "gap",
+		"requirement": "async.batch.independent",
+		"facet": "effects that are paused by an outro (inert) or eager effects are not re-validated when another batch commits",
+		"confidence": "low",
+		"note": "Re-validated effects only re-run when the versions of their dependencies differ, so the extra scheduling may be unobservable."
+	},
+	"src/internal/client/reactivity/batch.js:992:7:ConditionalTrue": {
+		"verdict": "gap",
+		"requirement": "async.batch.overlap",
+		"facet": "the value that teardowns and other batches see for a source that a later batch also wrote",
+		"confidence": "low",
+		"note": "The branch only differs when the later batch already recorded a previous value for the source."
+	},
+	"src/internal/client/reactivity/sources.js:226:52:ConstantReplacement": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Only changes when stack traces start being collected for the extra development output of `effect_update_depth_exceeded` (implementation-defined)."
+	},
+	"src/internal/client/runtime.js:340:5:ConditionalFalse": {
+		"verdict": "gap",
+		"requirement": "state.unsafe-mutation.local",
+		"facet": "a reaction that writes a source it created during the same run, outside async mode, is not invalidated by that write",
+		"confidence": "high",
+		"note": "No test has an effect or derived that both reads and writes state it created in the same run and observes the number of runs."
+	},
+	"src/internal/client/runtime.js:400:3:ConditionalFalse": {
+		"verdict": "gap",
+		"requirement": "async.abort.rerun",
+		"facet": "the abort signal of a run that another batch still records is not aborted when this batch re-runs the reaction",
+		"confidence": "low"
+	},
+	"src/internal/client/runtime.js:432:18:LogicalOperator": {
+		"verdict": "gap",
+		"requirement": "async.abort.rerun",
+		"facet": "the abort signal of a derived that re-runs outside a batch view, or while it is not outdated",
+		"confidence": "low"
+	},
+	"src/internal/client/runtime.js:723:2:EqualityOperator": {
+		"verdict": "equivalent",
+		"confidence": "low",
+		"note": "Toggles a fast path of dependency bookkeeping; the slow path gives the same dependencies."
+	},
+	"src/internal/server/crypto.js:38:14:StringLiteral": {
+		"verdict": "gap",
+		"requirement": "api.hydratable.csp.hash",
+		"facet": "the hash computed where `Buffer` is not available",
+		"harnessLimit": true,
+		"confidence": "high",
+		"note": "Only runs on a server platform without `Buffer`; the harness runs on Node.js."
+	},
+	"src/internal/server/dev.js:76:13:MethodExpression": {
+		"verdict": "gap",
+		"requirement": "html.placement.ssr-dev",
+		"facet": "the nesting check against ancestors further up than the parent, where the order of ancestors matters",
+		"confidence": "low"
+	},
+	"src/internal/server/dev.js:82:7:ConditionalTrue": {
+		"verdict": "gap",
+		"requirement": "html.placement.ssr-dev",
+		"facet": "no warning for a valid nesting of an element inside a non-parent ancestor in development-mode server rendering",
+		"confidence": "high",
+		"note": "Server-mode runtime warnings are only asserted by tests that list them."
+	},
+	"src/internal/server/hydratable.js:127:17:OptionalChaining": {
+		"verdict": "equivalent",
+		"confidence": "low",
+		"note": "Both entries compared are always defined."
+	},
+	"src/internal/server/hydratable.js:154:5:ConditionalTrue": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Builds the text of an error message, which is implementation-defined."
+	},
+	"src/internal/server/index.js:198:7:ConditionalNegation": {
+		"verdict": "gap",
+		"facet": "spreading an object with accessor properties into component props in server rendering: the getter is kept, not read at spread time",
+		"confidence": "high",
+		"note": "No requirement says when the getters of a spread object are read on the server."
+	},
+	"src/internal/server/index.js:280:8:ReturnValue": {
+		"verdict": "gap",
+		"requirement": "store.sub.assign",
+		"facet": "the value of `$name = v` used as an expression in server rendering",
+		"confidence": "high",
+		"note": "Tests only use the value of a store assignment on the client."
+	},
+	"src/internal/server/render-context.js:85:8:ReturnValue": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Detects the WebContainer environment; not observable on Node.js."
+	},
+	"src/internal/server/renderer.js:262:5:RemoveCall": {
+		"verdict": "gap",
+		"requirement": "context.get",
+		"facet": "`getContext` after an `await` of a sibling async step in server rendering: the context must be restored",
+		"confidence": "low"
+	},
+	"src/internal/server/renderer.js:302:24:BooleanLiteral": {
+		"verdict": "gap",
+		"requirement": "context.set",
+		"facet": "`setContext` in a component rendered inside a child renderer of server rendering (the flag that makes it throw `set_context_after_init` defaults to set)",
+		"confidence": "low",
+		"note": "Needs a component that sets context in that position on the server."
+	},
+	"src/internal/server/renderer.js:814:6:RemoveAssignment": {
+		"verdict": "gap",
+		"requirement": "svelte-boundary.server.failed",
+		"facet": "the `failed` snippet of a boundary rendered into the head after an error in async server rendering",
+		"confidence": "low"
+	},
+	"src/internal/server/renderer.js:817:6:RemoveCall": {
+		"verdict": "gap",
+		"requirement": "svelte-boundary.server.failed",
+		"facet": "the server output of a boundary whose `failed` snippet renders after an error in async rendering, then hydrated",
+		"confidence": "low",
+		"note": "The missing marker is a comment, visible only through hydration."
+	},
+	"src/legacy/legacy-client.js:104:5:RemoveEarlyExit": {
+		"verdict": "gap",
+		"requirement": "legacy.api.create-class-component",
+		"facet": "binding checks of a component created with `createClassComponent` (the props object must report the internal legacy marker)",
+		"confidence": "low"
+	},
+	"src/legacy/legacy-client.js:104:9:ConditionalNegation": {
+		"verdict": "gap",
+		"requirement": "legacy.api.create-class-component",
+		"facet": "binding checks of a component created with `createClassComponent` (the props object must report the internal legacy marker)",
+		"confidence": "low"
+	},
+	"src/legacy/legacy-client.js:232:4:OptionalChaining": {
+		"verdict": "gap",
+		"requirement": "legacy.api.handlers",
+		"facet": "`handlers()` with a null or undefined function among its arguments",
+		"confidence": "high",
+		"note": "The requirement says such arguments are skipped; no test passes one."
+	},
+	"src/motion/spring.js:130:8:ConditionalFalse": {
+		"verdict": "gap",
+		"requirement": "lib.motion.spring.settle",
+		"facet": "setting a new target after a `spring` store has settled starts a new animation",
+		"confidence": "high",
+		"note": "Tests set the target again only while the spring is moving."
+	},
+	"src/motion/spring.js:208:22:StringLiteral": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "A development label of an internal source (implementation-defined)."
+	},
+	"src/motion/spring.js:82:30:ConstantReplacement": {
+		"verdict": "gap",
+		"requirement": "lib.motion.spring.momentum",
+		"facet": "the initial mass recovery rate of a `spring` store before the first `set` with `hard` or `soft`",
+		"confidence": "low"
+	},
+	"src/motion/tweened.js:136:4:RemoveAssignment": {
+		"verdict": "gap",
+		"requirement": "lib.motion.tween.interpolate-option",
+		"facet": "the interpolator is created once when the movement starts, not again in later frames",
+		"confidence": "high",
+		"note": "Tests do not observe the intermediate values of a tween whose interpolator depends on the start value."
+	},
+	"src/motion/tweened.js:38:3:RemoveThrow": {
+		"verdict": "gap",
+		"requirement": "lib.motion.tween.interpolate-option",
+		"facet": "the default interpolator throws when the start or target object is null",
+		"confidence": "high",
+		"note": "No requirement names the error; the throw itself is not tested."
+	},
+	"src/reactivity/date.js:98:10:ConditionalTrue": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "Attaches development labels in production too; labels are implementation-defined (Annex E, 20-stdlib-reactivity)."
+	},
+	"src/reactivity/map.js:272:8:UnaryOperator": {
+		"verdict": "gap",
+		"requirement": "lib.reactivity.map.keys",
+		"facet": "reading the entries after the map was changed outside a reaction, while an earlier reader still depends on the source of an existing key",
+		"confidence": "low"
+	},
+	"src/reactivity/map.js:76:3:RemoveCall": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "A development label of an internal source (implementation-defined)."
+	},
+	"src/reactivity/media-query.js:17:83:StringLiteral": {
+		"verdict": "gap",
+		"requirement": "lib.reactivity.mediaquery.normalize",
+		"facet": "a query made only of keywords that contains `not` (it must not be wrapped in parentheses)",
+		"confidence": "high",
+		"note": "Tests cover other keywords."
+	},
+	"src/reactivity/set.js:200:2:RemoveCall": {
+		"verdict": "equivalent",
+		"confidence": "low",
+		"note": "The sources of removed values are set to false before the map is cleared, so keeping them gives the same reads."
+	},
+	"src/reactivity/url-search-params.js:40:32:StringLiteral": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "A development label of an internal source (implementation-defined, Annex E, 20-stdlib-reactivity)."
+	},
+	"src/reactivity/url-search-params.js:60:2:RemoveEarlyExit": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "When the params write to their URL, the URL calls back with the same search string, and the next check returns early anyway."
+	},
+	"src/reactivity/url.js:202:2:RemoveCall": {
+		"verdict": "gap",
+		"requirement": "lib.reactivity.url.composite",
+		"facet": "a reaction that read `origin` re-runs when only the port changes",
+		"confidence": "high",
+		"note": "No test changes only the port."
+	},
+	"src/reactivity/url.js:203:9:ReturnValue": {
+		"verdict": "gap",
+		"requirement": "lib.reactivity.url.component",
+		"facet": "the value of `origin`",
+		"confidence": "high",
+		"note": "The test that reads `origin` only checks that it is reactive."
+	},
+	"src/reactivity/url.js:67:23:StringLiteral": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "A development label of an internal source (implementation-defined)."
+	},
+	"src/reactivity/url.js:96:2:RemoveCall": {
+		"verdict": "gap",
+		"requirement": "lib.reactivity.url.component",
+		"facet": "assigning `host` re-runs the reactions that read `hostname`",
+		"confidence": "high",
+		"note": "No test assigns `host`."
+	},
+	"src/reactivity/window/index.js:102:9:ReturnValue": {
+		"verdict": "gap",
+		"requirement": "lib.window.scroll",
+		"facet": "the pending animation frame is cancelled when the last reader of `scrollX`/`scrollY` goes away",
+		"confidence": "low",
+		"note": "The update after the teardown has no readers."
+	},
+	"src/store/utils.js:18:6:ConditionalFalse": {
+		"verdict": "gap",
+		"requirement": "store.sub.nullish",
+		"facet": "a store subscription that changes to a nullish store invalidates the subscribers (legacy `$:` statements that read it)",
+		"confidence": "low"
+	}
+}

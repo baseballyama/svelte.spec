@@ -4,7 +4,7 @@ export default defineTest({
 	spec: ["store.sub.async-first-value","store.sub.contract-function"],
 	description: "If subscribe does not call the subscriber synchronously, the value is undefined until it does",
 	kind: 'runtime',
-	modes: ["client","hydrate"],
+	modes: ["client","server","hydrate"],
 	html: "<button>emit</button><p>undefined</p>",
 
 	test({ target, assert, flushSync }) {

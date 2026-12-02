@@ -14,9 +14,9 @@ When a bound element that is a regular element or `svelte:element` is instantiat
 - [[req:bind.runtime.member]] For an assignment binding whose binding expression is a member expression, \[\[Set\]\] assigns the property denoted by the expression at the time of the assignment: computed keys are evaluated again for every assignment, and \[\[Get\]\] reads the same property.
 - [[req:bind.runtime.function]] For a function binding, the runtime MUST obtain the value to write to the element by calling the getter, and MUST call the setter with the new value instead of assigning; nothing else is assigned.
 - [[req:bind.runtime.function-readonly]] A read-only binding MUST NOT call the getter of a function binding, so any getter expression, including `null`, is allowed.
-- [[req:bind.runtime.store]] When the binding expression is a store subscription `$store`, \[\[Set\]\] MUST call the `set` method of the store with the new value ([[ref:sec-store-subscription-assignment]]); on elements and on components alike.
+- [[req:bind.runtime.store]] When the binding expression is a store subscription `$store`, \[\[Set\]\] MUST call the `set` method of the store with the new value ([[ref:sec-store-subscription-assignment]]); on elements and on components alike. When the binding expression is a member expression whose innermost object is `$store` (`$user.name`), \[\[Set\]\] MUST assign the property of the current store value and then call the `set` method of the store with that value ([[ref:store.sub.mutate]]).
 
-The \[\[Set\]\] calls made by a binding happen outside of any reaction ([[ref:sec-reactivity-tracking]]): they are not tracked, and they are allowed even when the element changes while an effect is running (for example when a focused element is removed).
+- [[req:bind.runtime.set-untracked]] The \[\[Set\]\] calls made by a binding after an event MUST happen outside of any reaction ([[ref:sec-reactivity-tracking]]), even when the event is dispatched while an effect is running: `$effect.tracking()` is false in a setter called by them, and the signals they read are not dependencies of that effect. They are allowed even when the element changes while an effect is running (for example when a focused element is removed).
 
 ### Two-way bindings {#sec-bind-runtime-two-way}
 
@@ -69,7 +69,7 @@ CheckBindingReactivity is performed when the binding is set up, in an effect (ki
 CheckBindingReactivity(directive)
 1. If the warning has already been emitted for directive, return.
 2. Let object be ? Evaluate(o) and key be the property key denoted by the member expression (evaluating k for o[k]), both tracked.
-3. If o is a store subscription at runtime, return.
+3. If evaluating o read a store value indirectly, return. This is the case when o is, or is reached from, the item of an each block whose collection expression references a store subscription `$store`, or a prop of the component that the parent binds to a store subscription or to a member of one (`bind:obj={$store}`).
 4. Read object[key] in a new tracking context (a nested effect), and let dependencies be the signals that the read depends on.
 5. If dependencies is empty, emit a runtime warning with code `binding_property_non_reactive` and remember that it has been emitted for directive.
 ```

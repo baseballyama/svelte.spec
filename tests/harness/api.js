@@ -6,6 +6,14 @@
 
 /** @typedef {'runtime' | 'ssr' | 'compile' | 'compile-error' | 'compile-warning'} TestKind */
 /** @typedef {'client' | 'server' | 'hydrate'} RuntimeMode */
+/** @typedef {'language' | 'diagnostic' | 'reference'} ConformanceLevel */
+
+/**
+ * Conformance levels, from the weakest to the strictest (spec clause sec-conformance-levels).
+ * Each level includes the requirements of the levels before it.
+ * @type {ConformanceLevel[]}
+ */
+export const LEVELS = ['language', 'diagnostic', 'reference'];
 
 /**
  * @typedef {object} TestContext
@@ -22,6 +30,7 @@
  * @property {Record<string, any>} props the props object passed to the component
  * @property {any} instance the value returned by `mount()` / `hydrate()` (component exports)
  * @property {any} [module] module tests only: namespace of the compiled main.svelte.js
+ * @property {ConformanceLevel} level the conformance level the suite is run at
  */
 
 /**
@@ -34,6 +43,7 @@
  * @property {Record<string, any>} props
  * @property {'server'} mode
  * @property {any} [module] module tests only: namespace of the server-compiled main.svelte.js
+ * @property {ConformanceLevel} level the conformance level the suite is run at
  */
 
 /**
@@ -54,6 +64,7 @@
  * @property {(ctx: TestContext) => any} [test]
  * @property {(ctx: ServerTestContext) => any} [testServer]
  * @property {number} [timeout] per-mode timeout in ms (default 5000)
+ * @property {ConformanceLevel} [level] lowest conformance level at which the test runs (default 'language')
  */
 
 const KINDS = ['runtime', 'ssr', 'compile', 'compile-error', 'compile-warning'];
@@ -66,6 +77,7 @@ const FIELDS = {
 	kind: 'all',
 	compileOptions: 'all',
 	timeout: 'all',
+	level: 'all',
 	modes: ['runtime'],
 	props: ['runtime', 'ssr'],
 	html: ['runtime', 'ssr'],
@@ -183,6 +195,10 @@ export function validateTest(def) {
 
 	for (const key of ['test', 'testServer']) {
 		if (def[key] !== undefined && typeof def[key] !== 'function') problems.push(`${key} must be a function`);
+	}
+
+	if (def.level !== undefined && !LEVELS.includes(def.level)) {
+		problems.push(`level must be one of ${LEVELS.join(', ')} (got ${JSON.stringify(def.level)})`);
 	}
 
 	if (def.timeout !== undefined && !(typeof def.timeout === 'number' && def.timeout > 0)) {

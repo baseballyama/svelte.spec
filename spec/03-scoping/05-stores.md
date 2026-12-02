@@ -165,4 +165,4 @@ When the collection expression references more than one store subscription, whic
 
 ## Runtime semantics: server {#sec-store-subscriptions-server}
 
-- [[req:store.sub.server]] During server rendering, evaluating a store subscription MUST subscribe to the store (once per store value and component instance, as on the client) and return the most recent value passed to the subscriber. When the component has finished rendering, every subscription it created MUST be unsubscribed. Assignments to store subscriptions call `set` as on the client.
+- [[req:store.sub.server]] During server rendering, evaluating a store subscription MUST subscribe to the store (once per store value and component instance, as on the client) and return the most recent value passed to the subscriber. When the component has finished rendering, every subscription it created MUST be unsubscribed. Assignments to store subscriptions call `set` as on the client. In development mode, [[ref:store.sub.invalid-shape]] also applies during server rendering.

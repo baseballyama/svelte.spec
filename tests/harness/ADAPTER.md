@@ -58,6 +58,14 @@ A component that is rejected MUST make `compile` throw; `errorCode(thrown)` must
 
 Compiles a `.svelte.js` module (or a `.svelte.ts` module after the harness has removed its type annotations with Node's `stripTypeScriptTypes`). `options` has `filename`, `generate`, `dev` and, if the test sets them, `experimental` and `rootDir`. `css` is ignored.
 
+## Conformance levels
+
+An implementation is run at one of three conformance levels (`--level`, see [README.md](./README.md#conformance-levels)). What the adapter must provide does not change, but how much of it the harness reads does:
+
+- at `language`, `errorCode` and `warningCode` results and the `warnings` of a compile result are not compared with anything (`errorCode` is not even called), so an implementation without diagnostic codes can return `undefined` from both and `[]` as `warnings`;
+- at `diagnostic`, codes are compared, and compile or runtime warnings whose codes the specification does not define (not in Annex C) are ignored, so an implementation can report warnings of its own under its own codes;
+- at `reference` (the default), every code is compared and no warning other than the expected ones is allowed.
+
 ## `errorCode(error) → string | undefined`
 
 Returns the Svelte error code carried by a thrown value, or `undefined` if it is not a Svelte error. It is called for errors thrown by `compile` / `compileModule`, and for runtime errors thrown by `mount`, `hydrate`, `render`, `flushSync`, event handlers, effects, and so on.
@@ -76,4 +84,4 @@ CSS scoping class names are implementation-defined. When provided, `assert.htmlE
 
 ## Expected failures
 
-If a file named like the adapter with the suffix `.expected-failures.json` exists next to it (`my-adapter.js` → `my-adapter.expected-failures.json`), the runner reads it as an array of `{ "test": string, "reason": string }`. `test` is a test id (`09-control-flow/each-keyed`, matching every mode) or a test id and mode (`09-control-flow/each-keyed [hydrate]`). Listed failures are reported as XFAIL and do not fail the run; a listed test that passes, or an entry naming a test that does not exist, fails the run so that the list stays accurate.
+If a file named like the adapter with the suffix `.expected-failures.json` exists next to it (`my-adapter.js` → `my-adapter.expected-failures.json`), the runner reads it as an array of `{ "test": string, "reason": string }`. `test` is a test id (`09-control-flow/each-keyed`, matching every mode) or a test id and mode (`09-control-flow/each-keyed [hydrate]`). Listed failures are reported as XFAIL and do not fail the run; a listed test that passes, or an entry naming a test that does not exist, fails the run so that the list stays accurate. Entries are written for the reference level: below it, a listed test that passes is reported but does not fail the run, since the assertion the entry is about may be relaxed.

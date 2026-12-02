@@ -1,26 +1,15 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ["renderer.mount.class-component-new"],
-	description: "With compatibility.componentApi 4, instantiating a component that uses a custom renderer with new makes the renderer of the component current: the target is a node of that renderer, and a DOM target is not rendered across a crossing (client only: the component is instantiated with new)",
+	spec: ['renderer.mount.class-component-new-dom-target'],
+	description:
+		'With compatibility.componentApi 4, new on a component that uses a custom renderer with a DOM target passes the target to the renderer as is: no crossing is created, the error of the renderer propagates, and the DOM is current again afterwards (client only: the component is instantiated with new)',
 	kind: 'runtime',
 	modes: ['client'],
 	compileOptions: { experimental: { customRenderer: true }, compatibility: { componentApi: 4 } },
-	async test({ module, assert, flushSync, tick, logs, warnings }) {
+	async test({ module, assert, flushSync }) {
 		const { svelte, R } = module;
-		const r = R.default;
 		const state = R.reset();
-		// the implementation may add delegated listeners to the target (implementation-defined, Annex E)
-		const root = Object.assign(r.createFragment(), { addEventListener() {}, removeEventListener() {} });
-		const instance = new module.Scene({ target: root, props: { n: 2 } });
-		flushSync();
-		assert.equal(R.serialize(root), '<box>2</box>');
-		instance.$set({ n: 3 });
-		flushSync();
-		assert.equal(R.serialize(root), '<box>3</box>');
-		instance.$destroy();
-		flushSync();
-		assert.equal(R.serialize(root), '');
 
 		// a DOM target is not a node of the renderer, and no crossing is created for it
 		const target = document.createElement('div');

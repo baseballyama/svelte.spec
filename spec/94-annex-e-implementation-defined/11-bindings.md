@@ -10,6 +10,7 @@ title: Bindings
 - The relative order of setting up the bindings of an element that also has `use:` directives and running its actions ([[ref:sec-bind-runtime-actions]]).
 - How many ResizeObserver instances are used for dimension bindings and how they are shared between elements ([[ref:sec-bind-dimensions]]).
 - The time, after hydration, at which the `value` and `checked` content attributes rendered by the server are removed from bound inputs, provided it is no later than a form reset ([[ref:bind.hydrate.remove-defaults]]).
+- The order of the group values in the array assigned by a checkbox group after members of the binding group have been moved in the document without a member being added ([[ref:bind.group.order]]).
 - The time at which a bound `select` reacts to changes of its options, provided it is no later than the end of the next task ([[ref:bind.select.options-change]]).
 - Whether the text of expression tags in the content of an element with a content binding is updated when its `contenteditable` attribute has a static value other than `true` (for example `plaintext-only`, `false` or the empty String) ([[ref:bind.content.children-static]]).
 - The selection kept in a text input when the binding rewrites its value after an `input` event ([[ref:bind.value.resync]]).

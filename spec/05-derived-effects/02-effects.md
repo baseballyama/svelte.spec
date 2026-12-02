@@ -98,6 +98,7 @@ An effect created by `$effect` or `$effect.pre` runs by RunEffect ([[ref:sec-run
 - [[req:effect.teardown.this]] A teardown function MUST be called with `this` set to `null` and no arguments.
 - [[req:effect.teardown.order]] When an effect re-runs or is destroyed, the effects it created during its previous run MUST be destroyed (and their teardown functions called) before its own teardown function is called. Sibling effects are destroyed in the order in which they were created.
 - [[req:effect.teardown.values]] When a teardown function is called during a flush, because its effect re-runs or is destroyed as a consequence of writes, the state and deriveds it reads MUST have the values they had before those writes.
+- [[req:effect.teardown.write]] A write performed by a teardown function called during a flush MUST take effect: teardown functions called after it in the same flush, and all code that runs after the flush, observe the written value. A value written by a teardown function replaces the value that was written before the flush, even when the teardown computed it from the earlier value it observed ([[ref:effect.teardown.values]]).
 
 **Nesting.**
 
@@ -113,6 +114,7 @@ An effect created by `$effect` or `$effect.pre` runs by RunEffect ([[ref:sec-run
 **`$effect.pre`.**
 
 - [[req:effect.pre.init]] A `$effect.pre` called during the initialization of a component MUST run its effect function synchronously, before the call returns (and therefore before the template of the component has been created).
+- [[req:effect.pre.immediate]] A `$effect.pre` called at any other time when it does not throw (inside the function of another effect while it runs during a flush, or inside the function of a `$effect.root` called from an event handler) MUST also run its effect function synchronously, before the call returns (step 2 of `CreatePreEffect`). A `$effect.pre` nested in another `$effect.pre` therefore runs in the middle of the outer effect function.
 - [[req:effect.pre.timing]] When a dependency of a `$effect.pre` changes, its effect function MUST run in the next flush, before the template updates of the same component that follow it in tree order, and before the `$effect` functions of the same round of that flush ([[ref:sec-effect-ordering]]).
 - [[req:effect.pre.like-effect]] Apart from its timing, `$effect.pre` MUST behave as `$effect`: it tracks the same dependencies, its teardown function is called before it re-runs and when it is destroyed, and it may create nested effects.
 

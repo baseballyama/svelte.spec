@@ -205,6 +205,7 @@ export default defineTest({
 	modes: ['client', 'hydrate'],
 
 	compileOptions: { dev: false },   // only documented compile options; `runes`, `dev`, `namespace`, `customElement`, `css`, `experimental`, ...
+	level: 'language',                // lowest conformance level the test applies at (default 'language'; see 6.5)
 	props: {},                        // props passed to main.svelte
 	html: '<p>a</p><p>b</p>',         // expected target innerHTML after initial mount + flush (normalized compare)
 	ssrHtml: undefined,               // expected server output if it differs from html
@@ -236,6 +237,7 @@ Helpers passed to `test()`:
 - `logs`: array of `console.log` calls made during the test (each entry is the single argument, or an array if several were passed).
 - `warnings`: runtime warning codes captured so far.
 - `window`: the jsdom window. `mode`: the current mode. `props`: the props object.
+- `level`: the conformance level the suite runs at (section 6.5).
 
 Only use the public API of the implementation (`svelte`, `svelte/*` public modules) in tests and components. Never import `svelte/internal/*`, never import `svelte/compiler` in a runtime test, never assert on generated code, class hashes, or hydration comments.
 
@@ -252,10 +254,28 @@ Only use the public API of the implementation (`svelte`, `svelte/*` public modul
 pnpm test                      # whole suite against the reference adapter
 pnpm test suite/09-control     # filter by path substring
 pnpm test --adapter path/to/adapter.js
+pnpm test --level language     # run at a conformance level (language, diagnostic, reference; default reference)
 pnpm coverage                  # requirement coverage report; fails on uncovered requirements or unknown ids
 ```
 
-All tests MUST pass against the reference before you finish (or be listed in the expected-failures file with justification).
+All tests MUST pass against the reference at every level before you finish (or be listed in the expected-failures file with justification).
+
+### 6.5 Conformance levels
+
+Every requirement belongs to one of three conformance levels (`spec/00-front/02-conformance.md`, `sec-conformance-levels`):
+
+- **language**: syntax, acceptance and rejection of source texts (but not the error code), runtime semantics, and that a runtime error is thrown (but not its code);
+- **diagnostic**: error codes, warning codes and the conditions and counts of warnings whose codes the spec defines, and how diagnostics are reported;
+- **reference**: what is needed only to match the reference exactly: no warnings whose codes the spec does not define, and requirements a clause assigns to this level explicitly.
+
+The level of a requirement follows from what it requires (the table in `sec-conformance-levels-assignment`); write nothing for that default. An early error ("It is a compile error with code `c` if ...") is automatically split: the rejection is language, the code is diagnostic. When a requirement only exists to match the reference (a warning the reference reports more or fewer times than once per occurrence, or behavior that would otherwise be implementation-defined and is pinned for drop-in compatibility), give it an explicit level by writing `*Level: reference.*` right after its marker, and say in your chapter's Annex E file that the aspect is implementation-defined below the reference level. An explicit level can only raise the default.
+
+Tests:
+
+- The harness relaxes assertions by itself (`tests/harness/README.md`, "Conformance levels"): below `diagnostic` it does not check error codes or warnings; at `diagnostic` it ignores warnings whose codes are not in Annex C. You do not need `level` for ordinary compile-error, warning or runtime-error tests.
+- Set `level: 'reference'` on the tests of a requirement with an explicit reference level, and on tests that assert the absence of warnings with codes the spec does not define.
+- Set `level: 'diagnostic'` (or guard with `ctx.level`) when `test()` or `testServer()` itself inspects `warnings`, an error's code, or the head script of a development-mode diagnostic; the harness cannot relax assertions made in your own code.
+- Do not set `level: 'language'`; it is the default.
 
 ## 7. Style
 

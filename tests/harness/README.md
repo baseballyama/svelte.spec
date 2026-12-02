@@ -9,12 +9,33 @@ pnpm test                                  # every test, reference implementatio
 pnpm test suite/09-control-flow            # filter by path substring (several filters allowed)
 pnpm test _examples/runtime-transition -v  # one test, verbose (per-mode results and captured output)
 pnpm test --adapter ./my-adapter.js        # another implementation
+pnpm test --level diagnostic               # conformance level: language, diagnostic or reference (default)
 pnpm test --bail                           # stop at the first failure
 pnpm test --json report.json               # machine-readable results
 pnpm test --workers 4                      # number of worker processes (default: CPUs - 1)
 ```
 
-The exit code is non-zero when a test fails, when an expected failure passes (stale entry), or when the expected-failures file names a test that does not exist.
+The exit code is non-zero when a test fails, when an expected failure passes at the reference level (stale entry), or when the expected-failures file names a test that does not exist.
+
+## Conformance levels
+
+The specification divides its requirements into three conformance levels (spec clause `sec-conformance-levels`): **language** (syntax, acceptance and rejection, runtime semantics), **diagnostic** (adds error and warning codes, and the conditions and counts of warnings with codes the specification defines) and **reference** (adds everything needed to match the reference implementation exactly, such as the absence of warnings with codes the specification does not define). Each level includes the ones before it. `--level <level>` runs the suite at a level; the default is `reference`, the level the reference implementation is checked at.
+
+At a lower level the runner relaxes the assertions that belong to a higher level:
+
+| assertion | `language` | `diagnostic` | `reference` |
+|---|---|---|---|
+| `compile-error`: `error.code` | compilation must fail; the code is not read (`errorCode` is not called) | the code must equal `error.code` | same |
+| `warnings` (compile warnings, every kind) | not checked; compilation must still succeed | codes that are neither in the Annex C catalogue nor expected are dropped, then the multiset must equal `warnings` | the multiset must equal `warnings` |
+| `runtimeError` | an error must be thrown or reported in the mode; the code is not read | the code must equal it | same |
+| `runtimeWarnings`, and the default "no runtime warnings" of the client and hydrate modes | not checked | as for compile warnings | the multiset must equal it (see [Errors and warnings](#errors-and-warnings)) |
+| HTML, `head`, `test()`, `testServer()`, empty target after unmount | checked | checked | checked |
+
+The catalogue of codes defined by the specification is read from the rows of `spec/92-annex-c-diagnostics/*.md` that start with a code in code font (`` | `code` | ``).
+
+A test can also declare `level: 'diagnostic'` or `level: 'reference'`: it is then not run (reported as skipped) below that level. Tests do so when the relaxations are not enough, for example when `test()` itself inspects `warnings` or error codes, or when the test exercises a requirement that the spec assigns to the reference level. `test()` and `testServer()` receive the current level as `level`, so a test may instead guard such assertions.
+
+The expected-failures file is written for the reference level. At a lower level, a listed test that passes (because the failing assertion is relaxed) is counted as "expected failures passing at level ..." and does not fail the run.
 
 `pnpm coverage` (`tools/coverage.js`) checks that every requirement of the spec has a test; see the header of that file.
 
@@ -39,6 +60,8 @@ Compile options passed to the adapter are the test's `compileOptions` plus `file
 ### `compile`, `compile-error`, `compile-warning`
 
 Only the entry file is compiled, with `generate: 'client'`.
+
+What follows describes the reference level; see [Conformance levels](#conformance-levels) for the relaxations at the other levels.
 
 - `compile`: compilation must succeed. If `warnings` is given, the multiset of warning codes must equal it (order-insensitive; `[]` means no warnings).
 - `compile-error`: compilation must throw, and `adapter.errorCode(thrown)` must equal `error.code`.
@@ -84,10 +107,13 @@ Module tests (entry `main.svelte.js` or `main.svelte.ts`) default to `['client',
 | `props` | the props object passed to the component |
 | `instance` | the value returned by `mount` / `hydrate` (the component's exports) |
 | `module` | module tests only: the compiled module namespace |
+| `level` | the conformance level the suite runs at (`'language'`, `'diagnostic'` or `'reference'`) |
 
 `test()` may be async. Each mode has a timeout of `timeout` ms (default 5000) for `test()`, `testServer()` and async rendering; a worker process that stops responding (e.g. an infinite loop) is killed and the test fails.
 
 ### Errors and warnings
+
+As above, this is the reference level; lower levels relax these checks ([Conformance levels](#conformance-levels)).
 
 - `runtimeError` (a code, or `{ client?, server?, hydrate? }`): an error must be thrown by mount/hydrate/render, by `test()`, or reported as uncaught (an error event on the window, an uncaught exception or an unhandled rejection) during the mode, and `adapter.errorCode` of the first such error must equal the code. Without `runtimeError`, any thrown or uncaught error fails the mode.
 - `runtimeWarnings` (codes, order-insensitive multiset; or `{ client?, server?, hydrate? }`): the warning codes extracted with `adapter.warningCode` from all `console.warn` calls during the mode must equal it. An array applies to the client and hydrate modes (and to the server mode of `kind: 'ssr'`). If omitted, client and hydrate modes must emit no runtime warnings, and server-mode warnings are not checked.
@@ -133,9 +159,9 @@ Consequences:
 
 | file | purpose |
 |---|---|
-| `api.js` | `defineTest` and `validateTest` (the `#harness` import) |
+| `api.js` | `defineTest`, `validateTest` and `LEVELS` (the `#harness` import) |
 | `adapter.js` | adapter typedefs and `loadAdapter` |
-| `run.js` | CLI: discovery, filtering, worker scheduling, expected failures, reporting |
+| `run.js` | CLI: discovery, filtering, levels, worker scheduling, expected failures, reporting |
 | `worker.js` | runs tests in one process: compile, mount/render/hydrate, capture, checks |
 | `compile.js` | compiles a test directory into `tests/.output`, with content-hash caching |
 | `hooks.js` | Node module hooks: client/server graphs, export conditions, `svelte` → `packageName` |

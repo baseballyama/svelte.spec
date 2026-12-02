@@ -1,0 +1,5541 @@
+{
+	"reference": "svelte@5.59.2",
+	"seed": 1,
+	"areas": [
+		"src/internal/client/**",
+		"src/internal/server/**",
+		"src/compiler/phases/**",
+		"src/reactivity/**",
+		"src/store/**",
+		"src/motion/**",
+		"src/attachments/**",
+		"src/legacy/**"
+	],
+	"tests": {
+		"total": 5683,
+		"reliable": 5563,
+		"unreliable": []
+	},
+	"timeout": {
+		"floor": 10000,
+		"factor": 10
+	},
+	"totals": {
+		"mutants": 1600,
+		"killed": 1132,
+		"timeout": 19,
+		"survived": 375,
+		"noCoverage": 74,
+		"triaged": 150,
+		"equivalent": 61,
+		"gaps": 89,
+		"gapsLowConfidence": 32,
+		"gapsHarness": 5,
+		"killRate": 0.719,
+		"coveredKillRate": 0.754,
+		"adjustedKillRate": 0.812,
+		"populationWeightedKillRate": 0.699
+	},
+	"byArea": [
+		{
+			"area": "src/internal/client/**",
+			"population": 13165,
+			"mutants": 464,
+			"killed": 315,
+			"timeout": 10,
+			"survived": 105,
+			"noCoverage": 34,
+			"triaged": 49,
+			"equivalent": 29,
+			"gaps": 20,
+			"gapsLowConfidence": 9,
+			"gapsHarness": 3,
+			"killRate": 0.7,
+			"coveredKillRate": 0.756,
+			"adjustedKillRate": 0.851
+		},
+		{
+			"area": "src/internal/server/**",
+			"population": 1184,
+			"mutants": 139,
+			"killed": 98,
+			"timeout": 0,
+			"survived": 30,
+			"noCoverage": 11,
+			"triaged": 12,
+			"equivalent": 3,
+			"gaps": 9,
+			"gapsLowConfidence": 5,
+			"gapsHarness": 1,
+			"killRate": 0.705,
+			"coveredKillRate": 0.766,
+			"adjustedKillRate": 0.761
+		},
+		{
+			"area": "src/compiler/phases/**",
+			"population": 28633,
+			"mutants": 685,
+			"killed": 468,
+			"timeout": 7,
+			"survived": 187,
+			"noCoverage": 23,
+			"triaged": 68,
+			"equivalent": 22,
+			"gaps": 46,
+			"gapsLowConfidence": 12,
+			"gapsHarness": 1,
+			"killRate": 0.693,
+			"coveredKillRate": 0.718,
+			"adjustedKillRate": 0.77
+		},
+		{
+			"area": "src/reactivity/**",
+			"population": 659,
+			"mutants": 104,
+			"killed": 71,
+			"timeout": 2,
+			"survived": 27,
+			"noCoverage": 4,
+			"triaged": 12,
+			"equivalent": 6,
+			"gaps": 6,
+			"gapsLowConfidence": 2,
+			"gapsHarness": 0,
+			"killRate": 0.702,
+			"coveredKillRate": 0.73,
+			"adjustedKillRate": 0.825
+		},
+		{
+			"area": "src/store/**",
+			"population": 193,
+			"mutants": 56,
+			"killed": 55,
+			"timeout": 0,
+			"survived": 1,
+			"noCoverage": 0,
+			"triaged": 1,
+			"equivalent": 0,
+			"gaps": 1,
+			"gapsLowConfidence": 1,
+			"gapsHarness": 0,
+			"killRate": 0.982,
+			"coveredKillRate": 0.982,
+			"adjustedKillRate": 0.982
+		},
+		{
+			"area": "src/motion/**",
+			"population": 470,
+			"mutants": 88,
+			"killed": 74,
+			"timeout": 0,
+			"survived": 12,
+			"noCoverage": 2,
+			"triaged": 5,
+			"equivalent": 1,
+			"gaps": 4,
+			"gapsLowConfidence": 1,
+			"gapsHarness": 0,
+			"killRate": 0.841,
+			"coveredKillRate": 0.86,
+			"adjustedKillRate": 0.869
+		},
+		{
+			"area": "src/attachments/**",
+			"population": 18,
+			"mutants": 17,
+			"killed": 17,
+			"timeout": 0,
+			"survived": 0,
+			"noCoverage": 0,
+			"triaged": 0,
+			"equivalent": 0,
+			"gaps": 0,
+			"gapsLowConfidence": 0,
+			"gapsHarness": 0,
+			"killRate": 1,
+			"coveredKillRate": 1,
+			"adjustedKillRate": 1
+		},
+		{
+			"area": "src/legacy/**",
+			"population": 136,
+			"mutants": 47,
+			"killed": 34,
+			"timeout": 0,
+			"survived": 13,
+			"noCoverage": 0,
+			"triaged": 3,
+			"equivalent": 0,
+			"gaps": 3,
+			"gapsLowConfidence": 2,
+			"gapsHarness": 0,
+			"killRate": 0.723,
+			"coveredKillRate": 0.723,
+			"adjustedKillRate": 0.723
+		}
+	],
+	"byOperator": [
+		{
+			"operator": "ArithmeticOperator",
+			"mutants": 14,
+			"killed": 13,
+			"timeout": 0,
+			"survived": 1,
+			"noCoverage": 0,
+			"triaged": 0,
+			"equivalent": 0,
+			"gaps": 0,
+			"gapsLowConfidence": 0,
+			"gapsHarness": 0,
+			"killRate": 0.929,
+			"coveredKillRate": 0.929,
+			"adjustedKillRate": 0.929
+		},
+		{
+			"operator": "ArrayDeclaration",
+			"mutants": 19,
+			"killed": 14,
+			"timeout": 0,
+			"survived": 4,
+			"noCoverage": 1,
+			"triaged": 3,
+			"equivalent": 0,
+			"gaps": 3,
+			"gapsLowConfidence": 1,
+			"gapsHarness": 0,
+			"killRate": 0.737,
+			"coveredKillRate": 0.778,
+			"adjustedKillRate": 0.737
+		},
+		{
+			"operator": "AssignmentOperator",
+			"mutants": 7,
+			"killed": 5,
+			"timeout": 1,
+			"survived": 1,
+			"noCoverage": 0,
+			"triaged": 0,
+			"equivalent": 0,
+			"gaps": 0,
+			"gapsLowConfidence": 0,
+			"gapsHarness": 0,
+			"killRate": 0.857,
+			"coveredKillRate": 0.857,
+			"adjustedKillRate": 0.857
+		},
+		{
+			"operator": "BitwiseOperator",
+			"mutants": 11,
+			"killed": 3,
+			"timeout": 1,
+			"survived": 6,
+			"noCoverage": 1,
+			"triaged": 4,
+			"equivalent": 2,
+			"gaps": 2,
+			"gapsLowConfidence": 2,
+			"gapsHarness": 0,
+			"killRate": 0.364,
+			"coveredKillRate": 0.4,
+			"adjustedKillRate": 0.533
+		},
+		{
+			"operator": "BooleanLiteral",
+			"mutants": 42,
+			"killed": 30,
+			"timeout": 0,
+			"survived": 10,
+			"noCoverage": 2,
+			"triaged": 5,
+			"equivalent": 2,
+			"gaps": 3,
+			"gapsLowConfidence": 2,
+			"gapsHarness": 1,
+			"killRate": 0.714,
+			"coveredKillRate": 0.75,
+			"adjustedKillRate": 0.806
+		},
+		{
+			"operator": "ConditionalBoundary",
+			"mutants": 16,
+			"killed": 9,
+			"timeout": 0,
+			"survived": 7,
+			"noCoverage": 0,
+			"triaged": 1,
+			"equivalent": 1,
+			"gaps": 0,
+			"gapsLowConfidence": 0,
+			"gapsHarness": 0,
+			"killRate": 0.563,
+			"coveredKillRate": 0.563,
+			"adjustedKillRate": 1
+		},
+		{
+			"operator": "ConditionalFalse",
+			"mutants": 177,
+			"killed": 123,
+			"timeout": 2,
+			"survived": 48,
+			"noCoverage": 4,
+			"triaged": 14,
+			"equivalent": 7,
+			"gaps": 7,
+			"gapsLowConfidence": 3,
+			"gapsHarness": 0,
+			"killRate": 0.706,
+			"coveredKillRate": 0.723,
+			"adjustedKillRate": 0.828
+		},
+		{
+			"operator": "ConditionalNegation",
+			"mutants": 180,
+			"killed": 149,
+			"timeout": 0,
+			"survived": 23,
+			"noCoverage": 8,
+			"triaged": 15,
+			"equivalent": 7,
+			"gaps": 8,
+			"gapsLowConfidence": 2,
+			"gapsHarness": 2,
+			"killRate": 0.828,
+			"coveredKillRate": 0.866,
+			"adjustedKillRate": 0.9
+		},
+		{
+			"operator": "ConditionalTrue",
+			"mutants": 157,
+			"killed": 120,
+			"timeout": 3,
+			"survived": 31,
+			"noCoverage": 3,
+			"triaged": 14,
+			"equivalent": 7,
+			"gaps": 7,
+			"gapsLowConfidence": 4,
+			"gapsHarness": 0,
+			"killRate": 0.783,
+			"coveredKillRate": 0.799,
+			"adjustedKillRate": 0.879
+		},
+		{
+			"operator": "ConstantReplacement",
+			"mutants": 124,
+			"killed": 50,
+			"timeout": 2,
+			"survived": 66,
+			"noCoverage": 6,
+			"triaged": 18,
+			"equivalent": 4,
+			"gaps": 14,
+			"gapsLowConfidence": 1,
+			"gapsHarness": 0,
+			"killRate": 0.419,
+			"coveredKillRate": 0.441,
+			"adjustedKillRate": 0.481
+		},
+		{
+			"operator": "EqualityOperator",
+			"mutants": 113,
+			"killed": 90,
+			"timeout": 2,
+			"survived": 18,
+			"noCoverage": 3,
+			"triaged": 9,
+			"equivalent": 4,
+			"gaps": 5,
+			"gapsLowConfidence": 3,
+			"gapsHarness": 0,
+			"killRate": 0.814,
+			"coveredKillRate": 0.836,
+			"adjustedKillRate": 0.887
+		},
+		{
+			"operator": "LogicalOperator",
+			"mutants": 86,
+			"killed": 63,
+			"timeout": 2,
+			"survived": 19,
+			"noCoverage": 2,
+			"triaged": 6,
+			"equivalent": 0,
+			"gaps": 6,
+			"gapsLowConfidence": 3,
+			"gapsHarness": 0,
+			"killRate": 0.756,
+			"coveredKillRate": 0.774,
+			"adjustedKillRate": 0.756
+		},
+		{
+			"operator": "MethodExpression",
+			"mutants": 33,
+			"killed": 15,
+			"timeout": 0,
+			"survived": 17,
+			"noCoverage": 1,
+			"triaged": 7,
+			"equivalent": 4,
+			"gaps": 3,
+			"gapsLowConfidence": 1,
+			"gapsHarness": 0,
+			"killRate": 0.455,
+			"coveredKillRate": 0.469,
+			"adjustedKillRate": 0.66
+		},
+		{
+			"operator": "OptionalChaining",
+			"mutants": 20,
+			"killed": 13,
+			"timeout": 0,
+			"survived": 7,
+			"noCoverage": 0,
+			"triaged": 2,
+			"equivalent": 1,
+			"gaps": 1,
+			"gapsLowConfidence": 0,
+			"gapsHarness": 0,
+			"killRate": 0.65,
+			"coveredKillRate": 0.65,
+			"adjustedKillRate": 0.788
+		},
+		{
+			"operator": "RemoveAssignment",
+			"mutants": 95,
+			"killed": 69,
+			"timeout": 3,
+			"survived": 16,
+			"noCoverage": 7,
+			"triaged": 5,
+			"equivalent": 1,
+			"gaps": 4,
+			"gapsLowConfidence": 2,
+			"gapsHarness": 0,
+			"killRate": 0.758,
+			"coveredKillRate": 0.818,
+			"adjustedKillRate": 0.796
+		},
+		{
+			"operator": "RemoveCall",
+			"mutants": 158,
+			"killed": 116,
+			"timeout": 2,
+			"survived": 26,
+			"noCoverage": 14,
+			"triaged": 12,
+			"equivalent": 7,
+			"gaps": 5,
+			"gapsLowConfidence": 2,
+			"gapsHarness": 1,
+			"killRate": 0.747,
+			"coveredKillRate": 0.819,
+			"adjustedKillRate": 0.876
+		},
+		{
+			"operator": "RemoveEarlyExit",
+			"mutants": 39,
+			"killed": 25,
+			"timeout": 0,
+			"survived": 12,
+			"noCoverage": 2,
+			"triaged": 5,
+			"equivalent": 1,
+			"gaps": 4,
+			"gapsLowConfidence": 3,
+			"gapsHarness": 0,
+			"killRate": 0.641,
+			"coveredKillRate": 0.676,
+			"adjustedKillRate": 0.691
+		},
+		{
+			"operator": "RemoveThrow",
+			"mutants": 4,
+			"killed": 2,
+			"timeout": 0,
+			"survived": 2,
+			"noCoverage": 0,
+			"triaged": 1,
+			"equivalent": 0,
+			"gaps": 1,
+			"gapsLowConfidence": 0,
+			"gapsHarness": 0,
+			"killRate": 0.5,
+			"coveredKillRate": 0.5,
+			"adjustedKillRate": 0.5
+		},
+		{
+			"operator": "ReturnValue",
+			"mutants": 81,
+			"killed": 69,
+			"timeout": 0,
+			"survived": 6,
+			"noCoverage": 6,
+			"triaged": 4,
+			"equivalent": 1,
+			"gaps": 3,
+			"gapsLowConfidence": 1,
+			"gapsHarness": 0,
+			"killRate": 0.852,
+			"coveredKillRate": 0.92,
+			"adjustedKillRate": 0.885
+		},
+		{
+			"operator": "StringLiteral",
+			"mutants": 162,
+			"killed": 104,
+			"timeout": 0,
+			"survived": 45,
+			"noCoverage": 13,
+			"triaged": 22,
+			"equivalent": 10,
+			"gaps": 12,
+			"gapsLowConfidence": 1,
+			"gapsHarness": 1,
+			"killRate": 0.642,
+			"coveredKillRate": 0.698,
+			"adjustedKillRate": 0.767
+		},
+		{
+			"operator": "SwapBranches",
+			"mutants": 27,
+			"killed": 21,
+			"timeout": 0,
+			"survived": 5,
+			"noCoverage": 1,
+			"triaged": 1,
+			"equivalent": 1,
+			"gaps": 0,
+			"gapsLowConfidence": 0,
+			"gapsHarness": 0,
+			"killRate": 0.778,
+			"coveredKillRate": 0.808,
+			"adjustedKillRate": 1
+		},
+		{
+			"operator": "UnaryOperator",
+			"mutants": 32,
+			"killed": 28,
+			"timeout": 0,
+			"survived": 4,
+			"noCoverage": 0,
+			"triaged": 2,
+			"equivalent": 1,
+			"gaps": 1,
+			"gapsLowConfidence": 1,
+			"gapsHarness": 0,
+			"killRate": 0.875,
+			"coveredKillRate": 0.875,
+			"adjustedKillRate": 0.933
+		},
+		{
+			"operator": "UpdateOperator",
+			"mutants": 3,
+			"killed": 1,
+			"timeout": 1,
+			"survived": 1,
+			"noCoverage": 0,
+			"triaged": 0,
+			"equivalent": 0,
+			"gaps": 0,
+			"gapsLowConfidence": 0,
+			"gapsHarness": 0,
+			"killRate": 0.667,
+			"coveredKillRate": 0.667,
+			"adjustedKillRate": 0.667
+		}
+	],
+	"gapsByRequirement": {
+		"text.charref.named": 10,
+		"(no requirement)": 9,
+		"a11y.redundant-role": 5,
+		"html.customizable-select.selectedcontent": 4,
+		"async.batch.independent": 4,
+		"text.charref.named-without-semicolon": 3,
+		"props.ownership.binding": 3,
+		"css.keyframes.scoped": 2,
+		"css.analysis.sibling": 2,
+		"store.sub.assign": 2,
+		"state.dev.assignment-value-stale": 2,
+		"async.abort.rerun": 2,
+		"html.placement.ssr-dev": 2,
+		"svelte-boundary.server.failed": 2,
+		"legacy.api.create-class-component": 2,
+		"lib.motion.tween.interpolate-option": 2,
+		"lib.reactivity.url.component": 2,
+		"ts.lang": 1,
+		"options.ce.props": 1,
+		"options.element.namespace-uri": 1,
+		"css.analysis.attribute": 1,
+		"css.analysis.type": 1,
+		"css.analysis.snippet": 1,
+		"css.analysis.class-object-array": 1,
+		"async.script.sequential": 1,
+		"a11y.autocomplete": 1,
+		"legacy.immutable.props": 1,
+		"derived.class-field": 1,
+		"css.global.root": 1,
+		"async.ssr.script": 1,
+		"async.pending.effects-deferred": 1,
+		"event.spread.handler": 1,
+		"event.delegate.stop": 1,
+		"event.delegate.redispatch": 1,
+		"attr.runtime.autofocus": 1,
+		"async.batch.overlap": 1,
+		"state.unsafe-mutation.local": 1,
+		"api.hydratable.csp.hash": 1,
+		"context.get": 1,
+		"context.set": 1,
+		"legacy.api.handlers": 1,
+		"lib.motion.spring.momentum": 1,
+		"lib.motion.spring.settle": 1,
+		"lib.reactivity.map.keys": 1,
+		"lib.reactivity.mediaquery.normalize": 1,
+		"lib.reactivity.url.composite": 1,
+		"lib.window.scroll": 1,
+		"store.sub.nullish": 1
+	},
+	"survivors": [
+		{
+			"id": "src/compiler/phases/1-parse/acorn.js:219:4:RemoveAssignment",
+			"location": "src/compiler/phases/1-parse/acorn.js:219:5",
+			"operator": "RemoveAssignment",
+			"original": "value = value.replace(new RegExp(`^${indentation}`, 'gm'), '');",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 128
+		},
+		{
+			"id": "src/compiler/phases/1-parse/acorn.js:256:10:ConditionalFalse",
+			"location": "src/compiler/phases/1-parse/acorn.js:256:11",
+			"operator": "ConditionalFalse",
+			"original": "parent === undefined || node.end !== parent.end",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 251
+		},
+		{
+			"id": "src/compiler/phases/1-parse/acorn.js:259:8:LogicalOperator#1",
+			"location": "src/compiler/phases/1-parse/acorn.js:259:9",
+			"operator": "LogicalOperator",
+			"original": "||",
+			"replacement": "&&",
+			"status": "survived",
+			"coveringTests": 251
+		},
+		{
+			"id": "src/compiler/phases/1-parse/acorn.js:266:11:ConditionalFalse",
+			"location": "src/compiler/phases/1-parse/acorn.js:266:12",
+			"operator": "ConditionalFalse",
+			"original": "is_last_in_body",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 251
+		},
+		{
+			"id": "src/compiler/phases/1-parse/acorn.js:276:18:ConditionalBoundary",
+			"location": "src/compiler/phases/1-parse/acorn.js:276:19",
+			"operator": "ConditionalBoundary",
+			"original": "<=",
+			"replacement": "<",
+			"status": "survived",
+			"coveringTests": 251
+		},
+		{
+			"id": "src/compiler/phases/1-parse/index.js:96:9:ConditionalFalse",
+			"location": "src/compiler/phases/1-parse/index.js:96:10",
+			"operator": "ConditionalFalse",
+			"original": "match_lang && match_lang[0][1] !== 's'",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 5059,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "ts.lang",
+				"facet": "a component whose first `lang` attribute is not on a `script` element (for example `<style lang=\"scss\">` before `<script lang=\"ts\">`)",
+				"confidence": "high",
+				"note": "No test puts another element with a `lang` attribute before the TypeScript script."
+			}
+		},
+		{
+			"id": "src/compiler/phases/1-parse/index.js:144:49:RemoveThrow",
+			"location": "src/compiler/phases/1-parse/index.js:144:50",
+			"operator": "RemoveThrow",
+			"original": "throw error;",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 26
+		},
+		{
+			"id": "src/compiler/phases/1-parse/index.js:183:3:RemoveCall",
+			"location": "src/compiler/phases/1-parse/index.js:183:4",
+			"operator": "RemoveCall",
+			"original": "e.unexpected_eof(this.index);",
+			"replacement": ";",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/compiler/phases/1-parse/index.js:186:2:RemoveAssignment",
+			"location": "src/compiler/phases/1-parse/index.js:186:3",
+			"operator": "RemoveAssignment",
+			"original": "this.root.start = 0;",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 4607
+		},
+		{
+			"id": "src/compiler/phases/1-parse/index.js:201:3:RemoveCall",
+			"location": "src/compiler/phases/1-parse/index.js:201:4",
+			"operator": "RemoveCall",
+			"original": "Object.defineProperty(this.root.options, '__raw__', {\n\t\t\t\tvalue: options,\n\t\t\t\tenumerable: false\n\t\t\t});",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 357
+		},
+		{
+			"id": "src/compiler/phases/1-parse/index.js:334:7:ConditionalFalse",
+			"location": "src/compiler/phases/1-parse/index.js:334:8",
+			"operator": "ConditionalFalse",
+			"original": "this.loose",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 1,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Loose parsing (for editor tooling) is not part of the language this document specifies."
+			}
+		},
+		{
+			"id": "src/compiler/phases/1-parse/read/expression.js:58:11:ReturnValue",
+			"location": "src/compiler/phases/1-parse/read/expression.js:58:12",
+			"operator": "ReturnValue",
+			"original": "expression",
+			"replacement": "undefined",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/compiler/phases/1-parse/read/options.js:92:16:MethodExpression",
+			"location": "src/compiler/phases/1-parse/read/options.js:92:17",
+			"operator": "MethodExpression",
+			"original": "push",
+			"replacement": "unshift",
+			"status": "survived",
+			"coveringTests": 43,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "The order of the collected properties only matters for duplicates, which are not allowed."
+			}
+		},
+		{
+			"id": "src/compiler/phases/1-parse/read/options.js:110:7:LogicalOperator#2",
+			"location": "src/compiler/phases/1-parse/read/options.js:110:8",
+			"operator": "LogicalOperator",
+			"original": "||",
+			"replacement": "&&",
+			"status": "survived",
+			"coveringTests": 29,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "options.ce.props",
+				"facet": "a `props` definition whose property is computed, or whose value is not an object literal",
+				"confidence": "high",
+				"note": "Tests reject only some of the invalid shapes."
+			}
+		},
+		{
+			"id": "src/compiler/phases/1-parse/read/options.js:154:30:MethodExpression",
+			"location": "src/compiler/phases/1-parse/read/options.js:154:31",
+			"operator": "MethodExpression",
+			"original": "find",
+			"replacement": "findLast",
+			"status": "survived",
+			"coveringTests": 37
+		},
+		{
+			"id": "src/compiler/phases/1-parse/read/options.js:179:5:RemoveAssignment",
+			"location": "src/compiler/phases/1-parse/read/options.js:179:6",
+			"operator": "RemoveAssignment",
+			"original": "component_options.namespace = 'mathml';",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 1,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "options.element.namespace-uri",
+				"facet": "`namespace=\"http://www.w3.org/1998/Math/MathML\"` in `svelte:options`",
+				"confidence": "high",
+				"note": "Only the SVG URI is tested."
+			}
+		},
+		{
+			"id": "src/compiler/phases/1-parse/read/style.js:524:6:ConditionalFalse",
+			"location": "src/compiler/phases/1-parse/read/style.js:524:7",
+			"operator": "ConditionalFalse",
+			"original": "escaped",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 207
+		},
+		{
+			"id": "src/compiler/phases/1-parse/read/style.js:586:3:RemoveAssignment",
+			"location": "src/compiler/phases/1-parse/read/style.js:586:4",
+			"operator": "RemoveAssignment",
+			"original": "value += '\\\\' + char;",
+			"replacement": ";",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/compiler/phases/1-parse/state/element.js:117:14:ConditionalTrue",
+			"location": "src/compiler/phases/1-parse/state/element.js:117:15",
+			"operator": "ConditionalTrue",
+			"original": "!parser.loose",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 22
+		},
+		{
+			"id": "src/compiler/phases/1-parse/state/element.js:561:19:BooleanLiteral",
+			"location": "src/compiler/phases/1-parse/state/element.js:561:20",
+			"operator": "BooleanLiteral",
+			"original": "true",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 155
+		},
+		{
+			"id": "src/compiler/phases/1-parse/state/element.js:757:9:StringLiteral",
+			"location": "src/compiler/phases/1-parse/state/element.js:757:10",
+			"operator": "StringLiteral",
+			"original": "'Block'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 2
+		},
+		{
+			"id": "src/compiler/phases/1-parse/state/element.js:974:6:ConditionalFalse",
+			"location": "src/compiler/phases/1-parse/state/element.js:974:7",
+			"operator": "ConditionalFalse",
+			"original": "cc < 97 || cc > 122",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 7,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Only reads the block or tag name for the message of `block_invalid_placement`/`tag_invalid_placement`."
+			}
+		},
+		{
+			"id": "src/compiler/phases/1-parse/state/tag.js:398:4:RemoveAssignment",
+			"location": "src/compiler/phases/1-parse/state/tag.js:398:5",
+			"operator": "RemoveAssignment",
+			"original": "block.pending = null;",
+			"replacement": ";",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/compiler/phases/1-parse/state/tag.js:407:23:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/state/tag.js:407:24",
+			"operator": "ConstantReplacement",
+			"original": "7",
+			"replacement": "8",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/compiler/phases/1-parse/state/tag.js:656:4:RemoveCall",
+			"location": "src/compiler/phases/1-parse/state/tag.js:656:5",
+			"operator": "RemoveCall",
+			"original": "parser.pop();",
+			"replacement": ";",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/bracket.js:9:5:ConditionalFalse",
+			"location": "src/compiler/phases/1-parse/utils/bracket.js:9:6",
+			"operator": "ConditionalFalse",
+			"original": "num < 0",
+			"replacement": "false",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/bracket.js:24:2:RemoveAssignment",
+			"location": "src/compiler/phases/1-parse/utils/bracket.js:24:3",
+			"operator": "RemoveAssignment",
+			"original": "string_to_search = string;",
+			"replacement": ";",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/bracket.js:62:10:ReturnValue",
+			"location": "src/compiler/phases/1-parse/utils/bracket.js:62:11",
+			"operator": "ReturnValue",
+			"original": "found_index",
+			"replacement": "undefined",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/bracket.js:136:5:RemoveAssignment",
+			"location": "src/compiler/phases/1-parse/utils/bracket.js:136:6",
+			"operator": "RemoveAssignment",
+			"original": "brackets--;",
+			"replacement": ";",
+			"status": "no-coverage",
+			"coveringTests": 0,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Only used by loose parsing (editor tooling), which this document does not specify."
+			}
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/bracket.js:222:6:ConditionalFalse",
+			"location": "src/compiler/phases/1-parse/utils/bracket.js:222:7",
+			"operator": "ConditionalFalse",
+			"original": "char === '\\\\'",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 7
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:19:26:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:19:27",
+			"operator": "ConstantReplacement",
+			"original": "9643",
+			"replacement": "9644",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:40:24:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:40:25",
+			"operator": "ConstantReplacement",
+			"original": "8203",
+			"replacement": "8204",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:74:23:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:74:24",
+			"operator": "ConstantReplacement",
+			"original": "9666",
+			"replacement": "9667",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:106:22:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:106:23",
+			"operator": "ConstantReplacement",
+			"original": "8883",
+			"replacement": "8884",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:131:21:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:131:22",
+			"operator": "ConstantReplacement",
+			"original": "8646",
+			"replacement": "8647",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:267:17:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:267:18",
+			"operator": "ConstantReplacement",
+			"original": "8835",
+			"replacement": "8836",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:285:17:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:285:18",
+			"operator": "ConstantReplacement",
+			"original": "10901",
+			"replacement": "10902",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:307:16:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:307:17",
+			"operator": "ConstantReplacement",
+			"original": "8759",
+			"replacement": "8760",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:391:15:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:391:16",
+			"operator": "ConstantReplacement",
+			"original": "9824",
+			"replacement": "9825",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:448:14:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:448:15",
+			"operator": "ConstantReplacement",
+			"original": "8709",
+			"replacement": "8710",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:452:14:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:452:15",
+			"operator": "ConstantReplacement",
+			"original": "10884",
+			"replacement": "10885",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:460:14:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:460:15",
+			"operator": "ConstantReplacement",
+			"original": "8890",
+			"replacement": "8891",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:506:14:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:506:15",
+			"operator": "ConstantReplacement",
+			"original": "1008",
+			"replacement": "1009",
+			"status": "survived",
+			"coveringTests": 4368,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "text.charref.named",
+				"facet": "the code point of each named character reference (here `&varkappa;`)",
+				"confidence": "high",
+				"note": "The table has more than 2000 entries; tests check a few of them."
+			}
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:574:13:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:574:14",
+			"operator": "ConstantReplacement",
+			"original": "8822",
+			"replacement": "8823",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:676:12:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:676:13",
+			"operator": "ConstantReplacement",
+			"original": "296",
+			"replacement": "297",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:707:12:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:707:13",
+			"operator": "ConstantReplacement",
+			"original": "356",
+			"replacement": "357",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:736:12:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:736:13",
+			"operator": "ConstantReplacement",
+			"original": "8897",
+			"replacement": "8898",
+			"status": "survived",
+			"coveringTests": 4368,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "text.charref.named",
+				"facet": "the code point of each named character reference (here `&bigvee;`)",
+				"confidence": "high",
+				"note": "The table has more than 2000 entries; tests check a few of them."
+			}
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:804:12:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:804:13",
+			"operator": "ConstantReplacement",
+			"original": "8534",
+			"replacement": "8535",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:971:12:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:971:13",
+			"operator": "ConstantReplacement",
+			"original": "8908",
+			"replacement": "8909",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:992:12:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:992:13",
+			"operator": "ConstantReplacement",
+			"original": "9633",
+			"replacement": "9634",
+			"status": "survived",
+			"coveringTests": 4368,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "text.charref.named",
+				"facet": "the code point of each named character reference (here `&square;`)",
+				"confidence": "high",
+				"note": "The table has more than 2000 entries; tests check a few of them."
+			}
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:1093:11:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:1093:12",
+			"operator": "ConstantReplacement",
+			"original": "922",
+			"replacement": "923",
+			"status": "survived",
+			"coveringTests": 4368,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "text.charref.named",
+				"facet": "the code point of each named character reference (here `&Kappa;`)",
+				"confidence": "high",
+				"note": "The table has more than 2000 entries; tests check a few of them."
+			}
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:1116:11:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:1116:12",
+			"operator": "ConstantReplacement",
+			"original": "362",
+			"replacement": "363",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:1142:9:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:1142:10",
+			"operator": "ConstantReplacement",
+			"original": "227",
+			"replacement": "228",
+			"status": "survived",
+			"coveringTests": 4368,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "text.charref.named-without-semicolon",
+				"facet": "the code point of each legacy named character reference (here `&atilde`)",
+				"confidence": "high",
+				"note": "The table has more than 2000 entries; tests check a few of them."
+			}
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:1194:11:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:1194:12",
+			"operator": "ConstantReplacement",
+			"original": "8783",
+			"replacement": "8784",
+			"status": "survived",
+			"coveringTests": 4368,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "text.charref.named",
+				"facet": "the code point of each named character reference (here `&bumpe;`)",
+				"confidence": "high",
+				"note": "The table has more than 2000 entries; tests check a few of them."
+			}
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:1233:9:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:1233:10",
+			"operator": "ConstantReplacement",
+			"original": "233",
+			"replacement": "234",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:1266:11:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:1266:12",
+			"operator": "ConstantReplacement",
+			"original": "10894",
+			"replacement": "10895",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:1333:11:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:1333:12",
+			"operator": "ConstantReplacement",
+			"original": "8722",
+			"replacement": "8723",
+			"status": "survived",
+			"coveringTests": 4368,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "text.charref.named",
+				"facet": "the code point of each named character reference (here `&minus;`)",
+				"confidence": "high",
+				"note": "The table has more than 2000 entries; tests check a few of them."
+			}
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:1368:11:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:1368:12",
+			"operator": "ConstantReplacement",
+			"original": "8840",
+			"replacement": "8841",
+			"status": "survived",
+			"coveringTests": 4368,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "text.charref.named",
+				"facet": "the code point of each named character reference (here `&nsube;`)",
+				"confidence": "high",
+				"note": "The table has more than 2000 entries; tests check a few of them."
+			}
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:1400:9:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:1400:10",
+			"operator": "ConstantReplacement",
+			"original": "177",
+			"replacement": "178",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:1485:11:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:1485:12",
+			"operator": "ConstantReplacement",
+			"original": "8638",
+			"replacement": "8639",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:1603:8:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:1603:9",
+			"operator": "ConstantReplacement",
+			"original": "219",
+			"replacement": "220",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:1628:8:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:1628:9",
+			"operator": "ConstantReplacement",
+			"original": "180",
+			"replacement": "181",
+			"status": "survived",
+			"coveringTests": 4368,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "text.charref.named-without-semicolon",
+				"facet": "the code point of each legacy named character reference (here `&acute`)",
+				"confidence": "high",
+				"note": "The table has more than 2000 entries; tests check a few of them."
+			}
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:1729:10:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:1729:11",
+			"operator": "ConstantReplacement",
+			"original": "119999",
+			"replacement": "120000",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:1742:10:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:1742:11",
+			"operator": "ConstantReplacement",
+			"original": "8626",
+			"replacement": "8627",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:1756:10:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:1756:11",
+			"operator": "ConstantReplacement",
+			"original": "8808",
+			"replacement": "8809",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:1797:10:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:1797:11",
+			"operator": "ConstantReplacement",
+			"original": "8858",
+			"replacement": "8859",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:1826:10:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:1826:11",
+			"operator": "ConstantReplacement",
+			"original": "120162",
+			"replacement": "120163",
+			"status": "survived",
+			"coveringTests": 4368,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "text.charref.named",
+				"facet": "the code point of each named character reference (here `&qopf;`)",
+				"confidence": "high",
+				"note": "The table has more than 2000 entries; tests check a few of them."
+			}
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:1843:10:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:1843:11",
+			"operator": "ConstantReplacement",
+			"original": "41",
+			"replacement": "42",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:1852:10:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:1852:11",
+			"operator": "ConstantReplacement",
+			"original": "10038",
+			"replacement": "10039",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:1858:10:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:1858:11",
+			"operator": "ConstantReplacement",
+			"original": "10924",
+			"replacement": "10925",
+			"status": "survived",
+			"coveringTests": 4368,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "text.charref.named",
+				"facet": "the code point of each named character reference (here `&smte;`)",
+				"confidence": "high",
+				"note": "The table has more than 2000 entries; tests check a few of them."
+			}
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:1913:10:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:1913:11",
+			"operator": "ConstantReplacement",
+			"original": "120014",
+			"replacement": "120015",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:1920:10:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:1920:11",
+			"operator": "ConstantReplacement",
+			"original": "120015",
+			"replacement": "120016",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:2018:7:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:2018:8",
+			"operator": "ConstantReplacement",
+			"original": "162",
+			"replacement": "163",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:2053:9:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:2053:10",
+			"operator": "ConstantReplacement",
+			"original": "10888",
+			"replacement": "10889",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:2109:9:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:2109:10",
+			"operator": "ConstantReplacement",
+			"original": "10845",
+			"replacement": "10846",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:2159:9:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:2159:10",
+			"operator": "ConstantReplacement",
+			"original": "120117",
+			"replacement": "120118",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:2169:6:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:2169:7",
+			"operator": "ConstantReplacement",
+			"original": "208",
+			"replacement": "209",
+			"status": "survived",
+			"coveringTests": 4368,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "text.charref.named-without-semicolon",
+				"facet": "the code point of each legacy named character reference (here `&ETH`)",
+				"confidence": "high",
+				"note": "The table has more than 2000 entries; tests check a few of them."
+			}
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/entities.js:2216:8:ConstantReplacement",
+			"location": "src/compiler/phases/1-parse/utils/entities.js:2216:9",
+			"operator": "ConstantReplacement",
+			"original": "9416",
+			"replacement": "9417",
+			"status": "survived",
+			"coveringTests": 4368
+		},
+		{
+			"id": "src/compiler/phases/1-parse/utils/html.js:129:5:ConditionalNegation",
+			"location": "src/compiler/phases/1-parse/utils/html.js:129:6",
+			"operator": "ConditionalNegation",
+			"original": "(code >= 917504 && code <= 917631) || (code >= 917760 && code <= 917999)",
+			"replacement": "!((code >= 917504 && code <= 917631) || (code >= 917760 && code <= 917999))",
+			"status": "no-coverage",
+			"coveringTests": 0,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "text.charref.named",
+				"facet": "a numeric character reference to a code point of the supplementary special-purpose plane",
+				"confidence": "high",
+				"note": "No test decodes such a reference."
+			}
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/css/css-analyze.js:53:6:ConditionalTrue",
+			"location": "src/compiler/phases/2-analyze/css/css-analyze.js:53:7",
+			"operator": "ConditionalTrue",
+			"original": "is_keyframes_node(node)",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 12,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "css.keyframes.scoped",
+				"facet": "an at-rule other than `@keyframes` whose prelude is also used as an animation name",
+				"confidence": "low"
+			}
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/css/css-analyze.js:157:28:ConstantReplacement",
+			"location": "src/compiler/phases/2-analyze/css/css-analyze.js:157:29",
+			"operator": "ConstantReplacement",
+			"original": "1",
+			"replacement": "0",
+			"status": "survived",
+			"coveringTests": 183,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "A relative selector always has at least one simple selector."
+			}
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/css/css-analyze.js:281:41:EqualityOperator",
+			"location": "src/compiler/phases/2-analyze/css/css-analyze.js:281:42",
+			"operator": "EqualityOperator",
+			"original": "===",
+			"replacement": "!==",
+			"status": "survived",
+			"coveringTests": 26
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/css/css-prune.js:100:7:StringLiteral",
+			"location": "src/compiler/phases/2-analyze/css/css-prune.js:100:8",
+			"operator": "StringLiteral",
+			"original": "'RelativeSelector'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 4980,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "The type of the internal wildcard selector is never inspected."
+			}
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/css/css-prune.js:340:9:ConditionalFalse",
+			"location": "src/compiler/phases/2-analyze/css/css-prune.js:340:10",
+			"operator": "ConditionalFalse",
+			"original": "to - from === 1 && relative_selectors[from].metadata.is_global",
+			"replacement": "false",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/css/css-prune.js:456:46:MethodExpression",
+			"location": "src/compiler/phases/2-analyze/css/css-prune.js:456:47",
+			"operator": "MethodExpression",
+			"original": "some",
+			"replacement": "every",
+			"status": "survived",
+			"coveringTests": 7
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/css/css-prune.js:520:8:ConditionalFalse",
+			"location": "src/compiler/phases/2-analyze/css/css-prune.js:520:9",
+			"operator": "ConditionalFalse",
+			"original": "name === 'host' || name === 'root'",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 15
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/css/css-prune.js:660:32:MethodExpression",
+			"location": "src/compiler/phases/2-analyze/css/css-prune.js:660:33",
+			"operator": "MethodExpression",
+			"original": "every",
+			"replacement": "some",
+			"status": "survived",
+			"coveringTests": 10
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/css/css-prune.js:746:61:StringLiteral",
+			"location": "src/compiler/phases/2-analyze/css/css-prune.js:746:62",
+			"operator": "StringLiteral",
+			"original": "'style'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 41
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/css/css-prune.js:829:51:StringLiteral",
+			"location": "src/compiler/phases/2-analyze/css/css-prune.js:829:52",
+			"operator": "StringLiteral",
+			"original": "\"'\"",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 6,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "css.analysis.attribute",
+				"facet": "an attribute selector with a single-quoted value (`[type='text']`)",
+				"confidence": "high",
+				"note": "Tests use double quotes or no quotes."
+			}
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/css/css-prune.js:948:4:LogicalOperator",
+			"location": "src/compiler/phases/2-analyze/css/css-prune.js:948:5",
+			"operator": "LogicalOperator",
+			"original": "&&",
+			"replacement": "||",
+			"status": "no-coverage",
+			"coveringTests": 0,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "css.analysis.type",
+				"facet": "a selector that matches content of an `option` through a `selectedcontent` element",
+				"confidence": "high",
+				"note": "No test has a `selectedcontent` element with a style that matches through it."
+			}
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/css/css-prune.js:951:6:ConditionalFalse",
+			"location": "src/compiler/phases/2-analyze/css/css-prune.js:951:7",
+			"operator": "ConditionalFalse",
+			"original": "select_element",
+			"replacement": "false",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/css/css-prune.js:1024:9:ConditionalNegation",
+			"location": "src/compiler/phases/2-analyze/css/css-prune.js:1024:10",
+			"operator": "ConditionalNegation",
+			"original": "adjacent_only",
+			"replacement": "!(adjacent_only)",
+			"status": "survived",
+			"coveringTests": 5,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "css.analysis.sibling",
+				"facet": "`+` combinator where the previous sibling definitely exists: siblings before it must not be considered",
+				"confidence": "high",
+				"note": "Tests do not observe the over-matching through `css_unused_selector` or styles."
+			}
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/css/css-prune.js:1076:25:EqualityOperator",
+			"location": "src/compiler/phases/2-analyze/css/css-prune.js:1076:26",
+			"operator": "EqualityOperator",
+			"original": "===",
+			"replacement": "!==",
+			"status": "survived",
+			"coveringTests": 2,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "css.analysis.sibling",
+				"facet": "a `+` combinator across a snippet rendered at one site whose last element definitely exists",
+				"confidence": "low"
+			}
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/css/css-prune.js:1119:3:RemoveCall",
+			"location": "src/compiler/phases/2-analyze/css/css-prune.js:1119:4",
+			"operator": "RemoveCall",
+			"original": "fragments.push(node.fragment);",
+			"replacement": ";",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/css/css-prune.js:1123:3:RemoveEarlyExit",
+			"location": "src/compiler/phases/2-analyze/css/css-prune.js:1123:4",
+			"operator": "RemoveEarlyExit",
+			"original": "if (seen.has(node)) {\n\t\t\t\treturn new Map();\n\t\t\t}",
+			"replacement": ";",
+			"status": "no-coverage",
+			"coveringTests": 0,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "css.analysis.snippet",
+				"facet": "a snippet that renders itself recursively, with a style that the pruning must analyze",
+				"confidence": "high",
+				"note": "No test has a recursive snippet next to a sibling selector."
+			}
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/css/css-prune.js:1195:8:ReturnValue",
+			"location": "src/compiler/phases/2-analyze/css/css-prune.js:1195:9",
+			"operator": "ReturnValue",
+			"original": "exist1 > exist2 ? exist1 : exist2",
+			"replacement": "undefined",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/css/utils.js:30:3:RemoveCall",
+			"location": "src/compiler/phases/2-analyze/css/utils.js:30:4",
+			"operator": "RemoveCall",
+			"original": "gather_possible_values(node.left, is_class, left, is_nested);",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 2
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/css/utils.js:64:4:LogicalOperator",
+			"location": "src/compiler/phases/2-analyze/css/utils.js:64:5",
+			"operator": "LogicalOperator",
+			"original": "&&",
+			"replacement": "||",
+			"status": "survived",
+			"coveringTests": 2,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "css.analysis.class-object-array",
+				"facet": "a `class` object with a spread or computed key, next to a style with a class selector",
+				"confidence": "high",
+				"note": "No test combines them."
+			}
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/index.js:337:44:BooleanLiteral",
+			"location": "src/compiler/phases/2-analyze/index.js:337:45",
+			"operator": "BooleanLiteral",
+			"original": "false",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 4513
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/index.js:420:28:ConditionalBoundary",
+			"location": "src/compiler/phases/2-analyze/index.js:420:29",
+			"operator": "ConditionalBoundary",
+			"original": ">",
+			"replacement": ">=",
+			"status": "survived",
+			"coveringTests": 114
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/index.js:681:74:ConstantReplacement",
+			"location": "src/compiler/phases/2-analyze/index.js:681:75",
+			"operator": "ConstantReplacement",
+			"original": "1",
+			"replacement": "0",
+			"status": "survived",
+			"coveringTests": 20
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/index.js:683:12:ConditionalTrue",
+			"location": "src/compiler/phases/2-analyze/index.js:683:13",
+			"operator": "ConditionalTrue",
+			"original": "is_reference(node, parent)",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 20
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/index.js:937:19:MethodExpression",
+			"location": "src/compiler/phases/2-analyze/index.js:937:20",
+			"operator": "MethodExpression",
+			"original": "push",
+			"replacement": "unshift",
+			"status": "survived",
+			"coveringTests": 113,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "The position of the added empty `class` attribute only changes attribute order, which is not observable."
+			}
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/index.js:1038:8:ConditionalFalse",
+			"location": "src/compiler/phases/2-analyze/index.js:1038:9",
+			"operator": "ConditionalFalse",
+			"original": "!binding",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 5563
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/index.js:1163:13:MethodExpression",
+			"location": "src/compiler/phases/2-analyze/index.js:1163:14",
+			"operator": "MethodExpression",
+			"original": "push",
+			"replacement": "unshift",
+			"status": "survived",
+			"coveringTests": 832
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/index.js:1179:5:RemoveCall",
+			"location": "src/compiler/phases/2-analyze/index.js:1179:6",
+			"operator": "RemoveCall",
+			"original": "functions.push(declarator);",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 112
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/index.js:1267:59:ConditionalBoundary",
+			"location": "src/compiler/phases/2-analyze/index.js:1267:60",
+			"operator": "ConditionalBoundary",
+			"original": "<",
+			"replacement": "<=",
+			"status": "survived",
+			"coveringTests": 2
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/index.js:1308:3:ConditionalNegation",
+			"location": "src/compiler/phases/2-analyze/index.js:1308:4",
+			"operator": "ConditionalNegation",
+			"original": "fn.type === 'FunctionDeclaration'",
+			"replacement": "!(fn.type === 'FunctionDeclaration')",
+			"status": "survived",
+			"coveringTests": 9,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Both branches compute the same binding."
+			}
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/AwaitExpression.js:133:8:ConditionalNegation",
+			"location": "src/compiler/phases/2-analyze/visitors/AwaitExpression.js:133:9",
+			"operator": "ConditionalNegation",
+			"original": "node === parent.key",
+			"replacement": "!(node === parent.key)",
+			"status": "survived",
+			"coveringTests": 1,
+			"triage": {
+				"verdict": "gap",
+				"facet": "an `await` in the key of a computed property in a template expression",
+				"confidence": "low"
+			}
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/AwaitExpression.js:137:8:ConditionalNegation",
+			"location": "src/compiler/phases/2-analyze/visitors/AwaitExpression.js:137:9",
+			"operator": "ConditionalNegation",
+			"original": "node !== parent.expressions.at(-1)",
+			"replacement": "!(node !== parent.expressions.at(-1))",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/AwaitExpression.js:144:8:StringLiteral",
+			"location": "src/compiler/phases/2-analyze/visitors/AwaitExpression.js:144:9",
+			"operator": "StringLiteral",
+			"original": "'TemplateLiteral'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 50
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/AwaitExpression.js:149:11:BooleanLiteral",
+			"location": "src/compiler/phases/2-analyze/visitors/AwaitExpression.js:149:12",
+			"operator": "BooleanLiteral",
+			"original": "true",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 34,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "async.script.sequential",
+				"facet": "an `await` in the initializer of a variable declaration of the instance script and what it blocks",
+				"confidence": "low"
+			}
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/BindDirective.js:252:7:ConditionalFalse",
+			"location": "src/compiler/phases/2-analyze/visitors/BindDirective.js:252:8",
+			"operator": "ConditionalFalse",
+			"original": "b.length !== bindings.length || key !== keypath",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 24
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/CallExpression.js:220:61:StringLiteral",
+			"location": "src/compiler/phases/2-analyze/visitors/CallExpression.js:220:62",
+			"operator": "StringLiteral",
+			"original": "' '",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 2
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/CallExpression.js:260:40:RemoveCall",
+			"location": "src/compiler/phases/2-analyze/visitors/CallExpression.js:260:41",
+			"operator": "RemoveCall",
+			"original": "context.state.expression?.merge(expression);",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 209
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/CallExpression.js:287:1:RemoveEarlyExit",
+			"location": "src/compiler/phases/2-analyze/visitors/CallExpression.js:287:2",
+			"operator": "RemoveEarlyExit",
+			"original": "if ((fn.type === 'FunctionDeclaration' || fn.type === 'FunctionExpression') && fn.id != null) {\n\t\treturn fn.id.name;\n\t}",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 2
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/ClassDirective.js:11:1:RemoveCall",
+			"location": "src/compiler/phases/2-analyze/visitors/ClassDirective.js:11:2",
+			"operator": "RemoveCall",
+			"original": "mark_subtree_dynamic(context.path);",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 53
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/Identifier.js:81:6:ConditionalTrue",
+			"location": "src/compiler/phases/2-analyze/visitors/Identifier.js:81:7",
+			"operator": "ConditionalTrue",
+			"original": "node.name === '$$props'",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 1065
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/RegularElement.js:61:6:ConstantReplacement",
+			"location": "src/compiler/phases/2-analyze/visitors/RegularElement.js:61:7",
+			"operator": "ConstantReplacement",
+			"original": "1",
+			"replacement": "0",
+			"status": "survived",
+			"coveringTests": 2
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/RegularElement.js:171:45:ConstantReplacement",
+			"location": "src/compiler/phases/2-analyze/visitors/RegularElement.js:171:46",
+			"operator": "ConstantReplacement",
+			"original": "0",
+			"replacement": "1",
+			"status": "survived",
+			"coveringTests": 472
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:110:9:StringLiteral",
+			"location": "src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:110:10",
+			"operator": "StringLiteral",
+			"original": "'term'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 3578,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "a11y.redundant-role",
+				"facet": "`<dfn role=\"term\">` (implicit role of `dfn`)",
+				"confidence": "high",
+				"note": "The implicit roles are a table; tests check a few entries."
+			}
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:111:1:ArrayDeclaration",
+			"location": "src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:111:2",
+			"operator": "ArrayDeclaration",
+			"original": "['dialog', 'dialog']",
+			"replacement": "[]",
+			"status": "survived",
+			"coveringTests": 3578,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "a11y.redundant-role",
+				"facet": "`<dialog role=\"dialog\">` (implicit role of `dialog`)",
+				"confidence": "high",
+				"note": "The implicit roles are a table; tests check a few entries."
+			}
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:112:2:StringLiteral",
+			"location": "src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:112:3",
+			"operator": "StringLiteral",
+			"original": "'details'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 3578
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:134:1:ArrayDeclaration",
+			"location": "src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:134:2",
+			"operator": "ArrayDeclaration",
+			"original": "['output', 'status']",
+			"replacement": "[]",
+			"status": "survived",
+			"coveringTests": 3578,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "a11y.redundant-role",
+				"facet": "`<output role=\"status\">` (implicit role of `output`)",
+				"confidence": "high",
+				"note": "The implicit roles are a table; tests check a few entries."
+			}
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:138:2:StringLiteral",
+			"location": "src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:138:3",
+			"operator": "StringLiteral",
+			"original": "'table'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 3578,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "a11y.redundant-role",
+				"facet": "`<table role=\"table\">` (the implicit role of `table`)",
+				"confidence": "high",
+				"note": "The implicit roles are a table; tests check a few entries."
+			}
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:140:14:StringLiteral",
+			"location": "src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:140:15",
+			"operator": "StringLiteral",
+			"original": "'textbox'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 3578,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "a11y.redundant-role",
+				"facet": "`<textarea role=\"textbox\">` (implicit role of `textarea`)",
+				"confidence": "high",
+				"note": "The implicit roles are a table; tests check a few entries."
+			}
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:203:1:StringLiteral",
+			"location": "src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:203:2",
+			"operator": "StringLiteral",
+			"original": "'one-time-code'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 3578,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "a11y.autocomplete",
+				"facet": "`autocomplete=\"one-time-code\"` must not be reported",
+				"confidence": "high",
+				"note": "The valid tokens are a table; tests check a few of them."
+			}
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:303:32:LogicalOperator",
+			"location": "src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:303:33",
+			"operator": "LogicalOperator",
+			"original": "&&",
+			"replacement": "||",
+			"status": "survived",
+			"coveringTests": 3578
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/shared/a11y/index.js:429:34:ArrayDeclaration",
+			"location": "src/compiler/phases/2-analyze/visitors/shared/a11y/index.js:429:35",
+			"operator": "ArrayDeclaration",
+			"original": "['href']",
+			"replacement": "[]",
+			"status": "survived",
+			"coveringTests": 3
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/shared/a11y/index.js:873:2:RemoveEarlyExit",
+			"location": "src/compiler/phases/2-analyze/visitors/shared/a11y/index.js:873:3",
+			"operator": "RemoveEarlyExit",
+			"original": "if (!attribute) return false;",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 459
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/shared/component.js:110:63:StringLiteral",
+			"location": "src/compiler/phases/2-analyze/visitors/shared/component.js:110:64",
+			"operator": "StringLiteral",
+			"original": "'this'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 407
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/shared/element.js:133:43:ConstantReplacement",
+			"location": "src/compiler/phases/2-analyze/visitors/shared/element.js:133:44",
+			"operator": "ConstantReplacement",
+			"original": "0",
+			"replacement": "1",
+			"status": "survived",
+			"coveringTests": 2,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Only changes the text of the message of `event_handler_invalid_modifier`."
+			}
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/shared/utils.js:183:5:ConditionalNegation",
+			"location": "src/compiler/phases/2-analyze/visitors/shared/utils.js:183:6",
+			"operator": "ConditionalNegation",
+			"original": "node.type !== 'Identifier'",
+			"replacement": "!(node.type !== 'Identifier')",
+			"status": "survived",
+			"coveringTests": 2451
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/shared/utils.js:188:5:ConditionalFalse",
+			"location": "src/compiler/phases/2-analyze/visitors/shared/utils.js:188:6",
+			"operator": "ConditionalFalse",
+			"original": "binding.kind === 'store_sub'",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 1765
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/shared/utils.js:236:5:ConditionalFalse",
+			"location": "src/compiler/phases/2-analyze/visitors/shared/utils.js:236:6",
+			"operator": "ConditionalFalse",
+			"original": "!left",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 994
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/StyleDirective.js:26:7:ConditionalFalse",
+			"location": "src/compiler/phases/2-analyze/visitors/StyleDirective.js:26:8",
+			"operator": "ConditionalFalse",
+			"original": "binding.blocker",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 13
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/SvelteSelf.js:26:15:ConditionalTrue",
+			"location": "src/compiler/phases/2-analyze/visitors/SvelteSelf.js:26:16",
+			"operator": "ConditionalTrue",
+			"original": "filename === UNKNOWN_FILENAME",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 2,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Only feeds the text of a diagnostic message."
+			}
+		},
+		{
+			"id": "src/compiler/phases/2-analyze/visitors/Text.js:29:52:ConstantReplacement",
+			"location": "src/compiler/phases/2-analyze/visitors/Text.js:29:53",
+			"operator": "ConstantReplacement",
+			"original": "0",
+			"replacement": "1",
+			"status": "survived",
+			"coveringTests": 3875
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/transform-client.js:553:5:ConditionalTrue",
+			"location": "src/compiler/phases/3-transform/client/transform-client.js:553:6",
+			"operator": "ConditionalTrue",
+			"original": "analysis.tracing",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 3473
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/transform-client.js:727:9:MethodExpression",
+			"location": "src/compiler/phases/3-transform/client/transform-client.js:727:10",
+			"operator": "MethodExpression",
+			"original": "push",
+			"replacement": "unshift",
+			"status": "survived",
+			"coveringTests": 1,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Moves the guarded `customElements.define` call to the start of the module body; the component function is hoisted."
+			}
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/transform-template/index.js:23:6:ConditionalNegation",
+			"location": "src/compiler/phases/3-transform/client/transform-template/index.js:23:7",
+			"operator": "ConditionalNegation",
+			"original": "children.elements.length > 0",
+			"replacement": "!(children.elements.length > 0)",
+			"status": "survived",
+			"coveringTests": 215
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/transform-template/index.js:56:42:StringLiteral",
+			"location": "src/compiler/phases/3-transform/client/transform-template/index.js:56:43",
+			"operator": "StringLiteral",
+			"original": "'tree'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 3304,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "`fragments: 'tree'` changes how the generated code builds the DOM, not the DOM it builds."
+			}
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/transform-template/index.js:82:20:StringLiteral",
+			"location": "src/compiler/phases/3-transform/client/transform-template/index.js:82:21",
+			"operator": "StringLiteral",
+			"original": "'mathml'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 100
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/utils.js:75:28:LogicalOperator",
+			"location": "src/compiler/phases/3-transform/client/utils.js:75:29",
+			"operator": "LogicalOperator",
+			"original": "&&",
+			"replacement": "||",
+			"status": "survived",
+			"coveringTests": 279,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "legacy.immutable.props",
+				"facet": "a prop of an immutable legacy component that is mutated but never reassigned",
+				"confidence": "low"
+			}
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/AnimateDirective.js:32:20:ArrayDeclaration",
+			"location": "src/compiler/phases/3-transform/client/visitors/AnimateDirective.js:32:21",
+			"operator": "ArrayDeclaration",
+			"original": "[statement]",
+			"replacement": "[]",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/AssignmentExpression.js:60:54:StringLiteral",
+			"location": "src/compiler/phases/3-transform/client/visitors/AssignmentExpression.js:60:55",
+			"operator": "StringLiteral",
+			"original": "'$derived.by'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 13,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "derived.class-field",
+				"facet": "a derived field declared by a constructor assignment with `$derived.by`",
+				"confidence": "high",
+				"note": "Tests declare constructor deriveds with `$derived` only."
+			}
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/AssignmentExpression.js:65:9:ConditionalFalse",
+			"location": "src/compiler/phases/3-transform/client/visitors/AssignmentExpression.js:65:10",
+			"operator": "ConditionalFalse",
+			"original": "dev",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 13
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/AssignmentExpression.js:67:35:StringLiteral",
+			"location": "src/compiler/phases/3-transform/client/visitors/AssignmentExpression.js:67:36",
+			"operator": "StringLiteral",
+			"original": "'ClassDeclaration'",
+			"replacement": "''",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/AssignmentExpression.js:222:19:StringLiteral",
+			"location": "src/compiler/phases/3-transform/client/visitors/AssignmentExpression.js:222:20",
+			"operator": "StringLiteral",
+			"original": "'ArrowFunctionExpression'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 418
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/AssignmentExpression.js:223:4:LogicalOperator",
+			"location": "src/compiler/phases/3-transform/client/visitors/AssignmentExpression.js:223:5",
+			"operator": "LogicalOperator",
+			"original": "||",
+			"replacement": "&&",
+			"status": "survived",
+			"coveringTests": 418,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "props.ownership.binding",
+				"facet": "assignments in a function binding or in a component prop arrow, in development mode",
+				"confidence": "low"
+			}
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/AssignmentExpression.js:225:21:StringLiteral",
+			"location": "src/compiler/phases/3-transform/client/visitors/AssignmentExpression.js:225:22",
+			"operator": "StringLiteral",
+			"original": "'SequenceExpression'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 418,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "props.ownership.binding",
+				"facet": "an assignment in a function binding (`bind:value={get, set}`) in development mode",
+				"confidence": "low"
+			}
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/AssignmentExpression.js:228:6:EqualityOperator",
+			"location": "src/compiler/phases/3-transform/client/visitors/AssignmentExpression.js:228:7",
+			"operator": "EqualityOperator",
+			"original": "===",
+			"replacement": "!==",
+			"status": "survived",
+			"coveringTests": 418,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "props.ownership.binding",
+				"facet": "assignments in a function binding passed to a component, in development mode",
+				"confidence": "low"
+			}
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/AssignmentExpression.js:244:3:ConditionalTrue",
+			"location": "src/compiler/phases/3-transform/client/visitors/AssignmentExpression.js:244:4",
+			"operator": "ConditionalTrue",
+			"original": "needs_lazy_getter",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 2
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/BindDirective.js:33:6:LogicalOperator",
+			"location": "src/compiler/phases/3-transform/client/visitors/BindDirective.js:33:7",
+			"operator": "LogicalOperator",
+			"original": "||",
+			"replacement": "&&",
+			"status": "survived",
+			"coveringTests": 3
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/BreakStatement.js:17:5:ConditionalTrue",
+			"location": "src/compiler/phases/3-transform/client/visitors/BreakStatement.js:17:6",
+			"operator": "ConditionalTrue",
+			"original": "in_reactive_statement",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 1,
+			"triage": {
+				"verdict": "gap",
+				"facet": "a `break` statement inside a loop of a legacy component script (it must not end a reactive statement)",
+				"confidence": "low",
+				"note": "The only covering test has no loop."
+			}
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/CallExpression.js:37:20:StringLiteral",
+			"location": "src/compiler/phases/3-transform/client/visitors/CallExpression.js:37:21",
+			"operator": "StringLiteral",
+			"original": "'$.proxy'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 4
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/EachBlock.js:350:5:ConditionalTrue",
+			"location": "src/compiler/phases/3-transform/client/visitors/EachBlock.js:350:6",
+			"operator": "ConditionalTrue",
+			"original": "has_await",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 8
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/IfBlock.js:46:7:ConditionalTrue",
+			"location": "src/compiler/phases/3-transform/client/visitors/IfBlock.js:46:8",
+			"operator": "ConditionalTrue",
+			"original": "branch.metadata.expression.has_call",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 412,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Wrapping a condition without calls in a derived only adds memoization; the branch shown is the same."
+			}
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/IfBlock.js:48:15:MethodExpression",
+			"location": "src/compiler/phases/3-transform/client/visitors/IfBlock.js:48:16",
+			"operator": "MethodExpression",
+			"original": "push",
+			"replacement": "unshift",
+			"status": "survived",
+			"coveringTests": 11,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Reorders declarations of lazy deriveds in generated code; deriveds are evaluated on first read."
+			}
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/IfBlock.js:85:5:ConditionalFalse",
+			"location": "src/compiler/phases/3-transform/client/visitors/IfBlock.js:85:6",
+			"operator": "ConditionalFalse",
+			"original": "node.elseif",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 417
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/RegularElement.js:44:14:ConditionalFalse",
+			"location": "src/compiler/phases/3-transform/client/visitors/RegularElement.js:44:15",
+			"operator": "ConditionalFalse",
+			"original": "is_html",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 3194,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "low",
+				"note": "The template is parsed as HTML, which lower-cases element names anyway."
+			}
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/RegularElement.js:240:3:RemoveEarlyExit",
+			"location": "src/compiler/phases/3-transform/client/visitors/RegularElement.js:240:4",
+			"operator": "RemoveEarlyExit",
+			"original": "if (\n\t\t\t\t!custom_renderer &&\n\t\t\t\tnode.name === 'select' &&\n\t\t\t\tget_attribute_name(node, attribute) === 'defaultValue'\n\t\t\t) {\n\t\t\t\tcontinue;\n\t\t\t}",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 717
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/RegularElement.js:375:5:ConditionalFalse",
+			"location": "src/compiler/phases/3-transform/client/visitors/RegularElement.js:375:6",
+			"operator": "ConditionalFalse",
+			"original": "use_text_content",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 3193
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/RegularElement.js:831:2:EqualityOperator",
+			"location": "src/compiler/phases/3-transform/client/visitors/RegularElement.js:831:3",
+			"operator": "EqualityOperator",
+			"original": "!==",
+			"replacement": "===",
+			"status": "survived",
+			"coveringTests": 1547
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/shared/component.js:63:2:ConditionalNegation",
+			"location": "src/compiler/phases/3-transform/client/visitors/shared/component.js:63:3",
+			"operator": "ConditionalNegation",
+			"original": "node.type === 'Component' && node.metadata.dynamic",
+			"replacement": "!(node.type === 'Component' && node.metadata.dynamic)",
+			"status": "survived",
+			"coveringTests": 620,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "low",
+				"note": "Changes the name of a generated parameter only."
+			}
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/shared/component.js:194:7:ConditionalTrue",
+			"location": "src/compiler/phases/3-transform/client/visitors/shared/component.js:194:8",
+			"operator": "ConditionalTrue",
+			"original": "has_state",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 237
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/shared/component.js:277:5:RemoveAssignment",
+			"location": "src/compiler/phases/3-transform/client/visitors/shared/component.js:277:6",
+			"operator": "RemoveAssignment",
+			"original": "get.key.loc = attribute.name_loc;",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 78
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/shared/element.js:205:2:RemoveAssignment",
+			"location": "src/compiler/phases/3-transform/client/visitors/shared/element.js:205:3",
+			"operator": "RemoveAssignment",
+			"original": "css_hash = b.null;",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 41
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/shared/utils.js:142:31:LogicalOperator",
+			"location": "src/compiler/phases/3-transform/client/visitors/shared/utils.js:142:32",
+			"operator": "LogicalOperator",
+			"original": "&&",
+			"replacement": "||",
+			"status": "survived",
+			"coveringTests": 1772
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/shared/utils.js:480:3:EqualityOperator",
+			"location": "src/compiler/phases/3-transform/client/visitors/shared/utils.js:480:4",
+			"operator": "EqualityOperator",
+			"original": "===",
+			"replacement": "!==",
+			"status": "survived",
+			"coveringTests": 31
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/SvelteElement.js:80:21:MethodExpression",
+			"location": "src/compiler/phases/3-transform/client/visitors/SvelteElement.js:80:22",
+			"operator": "MethodExpression",
+			"original": "toLowerCase",
+			"replacement": "toUpperCase",
+			"status": "survived",
+			"coveringTests": 104
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/TitleElement.js:34:29:MethodExpression",
+			"location": "src/compiler/phases/3-transform/client/visitors/TitleElement.js:34:30",
+			"operator": "MethodExpression",
+			"original": "push",
+			"replacement": "unshift",
+			"status": "survived",
+			"coveringTests": 3
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/VariableDeclaration.js:61:9:ConditionalTrue",
+			"location": "src/compiler/phases/3-transform/client/visitors/VariableDeclaration.js:61:10",
+			"operator": "ConditionalTrue",
+			"original": "dev",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 38
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/VariableDeclaration.js:105:29:MethodExpression",
+			"location": "src/compiler/phases/3-transform/client/visitors/VariableDeclaration.js:105:30",
+			"operator": "MethodExpression",
+			"original": "push",
+			"replacement": "unshift",
+			"status": "survived",
+			"coveringTests": 36
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/VariableDeclaration.js:275:57:StringLiteral",
+			"location": "src/compiler/phases/3-transform/client/visitors/VariableDeclaration.js:275:58",
+			"operator": "StringLiteral",
+			"original": "'ArrayPattern'",
+			"replacement": "''",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/VariableDeclaration.js:288:8:SwapBranches",
+			"location": "src/compiler/phases/3-transform/client/visitors/VariableDeclaration.js:288:9",
+			"operator": "SwapBranches",
+			"original": " b.call('$.tag', call, b.literal(/** @type {Identifier} */ (path.node).name))\n\t\t\t\t\t\t\t\t\t: call",
+			"replacement": " call : b.call('$.tag', call, b.literal(/** @type {Identifier} */ (path.node).name))",
+			"status": "survived",
+			"coveringTests": 19
+		},
+		{
+			"id": "src/compiler/phases/3-transform/client/visitors/VariableDeclaration.js:403:28:StringLiteral",
+			"location": "src/compiler/phases/3-transform/client/visitors/VariableDeclaration.js:403:29",
+			"operator": "StringLiteral",
+			"original": "'Identifier'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 187
+		},
+		{
+			"id": "src/compiler/phases/3-transform/css/index.js:68:5:LogicalOperator#1",
+			"location": "src/compiler/phases/3-transform/css/index.js:68:6",
+			"operator": "LogicalOperator",
+			"original": "&&",
+			"replacement": "||",
+			"status": "survived",
+			"coveringTests": 167
+		},
+		{
+			"id": "src/compiler/phases/3-transform/css/index.js:87:10:EqualityOperator",
+			"location": "src/compiler/phases/3-transform/css/index.js:87:11",
+			"operator": "EqualityOperator",
+			"original": "!==",
+			"replacement": "===",
+			"status": "survived",
+			"coveringTests": 7,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "css.keyframes.scoped",
+				"facet": "the name of a scoped `@keyframes` rule is rewritten together with the `animation` declarations that use it",
+				"confidence": "high",
+				"note": "Tests do not observe the computed animation of an element."
+			}
+		},
+		{
+			"id": "src/compiler/phases/3-transform/css/index.js:222:7:RemoveCall",
+			"location": "src/compiler/phases/3-transform/css/index.js:222:8",
+			"operator": "RemoveCall",
+			"original": "state.code.remove(prune_start, has_previous_used ? i : i + 1);",
+			"replacement": ";",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/compiler/phases/3-transform/css/index.js:231:10:EqualityOperator",
+			"location": "src/compiler/phases/3-transform/css/index.js:231:11",
+			"operator": "EqualityOperator",
+			"original": "===",
+			"replacement": "!==",
+			"status": "survived",
+			"coveringTests": 2
+		},
+		{
+			"id": "src/compiler/phases/3-transform/css/index.js:255:8:ConditionalNegation",
+			"location": "src/compiler/phases/3-transform/css/index.js:255:9",
+			"operator": "ConditionalNegation",
+			"original": "state.minify",
+			"replacement": "!(state.minify)",
+			"status": "survived",
+			"coveringTests": 2,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Whether unused CSS is removed or commented out only changes the generated CSS text."
+			}
+		},
+		{
+			"id": "src/compiler/phases/3-transform/css/index.js:355:38:EqualityOperator",
+			"location": "src/compiler/phases/3-transform/css/index.js:355:39",
+			"operator": "EqualityOperator",
+			"original": "!==",
+			"replacement": "===",
+			"status": "survived",
+			"coveringTests": 16,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "css.global.root",
+				"facet": "pseudo-classes other than `:root` and `:host` at the start of a selector (the scope requirement is placed before them) and `:root`/`:host` (no scope requirement)",
+				"confidence": "high",
+				"note": "Tests do not observe which element a scoped pseudo-class selector applies to."
+			}
+		},
+		{
+			"id": "src/compiler/phases/3-transform/index.js:37:82:StringLiteral",
+			"location": "src/compiler/phases/3-transform/index.js:37:83",
+			"operator": "StringLiteral",
+			"original": "'input.svelte'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 3634
+		},
+		{
+			"id": "src/compiler/phases/3-transform/server/transform-server.js:166:19:StringLiteral",
+			"location": "src/compiler/phases/3-transform/server/transform-server.js:166:20",
+			"operator": "StringLiteral",
+			"original": "'Could not find reactive statement'",
+			"replacement": "''",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/compiler/phases/3-transform/server/transform-server.js:175:8:OptionalChaining",
+			"location": "src/compiler/phases/3-transform/server/transform-server.js:175:9",
+			"operator": "OptionalChaining",
+			"original": "?.",
+			"replacement": ".",
+			"status": "survived",
+			"coveringTests": 18
+		},
+		{
+			"id": "src/compiler/phases/3-transform/server/visitors/AssignmentExpression.js:78:2:RemoveEarlyExit",
+			"location": "src/compiler/phases/3-transform/server/visitors/AssignmentExpression.js:78:3",
+			"operator": "RemoveEarlyExit",
+			"original": "if (!context.state.scope.get(name)) {\n\t\t\treturn null;\n\t\t}",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 12,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "store.sub.assign",
+				"facet": "server rendering of an assignment to `$name` where `name` is not declared in the component",
+				"confidence": "low"
+			}
+		},
+		{
+			"id": "src/compiler/phases/3-transform/server/visitors/CallExpression.js:18:11:StringLiteral",
+			"location": "src/compiler/phases/3-transform/server/visitors/CallExpression.js:18:12",
+			"operator": "StringLiteral",
+			"original": "'$effect.pre'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 1314,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "async.ssr.script",
+				"facet": "`$effect.pre` after a top-level `await` of the instance script, in server rendering (it must do nothing)",
+				"confidence": "high",
+				"note": "Tests cover `$effect` there but not `$effect.pre`."
+			}
+		},
+		{
+			"id": "src/compiler/phases/3-transform/server/visitors/DeclarationTag.js:83:14:EqualityOperator",
+			"location": "src/compiler/phases/3-transform/server/visitors/DeclarationTag.js:83:15",
+			"operator": "EqualityOperator",
+			"original": "===",
+			"replacement": "!==",
+			"status": "survived",
+			"coveringTests": 8,
+			"triage": {
+				"verdict": "gap",
+				"facet": "the server output of a declaration tag with several assignments, or with one, in async rendering",
+				"confidence": "low"
+			}
+		},
+		{
+			"id": "src/compiler/phases/3-transform/server/visitors/PropertyDefinition.js:11:59:EqualityOperator",
+			"location": "src/compiler/phases/3-transform/server/visitors/PropertyDefinition.js:11:60",
+			"operator": "EqualityOperator",
+			"original": "===",
+			"replacement": "!==",
+			"status": "survived",
+			"coveringTests": 38
+		},
+		{
+			"id": "src/compiler/phases/3-transform/server/visitors/PropertyDefinition.js:11:79:StringLiteral",
+			"location": "src/compiler/phases/3-transform/server/visitors/PropertyDefinition.js:11:80",
+			"operator": "StringLiteral",
+			"original": "'CallExpression'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 38
+		},
+		{
+			"id": "src/compiler/phases/3-transform/server/visitors/RegularElement.js:186:6:EqualityOperator",
+			"location": "src/compiler/phases/3-transform/server/visitors/RegularElement.js:186:7",
+			"operator": "EqualityOperator",
+			"original": "!==",
+			"replacement": "===",
+			"status": "survived",
+			"coveringTests": 21,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "low",
+				"note": "Only changes whether the generated code stores the content in a temporary."
+			}
+		},
+		{
+			"id": "src/compiler/phases/3-transform/server/visitors/shared/component.js:50:26:StringLiteral",
+			"location": "src/compiler/phases/3-transform/server/visitors/shared/component.js:50:27",
+			"operator": "StringLiteral",
+			"original": "'Attribute'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 328
+		},
+		{
+			"id": "src/compiler/phases/3-transform/server/visitors/shared/component.js:182:20:MethodExpression",
+			"location": "src/compiler/phases/3-transform/server/visitors/shared/component.js:182:21",
+			"operator": "MethodExpression",
+			"original": "push",
+			"replacement": "unshift",
+			"status": "survived",
+			"coveringTests": 15
+		},
+		{
+			"id": "src/compiler/phases/3-transform/server/visitors/shared/element.js:199:9:SwapBranches",
+			"location": "src/compiler/phases/3-transform/server/visitors/shared/element.js:199:10",
+			"operator": "SwapBranches",
+			"original": "{\n\t\t\t// do nothing, these are handled inside `build_inline_component`\n\t\t} else {\n\t\t\tcontext.visit(attribute);\n\t\t}",
+			"replacement": "{ {\n\t\t\tcontext.visit(attribute);\n\t\t} } else { {\n\t\t\t// do nothing, these are handled inside `build_inline_component`\n\t\t} }",
+			"status": "survived",
+			"coveringTests": 1699
+		},
+		{
+			"id": "src/compiler/phases/3-transform/server/visitors/shared/utils.js:67:25:EqualityOperator",
+			"location": "src/compiler/phases/3-transform/server/visitors/shared/utils.js:67:26",
+			"operator": "EqualityOperator",
+			"original": "===",
+			"replacement": "!==",
+			"status": "survived",
+			"coveringTests": 1222,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "The `tail` flag of a generated template element does not change the printed code."
+			}
+		},
+		{
+			"id": "src/compiler/phases/3-transform/server/visitors/VariableDeclaration.js:57:12:StringLiteral",
+			"location": "src/compiler/phases/3-transform/server/visitors/VariableDeclaration.js:57:13",
+			"operator": "StringLiteral",
+			"original": "'$$slots_'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 347,
+			"triage": {
+				"verdict": "gap",
+				"facet": "server rendering of a legacy-compatible `$props()` destructuring in a component that also uses `$$slots`",
+				"confidence": "high",
+				"note": "No test combines the two."
+			}
+		},
+		{
+			"id": "src/compiler/phases/3-transform/server/visitors/VariableDeclaration.js:139:17:MethodExpression",
+			"location": "src/compiler/phases/3-transform/server/visitors/VariableDeclaration.js:139:18",
+			"operator": "MethodExpression",
+			"original": "push",
+			"replacement": "unshift",
+			"status": "survived",
+			"coveringTests": 1361,
+			"triage": {
+				"verdict": "gap",
+				"facet": "server rendering of a rune declaration with several declarators, where a later one reads an earlier one",
+				"confidence": "high",
+				"note": "Reversing the declarators of such a declaration is not detected."
+			}
+		},
+		{
+			"id": "src/compiler/phases/3-transform/shared/assignments.js:55:23:ConstantReplacement",
+			"location": "src/compiler/phases/3-transform/shared/assignments.js:55:24",
+			"operator": "ConstantReplacement",
+			"original": "0",
+			"replacement": "1",
+			"status": "survived",
+			"coveringTests": 7
+		},
+		{
+			"id": "src/compiler/phases/3-transform/shared/transform-async.js:126:6:EqualityOperator",
+			"location": "src/compiler/phases/3-transform/shared/transform-async.js:126:7",
+			"operator": "EqualityOperator",
+			"original": "===",
+			"replacement": "!==",
+			"status": "survived",
+			"coveringTests": 41
+		},
+		{
+			"id": "src/compiler/phases/3-transform/utils.js:268:44:StringLiteral",
+			"location": "src/compiler/phases/3-transform/utils.js:268:45",
+			"operator": "StringLiteral",
+			"original": "'RegularElement'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 3636
+		},
+		{
+			"id": "src/compiler/phases/3-transform/utils.js:273:8:UnaryOperator",
+			"location": "src/compiler/phases/3-transform/utils.js:273:9",
+			"operator": "UnaryOperator",
+			"original": "-",
+			"replacement": "",
+			"status": "survived",
+			"coveringTests": 6
+		},
+		{
+			"id": "src/compiler/phases/3-transform/utils.js:378:13:ConditionalTrue",
+			"location": "src/compiler/phases/3-transform/utils.js:378:14",
+			"operator": "ConditionalTrue",
+			"original": "namespace === 'keep'",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 3362
+		},
+		{
+			"id": "src/compiler/phases/3-transform/utils.js:425:5:ConditionalFalse",
+			"location": "src/compiler/phases/3-transform/utils.js:425:6",
+			"operator": "ConditionalFalse",
+			"original": "node.name === 'foreignObject'",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 3382,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "low",
+				"note": "The template is parsed as HTML, which already puts the children of `foreignObject` in the HTML namespace."
+			}
+		},
+		{
+			"id": "src/compiler/phases/nodes.js:111:21:BooleanLiteral",
+			"location": "src/compiler/phases/nodes.js:111:22",
+			"operator": "BooleanLiteral",
+			"original": "false",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 3882,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "low",
+				"note": "The flag only changes generated code for expressions that contain `await`, and is set explicitly for them."
+			}
+		},
+		{
+			"id": "src/compiler/phases/nodes.js:216:8:ConditionalNegation",
+			"location": "src/compiler/phases/nodes.js:216:9",
+			"operator": "ConditionalNegation",
+			"original": "node.name === 'optgroup' && child.name !== 'option'",
+			"replacement": "!(node.name === 'optgroup' && child.name !== 'option')",
+			"status": "survived",
+			"coveringTests": 53,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "html.customizable-select.selectedcontent",
+				"facet": "an `optgroup` with content other than `option` elements (rich content of a customizable select)",
+				"harnessLimit": true,
+				"confidence": "high",
+				"note": "Decides whether the rich content path is used, which only acts on a host that supports customizable select elements."
+			}
+		},
+		{
+			"id": "src/compiler/phases/scope.js:73:25:ArrayDeclaration",
+			"location": "src/compiler/phases/scope.js:73:26",
+			"operator": "ArrayDeclaration",
+			"original": "[STRING, String.fromCodePoint]",
+			"replacement": "[]",
+			"status": "survived",
+			"coveringTests": 4980,
+			"triage": {
+				"verdict": "gap",
+				"facet": "a template expression that calls `String.fromCodePoint` with constant arguments",
+				"confidence": "low",
+				"note": "No test uses it; the compiler evaluates such calls statically."
+			}
+		},
+		{
+			"id": "src/compiler/phases/scope.js:192:12:StringLiteral",
+			"location": "src/compiler/phases/scope.js:192:13",
+			"operator": "StringLiteral",
+			"original": "'FunctionExpression'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 1619
+		},
+		{
+			"id": "src/compiler/phases/scope.js:896:6:ConditionalNegation",
+			"location": "src/compiler/phases/scope.js:896:7",
+			"operator": "ConditionalNegation",
+			"original": "n === 0",
+			"replacement": "!(n === 0)",
+			"status": "survived",
+			"coveringTests": 3314,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Changes only the names of generated identifiers (implementation-defined generated code); a conflict check keeps them unique."
+			}
+		},
+		{
+			"id": "src/compiler/phases/scope.js:1515:28:StringLiteral",
+			"location": "src/compiler/phases/scope.js:1515:29",
+			"operator": "StringLiteral",
+			"original": "'EachBlock'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 242
+		},
+		{
+			"id": "src/internal/client/constants.js:67:35:StringLiteral",
+			"location": "src/internal/client/constants.js:67:36",
+			"operator": "StringLiteral",
+			"original": "'$state'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 3087,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "The description of an internal symbol is not observable by components."
+			}
+		},
+		{
+			"id": "src/internal/client/dev/assign.js:34:6:ConditionalTrue",
+			"location": "src/internal/client/dev/assign.js:34:7",
+			"operator": "ConditionalTrue",
+			"original": "operator === '||='",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 2,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "state.dev.assignment-value-stale",
+				"facet": "an assignment with `??=` whose target holds a falsy value other than null or undefined, in development mode",
+				"confidence": "high",
+				"note": "The mutant makes `??=` behave as `||=` in development mode; no test uses `??=` on a member expression whose value is used."
+			}
+		},
+		{
+			"id": "src/internal/client/dev/assign.js:56:5:ConditionalNegation",
+			"location": "src/internal/client/dev/assign.js:56:6",
+			"operator": "ConditionalNegation",
+			"original": "operator === '&&='",
+			"replacement": "!(operator === '&&=')",
+			"status": "no-coverage",
+			"coveringTests": 0,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "state.dev.assignment-value-stale",
+				"facet": "operator `&&=` with an `await` in the right-hand side",
+				"confidence": "high",
+				"note": "No test evaluates an awaited logical assignment to a member expression in development mode."
+			}
+		},
+		{
+			"id": "src/internal/client/dev/debug.js:56:12:ConditionalNegation",
+			"location": "src/internal/client/dev/debug.js:56:13",
+			"operator": "ConditionalNegation",
+			"original": "(flags & BRANCH_EFFECT) !== 0",
+			"replacement": "!((flags & BRANCH_EFFECT) !== 0)",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/client/dev/debug.js:58:12:EqualityOperator",
+			"location": "src/internal/client/dev/debug.js:58:13",
+			"operator": "EqualityOperator",
+			"original": "!==",
+			"replacement": "===",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/client/dev/debug.js:89:25:ConstantReplacement",
+			"location": "src/internal/client/dev/debug.js:89:26",
+			"operator": "ConstantReplacement",
+			"original": "0",
+			"replacement": "1",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/client/dev/debug.js:106:2:RemoveCall",
+			"location": "src/internal/client/dev/debug.js:106:3",
+			"operator": "RemoveCall",
+			"original": "console.log(callsite);",
+			"replacement": ";",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/client/dev/debug.js:141:8:ConditionalNegation",
+			"location": "src/internal/client/dev/debug.js:141:9",
+			"operator": "ConditionalNegation",
+			"original": "child !== null",
+			"replacement": "!(child !== null)",
+			"status": "no-coverage",
+			"coveringTests": 0,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Internal debugging helper (`log_effect_tree`) that nothing in the runtime calls."
+			}
+		},
+		{
+			"id": "src/internal/client/dev/debug.js:177:17:LogicalOperator",
+			"location": "src/internal/client/dev/debug.js:177:18",
+			"operator": "LogicalOperator",
+			"original": "??",
+			"replacement": "&&",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/client/dev/debug.js:207:6:ConditionalTrue",
+			"location": "src/internal/client/dev/debug.js:207:7",
+			"operator": "ConditionalTrue",
+			"original": "(flags & DESTROYED) !== 0",
+			"replacement": "true",
+			"status": "no-coverage",
+			"coveringTests": 0,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Internal debugging helper that nothing in the runtime calls."
+			}
+		},
+		{
+			"id": "src/internal/client/dev/debug.js:207:7:BitwiseOperator",
+			"location": "src/internal/client/dev/debug.js:207:8",
+			"operator": "BitwiseOperator",
+			"original": "&",
+			"replacement": "|",
+			"status": "no-coverage",
+			"coveringTests": 0,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Internal debugging helper that nothing in the runtime calls."
+			}
+		},
+		{
+			"id": "src/internal/client/dev/debug.js:239:32:StringLiteral",
+			"location": "src/internal/client/dev/debug.js:239:33",
+			"operator": "StringLiteral",
+			"original": "'font-weight: bold'",
+			"replacement": "''",
+			"status": "no-coverage",
+			"coveringTests": 0,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Internal debugging helper that nothing in the runtime calls."
+			}
+		},
+		{
+			"id": "src/internal/client/dev/debug.js:380:2:SwapBranches",
+			"location": "src/internal/client/dev/debug.js:380:3",
+			"operator": "SwapBranches",
+			"original": "{\n\t\t\tconst status =\n\t\t\t\t(flags & CLEAN) !== 0 ? 'clean' : (flags & MAYBE_DIRTY) !== 0 ? 'maybe dirty' : 'dirty';\n\n\t\t\t/** @type {BranchInfo[]} */\n\t\t\tconst child_branches = [];\n\n\t\t\tlet child = eff.first…",
+			"replacement": "{ {\n\t\t\t// Not a branch, continue traversing\n\t\t\tlet child = eff.first;\n\t\t\twhile (child !== null) {\n\t\t\t\tbranches.push(...collect_branches(child, parent_clean));\n\t\t\t\tchild = child.next;\n\t\t\t}\n\t\t} } else {…",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/client/dev/debug.js:403:4:RemoveCall",
+			"location": "src/internal/client/dev/debug.js:403:5",
+			"operator": "RemoveCall",
+			"original": "branches.push(...collect_branches(child, parent_clean));",
+			"replacement": ";",
+			"status": "no-coverage",
+			"coveringTests": 0,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Internal debugging helper that nothing in the runtime calls."
+			}
+		},
+		{
+			"id": "src/internal/client/dev/debug.js:439:2:RemoveEarlyExit",
+			"location": "src/internal/client/dev/debug.js:439:3",
+			"operator": "RemoveEarlyExit",
+			"original": "if (!has_inconsistency(branch, ancestor_clean) && !is_inconsistent) {\n\t\t\treturn;\n\t\t}",
+			"replacement": ";",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/client/dev/debug.js:446:6:StringLiteral",
+			"location": "src/internal/client/dev/debug.js:446:7",
+			"operator": "StringLiteral",
+			"original": "'font-weight: normal; color: green'",
+			"replacement": "''",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/client/dev/debug.js:449:36:StringLiteral",
+			"location": "src/internal/client/dev/debug.js:449:37",
+			"operator": "StringLiteral",
+			"original": "' ⚠️ INCONSISTENT'",
+			"replacement": "''",
+			"status": "no-coverage",
+			"coveringTests": 0,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Internal debugging helper that nothing in the runtime calls."
+			}
+		},
+		{
+			"id": "src/internal/client/dev/debug.js:457:6:ConditionalTrue",
+			"location": "src/internal/client/dev/debug.js:457:7",
+			"operator": "ConditionalTrue",
+			"original": "branch.effect.fn",
+			"replacement": "true",
+			"status": "no-coverage",
+			"coveringTests": 0,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Internal debugging helper that logs the effect tree; nothing in the runtime calls it."
+			}
+		},
+		{
+			"id": "src/internal/client/dev/debug.js:476:3:RemoveCall",
+			"location": "src/internal/client/dev/debug.js:476:4",
+			"operator": "RemoveCall",
+			"original": "console.group('%cchild branches', 'font-weight: bold');",
+			"replacement": ";",
+			"status": "no-coverage",
+			"coveringTests": 0,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Internal debugging helper that nothing in the runtime calls."
+			}
+		},
+		{
+			"id": "src/internal/client/dev/debug.js:476:17:StringLiteral",
+			"location": "src/internal/client/dev/debug.js:476:18",
+			"operator": "StringLiteral",
+			"original": "'%cchild branches'",
+			"replacement": "''",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/client/dev/elements.js:36:6:UnaryOperator",
+			"location": "src/internal/client/dev/elements.js:36:7",
+			"operator": "UnaryOperator",
+			"original": "!",
+			"replacement": "",
+			"status": "survived",
+			"coveringTests": 200,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Development-only source locations attached to elements (`__svelte_meta`) are internal and not specified."
+			}
+		},
+		{
+			"id": "src/internal/client/dev/elements.js:49:6:ConditionalNegation",
+			"location": "src/internal/client/dev/elements.js:49:7",
+			"operator": "ConditionalNegation",
+			"original": "hydrating",
+			"replacement": "!(hydrating)",
+			"status": "survived",
+			"coveringTests": 188
+		},
+		{
+			"id": "src/internal/client/dev/elements.js:78:19:EqualityOperator",
+			"location": "src/internal/client/dev/elements.js:78:20",
+			"operator": "EqualityOperator",
+			"original": "===",
+			"replacement": "!==",
+			"status": "survived",
+			"coveringTests": 200
+		},
+		{
+			"id": "src/internal/client/dev/hmr.js:46:8:ConditionalNegation",
+			"location": "src/internal/client/dev/hmr.js:46:9",
+			"operator": "ConditionalNegation",
+			"original": "ran",
+			"replacement": "!(ran)",
+			"status": "no-coverage",
+			"coveringTests": 0,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Hot module replacement of a component is outside the scope of this document (only `ce.compile.define-hmr` mentions the option)."
+			}
+		},
+		{
+			"id": "src/internal/client/dev/inspect.js:60:1:RemoveCall",
+			"location": "src/internal/client/dev/inspect.js:60:2",
+			"operator": "RemoveCall",
+			"original": "render_effect(() => {\n\t\ttry {\n\t\t\t// call `get_value` so that this runs alongside the inspect effect\n\t\t\tget_value();\n\t\t} catch {\n\t\t\t// ignore\n\t\t}\n\n\t\tif (error !== UNINITIALIZED) {\n\t\t\t// eslint-disable-…",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 24
+		},
+		{
+			"id": "src/internal/client/dev/tracing.js:27:5:ConditionalFalse",
+			"location": "src/internal/client/dev/tracing.js:27:6",
+			"operator": "ConditionalFalse",
+			"original": "(signal.f & DERIVED) !== 0",
+			"replacement": "false",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/client/dev/tracing.js:60:5:ConditionalFalse",
+			"location": "src/internal/client/dev/tracing.js:60:6",
+			"operator": "ConditionalFalse",
+			"original": "seen !== undefined",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 3,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Only changes which signals `$inspect.trace` reports as changed; its output is implementation-defined (Annex E, 06-props)."
+			}
+		},
+		{
+			"id": "src/internal/client/dev/tracing.js:81:15:ConditionalTrue",
+			"location": "src/internal/client/dev/tracing.js:81:16",
+			"operator": "ConditionalTrue",
+			"original": "dirty",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 3,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Console styling of `$inspect.trace` output (implementation-defined)."
+			}
+		},
+		{
+			"id": "src/internal/client/dev/tracing.js:89:2:SwapBranches",
+			"location": "src/internal/client/dev/tracing.js:89:3",
+			"operator": "SwapBranches",
+			"original": " 'font-weight: normal' : style",
+			"replacement": " style : 'font-weight: normal'",
+			"status": "survived",
+			"coveringTests": 3,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Console styling of `$inspect.trace` output (implementation-defined)."
+			}
+		},
+		{
+			"id": "src/internal/client/dev/tracing.js:89:10:StringLiteral",
+			"location": "src/internal/client/dev/tracing.js:89:11",
+			"operator": "StringLiteral",
+			"original": "'font-weight: normal'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 3,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Console styling of `$inspect.trace` output, implementation-defined (Annex E, 06-props)."
+			}
+		},
+		{
+			"id": "src/internal/client/dev/tracing.js:95:30:ConstantReplacement",
+			"location": "src/internal/client/dev/tracing.js:95:31",
+			"operator": "ConstantReplacement",
+			"original": "0",
+			"replacement": "1",
+			"status": "survived",
+			"coveringTests": 3
+		},
+		{
+			"id": "src/internal/client/dev/tracing.js:105:5:ConditionalFalse",
+			"location": "src/internal/client/dev/tracing.js:105:6",
+			"operator": "ConditionalFalse",
+			"original": "signal.created",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 3,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "`$inspect.trace` output (implementation-defined)."
+			}
+		},
+		{
+			"id": "src/internal/client/dev/tracing.js:135:6:BitwiseOperator",
+			"location": "src/internal/client/dev/tracing.js:135:7",
+			"operator": "BitwiseOperator",
+			"original": "&",
+			"replacement": "|",
+			"status": "survived",
+			"coveringTests": 3,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Only changes the kind shown by `$inspect.trace`; its output is implementation-defined (Annex E, 06-props)."
+			}
+		},
+		{
+			"id": "src/internal/client/dev/tracing.js:156:6:ConditionalFalse",
+			"location": "src/internal/client/dev/tracing.js:156:7",
+			"operator": "ConditionalFalse",
+			"original": "!effect_tracking()",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 7
+		},
+		{
+			"id": "src/internal/client/dev/tracing.js:171:3:RemoveCall",
+			"location": "src/internal/client/dev/tracing.js:171:4",
+			"operator": "RemoveCall",
+			"original": "untrack(() => {\n\t\t\t\tfor (const [signal, traces] of entries) {\n\t\t\t\t\tlog_entry(signal, traces, run, since);\n\t\t\t\t}\n\t\t\t});",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 3,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Removes the output of `$inspect.trace`, which is implementation-defined (Annex E, 06-props); the traced function still runs the same way."
+			}
+		},
+		{
+			"id": "src/internal/client/dev/tracing.js:196:1:RemoveAssignment",
+			"location": "src/internal/client/dev/tracing.js:196:2",
+			"operator": "RemoveAssignment",
+			"original": "source.label = label;",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 224
+		},
+		{
+			"id": "src/internal/client/dom/blocks/await.js:57:2:RemoveAssignment",
+			"location": "src/internal/client/dom/blocks/await.js:57:3",
+			"operator": "RemoveAssignment",
+			"original": "error.label = '{#await ...} error';",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 1
+		},
+		{
+			"id": "src/internal/client/dom/blocks/boundary.js:430:11:MethodExpression",
+			"location": "src/internal/client/dom/blocks/boundary.js:430:12",
+			"operator": "MethodExpression",
+			"original": "push",
+			"replacement": "unshift",
+			"status": "survived",
+			"coveringTests": 15,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "async.pending.effects-deferred",
+				"facet": "the order in which several effects deferred while a boundary was pending run when it resolves",
+				"confidence": "high",
+				"note": "No test observes the relative order of two deferred effects."
+			}
+		},
+		{
+			"id": "src/internal/client/dom/blocks/boundary.js:448:31:RemoveCall",
+			"location": "src/internal/client/dom/blocks/boundary.js:448:32",
+			"operator": "RemoveCall",
+			"original": "pop_renderer(previous_renderer);",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 168
+		},
+		{
+			"id": "src/internal/client/dom/blocks/boundary.js:479:7:ConditionalFalse",
+			"location": "src/internal/client/dom/blocks/boundary.js:479:8",
+			"operator": "ConditionalFalse",
+			"original": "pending.size === 0",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 170
+		},
+		{
+			"id": "src/internal/client/dom/blocks/boundary.js:505:38:BooleanLiteral",
+			"location": "src/internal/client/dom/blocks/boundary.js:505:39",
+			"operator": "BooleanLiteral",
+			"original": "true",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 6,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Without the flag more microtasks are queued, but each sets the same count, and setting a source to an equal value notifies nothing."
+			}
+		},
+		{
+			"id": "src/internal/client/dom/blocks/each.js:300:26:ConditionalFalse",
+			"location": "src/internal/client/dom/blocks/each.js:300:27",
+			"operator": "ConditionalFalse",
+			"original": "custom_renderers_flag",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 141
+		},
+		{
+			"id": "src/internal/client/dom/blocks/each.js:435:8:ConditionalNegation",
+			"location": "src/internal/client/dom/blocks/each.js:435:9",
+			"operator": "ConditionalNegation",
+			"original": "defer",
+			"replacement": "!(defer)",
+			"status": "survived",
+			"coveringTests": 134
+		},
+		{
+			"id": "src/internal/client/dom/blocks/html.js:43:12:OptionalChaining",
+			"location": "src/internal/client/dom/blocks/html.js:43:13",
+			"operator": "OptionalChaining",
+			"original": "?.",
+			"replacement": "",
+			"status": "survived",
+			"coveringTests": 2
+		},
+		{
+			"id": "src/internal/client/dom/blocks/html.js:97:14:ConditionalFalse",
+			"location": "src/internal/client/dom/blocks/html.js:97:15",
+			"operator": "ConditionalFalse",
+			"original": "DEV",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 36
+		},
+		{
+			"id": "src/internal/client/dom/blocks/html.js:167:7:LogicalOperator",
+			"location": "src/internal/client/dom/blocks/html.js:167:8",
+			"operator": "LogicalOperator",
+			"original": "&&",
+			"replacement": "||",
+			"status": "survived",
+			"coveringTests": 29
+		},
+		{
+			"id": "src/internal/client/dom/blocks/html.js:178:32:ConditionalFalse",
+			"location": "src/internal/client/dom/blocks/html.js:178:33",
+			"operator": "ConditionalFalse",
+			"original": "mathml",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 25
+		},
+		{
+			"id": "src/internal/client/dom/blocks/slot.js:31:19:ConstantReplacement",
+			"location": "src/internal/client/dom/blocks/slot.js:31:20",
+			"operator": "ConstantReplacement",
+			"original": "1",
+			"replacement": "0",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/client/dom/css.js:33:7:ConditionalNegation",
+			"location": "src/internal/client/dom/css.js:33:8",
+			"operator": "ConditionalNegation",
+			"original": "DEV",
+			"replacement": "!(DEV)",
+			"status": "survived",
+			"coveringTests": 16
+		},
+		{
+			"id": "src/internal/client/dom/elements/attributes.js:57:17:ConditionalTrue",
+			"location": "src/internal/client/dom/elements/attributes.js:57:18",
+			"operator": "ConditionalTrue",
+			"original": "IS_XHTML",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 328
+		},
+		{
+			"id": "src/internal/client/dom/elements/attributes.js:58:18:ConditionalTrue",
+			"location": "src/internal/client/dom/elements/attributes.js:58:19",
+			"operator": "ConditionalTrue",
+			"original": "IS_XHTML",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 328
+		},
+		{
+			"id": "src/internal/client/dom/elements/attributes.js:344:3:LogicalOperator#1",
+			"location": "src/internal/client/dom/elements/attributes.js:344:4",
+			"operator": "LogicalOperator",
+			"original": "&&",
+			"replacement": "||",
+			"status": "survived",
+			"coveringTests": 115
+		},
+		{
+			"id": "src/internal/client/dom/elements/attributes.js:344:3:LogicalOperator",
+			"location": "src/internal/client/dom/elements/attributes.js:344:4",
+			"operator": "LogicalOperator",
+			"original": "&&",
+			"replacement": "||",
+			"status": "survived",
+			"coveringTests": 115
+		},
+		{
+			"id": "src/internal/client/dom/elements/attributes.js:431:5:RemoveAssignment",
+			"location": "src/internal/client/dom/elements/attributes.js:431:6",
+			"operator": "RemoveAssignment",
+			"original": "current[event_handle_key] = null;",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 6,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "event.spread.handler",
+				"facet": "a non-delegated spread event handler that is removed and later added again",
+				"confidence": "low"
+			}
+		},
+		{
+			"id": "src/internal/client/dom/elements/attributes.js:508:34:ConditionalTrue",
+			"location": "src/internal/client/dom/elements/attributes.js:508:35",
+			"operator": "ConditionalTrue",
+			"original": "use_default",
+			"replacement": "true",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/client/dom/elements/attributes.js:520:9:EqualityOperator",
+			"location": "src/internal/client/dom/elements/attributes.js:520:10",
+			"operator": "EqualityOperator",
+			"original": "===",
+			"replacement": "!==",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/client/dom/elements/attributes.js:732:56:StringLiteral",
+			"location": "src/internal/client/dom/elements/attributes.js:732:57",
+			"operator": "StringLiteral",
+			"original": "' '",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 1
+		},
+		{
+			"id": "src/internal/client/dom/elements/bindings/input.js:54:25:EqualityOperator",
+			"location": "src/internal/client/dom/elements/bindings/input.js:54:26",
+			"operator": "EqualityOperator",
+			"original": "===",
+			"replacement": "!==",
+			"status": "survived",
+			"coveringTests": 12
+		},
+		{
+			"id": "src/internal/client/dom/elements/bindings/input.js:55:5:RemoveAssignment",
+			"location": "src/internal/client/dom/elements/bindings/input.js:55:6",
+			"operator": "RemoveAssignment",
+			"original": "input.selectionStart = new_length;",
+			"replacement": ";",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/client/dom/elements/bindings/select.js:136:6:ConditionalFalse",
+			"location": "src/internal/client/dom/elements/bindings/select.js:136:7",
+			"operator": "ConditionalFalse",
+			"original": "entries.every(is_selectedcontent_mutation)",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 4
+		},
+		{
+			"id": "src/internal/client/dom/elements/bindings/select.js:139:38:BooleanLiteral",
+			"location": "src/internal/client/dom/elements/bindings/select.js:139:39",
+			"operator": "BooleanLiteral",
+			"original": "false",
+			"replacement": "true",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/client/dom/elements/bindings/size.js:54:6:RemoveCall",
+			"location": "src/internal/client/dom/elements/bindings/size.js:54:7",
+			"operator": "RemoveCall",
+			"original": "ResizeObserverSingleton.entries.set(entry.target, entry);",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 3,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "`ResizeObserverSingleton.entries` is written but never read."
+			}
+		},
+		{
+			"id": "src/internal/client/dom/elements/bindings/window.js:48:31:ConstantReplacement",
+			"location": "src/internal/client/dom/elements/bindings/window.js:48:32",
+			"operator": "ConstantReplacement",
+			"original": "100",
+			"replacement": "101",
+			"status": "survived",
+			"coveringTests": 1
+		},
+		{
+			"id": "src/internal/client/dom/elements/class.js:54:7:EqualityOperator",
+			"location": "src/internal/client/dom/elements/class.js:54:8",
+			"operator": "EqualityOperator",
+			"original": "==",
+			"replacement": "!=",
+			"status": "survived",
+			"coveringTests": 19,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "The previous directive object is never null on this branch, and toggling a class to the state it already has changes nothing."
+			}
+		},
+		{
+			"id": "src/internal/client/dom/elements/custom-element.js:136:9:ConditionalTrue",
+			"location": "src/internal/client/dom/elements/custom-element.js:136:10",
+			"operator": "ConditionalTrue",
+			"original": "!(key in this.$$d) && this[key] !== undefined",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 45
+		},
+		{
+			"id": "src/internal/client/dom/elements/customizable-select.js:37:6:ConditionalNegation",
+			"location": "src/internal/client/dom/elements/customizable-select.js:37:7",
+			"operator": "ConditionalNegation",
+			"original": "!select",
+			"replacement": "!(!select)",
+			"status": "no-coverage",
+			"coveringTests": 0,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "html.customizable-select.selectedcontent",
+				"facet": "a `selectedcontent` element outside a `select`",
+				"harnessLimit": true,
+				"confidence": "high",
+				"note": "Only runs on a host that supports customizable select elements, which the DOM of the harness does not."
+			}
+		},
+		{
+			"id": "src/internal/client/dom/elements/customizable-select.js:54:81:BooleanLiteral",
+			"location": "src/internal/client/dom/elements/customizable-select.js:54:82",
+			"operator": "BooleanLiteral",
+			"original": "true",
+			"replacement": "false",
+			"status": "no-coverage",
+			"coveringTests": 0,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "html.customizable-select.selectedcontent",
+				"facet": "the clone of the selected option is deep (`cloneNode(true)`) when the selection changes",
+				"harnessLimit": true,
+				"confidence": "high",
+				"note": "Only runs on a host that supports customizable select elements; the DOM of the harness (jsdom) does not, so no test can reach it."
+			}
+		},
+		{
+			"id": "src/internal/client/dom/elements/customizable-select.js:92:4:RemoveCall",
+			"location": "src/internal/client/dom/elements/customizable-select.js:92:5",
+			"operator": "RemoveCall",
+			"original": "reset(element);",
+			"replacement": ";",
+			"status": "no-coverage",
+			"coveringTests": 0,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "html.customizable-select.selectedcontent",
+				"facet": "hydration of the rich content of an `option`",
+				"harnessLimit": true,
+				"confidence": "high",
+				"note": "Only runs on a host that supports customizable select elements, which the DOM of the harness does not."
+			}
+		},
+		{
+			"id": "src/internal/client/dom/elements/events.js:265:9:ConditionalFalse",
+			"location": "src/internal/client/dom/elements/events.js:265:10",
+			"operator": "ConditionalFalse",
+			"original": "counts.size === 0",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 2439
+		},
+		{
+			"id": "src/internal/client/dom/elements/events.js:301:5:ConditionalFalse",
+			"location": "src/internal/client/dom/elements/events.js:301:6",
+			"operator": "ConditionalFalse",
+			"original": "was_stopped && event[propagation_stopped_at] === handler_element",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 1511,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "event.delegate.stop",
+				"facet": "a delegated handler that stopped propagation is not run again by a second listener at the same root",
+				"confidence": "low"
+			}
+		},
+		{
+			"id": "src/internal/client/dom/elements/events.js:363:23:ConstantReplacement",
+			"location": "src/internal/client/dom/elements/events.js:363:24",
+			"operator": "ConstantReplacement",
+			"original": "1",
+			"replacement": "0",
+			"status": "survived",
+			"coveringTests": 26,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "event.delegate.redispatch",
+				"facet": "the same event object dispatched again at the element that has the delegated handler (the target itself)",
+				"confidence": "high",
+				"note": "The redispatch tests dispatch at a descendant of the handler element."
+			}
+		},
+		{
+			"id": "src/internal/client/dom/elements/events.js:396:1:RemoveCall",
+			"location": "src/internal/client/dom/elements/events.js:396:2",
+			"operator": "RemoveCall",
+			"original": "set_active_effect(null);",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 1474
+		},
+		{
+			"id": "src/internal/client/dom/elements/misc.js:12:5:ConditionalTrue",
+			"location": "src/internal/client/dom/elements/misc.js:12:6",
+			"operator": "ConditionalTrue",
+			"original": "value",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 1,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "attr.runtime.autofocus",
+				"facet": "an `autofocus` attribute whose value is falsy (the element must not be focused)",
+				"confidence": "high",
+				"note": "The only test sets a truthy value."
+			}
+		},
+		{
+			"id": "src/internal/client/dom/elements/misc.js:39:5:ConditionalTrue",
+			"location": "src/internal/client/dom/elements/misc.js:39:6",
+			"operator": "ConditionalTrue",
+			"original": "!listening_to_form_reset",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 163
+		},
+		{
+			"id": "src/internal/client/dom/elements/transitions.js:31:1:RemoveEarlyExit",
+			"location": "src/internal/client/dom/elements/transitions.js:31:2",
+			"operator": "RemoveEarlyExit",
+			"original": "if (style === 'offset') return 'cssOffset';",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 69
+		},
+		{
+			"id": "src/internal/client/dom/hydration.js:127:32:StringLiteral",
+			"location": "src/internal/client/dom/hydration.js:127:33",
+			"operator": "StringLiteral",
+			"original": "''",
+			"replacement": "\"__mutant__\"",
+			"status": "survived",
+			"coveringTests": 2150
+		},
+		{
+			"id": "src/internal/client/dom/operations.js:60:5:ConditionalNegation",
+			"location": "src/internal/client/dom/operations.js:60:6",
+			"operator": "ConditionalNegation",
+			"original": "is_extensible(element_prototype)",
+			"replacement": "!(is_extensible(element_prototype))",
+			"status": "survived",
+			"coveringTests": 2745,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "low",
+				"note": "The prototype caches only speed up lookups; a missing cache entry and the default value are treated the same."
+			}
+		},
+		{
+			"id": "src/internal/client/dom/operations.js:277:9:ConditionalNegation",
+			"location": "src/internal/client/dom/operations.js:277:10",
+			"operator": "ConditionalNegation",
+			"original": "child !== null",
+			"replacement": "!(child !== null)",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/client/dom/operations.js:320:3:SwapBranches",
+			"location": "src/internal/client/dom/operations.js:320:4",
+			"operator": "SwapBranches",
+			"original": " document.createElement(tag, { is }) : document.createElement(tag)",
+			"replacement": " document.createElement(tag) : document.createElement(tag, { is })",
+			"status": "survived",
+			"coveringTests": 2403
+		},
+		{
+			"id": "src/internal/client/dom/operations.js:370:27:ConditionalFalse",
+			"location": "src/internal/client/dom/operations.js:370:28",
+			"operator": "ConditionalFalse",
+			"original": "(text.nodeValue).length < 65536",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 815,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Merging adjacent text nodes during hydration only matters for texts of 65536 characters or more, which the HTML parser of a browser splits; parsed markup otherwise has no adjacent text nodes."
+			}
+		},
+		{
+			"id": "src/internal/client/dom/operations.js:510:5:ConditionalFalse",
+			"location": "src/internal/client/dom/operations.js:510:6",
+			"operator": "ConditionalFalse",
+			"original": "current_renderer",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 1
+		},
+		{
+			"id": "src/internal/client/dom/operations.js:612:42:StringLiteral",
+			"location": "src/internal/client/dom/operations.js:612:43",
+			"operator": "StringLiteral",
+			"original": "'defaultChecked'",
+			"replacement": "''",
+			"status": "no-coverage",
+			"coveringTests": 0,
+			"triage": {
+				"verdict": "gap",
+				"facet": "`defaultChecked` of an `input` rendered by a custom renderer",
+				"confidence": "high",
+				"note": "No requirement or test covers how `defaultChecked` reaches a custom renderer."
+			}
+		},
+		{
+			"id": "src/internal/client/dom/operations.js:728:2:RemoveCall",
+			"location": "src/internal/client/dom/operations.js:728:3",
+			"operator": "RemoveCall",
+			"original": "e.custom_renderer_unsupported_operation('dispatchEvent');",
+			"replacement": ";",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/client/dom/template.js:90:3:ConditionalTrue",
+			"location": "src/internal/client/dom/template.js:90:4",
+			"operator": "ConditionalTrue",
+			"original": "use_import_node || is_firefox",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 2376
+		},
+		{
+			"id": "src/internal/client/dom/template.js:208:6:ConditionalBoundary",
+			"location": "src/internal/client/dom/template.js:208:7",
+			"operator": "ConditionalBoundary",
+			"original": ">",
+			"replacement": ">=",
+			"status": "survived",
+			"coveringTests": 81
+		},
+		{
+			"id": "src/internal/client/dom/template.js:320:48:StringLiteral",
+			"location": "src/internal/client/dom/template.js:320:49",
+			"operator": "StringLiteral",
+			"original": "''",
+			"replacement": "\"__mutant__\"",
+			"status": "survived",
+			"coveringTests": 1,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "The `textContent` of a `script` element is never null."
+			}
+		},
+		{
+			"id": "src/internal/client/dom/template.js:326:6:ConditionalFalse",
+			"location": "src/internal/client/dom/template.js:326:7",
+			"operator": "ConditionalFalse",
+			"original": "is_fragment ? get_last_child(node) === script : node === script",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 1,
+			"triage": {
+				"verdict": "gap",
+				"facet": "removing or moving a block whose content ends with a `script` element that the client re-created so that it runs",
+				"confidence": "high",
+				"note": "No requirement covers the cloning of `script` elements by the client."
+			}
+		},
+		{
+			"id": "src/internal/client/error-handling.js:47:5:ConditionalFalse",
+			"location": "src/internal/client/error-handling.js:47:6",
+			"operator": "ConditionalFalse",
+			"original": "error === HYDRATION_ERROR",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 94
+		},
+		{
+			"id": "src/internal/client/error-handling.js:93:14:ConditionalNegation",
+			"location": "src/internal/client/error-handling.js:93:15",
+			"operator": "ConditionalNegation",
+			"original": "is_firefox",
+			"replacement": "!(is_firefox)",
+			"status": "survived",
+			"coveringTests": 46
+		},
+		{
+			"id": "src/internal/client/error-handling.js:122:25:StringLiteral",
+			"location": "src/internal/client/error-handling.js:122:26",
+			"operator": "StringLiteral",
+			"original": "'stack'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 37
+		},
+		{
+			"id": "src/internal/client/proxy.js:141:9:ConditionalFalse",
+			"location": "src/internal/client/proxy.js:141:10",
+			"operator": "ConditionalFalse",
+			"original": "DEV && typeof prop === 'string'",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 1
+		},
+		{
+			"id": "src/internal/client/proxy.js:141:32:StringLiteral",
+			"location": "src/internal/client/proxy.js:141:33",
+			"operator": "StringLiteral",
+			"original": "'string'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 1
+		},
+		{
+			"id": "src/internal/client/proxy.js:250:6:LogicalOperator",
+			"location": "src/internal/client/proxy.js:250:7",
+			"operator": "LogicalOperator",
+			"original": "||",
+			"replacement": "&&",
+			"status": "survived",
+			"coveringTests": 140
+		},
+		{
+			"id": "src/internal/client/reactivity/async.js:283:8:EqualityOperator",
+			"location": "src/internal/client/reactivity/async.js:283:9",
+			"operator": "EqualityOperator",
+			"original": "!==",
+			"replacement": "===",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/client/reactivity/batch.js:558:4:RemoveCall",
+			"location": "src/internal/client/reactivity/batch.js:558:5",
+			"operator": "RemoveCall",
+			"original": "source_stacks.add(value);",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 118,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Collects stack traces for the extra development output of `effect_update_depth_exceeded`, which is implementation-defined (Annex E, 05-derived-effects)."
+			}
+		},
+		{
+			"id": "src/internal/client/reactivity/batch.js:583:23:ConstantReplacement",
+			"location": "src/internal/client/reactivity/batch.js:583:24",
+			"operator": "ConstantReplacement",
+			"original": "1000",
+			"replacement": "1001",
+			"status": "survived",
+			"coveringTests": 1729
+		},
+		{
+			"id": "src/internal/client/reactivity/batch.js:767:4:RemoveEarlyExit",
+			"location": "src/internal/client/reactivity/batch.js:767:5",
+			"operator": "RemoveEarlyExit",
+			"original": "if ((flags & DERIVED) !== 0) {\n\t\t\t\t\tif ((flags & CLEAN) !== 0) set_signal_status(reaction, MAYBE_DIRTY);\n\t\t\t\t\tvalues.add(/** @type {Derived} */ (reaction));\n\t\t\t\t\tcontinue;\n\t\t\t\t}",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 90,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "async.batch.independent",
+				"facet": "effects that depend on a committed source through a derived are re-validated in a batch that is still pending",
+				"confidence": "low",
+				"note": "Needs two overlapping batches where the pending one has an effect reading the changed state only through a derived."
+			}
+		},
+		{
+			"id": "src/internal/client/reactivity/batch.js:778:15:BitwiseOperator#1",
+			"location": "src/internal/client/reactivity/batch.js:778:16",
+			"operator": "BitwiseOperator",
+			"original": "|",
+			"replacement": "&",
+			"status": "survived",
+			"coveringTests": 90,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "async.batch.independent",
+				"facet": "effects that are paused by an outro (inert) or eager effects are not re-validated when another batch commits",
+				"confidence": "low",
+				"note": "Re-validated effects only re-run when the versions of their dependencies differ, so the extra scheduling may be unobservable."
+			}
+		},
+		{
+			"id": "src/internal/client/reactivity/batch.js:992:7:ConditionalTrue",
+			"location": "src/internal/client/reactivity/batch.js:992:8",
+			"operator": "ConditionalTrue",
+			"original": "previous === undefined && source.v !== UNINITIALIZED",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 1737,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "async.batch.overlap",
+				"facet": "the value that teardowns and other batches see for a source that a later batch also wrote",
+				"confidence": "low",
+				"note": "The branch only differs when the later batch already recorded a previous value for the source."
+			}
+		},
+		{
+			"id": "src/internal/client/reactivity/batch.js:1117:20:ConditionalBoundary",
+			"location": "src/internal/client/reactivity/batch.js:1117:21",
+			"operator": "ConditionalBoundary",
+			"original": "<",
+			"replacement": "<=",
+			"status": "survived",
+			"coveringTests": 145,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Batch ids are unique and the batch itself is skipped, so `<` and `<=` never differ."
+			}
+		},
+		{
+			"id": "src/internal/client/reactivity/batch.js:1198:43:ConstantReplacement",
+			"location": "src/internal/client/reactivity/batch.js:1198:44",
+			"operator": "ConstantReplacement",
+			"original": "0",
+			"replacement": "1",
+			"status": "survived",
+			"coveringTests": 184,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "`decrement` is only called for effects that `increment` counted, so the default is never used."
+			}
+		},
+		{
+			"id": "src/internal/client/reactivity/batch.js:1450:4:ConditionalFalse",
+			"location": "src/internal/client/reactivity/batch.js:1450:5",
+			"operator": "ConditionalFalse",
+			"original": "(effect.f & REACTION_IS_UPDATING) !== 0",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 201
+		},
+		{
+			"id": "src/internal/client/reactivity/batch.js:1786:19:BitwiseOperator",
+			"location": "src/internal/client/reactivity/batch.js:1786:20",
+			"operator": "BitwiseOperator",
+			"original": "|",
+			"replacement": "&",
+			"status": "survived",
+			"coveringTests": 7,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "async.batch.independent",
+				"facet": "re-runs of eager block effects skip branches destroyed or paused by an earlier re-run",
+				"confidence": "low"
+			}
+		},
+		{
+			"id": "src/internal/client/reactivity/batch.js:1802:9:ConditionalTrue",
+			"location": "src/internal/client/reactivity/batch.js:1802:10",
+			"operator": "ConditionalTrue",
+			"original": "write !== undefined && write.wv > version",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 139,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "async.batch.independent",
+				"facet": "writes made by an eager block re-run that are older than the captured version",
+				"confidence": "low",
+				"note": "The recorded writes are later compared by version, so the extra entries may not change anything."
+			}
+		},
+		{
+			"id": "src/internal/client/reactivity/batch.js:1950:1:RemoveEarlyExit",
+			"location": "src/internal/client/reactivity/batch.js:1950:2",
+			"operator": "RemoveEarlyExit",
+			"original": "if (!force && (effect.f & BRANCH_EFFECT) !== 0 && (effect.f & CLEAN) !== 0) {\n\t\treturn;\n\t}",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 27
+		},
+		{
+			"id": "src/internal/client/reactivity/batch.js:1957:8:ConditionalFalse",
+			"location": "src/internal/client/reactivity/batch.js:1957:9",
+			"operator": "ConditionalFalse",
+			"original": "e !== null",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 21
+		},
+		{
+			"id": "src/internal/client/reactivity/deriveds.js:118:1:AssignmentOperator",
+			"location": "src/internal/client/reactivity/deriveds.js:118:2",
+			"operator": "AssignmentOperator",
+			"original": "|=",
+			"replacement": "&=",
+			"status": "survived",
+			"coveringTests": 144
+		},
+		{
+			"id": "src/internal/client/reactivity/deriveds.js:148:17:RemoveAssignment",
+			"location": "src/internal/client/reactivity/deriveds.js:148:18",
+			"operator": "RemoveAssignment",
+			"original": "resolver = null;",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 31
+		},
+		{
+			"id": "src/internal/client/reactivity/deriveds.js:337:34:ConstantReplacement",
+			"location": "src/internal/client/reactivity/deriveds.js:337:35",
+			"operator": "ConstantReplacement",
+			"original": "0",
+			"replacement": "1",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/client/reactivity/deriveds.js:490:44:RemoveCall",
+			"location": "src/internal/client/reactivity/deriveds.js:490:45",
+			"operator": "RemoveCall",
+			"original": "(records).delete(derived);",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 2
+		},
+		{
+			"id": "src/internal/client/reactivity/deriveds.js:526:33:LogicalOperator",
+			"location": "src/internal/client/reactivity/deriveds.js:526:34",
+			"operator": "LogicalOperator",
+			"original": "??",
+			"replacement": "&&",
+			"status": "survived",
+			"coveringTests": 15
+		},
+		{
+			"id": "src/internal/client/reactivity/effects.js:126:5:ConditionalFalse",
+			"location": "src/internal/client/reactivity/effects.js:126:6",
+			"operator": "ConditionalFalse",
+			"original": "DEV",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 2679
+		},
+		{
+			"id": "src/internal/client/reactivity/effects.js:176:4:BitwiseOperator",
+			"location": "src/internal/client/reactivity/effects.js:176:5",
+			"operator": "BitwiseOperator",
+			"original": "&",
+			"replacement": "|",
+			"status": "survived",
+			"coveringTests": 2614
+		},
+		{
+			"id": "src/internal/client/reactivity/effects.js:291:5:RemoveCall",
+			"location": "src/internal/client/reactivity/effects.js:291:6",
+			"operator": "RemoveCall",
+			"original": "destroy_effect(effect);",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 3
+		},
+		{
+			"id": "src/internal/client/reactivity/effects.js:360:4:RemoveCall",
+			"location": "src/internal/client/reactivity/effects.js:360:5",
+			"operator": "RemoveCall",
+			"original": "set_signal_status(effect, MAYBE_DIRTY);",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 36
+		},
+		{
+			"id": "src/internal/client/reactivity/effects.js:522:25:ConditionalTrue",
+			"location": "src/internal/client/reactivity/effects.js:522:26",
+			"operator": "ConditionalTrue",
+			"original": "custom_renderers_flag",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 2638
+		},
+		{
+			"id": "src/internal/client/reactivity/effects.js:531:3:RemoveAssignment",
+			"location": "src/internal/client/reactivity/effects.js:531:4",
+			"operator": "RemoveAssignment",
+			"original": "removed = true;",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 2520
+		},
+		{
+			"id": "src/internal/client/reactivity/props.js:151:2:RemoveEarlyExit",
+			"location": "src/internal/client/reactivity/props.js:151:3",
+			"operator": "RemoveEarlyExit",
+			"original": "if (target.exclude.includes(key)) return false;",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 11
+		},
+		{
+			"id": "src/internal/client/reactivity/props.js:202:4:RemoveCall",
+			"location": "src/internal/client/reactivity/props.js:202:5",
+			"operator": "RemoveCall",
+			"original": "desc.set(value);",
+			"replacement": ";",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/client/reactivity/props.js:227:6:ConditionalFalse",
+			"location": "src/internal/client/reactivity/props.js:227:7",
+			"operator": "ConditionalFalse",
+			"original": "key === STATE_SYMBOL || key === LEGACY_PROPS",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 10
+		},
+		{
+			"id": "src/internal/client/reactivity/props.js:227:6:LogicalOperator",
+			"location": "src/internal/client/reactivity/props.js:227:7",
+			"operator": "LogicalOperator",
+			"original": "||",
+			"replacement": "&&",
+			"status": "survived",
+			"coveringTests": 10
+		},
+		{
+			"id": "src/internal/client/reactivity/props.js:419:11:ReturnValue",
+			"location": "src/internal/client/reactivity/props.js:419:12",
+			"operator": "ReturnValue",
+			"original": "value",
+			"replacement": "undefined",
+			"status": "survived",
+			"coveringTests": 46
+		},
+		{
+			"id": "src/internal/client/reactivity/props.js:425:3:RemoveEarlyExit",
+			"location": "src/internal/client/reactivity/props.js:425:4",
+			"operator": "RemoveEarlyExit",
+			"original": "if ((is_destroying_effect && overridden) || (parent_effect.f & DESTROYED) !== 0) {\n\t\t\t\treturn d.v;\n\t\t\t}",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 136
+		},
+		{
+			"id": "src/internal/client/reactivity/sources.js:188:5:ConditionalFalse",
+			"location": "src/internal/client/reactivity/sources.js:188:6",
+			"operator": "ConditionalFalse",
+			"original": "DEV",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 1683
+		},
+		{
+			"id": "src/internal/client/reactivity/sources.js:226:52:ConstantReplacement",
+			"location": "src/internal/client/reactivity/sources.js:226:53",
+			"operator": "ConstantReplacement",
+			"original": "0",
+			"replacement": "1",
+			"status": "survived",
+			"coveringTests": 51,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Only changes when stack traces start being collected for the extra development output of `effect_update_depth_exceeded` (implementation-defined)."
+			}
+		},
+		{
+			"id": "src/internal/client/reactivity/store.js:161:2:RemoveAssignment",
+			"location": "src/internal/client/reactivity/store.js:161:3",
+			"operator": "RemoveAssignment",
+			"original": "legacy_is_updating_store = false;",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 34
+		},
+		{
+			"id": "src/internal/client/reactivity/store.js:222:2:RemoveAssignment",
+			"location": "src/internal/client/reactivity/store.js:222:3",
+			"operator": "RemoveAssignment",
+			"original": "is_store_binding = previous_is_store_binding;",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 124
+		},
+		{
+			"id": "src/internal/client/runtime.js:340:5:ConditionalFalse",
+			"location": "src/internal/client/runtime.js:340:6",
+			"operator": "ConditionalFalse",
+			"original": "!async_mode_flag && current_sources !== null && current_sources.has(signal)",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 67,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "state.unsafe-mutation.local",
+				"facet": "a reaction that writes a source it created during the same run, outside async mode, is not invalidated by that write",
+				"confidence": "high",
+				"note": "No test has an effect or derived that both reads and writes state it created in the same run and observes the number of runs."
+			}
+		},
+		{
+			"id": "src/internal/client/runtime.js:400:3:ConditionalFalse",
+			"location": "src/internal/client/runtime.js:400:4",
+			"operator": "ConditionalFalse",
+			"original": "b.records?.get(reaction) === record &&\n\t\t\t!(rerun && (b === view_batch || supersedes(current_batch, b)))",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 2,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "async.abort.rerun",
+				"facet": "the abort signal of a run that another batch still records is not aborted when this batch re-runs the reaction",
+				"confidence": "low"
+			}
+		},
+		{
+			"id": "src/internal/client/runtime.js:423:19:BitwiseOperator",
+			"location": "src/internal/client/runtime.js:423:20",
+			"operator": "BitwiseOperator",
+			"original": "&",
+			"replacement": "|",
+			"status": "survived",
+			"coveringTests": 10
+		},
+		{
+			"id": "src/internal/client/runtime.js:430:24:OptionalChaining#1",
+			"location": "src/internal/client/runtime.js:430:25",
+			"operator": "OptionalChaining",
+			"original": "?.",
+			"replacement": ".",
+			"status": "survived",
+			"coveringTests": 10
+		},
+		{
+			"id": "src/internal/client/runtime.js:432:5:ConditionalNegation#1",
+			"location": "src/internal/client/runtime.js:432:6",
+			"operator": "ConditionalNegation",
+			"original": "is_derived",
+			"replacement": "!(is_derived)",
+			"status": "survived",
+			"coveringTests": 10
+		},
+		{
+			"id": "src/internal/client/runtime.js:432:18:LogicalOperator",
+			"location": "src/internal/client/runtime.js:432:19",
+			"operator": "LogicalOperator",
+			"original": "||",
+			"replacement": "&&",
+			"status": "survived",
+			"coveringTests": 10,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "async.abort.rerun",
+				"facet": "the abort signal of a derived that re-runs outside a batch view, or while it is not outdated",
+				"confidence": "low"
+			}
+		},
+		{
+			"id": "src/internal/client/runtime.js:448:1:RemoveCall",
+			"location": "src/internal/client/runtime.js:448:2",
+			"operator": "RemoveCall",
+			"original": "abort_signal(reaction.ac);",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 16
+		},
+		{
+			"id": "src/internal/client/runtime.js:723:2:EqualityOperator",
+			"location": "src/internal/client/runtime.js:723:3",
+			"operator": "EqualityOperator",
+			"original": "!==",
+			"replacement": "===",
+			"status": "survived",
+			"coveringTests": 2693,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "low",
+				"note": "Toggles a fast path of dependency bookkeeping; the slow path gives the same dependencies."
+			}
+		},
+		{
+			"id": "src/internal/client/runtime.js:815:25:BitwiseOperator",
+			"location": "src/internal/client/runtime.js:815:26",
+			"operator": "BitwiseOperator",
+			"original": "&",
+			"replacement": "|",
+			"status": "survived",
+			"coveringTests": 1907
+		},
+		{
+			"id": "src/internal/client/runtime.js:946:3:LogicalOperator",
+			"location": "src/internal/client/runtime.js:946:4",
+			"operator": "LogicalOperator",
+			"original": "&&",
+			"replacement": "||",
+			"status": "survived",
+			"coveringTests": 64
+		},
+		{
+			"id": "src/internal/client/validate.js:38:4:RemoveEarlyExit",
+			"location": "src/internal/client/validate.js:38:5",
+			"operator": "RemoveEarlyExit",
+			"original": "if (ran) return;",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 7
+		},
+		{
+			"id": "src/internal/client/validate.js:44:9:BooleanLiteral",
+			"location": "src/internal/client/validate.js:44:10",
+			"operator": "BooleanLiteral",
+			"original": "true",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 7
+		},
+		{
+			"id": "src/internal/server/context.js:31:58:StringLiteral",
+			"location": "src/internal/server/context.js:31:59",
+			"operator": "StringLiteral",
+			"original": "'getContext'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 20
+		},
+		{
+			"id": "src/internal/server/crypto.js:38:14:StringLiteral",
+			"location": "src/internal/server/crypto.js:38:15",
+			"operator": "StringLiteral",
+			"original": "''",
+			"replacement": "\"__mutant__\"",
+			"status": "no-coverage",
+			"coveringTests": 0,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "api.hydratable.csp.hash",
+				"facet": "the hash computed where `Buffer` is not available",
+				"harnessLimit": true,
+				"confidence": "high",
+				"note": "Only runs on a server platform without `Buffer`; the harness runs on Node.js."
+			}
+		},
+		{
+			"id": "src/internal/server/crypto.js:40:14:ConstantReplacement",
+			"location": "src/internal/server/crypto.js:40:15",
+			"operator": "ConstantReplacement",
+			"original": "0",
+			"replacement": "1",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/server/crypto.js:41:2:RemoveAssignment",
+			"location": "src/internal/server/crypto.js:41:3",
+			"operator": "RemoveAssignment",
+			"original": "binary += String.fromCharCode(bytes[i]);",
+			"replacement": ";",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/server/dev.js:36:2:StringLiteral",
+			"location": "src/internal/server/dev.js:36:3",
+			"operator": "StringLiteral",
+			"original": "'This can cause content to shift around as the browser repairs the HTML, and will likely result in a `hydration_mismatch` warning.'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 2
+		},
+		{
+			"id": "src/internal/server/dev.js:76:13:MethodExpression",
+			"location": "src/internal/server/dev.js:76:14",
+			"operator": "MethodExpression",
+			"original": "push",
+			"replacement": "unshift",
+			"status": "survived",
+			"coveringTests": 1,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "html.placement.ssr-dev",
+				"facet": "the nesting check against ancestors further up than the parent, where the order of ancestors matters",
+				"confidence": "low"
+			}
+		},
+		{
+			"id": "src/internal/server/dev.js:82:7:ConditionalTrue",
+			"location": "src/internal/server/dev.js:82:8",
+			"operator": "ConditionalTrue",
+			"original": "message",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 1,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "html.placement.ssr-dev",
+				"facet": "no warning for a valid nesting of an element inside a non-parent ancestor in development-mode server rendering",
+				"confidence": "high",
+				"note": "Server-mode runtime warnings are only asserted by tests that list them."
+			}
+		},
+		{
+			"id": "src/internal/server/dev.js:82:7:ConditionalNegation",
+			"location": "src/internal/server/dev.js:82:8",
+			"operator": "ConditionalNegation",
+			"original": "message",
+			"replacement": "!(message)",
+			"status": "survived",
+			"coveringTests": 1
+		},
+		{
+			"id": "src/internal/server/dev.js:100:2:LogicalOperator",
+			"location": "src/internal/server/dev.js:100:3",
+			"operator": "LogicalOperator",
+			"original": "||",
+			"replacement": "&&",
+			"status": "survived",
+			"coveringTests": 1
+		},
+		{
+			"id": "src/internal/server/dev.js:100:2:EqualityOperator",
+			"location": "src/internal/server/dev.js:100:3",
+			"operator": "EqualityOperator",
+			"original": "!==",
+			"replacement": "===",
+			"status": "survived",
+			"coveringTests": 1
+		},
+		{
+			"id": "src/internal/server/hydratable.js:91:27:MethodExpression",
+			"location": "src/internal/server/hydratable.js:91:28",
+			"operator": "MethodExpression",
+			"original": "push",
+			"replacement": "unshift",
+			"status": "survived",
+			"coveringTests": 10
+		},
+		{
+			"id": "src/internal/server/hydratable.js:99:10:ConditionalFalse",
+			"location": "src/internal/server/hydratable.js:99:11",
+			"operator": "ConditionalFalse",
+			"original": "typeof fragment === 'string'",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 10
+		},
+		{
+			"id": "src/internal/server/hydratable.js:127:17:OptionalChaining",
+			"location": "src/internal/server/hydratable.js:127:18",
+			"operator": "OptionalChaining",
+			"original": "?.",
+			"replacement": ".",
+			"status": "survived",
+			"coveringTests": 4,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "low",
+				"note": "Both entries compared are always defined."
+			}
+		},
+		{
+			"id": "src/internal/server/hydratable.js:154:5:ConditionalTrue",
+			"location": "src/internal/server/hydratable.js:154:6",
+			"operator": "ConditionalTrue",
+			"original": "root_stack",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 2,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Builds the text of an error message, which is implementation-defined."
+			}
+		},
+		{
+			"id": "src/internal/server/hydratable.js:160:15:StringLiteral",
+			"location": "src/internal/server/hydratable.js:160:16",
+			"operator": "StringLiteral",
+			"original": "'<missing stack trace>'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 2
+		},
+		{
+			"id": "src/internal/server/index.js:198:7:ConditionalNegation",
+			"location": "src/internal/server/index.js:198:8",
+			"operator": "ConditionalNegation",
+			"original": "desc",
+			"replacement": "!(desc)",
+			"status": "survived",
+			"coveringTests": 20,
+			"triage": {
+				"verdict": "gap",
+				"facet": "spreading an object with accessor properties into component props in server rendering: the getter is kept, not read at spread time",
+				"confidence": "high",
+				"note": "No requirement says when the getters of a spread object are read on the server."
+			}
+		},
+		{
+			"id": "src/internal/server/index.js:201:4:RemoveAssignment",
+			"location": "src/internal/server/index.js:201:5",
+			"operator": "RemoveAssignment",
+			"original": "merged_props[key] = obj[key];",
+			"replacement": ";",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/server/index.js:213:8:ConditionalNegation",
+			"location": "src/internal/server/index.js:213:9",
+			"operator": "ConditionalNegation",
+			"original": "typeof value === 'string'",
+			"replacement": "!(typeof value === 'string')",
+			"status": "survived",
+			"coveringTests": 23
+		},
+		{
+			"id": "src/internal/server/index.js:213:44:ConditionalFalse",
+			"location": "src/internal/server/index.js:213:45",
+			"operator": "ConditionalFalse",
+			"original": "value == null",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 23
+		},
+		{
+			"id": "src/internal/server/index.js:213:65:ArithmeticOperator",
+			"location": "src/internal/server/index.js:213:66",
+			"operator": "ArithmeticOperator",
+			"original": "+",
+			"replacement": "-",
+			"status": "survived",
+			"coveringTests": 23
+		},
+		{
+			"id": "src/internal/server/index.js:280:8:ReturnValue",
+			"location": "src/internal/server/index.js:280:9",
+			"operator": "ReturnValue",
+			"original": "value",
+			"replacement": "undefined",
+			"status": "survived",
+			"coveringTests": 5,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "store.sub.assign",
+				"facet": "the value of `$name = v` used as an expression in server rendering",
+				"confidence": "high",
+				"note": "Tests only use the value of a store assignment on the client."
+			}
+		},
+		{
+			"id": "src/internal/server/index.js:292:1:RemoveCall",
+			"location": "src/internal/server/index.js:292:2",
+			"operator": "RemoveCall",
+			"original": "store_set(store, store_get(store_values, store_name, store));",
+			"replacement": ";",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/server/index.js:316:70:ConstantReplacement",
+			"location": "src/internal/server/index.js:316:71",
+			"operator": "ConstantReplacement",
+			"original": "1",
+			"replacement": "0",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/server/index.js:319:8:ReturnValue",
+			"location": "src/internal/server/index.js:319:9",
+			"operator": "ReturnValue",
+			"original": "value",
+			"replacement": "undefined",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/server/index.js:426:12:ConditionalTrue",
+			"location": "src/internal/server/index.js:426:13",
+			"operator": "ConditionalTrue",
+			"original": "then_fn !== null",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 44
+		},
+		{
+			"id": "src/internal/server/render-context.js:43:2:RemoveCall",
+			"location": "src/internal/server/render-context.js:43:3",
+			"operator": "RemoveCall",
+			"original": "await previous_render;",
+			"replacement": ";",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/server/render-context.js:85:8:ReturnValue",
+			"location": "src/internal/server/render-context.js:85:9",
+			"operator": "ReturnValue",
+			"original": "!!globalThis.process?.versions?.webcontainer",
+			"replacement": "undefined",
+			"status": "survived",
+			"coveringTests": 182,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Detects the WebContainer environment; not observable on Node.js."
+			}
+		},
+		{
+			"id": "src/internal/server/renderer.js:68:9:ReturnValue",
+			"location": "src/internal/server/renderer.js:68:10",
+			"operator": "ReturnValue",
+			"original": "this.#hashes",
+			"replacement": "undefined",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/server/renderer.js:188:83:BooleanLiteral",
+			"location": "src/internal/server/renderer.js:188:84",
+			"operator": "BooleanLiteral",
+			"original": "false",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 2331
+		},
+		{
+			"id": "src/internal/server/renderer.js:231:6:RemoveCall",
+			"location": "src/internal/server/renderer.js:231:7",
+			"operator": "RemoveCall",
+			"original": "set_ssr_context(previous_context);",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 48
+		},
+		{
+			"id": "src/internal/server/renderer.js:249:6:ConditionalTrue",
+			"location": "src/internal/server/renderer.js:249:7",
+			"operator": "ConditionalTrue",
+			"original": "context !== null && thunks.length > 1",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 59
+		},
+		{
+			"id": "src/internal/server/renderer.js:262:5:RemoveCall",
+			"location": "src/internal/server/renderer.js:262:6",
+			"operator": "RemoveCall",
+			"original": "set_ssr_context(previous_context);",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 35,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "context.get",
+				"facet": "`getContext` after an `await` of a sibling async step in server rendering: the context must be restored",
+				"confidence": "low"
+			}
+		},
+		{
+			"id": "src/internal/server/renderer.js:302:24:BooleanLiteral",
+			"location": "src/internal/server/renderer.js:302:25",
+			"operator": "BooleanLiteral",
+			"original": "false",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 1063,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "context.set",
+				"facet": "`setContext` in a component rendered inside a child renderer of server rendering (the flag that makes it throw `set_context_after_init` defaults to set)",
+				"confidence": "low",
+				"note": "Needs a component that sets context in that position on the server."
+			}
+		},
+		{
+			"id": "src/internal/server/renderer.js:375:7:ConditionalFalse",
+			"location": "src/internal/server/renderer.js:375:8",
+			"operator": "ConditionalFalse",
+			"original": "!failed_snippet",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 15
+		},
+		{
+			"id": "src/internal/server/renderer.js:482:35:MethodExpression",
+			"location": "src/internal/server/renderer.js:482:36",
+			"operator": "MethodExpression",
+			"original": "push",
+			"replacement": "unshift",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/server/renderer.js:493:46:StringLiteral",
+			"location": "src/internal/server/renderer.js:493:47",
+			"operator": "StringLiteral",
+			"original": "'<!---->'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 1
+		},
+		{
+			"id": "src/internal/server/renderer.js:575:9:ReturnValue",
+			"location": "src/internal/server/renderer.js:575:10",
+			"operator": "ReturnValue",
+			"original": "this.#out.length",
+			"replacement": "undefined",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/internal/server/renderer.js:810:6:RemoveCall",
+			"location": "src/internal/server/renderer.js:810:7",
+			"operator": "RemoveCall",
+			"original": "set_ssr_context(context);",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 2
+		},
+		{
+			"id": "src/internal/server/renderer.js:814:6:RemoveAssignment",
+			"location": "src/internal/server/renderer.js:814:7",
+			"operator": "RemoveAssignment",
+			"original": "failed_renderer.type = item.type;",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 2,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "svelte-boundary.server.failed",
+				"facet": "the `failed` snippet of a boundary rendered into the head after an error in async server rendering",
+				"confidence": "low"
+			}
+		},
+		{
+			"id": "src/internal/server/renderer.js:817:6:RemoveCall",
+			"location": "src/internal/server/renderer.js:817:7",
+			"operator": "RemoveCall",
+			"original": "failed_renderer.#out.push(BLOCK_CLOSE);",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 2,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "svelte-boundary.server.failed",
+				"facet": "the server output of a boundary whose `failed` snippet renders after an error in async rendering, then hydrated",
+				"confidence": "low",
+				"note": "The missing marker is a comment, visible only through hydration."
+			}
+		},
+		{
+			"id": "src/internal/server/renderer.js:994:35:UpdateOperator",
+			"location": "src/internal/server/renderer.js:994:36",
+			"operator": "UpdateOperator",
+			"original": "++",
+			"replacement": "--",
+			"status": "survived",
+			"coveringTests": 8
+		},
+		{
+			"id": "src/legacy/legacy-client.js:88:33:BooleanLiteral",
+			"location": "src/legacy/legacy-client.js:88:34",
+			"operator": "BooleanLiteral",
+			"original": "false",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 74
+		},
+		{
+			"id": "src/legacy/legacy-client.js:104:5:RemoveEarlyExit",
+			"location": "src/legacy/legacy-client.js:104:6",
+			"operator": "RemoveEarlyExit",
+			"original": "if (prop === LEGACY_PROPS) return true;",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 7,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "legacy.api.create-class-component",
+				"facet": "binding checks of a component created with `createClassComponent` (the props object must report the internal legacy marker)",
+				"confidence": "low"
+			}
+		},
+		{
+			"id": "src/legacy/legacy-client.js:104:9:ConditionalNegation",
+			"location": "src/legacy/legacy-client.js:104:10",
+			"operator": "ConditionalNegation",
+			"original": "prop === LEGACY_PROPS",
+			"replacement": "!(prop === LEGACY_PROPS)",
+			"status": "survived",
+			"coveringTests": 7,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "legacy.api.create-class-component",
+				"facet": "binding checks of a component created with `createClassComponent` (the props object must report the internal legacy marker)",
+				"confidence": "low"
+			}
+		},
+		{
+			"id": "src/legacy/legacy-client.js:126:19:ConditionalFalse",
+			"location": "src/legacy/legacy-client.js:126:20",
+			"operator": "ConditionalFalse",
+			"original": "options.hydrate",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 75
+		},
+		{
+			"id": "src/legacy/legacy-client.js:132:28:OptionalChaining#1",
+			"location": "src/legacy/legacy-client.js:132:29",
+			"operator": "OptionalChaining",
+			"original": "?.",
+			"replacement": ".",
+			"status": "survived",
+			"coveringTests": 74
+		},
+		{
+			"id": "src/legacy/legacy-client.js:139:7:LogicalOperator#1",
+			"location": "src/legacy/legacy-client.js:139:8",
+			"operator": "LogicalOperator",
+			"original": "||",
+			"replacement": "&&",
+			"status": "survived",
+			"coveringTests": 47
+		},
+		{
+			"id": "src/legacy/legacy-client.js:139:15:StringLiteral",
+			"location": "src/legacy/legacy-client.js:139:16",
+			"operator": "StringLiteral",
+			"original": "'$set'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 47
+		},
+		{
+			"id": "src/legacy/legacy-client.js:139:33:StringLiteral",
+			"location": "src/legacy/legacy-client.js:139:34",
+			"operator": "StringLiteral",
+			"original": "'$destroy'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 47
+		},
+		{
+			"id": "src/legacy/legacy-client.js:201:7:ConditionalTrue",
+			"location": "src/legacy/legacy-client.js:201:8",
+			"operator": "ConditionalTrue",
+			"original": "DEV",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 1
+		},
+		{
+			"id": "src/legacy/legacy-client.js:232:4:OptionalChaining",
+			"location": "src/legacy/legacy-client.js:232:5",
+			"operator": "OptionalChaining",
+			"original": "?.",
+			"replacement": ".",
+			"status": "survived",
+			"coveringTests": 2,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "legacy.api.handlers",
+				"facet": "`handlers()` with a null or undefined function among its arguments",
+				"confidence": "high",
+				"note": "The requirement says such arguments are skipped; no test passes one."
+			}
+		},
+		{
+			"id": "src/legacy/legacy-client.js:234:11:MethodExpression",
+			"location": "src/legacy/legacy-client.js:234:12",
+			"operator": "MethodExpression",
+			"original": "push",
+			"replacement": "unshift",
+			"status": "survived",
+			"coveringTests": 1
+		},
+		{
+			"id": "src/legacy/legacy-server.js:55:10:ConditionalFalse",
+			"location": "src/legacy/legacy-server.js:55:11",
+			"operator": "ConditionalFalse",
+			"original": "!async_mode_flag",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 8
+		},
+		{
+			"id": "src/legacy/legacy-server.js:61:14:ReturnValue",
+			"location": "src/legacy/legacy-server.js:61:15",
+			"operator": "ReturnValue",
+			"original": "Promise.resolve(user_result)",
+			"replacement": "undefined",
+			"status": "survived",
+			"coveringTests": 1
+		},
+		{
+			"id": "src/motion/spring.js:28:65:ConstantReplacement",
+			"location": "src/motion/spring.js:28:66",
+			"operator": "ConstantReplacement",
+			"original": "60",
+			"replacement": "61",
+			"status": "survived",
+			"coveringTests": 25
+		},
+		{
+			"id": "src/motion/spring.js:33:6:ConditionalBoundary",
+			"location": "src/motion/spring.js:33:7",
+			"operator": "ConditionalBoundary",
+			"original": "<",
+			"replacement": "<=",
+			"status": "survived",
+			"coveringTests": 25
+		},
+		{
+			"id": "src/motion/spring.js:82:30:ConstantReplacement",
+			"location": "src/motion/spring.js:82:31",
+			"operator": "ConstantReplacement",
+			"original": "0",
+			"replacement": "1",
+			"status": "survived",
+			"coveringTests": 7,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "lib.motion.spring.momentum",
+				"facet": "the initial mass recovery rate of a `spring` store before the first `set` with `hard` or `soft`",
+				"confidence": "low"
+			}
+		},
+		{
+			"id": "src/motion/spring.js:92:57:ConstantReplacement",
+			"location": "src/motion/spring.js:92:58",
+			"operator": "ConstantReplacement",
+			"original": "1",
+			"replacement": "0",
+			"status": "survived",
+			"coveringTests": 7
+		},
+		{
+			"id": "src/motion/spring.js:108:19:BooleanLiteral",
+			"location": "src/motion/spring.js:108:20",
+			"operator": "BooleanLiteral",
+			"original": "false",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 3
+		},
+		{
+			"id": "src/motion/spring.js:130:8:ConditionalFalse",
+			"location": "src/motion/spring.js:130:9",
+			"operator": "ConditionalFalse",
+			"original": "ctx.settled",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 6,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "lib.motion.spring.settle",
+				"facet": "setting a new target after a `spring` store has settled starts a new animation",
+				"confidence": "high",
+				"note": "Tests set the target again only while the spring is moving."
+			}
+		},
+		{
+			"id": "src/motion/spring.js:197:18:SwapBranches",
+			"location": "src/motion/spring.js:197:19",
+			"operator": "SwapBranches",
+			"original": " tag(state(value), 'Spring.current') : state(value)",
+			"replacement": " state(value) : tag(state(value), 'Spring.current')",
+			"status": "survived",
+			"coveringTests": 33
+		},
+		{
+			"id": "src/motion/spring.js:197:42:StringLiteral",
+			"location": "src/motion/spring.js:197:43",
+			"operator": "StringLiteral",
+			"original": "'Spring.current'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 33
+		},
+		{
+			"id": "src/motion/spring.js:204:6:ConditionalFalse",
+			"location": "src/motion/spring.js:204:7",
+			"operator": "ConditionalFalse",
+			"original": "DEV",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 33
+		},
+		{
+			"id": "src/motion/spring.js:208:22:StringLiteral",
+			"location": "src/motion/spring.js:208:23",
+			"operator": "StringLiteral",
+			"original": "'Spring.current'",
+			"replacement": "''",
+			"status": "no-coverage",
+			"coveringTests": 0,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "A development label of an internal source (implementation-defined)."
+			}
+		},
+		{
+			"id": "src/motion/tweened.js:38:3:RemoveThrow",
+			"location": "src/motion/tweened.js:38:4",
+			"operator": "RemoveThrow",
+			"original": "throw new Error('Object cannot be null');",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 1,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "lib.motion.tween.interpolate-option",
+				"facet": "the default interpolator throws when the start or target object is null",
+				"confidence": "high",
+				"note": "No requirement names the error; the throw itself is not tested."
+			}
+		},
+		{
+			"id": "src/motion/tweened.js:131:7:ConditionalBoundary",
+			"location": "src/motion/tweened.js:131:8",
+			"operator": "ConditionalBoundary",
+			"original": "<",
+			"replacement": "<=",
+			"status": "survived",
+			"coveringTests": 4
+		},
+		{
+			"id": "src/motion/tweened.js:136:4:RemoveAssignment",
+			"location": "src/motion/tweened.js:136:5",
+			"operator": "RemoveAssignment",
+			"original": "started = true;",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 4,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "lib.motion.tween.interpolate-option",
+				"facet": "the interpolator is created once when the movement starts, not again in later frames",
+				"confidence": "high",
+				"note": "Tests do not observe the intermediate values of a tween whose interpolator depends on the start value."
+			}
+		},
+		{
+			"id": "src/motion/tweened.js:198:3:RemoveCall",
+			"location": "src/motion/tweened.js:198:4",
+			"operator": "RemoveCall",
+			"original": "tag(this.#current, 'Tween.current');",
+			"replacement": ";",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/reactivity/create-subscriber.js:61:15:StringLiteral",
+			"location": "src/reactivity/create-subscriber.js:61:16",
+			"operator": "StringLiteral",
+			"original": "'createSubscriber version'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 222
+		},
+		{
+			"id": "src/reactivity/date.js:73:25:StringLiteral",
+			"location": "src/reactivity/date.js:73:26",
+			"operator": "StringLiteral",
+			"original": "'get'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 17
+		},
+		{
+			"id": "src/reactivity/date.js:98:10:ConditionalTrue",
+			"location": "src/reactivity/date.js:98:11",
+			"operator": "ConditionalTrue",
+			"original": "DEV",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 10,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "Attaches development labels in production too; labels are implementation-defined (Annex E, 20-stdlib-reactivity)."
+			}
+		},
+		{
+			"id": "src/reactivity/map.js:63:15:ConstantReplacement",
+			"location": "src/reactivity/map.js:63:16",
+			"operator": "ConstantReplacement",
+			"original": "0",
+			"replacement": "1",
+			"status": "survived",
+			"coveringTests": 26
+		},
+		{
+			"id": "src/reactivity/map.js:76:3:RemoveCall",
+			"location": "src/reactivity/map.js:76:4",
+			"operator": "RemoveCall",
+			"original": "tag(this.#version, 'SvelteMap version');",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 1,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "A development label of an internal source (implementation-defined)."
+			}
+		},
+		{
+			"id": "src/reactivity/map.js:84:3:RemoveAssignment",
+			"location": "src/reactivity/map.js:84:4",
+			"operator": "RemoveAssignment",
+			"original": "this.#size.v = super.size;",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 19
+		},
+		{
+			"id": "src/reactivity/map.js:110:8:ConditionalNegation",
+			"location": "src/reactivity/map.js:110:9",
+			"operator": "ConditionalNegation",
+			"original": "DEV",
+			"replacement": "!(DEV)",
+			"status": "survived",
+			"coveringTests": 1
+		},
+		{
+			"id": "src/reactivity/map.js:145:8:ConditionalTrue",
+			"location": "src/reactivity/map.js:145:9",
+			"operator": "ConditionalTrue",
+			"original": "DEV",
+			"replacement": "true",
+			"status": "survived",
+			"coveringTests": 13
+		},
+		{
+			"id": "src/reactivity/map.js:145:8:ConditionalNegation",
+			"location": "src/reactivity/map.js:145:9",
+			"operator": "ConditionalNegation",
+			"original": "DEV",
+			"replacement": "!(DEV)",
+			"status": "survived",
+			"coveringTests": 13
+		},
+		{
+			"id": "src/reactivity/map.js:146:5:RemoveCall",
+			"location": "src/reactivity/map.js:146:6",
+			"operator": "RemoveCall",
+			"original": "tag(s, `SvelteMap get(${label(key)})`);",
+			"replacement": ";",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/reactivity/map.js:216:5:OptionalChaining",
+			"location": "src/reactivity/map.js:216:6",
+			"operator": "OptionalChaining",
+			"original": "?.",
+			"replacement": ".",
+			"status": "survived",
+			"coveringTests": 12
+		},
+		{
+			"id": "src/reactivity/map.js:272:8:UnaryOperator",
+			"location": "src/reactivity/map.js:272:9",
+			"operator": "UnaryOperator",
+			"original": "!",
+			"replacement": "",
+			"status": "survived",
+			"coveringTests": 5,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "lib.reactivity.map.keys",
+				"facet": "reading the entries after the map was changed outside a reaction, while an earlier reader still depends on the source of an existing key",
+				"confidence": "low"
+			}
+		},
+		{
+			"id": "src/reactivity/media-query.js:17:83:StringLiteral",
+			"location": "src/reactivity/media-query.js:17:84",
+			"operator": "StringLiteral",
+			"original": "'not'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 14,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "lib.reactivity.mediaquery.normalize",
+				"facet": "a query made only of keywords that contains `not` (it must not be wrapped in parentheses)",
+				"confidence": "high",
+				"note": "Tests cover other keywords."
+			}
+		},
+		{
+			"id": "src/reactivity/set.js:56:18:ConstantReplacement",
+			"location": "src/reactivity/set.js:56:19",
+			"operator": "ConstantReplacement",
+			"original": "0",
+			"replacement": "1",
+			"status": "survived",
+			"coveringTests": 19
+		},
+		{
+			"id": "src/reactivity/set.js:58:37:UnaryOperator",
+			"location": "src/reactivity/set.js:58:38",
+			"operator": "UnaryOperator",
+			"original": "-",
+			"replacement": "",
+			"status": "survived",
+			"coveringTests": 19
+		},
+		{
+			"id": "src/reactivity/set.js:99:2:RemoveAssignment",
+			"location": "src/reactivity/set.js:99:3",
+			"operator": "RemoveAssignment",
+			"original": "inited = true;",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 24
+		},
+		{
+			"id": "src/reactivity/set.js:140:7:ConditionalNegation",
+			"location": "src/reactivity/set.js:140:8",
+			"operator": "ConditionalNegation",
+			"original": "DEV",
+			"replacement": "!(DEV)",
+			"status": "survived",
+			"coveringTests": 8
+		},
+		{
+			"id": "src/reactivity/set.js:200:2:RemoveCall",
+			"location": "src/reactivity/set.js:200:3",
+			"operator": "RemoveCall",
+			"original": "sources.clear();",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 4,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "low",
+				"note": "The sources of removed values are set to false before the map is cleared, so keeping them gives the same reads."
+			}
+		},
+		{
+			"id": "src/reactivity/url-search-params.js:40:32:StringLiteral",
+			"location": "src/reactivity/url-search-params.js:40:33",
+			"operator": "StringLiteral",
+			"original": "'SvelteURLSearchParams version'",
+			"replacement": "''",
+			"status": "survived",
+			"coveringTests": 18,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "A development label of an internal source (implementation-defined, Annex E, 20-stdlib-reactivity)."
+			}
+		},
+		{
+			"id": "src/reactivity/url-search-params.js:60:2:RemoveEarlyExit",
+			"location": "src/reactivity/url-search-params.js:60:3",
+			"operator": "RemoveEarlyExit",
+			"original": "if (this.#updating) return;",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 8,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "When the params write to their URL, the URL calls back with the same search string, and the next check returns early anyway."
+			}
+		},
+		{
+			"id": "src/reactivity/url-search-params.js:66:2:RemoveCall",
+			"location": "src/reactivity/url-search-params.js:66:3",
+			"operator": "RemoveCall",
+			"original": "check_mutation(this.#version);",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 4
+		},
+		{
+			"id": "src/reactivity/url.js:65:23:StringLiteral",
+			"location": "src/reactivity/url.js:65:24",
+			"operator": "StringLiteral",
+			"original": "'SvelteURL.hostname'",
+			"replacement": "''",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/reactivity/url.js:67:23:StringLiteral",
+			"location": "src/reactivity/url.js:67:24",
+			"operator": "StringLiteral",
+			"original": "'SvelteURL.pathname'",
+			"replacement": "''",
+			"status": "no-coverage",
+			"coveringTests": 0,
+			"triage": {
+				"verdict": "equivalent",
+				"confidence": "high",
+				"note": "A development label of an internal source (implementation-defined)."
+			}
+		},
+		{
+			"id": "src/reactivity/url.js:68:19:StringLiteral",
+			"location": "src/reactivity/url.js:68:20",
+			"operator": "StringLiteral",
+			"original": "'SvelteURL.hash'",
+			"replacement": "''",
+			"status": "no-coverage",
+			"coveringTests": 0
+		},
+		{
+			"id": "src/reactivity/url.js:96:2:RemoveCall",
+			"location": "src/reactivity/url.js:96:3",
+			"operator": "RemoveCall",
+			"original": "unchecked_set(this.#hostname, super.hostname);",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 1,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "lib.reactivity.url.component",
+				"facet": "assigning `host` re-runs the reactions that read `hostname`",
+				"confidence": "high",
+				"note": "No test assigns `host`."
+			}
+		},
+		{
+			"id": "src/reactivity/url.js:129:2:RemoveCall",
+			"location": "src/reactivity/url.js:129:3",
+			"operator": "RemoveCall",
+			"original": "unchecked_set(this.#port, super.port);",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 2
+		},
+		{
+			"id": "src/reactivity/url.js:130:2:RemoveCall",
+			"location": "src/reactivity/url.js:130:3",
+			"operator": "RemoveCall",
+			"original": "unchecked_set(this.#pathname, super.pathname);",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 2
+		},
+		{
+			"id": "src/reactivity/url.js:202:2:RemoveCall",
+			"location": "src/reactivity/url.js:202:3",
+			"operator": "RemoveCall",
+			"original": "get(this.#port);",
+			"replacement": ";",
+			"status": "survived",
+			"coveringTests": 1,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "lib.reactivity.url.composite",
+				"facet": "a reaction that read `origin` re-runs when only the port changes",
+				"confidence": "high",
+				"note": "No test changes only the port."
+			}
+		},
+		{
+			"id": "src/reactivity/url.js:203:9:ReturnValue",
+			"location": "src/reactivity/url.js:203:10",
+			"operator": "ReturnValue",
+			"original": "super.origin",
+			"replacement": "undefined",
+			"status": "survived",
+			"coveringTests": 1,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "lib.reactivity.url.component",
+				"facet": "the value of `origin`",
+				"confidence": "high",
+				"note": "The test that reads `origin` only checks that it is reactive."
+			}
+		},
+		{
+			"id": "src/reactivity/window/index.js:102:9:ReturnValue",
+			"location": "src/reactivity/window/index.js:102:10",
+			"operator": "ReturnValue",
+			"original": "() => {\n\t\t\tcancelAnimationFrame(frame);\n\t\t}",
+			"replacement": "undefined",
+			"status": "survived",
+			"coveringTests": 1,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "lib.window.scroll",
+				"facet": "the pending animation frame is cancelled when the last reader of `scrollX`/`scrollY` goes away",
+				"confidence": "low",
+				"note": "The update after the teardown has no readers."
+			}
+		},
+		{
+			"id": "src/reactivity/window/index.js:132:15:ConditionalNegation",
+			"location": "src/reactivity/window/index.js:132:16",
+			"operator": "ConditionalNegation",
+			"original": "BROWSER",
+			"replacement": "!(BROWSER)",
+			"status": "survived",
+			"coveringTests": 8
+		},
+		{
+			"id": "src/store/utils.js:18:6:ConditionalFalse",
+			"location": "src/store/utils.js:18:7",
+			"operator": "ConditionalFalse",
+			"original": "invalidate",
+			"replacement": "false",
+			"status": "survived",
+			"coveringTests": 5,
+			"triage": {
+				"verdict": "gap",
+				"requirement": "store.sub.nullish",
+				"facet": "a store subscription that changes to a nullish store invalidates the subscribers (legacy `$:` statements that read it)",
+				"confidence": "low"
+			}
+		}
+	]
+}

@@ -149,6 +149,7 @@ Because the duplicate check (step 3.e) follows the loop, the keys of all element
 - [[req:each.no-context]] An each block without a context renders the body once per element; only the index (if declared) is available to the body.
 - [[req:each.fallback]] When the list is empty and the block has an else fragment, the content MUST be the else fragment. When the list becomes non-empty, the else fragment's content MUST be removed (after its outro transitions).
 - [[req:each.context-pattern]] When the context is a destructuring pattern, each declared identifier MUST evaluate to the corresponding part of the element, with default values applied to parts that are `undefined` and rest elements collecting the remaining properties or elements. A default value MAY refer to identifiers declared earlier in the same pattern.
+- [[req:each.context-pattern.default-once]] A default value of the context pattern MUST be evaluated at most once for each element value bound to an item whose corresponding part is `undefined`, not each time the identifier is read in the body. This applies in development mode and in production mode, and on the server.
 - [[req:each.context-pattern.tdz]] As for a BindingPattern, an identifier of the context pattern is not initialized before the part of the pattern that declares it: when a default value that is evaluated refers to an identifier declared later in the same pattern (as `c` in `{ a, b = c, c }`), the evaluation MUST throw a ReferenceError during server rendering and, on the client, in development mode. In production mode on the client the value of that default is implementation-defined (Annex E). A default value that is not evaluated has no effect.
 
 > NOTE: The development-mode restriction is deliberate: the reference evaluates the identifiers eagerly, in order to detect such references, only in development mode.
@@ -184,6 +185,7 @@ An unkeyed each block uses the index as the key ([[ref:sec-eachitemkey]]). There
 - [[req:each.unkeyed.positional]] When an unkeyed each block runs again, the item at each position that existed before MUST keep its DOM nodes, and its context MUST refer to the new element at that position.
 - [[req:each.unkeyed.grow]] When the list becomes longer, new items MUST be created for the new positions, after the existing items.
 - [[req:each.unkeyed.shrink]] When the list becomes shorter, the items at the positions that no longer exist MUST be removed (after their outro transitions).
+- [[req:each.unkeyed.resume-outro]] When the list becomes longer again while the item at a position that exists again is still in the DOM because its outro transitions are running, the outro of that item MUST be aborted and the item reused (its DOM nodes are kept, and its context refers to the new element at that position); the items at positions that still do not exist finish their outro.
 
 #### Transitions {#sec-each-block-transitions}
 

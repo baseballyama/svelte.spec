@@ -66,6 +66,7 @@ The first part is resolved as an identifier reference in the scope of the elemen
 When the target of a transition directive is created on the client, the implementation performs CreateTransitionManager ([[ref:sec-createtransitionmanager]]) for the directive. The function reference and the parameters expression are not evaluated at that point:
 
 - [[req:transition.name.lazy]] The function reference of a transition directive MUST be evaluated each time a transition configuration is requested ([[ref:sec-gettransitionconfiguration]]), not when the element is created. Reassigning the variable it refers to changes the function used by later transitions of the same element.
+- [[req:transition.params.lazy]] The parameters expression of a transition directive MUST likewise be evaluated each time a transition configuration is requested, with the values that the state it reads has in the flush that requests the transition, not when the element is created. This holds also when it reads state that nothing has read before, such as a `$derived` of a component whose content is being removed.
 
 ## Runtime semantics: server {#sec-transition-directive-server}
 

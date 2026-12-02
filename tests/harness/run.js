@@ -2,8 +2,8 @@
 /**
  * Conformance test runner.
  *
- *   node tests/harness/run.js [filters...] [--adapter path] [--bail] [--json out.json] [--verbose]
- *                             [--workers n]
+ *   node tests/harness/run.js [filters...] [--adapter path] [--level language|diagnostic|reference]
+ *                             [--bail] [--json out.json] [--verbose] [--workers n]
  *
  * Filters are substrings matched against `tests/suite/<test>` paths. See tests/harness/README.md.
  */
@@ -15,7 +15,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { loadAdapter } from './adapter.js';
 import { installHooks, withGraph } from './hooks.js';
-import { validateTest } from './api.js';
+import { LEVELS, validateTest } from './api.js';
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const TESTS_ROOT = path.resolve(HARNESS_DIR, '..');
@@ -27,6 +27,7 @@ const { values: args, positionals: filters } = parseArgs({
 	allowPositionals: true,
 	options: {
 		adapter: { type: 'string', default: path.join(TESTS_ROOT, 'adapters', 'reference.js') },
+		level: { type: 'string', default: 'reference' },
 		bail: { type: 'boolean', default: false },
 		json: { type: 'string' },
 		verbose: { type: 'boolean', short: 'v', default: false },
@@ -37,9 +38,15 @@ const { values: args, positionals: filters } = parseArgs({
 
 if (args.help) {
 	console.log(
-		'usage: node tests/harness/run.js [filters...] [--adapter path] [--bail] [--json out.json] [--verbose] [--workers n]'
+		'usage: node tests/harness/run.js [filters...] [--adapter path] [--level language|diagnostic|reference] [--bail] [--json out.json] [--verbose] [--workers n]'
 	);
 	process.exit(0);
+}
+
+const level = /** @type {import('./api.js').ConformanceLevel} */ (args.level);
+if (!LEVELS.includes(level)) {
+	console.error(`--level must be one of ${LEVELS.join(', ')} (got ${JSON.stringify(args.level)})`);
+	process.exit(2);
 }
 
 const color = process.stdout.isTTY && !process.env.NO_COLOR;
@@ -110,7 +117,7 @@ function matches(id) {
 const ids = discover().filter(matches);
 
 /**
- * @typedef {{ mode: string, status: 'pass' | 'fail', error?: string, duration: number }} ModeResult
+ * @typedef {{ mode: string, status: 'pass' | 'fail' | 'skip', error?: string, duration: number }} ModeResult
  * @typedef {{ id: string, results: ModeResult[], output: string[] }} TestResult
  */
 
@@ -125,6 +132,16 @@ for (const id of ids) {
 		const def = (await import(withGraph(pathToFileURL(path.join(dir, 'test.js')).href, 'server'))).default;
 		const problems = validateTest(def);
 		if (problems.length) throw new Error(`Invalid test definition:\n  - ${problems.join('\n  - ')}`);
+		if (LEVELS.indexOf(def.level ?? 'language') > LEVELS.indexOf(level)) {
+			// the test exercises only requirements of a stricter level than the one being run
+			results.set(id, {
+				id,
+				results: [{ mode: def.kind, status: 'skip', error: `level ${def.level}`, duration: 0 }],
+				output: []
+			});
+			if (args.verbose) console.log(`${dim('SKIP ')} ${id} ${dim(`(level ${def.level}, running at level ${level})`)}`);
+			continue;
+		}
 		const modes = def.modes?.length ?? 3;
 		runnable.push({
 			id,
@@ -256,6 +273,7 @@ function run_worker(tests, dev) {
 			adapter: adapter_path,
 			dev,
 			verbose: args.verbose,
+			level,
 			tests: queue.map(({ id, dir }) => ({ id, dir }))
 		});
 	});
@@ -290,6 +308,10 @@ let pass = 0;
 let fail = 0;
 let xfail = 0;
 let xpass = 0;
+let skip = 0;
+// Expected failures are recorded against the reference level. At a weaker level an assertion an
+// entry is about may be relaxed, so a listed test that passes is reported but is not an error.
+let xpass_relaxed = 0;
 /** @type {string[]} */
 const failures = [];
 /** @type {any[]} */
@@ -301,8 +323,14 @@ for (const id of ids) {
 	for (const r of result.results) {
 		const reason = xfail_reason(id, r.mode);
 		let status;
-		if (r.status === 'pass') {
-			if (reason) {
+		if (r.status === 'skip') {
+			skip++;
+			status = 'skip';
+		} else if (r.status === 'pass') {
+			if (reason && level !== 'reference') {
+				xpass_relaxed++;
+				status = 'xpass-relaxed';
+			} else if (reason) {
 				xpass++;
 				status = 'xpass';
 				failures.push(`${red('STALE XFAIL')} ${id} [${r.mode}]\n    passes but is listed in ${path.relative(REPO_ROOT, xfail_file)} (${reason}); remove the entry`);
@@ -322,7 +350,14 @@ for (const id of ids) {
 			}
 			failures.push(text);
 		}
-		json_results.push({ test: id, mode: r.mode, status, duration: r.duration, error: r.error, xfailReason: reason });
+		json_results.push({
+			test: id,
+			mode: r.mode,
+			status,
+			duration: r.duration,
+			error: status === 'skip' ? undefined : r.error,
+			xfailReason: reason
+		});
 	}
 }
 
@@ -347,12 +382,14 @@ const summary = [
 	fail ? red(`${fail} failed`) : `${fail} failed`,
 	xfail ? yellow(`${xfail} expected failures`) : null,
 	xpass ? red(`${xpass} stale expected failures`) : null,
+	xpass_relaxed ? `${xpass_relaxed} expected failures passing at level ${level}` : null,
+	skip ? dim(`${skip} skipped (stricter level)`) : null,
 	not_run ? yellow(`${not_run} not run`) : null
 ]
 	.filter(Boolean)
 	.join(', ');
 console.log(
-	`${adapter.name}${adapter.version ? ` ${adapter.version}` : ''}: ${ids.length} tests, ${summary} ${dim(`(${((Date.now() - started) / 1000).toFixed(2)}s)`)}`
+	`${adapter.name}${adapter.version ? ` ${adapter.version}` : ''} [level ${level}]: ${ids.length} tests, ${summary} ${dim(`(${((Date.now() - started) / 1000).toFixed(2)}s)`)}`
 );
 
 if (args.json) {
@@ -362,7 +399,8 @@ if (args.json) {
 		JSON.stringify(
 			{
 				adapter: { name: adapter.name, version: adapter.version ?? null, packageName: adapter.packageName },
-				summary: { tests: ids.length, pass, fail, xfail, xpass, notRun: not_run },
+				level,
+				summary: { tests: ids.length, pass, fail, xfail, xpass, xpassRelaxed: xpass_relaxed, skip, notRun: not_run },
 				results: json_results
 			},
 			null,

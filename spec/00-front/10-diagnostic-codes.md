@@ -9,6 +9,12 @@ This document identifies every diagnostic by a **code**. Codes are normative; th
 
 There are four kinds of diagnostics: compile errors, compile warnings, runtime errors and runtime warnings. In addition, a few clauses require development-mode diagnostics that are reported through other channels ([[ref:sec-diagnostic-codes-other]]).
 
+That a compile error occurs, and that a runtime error is thrown, belong to the language level; codes, warnings and the requirements of this clause belong to the diagnostic level ([[ref:sec-conformance-levels-assignment]]). An implementation with language conformance therefore need not report codes at all, and need not report warnings.
+
+## Codes not defined by this document {#sec-diagnostic-codes-implementation}
+
+At the language and diagnostic levels, an implementation may report compile warnings and emit runtime warnings of its own, provided their codes are not codes that this document defines (Annex C): a warning with a code this document defines is reported exactly where this document requires it ([[ref:conformance.compiler.no-other-warnings]], [[ref:conformance.runtime.no-other-warnings]]). At the reference level, no such warning is reported ([[ref:conformance.compiler.no-implementation-warnings]], [[ref:conformance.runtime.no-implementation-warnings]]).
+
 ## Compile errors {#sec-diagnostic-codes-compile-errors}
 
 A **compile error** is the rejection of a component or Svelte module by the compiler. It is either a syntax error ([[ref:sec-grammar-notation-syntax-errors]]) or an early error. When a component is rejected, no compiled output is produced.
@@ -59,6 +65,6 @@ A clause that requires a runtime warning states whether it is development-only. 
 
 ## Other development-mode diagnostics {#sec-diagnostic-codes-other}
 
-Some diagnostics are neither thrown nor emitted with `console.warn`. They have a code, and the clause that requires them specifies how they are reported. The only such diagnostic is `node_invalid_placement_ssr` in server rendering of code compiled with `dev: true`: it is written to `console.error`, and the server rendering adds to its head output a `script` element that logs the same message on the client ([[ref:html.placement.ssr-dev]]). It is part of the dev-diagnostics profile, and it changes the `head` of the server rendering only in development mode.
+Some diagnostics are neither thrown nor emitted with `console.warn`. They have a code, and the clause that requires them specifies how they are reported. The only such diagnostic is `node_invalid_placement_ssr` in server rendering of code compiled with `dev: true`: it is written to `console.error`, and the server rendering adds to its head output a `script` element that logs the same message on the client ([[ref:html.placement.ssr-dev]]). It is part of the dev-diagnostics profile, and it changes the `head` of the server rendering only in development mode. Being a diagnostic, it belongs to the diagnostic level, including the `script` element it adds to the head ([[ref:sec-conformance-levels-assignment]]).
 
 > NOTE: The compile warning with the same code `node_invalid_placement_ssr` ([[ref:html.placement.block-warning]]) is a different diagnostic: a compile warning reported in both modes.
