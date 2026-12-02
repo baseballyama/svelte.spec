@@ -181,15 +181,22 @@ async function attribute(items) {
 		for (let size = 1; size <= 4 && open.length > 0; size++) {
 			const sets = [...subsets(tier, size)].filter((set) => tier !== hypotheses || set.some((h) => h.last));
 			const pairs = open.flatMap((item) => sets.map((set) => ({ item, set })));
-			const references = await runReference(
-				pairs.map(({ item, set }) => ({ compiled: item.compiled, interventions: patchesOf(set) }))
-			);
+			// (sets with the same patches share one run of the reference: hypotheses that only change the model have none)
+			const refKeys = new Map();
+			for (const { item, set } of pairs) {
+				const key = `${item.seed} ${patchesOf(set)}`;
+				if (!refKeys.has(key)) refKeys.set(key, { item, patches: patchesOf(set) });
+			}
+			const refJobs = [...refKeys.values()];
+			const refResults = await runReference(refJobs.map(({ item, patches }) => ({ compiled: item.compiled, interventions: patches })));
+			const references = new Map(refJobs.map(({ item, patches }, i) => [`${item.seed} ${patches}`, refResults[i]]));
 			const models = new Map();
-			for (const [i, { item, set }] of pairs.entries()) {
+			for (const { item, set } of pairs) {
 				const variants = variantsOf(set);
 				const key = `${item.seed} ${variants}`;
 				if (!models.has(key)) models.set(key, (await runModel(item.program, variants)).trace);
-				if (firstDifference(references[i].trace, models.get(key)) === -1) result.get(item).push(set.map((h) => h.id));
+				const reference = references.get(`${item.seed} ${patchesOf(set)}`);
+				if (firstDifference(reference.trace, models.get(key)) === -1) result.get(item).push(set.map((h) => h.id));
 			}
 			open = open.filter((item) => result.get(item).length === 0);
 		}

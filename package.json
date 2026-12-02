@@ -17,6 +17,8 @@
 		"test:model": "node formal/model/fuzz.js --runs 2000 --seed 1",
 		"test:mutation": "node tools/mutation/run.js",
 		"gen:annex-a": "node tools/gen-annex-a.js",
+		"gen:lean-grammar": "node tools/gen-lean-grammar.js",
+		"test:lean-grammar": "node grammar/lean-differential.js",
 		"coverage": "node tools/coverage.js",
 		"check:diagnostics": "node tools/check-diagnostics.js",
 		"check": "pnpm coverage && pnpm test:grammar && pnpm test"

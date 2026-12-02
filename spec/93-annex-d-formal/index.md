@@ -7,7 +7,18 @@ This annex describes two formal models of the core reactivity semantics of [[ref
 
 The two models complement each other:
 
-- **D.1, Lean proofs** ([[ref:sec-annex-d-lean]]). A model of signals, deriveds, effects, the dependency graph, Set, Get, IsDirty, UpdateDerived and Flush in the [Lean 4](https://lean-lang.org/) proof assistant, in `formal/lean`, with machine-checked proofs of their main properties for every acyclic dependency graph and every reachable state. The proofs cover all programs, but the model abstracts over values and leaves out parts of the machine (the effect tree, batches of async work, teardowns, connection), which the clause lists.
+- **D.1, Lean proofs** ([[ref:sec-annex-d-lean]]). A model of signals, deriveds, effects, the dependency graph and connection, Set, Get, IsDirty, UpdateDerived, Reconnect, RemoveReaction, the effect tree, RunEffect, teardowns and Flush in the [Lean 4](https://lean-lang.org/) proof assistant, in `formal/lean`, with machine-checked proofs of their main properties, among them that no update is lost, for every acyclic dependency graph and every reachable state. The proofs cover all programs, but the model abstracts over values and leaves out parts of the machine (nested flushes, several pending batches and async work, error boundaries, writable deriveds), and simplifies others (a static effect tree, owned effects as operations of their own), which the clause lists.
 - **D.2, executable model** ([[ref:sec-annex-d-model]]). An executable reference model of the reactivity algorithms in JavaScript, in `formal/model`, that follows the same abstract operations step by step and is differentially tested against the reference runtime on generated programs. It covers more of the machine than the Lean model, and checks it against the reference implementation, but only on the programs it tests.
 
 Each model names, next to each of its definitions, the clause ids of the operations it models, so that a change to an algorithm in the body of this document can be traced to the parts of the models that must change with it.
+
+A third part, **D.3** ([[ref:sec-annex-d-core]]), describes the Lean models of the language beyond reactivity (syntax, static semantics, client and server rendering), which share the abstract syntax and the JavaScript oracles of the library `SvelteCore`. The Lean project is organized as follows:
+
+| Lean library | Models | Clause |
+|---|---|---|
+| `SvelteReactivity` | the reactivity machine of [[ref:sec-reactivity]], with proofs | [[ref:sec-annex-d-lean]] |
+| `SvelteCore` | source positions, JavaScript fragments and oracles, the abstract syntax of components | [[ref:sec-annex-d-core]] |
+| `SvelteSyntax` | the grammar notation and Match, the grammar of this document and its well-formedness, with proofs (`svelte-model parse`) | [[ref:sec-annex-d-syntax]] |
+| `SvelteStatic` | scoping, mode determination, early errors and warnings, with proofs (`svelte-model check`) | [[ref:sec-annex-d-static]] |
+| `SvelteRender` | client rendering (`svelte-model render`), with proofs | [[ref:sec-annex-d-render]] |
+| `SvelteSSR` | server rendering and hydration (`svelte-model ssr`, `svelte-model hydrate`), with proofs | [[ref:sec-annex-d-ssr]] |

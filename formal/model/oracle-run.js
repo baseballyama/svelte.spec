@@ -10,7 +10,7 @@ let current = null;
 
 /** Where an exception that nothing catches goes, while a program runs */
 export function uncaught(error) {
-	current?.escaped();
+	current?.escaped(error);
 	reportUncaught(error);
 }
 

@@ -349,6 +349,35 @@ theorem set_log (st : St V) (i : Nat) (v : V) : (set g st i v).log = st.log := b
   · rw [set_eq_self g st i v h]
   · rw [set_ne g st i v h]; rfl
 
+/-- The lifecycle fields of a state, which the operations of the dependency machine (Get,
+  Set, IsDirty, UpdateReaction) do not change. -/
+def St.life (st : St V) :=
+  (st.dead, st.inert, st.paused, st.susp, st.td, st.flushing, st.bsnap, st.nsnap, st.tdrop, st.ev)
+
+theorem St.life_dead {st st' : St V} (h : st'.life = st.life) : st'.dead = st.dead :=
+  congrArg (fun x => x.1) h
+theorem St.life_inert {st st' : St V} (h : st'.life = st.life) : st'.inert = st.inert :=
+  congrArg (fun x => x.2.1) h
+theorem St.life_susp {st st' : St V} (h : st'.life = st.life) : st'.susp = st.susp :=
+  congrArg (fun x => x.2.2.2.1) h
+theorem St.life_live {st st' : St V} (h : st'.life = st.life) : st'.live = st.live := by
+  funext e; simp [St.live, St.life_dead h, St.life_inert h]
+
+/-- A Set changes nothing in the lifecycle of the effects. -/
+theorem set_life (st : St V) (i : Nat) (v : V) :
+    (set g st i v).dead = st.dead ∧ (set g st i v).inert = st.inert ∧
+    (set g st i v).paused = st.paused ∧ (set g st i v).susp = st.susp ∧ (set g st i v).td = st.td ∧
+    (set g st i v).flushing = st.flushing ∧ (set g st i v).bsnap = st.bsnap ∧
+    (set g st i v).nsnap = st.nsnap ∧ (set g st i v).tdrop = st.tdrop ∧ (set g st i v).ev = st.ev ∧
+    (set g st i v).effRan = st.effRan ∧ (set g st i v).effDeps = st.effDeps := by
+  by_cases h : v = st.src.val i
+  · rw [set_eq_self g st i v h]; simp
+  · rw [set_ne g st i v h]; simp [mark, bump]
+
+theorem set_life' (st : St V) (i : Nat) (v : V) : (set g st i v).life = st.life := by
+  obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, _⟩ := set_life g st i v
+  simp only [St.life, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10]
+
 /-- What a Set changes in the deriveds: only statuses and WriteVersion. -/
 theorem set_ds (st : St V) (i : Nat) (v : V) :
     (∀ x, Keep st.ds (set g st i v).ds x) ∧ (set g st i v).ds.conn = st.ds.conn ∧
@@ -462,11 +491,14 @@ theorem set_connP {st : St V} {P : Nat → Prop} (hc : ConnP P st.ds) (i : Nat) 
     (fun _ _ _ _ h => by rw [hconn]; exact h)
 
 /-- Invariant of the schedule, relative to a list `R` of effects that will still be
-  visited: every effect that is not clean is scheduled (or will be visited). -/
+  visited: every live effect that is not clean is scheduled (or will be visited). A destroyed
+  or inert effect is skipped by the traversal (steps 2.b of sec-traverseeffecttree and 1.a of
+  sec-runusereffects), so it may be left out of the schedule; ResumeEffect schedules it again
+  (sec-resumeeffect). -/
 def SchedInvR (st : St V) (R : List Nat) : Prop :=
-  ∀ e, st.effStatus e ≠ .clean → e < g.nEff ∧ (e ∈ st.sched ∨ e ∈ R)
+  ∀ e, st.effStatus e ≠ .clean → st.live e = true → e < g.nEff ∧ (e ∈ st.sched ∨ e ∈ R)
 
-/-- Every effect that is not clean is scheduled. -/
+/-- Every live effect that is not clean is scheduled. -/
 def SchedInv (st : St V) : Prop := SchedInvR g st []
 
 theorem set_schedR {st : St V} {R : List Nat} (h : SchedInvR g st R) (i : Nat) (v : V) :
@@ -474,21 +506,22 @@ theorem set_schedR {st : St V} {R : List Nat} (h : SchedInvR g st R) (i : Nat) (
   by_cases hv : v = st.src.val i
   · rw [set_eq_self g st i v hv]; exact h
   rw [set_ne g st i v hv]
-  intro e he
+  intro e he hl
+  have hl' : st.live e = true := hl
   simp only [mark] at he ⊢
   split at he
   · rename_i hlt
     cases ha : affEff (bump st i v) (.src i) e
     · rw [ha] at he
-      have := h e (by simpa [markStatus] using he)
+      have := h e (by simpa [markStatus] using he) hl'
       exact ⟨this.1, this.2.imp (fun m => List.mem_append_left _ m) id⟩
     · by_cases hd : st.effStatus e = .dirty
-      · have := h e (by rw [hd]; simp)
+      · have := h e (by rw [hd]; simp) hl'
         exact ⟨this.1, this.2.imp (fun m => List.mem_append_left _ m) id⟩
       · refine ⟨hlt, Or.inl (List.mem_append_right _ ?_)⟩
         rw [List.mem_filter]
         exact ⟨List.mem_range.mpr hlt, by simp [ha, hd]⟩
-  · have := h e he
+  · have := h e he hl'
     exact ⟨this.1, this.2.imp (fun m => List.mem_append_left _ m) id⟩
 
 /-- The status of an effect after a Set is clean only if it was clean before. -/

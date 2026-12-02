@@ -26,16 +26,53 @@ structure St (V : Type) where
   sched : List Nat
   /-- Instrumentation (not in the spec): the effects run so far, in order. -/
   log : List Nat
+  /-- [[Destroyed]] of each effect (sec-destroyeffect). An effect that its parent has not
+    created yet (sec-createeffect) is also `true`: the model reuses the number of an effect for
+    each effect that the runs of its parent create in its place. -/
+  dead : Nat → Bool
+  /-- [[Inert]] of each effect (sec-pauseeffect). -/
+  inert : Nat → Bool
+  /-- Whether the effect is the root of a paused subtree (step 1 of sec-pauseeffect). -/
+  paused : Nat → Bool
+  /-- Whether the effect is marked as suspended (step 1.d of sec-suspendownedeffects). -/
+  susp : Nat → Bool
+  /-- [[Teardown]] of each effect (step 8 of sec-runeffect). -/
+  td : Nat → Option (Eff V)
+  /-- Whether a flush is in progress (FlushBatch, sec-flushbatch): TeardownView is not null. -/
+  flushing : Bool
+  /-- The sources when the batch being processed (or, outside a flush, the pending batch)
+    started: its [[Previous]] entries are the values here of the sources whose version has
+    changed since (sec-recordpreviousvalue). -/
+  bsnap : Src V
+  /-- While the user effects of a batch run (steps 7 to 9 of sec-processbatch), the sources
+    when the next batch started: writes go to that batch. -/
+  nsnap : Option (Src V)
+  /-- TeardownWrite (sec-teardownwrite): the version that a source had when a teardown wrote it.
+    The entry of the source is out of TeardownView while the source keeps this version
+    (RecordPreviousValue puts it back at the next write, step 3 of sec-recordpreviousvalue). -/
+  tdrop : Nat → Option Nat
+  /-- Instrumentation (not in the spec): the lifecycle events of the effects, in order. -/
+  ev : List Event
+  /-- Instrumentation (not in the spec): the effects of the batch that a flush stopped by the
+    round limit dropped (step 3.b of sec-flushbatch, reactivity.error.effect-no-boundary-ends-flush)
+    and that have not been visited since: a round of a later flush visits every effect, and
+    ResumeOwnedEffects runs one. The model never reads it; the theorems exclude these effects, as
+    reactivity.inv.no-lost-updates does. -/
+  held : List Nat
 
 variable {V : Type} [Inhabited V] [DecidableEq V]
+
+/-- An effect is **live** if it has not been destroyed and is not inert
+  (sec-reactivity-invariants). -/
+def St.live (st : St V) (e : Nat) : Bool := !st.dead e && !st.inert e
 
 /-! ### Reachability over the [[Reactions]] edges -/
 
 /-- Whether derived `k` is reached by MarkReactions from signal `s` through the
   [[Reactions]] lists. The edges are enumerated from the reaction's side: an edge from `t`
   to `k` is a dependency `t` of `k` such that `k` is in `t.[[Reactions]]`. An element of a
-  [[Reactions]] list that is not also a recorded dependency is not followed (see
-  `rx_sound` for why there is none in the reachable states). -/
+  [[Reactions]] list that is not also a recorded dependency is not followed; that the
+  reachable states have no such element is not proved (Annex D.1 says so). -/
 def affDer (ds : DSt V) (s : Sig) (k : Nat) : Bool :=
   (ds.deps k).attach.any (fun ⟨d, _⟩ => decide (Rx.der k ∈ ds.rx d.sig) && (decide (d.sig = s) ||
     match d.sig with
@@ -122,19 +159,33 @@ def getEff (σ : Src V) (stk : Stk) (s : Sig) (ds : DSt V) : DSt V × V :=
     let ds' := connGet true j (upd g σ stk j) ds
     (ds', (ds'.val j).getD default)
 
+/-- Get (sec-get) inside `untrack` (Untracking true) while an effect runs, with the runs in
+  progress `stk`: no dependency is recorded (step 1) and no derived is connected (step 3.a); a
+  derived is brought up to date (step 3.d). -/
+def getU (σ : Src V) (stk : Stk) (s : Sig) (ds : DSt V) : DSt V × V :=
+  match s with
+  | .src i => (ds, σ.val i)
+  | .der j =>
+    let ds' := upd g σ stk j ds
+    (ds', (ds'.val j).getD default)
+
 /-- Call(effect.[[Fn]]) inside UpdateReaction (sec-updatereaction) for effect `e`:
   reads perform Get and AddDependency (the run in progress has read the signals of `acc`
-  and the signal being read); writes perform Set, and a write that changes a source while
-  the effect is still `clean` is appended to the run's [[Writes]] (step 8 of
-  sec-internalset). -/
+  and the signal being read); writes perform Set, and a write that changes a source is
+  appended to the run's [[Writes]] if the effect is still `clean` after MarkReactions
+  (step 8 of sec-internalset, which comes after step 7); untracked reads perform Get only. -/
 def execEff (e : Nat) : Eff V → List (Dep V) → List Nat → St V → St V × List (Dep V) × List Nat
   | .done, acc, ws, st => (st, acc, ws)
   | .read s k, acc, ws, st =>
     let r := getEff g st.src [sigs acc ++ [s]] s st.ds
     execEff e (k r.2) (record acc s (curVer st.src r.1 s) r.2) ws { st with ds := r.1 }
   | .write i v next, acc, ws, st =>
-    let ws' := if v ≠ st.src.val i ∧ st.effStatus e = .clean then ws ++ [i] else ws
-    execEff e next acc ws' (set g st i v)
+    let st' := set g st i v
+    let ws' := if v ≠ st.src.val i ∧ st'.effStatus e = .clean then ws ++ [i] else ws
+    execEff e next acc ws' st'
+  | .readU s k, acc, ws, st =>
+    let r := getU g st.src [sigs acc] s st.ds
+    execEff e (k r.2) acc ws { st with ds := r.1 }
 
 /-- ScheduleEffect(effect, status) (sec-scheduleeffect), steps 5-6. -/
 def scheduleEffect (st : St V) (e : Nat) (status : Status) : St V :=
@@ -142,76 +193,74 @@ def scheduleEffect (st : St V) (e : Nat) (status : Status) : St V :=
     effStatus := fset st.effStatus e (if st.effStatus e = .dirty then .dirty else status)
     sched := st.sched ++ [e] }
 
-/-- ScheduleSelfInvalidation (sec-scheduleselfinvalidation) with ReachSelfInvalidation
-  (sec-reachselfinvalidation) in closed form. -/
+/-- One step of ScheduleSelfInvalidation (sec-scheduleselfinvalidation) for a source `i` that
+  the run of effect `e` wrote, with ReachSelfInvalidation (sec-reachselfinvalidation) in
+  closed form: `e` is scheduled `dirty` if it depends on `i` directly, `maybe-dirty` if it
+  depends on `i` through deriveds. -/
+def siStep (e : Nat) (st : St V) (i : Nat) : St V :=
+  if directEff st (.src i) e then scheduleEffect st e .dirty
+  else if affEff st (.src i) e then scheduleEffect st e .maybeDirty
+  else st
+
+/-- ScheduleSelfInvalidation (sec-scheduleselfinvalidation). -/
 def selfInval (e : Nat) (ws : List Nat) (st : St V) : St V :=
-  ws.foldl (fun st i =>
-    if directEff st (.src i) e then scheduleEffect st e .dirty
-    else if affEff st (.src i) e then scheduleEffect st e .maybeDirty
-    else st) st
+  ws.foldl (siStep e) st
+
+/-- Whether a dependency recorded for effect `e` no longer has the version it was read with
+  (the condition of step 7.d of sec-updatereaction). -/
+def staleDeps (st : St V) (e : Nat) : Bool :=
+  (st.effDeps e).any (fun d => curVer st.src st.ds d.sig != d.ver)
 
 /-- Step 4 of CommitDependencies (sec-commitdependencies) for effect `e`, which read `new`
   and had read `old`: `e` is added to the [[Reactions]] of the new dependencies and removed
   from those of the dropped ones (RemoveReaction, while the run of `e` is in progress). -/
 def linkEff (e : Nat) (old new : List Sig) (ds : DSt V) : DSt V :=
   let ds := new.foldl (fun a s => if s ∈ old then a else addRx a s (.eff e)) ds
-  old.foldl (fun a s => if s ∈ new then a else removeR g.removal [new] s (.eff e) a) ds
+  old.foldl (fun a s => if s ∈ new then a else removeR g.variant [new] s (.eff e) a) ds
 
-/-- RunEffect (sec-runeffect) for effect `e`: set it clean, run its function, commit its
-  dependencies with their versions at the end of the run (sec-commitdependencies), and
-  schedule it again if it invalidated itself. -/
+/-- The dependencies that CommitDependencies (step 3) records for an effect whose run read
+  `acc`: in the specification, the versions that the first reads saw (step 4 of sec-get);
+  in the variant `atCommit`, the versions at the end of the run (the value read is kept in
+  the ghost field). -/
+def commitVers (acc : List (Dep V)) (st : St V) : List (Dep V) :=
+  match g.variant with
+  | .spec => acc
+  | .innermost => acc
+  | .atCommit => acc.map (fun d => { d with ver := curVer st.src st.ds d.sig })
+  | .keepDeps => acc
+
+/-- Steps 7.a and 7.b of UpdateReaction (sec-updatereaction) for effect `e`, whose run read
+  `acc`: [[HasRun]] becomes true, and CommitDependencies (sec-commitdependencies) records the
+  reads with the versions that their first reads saw (step 4 of sec-get) and updates the
+  [[Reactions]] lists. -/
+def commitEff (e : Nat) (acc : List (Dep V)) (st : St V) : St V :=
+  { st with ds := linkEff g e (sigs (st.effDeps e)) (sigs acc) st.ds,
+            effDeps := fset st.effDeps e (commitVers g acc st), effRan := fset st.effRan e true }
+
+/-- Step 7.c of UpdateReaction (sec-updatereaction): ScheduleSelfInvalidation
+  (sec-scheduleselfinvalidation), if the effect is still clean and its run read and wrote
+  signals. -/
+def selfInvalIf (e : Nat) (acc : List (Dep V)) (ws : List Nat) (st : St V) : St V :=
+  if st.effStatus e = .clean ∧ acc.isEmpty = false ∧ ws.isEmpty = false then selfInval e ws st else st
+
+/-- Step 7.d of UpdateReaction (sec-updatereaction): an effect that is still clean although a
+  dependency it recorded has changed since it was read is scheduled `dirty`
+  (sec-scheduleeffect). -/
+def recheck (e : Nat) (st : St V) : St V :=
+  if st.effStatus e = .clean ∧ staleDeps st e = true then scheduleEffect st e .dirty else st
+
+/-- Step 5 of RunEffect (sec-runeffect): the status becomes clean before the function runs. -/
+def runStart (e : Nat) (st : St V) : St V := { st with effStatus := fset st.effStatus e .clean }
+
+/-- Steps 5 and 6 of RunEffect (sec-runeffect) for effect `e`: set it clean (step 5), then
+  UpdateReaction: run its function, commit its dependencies (7.b), schedule it again if it
+  invalidated itself (7.c) or if a dependency it recorded changed after it was read (7.d).
+  The whole of RunEffect, with the children and the teardown, is `runEffect`
+  (`Lifecycle.lean`). -/
 def runEff (e : Nat) (st : St V) : St V :=
-  let st0 := { st with effStatus := fset st.effStatus e .clean }
-  let r : St V × List (Dep V) × List Nat := execEff g e (g.eff e) [] [] st0
-  let st1 : St V := r.1
-  let acc : List (Dep V) := r.2.1
-  let ws : List Nat := r.2.2
-  let deps := acc.map (fun d => ({ sig := d.sig, ver := curVer st1.src st1.ds d.sig,
-                                   val := curVal st1.src st1.ds d.sig } : Dep V))
-  let st2 : St V := { st1 with ds := linkEff g e (sigs (st1.effDeps e)) (sigs acc) st1.ds,
-                               effDeps := fset st1.effDeps e deps, effRan := fset st1.effRan e true }
-  let st3 := if st2.effStatus e = .clean ∧ acc.isEmpty = false ∧ ws.isEmpty = false then selfInval e ws st2 else st2
-  { st3 with log := st3.log ++ [e] }
-
-/-- Visiting a scheduled effect during a flush: step 2.e of TraverseEffectTree
-  (sec-traverseeffecttree) and step 1.d of RunUserEffects (sec-runusereffects). -/
-def visit (st : St V) (e : Nat) : St V :=
-  let r := isDirtyEff g st e
-  if r.1 then runEff g e r.2 else r.2
-
-/-- The effects to visit in a round: the scheduled ones, once each, in tree order. -/
-def todo (st : St V) : List Nat :=
-  (List.range g.nEff).filter (fun e => st.sched.contains e)
-
-/-- One round of step 5 of ProcessBatch (sec-processbatch). -/
-def round (st : St V) : St V :=
-  (todo g st).foldl (visit g) { st with sched := [] }
-
-/-- Result of a flush. -/
-inductive Outcome (V : Type) where
-  | ok (st : St V)
-  /-- `effect_update_depth_exceeded` (batch.depth-exceeded). -/
-  | depthExceeded (st : St V)
-
-/-- Flush (sec-flush, sec-flushbatch): process rounds until nothing is scheduled, with at
-  most `limit` rounds (the round limit of batch.depth-limit). -/
-def flush : Nat → St V → Outcome V
-  | 0, st => if st.sched = [] then .ok st else .depthExceeded st
-  | n + 1, st => if st.sched = [] then .ok st else flush n (round g st)
-
-/-- The initial state for given initial source values: no derived has run or is connected,
-  every effect has been created and is scheduled (effects are created `dirty`,
-  sec-createeffect). -/
-def init (vals : Nat → V) : St V where
-  src := ⟨vals, fun _ => 0⟩
-  ds := { val := fun _ => none, ver := fun _ => 0, deps := fun _ => [],
-          status := fun _ => .dirty, runs := fun _ => 0, wv := 1,
-          conn := fun _ => false, rx := fun _ => [] }
-  effDeps := fun _ => []
-  effStatus := fun e => if e < g.nEff then .dirty else .clean
-  effRan := fun _ => false
-  sched := List.range g.nEff
-  log := []
+  let r : St V × List (Dep V) × List Nat := execEff g e (g.eff e) [] [] (runStart e st)
+  let st4 := recheck e (selfInvalIf e r.2.1 r.2.2 (commitEff g e r.2.1 r.1))
+  { st4 with log := st4.log ++ [e] }
 
 end ops
 

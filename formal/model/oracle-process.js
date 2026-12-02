@@ -8,17 +8,25 @@
 // `src` directory of that package (a query is added to the URLs), as in reference-process.js.
 
 import { registerHooks } from 'node:module';
-import { realpathSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { readFileSync, realpathSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { hypotheses } from './interventions.js';
 import { runOracle, uncaught } from './oracle-run.js';
 
 const chunks = [];
 for await (const chunk of process.stdin) chunks.push(chunk);
-const { runtime, jobs } = JSON.parse(Buffer.concat(chunks).toString());
+const { runtime, jobs, interventions = [] } = JSON.parse(Buffer.concat(chunks).toString());
 
 // (the real path: node_modules/svelte is a symbolic link, and modules are resolved to their real paths)
 const internalUrl = pathToFileURL(realpathSync(runtime)).href;
-const root = new URL('../../', new URL('./', internalUrl)).href;
+const base = new URL('./', internalUrl).href;
+const root = new URL('../../', base).href;
+// the patches of the hypotheses named (interventions.js), applied to the source text of every instance
+const patches = interventions.flatMap((id) => {
+	const h = hypotheses.find((x) => x.id === id);
+	if (h === undefined) throw new Error(`unknown intervention ${id}`);
+	return h.patches;
+});
 
 registerHooks({
 	resolve(specifier, context, nextResolve) {
@@ -26,6 +34,18 @@ registerHooks({
 		const query = /\?instance=\d+$/.exec(context.parentURL ?? '');
 		if (query !== null && result.url.startsWith(root)) return { ...result, url: result.url + query[0] };
 		return result;
+	},
+	load(url, context, nextLoad) {
+		const query = /\?instance=\d+$/.exec(url);
+		if (query === null || patches.length === 0) return nextLoad(url, context);
+		const file = url.slice(0, query.index);
+		let source = readFileSync(fileURLToPath(file), 'utf8');
+		for (const p of patches) {
+			if (base + p.file !== file) continue;
+			if (source.split(p.find).length !== 2) throw new Error(`intervention on ${p.file} does not apply: ${p.find}`);
+			source = source.replace(p.find, () => p.replace);
+		}
+		return { format: 'module', source, shortCircuit: true };
 	}
 });
 

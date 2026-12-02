@@ -18,6 +18,8 @@ node grammar/check.js --filter=parser-modern   # restrict the corpus by path sub
 node grammar/check.js --print-grammar     # print the combined grammar with source locations
 node grammar/check.js --check-annex       # only check that Annex A is up to date (CI)
 pnpm gen:annex-a                          # = node tools/gen-annex-a.js: regenerate Annex A
+pnpm gen:lean-grammar                     # = node tools/gen-lean-grammar.js: regenerate formal/lean/SvelteSyntax/Grammar.lean
+pnpm test:lean-grammar                    # = node grammar/lean-differential.js: Lean model vs peg.js (needs `lake build`)
 node grammar/test-externals.js            # self-test of the external nonterminals
 node grammar/extract.js [specDir]         # print the extracted productions
 ```
@@ -86,6 +88,7 @@ Other flags combine with `--spec-dir`.
 | `test-externals.js` | Checks every reference read site in the corpus (about 17,000) against the externals, plus hand-written negative cases. |
 | `EXTERNALS.md` | Exact definitions of the externals, the [TS] parameter and preprocessing, for the notational conventions clause. |
 | `KNOWN-DIFFERENCES.md` | Context-sensitive behavior a PEG cannot express, and how the spec and the differential test handle it. |
+| `lean-differential.js` | Differential test of the Lean model of the grammar (Annex D.4, `svelte-model parse`) against `peg.js` on the corpus: acceptance, end of match and the whole parse tree must be equal. The answers of the external nonterminals that `peg.js` obtains are passed to the Lean model as a table. |
 | `fixtures/mini/spec/` | A small but realistic grammar (Component, script/style, Fragment, Text, Comment, ExpressionTag, RegularElement with attributes and a back-referenced end tag, IfBlock, Identifier) used to test the tooling. |
 
 ### How the differential test compares

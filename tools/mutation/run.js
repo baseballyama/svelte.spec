@@ -37,8 +37,10 @@
  * --work      scratch directory (default: <tmpdir>/svelte-spec-mutation)
  * --out       results, one JSON line per mutant, appended (default: <work>/results.jsonl); mutants
  *             already in it are not run again
- * --recheck   run again the undetected mutants of --out that more tests execute now than when
- *             they ran (after a change of the coverage data or of the test selection)
+ * --recheck   run again the undetected mutants of --out whose covering tests are not the ones they
+ *             ran against: another set of tests executes the mutated code now, or one of those
+ *             tests, or the harness, changed (each result records a fingerprint of its covering
+ *             tests; results without one are run again)
  * --refresh   take a new snapshot of tests/ and recompute baseline and coverage
  * --list      print the sampled mutants and exit
  */
@@ -198,11 +200,16 @@ const coverage = await load_coverage();
 
 // ---- mutation run ----------------------------------------------------------------------------
 
+/** digests of the files of each test directory of the snapshot, and of the harness and adapters */
+/** @type {Map<string, string>} */
+const test_digests = new Map();
+
 /** tests found to fail against the reference when run alone or out of order */
 const unreliable = new Set(read_json(path.join(work, 'unreliable.json')) ?? []);
 
 /** @type {Set<string>} */
 const done = new Set();
+let rerun_count = 0;
 if (fs.existsSync(out_file)) {
 	const by_mutant = new Map(sample.map((m) => [m.id, m]));
 	/** @type {string[]} */
@@ -212,18 +219,19 @@ if (fs.existsSync(out_file)) {
 		if (!line.trim()) continue;
 		const r = JSON.parse(line);
 		const m = by_mutant.get(r.id);
-		// --recheck: undetected mutants that more tests now execute (after a change of the coverage
-		// or of the selection) run again
-		if (args.recheck && m && (r.status === 'survived' || r.status === 'no-coverage') && select_tests(m).tests.length > r.covering) {
+		// --recheck: undetected mutants whose covering tests changed (another set of tests, a test
+		// whose files changed, or another harness) run again
+		if (args.recheck && m && (r.status === 'survived' || r.status === 'no-coverage') && r.coveringHash !== covering_hash(select_tests(m).tests)) {
 			dropped++;
 			continue;
 		}
 		keep.push(line);
 		done.add(r.id);
 	}
+	rerun_count = dropped;
 	if (dropped) {
 		fs.writeFileSync(out_file, keep.map((l) => l + '\n').join(''));
-		log(`${dropped} undetected mutants are now executed by more tests and run again`);
+		log(`${dropped} undetected mutants have other covering tests now and run again`);
 	}
 }
 const todo = sample.filter((m) => !done.has(m.id));
@@ -264,6 +272,18 @@ await Promise.all(
 );
 fs.writeFileSync(path.join(work, 'unreliable.json'), JSON.stringify([...unreliable], null, 1));
 
+const meta_file = out_file.replace(/\.jsonl$/, '') + '.meta.json';
+/** runs that wrote to out_file, oldest first (a --recheck after the suite grew adds one) */
+/** @type {any[]} */
+const history = read_json(meta_file)?.history ?? [];
+history.push({
+	date: new Date().toISOString(),
+	snapshot: read_json(path.join(work, 'snapshot', 'snapshot.json'))?.created ?? null,
+	tests: { total: plan.length, reliable: reliable.length },
+	ran: todo.length,
+	recheck: args.recheck,
+	rerun: rerun_count
+});
 const meta = {
 	reference: `svelte@${/VERSION = '([^']+)'/.exec(sources.get('src/version.js') ?? '')?.[1] ?? '?'}`,
 	seed: Number(args.seed),
@@ -271,9 +291,10 @@ const meta = {
 	areas,
 	population: population_by_area(),
 	tests: { total: plan.length, reliable: reliable.length, unreliable: [...unreliable] },
-	timeout: { floor: timeout_floor, factor: timeout_factor }
+	timeout: { floor: timeout_floor, factor: timeout_factor },
+	history
 };
-fs.writeFileSync(out_file.replace(/\.jsonl$/, '') + '.meta.json', JSON.stringify(meta, null, 1));
+fs.writeFileSync(meta_file, JSON.stringify(meta, null, 1));
 if (!args['no-report']) {
 	writeReport({ results: out_file, meta, ids: new Set(sample.map((m) => m.id)) });
 	log(`report written to ${path.relative(process.cwd(), path.join(REPO_ROOT, 'tools/mutation/report.json'))}`);
@@ -506,6 +527,39 @@ function select_tests(m) {
 	return { tests, everything: is_static };
 }
 
+/** @param {string} dir */
+function digest_dir(dir) {
+	const hash = crypto.createHash('sha1');
+	/** @param {string} rel */
+	const walk = (rel) => {
+		for (const e of fs.readdirSync(path.join(dir, rel), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+			const r = rel ? `${rel}/${e.name}` : e.name;
+			if (e.isDirectory()) walk(r);
+			else if (e.isFile()) hash.update(r).update('\0').update(fs.readFileSync(path.join(dir, r))).update('\0');
+		}
+	};
+	walk('');
+	return hash.digest('hex');
+}
+
+/**
+ * Fingerprint of the tests a mutant runs against: their ids and the contents of their directories
+ * in the snapshot, plus the harness and the adapters (tests/harness, tests/adapters).
+ * @param {import('./runner.js').PlannedTest[]} tests
+ */
+function covering_hash(tests) {
+	const snap = path.join(work, 'snapshot', 'tests');
+	const digest = (/** @type {string} */ key, /** @type {string} */ dir) => {
+		let d = test_digests.get(key);
+		if (d === undefined) test_digests.set(key, (d = fs.existsSync(dir) ? digest_dir(dir) : 'missing'));
+		return d;
+	};
+	const hash = crypto.createHash('sha1');
+	hash.update(digest(' harness', path.join(snap, 'harness'))).update(digest(' adapters', path.join(snap, 'adapters')));
+	for (const id of tests.map((t) => t.id).sort()) hash.update(`\n${id}\0${digest(id, path.join(snap, 'suite', id))}`);
+	return hash.digest('hex').slice(0, 16);
+}
+
 /** @param {import('./runner.js').PlannedTest} t @param {boolean} compiler */
 function watchdog(t, compiler) {
 	const limit = Math.max(timeout_floor, timeout_factor * (baseline[t.id]?.duration ?? 1000)) + (compiler ? 5000 : 0);
@@ -546,6 +600,7 @@ async function run_mutant(slot, m) {
 		compiler: m.compiler,
 		static: everything,
 		covering: tests.length,
+		coveringHash: covering_hash(tests),
 		status: /** @type {'killed' | 'timeout' | 'survived' | 'no-coverage'} */ ('survived'),
 		/** @type {string | undefined} */ killer: undefined,
 		/** @type {string | undefined} */ error: undefined,

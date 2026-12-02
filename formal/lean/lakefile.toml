@@ -1,9 +1,39 @@
 name = "SvelteReactivity"
 version = "0.1.0"
-defaultTargets = ["SvelteReactivity"]
+defaultTargets = ["SvelteReactivity", "SvelteCore", "SvelteSyntax", "SvelteStatic", "SvelteRender", "SvelteSSR", "svelte-model"]
 
 [leanOptions]
 autoImplicit = false
 
+# Annex D.1: the reactivity model and its proofs (spec/93-annex-d-formal/01-lean.md).
 [[lean_lib]]
 name = "SvelteReactivity"
+
+# Annex D.3: the shared contract of the language models: source positions, JavaScript fragments
+# and oracles, the abstract syntax of components (spec/93-annex-d-formal/03-core.md).
+[[lean_lib]]
+name = "SvelteCore"
+
+# Annex D.4: the grammar notation and Match, the grammar of the specification and its
+# well-formedness, and parse trees (`parse`); no construction of the abstract syntax
+# (spec/93-annex-d-formal/04-syntax.md).
+[[lean_lib]]
+name = "SvelteSyntax"
+
+# Static semantics: scoping, early errors and warnings (`check`).
+[[lean_lib]]
+name = "SvelteStatic"
+
+# Client runtime semantics: instantiation, updates, DOM (`render`).
+[[lean_lib]]
+name = "SvelteRender"
+
+# Server rendering and hydration (`ssr`, `hydrate`).
+[[lean_lib]]
+name = "SvelteSSR"
+
+# The command-line front end of the models: `svelte-model <command>` reads JSON on stdin and
+# writes JSON on stdout (formal/lean/README.md).
+[[lean_exe]]
+name = "svelte-model"
+root = "Main"

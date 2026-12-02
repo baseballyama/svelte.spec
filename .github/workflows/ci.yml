@@ -37,6 +37,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node grammar/check.js --check-annex
 
+      - name: Lean grammar up to date (Annex D.4)
+        if: ${{ !cancelled() }}
+        run: node tools/gen-lean-grammar.js --check
+
       - name: Checkout reference test corpus
         if: ${{ !cancelled() }}
         uses: actions/checkout@v5
@@ -87,3 +91,31 @@ jobs:
           build-args: "--wfail"
           # Re-check every declaration with the kernel checker bundled with the toolchain.
           leanchecker: "true"
+
+      # Annex D.4: the Lean interpreter of the grammar (`svelte-model parse`) against grammar/peg.js.
+      - uses: pnpm/action-setup@v4
+        if: steps.detect.outputs.found == 'true'
+
+      - uses: actions/setup-node@v5
+        if: steps.detect.outputs.found == 'true'
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+        if: steps.detect.outputs.found == 'true'
+
+      - name: Checkout reference test corpus
+        if: steps.detect.outputs.found == 'true'
+        uses: actions/checkout@v5
+        with:
+          repository: sveltejs/svelte
+          ref: svelte@5.59.2
+          path: .reference/svelte
+          sparse-checkout: packages/svelte/tests
+
+      - name: Lean grammar differential (Annex D.4)
+        if: steps.detect.outputs.found == 'true'
+        run: node grammar/lean-differential.js
+        env:
+          SVELTE_REPO: ${{ github.workspace }}/.reference/svelte

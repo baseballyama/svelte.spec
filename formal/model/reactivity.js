@@ -40,10 +40,33 @@ function ThrowRuntimeError(code) {
 export const variants = {
 	/** IsDirty step 4.a: "If no run of reaction has committed dependencies" (a run that threw commits them, too) */
 	'first-run-threw': false,
-	/** RemoveReaction step 2: "... and signal is not among the reads of any run in progress, then" */
-	'reads-of-enclosing-runs': false,
-	/** ProcessBatch step 6: "If CurrentBatch is batch, set CurrentBatch to null." */
-	'batch-of-nested-flush': false
+	/**
+	 * The steps of the specification before the invariant check (sec-reactivity-invariants) showed that they lose updates,
+	 * as the reference still does. Each restores one former step, so that a disagreement with the reference can be
+	 * attributed to it (interventions.js).
+	 *
+	 * `innermost-run-disconnect`: RemoveReaction step 2 as before: "... and signal is not among the reads of the run in
+	 * progress of ActiveReaction, then" (only the innermost run, like `remove_reaction` in the reference)
+	 */
+	'innermost-run-disconnect': false,
+	/** `drop-nested-batch`: ProcessBatch step 6 as before: "Set CurrentBatch to null." (also a batch of a nested flush) */
+	'drop-nested-batch': false,
+	/**
+	 * `versions-at-commit`: CommitDependencies step 3 as before: the version of each signal is the one it has when the run
+	 * ends, not the one its first tracked read saw (like `update_dependencies` in the reference); so step 7.c of
+	 * UpdateReaction never finds a change either
+	 */
+	'versions-at-commit': false,
+	/** `clean-before-teardown`: RunEffect sets the status to clean before the children and the teardown, as before */
+	'clean-before-teardown': false,
+	/** `drop-teardown-of-destroyed-run`: RunEffect step 8 as before: the teardown of a run whose effect was destroyed
+	 * during the run is stored and never called */
+	'drop-teardown-of-destroyed-run': false,
+	/** `no-schedule-on-attach`: CreateEffect without step 6.b */
+	'no-schedule-on-attach': false,
+	/** `reset-rounds-in-nested-flush`: FlushBatch step 4 as before: every FlushBatch, also a nested one, sets the flush
+	 * round counter to 0 (like `flush` in batch.js) */
+	'reset-rounds-in-nested-flush': false
 };
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -81,6 +104,10 @@ export const agent = {
 	ViewReads: null,
 	/** "the flush round counter" of ProcessBatch step 5.a */
 	FlushRoundCounter: 0,
+	/** FlushCount: the number of FlushBatch operations started (CreateEffect step 6.b) */
+	FlushCount: 0,
+	/** (model) the number of FlushBatch operations in progress (FlushBatch step 4) */
+	FlushDepth: 0,
 	/** "the effect most recently scheduled" of ProcessBatch step 5.a.ii: the last argument of ScheduleEffect */
 	LastScheduledEffect: null,
 	/** the runes flag (sec-reactivity-agent-state); the model only covers runes mode */
@@ -108,6 +135,8 @@ export function ResetAgent() {
 	agent.InTeardown = false;
 	agent.ViewReads = null;
 	agent.FlushRoundCounter = 0;
+	agent.FlushCount = 0;
+	agent.FlushDepth = 0;
 	agent.LastScheduledEffect = null;
 	id_counter = 0;
 }
@@ -251,6 +280,7 @@ export function CreateDerived(fn, equals) {
 
 /** Get ( signal ) (sec-get) */
 export function Get(signal) {
+	let tracked = false;
 	// 1. If ActiveReaction is not null and Untracking is false, then
 	if (agent.ActiveReaction !== null && agent.Untracking === false) {
 		// a. If ActiveEffect is not null and ActiveEffect has been destroyed, do nothing.
@@ -264,6 +294,7 @@ export function Get(signal) {
 		// c. Else, perform AddDependency(ActiveReaction, signal).
 		else {
 			AddDependency(agent.ActiveReaction, signal);
+			tracked = true;
 		}
 	}
 	// 2. If InTeardown is true, then
@@ -300,9 +331,15 @@ export function Get(signal) {
 		// e. If shouldConnect is true and hadRun is true, perform ? Reconnect(signal).
 		if (shouldConnect && hadRun) Reconnect(signal);
 	}
-	// 4. If signal.[[IsError]] is true, throw signal.[[Value]].
+	// 4. If step 1.c was performed and the run of ActiveReaction in progress has no read version for signal, set it
+	//    to signal.[[Version]] (the version that the first tracked read saw, sec-commitdependencies).
+	if (tracked) {
+		const run = runOf(agent.ActiveReaction);
+		if (run !== null && !run.ReadVersions.has(signal)) run.ReadVersions.set(signal, signal.Version);
+	}
+	// 5. If signal.[[IsError]] is true, throw signal.[[Value]].
 	if (signal.IsError) throw signal.Value;
-	// 5. Return signal.[[Value]].
+	// 6. Return signal.[[Value]].
 	return signal.Value;
 }
 
@@ -611,6 +648,8 @@ export function SuspendOwnedEffects(derived) {
 		}
 		// e. For each (s, v) of e.[[Deps]], perform RemoveReaction(s, e).
 		for (const { signal: s } of e.Deps) RemoveReaction(s, e);
+		//    Then set e.[[Deps]] to a new empty List.
+		e.Deps = [];
 		// f. Perform DestroyEffectChildren(e).
 		DestroyEffectChildren(e);
 	}
@@ -665,18 +704,35 @@ export function CreateEffect(kind, fn) {
 		else ScheduleEffect(effect, 'dirty');
 	}
 	// 5. Else, if fn is not null, then
-	else if (fn !== null) {
-		// a. Let result be Completion(RunEffect(effect)).
+	//    a. Let flushes be FlushCount.
+	const flushes = agent.FlushCount;
+	if (kind !== 'user' && fn !== null) {
+		// b. Let result be Completion(RunEffect(effect)).
 		try {
 			RunEffect(effect);
 		} catch (error) {
-			// b. If result is an abrupt completion, perform DestroyEffect(effect) and return ? result.
+			// c. If result is an abrupt completion, perform DestroyEffect(effect) and return ? result.
 			DestroyEffect(effect);
 			throw error;
 		}
 	}
-	// 6. If parent is not null, append effect to parent.[[Children]].
-	if (parent !== null) parent.Children.push(effect);
+	// 6. If parent is not null, then
+	if (parent !== null) {
+		// a. Append effect to parent.[[Children]].
+		parent.Children.push(effect);
+		// b. If step 5 was performed, FlushCount is not flushes, and effect.[[Destroyed]] is false, then for each
+		//    descendant d of effect, in tree order, that is not a branch or root effect, has not been destroyed and whose
+		//    [[Status]] is not clean, perform ScheduleEffect(d, d.[[Status]]).
+		if (agent.FlushCount !== flushes && !effect.Destroyed && !variants['no-schedule-on-attach']) {
+			const visit = (e) => {
+				for (const d of e.Children.slice()) {
+					if (d.Kind !== 'branch' && d.Kind !== 'root' && !d.Destroyed && d.Status !== 'clean') ScheduleEffect(d, d.Status);
+					visit(d);
+				}
+			};
+			visit(effect);
+		}
+	}
 	// 7. Return effect.
 	return effect;
 }
@@ -685,31 +741,46 @@ export function CreateEffect(kind, fn) {
 export function RunEffect(effect) {
 	// 1. If effect.[[Destroyed]] is true, return unused.
 	if (effect.Destroyed) return;
-	// 2. Set effect.[[Status]] to clean.
-	effect.Status = 'clean';
-	// 3. Let previousEffect be ActiveEffect. Set ActiveEffect to effect.
+	// (variant `clean-before-teardown`: step 5 before step 2)
+	if (variants['clean-before-teardown']) effect.Status = 'clean';
+	// 2. Let previousEffect be ActiveEffect. Set ActiveEffect to effect.
 	const previousEffect = agent.ActiveEffect;
 	agent.ActiveEffect = effect;
 	let result;
 	try {
-		// 4. If effect is a block effect, perform ? DestroyEffect(c) for each child c of effect that is not a branch
+		// 3. If effect is a block effect, perform ? DestroyEffect(c) for each child c of effect that is not a branch
 		//    effect; otherwise, perform ? DestroyEffectChildren(effect).
 		if (effect.Kind === 'block') {
 			for (const c of effect.Children.slice()) if (c.Kind !== 'branch') DestroyEffect(c);
 		} else {
 			DestroyEffectChildren(effect);
 		}
-		// 5. Perform ? RunTeardown(effect).
+		// 4. Perform ? RunTeardown(effect).
 		RunTeardown(effect);
+		// 5. Set effect.[[Status]] to clean. (Writes made by the teardowns of steps 3 and 4 are seen by this run; they do
+		//    not make it run again.)
+		if (!variants['clean-before-teardown']) effect.Status = 'clean';
 		// 6. Let result be Completion(UpdateReaction(effect)).
 		result = UpdateReaction(effect);
 	} finally {
 		// 7. Set ActiveEffect to previousEffect.
 		agent.ActiveEffect = previousEffect;
 	}
-	// 8. If result is a normal completion, set effect.[[Teardown]] to result's value if IsCallable(result's value)
-	//    is true, null otherwise.
-	effect.Teardown = typeof result === 'function' ? result : null;
+	// 8. If result is a normal completion, then
+	//    a. Let teardown be result's value if IsCallable(result's value) is true, null otherwise.
+	const teardown = typeof result === 'function' ? result : null;
+	//    b. If effect.[[Destroyed]] is true (it was destroyed during the run) and teardown is not null, then set
+	//       effect.[[Teardown]] to teardown and perform ? RunTeardown(effect), then set effect.[[Teardown]] to null.
+	if (effect.Destroyed && teardown !== null && !variants['drop-teardown-of-destroyed-run']) {
+		effect.Teardown = teardown;
+		try {
+			RunTeardown(effect);
+		} finally {
+			effect.Teardown = null;
+		}
+	}
+	//    c. Else, set effect.[[Teardown]] to teardown.
+	else effect.Teardown = teardown;
 	// 9. Return ? result.
 }
 
@@ -720,9 +791,9 @@ export function UpdateReaction(reaction) {
 	const savedUntracking = agent.Untracking;
 	const savedContext = agent.ComponentContext;
 	const savedRun = agent.CurrentRun;
-	// 2. Let run be a new run record with [[Reaction]] reaction, [[Reads]] a new empty List, [[Writes]] a new empty
-	//    List, [[Owned]] a new empty List. Make run the current run record.
-	const run = { Reaction: reaction, Reads: [], Writes: [], Owned: [], Saved: savedRun };
+	// 2. Let run be a new run record with [[Reaction]] reaction, [[Reads]] a new empty List, [[ReadVersions]] a new
+	//    empty Map, [[Writes]] a new empty List, [[Owned]] a new empty List. Make run the current run record.
+	const run = { Reaction: reaction, Reads: [], ReadVersions: new Map(), Writes: [], Owned: [], Saved: savedRun };
 	agent.CurrentRun = run;
 	// 3. Set ActiveReaction to null if reaction is a branch or root effect, reaction otherwise.
 	agent.ActiveReaction =
@@ -761,7 +832,18 @@ export function UpdateReaction(reaction) {
 			) {
 				ScheduleSelfInvalidation(reaction, run.Writes, run);
 			}
-			// d. If the saved ActiveReaction is not null and is not reaction, append the elements of run.[[Writes]] to
+			// d. If reaction is an effect that has not been destroyed, reaction.[[Status]] is clean, and for some
+			//    (dep, version) of reaction.[[Deps]], dep.[[Version]] is not version, perform
+			//    ScheduleEffect(reaction, dirty).
+			if (
+				isEffect(reaction) &&
+				!reaction.Destroyed &&
+				reaction.Status === 'clean' &&
+				reaction.Deps.some(({ signal, version }) => signal.Version !== version)
+			) {
+				ScheduleEffect(reaction, 'dirty');
+			}
+			// e. If the saved ActiveReaction is not null and is not reaction, append the elements of run.[[Writes]] to
 			//    the [[Writes]] of the saved run record.
 			if (savedActiveReaction !== null && savedActiveReaction !== reaction && savedRun !== null) {
 				savedRun.Writes.push(...run.Writes);
@@ -808,8 +890,12 @@ export function CommitDependencies(reaction, run, value, isError) {
 	if (isEffect(reaction) && reaction.Destroyed) return;
 	// 2. Let old be the signals of reaction.[[Deps]].
 	const old = reaction.Deps.map((d) => d.signal);
-	// 3. Set reaction.[[Deps]] to the List of (s, s.[[Version]]) for each s of run.[[Reads]], in order.
-	reaction.Deps = run.Reads.map((s) => ({ signal: s, version: s.Version }));
+	// 3. Set reaction.[[Deps]] to the List of (s, v) for each s of run.[[Reads]], in order, where v is
+	//    run.[[ReadVersions]][s] if run.[[ReadVersions]] has an entry for s, and s.[[Version]] otherwise.
+	reaction.Deps = run.Reads.map((s) => ({
+		signal: s,
+		version: variants['versions-at-commit'] ? s.Version : (run.ReadVersions.get(s) ?? s.Version)
+	}));
 	reaction.Committed = true; // (only read by the variant `first-run-threw`)
 	// 4. If reaction is connected, then
 	if (isConnected(reaction)) {
@@ -827,11 +913,13 @@ export function RemoveReaction(signal, reaction) {
 	// 1. Remove reaction from signal.[[Reactions]].
 	const i = signal.Reactions.indexOf(reaction);
 	if (i !== -1) signal.Reactions.splice(i, 1);
-	// 2. If signal is a derived, signal.[[Reactions]] is now empty, and signal is not among the reads of the run in
-	//    progress of ActiveReaction, then
-	const activeRun = agent.ActiveReaction === null ? null : runOf(agent.ActiveReaction);
-	let read = activeRun !== null && activeRun.Reads.includes(signal);
-	if (variants['reads-of-enclosing-runs']) {
+	// 2. If signal is a derived, signal.[[Reactions]] is now empty, and signal is not among the [[Reads]] of any run
+	//    record in progress (the current run record and those of the enclosing UpdateReaction operations), then
+	let read = false;
+	if (variants['innermost-run-disconnect']) {
+		const activeRun = agent.ActiveReaction === null ? null : runOf(agent.ActiveReaction);
+		read = activeRun !== null && activeRun.Reads.includes(signal);
+	} else {
 		for (let run = agent.CurrentRun; run !== null; run = run.Saved) if (run.Reads.includes(signal)) read = true;
 	}
 	if (isDerived(signal) && signal.Reactions.length === 0 && !read) {
@@ -1142,7 +1230,9 @@ export function FlushBatch(batch) {
 	if (previousView !== null) agent.SavedTeardownViews.push(previousView);
 	agent.TeardownView = NewTeardownView(batch.Previous, previousView);
 	try {
-		// 2. Let next be batch.
+		// 2. Set FlushCount to FlushCount + 1. Let next be batch.
+		agent.FlushCount++;
+		agent.FlushDepth++;
 		let next = batch;
 		// 3. Repeat, while next is not null,
 		while (next !== null) {
@@ -1152,9 +1242,11 @@ export function FlushBatch(batch) {
 			next = ProcessBatch(next);
 		}
 	} finally {
-		// 4. Set the flush round counter to 0. Set TeardownView to previousView. Set CurrentBatch, ProcessingBatch,
-		//    ViewBatch, CollectedEffects, TraversalUpdates and EagerBlocks to null.
-		agent.FlushRoundCounter = 0;
+		// 4. If no other FlushBatch is in progress, set the flush round counter to 0 (the rounds of a nested flush count
+		//    towards the limit of the enclosing one). Set TeardownView to previousView. Set CurrentBatch,
+		//    ProcessingBatch, ViewBatch, CollectedEffects, TraversalUpdates and EagerBlocks to null.
+		agent.FlushDepth--;
+		if (agent.FlushDepth === 0 || variants['reset-rounds-in-nested-flush']) agent.FlushRoundCounter = 0;
 		agent.LastScheduledEffect = null;
 		if (previousView !== null) agent.SavedTeardownViews.pop();
 		agent.TeardownView = previousView;
@@ -1218,9 +1310,9 @@ export function ProcessBatch(batch) {
 			effects.length = 0;
 		}
 	}
-	// 6. Set CurrentBatch to null. Set CollectedEffects to null. Let updates be TraversalUpdates. Set
-	//    TraversalUpdates to null.
-	if (!variants['batch-of-nested-flush'] || agent.CurrentBatch === batch) agent.CurrentBatch = null;
+	// 6. If CurrentBatch is batch, set CurrentBatch to null (a batch created by a write after a nested flush stays
+	//    current, and is processed next). Set CollectedEffects to null. Set TraversalUpdates to null.
+	if (variants['drop-nested-batch'] || agent.CurrentBatch === batch) agent.CurrentBatch = null;
 	agent.CollectedEffects = null;
 	const updates = updatesList;
 	agent.TraversalUpdates = null;

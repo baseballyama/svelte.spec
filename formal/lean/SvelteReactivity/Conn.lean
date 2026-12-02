@@ -215,7 +215,7 @@ structure CFrame (b : Nat) (stk : Stk) (ds ds' : DSt V) : Prop where
   rxAbove : ∀ x, b ≤ x → ds'.rx (.der x) = ds.rx (.der x)
   keep : ∀ s r, r ∈ ds.rx s → Stable b r → r ∈ ds'.rx s
   prot : ∀ m, ds.conn m = true →
-    (inRuns .allRuns stk (.der m) = true ∨ ∃ r ∈ ds.rx (.der m), Stable b r) → ds'.conn m = true
+    (inRuns .spec stk (.der m) = true ∨ ∃ r ∈ ds.rx (.der m), Stable b r) → ds'.conn m = true
 
 theorem CFrame.refl (b : Nat) (stk : Stk) (ds : DSt V) : CFrame b stk ds ds :=
   ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ h _ => h, fun _ h _ => h⟩
@@ -243,8 +243,8 @@ theorem CFrame.mono {b b' : Nat} {stk : Stk} {ds ds' : DSt V} (h : CFrame b stk 
   keep s r hr hs := h.keep s r hr (hs.mono hb)
   prot m hc hp := h.prot m hc (hp.imp id (fun ⟨r, hr, hs⟩ => ⟨r, hr, hs.mono hb⟩))
 
-theorem inRuns_cons (x : List Sig) (stk : Stk) (s : Sig) (h : inRuns .allRuns stk s = true) :
-    inRuns .allRuns (x :: stk) s = true := by
+theorem inRuns_cons (x : List Sig) (stk : Stk) (s : Sig) (h : inRuns .spec stk s = true) :
+    inRuns .spec (x :: stk) s = true := by
   simp only [inRuns, List.any_cons, Bool.or_eq_true] at h ⊢
   exact Or.inr h
 
@@ -338,7 +338,7 @@ theorem Frame.of_keep {σ : Src V} {b : Nat} {ds ds' : DSt V} (hk : ∀ x, Keep 
   in progress: it removes `r`, and it disconnects deriveds below `b` whose [[Reactions]]
   became empty and that no run in progress has read, removing them from the [[Reactions]]
   of their dependencies. -/
-structure RemSpec (rm : Removal) (stk : Stk) (b : Nat) (r : Rx) (T : Sig → Prop) (ds ds' : DSt V) : Prop where
+structure RemSpec (rm : Variant) (stk : Stk) (b : Nat) (r : Rx) (T : Sig → Prop) (ds ds' : DSt V) : Prop where
   val : ds'.val = ds.val
   ver : ds'.ver = ds.ver
   deps : ds'.deps = ds.deps
@@ -353,7 +353,7 @@ structure RemSpec (rm : Removal) (stk : Stk) (b : Nat) (r : Rx) (T : Sig → Pro
     ds'.status y = discSt ds y
   rxAbove : ∀ x, b ≤ x → ds'.rx (.der x) = ds.rx (.der x)
 
-theorem RemSpec.refl (rm : Removal) (stk : Stk) (b : Nat) (r : Rx) (T : Sig → Prop) (ds : DSt V) :
+theorem RemSpec.refl (rm : Variant) (stk : Stk) (b : Nat) (r : Rx) (T : Sig → Prop) (ds : DSt V) :
     RemSpec rm stk b r T ds ds where
   val := rfl
   ver := rfl
@@ -366,7 +366,7 @@ theorem RemSpec.refl (rm : Removal) (stk : Stk) (b : Nat) (r : Rx) (T : Sig → 
   disc y h := by rcases h with ⟨h1, h2⟩ | h <;> simp_all
   rxAbove _ _ := rfl
 
-theorem RemSpec.status_none {rm : Removal} {stk : Stk} {b : Nat} {r : Rx} {T : Sig → Prop} {ds ds' : DSt V}
+theorem RemSpec.status_none {rm : Variant} {stk : Stk} {b : Nat} {r : Rx} {T : Sig → Prop} {ds ds' : DSt V}
     (h : RemSpec rm stk b r T ds ds') (y : Nat) (hv : ds.val y = none) : ds'.status y = ds.status y := by
   by_cases hne : ds'.status y = ds.status y
   · exact hne
@@ -374,7 +374,7 @@ theorem RemSpec.status_none {rm : Removal} {stk : Stk} {b : Nat} {r : Rx} {T : S
     simp [discSt, hv] at this
     exact absurd this hne
 
-theorem RemSpec.trans {rm : Removal} {stk : Stk} {b : Nat} {r : Rx} {T : Sig → Prop} {ds₁ ds₂ ds₃ : DSt V}
+theorem RemSpec.trans {rm : Variant} {stk : Stk} {b : Nat} {r : Rx} {T : Sig → Prop} {ds₁ ds₂ ds₃ : DSt V}
     (h₁ : RemSpec rm stk b r T ds₁ ds₂) (h₂ : RemSpec rm stk b r T ds₂ ds₃) : RemSpec rm stk b r T ds₁ ds₃ where
   val := h₂.val.trans h₁.val
   ver := h₂.ver.trans h₁.ver
@@ -425,7 +425,7 @@ theorem RemSpec.trans {rm : Removal} {stk : Stk} {b : Nat} {r : Rx} {T : Sig →
         · have := h₂.connLe y e'; rw [c] at this; cases this
   rxAbove x hx := (h₂.rxAbove x hx).trans (h₁.rxAbove x hx)
 
-theorem RemSpec.mono {rm : Removal} {stk : Stk} {b b' : Nat} {r : Rx} {T T' : Sig → Prop} {ds ds' : DSt V}
+theorem RemSpec.mono {rm : Variant} {stk : Stk} {b b' : Nat} {r : Rx} {T T' : Sig → Prop} {ds ds' : DSt V}
     (h : RemSpec rm stk b r T ds ds') (hb : b ≤ b') (hT : ∀ s, T s → T' s) : RemSpec rm stk b' r T' ds ds' where
   val := h.val
   ver := h.ver
@@ -440,7 +440,7 @@ theorem RemSpec.mono {rm : Removal} {stk : Stk} {b b' : Nat} {r : Rx} {T T' : Si
     exact ⟨a, b'', c, by omega, e⟩
   rxAbove x hx := h.rxAbove x (by omega)
 
-theorem RemSpec.retarget {rm : Removal} {stk : Stk} {b m : Nat} {r : Rx} {T T' : Sig → Prop} {ds ds' : DSt V}
+theorem RemSpec.retarget {rm : Variant} {stk : Stk} {b m : Nat} {r : Rx} {T T' : Sig → Prop} {ds ds' : DSt V}
     (h : RemSpec rm stk b (.der m) T' ds ds') (hc : ds'.conn m = false) (hm : m < b) :
     RemSpec rm stk b r T ds ds' where
   val := h.val
@@ -457,7 +457,7 @@ theorem RemSpec.retarget {rm : Removal} {stk : Stk} {b m : Nat} {r : Rx} {T T' :
   disc := h.disc
   rxAbove := h.rxAbove
 
-theorem dropRx_spec (rm : Removal) (stk : Stk) (b : Nat) (ds : DSt V) (s : Sig) (r : Rx)
+theorem dropRx_spec (rm : Variant) (stk : Stk) (b : Nat) (ds : DSt V) (s : Sig) (r : Rx)
     (hs : ∀ x, s = .der x → x < b) : RemSpec rm stk b r (· = s) ds (dropRx ds s r) where
   val := rfl
   ver := rfl
@@ -481,7 +481,7 @@ theorem dropRx_spec (rm : Removal) (stk : Stk) (b : Nat) (ds : DSt V) (s : Sig) 
     · rename_i e; have := hs x e.symm; omega
     · rfl
 
-theorem disconnect_spec (rm : Removal) (stk : Stk) (b : Nat) (r : Rx) (T : Sig → Prop) (ds : DSt V) (m : Nat)
+theorem disconnect_spec (rm : Variant) (stk : Stk) (b : Nat) (r : Rx) (T : Sig → Prop) (ds : DSt V) (m : Nat)
     (he : ds.rx (.der m) = []) (hi : inRuns rm stk (.der m) = false) (hm : m < b) :
     RemSpec rm stk b r T ds (disconnect ds m) where
   val := rfl
@@ -511,7 +511,7 @@ theorem disconnect_spec (rm : Removal) (stk : Stk) (b : Nat) (r : Rx) (T : Sig �
   rxAbove _ _ := rfl
 
 /-- **RemoveReaction(der m, r)** (sec-removereaction) satisfies `RemSpec` with bound `m + 1`. -/
-theorem removeDer_spec (rm : Removal) (stk : Stk) (m : Nat) (r : Rx) (ds : DSt V) :
+theorem removeDer_spec (rm : Variant) (stk : Stk) (m : Nat) (r : Rx) (ds : DSt V) :
     RemSpec rm stk (m + 1) r (· = .der m) ds (removeDer rm stk m r ds) := by
   rw [removeDer]
   have h1 : RemSpec rm stk (m + 1) r (· = .der m) ds (dropRx ds (.der m) r) :=
@@ -543,14 +543,14 @@ theorem removeDer_spec (rm : Removal) (stk : Stk) (m : Nat) (r : Rx) (ds : DSt V
   · exact h1
 termination_by m
 
-theorem removeR_spec (rm : Removal) (stk : Stk) (b : Nat) (s : Sig) (r : Rx) (ds : DSt V)
+theorem removeR_spec (rm : Variant) (stk : Stk) (b : Nat) (s : Sig) (r : Rx) (ds : DSt V)
     (hs : ∀ x, s = .der x → x < b) : RemSpec rm stk b r (· = s) ds (removeR rm stk s r ds) := by
   cases s with
   | src i => exact dropRx_spec rm stk b ds (.src i) r hs
   | der j => exact (removeDer_spec rm stk j r ds).mono (hs j rfl) (fun _ h => h)
 
 /-- The invariant of the deriveds is preserved by RemoveReaction. -/
-theorem RemSpec.good {rm : Removal} {stk : Stk} {b : Nat} {r : Rx} {T : Sig → Prop} {g : Graph V} {σ : Src V}
+theorem RemSpec.good {rm : Variant} {stk : Stk} {b : Nat} {r : Rx} {T : Sig → Prop} {g : Graph V} {σ : Src V}
     {ds ds' : DSt V} (h : RemSpec rm stk b r T ds ds') (hg : Good g σ ds) : Good g σ ds' := by
   have hk : ∀ x, Keep ds ds' x := fun x => ⟨by rw [h.val], by rw [h.ver], by rw [h.deps], by rw [h.runs]⟩
   have cv : curVer σ ds' = curVer σ ds := by
@@ -617,7 +617,7 @@ theorem RemSpec.good {rm : Removal} {stk : Stk} {b : Nat} {r : Rx} {T : Sig → 
   · intro x hx; rw [h.val] at hx; rw [h.deps]; exact hg.fresh x hx
   · intro x d hd; rw [h.deps] at hd ⊢; exact hg.exact x d hd
 
-theorem RemSpec.frame {rm : Removal} {stk : Stk} {b : Nat} {r : Rx} {T : Sig → Prop} {σ : Src V} {ds ds' : DSt V}
+theorem RemSpec.frame {rm : Variant} {stk : Stk} {b : Nat} {r : Rx} {T : Sig → Prop} {σ : Src V} {ds ds' : DSt V}
     (h : RemSpec rm stk b r T ds ds') : Frame σ b ds ds' :=
   Frame.of_keep (fun x => ⟨by rw [h.val], by rw [h.ver], by rw [h.deps], by rw [h.runs]⟩)
     (fun x hx => by
@@ -630,8 +630,8 @@ theorem RemSpec.frame {rm : Removal} {stk : Stk} {b : Nat} {r : Rx} {T : Sig →
 /-- RemoveReaction of a reaction that is not stable for `b`, with runs in progress that
   include `stk`, satisfies the connection frame for `b`. -/
 theorem RemSpec.cframe {stk stk' : Stk} {b : Nat} {r : Rx} {T : Sig → Prop} {ds ds' : DSt V}
-    (h : RemSpec .allRuns stk' b r T ds ds') (hr : ¬ Stable b r)
-    (hstk : ∀ s, inRuns .allRuns stk s = true → inRuns .allRuns stk' s = true) : CFrame b stk ds ds' where
+    (h : RemSpec .spec stk' b r T ds ds') (hr : ¬ Stable b r)
+    (hstk : ∀ s, inRuns .spec stk s = true → inRuns .spec stk' s = true) : CFrame b stk ds ds' where
   connAbove x hx := by
     cases e : ds'.conn x <;> cases e' : ds.conn x
     · rfl
@@ -661,7 +661,7 @@ theorem RemSpec.cframe {stk stk' : Stk} {b : Nat} {r : Rx} {T : Sig → Prop} {d
 
 /-- RemoveReaction of `r` keeps `C1` for every connected derived outside `P` except the
   one whose reaction is removed. -/
-theorem RemSpec.connP {rm : Removal} {stk : Stk} {b : Nat} {r : Rx} {T : Sig → Prop} {ds ds' : DSt V}
+theorem RemSpec.connP {rm : Variant} {stk : Stk} {b : Nat} {r : Rx} {T : Sig → Prop} {ds ds' : DSt V}
     (h : RemSpec rm stk b r T ds ds') (P : Nat → Prop)
     (hc : ∀ x, ds.conn x = true → ¬ P x → Rx.der x ≠ r → C1 ds x) :
     ∀ x, ds'.conn x = true → ¬ P x → Rx.der x ≠ r → C1 ds' x := by

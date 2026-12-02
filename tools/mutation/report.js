@@ -121,16 +121,27 @@ export function buildReport({ results, meta, ids }) {
 		}
 	}
 
+	// tests that failed against a mutant after other tests in the same worker but passed against it
+	// alone (run.js), with the number of mutants for which that happened
+	/** @type {Record<string, number>} */
+	const order_dependent = {};
+	for (const r of rows) for (const t of r.orderDependent ?? []) order_dependent[t] = (order_dependent[t] ?? 0) + 1;
+
 	return {
 		reference: meta?.reference ?? null,
 		seed: meta?.seed ?? null,
 		areas,
 		tests: meta?.tests ?? null,
 		timeout: meta?.timeout ?? null,
+		history: meta?.history ?? null,
 		totals: { ...tally(rows), populationWeightedKillRate: weighted },
 		byArea: by_area,
 		byOperator: by_operator,
 		gapsByRequirement: Object.fromEntries(Object.entries(gap_requirements).sort((a, b) => b[1] - a[1])),
+		orderDependent: {
+			mutants: rows.filter((r) => r.orderDependent?.length).length,
+			tests: Object.fromEntries(Object.entries(order_dependent).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])))
+		},
 		survivors
 	};
 }

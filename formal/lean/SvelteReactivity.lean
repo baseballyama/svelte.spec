@@ -5,9 +5,15 @@
 -/
 import SvelteReactivity.Basic
 import SvelteReactivity.Derived
+import SvelteReactivity.Conn
 import SvelteReactivity.DerivedProofs
 import SvelteReactivity.Effects
 import SvelteReactivity.EffectProofs
+import SvelteReactivity.RunProofs
+import SvelteReactivity.Lifecycle
+import SvelteReactivity.LifecycleProofs
+import SvelteReactivity.TraceProofs
+import SvelteReactivity.RoundProofs
 import SvelteReactivity.Theorems
 import SvelteReactivity.Axioms
 import SvelteReactivity.Examples

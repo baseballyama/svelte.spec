@@ -1,0 +1,1221 @@
+/**
+ * Converts a component to the input of `svelte-model check` (formal/lean/SvelteStatic):
+ *
+ *   { component: SvelteCore.Component, syntax: SvelteCore.SyntaxTable,
+ *     static: SvelteStatic.StaticTable, options: SvelteStatic.CheckOptions }
+ *
+ * The abstract syntax is built from the AST of the reference parser (`svelte/compiler` `parse`,
+ * modern AST), because the Lean parser (SvelteSyntax) does not provide `parse` yet. The answers
+ * of the syntax oracles (JsSyntax, JsStatic) are computed here from the ESTree nodes of that AST
+ * by a small ECMAScript scope analysis. Positions are converted from UTF-16 offsets to code
+ * points. See spec/93-annex-d-formal/05-static.md (sec-annex-d-static-executable).
+ */
+import { parse } from 'svelte/compiler';
+
+/** Thrown for a construct the converter does not support (the test is then outside the subset). */
+export class Unsupported extends Error {}
+
+const TS_WRAPPERS = new Set([
+	'TSAsExpression',
+	'TSSatisfiesExpression',
+	'TSNonNullExpression',
+	'TSTypeAssertion',
+	'TSInstantiationExpression'
+]);
+const SKIP_KEYS = new Set([
+	'type',
+	'start',
+	'end',
+	'loc',
+	'range',
+	'__parent',
+	'metadata',
+	'typeAnnotation',
+	'returnType',
+	'typeParameters',
+	'typeArguments',
+	'superTypeParameters',
+	'superTypeArguments',
+	'implements',
+	'decorators',
+	'leadingComments',
+	'trailingComments'
+]);
+const FUNCTIONS = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
+
+/** @param {any} n */
+const isNode = (n) => n && typeof n === 'object' && typeof n.type === 'string';
+
+/** Sets `__parent` on every node below `node`. */
+function link(node, parent) {
+	if (!isNode(node)) return;
+	Object.defineProperty(node, '__parent', { value: parent, enumerable: false, configurable: true, writable: true });
+	for (const key of Object.keys(node)) {
+		if (key === '__parent' || key === 'metadata') continue;
+		const v = node[key];
+		if (Array.isArray(v)) for (const c of v) link(c, node);
+		else if (isNode(v)) link(v, node);
+	}
+}
+
+/** BoundNames of a pattern (ECMA-262), as identifier nodes. */
+export function boundIds(p, out = []) {
+	if (!p) return out;
+	switch (p.type) {
+		case 'Identifier':
+			out.push(p);
+			break;
+		case 'ObjectPattern':
+			for (const prop of p.properties) boundIds(prop.type === 'RestElement' ? prop.argument : prop.value, out);
+			break;
+		case 'ArrayPattern':
+			for (const e of p.elements) boundIds(e, out);
+			break;
+		case 'RestElement':
+			boundIds(p.argument, out);
+			break;
+		case 'AssignmentPattern':
+			boundIds(p.left, out);
+			break;
+		case 'TSParameterProperty':
+			boundIds(p.parameter, out);
+			break;
+		case 'VariableDeclaration':
+			for (const d of p.declarations) boundIds(d.id, out);
+			break;
+	}
+	return out;
+}
+
+/**
+ * Scope analysis of a set of root nodes (one "top fragment"): declarations, references (with
+ * their role and enclosing function bodies) and await expressions.
+ */
+function analyze(roots) {
+	const ROOT = { parent: null, start: -1, end: Infinity, names: new Map(), fn: true };
+	const decls = [];
+	const refs = [];
+	const awaits = [];
+
+	const mkScope = (parent, node, fn = false) => ({ parent, start: node.start, end: node.end, names: new Map(), fn });
+	const fnScope = (s) => {
+		while (!s.fn) s = s.parent;
+		return s;
+	};
+	const declare = (id, form, scope, fns) => {
+		const d = { name: id.name, start: id.start, end: id.end, form, scope, fns };
+		decls.push(d);
+		if (!scope.names.has(id.name)) scope.names.set(id.name, d);
+	};
+	const ref = (id, role, scope, fns) => refs.push({ name: id.name, start: id.start, end: id.end, role, scope, fns, node: id });
+
+	function declPattern(p, form, scope, fns) {
+		if (!p) return;
+		switch (p.type) {
+			case 'Identifier':
+				declare(p, form, scope, fns);
+				break;
+			case 'ObjectPattern':
+				for (const prop of p.properties) {
+					if (prop.type === 'RestElement') declPattern(prop.argument, form, scope, fns);
+					else {
+						if (prop.computed) expr(prop.key, scope, fns);
+						declPattern(prop.value, form, scope, fns);
+					}
+				}
+				break;
+			case 'ArrayPattern':
+				for (const e of p.elements) declPattern(e, form, scope, fns);
+				break;
+			case 'RestElement':
+				declPattern(p.argument, form, scope, fns);
+				break;
+			case 'AssignmentPattern':
+				declPattern(p.left, form, scope, fns);
+				expr(p.right, scope, fns);
+				break;
+			case 'TSParameterProperty':
+				declPattern(p.parameter, form, scope, fns);
+				break;
+		}
+	}
+
+	function assignTarget(p, role, scope, fns) {
+		if (!p) return;
+		if (TS_WRAPPERS.has(p.type)) return assignTarget(p.expression, role, scope, fns);
+		switch (p.type) {
+			case 'Identifier':
+				ref(p, role, scope, fns);
+				break;
+			case 'MemberExpression':
+				member(p, scope, fns, true);
+				break;
+			case 'ObjectPattern':
+			case 'ObjectExpression':
+				for (const prop of p.properties) {
+					if (prop.type === 'RestElement' || prop.type === 'SpreadElement') assignTarget(prop.argument, role, scope, fns);
+					else {
+						if (prop.computed) expr(prop.key, scope, fns);
+						assignTarget(prop.value, role, scope, fns);
+					}
+				}
+				break;
+			case 'ArrayPattern':
+			case 'ArrayExpression':
+				for (const e of p.elements) assignTarget(e, role, scope, fns);
+				break;
+			case 'RestElement':
+			case 'SpreadElement':
+				assignTarget(p.argument, role, scope, fns);
+				break;
+			case 'AssignmentPattern':
+				assignTarget(p.left, role, scope, fns);
+				expr(p.right, scope, fns);
+				break;
+			default:
+				expr(p, scope, fns);
+		}
+	}
+
+	function member(m, scope, fns, mutate) {
+		let o = m;
+		const parts = [];
+		while (o.type === 'MemberExpression' || TS_WRAPPERS.has(o.type)) {
+			if (o.type === 'MemberExpression') {
+				if (o.computed) parts.push(o.property);
+				o = o.object;
+			} else o = o.expression;
+		}
+		if (o.type === 'Identifier') ref(o, mutate ? 'mutate' : 'read', scope, fns);
+		else expr(o, scope, fns);
+		for (const p of parts) expr(p, scope, fns);
+	}
+
+	function fn(node, scope, fns) {
+		let s = scope;
+		if (node.type === 'FunctionExpression' && node.id) {
+			s = mkScope(scope, node);
+			declare(node.id, 'functionName', s, fns);
+		}
+		const inner = mkScope(s, node, true);
+		for (const p of node.params) declPattern(p, 'parameter', inner, fns);
+		const body = node.body;
+		const fns2 = [...fns, { start: body.start, end: body.end, node, arrow: node.type === 'ArrowFunctionExpression' }];
+		if (body.type === 'BlockStatement') for (const st of body.body) stmt(st, inner, fns2);
+		else expr(body, inner, fns2);
+	}
+
+	function cls(node, scope, fns) {
+		let s = scope;
+		if (node.type === 'ClassExpression' && node.id) {
+			s = mkScope(scope, node);
+			declare(node.id, 'className', s, fns);
+		}
+		if (node.superClass) expr(node.superClass, s, fns);
+		for (const el of node.body.body) {
+			if (el.computed) expr(el.key, s, fns);
+			if (el.type === 'MethodDefinition') fn(el.value, s, fns);
+			else if (el.type === 'PropertyDefinition' || el.type === 'AccessorProperty') {
+				if (el.value) expr(el.value, s, fns);
+			} else if (el.type === 'StaticBlock') {
+				const inner = mkScope(s, el, true);
+				const fns2 = [...fns, { start: el.start, end: el.end, node: el, arrow: false }];
+				for (const st of el.body) stmt(st, inner, fns2);
+			}
+		}
+	}
+
+	function stmt(node, scope, fns) {
+		if (!isNode(node)) return;
+		switch (node.type) {
+			case 'VariableDeclaration': {
+				const target = node.kind === 'var' ? fnScope(scope) : scope;
+				const form = node.kind === 'var' ? 'var_' : node.kind === 'let' ? 'let_' : 'const_';
+				for (const d of node.declarations) {
+					declPattern(d.id, form, target, fns);
+					if (d.init) expr(d.init, scope, fns);
+				}
+				return;
+			}
+			case 'FunctionDeclaration':
+				if (node.id) declare(node.id, 'function_', scope, fns);
+				return fn(node, scope, fns);
+			case 'ClassDeclaration':
+				if (node.id) declare(node.id, 'class_', scope, fns);
+				return cls(node, scope, fns);
+			case 'ImportDeclaration':
+				for (const s of node.specifiers)
+					declare(s.local, node.importKind === 'type' || s.importKind === 'type' ? 'typeImport' : 'import_', scope, fns);
+				return;
+			case 'ExportNamedDeclaration':
+				if (node.declaration) return stmt(node.declaration, scope, fns);
+				if (!node.source && node.exportKind !== 'type')
+					for (const s of node.specifiers) if (s.local.type === 'Identifier') ref(s.local, 'read', scope, fns);
+				return;
+			case 'ExportDefaultDeclaration': {
+				const d = node.declaration;
+				if (d.type === 'FunctionDeclaration' || d.type === 'ClassDeclaration') return stmt(d, scope, fns);
+				return expr(d, scope, fns);
+			}
+			case 'ExportAllDeclaration':
+				return;
+			case 'BlockStatement': {
+				const s = mkScope(scope, node);
+				for (const st of node.body) stmt(st, s, fns);
+				return;
+			}
+			case 'ForStatement':
+			case 'ForInStatement':
+			case 'ForOfStatement': {
+				const s = mkScope(scope, node);
+				if (node.type === 'ForOfStatement' && node.await) awaits.push({ start: node.start, end: node.end, fns });
+				if (node.type === 'ForStatement') {
+					if (node.init) node.init.type === 'VariableDeclaration' ? stmt(node.init, s, fns) : expr(node.init, s, fns);
+					if (node.test) expr(node.test, s, fns);
+					if (node.update) expr(node.update, s, fns);
+				} else {
+					if (node.left.type === 'VariableDeclaration') stmt(node.left, s, fns);
+					else assignTarget(node.left, 'assign', s, fns);
+					expr(node.right, s, fns);
+				}
+				return stmt(node.body, s, fns);
+			}
+			case 'TryStatement':
+				stmt(node.block, scope, fns);
+				if (node.handler) {
+					const s = mkScope(scope, node.handler);
+					if (node.handler.param) declPattern(node.handler.param, 'catchParameter', s, fns);
+					for (const st of node.handler.body.body) stmt(st, s, fns);
+				}
+				if (node.finalizer) stmt(node.finalizer, scope, fns);
+				return;
+			case 'SwitchStatement': {
+				expr(node.discriminant, scope, fns);
+				const s = mkScope(scope, node);
+				for (const c of node.cases) {
+					if (c.test) expr(c.test, s, fns);
+					for (const st of c.consequent) stmt(st, s, fns);
+				}
+				return;
+			}
+			case 'LabeledStatement':
+				return stmt(node.body, scope, fns);
+			case 'BreakStatement':
+			case 'ContinueStatement':
+			case 'EmptyStatement':
+			case 'DebuggerStatement':
+				return;
+			case 'ExpressionStatement':
+				return expr(node.expression, scope, fns);
+			case 'IfStatement':
+				expr(node.test, scope, fns);
+				stmt(node.consequent, scope, fns);
+				return stmt(node.alternate, scope, fns);
+			case 'WhileStatement':
+			case 'DoWhileStatement':
+				expr(node.test, scope, fns);
+				return stmt(node.body, scope, fns);
+			case 'ReturnStatement':
+			case 'ThrowStatement':
+				return expr(node.argument, scope, fns);
+			case 'TSEnumDeclaration':
+				return declare(node.id, 'const_', scope, fns);
+			default:
+				if (node.type.startsWith('TS')) return;
+				return expr(node, scope, fns);
+		}
+	}
+
+	function expr(node, scope, fns) {
+		if (!isNode(node)) return;
+		if (TS_WRAPPERS.has(node.type)) return expr(node.expression, scope, fns);
+		switch (node.type) {
+			case 'Identifier':
+				return ref(node, 'read', scope, fns);
+			case 'MemberExpression':
+				return member(node, scope, fns, false);
+			case 'FunctionExpression':
+			case 'ArrowFunctionExpression':
+				return fn(node, scope, fns);
+			case 'ClassExpression':
+				return cls(node, scope, fns);
+			case 'AssignmentExpression':
+				if (node.operator === '=') assignTarget(node.left, 'assign', scope, fns);
+				else {
+					let l = node.left;
+					while (TS_WRAPPERS.has(l.type)) l = l.expression;
+					if (l.type === 'Identifier') ref(l, 'update', scope, fns);
+					else if (l.type === 'MemberExpression') member(l, scope, fns, true);
+					else expr(l, scope, fns);
+				}
+				return expr(node.right, scope, fns);
+			case 'UpdateExpression': {
+				let a = node.argument;
+				while (TS_WRAPPERS.has(a.type)) a = a.expression;
+				if (a.type === 'Identifier') return ref(a, 'update', scope, fns);
+				if (a.type === 'MemberExpression') return member(a, scope, fns, true);
+				return expr(a, scope, fns);
+			}
+			case 'AwaitExpression':
+				awaits.push({ start: node.start, end: node.end, fns });
+				return expr(node.argument, scope, fns);
+			case 'Property':
+				if (node.computed) expr(node.key, scope, fns);
+				if (node.value && FUNCTIONS.has(node.value.type) && (node.kind !== 'init' || node.method)) return fn(node.value, scope, fns);
+				return expr(node.value, scope, fns);
+			case 'MetaProperty':
+			case 'ThisExpression':
+			case 'Super':
+			case 'Literal':
+			case 'PrivateIdentifier':
+			case 'TemplateElement':
+				return;
+			case 'VariableDeclaration':
+			case 'BlockStatement':
+				return stmt(node, scope, fns);
+			case 'ObjectPattern':
+			case 'ArrayPattern':
+				return assignTarget(node, 'assign', scope, fns);
+			default:
+				if (node.type.startsWith('TS')) return;
+				for (const key of Object.keys(node)) {
+					if (SKIP_KEYS.has(key)) continue;
+					const v = node[key];
+					if (Array.isArray(v)) for (const c of v) expr(c, scope, fns);
+					else if (isNode(v)) expr(v, scope, fns);
+				}
+		}
+	}
+
+	for (const r of roots) stmt(r, ROOT, []);
+	for (const r of refs) {
+		let s = r.scope;
+		r.decl = null;
+		while (s) {
+			if (s.names.has(r.name)) {
+				r.decl = s.names.get(r.name);
+				break;
+			}
+			s = s.parent;
+		}
+	}
+	return { decls, refs, awaits };
+}
+
+/** The special elements whose placement, number and content the reference parser checks. */
+const META = ['window', 'document', 'body', 'head', 'options'];
+
+/**
+ * The source text with every `svelte:window`, `svelte:document`, `svelte:body`, `svelte:head` and
+ * `svelte:options` tag name written with `-` instead of `:` (same length, so positions do not
+ * change). The reference parser rejects a component whose such elements are misplaced, repeated or
+ * (for `svelte:options`) not empty, with `svelte_meta_invalid_placement`, `svelte_meta_duplicate`
+ * or `svelte_meta_invalid_content`, before there is an AST; with the placeholder names it parses
+ * them as regular elements, and `convert` turns them back into the special elements, so that the
+ * model decides these codes. Used only when the original source is rejected by the reference
+ * parser (`metaPlaceholders`).
+ */
+export function metaPlaceholderSource(source) {
+	return source.replace(new RegExp(`(</?)svelte:(${META.join('|')})(?=[\\s/>])`, 'g'), '$1svelte-$2');
+}
+
+/**
+ * Converts a component source to the JSON input of `svelte-model check`. With
+ * `{ metaPlaceholders: true }` the source is parsed as `metaPlaceholderSource(source)` and the
+ * placeholder elements are converted to the special elements they stand for.
+ */
+export function convert(source, options = {}, { metaPlaceholders = false } = {}) {
+	const ast = parse(metaPlaceholders ? metaPlaceholderSource(source) : source, { modern: true });
+	const placeholder = (n) =>
+		metaPlaceholders && n.type === 'RegularElement' && META.some((m) => n.name === `svelte-${m}`) ? n.name.slice(7) : null;
+	// UTF-16 offset -> code point offset
+	const cp = new Int32Array(source.length + 1);
+	{
+		let k = 0;
+		for (let i = 0; i < source.length; i++) {
+			cp[i] = k;
+			const c = source.charCodeAt(i);
+			if (c >= 0xd800 && c <= 0xdbff && i + 1 < source.length) {
+				cp[i + 1] = k;
+				i++;
+			}
+			k++;
+		}
+		cp[source.length] = k;
+	}
+	const span = (a, b) => ({ start: cp[a], stop: cp[b] });
+	const js = (kind, a, b) => ({ kind, span: span(a, b), text: source.slice(a, b) });
+
+	const fragments = new Map(); // key -> FragmentEntry
+	const bound = [];
+	const sites = new Map();
+
+	/** Registers the facts of the fragment [a, b) of an analysis. */
+	function register(A, kind, a, b, shapeNode, extra = {}) {
+		const j = js(kind, a, b);
+		const key = `${kind}:${j.span.start}:${j.span.stop}`;
+		if (fragments.has(key)) return j;
+		const within = (x) => a <= x.start && x.end <= b;
+		const entry = {
+			kind,
+			span: j.span,
+			shape: { other: null },
+			declarations: A.decls.filter(within).map((d) => ({
+				name: d.name,
+				span: span(d.start, d.end),
+				form: d.form,
+				depth: d.fns.filter((f) => a <= f.node.start && f.node.end <= b).length
+			})),
+			references: A.refs
+				.filter((r) => within(r) && (r.decl === null || !(a <= r.decl.scope.start && r.decl.scope.end <= b)))
+				.map((r) => {
+					const fs = r.fns.filter((f) => a <= f.node.start && f.node.end <= b);
+					return {
+						name: r.name,
+						span: span(r.start, r.end),
+						role: r.role,
+						depth: fs.length,
+						inNonArrowFunction: fs.some((f) => !f.arrow)
+					};
+				}),
+			topLevelAwait: A.awaits.some((w) => within(w) && !w.fns.some((f) => a <= f.node.start && f.node.end <= b)),
+			topLevel: extra.topLevel ?? []
+		};
+		fragments.set(key, entry);
+		entry.shape = 'other';
+		if (shapeNode) entry.shape = shapeOf(A, shapeNode, 3);
+		return j;
+	}
+
+	const sub = (A, n, depth) => {
+		if (!n) return null;
+		return depth > 0 ? registerNode(A, n, depth - 1) : js('expression', n.start, n.end);
+	};
+	// the spine of a member chain, call chain or TypeScript wrapper (the object of a member access,
+	// the callee of a call, the operand of a wrapper) is registered at any depth, so that GetRuneName,
+	// TypeScript erasure and the root of a `bind:` member chain see the whole chain; the other
+	// operands are registered up to `depth`
+	const spine = (A, n, depth) => (n ? registerNode(A, n, Math.max(depth - 1, 0)) : null);
+	function registerNode(A, n, depth) {
+		const j = js('expression', n.start, n.end);
+		const key = `expression:${j.span.start}:${j.span.stop}`;
+		if (!fragments.has(key)) register(A, 'expression', n.start, n.end, null);
+		const e = fragments.get(key);
+		if (e.shape === 'other') e.shape = shapeOf(A, n, depth);
+		return j;
+	}
+	function literal(n) {
+		if (n.regex) return { regexp: { text: n.raw } };
+		if (n.bigint !== undefined) return { bigint: { text: n.raw } };
+		if (typeof n.value === 'string') return { string: { value: n.value } };
+		if (typeof n.value === 'number') return { number: { text: n.raw } };
+		if (typeof n.value === 'boolean') return { boolean: { value: n.value } };
+		if (n.value === null) return 'null';
+		return null;
+	}
+	function key(A, m, depth) {
+		if (m.computed) {
+			if (m.property?.type === 'Literal' && literal(m.property)) return { literal: { lit: literal(m.property) } };
+			return { computed: { expr: sub(A, m.property, depth) } };
+		}
+		if (m.property.type === 'PrivateIdentifier') return { privateName: { name: m.property.name } };
+		return { name: { name: m.property.name } };
+	}
+	function shapeOf(A, n, depth) {
+		switch (n.type) {
+			case 'Identifier':
+				return { identifier: { name: n.name } };
+			case 'Literal': {
+				const l = literal(n);
+				return l ? { literal: { lit: l } } : 'other';
+			}
+			case 'TemplateLiteral':
+				return {
+					templateLiteral: {
+						quasis: n.quasis.map((q) => q.value.cooked ?? q.value.raw),
+						exprs: n.expressions.map((e) => sub(A, e, depth))
+					}
+				};
+			case 'SequenceExpression':
+				return { sequence: { operands: n.expressions.map((e) => sub(A, e, depth)) } };
+			case 'MemberExpression':
+				return { member: { object: spine(A, n.object, depth), property: key(A, n, depth), optional: !!n.optional } };
+			case 'CallExpression':
+				return { call: { callee: spine(A, n.callee, depth), args: n.arguments.map((e) => sub(A, e, depth)), optional: !!n.optional } };
+			case 'ChainExpression':
+				return { optionalChain: { expr: spine(A, n.expression, depth) } };
+			case 'SpreadElement':
+				return { spread: { arg: sub(A, n.argument, depth) } };
+			case 'FunctionExpression':
+			case 'ArrowFunctionExpression':
+				return { function: { arrow: n.type === 'ArrowFunctionExpression', async: !!n.async } };
+			case 'AssignmentExpression':
+				return { assignment: { operator: n.operator, target: sub(A, n.left, depth), value: sub(A, n.right, depth) } };
+			case 'AwaitExpression':
+				return { await: { arg: sub(A, n.argument, depth) } };
+			case 'ArrayExpression':
+				return { array: { elements: n.elements.map((e) => (e ? sub(A, e, depth) : null)) } };
+			case 'ObjectExpression':
+				return {
+					object: {
+						properties: n.properties.map((p) =>
+							p.type === 'SpreadElement'
+								? { form: 'spread', key: { name: { name: '' } }, value: sub(A, p.argument, depth) }
+								: {
+										form: p.kind === 'get' ? 'getter' : p.kind === 'set' ? 'setter' : p.method ? 'method' : p.shorthand ? 'shorthand' : 'init',
+										key: p.computed
+											? { computed: { expr: sub(A, p.key, depth) } }
+											: p.key.type === 'Literal'
+												? { literal: { lit: literal(p.key) } }
+												: { name: { name: p.key.name } },
+										value: sub(A, p.value, depth)
+									}
+						)
+					}
+				};
+			// patterns have the shape of the corresponding literal of the cover grammar
+			case 'ObjectPattern':
+				return {
+					object: {
+						properties: n.properties.map((p) =>
+							p.type === 'RestElement'
+								? { form: 'spread', key: { name: { name: '' } }, value: sub(A, p.argument, depth) }
+								: {
+										form: p.shorthand ? 'shorthand' : 'init',
+										key: p.computed
+											? { computed: { expr: sub(A, p.key, depth) } }
+											: p.key.type === 'Literal'
+												? { literal: { lit: literal(p.key) } }
+												: { name: { name: p.key.name } },
+										value: sub(A, p.value, depth)
+									}
+						)
+					}
+				};
+			case 'ArrayPattern':
+				return { array: { elements: n.elements.map((e) => (e ? sub(A, e, depth) : null)) } };
+			case 'AssignmentPattern':
+				return { assignment: { operator: '=', target: sub(A, n.left, depth), value: sub(A, n.right, depth) } };
+			case 'RestElement':
+				return { spread: { arg: sub(A, n.argument, depth) } };
+			default:
+				if (TS_WRAPPERS.has(n.type)) return { tsWrapper: { expr: spine(A, n.expression, depth) } };
+				return 'other';
+		}
+	}
+
+	/** RefSite of every reference of an analysis whose root nodes are `roots`. */
+	function computeSites(A, roots) {
+		const rootSet = new Set(roots);
+		const up = (n) => {
+			let p = n.__parent;
+			while (p && TS_WRAPPERS.has(p.type) && !rootSet.has(n)) {
+				n = p;
+				p = n.__parent;
+			}
+			return [n, rootSet.has(n) ? null : p];
+		};
+		for (const r of A.refs) {
+			let cur = r.node;
+			const steps = [];
+			let parent;
+			for (;;) {
+				const [c, p] = up(cur);
+				cur = c;
+				parent = p;
+				if (p && p.type === 'MemberExpression' && p.object === cur) {
+					steps.push(p.computed ? 'computed' : { member: { name: p.property.name } });
+					cur = p;
+					continue;
+				}
+				if (p && p.type === 'CallExpression' && p.callee === cur) {
+					const aw = analyzeAwait(p.arguments);
+					steps.push({ callee: { spread: p.arguments.map((a) => a.type === 'SpreadElement'), optional: !!p.optional, awaitInArgs: aw } });
+					cur = p;
+					continue;
+				}
+				break;
+			}
+			let storeNameLocal = false;
+			if (r.name.startsWith('$') && !r.name.startsWith('$$') && r.name.length > 1) {
+				const s0 = r.name.slice(1);
+				for (let s = r.scope; s && s.start !== -1; s = s.parent) if (s.names.has(s0)) storeNameLocal = true;
+			}
+			const site = { steps, parent: classify(A, cur, parent, rootSet), storeNameLocal };
+			sites.set(`${cp[r.start]}:${cp[r.end]}`, { span: span(r.start, r.end), site });
+		}
+	}
+	function analyzeAwait(nodes) {
+		let found = false;
+		const visit = (n, inFn) => {
+			if (!isNode(n) || found) return;
+			if (n.type === 'AwaitExpression' && !inFn) {
+				found = true;
+				return;
+			}
+			const f = inFn || FUNCTIONS.has(n.type);
+			for (const k of Object.keys(n)) {
+				if (SKIP_KEYS.has(k)) continue;
+				const v = n[k];
+				if (Array.isArray(v)) v.forEach((c) => visit(c, f));
+				else if (isNode(v)) visit(v, f);
+			}
+		};
+		nodes.forEach((n) => visit(n, false));
+		return found;
+	}
+	function classify(A, cur, p, rootSet) {
+		if (!p) return 'root';
+		switch (p.type) {
+			case 'ChainExpression':
+				return 'chain';
+			case 'VariableDeclarator':
+				if (p.init === cur) {
+					const decl = p.__parent;
+					// the innermost enclosing scope of the declaration is the scope in which the fragment occurs:
+					// no block, function, for, switch, catch or class between it and the fragment root
+					const SCOPED = new Set(['BlockStatement', 'StaticBlock', 'ForStatement', 'ForInStatement', 'ForOfStatement', 'SwitchStatement', 'CatchClause', 'ClassBody', ...FUNCTIONS]);
+					let top = true;
+					for (let q = decl; q && !rootSet.has(q); q = q.__parent) {
+						const qp = q.__parent;
+						if (!qp || qp.type === 'Program') break;
+						if (SCOPED.has(qp.type)) {
+							top = false;
+							break;
+						}
+					}
+					const target = p.id.type === 'Identifier' ? 'identifier' : p.id.type === 'ObjectPattern' ? 'objectPattern' : 'arrayPattern';
+					const kind = decl.kind === 'var' ? 'var_' : decl.kind === 'let' ? 'let_' : 'const_';
+					return { declaratorInit: { kind, target, topLevel: !!top } };
+				}
+				return 'other';
+			case 'PropertyDefinition':
+				if (p.value === cur) return { classField: { isStatic: !!p.static, computed: !!p.computed } };
+				return 'other';
+			case 'AssignmentExpression': {
+				if (p.right !== cur) return 'other';
+				const l = p.left;
+				const thisMember = l.type === 'MemberExpression' && l.object.type === 'ThisExpression';
+				const validKey = l.type === 'MemberExpression' && (!l.computed || l.property.type === 'Literal');
+				const es = p.__parent;
+				const body = es?.__parent;
+				const fnE = body?.__parent;
+				const md = fnE?.__parent;
+				const ctor =
+					es?.type === 'ExpressionStatement' && es.expression === p && body?.type === 'BlockStatement' &&
+					fnE?.type === 'FunctionExpression' && md?.type === 'MethodDefinition' && md.kind === 'constructor';
+				return { assignment: { operator: p.operator, thisMember, validKey, constructorStatement: !!ctor } };
+			}
+			case 'ExpressionStatement': {
+				const body = p.__parent;
+				const f = body?.__parent;
+				const first = body?.type === 'BlockStatement' && body.body[0] === p && f && FUNCTIONS.has(f.type) && f.body === body;
+				return { expressionStatement: { firstOfBody: first ? !!f.generator : null } };
+			}
+			case 'AssignmentPattern': {
+				if (p.right !== cur) return 'other';
+				const prop = p.__parent;
+				const op = prop?.__parent;
+				const vd = op?.__parent;
+				// the syntactic position only; whether the initializer is a `$props()` rune call is
+				// decided by the model (GetRuneName, with the scope of the fragment)
+				const inPattern =
+					prop?.type === 'Property' && prop.value === p && op?.type === 'ObjectPattern' && vd?.type === 'VariableDeclarator' && vd.id === op && vd.init;
+				return { bindableDefault: { propsInit: inPattern ? registerNode(A, vd.init, 1) : null } };
+			}
+			case 'CallExpression':
+				return p.arguments.includes(cur) ? 'argument' : 'other';
+			default:
+				return 'other';
+		}
+	}
+
+	/** Analyses a top fragment made of `roots` and registers it. */
+	function top(kind, roots, a, b, opts = {}) {
+		for (const r of roots) link(r, null);
+		const A = analyze(opts.analysisRoots ?? roots);
+		computeSites(A, opts.siteRoots ?? roots);
+		const j = register(A, kind, a, b, opts.shape ?? null, { topLevel: opts.topLevel });
+		if (opts.bound) bound.push({ kind, span: j.span, names: opts.bound.map((id) => ({ name: id.name, span: span(id.start, id.end) })) });
+		return { j, A };
+	}
+
+	/** A template expression fragment; parentheses around it give the shape `paren`. */
+	function expression(e, outerStart, outerEnd) {
+		if (!e) return null;
+		let a = e.start;
+		let b = e.end;
+		if (outerStart !== undefined) {
+			// the @Expression match: from after `{` to before `}`, without surrounding white space
+			const inner = source.slice(outerStart, outerEnd);
+			const lead = inner.length - inner.trimStart().length;
+			const trail = inner.length - inner.trimEnd().length;
+			if (source[outerStart + lead] === '(' && outerStart + lead < e.start) {
+				a = outerStart + lead;
+				b = outerEnd - trail;
+			}
+		}
+		const wrapped = a !== e.start;
+		const stmtLike = { type: 'ExpressionStatement', expression: e, start: e.start, end: e.end };
+		link(stmtLike, null);
+		const A = analyze([stmtLike]);
+		computeSites(A, [e]);
+		const j = register(A, 'expression', a, b, wrapped ? null : e);
+		if (wrapped) {
+			const inner = registerNode(A, e, 3);
+			fragments.get(`expression:${j.span.start}:${j.span.stop}`).shape = { paren: { expr: inner } };
+		}
+		return j;
+	}
+
+	function pattern(p, form) {
+		if (!p) return null;
+		const fake = { type: 'VariableDeclaration', kind: form, declarations: [{ type: 'VariableDeclarator', id: p, init: null, start: p.start, end: p.end }], start: p.start, end: p.end };
+		link(fake, null);
+		const A = analyze([fake]);
+		computeSites(A, [fake]);
+		const j = register(A, 'pattern', p.start, p.end, null);
+		bound.push({ kind: 'pattern', span: j.span, names: boundIds(p).map((id) => ({ name: id.name, span: span(id.start, id.end) })) });
+		return j;
+	}
+
+	// ---------- scripts ----------
+	function staticAttrs(attrs) {
+		return attrs.map((a) => ({
+			name: a.name,
+			value: a.value === true ? null : Array.isArray(a.value) ? a.value.map((t) => t.data ?? '').join('') : null,
+			span: span(a.start, a.end)
+		}));
+	}
+	function ident(id) {
+		return { name: id.name, span: span(id.start, id.end) };
+	}
+	function topLevelItems(program) {
+		const items = [];
+		for (const st of program.body) {
+			const code = js('statement', st.start, st.end);
+			let node = st;
+			let exported = false;
+			if (st.type === 'ExportNamedDeclaration' && st.declaration) {
+				node = st.declaration;
+				exported = true;
+			}
+			if (st.type === 'ExportNamedDeclaration' && st.exportKind === 'type') {
+				items.push({ typeOnly: { code } });
+				continue;
+			}
+			switch (node.type) {
+				case 'VariableDeclaration':
+					items.push({
+						variableDecl: {
+							kind: node.kind === 'var' ? 'var_' : node.kind === 'let' ? 'let_' : 'const_',
+							declarators: node.declarations.map((d) => ({
+								pattern: js('pattern', d.id.start, d.id.end),
+								names: boundIds(d.id).map(ident),
+								init: d.init ? js('expression', d.init.start, d.init.end) : null
+							})),
+							exported,
+							code
+						}
+					});
+					break;
+				case 'FunctionDeclaration':
+					items.push({ functionDecl: { name: ident(node.id), async: !!node.async, generator: !!node.generator, exported, code } });
+					break;
+				case 'ClassDeclaration':
+					items.push({ classDecl: { name: ident(node.id), exported, code } });
+					break;
+				case 'ImportDeclaration':
+					items.push({
+						importDecl: {
+							source: String(node.source.value),
+							typeOnly: node.importKind === 'type',
+							code,
+							specifiers: node.specifiers.map((s) =>
+								s.type === 'ImportDefaultSpecifier'
+									? { defaultImport: { localName: ident(s.local) } }
+									: s.type === 'ImportNamespaceSpecifier'
+										? { namespaceImport: { localName: ident(s.local) } }
+										: {
+												named: {
+													imported: s.imported.type === 'Identifier' ? s.imported.name : `"${s.imported.value}"`,
+													localName: ident(s.local),
+													typeOnly: s.importKind === 'type'
+												}
+											}
+							)
+						}
+					});
+					break;
+				case 'ExportNamedDeclaration':
+					items.push({
+						exportNamed: {
+							specifiers: node.specifiers.map((s) => ({
+								localName: s.local.name ?? String(s.local.value),
+								exported: s.exported.name ?? String(s.exported.value),
+								typeOnly: s.exportKind === 'type',
+								span: span(s.start, s.end)
+							})),
+							source: node.source ? String(node.source.value) : null,
+							code
+						}
+					});
+					break;
+				case 'ExportAllDeclaration':
+					items.push({ exportAll: { source: String(node.source.value), exported: node.exported ? (node.exported.name ?? String(node.exported.value)) : null, code } });
+					break;
+				case 'ExportDefaultDeclaration':
+					items.push({ exportDefault: { value: js('expression', node.declaration.start, node.declaration.end), code } });
+					break;
+				case 'LabeledStatement':
+					items.push({ labeled: { label: node.label.name, body: js('statement', node.body.start, node.body.end), code } });
+					break;
+				default:
+					if (node.type.startsWith('TS') || node.declare) items.push({ typeOnly: { code } });
+					else items.push({ statement: { code } });
+			}
+		}
+		return items;
+	}
+	function script(s) {
+		if (!s) return null;
+		const program = s.content;
+		link(program, null);
+		const A = analyze(program.body);
+		computeSites(A, program.body);
+		const items = topLevelItems(program);
+		const content = register(A, 'program', program.start, program.end, null, { topLevel: items });
+		for (const st of program.body) {
+			register(A, 'statement', st.start, st.end, null);
+			const node = st.type === 'ExportNamedDeclaration' && st.declaration ? st.declaration : st;
+			if (node.type === 'VariableDeclaration')
+				for (const d of node.declarations) {
+					register(A, 'pattern', d.id.start, d.id.end, null);
+					fragments.get(`pattern:${cp[d.id.start]}:${cp[d.id.end]}`).shape = shapeOf(A, d.id, 4);
+					if (d.init) {
+						register(A, 'expression', d.init.start, d.init.end, null);
+						fragments.get(`expression:${cp[d.init.start]}:${cp[d.init.end]}`).shape = shapeOf(A, d.init, 4);
+					}
+				}
+		}
+		return { span: span(s.start, s.end), attributes: staticAttrs(s.attributes), content, body: items };
+	}
+
+	// ---------- template ----------
+	const quoteAt = (i) => {
+		while (i < source.length && /\s/.test(source[i])) i++;
+		return source[i] === '"' ? 'double' : source[i] === "'" ? 'single' : 'unquoted';
+	};
+	function chunk(c) {
+		if (c.type === 'Text') return { text: { raw: c.raw, data: c.data, span: span(c.start, c.end) } };
+		return { expression: { expr: expression(c.expression, c.start + 1, c.end - 1), span: span(c.start, c.end) } };
+	}
+	function attrValue(v, nameEnd, attrStart) {
+		if (v === true) return 'boolean';
+		if (!Array.isArray(v)) {
+			const shorthand = source[attrStart] === '{';
+			return { expression: { expr: expression(v.expression, v.start + 1, v.end - 1), shorthand, span: span(v.start, v.end) } };
+		}
+		const eq = source.indexOf('=', nameEnd);
+		return { chunks: { quote: quoteAt(eq + 1), chunks: v.map(chunk) } };
+	}
+	const DIRECTIVES = {
+		BindDirective: ['bind', 'bind'],
+		OnDirective: ['on', 'on'],
+		ClassDirective: ['class_', 'class'],
+		StyleDirective: ['style', 'style'],
+		UseDirective: ['use', 'use'],
+		AnimateDirective: ['animate', 'animate'],
+		LetDirective: ['let_', 'let']
+	};
+	function attrItem(a) {
+		const nameEnd = a.name_loc ? a.name_loc.end.character : a.start + (a.name?.length ?? 0);
+		switch (a.type) {
+			case 'Attribute':
+				return {
+					attribute: { a: {
+						name: a.name,
+						nameSpan: span(a.name_loc ? a.name_loc.start.character : a.start, nameEnd),
+						value: attrValue(a.value, nameEnd, a.start),
+						span: span(a.start, a.end)
+					} }
+				};
+			case 'SpreadAttribute':
+				return { spread: { expr: expression(a.expression), span: span(a.start, a.end) } };
+			case 'AttachTag': {
+				const at = source.indexOf('@attach', a.start) + '@attach'.length;
+				return { attach: { expr: expression(a.expression, at, a.end - 1), span: span(a.start, a.end) } };
+			}
+			default: {
+				let kind;
+				let prefix;
+				if (a.type === 'TransitionDirective') {
+					kind = a.intro && a.outro ? 'transition' : a.intro ? 'in_' : 'out';
+					prefix = a.intro && a.outro ? 'transition' : a.intro ? 'in' : 'out';
+				} else if (DIRECTIVES[a.type]) [kind, prefix] = DIRECTIVES[a.type];
+				else throw new Unsupported(`attribute ${a.type}`);
+				const head = `${prefix}:${a.name}${a.modifiers.map((m) => '|' + m).join('')}`;
+				const text = source.slice(a.start, a.end);
+				let headEnd = text.startsWith(head) ? a.start + head.length : a.start + text.search(/[\s=]|$/);
+				let i = headEnd;
+				while (i < a.end && /\s/.test(source[i])) i++;
+				const hasValue = source[i] === '=';
+				let value = null;
+				if (hasValue) {
+					if (a.type === 'StyleDirective') value = attrValue(a.value, headEnd, a.start);
+					else if (a.expression) {
+						const q = quoteAt(i + 1);
+						let j = i + 1;
+						while (/\s/.test(source[j])) j++;
+						if (q === 'unquoted') {
+							value = { expression: { expr: expression(a.expression, j + 1, a.end - 1), shorthand: false, span: span(j, a.end) } };
+						} else {
+							value = { chunks: { quote: q, chunks: [{ expression: { expr: expression(a.expression, j + 2, a.end - 2), span: span(j + 1, a.end - 1) } }] } };
+						}
+					}
+				}
+				if (a.type === 'LetDirective' && a.expression) {
+					const ids = [];
+					const walkE = (e) => {
+						if (!e) return;
+						if (e.type === 'Identifier') ids.push(e);
+						else if (e.type === 'ObjectExpression' || e.type === 'ObjectPattern') e.properties.forEach((q) => walkE(q.type === 'Property' ? q.value : q.argument));
+						else if (e.type === 'ArrayExpression' || e.type === 'ArrayPattern') e.elements.forEach(walkE);
+						else if (e.type === 'AssignmentPattern' || e.type === 'AssignmentExpression') walkE(e.left);
+						else if (e.type === 'RestElement' || e.type === 'SpreadElement') walkE(e.argument);
+					};
+					walkE(a.expression);
+					bound.push({ kind: 'expression', span: span(a.expression.start, a.expression.end), names: ids.map((id) => ({ name: id.name, span: span(id.start, id.end) })) });
+				}
+				return {
+					directive: { d: {
+						kind,
+						name: a.name,
+						modifiers: a.modifiers,
+						value,
+						nameSpan: span(a.start, a.name_loc ? a.name_loc.end.character : headEnd),
+						span: span(a.start, a.end)
+					} }
+				};
+			}
+		}
+	}
+	const SPECIAL = {
+		SvelteHead: 'head',
+		SvelteWindow: 'window',
+		SvelteDocument: 'document',
+		SvelteBody: 'body',
+		SvelteElement: 'element',
+		SvelteBoundary: 'boundary',
+		SvelteComponent: 'component',
+		SvelteSelf: 'self',
+		SvelteFragment: 'fragment'
+	};
+	const VOID = new Set(['area', 'base', 'br', 'col', 'command', 'embed', 'hr', 'img', 'input', 'keygen', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
+	function element(n) {
+		let form;
+		const ph = placeholder(n);
+		if (ph === 'options') form = 'options';
+		else if (ph) form = { special: { kind: ph } };
+		else if (n.type === 'RegularElement' || n.type === 'TitleElement' || n.type === 'SlotElement') form = 'regular';
+		else if (n.type === 'Component') form = 'component';
+		else if (SPECIAL[n.type]) form = { special: { kind: SPECIAL[n.type] } };
+		else throw new Unsupported(`element ${n.type}`);
+		const attributes = n.attributes.map(attrItem);
+		if (n.type === 'SvelteElement' && n.tag) {
+			const t = n.tag;
+			const isExpr = source[t.start - 1] === '{' || source.slice(n.start, t.start).trimEnd().endsWith('{');
+			const value = isExpr
+				? { expression: { expr: expression(t, t.start, t.end), shorthand: false, span: span(t.start - 1, t.end + 1) } }
+				: { chunks: { quote: 'double', chunks: [{ text: { raw: source.slice(t.start, t.end), data: String(t.value ?? ''), span: span(t.start, t.end) } }] } };
+			attributes.unshift({ attribute: { a: { name: 'this', nameSpan: span(t.start, t.start), value, span: span(t.start, t.end) } } });
+		}
+		if (n.type === 'SvelteComponent' && n.expression) {
+			const t = n.expression;
+			attributes.unshift({ attribute: { a: { name: 'this', nameSpan: span(t.start, t.start), value: { expression: { expr: expression(t), shorthand: false, span: span(t.start, t.end) } }, span: span(t.start, t.end) } } });
+		}
+		const text = source.slice(n.start, n.end);
+		const ending = text.endsWith('/>') ? 'selfClosing' : text.endsWith(`</${n.name}>`) || /<\/[^>]*>$/.test(text) ? 'endTag' : VOID.has(n.name) ? 'void' : 'implicit';
+		const nameStart = n.start + 1;
+		return {
+			form,
+			name: ph ? `svelte:${ph}` : n.name,
+			nameSpan: span(nameStart, nameStart + n.name.length),
+			attributes,
+			children: fragment(n.fragment),
+			ending,
+			span: span(n.start, n.end)
+		};
+	}
+	function fragment(f) {
+		return f ? f.nodes.map(node) : [];
+	}
+	function ifBranches(n, branches) {
+		branches.push({ test: expression(n.test), body: fragment(n.consequent), span: span(n.start, n.consequent ? n.end : n.end) });
+		const alt = n.alternate;
+		if (alt && alt.nodes.length === 1 && alt.nodes[0].type === 'IfBlock' && alt.nodes[0].elseif) return ifBranches(alt.nodes[0], branches);
+		return alt ? fragment(alt) : null;
+	}
+	function node(n) {
+		switch (n.type) {
+			case 'Text':
+				return { text: { t: { raw: n.raw, data: n.data, span: span(n.start, n.end) } } };
+			case 'Comment':
+				return { comment: { c: { data: n.data, span: span(n.start, n.end) } } };
+			case 'ExpressionTag':
+				return { expressionTag: { t: { expr: expression(n.expression, n.start + 1, n.end - 1), span: span(n.start, n.end) } } };
+			case 'HtmlTag':
+				return { htmlTag: { t: { expr: expression(n.expression), span: span(n.start, n.end) } } };
+			case 'RenderTag':
+				return { renderTag: { t: { expr: expression(n.expression), span: span(n.start, n.end) } } };
+			case 'ConstTag': {
+				const d = n.declaration.declarations[0];
+				return { constTag: { t: { pattern: pattern(d.id, 'const'), init: expression(d.init), span: span(n.start, n.end) } } };
+			}
+			case 'DebugTag': {
+				const ids = n.identifiers;
+				let expr = null;
+				if (ids.length === 1) expr = expression(ids[0]);
+				else if (ids.length > 1) {
+					const seq = { type: 'SequenceExpression', expressions: ids, start: ids[0].start, end: ids[ids.length - 1].end };
+					expr = expression(seq);
+				}
+				return { debugTag: { t: { expr, span: span(n.start, n.end) } } };
+			}
+			case 'DeclarationTag': {
+				const d = n.declaration;
+				const { j } = top('declaration', [d], d.start, d.end, { bound: boundIds(d) });
+				return { declarationTag: { t: { declaration: j, span: span(n.start, n.end) } } };
+			}
+			case 'IfBlock': {
+				const branches = [];
+				const alternate = ifBranches(n, branches);
+				return { ifBlock: { b: { branches, alternate, span: span(n.start, n.end) } } };
+			}
+			case 'EachBlock': {
+				let index = null;
+				if (n.index) {
+					const from = n.context ? n.context.end : n.expression.end;
+					const m = new RegExp(`,\\s*(${n.index.replace(/\$/g, '\\$')})`).exec(source.slice(from, n.end));
+					const at = m ? from + m.index + m[0].length - n.index.length : from;
+					index = { name: n.index, span: span(at, at + n.index.length) };
+				}
+				return {
+					eachBlock: {
+						b: {
+							expression: expression(n.expression),
+							context: n.context ? pattern(n.context, 'let') : null,
+							index,
+							key: n.key ? expression(n.key) : null,
+							body: fragment(n.body),
+							fallback: n.fallback ? fragment(n.fallback) : null,
+							span: span(n.start, n.end)
+						}
+					}
+				};
+			}
+			case 'AwaitBlock': {
+				const clause = (pat, f, inOpen) => {
+					if (!f) return null;
+					// the `{` of `{:then` / `{:catch`: the last one before the pattern (an object pattern starts with its own `{`)
+					const at = pat ? source.lastIndexOf('{', pat.start - 1) : (f.nodes[0]?.start ?? n.start);
+					return { pattern: pat ? pattern(pat, 'let') : null, body: fragment(f), inOpeningTag: inOpen, span: span(at, n.end) };
+				};
+				return {
+					awaitBlock: {
+						b: {
+							expression: expression(n.expression),
+							pending: n.pending ? fragment(n.pending) : null,
+							thenClause: clause(n.value, n.then, !n.pending && source.slice(n.start, n.value?.start ?? n.start).startsWith('{#await')),
+							catchClause: clause(n.error, n.catch, false),
+							span: span(n.start, n.end)
+						}
+					}
+				};
+			}
+			case 'KeyBlock':
+				return { keyBlock: { b: { expression: expression(n.expression), body: fragment(n.fragment), span: span(n.start, n.end) } } };
+			case 'SnippetBlock': {
+				const ps = n.parameters;
+				let a;
+				let b;
+				if (ps.length) {
+					a = ps[0].start;
+					b = ps[ps.length - 1].end;
+				} else {
+					a = source.indexOf('(', n.expression.end) + 1;
+					b = a;
+				}
+				const fakeFn = { type: 'ArrowFunctionExpression', params: ps, body: { type: 'BlockStatement', body: [], start: b, end: b }, start: a, end: b };
+				const holder = { type: 'ExpressionStatement', expression: fakeFn, start: a, end: b };
+				link(holder, null);
+				const A = analyze([holder]);
+				computeSites(A, ps);
+				// the parameters are declared in the snippet scope, at depth 0 of the fragment
+				for (const d of A.decls) if (d.form === 'parameter') d.fns = [];
+				const params = register(A, 'parameters', a, b, null);
+				const ids = ps.flatMap((p) => boundIds(p));
+				bound.push({ kind: 'parameters', span: params.span, names: ids.map((id) => ({ name: id.name, span: span(id.start, id.end) })) });
+				return {
+					snippetBlock: {
+						b: {
+							name: ident(n.expression),
+							typeParameters: n.typeParams ?? null,
+							parameters: params,
+							body: fragment(n.body),
+							span: span(n.start, n.end)
+						}
+					}
+				};
+			}
+			default:
+				if (n.type in SPECIAL || n.type.endsWith('Element') || n.type === 'Component') return { element: { e: element(n) } };
+				throw new Unsupported(`node ${n.type}`);
+		}
+	}
+
+	const scripts = [];
+	if (ast.module) scripts.push(script(ast.module));
+	if (ast.instance) scripts.push(script(ast.instance));
+	scripts.sort((x, y) => x.span.start - y.span.start);
+	const ts = [ast.module, ast.instance].some((s) => s && s.attributes.some((a) => a.name === 'lang' && Array.isArray(a.value) && a.value.some((t) => t.data === 'ts')));
+	const styles = ast.css
+		? [{ span: span(ast.css.start, ast.css.end), attributes: staticAttrs(ast.css.attributes ?? []), content: span(ast.css.content.start, ast.css.content.end), sheet: { children: [], span: span(ast.css.content.start, ast.css.content.end) } }]
+		: [];
+	// placeholder `svelte:options` elements at the top level are the options elements of the
+	// component; nested ones stay in the template (options.element.placement)
+	const rootNodes = ast.fragment.nodes.filter((n) => placeholder(n) !== 'options');
+	const optionsEls = metaPlaceholders
+		? ast.fragment.nodes.filter((n) => placeholder(n) === 'options').map(element)
+		: ast.options
+		? [
+				{
+					form: 'options',
+					name: 'svelte:options',
+					nameSpan: span(ast.options.start + 1, ast.options.start + 15),
+					attributes: ast.options.attributes.map(attrItem),
+					children: [],
+					ending: 'selfClosing',
+					span: span(ast.options.start, ast.options.end)
+				}
+			]
+		: [];
+	const component = {
+		source: source.replace(/^﻿/, ''),
+		ts,
+		scripts,
+		styles,
+		options: optionsEls,
+		fragment: rootNodes.map(node)
+	};
+	return {
+		component,
+		syntax: { externals: [], fragments: [...fragments.values()] },
+		static: { bound, sites: [...sites.values()] },
+		options: {
+			runes: options.runes ?? null,
+			customElement: !!options.customElement,
+			experimentalAsync: !!options.experimental?.async
+		}
+	};
+}

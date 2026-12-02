@@ -40,6 +40,11 @@
 		"confidence": "high",
 		"note": "Only used by loose parsing (editor tooling), which this document does not specify."
 	},
+	"src/compiler/phases/1-parse/utils/bracket.js:9:5:ConditionalFalse": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "infinity_if_negative is only reached through find_matching_bracket, which only loose parsing (for editor tooling) calls; loose parsing is not part of the language this document specifies."
+	},
 	"src/compiler/phases/1-parse/utils/entities.js:1093:11:ConstantReplacement": {
 		"verdict": "gap",
 		"requirement": "text.charref.named",
@@ -262,9 +267,11 @@
 		"note": "Only changes the text of the message of `event_handler_invalid_modifier`."
 	},
 	"src/compiler/phases/3-transform/client/transform-client.js:727:9:MethodExpression": {
-		"verdict": "equivalent",
+		"verdict": "gap",
+		"requirement": "ce.compile.define-hmr",
+		"facet": "with the `hmr` option, an `extend` function that reads a declaration of the module script (the guarded `customElements.define` must run after the module script)",
 		"confidence": "high",
-		"note": "Moves the guarded `customElements.define` call to the start of the module body; the component function is hoisted."
+		"note": "First triaged as equivalent (the component function is hoisted, so moving the guarded define to the start of the module body changes nothing). That was wrong: the define calls `extend` while the module is evaluated, and `extend` can read `const` declarations of `<script module>`, which are then in their temporal dead zone (ReferenceError). Test added: 19-custom-elements/compile-define-hmr-extend-module, which fails against the mutant and passes against the reference."
 	},
 	"src/compiler/phases/3-transform/client/transform-template/index.js:56:42:StringLiteral": {
 		"verdict": "equivalent",
@@ -328,10 +335,18 @@
 		"confidence": "low",
 		"note": "Changes the name of a generated parameter only."
 	},
-	"src/compiler/phases/3-transform/css/index.js:255:8:ConditionalNegation": {
+	"src/compiler/phases/3-transform/client/visitors/shared/element.js:205:2:RemoveAssignment": {
 		"verdict": "equivalent",
 		"confidence": "high",
-		"note": "Whether unused CSS is removed or commented out only changes the generated CSS text."
+		"note": "Without the assignment the builder writes `void 0` in place of `null` as the hash argument of `$.set_class`; both are falsy for to_class. Only the generated code changes."
+	},
+	"src/compiler/phases/3-transform/css/index.js:255:8:ConditionalNegation": {
+		"verdict": "gap",
+		"requirement": "css.scope.unused",
+		"facet": "an injected (minified) style sheet with unused selectors in a selector list: the pruned selectors must not break the used ones",
+		"confidence": "high",
+		"note": "First triaged as equivalent (only the CSS text changes). The recheck after the suite grew killed it (17-styling/injected-unused-selectors): with css: \"injected\" the mutant comments out instead of removing, but the opening `/*` is not written in minified output, so the rule becomes `.foo.svelte-x, .unused*/ {...}` and is dropped by the browser. The verdict was wrong.",
+		"recheckedKilled": true
 	},
 	"src/compiler/phases/3-transform/css/index.js:355:38:EqualityOperator": {
 		"verdict": "gap",
@@ -364,6 +379,11 @@
 		"verdict": "gap",
 		"facet": "the server output of a declaration tag with several assignments, or with one, in async rendering",
 		"confidence": "low"
+	},
+	"src/compiler/phases/3-transform/server/visitors/PropertyDefinition.js:11:59:EqualityOperator": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "With the condition inverted, `$state`/`$derived` class fields fall through to context.next(), and the server CallExpression visitor rewrites the same runes to the same code (`$state()` gives `void 0` instead of no initializer). Redundant in the reference."
 	},
 	"src/compiler/phases/3-transform/server/visitors/RegularElement.js:186:6:EqualityOperator": {
 		"verdict": "equivalent",
@@ -404,6 +424,11 @@
 		"harnessLimit": true,
 		"confidence": "high",
 		"note": "Decides whether the rich content path is used, which only acts on a host that supports customizable select elements."
+	},
+	"src/compiler/phases/scope.js:192:12:StringLiteral": {
+		"verdict": "equivalent",
+		"confidence": "low",
+		"note": "A binding initialized with a function expression no longer counts as a function: its references count as possibly stateful (a template effect re-evaluates to the same value) and, in development mode, an event handler naming it is wrapped in `$.apply`, which calls the same function with the same `this` and arguments. No observable difference was found; not confirmed by a test."
 	},
 	"src/compiler/phases/scope.js:73:25:ArrayDeclaration": {
 		"verdict": "gap",
@@ -619,6 +644,11 @@
 		"confidence": "high",
 		"note": "No requirement covers the cloning of `script` elements by the client."
 	},
+	"src/internal/client/reactivity/async.js:283:8:EqualityOperator": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "The catch clause around `yield` only runs when the generator returned by for_await_track_reactivity_loss is resumed with throw(); the compiled `for await` that consumes it never calls throw() (break and exceptions in the loop body call return()), and the generator is not exposed to user code."
+	},
 	"src/internal/client/reactivity/batch.js:1117:20:ConditionalBoundary": {
 		"verdict": "equivalent",
 		"confidence": "high",
@@ -803,6 +833,11 @@
 		"confidence": "high",
 		"note": "A development label of an internal source (implementation-defined)."
 	},
+	"src/motion/spring.js:28:65:ConstantReplacement": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "The fallback 1/60 is used only when ctx.dt is 0 (or NaN); the velocity then only feeds `d = (...) * ctx.dt`, which is 0 (or NaN) whatever the velocity is."
+	},
 	"src/motion/spring.js:82:30:ConstantReplacement": {
 		"verdict": "gap",
 		"requirement": "lib.motion.spring.momentum",
@@ -815,6 +850,11 @@
 		"facet": "the interpolator is created once when the movement starts, not again in later frames",
 		"confidence": "high",
 		"note": "Tests do not observe the intermediate values of a tween whose interpolator depends on the start value."
+	},
+	"src/motion/tweened.js:198:3:RemoveCall": {
+		"verdict": "equivalent",
+		"confidence": "high",
+		"note": "tag() only sets the development label of the source, used by $inspect.trace output, which is implementation-defined."
 	},
 	"src/motion/tweened.js:38:3:RemoveThrow": {
 		"verdict": "gap",
@@ -899,5 +939,12 @@
 		"requirement": "store.sub.nullish",
 		"facet": "a store subscription that changes to a nullish store invalidates the subscribers (legacy `$:` statements that read it)",
 		"confidence": "low"
+	},
+	"src/internal/client/reactivity/props.js:227:6:ConditionalFalse": {
+		"verdict": "gap",
+		"requirement": "props.reassign.local",
+		"facet": "a `$bindable` prop that is not bound but comes from a spread of a state object (`<Child {...obj} />` with `obj = $state(...)`), assigned in the child: the child must read the assigned value",
+		"confidence": "high",
+		"note": "Added to the triage sample when the rerun on the current suite killed one of the 150 (transform-client.js:727). Without the early exit, `STATE_SYMBOL in props` is true for spread props whose source is a state proxy, so `prop()` treats them as entry props and writes the assignment to the props object, where the spread proxy has no setter for it; the child keeps reading the old value. Checked with a scratch test (not added to the suite): it passes against the reference and fails against the mutant in production and development mode."
 	}
 }

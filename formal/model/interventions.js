@@ -147,9 +147,10 @@ var flush_count = 0;`
 	},
 	{
 		id: 'dropped-batch',
-		status: 'open',
-		// A batch created during the traversal, after a nested flush ended the one being traversed, is processed next.
-		// The specification drops it, too (step 6 of ProcessBatch).
+		status: 'defect',
+		annex: 'sec-annex-f-inv-dropped-batch',
+		// A batch created during the traversal, after a nested flush ended the one being traversed, is processed next,
+		// as step 6 of ProcessBatch now says (found by the invariant check, sec-reactivity-invariants).
 		patches: [
 			{
 				file: 'reactivity/batch.js',
@@ -158,14 +159,14 @@ var flush_count = 0;`
 				replace: `		// any writes should take effect in a subsequent batch
 		if (async_mode_flag || current_batch === this) current_batch = null;`
 			}
-		],
-		variants: ['batch-of-nested-flush']
+		]
 	},
 	{
 		id: 'disconnected',
-		status: 'open',
-		// A derived that an enclosing run has read is not disconnected when another reaction stops depending on it.
-		// The specification disconnects it, too (step 2 of RemoveReaction).
+		status: 'defect',
+		annex: 'sec-annex-f-inv-disconnected',
+		// A derived that an enclosing run has read is not disconnected when another reaction stops depending on it, as
+		// step 2 of RemoveReaction now says (found by the invariant check).
 		patches: [
 			{
 				file: 'runtime.js',
@@ -202,8 +203,53 @@ export let is_destroying_effect = false;`
 		)
 	) {`
 			}
-		],
-		variants: ['reads-of-enclosing-runs']
+		]
+	},
+	// The following defects were found by the invariant check (sec-reactivity-invariants) in the steps that the
+	// specification had in common with the reference. No reviewed patch of the reference exists, so each hypothesis
+	// restores the former step in the model (the step as the reference has it); a disagreement that this removes is
+	// caused by that step. See the variants of reactivity.js.
+	{
+		id: 'versions-at-commit',
+		status: 'defect',
+		annex: 'sec-annex-f-inv-read-version',
+		// The version recorded for a dependency is its version when the run ends, so a write made during the run after
+		// the read is not seen by IsDirty (`update_dependencies` in runtime.js).
+		patches: [],
+		variants: ['versions-at-commit']
+	},
+	{
+		id: 'clean-before-teardown',
+		status: 'defect',
+		annex: 'sec-annex-f-inv-teardown-write',
+		// An effect is clean before its teardown runs, so a write of the teardown schedules it again.
+		patches: [],
+		variants: ['clean-before-teardown']
+	},
+	{
+		id: 'teardown-of-destroyed-run',
+		status: 'defect',
+		annex: 'sec-annex-f-inv-destroyed-run-teardown',
+		// The teardown returned by a run whose effect was destroyed during the run is never called.
+		patches: [],
+		variants: ['drop-teardown-of-destroyed-run']
+	},
+	{
+		id: 'schedule-on-attach',
+		status: 'defect',
+		annex: 'sec-annex-f-inv-detached',
+		// Effects that a flush could not reach, because their ancestor was in its first run and not yet in the tree,
+		// are not scheduled when that ancestor is added to the tree.
+		patches: [],
+		variants: ['no-schedule-on-attach']
+	},
+	{
+		id: 'nested-rounds',
+		status: 'defect',
+		annex: 'sec-annex-f-inv-nested-rounds',
+		// A nested flush sets the round counter of the enclosing flush to 0 (`flush` in batch.js).
+		patches: [],
+		variants: ['reset-rounds-in-nested-flush']
 	},
 	{
 		id: 'first-run-threw',

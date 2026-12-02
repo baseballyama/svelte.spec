@@ -356,7 +356,7 @@ theorem mem_sigs {l : List (Dep V)} {d : Dep V} (h : d ∈ l) : d.sig ∈ sigs l
   simp only [sigs, List.mem_map]; exact ⟨d, h, rfl⟩
 
 theorem inRuns_head (x : List Sig) (stk : Stk) (s : Sig) (h : s ∈ x) :
-    inRuns .allRuns (x :: stk) s = true := by
+    inRuns .spec (x :: stk) s = true := by
   simp only [inRuns, List.any_cons, Bool.or_eq_true]
   left; simpa using h
 
@@ -700,18 +700,18 @@ theorem adds_spec (k : Nat) (old : List Sig) :
   previous run that this run did not read. -/
 theorem removes_spec (stk : Stk) (k : Nat) (new : List Sig) :
     ∀ (l : List Sig) (ds : DSt V), (∀ s ∈ l, ∀ x, s = .der x → x < k) →
-    RemSpec .allRuns (new :: stk) k (.der k) (· ∉ new) ds
-      (l.foldl (fun a s => if s ∈ new then a else removeR .allRuns (new :: stk) s (.der k) a) ds) := by
+    RemSpec .spec (new :: stk) k (.der k) (· ∉ new) ds
+      (l.foldl (fun a s => if s ∈ new then a else removeR .spec (new :: stk) s (.der k) a) ds) := by
   intro l ds hl
   apply foldl_induct _ _ (RemSpec.refl _ _ _ _ _ ds)
   intro a s hs h
   split
   · exact h
   · rename_i hn
-    exact h.trans ((removeR_spec .allRuns (new :: stk) k s (.der k) a (hl s hs)).mono (Nat.le_refl _)
+    exact h.trans ((removeR_spec .spec (new :: stk) k s (.der k) a (hl s hs)).mono (Nat.le_refl _)
       (fun s' e => by rw [e]; exact hn))
 
-theorem commitDer_ok (hrm : g.removal = .allRuns) {ds : DSt V} {k : Nat}
+theorem commitDer_ok (hrm : g.variant = .spec) {ds : DSt V} {k : Nat}
     {acc : List (Dep V)} {v : V} (stk : Stk) (P : Nat → Prop)
     (hg : Good g σ ds) (hc : ConnP P ds) (hnk : ¬ OK σ ds k)
     (hacc : AccOK σ k ds acc) (haccC : AccConn k ds acc)
@@ -740,7 +740,7 @@ theorem commitDer_ok (hrm : g.removal = .allRuns) {ds : DSt V} {k : Nat}
   let ds1 : DSt V := { ds with deps := fset ds.deps k acc }
   let adds := fun (a : DSt V) (s : Sig) => if s ∈ sigs (ds.deps k) then a else addRx a s (.der k)
   let rems := fun (a : DSt V) (s : Sig) =>
-    if s ∈ sigs acc then a else removeR .allRuns (sigs acc :: stk) s (.der k) a
+    if s ∈ sigs acc then a else removeR .spec (sigs acc :: stk) s (.der k) a
   let dsA := (sigs acc).foldl adds ds1
   let ds2 := if ds1.conn k = true then (sigs (ds.deps k)).foldl rems dsA else ds1
   have hA := adds_spec k (sigs (ds.deps k)) (sigs acc) ds1 hbelowAcc
@@ -750,10 +750,10 @@ theorem commitDer_ok (hrm : g.removal = .allRuns) {ds : DSt V} {k : Nat}
   have sA : ∀ s r, r ∈ ds1.rx s → r ∈ dsA.rx s := hA.2.2.2.1
   have aA : ∀ s ∈ sigs acc, s ∉ sigs (ds.deps k) → Rx.der k ∈ dsA.rx s := hA.2.2.2.2.2.1
   have xA : ∀ x, k ≤ x → dsA.rx (.der x) = ds1.rx (.der x) := hA.2.2.2.2.2.2
-  have hR : RemSpec .allRuns (sigs acc :: stk) k (.der k) (· ∉ sigs acc) dsA
+  have hR : RemSpec .spec (sigs acc :: stk) k (.der k) (· ∉ sigs acc) dsA
       ((sigs (ds.deps k)).foldl rems dsA) :=
     removes_spec stk k (sigs acc) (sigs (ds.deps k)) dsA hbelowOld
-  have hR2 : RemSpec .allRuns (sigs acc :: stk) k (.der k) (· ∉ sigs acc) dsA ds2 ∨
+  have hR2 : RemSpec .spec (sigs acc :: stk) k (.der k) (· ∉ sigs acc) dsA ds2 ∨
       (ds2 = ds1 ∧ ds1.conn k = false) := by
     simp only [ds2]
     split
@@ -982,7 +982,7 @@ theorem commitDer_ok (hrm : g.removal = .allRuns) {ds : DSt V} {k : Nat}
 
 /-! ### ExecuteDerived and UpdateDerived -/
 
-theorem executeDer_ok (hgr : g.Acyclic) (hrm : g.removal = .allRuns) {k : Nat} {rec : Rec V k}
+theorem executeDer_ok (hgr : g.Acyclic) (hrm : g.variant = .spec) {k : Nat} {rec : Rec V k}
     (hrec : RecOK g σ k rec) (stk : Stk) (P : Nat → Prop) (hP : ∀ p, P p → k ≤ p)
     (ds : DSt V) (hg : Good g σ ds) (hc : ConnP P ds) (hst : Stale σ ds k) :
     Good g σ (executeDer g σ k rec stk ds) ∧ OK σ (executeDer g σ k rec stk ds) k ∧
@@ -1017,7 +1017,7 @@ theorem executeDer_ok (hgr : g.Acyclic) (hrm : g.removal = .allRuns) {k : Nat} {
     by rw [ck2, hck], by rw [rx2, hrxk], p2, fun h hcase => c2 h ?_⟩
   rw [hsame.2.2.1]; exact hcase
 
-theorem updStep_ok (hgr : g.Acyclic) (hrm : g.removal = .allRuns) {k : Nat} {rec : Rec V k}
+theorem updStep_ok (hgr : g.Acyclic) (hrm : g.variant = .spec) {k : Nat} {rec : Rec V k}
     (hrec : RecOK g σ k rec) (stk : Stk) (P : Nat → Prop) (hP : ∀ p, P p → k ≤ p)
     (ds : DSt V) (hg : Good g σ ds) (hc : ConnP P ds) :
     Good g σ (updStep g σ k rec stk ds) ∧ OK σ (updStep g σ k rec stk ds) k ∧
@@ -1050,7 +1050,7 @@ theorem updStep_ok (hgr : g.Acyclic) (hrm : g.removal = .allRuns) {k : Nat} {rec
 /-- **UpdateDerived preserves the invariants**, leaves the derived up to date, only runs the
   functions of deriveds with a number not greater than `k`, and keeps the connection
   invariant (sec-updatederived). -/
-theorem upd_ok (hgr : g.Acyclic) (hrm : g.removal = .allRuns) (stk : Stk) (k : Nat) (ds : DSt V)
+theorem upd_ok (hgr : g.Acyclic) (hrm : g.variant = .spec) (stk : Stk) (k : Nat) (ds : DSt V)
     (P : Nat → Prop) (hg : Good g σ ds) (hc : ConnP P ds) (hP : ∀ p, P p → k ≤ p) :
     Good g σ (upd g σ stk k ds) ∧ OK σ (upd g σ stk k ds) k ∧ Frame σ (k + 1) ds (upd g σ stk k ds) ∧
     CFrame (k + 1) stk ds (upd g σ stk k ds) ∧

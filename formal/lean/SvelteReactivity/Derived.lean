@@ -71,7 +71,7 @@ def disconnect (ds : DSt V) (j : Nat) : DSt V :=
 /-- RemoveReaction(der j, r) (sec-removereaction). Step 2.e recurses into the dependencies
   of `j`; the recursion is guarded by the topological numbering (dependencies of `j` that
   are deriveds have smaller numbers, an invariant of the reachable states). -/
-def removeDer (rm : Removal) (stk : Stk) (j : Nat) (r : Rx) (ds : DSt V) : DSt V :=
+def removeDer (rm : Variant) (stk : Stk) (j : Nat) (r : Rx) (ds : DSt V) : DSt V :=
   let ds1 := dropRx ds (.der j) r
   if (ds1.rx (.der j)).isEmpty && !inRuns rm stk (.der j) then
     let ds2 := disconnect ds1 j
@@ -83,7 +83,7 @@ def removeDer (rm : Removal) (stk : Stk) (j : Nat) (r : Rx) (ds : DSt V) : DSt V
 termination_by j
 
 /-- RemoveReaction(signal, reaction) (sec-removereaction). -/
-def removeR (rm : Removal) (stk : Stk) (s : Sig) (r : Rx) (ds : DSt V) : DSt V :=
+def removeR (rm : Variant) (stk : Stk) (s : Sig) (r : Rx) (ds : DSt V) : DSt V :=
   match s with
   | .src i => dropRx ds (.src i) r
   | .der j => removeDer rm stk j r ds
@@ -150,7 +150,7 @@ def commitDer (stk : Stk) (k : Nat) (acc : List (Dep V)) (v : V) (ds : DSt V) : 
   let ds1 := { ds with deps := fset ds.deps k acc }
   let ds2 := if ds1.conn k then
       let ds' := new.foldl (fun a s => if s ∈ old then a else addRx a s (.der k)) ds1
-      old.foldl (fun a s => if s ∈ new then a else removeR g.removal (new :: stk) s (.der k) a) ds'
+      old.foldl (fun a s => if s ∈ new then a else removeR g.variant (new :: stk) s (.der k) a) ds'
     else ds1
   let ds3 := if ds2.val k = some v then ds2 else
     { ds2 with val := fset ds2.val k (some v), ver := fset ds2.ver k (ds2.wv + 1), wv := ds2.wv + 1 }

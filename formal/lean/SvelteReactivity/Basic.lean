@@ -7,6 +7,24 @@
 
 namespace SvelteReactivity
 
+/-- Membership in a list, decided by comparing the elements in order. The definitions of
+  the model use this instance, whose proofs need no axiom, instead of the one of the core
+  library (which uses `propext`), so that the axiom audit of `Axioms.lean` is as small as
+  possible. -/
+def decMem {α : Type} [DecidableEq α] (a : α) : (l : List α) → Decidable (a ∈ l)
+  | [] => isFalse (fun h => nomatch h)
+  | b :: l =>
+    if h : a = b then isTrue (h ▸ List.Mem.head l)
+    else match decMem a l with
+      | isTrue h' => isTrue (List.Mem.tail b h')
+      | isFalse h' => isFalse (fun hm => by
+          cases hm with
+          | head => exact h rfl
+          | tail _ hm' => exact h' hm')
+
+instance (priority := high) instDecMem {α : Type} [DecidableEq α] (a : α) (l : List α) :
+    Decidable (a ∈ l) := decMem a l
+
 /-- A signal (sec-reactivity-signals): a source or a derived, identified by an index.
   Effects are not signals; they are identified by their own index space. -/
 inductive Sig where
@@ -21,15 +39,28 @@ inductive Rx where
   | eff (e : Nat)
   deriving DecidableEq, Repr
 
-/-- The variant of step 2 of RemoveReaction (sec-removereaction) that decides whether a
-  derived whose last reaction was removed is disconnected.
-  * `allRuns`: unless it is among the reads of any run in progress (the specification).
-  * `innermost`: unless it is among the reads of the run in progress of ActiveReaction
-    only (svelte 5.59.2, `remove_reaction` in `runtime.js`). This variant loses updates;
-    it is kept only to check that counterexample (`Examples.lean`). -/
-inductive Removal where
-  | allRuns
+/-- The variant of the algorithms that the machine runs. Every theorem assumes the
+  specification, `spec`; the other two exist only for the counterexamples of `Examples.lean`.
+  * `spec`: the specification. Step 2 of RemoveReaction (sec-removereaction) leaves a derived
+    connected if it is among the reads of any run in progress, and step 3 of
+    CommitDependencies (sec-commitdependencies) records, for each dependency of an effect, the
+    version that the first read of the run saw (step 4 of sec-get).
+  * `innermost`: as `spec`, except that step 2 of RemoveReaction only looks at the reads of
+    the run in progress of ActiveReaction (svelte 5.59.2, `remove_reaction` in `runtime.js`).
+    This variant loses updates (sec-annex-f-inv-disconnected).
+  * `atCommit`: as `spec`, except that CommitDependencies records, for each dependency of an
+    effect, the version it has when the run ends (svelte 5.59.2, `update_dependencies` in
+    `runtime.js`; the variant `versions-at-commit` of the executable model). This variant loses
+    updates (sec-annex-f-inv-read-version).
+  * `keepDeps`: as `spec`, except that step 1.e of SuspendOwnedEffects
+    (sec-suspendownedeffects) removes the effect from the [[Reactions]] of its dependencies but
+    keeps its [[Deps]] (svelte 5.59.2, `freeze_derived_effects` in `deriveds.js`). This variant
+    loses updates (sec-annex-f-owned-effect-reconnect). -/
+inductive Variant where
+  | spec
   | innermost
+  | atCommit
+  | keepDeps
   deriving DecidableEq, Repr
 
 /-- [[Status]] of a reaction (sec-reactivity-reactions). -/
@@ -48,11 +79,26 @@ inductive Prog (V : Type) where
   | read (s : Sig) (k : V → Prog V)
 
 /-- The function [[Fn]] of an effect: it may read signals and write sources
-  (writes by effects are allowed, reactivity.set.effects-may-write). -/
+  (writes by effects are allowed, reactivity.set.effects-may-write). `readU s k` is a read made
+  inside `untrack` (sec-untrack): Get with Untracking true, which records no dependency and
+  connects no derived (steps 1 and 3.a of sec-get). The same type is used for teardown functions
+  (sec-runteardown), whose reads are made with ActiveReaction null and see the teardown view
+  (sec-teardown-view); for them `read` and `readU` are the same. -/
 inductive Eff (V : Type) where
   | done
   | read (s : Sig) (k : V → Eff V)
   | write (i : Nat) (v : V) (next : Eff V)
+  | readU (s : Sig) (k : V → Eff V)
+
+/-- [[Kind]] of an effect (sec-reactivity-effect-kinds). Eager effects are not modelled. -/
+inductive Kind where
+  | root
+  | branch
+  | block
+  | render
+  | pre
+  | user
+  deriving DecidableEq, Repr
 
 /-- An element of [[Deps]]: a (signal, version) pair (sec-commitdependencies).
   `val` is a ghost field: the value of the signal when it was read. It is never
@@ -62,16 +108,47 @@ structure Dep (V : Type) where
   ver : Nat
   val : V
 
-/-- The static part of a program: the functions of deriveds and effects.
+/-- The static part of a program: the functions of deriveds and effects, and the effect tree.
   Effects are numbered `0 .. nEff - 1`; their numbering is their tree order
-  (sec-reactivity-effect-records). Deriveds and sources have unbounded index spaces. -/
+  (sec-reactivity-effect-records): a depth-first, pre-order numbering, in which a parent comes
+  before its children and the children of an effect come in the order of [[Children]].
+  Deriveds and sources have unbounded index spaces.
+
+  The tree is static: effect `e` is always created by a run of `parent e` (or at the start, if
+  `parent e = none`), and every run of an effect creates all its children that do not exist
+  (sec-createeffect). `kind e` is its [[Kind]], and `teardown e acc` is the teardown that a run
+  of `e` returns when it read `acc` (`none`: the run returns no function,
+  reactivity.effect.non-function-return); a teardown function is a program whose reads see the
+  teardown view (sec-runteardown, sec-teardown-view). -/
 structure Graph (V : Type) where
   fn : Nat → Prog V
   eff : Nat → Eff V
   nEff : Nat
-  /-- Not part of the program: the variant of RemoveReaction that the machine runs. Every
-    theorem assumes the specification's variant, `allRuns`. -/
-  removal : Removal := .allRuns
+  /-- [[Parent]] of each effect when it is created (sec-createeffect). -/
+  parent : Nat → Option Nat := fun _ => none
+  /-- [[Kind]] of each effect (sec-reactivity-effect-kinds). -/
+  kind : Nat → Kind := fun _ => .user
+  /-- The teardown returned by a run of the effect that read the given dependencies
+    (step 8.a of sec-runeffect). -/
+  teardown : Nat → List (Dep V) → Option (Eff V) := fun _ _ => none
+  /-- Not part of the program: the variant of the algorithms that the machine runs. Every
+    theorem assumes the specification, `spec`. -/
+  variant : Variant := .spec
+
+/-- An event of the lifecycle of an effect, as recorded by the instrumentation `St.ev` of the
+  model (not in the specification): the effect is created (sec-createeffect), runs (UpdateReaction
+  in sec-runeffect; `td` tells whether the run returned a teardown), its teardown is called by
+  RunTeardown (sec-runteardown) from RunEffect (step 4 of sec-runeffect, `destroying` false) or
+  from DestroyEffect (step 5 of sec-destroyeffect, `destroying` true), it is destroyed (step 6 of
+  sec-destroyeffect), or it is suspended (sec-suspendownedeffects, which calls its teardown
+  directly). -/
+inductive Event where
+  | create (e : Nat)
+  | run (e : Nat) (td : Bool)
+  | teardown (e : Nat) (destroying : Bool)
+  | destroy (e : Nat)
+  | suspend (e : Nat)
+  deriving DecidableEq, Repr
 
 /-- Pointwise function update. -/
 def fset {α : Type} (f : Nat → α) (a : Nat) (b : α) : Nat → α :=
@@ -102,8 +179,10 @@ abbrev Stk := List (List Sig)
 
 /-- Step 2 of RemoveReaction: whether `s` is protected from disconnection by the reads of
   the runs in progress. -/
-def inRuns : Removal → Stk → Sig → Bool
-  | .allRuns, stk, s => stk.any (fun r => r.contains s)
+def inRuns : Variant → Stk → Sig → Bool
+  | .spec, stk, s => stk.any (fun r => r.contains s)
+  | .atCommit, stk, s => stk.any (fun r => r.contains s)
+  | .keepDeps, stk, s => stk.any (fun r => r.contains s)
   | .innermost, [], _ => false
   | .innermost, r :: _, s => r.contains s
 
@@ -209,11 +288,40 @@ namespace Eff
 
 variable {V : Type}
 
+/-- A replay of a run of an effect up to its first write or untracked read: the signals that the
+  program reads before it writes, when every read of `s` is answered by `o s`. An untracked read
+  ends the replay: its value is not recorded, so the replay cannot answer it. -/
+def pre (o : Sig → V) : Eff V → List Sig
+  | done => []
+  | read s k => s :: pre o (k (o s))
+  | write _ _ _ => []
+  | readU _ _ => []
+
+/-- Whether the replay with the answers `o` reaches a write or an untracked read. -/
+def reachesWrite (o : Sig → V) : Eff V → Bool
+  | done => false
+  | read s k => reachesWrite o (k (o s))
+  | write _ _ _ => true
+  | readU _ _ => true
+
+/-- The replay up to the first write depends only on the answers to the reads it makes. -/
+theorem pre_congr (o₁ o₂ : Sig → V) : ∀ (p : Eff V),
+    (∀ s ∈ p.pre o₁, o₁ s = o₂ s) → p.pre o₁ = p.pre o₂ ∧ p.reachesWrite o₁ = p.reachesWrite o₂
+  | done, _ => ⟨rfl, rfl⟩
+  | write _ _ _, _ => ⟨rfl, rfl⟩
+  | readU _ _, _ => ⟨rfl, rfl⟩
+  | read s k, h => by
+    have hs : o₁ s = o₂ s := h s (by simp [pre])
+    have ih := pre_congr o₁ o₂ (k (o₁ s)) (fun s' hs' => h s' (by simp [pre, hs']))
+    simp only [pre, reachesWrite, ← hs]
+    exact ⟨by rw [ih.1], ih.2⟩
+
 /-- An effect function that never writes a source. -/
 def NoWrite : Eff V → Prop
   | done => True
   | read _ k => ∀ v, NoWrite (k v)
   | write _ _ _ => False
+  | readU _ k => ∀ v, NoWrite (k v)
 
 end Eff
 

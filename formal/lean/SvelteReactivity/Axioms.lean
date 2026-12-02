@@ -34,7 +34,7 @@ open SvelteReactivity
 /-- info: 'SvelteReactivity.flush_terminates_no_writes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms flush_terminates_no_writes
 
-/-- info: 'SvelteReactivity.flush_terminates' does not depend on any axioms -/
+/-- info: 'SvelteReactivity.flush_terminates' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms flush_terminates
 
 /-- info: 'SvelteReactivity.propagation_deriveds' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -51,3 +51,33 @@ open SvelteReactivity
 
 /-- info: 'SvelteReactivity.dirty_scheduled' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms dirty_scheduled
+
+/-- info: 'SvelteReactivity.clean_effects_current' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms clean_effects_current
+
+/-- info: 'SvelteReactivity.no_lost_updates' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms no_lost_updates
+
+/-- info: 'SvelteReactivity.lifecycle' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms lifecycle
+
+/-- info: 'SvelteReactivity.destroyed_no_teardown' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms destroyed_no_teardown
+
+/-- info: 'SvelteReactivity.destroyed_children' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms destroyed_children
+
+/-- info: 'SvelteReactivity.effects_tracked' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms effects_tracked
+
+/-- info: 'SvelteReactivity.clean_effect_current' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms clean_effect_current
+
+/-- info: 'SvelteReactivity.flushLoop_terminates' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms flushLoop_terminates
+
+/-- info: 'SvelteReactivity.flush_dropped' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms flush_dropped
+
+/-- info: 'SvelteReactivity.flush_clears_held' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms flush_clears_held

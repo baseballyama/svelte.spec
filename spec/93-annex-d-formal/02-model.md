@@ -34,6 +34,7 @@ The repository's CI workflow runs `pnpm test:model`. `baseline.json` only covers
 | `trace.js` | Recording a trace |
 | `interventions.js` | The hypotheses that disagreements are attributed to |
 | `invariant.js` | A check of the model by itself ([[ref:sec-annex-d-model-invariant]]) |
+| `oracle.js`, `oracle-run.js`, `oracle-process.js`, `oracle-fuzz.js` | The invariant check: the requirements of [[ref:sec-reactivity-invariants]] checked on the model and on the reference, each side by itself ([[ref:sec-annex-d-model-invariant]]) |
 | `baseline.json` | The disagreements of the CI seeds that are not attributed to confirmed defects only, and the programs that fail the check of the model or depend on earlier programs, with reasons |
 
 ## The model {#sec-annex-d-model-model}
@@ -44,7 +45,7 @@ The model covers runes mode with experimental async mode off, and the parts of t
 
 Where the tester showed that an algorithm of the specification did not describe the reference, the model implements the corrected text of [[ref:sec-annex-d-model-spec-findings]], and the comment of most of these steps says so ("proposed"). These corrections have since been applied to the specification.
 
-The model also contains variants of three steps that disagreements put in doubt (`variants`), disabled by default. They are not part of the model of the specification: the tester only enables them to find the cause of a disagreement ([[ref:sec-annex-d-model-attribution]]).
+The model also contains variants of steps (`variants`), disabled by default: one step that a disagreement puts in doubt (`first-run-threw`), and the former text of the seven steps that the invariant check showed to lose updates or to run effects too often or forever, which the reference still has (`innermost-run-disconnect`, `drop-nested-batch`, `versions-at-commit`, `clean-before-teardown`, `drop-teardown-of-destroyed-run`, `no-schedule-on-attach`, `reset-rounds-in-nested-flush`). They are not part of the model of the specification: the tester only enables them to find the cause of a disagreement ([[ref:sec-annex-d-model-attribution]]).
 
 ## Generated programs {#sec-annex-d-model-programs}
 
@@ -89,25 +90,39 @@ A disagreement is attributed by intervention, not by its symptom. `interventions
 | `lost-effects` | reference: a third batch that a merge would drop is processed after the earlier batch; the merge still happens | confirmed, [[ref:sec-annex-f-model-lost-effects]] |
 | `reentered` | reference: a re-entered reaction keeps its updating flag and its recorded reads | confirmed, [[ref:sec-annex-f-model-lost-deps]] |
 | `kept-run` | reference: a dirty derived is not checked against a previous run that a batch keeps | open |
-| `dropped-batch` | both: a batch created during the traversal, after a nested flush, is processed (step 6 of [[ref:sec-processbatch]]) | open |
-| `disconnected` | both: a derived that an enclosing run has read is not disconnected (step 2 of [[ref:sec-removereaction]]) | open |
+| `dropped-batch` | reference: a batch created during the traversal, after a nested flush, is processed (as step 6 of [[ref:sec-processbatch]] now says) | confirmed, [[ref:sec-annex-f-inv-dropped-batch]] |
+| `disconnected` | reference: a derived that an enclosing run has read is not disconnected (as step 2 of [[ref:sec-removereaction]] now says) | confirmed, [[ref:sec-annex-f-inv-disconnected]] |
+| `versions-at-commit` | model: the former step 3 of [[ref:sec-commitdependencies]] (versions at the end of the run), as in the reference | confirmed, [[ref:sec-annex-f-inv-read-version]] |
+| `clean-before-teardown` | model: the former order of [[ref:sec-runeffect]] (clean before the teardown), as in the reference | confirmed, [[ref:sec-annex-f-inv-teardown-write]] |
+| `teardown-of-destroyed-run` | model: the former step 8 of [[ref:sec-runeffect]] (the teardown of a destroyed run is stored), as in the reference | confirmed, [[ref:sec-annex-f-inv-destroyed-run-teardown]] |
+| `schedule-on-attach` | model: [[ref:sec-createeffect]] without step 6.b, as in the reference | confirmed, [[ref:sec-annex-f-inv-detached]] |
+| `nested-rounds` | model: the former step 4 of [[ref:sec-flushbatch]] (every flush resets the round counter), as in the reference | confirmed, [[ref:sec-annex-f-inv-nested-rounds]] |
 | `first-run-threw` | model: step 4.a of [[ref:sec-isdirty]] only applies if no run has committed dependencies | open |
 | `reentered-deps` | reference: the outer run of a re-entered reaction does not take its reads for a prefix of the inner run's dependencies | open |
 | `unlinked` | reference: an effect that is still to run is not removed from the tree | open |
 | `merge` | reference: no batches are merged outside async mode | open, wide |
 | `retention` | reference: no previous runs are retained outside async mode | open, wide |
 
-"Open" means that the cause is known, but not whether the reference, the specification or neither is wrong ([[ref:sec-annex-d-model-open]]); such a disagreement is only accepted if `baseline.json` lists it. The two wide hypotheses remove a whole mechanism, so they only name it; they are tried when no set of the others works.
+The last five change the model, not the reference: no reviewed patch of the reference exists for them, so the hypothesis restores the step that the specification had in common with the reference before the invariant check ([[ref:sec-annex-d-model-invariant]]); a disagreement that this removes is caused by that step. "Open" means that the cause is known, but not whether the reference, the specification or neither is wrong ([[ref:sec-annex-d-model-open]]); such a disagreement is only accepted if `baseline.json` lists it. The two wide hypotheses remove a whole mechanism, so they only name it; they are tried when no set of the others works.
 
-`--controls` applies each hypothesis to every agreeing program. With seeds 1 to 2000, none of the thirteen makes any of the 1958 agreeing programs disagree. This control has little power: the two wide hypotheses, which remove whole mechanisms, pass it too, and most hypotheses change few traces or none of agreeing programs. So it does not show that a hypothesis is narrow. An attribution shows that the traces are equal without the mechanism. It does not show that the mechanism is wrong, nor that a smaller change would not have the same effect.
+`--controls` applies each hypothesis to every agreeing program. With seeds 1 to 2000, none of the thirteen hypotheses that existed before the invariant check makes any of the 1958 programs that then agreed disagree; the control was not run again with the five model hypotheses. This control has little power: the two wide hypotheses, which remove whole mechanisms, pass it too, and most hypotheses change few traces or none of agreeing programs. So it does not show that a hypothesis is narrow. An attribution shows that the traces are equal without the mechanism. It does not show that the mechanism is wrong, nor that a smaller change would not have the same effect.
 
 > NOTE: `lost-effects` is an example. Its patch formerly skipped the merge whenever there was a third batch, which removed the reordering of `merge` as well; 154, 580, 827 and 1313 were attributed to that confirmed defect, alone, and 212, 756, 778, 1518 and 1858 in part. With the third batch processed and the merge kept, none of these is attributed to `lost-effects`; they are `merge`, which is open. An acceptance of seeds of which only one of several smallest attributions was to confirmed defects was corrected as well. The narrowed patch is not a reviewed fix of the reference.
 
 ## Results {#sec-annex-d-model-results}
 
-The hypotheses were found with seeds 1 to 2000, except `reentered-deps` and `unlinked` (from seeds 100001 to 105000), `retention` (seed 2441) and `retained-self-invalidation` (split off `retained-edges` for seed 739695). With the present ones:
+The hypotheses were found with seeds 1 to 2000, except `reentered-deps` and `unlinked` (from seeds 100001 to 105000), `retention` (seed 2441), `retained-self-invalidation` (split off `retained-edges` for seed 739695), and the five model hypotheses of the invariant check (from seeds 1 to 5000 and 100001 to 105000, with and without `--multi-root`). The table has two parts. The first rows were run after the corrections of [[ref:sec-reactivity-invariants]]; the other rows are from before them, when the model had the former steps, and were not run again:
 
-| Seeds | equal traces | equal until cut off | attributed to confirmed defects only | attributed, not to confirmed defects only | unexplained |
+| Seeds (after the corrections) | equal traces | equal until cut off | attributed to confirmed defects only | attributed, not to confirmed defects only | unexplained |
+|---|---|---|---|---|---|
+| 1 to 2000 | 1920 | 0 | 69 | 11 | 0 |
+| 2001 to 5000 | 2882 | 0 | 105 | 13 | 0 |
+| 100001 to 105000 | 4791 | 0 | 189 | 20 | 0 |
+| 910001 to 915000 | 4774 | 0 | 206 | 20 | 0 |
+
+The range 910001 to 915000 was run once after the corrections, which were found with other seeds. In the four ranges, `invariant.js` reports 3, 0, 4 and 5 programs that leave effects out of date; the programs of the other ranges were not analyzed one by one.
+
+| Seeds (before the corrections) | equal traces | equal until cut off | attributed to confirmed defects only | attributed, not to confirmed defects only | unexplained |
 |---|---|---|---|---|---|
 | 1 to 2000 | 1957 | 1 | 26 | 16 | 0 |
 | 2001 to 5000 | 2944 | 0 | 38 | 18 | 0 |
@@ -124,7 +139,9 @@ Only the last row is held-out data: it was run once, after the model and the hyp
 - Seeds 737001 to 742000 had two when they were first run, by a reviewer of the tester. 738934 was an error of the model (finding 10 of [[ref:sec-annex-d-model-spec-findings]]).
 - **739995 is unexplained.** No set of up to four hypotheses, nor of five when the reviewer tried that with the former `lost-effects`, makes the traces equal. With the self-invalidation crash patched away, the reference runs a `pre` effect nested in an effect before its parent, where the model runs the parent first. The program has a `pre` effect that calls `flushSync()` and whose teardown writes a source, and an effect that writes the same source with a nested `pre` effect that reads it and calls `flushSync()`. The cause was not found, and it is not known which side is wrong.
 
-The disagreements of seeds 1 to 2000 that are attributed to confirmed defects only are `self-invalidation` (16), `retained-edges` (9) and `retained-edges+self-invalidation+reentered` (1015). The other sixteen are in `baseline.json`: `merge` (154, 580, 827, 1197, 1313), `self-invalidation+merge` (212, 756, 773), `dropped-batch` (391, 609, 659, 1611), `first-run-threw+merge` (778), `self-invalidation+reentered+merge` (1858), `retained-edges+disconnected` (1713), and 1518, which has two smallest sets, `self-invalidation` and `merge` with `kept-run` or `retention`. No seed of this range is attributed to `lost-effects`; seeds of other ranges are.
+After the corrections, the disagreements of seeds 1 to 2000 that are attributed to confirmed defects only are `clean-before-teardown` (17), `self-invalidation` (14), `versions-at-commit` (12), `retained-edges` (9), `dropped-batch` (8), `schedule-on-attach` (351, 548), `self-invalidation+versions-at-commit` (1601, 1814), `nested-rounds` (188), `teardown-of-destroyed-run` (1804), `clean-before-teardown+teardown-of-destroyed-run` (1754), `retained-edges+dropped-batch` (1713) and `retained-edges+self-invalidation+reentered+versions-at-commit` (1015). The other eleven are in `baseline.json`: `merge` (154, 580, 1313), `self-invalidation+merge` (212, 756), `self-invalidation+clean-before-teardown+merge` (773), `teardown-of-destroyed-run+first-run-threw+merge` (778), `clean-before-teardown+teardown-of-destroyed-run+merge` (827), `teardown-of-destroyed-run+merge` (1197), `self-invalidation+reentered+merge` (1858), and 1518, which has two smallest sets, `self-invalidation+versions-at-commit+merge` with `kept-run` or `retention`. The 38 programs that agreed before the corrections (one of them, 188, until it was cut off) and disagree now are programs in which the reference has one of the defects of the invariant check; the four `dropped-batch` programs of `baseline.json` (391, 609, 659, 1611) and 1713 are now attributed to confirmed defects only. No seed of this range is attributed to `lost-effects` or `disconnected`; seeds of other ranges are attributed to `lost-effects`.
+
+Before the corrections, the disagreements of seeds 1 to 2000 that were attributed to confirmed defects only were `self-invalidation` (16), `retained-edges` (9) and `retained-edges+self-invalidation+reentered` (1015); the other sixteen were `merge` (154, 580, 827, 1197, 1313), `self-invalidation+merge` (212, 756, 773), `dropped-batch` (391, 609, 659, 1611), `first-run-threw+merge` (778), `self-invalidation+reentered+merge` (1858), `retained-edges+disconnected` (1713), and 1518.
 
 > NOTE: Earlier versions of this clause reported 10 programs as retained edges, 22 as the self-invalidation crash and 10 as lost effects, none unexplained. The last class contained every disagreement of a program with a `flushSync()` call in an effect, so "unexplained" could only contain programs without one. Of its ten programs, none is attributed to the loss of effects now; four of them (154, 580, 827, 1313) are `merge`. The crash class was decided by the exception; in six of its 22 programs the crash is not the only cause. 1713 was a wrong attribution. In addition, 24 programs that disagreed in the process of the tester but not in a new one were counted as agreeing ([[ref:sec-annex-d-model-history]]). For seeds 2001 to 5000 the figures were 14, 25 and 17, none unexplained. In that range seeds 4041, 4079, 4343 and 4666 were reported as exceeding the stack because the round limit of the model does not count nested flushes; it does count them, and with a larger stack both sides throw `effect_update_depth_exceeded`, the reference after about half as many events, because it processes merged batches again (`merge`).
 
@@ -132,7 +149,7 @@ Before the corrections of [[ref:sec-annex-d-model-spec-findings]], about 3 % of 
 
 ### Dependence on earlier programs {#sec-annex-d-model-history}
 
-The tester also runs all programs one after the other against one instance of the runtime. With seeds 1 to 2000, 26 of them then give another trace than by themselves, of which 24 agree with the model by themselves. This is neither the tester nor an accident of a crash: a batch that the runtime can no longer process stays in its list of linked batches. 23 of the programs leave such batches behind. Batches are left when an exception leaves a flush (a user effect that throws is enough), and they can be left when a merge or the traversal drops a batch (`merge`, `dropped-batch`). From then on the list never has a single batch, and the runtime takes every run of a derived for a run that another batch may still see: it retains the previous run and its edges for good. So the retained edges of [[ref:sec-annex-f-model-retained]], which otherwise need another pending batch, become permanent for the whole application:
+The tester also runs all programs one after the other against one instance of the runtime. With seeds 1 to 2000, 26 of them then give another trace than by themselves, of which 21 agree with the model by themselves (24 before the corrections of [[ref:sec-annex-d-model-invariant]]). This is neither the tester nor an accident of a crash: a batch that the runtime can no longer process stays in its list of linked batches. 23 of the programs leave such batches behind. Batches are left when an exception leaves a flush (a user effect that throws is enough), and they can be left when a merge or the traversal drops a batch (`merge`, `dropped-batch`). From then on the list never has a single batch, and the runtime takes every run of a derived for a run that another batch may still see: it retains the previous run and its edges for good. So the retained edges of [[ref:sec-annex-f-model-retained]], which otherwise need another pending batch, become permanent for the whole application:
 
 ```js
 let bad = $state(0);
@@ -155,48 +172,47 @@ The first three statements are the only history; without them the program agrees
 
 ### Agreement on a lost effect {#sec-annex-d-model-invariant}
 
-Equal traces show that the model describes the reference, not that the algorithm is right. After each flush that completes, the tester checks the model by itself: every live effect is clean and has seen the current values of its dependencies, as Theorems G and A'' of [[ref:sec-annex-d-lean]] state for the Lean model, which has no nested flushes and no connection. With seeds 1 to 2000 the algorithms of the specification fail the check in nine programs, and in five of them the reference gives the same trace:
+Equal traces show that the model describes the reference, not that the algorithm is right: the algorithms of [[ref:sec-reactivity]] were transcribed from the reference, so a defect they share cannot show up as a disagreement. Two checks look at each side by itself.
 
-- 391, 659, 941, 1147: the batch dropped by step 6 of [[ref:sec-processbatch]] (`dropped-batch`); they pass with the variant of that step;
-- 1713: the derived disconnected by step 2 of [[ref:sec-removereaction]] (`disconnected`); it passes with the variant of that step;
-- 351, 548: an effect created in the first run of a `pre` effect that then calls `flushSync()` never runs; sveltejs/svelte#18522 (open) and sveltejs/svelte#19481 report this for the reference;
-- 383, 778: after a flush that was stopped by the update depth limit.
+`invariant.js`: after each flush that completes, the tester checks that every live effect of the model is clean and has seen the current values of its dependencies, as Theorems G, A'' and H' of [[ref:sec-annex-d-lean]] state for the Lean model. With seeds 1 to 2000 it fails in three programs (188, 383, 778), all after a flush that was stopped by the update depth limit, which [[ref:reactivity.inv.no-lost-updates]] excludes; `baseline.json` lists them. Before the corrections below it failed in nine (351, 383, 391, 548, 659, 778, 941, 1147, 1713), and in five of them the reference gave the same trace. The check compares the versions that the model recorded, so it could not see the defects of [[ref:sec-annex-f-inv-read-version]], which made the recorded versions wrong.
 
-The check fails in 10 programs of seeds 2001 to 5000, and in 16, 20, 15, 16, 16 and 19 of the ranges of 5000, in the order of [[ref:sec-annex-d-model-results]]. Those were not analyzed one by one.
+The **invariant check** (`oracle.js`, run by `oracle-fuzz.js`) checks the requirements of [[ref:sec-reactivity-invariants]] on the trace of the model, of the reference, and optionally of a checkout of svelte. It keeps its own record of the truth (a copy of each source and the function of each derived, evaluated without side effects), so it checks both sides the same way, and compares neither with the other. After each completed flush it checks that every live effect has last run with the current values of what it read ([[ref:reactivity.inv.no-lost-updates]]), and it checks the other requirements where generated programs can express them (consistent reads, memoization, the order of updates and effects, re-runs, termination, teardowns). Its keys name the requirement and the case, for example `INV-A:stale` (an effect saw an old value) or `INV-L:teardown-never-ran`. It does not cover inert effects, error boundaries, async mode and forks, which the generated programs do not have.
+
+```sh
+node formal/model/oracle-fuzz.js --runs 5000 --seed 1               # the model only
+node formal/model/oracle-fuzz.js --runs 5000 --seed 1 --svelte      # also the reference
+node formal/model/oracle-fuzz.js --show 1943 --shrink-key INV-A:stale
+node formal/model/oracle-fuzz.js --runs 5000 --seed 1 --variants versions-at-commit   # a former step
+```
+
+On seeds 1 to 5000, the same with `--multi-root`, and 100001 to 105000 (15000 programs), the former algorithms failed it in the following ways that the reference shares (counted in programs; the reference was run on the same programs, and its counts are within a few programs of the model's):
+
+| Case | Former algorithm | Cause | Corrected algorithm | Defect |
+|---|---|---|---|---|
+| an effect saw an old value (`INV-A:stale`) | 195 | the version at the end of the run; a disconnected derived; a dropped batch | 18 | [[ref:sec-annex-f-inv-read-version]], [[ref:sec-annex-f-inv-disconnected]], [[ref:sec-annex-f-inv-dropped-batch]] |
+| an effect never ran (`INV-A:never-ran`) | 23 | an effect below a `pre` effect that flushed in its first run | 9 | [[ref:sec-annex-f-inv-detached]] |
+| a run with unchanged inputs (`INV-D`) | 150 | a teardown write after the status was set to clean | 15 | [[ref:sec-annex-f-inv-teardown-write]] |
+| a teardown never called (`INV-L:teardown-never-ran`) | 35 | the teardown of a run destroyed during the run | 5 | [[ref:sec-annex-f-inv-destroyed-run-teardown]] |
+| a flush that did not end (`INV-E:cut-off`) | 5 | nested flushes reset the round counter | 0 | [[ref:sec-annex-f-inv-nested-rounds]] |
+
+Each correction is a step of [[ref:sec-reactivity]] (step 4 of [[ref:sec-get]] with step 3 of [[ref:sec-commitdependencies]] and step 7.d of [[ref:sec-updatereaction]]; step 2 of [[ref:sec-removereaction]]; step 6 of [[ref:sec-processbatch]]; step 6.b of [[ref:sec-createeffect]]; steps 5 and 8 of [[ref:sec-runeffect]]; step 4 of [[ref:sec-flushbatch]]), and the model implements it. The program of the task that started the check (the effect that reads `d` and then `e`) is the test of [[ref:sec-annex-f-inv-disconnected]]; in the random programs the reference's retained edges hide that defect, so it shows up as a disagreement in none of seeds 1 to 2000.
+
+What the corrected algorithms still fail:
+
+- **Re-entered effects** (`INV-X:reentered`, 152 programs, and the remaining `INV-A:stale` and `INV-A:never-ran`, except 103185, and `INV-L:teardown-twice`, 89). An effect that a `flushSync()` in its own run runs again can be left with out-of-date dependencies, and its teardown can run twice. [[ref:reactivity.inv.no-lost-updates]] and [[ref:reactivity.inv.teardown-once]] exclude these effects; whether the inner run is to be deferred is an open question ([[ref:sec-annex-f-unclear]]). The reference has the same cases and more ([[ref:sec-annex-f-model-lost-deps]]).
+- **After an exception left a flush** (`INV-A:*-after-error`, 17 programs, all after `effect_update_depth_exceeded`): [[ref:reactivity.error.effect-no-boundary-ends-flush]] leaves the effects that the flush did not run until they are next scheduled. [[ref:reactivity.inv.no-lost-updates]] excludes them. Whether they are to run in the next flush instead is an open question: `effect-loop-infinite` of the reference asserts that a later `flushSync()` does not throw, but no documentation says that the effects are to stay stale.
+- **Order of updates** (`INV-B2`, about 1400 programs): a `pre` effect below a `user` effect runs before its parent re-runs, and effects invalidated during the flush run before their invalidated ancestors. These are the ordering rules of [[ref:reactivity.effect.order-update]] and [[ref:reactivity.effect.invalidated-during-traversal]], which [[ref:reactivity.inv.update-order]] lists as exceptions; whether they are intended was not reviewed.
+- **Nested flushes in a commit** (`INV-G`, about 1150 programs): a `flushSync()` called by a `user` effect returns while effects that the commit defers are still pending. This is the deliberate design of ViewBatch ([[ref:sec-flush]], sveltejs/svelte#19030), which [[ref:batch.inv.flush-completeness]] states as an exception.
+- **Deriveds created by the same run** (`CARVE-OUT:owned-derived`, 149 programs) are not dependencies outside async mode, which [[ref:reactivity.inv.no-lost-updates]] excludes (sveltejs/svelte#15564, sveltejs/svelte#16823).
+- A few cases that were not analyzed one by one: `INV-D` (15 programs, among them 778 after a depth error), `INV-L:teardown-never-ran` (5), `INV-L:dead-ran` (1), `INV-O:user-before-stale-pre` (5, up from 3) and `INV-A:stale` in 103185.
+
+The reference fails the check in further ways that the specification does not: the crash of [[ref:sec-annex-f-model-self]] (109 programs), the retained edges of [[ref:sec-annex-f-model-retained]] (63, as re-evaluations of deriveds), and the lost effects and dependencies of [[ref:sec-annex-f-model-lost-effects]] and [[ref:sec-annex-f-model-lost-deps]].
 
 ### Open questions {#sec-annex-d-model-open}
 
-These mechanisms were isolated by the tester. Each has a small program below or in `baseline.json`; none had the second review that [[ref:sec-annex-f]] asks for, and the algorithms of the body of this document were not changed.
+These mechanisms were isolated by the tester. Each has a small program below or in `baseline.json`; none had the second review that [[ref:sec-annex-f]] asks for, and the algorithms of the body of this document were not changed for them.
 
-- **`disconnected`.** When a derived stops depending on another derived `d` that the running effect has already read, and no other reaction has recorded `d`, `d` is disconnected, and the effect then depends on a derived that no write reaches. Step 2 of [[ref:sec-removereaction]], like `remove_reaction`, only looks at the reads of the innermost run (sveltejs/svelte#13292, "avoid disconnecting deriveds that are still active", added that check). The specification and the reference agree, and both lose updates, against [[ref:reactivity.get.tracks]]:
-
-```js
-let c = $state(true), x = $state(0);
-const d = $derived(x);
-const e = $derived(c ? d : 0);
-$effect.root(() => { $effect(() => { if (!c) log('d ' + d); log('e ' + e); }); });
-flushSync(); // e 0
-c = false;
-flushSync(); // d 0, e 0
-x = 1;
-flushSync(); // nothing, although the effect read d
-```
-
-> NOTE: The program gives the same in svelte 5.20.0 and in every later version tried, up to main at b3d8f3e68, and in async mode. No issue about it was found.
-
-- **`dropped-batch`.** When an effect of the traversal calls `flushSync()` and then writes, the write creates a batch, which step 6 of [[ref:sec-processbatch]], like the reference, drops by setting CurrentBatch to null; the effects that it invalidated stay pending. sveltejs/svelte#18546 describes this mechanism and was closed as fixed; sveltejs/svelte#18209 (open) may be related. In the reference the batch stays linked and a later batch that writes the same source is merged into it, so that part of the loss is made up for later, which is why the sides disagree. In the following program A does not see `s = 1` (5.53.8 to main; 5.53.0 and async mode run it). In the model it does not run for later writes of `s` either, in the reference it does:
-
-```js
-let s = $state(0), t = $state(0);
-$effect.root(() => {
-	$effect.pre(() => { log('A ' + s); });
-	$effect.pre(() => { if (t === 1) { flushSync(); s = untrack(() => s) + 1; } });
-});
-flushSync(); // A 0
-t = 1;
-flushSync(); // reference and specification: nothing; s is 1
-```
-
+- **`disconnected`** and **`dropped-batch`** were open questions until the invariant check showed that they lose updates; they are now defects of the reference and the steps of the specification were corrected ([[ref:sec-annex-f-inv-disconnected]], [[ref:sec-annex-f-inv-dropped-batch]]).
 - **`first-run-threw`.** Step 4.a of [[ref:sec-isdirty]] runs an effect whose first run threw again even if the versions that the run recorded still hold. The reference does not since 5.58.1 (5.57.0 and 5.58.0 do), which is what [[ref:reactivity.derived.maybe-dirty-check]] says. The step and the requirement disagree.
 - **`reentered-deps`.** When the inner run of an effect re-entered by its own flush reads fewer signals than the outer run had read before the call, the reference throws a `TypeError` ("Cannot read properties of undefined (reading 'wv')") when the outer run ends. 5.58.1, 5.59.2 and main at b3d8f3e68 throw; 5.53.0, 5.55.5 and 5.58.0 do not. It is related to, but not the same code as, [[ref:sec-annex-f-model-lost-deps]]:
 
@@ -242,7 +258,7 @@ With `--multi-root`, a quarter of the programs have two effect roots. With seeds
 
 ### Defects of the reference implementation {#sec-annex-d-model-defects}
 
-Four defects of the reference implementation (`svelte@5.59.2`) were found in the disagreements and confirmed by a review of their history; disagreements are attributed to them by the interventions of [[ref:sec-annex-d-model-attribution]]. Each one violates a property that Svelte documents or tests ([[ref:sec-annex-d-lean-violated]]). The four tests of Annex F fail on svelte main at b3d8f3e68 too. The commits after it up to bb1b2017a change neither `batch.js` nor `runtime.js` (they were not run).
+Four defects of the reference implementation (`svelte@5.59.2`) were found in the disagreements and confirmed by a review of their history (seven more, which the specification shared, were found by the invariant check and are described in [[ref:sec-annex-f-chapter-07-reactivity]]); disagreements are attributed to them by the interventions of [[ref:sec-annex-d-model-attribution]]. Each one violates a property that Svelte documents or tests ([[ref:sec-annex-d-lean-violated]]). The four tests of Annex F fail on svelte main at b3d8f3e68 too. The commits after it up to bb1b2017a change neither `batch.js` nor `runtime.js` (they were not run).
 
 **Retained edges.** While a flush has another batch pending (writes made by user effects during the flush), a derived that runs keeps the edges of its previous run (`keep_global_run` and `update_record` in `runtime.js`): a signal that its latest run no longer read still reaches it and marks it `dirty`, so it is re-evaluated without comparing versions. This contradicts [[ref:reactivity.derived.memo]] and [[ref:reactivity.get.dynamic]]. When the derived creates an object, or reads state with `untrack`, effects run again although nothing they depend on changed:
 
