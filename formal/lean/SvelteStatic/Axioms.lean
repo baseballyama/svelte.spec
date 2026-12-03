@@ -2,9 +2,12 @@
   Annex D.3 (SvelteStatic): axiom audit (sec-annex-d-static-theorems). Each `#guard_msgs` fails the
   build if a theorem of `SvelteStatic/Theorems.lean` depends on anything beyond Lean's standard
   axioms (`propext`, `Classical.choice`, `Quot.sound`), for example `sorryAx`. Every theorem of the
-  library is listed here, in the order of SvelteStatic/Theorems.lean.
+  library is listed here, in the order of SvelteStatic/Theorems.lean, SvelteStatic/Graph.lean,
+  SvelteStatic/RuleTheorems.lean and SvelteStatic/FromSource.lean.
 -/
 import SvelteStatic.Theorems
+import SvelteStatic.RuleTheorems
+import SvelteStatic.FromSource
 
 open SvelteCore SvelteStatic
 
@@ -110,6 +113,9 @@ open SvelteCore SvelteStatic
 /-- info: 'SvelteStatic.runeDiags_call' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms runeDiags_call
 
+/-- info: 'SvelteStatic.suppressed_error' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms suppressed_error
+
 /-- info: 'SvelteStatic.mem_check_of_checkRunes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms mem_check_of_checkRunes
 
@@ -166,3 +172,108 @@ open SvelteCore SvelteStatic
 
 /-- info: 'SvelteStatic.rejects_iff_errors' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms rejects_iff_errors
+
+/-! ## SvelteStatic/Graph.lean -/
+
+/-- info: 'SvelteStatic.Graph.mem_uniq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Graph.mem_uniq
+
+/-- info: 'SvelteStatic.Graph.nodup_uniq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Graph.nodup_uniq
+
+/-- info: 'SvelteStatic.Graph.length_le_of_nodup' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Graph.length_le_of_nodup
+
+/-- info: 'SvelteStatic.Graph.findNew_none' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Graph.findNew_none
+
+/-- info: 'SvelteStatic.Graph.findNew_some' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Graph.findNew_some
+
+/-- info: 'SvelteStatic.Graph.saturate_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Graph.saturate_sound
+
+/-- info: 'SvelteStatic.Graph.mem_vertices_fst' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms Graph.mem_vertices_fst
+
+/-- info: 'SvelteStatic.Graph.mem_vertices_snd' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms Graph.mem_vertices_snd
+
+/-- info: 'SvelteStatic.Graph.mem_allPairs' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms Graph.mem_allPairs
+
+/-- info: 'SvelteStatic.Graph.saturate_closed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Graph.saturate_closed
+
+/-- info: 'SvelteStatic.Graph.subset_saturate' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Graph.subset_saturate
+
+/-- info: 'SvelteStatic.Graph.transGen_mem' does not depend on any axioms -/
+#guard_msgs in #print axioms Graph.transGen_mem
+
+/-- info: 'SvelteStatic.Graph.mem_closure' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Graph.mem_closure
+
+/-- info: 'SvelteStatic.Graph.hasCycle_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Graph.hasCycle_iff
+
+/-! ## SvelteStatic/RuleTheorems.lean -/
+
+/-- info: 'SvelteStatic.mem_check_of_base' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms mem_check_of_base
+
+/-- info: 'SvelteStatic.mem_check_of_checkClassNames' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms mem_check_of_checkClassNames
+
+/-- info: 'SvelteStatic.errors_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms errors_check
+
+/-- info: 'SvelteStatic.mem_laterDups' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms mem_laterDups
+
+/-- info: 'SvelteStatic.check_function_duplicate' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms check_function_duplicate
+
+/-- info: 'SvelteStatic.check_attribute_duplicate' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms check_attribute_duplicate
+
+/-- info: 'SvelteStatic.mem_classNameDiags' depends on axioms: [propext] -/
+#guard_msgs in #print axioms mem_classNameDiags
+
+/-- info: 'SvelteStatic.checkClassNames_classRef' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms checkClassNames_classRef
+
+/-- info: 'SvelteStatic.mem_reactiveEdges' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms mem_reactiveEdges
+
+/-- info: 'SvelteStatic.check_classRef' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms check_classRef
+
+/-- info: 'SvelteStatic.reactiveStatements_of_edge' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms reactiveStatements_of_edge
+
+/-- info: 'SvelteStatic.checkLegacy_cycle_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms checkLegacy_cycle_iff
+
+/-- info: 'SvelteStatic.check_reactive_cycle' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms check_reactive_cycle
+
+/-- info: 'SvelteStatic.check_forAwait' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms check_forAwait
+
+/-- info: 'SvelteStatic.check_bind_arrow_await' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms check_bind_arrow_await
+
+/-- info: 'SvelteStatic.isIdentifierName_ascii' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms isIdentifierName_ascii
+
+/-! ## SvelteStatic/FromSource.lean -/
+
+/-- info: 'SvelteStatic.early_syntaxError_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms early_syntaxError_iff
+
+/-- info: 'SvelteStatic.early_checked' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms early_checked
+
+/-- info: 'SvelteStatic.early_rejects_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms early_rejects_iff

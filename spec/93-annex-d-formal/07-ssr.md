@@ -3,39 +3,42 @@ id: sec-annex-d-ssr
 title: Lean model of server rendering and hydration
 ---
 
-The library `SvelteSSR` of the Lean project in `formal/lean` ([[ref:sec-annex-d-core]]) models server rendering and hydration ([[ref:sec-ssr-hydration]]) for a subset of templates: text runs with expression tags, regular elements with static, expression, concatenated, boolean and event attributes, and `#if`, `#each` and `#key` blocks. It defines:
+The library `SvelteSSR` of the Lean project in `formal/lean` ([[ref:sec-annex-d-core]]) models server rendering and hydration ([[ref:sec-ssr-hydration]]) on top of the client model `SvelteRender` ([[ref:sec-annex-d-render]]). It renders the same core language (`SvelteRender.RNode`) with the same abstract operations on JavaScript values, so the server and the client of the model share one semantics of text runs, scopes, blocks, snippets, components, classes and styles. It defines:
 
-- the HTML serialization of a DOM, with the escaping of text and attribute values, void elements, raw text elements and comments;
-- a model of the HTML parser, precise enough to state what "parsing the server output as HTML" yields ([[ref:text.server.escape]], [[ref:ssr.output.markers]]);
-- the server output of a template, with hydration markers, and the DOM that the client mounts, both computed from one evaluation of the template;
-- hydration: claiming the server-rendered nodes, repairing texts, attributes and blocks, and recovering from a hydration mismatch.
+- a DOM with namespaces (HTML, SVG and MathML), its HTML serialization, with the escaping of text and attribute values, void elements, raw text elements and comments, and a model of the HTML parser, precise enough to state what "parsing the server output as HTML" yields ([[ref:text.server.escape]], [[ref:ns.server-case]], [[ref:ssr.output.markers]]);
+- server rendering of the core language, with hydration markers, the content of `svelte:head`, `{@html}`, `svelte:element`, `#await` blocks with thenables, and boundaries;
+- hydration: claiming the server-rendered nodes in the body and in the head, repairing texts, attributes and blocks, and recovering from a hydration mismatch.
 
-It proves that parsing the serialization of a DOM gives back that DOM, that the escaping of texts and attribute values is safe, that parsing the server output gives the client DOM up to comments and empty texts, that hydrating the server output gives the client DOM, with its event listeners, by adopting the server-rendered nodes, and that the repairs of texts, attributes and blocks do what [[ref:sec-hydration-repairs]] requires. An executable, `svelte-model ssr` and `svelte-model hydrate`, runs the model, and a generator produces conformance tests from it. Like the rest of this annex, this clause is informative and adds no requirement.
+It proves that the server output of a fragment, without markers, is the DOM that `SvelteRender.render` gives for it, that parsing the server output gives that DOM back, that hydrating it adopts every node and leaves an instance that then behaves as a mounted one, and that the repairs of texts, attributes, `{@html}` and blocks do what [[ref:sec-hydration-repairs]] and the block clauses require. An executable, `svelte-model ssr` and `svelte-model hydrate`, runs the model, and a generator produces conformance tests from it. Like the rest of this annex, this clause is informative and adds no requirement.
 
 ## Files {#sec-annex-d-ssr-files}
 
 | File | Content |
 |---|---|
-| `SvelteSSR/Basic.lean` | the DOM `DNode`, listeners, the name tables (void, raw text, boolean attributes, the attribute names of the subset, admitted elements), `normList`, `stripList` ([[ref:sec-annex-d-ssr-dom]]) |
+| `SvelteSSR/Basic.lean` | the DOM `DNode` with namespaces and raw HTML, the name tables (void, raw text, the admitted HTML, SVG and MathML names, the SVG tag names whose case the parser restores, the names that end foreign content), `normList`, `stripList` ([[ref:sec-annex-d-ssr-dom]]) |
 | `SvelteSSR/Serialize.lean` | escaping and HTML serialization `serList` ([[ref:sec-annex-d-ssr-serialize]]) |
 | `SvelteSSR/Parse.lean` | the tokenizer `run`, the tree construction `feed` and `parseHtml` ([[ref:sec-annex-d-ssr-parse]]) |
-| `SvelteSSR/RoundTrip.lean` | serializable DOMs `wfList` and the round trip `parse_serialize`, escaping safety |
-| `SvelteSSR/Template.lean` | the template subset `T`, the oracle `SsrOracle`, evaluation, the server and client trees, admissible templates ([[ref:sec-annex-d-ssr-render]]) |
-| `SvelteSSR/Hydrate.lean` | claiming, repairs and `hydrate` ([[ref:sec-annex-d-ssr-hydrate]]) |
-| `SvelteSSR/Theorems.lean` | `ssr_of_mount`, `ssr_parse`, `hydrate_ssr`, the repair theorems and their lemmas ([[ref:sec-annex-d-ssr-theorems]]) |
-| `SvelteSSR/Exe.lean` | the table oracle and the subcommands `ssr` and `hydrate` ([[ref:sec-annex-d-ssr-executable]]) |
-| `SvelteSSR/Examples.lean` | `#guard` checks of the model on small templates |
+| `SvelteSSR/RoundTrip.lean` | serializable DOMs `wfList`, the round trip `parse_serialize` and escaping safety |
+| `SvelteSSR/Server.lean` | the markers `Markers`, the server context `SCtx`, SerializeAttribute, server rendering `sRender`, `ssrTree` and `ssr`, the server output of a client instance `srvOf`, admissible fragments and `progAdmB` ([[ref:sec-annex-d-ssr-render]]) |
+| `SvelteSSR/ServerProofs.lean` | `srvData_eq`, `sRender_mount`, `ssr_render`, `ssr_parse` and their lemmas |
+| `SvelteSSR/Hydrate.lean` | claiming, repairs, the head and `hydrate` ([[ref:sec-annex-d-ssr-hydrate]]) |
+| `SvelteSSR/HydrateProofs.lean` | `hydrate_ssr` and its lemmas |
+| `SvelteSSR/Theorems.lean` | `ssr_hydrate`, `hydrate_update`, `hydrate_ssr_update`, the repair theorems ([[ref:sec-annex-d-ssr-theorems]]) |
+| `SvelteSSR/Exe.lean` | the server context of the tiny oracle and `tinyS_lawful`, the model's markers and the subcommands `ssr` and `hydrate` ([[ref:sec-annex-d-ssr-executable]]) |
+| `SvelteSSR/Examples.lean` | `#guard` checks of the executable model on small programs |
 | `SvelteSSR/Axioms.lean` | the axiom audit: a `#guard_msgs` for each theorem |
 | `tools/gen-lean-ssr-tests.js` | the test generator ([[ref:sec-annex-d-ssr-tests]]) |
 | `tests/suite/90-formal-ssr/` | the generated tests |
 
-Every definition cites, in its documentation comment, the clause ids and requirement ids it models. Helpers that model no requirement of their own (the states of the HTML tokenizer, the JSON conversions of the executable, the predicates used by the proofs) cite the clause of this annex they belong to, and the tokenizer and parser states also link to the HTML standard. `SvelteSSR` adds nothing to `SvelteCore`; it uses its abstract syntax (`SvelteCore.Node`) and JavaScript fragments (`SvelteCore.Js`) and does not use `SvelteRender`.
+Every definition cites, in its documentation comment, the clause ids and requirement ids it models. Helpers that model no requirement of their own (the states of the HTML tokenizer, the JSON conversions of the executable, the predicates used by the proofs) cite the clause of this annex they belong to, and the tokenizer and parser states also link to the HTML standard. `SvelteSSR` adds nothing to `SvelteCore` or `SvelteRender`; it uses `SvelteRender`'s core language, instances (`Inst`), abstract DOM (`Tree`), `mount`, `update`, `render` and their theorems.
 
 ## DOM {#sec-annex-d-ssr-dom}
 
-A `DNode L` is a text node with its data, a comment with its data, or an element with a name, its attributes (a list of name and value), its listeners (of type `L`) and its children. Strings are lists of code points. On the client `L` is `Listener V`: the event type, whether the listener is a capture listener, and the handler value. A DOM parsed from HTML has no listeners.
+A `DNode L` is a text node with its data, a comment with its data, an element with a namespace (`Ns`: HTML, SVG or MathML, [[ref:sec-namespaces]]), a local name, its attributes (a list of name and value), its listeners (of type `L`) and its children, or, in the server output only, the markup of an `{@html}` tag (`raw`), which the server writes verbatim ([[ref:html-tag.server]]). Strings are lists of code points. A DOM parsed from HTML has no listeners and no `raw` nodes.
 
 `normList` removes the comments, the empty text nodes and the listeners: it is what remains of a DOM when the hydration markers are removed ([[ref:ssr.output.markers]]), and what an HTML serialization can express, since an empty text node has none. `stripList` removes the comments only: it is the DOM of a hydrated instance without its hydration markers ([[ref:sec-hydration-markers]]).
+
+`domOf` turns an abstract DOM of `SvelteRender` (`Tree`) into DOM nodes: an element keeps its namespace, tag, attributes and listeners, its class tokens become a `class` attribute (the tokens separated by a space) and its style declarations a `style` attribute (`name: value`, with ` !important`, separated by `; `, omitted when there are none) ([[ref:attr.class.server]], [[ref:class.server]], [[ref:attr.style.server]], [[ref:style.server]]). The abstract DOM records tokens and declarations, not the Strings of these attributes, so the model writes them in this canonical form on the server and in the DOM it compares.
 
 ## Serialization {#sec-annex-d-ssr-serialize}
 
@@ -43,7 +46,8 @@ A `DNode L` is a text node with its data, a comment with its data, or an element
 
 - a text node as its data with `&` replaced by `&amp;`, `<` by `&lt;` ([[ref:text.server.escape]]) and U+000D by `&#13;`;
 - a comment as `<!--`, its data and `-->`;
-- an element as its start tag, its content and its end tag. Each attribute is written as a space, the name, `="`, the value with `&`, `"` and `<` replaced by `&amp;`, `&quot;` and `&lt;` (EscapeAttribute of [[ref:sec-serializeattribute]]) and U+000D by `&#13;`, and `"`. A void element has no content and no end tag ([[ref:markup.element.server]]); the content of a raw text element (`script`, `style`) is written verbatim ([[ref:markup.element.server-raw]]); a `pre` element whose content starts with a line feed gets one more line feed after its start tag, since the parser drops the first one ([[ref:markup.whitespace.pre-newline]]).
+- a `raw` node as its markup, verbatim ([[ref:html-tag.server]]);
+- an element as its start tag, its content and its end tag, with its local name, whose case is kept ([[ref:ns.server-case]]). Each attribute is written as a space, the name, `="`, the value with `&`, `"` and `<` replaced by `&amp;`, `&quot;` and `&lt;` (EscapeAttribute of [[ref:sec-serializeattribute]]) and U+000D by `&#13;`, and `"`. A void element of the HTML namespace has no content and no end tag ([[ref:markup.element.server]]); the content of a raw text element of the HTML namespace (`script`, `style`) is written verbatim ([[ref:markup.element.server-raw]]); a `pre` element whose content starts with a line feed gets one more line feed after its start tag, since the parser drops the first one ([[ref:markup.whitespace.pre-newline]]).
 
 The escaping of U+000D and the extra line feed of `pre` go beyond what [[ref:sec-serializeattribute]] and [[ref:text.server.escape]] spell out; [[ref:sec-annex-d-ssr-findings]] explains why they are needed.
 
@@ -52,93 +56,86 @@ The escaping of U+000D and the extra line feed of `pre` go beyond what [[ref:sec
 `parseHtml` is a model of the HTML parser of the HTML standard ([HTML, parsing](https://html.spec.whatwg.org/multipage/parsing.html)), applied to a `body` as the children of an element in the "in body" insertion mode:
 
 1. input preprocessing: U+000D U+000A and a lone U+000D become U+000A;
-2. a tokenizer that reads one code point at a time, with the states of the HTML tokenizer for data, tag open, end tag open, tag name, the attribute states (double-quoted, single-quoted and unquoted values, with duplicate attributes dropped), self-closing start tags, markup declarations, comments, bogus comments, character references, and the RAWTEXT content of `script` and `style`;
-3. a tree construction with a stack of open elements: a start tag of a void element inserts an element (the void element names of [[ref:sec-void-elements]] other than `command`, which the HTML parser treats as an ordinary element), another start tag pushes one, an end tag closes up to the open element of that name if there is one and is ignored otherwise, characters are appended to the last text node, U+0000 is ignored, and a line feed right after a `pre` start tag is ignored; at the end, the open elements are closed.
+2. a tokenizer that reads one code point at a time, with the states of the HTML tokenizer for data, tag open, end tag open, tag name, the attribute states (double-quoted, single-quoted and unquoted values, with duplicate attributes dropped), self-closing start tags, markup declarations, comments, bogus comments, character references, and the RAWTEXT content of `script` and `style` (switched to by the tree construction, from the name of an HTML element);
+3. a tree construction with a stack of open elements and their namespaces. In HTML content, a start tag of a void element inserts an element (the void element names of [[ref:sec-void-elements]] other than `command`, which the HTML parser treats as an ordinary element), `svg` and `math` start an SVG and a MathML element, and another start tag pushes an HTML element. In foreign content, a start tag pushes an element of the current namespace, with the SVG tag names whose case the parser restores (`foreignObject`, `clipPath`, `linearGradient`, ...), except that the names that end foreign content (`b`, `div`, `p`, `span`, ...) close the foreign elements first; the content of `foreignObject` and of the MathML text integration points (`mi`, `mo`, `mn`, `ms`, `mtext`) is HTML content. An end tag closes up to the open element of that name if there is one and is ignored otherwise, characters are appended to the last text node, U+0000 is ignored, and a line feed right after a `pre` start tag is ignored; at the end, the open elements are closed.
 
 The limits of the model are:
 
 - only the character references `&amp;`, `&lt;`, `&gt;`, `&quot;` and `&#13;` are decoded; any other `&` is a literal `&`;
 - the comment less-than sign states, the script data escape states, DOCTYPE, CDATA and processing instructions are not modelled, and a RAWTEXT end tag is recognized only when `>` follows the name directly;
-- the tree construction is the generic behavior of "in body". It coincides with the HTML standard only for well-nested input made of the elements of `safeNames` and custom elements. The admitted names leave out every element for which the standard closes or moves elements implicitly, ignores the tag, or changes the insertion mode: among others `p`, `li`, `dd`, `dt`, the headings, `a`, `button`, `form`, `nobr`, `col`, the table elements, `select`, `option`, `textarea`, `title`, and the elements of the SVG and MathML namespaces.
+- attribute names are lowercased in every namespace: the adjustment of SVG attribute names (`viewBox`, ...) and of foreign attributes (`xlink:href`, ...) is not modelled, nor are `mglyph`, `malignmark`, `annotation-xml` and the SVG HTML integration points `desc` and `title`;
+- the tree construction is the generic behavior of "in body" and of foreign content. It coincides with the HTML standard only for well-nested input made of the admitted names. The admitted HTML names (`safeNames` and custom elements) leave out every element for which the standard closes or moves elements implicitly, ignores the tag, or changes the insertion mode: among others `p`, `li`, `dd`, `dt`, the headings, `a`, `button`, `form`, `nobr`, `col`, the table elements, `select`, `option`, `textarea` and `title`. The admitted SVG names (`svgNames`) and MathML names (`mathNames`) leave out the names that end foreign content and the integration points other than `foreignObject` and the MathML text integration points; the admitted attribute names of SVG and MathML elements are lowercase names that the parser does not adjust.
 
 The round trip theorem holds for the **serializable** DOMs (`wfList`):
 
 - no two adjacent text nodes, and no empty one;
 - no U+0000 in texts and attribute values;
 - comments without `-`, `>`, `<`, U+0000 and U+000D;
-- elements with admitted names (`safeName`), valid and pairwise distinct attribute names, and no listeners;
+- elements with admitted names in their namespace and context (an HTML element directly in foreign content other than an integration point, or a foreign element whose name ends foreign content, is not serializable), valid and pairwise distinct attribute names admitted in the namespace, and no listeners;
 - void elements without children;
-- raw text elements whose content is at most one text that contains no `<`, U+0000 or U+000D.
+- raw text elements whose content is at most one text that contains no `<`, U+0000 or U+000D;
+- no `raw` nodes (the content of `{@html}` is arbitrary markup).
 
 ## Rendering {#sec-annex-d-ssr-render}
 
-**Templates.** The subset `T` has text runs (a sequence of static texts and expression tags, `run`), elements (`element name attrs children`, whose attributes are `attr name value` with a value that is `bool`, a static text, an expression or a concatenation, or `event name handler`), `ifB test consequent alternate`, `each collection context index body fallback`, and `key expression body`. The executable builds it from the abstract syntax of `SvelteCore` after white space processing ([[ref:sec-cleanfragmentnodes]]), merging adjacent texts and expression tags into runs.
+**JavaScript.** JavaScript is not formalized ([[ref:sec-annex-d-core-javascript]]). The server takes the operations of the client model (`SvelteRender.RCtx`), extended to `SCtx` with what only the server uses: IsThenable ([[ref:sec-isthenable]]), the Boolean value of a Boolean (for `translate`), the `transformError` option of `render`, and the function that does nothing passed to a `failed` snippet. Every definition and theorem takes the context as a parameter; it is never an axiom. `SCtx.Lawful` states three facts of ECMA-262 that the agreement of the server and the client attributes uses: ToString of a String is that String, and a String made from text is a String and is neither undefined nor null.
 
-**JavaScript.** JavaScript is not formalized ([[ref:sec-annex-d-core-javascript]]). The model takes a parameter `O : SsrOracle V S` (a value domain `V` and a scope type `S`) with the operations it needs: `eval` (evaluate an expression fragment in a scope, or throw a value), `toStr` (ToString), `toBoolean`, `isNullish`, `iterate` (the items of an each block's collection) and `bindItem` (the scope of an item, with the context pattern and the index bound). Every definition and theorem takes the oracle as a parameter; it is never an axiom. The theorems that involve serialization also assume `O.NoNul`: ToString never yields U+0000, which no serialization can express.
+**Server context.** `SCtx.srv` is the client context in which an `#await` block sees a thenable as pending, whether or not it has settled, and any other value as its value ([[ref:await.server.pending]], [[ref:await.server.value]]). Server rendering and hydration both evaluate in it ([[ref:await.hydrate.pending]]).
 
-**Evaluation.** `evalList O cl σ ts` evaluates a fragment once in scope `σ`, into a tree `R` of texts, elements and blocks. A text run is the concatenation of its static texts and of ToString of its values, with undefined and null as the empty String. An element has its lowercased name, its attributes in source order with their values (`attrValue`), where an absent attribute has the value `none`, and, when `cl` is true (on the client), the listeners of its event attributes, with the type and capture flag of [[ref:sec-eventattributetarget]]. On the server (`cl` false) the handlers are not evaluated ([[ref:event.server.omitted]]). Absent attributes stay in the tree because hydration removes them from the claimed element ([[ref:hydrate.attribute.repair]]); the server output and the client DOM contain only the present ones (`presentAttrs`). `attrValue` gives:
+**Server rendering.** `sRender P S M fuel sc ns` renders a fragment of the program `P` into DOM nodes with hydration markers. It follows the client rules of `SvelteRender` ([[ref:sec-ssr-construct-output]]), except where the server clauses differ:
 
-- for a value without `=`, the empty String, and for a text-only value, the text ([[ref:attr.runtime.static]]);
-- for a boolean attribute name with an expression value, the empty String exactly when the value is truthy, and absence otherwise ([[ref:attr.runtime.boolean]], [[ref:attr.server.boolean]]);
-- for a boolean attribute name with a concatenated value, the empty String exactly when the concatenation is not empty;
-- absence for undefined and null ([[ref:attr.runtime.nullish-removed]], [[ref:attr.server.nullish]]);
-- ToString of any other value ([[ref:attr.runtime.stringified]], [[ref:attr.eval.concatenation]]).
+- an element's attributes are evaluated with EvaluateAttributeValue and serialized with SerializeAttribute ([[ref:sec-serializeattribute]], [[ref:attr.server.serialize]], [[ref:attr.server.nullish]], [[ref:attr.server.boolean]], [[ref:attr.server.hidden]], [[ref:attr.server.translate]]) under its lowercased name in HTML, `class`, `style` and the `class:` and `style:` directives contribute as on the client, and event attributes are not evaluated ([[ref:event.server.omitted]]);
+- an empty text run has no text node ([[ref:markup.expression-tag.server]]);
+- the key expressions of `#key` and of keyed `#each` blocks are not evaluated ([[ref:key.server.no-evaluation]], [[ref:each.server.key]]);
+- an `#await` block renders its pending fragment for a thenable and its then clause otherwise;
+- `{@html}` writes the String of its value verbatim, between markers ([[ref:html-tag.server]]);
+- a boundary whose content throws propagates the exception, unless `render` has a `transformError` function and the boundary a `failed` snippet, which is then rendered with the transformed error and the function that does nothing ([[ref:svelte-boundary.server.default-rethrow]], [[ref:svelte-boundary.server.failed]], [[ref:svelte-boundary.server.no-failed]]); a boundary that does not throw renders its content ([[ref:svelte-boundary.server.content]]);
+- the special elements `svelte:window`, `svelte:document`, `svelte:body` and `svelte:head` are rendered as their pseudo-elements, as on the client.
 
-This is the attribute that ApplyAttribute ([[ref:sec-applyattribute]]) sets on the client and the attribute that SerializeAttribute ([[ref:sec-serializeattribute]]) writes on the server, for the attributes that admissible templates contain (`attrSem`, below). For other attributes the two may differ, and `attrValue` is only the model's own choice; the theorems do not apply to them.
+`ssrTree` gives the `body` nodes, the root markers around the output without the special elements, and the `head` nodes, the content of the `svelte:head` elements in document order, each between head markers ([[ref:svelte-head.server]]). `ssr` serializes both ([[ref:sec-rendercomponent]]).
 
-A block is a marker and a list of items: an `#if` block has one item, its selected branch; an `#each` block has one item per item of the collection, or one item, the fallback, when there are none (undefined and null have none, [[ref:each.collection.nullish]]); a `#key` block has one item, its body.
+**The server output of an instance.** `srvOf M x` is the server output that corresponds to a client instance `x` of `SvelteRender` (`Inst`): the instance's elements with their server attributes (`dAttrs`), its texts (without the empty ones), and for each block its markers and the server output of its items. It is the bridge of the proofs: `sRender_mount` shows that the server renders `srvOf` of the instance that the client mounts in the server context.
 
-**Server and client.** From one evaluated tree:
-
-- `srvList` gives the nodes of the server output: texts (an empty text is omitted, as it has no serialization), elements with their present attributes and without listeners, and for each block its marker, its items each followed by a separator comment, and an end comment. `ssrTree` adds the root markers, and `ssrBody` is the serialization of `ssrTree` ([[ref:sec-rendercomponent]]).
-- `domList` gives the DOM that the client mounts: texts (also empty ones), elements with their present attributes and their listeners, and the items of blocks without markers. `mount` is `domList` of the client evaluation (`cl` true).
-
-**Admissible templates.** `tadmList` holds for a template whose server output the model can serialize and parse back, and whose attribute semantics `attrValue` gives:
-
-- no two adjacent runs, and no U+0000 in static texts;
-- element names written in lowercase (so that the case-sensitive comparisons of [[ref:markup.void.case-sensitive]] and of the raw text element names agree with the lowercased local name, [[ref:markup.element.lowercase]]) and admitted (`safeName`);
-- valid and pairwise distinct lowercased attribute names;
-- attributes that `attrSem` admits:
-  - the lowercased name is a name of the subset (`plainAttrName`): `id`, `title`, `lang`, `dir`, `role`, `name`, `alt`, `for`, `type`, `placeholder`, `tabindex`, `data-*`, `aria-*`, and the boolean attribute names other than `checked`, `selected`, `autofocus` and `muted`. For these names only steps 10, 12, 13 and 14 of ApplyAttribute and steps 2, 3, 5 and 6 of SerializeAttribute apply. Left out are, among others, `class`, `style`, `value`, `checked`, `selected`, `autofocus`, `muted`, `hidden` (step 1 of SerializeAttribute, [[ref:attr.server.hidden]]), `translate` ([[ref:attr.server.translate]]), `src`, `srcset`, `href`, and the names that start with `xlink` or `on`;
-  - on an element that is not a custom element, a value without `=` only for a boolean attribute name, and a text-only value of a boolean attribute name only when it is empty. For the other cases the client and the server of the specification differ ([[ref:sec-annex-d-ssr-findings]]);
-  - on a custom element, only a text-only value, for a name written in lowercase that is not a boolean attribute name. The client then sets the attribute to the text ([[ref:sec-setcustomelementdata]], [[ref:ce.data.undefined-primitive]]), as the server writes it. Other values are applied through properties or converted differently ([[ref:ce.data.undefined-object]], [[ref:ce.data.undefined-primitive]]);
-- no children for void elements, and a static text without `<`, U+0000 and U+000D for raw text elements.
-
-The executable rejects the attributes whose names are not names of the subset when it reads its input, and event attributes whose value is not a single expression.
+**Admissible fragments.** `tadmList` holds for a fragment whose attributes the server writes as the client applies them, as `SvelteRender` models ApplyAttribute (`attrAdm`): every attribute has a name written in lowercase that is not a boolean attribute name, `hidden`, `translate`, `class` or `style`, and has a value (for an attribute without a value, step 6 of SerializeAttribute writes `true`, while the client sets the empty String, [[ref:attr.runtime.static]]), and is not one of the bound properties `bind:value` and `bind:checked`, which `SvelteRender` records as attributes and whose server output ([[ref:bind.server.value]], [[ref:bind.server.checked]]) is not modelled. `class`, `style`, directives and event attributes are admitted. `progAdm P` asks the same of the bodies of the program's snippets and components.
 
 ## Hydration markers {#sec-annex-d-ssr-markers}
 
-The model uses its own markers, which [[ref:sec-hydration-markers]] leaves implementation-defined: `[` for the root, `#each` items and `#key`, `[0` and `[1` for the consequent and the alternate of `#if`, `[!` for the fallback of `#each`, `|` after each item and `]` for the end. The markers that open a block or the root are those that start with `[`. They are close to those of the reference implementation but not equal to them; the generated tests therefore compare the server output with comments removed.
+The markers are a parameter `M : Markers`, since their text is implementation-defined ([[ref:sec-hydration-markers]]): an opening marker for each `Branch` (the root, the two branches of `#if`, the items and the else fragment of `#each`, `#key`, the three branches of `#await`, render tags, components, `svelte:element` without and with an element, a boundary showing its content or its `failed` snippet, `{@html}` and the head content), an item marker `sep` and an end marker `close`. A block with one item is written as its opening marker, its content, `sep` and `close` (`blk1`); the items of `#each` are each followed by `sep`; the root has no `sep` (`rootOut`). The theorems hold for every `M` that satisfies `Markers.OK`: every marker can be written in a comment, every opening marker is recognized as one by `isOpen`, different branches have different opening markers, and `close` and `sep` are not opening markers and differ.
+
+The executable uses `modelMarkers` (`[`, `[if`, `[else`, `[each`, `[none`, `[key`, `[pending`, `[then`, `[catch`, `[render`, `[comp`, `[el0`, `[el1`, `[boundary`, `[failed`, `[html`, `[head`, `|` and `]`), for which `modelMarkers_ok` proves `Markers.OK`. They are not those of the reference implementation; the generated tests compare DOMs with comments removed.
 
 ## Hydration {#sec-annex-d-ssr-hydrate}
 
-`hydrate O σ ts target recover` follows [[ref:sec-hydrate]] and [[ref:sec-hydrateroot]]:
+`hydrate P S M g fuel sc ns target head recover` follows [[ref:sec-hydrate]] and [[ref:sec-hydrateroot]]:
 
-1. find the start marker `[` among the children of the target. Without one, recover by mounting (`recover`, [[ref:api.hydrate.no-output]]) or fail with `hydration_failed` ([[ref:api.hydrate.no-output-no-recover]]);
-2. evaluate the template as on the client. An exception recovers or fails in the same way;
-3. claim the nodes after the start marker in document order (`claimList`), then expect the end marker. Any other node there is a hydration mismatch ([[ref:hydrate.mismatch.trailing]]).
+1. find the root marker among the children of the target (`findStart`). Without one, recover by mounting (`recover`, [[ref:api.hydrate.no-output]]) or fail with `hydration_failed` ([[ref:api.hydrate.no-output-no-recover]]);
+2. instantiate the fragment as the client does (`SvelteRender.mount`) in the server context `S.srv`. An exception recovers or fails in the same way ([[ref:api.hydrate.user-exception]], [[ref:api.hydrate.user-exception-no-recover]]);
+3. claim the nodes after the root marker in document order, following the instance (`claimList`), then expect the end marker; any other node there is a hydration mismatch ([[ref:hydrate.mismatch.trailing]]);
+4. claim the head content in `head` (`claimHeads`). A difference inside a head block is a hydration mismatch, handled as in step 3.
 
-Claiming an evaluated node:
+Claiming an instance:
 
-- A **text** claims a text node and sets its data when it differs ([[ref:hydrate.text.repair]]). When the next node is not a text, it creates a text node with the client value, without a mismatch: the server writes no text node for an empty run, so in the model's own output this happens only for an empty run, but in other HTML the client value may be non-empty. The reference behaves the same for a run made of one expression tag ([[ref:sec-annex-d-ssr-findings]] for runs of several parts).
-- An **element** claims an element, claims its children, and must claim all of them. It keeps the element name of the server: the static parts of the template are not compared ([[ref:sec-hydration-repairs]]; what an implementation does with them is implementation-defined, Annex E). It then applies `repairAttrs`: for each attribute of the client, in order, except `src`, `srcset` and the `href` of `link`, which keep their server state ([[ref:attr.runtime.hydration-src]]), a present value that differs from the server value, or that the server did not render, is set, and an absent value (undefined, null, or a falsy value of a boolean attribute) removes the attribute that the server rendered ([[ref:hydrate.attribute.repair]]). This applies to static attributes as well, which is one of the choices that Annex E allows. An attribute that the server rendered and that the client does not render at all (that the element of the template does not have) is kept, as in the reference (Annex E). The element receives the client listeners ([[ref:api.hydrate.interactive]]).
-- A **block** claims its opening marker when it is the client's, then its items, each followed by `|`, and its end marker. When the server opened the block with another opening marker (a comment that starts with `[`: another branch, [[ref:if.hydrate.mismatch]], [[ref:each.hydrate.mismatch]]), or rendered another number of items ([[ref:each.hydrate.count]]), the block removes the server content up to the matching end marker and creates its own content. A comment that is not an opening marker is a mismatch.
+- A **text** claims a text node and sets its data when it differs ([[ref:hydrate.text.repair]]). When the next node is not a text, it creates a text node with the client value, without a mismatch: the server writes no text node for an empty run.
+- An **element** claims an element, claims all its children, and keeps the element name of the server: the static parts of the template are not compared ([[ref:sec-hydration-repairs]]). It then applies `repairAttrs` to the attributes that the client computes (`dAttrs`): each attribute that the client renders is set when its server value differs or is missing, except `src`, `srcset` and the `href` of `link`, which keep their server state ([[ref:attr.runtime.hydration-src]]); an attribute that the client does not render is removed ([[ref:hydrate.attribute.repair]]). The element receives the client listeners ([[ref:api.hydrate.interactive]]).
+- A **special element** claims nothing in the body. The content of each `svelte:head` claims, in the head, the first head block after the previously claimed one, whatever nodes come before it (`findHead`), such as the page's own `meta` elements ([[ref:svelte-head.hydrate]]). When the head has no such block, the content is created after the nodes of the head, without a mismatch ([[ref:svelte-head.hydrate.missing]]).
+- An **`{@html}` tag** keeps the server-rendered nodes up to its end marker, whatever their content ([[ref:hydrate.html.kept]]). It does so also when the client value is empty, a case that the specification leaves implementation-defined ([[ref:sec-annex-d-ssr-simplifications]]).
+- A **block** claims its content when the server opened it with the marker of the client's branch. When the server opened it with another opening marker (another branch of `#if` or `#await`, items where the client has the else fragment or the reverse, `svelte:element` with and without an element), it removes the server content up to the matching end marker and creates the client's ([[ref:if.hydrate.mismatch]], [[ref:each.hydrate.mismatch]], [[ref:await.hydrate.mismatch]]). An `#each` block claims the items that both rendered, then creates the client's remaining items or removes the server's remaining ones ([[ref:each.hydrate.count]]). A comment that is not an opening marker is a mismatch.
 - Any other difference, such as an element where a text or a block is expected, or a missing node, is a **hydration mismatch** ([[ref:sec-hydration-mismatch]]). `hydrate` then emits `hydration_mismatch` ([[ref:hydrate.mismatch.warning]]) and either mounts again ([[ref:api.hydrate.mismatch-recover]]) or fails ([[ref:api.hydrate.mismatch-no-recover]]).
 
-The result is the hydrated children of the target with a log of the actions taken (claim, set text, set attribute, remove attribute, create text, create block, remove), the children mounted again with the warnings, or an error.
+The outcome is `hydrated` with the instance, the hydrated children of the target and of the head (the nodes that the head keeps, then the created head content) and a log of the actions taken (claim, set text, set attribute, remove attribute, create text, create block, remove), `recovered` with the instance mounted again and the warnings, or `failed`. `HAction.adopting` holds for a claim and for the creation of an empty text.
 
 ## Theorems {#sec-annex-d-ssr-theorems}
 
-Every theorem is checked by the kernel and listed in `SvelteSSR/Axioms.lean`; none depends on an axiom other than `propext`, `Classical.choice` and `Quot.sound`. The theorems about rendering hold for every oracle `O`. Their hypotheses are satisfiable: the `#guard`s of `SvelteSSR/Examples.lean` and every generated test satisfy them.
+Every theorem is checked by the kernel and listed in `SvelteSSR/Axioms.lean`; none depends on an axiom other than `propext`, `Classical.choice` and `Quot.sound`, and `lake env leanchecker --fresh SvelteSSR` replays the library. The theorems hold for every program `P`, server context `S` with `S.Lawful`, admissible program (`progAdm P`) and markers `M` with `M.OK`. Their hypotheses can hold together: `tinyS_lawful` proves `S.Lawful` for the oracle of the executable, `modelMarkers_ok` proves `M.OK` for its markers, `progAdmB_sound` reduces `progAdm` to a check, and the `#guard`s of `SvelteSSR/Examples.lean` evaluate `tadmList`, `progAdmB`, `Inst.healthyL`, `Inst.tsepL` and `wfList` on the example program in four scopes, where all of them hold. The executable reports these hypotheses for each generated program ([[ref:sec-annex-d-ssr-tests]]); they do not hold for every one of them.
 
-**Round trip.** Parsing the serialization of a serializable DOM gives back that DOM, under the parsing model of [[ref:sec-annex-d-ssr-parse]]:
+**Round trip.** Parsing the serialization of a serializable DOM gives back that DOM, with its namespaces ([[ref:sec-annex-d-ssr-parse]]):
 
 ```lean
-theorem parse_serialize {L : Type} (ns : List (DNode L)) (h : wfList ns = true) :
+theorem parse_serialize {L : Type} (ns : List (DNode L)) (h : wfList .html ns = true) :
     parseHtml (serList ns) = ns
 ```
 
-**Escaping safety.** The escaped form of any text is read as character tokens only, whatever the text contains, so a value cannot start a tag, a comment or a character reference ([[ref:text.server.escape]]); and a start tag with any attribute values (without U+0000) is read as exactly one start tag with exactly those attributes, so a value cannot end the attribute or the tag ([[ref:attr.server.escape]]). Both are stated on the tokenizer without the input preprocessing, which changes nothing here, since the escaped forms contain no U+000D:
+**Escaping safety.** The escaped form of any text is read as character tokens only, so a value cannot start a tag, a comment or a character reference ([[ref:text.server.escape]]); and a start tag with any attribute values (without U+0000) is read as exactly one start tag with exactly those attributes ([[ref:attr.server.escape]]):
 
 ```lean
 theorem tokens_escText (d : Str) : run .data (escText d) = d.map .char
@@ -148,139 +145,239 @@ theorem tokens_startTag (n : Str) (as : List (Str × Str)) (hn : nameOK n = true
     run .data ('<' :: n ++ serAttrs as ++ ['>']) = [.startTag n as false]
 ```
 
-**Server output.** When the client mounts a template, the server renders it from the same evaluation without listeners (`ssr_of_mount`, from `evalList_server`: a client evaluation that succeeds implies a server evaluation that succeeds with the same tree, without listeners). For an admissible template, parsing the server output gives exactly the server tree, and removing comments and empty texts gives the client DOM without listeners ([[ref:ssr.output.markers]]):
+**Attributes.** For admissible attributes, the state of an element in the server output is the state that the client computes, without its listeners ([[ref:attr.server.serialize]], [[ref:class.server]], [[ref:style.server]], [[ref:event.server.omitted]]):
 
 ```lean
-theorem ssr_parse (hO : O.NoNul) (σ : S) (ts : List T) (hts : tadmList ts = true)
-    (dom : List (DNode (Listener V))) (hm : mount O σ ts = .ok dom) :
-    ∃ tree body, ssrTree O σ ts = .ok tree ∧ ssrBody O σ ts = .ok body ∧
-      parseHtml body = tree ∧
-      (normList tree : List (DNode (Listener V))) = normList dom
+theorem srvData_eq (ns : Ns) (tag : String) (spread : Bool) (sc : Scope V) {as : List RAttr}
+    {d : EData V} (hadm : as.all attrAdm = true) (h : attrsOf S.srv spread sc as = .ok d) :
+    srvData S ns tag spread sc as = .ok { d with listeners := [] }
 ```
 
-**Hydration of the server output.** For an admissible template, hydrating the parsed server output, with or without `recover`, succeeds without a mismatch. Without its markers, the hydrated DOM is the client DOM, listeners included ([[ref:api.hydrate.adopt]], [[ref:api.hydrate.interactive]]). The only actions are claims and the creation of the empty texts of empty runs: no node is removed or re-created, and no text or attribute is changed:
+**Server output is `render`.** When the client instantiates an admissible fragment in the server context without a boundary showing its `failed` snippet (`Inst.healthyL`), server rendering succeeds; its body nodes are the root markers around `srvOfL` of the instance without the special elements, its head nodes the content of `svelte:head`; and, without markers, empty texts and listeners, they are the DOM that `SvelteRender.render` gives: the forest without its special elements (`Tree.stripL`) and the content of `svelte:head` (`headL`) ([[ref:ssr.output.body]], [[ref:svelte-head.server]]):
 
 ```lean
-theorem hydrate_ssr (hO : O.NoNul) (σ : S) (ts : List T) (hts : tadmList ts = true)
-    (dom : List (DNode (Listener V))) (hm : mount O σ ts = .ok dom) (recover : Bool) :
-    ∃ body, ssrBody O σ ts = .ok body ∧
-      ∃ hd log, hydrate O σ ts (parseHtml body) recover = .hydrated hd log ∧
-        stripList hd = dom ∧ adoptOnly log = true
+theorem ssr_render (g n : Nat) (p : List Nat) (sc : Scope V) (ns : List RNode)
+    (is : List (Inst V)) (h : mount P S.srv g n p sc ns = .ok is) (hadm : tadmList ns = true)
+    (hh : Inst.healthyL is = true) :
+    ∃ ts, render P S.srv n sc ns = .ok ts ∧
+      ssrTree (L := L) P S M n sc ns =
+        .ok (rootOut M .root (dStripL (srvOfL M is)), dHeadL M (srvOfL M is)) ∧
+      (normList (rootOut M .root (dStripL (srvOfL M is : List (DNode L)))) : List (DNode L')) =
+        normList (domOfL (Tree.stripL ts)) ∧
+      (normList (dHeadL M (srvOfL M is : List (DNode L))) : List (DNode L')) =
+        normList (domOfL (headL ts))
+```
+
+**Parsing the server output.** When, in addition, the body nodes are serializable, the parser gives them back from the body HTML, so, without markers and empty texts, the DOM that `render` gives ([[ref:ssr.output.markers]], [[ref:ns.server-case]]):
+
+```lean
+theorem ssr_parse (g n : Nat) (p : List Nat) (sc : Scope V) (ns : List RNode)
+    (is : List (Inst V)) (h : mount P S.srv g n p sc ns = .ok is) (hadm : tadmList ns = true)
+    (hh : Inst.healthyL is = true)
+    (hwf : wfList .html (rootOut M .root (dStripL (srvOfL M is : List (DNode Unit)))) = true) :
+    ∃ body head ts, ssr P S M n sc ns = .ok (body, head) ∧ render P S.srv n sc ns = .ok ts ∧
+      parseHtml body = rootOut M .root (dStripL (srvOfL M is : List (DNode Unit))) ∧
+      (normList (parseHtml body : List (DNode Unit)) : List (DNode Unit)) =
+        normList (domOfL (Tree.stripL ts))
+```
+
+**Hydration adopts the server output.** When the target contains, between nodes without a root marker before it and any nodes after it, the body nodes of the server output of an instance, and the head contains the head nodes, between nodes without a head marker before them and any nodes after them, `hydrate` succeeds with that instance; every action adopts a node; and without markers the target is the surrounding nodes around the client's DOM, and the head the surrounding head nodes around the content of `svelte:head`, once ([[ref:api.hydrate.adopt]], [[ref:api.hydrate.surrounding]], [[ref:svelte-head.hydrate]]). `Inst.tsepL M is` says that no empty text run of the instance is followed by a text node of the server output of its next siblings: the server writes nothing for the empty run, so its text node is created, and the next server text must not be taken for it.
+
+```lean
+theorem hydrate_ssr (g n : Nat) (sc : Scope V) (ns : List RNode) (is : List (Inst V))
+    (before after headBefore headAfter : List (DNode (Lis V))) (recover : Bool)
+    (h : mount P S.srv g n [] sc ns = .ok is) (ht : Inst.tsepL M is = true)
+    (hb : findStart M before = none) (hhb : findHead M headBefore = none) :
+    ∃ body head log,
+      hydrate P S M g n sc ns (before ++ rootOut M .root (dStripL (srvOfL M is)) ++ after)
+        (headBefore ++ dHeadL M (srvOfL M is) ++ headAfter) recover = .hydrated is body head log ∧
+      stripList body = stripList before ++ dStripL (domOfL (Inst.viewL is)) ++ stripList after ∧
+      stripList head = stripList headBefore ++ domOfL (headL (Inst.viewL is)) ++ stripList headAfter ∧
+      log.all HAction.adopting = true
+```
+
+**Server rendering followed by hydration.** The two combine: server rendering, serialization, parsing and hydration give the client's DOM of `render` in the server context, with its listeners, by adopting every node. The head is passed as nodes: its HTML is not parsed back ([[ref:sec-annex-d-ssr-not-proved]]).
+
+```lean
+theorem ssr_hydrate (g n : Nat) (sc : Scope V) (ns : List RNode) (is : List (Inst V))
+    (before after headBefore headAfter : List (DNode (Lis V))) (recover : Bool)
+    (h : mount P S.srv g n [] sc ns = .ok is) (hadm : tadmList ns = true)
+    (hh : Inst.healthyL is = true) (ht : Inst.tsepL M is = true)
+    (hb : findStart M before = none) (hhb : findHead M headBefore = none)
+    (hwf : wfList .html (rootOut M .root (dStripL (srvOfL M is : List (DNode (Lis V))))) = true) :
+    ∃ bodyNodes headNodes ts, ssrTree P S M n sc ns = .ok (bodyNodes, headNodes) ∧
+      render P S.srv n sc ns = .ok ts ∧
+      ∃ body head log,
+        hydrate P S M g n sc ns (before ++ parseHtml (serList bodyNodes) ++ after)
+          (headBefore ++ headNodes ++ headAfter) recover = .hydrated is body head log ∧
+        stripList body = stripList before ++ domOfL (Tree.stripL ts) ++ stripList after ∧
+        stripList head = stripList headBefore ++ domOfL (headL ts) ++ stripList headAfter ∧
+        log.all HAction.adopting = true
+```
+
+**After hydration.** A successful `hydrate` has the instance that `mount` creates (`hydrate_mount`), so every later update of that instance, in any context and any scope, has the view of `render`, by `SvelteRender.update_view`. This is a statement about the instance, not about the hydrated DOM `b`, which does not appear in it: the model has no DOM updates ([[ref:sec-annex-d-ssr-not-proved]]).
+
+```lean
+theorem hydrate_update (P : Prog) (S : SCtx V) (M : Markers) (g fuel : Nat) (sc : Scope V)
+    (ns : List RNode) (target head : List (DNode (Lis V))) (recover : Bool) {is : List (Inst V)}
+    {b h : List (DNode (Lis V))} {log : List HAction}
+    (hy : hydrate P S M g fuel sc ns target head recover = .hydrated is b h log)
+    (hh : Inst.healthyL is = true) (C : RCtx V) (g' : Nat) (sc' : Scope V) :
+    (update P C g' fuel [] sc' ns is).map Inst.viewL = render P C fuel sc' ns
+```
+
+`hydrate_ssr_update` connects the two in the situation of `hydrate_ssr`: the hydrated target, without markers and surrounding nodes, is the DOM of the view of the instance, and every update of that instance has the view of `render`; so the updates start from the DOM that the instance describes ([[ref:api.hydrate.interactive]]):
+
+```lean
+theorem hydrate_ssr_update (P : Prog) (S : SCtx V) (M : Markers) (hM : M.OK) (g n : Nat)
+    (sc : Scope V) (ns : List RNode) (is : List (Inst V))
+    (before after headBefore headAfter : List (DNode (Lis V))) (recover : Bool)
+    (h : mount P S.srv g n [] sc ns = .ok is) (hh : Inst.healthyL is = true)
+    (ht : Inst.tsepL M is = true) (hb : findStart M before = none)
+    (hhb : findHead M headBefore = none) :
+    ∃ body head log,
+      hydrate P S M g n sc ns (before ++ rootOut M .root (dStripL (srvOfL M is)) ++ after)
+        (headBefore ++ dHeadL M (srvOfL M is) ++ headAfter) recover = .hydrated is body head log ∧
+      stripList body = stripList before ++ dStripL (domOfL (Inst.viewL is)) ++ stripList after ∧
+      ∀ (C : RCtx V) (g' : Nat) (sc' : Scope V),
+        (update P C g' n [] sc' ns is).map Inst.viewL = render P C n sc' ns
 ```
 
 **Repairs.** These hold for any server-rendered nodes, not only the model's own output:
 
-- `claim_text_repair`: a text whose server data differs is repaired in place ([[ref:hydrate.text.repair]]).
-- `repairAttrs_lookup`: for client attributes with pairwise distinct names (absent ones included), after `repairAttrs` each attribute of the client has the client state, its value or its absence, except an attribute of [[ref:attr.runtime.hydration-src]], which keeps its server state; an attribute that the client does not render at all keeps its server state ([[ref:hydrate.attribute.repair]]):
+- `hydrate_text_repair`: a text claims the server's text node and sets its data when it differs ([[ref:hydrate.text.repair]]):
 
   ```lean
-  theorem repairAttrs_lookup (el : Str) :
-      ∀ (cl : List (Str × Option Str)) (sv : List (Str × Str)), (cl.map Prod.fst).Nodup →
-        ∀ k, (repairAttrs el sv cl).1.lookup k =
-          match cl.lookup k with
-          | none => sv.lookup k
-          | some o => if keepsServerValue el k = true then sv.lookup k else o
+  theorem hydrate_text_repair (M : Markers) (id : NodeId) (s : String) (t : Str)
+      (rest : List (DNode (Lis V))) :
+      claimNode M (.text id s : Inst V) (.text t :: rest) =
+        .ok ([.text s.toList], rest, if t = s.toList then [.claim] else [.claim, .setText])
   ```
 
-- `claim_element_repair`: claiming an element succeeds, keeps the server's element name, attaches the client listeners and gives the attributes of `repairAttrs_lookup`.
-- `claim_block_repair`: a block whose server opening marker is another opening marker (another branch) is replaced by the client content, removing the server nodes up to the matching end marker ([[ref:if.hydrate.mismatch]], [[ref:each.hydrate.mismatch]]); `claim_block_mismatch`: a comment that is not an opening marker is a hydration mismatch.
+- `repairAttrs_set`, `repairAttrs_remove`, `repairAttrs_keep`: after `repairAttrs`, a claimed element has every attribute that the client renders with the client value, and no attribute that the client does not render, except the attributes of [[ref:attr.runtime.hydration-src]], which keep their server value ([[ref:hydrate.attribute.repair]]):
 
-The other theorems are lemmas:
+  ```lean
+  theorem repairAttrs_set (el : Str) (sv cl : List (Str × Str)) {k v : Str} (h : (k, v) ∈ cl)
+      (hn : (cl.map Prod.fst).Nodup) (hk : keepsServerValue el k = false) :
+      (k, v) ∈ (repairAttrs el sv cl).1
 
-- the rules of `Except` (`bind_ok`, `pure_ok`, `map_ok`);
-- the tokenizer and tree construction lemmas of `RoundTrip.lean`, among them `steps_node`, `steps_list`, `feed_node`, `feed_list`, `normNL_id` and `isParserVoid_of_safe`;
-- admissibility transfer from templates to evaluated trees (`radm_evalNode`, `radm_evalList`) and to server trees (`wf_srvList`);
-- `norm_srvList`: the server tree and the client DOM agree up to `normList`;
-- the claiming induction `claim_srvNode`, `claim_srvList` and `claim_srvItems`;
-- the lookup lemmas of attribute lists used by `repairAttrs_lookup`.
+  theorem repairAttrs_remove (el : Str) (sv cl : List (Str × Str)) {k w : Str}
+      (hc : ∀ v, (k, v) ∉ cl) (hk : keepsServerValue el k = false) :
+      (k, w) ∉ (repairAttrs el sv cl).1
+
+  theorem repairAttrs_keep (el : Str) (sv cl : List (Str × Str)) {k w : Str} (h : (k, w) ∈ sv)
+      (hk : keepsServerValue el k = true) : (k, w) ∈ (repairAttrs el sv cl).1
+  ```
+
+- `hydrate_if_mismatch`, `hydrate_await_mismatch`, `hydrate_each_mismatch_items`, `hydrate_each_mismatch_else`: a block whose server output is that of another branch (of `#if`, of `#await`, items where the client has the else fragment, or the reverse) ends up, without markers, as the client's content, and the claim continues after the server's block ([[ref:if.hydrate.mismatch]], [[ref:await.hydrate.mismatch]], [[ref:each.hydrate.mismatch]]). For example:
+
+  ```lean
+  theorem hydrate_if_mismatch (t : Bool) (c c' : List (Inst V)) (rest : List (DNode (Lis V))) :
+      ∃ out log, claimNode M (.ifb t c) (dStripL (srvOf M (.ifb (!t) c')) ++ rest) = .ok (out, rest, log) ∧
+        stripList out = dStripL (domOfL (Inst.viewL c))
+  ```
+
+- `hydrate_each_fewer` and `hydrate_each_more`: an `#each` block whose client items are the server's followed by more items, or the server's without its last ones, claims the common items and creates or removes the others ([[ref:each.hydrate.count]]):
+
+  ```lean
+  theorem hydrate_each_fewer (xs ys : List (Inst V)) (hy : ys ≠ []) (he : Inst.eokL xs = true)
+      (ht : Inst.tsepI M xs = true) (rest : List (DNode (Lis V))) :
+      ∃ out log, claimNode M (.each (xs ++ ys) false []) (dStripL (srvOf M (.each xs false [])) ++ rest) =
+        .ok (out, rest, log) ∧ stripList out = dStripL (domOfL (Inst.viewL (xs ++ ys)))
+  ```
+
+- `hydrate_html_kept`: an `{@html}` tag whose client String is not empty claims the server's nodes and does not apply the client value ([[ref:hydrate.html.kept]], [[ref:html-tag.hydrate.mismatch]]). The proof does not use the hypothesis `_hs`; it restricts the statement to what the specification requires:
+
+  ```lean
+  theorem hydrate_html_kept (id id' : NodeId) (v v' : V) (s s' : String) (_hs : s ≠ "")
+      (rest : List (DNode (Lis V))) :
+      claimNode M (.raw id v s) (dStripL (srvOf M (.raw id' v' s')) ++ rest) =
+        .ok (dStripL (srvOf M (.raw id' v' s')), rest, [.claim])
+  ```
+
+- `claimHeads_missing`: when the head has no head block, the content of each `svelte:head` is created once, after the nodes of the head, in order, without a mismatch ([[ref:svelte-head.hydrate.missing]]):
+
+  ```lean
+  theorem claimHeads_missing (M : Markers) (hs : List (DNode (Lis V))) (hn : findHead M hs = none) :
+      ∀ (cs : List (List (Inst V))),
+        claimHeads M cs hs = .ok (hs, cs.flatMap (fun c => blk1 M .head (freshOf c)),
+          cs.map (fun _ => .createBlock))
+  ```
+
+The other theorems are lemmas: the tokenizer and tree construction lemmas of `RoundTrip.lean`; the agreement of SerializeAttribute and ApplyAttribute step by step (`srvStep_agree`, `fold_agree`); `sRender_mount`, by mutual induction with `mount`; the commutation of markers, special elements and normalization (`srvOf_norm`, `strip_dom1`, `head_dom`, ...); `mount_eok` (an `#each` instance has items or its fallback, not both); the claiming induction `claimNode_srv`, `claimList_srv`, `claimItems_srv`; the head lemmas (`heads_srv`, `findHead_append`, `claimHeads_srv`); `lookup_mem` for `progAdmB_sound`; and `Bal`, which says that `skipBlock` passes over the server output of any instance at any depth (`bal_srv`).
 
 ### Not proved {#sec-annex-d-ssr-not-proved}
 
-- **Agreement with the HTML standard.** That `parseHtml` agrees with the HTML parser on serializable DOMs is not proved: the parser is a model ([[ref:sec-annex-d-ssr-parse]]), checked only by the generated tests, which parse the reference output with the parser of the test environment.
-- **Hydration of other HTML.** For a server output that differs from the model's own, only the repair theorems above are proved. What `hydrate` gives then is not the client DOM in general: it keeps the element names of the server, the attributes that the client does not render at all, and the server state of `src`, `srcset` and the `href` of `link`, as the specification allows or requires. For HTML that the model itself rendered from the same template with other props, the generator checks on every generated template that `hydrate` gives the client DOM up to the order of attributes, and the generated tests compare the result with the reference ([[ref:sec-annex-d-ssr-tests]]); this is checked, not proved.
-- **Updates after hydration.** That a hydrated instance then behaves as a mounted one under updates is assumed, not proved; the client semantics of updates is the subject of [[ref:sec-annex-d-render]]. The generated tests check it against the reference for one update per template.
-- **Agreement with the abstract syntax.** That the conversion of `SvelteCore.Node` to `T` in the executable agrees with the static steps of the specification is not proved.
+- **Agreement with the HTML standard.** That `parseHtml` agrees with the HTML parser on serializable DOMs is not proved: the parser is a model ([[ref:sec-annex-d-ssr-parse]]), checked by the generated tests, which parse the reference output with the parser of the test environment.
+- **The hypotheses on the output.** That the server output of an admissible fragment is serializable (`hwf`) and that its empty runs are separated (`ht`) is not proved for all fragments; neither holds for all of them. `hwf` fails for any non-empty `{@html}` content (`wfNode` of a `raw` node is false), for an element outside the admitted names (`p`, `ul`, `li`, ...), and for an HTML element written directly in an SVG element; `ht` fails for a static text after an empty run. The executable reports both for each step (`hyps`), and each generated test says in a comment whether the hypotheses of `ssr_parse` and `hydrate_ssr` hold for its program. For a program outside them, the generator still checks the conclusions computed by the executable (the parsed body is the DOM of `render`, and hydration adopts every node) and leaves the program out when they fail. Of the 96 tests of seed 1, 74 are within the hypotheses of `ssr_parse` and `ssr_hydrate` and all 96 within those of `hydrate_ssr`; the other 22 use `{@html}` or the names `p`, `ul` and `li`.
+- **The head HTML.** `ssr_hydrate` passes the head nodes of the server output to `hydrate`, not the head HTML parsed again, and `ssr_parse` says nothing about the head HTML. The head content (`title`, `meta`) is also outside the parser model: `title` is an RCDATA element and is not an admitted name. The generated tests parse the head HTML with the parser of the test environment.
+- **Updates of the hydrated DOM.** The model has no DOM updates: `hydrate_update` is about the view of the instance. After a repair that keeps a server value (`{@html}`, `src`, `srcset`, the `href` of `link`) the hydrated DOM differs from the view of the instance, and what an update with an unchanged value does to that DOM ([[ref:hydrate.html.update]]) is not modelled. Only for the model's own output with the same scope (`hydrate_ssr_update`) is the hydrated DOM the view.
+- **Failed boundaries.** The theorems assume that no boundary shows its `failed` snippet (`Inst.healthyL`). The server renders `failed` snippets, but their hydration is not proved, and the executable has no `transformError`.
+- **Hydration of other HTML.** For a server output that differs from the model's own, only the repair theorems above are proved; they cover one block or one attribute list at a time. That `hydrate` of the server output of one scope, with another scope, gives the client DOM is not proved, and is not true in general: it keeps the element names of the server (also for a `svelte:element` whose tag changed, [[ref:sec-annex-d-ssr-findings]]), `{@html}` content and the server state of `src`, `srcset` and the `href` of `link`, as the specification allows or requires. For `#each`, only the prefix cases (the client's items extend the server's, or the reverse) are proved; reordered keyed items are re-rendered by the model and not covered by a theorem. The generator checks the hydration of the server output of step 0 with the values of step 1 against the reference ([[ref:sec-annex-d-ssr-tests]]).
+- **Agreement with the abstract syntax.** That the lowering of `SvelteCore.Node` to the core language agrees with the static steps of the specification is not proved ([[ref:sec-annex-d-render-not-proved]]).
 
 ## The executable {#sec-annex-d-ssr-executable}
 
-`svelte-model ssr` ([[ref:sec-annex-d-core-executable]]) reads an object with:
+`svelte-model ssr` ([[ref:sec-annex-d-core-executable]]) reads the input of `svelte-model render` ([[ref:sec-annex-d-render-executable]]): `main`, `components` (their fragments in the JSON form of `SvelteCore`) and `steps` (the values of the root scope in each step, as source text of the tiny language), or an array of such inputs. The fragments are lowered as `render` lowers them, and their JavaScript is evaluated with the tiny oracle ([[ref:sec-annex-d-render-tiny]]) through `tinyS`: no value is a thenable (the tiny language has none), the Boolean value of a Boolean, no `transformError`, and an intrinsic as the function that does nothing. The markers are `modelMarkers`. For each step it writes:
 
-- `fragment`: a list of `SvelteCore.Node` in the JSON form of `SvelteCore`;
-- `scope`: an object from names to JSON values, where `{"$undefined": true}` is undefined and `{"$fn": n}` is the function number `n`;
-- `exprs`: an object from the text of each expression fragment to a term, `{"lit": value}`, `{"var": name}` or `{"member": [term, key]}`.
+- `body` and `head`: the server output;
+- `parsed`: the canonical DOM ([[ref:sec-annex-d-render-executable]], comments left out) of `parseHtml` of the body;
+- `html` and `headHtml`: the canonical DOM of `render` in the step's scope, without the special elements, and of the content of `svelte:head`;
+- `hydrated`: the hydration of the server output of step 0 (parsed from its HTML) with the step's scope;
+- `hyps`: whether the hypotheses of the theorems hold in the step for the instance that the client mounts in the server context: `adm` (`tadmList` and `progAdmB`), `healthy` (`Inst.healthyL`), `tsep` (`Inst.tsepL`) and `wf` (`wfList` of the body nodes). `tinyS_lawful` and `modelMarkers_ok` discharge `S.Lawful` and `M.OK`.
 
-Its oracle, `tableOracle`, evaluates a fragment by its term, with the ToString and ToBoolean of ECMA-262 for these values; the context of an each block is an identifier. The items of a collection are the elements of an array ([[ref:each.collection.array]]), the code points of a string ([[ref:each.collection.iterable]]), the properties `0` to `length - 1` of an object with a `length` ([[ref:each.collection.array-like]], for a `length` that is an integer, a Boolean or a string of digits), and none for any other value ([[ref:each.collection.other]]); a function is reported as an error, as its `length` is not modelled. The command writes:
-
-- `body`: the server output;
-- `tree`: the server nodes, including the markers;
-- `client`: the client DOM;
-- `admissible`: whether `tadmList` holds, so that the theorems apply.
-
-Each node is written as `["#text", data]`, `["#comment", data]` or `[name, attributes, listeners, children]`. A thrown value gives `{"exception": value}`.
-
-`svelte-model hydrate` reads the same input, with an optional `html` (the children of the target, as HTML, parsed with `parseHtml`; by default the model's own server output) and `recover` (default true). It writes one of:
-
-- `{"outcome": "hydrated", "dom", "stripped", "log"}`, where `log` lists the actions `claim`, `setText`, `setAttr`, `removeAttr`, `{"createText": data}`, `createBlock` and `{"remove": count}`;
-- `{"outcome": "recovered", "dom", "warnings"}`;
-- `{"outcome": "failed", "error", "warnings"}`.
+`svelte-model hydrate` reads the same input with `server` and `client`, two step indices, and writes the hydration of the server output of step `server` with the scope of step `client`: `{"outcome": "hydrated", "html", "head", "adopted", "actions"}`, where `adopted` says that every action adopts a node and `actions` lists `claim`, `setText`, `setAttr`, `removeAttr`, `{"createText": data}`, `createBlock` and `{"remove": count}`; `{"outcome": "recovered", "html", "head", "warnings"}`; or `{"outcome": "failed", "error", "warnings"}`.
 
 ## Generated tests {#sec-annex-d-ssr-tests}
 
-`node tools/gen-lean-ssr-tests.js` generates random admissible templates from a seed:
+`node tools/gen-lean-ssr-tests.js` generates programs from a seed, in twelve families: expression tags with strings that need escaping and nullish values; attributes (nullish, concatenated, escaped), `class` with `class:` directives, and `style` with `style:` directives; `#if` with `:else if` and `:else`; keyed and unkeyed `#each` over numbers and objects, with index and fallback; `#key` and `#await` of a value that is not a thenable; SVG (with `foreignObject` and `text`) and MathML; custom elements that are not defined, with `data-*` attributes; snippets and render tags; `svelte:element` with a tag that may be nullish; `svelte:head` with `meta` elements, also in an `#if`; `{@html}`; and `svelte:boundary`. Attribute values other than `data-*` are Strings, since `SvelteRender` renders other values only for `data-*` and `aria-*` ([[ref:sec-annex-d-render-simplifications]]). Each program has two steps, the second changing each state variable with probability one half, more often the ones that select a branch, the items or the tag.
 
-- runs of static texts with `&`, `<`, `>`, quotes, braces, non-ASCII and white space, and expression tags;
-- the elements `div`, `span`, `section`, `em`, `strong`, `b`, `i`, `code`, `small`, `label`, `article` and `mark`, with `title`, `id`, `aria-label`, `data-*` and `lang` attributes;
-- `br`, `img` and `input`, with `alt`, `type`, `name` and the boolean attributes `disabled`, `required` and `readonly`;
-- `style` nested in an element ([[ref:sec-nested-style-elements]]);
-- `pre`;
-- clickable `span` elements with `onclick` handlers;
-- `#if`, `#each` with object or primitive items, index and fallback, and `#key`.
+For each program the generator asks `svelte-model ssr` (one batch) for the server output, the parsed body, the DOM of `render` and the hydrations, and leaves out the program, reporting it, when the parsed body differs from the DOM of `render` or the hydration of step 0 with step 0 does not adopt every node (the conclusions of `ssr_parse` and `hydrate_ssr`, which can fail only outside their hypotheses). It records in a comment of each test whether the hypotheses of `ssr_parse`, `hydrate_ssr` and `ssr_hydrate` hold for the program (`hyps`), and prints how many programs are within them. The component declares the state variables with the values of step `start` (a prop, 0 by default), wraps the template in an `output` element, has a button that assigns the values of step 1, and exports the elements and the HTML of the server output it finds before hydration. Each test (kind `runtime`, the three modes) checks:
 
-Values come from props (strings, numbers, Booleans, null, undefined, arrays and objects) and from literals. Each template also gets an **update**: new values for its props, of the same kinds, drawn from a separate random stream so that the templates of a seed do not depend on it. For each template the generator writes `main.svelte` and asks the executable for the server output and the client DOM, for the props and for the update. It checks two properties of the model on that template: that `hydrate` of the model's own output gives the client DOM (`hydrate_ssr`), and that `hydrate` with the update, over the server output of the original props, gives the client DOM of the update, up to the order of attributes.
+- in the server mode, that parsing `body` and removing comments gives the model's DOM ([[ref:ssr.output.markers]]), and that parsing `head` gives the model's head content;
+- in the client and hydrate modes, that the DOM is the model's, and, in the hydrate mode, that its elements are those of the server output ([[ref:api.hydrate.adopt]]) and that the head content appears once ([[ref:svelte-head.hydrate]]);
+- after a click on the button, that the DOM and the head are the model's for step 1 ([[ref:api.hydrate.interactive]]);
+- in the hydrate mode, for a program without `svelte:head` that the model hydrates without recovery and whose result is specified, that a second instance with the values of step 1 hydrated over a copy of the server output of step 0 has the DOM of the model's hydration, and keeps every element when the model creates and removes no block ([[ref:hydrate.text.repair]], [[ref:hydrate.attribute.repair]], [[ref:hydrate.html.kept]], [[ref:if.hydrate.mismatch]], [[ref:each.hydrate.count]], [[ref:each.hydrate.mismatch]]). This check is left out for a `svelte:element` whose tag differs between the steps, which is implementation-defined (Annex E).
 
-The component exports, besides its template, an object `api` with `hydrate`, `mount`, `unmount`, `flushSync`, the component itself and a function that wraps the props in `$state`, so that the test can create more instances. Each test (kind `runtime`, modes `client`, `server` and `hydrate`) checks:
+Each test names one requirement of its family that the program exercises, chosen from the steps and the model's output, with [[ref:ssr.output.markers]] and [[ref:api.hydrate.adopt]]. The harness fails a client or hydrate run that emits a runtime warning, so the tests also check that these hydrations emit no `hydration_mismatch`.
 
-- in the client and hydrate modes, that the DOM, compared as a tree with exact text data, equals the model's client DOM, and that clicking the elements with handlers logs their handlers in document order;
-- in the client mode, that a second instance mounted with reactive props has the model's DOM, and after the props change to the update, the model's DOM for the update;
-- in the hydrate mode, that a second instance hydrated with reactive props over a copy of the server output keeps every element of the copy ([[ref:api.hydrate.adopt]]) and has the model's DOM, and that after the props change to the update it has the model's DOM for the update ([[ref:api.hydrate.interactive]]);
-- in the hydrate mode, that a third instance hydrated with the update over a copy of the server output of the original props has the model's DOM for the update. When the model's hydration of that HTML only claims nodes and repairs texts and attributes, the test also checks that every element is kept ([[ref:hydrate.text.repair]], [[ref:hydrate.attribute.repair]]);
-- in the server mode, that the body equals the model's server output up to comments and white space (`ssrHtml`), and that parsing the body as HTML gives exactly the model's client DOM.
-
-The harness fails a client or hydrate run that emits a runtime warning, at the levels that check warning codes, so the tests also check that these hydrations emit no `hydration_mismatch`. Boolean attributes get their values from props only, never from literals, since the serialized value of a literal is unspecified ([[ref:attr.server.boolean]]), and their values never include the empty String ([[ref:sec-annex-f-attr-boolean-empty]]).
-
-`--count` (default 40) and `--seed` (default 1) select the templates, `--out` the directory, and `--clean` removes the previously generated tests. The generator prints how many updates made the model's hydration set texts, set or remove attributes, create texts, or re-render blocks. The suite holds 40 tests of seed 1, and they run with `node tests/harness/run.js suite/90-formal-ssr`.
-
-`--edge --out DIR` writes hand-written cases outside the generated subset instead, which document [[ref:sec-annex-d-ssr-findings]]. They are not part of the suite.
+`--count` (default 8 per family) and `--seed` (default 1) select the programs, `--out` the directory, and `--check` compares a fresh generation with the existing tests. The suite holds the 96 tests of seed 1; they run with `node tests/harness/run.js suite/90-formal-ssr`, and all of them pass against the reference implementation 5.59.2 in the three modes (288 runs).
 
 ## Findings {#sec-annex-d-ssr-findings}
 
-Running the model against the reference implementation (5.59.2) gave these differences. None is listed in Annex F yet. The first four were found with the `--edge` cases; the fifth with generated templates of seeds 2 to 8, where 3 of 420 tests fail (`gen-02-005`, `gen-02-035` and `gen-08-057`). All five are reproduced; findings 3 and 4 need a decision on the specification before they can become Annex F entries.
+Running the model against the reference implementation (5.59.2) gave these differences. None is listed in Annex F yet. Findings 1 to 5 were found by the previous version of this model, which had its own rendering semantics, with hand-written cases and generated templates; they concern the reference and the specification, not the model, and were reproduced at the time. Findings 6 and 7 were found by the current version and reproduced with tests run against the reference.
 
 1. **U+000D in text.** The reference server does not escape U+000D. The HTML parser turns it into U+000A, so parsing the server output of `{v}` with `v = 'a\rb'` gives the text `a\nb`, which violates [[ref:text.server.escape]]. Hydration then repairs the text ([[ref:hydrate.text.repair]]). The same holds for a constant expression that the reference folds into its template.
 2. **U+000D in attribute values.** EscapeAttribute of [[ref:sec-serializeattribute]] does not escape U+000D, so the reference conforms to [[ref:attr.server.serialize]]. Still, parsing the output gives U+000A in place of U+000D, so the HTML that parsing yields is not the HTML that the client renders ([[ref:ssr.output.markers]]). This is a gap of the specification; escaping U+000D as `&#13;` would remove the difference, as the model does.
-3. **Leading line feed in `pre`.** When the content of a `pre` element starts with a line feed that comes from an expression, the reference writes it directly after the start tag, and the parser drops it, so the text after parsing differs from the client text ([[ref:text.server.escape]]). [[ref:sec-annex-f-textarea-newline]] is the same defect for `textarea`. Unlike `textarea` ([[ref:html.textarea.server]]), `pre` has no requirement on the server output, and [[ref:markup.whitespace.pre-newline]] ("a single line feed at the start of the content of a `pre` … MUST NOT be part of the content, as in the HTML parser") can be read as requiring the client to drop such a line feed too. The specification has to say which reading holds before this is a defect of the server or of the client.
-4. **Boolean attribute names on elements without the property.** For `div disabled={v}`, the reference client assigns the property `disabled` of the `div`. A `div` has no such property, so no attribute is set, while the server writes `disabled=""` and hydration keeps it. This violates [[ref:attr.runtime.boolean]] as written, which covers every HTML element that is not a custom element. Since the documentation describes boolean attributes of the elements that have them, the better resolution may be to narrow [[ref:attr.runtime.boolean]] to elements that have the property, rather than to report a defect. The generated tests put boolean attributes on `input` only.
-5. **Empty multi-part text runs.** A text run of several parts that is empty on the server gets no text node, and the client then fails to hydrate the nodes around it: it reports `hydration_mismatch` and mounts again, which violates [[ref:api.hydrate.adopt]]. This happens both before a sibling element, as in `<div>{a}{b}<code>{c}</code></div>` with `a`, `b` and `c` empty, and when the run is the last child, as in `<article><span>x</span>{a}{b}</article>` with `a` undefined and `b` empty. The client asks for a missing text node to be created only for a run of a single expression tag (in `packages/svelte/src/compiler/phases/3-transform/client/visitors/shared/fragment.js`, `const is_text = sequence.length === 1;`, from commit 23bce2da20, "feat: skip static nodes (#12914)", read from the blame and not bisected); the shorter `<div>{a}<code>{c}</code></div>` hydrates.
+3. **Leading line feed in `pre`.** When the content of a `pre` element starts with a line feed that comes from an expression, the reference writes it directly after the start tag, and the parser drops it, so the text after parsing differs from the client text ([[ref:text.server.escape]]). [[ref:sec-annex-f-textarea-newline]] is the same defect for `textarea`. Unlike `textarea` ([[ref:html.textarea.server]]), `pre` has no requirement on the server output, and [[ref:markup.whitespace.pre-newline]] can be read as requiring the client to drop such a line feed too. The specification has to say which reading holds before this is a defect of the server or of the client.
+4. **Boolean attribute names on elements without the property.** For `div disabled={v}`, the reference client assigns the property `disabled` of the `div`. A `div` has no such property, so no attribute is set, while the server writes `disabled=""` and hydration keeps it. This violates [[ref:attr.runtime.boolean]] as written, which covers every HTML element that is not a custom element. The better resolution may be to narrow [[ref:attr.runtime.boolean]] to elements that have the property.
+5. **Empty multi-part text runs.** A text run of several parts that is empty on the server gets no text node, and the client then fails to hydrate the nodes around it: it reports `hydration_mismatch` and mounts again, which violates [[ref:api.hydrate.adopt]]. Example: `<div>{a}{b}<code>{c}</code></div>` with `a`, `b` and `c` empty. The client asks for a missing text node to be created only for a run of a single expression tag (in `packages/svelte/src/compiler/phases/3-transform/client/visitors/shared/fragment.js`, `const is_text = sequence.length === 1;`, from commit 23bce2da20, "feat: skip static nodes (#12914)", read from the blame and not bisected). The model has the same hypothesis (`Inst.tsepL`) for a static text after an empty run.
+6. **`svelte:element` whose tag becomes nullish during hydration.** For `<div><svelte:element this={tag} data-a={s}>{s}</svelte:element></div>`, server-rendered with `tag = 'b'` and `s = ''` and hydrated with `tag = null`, the reference keeps the server's `<b data-a="">` element in the document, while a client mount renders no element: the DOM after hydration is `<div><b data-a=""></b></div>` instead of `<div></div>`. The reference claims the server element before it evaluates the tag (`packages/svelte/src/internal/client/dom/blocks/svelte-element.js`, `element`), and for a nullish tag it never removes it. [[ref:svelte-element.hydrate]] applies whenever "the server-rendered element is present" and requires "the same DOM as after a client-side mount", so the reference violates it as written; but its "MUST claim that element" makes no sense for a nullish tag, and the Annex E entry for `svelte:element` covers only "a different tag name". The requirement should be split: a truthy tag claims the element, and a nullish tag removes the server element. The model removes the server element. Found by the generated test `element-000` (seed `1/element/0`) before the generator stopped checking tag changes.
+7. **Children of SVG and MathML integration points.** [[ref:ns.children-svg]] and [[ref:ns.children-mathml]] put every child of an SVG element other than `foreignObject`, and every child of a MathML element, in the namespace of its parent. The HTML parser puts the content of the SVG elements `desc` and `title` and of the MathML text integration points `mi`, `mo`, `mn`, `ms` and `mtext` in the HTML namespace, and so does the reference client, which creates its templates by parsing HTML: in `<svg><desc><x-a>{v}</x-a></desc></svg>` and in `<math><mi><b>{v}</b></mi></math>`, the reference gives the `x-a` and `b` elements the HTML namespace in the client, server and hydrate modes. `SvelteRender` follows the requirements and creates `b` in MathML, so the model's server output of `<math><mi><b>x</b></mi></math>` is not serializable (`wfList`) and parsing it gives an HTML `b`; the generator leaves such programs out. The same holds, more broadly, for an HTML start tag that ends foreign content (`b`, `div`, `span`, `p`, ...) inside any SVG or MathML element that is not an integration point: the HTML parser closes the foreign elements first. For `<svg><g><b>{v}</b></g></svg>`, the reference client cannot even mount: its template, created by parsing HTML, has `b` as a sibling of `svg`, and the generated code then fails with `TypeError: Cannot set properties of null (setting 'textContent')` in the client and hydrate modes (checked on 5.59.2 with a temporary test). The requirements should probably follow the parser: either such content is an error, or it gets the namespace that the parser gives it.
 
 The model also showed edge cases that it leaves out of its subset rather than tests:
 
 - **Attribute names that differ only in case.** `a={1} A={2}` compiles; the server writes both, the parser keeps the first, and the client keeps the last.
 - **`</script>` in nested script content.** A static text that contains `</script>` in a nested `script` element ends the element early when the server output is parsed.
-- **Static values of boolean attributes, and attributes without a value.** Read literally, SerializeAttribute ([[ref:sec-serializeattribute]]) writes `disabled=""` for the static `disabled="false"` (step 5) and `title="true"` for a `title` attribute without a value (step 6, since EvaluateAttributeValue gives true), while the client sets the static text, or the empty String ([[ref:attr.runtime.static]]). The reference most likely writes the static text and the empty String, but this was not verified. The subset leaves these attributes out (`attrSem`); the owner of [[ref:sec-attribute-runtime-server]] should decide whether SerializeAttribute needs a rule for static values.
+- **Static values of boolean attributes, and attributes without a value.** Read literally, SerializeAttribute ([[ref:sec-serializeattribute]]) writes `disabled=""` for the static `disabled="false"` (step 5) and `title="true"` for a `title` attribute without a value (step 6, since EvaluateAttributeValue gives true), while the client sets the static text, or the empty String ([[ref:attr.runtime.static]]). The reference most likely writes the static text and the empty String, but this was not verified. The model leaves these attributes out (`attrAdm`).
 
 ## Simplifications {#sec-annex-d-ssr-simplifications}
 
-- **Own rendering semantics.** The model evaluates its subset directly and does not use `SvelteRender`. Its client DOM is a function of the scope, not an instance; updates are not modelled.
-- **Pure oracle, shared by the client and the server.** Template expressions have no side effects observable by the template, each expression is evaluated once per render, and the client and the server use the same oracle, including ToString for every value. So a difference between the client and the server that the specification allows, such as the hint used for the expression chunks of an attribute value with several chunks ([[ref:attr.eval.concatenation]], Annex E), cannot occur in the model.
-- **Evaluate, then claim.** Hydration evaluates the whole template before it claims nodes, where the runtime interleaves the two. For a pure oracle the result is the same, but an exception thrown during hydration is reported before any node is claimed.
-- **No node identity.** The model returns DOM values. That hydration keeps the server-rendered nodes is expressed by the log of actions (`adoptOnly`), not by identities; the generated tests check identities against the reference.
-- **Client anchors.** The comments and empty texts that the client inserts as anchors of blocks are not modelled; `mount` returns the DOM without them, which is what the tests compare.
-- **HTML namespace only, admitted names only.** Only the elements of `safeNames` and custom elements, written in lowercase, are admitted ([[ref:sec-annex-d-ssr-parse]]), and only the attributes that `attrSem` admits ([[ref:sec-annex-d-ssr-render]]).
-- **Custom elements are not defined.** The model has no custom element registry: it admits on custom elements only static texts of non-boolean names, for which a defined element with a reflecting setter and an element that is not defined give the same attribute. A defined element with its own setter of that name may differ.
-- **Subset of the template language.** Keyed `#each` blocks, `#await`, `@html`, `@const`, snippets, render tags, components, special elements, spread attributes, directives, bindings and attachments are not modelled. Neither are `class`, `style`, `value`, `checked` and the other attributes outside `plainAttrName`.
-- **White space.** The fragment is taken after [[ref:sec-cleanfragmentnodes]]; the executable does not apply it.
+- **The client model's limits.** Everything that `SvelteRender` leaves out or simplifies ([[ref:sec-annex-d-render-simplifications]]) is left out or simplified here too: among others spread attributes, most bindings, transitions, `svelte:options`, and attribute values that are not Strings except for `data-*` and `aria-*`.
+- **Admissible attributes.** The theorems cover only `attrAdm` attributes: no boolean attribute name, `hidden`, `translate`, attribute without a value, name with an uppercase letter, or two-way binding ([[ref:sec-annex-d-ssr-render]]).
+- **Canonical `class` and `style`.** The server writes `class` as the set of tokens and `style` as the list of declarations of the client, in a canonical form ([[ref:sec-annex-d-ssr-dom]]), not the String that SerializeAttribute writes for a `class` or `style` attribute without directives; the tests compare tokens and declarations.
+- **Pending states on the server.** The server renders the pending fragment of an `#await` block for a thenable, and the theorems cover it, but the tiny oracle has no thenables, so the executable and the tests exercise only [[ref:await.server.value]]. A boundary's `pending` snippet is not in `SvelteRender`'s core language, so [[ref:svelte-boundary.server.pending]] and [[ref:svelte-boundary.hydrate.pending]] are not modelled.
+- **Failed boundaries.** The server renders a `failed` snippet when `transformError` is given; the theorems exclude it and the executable has no `transformError`.
+- **Head.** The head content is the content of the `svelte:head` elements in document order, each in its own head block; the hoisting of `title` ([[ref:svelte-head.title.server]], [[ref:svelte-head.server.order]]) is not modelled. There is one head marker, so the content of a `svelte:head` claims the first head block after the previously claimed one; the reference marks each head block with a hash of its component and looks for that hash from the start of the head. A difference inside a claimed head block is a hydration mismatch of the whole `hydrate`.
+- **Namespaces and the parser.** The adjustment of SVG attribute names and of foreign attributes, `annotation-xml`, `mglyph`, `malignmark` and the SVG integration points `desc` and `title` are not modelled; the admitted names avoid them ([[ref:sec-annex-d-ssr-parse]]). The tokenizer switches to RAWTEXT by name, for HTML `script` and `style` only.
+- **Pure oracle, shared by the client and the server.** Template expressions are evaluated by the same oracle on both sides, so a difference between the client and the server that the specification allows cannot occur in the model.
+- **Evaluate, then claim.** Hydration instantiates the whole fragment before it claims nodes, where the runtime interleaves the two. An exception thrown during hydration is reported before any node is claimed. Recovery mounts in the client context (`S.toRCtx`).
+- **No node identity.** The model returns DOM values. That hydration keeps the server-rendered nodes is expressed by the log of actions (`HAction.adopting`), not by identities; the generated tests check identities against the reference.
+- **Attribute repair removes what the client does not render.** An attribute that the server rendered and that the client does not render at all is removed. Whether it is removed is implementation-defined ([[ref:sec-hydration-repairs]]); the reference keeps it. For the model's own output with the same scope the two coincide (`repairAttrs_same`).
+- **Static parts.** Hydration keeps the element names of the server, also for a `svelte:element` whose tag changed, a choice that Annex E allows ([[ref:sec-hydration-repairs]]). A static text is repaired like any other text: its data is set when it differs from the server's.
+- **`{@html}` with an empty client value.** When the client String of an `{@html}` tag is empty and the server rendered a non-empty value, the model keeps the server content as in [[ref:hydrate.html.kept]]. This case is implementation-defined ([[ref:html-tag.hydrate.mismatch]], Annex E); the reference emits `hydration_mismatch` and renders the component again.
+- **Repairs at block level.** A difference of opening marker makes the whole block render again, and an `#each` block keeps only the common prefix of the server's and the client's items. A node left over inside an element is a hydration mismatch.
+- **Separated empty runs.** The hydration of an empty text run creates its text node and does not look at the next server text; the theorems assume that no server text follows an empty run (`Inst.tsepL`, finding 5). The executable reports `tsep` for each step; it holds for all 96 programs of seed 1.
 - **Escaping beyond the specification.** U+000D is escaped as `&#13;` in texts and attribute values, and a `pre` element whose content starts with a line feed gets an extra one ([[ref:sec-annex-d-ssr-findings]]).
-- **Unserializable content.** U+0000 is excluded (`O.NoNul`, `noNul`): the parser drops it from text and replaces it in attribute values, so no serialization expresses it. Raw text content contains no `<` and no U+000D, and comment data contains no `-`, `>` and `<`.
-- **Static parts.** Hydration keeps the element names of the server and applies the client values of static attributes and static texts like those of dynamic ones; both are choices that Annex E allows ([[ref:sec-hydration-repairs]]).
-- **Repairs at block level.** A difference of opening marker or of item count makes the whole block render again. The runtime may keep the items of an `#each` block that the server did render, but the resulting DOM is the same. A node left over inside an element is a hydration mismatch.
+- **Unserializable content.** U+0000 is excluded (`wfList`): the parser drops it from text and replaces it in attribute values. Raw text content contains no `<` and no U+000D, and comment data contains no `-`, `>` and `<`.
 - **Markers.** The model's markers ([[ref:sec-annex-d-ssr-markers]]) are not those of the reference implementation.

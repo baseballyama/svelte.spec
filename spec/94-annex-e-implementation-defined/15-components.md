@@ -22,6 +22,6 @@ title: Components
 - The key used by `createContext` (the reference implementation uses a new empty object) ([[ref:sec-createcontext]]).
 - The effect of calling `onMount` or `onDestroy` from a derived or an effect of a component after its initialization (the reference implementation creates a nested effect) ([[ref:sec-lifecycle-requirements]]).
 - During server rendering: the behavior of `onDestroy` called outside the rendering of a component (the reference implementation throws a TypeError), and the fact that `onMount`, `beforeUpdate` and `afterUpdate` do nothing even outside a component ([[ref:sec-lifecycle-requirements]]).
-- The auxiliary nodes that `mount` inserts into the target (the reference implementation appends an empty text node as the anchor when no `anchor` is given, and removes it on `unmount`) ([[ref:sec-mount]]).
+- The auxiliary nodes that `mount` inserts into the target while the instance is mounted (the reference implementation appends an empty text node as the anchor when no `anchor` is given); they are removed by `unmount` ([[ref:component.unmount.no-residue]]) ([[ref:sec-mount]]).
 - The wording of the messages of `component_invalid_directive`, `event_handler_invalid_component_modifier`, `snippet_conflict`, `snippet_shadowing_prop`, `lifecycle_outside_component`, `lifecycle_legacy_only`, `lifecycle_function_unavailable`, `missing_context`, `set_context_after_init` and `lifecycle_double_unmount`.
 - Which code is reported when a source text violates several of the early errors of this chapter at once.

@@ -1,8 +1,7 @@
 <script>
 	let n = 0;
-	let log = [];
 	function check(name, value) {
-		log.push(name);
+		console.log(name);
 		return value;
 	}
 </script>

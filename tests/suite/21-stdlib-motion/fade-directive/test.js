@@ -10,38 +10,6 @@ function close(assert, actual, expected, message = '') {
 		message + ': ' + actual + ' is not ' + expected
 	);
 }
-/** Parses CSS text into [property, value] pairs, normalizing insignificant white space. */
-function decls(css) {
-	return css
-		.split(';')
-		.map((s) => s.trim())
-		.filter(Boolean)
-		.map((s) => {
-			const i = s.indexOf(':');
-			const value = s
-				.slice(i + 1)
-				.trim()
-				.replace(/\s+/g, ' ')
-				.replace(/\s*,\s*/g, ', ')
-				.replace(/\(\s+/g, '(')
-				.replace(/\s+\)/g, ')');
-			return [s.slice(0, i).trim(), value];
-		});
-}
-
-/** Creates an element in the document with the given inline style. */
-function el(style = '', tag = 'div') {
-	const node = document.createElement(tag);
-	node.style.cssText = style;
-	document.body.append(node);
-	return node;
-}
-const T_SAMPLES = [0, 0.1, 0.25, 0.5, 0.7, 0.9, 1];
-function sameEasing(assert, actual, expected, message) {
-	assert.equal(typeof actual, 'function', message);
-	for (const t of T_SAMPLES) close(assert, actual(t), expected(t), message + ' at ' + t);
-}
-
 export default defineTest({
 	spec: ["lib.transition.directive"],
 	description: "transition:fade fades an element out and in, with opacity t * o",
@@ -53,8 +21,10 @@ export default defineTest({
 		button.click();
 		flushSync();
 		const p = target.querySelector('p');
-		raf.tick(50);
-		close(assert, Number(p.style.opacity), 0.5, 'outro half way');
+		// a quarter of the outro: t runs from 1 to 0, so t = 0.75 (not the half-way point, where an outro played
+		// backwards would look the same)
+		raf.tick(25);
+		close(assert, Number(p.style.opacity), 0.75, 'outro a quarter of the way');
 		raf.tick(101);
 		assert.equal(target.querySelector('p'), null);
 		button.click();

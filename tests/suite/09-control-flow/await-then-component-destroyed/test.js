@@ -4,7 +4,6 @@ export default defineTest({
 	spec: ['await.fulfilled', 'await.pending', 'await.non-thenable', 'await.then-update'],
 	description: 'A component in the then branch is destroyed when the pending branch replaces it, and created again when the then branch is selected again; a new then value updates it in place (svelte test await-with-components)',
 	kind: 'runtime',
-	modes: ['client', 'hydrate'],
 	html: '<button>pending</button><button>value</button><output><i>pending</i></output>',
 
 	async test({ target, assert, flushSync, logs }) {

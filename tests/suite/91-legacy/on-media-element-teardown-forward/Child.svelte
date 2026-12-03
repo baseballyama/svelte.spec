@@ -1,0 +1,1 @@
+<video on:play></video>

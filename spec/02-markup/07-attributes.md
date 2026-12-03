@@ -66,7 +66,7 @@ Event handler attributes (names starting with `on`) have additional rules ([[ref
 
 ## Static semantics: warnings {#sec-attributes-warnings}
 
-- [[req:attr.warning.illegal-colon]] The compiler MUST emit the warning `attribute_illegal_colon` for an attribute of a regular element or `svelte:element` whose name contains `:` and does not start with `xmlns:`, `xlink:` or `xml:`.
+- [[req:attr.warning.illegal-colon]] The compiler MUST emit the warning `attribute_illegal_colon` for an attribute of a regular element, `svelte:element`, a component, `svelte:component` or `svelte:self` whose name contains `:` and does not start with `xmlns:`, `xlink:` or `xml:`.
 - [[req:attr.warning.property-name]] The compiler MUST emit the warning `attribute_invalid_property_name` for an attribute named `className` or `htmlFor` of a regular element or `svelte:element`.
 - [[req:attr.warning.avoid-is]] The compiler MUST emit the warning `attribute_avoid_is` for an attribute named `is` of a regular element or `svelte:element`.
 - [[req:attr.warning.quoted]] In runes mode, the compiler MUST emit the warning `attribute_quoted` for a quoted attribute value consisting of a single expression chunk (for example `a="{x}"`) on a component, `svelte:component`, `svelte:self` or a custom element (a regular element whose name contains `-` or that has an `is` attribute). On other regular elements a quoted single expression is equivalent to the unquoted form and causes no warning.

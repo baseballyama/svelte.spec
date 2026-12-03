@@ -8,7 +8,7 @@ export default defineTest({
 	compileOptions: { experimental: { async: true } },
 
 	async testServer({ module, assert }) {
-		assert.match(module.sync_body('pending'), /<p>loading<\/p>/);
-		assert.match(await module.async_body(), /<p>hello<\/p>/);
+		assert.htmlEqual(module.sync_body('pending'), '<p>loading</p>');
+		assert.htmlEqual(await module.async_body(), '<p>hello</p>');
 	}
 });

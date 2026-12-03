@@ -1,0 +1,1 @@
+{#each [] as 1}{/each}

@@ -7,7 +7,10 @@ export default defineTest({
 	modes: ['server'],
 	testServer({ module, assert }) {
 		const html = module.body({ idPrefix: 'app' });
-		const ids = [...html.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]);
+		// parsed, not matched as text
+		const template = document.createElement('template');
+		template.innerHTML = html;
+		const ids = [...template.content.querySelectorAll('[id]')].map((e) => e.id);
 		assert.equal(ids.length, 3);
 		for (const id of ids) assert.ok(id.startsWith('app'), id);
 		assert.equal(new Set(ids).size, 3);

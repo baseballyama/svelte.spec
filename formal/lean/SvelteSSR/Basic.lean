@@ -4,32 +4,32 @@
 
   Strings of the model are lists of code points (`Str`), so that the proofs about escaping and
   parsing work character by character. The DOM model is a tree of text, comment and element
-  nodes in the HTML namespace (sec-elements-server, sec-namespaces-server); element nodes carry
-  the event listeners that the client attaches (sec-event-attributes-client), which the server
-  never produces (event.server.omitted).
+  nodes; an element has a namespace (HTML, SVG or MathML, the `Ns` of SvelteRender,
+  sec-namespaces, sec-namespaces-server), a local name, attributes, the event listeners that the
+  client attaches (sec-event-attributes-client), which the server never produces
+  (event.server.omitted), and children. The server output also contains the markup of HTML tags
+  (`raw`), which it writes verbatim (html-tag.server).
 -/
-import SvelteCore
+import SvelteRender.Basic
 
 namespace SvelteSSR
+
+open SvelteRender (Ns)
 
 /-- A string of the model: a list of code points (sec-annex-d-ssr-dom). -/
 abbrev Str := List Char
 
-/-- An event listener attached by the client (sec-event-attributes-client): the event type and
-    phase given by EventAttributeTarget (sec-eventattributetarget) and the handler value. -/
-structure Listener (V : Type) where
-  type : String
-  capture : Bool
-  handler : V
-
 /-- A DOM node of the model (sec-annex-d-ssr-dom): a `Text` node with its data, a `Comment` node
-    with its data, or an element of the HTML namespace with its local name, its attributes in
-    order (name, value), the listeners attached to it (type `L`) and its children
-    (sec-instantiateregularelement, markup.element.create). -/
+    with its data, an element with its namespace (sec-namespaces), its local name, its attributes
+    in order (name, value), the listeners attached to it (type `L`) and its children
+    (sec-instantiateregularelement, markup.element.create), or, in the server output only, the
+    markup of an HTML tag, which the server writes verbatim (html-tag.server). -/
 inductive DNode (L : Type) where
   | text (data : Str)
   | comment (data : Str)
-  | element (name : Str) (attrs : List (Str × Str)) (listeners : List L) (children : List (DNode L))
+  | element (ns : Ns) (name : Str) (attrs : List (Str × Str)) (listeners : List L)
+      (children : List (DNode L))
+  | raw (html : Str)
 
 namespace DNode
 
@@ -54,6 +54,9 @@ def isWS (c : Char) : Bool := c == ' ' || c == '\t' || c == '\n' || c == '\x0C'
 /-- ASCII lowercase letter (sec-annex-d-ssr-dom). -/
 def isLowerAlpha (c : Char) : Bool := 'a' ≤ c && c ≤ 'z'
 
+/-- ASCII uppercase letter (sec-annex-d-ssr-dom). -/
+def isUpperAlpha (c : Char) : Bool := 'A' ≤ c && c ≤ 'Z'
+
 /-- ASCII digit (sec-annex-d-ssr-dom). -/
 def isDigitC (c : Char) : Bool := '0' ≤ c && c ≤ '9'
 
@@ -63,10 +66,16 @@ def lowerC (c : Char) : Char := c.toLower
 /-- ASCII lowercase of a string (markup.element.lowercase, attr.server.serialize). -/
 def lowerS (s : Str) : Str := s.map lowerC
 
-/-- A code point that may occur in an element name of the model: an ASCII lowercase letter, a
-    digit or `-` (sec-isvalidelementname, restricted to names that the HTML tokenizer keeps
-    unchanged). -/
+/-- A code point that may occur in an element name of the HTML namespace in the model: an ASCII
+    lowercase letter, a digit or `-` (sec-isvalidelementname, restricted to names that the HTML
+    tokenizer keeps unchanged). -/
 def isNameChar (c : Char) : Bool := isLowerAlpha c || isDigitC c || c == '-'
+
+/-- A code point that may occur in an element name of the SVG or MathML namespace in the model:
+    `isNameChar` or an ASCII uppercase letter, which the tokenizer lowercases and the tree
+    construction restores for the SVG names of its adjustment table (ns.server-case,
+    sec-annex-d-ssr-parse). -/
+def isNameCharU (c : Char) : Bool := isNameChar c || isUpperAlpha c
 
 /-- A code point that may occur in an attribute name of the model: an ASCII lowercase letter, a
     digit, `-`, `_`, `:` or `.` (sec-attributes-syntax, restricted to names that the HTML
@@ -75,12 +84,20 @@ def isNameChar (c : Char) : Bool := isLowerAlpha c || isDigitC c || c == '-'
 def isAttrChar (c : Char) : Bool :=
   isLowerAlpha c || isDigitC c || c == '-' || c == '_' || c == ':' || c == '.'
 
-/-- An element name of the model: non-empty, starting with an ASCII lowercase letter, made of
-    `isNameChar` code points (sec-isvalidelementname, sec-annex-d-ssr-dom). -/
+/-- An element name of the HTML namespace in the model: non-empty, starting with an ASCII
+    lowercase letter, made of `isNameChar` code points (sec-isvalidelementname,
+    sec-annex-d-ssr-dom). -/
 def nameOK (n : Str) : Bool :=
   match n with
   | [] => false
   | c :: _ => isLowerAlpha c && n.all isNameChar
+
+/-- An element name of the SVG or MathML namespace in the model: non-empty, starting with an
+    ASCII letter, made of `isNameCharU` code points (sec-annex-d-ssr-dom). -/
+def nameOKU (n : Str) : Bool :=
+  match n with
+  | [] => false
+  | c :: _ => (isLowerAlpha c || isUpperAlpha c) && n.all isNameCharU
 
 /-- An attribute name of the model: non-empty, starting with an ASCII lowercase letter, made of
     `isAttrChar` code points (sec-attributes-syntax, sec-annex-d-ssr-dom). -/
@@ -107,10 +124,11 @@ def isVoid (n : Str) : Bool := voidNames.contains n
     ([HTML, in body](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)). -/
 def commandName : Str := ['c', 'o', 'm', 'm', 'a', 'n', 'd']
 
-/-- Whether the tree construction of the parsing model inserts an element named `n` without
-    pushing it (sec-annex-d-ssr-parse): the void element names (sec-void-elements) other than
-    `command`. This coincides with the "in body" insertion mode for the names that the model
-    admits (`safeNames`); `col`, which "in body" ignores, is outside them. -/
+/-- Whether the tree construction of the parsing model inserts an element of the HTML namespace
+    named `n` without pushing it (sec-annex-d-ssr-parse): the void element names
+    (sec-void-elements) other than `command`. This coincides with the "in body" insertion mode for
+    the names that the model admits (`safeNames`); `col`, which "in body" ignores, is outside
+    them. -/
 def isParserVoid (n : Str) : Bool := isVoid n && n != commandName
 
 /-- The names of the nested raw text elements, `script` and `style` (sec-raw-text-elements),
@@ -125,15 +143,26 @@ def isRaw (n : Str) : Bool := rawNames.contains n
     sec-pre-element). -/
 def preName : Str := ['p', 'r', 'e']
 
-/-- The names of the elements whose start and end tags the tree construction of the HTML
-    parser handles by inserting and popping the element, without closing or reopening other
-    elements, when the input is well nested (the "any other start tag" and the plain container
-    cases of the "in body" insertion mode,
+/-- The name `svg`, whose start tag in HTML content starts an SVG element (ns.element,
+    [HTML, in body](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)). -/
+def svgName : Str := ['s', 'v', 'g']
+
+/-- The name `math`, whose start tag in HTML content starts a MathML element (ns.element). -/
+def mathName : Str := ['m', 'a', 't', 'h']
+
+/-- The name `foreignObject`, an HTML integration point of SVG: its content is HTML
+    (ns.foreign-object,
+    [HTML, HTML integration point](https://html.spec.whatwg.org/multipage/parsing.html#html-integration-point)). -/
+def foreignObjectName : Str := "foreignObject".toList
+
+/-- The names of the elements of the HTML namespace whose start and end tags the tree
+    construction of the HTML parser handles by inserting and popping the element, without closing
+    or reopening other elements, when the input is well nested (the "any other start tag" and the
+    plain container cases of the "in body" insertion mode,
     [HTML, in body](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)),
     and that the model admits (sec-annex-d-ssr-parse). Excluded are, among others, `p`, `li`,
     `dd`, `dt`, the heading elements, `a`, `nobr`, `button`, `form`, the table elements, `select`,
-    `option`, `textarea`, `title`, the elements of other namespaces and the raw text elements
-    other than `script` and `style`. -/
+    `option`, `textarea`, `title` and the raw text elements other than `script` and `style`. -/
 def safeNames : List Str :=
   ["div", "span", "section", "article", "aside", "header", "footer", "nav", "main", "ul", "ol",
    "em", "strong", "b", "i", "u", "s", "small", "code", "mark", "abbr", "cite", "kbd", "samp",
@@ -145,47 +174,114 @@ def safeNames : List Str :=
     ([HTML, valid custom element name](https://html.spec.whatwg.org/multipage/custom-elements.html#valid-custom-element-name)) (sec-custom-element-data, sec-annex-d-ssr-dom). -/
 def isCustomName (n : Str) : Bool := nameOK n && n.contains '-'
 
-/-- An element name that the model admits (sec-annex-d-ssr-parse): `safeNames` or a custom
-    element name. -/
+/-- An element name of the HTML namespace that the model admits (sec-annex-d-ssr-parse):
+    `safeNames` or a custom element name (sec-custom-elements). -/
 def safeName (n : Str) : Bool := nameOK n && (safeNames.contains n || isCustomName n)
 
-/-- The boolean attribute names (sec-attribute-value-evaluation). -/
-def booleanAttrNames : List Str :=
-  ["allowfullscreen", "async", "autofocus", "autoplay", "checked", "controls", "default", "defer",
-   "disabled", "disablepictureinpicture", "disableremoteplayback", "formnovalidate",
-   "indeterminate", "inert", "ismap", "loop", "multiple", "muted", "nomodule", "novalidate",
-   "open", "playsinline", "readonly", "required", "reversed", "seamless", "selected",
-   "webkitdirectory"].map String.toList
+/-- The SVG element names whose case the tree construction of the HTML parser restores, with
+    their ASCII-lowercased form
+    ([HTML, adjust SVG tag names](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inforeign))
+    (ns.server-case, sec-annex-d-ssr-parse). -/
+def svgTagTable : List (Str × Str) :=
+  ([("altglyph", "altGlyph"), ("altglyphdef", "altGlyphDef"), ("altglyphitem", "altGlyphItem"),
+    ("animatecolor", "animateColor"), ("animatemotion", "animateMotion"),
+    ("animatetransform", "animateTransform"), ("clippath", "clipPath"), ("feblend", "feBlend"),
+    ("fecolormatrix", "feColorMatrix"), ("fecomponenttransfer", "feComponentTransfer"),
+    ("fecomposite", "feComposite"), ("feconvolvematrix", "feConvolveMatrix"),
+    ("fediffuselighting", "feDiffuseLighting"), ("fedisplacementmap", "feDisplacementMap"),
+    ("fedistantlight", "feDistantLight"), ("fedropshadow", "feDropShadow"),
+    ("feflood", "feFlood"), ("fefunca", "feFuncA"), ("fefuncb", "feFuncB"),
+    ("fefuncg", "feFuncG"), ("fefuncr", "feFuncR"), ("fegaussianblur", "feGaussianBlur"),
+    ("feimage", "feImage"), ("femerge", "feMerge"), ("femergenode", "feMergeNode"),
+    ("femorphology", "feMorphology"), ("feoffset", "feOffset"),
+    ("fepointlight", "fePointLight"), ("fespecularlighting", "feSpecularLighting"),
+    ("fespotlight", "feSpotLight"), ("fetile", "feTile"), ("feturbulence", "feTurbulence"),
+    ("foreignobject", "foreignObject"), ("glyphref", "glyphRef"),
+    ("lineargradient", "linearGradient"), ("radialgradient", "radialGradient"),
+    ("textpath", "textPath")] : List (String × String)).map (fun p => (p.1.toList, p.2.toList))
 
-/-- Is `n` a boolean attribute name (sec-attribute-value-evaluation, attr.runtime.boolean). -/
-def isBooleanAttr (n : Str) : Bool := booleanAttrNames.contains n
+/-- The local name of an SVG element whose start tag has the (lowercased) name `n`: the adjusted
+    name of `svgTagTable`, or `n` (sec-annex-d-ssr-parse). -/
+def adjustSvgTag (n : Str) : Str := (svgTagTable.lookup n).getD n
 
-/-- The plain attribute names other than `data-*`, `aria-*` and the boolean attribute names
-    (see `plainAttrName`, sec-annex-d-ssr-render). -/
-def plainNames : List Str :=
-  ["id", "title", "lang", "dir", "role", "name", "alt", "for", "type", "placeholder",
-   "tabindex"].map String.toList
+/-- The start tag names that end foreign content: the parser closes the SVG and MathML elements
+    and processes the tag as HTML content
+    ([HTML, parsing tokens in foreign content](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inforeign))
+    (sec-annex-d-ssr-parse). The model leaves out the condition on the attributes of `font`, which
+    it always treats as breaking out. -/
+def breakoutNames : List Str :=
+  ["b", "big", "blockquote", "body", "br", "center", "code", "dd", "div", "dl", "dt", "em",
+   "embed", "h1", "h2", "h3", "h4", "h5", "h6", "head", "hr", "i", "img", "li", "listing", "menu",
+   "meta", "nobr", "ol", "p", "pre", "ruby", "s", "small", "span", "strong", "strike", "sub",
+   "sup", "table", "tt", "u", "ul", "var", "font"].map String.toList
 
-/-- The boolean attribute names (sec-attribute-value-evaluation) that ApplyAttribute handles
-    before the property attribute names: `checked` and `selected` (sec-applyattribute steps
-    7-8), `autofocus` and `muted` (steps 4-5). -/
-def specialBooleanNames : List Str := ["checked", "selected", "autofocus", "muted"].map String.toList
+/-- The SVG element names that the model admits (sec-annex-d-ssr-parse): names in their
+    adjusted case that do not end foreign content, are not HTML integration points other than
+    `foreignObject`, and are not raw text elements in HTML (`style` and `script` of SVG are read
+    as ordinary content by the HTML parser, unlike the model's tokenizer). -/
+def svgNames : List Str :=
+  ["svg", "g", "circle", "rect", "path", "line", "polyline", "polygon", "ellipse", "text", "tspan",
+   "defs", "use", "symbol", "marker", "pattern", "mask", "stop", "foreignObject",
+   "linearGradient", "radialGradient", "clipPath", "textPath"].map String.toList
 
-/-- The (lowercased) attribute names of the subset (sec-annex-d-ssr-render): the names for which
-    ApplyAttribute on the client (sec-applyattribute: only its steps 10, 12, 13 and 14 apply)
-    and SerializeAttribute on the server (sec-serializeattribute: its steps 1 and 4 do not
-    apply) give the attribute values of `attrValue` (attr.runtime.boolean,
-    attr.runtime.nullish-removed, attr.runtime.stringified, attr.server.boolean,
-    attr.server.nullish). They are `id`, `title`, `lang`, `dir`, `role`, `name`, `alt`, `for`,
-    `type`, `placeholder`, `tabindex`, `data-*`, `aria-*`, and the boolean attribute names other
-    than `specialBooleanNames`. Left out are, among others, `class` and `style`
-    (sec-class-and-style-attributes), `value`, `checked`, `selected`, `autofocus` and `muted`
-    (sec-applyattribute steps 4-8), `hidden` (attr.server.hidden), `translate`
-    (attr.server.translate), `src`, `srcset` and `href` (attr.runtime.hydration-src), and the
-    names that start with `xlink` (attr.runtime.xlink) or `on` (attr.runtime.event-uppercase). -/
-def plainAttrName (n : Str) : Bool :=
-  plainNames.contains n || "data-".toList.isPrefixOf n || "aria-".toList.isPrefixOf n ||
-    (isBooleanAttr n && !specialBooleanNames.contains n)
+/-- The MathML text integration points, whose content the HTML parser reads as HTML content
+    ([HTML, MathML text integration point](https://html.spec.whatwg.org/multipage/parsing.html#mathml-text-integration-point)). -/
+def mathTextNames : List Str := ["mi", "mo", "mn", "ms", "mtext"].map String.toList
+
+/-- The MathML element names that the model admits (sec-annex-d-ssr-parse). -/
+def mathNames : List Str :=
+  ["math", "mi", "mo", "mn", "ms", "mtext", "mrow", "msup", "msub", "msubsup", "mfrac", "msqrt",
+   "mroot", "mstyle", "mtable", "mtr", "mtd", "munder", "mover", "munderover"].map String.toList
+
+/-- The attribute names that the model admits on SVG and MathML elements, besides `data-*` and
+    `aria-*` (sec-annex-d-ssr-parse): lowercase names that the tree construction does not adjust
+    ([HTML, adjust SVG attributes](https://html.spec.whatwg.org/multipage/parsing.html#adjust-svg-attributes),
+    adjust foreign attributes) and that are not namespaced. -/
+def foreignAttrNames : List Str :=
+  ["id", "x", "y", "cx", "cy", "r", "rx", "ry", "width", "height", "fill", "stroke", "d",
+   "points", "transform", "opacity", "x1", "y1", "x2", "y2", "offset", "dx", "dy",
+   "stroke-width", "fill-opacity", "font-size", "text-anchor", "mathvariant", "display",
+   "title", "lang"].map String.toList
+
+/-- Whether an attribute name is admitted on an element of the namespace `ns`
+    (sec-annex-d-ssr-parse): any valid name in HTML, `foreignAttrNames`, `data-*` and `aria-*`
+    in SVG and MathML. -/
+def nsAttrOK (ns : Ns) (k : Str) : Bool :=
+  match ns with
+  | .html => true
+  | _ => foreignAttrNames.contains k || "data-".toList.isPrefixOf k || "aria-".toList.isPrefixOf k
+
+/-! ## Contexts of the tree construction -/
+
+/-- The kind of content of an element, for the tree construction (sec-annex-d-ssr-parse):
+    `html` for HTML content ("in body", also the content of `foreignObject`), `svg` and `mathml`
+    for foreign content, `textOnly` for the content of a MathML text integration point, where the
+    model admits only text. -/
+inductive Ctx where
+  | html
+  | svg
+  | mathml
+  | textOnly
+deriving Repr, BEq, DecidableEq, Inhabited
+
+/-- The kind of content of an element of namespace `ns` named `n` (sec-annex-d-ssr-parse,
+    sec-childnamespace). -/
+def childCtx (ns : Ns) (n : Str) : Ctx :=
+  match ns with
+  | .html => .html
+  | .svg => if n == foreignObjectName then .html else .svg
+  | .mathml => if mathTextNames.contains n then .textOnly else .mathml
+
+/-- Whether the HTML parser processes start tags and characters in an element of namespace `ns`
+    named `n` with the rules of HTML content: an HTML element, an HTML integration point
+    (`foreignObject`) or a MathML text integration point
+    ([HTML, tree construction dispatcher](https://html.spec.whatwg.org/multipage/parsing.html#tree-construction-dispatcher))
+    (sec-annex-d-ssr-parse). -/
+def htmlMode (ns : Ns) (n : Str) : Bool :=
+  match ns with
+  | .html => true
+  | .svg => n == foreignObjectName
+  | .mathml => mathTextNames.contains n
 
 /-! ## Normalization -/
 
@@ -196,7 +292,8 @@ mutual
 def normNode {L L' : Type} : DNode L → List (DNode L')
   | .text d => if d.isEmpty then [] else [.text d]
   | .comment _ => []
-  | .element n as _ cs => [.element n as [] (normList cs)]
+  | .element ns n as _ cs => [.element ns n as [] (normList cs)]
+  | .raw h => [.raw h]
 
 /-- `normNode` of each node of a list (ssr.output.markers). -/
 def normList {L L' : Type} : List (DNode L) → List (DNode L')
@@ -210,7 +307,8 @@ mutual
 def stripNode {L : Type} : DNode L → List (DNode L)
   | .text d => [.text d]
   | .comment _ => []
-  | .element n as ls cs => [.element n as ls (stripList cs)]
+  | .element ns n as ls cs => [.element ns n as ls (stripList cs)]
+  | .raw h => [.raw h]
 
 /-- `stripNode` of each node of a list (sec-hydration-markers). -/
 def stripList {L : Type} : List (DNode L) → List (DNode L)

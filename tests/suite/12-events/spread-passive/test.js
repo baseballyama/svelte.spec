@@ -8,7 +8,7 @@ export default defineTest({
 	modes: ['client'],
 	// client only: the test mounts its own component
 	test({ assert, instance, flushSync, document }) {
-		/** @type {Array<[string, string, boolean]>} */
+		/** @type {Array<{ node: string, type: string, capture: boolean, passive: unknown }>} */
 		const element_listeners = [];
 		/** @type {unknown[]} */
 		const root_passive = [];
@@ -20,7 +20,9 @@ export default defineTest({
 			if (type === 'touchstart' || type === 'touchmove') {
 				if (this === container) root_passive.push(options?.passive);
 				else if (this.nodeName === 'DIV' || this.nodeName === 'P') {
-					element_listeners.push([this.nodeName, type, options?.passive === true]);
+					const capture = typeof options === 'boolean' ? options : options?.capture === true;
+					const passive = typeof options === 'object' && options !== null ? options.passive : undefined;
+					element_listeners.push({ node: this.nodeName, type, capture, passive });
 				}
 			}
 			return original.call(this, type, listener, options);
@@ -34,11 +36,15 @@ export default defineTest({
 		}
 		off();
 		container.remove();
-		assert.deepEqual(element_listeners, [
-			['DIV', 'touchstart', false],
-			['DIV', 'touchmove', false],
-			['P', 'touchstart', false]
-		]);
+		// Neither the number nor the order of the listeners is specified; only that the capture-phase
+		// handlers are run by a listener on the element and that none requests passive: true.
+		for (const l of element_listeners) {
+			assert.notEqual(l.passive, true, `${l.node} ${l.type} listener requested passive: true`);
+		}
+		const capture_listeners = new Set(
+			element_listeners.filter((l) => l.capture).map((l) => `${l.node} ${l.type}`)
+		);
+		assert.deepEqual([...capture_listeners].sort(), ['DIV touchmove', 'DIV touchstart', 'P touchstart']);
 		assert.ok(root_passive.length > 0 && root_passive.every((p) => p === true));
 	}
 });

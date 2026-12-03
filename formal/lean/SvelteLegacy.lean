@@ -1,0 +1,37 @@
+import SvelteLegacy.Graph
+import SvelteLegacy.Reactive
+import SvelteLegacy.OrderProofs
+import SvelteLegacy.Flush
+import SvelteLegacy.FlushProofs
+import SvelteLegacy.PropagateProofs
+import SvelteLegacy.State
+import SvelteLegacy.Props
+import SvelteLegacy.Events
+import SvelteLegacy.Slots
+import SvelteLegacy.Command
+import SvelteLegacy.CommandProofs
+import SvelteLegacy.Examples
+import SvelteLegacy.Axioms
+
+
+/-!
+  Annex D: the library SvelteLegacy of the Lean models of the language, for legacy mode
+  (Annex B, sec-annex-b-legacy): reactive statements (sec-legacy-reactive-declarations) with
+  OrderReactiveStatements (sec-orderreactivestatements) and their run-time semantics
+  (sec-legacy-reactive-client), the equality functions of legacy state (sec-legacy-state-runtime),
+  legacy props and `$$props`/`$$restProps` (sec-legacy-props), `on:` directives and component
+  events (sec-on-directive), slots (sec-legacy-slots) and the `$on` of the Svelte 4 component API
+  (sec-legacy-component-api). See spec/93-annex-d-formal/11-legacy.md.
+
+  JavaScript enters only as parameters (the dependencies and assignments of a statement, the
+  writes of a statement body, the runtime oracle `SvelteCore.JsOracle`), never as axioms
+  (sec-annex-d-core-javascript).
+-/
+
+namespace SvelteLegacy
+
+/-- The subcommands of `svelte-model` that this library provides (sec-annex-d-core-executable,
+    sec-annex-d-legacy-executable): `legacy-reactive` and `legacy-on`. -/
+def commands : List SvelteCore.Command := commandList
+
+end SvelteLegacy

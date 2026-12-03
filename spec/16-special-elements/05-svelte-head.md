@@ -41,6 +41,7 @@ InstantiateTitleElement(element)
 ```
 
 - [[req:svelte-head.title.client]] On the client, a title element MUST set `document.title` to its title text after the component is mounted, and MUST set it again whenever the title text changes.
+- [[req:svelte-head.title.client-several]] When several title elements are instantiated (in one `svelte:head`, in blocks, or in the `svelte:head` of several components), the effects of step 1 MUST first run in the order in which the title elements are instantiated, which follows the hoisting of [[ref:sec-svelte-head-order]]: after `mount` or `hydrate` and the flush that follows, `document.title` is the title text of the title element instantiated last, which is the one that server rendering outputs ([[ref:svelte-head.title.server]]). Afterwards each title element assigns `document.title` only when its own title text changes, so `document.title` is the title text of the title element whose text changed last.
 - [[req:svelte-head.title.nullish]] An expression tag of a title element whose value is undefined or null MUST contribute the empty String to the title text.
 - [[req:svelte-head.title.no-reset]] Destroying the component instance that contains a title element MUST NOT change `document.title`.
 

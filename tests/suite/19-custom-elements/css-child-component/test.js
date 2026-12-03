@@ -8,6 +8,7 @@ export default defineTest({
 	compileOptions: { customElement: true },
 
 	async test({ assert, flushSync }) {
+		const before = document.head.querySelectorAll('style').length;
 		const el = document.createElement('ce-t-css-child');
 		document.body.append(el);
 		await Promise.resolve();
@@ -17,10 +18,9 @@ export default defineTest({
 			el.shadowRoot.querySelector('span').outerHTML + el.shadowRoot.querySelector('b').outerHTML,
 			'<span class="inner">direct</span><b class="deferred">x</b>'
 		);
-		const text = [...el.shadowRoot.querySelectorAll('style')].map((s) => s.textContent).join('\n');
-		assert.match(text, /color: ?blue/);
-		assert.match(text, /color: ?green/);
-		assert.equal(document.head.querySelectorAll('style').length, 0);
+		assert.equal(getComputedStyle(el.shadowRoot.querySelector('span')).color, 'rgb(0, 0, 255)');
+		assert.equal(getComputedStyle(el.shadowRoot.querySelector('b')).color, 'rgb(0, 128, 0)');
+		assert.equal(document.head.querySelectorAll('style').length, before);
 		el.remove();
 	}
 });

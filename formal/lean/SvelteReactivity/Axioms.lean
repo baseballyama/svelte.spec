@@ -4,6 +4,7 @@
   example `sorryAx`.
 -/
 import SvelteReactivity.Theorems
+import SvelteReactivity.Examples
 
 open SvelteReactivity
 
@@ -81,3 +82,18 @@ open SvelteReactivity
 
 /-- info: 'SvelteReactivity.flush_clears_held' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms flush_clears_held
+
+/-- info: 'SvelteReactivity.no_lost_updates_batch' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms no_lost_updates_batch
+
+/-- info: 'SvelteReactivity.flush_error_held' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms flush_error_held
+
+/-- info: 'SvelteReactivity.InFlush.invF' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms InFlush.invF
+
+/-- info: 'SvelteReactivity.Examples.noNegZero_std' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Examples.noNegZero_std
+
+/-- info: 'SvelteReactivity.Examples.strictEq_eq' depends on axioms: [propext] -/
+#guard_msgs in #print axioms Examples.strictEq_eq

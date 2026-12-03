@@ -92,7 +92,7 @@ Let the **instance script** of a component be the `ScriptElement` whose ScriptEl
 - [[req:source.script.context-value]] It is a compile error with code `script_invalid_context` if a top-level `script` element has a `context` attribute whose value is absent or is not exactly `module` (after decoding character references).
 - [[req:source.static-attribute.duplicate]] It is a compile error with code `attribute_duplicate` if a top-level `script` or `style` element has two attributes with the same name.
 
-The checks of a single `script` element are made in attribute order; for each attribute: `script_reserved_attribute`, then `script_invalid_attribute_value` (for `module`), then `script_invalid_context` (for `context`).
+- [[req:source.script.attribute-check-order]] *Level: reference.* The checks of a single `script` element MUST be made in attribute order, each attribute completely before the next: for each attribute, `script_reserved_attribute`, then `script_invalid_attribute_value` (for `module`), then `script_invalid_context` (for `context`). For example, `<script context="foo" server>` is rejected with `script_invalid_context` and `<script server context="foo">` with `script_reserved_attribute`. Below the reference level, which of these errors is reported is implementation-defined ([[ref:sec-conformance-compiler]]).
 
 ## Static semantics: warnings {#sec-component-structure-warnings}
 

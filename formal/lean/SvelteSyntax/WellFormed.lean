@@ -129,11 +129,13 @@ def External.mayBeEmpty : External → Bool
 section facts
 variable {g : Grammar} {ν : External → Bool} {S : Array Nat} {X : Ext}
 
+/-- An index with an element is in bounds (sec-grammar-notation-semantics). -/
 theorem lt_of_getElem? {α : Type} {A : Array α} {i : Nat} {d : α} (h : A[i]? = some d) :
     i < A.size := by
   obtain ⟨hlt, _⟩ := Array.getElem?_eq_some_iff.mp h
   exact hlt
 
+/-- A step of Match stays in the input and does not move backwards (sec-match). -/
 theorem litAt_bound {ci : Bool} : ∀ {cps : List Nat} {i : Nat}, litAt S ci cps i = true →
     i ≤ S.size → i + cps.length ≤ S.size
   | [], i, _, hi => by simpa using hi
@@ -147,6 +149,7 @@ theorem litAt_bound {ci : Bool} : ∀ {cps : List Nat} {i : Nat}, litAt S ci cps
       omega
     · simp at h
 
+/-- A step of Match stays in the input and does not move backwards (sec-match). -/
 theorem litStep_le {cps ci i j} (h : litStep S cps ci i = some j) : i ≤ j ∧ (j = i → cps = []) := by
   unfold litStep at h
   split at h
@@ -157,6 +160,7 @@ theorem litStep_le {cps ci i j} (h : litStep S cps ci i = some j) : i ≤ j ∧ 
     | cons _ _ => simp at h
   · simp at h
 
+/-- A step of Match stays in the input and does not move backwards (sec-match). -/
 theorem litStep_bound {cps ci i j} (h : litStep S cps ci i = some j) (hi : i ≤ S.size) :
     j ≤ S.size := by
   unfold litStep at h
@@ -164,6 +168,7 @@ theorem litStep_bound {cps ci i j} (h : litStep S cps ci i = some j) (hi : i ≤
   · cases h; exact litAt_bound (by assumption) hi
   · simp at h
 
+/-- A step of Match stays in the input and does not move backwards (sec-match). -/
 theorem clsStep_eq {neg rs i j} (h : clsStep S neg rs i = some j) : j = i + 1 ∧ i < S.size := by
   unfold clsStep at h
   split at h
@@ -173,18 +178,21 @@ theorem clsStep_eq {neg rs i j} (h : clsStep S neg rs i = some j) : j = i + 1 �
     · simp at h
   · simp at h
 
+/-- A step of Match stays in the input and does not move backwards (sec-match). -/
 theorem anyStep_eq {i j} (h : anyStep S i = some j) : j = i + 1 ∧ i < S.size := by
   unfold anyStep at h
   split at h
   · cases h; exact ⟨rfl, by assumption⟩
   · simp at h
 
+/-- A step of Match stays in the input and does not move backwards (sec-match). -/
 theorem backrefStep_le {Γ x i j} (h : backrefStep S Γ x i = some j) : i ≤ j := by
   unfold backrefStep at h
   split at h
   · simp at h
   · exact (litStep_le h).1
 
+/-- A step of Match stays in the input and does not move backwards (sec-match). -/
 theorem backrefStep_bound {Γ x i j} (h : backrefStep S Γ x i = some j) (hi : i ≤ S.size) :
     j ≤ S.size := by
   unfold backrefStep at h
@@ -192,13 +200,15 @@ theorem backrefStep_bound {Γ x i j} (h : backrefStep S Γ x i = some j) (hi : i
   · simp at h
   · exact litStep_bound h hi
 
+/-- A mapped match comes from a match (sec-match). -/
 theorem map_pair_some {α : Type} {o : Option Nat} {Γ Γ' : α} {j : Nat}
     (h : o.map (fun x => (x, Γ)) = some (j, Γ')) : o = some j ∧ Γ = Γ' := by
   cases o with
   | none => simp at h
   | some k => simp at h; obtain ⟨rfl, rfl⟩ := h; exact ⟨rfl, rfl⟩
 
-/-- A match never moves backwards: Match(e, i, Γ) = (j, Γ') implies i ≤ j. -/
+/-- A match never moves backwards: Match(e, i, Γ) = (j, Γ') implies i ≤ j (sec-match,
+    sec-external-nonterminals-conventions). -/
 theorem Match.le (hX : ExtSound ν S X) {e i Γ r} (h : Match g S X e i Γ r) :
     ∀ {j Γ'}, r = some (j, Γ') → i ≤ j := by
   induction h with
@@ -237,7 +247,8 @@ theorem Match.le (hX : ExtSound ν S X) {e i Γ r} (h : Match g S X e i Γ r) :
     | none => simp at hr; obtain ⟨rfl, -⟩ := hr; exact Nat.le_refl _
     | some p => simp at hr
 
-/-- A match stays inside the input: Match(e, i, Γ) = (j, Γ') with i ≤ |S| implies j ≤ |S|. -/
+/-- A match stays inside the input: Match(e, i, Γ) = (j, Γ') with i ≤ |S| implies j ≤ |S|
+    (sec-match, sec-external-nonterminals-conventions). -/
 theorem Match.bound (hX : ExtSound ν S X) {e i Γ r} (h : Match g S X e i Γ r) :
     i ≤ S.size → ∀ {j Γ'}, r = some (j, Γ') → j ≤ S.size := by
   induction h with
@@ -326,6 +337,7 @@ theorem Match.nullable (hX : ExtSound ν S X) {e i Γ r} (h : Match g S X e i Γ
 
 /-! ## Termination -/
 
+/-- A left call of a defined nonterminal is to a defined nonterminal (condition 1) (sec-grammar-notation-well-formedness). -/
 theorem FirstCall.lt_size {e m} (hf : FirstCall g ν e m) (hR : RefsDefined g e) :
     m < g.rules.size := by
   induction hf with
@@ -340,6 +352,7 @@ def boundBelow (f : Nat → Nat) : Nat → Nat
   | 0 => 0
   | n + 1 => max (f n + 1) (boundBelow f n)
 
+/-- The bound on the ranks below a rank (sec-grammar-notation-well-formedness). -/
 theorem lt_boundBelow (f : Nat → Nat) : ∀ {n m}, m < n → f m < boundBelow f n
   | 0, _, h => absurd h (Nat.not_lt_zero _)
   | n + 1, m, h => by
@@ -348,6 +361,7 @@ theorem lt_boundBelow (f : Nat → Nat) : ∀ {n m}, m < n → f m < boundBelow 
     · have := lt_boundBelow f h; omega
     · omega
 
+/-- The induction of `Match.total`: on the remaining input, then on the rank, then on the expression (sec-grammar-notation-well-formedness). -/
 theorem total_aux (hrefs : ∀ (n : Nat) (b : Expr), g.rules[n]? = some b → RefsDefined g b)
     (hrep : ∀ (n : Nat) (b : Expr), g.rules[n]? = some b → NoNullableRep g ν b)
     (rank : Nat → Nat) (hrank : ∀ n m, LeftCall g ν n m → rank m < rank n)
@@ -457,7 +471,8 @@ theorem Match.total (hwf : WellFormed g ν) (hX : ExtSound ν S X) {n : Nat}
   exact ⟨r, hr, fun r' h' => h'.det hr⟩
 
 /-- On a well-formed grammar the interpreter terminates: for every nonterminal, position and
-    environment there is a fuel from which on it returns the result of Match, with a forest. -/
+    environment there is a fuel from which on it returns the result of Match, with a forest
+    (sec-grammar-notation-well-formedness). -/
 theorem interp_terminates (hwf : WellFormed g ν) (hX : ExtSound ν S X) {n : Nat}
     (hn : n < g.rules.size) {i : Nat} (hi : i ≤ S.size) (Γ : Env) :
     ∃ fuel r, Match g S X (.ref n) i Γ r ∧
@@ -494,21 +509,25 @@ def fuelAt (K D d k : Nat) : Nat := d * (K * D + 1) + k * D + 1
     `dep`. -/
 def fuelBound (K D len : Nat) : Nat := (len + 1) * (K * D + 1) + 1
 
+/-- Every expression takes at least one step of Match (sec-match). -/
 theorem Expr.dep_pos (e : Expr) : 0 < e.dep := by
   cases e <;> simp [Expr.dep] <;> omega
 
+/-- The interpreter has a result when its operand has one (sec-match). -/
 theorem mapR_ne_none {f : Nat × Env × Forest → Nat × Env × Forest} {x : Option ResT}
     (h : x ≠ none) : mapR f x ≠ none := by
   cases x with
   | none => exact absurd rfl h
   | some r => simp [mapR]
 
+/-- The interpreter has a result when its operands have one (sec-match). -/
 theorem orElseR_ne_none {x : Option ResT} {y : Unit → Option ResT} (hx : x ≠ none)
     (hy : y () ≠ none) : orElseR x y ≠ none := by
   match x, hx with
   | some none, _ => exact hy
   | some (some _), _ => simp [orElseR]
 
+/-- The interpreter has a result when its operands have one (sec-match). -/
 theorem bindR_ne_none {x : Option ResT} {k : Nat × Env × Forest → Option ResT} (hx : x ≠ none)
     (hk : ∀ p, x = some (some p) → k p ≠ none) : bindR x k ≠ none := by
   match x, hx, hk with
@@ -532,6 +551,7 @@ theorem starLoop_ne_none {step : Nat → Env → Option ResT} {i : Nat}
       exact starLoop_ne_none hstep hadv b j' Γ₁ _ (by simp at h1; omega) h2
         (by simp at h1; omega)
 
+/-- The induction of `interp_fuelBound` (sec-grammar-notation-well-formedness). -/
 theorem fuel_aux (hrefs : ∀ (n : Nat) (b : Expr), g.rules[n]? = some b → RefsDefined g b)
     (hrep : ∀ (n : Nat) (b : Expr), g.rules[n]? = some b → NoNullableRep g ν b)
     (rank : Nat → Nat) (hrank : ∀ n m, LeftCall g ν n m → rank m < rank n)

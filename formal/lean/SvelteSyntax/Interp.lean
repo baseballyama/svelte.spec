@@ -56,7 +56,7 @@ def interp (g : Grammar) (S : Array Nat) (X : Ext) : Nat → Expr → Nat → En
     | .lit cps ci => some ((litStep S cps ci i).map (·, Γ, []))
     | .cls neg rs => some ((clsStep S neg rs i).map (·, Γ, []))
     | .any => some ((anyStep S i).map (·, Γ, []))
-    | .ext x => some ((X x i).map (·, Γ, []))
+    | .ext x => some ((X x i).map fun j => (j, Γ, [.ext x i j]))
     | .backref x => some ((backrefStep S Γ x i).map (·, Γ, []))
     | .ref k =>
       match g.rules[k]? with
@@ -81,40 +81,56 @@ variable {g : Grammar} {S : Array Nat} {X : Ext}
 
 section eqns
 variable (n i : Nat) (Γ : Env)
+/-- An equation of the interpreter: one step of Match (sec-match). -/
 theorem interp_zero (e : Expr) : interp g S X 0 e i Γ = none := rfl
+/-- An equation of the interpreter: one step of Match (sec-match). -/
 theorem interp_lit (cps ci) :
     interp g S X (n + 1) (.lit cps ci) i Γ = some ((litStep S cps ci i).map (·, Γ, [])) := rfl
+/-- An equation of the interpreter: one step of Match (sec-match). -/
 theorem interp_cls (neg rs) :
     interp g S X (n + 1) (.cls neg rs) i Γ = some ((clsStep S neg rs i).map (·, Γ, [])) := rfl
+/-- An equation of the interpreter: one step of Match (sec-match). -/
 theorem interp_any : interp g S X (n + 1) .any i Γ = some ((anyStep S i).map (·, Γ, [])) := rfl
-theorem interp_ext (x) : interp g S X (n + 1) (.ext x) i Γ = some ((X x i).map (·, Γ, [])) := rfl
+/-- An equation of the interpreter: one step of Match (sec-match). -/
+theorem interp_ext (x) : interp g S X (n + 1) (.ext x) i Γ = some ((X x i).map fun j => (j, Γ, [.ext x i j])) := rfl
+/-- An equation of the interpreter: one step of Match (sec-match). -/
 theorem interp_backref (x) :
     interp g S X (n + 1) (.backref x) i Γ = some ((backrefStep S Γ x i).map (·, Γ, [])) := rfl
+/-- An equation of the interpreter: one step of Match (sec-match). -/
 theorem interp_ref (k) : interp g S X (n + 1) (.ref k) i Γ =
     match g.rules[k]? with
     | none => none
     | some b => mapR (fun p => (p.1, Γ, g.node k i p.1 p.2.2)) (interp g S X n b i Γ) := rfl
+/-- An equation of the interpreter: one step of Match (sec-match). -/
 theorem interp_capture (x e) : interp g S X (n + 1) (.capture x e) i Γ =
     mapR (fun p => (p.1, (x, slice S i p.1) :: p.2.1, p.2.2)) (interp g S X n e i Γ) := rfl
+/-- An equation of the interpreter: one step of Match (sec-match). -/
 theorem interp_seq (e₁ e₂) : interp g S X (n + 1) (.seq e₁ e₂) i Γ =
     bindR (interp g S X n e₁ i Γ) fun p =>
       mapR (fun q => (q.1, q.2.1, p.2.2 ++ q.2.2)) (interp g S X n e₂ p.1 p.2.1) := rfl
+/-- An equation of the interpreter: one step of Match (sec-match). -/
 theorem interp_choice (e₁ e₂) : interp g S X (n + 1) (.choice e₁ e₂) i Γ =
     orElseR (interp g S X n e₁ i Γ) fun _ => interp g S X n e₂ i Γ := rfl
+/-- An equation of the interpreter: one step of Match (sec-match). -/
 theorem interp_opt (e) : interp g S X (n + 1) (.opt e) i Γ =
     orElseR (interp g S X n e i Γ) fun _ => some (some (i, Γ, [])) := rfl
+/-- An equation of the interpreter: one step of Match (sec-match). -/
 theorem interp_star (e) : interp g S X (n + 1) (.star e) i Γ =
     starLoop (fun j Δ => interp g S X n e j Δ) n i Γ [] := rfl
+/-- An equation of the interpreter: one step of Match (sec-match). -/
 theorem interp_plus (e) : interp g S X (n + 1) (.plus e) i Γ =
     interp g S X n (.seq e (.star e)) i Γ := rfl
+/-- An equation of the interpreter: one step of Match (sec-match). -/
 theorem interp_and (e) : interp g S X (n + 1) (.and e) i Γ =
     mapR (fun _ => (i, Γ, [])) (interp g S X n e i Γ) := rfl
+/-- An equation of the interpreter: one step of Match (sec-match). -/
 theorem interp_not (e) : interp g S X (n + 1) (.not e) i Γ =
     (interp g S X n e i Γ).map fun r => if r.isSome then none else some (i, Γ, []) := rfl
 end eqns
 
 /-! ## The repetition loop -/
 
+/-- The repetition loop of the interpreter (step 10 of Match) and its accumulator (sec-match). -/
 theorem starLoop_acc (step : Nat → Env → Option ResT) (b i : Nat) (Γ : Env) (acc : Forest) :
     starLoop step b i Γ acc =
       mapR (fun p => (p.1, p.2.1, acc ++ p.2.2)) (starLoop step b i Γ []) := by
@@ -128,6 +144,7 @@ theorem starLoop_acc (step : Nat → Env → Option ResT) (b i : Nat) (Γ : Env)
     · rw [ih, ih (acc := [] ++ _)]
       simp [mapR, Option.map_map, Function.comp_def, List.append_assoc]
 
+/-- More fuel does not change a result of the repetition loop (step 10 of Match) (sec-match). -/
 theorem starLoop_mono {step step' : Nat → Env → Option ResT}
     (hs : ∀ j Δ r, step j Δ = some r → step' j Δ = some r) :
     ∀ {b b' i Γ acc r}, b ≤ b' → starLoop step b i Γ acc = some r →
@@ -146,12 +163,14 @@ theorem starLoop_mono {step step' : Nat → Env → Option ResT}
 
 /-! ## Monotonicity in the fuel -/
 
+/-- A mapped result of the interpreter comes from a result (sec-match). -/
 theorem mapR_some {f} {x : Option ResT} {r : ResT} (h : mapR f x = some r) :
     ∃ s, x = some s ∧ r = s.map f := by
   cases x with
   | none => simp [mapR] at h
   | some s => exact ⟨s, rfl, by simp [mapR] at h; exact h.symm⟩
 
+/-- One more unit of fuel does not change a result of the interpreter (sec-match). -/
 theorem interp_succ {n : Nat} {e : Expr} {i : Nat} {Γ : Env} {r : ResT}
     (h : interp g S X n e i Γ = some r) : interp g S X (n + 1) e i Γ = some r := by
   induction n generalizing e i Γ r with
@@ -214,7 +233,7 @@ theorem interp_succ {n : Nat} {e : Expr} {i : Nat} {Γ : Env} {r : ResT}
       | none => rw [hs] at h; simp at h
       | some s => rw [hs] at h; rw [ih hs]; exact h
 
-/-- **Monotonicity**: a result found with some fuel is found with more fuel. -/
+/-- **Monotonicity**: a result found with some fuel is found with more fuel (sec-match). -/
 theorem interp_mono {n m : Nat} {e : Expr} {i : Nat} {Γ : Env} {r : ResT}
     (h : interp g S X n e i Γ = some r) (hnm : n ≤ m) : interp g S X m e i Γ = some r := by
   induction hnm with
@@ -223,6 +242,7 @@ theorem interp_mono {n m : Nat} {e : Expr} {i : Nat} {Γ : Env} {r : ResT}
 
 /-! ## Soundness -/
 
+/-- Soundness of the repetition loop with respect to step 10 of Match (sec-match). -/
 theorem starLoop_sound {e : Expr} {step : Nat → Env → Option ResT}
     (hs : ∀ j Δ r, step j Δ = some r → MatchT g S X e j Δ r) :
     ∀ {b i Γ acc r}, starLoop step b i Γ acc = some r →
@@ -308,6 +328,7 @@ theorem interp_sound {n : Nat} {e : Expr} {i : Nat} {Γ : Env} {r : ResT}
 
 /-! ## Completeness -/
 
+/-- A result of the interpreter needs fuel (sec-match). -/
 theorem interp_pos {n : Nat} {e : Expr} {i : Nat} {Γ : Env} {r : ResT}
     (h : interp g S X n e i Γ = some r) : ∃ k, n = k + 1 := by
   cases n with
@@ -315,7 +336,7 @@ theorem interp_pos {n : Nat} {e : Expr} {i : Nat} {Γ : Env} {r : ResT}
   | succ k => exact ⟨k, rfl⟩
 
 /-- **Completeness** of the interpreter: every result of Match with its forest is computed by the
-    interpreter with enough fuel, and with any larger fuel. -/
+    interpreter with enough fuel, and with any larger fuel (sec-match). -/
 theorem interp_complete {e : Expr} {i : Nat} {Γ : Env} {r : ResT}
     (h : MatchT g S X e i Γ r) : ∃ n, ∀ m, n ≤ m → interp g S X m e i Γ = some r := by
   suffices ∃ n, interp g S X n e i Γ = some r by
@@ -407,7 +428,7 @@ theorem interp_complete_match {e : Expr} {i : Nat} {Γ : Env} {r : Option (Nat �
   exact ⟨n, fun m hm => ⟨r', hn m hm, rfl⟩⟩
 
 /-- **Agreement**: whenever the interpreter terminates (with any fuel) and Match has a result,
-    they are the same. -/
+    they are the same (sec-match). -/
 theorem interp_agrees {n : Nat} {e : Expr} {i : Nat} {Γ : Env} {r : ResT}
     {r' : Option (Nat × Env)} (h : interp g S X n e i Γ = some r) (h' : Match g S X e i Γ r') :
     strip r = r' :=

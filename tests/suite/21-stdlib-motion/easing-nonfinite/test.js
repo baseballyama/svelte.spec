@@ -10,25 +10,6 @@ function close(assert, actual, expected, message = '') {
 		message + ': ' + actual + ' is not ' + expected
 	);
 }
-/** Parses CSS text into [property, value] pairs, normalizing insignificant white space. */
-function decls(css) {
-	return css
-		.split(';')
-		.map((s) => s.trim())
-		.filter(Boolean)
-		.map((s) => {
-			const i = s.indexOf(':');
-			const value = s
-				.slice(i + 1)
-				.trim()
-				.replace(/\s+/g, ' ')
-				.replace(/\s*,\s*/g, ', ')
-				.replace(/\(\s+/g, '(')
-				.replace(/\s+\)/g, ')');
-			return [s.slice(0, i).trim(), value];
-		});
-}
-
 // The formulas of the svelte/easing clause, transcribed from the specification tables.
 const PI = Math.PI;
 function bounceOutSpec(t) {
@@ -130,9 +111,23 @@ function same(assert, actual, expected, message) {
 	if (!Number.isFinite(expected)) return assert.equal(actual, expected, message);
 	close(assert, actual, expected, message);
 }
+// For the elastic functions, the result at ±1e6 is the sign of a sine whose argument lies within
+// one unit in the last place of a multiple of π, times a power of 2: when that power is infinite, a
+// rounding difference (implementation-defined, Annex E) changes the sign of the result, so only
+// "not NaN" is checked; when it vanishes, the result is still compared with the formula.
+const ROUNDING_SENSITIVE = new Set(['elasticIn', 'elasticOut', 'elasticInOut']);
+const LARGE = [1e6, -1e6];
 function check(assert, module) {
 	for (const name of ALL) {
-		for (const t of INPUTS) same(assert, module[name](t), SPEC[name](t), name + '(' + t + ')');
+		for (const t of INPUTS) {
+			if (ROUNDING_SENSITIVE.has(name) && LARGE.includes(t) && !Number.isFinite(SPEC[name](t))) {
+				const v = module[name](t);
+				assert.equal(typeof v, 'number', name + '(' + t + ')');
+				assert.ok(!Number.isNaN(v), name + '(' + t + ') is NaN');
+				continue;
+			}
+			same(assert, module[name](t), SPEC[name](t), name + '(' + t + ')');
+		}
 		// every function maps NaN to NaN
 		assert.ok(Number.isNaN(module[name](NaN)), name + '(NaN)');
 	}

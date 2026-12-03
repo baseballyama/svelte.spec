@@ -95,17 +95,64 @@ structure RefSite where
   steps : List RefStep
   parent : RefParent
   storeNameLocal : Bool := false
+  /-- Whether the reference is the left-hand side of an assignment with `=`, or is contained in
+      it through member expressions only, as the object or as the computed property of each
+      member expression of the chain (the references that are not dependencies of a reactive
+      statement, sec-legacy-reactive-dependencies). -/
+  eqTarget : Bool := false
 deriving Repr, BEq, DecidableEq, Inhabited, Lean.ToJson, Lean.FromJson
 
 /-- The static facts of `JsStatic`:
 * `boundNames f`: ECMA-262 BoundNames of the pattern, parameter list or lexical declaration `f`,
   in source order (the names a context pattern, a snippet parameter list, a `{@const}` pattern or
-  a declaration tag declares, sec-template-declarations).
+  a declaration tag declares, sec-template-declarations); for a statement that is an expression
+  statement whose expression is an assignment with `=` whose left-hand side is an identifier or a
+  destructuring pattern, the identifiers of the left-hand side, not those inside member
+  expressions (the candidates of the implicit declarations of a reactive statement,
+  sec-legacy-reactive-implicit).
 * `site sp`: the context of the free reference whose identifier has the span `sp`.
+* `dollarLabels f`: the spans of the statements labelled `$` inside the fragment `f`, other than
+  `f` itself (legacy.reactive.invalid-placement).
+* `ignores sp`: the data of the JavaScript comments that precede the node with the span `sp`, or
+  a node that encloses it inside its fragment, with only white space and other comments in
+  between (the comments that markup.ignore.script applies to the node).
+* `idStart c`, `idContinue c`: whether the code point `c`, outside ASCII, has the Unicode
+  property ID_Start, ID_Continue (the code points that `@UnicodeIDStart` and `@UnicodeIDContinue`
+  match, sec-external-unicode). The model decides ASCII itself (`isIdStart`).
+* `classNames f`: the names of the class expressions of `f` that do not resolve to a binding
+  declared inside `f` from the scope that contains the class expression (ECMA-262 scope analysis
+  inside `f`; scope.dollar.class-expression). Whether a name starts with `$`, and its
+  resolution in the scopes of the component, are decided by the model.
+* `declScope sp`: a number that identifies, within its fragment, the scope that declares the
+  binding whose identifier has the span `sp` (ECMA-262 scope analysis; the parameters of a
+  function are in a scope of their own, apart from its body, scope.duplicate).
+* `arrowBodyAwait f`: for an arrow function `f`, whether its body contains an `await` expression
+  that is not inside a function nested in it (bind.early.await, async.enable.illegal-directive).
+* `forAwait f`: whether `f` contains a `for await` statement that is not inside a function of
+  `f` (source.tla.for-await; a `for await` statement is not an `AwaitExpression`, so
+  ContainsTopLevelAwait, `JsSyntax.topLevelAwait`, does not see it, mode.for-await).
+* `assignTargets f`: the identifiers, anywhere in `f` (including inside nested functions), that
+  are targets of an assignment expression or of an update expression: the identifiers of the
+  left-hand side of an assignment expression (with any operator), not those inside member
+  expressions; the identifier operand of an update expression, or the root identifier of a member
+  expression operand. The left-hand side of a `for`-`in` or `for`-`of` statement is not an
+  assignment expression, and a declaration is not an assignment. Each identifier is listed
+  whether it is a free reference of `f` or resolves to a binding declared inside `f` (the
+  assignments of a reactive statement, sec-legacy-reactive-dependencies, which are matched by
+  name, sec-orderreactivestatements).
 These are parameters of the model, never axioms. -/
 structure JsStatic where
   boundNames : Js → List Ident
   site : Span → RefSite
+  dollarLabels : Js → List Span := fun _ => []
+  ignores : Span → List String := fun _ => []
+  idStart : Nat → Bool := fun _ => true
+  idContinue : Nat → Bool := fun _ => true
+  classNames : Js → List Ident := fun _ => []
+  declScope : Span → Nat := fun _ => 0
+  arrowBodyAwait : Js → Bool := fun _ => false
+  forAwait : Js → Bool := fun _ => false
+  assignTargets : Js → List Ident := fun _ => []
 
 /-- The bound names of one fragment, identified by kind and span (sec-annex-d-static-executable). -/
 structure BoundEntry where
@@ -120,18 +167,89 @@ structure SiteEntry where
   site : RefSite
 deriving Repr, BEq, Inhabited, Lean.ToJson, Lean.FromJson
 
+/-- The statements labelled `$` inside one fragment (sec-annex-d-static-executable). -/
+structure LabelEntry where
+  kind : JsKind
+  span : Span
+  labels : List Span
+deriving Repr, BEq, Inhabited, Lean.ToJson, Lean.FromJson
+
+/-- The comments that apply to the node at `span` (sec-annex-d-static-executable). -/
+structure IgnoreEntry where
+  span : Span
+  comments : List String
+deriving Repr, BEq, Inhabited, Lean.ToJson, Lean.FromJson
+
+/-- The Unicode properties of one code point outside ASCII (sec-annex-d-static-executable). -/
+structure UnicodeEntry where
+  code : Nat
+  idStart : Bool
+  idContinue : Bool
+deriving Repr, BEq, Inhabited, Lean.ToJson, Lean.FromJson
+
+/-- The scope of the declaration at `span` (sec-annex-d-static-executable). -/
+structure ScopeEntry where
+  span : Span
+  scope : Nat
+deriving Repr, BEq, Inhabited, Lean.ToJson, Lean.FromJson
+
+/-- A fragment, identified by its kind and span (sec-annex-d-static-executable). -/
+structure FragKey where
+  kind : JsKind
+  span : Span
+deriving Repr, BEq, Inhabited, Lean.ToJson, Lean.FromJson
+
 /-- `JsStatic` as data, computed outside the model by an ECMAScript parser
     (sec-annex-d-static-executable). -/
 structure StaticTable where
   bound : List BoundEntry
   sites : List SiteEntry
-deriving Repr, BEq, Inhabited, Lean.ToJson, Lean.FromJson
+  labels : List LabelEntry := []
+  ignores : List IgnoreEntry := []
+  unicode : List UnicodeEntry := []
+  classNames : List BoundEntry := []
+  scopes : List ScopeEntry := []
+  arrowAwaits : List FragKey := []
+  forAwaits : List FragKey := []
+  assigns : List BoundEntry := []
+deriving Repr, BEq, Inhabited, Lean.ToJson
 
-/-- The oracle that a table defines (sec-annex-d-static-executable): a fragment that the table does not list binds no names, and
-    a reference that it does not list has no steps and the parent `other`. -/
+/-- Reads a table; a field that the input leaves out is empty, so that an input written for fewer
+    oracle fields stays valid (sec-annex-d-static-executable). -/
+instance : Lean.FromJson StaticTable where
+  fromJson? j := do
+    let get {α : Type} [Lean.FromJson α] (f : String) : Except String (List α) :=
+      match j.getObjVal? f with
+      | .ok Lean.Json.null | .error _ => pure []
+      | .ok v => Lean.fromJson? v
+    return { bound := ← get "bound", sites := ← get "sites", labels := ← get "labels",
+             ignores := ← get "ignores", unicode := ← get "unicode",
+             classNames := ← get "classNames", scopes := ← get "scopes",
+             arrowAwaits := ← get "arrowAwaits", forAwaits := ← get "forAwaits",
+             assigns := ← get "assigns" }
+
+/-- The oracle that a table defines (sec-annex-d-static-executable): a fragment that the table
+    does not list binds no names, contains no labelled statements, no unresolved class names, no
+    `for await` statement, and is not an arrow function with an `await` in its body; a reference
+    that it does not list has no steps and the parent `other`; a node that it does not list has
+    no comments; a declaration that it does not list is in scope 0; a fragment that it does not
+    list has no assignment targets; and a code point that it does not list has neither
+    property. -/
 def StaticTable.toJsStatic (t : StaticTable) : JsStatic where
   boundNames f := (t.bound.find? (fun e => e.kind == f.kind && e.span == f.span)).elim [] (·.names)
-  site sp := (t.sites.find? (fun e => e.span == sp)).elim ⟨[], .other, false⟩ (·.site)
+  site sp := (t.sites.find? (fun e => e.span == sp)).elim ⟨[], .other, false, false⟩ (·.site)
+  dollarLabels f :=
+    (t.labels.find? (fun e => e.kind == f.kind && e.span == f.span)).elim [] (·.labels)
+  ignores sp := (t.ignores.find? (fun e => e.span == sp)).elim [] (·.comments)
+  idStart c := (t.unicode.find? (·.code == c)).any (·.idStart)
+  idContinue c := (t.unicode.find? (·.code == c)).any (·.idContinue)
+  classNames f :=
+    (t.classNames.find? (fun e => e.kind == f.kind && e.span == f.span)).elim [] (·.names)
+  declScope sp := (t.scopes.find? (·.span == sp)).elim 0 (·.scope)
+  arrowBodyAwait f := t.arrowAwaits.any (fun e => e.kind == f.kind && e.span == f.span)
+  forAwait f := t.forAwaits.any (fun e => e.kind == f.kind && e.span == f.span)
+  assignTargets f :=
+    (t.assigns.find? (fun e => e.kind == f.kind && e.span == f.span)).elim [] (·.names)
 
 /-- The compile options that the static semantics reads (sec-compile-options): `runes`
     (sec-resolvecomponentoptions step 4, before `<svelte:options>` is applied), `customElement`

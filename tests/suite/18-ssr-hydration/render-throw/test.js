@@ -6,11 +6,12 @@ export default defineTest({
 	kind: 'runtime',
 	modes: ['server'],
 	async testServer({ module, assert }) {
+		// the same exception object each time (messages are not compared)
 		const a = module.sync();
-		assert.ok(a instanceof Error);
-		assert.equal(a.message, 'boom');
+		assert.ok(a !== null && a === globalThis.__ssr18_boom);
 		const b = await module.awaited();
-		assert.ok(b instanceof Error);
-		assert.equal(b.message, 'boom');
+		assert.ok(b !== null && b === globalThis.__ssr18_boom);
+		assert.notEqual(a, b);
+		delete globalThis.__ssr18_boom;
 	}
 });

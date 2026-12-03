@@ -25,14 +25,14 @@ The **component expression** of a `svelte:component` element is the expression o
 
 A `svelte:component` element is instantiated as a block effect ([[ref:sec-createeffect]]) that evaluates the component expression, and whenever its value changes (by SameValue):
 
-1. if the new value is not null or undefined, creates an instance of it with the props of the element, as InstantiateComponentElement does ([[ref:sec-instantiatecomponentelement]]), before the anchor;
+1. if the new value is truthy (ToBoolean), creates an instance of it with the props of the element, as InstantiateComponentElement does ([[ref:sec-instantiatecomponentelement]]), before the anchor;
 2. destroys the previous instance, if any, as for a branch that is no longer shown (outro transitions of the previous content are played, [[ref:sec-transitions]]).
 
-The new instance is created before the previous one is destroyed. On the server, the value is read once; if it is null or undefined nothing is rendered.
+The new instance is created before the previous one is destroyed. On the server, the value is read once; if it is falsy nothing is rendered.
 
 - [[req:legacy.svelte-component.render]] `svelte:component` MUST render an instance of the component that is the value of its component expression, with the props given by its attributes.
 - [[req:legacy.svelte-component.switch]] When the value of the component expression changes to a different component, a new instance MUST be created and then the previous instance destroyed; assigning the same component again MUST NOT re-create the instance.
-- [[req:legacy.svelte-component.falsy]] When the value of the component expression is null or undefined (or another falsy value), nothing is rendered, on the client and on the server.
+- [[req:legacy.svelte-component.falsy]] When the value of the component expression is falsy (for example null, undefined, `0`, `false` or the empty string), nothing is rendered, on the client and on the server.
 
 ## svelte:self {#sec-legacy-svelte-self}
 

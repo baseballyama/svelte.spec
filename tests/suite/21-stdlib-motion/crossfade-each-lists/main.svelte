@@ -1,6 +1,6 @@
 <script>
 	import { crossfade } from 'svelte/transition';
-	const [send, receive] = crossfade({ duration: 100 });
+	const [send, receive] = crossfade({ duration: 120, easing: (t) => t });
 	let todo = $state([1, 2]);
 	let done = $state([]);
 	function finish(id) {

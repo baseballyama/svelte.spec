@@ -1,0 +1,1 @@
+{#each [] as x}{x}{:else}a{:else}b{/each}

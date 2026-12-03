@@ -9,16 +9,22 @@ import SvelteRender.Basic
 import SvelteRender.Attrs
 import SvelteRender.Semantics
 import SvelteRender.Theorems
+import SvelteRender.Restrict
 import SvelteRender.WF
 import SvelteRender.UpdateProofs
 import SvelteRender.Identity
 import SvelteRender.WFProofs
 import SvelteRender.Fresh
+import SvelteRender.Blocks
+import SvelteRender.Events
+import SvelteRender.Transitions
+import SvelteRender.Reactive
 import SvelteRender.Oracle
 import SvelteRender.Tiny
 import SvelteRender.Lower
 import SvelteRender.Command
 import SvelteRender.Examples
+import SvelteRender.ReactiveExamples
 import SvelteRender.Axioms
 
 namespace SvelteRender

@@ -2,6 +2,7 @@
 	let show = $state(true);
 	let reset;
 	function fail() {
+		console.log('render');
 		throw new Error('x');
 	}
 </script>

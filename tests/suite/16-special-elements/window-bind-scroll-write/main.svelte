@@ -1,11 +1,10 @@
 <script>
 	import './window-globals.js';
+	import { spy_scroll } from './scroll-spy.js';
 	let y = $state(0);
 	let x = $state(0);
 	$effect(() => {
-		const original = globalThis.scrollTo;
-		globalThis.scrollTo = (a, b) => console.log('scrollTo ' + a + ' ' + b);
-		return () => (globalThis.scrollTo = original);
+		return spy_scroll();
 	});
 </script>
 

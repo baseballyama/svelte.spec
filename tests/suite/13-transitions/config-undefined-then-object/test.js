@@ -2,8 +2,8 @@ import { defineTest } from '#harness';
 
 // ported from svelte/tests/runtime-runes/samples/if-transition-undefined
 export default defineTest({
-	spec: ['transition.config.defaults', 'transition.fn.fresh', 'transition.run.intro-initial-state'],
-	description: 'A transition function returning undefined gives an immediate transition; a later transition of a new element obtains a new configuration',
+	spec: ['transition.config.defaults', 'transition.run.intro-initial-state'],
+	description: 'A transition function returning undefined gives an immediate transition; a later transition of a new element evaluates the parameters again and applies the initial state of its intro',
 	kind: 'runtime',
 	html: '<button>show</button><button>animate</button>',
 

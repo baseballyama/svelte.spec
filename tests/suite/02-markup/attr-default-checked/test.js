@@ -2,9 +2,8 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ["attr.runtime.default-value"],
-	description: "defaultChecked sets the default without changing the current checked state",
+	description: "defaultChecked sets the default without changing the current checked state given by a checked attribute, on the client and after hydration",
 	kind: "runtime",
-	modes: ["client"],
 	compileOptions: {"runes":true},
 	test: ({ target, assert, flushSync }) => {
 		const [button] = target.querySelectorAll('button');

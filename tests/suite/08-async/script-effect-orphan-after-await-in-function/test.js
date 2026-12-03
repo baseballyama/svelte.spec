@@ -12,6 +12,7 @@ export default defineTest({
 		await tick();
 		await tick();
 		await new Promise((f) => setTimeout(f, 10));
-		assert.deepEqual(logs, ['caught', 'effect created before await']);
+		// the order of the two logs is not specified: compare them as a set
+		assert.deepEqual([...logs].sort(), ['caught', 'effect created before await']);
 	}
 });

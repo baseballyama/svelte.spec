@@ -6,6 +6,6 @@
 
 <style>
 	.inner {
-		color: blue;
+		color: rgb(0, 0, 255);
 	}
 </style>

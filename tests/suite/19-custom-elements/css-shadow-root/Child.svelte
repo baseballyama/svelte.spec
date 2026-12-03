@@ -3,5 +3,5 @@
 <p>styled</p>
 
 <style>
-	p { color: red; }
+	p { color: rgb(255, 0, 0); }
 </style>

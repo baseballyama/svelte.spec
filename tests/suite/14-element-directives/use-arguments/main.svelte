@@ -1,7 +1,7 @@
 <script>
 	let count = $state(0);
 	function a(node, value) {
-		console.log(node.nodeName, arguments.length, value, this);
+		console.log(node.nodeName, arguments.length, value);
 	}
 </script>
 

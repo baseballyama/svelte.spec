@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ['reactivity.effect.root-independent'],
+	spec: ['reactivity.effect.root-independent', 'reactivity.inv.teardown-once'],
 	description: 'An $effect.root created inside an effect or a derived is not destroyed when its creator re-runs, re-evaluates or is destroyed (the teardowns of its effects never run here, not even on unmount)',
 	kind: 'runtime',
 	modes: ['client', 'hydrate'],

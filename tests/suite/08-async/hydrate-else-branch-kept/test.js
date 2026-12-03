@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ['async.hydrate.resolved', 'async.expr.untaken-branch'],
+	spec: ['async.hydrate.resolved'],
 	description: 'Hydrating an if block whose condition awaits keeps the server-rendered element of the selected branch in the document',
 	kind: 'runtime',
 	modes: ['hydrate'],

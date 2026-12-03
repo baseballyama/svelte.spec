@@ -125,7 +125,7 @@ The expression of a directive value MUST be an identifier, or an object or array
 - [[req:legacy.let.early.value]] It is a compile error with code `directive_invalid_value` if the directive value contains text.
 - [[req:legacy.let.early.placement]] It is a compile error with code `let_directive_invalid_placement` if a `let:` directive is on an element other than a component, a regular element, a slot element, a `svelte:element`, `svelte:component`, `svelte:self` or `svelte:fragment`. (Special elements that accept no directives report their own codes, [[ref:sec-special-elements]].)
 - [[req:legacy.let.early.snippet-conflict]] The `let_directive_snippet_conflict` error is specified by [[ref:snippet.props.let-conflict]].
-- [[req:legacy.let.constant]] The bindings declared by a `let:` directive are constants: assigning them is a compile error with code `constant_assignment` ([[ref:sec-assignments]]).
+- [[req:legacy.let.constant]] The bindings declared by a `let:` directive are constants: assigning them is a compile error with code `constant_assignment`, and binding them with `bind:` is a compile error with code `constant_binding` ([[ref:sec-assignments]], [[ref:scope.assign.binding-const]]).
 
 ### Static semantics: scoping {#sec-let-directive-scoping}
 

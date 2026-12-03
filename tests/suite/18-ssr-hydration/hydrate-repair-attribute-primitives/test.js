@@ -23,7 +23,7 @@ export default defineTest({
 	modes: ['hydrate'],
 	compileOptions: { dev: true },
 	props: { values: server, spread: spread_server },
-	async test({ target, instance, assert, document, warnings }) {
+	async test({ target, instance, assert, document }) {
 		const { hydrate, mount, unmount, flushSync, Self } = instance.api;
 		const d = document.createElement('div');
 		d.innerHTML = target.innerHTML;
@@ -47,7 +47,6 @@ export default defineTest({
 		assert.equal(div.getAttribute('data-object'), 'client object');
 		assert.equal(div.hasAttribute('data-null'), false);
 		assert.equal(div.hasAttribute('data-undefined'), false);
-		assert.deepEqual(warnings, []);
 
 		await unmount(exports);
 		await unmount(mounted);

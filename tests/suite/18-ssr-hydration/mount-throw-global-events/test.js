@@ -7,7 +7,8 @@ export default defineTest({
 	modes: ['client'],
 	test({ module, target, assert, logs, flushSync }) {
 		const error = module.run(target);
-		assert.equal(error?.message, 'boom');
+		assert.ok(error !== null && error === globalThis.__ssr18_boom);
+		delete globalThis.__ssr18_boom;
 		assert.htmlEqual(target.innerHTML, '');
 		target.click();
 		document.body.click();

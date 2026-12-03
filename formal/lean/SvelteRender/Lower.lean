@@ -105,12 +105,49 @@ def avalOf : AttrValue → AVal
 /-- The identifier fragment of a directive without a value (sec-class-directive-syntax, sec-style-directive-syntax). -/
 def identJs (name : String) (sp : Span) : Js := { kind := .expression, span := sp, text := name }
 
+/-- The static text of the `type` attribute of a start tag: `some (some t)` for static text,
+    `some none` for a valueless attribute or an expression, `none` without one
+    (bind.target.attribute-names). -/
+def staticType (items : List AttrItem) : Option (Option String) :=
+  items.findSome? fun it => match it with
+    | .attribute a => if a.name == "type" then some (match avalOf a.value with
+        | .text t => some t
+        | _ => none) else none
+    | _ => none
+
+/-- ValidateBindTarget (sec-validatebindtarget) for the bindings of the model on an element
+    named `el` (`svelte:element` for a dynamic element): `bind:value` is valid on `input` and
+    `textarea` (bind.target.valid-elements; `select` is valid but outside the model), and
+    `bind:checked` on an `input` whose `type` attribute is the static text `checkbox`
+    (bind.target.checked-type). An `input` with `bind:value` and a dynamic, `number` or `range`
+    type is outside the model (the conversions of sec-bind-value). Other bindings are rejected
+    by `lowerAttrs`. -/
+def checkBindings (el : String) (items : List AttrItem) : Except String Unit :=
+  items.forM fun it => match it with
+    | .directive d =>
+      if d.kind == .bind && d.name == "value" then
+        if el == "textarea" then pure ()
+        else if el == "input" then match staticType items with
+          | none => pure ()
+          | some (some t) =>
+            if t == "number" || t == "range" then throw s!"unsupported: bind:value on input type {t}"
+            else pure ()
+          | some none => throw "unsupported: bind:value on an input with a dynamic type"
+        else if el == "select" then throw "unsupported: bind:value on select"
+        else throw s!"bind_invalid_target: bind:value on {el}"
+      else if d.kind == .bind && d.name == "checked" then
+        if el == "input" && staticType items == some (some "checkbox") then pure ()
+        else throw s!"bind_invalid_target: bind:checked on {el} without type=\"checkbox\""
+      else pure ()
+    | _ => pure ()
+
 /-- The attributes and directives of an element (sec-attribute-runtime-client): `class`
     (converted with ToClassValue when its value is an unquoted expression, sec-class-attribute),
     `style`, event attributes (sec-event-attributes-syntax), other attributes, `class:` and
-    `style:` directives. Transitions, animations, actions and attachments do not change the DOM
-    that the model describes (Annex D.6) and are dropped; spread attributes, `bind:`, `on:` and
-    `let:` are outside the model. -/
+    `style:` directives, and the bindings `bind:value` and `bind:checked` as the attribute of
+    their bound property (sec-annex-d-render-core). Transitions, animations, actions and
+    attachments do not change the DOM that the model describes (Annex D.6) and are dropped;
+    spread attributes, the other bindings, `on:` and `let:` are outside the model. -/
 def lowerAttrs : List AttrItem → Except String (List RAttr)
   | [] => pure []
   | it :: rest => do
@@ -135,7 +172,36 @@ def lowerAttrs : List AttrItem → Except String (List RAttr)
           | none => .expr (identJs d.name d.nameSpan)
         pure (.styleDir d.name v (d.modifiers.contains "important") :: tail)
       | .transition | .in_ | .out | .animate | .use => pure tail
+      | .bind =>
+        -- the two-way bindings of the model (sec-annex-d-render-core): the bound property, written
+        -- as the attribute `bind:value` or `bind:checked` (bind.value.property,
+        -- bind.checked.initial); the shorthand `bind:value` binds the identifier `value`
+        if d.name == "value" || d.name == "checked" then
+          let e := (d.value.bind AttrValue.singleExpression?).getD (identJs d.name d.nameSpan)
+          pure (.attr ("bind:" ++ d.name) (.expr e) :: tail)
+        else throw s!"unsupported binding bind:{d.name}"
       | _ => throw s!"unsupported directive {d.name}"
+    | .attach _ _ => pure tail
+    | .spread _ _ => throw "unsupported: spread attributes"
+
+/-- The attributes of `svelte:window`, `svelte:document` and `svelte:body` (svelte-window.event,
+    svelte-window.class-directive-ignored): event attributes, as listeners; `class:` and `style:`
+    directives, actions and attachments are dropped; bindings and other attributes are outside
+    the model. -/
+def lowerTargetAttrs : List AttrItem → Except String (List RAttr)
+  | [] => pure []
+  | it :: rest => do
+    let tail ← lowerTargetAttrs rest
+    match it with
+    | .attribute a =>
+      match a.value.singleExpression? with
+      | some e =>
+        if a.name.startsWith "on" && a.name.length > 2 then pure (.event (a.name.drop 2).toString e :: tail)
+        else throw s!"unsupported attribute {a.name} on a special element"
+      | none => throw s!"unsupported attribute {a.name} on a special element"
+    | .directive d => match d.kind with
+      | .class_ | .style | .use => pure tail
+      | _ => throw s!"unsupported directive {d.name} on a special element"
     | .attach _ _ => pure tail
     | .spread _ _ => throw "unsupported: spread attributes"
 
@@ -177,10 +243,41 @@ def lowerFrag : Nat → Ns → Bool → Bool → List Node → LM (List RNode)
       let sid ← alloc
       group := group ++ [(b.name.name, sid)]
     let decls ← lowerDecls n ns group nodes
+    let specials ← lowerSpecials n nodes
     let inPlace := nodes.filter rendersInPlace
     let cleaned := if preserve then inPlace else cleanWs removable inPlace
     let body ← lowerRuns n ns preserve cleaned
-    pure (decls ++ body)
+    pure (decls ++ specials ++ body)
+
+/-- `svelte:window`, `svelte:document`, `svelte:body` and `svelte:head` (sec-svelte-window,
+    sec-svelte-document, sec-svelte-body, sec-svelte-head): pseudo-elements named after them, which
+    `stripL` removes from the DOM of the fragment (they are not in place,
+    sec-cleanfragmentnodes step 1). The event attributes of the first three are their listeners
+    (svelte-window.event, svelte-document.event, svelte-body.event); `class:` and `style:`
+    directives, actions and attachments on them have no effect on the model
+    (svelte-window.class-directive-ignored); their bindings are outside the model. The content of
+    `svelte:head` is its children (svelte-head.client.insert). -/
+def lowerSpecials : Nat → List Node → LM (List RNode)
+  | 0, _ => throw "lowering bound exhausted"
+  | _ + 1, [] => pure []
+  | n + 1, nd :: rest => do
+    let tail ← lowerSpecials n rest
+    match nd with
+    | .element e => match e.form with
+      | .special .window => do
+        let a ← lowerTargetAttrs e.attributes
+        pure (.element .html "svelte:window" a [] :: tail)
+      | .special .document => do
+        let a ← lowerTargetAttrs e.attributes
+        pure (.element .html "svelte:document" a [] :: tail)
+      | .special .body => do
+        let a ← lowerTargetAttrs e.attributes
+        pure (.element .html "svelte:body" a [] :: tail)
+      | .special .head => do
+        let kids ← lowerFrag n .html false false e.children
+        pure (.element .html "svelte:head" [] kids :: tail)
+      | _ => pure tail
+    | _ => pure tail
 
 /-- Const tags and snippet blocks (they render nothing and bind names in the fragment) (sec-annex-d-render-core). -/
 def lowerDecls : Nat → Ns → List (String × Nat) → List Node → LM (List RNode)
@@ -259,6 +356,7 @@ def lowerNode : Nat → Ns → Bool → Node → LM (List RNode)
       | .regular => do
         let ens := elementNs ns e.name
         let tag := if ens == .html then e.name.toLower else e.name
+        checkBindings e.name e.attributes
         let attrs ← lowerAttrs e.attributes
         let pre := preserve || e.name == "pre" || e.name == "textarea"
         let removable := ["select", "datalist", "table", "tbody", "thead", "tfoot", "tr",
@@ -312,6 +410,7 @@ def lowerNode : Nat → Ns → Bool → Node → LM (List RNode)
             | .text t => pure (if t == "http://www.w3.org/2000/svg" then Ns.svg
                 else if t == "http://www.w3.org/1998/Math/MathML" then Ns.mathml else Ns.html)
             | _ => throw "unsupported: an xmlns expression on svelte:element"
+        checkBindings "svelte:element" e.attributes
         let attrs ← lowerAttrs (e.attributes.filter (fun a => match a with
           | .attribute a => a.name != "this"
           | _ => true))

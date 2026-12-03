@@ -1,8 +1,10 @@
 <script>
 	import Child from './Child.svelte';
+	let k = $state(false);
 </script>
 
-<p class="own k">own</p>
+<button onclick={() => (k = true)}>k</button>
+<p class="own" class:k>own</p>
 <Child />
 
 <style>

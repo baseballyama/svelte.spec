@@ -16,7 +16,7 @@
 	let property = $state();
 </script>
 
-<button onclick={() => (property = { foo: 'bar' })}>Update</button>
+<button onclick={() => (property = 'bar')}>Update</button>
 <ce-t-defined-later {property}></ce-t-defined-later>
 {#if property}
 	<ce-t-defined-later {property}></ce-t-defined-later>

@@ -60,7 +60,7 @@ theorem Match.det {e : Expr} {i : Nat} {Γ : Env} {r₁ r₂ : Option (Nat × En
   | and _ ih => cases h₂ with | and h' => rw [ih h']
   | not _ ih => cases h₂ with | not h' => rw [ih h']
 
-/-- Determinism of Match with parse trees: the result, including the forest, is unique. -/
+/-- Determinism of Match with parse trees: the result, including the forest, is unique (sec-match). -/
 theorem MatchT.det {e : Expr} {i : Nat} {Γ : Env} {r₁ r₂ : Option (Nat × Env × Forest)}
     (h₁ : MatchT g S X e i Γ r₁) (h₂ : MatchT g S X e i Γ r₂) : r₁ = r₂ := by
   induction h₁ generalizing r₂ with
@@ -109,7 +109,7 @@ theorem MatchT.det {e : Expr} {i : Nat} {Γ : Env} {r₁ r₂ : Option (Nat × E
   | and _ ih => cases h₂ with | and h' => rw [ih h']
   | not _ ih => cases h₂ with | not h' => rw [ih h']
 
-/-- A match with a forest is a match (the forest is extra information). -/
+/-- A match with a forest is a match (the forest is extra information) (sec-match). -/
 theorem MatchT.toMatch {e : Expr} {i : Nat} {Γ : Env} {r : Option (Nat × Env × Forest)}
     (h : MatchT g S X e i Γ r) : Match g S X e i Γ (strip r) := by
   induction h with
@@ -146,7 +146,7 @@ theorem MatchT.toMatch {e : Expr} {i : Nat} {Γ : Env} {r : Option (Nat × Env �
     have := Match.not ih
     cases r <;> simpa [strip] using this
 
-/-- Every match has a forest. -/
+/-- Every match has a forest (sec-match). -/
 theorem Match.toMatchT {e : Expr} {i : Nat} {Γ : Env} {r : Option (Nat × Env)}
     (h : Match g S X e i Γ r) : ∃ r', MatchT g S X e i Γ r' ∧ strip r' = r := by
   induction h with

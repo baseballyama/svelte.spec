@@ -8,6 +8,9 @@
 		unmount(instance);
 		const second = unmount(instance);
 		console.log(second instanceof Promise);
+		// registered first, so it runs first only if the promise is already resolved
+		second.then(() => console.log('resolved'));
+		Promise.resolve().then(() => console.log('microtask'));
 	}
 </script>
 

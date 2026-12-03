@@ -18,7 +18,7 @@ The abstract syntax of a snippet block consists of:
 - its **body**, the `Fragment`.
 
 - [[req:snippet.syntax]] An implementation MUST accept every snippet block matched by `SnippetBlock`, subject to the early errors below, including parameters with default values, destructuring patterns, a trailing comma, and white space before and after the parameter list.
-- [[req:snippet.syntax.type-parameters]] When [TS] is true, the parameter list MAY be preceded by type parameters and the parameters MAY have type annotations (`{#snippet row<T>(item: T)}`); they are removed and have no effect. When [TS] is false, type parameters are rejected with `expected_token` and a parameter type annotation (`{#snippet f(text: string)}`) with `js_parse_error`.
+- [[req:snippet.syntax.type-parameters]] When [TS] is true, the parameter list MAY be preceded by type parameters and the parameters MAY have type annotations (`{#snippet row<T>(item: T)}`); they are removed and have no effect. When [TS] is false, type parameters are rejected with `expected_token` and a parameter type annotation (`{#snippet f(text: string)}`) with `js_parse_error`; when the component matches again with [TS] true and the text matched by some external nonterminal then contains TypeScript syntax other than the type parameters (for example `{#snippet f<T>(text: T)}`, or `{#snippet f<T>(a)}{a}{/snippet}{x as any}`), the code of a rejection of type parameters is `js_parse_error` ([[ref:notation.syntax-error.ts-retry]]).
 
 ### Syntax error codes {#sec-snippet-block-syntax-errors}
 

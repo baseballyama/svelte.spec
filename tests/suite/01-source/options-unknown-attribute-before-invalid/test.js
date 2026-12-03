@@ -1,8 +1,9 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-spec: ["options.element.unknown-attribute"],
-	description: "Attributes are checked in source order",
+	spec: ['options.element.check-order'],
+	description: 'Attributes are checked in source order (which error is reported for several error conditions is pinned only at the reference level)',
 	kind: 'compile-error',
-	error: { code: "svelte_options_unknown_attribute" }
+	level: 'reference',
+	error: { code: 'svelte_options_unknown_attribute' }
 });

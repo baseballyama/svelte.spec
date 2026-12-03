@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ['reactivity.effect.paused-not-run'],
+	spec: ['reactivity.effect.paused-not-run', 'reactivity.inv.inert-resume'],
 	description: 'Effects in a subtree that is paused (playing an outro) are inert: they do not re-run when their dependencies change',
 	kind: 'runtime',
 	modes: ['client', 'hydrate'],

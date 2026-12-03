@@ -7,7 +7,7 @@ This annex lists the known deviations of the reference implementation, svelte 5.
 
 A deviation is listed as a **confirmed defect** if a review of the sources that were found (the commits and pull requests that introduced or changed the code, issues, documentation, tests of the reference implementation, earlier versions) supports it, and a second review, which tried to show that the behavior is intended, agreed. Which of these sources exist, and what they say, differs between the items; that no source speaks of intent is not by itself taken as evidence of a defect. That two tests of an entry show a similar symptom does not mean that one change would correct both; where this was tried, the entry says so. Where the behavior turned out to be intended, this document was corrected instead ([[ref:sec-annex-f-intended]]). Where the sources do not settle the question, the item is listed as unclear ([[ref:sec-annex-f-unclear]]). A consequence that was reproduced but not reviewed is marked as such. The proofs of Annex D.1 ([[ref:sec-annex-d-lean]]) hold for the specified algorithms under the abstractions that clause states; a deviation from a proved property is a defect if the algorithm expresses the intended behavior, which is why the model defects are reviewed like the others.
 
-Each entry names the violated requirements, describes the behavior of the reference implementation, and gives a minimal reproduction, which is the source of one conformance test. The evidence is abridged: the NOTE next to the violated requirement has the details, including commits. The expected failures were also run against the main branch of the reference implementation at commit b3d8f3e68: all of them fail there too, except the one of [[ref:sec-annex-f-fixed]]. "No issue found" means that the searches of the reviews found no issue or pull request that reports the defect; they were not exhaustive.
+Each entry names the violated requirements, describes the behavior of the reference implementation, and gives a minimal reproduction, which is the source of one conformance test. The evidence is abridged: the NOTE next to the violated requirement has the details, including commits. The expected failures were also run against the main branch of the reference implementation at commit b3d8f3e68: all of them fail there too, except those of [[ref:sec-annex-f-fixed]]. The entries added in the last review were checked against main at commit 0dfc773fb (svelte 5.60.0) by reading the changed files or by running the tests. "No issue found" means that the searches of the reviews found no issue or pull request that reports the defect; they were not exhaustive.
 
 ## Confirmed defects {#sec-annex-f-confirmed}
 
@@ -217,7 +217,7 @@ Minimal reproduction (test `04-state/assign-for-of-head`):
 <button onclick={run}>{a}</button>
 ```
 
-- Expected failures: `03-scoping/store-sub-assign-for-of`, `04-state/assign-for-of-head [client]`, `04-state/assign-for-of-head [hydrate]`, `06-props/assign-for-of-head [client]`, `06-props/assign-for-of-head [hydrate]`.
+- Expected failures: `03-scoping/store-sub-assign-for-of`, `04-state/assign-for-of-head [client]`, `04-state/assign-for-of-head [hydrate]`, `06-props/assign-for-of-head [client]`, `06-props/assign-for-of-head [hydrate]`, `06-props/assign-for-in-head [client]`, `06-props/assign-for-in-head [hydrate]`.
 - Evidence: Plain and destructuring assignments of the same bindings are supported; `for (x of list)` is an ECMAScript assignment. The documentation says that state is updated "like you would update any other variable" and that a child can temporarily override a prop. The gap dates from the initial Svelte 5 compiler (commit fe8a9ce31) and is not a regression: Svelte 4.2.19 does not invalidate for such a head either. No statement that the form is unsupported was found. The causes overlap and are not one: the client transform visits the head as a read, and the analysis does not record it as an update. In experiments, correcting the former alone fixed the store test on the client only (the server needs a change of its own), and the state and prop tests needed both.
 - Upstream: no issue found.
 
@@ -388,8 +388,38 @@ Minimal reproduction (test `03-scoping/top-level-snippet-shadows-module`):
 {@render greet()}
 ```
 
-- Expected failures: `03-scoping/top-level-snippet-shadows-module`.
-- Evidence: Introduced with snippet hoisting (sveltejs/svelte#14315); sveltejs/svelte#18351 reports `declaration_duplicate` only for names that the instance script declares.
+- Expected failures: `03-scoping/top-level-snippet-shadows-module`, `03-scoping/top-level-snippet-vs-instance-import`.
+- Evidence: Introduced with snippet hoisting (sveltejs/svelte#14315); sveltejs/svelte#18351 reports `declaration_duplicate` only for names that the instance script declares. The analysis then replaces the module binding with the snippet without a check, so a name declared by an instance import (which [[ref:scope.import-hoisting]] places in the module scope) collides in the same way; when the same snippet is not hoisted, it shadows the import (test `03-scoping/top-level-snippet-vs-instance-import-not-hoisted`).
+- Upstream: no issue found.
+
+#### Template folds a module binding shadowed by a snippet {#sec-annex-f-snippet-fold}
+
+Violates [[ref:scope.top-level-snippet-shadows-module]], [[ref:scope.top-level-snippet]]. When the module script declares the name of a top-level snippet that is not hoisted, a template expression that reads a binding computed from that name in the instance script is replaced by a constant computed from the module declaration, while the instance script itself sees the snippet.
+
+Minimal reproduction (test `03-scoping/top-level-snippet-shadows-module-script-read`):
+
+```svelte
+<script module>
+	let s = 'module';
+</script>
+
+<script>
+	let n = $state(1);
+	const kind = typeof s;
+</script>
+
+{#snippet s()}
+	<p>snippet {n}</p>
+{/snippet}
+
+{@render s()}
+<i>{kind}</i>
+```
+
+The template renders `string`; the generated instance code evaluates `typeof s` with the snippet, so `kind` is `'function'`.
+
+- Expected failures: `03-scoping/top-level-snippet-shadows-module-script-read`.
+- Evidence: The output disagrees with the value of the binding it reads, whichever name resolution is intended. The static evaluation of an `Identifier` (`phases/scope.js`) looks the name up from the instance scope, which does not contain the snippet, and evaluates the initializer of the module binding because it is never updated. Not related to hoisting ([[ref:sec-annex-f-snippet-module-name]]).
 - Upstream: no issue found.
 
 #### TypeScript-only class elements are emitted {#sec-annex-f-ts-erasure}
@@ -458,7 +488,7 @@ Minimal reproduction (test `03-scoping/ts-parameter-property-override`):
 
 #### Array length is not converted {#sec-annex-f-array-length}
 
-Violates [[ref:state.array.length-coercion]]. `a.length = '0'` on a state proxy makes `a.length` the string `'0'` and leaves stale indices.
+Violates [[ref:state.array.length-coercion]]. `a.length = '0'` on a state proxy makes `a.length` the string `'0'` and leaves stale indices; `a.length = -1` and `a.length = NaN` do not throw a RangeError, but store the value as the length and remove every element.
 
 Minimal reproduction (test `04-state/array-length-string`):
 
@@ -477,9 +507,46 @@ export function run() {
 }
 ```
 
-- Expected failures: `04-state/array-length-string`.
-- Evidence: A state proxy is documented to behave like the array it wraps; sveltejs/svelte#12916 corrected another effect of assigning `length`. The weakest of the confirmed entries, because only explicit non-number assignments are affected.
+- Expected failures: `04-state/array-length-string`, `04-state/array-length-negative-throws [client]`.
+- Evidence: A state proxy is documented to behave like the array it wraps; sveltejs/svelte#12916 (commit 0812b1010) corrected another effect of assigning `length`. Only explicit assignments of values that are not valid lengths are affected; the results are array states that no ordinary array can be in, and the server, where the array is not a proxy, throws.
 - Upstream: no issue found.
+
+#### State in a `for` initializer is not transformed on the client {#sec-annex-f-state-for-init}
+
+Violates [[ref:state.placement.valid]], [[ref:state.decl.read]], [[ref:state.decl.write]]. `for (let i = $state(0); ...)` is accepted, but the client output keeps `i` as the source object, so its reads and writes do not see the value; the server output is correct.
+
+Minimal reproduction (test `04-state/placement-for-init-ok`):
+
+```svelte
+<script>
+	let out = '';
+	for (let i = $state(0); i < 2; i++) out += i;
+</script>
+
+<p>{out}</p>
+```
+
+- Expected failures: `04-state/placement-for-init-ok [client]`, `04-state/placement-for-init-ok [hydrate]`, `04-state/placement-for-init-dev [client]`, `04-state/placement-for-init-dev [hydrate]`.
+- Evidence: The analysis accepts the declaration as a variable declaration; the client transform installs the state read and write transformers only for programs, blocks, static blocks and declaration tags, not for the scope of a `for` statement.
+- Upstream: no issue found.
+
+#### Defining `length` does not remove elements {#sec-annex-f-define-length}
+
+Violates [[ref:state.proxy.define-value]], [[ref:state.array.truncate]]. `Object.defineProperty` with a new `length` on an array state proxy changes the length but keeps the elements at and above it.
+
+Minimal reproduction (test `04-state/proxy-define-property-array-length-removes`):
+
+```js
+export function run() {
+	const a = $state([1, 2, 3]);
+	Object.defineProperty(a, 'length', { value: 1 });
+	return [a.length, 1 in a, a[2], Object.keys(a)];
+}
+```
+
+- Expected failures: `04-state/proxy-define-property-array-length-removes`.
+- Evidence: The `defineProperty` trap only sets the length source, without the truncation of the `set` trap; ECMAScript defines `[[DefineOwnProperty]]` of `length` through [ArraySetLength](https://tc39.es/ecma262/#sec-arraysetlength). A cause different from [[ref:sec-annex-f-define-property]].
+- Upstream: no issue found; sveltejs/svelte#19065 (open) changes the same trap without handling `length`.
 
 #### Development equality methods do not find the source array {#sec-annex-f-equality-array}
 
@@ -530,7 +597,7 @@ Minimal reproduction (test `04-state/dev-ownership-mutation-renamed`):
 <button onclick={() => (renamed.count += 1)}>{renamed.count}</button>
 ```
 
-- Expected failures: `04-state/dev-ownership-mutation-renamed`.
+- Expected failures: `04-state/dev-ownership-mutation-renamed`, `06-props/props-mutate-warning-renamed` (also violates [[ref:props.mutate.warning]]).
 - Evidence: The validator (sveltejs/svelte#15678) receives the prop name separately and uses it in the message only.
 - Upstream: no issue found.
 
@@ -751,9 +818,9 @@ Minimal reproduction (test `05-derived-effects/derived-override-stale-equal`):
 - Evidence: Overrides were added by sveltejs/svelte#15592; the reference signals tests and a sample of sveltejs/svelte#19030 assert that an assignment to a dirty derived is kept.
 - Upstream: sveltejs/svelte#19057 (open issue) and sveltejs/svelte#19059 (open pull request).
 
-#### Override with `undefined` is discarded on the server {#sec-annex-f-override-undefined}
+#### Override with `null` or `undefined` is discarded on the server {#sec-annex-f-override-undefined}
 
-Violates [[ref:derived.server.override]], [[ref:derived.override]]. During server rendering, a derived that was assigned `undefined` is evaluated again and yields the computed value.
+Violates [[ref:derived.server.override]], [[ref:derived.override]]. During server rendering, a derived that was assigned `undefined` or `null` is evaluated again and yields the computed value, because the read is `updated_value ?? get_value()`.
 
 Minimal reproduction (test `05-derived-effects/derived-override-undefined`):
 
@@ -767,8 +834,29 @@ Minimal reproduction (test `05-derived-effects/derived-override-undefined`):
 <p>{String(d)}</p>
 ```
 
-- Expected failures: `05-derived-effects/derived-override-undefined [server]`.
+- Expected failures: `05-derived-effects/derived-override-undefined [server]`, `05-derived-effects/derived-override-null [server]`.
 - Evidence: Introduced for variables by sveltejs/svelte#17674, which states that it preserves the previous behavior, and for class fields by sveltejs/svelte#15964.
+- Upstream: no issue found.
+
+#### `$derived` of a call without arguments reads the callee eagerly {#sec-annex-f-derived-unthunk}
+
+Violates [[ref:derived.lazy.expression]], [[ref:derived.lazy]], [[ref:derived.class-field]]. `$derived(f())` is compiled to a derived whose function is `f` itself, so `f` is read when the declaration (or the class field) is evaluated: a later reassignment of `f` is ignored, and a `const f` declared after the derived throws a ReferenceError.
+
+Minimal reproduction (test `05-derived-effects/derived-expression-callee-lazy`):
+
+```svelte
+<script>
+	let count = $state(0);
+	let get = () => 'first ' + count;
+	let d = $derived(get());
+	get = () => 'second ' + count;
+</script>
+
+<button onclick={() => count++}>{d}</button>
+```
+
+- Expected failures: `05-derived-effects/derived-expression-callee-lazy`, `05-derived-effects/derived-expression-callee-lazy-class-field`, `05-derived-effects/derived-expression-callee-tdz`.
+- Evidence: The documentation says that `$derived(expression)` is equivalent to `$derived.by(() => expression)`. The rewrite (`unthunk` in the builders, since the initial Svelte 5 compiler) was removed from template expressions as a bug by sveltejs/svelte#17938 (commit 32a48ed17, issue sveltejs/svelte#17404); derived declarations still use it on client and server.
 - Upstream: no issue found.
 
 #### Declarations initialized with `$effect.pending()` are dropped {#sec-annex-f-pending-declaration}
@@ -849,7 +937,7 @@ Minimal reproduction (test `06-props/host-only-rune`):
 
 #### `$inspect` in a value position {#sec-annex-f-inspect-value}
 
-Violates [[ref:inspect.value]], [[ref:inspect.with.init]]. In production `const x = $inspect(a)` and a template expression with `$inspect(a)` compile to an invalid program; in server development mode `$inspect(a).with(cb)` in a declarator evaluates to `cb` without calling it.
+Violates [[ref:inspect.value]], [[ref:inspect.with.init]]. In production `const x = $inspect(a)`, a template expression with `$inspect(a)` and a member call such as `$inspect(a).foo()` compile to an invalid program; in server development mode `$inspect(a).with(cb)` in a declarator evaluates to `cb` without calling it.
 
 Minimal reproduction (test `06-props/inspect-expression-value`):
 
@@ -862,7 +950,7 @@ Minimal reproduction (test `06-props/inspect-expression-value`):
 <p>{typeof result}</p>
 ```
 
-- Expected failures: `06-props/inspect-expression-value [client]`, `06-props/inspect-expression-value [hydrate]`, `06-props/inspect-expression-value [server]`, `06-props/inspect-with-declarator-dev`.
+- Expected failures: `06-props/inspect-expression-value [client]`, `06-props/inspect-expression-value [hydrate]`, `06-props/inspect-expression-value [server]`, `06-props/inspect-with-declarator-dev`, `06-props/inspect-member-call-production`.
 - Evidence: `$inspect` is accepted in expression positions (sveltejs/svelte#9838, sveltejs/svelte#12780); sveltejs/svelte#13127 (issue sveltejs/svelte#13121), sveltejs/svelte#17407 (issue sveltejs/svelte#17406) and sveltejs/svelte#17943 (issue sveltejs/svelte#17514) corrected neighbouring cases.
 - Upstream: no issue found.
 
@@ -912,6 +1000,71 @@ Minimal reproduction (test `06-props/props-rest-numeric-key`):
 
 - Expected failures: `06-props/props-rest-numeric-key [client]`, `06-props/props-rest-numeric-key [hydrate]`.
 - Evidence: Numeric keys are supported (sveltejs/svelte#10854, sveltejs/svelte#11539, sveltejs/svelte#12683); other uses of the key convert it (sveltejs/svelte#16898).
+- Upstream: no issue found.
+
+#### Member reads of reassigned rest props read the props {#sec-annex-f-props-member-read}
+
+Violates [[ref:props.rest.reassign]]. After a rest props binding (or `let props = $props()`) is reassigned, a member read such as `rest.x` on the client still reads the props of the component; the server reads the new object.
+
+Minimal reproduction (test `06-props/props-rest-reassign-member-read`):
+
+`main.svelte`:
+
+```svelte
+<script>
+	import Child from './Child.svelte';
+</script>
+
+<Child x="p" />
+```
+
+`Child.svelte`:
+
+```svelte
+<script>
+	let { ...rest } = $props();
+
+	function read() {
+		return rest.x;
+	}
+
+	rest = { x: 'new' };
+	console.log(read());
+</script>
+```
+
+- Expected failures: `06-props/props-rest-reassign-member-read [client]`, `06-props/props-rest-reassign-member-read [hydrate]`, `06-props/props-identifier-reassign-member-read [client]`, `06-props/props-identifier-reassign-member-read [hydrate]`.
+- Evidence: The rewrite of member reads to the props object (sveltejs/svelte#12201, a performance change) does not check whether the binding is reassigned; sveltejs/svelte#16898 corrected another case in which it changed the meaning of a program. Reassigning props is documented.
+- Upstream: the issue search was incomplete; no issue found.
+
+#### Prop with the empty key is read under the local name {#sec-annex-f-props-empty-key}
+
+Violates [[ref:props.read.value]], [[ref:props.decl.rename]]. On the client `let { '': empty } = $props()` reads the prop `empty` instead of the prop whose key is the empty string.
+
+Minimal reproduction (test `06-props/props-read-empty-string-key`):
+
+`main.svelte`:
+
+```svelte
+<script>
+	import Child from './Child.svelte';
+</script>
+
+<Child {...{ '': 'e', empty: 'wrong' }} />
+```
+
+`Child.svelte`:
+
+```svelte
+<script>
+	let { '': empty } = $props();
+</script>
+
+<p>[{empty}]</p>
+```
+
+- Expected failures: `06-props/props-read-empty-string-key [client]`, `06-props/props-read-empty-string-key [hydrate]`.
+- Evidence: One place of the client transform tests the key for truthiness, every other use of the key and the server test it for nullishness (since sveltejs/svelte#9900, carried over by sveltejs/svelte#12780).
 - Upstream: no issue found.
 
 ### Reactivity {#sec-annex-f-chapter-07-reactivity}
@@ -1003,7 +1156,7 @@ Minimal reproduction (test `07-reactivity/flushsync-after-self-invalidation`):
 ```
 
 - Expected failures: `07-reactivity/flushsync-after-self-invalidation [client]`.
-- Evidence: A regression of 5.53.8 (sveltejs/svelte#17805): 5.53.0 runs the effect again; violates theorem A'' (G) of [[ref:sec-annex-d-lean-violated]].
+- Evidence: A regression of 5.53.8 (sveltejs/svelte#17805): 5.53.0 runs the effect again; violates theorem D'' of [[ref:sec-annex-d-lean-violated]] (the flush neither completes nor throws `effect_update_depth_exceeded`).
 - Upstream: related: sveltejs/svelte#18850, sveltejs/svelte#18956 (reports), sveltejs/svelte#18863 and sveltejs/svelte#18957 (open).
 
 #### Effects are lost after a nested `flushSync` {#sec-annex-f-model-lost-effects}
@@ -1036,7 +1189,7 @@ Minimal reproduction (test `07-reactivity/flushsync-nested-pre-effect-not-lost`)
 ```
 
 - Expected failures: `07-reactivity/flushsync-nested-pre-effect-not-lost [client]`.
-- Evidence: A regression of 5.55.6 (sveltejs/svelte#18205); sveltejs/svelte#18761 reported another loss through the same merge and was fixed by sveltejs/svelte#19030. Violates theorem D'' of [[ref:sec-annex-d-lean-violated]].
+- Evidence: A regression of 5.55.6 (sveltejs/svelte#18205); sveltejs/svelte#18761 reported another loss through the same merge and was fixed by sveltejs/svelte#19030. Violates theorems A'' and G of [[ref:sec-annex-d-lean-violated]] (the flush completes with effects that are not clean and not scheduled).
 - Upstream: sveltejs/svelte#19457 (open) is related.
 
 #### Dependencies of an effect re-entered by its own flush are lost {#sec-annex-f-model-lost-deps}
@@ -1066,6 +1219,232 @@ Minimal reproduction (test `07-reactivity/flushsync-reentered-effect-dependencie
 - Expected failures: `07-reactivity/flushsync-reentered-effect-dependencies [client]`.
 - Evidence: Present in 5.53.0 and later versions up to main: the updating flag is toggled off by the inner run (sveltejs/svelte#15844) and the read versions are not refreshed (sveltejs/svelte#15777). Violates theorem E' of [[ref:sec-annex-d-lean-violated]]; [[ref:sec-annex-d-model]] has the analysis.
 - Upstream: related open issues and pull requests: sveltejs/svelte#19484, sveltejs/svelte#19486, sveltejs/svelte#19506, sveltejs/svelte#19507, sveltejs/svelte#19509.
+
+The following defects were found by the invariant check of [[ref:sec-annex-d-model-invariant]], not by differential testing: the algorithms of [[ref:sec-reactivity]] had been transcribed from the reference and had the same defects, so the model and the reference agreed. They were found by checking both against the requirements of [[ref:sec-reactivity-invariants]], which were stated from the documentation, tests and maintainer decisions independently of the algorithms. A Svelte maintainer has not reviewed them; that lost updates are defects is a decision of the authors of this document ([[ref:reactivity.inv.no-lost-updates]]). Each was reproduced with svelte 5.20.0, 5.45.0, 5.58.0, 5.58.1, 5.59.2 and main at b3d8f3e68 (compiled module, `browser` condition, production mode), and the algorithms were corrected. The upstream status comes from searches of the issues and pull requests of sveltejs/svelte, which were not exhaustive.
+
+#### A derived that an enclosing run read is disconnected {#sec-annex-f-inv-disconnected}
+
+Violates [[ref:reactivity.inv.no-lost-updates]], [[ref:reactivity.get.tracks]]. When a derived stops depending on a derived `d` that the running effect has already read, and no other reaction has recorded `d`, `d` is disconnected (`remove_reaction` only looks at the reads of the innermost run). The effect then depends on a derived that no write reaches. Found by the invariant check.
+
+Minimal reproduction (test `07-reactivity/derived-disconnect-keeps-read-of-enclosing-run`):
+
+```svelte
+<script>
+	let c = $state(true);
+	let x = $state(0);
+	const d = $derived(x);
+	const e = $derived(c ? d : 0);
+	$effect(() => {
+		if (!c) console.log('d ' + d);
+		console.log('e ' + e);
+	});
+</script>
+
+<button onclick={() => (c = false)}>c</button>
+<button onclick={() => x++}>x</button>
+```
+
+After `c`, then `x`, the effect does not run again, although it read `d`, which is now 1.
+
+- Expected failures: `07-reactivity/derived-disconnect-keeps-read-of-enclosing-run [client]`.
+- Evidence: Present in every version tried (5.20.0 to main), also in async mode. The check of the innermost run was added by sveltejs/svelte#13292 ("avoid disconnecting deriveds that are still active") for sveltejs/svelte#13284 ("Reactivity breaks on derived if condition"), a loss of the same kind; the `$effect` documentation describes this shape of conditional code as re-running when either signal changes. Step 2 of [[ref:sec-removereaction]] had the same check.
+- Upstream: no issue found.
+
+#### A change made during an effect's run after the read is not seen {#sec-annex-f-inv-read-version}
+
+Violates [[ref:reactivity.inv.no-lost-updates]], [[ref:reactivity.set.self-invalidation]]. An effect records, for each dependency, the version the dependency has when the run ends (`update_dependencies` in `runtime.js`), not the version the run read. A change made during the run after the read is then lost in three cases. When the write reaches the running effect through a derived that its previous run read, the effect is marked `maybe-dirty`; the self-invalidation is skipped because the effect is not clean (`(reaction.f & (DERIVED | MAYBE_DIRTY | DIRTY)) === 0`, sveltejs/svelte#14989), and the check finds the end-of-run versions unchanged. When effects run by a `flushSync()` in the first run of the effect write a signal that the run read before the call, nothing marks the effect, since its edges do not exist yet. When the run reads a derived, writes a source of it, and reads the derived again, the self-invalidation marks the effect `maybe-dirty` through the derived, and the check finds the derived at the version that the second read saw. The first two cases were found by the invariant check, the third by a review of [[ref:reactivity.set.self-invalidation]].
+
+Minimal reproduction (test `07-reactivity/effect-write-after-read-through-derived`):
+
+```svelte
+<script>
+	let mode = $state(false);
+	let s = $state(0);
+	const d = $derived(s);
+	$effect(() => {
+		if (mode) {
+			console.log('s ' + s);
+			if (s === 0) s = 1;
+		} else {
+			console.log('d ' + d);
+		}
+	});
+</script>
+
+<button onclick={() => (mode = true)}>mode</button>
+```
+
+After the click the effect logs `s 0` and does not run again, although `s` is 1; if the other branch reads `s` instead of `d`, it runs again. The second case is the test `07-reactivity/effect-write-by-nested-flush-after-read`, in which an effect created with a `pre` effect that increments `s` up to 3 reads `s` as 2, calls `flushSync()`, and is not run again although `s` is 3. The third case is the test `07-reactivity/self-invalidation-read-write-read-through-derived`, the EXAMPLE under [[ref:reactivity.set.self-invalidation]]: the effect logs `0 2` and does not run again, although its first read saw `d` as 0 and `d` is 2.
+
+- Expected failures: `07-reactivity/effect-write-after-read-through-derived [client]`, `07-reactivity/effect-write-by-nested-flush-after-read [client]`, `07-reactivity/self-invalidation-read-write-read-through-derived [client]`.
+- Evidence: Present in every version tried (the third case was only tried on 5.59.2). The `effect_update_depth_exceeded` documentation says that an effect that "updates some state that it also depends on ... will re-run", and the reference's tests `schedules rerun when writing to signal before reading it from derived` and `schedules rerun when writing to signal after reading it from derived` (sveltejs/svelte#14989) require it when no previous edge exists. The first and third cases violate theorem H' of [[ref:sec-annex-d-lean-violated]]: the Lean model with the end-of-run versions (the variant `atCommit`) reaches, for each of them, a completed flush whose state does not satisfy the conclusion of H' (`Examples.lean`). The comment of the fast path of `update_dependencies` ("a write during the run after it read the value marks it dirty") does not hold for a write through a derived. CommitDependencies ([[ref:sec-commitdependencies]]) recorded the end-of-run version too.
+- Upstream: no issue found.
+
+#### A batch created after a nested flush in the traversal is dropped {#sec-annex-f-inv-dropped-batch}
+
+Violates [[ref:reactivity.inv.no-lost-updates]], [[ref:batch.flushsync.applies]]. When an effect of the traversal (for example a `pre` effect) calls `flushSync()` and then writes, the write creates a batch, which the end of the traversal drops by setting the current batch to null; the effects that it invalidated stay pending. Found by the invariant check.
+
+Minimal reproduction (test `07-reactivity/flushsync-in-traversal-write-not-dropped`):
+
+```svelte
+<script>
+	import { flushSync, untrack } from 'svelte';
+	let s = $state(0);
+	let t = $state(0);
+	$effect.pre(() => {
+		console.log('A ' + s);
+	});
+	$effect.pre(() => {
+		if (t === 1) {
+			flushSync();
+			s = untrack(() => s) + 1;
+		}
+	});
+</script>
+
+<button onclick={() => (t = 1)}>t</button>
+```
+
+- Expected failures: `07-reactivity/flushsync-in-traversal-write-not-dropped [client]`, `19-custom-elements/parent-flush-each-after-host-accessor` (also violates [[ref:ce.compile.accessor-sync]]).
+- Evidence: The custom element test reaches the same state without a `flushSync()` in user code: a template effect of the parent sets a prop of a hosted custom element, the generated accessor flushes inside the traversal (setting the current batch to null), an each block of the parent then writes its item source, which creates a batch that gets no microtask under the outer `flushSync()`, and the end of the traversal drops it (traced by instrumenting the traversal of main at commit 0dfc773fb). The each block keeps its old value until a later microtask flush. The dropped batch stays in the list of batches after the component is unmounted (seen with an instrumented copy of the runtime that lists the batches after each test: after `19-custom-elements/parent-flush-each-after-host-accessor` and `19-custom-elements/prop-set-sync-during-parent-flush`, which passes, a batch that was never started is left with a scheduled root), so it can be merged into a batch of a later, unrelated component. The tests use only `click()` and `flushSync()` from the public API and unmount the component, so the leftover batch is not caused by the tests. The flush that sets the current batch to null after the traversal dates from sveltejs/svelte#17805 (commit 6fb7b4d26, 5.53.8); sveltejs/svelte#19030 (commit dd3f1c2ad) kept the condition that a batch created while a flush is processing, or under `flushSync()`, gets no microtask. The reference sample `runtime-legacy/flush-sync-each-block` of sveltejs/svelte#18040 expects the update in the same template, flushed by `tick()`; the commit says that the underlying cause is still to be fixed. 5.20.0 and 5.45.0 run `A` again; 5.58.0 to main do not. Annex D.2 dates the change to 5.53.8; in the reference the batch stays linked, and a later batch that writes the same source is merged into it, which makes up for part of the loss. Step 6 of [[ref:sec-processbatch]] dropped the batch too.
+- Upstream: sveltejs/svelte#18546 (closed) describes the mechanism; sveltejs/svelte#18209 (open) may be related.
+
+#### Effects below a pre effect that flushes in its first run never run {#sec-annex-f-inv-detached}
+
+Violates [[ref:reactivity.inv.no-lost-updates]], [[ref:batch.flushsync.nested]]. An effect created by a `pre` effect during its first run, which then calls `flushSync()`, never runs: the flush cannot reach it, because the `pre` effect is added to the tree only when its first run ends, and the effect is not scheduled again afterwards. Found by the invariant check.
+
+Minimal reproduction (test `07-reactivity/flushsync-in-first-run-of-pre-effect`):
+
+```svelte
+<script>
+	import { flushSync } from 'svelte';
+	$effect(() => {
+		$effect.pre(() => {
+			$effect(() => {
+				console.log('inner');
+			});
+			flushSync();
+		});
+	});
+</script>
+```
+
+- Expected failures: `07-reactivity/flushsync-in-first-run-of-pre-effect [client]`.
+- Evidence: 5.20.0 runs the inner effect; 5.45.0 to main do not. [[ref:sec-createeffect]] lost the effect too, before step 6.b.
+- Upstream: sveltejs/svelte#18522 (open) reports this and the crash of a `flushSync()` at the top level of a script; sveltejs/svelte#19481 ("don't lose effects when `flushSync()` is called during component initialization") was closed without being merged on 2026-11-29.
+
+#### The teardown of a run destroyed by its own flush is never called {#sec-annex-f-inv-destroyed-run-teardown}
+
+Violates [[ref:reactivity.inv.teardown-once]], [[ref:reactivity.effect.teardown-on-destroy]]. When an effect calls `flushSync()` and that flush re-runs its parent, the effect is destroyed while its run is in progress; the teardown that the run then returns is stored on the destroyed effect and never called. Found by the invariant check.
+
+Minimal reproduction (test `07-reactivity/teardown-of-run-destroyed-by-own-flush`):
+
+```svelte
+<script>
+	import { flushSync } from 'svelte';
+	let s = $state(0);
+	$effect.pre(() => {
+		console.log('parent ' + s);
+		$effect(() => {
+			console.log('child run');
+			if (s === 0) {
+				s = 1;
+				flushSync();
+			}
+			return () => console.log('child teardown');
+		});
+	});
+</script>
+```
+
+- Expected failures: `07-reactivity/teardown-of-run-destroyed-by-own-flush [client]`.
+- Evidence: Present in every version tried. The `$effect` documentation: teardowns "run when the effect is destroyed". Step 8 of [[ref:sec-runeffect]] stored the teardown too.
+- Upstream: no issue found.
+
+#### A pre effect whose teardown writes its dependency runs twice {#sec-annex-f-inv-teardown-write}
+
+Violates [[ref:reactivity.inv.no-spurious-reruns]]. An effect is marked clean before its teardown runs, so a write of the teardown to a dependency of the effect schedules it again, although the run that follows already sees the write; for a `pre` effect the second run sees nothing new. Found by the invariant check.
+
+Minimal reproduction (a module, compiled with `compileModule`; there is no conformance test, see below):
+
+```js
+let s = $state(3);
+let t = $state(0);
+$effect.root(() => {
+	$effect.pre(() => {
+		log('run ' + s + ' ' + t);
+		return () => {
+			if (t === 0) s = 4;
+		};
+	});
+});
+flushSync(); // run 3 0
+t = 1;
+flushSync(); // run 4 1, twice
+```
+
+- Expected failures: none. A conformance test of this defect (a component with the same `pre` effect, in development mode) fails when it runs alone and passes when a legacy-mode component was loaded earlier in the same instance of the runtime: the teardown then runs while the runes flag is false ([[ref:sec-annex-f-unsafe-mutation]]), and the reference skips marking the running effect, as legacy mode does. The suite runs many components in one instance of the runtime, so such a test would pass or fail depending on the order of the tests.
+- Evidence: 5.45.0 to main run twice; 5.20.0 runs once (its teardown sees the current `t`, before the change of teardown values in sveltejs/svelte#15469, so the program differs there). RunEffect ([[ref:sec-runeffect]]) set the status before the teardown too. The generated programs of [[ref:sec-annex-d-model]] that it explains are attributed to `clean-before-teardown`.
+- Upstream: no issue found.
+
+#### Nested flushes restart the update depth count {#sec-annex-f-inv-nested-rounds}
+
+Violates [[ref:reactivity.inv.termination]], [[ref:batch.depth-exceeded]]. Every flush, also one performed by a `flushSync()` inside an effect, sets the round counter to 0 when it ends (`flush` in `batch.js`). An effect that invalidates itself in every run, and flushes in every run, therefore never reaches the limit, and the flush does not end. Found by the invariant check: the model did not end five generated programs either (seed 188 of Annex D.2 and four others), and the oracle reported them as cut off.
+
+Minimal reproduction (test `07-reactivity/update-depth-counts-nested-flushes`):
+
+```svelte
+<script>
+	import { flushSync, untrack } from 'svelte';
+	let s = $state(0);
+	let t = $state(0);
+	let go = $state(false);
+	let runs = 0;
+	$effect(() => {
+		if (!go) return;
+		if (++runs > 20000) throw new Error('runaway');
+		t = untrack(() => t) + 1;
+		flushSync();
+		s = s + 1;
+	});
+</script>
+
+<button onclick={() => (go = true)}>go</button>
+```
+
+- Expected failures: `07-reactivity/update-depth-counts-nested-flushes [client]`.
+- Evidence: 5.45.0 throws `effect_update_depth_exceeded` after 1001 runs; 5.20.0, 5.58.0, 5.58.1, 5.59.2 and main run until the guard stops them. The `effect_update_depth_exceeded` documentation: "Svelte intervenes before this can crash your browser tab". Step 4 of [[ref:sec-flushbatch]] reset the counter too.
+- Upstream: no issue found.
+
+#### An owned effect resumed on reconnection stops tracking {#sec-annex-f-owned-effect-reconnect}
+
+Violates [[ref:reactivity.derived.disconnect-owned-effects]], [[ref:effect.owned-derived.reconnect]], [[ref:reactivity.inv.no-lost-updates]]. When a derived disconnects, the reference suspends its owned effects that have a teardown (`freeze_derived_effects` in `deriveds.js`): it removes each from the [[Reactions]] of its dependencies but keeps its list of dependencies. When the derived reconnects, `unfreeze_derived_effects` runs the effect again with `update_effect`; if the run reads the same signals in the same order, `update_dependencies` takes its fast path, which adds the effect only to the [[Reactions]] of new dependencies. The effect then never runs again when the values it read change. Found by the conformance suite, and then in step 1.e of [[ref:sec-suspendownedeffects]], which had the same defect.
+
+Minimal reproduction (test `05-derived-effects/effect-owned-derived-reconnect-tracks`):
+
+```svelte
+<script>
+	let show = $state(true);
+	let m = $state(0);
+	const a = $derived.by(() => {
+		$effect(() => {
+			console.log('with teardown m=' + m);
+			return () => console.log('teardown');
+		});
+		return 'a';
+	});
+</script>
+
+<button onclick={() => (show = !show)}>toggle</button>
+<button onclick={() => m++}>m</button>
+{#if show}<p>{a}</p>{/if}
+```
+
+Hide, increment, show (the effect logs `with teardown m=1`), then increment again: the effect does not run again, although it read `m`.
+
+- Expected failures: `05-derived-effects/effect-owned-derived-reconnect-tracks [client]`, `05-derived-effects/effect-owned-derived-reconnect-tracks [hydrate]`.
+- Evidence: Introduced with the suspension of owned effects by sveltejs/svelte#17682 (commit 4eee2f7c9, released in 5.50.3); reproduced on 5.59.2, and `freeze_derived_effects` and the fast path of `update_dependencies` are unchanged on main (b3d8f3e68). Before 5.50.3 the owned effects were destroyed on disconnection and never recreated, the behavior that sveltejs/svelte#17682 calls "asymmetric" and replaces by "unfreezing them when they reconnect". Its test `effect-inside-derived-frozen` covers an effect that reads nothing after unfreezing. The `$effect` documentation says that an effect re-runs when the state it read changes, and nothing in the pull request or the code suggests that an unfrozen effect is meant to stop tracking.
+- Upstream: no issue found.
 
 ### Async {#sec-annex-f-chapter-08-async}
 
@@ -1098,9 +1477,9 @@ Minimal reproduction (test `08-async/warn-await-waterfall`):
 
 ### Control flow {#sec-annex-f-chapter-09-control-flow}
 
-#### Synchronously fulfilled thenable breaks hydration {#sec-annex-f-await-sync}
+#### Synchronously settled thenable breaks hydration {#sec-annex-f-await-sync}
 
-Violates [[ref:await.sync-settle]]. A thenable that fulfils inside `then` during hydration leaves the then content inside the server-rendered pending element.
+Violates [[ref:await.sync-settle]]. A thenable that fulfils or rejects inside `then` during hydration leaves the then or catch content inside the server-rendered pending element.
 
 Minimal reproduction (test `09-control-flow/await-sync-thenable`):
 
@@ -1116,7 +1495,7 @@ Minimal reproduction (test `09-control-flow/await-sync-thenable`):
 <output>{#await thenable}<i>pending</i>{:then value}<b>{value}</b>{/await}</output>
 ```
 
-- Expected failures: `09-control-flow/await-sync-thenable [hydrate]`.
+- Expected failures: `09-control-flow/await-sync-thenable [hydrate]`, `09-control-flow/await-sync-reject-thenable-initial [hydrate]`.
 - Evidence: A test of sveltejs/svelte#19030 covers this case on the client; the hydration path omits the check, which it also did before the block was rewritten in sveltejs/svelte#16977.
 - Upstream: no issue found.
 
@@ -1154,7 +1533,7 @@ Minimal reproduction (test `09-control-flow/each-collection-string-code-points`)
 
 #### Controlled each block removes outroing items {#sec-annex-f-each-controlled}
 
-Violates [[ref:each.remove-transition]]. An each block that is the only child of an element empties the element when all remaining items are removed without transitions, also removing items whose outro from an earlier update is still running.
+Violates [[ref:each.remove-transition]], [[ref:each.fallback.resume-outro]], [[ref:each.render]]. An each block that is the only child of an element empties the element when all remaining items are removed without transitions, also removing items whose outro from an earlier update is still running, and the nodes of an else content that is outroing; that else content is then resumed without nodes, and the next non-empty list renders nothing.
 
 Minimal reproduction (test `09-control-flow/each-controlled-outro`):
 
@@ -1171,7 +1550,7 @@ Minimal reproduction (test `09-control-flow/each-controlled-outro`):
 <ul>{#each items as item (item)}<li out:maybe={item === 'a'}>{item}</li>{/each}</ul>
 ```
 
-- Expected failures: `09-control-flow/each-controlled-outro`.
+- Expected failures: `09-control-flow/each-controlled-outro`, `09-control-flow/each-fallback-resume-outro-only-child [client]`, `09-control-flow/each-fallback-resume-outro-only-child [hydrate]`.
 - Evidence: The fast path is an optimization; an outroing item otherwise stays until its transition ends. Related history of the fast path: sveltejs/svelte#17150, sveltejs/svelte#18610, sveltejs/svelte#19042.
 - Upstream: no issue found.
 
@@ -1356,7 +1735,7 @@ Minimal reproduction (test `10-template-tags/snippet-children-conflict-nbsp`):
 
 #### Server snippets are visible outside their element {#sec-annex-f-snippet-server-scope}
 
-Violates [[ref:snippet.scope.not-outside]]. In server output a snippet declared inside an element replaces an outer snippet of the same name in the enclosing fragment.
+Violates [[ref:snippet.scope.not-outside]], [[ref:scope.shadowing]]. In server output a snippet declared inside an element is a function declaration in the function body of the enclosing block, so it replaces an outer snippet of the same name in the enclosing fragment, and it collides with an instance variable of the same name, which makes the server module fail to load.
 
 Minimal reproduction (test `10-template-tags/snippet-scope-not-outside-server`):
 
@@ -1371,8 +1750,8 @@ Minimal reproduction (test `10-template-tags/snippet-scope-not-outside-server`):
 <p>{@render s()} {typeof only}</p>
 ```
 
-- Expected failures: `10-template-tags/snippet-scope-not-outside-server`.
-- Evidence: The documentation limits a snippet to its lexical scope; sveltejs/svelte#18593 fixed the same collision between `failed` snippets. The client conforms.
+- Expected failures: `10-template-tags/snippet-scope-not-outside-server`, `03-scoping/nested-snippet-shadows-instance-runtime [server]`, `03-scoping/nested-snippet-shadows-instance-runtime [hydrate]`.
+- Evidence: The documentation limits a snippet to its lexical scope; sveltejs/svelte#18593 fixed the same collision between `failed` snippets. The children of an element get no block of their own unless they contain a declaration tag (`has_child_declarations` of the server transform of regular elements). The client conforms, and the analysis accepts both programs.
 - Upstream: no issue found.
 
 ### Bindings {#sec-annex-f-chapter-11-bindings}
@@ -1816,7 +2195,7 @@ Minimal reproduction (test `16-special-elements/boundary-reset-after-onerror-thr
 
 #### `svelte:element` with the MathML namespace is created in SVG {#sec-annex-f-element-mathml}
 
-Violates [[ref:svelte-element.ns.mathml]]. On the client a `svelte:element` with the static MathML namespace is created in the SVG namespace.
+Violates [[ref:svelte-element.ns.mathml]]. On the client a `svelte:element` with the static MathML namespace, inherited or given by `xmlns`, is created in the SVG namespace.
 
 Minimal reproduction (test `16-special-elements/element-ns-mathml`):
 
@@ -1828,7 +2207,7 @@ Minimal reproduction (test `16-special-elements/element-ns-mathml`):
 <math><svelte:element this={tag}>x</svelte:element></math>
 ```
 
-- Expected failures: `16-special-elements/element-ns-mathml`.
+- Expected failures: `16-special-elements/element-ns-mathml`, `16-special-elements/element-ns-xmlns-mathml`.
 - Evidence: MathML support (sveltejs/svelte#11387); server rendering is correct.
 - Upstream: sveltejs/svelte#19295 (open).
 
@@ -1866,6 +2245,27 @@ Minimal reproduction (test `16-special-elements/head-hydrate-each-headonly`):
 - Evidence: Head content is claimed without duplication by design (sveltejs/svelte#12335, sveltejs/svelte#12475).
 - Upstream: no issue found.
 
+#### Render tag in `svelte:head` throws during hydration in development mode {#sec-annex-f-head-snippet-dev}
+
+Violates [[ref:svelte-head.hydrate]]. In development mode, hydrating a render tag that is a direct child of `svelte:head` throws `invalid_snippet_arguments`.
+
+Minimal reproduction (test `16-special-elements/head-render-snippet-dev`, compiled with `dev: true`):
+
+```svelte
+{#snippet meta(name)}
+	<meta name={name} />
+{/snippet}
+
+<svelte:head>
+	{@render meta('spec-snippet')}
+</svelte:head>
+<p>x</p>
+```
+
+- Expected failures: `16-special-elements/head-render-snippet-dev [hydrate]`.
+- Evidence: The head block passes no anchor while hydrating, and the development check of snippet arguments (sveltejs/svelte#15521, first in 5.26.0) requires a node. sveltejs/svelte#15755 (issue sveltejs/svelte#15753) fixed the same error for server rendering only; its test runs on the server only. Fails on main at commit 0dfc773fb.
+- Upstream: no issue found.
+
 ### Styling {#sec-annex-f-chapter-17-styling}
 
 #### Escapes in attribute selector names are kept {#sec-annex-f-css-attr-name}
@@ -1883,7 +2283,7 @@ Minimal reproduction (test `17-styling/analysis-attribute-name-escape`):
 </style>
 ```
 
-- Expected failures: `17-styling/analysis-attribute-name-escape`.
+- Expected failures: `17-styling/analysis-attribute-name-escape`, `17-styling/analysis-attribute-name-escape-runtime [client]`, `17-styling/analysis-attribute-name-escape-runtime [hydrate]`.
 - Evidence: sveltejs/svelte#15976 fixed the same false positive for hexadecimal escapes, in attribute names too.
 - Upstream: no issue found.
 
@@ -1907,7 +2307,7 @@ Minimal reproduction (test `17-styling/analysis-attribute-quote-in-value`):
 </style>
 ```
 
-- Expected failures: `17-styling/analysis-attribute-quote-in-value`.
+- Expected failures: `17-styling/analysis-attribute-quote-in-value`, `17-styling/analysis-attribute-quote-in-value-runtime [client]`, `17-styling/analysis-attribute-quote-in-value-runtime [hydrate]`.
 - Evidence: The second removal is a leftover of Svelte 4, whose CSS parser kept the quotes (commit d2f5296bd); the parser removes them since commit fe8a9ce31.
 - Upstream: no issue found.
 
@@ -1939,7 +2339,7 @@ Minimal reproduction (test `17-styling/analysis-sibling-svelte-component`):
 <span class="x">c</span>
 ```
 
-- Expected failures: `17-styling/analysis-sibling-svelte-component`.
+- Expected failures: `17-styling/analysis-sibling-svelte-component`, `17-styling/analysis-sibling-svelte-component-runtime [client]`, `17-styling/analysis-sibling-svelte-component-runtime [hydrate]`.
 - Evidence: sveltejs/svelte#15630 (issue sveltejs/svelte#15523) treats components as unknown siblings (also sveltejs/svelte#14456).
 - Upstream: no issue found.
 
@@ -1960,9 +2360,9 @@ Minimal reproduction (test `17-styling/global-block-list-mixed-order`):
 - Evidence: A regression of 5.27.0 (sveltejs/svelte#15762): before, both orders were rejected, and the documentation of the error describes lists without regard to order.
 - Upstream: no issue found.
 
-#### Out-of-range escape crashes {#sec-annex-f-css-escape}
+#### Escapes of zero, surrogates and out-of-range values are not replaced {#sec-annex-f-css-escape}
 
-Violates [[ref:css.syntax.accept]]. A hexadecimal escape above U+10FFFF makes the compiler throw a RangeError without a code.
+Violates [[ref:css.syntax.accept]], [[ref:css.analysis.escapes]]. A hexadecimal escape above U+10FFFF makes the compiler throw a RangeError without a code; an escape of zero or of a surrogate is decoded to that code point instead of U+FFFD, so the selector never matches, is reported as `css_unused_selector` and is removed.
 
 Minimal reproduction (test `17-styling/syntax-escape-out-of-range`):
 
@@ -1973,8 +2373,29 @@ Minimal reproduction (test `17-styling/syntax-escape-out-of-range`):
 </style>
 ```
 
-- Expected failures: `17-styling/syntax-escape-out-of-range`.
-- Evidence: CSS Syntax maps it to U+FFFD; the decoding was added by sveltejs/svelte#15976.
+- Expected failures: `17-styling/syntax-escape-out-of-range`, `17-styling/syntax-escape-out-of-range-runtime`, `17-styling/syntax-escape-zero [client]`, `17-styling/syntax-escape-zero [hydrate]`, `17-styling/syntax-escape-zero-compile`, `17-styling/syntax-escape-surrogate [client]`, `17-styling/syntax-escape-surrogate [hydrate]`, `17-styling/syntax-escape-surrogate-compile`.
+- Evidence: CSS Syntax ([consume an escaped code point](https://www.w3.org/TR/css-syntax-3/#consume-escaped-code-point)) maps all three to U+FFFD; the decoding (`String.fromCodePoint`) was added by sveltejs/svelte#15976, whose identifier reader cites that specification. jsdom matches the selectors against a class U+FFFD.
+- Upstream: no issue found.
+
+#### White space before the colon hides a keyframes reference {#sec-annex-f-keyframes-colon}
+
+Violates [[ref:css.keyframes.reference]]. In `animation :drop 1s` the name is not rewritten to the scoped keyframes name, so the declaration refers to keyframes that do not exist.
+
+Minimal reproduction (test `17-styling/keyframes-reference-space-before-colon`):
+
+```svelte
+<p class="a">a</p><p class="b">b</p><p class="c">c</p>
+
+<style>
+@keyframes drop { from { opacity: 0; } }
+.a { animation: 1s drop; }
+.b { animation : drop 1s; }
+.c { animation :drop 1s; }
+</style>
+```
+
+- Expected failures: `17-styling/keyframes-reference-space-before-colon [client]`, `17-styling/keyframes-reference-space-before-colon [hydrate]`.
+- Evidence: The transform starts scanning one character after the property name and reads `:drop` as one token; [CSS Syntax](https://www.w3.org/TR/css-syntax-3/#consume-declaration) allows white space before the colon. A regression of sveltejs/svelte#10432 (commit 49bfb6b1d); the code before split the parsed value.
 - Upstream: no issue found.
 
 ### Server rendering {#sec-annex-f-chapter-18-ssr-hydration}
@@ -2004,6 +2425,24 @@ export function hashes() {
 
 - Expected failures: `18-ssr-hydration/render-hashes-sync`.
 - Evidence: sveltejs/svelte#17338 changed `script` from a string (commit 6669b9a90) to a list (commit 66f3255ac), but left this literal, which sveltejs/svelte#18798 carried over; the type declarations and the documentation describe a list.
+- Upstream: no issue found.
+
+#### Split text next to static text is a hydration mismatch {#sec-annex-f-text-split-mixed}
+
+Violates [[ref:hydrate.text.split]]. When the server text of static text combined with an expression tag is split into Text nodes of which the first has 65536 code units, hydration reports `hydration_mismatch` and mounts the component again; an expression tag alone is merged.
+
+Minimal reproduction (test `18-ssr-hydration/hydrate-text-split-mixed`, which splits the server output with `splitText` before hydrating it):
+
+```svelte
+<script>
+	let value = $state('x'.repeat(70000));
+</script>
+
+<p>start {value} end</p>
+```
+
+- Expected failures: `18-ssr-hydration/hydrate-text-split-mixed`.
+- Evidence: sveltejs/svelte#17587 (commit 8933653fb, issue sveltejs/svelte#17582) merges split text only when the compiler passes the flag for a text sequence of length one; its pull request states the goal in general terms, and its test covers an expression tag alone. Observed in jsdom only: the split itself, which sveltejs/svelte#17582 reports for Chrome, was not reproduced in a current Chromium (Chrome 158), so whether browsers still produce it is open.
 - Upstream: no issue found.
 
 ### Custom elements {#sec-annex-f-chapter-19-custom-elements}
@@ -2407,6 +2846,33 @@ Minimal reproduction (test `22-custom-renderers/attribute-spread-function-value`
 - Evidence: sveltejs/svelte#19431, fixed by sveltejs/svelte#19433 (commit 35753ba31).
 - Upstream: fixed on main, not released with the pinned version.
 
+### Content after a mismatched branch survives a boundary error {#sec-annex-f-boundary-hydrate-mismatch}
+
+Violates [[ref:svelte-boundary.catch.render]], [[ref:svelte-boundary.failed]]. When a branch inside a boundary does not match the server output during hydration and the branch created on the client throws, the server-rendered content after the branch stays next to the `failed` snippet.
+
+Minimal reproduction (test `16-special-elements/boundary-hydrate-client-error-after-mismatch`):
+
+```svelte
+<script>
+	function boom() {
+		throw new Error('oops');
+	}
+</script>
+
+<svelte:boundary>
+	{#if $effect.tracking()}
+		{boom()}
+	{/if}
+	<p>content</p>
+	{#snippet failed(error)}<p>failed: {error.message}</p>{/snippet}
+</svelte:boundary>
+<p>after</p>
+```
+
+- Expected failures: `16-special-elements/boundary-hydrate-client-error-after-mismatch [hydrate]`.
+- Evidence: sveltejs/svelte#19020, fixed by sveltejs/svelte#19021 (commit f076077c6), whose sample `hydration-mismatch-error-boundary` covers the same path. The test passes on main at commit 0dfc773fb.
+- Upstream: fixed in svelte 5.60.0, after the pinned version.
+
 ## Unclear items {#sec-annex-f-unclear}
 
 No behavior is currently unclear. The six items that were listed here were decided by a Svelte maintainer, and this document was updated accordingly:
@@ -2415,7 +2881,7 @@ No behavior is currently unclear. The six items that were listed here were decid
 - **String-literal import of `beforeUpdate`** ([[ref:source.import.before-after-update]]): intended. The runtime error `lifecycle_legacy_only` is enough, and no compile error is required ([[ref:sec-annex-f-intended]]).
 - **Empty class on the server** ([[ref:attr.class.server]]): a defect. The server must output no class attribute, like the client ([[ref:sec-annex-f-class-empty]]).
 - **Content that is only a no-break space next to a `children` snippet** ([[ref:snippet.props.conflict]]): a defect. The content is a `snippet_conflict` ([[ref:sec-annex-f-snippet-conflict-nbsp]]).
-- **Holes and undefined elements in the dependency array of a derived store** ([[ref:lib.store.derived.falsy]]): undefined behavior. This document places no requirement on it, lists it in Annex E ([[ref:sec-annex-e-20-stdlib-reactivity]]), and no test asserts it.
+- **Holes and undefined elements in the dependency array of a derived store** ([[ref:lib.store.derived.falsy]]): undefined behavior ([[ref:sec-undefined-behavior]]). This document places no requirement on it, lists it in Annex E ([[ref:sec-annex-e-00-front-undefined]]), and no test asserts it.
 - **Class components of custom renderers** ([[ref:renderer.mount.class-component-new]], [[ref:renderer.mount.class-component-new-dom-target]]): intended. `new` mounts with the component's own renderer, so a target of that renderer works and a DOM target throws ([[ref:sec-annex-f-intended]]).
 
 For the following confirmed defects only the remedy is unclear:
@@ -2443,6 +2909,7 @@ The following candidates were intended behavior. The specification was corrected
 - Class expressions whose name starts with `$` and has a lower-case letter, or that occur in the module script, give the diagnostics of [[ref:scope.dollar.class-expression]].
 - During server rendering a derived is memoized, and is not evaluated again after a write or an override ([[ref:derived.server.memo]]; sveltejs/svelte#17674, sveltejs/svelte#15964).
 - Temporal dead zone checks of each patterns, snippet parameters and const tags are guaranteed only in development mode ([[ref:each.context-pattern.tdz]], [[ref:snippet.params.defaults-tdz]], [[ref:const.forward-reference-runes]]; sveltejs/svelte#10714, sveltejs/svelte#15369).
+- An exception thrown by a derived that is declared outside a boundary, and that is read in the boundary's content only by an expression that reads nothing else that changed, propagates out of `flushSync()` and is not handled by the boundary ([[ref:svelte-boundary.catch.update-outside-derived]]); sveltejs/svelte#16091 changed the reference sample `error-boundary-12` to assert this, and its description says that a boundary must not trigger depending on where a value is read first.
 - A key that is `NaN` is volatile ([[ref:each.key.volatile]]; sveltejs/svelte#18707).
 - Without `experimental.async`, a reference from a snippet prop to a const tag is not a compile error ([[ref:snippet.props.const-reference]]; sveltejs/svelte#16643).
 - Spread touch handlers are not passive in every form ([[ref:event.spread.passive]]; sveltejs/svelte#13322, sveltejs/svelte#12639).
@@ -2465,9 +2932,6 @@ These were noticed during the review. They have no test, and whether they are de
 - A snippet parameter default that refers to its own parameter in a closure is compiled like the reference to a later one ([[ref:sec-annex-f-const-closure]]; compiled output only).
 - Other checks of the runes flag may be affected like [[ref:sec-annex-f-unsafe-mutation]].
 - The executable model isolated further mechanisms in which the reference and the specification, or both and the documentation, differ ([[ref:sec-annex-d-model-open]]). Reproduced, not reviewed:
-  - A derived that the running effect has read is disconnected when another derived stops depending on it, and the effect misses later writes. The specification has the same step ([[ref:sec-removereaction]]), so no test fails.
-  - A batch that a write creates after a nested `flushSync()` in the traversal is dropped, and its effects stay pending. The specification has the same step ([[ref:sec-processbatch]]); related: sveltejs/svelte#18546, sveltejs/svelte#18209.
-  - An effect created in the first run of a `pre` effect that then calls `flushSync()` never runs; the specification gives the same (sveltejs/svelte#18522, sveltejs/svelte#19481).
   - An effect re-entered by its own flush throws a `TypeError` if the inner run reads fewer signals (since 5.58.1); not the code of [[ref:sec-annex-f-model-lost-deps]].
   - An effect whose first run threw is run again by the specification although the versions it recorded hold, and by the reference only up to 5.58.0 ([[ref:sec-isdirty]]).
   - An effect that was invalidated by its own write and read nothing is removed from the tree before it runs again (since 5.58.1); the documentation does not ask for the run.

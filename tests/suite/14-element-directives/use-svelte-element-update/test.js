@@ -14,7 +14,8 @@ export default defineTest({
 		h2.click();
 		flushSync();
 		assert.htmlEqual(target.innerHTML, '<button>opt</button><button>h2</button><button>none</button><h2>tag is h2.</h2>');
-		assert.deepEqual(logs.slice(2), ['destroy', 'create: H2,h2,opt2']);
+		// the order of the teardown on the old element and the setup on the new element is not specified
+		assert.deepEqual(logs.slice(2).sort(), ['create: H2,h2,opt2', 'destroy']);
 		none.click();
 		flushSync();
 		assert.htmlEqual(target.innerHTML, '<button>opt</button><button>h2</button><button>none</button>');

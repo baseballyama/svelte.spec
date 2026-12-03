@@ -14,6 +14,8 @@ export default defineTest({
 		await Promise.resolve();
 		await Promise.resolve();
 		assert.htmlEqual(p.innerHTML, '<i>a…</i><b>B</b>');
+		const b = p.querySelector('b');
+		const a = p.querySelector('i');
 
 		add.click();
 		flushSync();
@@ -21,11 +23,14 @@ export default defineTest({
 		await Promise.resolve();
 		await Promise.resolve();
 		assert.htmlEqual(p.innerHTML, '<i>c…</i><i>a…</i><b>B</b>');
+		assert.equal(p.querySelector('b'), b, 'the item of b and its then content are reused');
+		assert.equal(p.querySelectorAll('i')[1], a, 'the item of a and its pending content are reused');
 
 		ra.click();
 		await Promise.resolve();
 		await Promise.resolve();
 		await Promise.resolve();
 		assert.htmlEqual(p.innerHTML, '<i>c…</i><b>A</b><b>B</b>');
+		assert.equal(p.querySelectorAll('b')[1], b);
 	}
 });

@@ -10,25 +10,6 @@ function close(assert, actual, expected, message = '') {
 		message + ': ' + actual + ' is not ' + expected
 	);
 }
-/** Parses CSS text into [property, value] pairs, normalizing insignificant white space. */
-function decls(css) {
-	return css
-		.split(';')
-		.map((s) => s.trim())
-		.filter(Boolean)
-		.map((s) => {
-			const i = s.indexOf(':');
-			const value = s
-				.slice(i + 1)
-				.trim()
-				.replace(/\s+/g, ' ')
-				.replace(/\s*,\s*/g, ', ')
-				.replace(/\(\s+/g, '(')
-				.replace(/\s+\)/g, ')');
-			return [s.slice(0, i).trim(), value];
-		});
-}
-
 // The formulas of the svelte/easing clause, transcribed from the specification tables.
 const PI = Math.PI;
 function bounceOutSpec(t) {

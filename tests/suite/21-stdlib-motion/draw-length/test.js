@@ -1,15 +1,5 @@
 import { defineTest } from '#harness';
 
-const EPS = 1e-9;
-/** Number comparison with the rounding tolerance of the chapter conventions. */
-function close(assert, actual, expected, message = '') {
-	if (Number.isNaN(expected)) return assert.ok(Number.isNaN(actual), message + ': expected NaN, got ' + actual);
-	assert.equal(typeof actual, 'number', message + ': not a number: ' + actual);
-	assert.ok(
-		Math.abs(actual - expected) <= EPS * Math.max(1, Math.abs(expected)),
-		message + ': ' + actual + ' is not ' + expected
-	);
-}
 /** Parses CSS text into [property, value] pairs, normalizing insignificant white space. */
 function decls(css) {
 	return css
@@ -29,19 +19,6 @@ function decls(css) {
 		});
 }
 
-/** Creates an element in the document with the given inline style. */
-function el(style = '', tag = 'div') {
-	const node = document.createElement(tag);
-	node.style.cssText = style;
-	document.body.append(node);
-	return node;
-}
-const T_SAMPLES = [0, 0.1, 0.25, 0.5, 0.7, 0.9, 1];
-function sameEasing(assert, actual, expected, message) {
-	assert.equal(typeof actual, 'function', message);
-	for (const t of T_SAMPLES) close(assert, actual(t), expected(t), message + ' at ' + t);
-}
-
 function path(style = 'stroke-linecap: butt', length = 100) {
 	const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 	const node = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -54,13 +31,22 @@ function path(style = 'stroke-linecap: butt', length = 100) {
 }
 
 export default defineTest({
-	spec: ["lib.transition.draw.length"],
-	description: "draw adds the integer part of the stroke width to getTotalLength() unless stroke-linecap is butt (client only: the functions read computed styles of DOM elements)",
+	spec: ["lib.transition.draw.length","lib.transition.computed-at-call"],
+	description: "draw adds the integer part of the stroke width to getTotalLength() unless stroke-linecap is butt, reading the computed styles when draw is called (client only: the functions read computed styles of DOM elements)",
 	kind: "runtime",
 	modes: ["client"],
 	test({ module, assert }) {
 		assert.equal(decls(module.draw(path('stroke-linecap: butt; stroke-width: 3.7px')).css(0, 1))[0][1], '100');
 		assert.equal(decls(module.draw(path('stroke-linecap: round; stroke-width: 3.7px')).css(0, 1))[0][1], '103');
 		assert.equal(decls(module.draw(path('stroke-linecap: square; stroke-width: 10px')).css(0, 1))[0][1], '110');
+		// the computed styles are read when draw is called: changing them afterwards changes neither css nor duration
+		const node = path('stroke-linecap: round; stroke-width: 10px');
+		const config = module.draw(node, { speed: 2 });
+		const before = config.css(0.5, 0.5);
+		assert.equal(config.duration, 55);
+		node.setAttribute('style', 'stroke-linecap: butt; stroke-width: 30px');
+		assert.equal(config.css(0.5, 0.5), before);
+		assert.equal(config.duration, 55);
+		assert.equal(decls(before)[0][1], '110');
 	},
 });

@@ -2,9 +2,9 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ['ce.lifecycle.destroy', 'ce.lifecycle.deferred'],
-	description: 'A host removed by an if block loses its instance; the host created when the block is shown again gets a new instance with fresh state (client only)',
+	description: 'A host removed by an if block loses its instance; the host created when the block is shown again gets a new instance with fresh state (no server mode: hosted instances exist only on the client)',
 	kind: 'runtime',
-	modes: ['client'],
+	modes: ['client', 'hydrate'],
 
 	async test({ assert, target, flushSync }) {
 		await Promise.resolve();

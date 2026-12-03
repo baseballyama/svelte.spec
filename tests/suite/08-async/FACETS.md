@@ -66,8 +66,10 @@ For each requirement of `spec/08-async`, the facets that apply and the tests tha
 - all modes: the tests above run on client, server and hydrate
 
 ### async.expr.untaken-branch (added)
-- if branches not selected (client, server, hydrate): `expr-if-untaken-branch-not-evaluated`, `expr-if-branch-const`, `hydrate-else-branch-kept`
-- each body for empty collection, else of non-empty each: `expr-each-untaken-body-not-evaluated`
+- evaluation observed directly (a log in the awaited function), rejection in an untaken branch is no error (client, server, hydrate):
+  - if / else-if / else branches and else-if conditions after the selected branch: `expr-if-untaken-branch-not-evaluated`
+  - const tags in untaken branches: `expr-if-branch-const`
+  - each body for empty collection, else of non-empty each: `expr-each-untaken-body-not-evaluated`
 - synchronous server read succeeds: `ssr-sync-render-untaken-branch`
 
 ### async.expr.concurrent
@@ -82,6 +84,7 @@ For each requirement of `spec/08-async`, the facets that apply and the tests tha
 
 ### async.error.boundary
 - template expression initial / update: `error-initial-boundary`, `error-expression-boundary`, `error-expression-recovery`
+- block expression (if condition, each collection), initial with a pending snippet and on update: `error-block-expression-if`, `error-block-expression-each`, `error-block-expression-update`
 - async derived, reset: `error-derived-boundary`, `error-derived-boundary-reset`
 - script top-level await / throw after await / while pending: `error-initial-boundary`, `error-script-throw-after-await`, `error-script-pending-then-failed`
 - nearest boundary (inner failed inside outer pending): `error-boundary-inner-failed-outer-pending`
@@ -95,6 +98,7 @@ For each requirement of `spec/08-async`, the facets that apply and the tests tha
 
 ### async.expr.await-block
 - client/hydrate and server: `await-block-await-expression`, `ssr-await-block-await-expression`
+- not pending work of a boundary (pending snippet not shown, `$effect.pending()` stays 0): `await-block-await-expression-in-boundary`
 
 ### async.expr.context-restored
 - template, derived, several segments: `expr-tracks-after-await`, `derived-tracks-after-await`, `expr-nested-awaits`
@@ -104,6 +108,7 @@ For each requirement of `spec/08-async`, the facets that apply and the tests tha
 
 ### async.warn.reactivity-loss
 - positive (dev): `expr-reactivity-loss`, `warn-reactivity-loss-nested-call` (once per run, two runs)
+- at most once per run, several states read after the await in one run: `warn-reactivity-loss-once-per-run`
 - negatives: untrack `expr-reactivity-loss-untracked-ok`; direct dependency `warn-reactivity-loss-direct-dependency`; unrelated reads while suspended `warn-reactivity-loss-not-after-run`; microtask updates `warn-reactivity-loss-microtask-update`; prod `warn-reactivity-loss-prod`
 - server: n/a (development warning of the client runtime; the server does not re-evaluate)
 
@@ -126,7 +131,7 @@ For each requirement of `spec/08-async`, the facets that apply and the tests tha
 - `$inspect` (dev): `derived-inspect`
 
 ### async.derived.rerun
-- `derived-value`, `derived-tracks-after-await`, `derived-destructured`, `derived-inspect`, `derived-in-step-module-function-update`, `error-derived-boundary-reset`
+- `derived-value`, `derived-tracks-after-await`, `derived-destructured`, `derived-inspect`, `derived-in-step-module-function-update`, `error-derived-boundary-reset`, update while the first run is pending: `pending-update-during-first-render`
 
 ### async.derived.equal
 - `derived-equal-value`; same key in a key block: `expr-key-block-identity`
@@ -144,7 +149,7 @@ For each requirement of `spec/08-async`, the facets that apply and the tests tha
 - `derived-orphan-module` (server mode)
 
 ### async.warn.waterfall
-- positive: `warn-await-waterfall` (expected failure, Annex F), `warn-await-waterfall-fork`
+- positive: `warn-await-waterfall` (expected failure, Annex F), `warn-await-waterfall-fork` (level diagnostic: `test()` reads `warnings`)
 - negative (read at once, initial and update): `warn-await-waterfall-not-when-read`
 - prod / server: n/a (development warning of the client runtime)
 
@@ -172,15 +177,16 @@ For each requirement of `spec/08-async`, the facets that apply and the tests tha
 - resolve after destroy: `script-destroyed-while-suspended`; reject after destroy: `script-destroyed-then-rejected`
 
 ### async.script.exports
-- `script-exports-after-await`, `script-exports-before-and-after-await`
+- exports before and after the await, through `bind:this` after the script completed (all modes): `script-exports-after-await`
+- exports before the first step available on the `mount` instance while the script is suspended; export after the await available once its step has run: `script-exports-before-first-step`
 
 ### async.script.function-context-lost
-- `script-effect-orphan-after-await-in-function`, catchable at the top-level await: `script-effect-orphan-catchable`
+- `script-effect-orphan-after-await-in-function` (logs compared as a set: the order of a root-level `$effect` relative to later steps is not specified), catchable at the top-level await, after which the script continues: `script-effect-orphan-catchable`
 
 ## Synchronized updates (`05-synchronized-updates.md`)
 
 ### async.batch.wait
-- sync content next to async: `batch-dependent-content-waits`, `batch-atomic-commit`, `batch-child-sync-updates-wait`
+- sync content next to async: `batch-dependent-content-waits`, `batch-atomic-commit`, `batch-child-sync-updates-wait`, content outside a boundary reading the same state: `derived-in-step-module-function-update`
 - each position kept while pending (attribute, svelte:element, render, html, prop, each, keyed each): `expr-attribute-reset-keeps-value`, `expr-svelte-element-reset-keeps-tag`, `expr-render-tag-reset-keeps-content`, `expr-html-tag-reset-keeps-content`, `expr-component-prop-reset`, `expr-each-reset-keeps-items`, `expr-each-keyed-reset-keeps-items`
 - head: `head-await-expression`; eager state: `eager-state`, `eager-state-derived-comparison`
 
@@ -197,13 +203,13 @@ For each requirement of `spec/08-async`, the facets that apply and the tests tha
 - `batch-effects-after-commit`, `$effect.pre` and `$effect` order: `derived-in-step-module-function-update`
 
 ### async.batch.independent
-- `batch-unrelated-update-applies`, `derived-in-step-module-function-update`, `fork-commit-after-work-settled-sync`
+- `batch-unrelated-update-applies`, `fork-commit-after-work-settled-sync`
 
 ### async.batch.overlap
 - `batch-resolve-in-order`, `batch-child-sync-updates-wait`, `eager-state-several-updates`
 
 ### async.batch.supersede
-- `batch-resolve-out-of-order`, `batch-obsolete-rejection-ignored`, `batch-later-rejection-first`, `batch-never-settling-branch-removed`, `settled-superseded`, `settled-superseded-both-resolve`
+- `batch-resolve-out-of-order`, the other writes of the merged batch are kept (CommitBatch step 2): `batch-supersede-merged-writes-kept`, `batch-obsolete-rejection-ignored`, `batch-later-rejection-first`, `batch-never-settling-branch-removed`, `settled-superseded`, `settled-superseded-both-resolve`
 
 ### async.order.block-before-pre
 - `order-block-before-pre`; the non-async branch is n/a (the runtime mode is per process)
@@ -215,7 +221,7 @@ For each requirement of `spec/08-async`, the facets that apply and the tests tha
 - `settled-after-commit`, `settled-after-dom` (called outside a component), `settled-multiple-expressions`
 
 ### async.settled.merged
-- `settled-superseded`, `settled-superseded-both-resolve`
+- `settled-superseded`, `settled-superseded-both-resolve`, with other writes of the merged batch: `batch-supersede-merged-writes-kept`
 
 ### async.settled.idle
 - `settled-no-work`
@@ -226,10 +232,10 @@ For each requirement of `spec/08-async`, the facets that apply and the tests tha
 - `expr-text-initial`, static parts before and after: `initial-root-waits-static`, script step without dependency: `script-tla-no-template-dependency`
 
 ### async.pending.initial
-- expression, script, child script error, update while pending, each items, sibling sync content, pending passed as attribute: `pending-not-for-updates`, `script-tla-order`, `error-script-pending-then-failed`, `pending-update-while-pending`, `batch-each-items-await`, `expr-sync-and-async-same-tag`, `hydrate-pending-snippet-attribute`, `error-boundary-inner-failed-outer-pending`
+- expression, script, child script error, update while pending (`pending-update-during-first-render`), branch switched while pending (`pending-branch-switched-while-pending`), block expression rejecting (`error-block-expression-if`, `error-block-expression-each`), each items, sibling sync content, pending passed as attribute: `pending-not-for-updates`, `script-tla-order`, `error-script-pending-then-failed`, `pending-update-while-pending`, `batch-each-items-await`, `expr-sync-and-async-same-tag`, `hydrate-pending-snippet-attribute`, `error-boundary-inner-failed-outer-pending`
 
 ### async.pending.only-if-pending
-- `pending-not-shown-without-async`, effects run at once: `pending-no-async-effect-runs`
+- `pending-not-shown-without-async`, effects run at once: `pending-no-async-effect-runs`, only an `{#await await ...}` block inside: `await-block-await-expression-in-boundary`
 
 ### async.pending.not-for-updates
 - `pending-not-for-updates`, `batch-new-branch-waits`, `batch-new-component-with-tla`, and the reset tests of `async.batch.wait`
@@ -238,13 +244,13 @@ For each requirement of `spec/08-async`, the facets that apply and the tests tha
 - `pending-nested-boundary`, `effect-pending-nested-without-pending-snippet`
 
 ### async.pending.destroyed-work
-- `pending-destroyed-work-withdrawn`, with a transition: `pending-sibling-sync-effect-outro`, rejection after destroy: `expr-destroyed-before-reject`, never settling: `batch-never-settling-branch-removed`
+- `pending-destroyed-work-withdrawn`, stops counting for `$effect.pending()` (never settling promise): `pending-destroyed-work-effect-pending`, branch switched while the boundary is pending (withdrawn plus newly started work): `pending-branch-switched-while-pending`, with a transition: `pending-sibling-sync-effect-outro`, rejection after destroy: `expr-destroyed-before-reject`, never settling: `batch-never-settling-branch-removed`
 
 ### async.pending.effects-deferred
 - `pending-effects-deferred`, `pending-sibling-sync-effect-outro`, `script-effects-before-and-after-await`
 
 ### async.effect-pending.count
-- `effect-pending-count`, `effect-pending-nested-boundary`, `effect-pending-nested-without-pending-snippet`, `effect-pending-nested-script-awaits`, `effect-pending-root-template`
+- `effect-pending-count`, `effect-pending-nested-without-pending-snippet`, `effect-pending-nested-script-awaits`, `effect-pending-root-template`, withdrawn work: `pending-destroyed-work-effect-pending`, await block run not counted: `await-block-await-expression-in-boundary`
 
 ### async.effect-pending.reactive
 - template, effect: `effect-pending-count`, `effect-pending-in-effect`, `effect-pending-root-template`
@@ -255,7 +261,7 @@ For each requirement of `spec/08-async`, the facets that apply and the tests tha
 ## getAbortSignal() (`07-abort-signal.md`)
 
 ### async.abort.rerun
-- async expression, effect, sync derived used by a block, `$derived.by` async function: `abort-signal-rerun`, `abort-signal-effect-rerun`, `abort-signal-fork-block-condition`, `abort-signal-async-derived-by`
+- async expression, effect, sync derived used by a block, `$derived.by` async function: `abort-signal-rerun`, `abort-signal-effect-rerun`, `abort-signal-fork` (if condition), `abort-signal-async-derived-by`
 - same signal within one evaluation: `abort-signal-same-evaluation`
 - failing rerun: `abort-signal-effect-destroyed-while-running`
 
@@ -263,7 +269,8 @@ For each requirement of `spec/08-async`, the facets that apply and the tests tha
 - `abort-signal-aborted-run-discarded`
 
 ### async.abort.fork-speculative / fork-discard / fork-commit
-- `abort-signal-fork`, `abort-signal-fork-block-condition`
+- synchronous if condition: `abort-signal-fork`
+- async expression (preloading): run in a fork does not abort the current run, discard aborts the fork's run, commit of a settled fork aborts the replaced run: `abort-signal-fork-async-expression`
 
 ### async.abort.destroy
 - `abort-signal-destroy`, effect without dependencies `abort-signal-effect-without-dependencies`, during a failing run `abort-signal-effect-destroyed-while-running`, derived (handler writes state) `abort-signal-derived-destroy-writes-state`
@@ -292,9 +299,10 @@ All fork tests are client only: `fork()` is unavailable on the server (`async.fo
 
 ### async.fork.reverted
 - `fork-commit`, `fork-outside-handler`, restored writes: `fork-commit-restored-values`, child script runs in the fork: `fork-child-script-runs-once`
+- synchronous deriveds of forked state read outside the fork: real update while the fork exists (`fork-reverted-derived-real-update`), derived first evaluated in discarded forks (`fork-reverted-derived-discarded`), stale cached derived evaluated in a discarded fork (`fork-reverted-derived-cached`), dependencies changed in the fork (`fork-reverted-derived-dependencies`)
 
 ### async.fork.commit
-- `fork-commit`, `fork-commit-before-resolve`, work already settled (synchronous DOM update): `fork-commit-after-work-settled-sync`, `fork-child-script-runs-once`, `fork-new-content-error-after-commit`
+- `fork-commit`, `fork-commit-before-resolve`, work already settled (DOM updated before `commit()` returns): `fork-commit-after-work-settled-sync`, writes applied before `commit()` returns while work is pending: `fork-commit-applies-writes-sync`, `fork-child-script-runs-once`, `fork-new-content-error-after-commit`
 
 ### async.fork.commit-promise
 - `fork-commit`, `fork-commit-before-resolve`, `fork-commit-unchanged-write`, `fork-outside-handler`
@@ -339,7 +347,7 @@ All fork tests are client only: `fork()` is unavailable on the server (`async.fo
 - negative (untaken branch): `ssr-sync-render-untaken-branch`
 
 ### async.ssr.sync-independent-step / async.ssr.sync-pending
-- `ssr-sync-render-independent-script`, `ssr-sync-render-pending`
+- `ssr-sync-render-independent-script`, `ssr-sync-render-pending` (whole body compared with `htmlEqual`)
 
 ### async.ssr.effect-pending
 - template, derived, inside boundary: `ssr-effect-pending-zero`, `ssr-effect-pending-in-derived-and-boundary`
@@ -348,20 +356,20 @@ All fork tests are client only: `fork()` is unavailable on the server (`async.fo
 - `ssr-boundary-failed`, rejection outside any boundary with transformError given: `ssr-error-rejects-without-boundary`
 
 ### async.hydrate.resolved
-- `hydrate-await-expression`, element identity: `hydrate-elements-kept`, `hydrate-else-branch-kept`; no mismatch with TLA and nested blocks, html tag, snippets, children, binding siblings: `hydrate-script-tla-nested-blocks`, `hydrate-html-tag-and-text`, `hydrate-render-snippet-async-derived`, `hydrate-children-async-derived-prop`, `hydrate-async-sibling-of-binding`, `expr-html-tag-initial`
+- `hydrate-await-expression`, element identity: `hydrate-elements-kept`, `hydrate-else-branch-kept` (no longer cited for `async.expr.untaken-branch`: its untaken branch has no observable evaluation); no mismatch with TLA and nested blocks, html tag, snippets, children, binding siblings: `hydrate-script-tla-nested-blocks`, `hydrate-html-tag-and-text`, `hydrate-render-snippet-async-derived`, `hydrate-children-async-derived-prop`, `hydrate-async-sibling-of-binding`, `expr-html-tag-initial`
 
 ### async.hydrate.pending
 - `hydrate-pending-snippet`, `hydrate-pending-snippet-attribute`
 
 ## Ported reference samples
 
-From `packages/svelte/tests/runtime-runes/samples` (rewritten in the harness format): async-attribute, async-svelte-element, async-render-tag, async-key, async-class-directive, async-const, async-dynamic-component (without `svelte:component`), async-error-in-script, async-top-level-error-nested, async-boundary-reset, async-error-recovery, async-unresolved-promise, async-derived-destructured, async-if-after-await-in-script, async-static-derived-after-await, async-reactivity-loss-no-false-positive-1/2/4, async-reactivity-loss-async-after-sync, dependencyless-abort-signal, get-abort-signal, async-settled-after-dom, async-settled-discard, async-state-eager, async-state-eager-if, async-effect-pending-nested, async-no-pending-await-in-script, async-component-exports, async-set-context, async-effect-orphan, async-derived-module, async-prop, async-bindable-prop, async-head-title-1, async-top-level-in-if, async-nested-top-level, async-effect-after-await, effect-in-pending-boundary, async-boundary-update-while-pending, async-later-promise-fails-first, async-transition-pending-boundary, async-child-effect, async-fork-commit-empty, async-commit-discards-earlier-forks (simplified), async-fork-write-back, async-fork-resolves-promise, async-fork-error-in-init, async-fork-failure-escapes, async-fork-discard-no-restart, async-fork-update-same-state, async-fork-if, async-if-hydration, async-hydrate-html-tag, async-render-hydration, async-render-component-hydration, async-hydration-binding, async-each, async-each-keyed (without the duplicate-key message), async-if-else, async-each-await-item, async-template-async-sync-mixed, async-derived-in-if, async-abort-signal-fork-commit-and-discard, abort-signal-effect-destroyed-while-running, abort-signal-derived-destroy, async-action-blockers, async-event-handler-blockers, async-attach-blockers, async-transition-blockers, async-derived-inspect, async-ondestroy-ordering (server).
+From `packages/svelte/tests/runtime-runes/samples` (rewritten in the harness format): async-attribute, async-svelte-element, async-render-tag, async-key, async-class-directive, async-const, async-dynamic-component (without `svelte:component`), async-error-in-script, async-top-level-error-nested, async-boundary-reset, async-error-recovery, async-unresolved-promise, async-derived-destructured, async-if-after-await-in-script, async-static-derived-after-await, async-reactivity-loss-no-false-positive-1/2/4, async-reactivity-loss-async-after-sync, dependencyless-abort-signal, get-abort-signal, async-settled-after-dom, async-settled-discard, async-state-eager, async-state-eager-if, async-effect-pending-nested, async-no-pending-await-in-script, async-component-exports, async-set-context, async-effect-orphan, async-derived-module, async-prop, async-bindable-prop, async-head-title-1, async-top-level-in-if, async-nested-top-level, async-effect-after-await, effect-in-pending-boundary, async-boundary-update-while-pending, async-later-promise-fails-first, async-transition-pending-boundary, async-child-effect, async-fork-commit-empty, async-commit-discards-earlier-forks (simplified), async-fork-write-back, async-fork-resolves-promise, async-fork-error-in-init, async-fork-failure-escapes, async-fork-discard-no-restart, async-fork-update-same-state, async-fork-if, async-if-hydration, async-hydrate-html-tag, async-render-hydration, async-render-component-hydration, async-hydration-binding, async-each, async-each-keyed (without the duplicate-key message), async-if-else, async-each-await-item, async-template-async-sync-mixed, async-derived-in-if, async-abort-signal-fork-commit-and-discard, abort-signal-effect-destroyed-while-running, abort-signal-derived-destroy, async-action-blockers, async-event-handler-blockers, async-attach-blockers, async-transition-blockers, async-derived-inspect, async-ondestroy-ordering (server), async-block-reject-during-init, async-error-in-block-expression, async-block-destroy-during-init, async-update-during-first-render, fork-derived-value, fork-derived-uncached-1, fork-derived-uncached-2 (subset of uncached-1, both in `fork-reverted-derived-discarded`), fork-derived-uncached-3, fork-derived-dependency-rollback.
 
 From `packages/svelte/tests/server-side-rendering/samples`: async-children, async-directive-with-spreading, async-each-fallback-hoisting, async-each-hoisting, async-head-multiple-title-order-preserved, async-html-tag, async-if-alternate-hoisting, async-if-const, async-if-hoisting, async-multiple-attrs, async-nullish-pending-snippet, async-option-implicit-simple-value, async-select-value-component, async-select-value-implicit-value, async-snippet, async-svelte-boundary, boundary-pending-prop-async, each-body-async, async-context-throws-after-await (already covered by `ssr-set-context-after-await`). From `hydration/samples`: boundary-pending-attribute.
 
 Not ported, with the reason:
 
-- The large set of multi-batch regression samples (`async-stale-derived-*`, `async-overlap-multiple-*`, `async-merge-*`, `async-resume-*`, `async-state-new-branch-*`, `async-dont-rebase-*`, `async-commit-stale-reader-*`, `async-derived-assign-*`, `async-pending-boundary-*`, most `async-fork-*` and `async-abort-signal-*` variants): they pin interleavings of several pending batches, merges and views that the spec states only in general terms (`sec-commitbatch`, `async.batch.supersede`, `async.abort.*`). Porting them would turn reference internals into requirements; they are candidates for a later, finer specification of batch merging.
+- The large set of multi-batch regression samples (`async-stale-derived-*`, `async-overlap-multiple-*`, `async-merge-*`, `async-resume-*`, `async-state-new-branch-*`, `async-dont-rebase-*`, `async-commit-stale-reader-*`, `async-derived-assign-*`, `async-pending-boundary-*`, most `async-fork-*` and `async-abort-signal-*` variants, but not the samples named in the ported list above, which test specified facets): they pin interleavings of several pending batches, merges and views that the spec states only in general terms (`sec-commitbatch`, `async.batch.supersede`, `async.abort.*`). Porting them would turn reference internals into requirements; they are candidates for a later, finer specification of batch merging.
 - Samples that assert implementation-defined output: error or warning messages (`async-abort-signal-after-await-error`, the duplicate-key part of `async-each-keyed`, `get-abort-signal` reason name and message), stack traces, generated code (`async-transform-empty-statements`, `async-inspect-build`), `svelte:component` (deprecated in runes mode).
 - Samples owned by other chapters: `{#await}` block behavior (`await-*`, `error-boundary-await*`, 09-control-flow), stores (`async-store-*`, `store-async-first-value`), bindings while focused (`async-binding-update-while-focused*`), `$state.eager` details beyond `sec-async-eager` (04-state), `{@debug}` (10-template-tags), custom elements (`async-custom-element-attribute`).
 - Samples whose server/client difference cannot be set up by the harness (different `props` for server and hydrate: `async-hydration-attribute-unchanged`, `async-hydration-pending-boundary-state`); the observable part (no mismatch, elements kept) is covered by `hydrate-elements-kept`.

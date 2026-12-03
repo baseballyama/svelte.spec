@@ -23,7 +23,7 @@ export default defineTest({
 		await tick();
 		const divs = [...target.querySelectorAll('div')];
 		assert.deepEqual(divs.map((d) => d.textContent), ['one', 'two', 'red', 'blue']);
-		assert.deepEqual(divs.map((d) => d.getAttribute('class')), ['one', 'two', null, null]);
+		assert.deepEqual(divs.map((d) => [...d.classList].sort().join(' ')), ['one', 'two', '', '']);
 		assert.deepEqual(styles(target, 'div'), [[], [], ['color: red'], ['color: blue']]);
 	}
 });

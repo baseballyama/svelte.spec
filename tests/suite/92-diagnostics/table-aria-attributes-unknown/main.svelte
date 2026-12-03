@@ -1,0 +1,55 @@
+<script>
+	let { tag, f } = $props();
+</script>
+
+<svelte:element this={tag} aria-activedescendants="x"></svelte:element>
+<svelte:element this={tag} aria-atomics="x"></svelte:element>
+<svelte:element this={tag} aria-autocompletes="x"></svelte:element>
+<svelte:element this={tag} aria-braillelabels="x"></svelte:element>
+<svelte:element this={tag} aria-brailleroledescriptions="x"></svelte:element>
+<svelte:element this={tag} aria-busys="x"></svelte:element>
+<svelte:element this={tag} aria-checkeds="x"></svelte:element>
+<svelte:element this={tag} aria-colcounts="x"></svelte:element>
+<svelte:element this={tag} aria-colindexs="x"></svelte:element>
+<svelte:element this={tag} aria-colspans="x"></svelte:element>
+<svelte:element this={tag} aria-controlss="x"></svelte:element>
+<svelte:element this={tag} aria-currents="x"></svelte:element>
+<svelte:element this={tag} aria-describedbys="x"></svelte:element>
+<svelte:element this={tag} aria-descriptions="x"></svelte:element>
+<svelte:element this={tag} aria-detailss="x"></svelte:element>
+<svelte:element this={tag} aria-disableds="x"></svelte:element>
+<svelte:element this={tag} aria-dropeffects="x"></svelte:element>
+<svelte:element this={tag} aria-errormessages="x"></svelte:element>
+<svelte:element this={tag} aria-expandeds="x"></svelte:element>
+<svelte:element this={tag} aria-flowtos="x"></svelte:element>
+<svelte:element this={tag} aria-grabbeds="x"></svelte:element>
+<svelte:element this={tag} aria-haspopups="x"></svelte:element>
+<svelte:element this={tag} aria-hiddens="x"></svelte:element>
+<svelte:element this={tag} aria-invalids="x"></svelte:element>
+<svelte:element this={tag} aria-keyshortcutss="x"></svelte:element>
+<svelte:element this={tag} aria-labels="x"></svelte:element>
+<svelte:element this={tag} aria-labelledbys="x"></svelte:element>
+<svelte:element this={tag} aria-levels="x"></svelte:element>
+<svelte:element this={tag} aria-lives="x"></svelte:element>
+<svelte:element this={tag} aria-modals="x"></svelte:element>
+<svelte:element this={tag} aria-multilines="x"></svelte:element>
+<svelte:element this={tag} aria-multiselectables="x"></svelte:element>
+<svelte:element this={tag} aria-orientations="x"></svelte:element>
+<svelte:element this={tag} aria-ownss="x"></svelte:element>
+<svelte:element this={tag} aria-placeholders="x"></svelte:element>
+<svelte:element this={tag} aria-posinsets="x"></svelte:element>
+<svelte:element this={tag} aria-presseds="x"></svelte:element>
+<svelte:element this={tag} aria-readonlys="x"></svelte:element>
+<svelte:element this={tag} aria-relevants="x"></svelte:element>
+<svelte:element this={tag} aria-requireds="x"></svelte:element>
+<svelte:element this={tag} aria-roledescriptions="x"></svelte:element>
+<svelte:element this={tag} aria-rowcounts="x"></svelte:element>
+<svelte:element this={tag} aria-rowindexs="x"></svelte:element>
+<svelte:element this={tag} aria-rowspans="x"></svelte:element>
+<svelte:element this={tag} aria-selecteds="x"></svelte:element>
+<svelte:element this={tag} aria-setsizes="x"></svelte:element>
+<svelte:element this={tag} aria-sorts="x"></svelte:element>
+<svelte:element this={tag} aria-valuemaxs="x"></svelte:element>
+<svelte:element this={tag} aria-valuemins="x"></svelte:element>
+<svelte:element this={tag} aria-valuenows="x"></svelte:element>
+<svelte:element this={tag} aria-valuetexts="x"></svelte:element>

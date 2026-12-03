@@ -2,7 +2,7 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ['async.fork.commit', 'async.batch.independent'],
-	description: 'When the async work of a fork has already settled, commit() updates the DOM synchronously; an unrelated update made while the fork was pending is applied at once (client only: fork is unavailable on the server)',
+	description: 'When the async work of a fork has already settled, commit() updates the DOM synchronously, before it returns; an unrelated update made while the fork was pending is applied at once (client only: fork is unavailable on the server)',
 	kind: 'runtime',
 	modes: ['client'],
 	compileOptions: { experimental: { async: true } },

@@ -7,8 +7,9 @@ export default defineTest({
 	modes: ['client'],
 	test({ module, target, assert }) {
 		const error = module.run(target);
-		assert.ok(error instanceof Error);
-		assert.equal(error.message, 'boom');
+		// the same exception object (its message is not compared: messages are implementation-defined)
+		assert.ok(error !== null && error === globalThis.__ssr18_boom);
+		delete globalThis.__ssr18_boom;
 		assert.htmlEqual(target.innerHTML, '<b>existing</b>');
 		assert.equal(target.children.length, 1);
 		assert.equal(target.textContent, 'existing');

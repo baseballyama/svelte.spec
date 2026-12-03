@@ -16,7 +16,7 @@ const parse = (html) => {
 const check = (assert, root) => {
 	const divs = [...root.querySelectorAll('div')];
 	assert.equal(divs.length, 4);
-	assert.deepEqual(divs.map((d) => d.getAttribute('class')), ['test', 'test2', null, null]);
+	assert.deepEqual(divs.map((d) => [...d.classList].sort().join(' ')), ['test', 'test2', '', '']);
 	assert.deepEqual(styles(root, 'div'), [[], [], ['color: green'], ['color: blue']]);
 };
 

@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ['untrack.reads'],
+	spec: ['untrack.reads', 'untrack.inv.untracked'],
 	description: 'Signals read inside untrack() do not become dependencies of the running effect or derived',
 	kind: 'runtime',
 	test({ target, assert, flushSync, logs }) {

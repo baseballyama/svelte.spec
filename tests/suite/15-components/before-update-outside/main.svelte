@@ -3,12 +3,8 @@
 	let message = '';
 
 	function run() {
-		try {
-			beforeUpdate(() => {});
-			message = 'no error';
-		} catch (e) {
-			message = e.message.includes('lifecycle_outside_component') ? 'lifecycle_outside_component' : e.message;
-		}
+		beforeUpdate(() => {});
+		message = 'no error';
 	}
 </script>
 

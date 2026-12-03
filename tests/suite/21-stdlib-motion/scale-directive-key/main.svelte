@@ -6,5 +6,5 @@
 
 <button onclick={() => n++}>next</button>
 {#key n}
-	<p transition:scale={{ start: 0.5, duration: 100, easing: linear }}>{n}</p>
+	<p transition:scale={{ start: 0.5, duration: 120, easing: linear }}>{n}</p>
 {/key}

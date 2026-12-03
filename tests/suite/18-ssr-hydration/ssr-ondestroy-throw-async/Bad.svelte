@@ -1,3 +1,3 @@
 <script>
-	throw new Error('render');
+	throw (globalThis.__ssr18_errors.render = new Error('render'));
 </script>

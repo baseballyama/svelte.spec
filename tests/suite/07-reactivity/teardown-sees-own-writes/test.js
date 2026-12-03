@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ['reactivity.effect.teardown-own-writes'],
+	spec: ['reactivity.effect.teardown-own-writes', 'reactivity.inv.teardown-view'],
 	description: 'A teardown that runs during a flush sees its own writes, and deriveds it reads are computed from them, while other sources still show the values from before the batch',
 	kind: 'runtime',
 	modes: ['client', 'hydrate'],

@@ -13,4 +13,5 @@
 </script>
 
 <button onclick={() => (show = true)}>go</button>
+<button onclick={() => (show = false)}>hide</button>
 <p>{x}</p>

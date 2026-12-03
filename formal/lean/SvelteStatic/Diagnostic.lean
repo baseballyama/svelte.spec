@@ -54,12 +54,26 @@ inductive Code where
   | svelte_head_illegal_attribute | svelte_meta_duplicate | svelte_meta_invalid_content
   | svelte_meta_invalid_placement | textarea_invalid_content
   | title_illegal_attribute | title_invalid_content | transition_conflict | transition_duplicate
+  -- compile errors of Annex B and of the directives (sec-annex-b-legacy)
+  | directive_invalid_value | directive_missing_name
+  | event_handler_invalid_modifier | event_handler_invalid_modifier_combination
+  | let_directive_invalid_placement | let_directive_snippet_conflict | reactive_declaration_cycle
+  | slot_attribute_duplicate | slot_attribute_invalid | slot_attribute_invalid_placement
+  | slot_default_duplicate | slot_element_invalid_attribute | slot_element_invalid_name
+  | slot_element_invalid_name_default | slot_snippet_conflict | snippet_invalid_export
+  | svelte_component_invalid_this | svelte_component_missing_this
+  | svelte_fragment_invalid_attribute | svelte_fragment_invalid_placement
+  | svelte_self_invalid_placement | svelte_element_missing_this
+  | attribute_duplicate | svelte_options_invalid_attribute | svelte_options_unknown_attribute
+  | svelte_options_deprecated_tag | svelte_options_invalid_attribute_value
   -- compile warnings
   | attribute_avoid_is | attribute_global_event_reference | block_empty
   | event_directive_deprecated | non_reactive_update
   | options_deprecated_accessors | options_deprecated_immutable
   | script_context_deprecated | script_unknown_attribute | store_rune_conflict
   | svelte_component_deprecated | svelte_element_invalid_this | svelte_self_deprecated
+  | export_let_unused | reactive_declaration_invalid_placement
+  | reactive_declaration_module_script_dependency | slot_element_deprecated
 deriving Repr, DecidableEq, Inhabited, Lean.ToJson, Lean.FromJson
 
 namespace Code
@@ -70,7 +84,9 @@ def severity : Code → Severity
   | event_directive_deprecated | non_reactive_update
   | options_deprecated_accessors | options_deprecated_immutable
   | script_context_deprecated | script_unknown_attribute | store_rune_conflict
-  | svelte_component_deprecated | svelte_element_invalid_this | svelte_self_deprecated =>
+  | svelte_component_deprecated | svelte_element_invalid_this | svelte_self_deprecated
+  | export_let_unused | reactive_declaration_invalid_placement
+  | reactive_declaration_module_script_dependency | slot_element_deprecated =>
     .warning
   | _ => .error
 

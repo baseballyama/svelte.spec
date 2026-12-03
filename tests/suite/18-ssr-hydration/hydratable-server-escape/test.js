@@ -1,5 +1,12 @@
 import { defineTest } from '#harness';
 
+/** parses server output with the DOM, so that the serialization of the markup (quoting, attribute order) is not compared */
+const parse = (html) => {
+	const t = document.createElement('template');
+	t.innerHTML = html;
+	return t.content;
+};
+
 const evil = '</script><script>alert(1)</script><!-- </SCRIPT';
 
 export default defineTest({
@@ -10,10 +17,12 @@ export default defineTest({
 	compileOptions: { experimental: { async: true } },
 	runtimeWarnings: { hydrate: ['hydratable_missing_but_expected'] },
 	testServer({ head, assert }) {
-		const t = head.trim();
-		const end = t.indexOf('</script>');
-		assert.equal(end, t.length - '</script>'.length);
-		const text = t.slice(t.indexOf('>') + 1, end);
+		// a </script in the text would end the element early and leave the rest of the text as other nodes
+		const parsed = parse(head);
+		assert.equal(parsed.children.length, 1);
+		assert.equal(parsed.firstElementChild.tagName, 'SCRIPT');
+		for (const n of parsed.childNodes) if (n.nodeType === 3) assert.equal(n.data.trim(), '');
+		const text = parsed.firstElementChild.textContent;
 		assert.ok(!/<\/script/i.test(text));
 		assert.ok(!text.includes('<!--'));
 	},

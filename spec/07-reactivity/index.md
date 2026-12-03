@@ -17,6 +17,7 @@ Server rendering does not run this machine: on the server, effects do not run, a
 - Reading a signal while a reaction (a derived or an effect) runs records a **dependency** of the reaction on the signal ([[ref:sec-reactivity-tracking]]).
 - Writing a source with a value that is not equal to its current one gives it a new **version** and marks its dependents ([[ref:sec-reactivity-writes]]). Effects that may be affected are **scheduled** in the current **batch**.
 - A batch is **flushed** in a microtask queued by its first write, or synchronously by `flushSync()` ([[ref:sec-reactivity-scheduling]]). The flush re-runs the scheduled effects whose dependencies really changed, in a fixed order.
+- The machine has a few properties that hold for every program, such as that no update is lost; they are stated as requirements in [[ref:sec-reactivity-invariants]].
 
 Execution is single-threaded, as in ECMAScript: abstract operations of this chapter run to completion, interleaved only with user code that they call.
 
@@ -53,6 +54,7 @@ The machine has the following global state. Each field is saved and restored by 
 | ProcessingBatch | a batch or null | The batch being processed by a flush, from the start of its traversal until the end of its user effects (while it commits, writes go to another batch). |
 | ViewBatch | a batch or null | The batch whose commit defers the effects that writes invalidate (step 3 of [[ref:sec-scheduleeffect]]): ProcessingBatch, except that a `flushSync()` called by a user effect does not end it ([[ref:sec-flush]]). |
 | IsFlushingSync | Boolean | Whether a `flushSync()` call is in progress. |
+| FlushCount | integer | The number of FlushBatch operations started so far ([[ref:sec-flushbatch]], [[ref:sec-createeffect]]). Starts at 0. |
 | CollectedEffects | a List of effects or null | While a batch traverses the effect tree, the user effects to run after the traversal. |
 | TraversalUpdates | a List of effects or null | While a batch traverses the effect tree, the effects marked by writes of user code ([[ref:sec-processbatch]]). |
 | EagerBlocks | a List of effects or null | While a user effect of a flush runs, and right after it, the block effects that its writes marked ([[ref:sec-runusereffects]]). |

@@ -2,7 +2,7 @@ import { defineTest } from '#harness';
 
 // ported from svelte/tests/runtime-runes/samples/dynamic-component-transition and dynamic-if-component-transition
 export default defineTest({
-	spec: ['transition.outro.global', 'transition.outro.wait'],
+	spec: ['transition.outro.wait'],
 	description: 'A transition inside a component rendered by svelte:component (also inside an else branch) plays its outro when its own block removes it',
 	kind: 'runtime',
 	ssrHtml: '<h1>Outside</h1><button>Hide</button><h1>Outside</h1><button>Hide</button>',

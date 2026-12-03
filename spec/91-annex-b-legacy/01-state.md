@@ -102,7 +102,7 @@ A binding declared with `let` (or `var`) and then assigned by a reactive stateme
 LegacyEachItemAssign(binding, value)
 1. If the context pattern of b is an identifier, perform ? Set(collection, ToString(i), value, true).
 2. Else, perform ? PutValue on the place in collection[i] that binding was destructured from (for example collection[i].n for the pattern { n }), with value.
-3. Invalidate every legacy state binding (and every implicitly declared reactive binding) that is an element of EachCollectionBindings(b), or of EachCollectionBindings(e) for an each block e that encloses b, as by LegacyMutate.
+3. Invalidate every legacy state binding (and every implicitly declared reactive binding) that is an element of EachCollectionBindings(b), or of EachCollectionBindings(e) for an each block e that encloses b, as by LegacyMutate, and invalidate every prop that is such an element as by a mutation of the prop ([[ref:legacy.props.mutation-unbound]]).
 4. Return value.
 ```
 
@@ -135,7 +135,7 @@ LegacyTemplateDependencies(expression)
 
 The expression is then evaluated as follows: each binding of LegacyTemplateDependencies(expression) is read (with Get, and for props, template bindings, imports, `$$props` and `$$restProps`, by reading every property of the value recursively, so that changes to nested deeply reactive state are dependencies), and then the expression is evaluated with Untrack ([[ref:sec-untrack]]).
 
-- [[req:legacy.template.coarse]] In a marked legacy component, a template expression that contains a call MUST be updated when, and only when, one of its static dependencies changes; state that is read only inside the called function is not a dependency.
+- [[req:legacy.template.coarse]] In a marked legacy component, a template expression that contains a call MUST be updated when, and only when, one of its static dependencies changes; state that is read only inside the called function is not a dependency. The `this` expression of `svelte:component` and of `svelte:element` is an exception: it MUST be evaluated again when one of its static dependencies changes, but whether it is also evaluated again when state read only inside a called function changes is implementation-defined ([[ref:sec-annex-e-legacy]]).
 - [[req:legacy.template.unmarked]] In an unmarked legacy component, a template expression MUST depend on the signals read during its evaluation, as in runes mode (including state read inside called functions).
 
 ## The immutable option {#sec-legacy-immutable}

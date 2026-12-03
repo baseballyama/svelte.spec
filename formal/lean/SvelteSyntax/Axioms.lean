@@ -5,6 +5,8 @@
   order.
 -/
 import SvelteSyntax.Parse
+import SvelteSyntax.BuildFacts
+import SvelteSyntax.Preprocess
 
 open SvelteSyntax SvelteSyntax.Generated
 
@@ -238,3 +240,117 @@ open SvelteSyntax SvelteSyntax.Generated
 
 /-- info: 'SvelteSyntax.parse_fuel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms parse_fuel
+
+-- Shape, Text, Preprocess, Build, BuildFacts: the construction of the abstract syntax
+
+namespace SvelteSyntax.Build
+
+/-- info: 'SvelteSyntax.MatchT.mustHave' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms MatchT.mustHave
+
+/-- info: 'SvelteSyntax.completeL_append' depends on axioms: [propext] -/
+#guard_msgs in #print axioms completeL_append
+
+/-- info: 'SvelteSyntax.completeL_mem' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms completeL_mem
+
+/-- info: 'SvelteSyntax.MatchT.complete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms MatchT.complete
+
+/-- info: 'SvelteSyntax.extOkL_append' depends on axioms: [propext] -/
+#guard_msgs in #print axioms extOkL_append
+
+/-- info: 'SvelteSyntax.MatchT.extLeaves' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms MatchT.extLeaves
+
+/-- info: 'SvelteSyntax.cpsToString_ofValid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms cpsToString_ofValid
+
+/-- info: 'SvelteSyntax.decodeCharRefs_noAmp' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms decodeCharRefs_noAmp
+
+/-- info: 'SvelteSyntax.validateCharRef_lf' does not depend on any axioms -/
+#guard_msgs in #print axioms validateCharRef_lf
+
+/-- info: 'SvelteSyntax.validateCharRef_euro' does not depend on any axioms -/
+#guard_msgs in #print axioms validateCharRef_euro
+
+/-- info: 'SvelteSyntax.angleClose_string' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteSyntax.angleClose_string
+
+/-- info: 'SvelteSyntax.bracketScan_codes' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteSyntax.bracketScan_codes
+
+/-- info: 'SvelteSyntax.utf16ToCps_noSurrogates' depends on axioms: [propext] -/
+#guard_msgs in #print axioms utf16ToCps_noSurrogates
+
+/-- info: 'SvelteSyntax.utf16ToCps_pair' depends on axioms: [propext] -/
+#guard_msgs in #print axioms utf16ToCps_pair
+
+/-- info: 'SvelteSyntax.utf16ToCps_loneTrail' depends on axioms: [propext] -/
+#guard_msgs in #print axioms utf16ToCps_loneTrail
+
+/-- info: 'SvelteSyntax.utf16ToCps_loneLead' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteSyntax.utf16ToCps_loneLead
+
+/-- info: 'SvelteSyntax.preprocess_text' depends on axioms: [propext] -/
+#guard_msgs in #print axioms preprocess_text
+
+/-- info: 'SvelteSyntax.preprocess_bom_once' depends on axioms: [propext] -/
+#guard_msgs in #print axioms preprocess_bom_once
+
+/-- info: 'SvelteSyntax.preprocess_not_elsewhere' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSyntax.preprocess_not_elsewhere
+
+/-- info: 'SvelteSyntax.preprocess_suffix' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms preprocess_suffix
+
+/-- info: 'SvelteSyntax.preprocess_last' depends on axioms: [propext] -/
+#guard_msgs in #print axioms preprocess_last
+
+/-- info: 'SvelteSyntax.Build.req_has' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms req_has
+
+/-- info: 'SvelteSyntax.Build.child_ok' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms child_ok
+
+/-- info: 'SvelteSyntax.Build.size_child' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms size_child
+
+/-- info: 'SvelteSyntax.Build.Ctx.jsOf_within' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSyntax.Build.Ctx.jsOf_within
+
+/-- info: 'SvelteSyntax.Build.reqs_check' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms reqs_check
+
+/-- info: 'SvelteSyntax.Build.reqs_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms reqs_sound
+
+/-- info: 'SvelteSyntax.Build.MatchT.ref_forest' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSyntax.Build.MatchT.ref_forest
+
+/-- info: 'SvelteSyntax.Build.nt_table_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms nt_table_ok
+
+/-- info: 'SvelteSyntax.Build.goal_visible' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms goal_visible
+
+/-- info: 'SvelteSyntax.Build.goal_lt' does not depend on any axioms -/
+#guard_msgs in #print axioms goal_lt
+
+/-- info: 'SvelteSyntax.Build.construct_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms construct_total
+
+/-- info: 'SvelteSyntax.Build.forestOf_some' depends on axioms: [propext] -/
+#guard_msgs in #print axioms forestOf_some
+
+/-- info: 'SvelteSyntax.Build.construct_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms construct_sound
+
+/-- info: 'SvelteSyntax.Build.construct_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms construct_iff
+
+/-- info: 'SvelteSyntax.Build.parseForest_leaves' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms parseForest_leaves
+
+end SvelteSyntax.Build

@@ -1,14 +1,13 @@
 <script>
 	let done = $state(false);
 	$effect(() => {
-		setTimeout(() => {
+		const id = setTimeout(() => {
 			done = true;
-			try {
-				throw new Error('late');
-			} catch (e) {
-				console.log('caught by user code');
-			}
+			const error = new Error('late');
+			error.code = 'spec_user_timeout_error';
+			throw error;
 		});
+		return () => clearTimeout(id);
 	});
 </script>
 

@@ -8,6 +8,6 @@
 <button onclick={() => items.shift()}>remove</button>
 <ul>
 	{#each items as item (item)}
-		<li transition:fly={{ x: 100, y: '2em', duration: 100, easing: linear }}>{item}</li>
+		<li transition:fly={{ x: 100, y: '2em', duration: 120, easing: linear }}>{item}</li>
 	{/each}
 </ul>

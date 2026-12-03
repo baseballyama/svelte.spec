@@ -1,845 +1,800 @@
 #!/usr/bin/env node
 /**
- * Generates conformance tests for server rendering and hydration from the Lean model of
- * Annex D (sec-annex-d-ssr, formal/lean/SvelteSSR).
+ * Generator of conformance tests for server rendering and hydration from the Lean model of
+ * Annex D.7 (spec/93-annex-d-formal/07-ssr.md, formal/lean/SvelteSSR).
  *
- *   node tools/gen-lean-ssr-tests.js [--count N] [--seed S] [--out DIR] [--edge] [--clean]
+ *   node tools/gen-lean-ssr-tests.js [--count N] [--seed S] [--out DIR] [--model "CMD ..."] [--check]
  *
- * For each generated template (a random template of the subset of the model: text runs, regular
- * elements with static, expression, boolean and event attributes, if, each and key blocks), the
- * script writes `main.svelte` and the abstract syntax of its fragment (SvelteCore JSON), with a
- * scope (the props) and a table that maps the text of each expression to a term, and runs
- * `svelte-model ssr` (formal/lean/.lake/build/bin/svelte-model; build it with `lake build` in
- * formal/lean). Only templates that the model reports as admissible (so that the theorems
- * `ssr_parse` and `hydrate_ssr` apply) are kept. Each template also gets a second set of props
- * (the update), drawn from a separate random stream so that the templates of a seed do not
- * depend on it. The test (`kind: 'runtime'`, all three modes) checks:
+ * It enumerates small programs in the subset that the model formalizes, with expressions in the
+ * tiny expression language of formal/lean/SvelteRender/Tiny.lean (the JavaScript oracle of the
+ * executable model): text and expression tags, attributes with `class` and `style` attributes and
+ * directives, SVG and MathML elements, custom elements, if/each (keyed and unkeyed)/key/await
+ * blocks, snippets and render tags, `svelte:element`, `svelte:head`, HTML tags and
+ * `svelte:boundary`. Each program has two steps (two sets of values of its state variables).
  *
- *   - client and hydrate: the DOM, with exact text data, is the DOM that the model mounts, and
- *     clicking each element with a handler logs that handler, in document order;
- *   - client: a second instance mounted with reactive props has the model's DOM, and after the
- *     props change to the update, the model's DOM for the update;
- *   - hydrate: a second instance hydrated, with reactive props, over a copy of the server output
- *     keeps every element of the copy (api.hydrate.adopt) and has the model's DOM; after the
- *     props change to the update it has the model's DOM for the update
- *     (api.hydrate.interactive); and a third instance hydrated with the update over the server
- *     output of the original props has the model's DOM for the update, keeping every element
- *     when the model's hydration of that HTML only claims nodes and repairs texts and attributes
- *     (hydrate.text.repair, hydrate.attribute.repair);
- *   - server: the body equals the server output of the model up to comments and white space
- *     (`ssrHtml`), and parsing the body as HTML gives exactly the mounted DOM (exact text data).
+ * For each program it asks the model (`svelte-model ssr`, one batch) for, in each step: the body
+ * and head HTML of the server output, the DOM that parsing the body yields (comments removed),
+ * the DOM of the client rendering (SvelteRender's `render`), and the hydration of the server
+ * output of step 0 with the values of the step, and whether the hypotheses of the theorems hold
+ * (`hyps`). Theorem `ssr_parse` says that the parsed DOM is the client DOM, and Theorem
+ * `hydrate_ssr` that the hydration of step 0 with step 0 adopts every node, when their hypotheses
+ * hold. The generator checks both conclusions on every program and leaves out (and reports) a
+ * program for which they do not hold; it records in each test whether the hypotheses of
+ * `ssr_parse` and `hydrate_ssr` hold for the program, or which of them fail (for example, the
+ * content of `{@html}` is never serializable, so its programs are outside `ssr_parse`, and only
+ * the model's computed conclusion is checked).
  *
- * The harness also fails a client or hydrate run that emits a runtime warning, at the levels
- * that check warning codes.
+ * The test (tests/suite/90-formal-ssr/<name>/) checks:
+ *   - server: parsing the body as HTML gives the model's DOM, comments aside
+ *     (ssr.output.markers), and the head gives the model's head content;
+ *   - client and hydrate: the DOM is the model's; in hydrate mode the elements are the elements
+ *     of the server output (api.hydrate.adopt) and the head content is not duplicated; after a
+ *     click on a button that assigns the values of step 1, the DOM is the model's DOM of step 1
+ *     (api.hydrate.interactive);
+ *   - hydrate, when the program has no `svelte:head`, the model hydrates without recovery and the
+ *     result is specified (not for a `svelte:element` whose tag differs from the server's): a
+ *     second instance, with the values of step 1, hydrated over a copy of the server output of
+ *     step 0, has the DOM of the model's hydration, and keeps every element when the model's
+ *     hydration creates and removes no block (hydrate.text.repair, hydrate.attribute.repair, the
+ *     block mismatch requirements).
  *
- * --edge writes, instead, hand-written cases at the edges of the specification (carriage
- * returns, a leading line feed in `pre`, boolean attributes) to DIR, which must be given. They
- * are outside the subset that the generated suite covers, some fail against the reference
- * (see sec-annex-d-ssr-simplifications), and they are not part of the suite: generate them into
- * a temporary directory under tests/suite, run them with `node tests/harness/run.js <dir>`, and
- * remove the directory.
+ * Each test is tagged with one requirement of its family that the program exercises (`reqs` of
+ * the family, decided from the values of the steps and the model's output), with
+ * ssr.output.markers and api.hydrate.adopt, which every test checks.
  *
- * --clean removes the previously generated tests (directories whose test.js was written by this
- * script) from DIR before writing.
+ * Everything is deterministic for a given seed. `--model` defaults to
+ * formal/lean/.lake/build/bin/svelte-model (run from formal/lean; build it with `lake build`).
+ * `--check` generates into a temporary directory and compares with the existing tests.
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const MODEL = path.join(ROOT, 'formal/lean/.lake/build/bin/svelte-model');
-const MARK = 'Generated by tools/gen-lean-ssr-tests.js';
+const LEAN = path.join(ROOT, 'formal', 'lean');
 
 const { values: args } = parseArgs({
 	options: {
-		count: { type: 'string', default: '40' },
+		count: { type: 'string', default: '8' },
 		seed: { type: 'string', default: '1' },
-		out: { type: 'string' },
-		edge: { type: 'boolean', default: false },
-		clean: { type: 'boolean', default: false }
+		out: { type: 'string', default: path.join(ROOT, 'tests', 'suite', '90-formal-ssr') },
+		model: { type: 'string', default: path.join(LEAN, '.lake', 'build', 'bin', 'svelte-model') },
+		check: { type: 'boolean', default: false }
 	}
 });
 
-if (args.edge && !args.out) {
-	console.error('--edge needs --out DIR (a temporary directory, not the suite)');
-	process.exit(1);
-}
-const OUT = path.resolve(ROOT, args.out ?? 'tests/suite/90-formal-ssr');
+const PER_FAMILY = Number(args.count);
 
-if (!fs.existsSync(MODEL)) {
-	console.error(`missing ${path.relative(ROOT, MODEL)}: run \`lake build\` in formal/lean first`);
-	process.exit(1);
-}
+// ---------------------------------------------------------------------------------------------
+// Deterministic random numbers (mulberry32), as in tools/gen-lean-tests.js
 
-// ---- random numbers ------------------------------------------------------------------------
-
-function mulberry32(a) {
-	return function () {
-		a |= 0;
-		a = (a + 0x6d2b79f5) | 0;
-		let t = Math.imul(a ^ (a >>> 15), 1 | a);
-		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+function rng(seed) {
+	let a = seed >>> 0;
+	const next = () => {
+		a = (a + 0x6d2b79f5) >>> 0;
+		let t = a;
+		t = Math.imul(t ^ (t >>> 15), t | 1);
+		t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
 		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+	return {
+		int: (lo, hi) => lo + Math.floor(next() * (hi - lo + 1)),
+		pick: (xs) => xs[Math.floor(next() * xs.length)],
+		bool: (p = 0.5) => next() < p,
+		shuffle: (xs) => {
+			const a = xs.slice();
+			for (let i = a.length - 1; i > 0; i--) {
+				const j = Math.floor(next() * (i + 1));
+				[a[i], a[j]] = [a[j], a[i]];
+			}
+			return a;
+		}
 	};
 }
 
-let rand = mulberry32(1);
-const int = (n) => Math.floor(rand() * n);
-const pick = (xs) => xs[int(xs.length)];
-const chance = (p) => rand() < p;
-
-// ---- abstract syntax (SvelteCore JSON) ---------------------------------------------------------
-
-const Z = { start: 0, stop: 0 };
-const js = (text, kind = 'expression') => ({ kind, span: Z, text });
-const astText = (s) => ({ text: { t: { raw: s, data: s, span: Z } } });
-const astExpr = (text) => ({ expressionTag: { t: { expr: js(text), span: Z } } });
-const astElement = (name, attributes, children, isVoid) => ({
-	element: {
-		e: { form: 'regular', name, nameSpan: Z, attributes, children, ending: isVoid ? 'void' : 'endTag', span: Z }
-	}
-});
-const astAttr = (name, value) => ({ attribute: { a: { name, nameSpan: Z, span: Z, value } } });
-
-// ---- the generator's template --------------------------------------------------------------
-
-/**
- * Template nodes:
- *   { k: 'text', s } | { k: 'expr', e } | { k: 'el', name, attrs, children }
- *   { k: 'if', test, cons, alt } | { k: 'each', coll, item, index, body, fallback } | { k: 'key', e, body }
- * Expressions: { text, term } where term is the svelte-model term.
- * Attributes: { name, kind: 'bool' | 'text' | 'expr' | 'concat' | 'event', value }
- */
-
-const TEXT_CHARS = ['a', 'b', 'x', 'Z', '1', '&', '<', '>', '"', "'", 'é', '—', '{', '}', ' ', '\n', '\t', ' '];
-const EDGELESS = TEXT_CHARS.filter((c) => !/\s/.test(c) || c === ' ');
-
-function randomString(maxLen, chars = TEXT_CHARS) {
-	const n = int(maxLen + 1);
-	let s = '';
-	for (let i = 0; i < n; i++) s += pick(chars);
-	return s;
+function hash(s) {
+	let h = 2166136261;
+	for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+	return h >>> 0;
 }
 
-/** A static text without white space at its ends (CleanFragmentNodes leaves it unchanged). */
-function staticText() {
-	let s = pick(EDGELESS.filter((c) => c !== ' '));
-	const n = int(5);
-	for (let i = 0; i < n; i++) s += pick(TEXT_CHARS);
-	return s.replace(/\s+$/, '') + pick(EDGELESS.filter((c) => c !== ' '));
+// ---------------------------------------------------------------------------------------------
+// Values of the state variables. Strings contain characters that server rendering escapes, but
+// no quote or backslash (the tiny language has no escapes in string literals).
+
+const WORDS = ['a', 'x y', 'a<b', 'p&q', '', 'b>c', 'k'];
+
+function lit(v) {
+	if (v === null) return 'null';
+	if (typeof v === 'string') return `'${v}'`;
+	if (Array.isArray(v)) return `[${v.map(lit).join(', ')}]`;
+	if (typeof v === 'object') return `{ ${Object.entries(v).map(([k, x]) => `${k}: ${lit(x)}`).join(', ')} }`;
+	return String(v);
 }
 
-function randomValue(depth = 0) {
-	switch (int(depth > 0 ? 6 : 8)) {
-		case 0:
-		case 1:
-		case 2:
-			return randomString(6);
-		case 3:
-			return int(200) - 50;
-		case 4:
-			return chance(0.5);
-		case 5:
-			return chance(0.5) ? null : undefined;
-		case 6:
-			return [randomValue(1), randomValue(1)];
-		default:
-			return { n: randomValue(1) };
+function value(r, type) {
+	switch (type) {
+		case 'int':
+			return r.int(0, 9);
+		case 'str':
+			return r.pick(WORDS);
+		case 'str?':
+			return r.bool(0.35) ? null : r.pick(WORDS);
+		case 'bool':
+			return r.bool();
+		case 'ints':
+			return r.shuffle([1, 2, 3, 4, 5]).slice(0, r.int(0, 4));
+		case 'objs':
+			return r.shuffle([1, 2, 3, 4, 5]).slice(0, r.int(0, 4)).map((id) => ({ id, t: r.pick(WORDS) }));
+		case 'tag':
+			return r.pick(['div', 'span', 'b', null]);
 	}
+	throw new Error(type);
 }
 
-/** Encodes a static text for the Svelte source (sec-character-references). */
-function encodeText(s) {
-	return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\{/g, '&#123;').replace(/\}/g, '&#125;');
+/** The state variables of every program, with their types. */
+const VARS = { a: 'int', b: 'int', s: 'str', u: 'str?', f: 'bool', xs: 'ints', os: 'objs', tag: 'tag' };
+
+/** Two steps: the second one changes each variable with probability 1/2 (and a list may keep a
+ *  prefix of its items, so that keyed items are retained). */
+function steps(r) {
+	const s0 = {};
+	for (const [k, t] of Object.entries(VARS)) s0[k] = value(r, t);
+	const s1 = { ...s0 };
+	for (const [k, t] of Object.entries(VARS)) if (r.bool()) s1[k] = value(r, t);
+	if (r.bool(0.4) && s0.xs.length) s1.xs = [...s0.xs.slice(0, r.int(0, s0.xs.length)), ...r.shuffle([6, 7, 8]).slice(0, r.int(0, 2))];
+	return [s0, s1];
 }
-function encodeAttr(s) {
-	return encodeText(s).replace(/"/g, '&quot;');
-}
 
-class Gen {
-	constructor() {
-		this.props = {};
-		this.propNames = [];
-		this.handlers = 0;
-		this.exprs = {};
-		this.scopes = [];
-		this.features = new Set();
-		this.regens = [];
-	}
+// ---------------------------------------------------------------------------------------------
+// Expressions of the tiny language
 
-	/** A prop with an initial value; `regen` draws the value of the update (default: unchanged). */
-	prop(value, regen = () => value) {
-		const name = `v${this.propNames.length}`;
-		this.propNames.push(name);
-		this.regens.push(regen);
-		if (value !== undefined) this.props[name] = value;
-		return { text: name, term: { var: name } };
-	}
+// The client model renders an attribute other than `data-*` and `aria-*` only for a String value
+// (formal/lean/SvelteRender/Attrs.lean, `attrStringV`), so attribute expressions are Strings.
+const intExpr = (r) => r.pick(['a', 'b', 'a + 1', 'b * 2', 'a % 3', 'xs.length']);
+const strExpr = (r) => r.pick(['s', "s + '!'", "a > 4 ? 'big' : 'small'", "'k'", 's']);
+const boolExpr = (r) => r.pick(['f', '!f', 'a > 4', 'b % 2 === 0']);
+const textExpr = (r) => r.pick([intExpr, strExpr, strExpr, boolExpr])(r);
 
-	literal(value) {
-		const text = JSON.stringify(value);
-		this.features.add('literal');
-		return { text, term: { lit: value } };
-	}
+// ---------------------------------------------------------------------------------------------
+// Programs: an internal tree, printed both as Svelte source and as SvelteCore abstract syntax
+// (the same forms as tools/gen-lean-tests.js)
 
-	/** An expression that reads a value: a prop, a literal, or an item of an enclosing each block. */
-	valueExpr() {
-		const r = int(10);
-		if (this.scopes.length > 0 && r < 4) {
-			const s = pick(this.scopes);
-			if (r === 0 && s.index) return { text: s.index, term: { var: s.index } };
-			if (s.objects && r < 3) return { text: `${s.item}.n`, term: { member: [{ var: s.item }, 'n'] } };
-			return { text: s.item, term: { var: s.item } };
-		}
-		if (r < 6) return this.prop(randomValue(), () => randomValue());
-		const v = randomValue(1);
-		return v === undefined || (typeof v === 'number' && v < 0) ? this.prop(v, () => randomValue(1)) : this.literal(v);
-	}
+const SP = { start: 0, stop: 0 };
+const J = (text, kind = 'expression') => ({ kind, span: SP, text });
 
-	handler() {
-		const id = this.handlers++;
-		this.features.add('event');
-		return { text: `h${id}`, term: { lit: { $fn: id } } };
-	}
-
-	attrs(name) {
-		const out = [];
-		const used = new Set();
-		const add = (a) => {
-			if (!used.has(a.name)) {
-				used.add(a.name);
-				out.push(a);
-			}
-		};
-		if (name === 'input') {
-			add({ name: 'type', kind: 'text', value: 'text' });
-			for (const b of ['disabled', 'required', 'readonly']) {
-				if (chance(0.4)) {
-					this.features.add('boolean');
-					const values = [true, false, 0, 1, 'x', null, undefined];
-					add({ name: b, kind: 'expr', value: this.prop(pick(values), () => pick(values)) });
-				}
-			}
-			if (chance(0.3)) add({ name: 'name', kind: 'expr', value: this.valueExpr() });
-			return out;
-		}
-		const n = int(3);
-		for (let i = 0; i < n; i++) {
-			switch (int(6)) {
-				case 0:
-					add({ name: 'title', kind: 'expr', value: this.valueExpr() });
-					break;
-				case 1:
-					add({ name: 'data-s', kind: 'text', value: staticText() });
-					break;
-				case 2:
-					add({ name: 'data-c', kind: 'concat', value: [staticText(), this.valueExpr(), staticText()] });
-					break;
-				case 3:
-					add({ name: 'aria-label', kind: 'expr', value: this.valueExpr() });
-					break;
-				case 4:
-					add({ name: 'id', kind: 'expr', value: this.valueExpr() });
-					break;
-				default:
-					add({ name: 'lang', kind: 'text', value: 'en' });
-			}
-		}
-		for (const a of out) if (a.kind === 'expr' || a.kind === 'concat') this.features.add('attr');
-		return out;
-	}
-
-	run() {
-		const parts = [];
-		const n = 1 + int(3);
-		for (let i = 0; i < n; i++) {
-			if (chance(0.5)) parts.push({ k: 'text', s: staticText() });
-			else parts.push({ k: 'expr', e: this.valueExpr() });
-		}
-		// merge adjacent static texts, as the parser does
-		const merged = [];
-		for (const p of parts) {
-			const last = merged[merged.length - 1];
-			if (p.k === 'text' && last?.k === 'text') last.s += p.s;
-			else merged.push(p);
-		}
-		return merged;
-	}
-
-	fragment(depth, { leafOnly = false } = {}) {
-		const nodes = [];
-		const n = 1 + int(depth > 0 ? 3 : 2);
-		let lastRun = false;
-		for (let i = 0; i < n; i++) {
-			const r = depth <= 0 || leafOnly ? 0 : int(10);
-			if (r < 3 && !lastRun) {
-				nodes.push(...this.run());
-				lastRun = true;
-				continue;
-			}
-			lastRun = false;
-			if (r < 6) nodes.push(this.element(depth));
-			else if (r < 8) nodes.push(this.ifBlock(depth));
-			else if (r < 9) nodes.push(this.eachBlock(depth));
-			else nodes.push(this.keyBlock(depth));
-		}
-		if (nodes.length === 0) nodes.push(...this.run());
-		return nodes;
-	}
-
-	element(depth) {
-		const r = int(20);
-		if (r === 0) {
-			this.features.add('void');
-			return { k: 'el', name: 'br', attrs: [], children: [] };
-		}
-		if (r === 1) {
-			this.features.add('void');
-			return { k: 'el', name: 'input', attrs: this.attrs('input'), children: [] };
-		}
-		if (r === 2) {
-			this.features.add('void');
-			return { k: 'el', name: 'img', attrs: [{ name: 'alt', kind: 'expr', value: this.valueExpr() }], children: [] };
-		}
-		if (r === 3) {
-			// a style element at the top level of the template is the component's style sheet
-			// (sec-nested-style-elements), so it is always nested in an element
-			this.features.add('raw');
-			const style = { k: 'el', name: 'style', attrs: [], children: [{ k: 'text', s: pick(['.a{color:red}', 'b{margin:0}']) }], raw: true };
-			return { k: 'el', name: 'div', attrs: [], children: [style] };
-		}
-		if (r === 4) {
-			this.features.add('pre');
-			const children = [{ k: 'text', s: pick(['x', 'y z', 'p\n q']) }, ...this.fragment(depth - 1, { leafOnly: true })];
-			return { k: 'el', name: 'pre', attrs: [], children: mergeRuns(children) };
-		}
-		if (r < 8) {
-			// a clickable leaf with a handler
+function avalAst(v) {
+	switch (v.t) {
+		case 'str':
+			return { chunks: { quote: 'double', chunks: [{ text: { raw: v.s, data: v.s, span: SP } }] } };
+		case 'expr':
+			return { expression: { expr: J(v.e), shorthand: false, span: SP } };
+		case 'concat':
 			return {
-				k: 'el',
-				name: 'span',
-				attrs: [{ name: 'data-l', kind: 'text', value: 'h' }, { name: 'onclick', kind: 'event', value: this.handler() }],
-				children: this.run()
+				chunks: {
+					quote: 'double',
+					chunks: v.parts.map((p) =>
+						'e' in p ? { expression: { expr: J(p.e), span: SP } } : { text: { raw: p.s, data: p.s, span: SP } }
+					)
+				}
 			};
-		}
-		const name = pick(['div', 'span', 'section', 'em', 'strong', 'b', 'i', 'code', 'small', 'label', 'article', 'mark']);
-		return { k: 'el', name, attrs: this.attrs(name), children: this.fragment(depth - 1) };
 	}
-
-	ifBlock(depth) {
-		this.features.add('if');
-		const test = this.valueExpr();
-		const cons = this.fragment(depth - 1);
-		const alt = chance(0.6) ? this.fragment(depth - 1) : null;
-		return { k: 'if', test, cons, alt };
-	}
-
-	eachBlock(depth) {
-		this.features.add('each');
-		const d = this.scopes.length;
-		const item = `it${d}`;
-		const index = chance(0.5) ? `i${d}` : null;
-		const len = int(4);
-		let coll;
-		let objects = false;
-		const r = int(6);
-		const objectsOf = () => Array.from({ length: int(4) }, () => ({ n: randomValue(1) }));
-		const valuesOf = () => Array.from({ length: int(4) }, () => randomValue(1));
-		// the update of a collection keeps its kind of items, so that `it.n` stays readable
-		const nullishOr = (f) => () => (chance(0.2) ? pick([null, undefined]) : f());
-		if (r === 0) coll = this.prop(pick([null, undefined]), nullishOr(valuesOf));
-		else if (r === 1) coll = this.prop(randomString(3, ['a', 'b', '<']), nullishOr(() => randomString(3, ['a', 'b', '<'])));
-		else if (r < 4) {
-			objects = true;
-			coll = this.prop(Array.from({ length: len }, () => ({ n: randomValue(1) })), nullishOr(objectsOf));
-		} else coll = this.prop(Array.from({ length: len }, () => randomValue(1)), nullishOr(valuesOf));
-		this.scopes.push({ item, index, objects });
-		const body = this.fragment(depth - 1);
-		this.scopes.pop();
-		const fallback = chance(0.5) ? this.fragment(depth - 1) : null;
-		return { k: 'each', coll, item, index, body, fallback };
-	}
-
-	keyBlock(depth) {
-		this.features.add('key');
-		return { k: 'key', e: this.valueExpr(), body: this.fragment(depth - 1) };
-	}
+	throw new Error(v.t);
 }
 
-function mergeRuns(nodes) {
-	const out = [];
-	for (const n of nodes) {
-		const last = out[out.length - 1];
-		if (n.k === 'text' && last?.k === 'text') last.s += n.s;
-		else out.push(n);
+function avalSrc(v) {
+	switch (v.t) {
+		case 'str':
+			return `="${v.s}"`;
+		case 'expr':
+			return `={${v.e}}`;
+		case 'concat':
+			return `="${v.parts.map((p) => ('e' in p ? `{${p.e}}` : p.s)).join('')}"`;
 	}
-	return out;
+	throw new Error(v.t);
 }
 
-// ---- printing ---------------------------------------------------------------------------------
+function attrAst(a) {
+	if (a.t === 'attr') return { attribute: { a: { name: a.name, nameSpan: SP, value: avalAst(a.v), span: SP } } };
+	const kind = a.t === 'class' ? 'class_' : 'style';
+	return { directive: { d: { kind, name: a.name, modifiers: [], value: a.v ? avalAst(a.v) : null, nameSpan: SP, span: SP } } };
+}
 
-function sourceOf(nodes, exprs) {
-	let out = '';
-	for (const n of nodes) {
-		switch (n.k) {
-			case 'text':
-				out += n.raw ? n.s : encodeText(n.s);
-				break;
-			case 'expr':
-				exprs[n.e.text] = n.e.term;
-				out += `{${n.e.text}}`;
-				break;
-			case 'el': {
-				let attrs = '';
-				for (const a of n.attrs) {
-					if (a.kind === 'bool') attrs += ` ${a.name}`;
-					else if (a.kind === 'text') attrs += ` ${a.name}="${encodeAttr(a.value)}"`;
-					else if (a.kind === 'expr' || a.kind === 'event') {
-						exprs[a.value.text] = a.value.term;
-						attrs += ` ${a.name}={${a.value.text}}`;
-					} else {
-						attrs += ` ${a.name}="`;
-						for (const p of a.value) {
-							if (typeof p === 'string') attrs += encodeAttr(p);
-							else {
-								exprs[p.text] = p.term;
-								attrs += `{${p.text}}`;
-							}
-						}
-						attrs += '"';
+function attrSrc(a) {
+	if (a.t === 'attr') return ` ${a.name}${avalSrc(a.v)}`;
+	return ` ${a.t === 'class' ? 'class' : 'style'}:${a.name}${a.v ? avalSrc(a.v) : ''}`;
+}
+
+/** Void elements, written with `/>` (sec-void-elements). */
+const VOID = ['meta', 'br', 'hr', 'img'];
+
+const ast = (nodes) => nodes.map(nodeAst);
+
+function elAst(form, name, attrs, kids) {
+	const ending = VOID.includes(name) ? 'selfClosing' : 'endTag';
+	return { element: { e: { form, name, nameSpan: SP, attributes: attrs, children: ast(kids), ending, span: SP } } };
+}
+
+function nodeAst(n) {
+	switch (n.t) {
+		case 'text':
+			return { text: { t: { raw: n.s, data: n.s, span: SP } } };
+		case 'expr':
+			return { expressionTag: { t: { expr: J(n.e), span: SP } } };
+		case 'html':
+			return { htmlTag: { t: { expr: J(n.e), span: SP } } };
+		case 'el':
+			return elAst('regular', n.name, n.attrs.map(attrAst), n.kids);
+		case 'dyn':
+			return elAst({ special: { kind: 'element' } }, 'svelte:element', [attrAst({ t: 'attr', name: 'this', v: { t: 'expr', e: n.tag } }), ...n.attrs.map(attrAst)], n.kids);
+		case 'head':
+			return elAst({ special: { kind: 'head' } }, 'svelte:head', [], n.kids);
+		case 'boundary':
+			return elAst({ special: { kind: 'boundary' } }, 'svelte:boundary', [], n.kids);
+		case 'if':
+			return {
+				ifBlock: {
+					b: { branches: n.branches.map((b) => ({ test: J(b.test), body: ast(b.kids), span: SP })), alternate: n.alt ? ast(n.alt) : null, span: SP }
+				}
+			};
+		case 'each':
+			return {
+				eachBlock: {
+					b: {
+						expression: J(n.coll),
+						context: J(n.ctx, 'pattern'),
+						index: n.idx ? { name: n.idx, span: SP } : null,
+						key: n.key ? J(n.key) : null,
+						body: ast(n.kids),
+						fallback: n.fb ? ast(n.fb) : null,
+						span: SP
 					}
 				}
-				const isVoid = ['br', 'input', 'img'].includes(n.name);
-				if (isVoid) out += `<${n.name}${attrs} />`;
-				else {
-					const inner = n.raw ? n.children.map((c) => c.s).join('') : sourceOf(n.children, exprs);
-					out += `<${n.name}${attrs}>${inner}</${n.name}>`;
-				}
-				break;
-			}
-			case 'if':
-				exprs[n.test.text] = n.test.term;
-				out += `{#if ${n.test.text}}${sourceOf(n.cons, exprs)}`;
-				if (n.alt) out += `{:else}${sourceOf(n.alt, exprs)}`;
-				out += '{/if}';
-				break;
-			case 'each':
-				exprs[n.coll.text] = n.coll.term;
-				out += `{#each ${n.coll.text} as ${n.item}${n.index ? `, ${n.index}` : ''}}${sourceOf(n.body, exprs)}`;
-				if (n.fallback) out += `{:else}${sourceOf(n.fallback, exprs)}`;
-				out += '{/each}';
-				break;
-			case 'key':
-				exprs[n.e.text] = n.e.term;
-				out += `{#key ${n.e.text}}${sourceOf(n.body, exprs)}{/key}`;
-				break;
-		}
-	}
-	return out;
-}
-
-function astOf(nodes) {
-	return nodes.map((n) => {
-		switch (n.k) {
-			case 'text':
-				return astText(n.s);
-			case 'expr':
-				return astExpr(n.e.text);
-			case 'el': {
-				const attributes = n.attrs.map((a) => {
-					if (a.kind === 'bool') return astAttr(a.name, 'boolean');
-					if (a.kind === 'text')
-						return astAttr(a.name, { chunks: { quote: 'double', chunks: [{ text: { raw: a.value, data: a.value, span: Z } }] } });
-					if (a.kind === 'expr' || a.kind === 'event')
-						return astAttr(a.name, { expression: { expr: js(a.value.text), shorthand: false, span: Z } });
-					return astAttr(a.name, {
-						chunks: {
-							quote: 'double',
-							chunks: a.value.map((p) =>
-								typeof p === 'string' ? { text: { raw: p, data: p, span: Z } } : { expression: { expr: js(p.text), span: Z } }
-							)
-						}
-					});
-				});
-				return astElement(n.name, attributes, astOf(n.children), ['br', 'input', 'img'].includes(n.name));
-			}
-			case 'if':
-				return { ifBlock: { b: { branches: [{ test: js(n.test.text), body: astOf(n.cons), span: Z }], alternate: n.alt ? astOf(n.alt) : null, span: Z } } };
-			case 'each':
-				return {
-					eachBlock: {
-						b: {
-							expression: js(n.coll.text),
-							context: js(n.item, 'pattern'),
-							index: n.index ? { name: n.index, span: Z } : null,
-							key: null,
-							body: astOf(n.body),
-							fallback: n.fallback ? astOf(n.fallback) : null,
-							span: Z
-						}
+			};
+		case 'key':
+			return { keyBlock: { b: { expression: J(n.e), body: ast(n.kids), span: SP } } };
+		case 'await':
+			return {
+				awaitBlock: {
+					b: {
+						expression: J(n.e),
+						pending: null,
+						thenClause: { pattern: J(n.pat, 'pattern'), body: ast(n.kids), inOpeningTag: true, span: SP },
+						catchClause: null,
+						span: SP
 					}
-				};
-			case 'key':
-				return { keyBlock: { b: { expression: js(n.e.text), body: astOf(n.body), span: Z } } };
-		}
-	});
-}
-
-function scopeValue(v) {
-	if (v === undefined) return { $undefined: true };
-	if (Array.isArray(v)) return v.map(scopeValue);
-	if (v && typeof v === 'object' && !('$fn' in v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, scopeValue(x)]));
-	return v;
-}
-
-function termJson(t) {
-	if ('lit' in t) return { lit: scopeValue(t.lit) };
-	if ('member' in t) return { member: [termJson(t.member[0]), t.member[1]] };
-	return t;
-}
-
-// ---- the model --------------------------------------------------------------------------------
-
-function runModel(command, input) {
-	const out = execFileSync(MODEL, [command], { input: JSON.stringify(input), encoding: 'utf8' });
-	return JSON.parse(out);
-}
-
-/** The canonical form of a model DOM: comments and empty texts removed, adjacent texts merged,
- * attributes sorted, listeners removed (the same function runs in the tests). */
-function canonModel(nodes) {
-	const out = [];
-	for (const n of nodes) {
-		if (n[0] === '#comment') continue;
-		if (n[0] === '#text') {
-			if (n[1] === '') continue;
-			if (typeof out[out.length - 1] === 'string') out[out.length - 1] += n[1];
-			else out.push(n[1]);
-			continue;
-		}
-		const attrs = Object.fromEntries(Object.entries(n[1]).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
-		out.push([n[0], attrs, canonModel(n[3])]);
+				}
+			};
+		case 'snippet':
+			return { snippetBlock: { b: { name: { name: n.name, span: SP }, typeParameters: null, parameters: J(n.params, 'parameters'), body: ast(n.kids), span: SP } } };
+		case 'render':
+			return { renderTag: { t: { expr: J(n.call), span: SP } } };
 	}
-	return out;
+	throw new Error(n.t);
 }
 
-function handlersOf(nodes, out = []) {
-	for (const n of nodes) {
-		if (n[0] === '#text' || n[0] === '#comment') continue;
-		for (const l of n[2]) out.push(`h${l.handler.$fn}`);
-		handlersOf(n[3], out);
+const src = (nodes) => nodes.map(nodeSrc).join('');
+
+function nodeSrc(n) {
+	const attrs = (n.attrs ?? []).map(attrSrc).join('');
+	switch (n.t) {
+		case 'text':
+			return n.s;
+		case 'expr':
+			return `{${n.e}}`;
+		case 'html':
+			return `{@html ${n.e}}`;
+		case 'el':
+			return VOID.includes(n.name) ? `<${n.name}${attrs} />` : `<${n.name}${attrs}>${src(n.kids)}</${n.name}>`;
+		case 'dyn':
+			return `<svelte:element this={${n.tag}}${attrs}>${src(n.kids)}</svelte:element>`;
+		case 'head':
+			return `<svelte:head>${src(n.kids)}</svelte:head>`;
+		case 'boundary':
+			return `<svelte:boundary>${src(n.kids)}</svelte:boundary>`;
+		case 'if':
+			return n.branches.map((b, i) => `{${i === 0 ? '#if' : ':else if'} ${b.test}}${src(b.kids)}`).join('') + (n.alt ? `{:else}${src(n.alt)}` : '') + '{/if}';
+		case 'each':
+			return `{#each ${n.coll} as ${n.ctx}${n.idx ? `, ${n.idx}` : ''}${n.key ? ` (${n.key})` : ''}}${src(n.kids)}${n.fb ? `{:else}${src(n.fb)}` : ''}{/each}`;
+		case 'key':
+			return `{#key ${n.e}}${src(n.kids)}{/key}`;
+		case 'await':
+			return `{#await ${n.e} then ${n.pat}}${src(n.kids)}{/await}`;
+		case 'snippet':
+			return `{#snippet ${n.name}(${n.params})}${src(n.kids)}{/snippet}`;
+		case 'render':
+			return `{@render ${n.call}}`;
 	}
-	return out;
+	throw new Error(n.t);
 }
 
-const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
-const esc = (s, attr) => {
-	const t = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\r/g, '&#13;');
-	return attr ? t.replace(/"/g, '&quot;') : t;
+const el = (name, attrs, kids) => ({ t: 'el', name, attrs, kids });
+const text = (s) => ({ t: 'text', s });
+const expr = (e) => ({ t: 'expr', e });
+const attr = (name, v) => ({ t: 'attr', name, v });
+const ex = (e) => ({ t: 'expr', e });
+
+/** A small fragment: elements, text and expression tags. */
+function leaf(r, depth = 0) {
+	const k = r.int(0, depth > 1 ? 2 : 3);
+	if (k === 0) return [expr(textExpr(r))];
+	if (k === 1) return [text(r.pick(['x', 'y z', 'w: '])), expr(textExpr(r))];
+	if (k === 2) return [el(r.pick(['span', 'b', 'i']), [], [expr(textExpr(r))])];
+	return [el('div', r.bool() ? [attr('data-v', ex(textExpr(r)))] : [], leaf(r, depth + 1))];
+}
+
+// ---------------------------------------------------------------------------------------------
+// What a program exercises
+
+/** The value of a tiny-language expression (which is also JavaScript) in the values of a step. */
+function ev(e, st) {
+	return new Function(...Object.keys(st), `return (${e});`)(...Object.values(st));
+}
+const anyStep = (p, f) => p.steps.some((st) => f(st));
+const hasEsc = (v) => typeof v === 'string' && /[&<>]/.test(v);
+/** Whether the model's hydration of the server output of step 0 with step 1 has an action. */
+const repairs = (res, kind) => res.steps[1].hydrated.outcome === 'hydrated' && res.steps[1].hydrated.actions.includes(kind);
+/** Whether it creates or removes a block. */
+const creates = (res) =>
+	res.steps[1].hydrated.outcome === 'hydrated' && res.steps[1].hydrated.actions.some((a) => a === 'createBlock' || (a && a.remove !== undefined));
+
+// ---------------------------------------------------------------------------------------------
+// Program families. Each returns { reqs, desc, nodes, head?, specials?, adjust?, noRepair? }
+// (`adjust` changes the steps so that the second one exercises a hydration mismatch more often;
+// `noRepair` tells when the hydration of the server output of step 0 with step 1 is not checked) (`specials`: special
+// elements at the top level of the component, outside the <output> element); `reqs` are candidate requirement
+// ids with a predicate on the program and the model's result (or `true`); a candidate marked
+// 'fallback' is chosen only when no other one holds.
+
+const families = {
+	text(r) {
+		const nodes = [];
+		const n = r.int(1, 3);
+		for (let i = 0; i < n; i++)
+			nodes.push(el(r.pick(['p', 'span']), [], [text(r.pick(['n: ', 'v ', ''])), expr(r.pick(['s', 'u', textExpr(r)])), ...(r.bool() ? [text(' / '), expr(textExpr(r))] : [])]));
+		if (r.bool(0.4)) nodes.push(expr(r.pick(['u', 's'])));
+		return {
+			reqs: [
+				['text.server.escape', (p) => anyStep(p, (st) => hasEsc(st.s) || hasEsc(st.u))],
+				['markup.expression-tag.server', true],
+				['hydrate.text.repair', (p, res) => repairs(res, 'setText')]
+			],
+			desc: 'Expression tags: the server output, the hydrated DOM and its text repairs are those of the model',
+			nodes
+		};
+	},
+	attrs(r) {
+		const attrs = [];
+		if (r.bool(0.7)) attrs.push(attr('title', ex(r.pick(['u', 's', 'f ? s : null']))));
+		if (r.bool(0.6)) attrs.push(attr('data-x', r.bool() ? ex(strExpr(r)) : { t: 'concat', parts: [{ s: 'n' }, { e: 'a' }, { s: '-' }, { e: 's' }] }));
+		if (r.bool(0.5)) attrs.push(attr('class', r.bool() ? ex(r.pick(['s', "f ? 'on x' : 'off'"])) : { t: 'concat', parts: [{ s: 'k ' }, { e: 's' }] }));
+		if (r.bool(0.5)) attrs.push({ t: 'class', name: r.pick(['on', 'big']), v: ex(boolExpr(r)) });
+		if (r.bool(0.4)) attrs.push(attr('style', { t: 'concat', parts: [{ s: 'width: ' }, { e: 'a' }, { s: 'px' }] }));
+		if (r.bool(0.4)) attrs.push({ t: 'style', name: 'color', v: ex("f ? 'red' : null") });
+		if (!attrs.length) attrs.push(attr('title', ex('s')));
+		const names = new Set(attrs.map((a) => a.t + ':' + a.name));
+		const title = attrs.find((a) => a.t === 'attr' && a.name === 'title');
+		return {
+			reqs: [
+				['attr.server.nullish', (p) => !!title && anyStep(p, (st) => ev(title.v.e, st) == null)],
+				['attr.server.escape', (p, res) => /&amp;|&quot;/.test(res.steps.map((s) => s.body).join(''))],
+				['class.server', () => names.has('class:on') || names.has('class:big')],
+				['style.server', () => names.has('style:color')],
+				['hydrate.attribute.repair', (p, res) => repairs(res, 'setAttr') || repairs(res, 'removeAttr')],
+				['attr.server.serialize', true, 'fallback']
+			],
+			desc: 'Attributes, class and style: the server output, the hydrated DOM and its attribute repairs are those of the model',
+			nodes: [el('div', attrs, leaf(r, 1))]
+		};
+	},
+	if(r) {
+		const test = r.pick(['f', '!f', boolExpr(r)]);
+		const elif = r.bool(0.4);
+		return {
+			reqs: [
+				['if.hydrate.mismatch', (p, res) => creates(res)],
+				['if.server', true]
+			],
+			desc: 'If blocks: the server output and the hydration of the server output of another branch are those of the model',
+			adjust: (st, r) => {
+				if (r.bool(0.6)) st[1].f = !st[0].f;
+			},
+			nodes: [el('div', [], [{ t: 'if', branches: [{ test, kids: leaf(r) }, ...(elif ? [{ test: 'a > 4', kids: [el('i', [], [expr('a')])] }] : [])], alt: r.bool(0.7) ? leaf(r) : null }])]
+		};
+	},
+	each(r) {
+		const objs = r.bool();
+		const keyed = r.bool();
+		const fb = r.bool() ? [el('p', [], [text('none')])] : null;
+		const node = objs
+			? { t: 'each', coll: 'os', ctx: 'o', idx: r.bool(0.3) ? 'i' : null, key: keyed ? 'o.id' : null, kids: [el('li', [attr('data-id', ex('o.id'))], [expr('o.t')])], fb }
+			: { t: 'each', coll: 'xs', ctx: 'x', idx: null, key: keyed ? 'x' : null, kids: [el('li', [], [expr('x'), ...(r.bool() ? [text(':'), expr('a')] : [])])], fb };
+		const coll = node.coll;
+		return {
+			reqs: [
+				['each.hydrate.count', (p) => p.steps[0][coll].length > 0 && p.steps[1][coll].length > 0 && p.steps[0][coll].length !== p.steps[1][coll].length],
+				['each.hydrate.mismatch', (p) => (p.steps[0][coll].length === 0) !== (p.steps[1][coll].length === 0)],
+				['each.server.key', () => keyed],
+				['each.server', true]
+			],
+			desc: 'Each blocks: the server output and the hydration of the server output of other items are those of the model',
+			adjust: (st, r) => {
+				if (r.bool(0.5)) st[1][coll] = coll === 'xs' ? value(r, 'ints') : value(r, 'objs');
+			},
+			nodes: [el('ul', [], [node])]
+		};
+	},
+	keyAwait(r) {
+		const isKey = r.bool();
+		return {
+			reqs: isKey ? [['key.server', true]] : [['await.server.value', true]],
+			desc: isKey
+				? 'Key blocks: the server output and its hydration are those of the model'
+				: 'Await blocks with a value that is not a thenable: the server output and its hydration are those of the model',
+			nodes: [
+				el('div', [], [
+					isKey
+						? { t: 'key', e: r.pick(['a', 's', 'f']), kids: leaf(r) }
+						: { t: 'await', e: r.pick(['s', 'a', 'xs']), pat: 'v', kids: [el('span', [], [expr(r.pick(['v', "v + ''"]))])] }
+				])
+			]
+		};
+	},
+	ns(r) {
+		const svg = el('svg', [attr('width', ex("a + 10 + ''"))], [
+			el('g', [attr('fill', ex(r.pick(['s', "f ? 'red' : 'blue'"])))], [el('circle', [attr('r', ex("a + ''"))], [])]),
+			...(r.bool(0.7) ? [el('foreignObject', [], [el('div', [], [expr(textExpr(r))])])] : []),
+			...(r.bool() ? [el('text', [], [expr('s')])] : [])
+		]);
+		const math = el('math', [], [el('mi', [], [expr(r.pick(['a', 's']))]), ...(r.bool() ? [el('mn', [], [expr('b')])] : [])]);
+		return {
+			reqs: [['ns.server-case', true]],
+			desc: 'SVG and MathML elements: the server output, parsed in the namespaces of the HTML parser, is the DOM of the model',
+			nodes: r.bool(0.7) ? [svg, ...(r.bool() ? [math] : [])] : [math]
+		};
+	},
+	custom(r) {
+		return {
+			reqs: [['markup.element.server', true]],
+			desc: 'Custom elements (not defined) with data attributes: the server output and its hydration are those of the model',
+			nodes: [el(r.pick(['my-el', 'x-box']), [attr('data-a', ex('s')), ...(r.bool() ? [attr('data-n', ex(intExpr(r)))] : [])], leaf(r, 1))]
+		};
+	},
+	snippet(r) {
+		const two = r.bool();
+		return {
+			reqs: [
+				['render.server', true],
+				['snippet.server', true]
+			],
+			desc: 'Snippets and render tags: the server output and its hydration are those of the model',
+			nodes: [
+				{ t: 'snippet', name: 'row', params: 'p', kids: [el('span', [], [expr('p')]), ...(r.bool() ? [text('-'), expr('s')] : [])] },
+				el('div', [], [{ t: 'render', call: `row(${textExpr(r)})` }, ...(two ? [{ t: 'render', call: `row(${intExpr(r)})` }] : [])]),
+				...(r.bool(0.4) ? [{ t: 'if', branches: [{ test: 'f', kids: [{ t: 'render', call: 'row(a)' }] }], alt: null }] : [])
+			]
+		};
+	},
+	element(r) {
+		return {
+			reqs: [
+				['svelte-element.hydrate', (p) => p.steps[0].tag !== null],
+				['svelte-element.server', true]
+			],
+			desc: 'svelte:element: the server output and its hydration are those of the model',
+			adjust: (st, r) => {
+				if (r.bool(0.5)) st[1].tag = r.pick(['div', 'span', 'b', null].filter((t) => t !== st[0].tag));
+			},
+			// hydrating the element of another tag is implementation-defined (Annex E, 16-special-elements)
+			noRepair: (st) => st[0].tag !== st[1].tag,
+			nodes: [el('div', [], [{ t: 'dyn', tag: 'tag', attrs: [attr('data-a', ex(strExpr(r)))], kids: leaf(r, 1) }])]
+		};
+	},
+	head(r) {
+		const metas = [el('meta', [attr('data-gen', { t: 'str', s: 'a' }), attr('content', ex(strExpr(r)))], [])];
+		if (r.bool()) metas.push(el('meta', [attr('data-gen', { t: 'str', s: 'b' }), attr('name', ex('u'))], []));
+		const inIf = r.bool(0.3);
+		return {
+			head: true,
+			reqs: [
+				['svelte-head.hydrate', true],
+				['svelte-head.server', true]
+			],
+			desc: 'svelte:head: the head output, the head content after hydration (not duplicated) and its updates are those of the model',
+			specials: [{ t: 'head', kids: inIf ? [{ t: 'if', branches: [{ test: 'f', kids: metas }], alt: [el('meta', [attr('data-gen', { t: 'str', s: 'c' })], [])] }] : metas }],
+			nodes: leaf(r)
+		};
+	},
+	html(r) {
+		const v = r.pick(["'<i>k</i>'", "'a b'", "'<b>x</b>y'", "f ? '<i>k</i>' : 'p q'", "'<span>n</span>'"]);
+		return {
+			reqs: [
+				['hydrate.html.kept', (p) => ev(v, p.steps[0]) !== ev(v, p.steps[1])],
+				['html-tag.server', true]
+			],
+			desc: 'HTML tags: the server output is the value, and hydration keeps it',
+			adjust: (st, r) => {
+				if (r.bool(0.6)) st[1].f = !st[0].f;
+			},
+			nodes: [el('div', [], r.bool() ? [{ t: 'html', e: v }] : [text('['), { t: 'html', e: v }, text(']')])]
+		};
+	},
+	boundary(r) {
+		return {
+			reqs: [['svelte-boundary.server.content', true]],
+			desc: 'svelte:boundary without pending: the server output is its content',
+			nodes: [{ t: 'boundary', kids: [el('section', [], leaf(r))] }]
+		};
+	}
 };
-function htmlOf(nodes) {
-	let out = '';
-	for (const n of nodes) {
-		if (n[0] === '#comment') continue;
-		if (n[0] === '#text') {
-			out += esc(n[1], false);
-			continue;
-		}
-		const attrs = Object.entries(n[1]).map(([k, v]) => ` ${k}="${esc(v, true)}"`).join('');
-		out += `<${n[0]}${attrs}>`;
-		if (VOID.has(n[0])) continue;
-		out += n[0] === 'style' || n[0] === 'script' ? n[3].map((c) => c[1]).join('') : htmlOf(n[3]);
-		out += `</${n[0]}>`;
-	}
-	return out;
+
+function chooseReq(prog, res) {
+	const holds = (p) => (typeof p === 'function' ? p(prog, res) : p);
+	let ok = prog.reqs.filter(([, p, fb]) => !fb && holds(p)).map(([id]) => id);
+	if (!ok.length) ok = prog.reqs.filter(([, p, fb]) => fb && holds(p)).map(([id]) => id);
+	return ok.length ? rng(hash(`${prog.seed}/req`)).pick(ok) : null;
 }
 
-// ---- tests -----------------------------------------------------------------------------------
+// ---------------------------------------------------------------------------------------------
+// Test files
 
-const CANON_SRC = `function canon(node) {
-	const out = [];
-	for (const c of node.childNodes) {
-		if (c.nodeType === 3) {
-			if (c.data === '') continue;
-			if (typeof out[out.length - 1] === 'string') out[out.length - 1] += c.data;
-			else out.push(c.data);
-		} else if (c.nodeType === 1) {
-			const attrs = {};
-			for (const a of [...c.attributes].sort((x, y) => (x.name < y.name ? -1 : x.name > y.name ? 1 : 0))) attrs[a.name] = a.value;
-			out.push([c.localName, attrs, canon(c)]);
+const CANON = `function canon(nodes, strictClass) {
+	let out = '';
+	let text = '';
+	const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+	const escA = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+	const ns = (el) => (el.namespaceURI === 'http://www.w3.org/2000/svg' ? 'svg:' : el.namespaceURI === 'http://www.w3.org/1998/Math/MathML' ? 'math:' : '');
+	for (const n of nodes) {
+		if (n.nodeType === 3) text += n.data;
+		else if (n.nodeType === 1) {
+			out += esc(text);
+			text = '';
+			const attrs = [];
+			for (const a of n.attributes) {
+				if (a.name === 'class') {
+					const t = [...new Set(a.value.split(/\\s+/).filter(Boolean))].sort();
+					if (t.length || strictClass) attrs.push(['class', t.join(' ')]);
+				} else if (a.name === 'style') {
+					const d = [];
+					for (let i = 0; i < n.style.length; i++) {
+						const p = n.style[i];
+						d.push(p + ':' + n.style.getPropertyValue(p) + (n.style.getPropertyPriority(p) ? '!important' : ''));
+					}
+					if (d.length) attrs.push(['style', d.sort().join(';')]);
+				} else attrs.push([a.name, a.value]);
+			}
+			attrs.sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0));
+			const tag = ns(n) + n.localName;
+			out += '<' + tag + attrs.map(([k, v]) => ' ' + k + '="' + escA(v) + '"').join('') + '>' + canon(n.childNodes, strictClass) + '</' + tag + '>';
 		}
 	}
-	return out;
+	return out + esc(text);
 }`;
 
-function specIds(features) {
-	const ids = ['ssr.output.markers', 'text.server.escape', 'markup.expression-tag.server', 'markup.element.server', 'api.hydrate.adopt', 'api.hydrate.interactive'];
-	if (features.has('attr')) ids.push('attr.server.escape', 'attr.server.serialize', 'attr.server.nullish');
-	if (features.has('boolean')) ids.push('attr.server.boolean', 'attr.runtime.boolean');
-	if (features.has('raw')) ids.push('markup.element.server-raw');
-	if (features.has('pre')) ids.push('markup.whitespace.pre');
-	if (features.has('event')) ids.push('event.server.omitted');
-	if (features.has('if') || features.has('each') || features.has('key')) ids.push('sec-blocks-hydration');
-	if (features.has('repair-text')) ids.push('hydrate.text.repair');
-	if (features.has('repair-attr')) ids.push('hydrate.attribute.repair');
-	return ids;
+/** The hypotheses of the theorems that fail in a step (`hyps` of `svelte-model ssr`). */
+function failedHyps(step, names) {
+	const h = step.hyps ?? {};
+	return names.filter((n) => h[n] !== true);
 }
 
-function writeTest(dir, { name, source, props, model, update, features, description, seed }) {
-	const client = model.client;
-	if (!Array.isArray(client)) throw new Error(`${name}: the client mount threw ${JSON.stringify(client)}`);
-	const expected = canonModel(client);
-	const handlers = handlersOf(client);
-	const testDir = path.join(dir, name);
-	fs.mkdirSync(testDir, { recursive: true });
-	fs.writeFileSync(path.join(testDir, 'main.svelte'), source);
-	const test = `// ${MARK} (seed ${seed}) from the Lean model formal/lean/SvelteSSR (sec-annex-d-ssr).
-// Do not edit; regenerate with \`node tools/gen-lean-ssr-tests.js --clean\`.
+/** Which theorem covers the program, for the comments of the test. */
+function theoremNote(res) {
+	const parse = [...new Set(res.steps.flatMap((s) => failedHyps(s, ['adm', 'healthy', 'wf'])))];
+	const hyd = failedHyps(res.steps[0], ['tsep']);
+	const what = { adm: 'admissible attributes', healthy: 'no failed boundary', wf: 'serializable body', tsep: 'separated empty runs' };
+	const p = parse.length ? `checked against the model only: the hypotheses of ssr_parse do not hold (${parse.map((n) => what[n]).join(', ')})` : 'Theorem ssr_parse: its hypotheses hold in every step';
+	const h = hyd.length
+		? 'checked against the model only: the hypotheses of hydrate_ssr do not hold (separated empty runs)'
+		: parse.length
+			? "Theorem hydrate_ssr for the server's nodes, whose hypotheses hold in step 0; the hydration of the parsed HTML is checked against the model"
+			: 'Theorem ssr_hydrate: its hypotheses hold in step 0';
+	return { parse: p, hydrate: h };
+}
+
+function testJs(prog, res, repair) {
+	const note = theoremNote(res);
+	const html = res.steps.map((s) => s.html);
+	const head = prog.head ? res.steps.map((s) => s.headHtml) : null;
+	return `// Generated by tools/gen-lean-ssr-tests.js from the Lean model of server rendering and
+// hydration (formal/lean/SvelteSSR, Annex D.7). Do not edit: regenerate.
 import { defineTest } from '#harness';
 
-${CANON_SRC}
+/** The canonical DOM of the model (formal/lean/SvelteRender/Command.lean, \`canon\`; comments are
+ *  left out). Without \`strictClass\` (the program has \`class:\` directives), a \`class\` attribute
+ *  without classes is dropped (class.server). */
+${CANON}
 
-const expected = ${JSON.stringify(expected)};
+const strictClass = ${prog.strictClass};
 
-// the props of the update, the model's DOM for them, and whether the model's hydration of the
-// server output of \`props\` with them only claims nodes and repairs texts and attributes
-const update = ${JSON.stringify(update.props)};
-const unset = ${JSON.stringify(update.unset)};
-const expectedUpdate = ${JSON.stringify(canonModel(update.client))};
-const adoptsOther = ${JSON.stringify(update.adopts)};
+/** The DOM of the model in each step: the client rendering, which is also the parsed server
+ *  output without comments (${note.parse}). Hydration of the server output adopts it
+ *  (${note.hydrate}). */
+const expected = ${JSON.stringify(html, null, '\t')};
+
+/** The content of svelte:head of the model in each step (null: the program has none). */
+const head = ${JSON.stringify(head)};
+
+/** The model's hydration of the server output of step 0 with the values of step 1: the DOM, and
+ *  whether it keeps every element (no block is created or removed). Null: not checked. */
+const repair = ${JSON.stringify(repair)};
 
 export default defineTest({
-	spec: ${JSON.stringify(specIds(features))},
-	description: ${JSON.stringify(description)},
+	spec: ${JSON.stringify(prog.spec)},
+	description: ${JSON.stringify(`${prog.desc} (generated from the Lean model, seed ${prog.seed})`)},
 	kind: 'runtime',
-	props: ${JSON.stringify(props)},
-	html: ${JSON.stringify(htmlOf(client))},
-	ssrHtml: ${JSON.stringify(model.body)},
-	async test({ target, assert, logs, mode, props, instance, document }) {
-		assert.deepEqual(canon(target), expected);
-		for (const el of target.querySelectorAll('[data-l]')) el.click();
-		assert.deepEqual(logs, ${JSON.stringify(handlers)});
 
-		const { hydrate, mount, unmount, flushSync, Self, reactive } = instance.api;
-		const d = document.createElement('div');
-		document.body.appendChild(d);
-		const p = reactive({ ...props });
-		let app;
-		if (mode === 'hydrate') {
-			d.innerHTML = target.innerHTML;
-			const elements = [...d.querySelectorAll('*')];
-			app = hydrate(Self, { target: d, props: p });
-			flushSync();
-			assert.deepEqual([...d.querySelectorAll('*')], elements, 'hydrate adopts the elements');
-		} else {
-			app = mount(Self, { target: d, props: p });
-			flushSync();
-		}
-		assert.deepEqual(canon(d), expected);
-		Object.assign(p, update);
-		for (const k of unset) p[k] = undefined;
+	async test({ target, assert, flushSync, mode, instance, document }) {
+		const [output] = target.querySelectorAll('output');
+		const [button] = target.querySelectorAll('button');
+		const { Self, hydrate, unmount, pre } = instance.api;
+		assert.equal(canon(output.childNodes, strictClass), expected[0], 'the DOM');
+		// api.hydrate.adopt: the elements are those of the server output
+		if (mode === 'hydrate') assert.deepEqual([...output.querySelectorAll('*')], pre.elements, 'hydration adopts the elements');
+		// svelte-head.server, svelte-head.hydrate: the head content, once
+		if (head) assert.equal(canon(document.head.querySelectorAll('[data-gen]'), strictClass), head[0], 'the head');
+		button.click();
 		flushSync();
-		assert.deepEqual(canon(d), expectedUpdate, 'the DOM after the update');
-		await unmount(app);
-
-		if (mode === 'hydrate') {
-			d.innerHTML = target.innerHTML;
-			const elements = [...d.querySelectorAll('*')];
-			app = hydrate(Self, { target: d, props: { ...update } });
+		// api.hydrate.interactive
+		assert.equal(canon(output.childNodes, strictClass), expected[1], 'the DOM after the update');
+		if (head) assert.equal(canon(document.head.querySelectorAll('[data-gen]'), strictClass), head[1], 'the head after the update');
+		if (mode === 'hydrate' && repair) {
+			// the server output of step 0, hydrated with the values of step 1
+			const d = document.createElement('div');
+			document.body.appendChild(d);
+			d.innerHTML = pre.html;
+			const elements = [...d.querySelectorAll('output *')];
+			const app = hydrate(Self, { target: d, props: { start: 1 } });
 			flushSync();
-			assert.deepEqual(canon(d), expectedUpdate, 'hydrating the server output of other props');
-			if (adoptsOther) assert.deepEqual([...d.querySelectorAll('*')], elements, 'repairs keep the elements');
+			const [out] = d.querySelectorAll('output');
+			assert.equal(canon(out.childNodes, strictClass), repair.html, 'hydrating the server output of other values');
+			if (repair.kept) assert.deepEqual([...out.querySelectorAll('*')], elements, 'the repairs keep the elements');
 			await unmount(app);
+			d.remove();
 		}
-		d.remove();
 	},
-	testServer({ html, assert }) {
-		const main = document.createElement('main');
-		main.innerHTML = html;
-		assert.deepEqual(canon(main), expected);
+
+	testServer({ html, head: headHtml, assert }) {
+		// ssr.output.markers: the body parsed as HTML, comments aside, is the DOM of the model
+		const div = document.createElement('div');
+		div.innerHTML = html;
+		const [output] = div.querySelectorAll('output');
+		assert.equal(canon(output.childNodes, strictClass), expected[0], 'the parsed server output');
+		if (head) {
+			const h = document.createElement('div');
+			h.innerHTML = headHtml;
+			assert.equal(canon(h.querySelectorAll('[data-gen]'), strictClass), head[0], 'the parsed head output');
+		}
 	}
 });
 `;
-	fs.writeFileSync(path.join(testDir, 'test.js'), test);
 }
 
-function scriptOf(gen) {
-	const lines = [
-		"\timport { hydrate, mount, unmount, flushSync } from 'svelte';",
-		"\timport Self from './main.svelte';"
-	];
-	if (gen.propNames.length) lines.push(`\tlet { ${gen.propNames.join(', ')} } = $props();`);
-	for (let i = 0; i < gen.handlers; i++) lines.push(`\tconst h${i} = () => console.log('h${i}');`);
-	lines.push('\t// the test creates more instances of this component, with reactive props');
-	lines.push('\tfunction reactive(object) {');
-	lines.push('\t\tconst state = $state(object);');
-	lines.push('\t\treturn state;');
-	lines.push('\t}');
-	lines.push('\texport const api = { hydrate, mount, unmount, flushSync, Self, reactive };');
-	return `<script>\n${lines.join('\n')}\n</script>\n\n`;
+function mainSvelte(prog) {
+	const [s0, s1] = prog.steps;
+	const lines = ['<script>', "\timport { hydrate, unmount } from 'svelte';", "\timport Self from './main.svelte';", '', '\tlet { start = 0 } = $props();', ''];
+	lines.push('\t/** The values of the state variables in the two steps. */');
+	lines.push(`\tconst S = [${lit(s0)}, ${lit(s1)}];`);
+	for (const k of Object.keys(VARS)) lines.push(`\tlet ${k} = $state(S[start].${k});`);
+	const assigns = Object.keys(VARS)
+		.filter((k) => JSON.stringify(s0[k]) !== JSON.stringify(s1[k]))
+		.map((k) => `${k} = S[1].${k};`);
+	lines.push(`\tconst next = () => {${assigns.length ? ' ' + assigns.join(' ') + ' ' : ''}};`);
+	lines.push('');
+	lines.push('\t// the server output around this instance, before hydration (the test reads it in hydrate mode)');
+	lines.push("\tconst o = typeof document === 'undefined' ? null : document.querySelector('output');");
+	lines.push("\tconst pre = { html: o ? o.parentNode.innerHTML : '', elements: o ? [...o.querySelectorAll('*')] : [] };");
+	lines.push('\texport const api = { Self, hydrate, unmount, pre };');
+	lines.push('</script>');
+	lines.push('');
+	if (prog.specials) lines.push(src(prog.specials));
+	lines.push(`<output>${src(prog.nodes)}</output>`);
+	lines.push('<button onclick={next}>next</button>');
+	return lines.join('\n') + '\n';
 }
 
-function cleanGenerated(dir) {
-	if (!fs.existsSync(dir)) return;
-	for (const entry of fs.readdirSync(dir)) {
-		const t = path.join(dir, entry, 'test.js');
-		if (fs.existsSync(t) && fs.readFileSync(t, 'utf8').includes(MARK)) fs.rmSync(path.join(dir, entry), { recursive: true });
-	}
-}
+// ---------------------------------------------------------------------------------------------
+// Main
 
-function modelInput(nodes, gen) {
-	const exprs = {};
-	sourceOf(nodes, exprs);
-	for (let i = 0; i < gen.handlers; i++) exprs[`h${i}`] = { lit: { $fn: i } };
-	return {
-		fragment: astOf(nodes),
-		scope: Object.fromEntries(gen.propNames.map((n) => [n, scopeValue(gen.props[n])])),
-		exprs: Object.fromEntries(Object.entries(exprs).map(([k, t]) => [k, termJson(t)]))
-	};
-}
-
-/**
- * The update of a template: new values for its props (drawn with `regen` from a separate random
- * stream), the model's client DOM for them, and the model's hydration, with them, of the server
- * output of the original props. The model must give the client DOM there too (up to attribute
- * order); `adopts` tells whether it only claims nodes and repairs texts and attributes.
- */
-/** The number of updates whose hydration over the original server output performs each action. */
-const stats = {};
-
-function makeUpdate(gen, input, model, streamSeed) {
-	const saved = rand;
-	rand = mulberry32(streamSeed);
-	try {
-		for (let tries = 0; tries < 10; tries++) {
-			const values = gen.regens.map((f) => f());
-			const props = {};
-			const unset = [];
-			gen.propNames.forEach((n, i) => {
-				if (values[i] === undefined) unset.push(n);
-				else props[n] = values[i];
-			});
-			const scope = Object.fromEntries(gen.propNames.map((n, i) => [n, scopeValue(values[i])]));
-			const m = runModel('ssr', { ...input, scope });
-			if (!Array.isArray(m.client)) continue;
-			const h = runModel('hydrate', { ...input, scope, html: model.body });
-			if (h.outcome !== 'hydrated' || JSON.stringify(canonModel(h.stripped)) !== JSON.stringify(canonModel(m.client))) {
-				throw new Error(`model hydration of other server output differs from mount: ${JSON.stringify(h)}`);
-			}
-			const kinds = h.log.map((a) => (typeof a === 'string' ? a : Object.keys(a)[0] === 'createText' && a.createText === '' ? 'claim' : Object.keys(a)[0]));
-			const adopts = kinds.every((k) => ['claim', 'setText', 'setAttr', 'removeAttr'].includes(k));
-			for (const k of new Set(kinds)) if (k !== 'claim') stats[k] = (stats[k] ?? 0) + 1;
-			if (adopts) stats.adopting = (stats.adopting ?? 0) + 1;
-			if (adopts && kinds.includes('setText')) gen.features.add('repair-text');
-			if (adopts && (kinds.includes('setAttr') || kinds.includes('removeAttr'))) gen.features.add('repair-attr');
-			return { props, unset, client: m.client, adopts };
-		}
-		throw new Error('no update for which the client mounts');
-	} finally {
-		rand = saved;
-	}
-}
-
-function generate() {
-	const count = Number(args.count);
+function build() {
+	const progs = [];
 	const seed = Number(args.seed);
-	rand = mulberry32(seed);
-	if (args.clean) cleanGenerated(OUT);
-	fs.mkdirSync(OUT, { recursive: true });
+	for (const [fam, make] of Object.entries(families)) {
+		for (let i = 0; i < PER_FAMILY; i++) {
+			const r = rng(hash(`${seed}/${fam}/${i}`));
+			const prog = make(r);
+			prog.seed = `${seed}/${fam}/${i}`;
+			prog.name = `${fam.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}-${String(i).padStart(3, '0')}`;
+			prog.steps = steps(r);
+			prog.adjust?.(prog.steps, r);
+			prog.strictClass = !/"kind":"class_"/.test(JSON.stringify(ast(prog.nodes)));
+			progs.push(prog);
+		}
+	}
+	return progs;
+}
+
+function runModel(progs) {
+	const input = progs.map((p) => ({
+		main: 'Main',
+		components: [{ name: 'Main', props: [], fragment: ast([...(p.specials ?? []), ...p.nodes]) }],
+		steps: p.steps.map((st) => Object.entries(st).map(([k, v]) => [k, lit(v)]))
+	}));
+	const parts = args.model.split(' ');
+	const out = execFileSync(parts[0], [...parts.slice(1), 'ssr'], { cwd: LEAN, input: JSON.stringify(input), maxBuffer: 1 << 28 }).toString();
+	return JSON.parse(out);
+}
+
+function main() {
+	const progs = build();
+	const results = runModel(progs);
+	const outDir = args.check ? fs.mkdtempSync(path.join(os.tmpdir(), 'lean-ssr-tests-')) : args.out;
+	if (!args.check) fs.rmSync(outDir, { recursive: true, force: true });
+	fs.mkdirSync(outDir, { recursive: true });
 	let written = 0;
-	let rejected = 0;
-	for (let attempt = 0; written < count && attempt < count * 20; attempt++) {
-		const gen = new Gen();
-		const nodes = gen.fragment(3);
-		const input = modelInput(nodes, gen);
-		const model = runModel('ssr', input);
-		if (model.exception || !model.admissible || !Array.isArray(model.client)) {
-			rejected++;
+	const skipped = [];
+	const covered = { parse: 0, hydrate: 0, ssrHydrate: 0 };
+	for (let i = 0; i < progs.length; i++) {
+		const prog = progs[i];
+		const res = results[i];
+		const bad = res.error ?? res.steps?.find((s) => s.error || typeof s.html !== 'string');
+		if (bad || !res.steps) {
+			skipped.push(`${prog.name}: model error ${JSON.stringify(bad ?? res)}`);
 			continue;
 		}
-		// hydration of the model's own output must give the mounted DOM (hydrate_ssr)
-		const hyd = runModel('hydrate', input);
-		if (hyd.outcome !== 'hydrated' || JSON.stringify(hyd.stripped) !== JSON.stringify(model.client)) {
-			throw new Error(`model hydration differs from mount for case ${attempt}`);
+		// Theorem ssr_parse: the parsed server output is the client DOM (when it is well formed)
+		const unparsed = res.steps.findIndex((s) => s.parsed !== s.html);
+		if (unparsed >= 0) {
+			const s = res.steps[unparsed];
+			skipped.push(`${prog.name}: in step ${unparsed}, the parsed server output is not the client DOM (outside the hypotheses of ssr_parse): ${s.parsed} / ${s.html}`);
+			continue;
 		}
-		const update = makeUpdate(gen, input, model, seed * 1000003 + attempt);
-		const name = `gen-${String(seed).padStart(2, '0')}-${String(written + 1).padStart(3, '0')}`;
-		const features = [...gen.features].sort();
-		writeTest(OUT, {
-			name,
-			source: scriptOf(gen) + sourceOf(nodes, {}) + '\n',
-			props: gen.props,
-			model,
-			update,
-			features: gen.features,
-			seed,
-			description: `${MARK}: the DOM mounted, hydrated and parsed from the server output equals the Lean model (${features.join(', ') || 'text'})`
-		});
+		// Theorem hydrate_ssr: hydrating the server output with the same values adopts every node
+		const h0 = res.steps[0].hydrated;
+		if (h0.outcome !== 'hydrated' || !h0.adopted || h0.html !== res.steps[0].html) {
+			skipped.push(`${prog.name}: the hydration of the server output with the same values does not adopt it (outside the hypotheses of hydrate_ssr): ${JSON.stringify(h0)}`);
+			continue;
+		}
+		if (!prog.strictClass && res.steps.some((s) => s.html.includes('class=""'))) throw new Error(`${prog.name}: an empty class attribute in a program with class: directives`);
+		prog.req = chooseReq(prog, res);
+		if (!prog.req) {
+			skipped.push(`${prog.name}: the program exercises none of the requirements of its family`);
+			continue;
+		}
+		prog.spec = [...new Set([prog.req, 'ssr.output.markers', 'api.hydrate.adopt'])];
+		const h1 = res.steps[1].hydrated;
+		const repair =
+			!prog.head && !prog.noRepair?.(prog.steps) && h1.outcome === 'hydrated'
+				? { html: h1.html, kept: h1.actions.every((a) => (typeof a === 'string' ? a !== 'createBlock' : a.remove === undefined)) }
+				: null;
+		const note = theoremNote(res);
+		if (note.parse.startsWith('Theorem')) covered.parse++;
+		if (note.hydrate.startsWith('Theorem')) covered.hydrate++;
+		if (note.hydrate.startsWith('Theorem ssr_hydrate')) covered.ssrHydrate++;
+		const dir = path.join(outDir, prog.name);
+		fs.mkdirSync(dir, { recursive: true });
+		fs.writeFileSync(path.join(dir, 'main.svelte'), mainSvelte(prog));
+		fs.writeFileSync(path.join(dir, 'test.js'), testJs(prog, res, repair));
 		written++;
 	}
-	console.log(`wrote ${written} tests to ${path.relative(ROOT, OUT)} (${rejected} templates rejected as not admissible)`);
-	console.log(`hydration with the update over the original server output: ${JSON.stringify(stats)}`);
+	console.log(`${written} tests written to ${path.relative(ROOT, outDir)} (hypotheses of ssr_parse hold for ${covered.parse}, of hydrate_ssr for ${covered.hydrate}, of ssr_hydrate for ${covered.ssrHydrate})${skipped.length ? `, ${skipped.length} programs skipped:` : ''}`);
+	for (const s of skipped) console.log('  ' + s);
+	if (args.check) {
+		let d = '';
+		try {
+			execFileSync('diff', ['-r', outDir, args.out], { stdio: 'pipe' });
+		} catch (e) {
+			d = e.stdout.toString();
+		}
+		fs.rmSync(outDir, { recursive: true, force: true });
+		if (d) {
+			console.log(d.slice(0, 4000));
+			process.exit(1);
+		}
+		console.log('up to date');
+	}
 }
 
-// ---- edge cases ------------------------------------------------------------------------------
-
-const EDGE = [
-	{
-		name: 'edge-text-cr-prop',
-		why: 'a carriage return in a text value: the HTML parser turns a literal U+000D into U+000A (text.server.escape)',
-		props: { v0: 'a\rb' },
-		nodes: (g) => [{ k: 'el', name: 'div', attrs: [], children: [{ k: 'expr', e: g.prop('a\rb') }] }]
-	},
-	{
-		name: 'edge-text-cr-literal',
-		why: 'a carriage return in a constant text expression, which the reference folds into its template (text.server.escape)',
-		nodes: (g) => [{ k: 'el', name: 'div', attrs: [], children: [{ k: 'expr', e: g.literal('a\rb') }] }]
-	},
-	{
-		name: 'edge-attr-cr-prop',
-		why: 'a carriage return in an attribute value (attr.server.escape, attr.server.serialize)',
-		nodes: (g) => [{ k: 'el', name: 'div', attrs: [{ name: 'title', kind: 'expr', value: g.prop('a\rb') }], children: [{ k: 'text', s: 'x' }] }]
-	},
-	{
-		name: 'edge-pre-leading-lf',
-		why: 'a text value that starts with a line feed as the first child of pre: the HTML parser drops it (markup.whitespace.pre-newline, text.server.escape)',
-		nodes: (g) => [{ k: 'el', name: 'pre', attrs: [], children: [{ k: 'expr', e: g.prop('\nx') }] }]
-	},
-	{
-		name: 'edge-boolean-on-div',
-		why: 'a boolean attribute name with an expression value on an element that has no such property (attr.runtime.boolean)',
-		nodes: (g) => [{ k: 'el', name: 'div', attrs: [{ name: 'disabled', kind: 'expr', value: g.prop(true) }], children: [{ k: 'text', s: 'x' }] }]
-	},
-	{
-		name: 'edge-boolean-empty-string',
-		why: "a boolean attribute whose dynamic value is '' (attr.server.boolean; Annex F sec-annex-f-attr-boolean-empty)",
-		nodes: (g) => [{ k: 'el', name: 'input', attrs: [{ name: 'required', kind: 'expr', value: g.prop('') }], children: [] }]
-	}
-];
-
-function generateEdge() {
-	if (args.clean) cleanGenerated(OUT);
-	fs.mkdirSync(OUT, { recursive: true });
-	for (const c of EDGE) {
-		const gen = new Gen();
-		const nodes = c.nodes(gen);
-		const input = modelInput(nodes, gen);
-		const model = runModel('ssr', input);
-		writeTest(OUT, {
-			name: c.name,
-			source: scriptOf(gen) + sourceOf(nodes, {}) + '\n',
-			props: gen.props,
-			model,
-			update: { props: gen.props, unset: [], client: model.client, adopts: true },
-			features: gen.features,
-			seed: 'edge',
-			description: `${MARK} (edge case, not part of the suite): ${c.why}`
-		});
-	}
-	console.log(`wrote ${EDGE.length} edge cases to ${path.relative(ROOT, OUT)}`);
-}
-
-if (args.edge) generateEdge();
-else generate();
+main();

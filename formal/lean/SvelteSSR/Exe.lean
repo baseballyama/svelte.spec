@@ -1,379 +1,300 @@
 /-
-  Annex D.7 (SvelteSSR): the commands `ssr` and `hydrate` of `svelte-model`
+  Annex D.7 (SvelteSSR): the subcommands `ssr` and `hydrate` of `svelte-model`
   (sec-annex-d-ssr-executable).
 
-  The executable cannot evaluate JavaScript. Its oracle (`tableOracle`) is an instance of
-  `SsrOracle` built from data: a JSON value domain (`JVal`), a scope that maps names to values,
-  and a table that gives, for the text of each expression fragment, a term of a small language
-  (literals, variables, property reads) that the generator of the tests computes. The theorems
-  never use this instance; they hold for every oracle.
+  Input: the input of `render` (`SvelteRender/Command.lean`: `main`, `components`, `steps`,
+  optional `fuel`); `hydrate` also takes `server` and `client`, two step indices.
+
+  The fragments are lowered to the core language as `render` lowers them, and their JavaScript is
+  evaluated with the tiny oracle (`SvelteRender/Tiny.lean`), which has no thenables
+  (`tinyS`). The hydration markers are `modelMarkers` (`modelMarkers_ok`).
+
+  `ssr` output: { "steps": [{ "body": <the body HTML of the server output in the step's scope>,
+                              "head": <the head HTML>,
+                              "html": <canonical DOM of `render` in the step's scope, special
+                                       elements removed>,
+                              "headHtml": <canonical DOM of the content of svelte:head>,
+                              "parsed": <canonical DOM of the body HTML as the model parses it,
+                                         without markers>,
+                              "hydrated": <the hydration of the server output of step 0 with
+                                           the step's scope>,
+                              "hyps": <whether the hypotheses of the theorems hold:
+                                       { "adm", "healthy", "tsep", "wf" }> }
+                            | { "error": ... }, ...] }
+  `hydrate` output: the hydration of the server output of step `server` with the scope of step
+  `client`: { "outcome": "hydrated" | "recovered" | "failed", "html": <canonical DOM of the
+  target without markers>, "head": <canonical DOM of the head>, "adopted": <every action adopts
+  a node>, "actions": [...] }.
+
+  The canonical DOM is that of `render` (`SvelteRender.Cmd.canon`), here computed on DOM nodes
+  (`canonD`): class tokens and style declarations are read back from the `class` and `style`
+  attributes that `dAttrs` writes.
 -/
 import SvelteSSR.Theorems
+import SvelteRender.Command
 
-namespace SvelteSSR
+namespace SvelteSSR.Cmd
 
-open SvelteCore
-open Lean (Json)
+open SvelteCore SvelteRender SvelteRender.Tiny SvelteRender.Cmd Lean
 
-/-! ## Values -/
+/-! ## The oracle and the markers -/
 
-/-- The values of the table oracle: undefined, null, Booleans, integers, strings, arrays,
-    objects and functions (identified by a number) (sec-annex-d-ssr-executable). -/
-inductive JVal where
-  | undef
-  | null
-  | bool (b : Bool)
-  | num (n : Int)
-  | str (s : String)
-  | arr (xs : List JVal)
-  | obj (fields : List (String × JVal))
-  | fn (id : Nat)
-deriving Inhabited
+/-- The server context of the tiny oracle (sec-annex-d-ssr-executable): no value is a thenable
+    (the tiny language has none), the Boolean of a Boolean value, no `transformError`, and an
+    intrinsic as the function that does nothing. -/
+def tinyS : SCtx TV :=
+  { toRCtx := Tiny.ctx
+    isThenable := fun _ => false
+    boolOf? := fun v => match v with
+      | .bool b => some b
+      | _ => none
+    transformError := none
+    noop := .intr "noop" }
 
-/-- A JSON value as a `JVal` (`{"$undefined":true}` is undefined, `{"$fn":n}` a function);
-    `fuel` bounds the depth (sec-annex-d-ssr-executable). -/
-def JVal.ofJson : Nat → Json → Except String JVal
-  | 0, _ => .error "value too deep"
-  | _ + 1, .null => .ok .null
-  | _ + 1, .bool b => .ok (.bool b)
-  | _ + 1, .num n =>
-    if n.exponent = 0 then .ok (.num n.mantissa) else .error "only integers are supported"
-  | _ + 1, .str s => .ok (.str s)
-  | k + 1, .arr xs => (xs.toList.mapM (JVal.ofJson k)).map .arr
-  | k + 1, .obj kvs =>
-    let fields : List (String × Json) := kvs.toArray.toList
-    match fields.lookup "$undefined", fields.lookup "$fn" with
-    | some _, _ => .ok .undef
-    | _, some (.num n) => .ok (.fn n.mantissa.toNat)
-    | _, _ => (fields.mapM (fun (p : String × Json) => (JVal.ofJson k p.2).map (fun x => (p.1, x)))).map .obj
+/-- The tiny oracle satisfies the facts of ECMA-262 that the theorems assume
+    (sec-annex-d-ssr-render, sec-annex-d-ssr-executable): ToString of a String is that String,
+    and `ofString` makes a String that is neither undefined nor null. -/
+theorem tinyS_lawful : tinyS.Lawful where
+  text_string v s h := by
+    have su : (JsType.string == JsType.undefined) = false := by decide
+    have sn : (JsType.string == JsType.null) = false := by decide
+    simp only [tinyS, Tiny.ctx, ctxOf, oracle] at h
+    by_cases hv : (Tiny.typeOf v == JsType.string) = true
+    · cases v with
+      | str t =>
+        simp only [Tiny.typeOf, runO, Tiny.toStr] at h
+        simp only [tinyS, Tiny.ctx, ctxOf, oracle, Tiny.typeOf, isNullish, su, sn,
+          Bool.false_or, Bool.false_eq_true, ite_false, runO, Tiny.toStr]
+        cases h
+        rfl
+      | _ => simp only [Tiny.typeOf] at hv; exact absurd hv (by decide)
+    · simp [hv] at h
+  string_ofString s := by
+    have ss : (JsType.string == JsType.string) = true := by decide
+    simp only [tinyS, Tiny.ctx, ctxOf, oracle, Tiny.typeOf, ss, ite_true, runO, Tiny.toStr]
+    rfl
+  nullish_ofString s := by
+    simp only [tinyS, Tiny.ctx, ctxOf, oracle, Tiny.typeOf, isNullish]
+    decide
 
-mutual
-/-- The JSON form of a value (for the exceptions that a command reports) (sec-annex-d-ssr-executable). -/
-def JVal.toJson : JVal → Json
-  | .undef => Json.mkObj [("$undefined", true)]
-  | .null => .null
-  | .bool b => .bool b
-  | .num n => .num (Lean.JsonNumber.fromInt n)
-  | .str s => .str s
-  | .arr xs => .arr (JVal.listToJson xs).toArray
-  | .obj fs => Json.mkObj (JVal.fieldsToJson fs)
-  | .fn i => Json.mkObj [("$fn", .num (Lean.JsonNumber.fromNat i))]
-/-- The JSON form of a list of values (sec-annex-d-ssr-executable). -/
-def JVal.listToJson : List JVal → List Json
-  | [] => []
-  | x :: xs => x.toJson :: JVal.listToJson xs
-/-- The JSON form of the fields of an object (sec-annex-d-ssr-executable). -/
-def JVal.fieldsToJson : List (String × JVal) → List (String × Json)
-  | [] => []
-  | (k, v) :: fs => (k, v.toJson) :: JVal.fieldsToJson fs
-end
+/-- The hydration markers of the model (sec-hydration-markers, sec-annex-d-ssr-markers): every
+    opening marker starts with `[`, the end marker is `]`, the item marker `|`. -/
+def modelMarkers : Markers where
+  opening b := match b with
+    | .root => "[".toList
+    | .ifT => "[if".toList
+    | .ifF => "[else".toList
+    | .each => "[each".toList
+    | .eachElse => "[none".toList
+    | .key => "[key".toList
+    | .await0 => "[pending".toList
+    | .await1 => "[then".toList
+    | .await2 => "[catch".toList
+    | .call => "[render".toList
+    | .comp => "[comp".toList
+    | .dynNone => "[el0".toList
+    | .dynSome => "[el1".toList
+    | .boundary => "[boundary".toList
+    | .boundaryFailed => "[failed".toList
+    | .html => "[html".toList
+    | .head => "[head".toList
+  close := "]".toList
+  sep := "|".toList
+  isOpen m := m.head? == some '['
 
-/-- Is the value undefined or null (sec-stringifytextvalue, each.collection.nullish). -/
-def JVal.isNullish : JVal → Bool
-  | .undef => true
-  | .null => true
-  | _ => false
+/-- The markers of the model satisfy the conditions of the theorems (sec-annex-d-ssr-markers). -/
+theorem modelMarkers_ok : modelMarkers.OK where
+  opening_ok b := by cases b <;> rfl
+  close_ok := rfl
+  sep_ok := rfl
+  opening_isOpen b := by cases b <;> rfl
+  opening_inj b b' h := by
+    cases b <;> cases b' <;> first | rfl | (simp [modelMarkers] at h)
+  close_not_open := rfl
+  sep_not_open := rfl
+  sep_ne_close := by simp [modelMarkers]
 
-/-- ToBoolean ([ECMA-262, ToBoolean](https://tc39.es/ecma262/#sec-toboolean)), the truthiness
-    of sec-if-block-runtime and attr.runtime.boolean. -/
-def JVal.truthy : JVal → Bool
-  | .undef => false
-  | .null => false
-  | .bool b => b
-  | .num n => n != 0
-  | .str s => !s.isEmpty
-  | _ => true
+/-! ## Canonical DOM of DOM nodes -/
 
-mutual
-/-- ToString ([ECMA-262, ToString](https://tc39.es/ecma262/#sec-tostring); for arrays, `join`
-    with `,`), used by StringifyTextValue (sec-stringifytextvalue) and attribute values
-    (attr.runtime.stringified). Functions, whose ToString is their source text, are written
-    `function`; the generated tests never stringify one. -/
-def JVal.toStr : JVal → String
-  | .undef => "undefined"
-  | .null => "null"
-  | .bool b => if b then "true" else "false"
-  | .num n => toString n
-  | .str s => s
-  | .arr xs => ",".intercalate (JVal.joinParts xs)
-  | .obj _ => "[object Object]"
-  | .fn _ => "function"
-/-- The parts of `Array.prototype.join`: undefined and null are empty (sec-annex-d-ssr-executable). -/
-def JVal.joinParts : List JVal → List String
-  | [] => []
-  | x :: xs => (if x.isNullish then "" else x.toStr) :: JVal.joinParts xs
-end
+/-- The class tokens of a `class` attribute value (sec-classtokenset). -/
+def tokensOf (s : String) : List String :=
+  classTokens s
 
-/-! ## Terms -/
+/-- The declarations of a `style` attribute value as `dAttrs` writes them (`serDecls`), in the
+    canonical form `name:value` (with `!important`) (sec-annex-d-ssr-executable). -/
+def declsOf (s : String) : List String :=
+  if s.isEmpty then []
+  else (s.splitOn "; ").map fun d =>
+    match d.splitOn ": " with
+    | n :: rest =>
+      let v := ": ".intercalate rest
+      if v.endsWith " !important" then n ++ ":" ++ String.ofList (v.toList.take (v.length - 11)) ++ "!important"
+      else n ++ ":" ++ v
+    | [] => d
 
-/-- A term of the table oracle: a literal, a variable of the scope, or a property read (sec-annex-d-ssr-executable). -/
-inductive Term where
-  | lit (v : JVal)
-  | var (name : String)
-  | member (obj : Term) (key : String)
-deriving Inhabited
-
-/-- A term from its JSON form `{"lit":v}`, `{"var":"x"}` or `{"member":[t,"k"]}` (sec-annex-d-ssr-executable). -/
-def Term.ofJson : Nat → Json → Except String Term
-  | 0, _ => .error "term too deep"
-  | k + 1, j =>
-    match j.getObjVal? "lit", j.getObjVal? "var", j.getObjVal? "member" with
-    | .ok v, _, _ => (JVal.ofJson 64 v).map .lit
-    | _, .ok (.str x), _ => .ok (.var x)
-    | _, _, .ok (.arr #[t, .str key]) => (Term.ofJson k t).map (fun t' => .member t' key)
-    | _, _, _ => .error s!"invalid term {j.compress}"
-
-/-- The value of a term in a scope (GetValue of a reference, GetV of a property) (sec-annex-d-ssr-executable). -/
-def Term.eval (σ : List (String × JVal)) : Term → Except JVal JVal
-  | .lit v => .ok v
-  | .var x =>
-    match σ.lookup x with
-    | some v => .ok v
-    | none => .error (.str s!"ReferenceError: {x} is not defined")
-  | .member t key => do
-    let o ← t.eval σ
-    match o with
-    | .obj fs => pure ((fs.lookup key).getD .undef)
-    | .arr xs =>
-      if key = "length" then pure (.num xs.length)
-      else match key.toNat? with
-        | some i => pure (xs[i]?.getD .undef)
-        | none => pure .undef
-    | .str s => if key = "length" then pure (.num s.length) else pure .undef
-    | .undef => throw (.str s!"TypeError: cannot read property {key} of undefined")
-    | .null => throw (.str s!"TypeError: cannot read property {key} of null")
-    | _ => pure .undef
-
-/-- The table oracle (sec-annex-d-ssr-executable): an expression fragment is evaluated by
-    looking its text up in `exprs`; the context pattern of an each block must be an identifier.
-    The items of a collection are those of sec-each-block-runtime: the elements of an array
-    (each.collection.array), the code points of a string (each.collection.iterable), the
-    properties `0` to `length - 1` of an object with a `length` (each.collection.array-like,
-    for a `length` that is an integer, a Boolean or a string of digits), and none for any other
-    value (each.collection.other); objects of the table are never iterable. -/
-def tableOracle (exprs : List (String × Term)) : SsrOracle JVal (List (String × JVal)) where
-  eval σ js :=
-    match exprs.lookup js.text with
-    | some t => t.eval σ
-    | none => .error (.str s!"svelte-model: no term for the expression {js.text}")
-  toStr v := .ok v.toStr
-  toBoolean := JVal.truthy
-  isNullish := JVal.isNullish
-  iterate v :=
-    match v with
-    | .arr xs => .ok xs
-    | .str s => .ok (s.toList.map (fun c => .str (String.singleton c)))
-    | .obj fs =>
-      match fs.lookup "length" with
-      | some len =>
-        let n : Nat := match len with
-          | .num i => i.toNat
-          | .bool b => if b then 1 else 0
-          | .str t => t.trimAscii.toString.toNat?.getD 0
-          | _ => 0
-        .ok ((List.range n).map (fun i => (fs.lookup (toString i)).getD .undef))
-      | none => .ok []
-    | .fn _ => .error (.str "svelte-model: the length of a function is not modelled")
-    | _ => .ok []
-  bindItem σ ctx idx x i :=
-    let σ1 := match ctx with
-      | some p => (p.text.trimAscii.toString, x) :: σ
-      | none => σ
-    .ok (match idx with
-      | some n => (n, .num i) :: σ1
-      | none => σ1)
-
-/-! ## From the abstract syntax to the subset -/
-
-/-- The parts of a text run: decoded text and expression tags (sec-expression-tag-runtime). -/
-inductive RunItem where
-  | part (p : Part)
-  | node (n : Node)
-
-/-- Groups the nodes of a fragment into text runs (the maximal sequences of text nodes and
-    expression tags, sec-expression-tag-runtime) and other nodes, without comments
-    (markup.comment.removed). -/
-def groupRuns : List Node → List (Sum (List Part) Node)
-  | [] => []
-  | n :: ns =>
-    let rest := groupRuns ns
-    let addPart (p : Part) : List (Sum (List Part) Node) :=
-      match rest with
-      | .inl ps :: rest' => .inl (p :: ps) :: rest'
-      | _ => .inl [p] :: rest
-    match n with
-    | .text t => addPart (.text t.data)
-    | .expressionTag t => addPart (.expr t.expr)
-    | .comment _ => rest
-    | n => .inr n :: rest
-
-/-- The value of an attribute of the subset (sec-attributes-syntax, sec-evaluateattributevalue):
-    no value, a text-only value, a single expression (attr.eval.single-expression), or several
-    chunks (attr.eval.concatenation). -/
-def ofAttrValue : AttrValue → AttrV
-  | .boolean => .bool
-  | .expression e _ _ => .expr e
-  | .chunks _ [.text _ d _] => .text d
-  | .chunks _ [.expression e _] => .expr e
-  | .chunks _ cs => .concat (cs.map (fun c => match c with
-      | .text _ d _ => .text d
-      | .expression e _ => .expr e))
-
-/-- An attribute of the subset, or an error for what the subset does not contain: an event
-    attribute (sec-iseventattribute: a name that starts with `on` and a single expression), or an
-    attribute whose lowercased name is a name of the subset (`plainAttrName`,
-    sec-annex-d-ssr-render); `tadmList` checks the rest of `attrSem`. -/
-def ofAttrItem : AttrItem → Except String TAttr
-  | .attribute a =>
-    match a.value.singleExpression? with
-    | some e => if a.name.startsWith "on" && a.name.length > 2 then .ok (.event a.name e)
-      else if plainAttrName (lowerS a.name.toList) then .ok (.attr a.name (ofAttrValue a.value))
-      else .error s!"attribute {a.name} is not in the subset"
-    | none =>
-      if plainAttrName (lowerS a.name.toList) then .ok (.attr a.name (ofAttrValue a.value))
-      else .error s!"attribute {a.name} is not in the subset"
-  | .spread _ _ => .error "spread attributes are not in the subset"
-  | .directive _ => .error "directives are not in the subset"
-  | .attach _ _ => .error "attach tags are not in the subset"
-
-/-- The template subset of a fragment (sec-annex-d-ssr-render), after the removal of comments;
-    the fragment is taken as it is after white space processing (sec-cleanfragmentnodes).
-    `fuel` bounds the depth. -/
-def ofFragment : Nat → List Node → Except String (List T)
-  | 0, _ => .error "fragment too deep"
-  | k + 1, ns =>
-    (groupRuns ns).mapM (fun g => match g with
-      | .inl ps => .ok (.run ps)
-      | .inr (.element e) =>
-        if e.form != .regular then .error s!"element {e.name} is not a regular element"
-        else do
-          let as ← e.attributes.mapM ofAttrItem
-          let cs ← ofFragment k e.children
-          pure (.element e.name as cs)
-      | .inr (.ifBlock b) => do
-        let alt ← ofFragment k (b.alternate.getD [])
-        let branches ← b.branches.mapM (fun br => do
-          let body ← ofFragment k br.body
-          pure (br.test, body))
-        pure (match branches.reverse with
-          | [] => .run []
-          | (t, c) :: earlier =>
-            earlier.foldl (fun acc (t', c') => .ifB t' c' [acc]) (.ifB t c alt))
-      | .inr (.eachBlock b) =>
-        if b.key.isSome then .error "keyed each blocks are not in the subset"
-        else do
-          let body ← ofFragment k b.body
-          let fb ← ofFragment k (b.fallback.getD [])
-          pure (.each b.expression b.context (b.index.map (·.name)) body fb)
-      | .inr (.keyBlock b) => do
-        let body ← ofFragment k b.body
-        pure (.key b.expression body)
-      | .inr _ => .error "this node is not in the subset")
-
-/-! ## JSON output -/
+/-- The canonical attributes of DOM nodes (sec-annex-d-ssr-executable,
+    sec-annex-d-render-executable; `SvelteRender.Cmd.canonAttrs`): class tokens sorted and
+    without duplicates (sec-classtokenset), style declarations sorted, an empty `style` left out,
+    and the attributes sorted by name. -/
+def canonAttrsD (as : List (Str × Str)) : String :=
+  let all := as.filterMap fun (k, v) =>
+    let k := String.ofList k
+    let v := String.ofList v
+    if k == "class" then
+      some (k, " ".intercalate (sortBy (fun a b => decide (a < b)) (tokensOf v).eraseDups))
+    else if k == "style" then
+      let ds := sortBy (fun a b => decide (a < b)) (declsOf v)
+      if ds.isEmpty then none else some (k, ";".intercalate ds)
+    else some (k, v)
+  let all := sortBy (fun a b => decide (a.1 < b.1)) all
+  String.join (all.map (fun (n, v) => s!" {n}=\"{SvelteRender.Cmd.escAttr v}\""))
 
 mutual
-/-- The JSON form of a DOM node: `["#text", data]`, `["#comment", data]` or
-    `[name, {attributes}, [listeners], [children]]` (sec-annex-d-ssr-executable). -/
-def nodeJson : DNode (Listener JVal) → Json
-  | .text d => .arr #[.str "#text", .str (String.ofList d)]
-  | .comment d => .arr #[.str "#comment", .str (String.ofList d)]
-  | .element n as ls cs =>
-    .arr #[.str (String.ofList n),
-      Json.mkObj (as.map (fun (k, v) => (String.ofList k, Json.str (String.ofList v)))),
-      .arr (ls.map (fun l => Json.mkObj [("type", .str l.type), ("capture", .bool l.capture),
-        ("handler", l.handler.toJson)])).toArray,
-      .arr (nodesJson cs).toArray]
-/-- The JSON form of a list of DOM nodes (sec-annex-d-ssr-executable). -/
-def nodesJson : List (DNode (Listener JVal)) → List Json
-  | [] => []
-  | n :: ns => nodeJson n :: nodesJson ns
+/-- The canonical DOM of DOM nodes, with the pending text of a text run; comments are left out
+    (sec-annex-d-ssr-executable, sec-annex-d-render-executable; `SvelteRender.Cmd.canonL`). -/
+def canonDL {L : Type} : List (DNode L) → String → String
+  | [], pending => SvelteRender.Cmd.escText pending
+  | .text s :: ts, pending => canonDL ts (pending ++ String.ofList s)
+  | .comment _ :: ts, pending => canonDL ts pending
+  | .raw s :: ts, pending => match rawText? (String.ofList s) with
+    | some t => canonDL ts (pending ++ t)
+    | none => SvelteRender.Cmd.escText pending ++ String.ofList s ++ canonDL ts ""
+  | .element ns t as _ cs :: ts, pending =>
+    SvelteRender.Cmd.escText pending ++ "<" ++ nsPrefix ns ++ String.ofList t ++ canonAttrsD as ++ ">" ++
+      canonDL cs "" ++ "</" ++ nsPrefix ns ++ String.ofList t ++ ">" ++ canonDL ts ""
 end
+
+/-- The canonical DOM of DOM nodes (sec-annex-d-ssr-executable). -/
+def canonD {L : Type} (ns : List (DNode L)) : String := canonDL ns ""
+
+/-! ## The commands -/
 
 /-- The JSON form of a hydration action (sec-annex-d-ssr-executable). -/
 def actionJson : HAction → Json
-  | .claim => .str "claim"
-  | .setText => .str "setText"
-  | .setAttr => .str "setAttr"
-  | .removeAttr => .str "removeAttr"
-  | .createText s => Json.mkObj [("createText", .str (String.ofList s))]
-  | .createBlock => .str "createBlock"
-  | .remove k => Json.mkObj [("remove", .num (Lean.JsonNumber.fromNat k))]
+  | .claim => "claim"
+  | .setText => "setText"
+  | .setAttr => "setAttr"
+  | .removeAttr => "removeAttr"
+  | .createText s => Json.mkObj [("createText", Json.str (String.ofList s))]
+  | .createBlock => "createBlock"
+  | .remove n => Json.mkObj [("remove", toJson n)]
 
-/-! ## Commands -/
+/-- A lowered program: the program, the body of the main component, the fuel and the scopes of
+    the steps (sec-annex-d-ssr-executable). -/
+structure Lowered where
+  prog : Prog
+  body : List RNode
+  fuel : Nat
+  scopes : List (Scope TV)
 
-/-- The input of `ssr` and `hydrate`: the fragment (SvelteCore abstract syntax), the scope and
-    the expression table (sec-annex-d-ssr-executable). -/
-structure Input where
-  fragment : List T
-  scope : List (String × JVal)
-  exprs : List (String × Term)
+/-- Lowers the input of `render` (sec-annex-d-ssr-executable). -/
+def lowerInput (j : Json) : Except String Lowered := do
+  let inp ← (fromJson? j : Except String RenderIn)
+  let names := inp.components.map (·.name)
+  let lowerAll : Lower.LM (List (String × CompDef)) := inp.components.mapM fun c => do
+    let body ← Lower.lowerComponent names Tiny.renderCall c.fragment
+    pure (c.name, { props := c.props.map (fun p => (p.name, p.default.map mkJs)), body := body })
+  let (comps, st) ← lowerAll.run {}
+  let P : Prog := { snippets := st.snippets, comps := comps }
+  let mainDef ← match P.comp inp.main with
+    | some d => pure d
+    | none => throw s!"unknown main component {inp.main}"
+  let scopes ← inp.steps.mapM stepScope
+  pure { prog := P, body := mainDef.body, fuel := inp.fuel.getD 64, scopes := scopes }
 
-/-- Reads the input object `{"fragment": [...], "scope": {...}, "exprs": {...}}` (sec-annex-d-ssr-executable). -/
-def readInput (j : Json) : Except String Input := do
-  let fragJ ← j.getObjVal? "fragment"
-  let frag : List Node ← Lean.fromJson? fragJ
-  let ts ← ofFragment 256 frag
-  let scope ← match j.getObjVal? "scope" with
-    | .ok (.obj kvs) => kvs.toArray.toList.mapM (fun (k, v) => (JVal.ofJson 64 v).map (fun x => (k, x)))
-    | _ => pure []
-  let exprs ← match j.getObjVal? "exprs" with
-    | .ok (.obj kvs) => kvs.toArray.toList.mapM (fun (k, v) => (Term.ofJson 64 v).map (fun t => (k, t)))
-    | _ => pure []
-  pure ⟨ts, scope, exprs⟩
+/-- The server output of a step as DOM nodes of the hydration (sec-annex-d-ssr-executable). -/
+def serverOf (lw : Lowered) (sc : Scope TV) : R TV (List (DNode (Lis TV)) × List (DNode (Lis TV))) :=
+  ssrTree lw.prog tinyS modelMarkers lw.fuel sc lw.body
 
-/-- `svelte-model ssr` (sec-annex-d-ssr-executable): `{"body": html, "tree": [...],
-    "client": [...], "admissible": b}`, where `tree` is the server tree (with the hydration
-    markers), `client` the DOM that the client mounts, and `admissible` whether the template is
-    admissible (`tadmList`), so that the theorems apply; or `{"exception": value}`. -/
-def runSsr (j : Json) : Except String Json := do
-  let inp ← readInput j
-  let O := tableOracle inp.exprs
-  let adm := tadmList inp.fragment
-  match ssrTree O inp.scope inp.fragment, mount O inp.scope inp.fragment with
-  | .ok tree, client =>
-    let clientJ := match client with
-      | .ok d => Json.arr (nodesJson d).toArray
-      | .error v => Json.mkObj [("exception", v.toJson)]
-    pure (Json.mkObj [("body", .str (String.ofList (serList tree))),
-      ("tree", .arr (nodesJson tree).toArray), ("client", clientJ), ("admissible", .bool adm)])
-  | .error v, _ => pure (Json.mkObj [("exception", v.toJson)])
-
-/-- `svelte-model hydrate` (sec-annex-d-ssr-executable): the input of `ssr` with `html` (the
-    children of the target, as HTML; by default the model's own server output) and `recover`
-    (default true); the output is `{"outcome": "hydrated", "dom": [...], "log": [...]}`,
-    `{"outcome": "recovered", "dom": [...], "warnings": [...]}` or
-    `{"outcome": "failed", "error": ..., "warnings": [...]}`. -/
-def runHydrate (j : Json) : Except String Json := do
-  let inp ← readInput j
-  let O := tableOracle inp.exprs
-  let html ← match j.getObjVal? "html" with
-    | .ok (.str s) => pure s.toList
-    | _ => match ssrBody O inp.scope inp.fragment with
-      | .ok b => pure b
-      | .error _ => pure []
-  let recover := match j.getObjVal? "recover" with
-    | .ok (.bool b) => b
-    | _ => true
-  let target : List (DNode (Listener JVal)) := parseHtml html
-  let warn (ws : List String) : Json := .arr (ws.map Json.str).toArray
-  match hydrate O inp.scope inp.fragment target recover with
-  | .hydrated dom log =>
-    pure (Json.mkObj [("outcome", .str "hydrated"), ("dom", .arr (nodesJson dom).toArray),
-      ("stripped", .arr (nodesJson (stripList dom)).toArray),
-      ("log", .arr (log.map actionJson).toArray)])
-  | .recovered dom ws =>
-    pure (Json.mkObj [("outcome", .str "recovered"), ("dom", .arr (nodesJson dom).toArray),
-      ("warnings", warn ws)])
+/-- The hydration of the server output `server` with the scope `sc`, as JSON
+    (sec-annex-d-ssr-executable): the body and head HTML are parsed by the model's parser. -/
+def hydrateJson (lw : Lowered) (server : List (DNode (Lis TV)) × List (DNode (Lis TV)))
+    (sc : Scope TV) : Json :=
+  let target : List (DNode (Lis TV)) := parseHtml (serList server.1)
+  match hydrate lw.prog tinyS modelMarkers 0 lw.fuel sc lw.body target server.2 true with
+  | .hydrated _ body head log =>
+    Json.mkObj [("outcome", "hydrated"), ("html", Json.str (canonD (dStripL body))),
+      ("head", Json.str (canonD head)), ("adopted", toJson (log.all HAction.adopting)),
+      ("actions", Json.arr (log.map actionJson).toArray)]
+  | .recovered _ body head ws =>
+    Json.mkObj [("outcome", "recovered"), ("html", Json.str (canonD body)),
+      ("head", Json.str (canonD head)), ("warnings", toJson ws)]
   | .failed e ws =>
-    let ej := match e with
-      | .user v => Json.mkObj [("exception", v.toJson)]
-      | .hydrationFailed => .str "hydration_failed"
-    pure (Json.mkObj [("outcome", .str "failed"), ("error", ej), ("warnings", warn ws)])
+    Json.mkObj [("outcome", "failed"), ("warnings", toJson ws),
+      ("error", match e with
+        | .user v => Json.mkObj [("js", Json.str (Tiny.toStr v))]
+        | .model m => Json.mkObj [("model", Json.str m)]
+        | .hydrationFailed => "hydration_failed")]
 
-/-- The commands of SvelteSSR (sec-annex-d-core-executable). -/
-def ssrCommands : List Command :=
-  [{ name := "ssr", summary := "server rendering of a template subset with a value table (sec-annex-d-ssr-executable)", run := runSsr },
-   { name := "hydrate", summary := "hydration of HTML by a template subset with a value table (sec-annex-d-ssr-executable)", run := runHydrate }]
+/-- Whether the hypotheses of the theorems hold in a step (sec-annex-d-ssr-executable,
+    sec-annex-d-ssr-theorems): `adm` (`tadmList` of the body and `progAdmB` of the program,
+    `hadm` and `hP`), `healthy` (`Inst.healthyL`, `hh`), `tsep` (`Inst.tsepL`, `ht`) and `wf`
+    (`wfList` of the body nodes, `hwf`) of the instance that the client mounts in the server's
+    context. `tinyS_lawful` and `modelMarkers_ok` discharge `hL` and `hM`. -/
+def hypsJson (lw : Lowered) (sc : Scope TV) : Json :=
+  match mount lw.prog tinyS.srv 0 lw.fuel [] sc lw.body with
+  | .ok is =>
+    Json.mkObj [("adm", toJson (tadmList lw.body && progAdmB lw.prog)),
+      ("healthy", toJson (Inst.healthyL is)), ("tsep", toJson (Inst.tsepL modelMarkers is)),
+      ("wf", toJson (wfList .html (rootOut modelMarkers .root
+        (dStripL (srvOfL modelMarkers is : List (DNode Unit))))))]
+  | .error _ => Json.null
 
-end SvelteSSR
+/-- `svelte-model ssr` on one input (sec-annex-d-ssr-executable). -/
+def runSsr (j : Json) : Except String Json := do
+  let lw ← lowerInput j
+  let first := match lw.scopes with
+    | sc :: _ => serverOf lw sc
+    | [] => .error (.model "no step")
+  let out := lw.scopes.map fun sc =>
+    match serverOf lw sc with
+    | .error e => errJson e
+    | .ok (b, h) =>
+      let body := String.ofList (serList b)
+      let head := String.ofList (serList h)
+      let parsed : List (DNode Unit) := parseHtml (serList b)
+      let rend := match render lw.prog tinyS.srv lw.fuel sc lw.body with
+        | .ok ts => [("html", Json.str (canon (Tree.stripL ts))),
+            ("headHtml", Json.str (canon (headL ts)))]
+        | .error e => [("html", errJson e)]
+      let hyd := match first with
+        | .ok s => [("hydrated", hydrateJson lw s sc)]
+        | .error _ => []
+      Json.mkObj ([("body", Json.str body), ("head", Json.str head),
+        ("parsed", Json.str (canonD (dStripL parsed)))] ++ rend ++ hyd ++
+        [("hyps", hypsJson lw sc)])
+  pure (Json.mkObj [("steps", Json.arr out.toArray)])
+
+/-- `svelte-model hydrate` on one input (sec-annex-d-ssr-executable). -/
+def runHydrate (j : Json) : Except String Json := do
+  let lw ← lowerInput j
+  let si ← j.getObjValAs? Nat "server"
+  let ci ← j.getObjValAs? Nat "client"
+  let ssc ← match lw.scopes[si]? with
+    | some s => pure s
+    | none => throw "no such server step"
+  let csc ← match lw.scopes[ci]? with
+    | some s => pure s
+    | none => throw "no such client step"
+  match serverOf lw ssc with
+  | .error e => pure (errJson e)
+  | .ok s => pure (hydrateJson lw s csc)
+
+/-- A single input object, or an array of them, answered by an array (sec-annex-d-ssr-executable). -/
+def batch (f : Json → Except String Json) (j : Json) : Except String Json :=
+  match j with
+  | .arr items => pure (Json.arr (items.map fun i => match f i with
+      | .ok o => o
+      | .error e => Json.mkObj [("error", Json.mkObj [("input", Json.str e)])]))
+  | _ => f j
+
+/-- The commands of SvelteSSR (sec-annex-d-core-executable, sec-annex-d-ssr-executable). -/
+def ssrCommands : List SvelteCore.Command :=
+  [{ name := "ssr"
+     summary := "server rendering: body and head HTML per step, with the client DOM and hydration"
+     run := batch runSsr },
+   { name := "hydrate"
+     summary := "hydration of the server output of one step with the scope of another"
+     run := batch runHydrate }]
+
+end SvelteSSR.Cmd

@@ -106,7 +106,7 @@ A movement stops every movement of the same `Tween` that was started by an earli
 - [[req:lib.motion.tween.interpolate-option]] The `interpolate` option MUST be called with the value of `current` and the target when the movement starts, and the function it returns MUST be called with the eased time fraction in each frame.
 - [[req:lib.motion.tween.current-readonly]] `current` MUST be an accessor property without a setter.
 - [[req:lib.motion.tween.target-setter]] Assigning `target` MUST behave as calling `set` with the assigned value and no options.
-- [[req:lib.motion.tween.reactive]] Reading `current` or `target` in a reaction MUST make the reaction depend on it.
+- [[req:lib.motion.tween.reactive]] Reading `current` or `target` in a reaction MUST make the reaction depend on it: in runes mode and in an unmarked legacy component ([[ref:sec-legacy-template-expressions]]), a template expression that reads `tween.current` is updated after each frame in which the current value changes.
 
 ## Tween.of ( fn [ , options ] ) {#sec-tween-of}
 

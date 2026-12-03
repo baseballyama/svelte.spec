@@ -2,7 +2,7 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ["css.output.external"],
-	description: "With css: \"external\" the component adds no style element and the server head is empty",
+	description: "With css: \"external\" the component adds no style element and the server head does not contain the style sheet",
 	kind: 'runtime',
 
 	test({ target, assert, window, document, flushSync }) {
@@ -13,6 +13,8 @@ export default defineTest({
 	},
 
 	testServer({ head, assert }) {
-		assert.equal(head, '');
+		// comments and hydration markers in the head are implementation-defined; only the absence of the style sheet is checked
+		assert.equal((head.match(/<style\b/g) ?? []).length, 0);
+		assert.ok(!head.includes('color'));
 	}
 });

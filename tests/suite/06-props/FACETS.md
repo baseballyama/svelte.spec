@@ -57,6 +57,15 @@ Tests marked (xfail) fail against the reference implementation and are defect ca
 
 ### props.early.spread
 - spread argument: props-spread-argument
+- spread argument that is also misplaced (function, module script): props-spread-argument-in-function, props-spread-argument-module-script
+
+### props.early.spread-precedence
+- `$props` in a function, in the module script: props-spread-argument-in-function, props-spread-argument-module-script
+- `$props.id` with a pattern target: props-id-spread-argument-placement
+- `$bindable` as a variable initializer: bindable-spread-argument-placement
+- `$host` outside a custom element: host-spread-argument-not-custom-element
+- `$inspect.trace` not the first statement: trace-spread-argument-not-first
+- `$inspect` and `.with`: n/a: a spread is allowed in `$inspect(...)`, and `.with(...)` has no placement check
 
 ### props.early.identifier
 - array pattern: props-invalid-identifier-array
@@ -129,7 +138,7 @@ Tests marked (xfail) fail against the reference implementation and are defect ca
 - template read: props-read-reactive
 - spread attribute, property added later: props-spread-from-parent
 - spread whose prop becomes undefined / defined: props-fallback-spread-reapply
-- effect re-runs only for changed values: props-read-reactive-only-changed
+- effect re-runs for the instances whose value changed: props-read-reactive-only-changed (whether an instance whose attribute expression yields an equal value re-runs is not asserted: 15-components specifies attribute getters without memoization)
 - value computed by the parent from a SvelteSet: props-read-reactive-spread-array
 - each blocks in the child: props-mutate-proxy-by-parent
 - legacy-mode parent, `$derived` in the child: props-read-reactive-legacy-parent
@@ -139,7 +148,7 @@ Tests marked (xfail) fail against the reference implementation and are defect ca
 - absent, undefined, null, 0, "": props-fallback-undefined
 - false, NaN, -0, 0n, `void 0`, spread without the key: props-fallback-falsy-values
 - mount props: props-read-mount-props
-- fallback referring to other props: props-fallback-refers-other-props
+- fallback referring to other props (initial values; simple fallbacks): props-fallback-refers-other-props
 - function fallback: props-function-value
 - bound/unbound matrix: bindable-fallback-matrix
 - null bound to a bindable prop with fallback: bindable-bind-null-with-fallback
@@ -148,7 +157,7 @@ Tests marked (xfail) fail against the reference implementation and are defect ca
 ### props.fallback.reapply
 - defined -> undefined -> defined -> undefined: props-fallback-reapplied
 - through a spread: props-fallback-spread-reapply
-- fallback depending on another prop: props-fallback-refers-other-props-update
+- fallback depending on another prop (non-simple fallback `double(a)`): props-fallback-refers-other-props-update
 - bound value becoming undefined: bindable-bind-undefined-later
 - matrix: bindable-fallback-matrix
 
@@ -162,9 +171,10 @@ Tests marked (xfail) fail against the reference implementation and are defect ca
 - simple fallbacks: n/a: implementation-defined (Annex E)
 
 ### props.fallback.reactive
-- local state: props-fallback-reactive
+- local state, read through a call (non-simple): props-fallback-reactive
 - module state through a function call: props-fallback-reactive-module-state
-- another prop: props-fallback-refers-other-props, props-fallback-refers-other-props-update
+- another prop, through a call (non-simple): props-fallback-refers-other-props-update
+- simple fallbacks (`n * 10`, `a * 2`): n/a: re-evaluation of a simple fallback is implementation-defined (Annex E)
 
 ### props.fallback.memo
 - reused when undefined again: props-fallback-memoized, props-fallback-lazy-later
@@ -176,6 +186,7 @@ Tests marked (xfail) fail against the reference implementation and are defect ca
 - click handler: props-reassign-local
 - element binding: props-reassign-element-binding
 - during initialization: props-reassign-spread-parent-wins
+- bindable prop from a spread of a state object, not bound: props-reassign-local-bindable-spread-state
 - inside an effect (not tracked): props-reassign-in-effect-untracked
 - per instance in each blocks, reset on re-insertion: props-reassign-reinsert
 - non-bindable object reassignment: bindable-fallback-proxy-vs-plain
@@ -218,7 +229,11 @@ Tests marked (xfail) fail against the reference implementation and are defect ca
 - not in production: props-mutate-state-proxy-production
 - not when bound: props-mutate-bound-no-warning, bindable-bound-proxy-mutation
 - not when absent (fallback): props-mutate-unset-no-warning
-- renamed prop, other computed keys, after local assignment: n/a: implementation-defined (Annex E)
+- renamed prop (xfail, defect shared with 04-state): props-mutate-warning-renamed, 04-state/dev-ownership-mutation-renamed
+- component without a parent component (root mounted with a state-proxy prop): 04-state/dev-ownership-mount-root
+- non-proxy intermediate value in a longer member chain: props-mutate-warning-deep-chain, 04-state/dev-ownership-path-non-proxy
+- positive case with a chain longer than one key: props-mutate-warning-deep-chain
+- other computed keys, after local assignment: n/a: implementation-defined (Annex E)
 
 ### props.ownership.binding
 - warns (dev): props-ownership-invalid-binding
@@ -251,7 +266,9 @@ Tests marked (xfail) fail against the reference implementation and are defect ca
 - server n/a: the bindings are ordinary objects on the server (props.server.fallback)
 
 ### props.rest.reassign
-- runtime: props-rest-reassign
+- template not updated: props-rest-reassign
+- member read after reassigning the rest binding (xfail client/hydrate): props-rest-reassign-member-read
+- member read after reassigning the identifier-form binding (xfail client/hydrate): props-identifier-reassign-member-read
 - no compile error or warning: props-rest-reassign-compile
 
 ### props.server.fallback
@@ -277,6 +294,7 @@ Tests marked (xfail) fail against the reference implementation and are defect ca
 
 ### props.id.early.arguments
 - argument, spread: props-id-arguments, props-id-spread-argument
+- spread with a pattern target: props-id-spread-argument-placement
 
 ### props.id.early.constant
 - const and let reassignment, compound assignment in a function: props-id-reassign-const, props-id-reassign-let, props-id-update-expression
@@ -299,6 +317,7 @@ Tests marked (xfail) fail against the reference implementation and are defect ca
 ### bindable.early.arguments
 - two arguments: bindable-arguments-length
 - spread: bindable-spread-argument
+- spread as a variable initializer: bindable-spread-argument-placement
 
 ### bindable.bound.read
 - state variable: bindable-two-way
@@ -348,7 +367,8 @@ Tests marked (xfail) fail against the reference implementation and are defect ca
 ### bindable.mutation.notify
 - store binding: bindable-mutation-store
 - legacy parent: bindable-mutation-legacy-parent
-- negative (runes parent, not a store): bindable-bound-raw-state
+- negative (runes parent, not a store), setter call observed through a function binding: bindable-mutation-function-binding-no-setter
+- negative, raw state (DOM only): bindable-bound-raw-state
 
 ### bindable.not-bindable
 - bind: on a non-bindable prop, dev: bindable-bind-non-bindable
@@ -367,10 +387,12 @@ Tests marked (xfail) fail against the reference implementation and are defect ca
 
 ### host.early.arguments
 - argument, spread, argument checked before placement: host-arguments, host-spread-argument, host-arguments-not-custom-element
+- spread checked before placement: host-spread-argument-not-custom-element
 
 ### host.value
 - event handler: host-custom-element, host-event-dispatch
 - instance script, effect, template: host-template-and-effect
+- without a shadow root (`shadow: 'none'`), instance script and template: host-custom-element-no-shadow
 - no other use of props (xfail): host-only-rune
 - server, hydrate: n/a: custom elements are created only in the browser
 
@@ -388,7 +410,7 @@ Tests marked (xfail) fail against the reference implementation and are defect ca
 - zero, two, spread: inspect-with-no-arguments, inspect-with-two-arguments, inspect-with-spread-argument
 
 ### inspect.production
-- nothing evaluated: inspect-production-noop
+- neither the inspected expressions nor the callback expression evaluated (both with side effects): inspect-production-noop
 - after a top-level await (experimental.async): inspect-after-await-production
 
 ### inspect.with.init
@@ -413,7 +435,8 @@ Tests marked (xfail) fail against the reference implementation and are defect ca
 - derived whose value does not change: inspect-with-derived-unchanged
 
 ### inspect.fork
-- discarded fork, unrelated flush, committed fork: inspect-fork
+- discarded fork, unrelated flush after discard, committed fork: inspect-fork
+- unrelated write flushed while the fork is pending, then commit: inspect-fork-pending
 
 ### inspect.snapshot
 - proxy copied: inspect-snapshot
@@ -442,11 +465,12 @@ Tests marked (xfail) fail against the reference implementation and are defect ca
 - `$effect.root` destroyed: inspect-module
 
 ### inspect.exception
-- throwing expressions, recovery: inspect-exception
+- throwing expressions, then recovery by a later evaluation that does not throw: inspect-exception
 - no error reported on destruction: inspect-destroyed-prop-getter-throws
 
 ### inspect.value
 - prod (xfail), dev, declarator (xfail): inspect-expression-value, inspect-expression-value-dev, inspect-with-declarator-dev
+- member call on the rune (`$inspect(x).foo()`): dev TypeError: inspect-member-call-dev; prod (xfail): inspect-member-call-production
 
 ### inspect.server.with
 - init call, callback evaluation order: inspect-with-init-update, inspect-with-callback-evaluation
@@ -465,6 +489,7 @@ Tests marked (xfail) fail against the reference implementation and are defect ca
 
 ### inspect.trace.early.arguments
 - two arguments, spread: trace-arguments-length, trace-spread-argument
+- spread when not the first statement: trace-spread-argument-not-first
 
 ### inspect.trace.transparent
 - derived (dev, prod, server): trace-transparent, trace-production-noop
@@ -476,6 +501,7 @@ Tests marked (xfail) fail against the reference implementation and are defect ca
 
 ### inspect.trace.label
 - evaluated once per invocation (client), never on the server: trace-label-development
+- async function, exactly once per invocation: trace-label-async
 - throwing body: trace-label-throw
 
 ### inspect.trace.production

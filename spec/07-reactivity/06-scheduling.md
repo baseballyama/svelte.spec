@@ -81,16 +81,20 @@ Step 3 applies to writes made while a batch commits (steps 7 to 9 of ProcessBatc
 ```algorithm
 FlushBatch(batch)
 1. Let previousView be TeardownView. Set TeardownView to a new teardown view initialized from batch.[[Previous]] (and inheriting the entries of previousView).
-2. Let next be batch.
+2. Set FlushCount to FlushCount + 1. Let next be batch.
 3. Repeat, while next is not null,
    a. Let result be Completion(ProcessBatch(next)).
    b. If result is an abrupt completion, perform step 4 and return ? result.
    c. Set next to result's value.
-4. Set the flush round counter to 0. Set TeardownView to previousView. Set CurrentBatch, ProcessingBatch, ViewBatch, CollectedEffects, TraversalUpdates and EagerBlocks to null.
+4. If no other FlushBatch is in progress, set the flush round counter to 0. Set TeardownView to previousView. Set CurrentBatch, ProcessingBatch, ViewBatch, CollectedEffects, TraversalUpdates and EagerBlocks to null.
 5. Return unused.
 ```
 
 When an exception propagates out of ProcessBatch (an exception of an effect, a teardown or a derived that no error boundary handled, or `effect_update_depth_exceeded`), the flush ends: the batch being processed and any batch created during the flush are dropped, without running their remaining effects. Effects keep their status, so an effect that did not run is run when it is next scheduled ([[ref:reactivity.error.effect-no-boundary-ends-flush]]).
+
+A FlushBatch performed by a `flushSync()` inside an effect (a nested flush) does not reset the round counter of the flush that runs the effect: its rounds count towards the same limit. Otherwise an effect that invalidates itself in every run and calls `flushSync()` in every run would never reach the limit, and the flush would not end ([[ref:reactivity.inv.termination]]).
+
+> NOTE: The reference implementation sets the counter to 0 at the end of every flush, nested or not (`flush` in `batch.js`), so such an effect runs forever ([[ref:sec-annex-f-inv-nested-rounds]]).
 
 ### ProcessBatch ( batch ) {#sec-processbatch}
 
@@ -109,7 +113,7 @@ ProcessBatch(batch)
    b. Let roots be ResolveRoots(batch) ([[ref:sec-resolveroots]]).
    c. For each root of roots, perform ? TraverseEffectTree(root, effects, batch).
    d. If batch.[[Scheduled]] is not empty, then (effects scheduled during the traversal are processed in another round; the user effects collected so far are re-collected so that they stay in tree order) set batch.[[Scheduled]] to the concatenation of batch.[[Scheduled]] and effects, and empty effects.
-6. Set CurrentBatch to null. Set CollectedEffects to null. Set TraversalUpdates to null.
+6. If CurrentBatch is batch, set CurrentBatch to null. Set CollectedEffects to null. Set TraversalUpdates to null.
 7. If updates is not empty, then
    a. Perform EnsureBatch().
    b. For each effect e of updates whose [[Status]] is not clean, perform ScheduleEffect(e, maybe-dirty).
@@ -120,6 +124,12 @@ ProcessBatch(batch)
 12. If next is not null and TeardownView is not null, then for each source s that has an entry in TeardownView, if next.[[Previous]] has no entry for s or that entry's version differs from the version of TeardownView's entry, remove the entry for s from TeardownView.
 13. Return next.
 ```
+
+In step 6, CurrentBatch is another batch than batch only if an effect of the traversal called `flushSync()` (which processed batch's pending writes and ended with CurrentBatch null) and then wrote a source: that write created a new batch, which stays current and is processed next by the same FlushBatch (step 11), so the effects it invalidated are not lost ([[ref:reactivity.inv.no-lost-updates]]).
+
+> NOTE: The reference implementation sets the current batch to null in step 6 whatever it is (`#process_step` in `batch.js`), as this step did before. The batch of such a write is dropped and its effects stay pending; sveltejs/svelte#18546 (closed) reported this mechanism ([[ref:sec-annex-f-inv-dropped-batch]]).
+
+> NOTE: The reference implementation keeps a list of the batches that exist, and a batch leaves it only when it is processed to the end. Two cases leave a batch in the list for good. (1) When an exception ends a flush, the batch being processed stays in the list; a later batch that writes one of its sources merges into it and processes it. (2) When the batch of a nested flush (a `flushSync()` called by a user effect) merges into the batch of the enclosing flush that is still in progress (it wrote the same source, `#find_earlier_batch` in `batch.js`, 5.59.2), the batch that step 7 created for TraversalUpdates, which is CurrentBatch at that point, is neither processed nor removed: processing continues with the earlier batch. Such a batch has no writes, so no later batch merges into it. While a batch is left in the list, later flushes take the paths that the reference uses when several batches coexist, and these differ observably from this specification: a write to a source that a derived no longer reads re-evaluates the derived (`07-reactivity/nested-flush-later-derived-memo`), and the update of a derived that creates a `fromStore` object and reads its `current` property never terminates. The reference's own test suite removes all batches after each test (`clear()` in `batch.js`, called by `tests/runtime-legacy/shared.ts`), so it does not observe this. Case (2) happens in the same way on main at b3d8f3e68.
 
 The writes made while the batch commits (steps 7 to 9), in particular by user effects, which run after CurrentBatch was set to null, go to a new batch, which is processed next by the same FlushBatch: the flush continues until no batch is left. Step 12 makes the teardowns run by that batch see the writes of this one ([[ref:reactivity.effect.teardown-view-batches]]).
 
@@ -208,9 +218,9 @@ An eager re-run of a block effect selects its branches for CurrentBatch (the bat
 
 - [[req:batch.depth-exceeded]] If effects keep invalidating each other or themselves, the implementation MUST end the flush by throwing a runtime error with code `effect_update_depth_exceeded` (passed to an error boundary as specified below, otherwise thrown by the operation that performed the flush: `flushSync`, `tick`, or the microtask flush).
 - [[req:batch.depth-exceeded-boundary]] The `effect_update_depth_exceeded` error MUST be passed to InvokeErrorBoundary with the most recently scheduled effect, so that the nearest error boundary of that effect handles it.
-- [[req:batch.depth-limit]] The round limit is implementation-defined but MUST be at least 1000 rounds per flush: a flush in which effects re-run fewer than 1000 times in a row completes normally.
+- [[req:batch.depth-limit]] The round limit is implementation-defined but MUST be at least 1000 rounds per flush: a flush in which effects re-run fewer than 1000 times in a row completes normally. The limit is the same for every flush.
 
-> NOTE: The reference implementation counts the rounds of step 5 of ProcessBatch across all batches processed by one FlushBatch, and throws on round 1002. In development mode it also logs, with `console.error`, the stack traces of the writes that were repeated.
+> NOTE: The reference implementation counts the rounds of step 5 of ProcessBatch across all batches processed by one FlushBatch, and throws on round 1002 (but restarts the count after a nested flush, [[ref:sec-flushbatch]]). In development mode it also logs, with `console.error`, the stack traces of the writes that were repeated.
 
 ## Scheduling functions {#sec-reactivity-scheduling-functions}
 

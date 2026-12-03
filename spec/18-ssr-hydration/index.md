@@ -30,3 +30,5 @@ In this chapter, **development mode** means that the runtime of the implementati
 The **server output** of a render is the pair of strings (`head`, `body`) that `render` produces ([[ref:sec-render-result]]). The **target** of `mount` or `hydrate` is the value of its `target` option.
 
 A **Svelte runtime error** is a runtime error with a code ([[ref:sec-term-runtime-error]]). Any other exception, for example one thrown by user code, is a **user exception**.
+
+When this chapter says that a function throws, rethrows or propagates a user exception, or that a promise is rejected with it, the value is the same value that user code threw (for an object, the same object). In development mode, the implementation MAY change the `message` and `stack` properties of such an object before it propagates, for example to add the components through which it passed; whether and how it does so is implementation-defined (Annex E).

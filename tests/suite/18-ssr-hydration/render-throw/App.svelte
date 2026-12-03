@@ -1,6 +1,6 @@
 <script>
 	let { fail } = $props();
-	if (fail) throw new Error('boom');
+	if (fail) throw (globalThis.__ssr18_boom = new Error('boom'));
 </script>
 
 <p>ok</p>

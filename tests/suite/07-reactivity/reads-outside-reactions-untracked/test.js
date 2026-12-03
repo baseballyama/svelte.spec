@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ['reactivity.get.no-reaction'],
+	spec: ['reactivity.get.no-reaction', 'untrack.inv.untracked'],
 	description: 'Reads made while no reaction is running (script top level, event handlers) record no dependency',
 	kind: 'runtime',
 	html: '<button>read</button><button>inc</button><p>0</p>',

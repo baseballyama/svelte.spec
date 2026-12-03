@@ -1,1 +1,1 @@
-<p>{await Promise.reject(new Error('tpl'))}</p>
+<p>{await Promise.reject(globalThis.__ssr18_errors.tpl)}</p>

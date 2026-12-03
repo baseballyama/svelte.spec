@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ['reactivity.effect.teardown-on-destroy'],
+	spec: ['reactivity.effect.teardown-on-destroy', 'reactivity.inv.teardown-once'],
 	description: 'Destroying an effect subtree runs the teardowns of its effects, siblings in creation order',
 	kind: 'runtime',
 	modes: ['client', 'hydrate'],

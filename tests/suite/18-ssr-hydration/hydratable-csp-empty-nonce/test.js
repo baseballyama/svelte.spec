@@ -1,6 +1,12 @@
 import { defineTest } from '#harness';
 
-const script_of = (head) => /<script([^>]*)>([\s\S]*)<\/script>/.exec(head);
+/** parses server output with the DOM, so that the serialization of the markup (quoting, attribute order) is not compared */
+const parse = (html) => {
+	const t = document.createElement('template');
+	t.innerHTML = html;
+	return t.content;
+};
+const script_of = (head) => parse(head).querySelector('script');
 
 export default defineTest({
 	spec: ['api.hydratable.csp.nonce-empty', 'api.render.csp-invalid'],
@@ -10,13 +16,11 @@ export default defineTest({
 	compileOptions: { experimental: { async: true } },
 	async testServer({ module, assert }) {
 		const empty = await module.run({ nonce: '' });
-		const [, attrs] = script_of(empty.head);
-		assert.equal(attrs.trim(), '');
+		assert.equal(script_of(empty.head).hasAttribute('nonce'), false);
 		assert.deepEqual(empty.hashes.script, []);
 
 		const both = await module.run({ nonce: '', hash: true });
-		const [, attrs2] = script_of(both.head);
-		assert.equal(attrs2.trim(), '');
+		assert.equal(script_of(both.head).hasAttribute('nonce'), false);
 		assert.equal(both.hashes.script.length, 1);
 	}
 });

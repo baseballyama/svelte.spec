@@ -102,12 +102,16 @@ SuspendOwnedEffects(derived)
    b. If e.[[Teardown]] is not null, perform ? Call(e.[[Teardown]], undefined). (InTeardown is not set; reads made by the call record no dependency.)
    c. If a run of e requested an abort signal, abort it ([[ref:sec-reactivity-abort-signal]]).
    d. If e.[[Fn]] is not null, set e.[[Teardown]] to a function that does nothing, and mark e as suspended.
-   e. For each (s, v) of e.[[Deps]], perform RemoveReaction(s, e) ([[ref:sec-removereaction]]).
+   e. For each (s, v) of e.[[Deps]], perform RemoveReaction(s, e) ([[ref:sec-removereaction]]). Then set e.[[Deps]] to a new empty List.
    f. Perform DestroyEffectChildren(e) ([[ref:sec-destroyeffectchildren]]).
 2. Return unused.
 ```
 
 The teardown is called directly: it does not see the teardown view of the flush ([[ref:sec-teardown-view]]), so it sees the current values, and an exception it throws propagates to the code that caused the disconnection.
+
+Step 1.e empties the dependencies of a suspended effect, since it no longer depends on anything. Its run on reconnection then finds no old dependency in CommitDependencies ([[ref:sec-commitdependencies]]) and adds itself to the [[Reactions]] of every signal it reads, also of the signals that its run before the suspension read.
+
+> NOTE: The reference implementation (`freeze_derived_effects` in `deriveds.js`, since sveltejs/svelte#17682) removes the effect from the [[Reactions]] of its dependencies but keeps its list of dependencies, as this step did before. When the run on reconnection reads the same signals in the same order, `update_dependencies` takes its fast path and adds the effect to no [[Reactions]] list, so the effect never runs again when they change ([[ref:sec-annex-f-owned-effect-reconnect]]).
 
 ### ResumeOwnedEffects ( derived ) {#sec-resumeownedeffects}
 

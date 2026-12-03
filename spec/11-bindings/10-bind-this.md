@@ -7,7 +7,7 @@ title: bind:this
 
 The **each parts** of a `bind:this` directive are the identifier references in its binding expression (or getter expression) that resolve to bindings declared by an enclosing each block (context or index) and that are not `$state` or `$derived` declarations. A **reference** to the bound element is either the bound element itself or a state proxy whose underlying object is the bound element.
 
-For an assignment binding, the reads of the bound value made by BindThis evaluate the binding expression with every member access made optional: `a.b.c` is read as `a?.b?.c`, so a nullish intermediate object yields `undefined` instead of throwing. The writes are ordinary assignments.
+For an assignment binding, the reads of the bound value made by BindThis evaluate the binding expression with every member access of its member chain made optional: `a.b.c` is read as `a?.b?.c`, so a nullish intermediate object yields `undefined` instead of throwing. Expressions inside computed keys (such as `v.toUpperCase()` in `els[v.toUpperCase()]`) are evaluated as written. The writes are ordinary assignments.
 
 ### BindThis ( target, accessors, parts ) {#sec-bindthis}
 
@@ -36,5 +36,7 @@ BindThis(target, accessors, parts)
 - [[req:bind.this.component]] `bind:this` on a component MUST assign the component instance object when the component has been mounted, and null when it is destroyed.
 
 Server rendering does not evaluate or assign `bind:this` ([[ref:bind.server.omitted]]).
+
+> NOTE: Step 2.b usually runs while a batch is committed, as part of a teardown. Such a teardown reads sources with the values they had before the writes of that batch ([[ref:reactivity.effect.teardown-previous-values]]), so a variable of the binding expression that the same batch set to `undefined` is read with its previous value: null is assigned at the previous place, and [[ref:bind.this.nullish-object]] applies only when the object became nullish in an earlier batch.
 
 > NOTE: Only each-block variables are tracked as parts. When a binding expression uses other variables whose values change, the reference is not moved, and null may be assigned at a stale place on destroy.

@@ -5,6 +5,7 @@ export default defineTest({
 	description: 'getAbortSignal() can be called in the synchronous part of an async function passed to $derived.by; the signal is aborted with an Error when the derived is evaluated again before the function completes (client only)',
 	kind: 'runtime',
 	modes: ['client'],
+	compileOptions: { experimental: { async: true } },
 
 	async test({ assert, target, logs }) {
 		await new Promise((f) => setTimeout(f, 20));

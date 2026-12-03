@@ -1,8 +1,9 @@
 /-
   Annex D.4: the library SvelteSyntax of the Lean models of the language: the grammar notation
   and its semantics Match (sec-grammar-notation), the grammar of the specification generated from
-  its grammar blocks, the well-formedness of the grammar, an executable interpreter, and the
-  `parse` command of `svelte-model`. See spec/93-annex-d-formal/04-syntax.md.
+  its grammar blocks, the well-formedness of the grammar, an executable interpreter, the
+  preprocessing of the source text, the construction of the abstract syntax, the codes of syntax
+  errors, and the `parse` and `ast` commands of `svelte-model`. See spec/93-annex-d-formal/04-syntax.md.
 -/
 import SvelteSyntax.Peg
 import SvelteSyntax.Determinism
@@ -12,13 +13,22 @@ import SvelteSyntax.Check
 import SvelteSyntax.Grammar
 import SvelteSyntax.GrammarFacts
 import SvelteSyntax.Parse
+import SvelteSyntax.Shape
+import SvelteSyntax.Text
+import SvelteSyntax.Preprocess
+import SvelteSyntax.Build
+import SvelteSyntax.BuildFacts
+import SvelteSyntax.Errors
+import SvelteSyntax.Ast
 import SvelteSyntax.Examples
 import SvelteSyntax.Axioms
 
 namespace SvelteSyntax
 
 /-- The subcommands of `svelte-model` that this library provides
-    (sec-annex-d-core-executable): `parse` (sec-grammar-notation-goal). -/
-def commands : List SvelteCore.Command := [parseCommand]
+    (sec-annex-d-core-executable): `parse` (sec-grammar-notation-goal) and `ast`
+    (sec-preprocesscomponentsource, sec-grammar-notation-abstract-syntax,
+    sec-grammar-notation-syntax-errors). -/
+def commands : List SvelteCore.Command := [parseCommand, astCommand]
 
 end SvelteSyntax

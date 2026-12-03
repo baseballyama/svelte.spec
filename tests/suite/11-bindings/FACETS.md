@@ -40,7 +40,7 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
   - near misses: duplicate-case-sensitive, duplicate-this-allowed, duplicate-other-directive-allowed
 - `bind.early.expression`
   - rejected forms: expression-optional-chain, expression-this, expression-this-member-call, expression-call-object, expression-new, expression-literal, expression-literal-member, expression-object-literal, expression-array, expression-template-literal, expression-assignment, expression-binary
-  - await as the whole expression: await-in-binding
+  - await as the whole expression (async on and off): expression-await-whole-async-on, expression-await-whole-async-off; await inside a computed key: see `bind.early.await` (await-in-binding)
   - on a component: expression-on-component
   - accepted forms: expression-identifier, expression-member-chain, expression-parenthesized-identifier, expression-computed-member
 - `bind.early.function-arity`: function-binding-getter-only (1), function-binding-three (3), function-binding-three-component; near miss: function-binding-ok
@@ -98,9 +98,9 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
   - component, function binding and bind:this: after-top-level-await-function
   - n/a with experimental.async off: there are no script steps
 - `bind.runtime.update`: input-value-two-way, input-value-legacy (legacy), non-state-variable, set-untracked
-- `bind.runtime.member`: input-value-member (computed key change), input-value-in-each, checked-in-each, value-accessor-clamp (accessor), component-bind-accessor-in-const
+- `bind.runtime.member`: input-value-member (computed key changed after setup: the new property is shown and assigned), input-value-in-each, checked-in-each, value-accessor-clamp (accessor), component-bind-accessor-in-const
 - `bind.runtime.function`
-  - value: function-binding, value-resync-rejected; checked: checked-function-binding; select: select-function-binding-derived
+  - value: function-binding, value-resync-rejected, value-focused-resync (focused); checked: checked-function-binding; select: select-function-binding-derived
   - component: component-function-binding; bind:this: this-function-binding
 - `bind.runtime.function-readonly`: focused (null getter), function-binding-readonly-dimensions
 - `bind.runtime.store`
@@ -108,7 +108,10 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
   - element `$store.member`: store-element-binding
   - component: component-store-binding
   - each item of `$store` and prop bound to `$store`: non-reactive-store-indirect
-- `bind.runtime.set-untracked`: set-untracked
+- `bind.runtime.set-untracked`
+  - `$effect.tracking()` false in the setter: set-untracked
+  - signals read by the setter are not dependencies of the running effect: set-untracked-not-dependency
+  - allowed while a block effect runs (where a write by the block expression would be rejected): set-untracked-block-effect
 - `bind.readonly.initial`: focused, img-natural-size, video-size, media-readonly-initial, dimensions-element-size
 - `bind.readonly.not-written`: readonly-not-written
 - `bind.property.bidirectional`: details-open, indeterminate; nullish not written back: details-open-nullish
@@ -121,8 +124,8 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
   - computed member, svelte-ignore scope: non-reactive-array-index-ignored; svelte-ignore and function bindings: non-reactive-property-ignored
   - bind:this inside a block: non-reactive-this-element; outside any block: non-reactive-this-outside-block
   - component prop and bind:this: non-reactive-component
-  - store subscription: non-reactive-store; store reached indirectly: non-reactive-store-indirect
-  - re-check after the object is replaced: non-reactive-recheck
+  - store subscription: non-reactive-store; store reached indirectly: non-reactive-store-indirect; near misses of step 3 (each item of a plain array, prop passed from `$store` without bind): non-reactive-store-indirect-near-miss
+  - re-check after the object is replaced: non-reactive-recheck (warning assertions guarded by the level)
   - legacy mode: non-reactive-legacy; production mode: non-reactive-prod
 
 ## Form controls (04-form-bindings)
@@ -135,16 +138,16 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
 - `bind.value.input-event`: input-value-two-way, input-value-in-each, input-value-reinserted, input-value-legacy, form-bindings-dev (dev), input-value-async-mode (async on)
 - `bind.value.number`: input-number-coercion (number, range, empty to null), input-type-dynamic-number (type changed at runtime, spread), value-accessor-clamp, input-default-value-number, hydrate-user-input-number
 - `bind.value.number-same`: input-number-no-rewrite
-- `bind.value.resync`: function-binding (transformed), value-resync-rejected (rejected), value-accessor-clamp (accessor)
+- `bind.value.resync`: function-binding (transformed), value-resync-rejected (rejected), value-accessor-clamp (accessor), value-focused-resync (focused input)
 - `bind.value.default-value`: input-default-value, input-default-value-number, textarea-children-initial
 - `bind.value.form-reset`: input-default-value, input-default-value-number, form-reset-all
 - `bind.value.textarea`: textarea-value, textarea-children-initial, textarea-children-initial-hydrate (expected failure, Annex F)
-- `bind.value.checkbox`: checkbox-value-dev-error (static), checkbox-value-dynamic-type-dev-error (type changes later); production mode does not throw: checkbox-value-prod
+- `bind.value.checkbox`: checkbox-value-dev-error (static), checkbox-value-dynamic-type-dev-error (type changes later); production mode does not throw, neither in the binding effect nor on an input event: checkbox-value-prod
 - `bind.value.focused-deferred`: value-focused-deferred
-- `bind.value.focused-programmatic`: value-focused-programmatic
-- date inputs (step 5.d): n/a: jsdom cannot hold a partially typed date, so the branch is not observable in the harness
+- `bind.value.focused-programmatic`: value-focused-programmatic (before and after the user typed), value-focused-effect-write ($effect changing the value the binding assigned)
+- `bind.value.date-partial`: value-date-partial (null, undefined and empty String not written while the value property is empty; a date is written), with an instance accessor standing in for a partially typed date
 - `bind.checked.initial`: checked-two-way, checked-in-each, checked-function-binding; later null and truthy non-boolean: checked-nullish-update
-- `bind.checked.nullish`: checked-two-way (setup), checked-nullish-update (after setup: not assigned)
+- `bind.checked.nullish`: checked-two-way (setup), checked-nullish-default-checked (undefined and null with `defaultChecked` assign true; non-nullish overrides), checked-nullish-update (after setup: not assigned)
 - `bind.checked.change-event`: checked-two-way, checked-in-each, checked-function-binding, form-bindings-dev, input-value-async-mode
 - `bind.checked.form-reset`: checked-form-reset, checked-group-form-reset, form-reset-all
 - `bind.indeterminate`: indeterminate
@@ -154,7 +157,7 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
 - `bind.group.radio`: group-radio, group-dynamic-value, group-radio-number-values, group-radio-no-value (no value attribute), group-legacy, form-bindings-dev
 - `bind.group.checkbox`: group-checkbox (null), group-checkbox-nullish (undefined), group-checkbox-proxy-push (mutation), group-keyed-each-reorder (keyed moves), group-member-in-if, group-legacy, form-bindings-dev
 - `bind.group.order`: group-checkbox, group-order-inserted, group-member-in-if; order after moves without insertion: implementation-defined (Annex E), group-keyed-each-reorder asserts only the set
-- `bind.group.value-identity`: group-object-values, group-radio-number-values, group-duplicate-nan
+- `bind.group.value-identity`: group-object-values, group-radio-number-values, group-duplicate-nan; state proxy against its target, both directions: group-proxy-identity
 - `bind.group.no-duplicates`: group-duplicate-values, group-duplicate-nan (NaN, 0 and -0)
 - `bind.group.member-removal`: group-member-removed, group-member-in-if (removal and re-insertion)
 - `bind.group.form-reset`: group-form-reset, checked-group-form-reset, form-reset-all
@@ -167,21 +170,21 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
 - `bind.select.no-match`: select-single (after mount), select-undefined-after-mount (undefined after mount), select-late-options (no options yet)
 - `bind.select.initial-undefined`: select-initial-undefined; contrast after mount: select-undefined-after-mount
 - `bind.select.option-text-value`: select-single
-- `bind.select.value-identity`: select-object-values, select-implicit-option-value (number), select-null-placeholder (null and objects)
-- `bind.select.change-event`: select-single, select-change-no-selection, select-in-each, select-optgroup, select-option-added-keeps-choice, select-store, form-bindings-dev
+- `bind.select.value-identity`: select-object-values, select-implicit-option-value (number), select-null-placeholder (null and objects); state proxy against its target, both directions: select-proxy-identity
+- `bind.select.change-event`: select-single, select-change-no-selection (first enabled option), select-change-none-enabled (null: every option disabled, no options), select-in-each, select-optgroup, select-option-added-keeps-choice, select-store, form-bindings-dev
 - `bind.select.multiple`: select-multiple, select-multiple-dynamic (mutation, empty array), form-bindings-dev
 - `bind.select.multiple-nullish`: select-multiple
-- `bind.select.multiple-invalid`: select-multiple-invalid-value (dev), select-multiple-invalid-prod (prod)
+- `bind.select.multiple-invalid`: after setup: select-multiple-invalid-value (dev), select-multiple-invalid-prod (prod); at setup: select-multiple-invalid-initial-dev, select-multiple-invalid-initial-prod (server rendering of a non-array value is not specified, so these run in client and hydrate)
 - `bind.select.multiple-initial-undefined`: select-multiple-initial-undefined (expected failure, Annex F), select-multiple-initial-undefined-none
-- `bind.select.options-change`: select-options-change, select-late-options, select-option-added-keeps-choice
+- `bind.select.options-change`: insertion: select-options-change, select-late-options, select-option-added-keeps-choice, select-option-inserted-selected (the inserted option has `selected`, so the browser would change the selection); removal of the selected option: select-option-removed, select-option-removed-legacy
 - `bind.select.default-value`: select-form-reset, select-multiple-form-reset, select-server-default-value
 - `bind.select.form-reset`: select-form-reset, select-multiple-form-reset, form-reset-all
-- `bind.select.focused-deferred`: select-focused-deferred
+- `bind.select.focused-deferred`: select-focused-deferred; changed by other code while focused, before and after a user change: select-focused-programmatic
 
 ## Content bindings (06-contenteditable-bindings)
 
 - `bind.content.set`: contenteditable-innerhtml (number value), contenteditable-innertext, contenteditable-textcontent, contenteditable-to-primitive, contenteditable-nullish-update
-- `bind.content.nullish`: contenteditable-textcontent-nullish (setup), contenteditable-nullish-update (after setup)
+- `bind.content.nullish`: contenteditable-textcontent-nullish (setup; after hydration the innerHTML value is parsed, since it may contain hydration markers), contenteditable-nullish-update (after setup)
 - `bind.content.children-static`: contenteditable-children-static; other static values: implementation-defined (Annex E)
 - `bind.content.input-event`: contenteditable-innerhtml, contenteditable-innertext, contenteditable-textcontent
 
@@ -208,11 +211,11 @@ Media and dimension tests stub the host (jsdom has no media pipeline and no layo
 
 - `bind.this.element`: this-element-timing, this-svelte-element (tag change), this-plain-variable, this-non-state-variable, this-if-else-same-variable, this-each-member-prop, this-computed-key-nullish, this-special-elements, this-legacy
 - `bind.this.timing`: this-element-timing ($effect.pre and $effect), this-legacy (onMount)
-- `bind.this.destroy`: this-null-on-destroy, this-function-binding, this-if-else-same-variable, this-non-state-variable (not overwritten)
+- `bind.this.destroy`: this-null-on-destroy, this-function-binding, this-if-else-same-variable, this-non-state-variable (not overwritten); variable of the expression changed in the destroying batch (read with the previous values): this-computed-key-nullish, this-nullish-object-same-batch
 - `bind.this.function`: this-function-binding, this-function-each-reorder
 - `bind.this.each`: this-each-array, this-each-index-change, this-each-reorder, this-function-each-reorder, this-each-member-prop
-- `bind.this.nullish-object`: this-nullish-object, this-computed-key-nullish (call on a nullish object)
-- `bind.this.destroy-timing`: this-destroy-timing
+- `bind.this.nullish-object`: this-nullish-object (object made nullish in an earlier batch: no throw, nothing assigned, the previous object keeps the element)
+- `bind.this.destroy-timing`: this-destroy-timing (client; server and hydrate run too)
 - `bind.this.component`: this-component, component-dynamic-switch, this-svelte-component-falsy, this-component-in-state
 
 ## Component bindings (11-component-bindings)
@@ -236,14 +239,14 @@ Media and dimension tests stub the host (jsdom has no media pipeline and no layo
 - `bind.server.group`: group-radio, group-checkbox, group-legacy, group-radio-number-values, group-radio-no-value
 - `bind.server.group-nullish`: group-server-undefined-checkbox (expected failure, Annex F)
 - `bind.server.open`: details-open, details-closed-server, details-open-nullish, details-legacy
-- `bind.server.content`: contenteditable-innerhtml, contenteditable-innertext, contenteditable-textcontent, contenteditable-textcontent-nullish, contenteditable-falsy-ssr, contenteditable-server-escaping
+- `bind.server.content`: contenteditable-innerhtml, contenteditable-innertext, contenteditable-textcontent, contenteditable-textcontent-nullish, contenteditable-falsy-ssr, contenteditable-server-escaping (output parsed: escapes and attribute serialization not asserted)
 - `bind.server.spread`: input-spread-precedence-server (expected failure, Annex F)
 - `bind.server.function`: function-binding-server, select-function-binding-derived
 - `bind.hydrate.user-input`: hydrate-user-input-preserved (text, checkbox), hydrate-user-input-number (number)
 - `bind.hydrate.group`: hydrate-group-checkbox, hydrate-user-input-preserved (radio), hydrate-user-input-radio-each
 - `bind.hydrate.textarea-children`: textarea-children-initial-hydrate (expected failure, Annex F)
 - `bind.hydrate.files`: files
-- `bind.hydrate.remove-defaults`: input-value-two-way, form-reset-all
+- `bind.hydrate.remove-defaults`: form-reset-all (through a reset). The time of the removal is implementation-defined (Annex E), so other hydrate tests compare value and checked properties and assert attribute-free markup in client mode only; likewise for `textarea` children and for innerHTML read after hydration (hydration markers are implementation-defined)
 
 ## Modes not applicable
 

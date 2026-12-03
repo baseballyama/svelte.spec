@@ -1,0 +1,9 @@
+<area alt="x" />
+<area aria-label="x" />
+<area aria-labelledby="x" />
+<object title="x"></object>
+<object aria-label="x"></object>
+<object aria-labelledby="x"></object>
+<html lang="en"></html>
+<iframe title="x"></iframe>
+<img alt="x" />

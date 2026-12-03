@@ -7,10 +7,14 @@ export default defineTest({
 	modes: ['client', 'hydrate'],
 	html: '<button>run</button><output></output>',
 
+	// the error escapes the event handler, so the harness reads its code with adapter.errorCode
+	runtimeError: 'lifecycle_outside_component',
+
 	test({ target, assert, flushSync }) {
 		target.querySelector('button').click();
 		flushSync();
 		const [output] = target.querySelectorAll('output');
-		assert.equal(output.textContent, 'lifecycle_outside_component');
+		// the call threw, so the handler did not reach the assignment
+		assert.equal(output.textContent, '');
 	}
 });

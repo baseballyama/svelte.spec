@@ -6,7 +6,7 @@ export const installed = proto !== null && !Object.getOwnPropertyDescriptor(prot
 if (installed) {
 	Object.defineProperty(proto, 'innerText', {
 		configurable: true,
-		get() {
+		get: function innerTextApproximation() {
 			return this.textContent;
 		},
 		set(v) {

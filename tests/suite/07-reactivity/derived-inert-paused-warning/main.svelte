@@ -1,6 +1,6 @@
 <script>
 	import Child from './Child.svelte';
-	import { shared } from './shared.svelte.js';
+	const shared = $state({ count: 1 });
 	let show = $state(true);
 	let read;
 	function slow() {
@@ -9,7 +9,7 @@
 </script>
 
 {#if show}
-	<div out:slow><Child register={(fn) => (read = fn)} /></div>
+	<div out:slow><Child {shared} register={(fn) => (read = fn)} /></div>
 {/if}
 <button onclick={() => (show = false)}>hide</button>
 <button onclick={() => shared.count++}>inc</button>

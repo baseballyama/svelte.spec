@@ -5,6 +5,7 @@
   (`SvelteCore.ExternalEntry`), computed outside the model (sec-annex-d-core-javascript).
 -/
 import SvelteSyntax.GrammarFacts
+import SvelteSyntax.Preprocess
 import Std.Data.HashMap
 
 namespace SvelteSyntax
@@ -13,19 +14,23 @@ open SvelteCore Lean
 
 /-- The forest restricted to the nonterminals that `keep` selects; the others are transparent
     (their children take their place), as in grammar/node-map.js
-    (sec-grammar-notation-abstract-syntax). -/
+    (sec-grammar-notation-abstract-syntax). The leaves of the external nonterminals are left out. -/
 def nodeView (keep : Nat → Bool) : Forest → Forest
   | [] => []
   | .node r i j cs :: rest =>
     (if keep r then [.node r i j (nodeView keep cs)] else nodeView keep cs) ++ nodeView keep rest
+  | .ext _ _ _ :: rest => nodeView keep rest
 
 /-- The JSON form of a forest: `{name, start, end, children}` per node, positions in code points
-    (sec-grammar-notation-semantics), the shape of the parse trees of grammar/peg.js. -/
+    (sec-grammar-notation-semantics), the shape of the parse trees of grammar/peg.js. The leaves of
+    the external nonterminals are not nodes of the parse tree (sec-grammar-notation-goal) and are
+    left out. -/
 def forestToJson (g : Grammar) : Forest → List Json
   | [] => []
   | .node r i j cs :: rest =>
     Json.mkObj [("name", Json.str (g.names[r]?.getD s!"#{r}")), ("start", toJson i),
       ("end", toJson j), ("children", Json.arr (forestToJson g cs).toArray)] :: forestToJson g rest
+  | .ext _ _ _ :: rest => forestToJson g rest
 
 /-- A number for each external nonterminal (sec-external-nonterminals), to key the table. -/
 def External.index : External → Nat
@@ -64,6 +69,7 @@ def guardExt (S : Array Nat) (X : Ext) : Ext := fun x i =>
   | some j => if answerOk S x i j then some j else none
   | none => none
 
+/-- **The recognizer of `parse` respects the conventions of the external nonterminals**: a match ends at or after its start and within the input, and only `@Program` and `@StyleSheet` can match the empty sequence (sec-external-nonterminals-conventions). -/
 theorem guardExt_sound (S : Array Nat) (X : Ext) :
     ExtSound External.mayBeEmpty S (guardExt S X) := by
   intro x i j h
@@ -99,7 +105,8 @@ def entryError (S : Array Nat) (e : ExternalEntry) : Option String :=
     a match of a prefix is accepted (default: the whole input must match,
     sec-grammar-notation-goal), and whether to output the full parse tree. -/
 structure ParseInput where
-  source : String
+  source : Option String
+  units : Option (List Nat)
   externals : Option (List ExternalEntry)
   start : Option String
   «prefix» : Option Bool
@@ -114,7 +121,10 @@ deriving FromJson
     tree of grammar/node-map.js) and, if `full`, `tree` (every non-hidden nonterminal). -/
 def runParse (inp : ParseInput) : Except String Json := do
   let g := Generated.grammar
-  let S : Array Nat := (inp.source.toList.map Char.toNat).toArray
+  let S : Array Nat ← match inp.units, inp.source with
+    | some us, _ => pure (utf16ToCps us).toArray
+    | none, some s => pure (s.toList.map Char.toNat).toArray
+    | none, none => throw "an input needs `source` or `units`"
   let startName := inp.start.getD "Component"
   let some start := g.find? startName | throw s!"unknown nonterminal {startName}"
   let es := inp.externals.getD []

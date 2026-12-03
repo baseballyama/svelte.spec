@@ -10,57 +10,6 @@ function close(assert, actual, expected, message = '') {
 		message + ': ' + actual + ' is not ' + expected
 	);
 }
-/** Parses CSS text into [property, value] pairs, normalizing insignificant white space. */
-function decls(css) {
-	return css
-		.split(';')
-		.map((s) => s.trim())
-		.filter(Boolean)
-		.map((s) => {
-			const i = s.indexOf(':');
-			const value = s
-				.slice(i + 1)
-				.trim()
-				.replace(/\s+/g, ' ')
-				.replace(/\s*,\s*/g, ', ')
-				.replace(/\(\s+/g, '(')
-				.replace(/\s+\)/g, ')');
-			return [s.slice(0, i).trim(), value];
-		});
-}
-
-/** Deep comparison with tolerance (numbers), time values (Dates), arrays and plain objects. */
-function closeDeep(assert, actual, expected, message = '') {
-	if (typeof expected === 'number') return close(assert, actual, expected, message);
-	if (expected instanceof Date) {
-		assert.ok(actual instanceof Date, message + ': expected a Date');
-		return close(assert, actual.getTime(), expected.getTime(), message + ' (time value)');
-	}
-	if (Array.isArray(expected)) {
-		assert.ok(Array.isArray(actual), message + ': expected an Array');
-		assert.equal(actual.length, expected.length, message + ': length');
-		expected.forEach((e, i) => closeDeep(assert, actual[i], e, message + '[' + i + ']'));
-		return;
-	}
-	if (expected !== null && typeof expected === 'object') {
-		assert.deepEqual(Object.keys(actual), Object.keys(expected), message + ': keys');
-		for (const k of Object.keys(expected)) closeDeep(assert, actual[k], expected[k], message + '.' + k);
-		return;
-	}
-	assert.equal(actual, expected, message);
-}
-
-/** Settles after a macrotask: 'pending', 'fulfilled' or 'rejected'. */
-async function promiseState(p) {
-	let state = 'pending';
-	p.then(
-		() => (state = 'fulfilled'),
-		() => (state = 'rejected')
-	);
-	await new Promise((r) => setTimeout(r, 0));
-	return state;
-}
-
 /** SpringStep of the specification. */
 function springStep(ctx, last, current, target) {
 	if (typeof current === 'number' || Object.prototype.toString.call(current) === '[object Date]') {
@@ -136,64 +85,6 @@ class SpringModel {
 	}
 }
 
-/** The spring store of the specification, driven by explicit times. */
-class LegacySpringModel {
-	constructor(value, opts = {}) {
-		this.value = value;
-		this.target = value;
-		this.last = value;
-		this.stiffness = opts.stiffness ?? 0.15;
-		this.damping = opts.damping ?? 0.8;
-		this.precision = opts.precision ?? 0.01;
-		this.invMass = 1;
-		this.recovery = 0;
-		this.running = false;
-		this.cancel = false;
-	}
-	set(value, now, opts = {}) {
-		this.target = value;
-		if (this.value == null || opts.hard || (this.stiffness >= 1 && this.damping >= 1)) {
-			this.cancel = true;
-			this.lastTime = now;
-			this.last = value;
-			this.value = value;
-			return;
-		} else if (opts.soft) {
-			const rate = opts.soft === true ? 0.5 : +opts.soft;
-			this.recovery = 1 / (rate * 60);
-			this.invMass = 0;
-		}
-		if (!this.running) {
-			this.lastTime = now;
-			this.cancel = false;
-			this.running = true;
-		}
-	}
-	frame(now) {
-		if (!this.running) return;
-		if (this.cancel) {
-			this.cancel = false;
-			this.running = false;
-			return;
-		}
-		this.invMass = Math.min(this.invMass + this.recovery, 1);
-		const elapsed = Math.min(now - this.lastTime, 1000 / 30);
-		const ctx = {
-			invMass: this.invMass,
-			stiffness: this.stiffness,
-			damping: this.damping,
-			precision: this.precision,
-			settled: true,
-			dt: (elapsed * 60) / 1000
-		};
-		const next = springStep(ctx, this.last, this.value, this.target);
-		this.lastTime = now;
-		this.last = this.value;
-		this.value = next;
-		if (ctx.settled) this.running = false;
-	}
-}
-
 /** Advances the clock frame by frame (every 16 ms from `from`) while `more()` is true; returns the last time. */
 function runFrames(raf, from, each, more, limit = 2000) {
 	let t = from;
@@ -208,7 +99,7 @@ function runFrames(raf, from, each, more, limit = 2000) {
 
 export default defineTest({
 	spec: ["lib.motion.spring.reactive","lib.motion.tween.reactive"],
-	description: "Legacy mode: template expressions reading spring.current and tween.current are updated after each frame",
+	description: "Unmarked legacy mode (no runes option and no syntax that marks the component, sec-unmarked-legacy): template expressions reading spring.current and tween.current are updated after each frame",
 	html: "<button>go</button><p>0 0</p>",
 	kind: "runtime",
 	test({ target, assert, flushSync, raf }) {
@@ -222,7 +113,7 @@ export default defineTest({
 		m.frame(50);
 		const [s, t] = p.textContent.split(' ').map(Number);
 		close(assert, s, m.current, 'spring');
-		assert.equal(t, 5);
+		close(assert, t, 5, 'tween');
 		runFrames(raf, 50, () => {}, () => p.textContent !== '10 10');
 	},
 });

@@ -1,4 +1,5 @@
 import { defineTest } from '#harness';
+import { probe, serverStyleTexts } from '../_lib/css.js';
 
 export default defineTest({
 	spec: ["css.injected.client","css.injected.server","css.injected.hydrate"],
@@ -11,7 +12,8 @@ export default defineTest({
 		assert.equal(color(target.querySelector('p')), 'rgb(255, 0, 0)');
 	},
 
-	testServer({ head, assert }) {
-		assert.equal((head.match(/<style/g) ?? []).length, 1);
+	testServer({ html, head, assert }) {
+		assert.equal((head.match(/<style\b/g) ?? []).length, 1);
+		assert.equal(probe(globalThis.document, serverStyleTexts(head), html, 'p', 'color'), 'rgb(255, 0, 0)');
 	}
 });

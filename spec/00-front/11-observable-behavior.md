@@ -32,6 +32,10 @@ An aspect of behavior is **implementation-defined** when this document allows co
 
 The conformance suite never asserts an implementation-defined aspect. An aspect that a requirement of the reference level pins ([[ref:sec-conformance-levels-overrides]]) remains implementation-defined at the language and diagnostic levels, and only the tests of that level assert it.
 
+## Undefined behavior {#sec-undefined-behavior}
+
+The behavior of a use of a construct or of a public module is **undefined** when this document says so. For such a use this document places no requirement on the implementation: the use may be accepted or rejected, may throw any exception or none, may give any result, and may leave the implementation in any state, at every conformance level. Unlike an implementation-defined aspect, undefined behavior is not a choice among allowed behaviors, and a component that depends on it is not portable. This document declares behavior undefined sparingly: for uses that the types of the public interface exclude and for which the Svelte maintainers decided that no behavior is promised. Every use with undefined behavior is listed in [[ref:sec-annex-e-00-front-undefined]]. The conformance suite never exercises such a use.
+
 ## Defects of the reference implementation {#sec-observable-behavior-reference-defects}
 
 Where the reference implementation behaves in a way that this document considers a defect (it contradicts the documentation, is inconsistent, or crashes), the clause concerned specifies the intended behavior and explains the divergence in a NOTE. The tests of such requirements are listed as expected failures of the reference implementation ([[ref:sec-conformance-test-suite]]).

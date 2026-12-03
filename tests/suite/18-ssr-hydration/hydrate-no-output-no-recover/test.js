@@ -2,7 +2,7 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ['api.hydrate.no-output-no-recover'],
-	description: 'hydrate with recover: false on a target without a server output throws hydration_failed (hydrate only: tests a crafted target)',
+	description: 'hydrate with recover: false on a target that contains only HTML not produced by server rendering throws hydration_failed (hydrate only: tests a crafted target)',
 	kind: 'runtime',
 	modes: ['hydrate'],
 	runtimeError: 'hydration_failed',

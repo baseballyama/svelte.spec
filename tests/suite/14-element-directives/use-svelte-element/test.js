@@ -9,6 +9,8 @@ export default defineTest({
 		target.querySelector('button').click();
 		flushSync();
 		assert.htmlEqual(target.innerHTML, '<button>change</button><strong>x</strong>');
-		assert.deepEqual(logs, [['apply', 'EM'], ['destroy', 'EM'], ['apply', 'STRONG']]);
+		assert.deepEqual(logs[0], ['apply', 'EM']);
+		// the order of the teardown on the old element and the setup on the new element is not specified
+		assert.deepEqual(logs.slice(1).map(String).sort(), ['apply,STRONG', 'destroy,EM']);
 	}
 });

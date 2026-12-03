@@ -1,3 +1,4 @@
 <script>
-	throw new Error('boom');
+	globalThis.__ssr18_boom = new Error('boom');
+	throw globalThis.__ssr18_boom;
 </script>

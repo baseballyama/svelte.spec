@@ -1,4 +1,4 @@
-<script context="module">
+<script>
 	import { writable } from 'svelte/store';
 	globalThis.scopingLowerStore = writable('lower');
 </script>

@@ -1,1013 +1,579 @@
 /-
-  Annex D.7 (SvelteSSR): the theorems of the server rendering and hydration model
+  Annex D.7 (SvelteSSR): the theorems of server rendering and hydration
   (sec-annex-d-ssr-theorems).
 
-  * `ssr_parse`: parsing the server output gives the server tree, which, without its hydration
-    markers and empty text nodes, is the DOM that the client mounts (ssr.output.markers,
-    text.server.escape, attr.server.escape).
-  * `hydrate_ssr`: hydrating the parsed server output of the same state gives the DOM that the
-    client mounts, listeners included, by claiming the server nodes without repairing anything
-    (api.hydrate.adopt, api.hydrate.interactive, sec-hydrateroot).
-  * `parse_serialize`, `tokens_escText`, `tokens_startTag`, `parse_element_text`
-    (`SvelteSSR/RoundTrip.lean`): the round trip and the escaping safety of HTML serialization.
+  * `ssr_render`, `ssr_parse` (`SvelteSSR/ServerProofs.lean`): the server output is the client's
+    DOM, and the browser parses it back.
+  * `hydrate_ssr` (`SvelteSSR/HydrateProofs.lean`): hydration adopts the server output.
+  * Here: `ssr_hydrate` (server rendering, parsing and hydration together), `hydrate_update`
+    and `hydrate_ssr_update` (after hydration, the instance updates as the client's), and the
+    repairs of hydration:
+    `hydrate_text_repair`, `repairAttrs_set`, `repairAttrs_remove`, `repairAttrs_keep`,
+    `hydrate_html_kept`, `hydrate_if_mismatch`, `hydrate_await_mismatch`,
+    `hydrate_each_mismatch`, `hydrate_each_more`, `hydrate_each_fewer`.
 -/
-import SvelteSSR.Hydrate
+import SvelteSSR.HydrateProofs
 
 namespace SvelteSSR
 
-open SvelteCore
+open SvelteCore SvelteRender
 
-/-! ## Except -/
+set_option linter.unusedSectionVars false
 
-theorem bind_ok {ε α β : Type} {x : Except ε α} {f : α → Except ε β} {b : β} :
-    (x >>= f) = .ok b ↔ ∃ a, x = .ok a ∧ f a = .ok b := by
-  cases x <;> simp [bind, Except.bind]
+variable {V : Type}
 
-theorem pure_ok {ε α : Type} {a b : α} : (pure a : Except ε α) = .ok b ↔ a = b := by
-  simp [pure, Except.pure]
+/-! ## Server rendering, parsing and hydration -/
 
-theorem map_ok {ε α β : Type} {x : Except ε α} {f : α → β} {b : β} :
-    (f <$> x) = .ok b ↔ ∃ a, x = .ok a ∧ f a = b := by
-  cases x <;> simp [Functor.map, Except.map]
+section e2e
+variable (P : Prog) (S : SCtx V) (hL : S.Lawful) (hP : progAdm P) (M : Markers) (hM : M.OK)
+include hL hP hM
 
-/-! ## Listeners do not matter to the server -/
+/-- **Server rendering followed by hydration** (api.hydrate.adopt, sec-ssr, sec-hydrate;
+    sec-annex-d-ssr-theorems): for an admissible fragment that the client instantiates in the
+    server's context, server rendering succeeds; when its `body` nodes are serializable, the
+    browser parses the `body` HTML back into them, and hydrating the parsed `body` (between
+    surrounding nodes without a root marker before it) and the `head` nodes (between surrounding
+    head nodes without a head marker before them) succeeds, adopts every node, and leaves,
+    without markers, the client's DOM that `SvelteRender.render` gives in the server's context,
+    with its listeners: the forest without the special elements in the target, and the content
+    of `svelte:head`, once, among the other nodes of the head. The head is given as nodes: its
+    HTML is not parsed back (sec-annex-d-ssr-not-proved). -/
+theorem ssr_hydrate (g n : Nat) (sc : Scope V) (ns : List RNode) (is : List (Inst V))
+    (before after headBefore headAfter : List (DNode (Lis V))) (recover : Bool)
+    (h : mount P S.srv g n [] sc ns = .ok is) (hadm : tadmList ns = true)
+    (hh : Inst.healthyL is = true) (ht : Inst.tsepL M is = true)
+    (hb : findStart M before = none) (hhb : findHead M headBefore = none)
+    (hwf : wfList .html (rootOut M .root (dStripL (srvOfL M is : List (DNode (Lis V))))) = true) :
+    ∃ bodyNodes headNodes ts, ssrTree P S M n sc ns = .ok (bodyNodes, headNodes) ∧
+      render P S.srv n sc ns = .ok ts ∧
+      ∃ body head log,
+        hydrate P S M g n sc ns (before ++ parseHtml (serList bodyNodes) ++ after)
+          (headBefore ++ headNodes ++ headAfter) recover = .hydrated is body head log ∧
+        stripList body = stripList before ++ domOfL (Tree.stripL ts) ++ stripList after ∧
+        stripList head = stripList headBefore ++ domOfL (headL ts) ++ stripList headAfter ∧
+        log.all HAction.adopting = true := by
+  obtain ⟨ts, hr, htree, -, -⟩ :=
+    ssr_render (L := Lis V) (L' := Unit) P S hL hP M g n [] sc ns is h hadm hh
+  refine ⟨_, _, ts, htree, hr, ?_⟩
+  have hv := mount_view P S.srv g n [] sc ns
+  rw [h, hr] at hv
+  simp only [Except.map, Except.ok.injEq] at hv
+  rw [parse_serialize _ hwf]
+  obtain ⟨body, head, log, h1, h2, h3, h4⟩ :=
+    hydrate_ssr P S M hM g n sc ns is before after headBefore headAfter recover h ht hb hhb
+  refine ⟨body, head, log, h1, ?_, ?_, h4⟩
+  · rw [h2, ← hv, strip_domL]
+  · rw [h3, hv]
 
-mutual
-/-- The evaluated node without listeners: what the server evaluates (event.server.omitted). -/
-def dropNode {L : Type} : R L → R L
-  | .text s => .text s
-  | .element n as _ cs => .element n as [] (dropList cs)
-  | .block m items => .block m (dropItems items)
+end e2e
 
-/-- `dropNode` of each node (event.server.omitted). -/
-def dropList {L : Type} : List (R L) → List (R L)
-  | [] => []
-  | r :: rs => dropNode r :: dropList rs
+/-! ## After hydration -/
 
-/-- `dropList` of each item (event.server.omitted). -/
-def dropItems {L : Type} : List (List (R L)) → List (List (R L))
-  | [] => []
-  | it :: its => dropList it :: dropItems its
-end
-
-theorem dropItems_eq_map {L : Type} (items : List (List (R L))) :
-    dropItems items = items.map dropList := by
-  induction items with
-  | nil => rfl
-  | cons it its ih => simp [dropItems, ih]
-
-mutual
-theorem srvNode_drop {L L' : Type} : ∀ (r : R L), (srvNode (dropNode r) : List (DNode L')) = srvNode r
-  | .text _ => rfl
-  | .element n as _ cs => by simp [dropNode, srvNode, srvList_drop cs]
-  | .block m items => by simp [dropNode, srvNode, srvItems_drop items]
-theorem srvList_drop {L L' : Type} : ∀ (rs : List (R L)), (srvList (dropList rs) : List (DNode L')) = srvList rs
-  | [] => rfl
-  | r :: rs => by simp [dropList, srvList, srvNode_drop r, srvList_drop rs]
-theorem srvItems_drop {L L' : Type} : ∀ (items : List (List (R L))),
-    (srvItems (dropItems items) : List (DNode L')) = srvItems items
-  | [] => rfl
-  | it :: its => by simp [dropItems, srvItems, srvList_drop it, srvItems_drop its]
-end
-
-section Eval
-
-variable {V S : Type} (O : SsrOracle V S)
-
-theorem evalEach_map {Lst : Type} (f g : S → Except V (List (R Lst)))
-    (F : List (R Lst) → List (R Lst)) (hfg : ∀ σ' k, f σ' = .ok k → g σ' = .ok (F k))
-    (σ : S) (ctx : Option Js) (idx : Option String) :
-    ∀ (xs : List V) (i : Nat) (ks : List (List (R Lst))),
-      evalEach O f σ ctx idx xs i = .ok ks → evalEach O g σ ctx idx xs i = .ok (ks.map F)
-  | [], _, ks, h => by simp [evalEach] at h; subst h; rfl
-  | x :: xs, i, ks, h => by
-    simp only [evalEach, bind_ok, pure_ok] at h
-    obtain ⟨σ', h1, k, h2, ks', h3, rfl⟩ := h
-    simp [evalEach, h1, hfg _ _ h2, evalEach_map f g F hfg σ ctx idx xs (i + 1) ks' h3, bind, Except.bind,
-      pure, Except.pure]
-
-theorem evalEach_forall {Lst : Type} (f : S → Except V (List (R Lst)))
-    (P : List (R Lst) → Prop) (hf : ∀ σ' k, f σ' = .ok k → P k) (σ : S) (ctx : Option Js)
-    (idx : Option String) :
-    ∀ (xs : List V) (i : Nat) (ks : List (List (R Lst))),
-      evalEach O f σ ctx idx xs i = .ok ks → ∀ k ∈ ks, P k
-  | [], _, ks, h => by simp [evalEach] at h; subst h; simp
-  | x :: xs, i, ks, h => by
-    simp only [evalEach, bind_ok, pure_ok] at h
-    obtain ⟨σ', h1, k, h2, ks', h3, rfl⟩ := h
-    intro k' hk'
-    simp only [List.mem_cons] at hk'
-    rcases hk' with rfl | hk'
-    · exact hf _ _ h2
-    · exact evalEach_forall f P hf σ ctx idx xs (i + 1) ks' h3 k' hk'
-
-mutual
-/-- **The server evaluates what the client evaluates** (event.server.omitted, ssr.single-pass):
-    when the client evaluation of a template node succeeds, the server evaluation succeeds with
-    the same tree without listeners. -/
-theorem evalNode_server : ∀ (t : T) (σ : S) (r : R (Listener V)),
-    evalNode O true σ t = .ok r → evalNode O false σ t = .ok (dropNode r)
-  | .run ps, σ, r, h => by
-    simp only [evalNode, bind_ok, pure_ok] at h
-    obtain ⟨s, h1, rfl⟩ := h
-    simp [evalNode, h1, dropNode, bind, Except.bind, pure, Except.pure]
-  | .element n as cs, σ, r, h => by
-    simp only [evalNode, bind_ok, pure_ok] at h
-    obtain ⟨a, h1, l, h2, k, h3, rfl⟩ := h
-    simp [evalNode, h1, evalList_server cs σ k h3, dropNode, listenersOf, bind, Except.bind, pure,
-      Except.pure]
-  | .ifB t c a, σ, r, h => by
-    simp only [evalNode, bind_ok] at h
-    obtain ⟨v, h1, h2⟩ := h
-    cases hb : O.toBoolean v
-    · simp only [hb, Bool.false_eq_true, ite_false, bind_ok, pure_ok] at h2
-      obtain ⟨k, h3, rfl⟩ := h2
-      simp [evalNode, h1, hb, evalList_server a σ k h3, dropNode, dropItems, bind, Except.bind,
-        pure, Except.pure]
-    · simp only [hb, ite_true, bind_ok, pure_ok] at h2
-      obtain ⟨k, h3, rfl⟩ := h2
-      simp [evalNode, h1, hb, evalList_server c σ k h3, dropNode, dropItems, bind, Except.bind,
-        pure, Except.pure]
-  | .each e ctx idx body fb, σ, r, h => by
-    simp only [evalNode, bind_ok] at h
-    obtain ⟨v, h1, xs, h2, h3⟩ := h
-    by_cases he : xs.isEmpty = true
-    · simp only [he, ite_true, bind_ok, pure_ok] at h3
-      obtain ⟨k, h4, rfl⟩ := h3
-      simp [evalNode, h1, h2, he, evalList_server fb σ k h4, dropNode, dropItems, bind,
-        Except.bind, pure, Except.pure]
-    · simp only [he, Bool.false_eq_true, ite_false, bind_ok, pure_ok] at h3
-      obtain ⟨items, h4, rfl⟩ := h3
-      have := evalEach_map O (fun σ' => evalList O true σ' body) (fun σ' => evalList O false σ' body)
-        dropList (fun σ' k hk => evalList_server body σ' k hk) σ ctx idx xs 0 items h4
-      simp [evalNode, h1, h2, he, this, dropNode, dropItems_eq_map, bind, Except.bind, pure,
-        Except.pure]
-  | .key e body, σ, r, h => by
-    simp only [evalNode, bind_ok, pure_ok] at h
-    obtain ⟨v, h1, k, h2, rfl⟩ := h
-    simp [evalNode, h1, evalList_server body σ k h2, dropNode, dropItems, bind, Except.bind, pure,
-      Except.pure]
-theorem evalList_server : ∀ (ts : List T) (σ : S) (rs : List (R (Listener V))),
-    evalList O true σ ts = .ok rs → evalList O false σ ts = .ok (dropList rs)
-  | [], σ, rs, h => by simp [evalList] at h; subst h; rfl
-  | t :: ts, σ, rs, h => by
-    simp only [evalList, bind_ok, pure_ok] at h
-    obtain ⟨r, h1, rs', h2, rfl⟩ := h
-    simp [evalList, evalNode_server t σ r h1, evalList_server ts σ rs' h2, dropList, bind,
-      Except.bind, pure, Except.pure]
-end
-
-end Eval
-
-/-! ## Admissible evaluated trees -/
-
-/-- Whether a list of evaluated nodes starts with a text (sec-annex-d-ssr-render). -/
-def headIsTextR {L : Type} : List (R L) → Bool
-  | r :: _ => r.isText
-  | [] => false
-
-/-- The content of a raw text element: nothing, or one text that is empty or `rawOK` (sec-annex-d-ssr-render). -/
-def rawR {L : Type} : List (R L) → Bool
-  | [] => true
-  | [.text s] => s.isEmpty || rawOK s
-  | _ => false
-
-/-- A block marker of the model: a comment data that starts with `[` (sec-annex-d-ssr-render). -/
-def markerOK (m : Str) : Bool := commentOK m && m.head? == some '['
-
-mutual
-/-- An evaluated node whose server output the model can serialize (sec-annex-d-ssr-render). -/
-def radmNode {L : Type} : R L → Bool
-  | .text s => noNul s
-  | .element n as _ cs =>
-    safeName n && attrsOK (presentAttrs as) && decide (as.map Prod.fst).Nodup &&
-      (if isVoid n then cs.isEmpty else if isRaw n then rawR cs else radmList cs)
-  | .block m items => markerOK m && radmItems items
-
-/-- A list of admissible evaluated nodes without adjacent texts (sec-annex-d-ssr-render). -/
-def radmList {L : Type} : List (R L) → Bool
-  | [] => true
-  | r :: rs => radmNode r && radmList rs && !(r.isText && headIsTextR rs)
-
-/-- Admissible items (sec-annex-d-ssr-render). -/
-def radmItems {L : Type} : List (List (R L)) → Bool
-  | [] => true
-  | it :: its => radmList it && radmItems its
-end
-
-section Adm
-
-variable {V S : Type} (O : SsrOracle V S)
-
-theorem noNul_append (a b : Str) : noNul (a ++ b) = (noNul a && noNul b) := by
-  simp [noNul]
-
-theorem evalRun_noNul (hO : O.NoNul) (σ : S) :
-    ∀ (ps : List Part) (s : Str), partsOK ps = true → evalRun O σ ps = .ok s → noNul s = true
-  | [], s, _, h => by simp [evalRun] at h; subst h; rfl
-  | .text t :: ps, s, hp, h => by
-    simp only [partsOK, List.all_cons, Bool.and_eq_true] at hp
-    simp only [evalRun, bind_ok, pure_ok] at h
-    obtain ⟨r, h1, rfl⟩ := h
-    rw [noNul_append]
-    simp only [Bool.and_eq_true]
-    exact ⟨hp.1, evalRun_noNul hO σ ps r (by simpa [partsOK] using hp.2) h1⟩
-  | .expr e :: ps, s, hp, h => by
-    simp only [partsOK, List.all_cons, Bool.and_eq_true] at hp
-    simp only [evalRun, bind_ok, pure_ok] at h
-    obtain ⟨v, -, a, h2, r, h3, rfl⟩ := h
-    rw [noNul_append]
-    simp only [Bool.and_eq_true]
-    refine ⟨?_, evalRun_noNul hO σ ps r (by simpa [partsOK] using hp.2) h3⟩
-    unfold stringify at h2
-    split at h2
-    · simp at h2; subst h2; rfl
-    · simp only [map_ok] at h2
-      obtain ⟨st, h4, rfl⟩ := h2
-      exact hO v st h4
-
-theorem attrValue_noNul (hO : O.NoNul) (σ : S) (nm : Str) (v : AttrV) (o : Option Str)
-    (hv : attrVOK v = true) (h : attrValue O σ nm v = .ok o) : ∀ s, o = some s → noNul s = true := by
-  intro s hs
-  subst hs
-  cases v with
-  | bool => simp [attrValue] at h; subst h; rfl
-  | text t => simp [attrValue] at h; subst h; simpa [attrVOK] using hv
-  | expr e =>
-    simp only [attrValue, bind_ok] at h
-    obtain ⟨x, -, h2⟩ := h
-    split at h2
-    · simp only [pure_ok] at h2; split at h2 <;> simp_all [noNul]
-    · split at h2
-      · simp [pure_ok] at h2
-      · simp only [bind_ok, pure_ok, Option.some.injEq] at h2
-        obtain ⟨st, h3, rfl⟩ := h2
-        exact hO x st h3
-  | concat ps =>
-    simp only [attrValue, bind_ok] at h
-    obtain ⟨r, h1, h2⟩ := h
-    split at h2
-    · simp only [pure_ok] at h2; split at h2 <;> simp_all [noNul]
-    · simp only [pure_ok, Option.some.injEq] at h2
-      rw [← h2]
-      exact evalRun_noNul O hO σ ps r (by simpa [attrVOK] using hv) h1
-
-theorem evalAttrs_props (hO : O.NoNul) (σ : S) :
-    ∀ (as : List TAttr) (out : List (Str × Option Str)),
-      as.all (fun a => match a with | .attr _ v => attrVOK v | .event _ _ => true) = true →
-      evalAttrs O σ as = .ok out →
-      out.map Prod.fst = staticNames as ∧ ∀ a ∈ out, ∀ s, a.2 = some s → noNul s = true
-  | [], out, _, h => by simp [evalAttrs] at h; subst h; simp [staticNames]
-  | .event n e :: as, out, hv, h => by
-    simp only [evalAttrs] at h
-    simp only [List.all_cons] at hv
-    have := evalAttrs_props hO σ as out (by simpa using hv) h
-    refine ⟨?_, this.2⟩
-    rw [this.1]
-    simp [staticNames]
-  | .attr n v :: as, out, hv, h => by
-    simp only [List.all_cons, Bool.and_eq_true] at hv
-    simp only [evalAttrs, bind_ok, pure_ok] at h
-    obtain ⟨o, h1, rest, h2, rfl⟩ := h
-    have ih := evalAttrs_props hO σ as rest hv.2 h2
-    have hn := attrValue_noNul O hO σ _ v o hv.1 h1
-    refine ⟨?_, ?_⟩
-    · simp only [List.map_cons, ih.1]
-      simp [staticNames]
-    · intro a ha s hs
-      simp only [List.mem_cons] at ha
-      rcases ha with rfl | ha
-      · exact hn s hs
-      · exact ih.2 a ha s hs
-
-theorem presentAttrs_sublist : ∀ (as : List (Str × Option Str)),
-    ((presentAttrs as).map Prod.fst).Sublist (as.map Prod.fst)
-  | [] => List.Sublist.slnil
-  | (k, some _) :: as => by
-    simp only [presentAttrs, List.map_cons]
-    exact (presentAttrs_sublist as).cons_cons k
-  | (k, none) :: as => by
-    simp only [presentAttrs, List.map_cons]
-    exact (presentAttrs_sublist as).cons k
-
-theorem mem_presentAttrs : ∀ (as : List (Str × Option Str)) (a : Str × Str),
-    a ∈ presentAttrs as → (a.1, some a.2) ∈ as
-  | [], a, h => by simp [presentAttrs] at h
-  | (k, some s) :: as, a, h => by
-    simp only [presentAttrs, List.mem_cons] at h
-    rcases h with rfl | h
-    · simp
-    · exact List.mem_cons_of_mem _ (mem_presentAttrs as a h)
-  | (k, none) :: as, a, h => by
-    simp only [presentAttrs] at h
-    exact List.mem_cons_of_mem _ (mem_presentAttrs as a h)
-
-theorem attrsOK_of_eval (hO : O.NoNul) (σ : S) (c : Bool) (as : List TAttr)
-    (out : List (Str × Option Str)) (ha : attrsAdm c as = true) (h : evalAttrs O σ as = .ok out) :
-    attrsOK (presentAttrs out) = true ∧ (out.map Prod.fst).Nodup := by
-  simp only [attrsAdm, Bool.and_eq_true, decide_eq_true_eq] at ha
-  obtain ⟨⟨⟨h1, h2⟩, h3⟩, -⟩ := ha
-  obtain ⟨hs, hv⟩ := evalAttrs_props O hO σ as out h3 h
-  have hnd : (out.map Prod.fst).Nodup := by rw [hs]; exact h2
-  refine ⟨?_, hnd⟩
-  simp only [attrsOK, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq]
-  refine ⟨fun a ha' => ⟨?_, hv _ (mem_presentAttrs out a ha') a.2 rfl⟩,
-    (presentAttrs_sublist out).nodup hnd⟩
-  have hm := mem_presentAttrs out a ha'
-  have : a.1 ∈ staticNames as := by
-    rw [← hs]; exact List.mem_map.mpr ⟨_, hm, rfl⟩
-  exact List.all_eq_true.mp h1 _ this
-
-theorem evalNode_isText (cl : Bool) (σ : S) (t : T) (r : R (Listener V))
-    (h : evalNode O cl σ t = .ok r) : r.isText = t.isRun := by
-  cases t with
-  | run ps =>
-    simp only [evalNode, bind_ok, pure_ok] at h
-    obtain ⟨s, -, rfl⟩ := h; rfl
-  | element n as cs =>
-    simp only [evalNode, bind_ok, pure_ok] at h
-    obtain ⟨_, -, _, -, _, -, rfl⟩ := h; rfl
-  | ifB c a b =>
-    simp only [evalNode, bind_ok] at h
-    obtain ⟨v, -, h2⟩ := h
-    split at h2 <;> (simp only [bind_ok, pure_ok] at h2; obtain ⟨_, -, rfl⟩ := h2; rfl)
-  | each e ctx idx body fb =>
-    simp only [evalNode, bind_ok] at h
-    obtain ⟨v, -, xs, -, h3⟩ := h
-    split at h3 <;> (simp only [bind_ok, pure_ok] at h3; obtain ⟨_, -, rfl⟩ := h3; rfl)
-  | key e body =>
-    simp only [evalNode, bind_ok, pure_ok] at h
-    obtain ⟨_, -, _, -, rfl⟩ := h; rfl
-
-theorem evalList_head (cl : Bool) (σ : S) (ts : List T) (rs : List (R (Listener V)))
-    (h : evalList O cl σ ts = .ok rs) : headIsTextR rs = headIsRun ts := by
-  cases ts with
-  | nil => simp [evalList] at h; subst h; rfl
-  | cons t ts =>
-    simp only [evalList, bind_ok, pure_ok] at h
-    obtain ⟨r, h1, rs', -, rfl⟩ := h
-    exact evalNode_isText O cl σ t r h1
-
-theorem rawR_of_eval (cl : Bool) (σ : S) (cs : List T) (kids : List (R (Listener V)))
-    (hc : rawT cs = true) (h : evalList O cl σ cs = .ok kids) : rawR kids = true := by
-  match cs, hc with
-  | [], _ => simp [evalList] at h; subst h; rfl
-  | [.run []], _ =>
-    simp [evalList, evalNode, evalRun, bind, Except.bind, pure, Except.pure] at h
-    subst h; rfl
-  | [.run [.text s]], hc =>
-    simp [evalList, evalNode, evalRun, bind, Except.bind, pure, Except.pure] at h
-    subst h
-    simpa [rawR, rawT] using hc
-
-mutual
-/-- Evaluation of an admissible template with an oracle without U+0000 gives an admissible
-    evaluated tree. -/
-theorem radm_evalNode (hO : O.NoNul) (cl : Bool) : ∀ (t : T) (σ : S) (r : R (Listener V)),
-    tadmNode t = true → evalNode O cl σ t = .ok r → radmNode r = true
-  | .run ps, σ, r, ht, h => by
-    simp only [evalNode, bind_ok, pure_ok] at h
-    obtain ⟨s, h1, rfl⟩ := h
-    exact evalRun_noNul O hO σ ps s (by simpa [tadmNode] using ht) h1
-  | .element n as cs, σ, r, ht, h => by
-    simp only [tadmNode, Bool.and_eq_true] at ht
-    obtain ⟨⟨⟨-, hs⟩, ha⟩, hc⟩ := ht
-    simp only [evalNode, bind_ok, pure_ok] at h
-    obtain ⟨a, h1, l, -, k, h3, rfl⟩ := h
-    simp only [radmNode, Bool.and_eq_true, decide_eq_true_eq]
-    obtain ⟨hA, hN⟩ := attrsOK_of_eval O hO σ _ as a ha h1
-    refine ⟨⟨⟨hs, hA⟩, hN⟩, ?_⟩
-    by_cases hv : isVoid (lowerS n.toList) = true
-    · simp only [hv, ite_true] at hc ⊢
-      have : cs = [] := by simpa using hc
-      subst this
-      simp [evalList] at h3; subst h3; rfl
-    · simp only [hv, Bool.false_eq_true, ite_false] at hc ⊢
-      by_cases hr : isRaw (lowerS n.toList) = true
-      · simp only [hr, ite_true] at hc ⊢
-        exact rawR_of_eval O cl σ cs k hc h3
-      · simp only [hr, Bool.false_eq_true, ite_false] at hc ⊢
-        exact radm_evalList hO cl cs σ k hc h3
-  | .ifB t c a, σ, r, ht, h => by
-    simp only [tadmNode, Bool.and_eq_true] at ht
-    simp only [evalNode, bind_ok] at h
-    obtain ⟨v, -, h2⟩ := h
-    split at h2
-    · simp only [bind_ok, pure_ok] at h2
-      obtain ⟨k, h3, rfl⟩ := h2
-      simp [radmNode, radmItems, markerOK, if0M, commentOK, commentCharOK,
-        radm_evalList hO cl c σ k ht.1 h3]
-    · simp only [bind_ok, pure_ok] at h2
-      obtain ⟨k, h3, rfl⟩ := h2
-      simp [radmNode, radmItems, markerOK, if1M, commentOK, commentCharOK,
-        radm_evalList hO cl a σ k ht.2 h3]
-  | .each e ctx idx body fb, σ, r, ht, h => by
-    simp only [tadmNode, Bool.and_eq_true] at ht
-    simp only [evalNode, bind_ok] at h
-    obtain ⟨v, -, xs, -, h3⟩ := h
-    split at h3
-    · simp only [bind_ok, pure_ok] at h3
-      obtain ⟨k, h4, rfl⟩ := h3
-      simp [radmNode, radmItems, markerOK, elseM, commentOK, commentCharOK,
-        radm_evalList hO cl fb σ k ht.2 h4]
-    · simp only [bind_ok, pure_ok] at h3
-      obtain ⟨items, h4, rfl⟩ := h3
-      have hall := evalEach_forall O (fun σ' => evalList O cl σ' body) (fun k => radmList k = true)
-        (fun σ' k hk => radm_evalList hO cl body σ' k ht.1 hk) σ ctx idx xs 0 items h4
-      have : radmItems items = true := by
-        clear h4
-        induction items with
-        | nil => rfl
-        | cons it its ih =>
-          simp only [radmItems, Bool.and_eq_true]
-          exact ⟨hall it (by simp), ih (fun k hk => hall k (by simp [hk]))⟩
-      simp [radmNode, markerOK, openM, commentOK, commentCharOK, this]
-  | .key e body, σ, r, ht, h => by
-    simp only [tadmNode] at ht
-    simp only [evalNode, bind_ok, pure_ok] at h
-    obtain ⟨_, -, k, h2, rfl⟩ := h
-    simp [radmNode, radmItems, markerOK, openM, commentOK, commentCharOK,
-      radm_evalList hO cl body σ k ht h2]
-theorem radm_evalList (hO : O.NoNul) (cl : Bool) : ∀ (ts : List T) (σ : S)
-    (rs : List (R (Listener V))), tadmList ts = true → evalList O cl σ ts = .ok rs →
-    radmList rs = true
-  | [], σ, rs, _, h => by simp [evalList] at h; subst h; rfl
-  | t :: ts, σ, rs, ht, h => by
-    simp only [tadmList, Bool.and_eq_true, Bool.not_eq_true'] at ht
-    simp only [evalList, bind_ok, pure_ok] at h
-    obtain ⟨r, h1, rs', h2, rfl⟩ := h
-    simp only [radmList, Bool.and_eq_true, Bool.not_eq_true']
-    refine ⟨⟨radm_evalNode hO cl t σ r ht.1.1 h1, radm_evalList hO cl ts σ rs' ht.1.2 h2⟩, ?_⟩
-    rw [evalNode_isText O cl σ t r h1, evalList_head O cl σ ts rs' h2]
-    exact ht.2
-end
-
-end Adm
-
-/-! ## The server tree is serializable -/
-
-theorem headIsText_srv {L L' : Type} (rs : List (R L)) (tail : List (DNode L'))
-    (h1 : headIsTextR rs = false) (h2 : headIsText tail = false) :
-    headIsText (srvList rs ++ tail) = false := by
-  match rs, h1 with
-  | [], _ => simpa [srvList] using h2
-  | .element n as ls cs :: rs', _ => simp [srvList, srvNode, headIsText, DNode.isText]
-  | .block m items :: rs', _ => simp [srvList, srvNode, headIsText, DNode.isText]
-
-theorem wfList_cons {L : Type} (t : DNode L) (ts : List (DNode L)) :
-    wfList (t :: ts) = (wfNode t && wfList ts && !(t.isText && headIsText ts)) := rfl
-
-theorem rawKids_srv {L L' : Type} (cs : List (R L)) (h : rawR cs = true) :
-    rawKids (srvList cs : List (DNode L')) = true := by
-  match cs, h with
-  | [], _ => rfl
-  | [.text s], h =>
-    simp only [srvList, srvNode, List.append_nil]
-    by_cases he : s.isEmpty = true
-    · simp [he, rawKids]
-    · simp only [rawR, he, Bool.false_or] at h
-      simp [he, rawKids, h]
-
-mutual
-theorem wf_srvNode {L L' : Type} : ∀ (r : R L) (tail : List (DNode L')), radmNode r = true →
-    wfList tail = true → (r.isText = true → headIsText tail = false) →
-    wfList (srvNode r ++ tail) = true
-  | .text s, tail, h, ht, hh => by
-    simp only [srvNode]
-    by_cases he : s.isEmpty = true
-    · simpa [he] using ht
-    · simp only [he, Bool.false_eq_true, ite_false, List.singleton_append, wfList_cons, wfNode,
-        Bool.and_eq_true, Bool.not_eq_true']
-      refine ⟨⟨⟨by simp at he; simp, by simpa [radmNode] using h⟩, ht⟩, ?_⟩
-      simp [DNode.isText, hh rfl]
-  | .element n as ls cs, tail, h, ht, _ => by
-    simp only [radmNode, Bool.and_eq_true] at h
-    obtain ⟨⟨⟨hs, ha⟩, -⟩, hc⟩ := h
-    simp only [srvNode, List.singleton_append, wfList_cons, wfNode, Bool.and_eq_true,
-      Bool.not_eq_true']
-    refine ⟨⟨⟨⟨⟨rfl, hs⟩, ha⟩, ?_⟩, ht⟩, by simp [DNode.isText]⟩
-    by_cases hv : isVoid n = true
-    · simp only [hv, ite_true] at hc ⊢
-      have : cs = [] := by simpa using hc
-      subst this; rfl
-    · simp only [hv, Bool.false_eq_true, ite_false] at hc ⊢
-      by_cases hr : isRaw n = true
-      · simp only [hr, ite_true] at hc ⊢
-        exact rawKids_srv cs hc
-      · simp only [hr, Bool.false_eq_true, ite_false] at hc ⊢
-        simpa using wf_srvList cs [] hc rfl rfl
-  | .block m items, tail, h, ht, _ => by
-    simp only [radmNode, markerOK, Bool.and_eq_true] at h
-    obtain ⟨⟨hm, -⟩, hi⟩ := h
-    simp only [srvNode, List.cons_append, List.append_assoc]
-    have hclose : wfList (DNode.comment closeM :: tail) = true := by
-      simp [wfList_cons, wfNode, ht, closeM, commentOK, commentCharOK, DNode.isText]
-    have := wf_srvItems items (DNode.comment closeM :: tail) hi hclose rfl
-    simp only [wfList_cons, wfNode, Bool.and_eq_true, Bool.not_eq_true']
-    exact ⟨⟨hm, this⟩, by simp [DNode.isText]⟩
-theorem wf_srvList {L L' : Type} : ∀ (rs : List (R L)) (tail : List (DNode L')),
-    radmList rs = true → wfList tail = true → headIsText tail = false →
-    wfList (srvList rs ++ tail) = true
-  | [], tail, _, ht, _ => by simpa [srvList] using ht
-  | r :: rs, tail, h, ht, hh => by
-    simp only [radmList, Bool.and_eq_true, Bool.not_eq_true'] at h
-    simp only [srvList, List.append_assoc]
-    refine wf_srvNode r _ h.1.1 (wf_srvList rs tail h.1.2 ht hh) (fun hr => ?_)
-    apply headIsText_srv rs tail _ hh
-    cases e : headIsTextR rs
-    · rfl
-    · simp [hr, e] at h
-theorem wf_srvItems {L L' : Type} : ∀ (items : List (List (R L))) (tail : List (DNode L')),
-    radmItems items = true → wfList tail = true → headIsText tail = false →
-    wfList (srvItems items ++ tail) = true
-  | [], tail, _, ht, _ => by simpa [srvItems] using ht
-  | it :: its, tail, h, ht, hh => by
-    simp only [radmItems, Bool.and_eq_true] at h
-    simp only [srvItems, List.append_assoc, List.cons_append]
-    refine wf_srvList it _ h.1 ?_ rfl
-    simp only [wfList_cons, wfNode, Bool.and_eq_true, Bool.not_eq_true']
-    exact ⟨⟨by simp [sepM, commentOK, commentCharOK], wf_srvItems its tail h.2 ht hh⟩,
-      by simp [DNode.isText]⟩
-end
-
-/-! ## The server tree is the client DOM, up to markers and empty texts -/
-
-theorem normList_append {L L' : Type} (a b : List (DNode L)) :
-    (normList (a ++ b) : List (DNode L')) = normList a ++ normList b := by
-  induction a with
-  | nil => simp [normList]
-  | cons t a ih => simp [normList, ih]
-
-mutual
-theorem norm_srvNode {L L' L'' : Type} : ∀ (r : R L),
-    (normList (srvNode r : List (DNode L')) : List (DNode L'')) = normList (domNode r)
-  | .text s => by
-    by_cases he : s.isEmpty = true
-    · simp [srvNode, domNode, normList, normNode, he]
-    · simp [srvNode, domNode, normList, normNode, he]
-  | .element n as ls cs => by
-    simp [srvNode, domNode, normList, normNode, norm_srvList cs]
-  | .block m items => by
-    simp [srvNode, domNode, normList_append, normList, normNode, norm_srvItems items]
-theorem norm_srvList {L L' L'' : Type} : ∀ (rs : List (R L)),
-    (normList (srvList rs : List (DNode L')) : List (DNode L'')) = normList (domList rs)
-  | [] => by simp [srvList, domList, normList]
-  | r :: rs => by
-    simp [srvList, domList, normList_append, norm_srvNode r, norm_srvList rs]
-theorem norm_srvItems {L L' L'' : Type} : ∀ (items : List (List (R L))),
-    (normList (srvItems items : List (DNode L')) : List (DNode L'')) = normList (domItems items)
-  | [] => by simp [srvItems, domItems, normList]
-  | it :: its => by
-    simp [srvItems, domItems, normList_append, normList, normNode, norm_srvList it,
-      norm_srvItems its]
-end
-
-/-! ## Claiming the server tree -/
-
-/-- The actions of a hydration that only adopts: claims, and the creation of the empty text
-    nodes of empty text runs, which have no server output (api.hydrate.adopt, sec-annex-d-ssr-theorems). -/
-def adoptOnly (log : List HAction) : Bool :=
-  log.all (fun a => a == .claim || a == .createText [])
-
-theorem lookup_cons_eq {β : Type} (k : Str) (v : β) (l : List (Str × β)) :
-    ((k, v) :: l).lookup k = some v := by
-  simp [List.lookup]
-
-theorem lookup_cons_ne {β : Type} (k k' : Str) (v : β) (l : List (Str × β)) (h : k' ≠ k) :
-    ((k, v) :: l).lookup k' = l.lookup k' := by
-  have hne : (k' == k) = false := by simpa using h
-  simp [List.lookup, hne]
-
-theorem lookup_none_of_not_mem {β : Type} (k : Str) :
-    ∀ (l : List (Str × β)), k ∉ l.map Prod.fst → l.lookup k = none
-  | [], _ => rfl
-  | (k', _) :: l, h => by
-    simp only [List.map_cons, List.mem_cons, not_or] at h
-    rw [lookup_cons_ne _ _ _ _ h.1, lookup_none_of_not_mem k l h.2]
-
-theorem lookup_present_none (k : Str) :
-    ∀ (as : List (Str × Option Str)), k ∉ as.map Prod.fst → (presentAttrs as).lookup k = none
-  | [], _ => rfl
-  | (k', some _) :: as, h => by
-    simp only [List.map_cons, List.mem_cons, not_or] at h
-    simp only [presentAttrs]
-    rw [lookup_cons_ne _ _ _ _ h.1, lookup_present_none k as h.2]
-  | (k', none) :: as, h => by
-    simp only [List.map_cons, List.mem_cons, not_or] at h
-    simp only [presentAttrs]
-    exact lookup_present_none k as h.2
-
-theorem lookup_present : ∀ (as : List (Str × Option Str)), (as.map Prod.fst).Nodup →
-    ∀ a ∈ as, (presentAttrs as).lookup a.1 = a.2
-  | [], _, a, ha => by simp at ha
-  | (k, o) :: as, hn, a, ha => by
-    simp only [List.map_cons, List.nodup_cons] at hn
-    simp only [List.mem_cons] at ha
-    rcases ha with rfl | ha
-    · cases o with
-      | some s => simp only [presentAttrs]; exact lookup_cons_eq _ _ _
-      | none => simp only [presentAttrs]; exact lookup_present_none _ as hn.1
-    · have hne : a.1 ≠ k := fun e => hn.1 (e ▸ List.mem_map.mpr ⟨a, ha, rfl⟩)
-      cases o with
-      | some s =>
-        simp only [presentAttrs]
-        rw [lookup_cons_ne _ _ _ _ hne]; exact lookup_present as hn.2 a ha
-      | none => simp only [presentAttrs]; exact lookup_present as hn.2 a ha
-
-theorem repairStep_noop (el : Str) (sv : List (Str × Str)) (k : Str) (o : Option Str)
-    (h : sv.lookup k = o) : repairStep el sv k o = (sv, []) := by
-  subst h
-  unfold repairStep
+theorem recoverOrFail_ne (P : Prog) (S : SCtx V) (g fuel : Nat) (sc : Scope V) (ns : List RNode)
+    (recover : Bool) (ws : List String) (is : List (Inst V)) (b h : List (DNode (Lis V)))
+    (log : List HAction) : recoverOrFail P S g fuel sc ns recover ws ≠ .hydrated is b h log := by
+  unfold recoverOrFail
   split
-  · rfl
-  · cases hl : sv.lookup k <;> simp
+  · split <;> simp
+  · simp
 
-theorem repairAttrs_self (el : Str) :
-    ∀ (cl : List (Str × Option Str)) (sv : List (Str × Str)), (∀ a ∈ cl, sv.lookup a.1 = a.2) →
-      repairAttrs el sv cl = (sv, [])
-  | [], sv, _ => rfl
-  | (k, o) :: cl, sv, h => by
-    have hk : repairStep el sv k o = (sv, []) := repairStep_noop el sv k o (h (k, o) (by simp))
-    simp [repairAttrs, hk, repairAttrs_self el cl sv (fun a ha => h a (by simp [ha]))]
+/-- When `hydrate` succeeds, its instance is the one that `mount` creates in the server's context
+    (sec-hydrateroot step 2). -/
+theorem hydrate_mount (P : Prog) (S : SCtx V) (M : Markers) (g fuel : Nat) (sc : Scope V)
+    (ns : List RNode) (target head : List (DNode (Lis V))) (recover : Bool) {is : List (Inst V)}
+    {b h : List (DNode (Lis V))} {log : List HAction}
+    (hy : hydrate P S M g fuel sc ns target head recover = .hydrated is b h log) :
+    mount P S.srv g fuel [] sc ns = .ok is := by
+  unfold hydrate at hy
+  split at hy
+  · exact absurd hy (recoverOrFail_ne _ _ _ _ _ _ _ _ _ _ _ _)
+  · split at hy
+    · cases hy
+    · exact absurd hy (recoverOrFail_ne _ _ _ _ _ _ _ _ _ _ _ _)
+    · rename_i is' hm
+      split at hy
+      · split at hy
+        · split at hy
+          · cases hy; exact hm
+          · exact absurd hy (recoverOrFail_ne _ _ _ _ _ _ _ _ _ _ _ _)
+        · exact absurd hy (recoverOrFail_ne _ _ _ _ _ _ _ _ _ _ _ _)
+      · exact absurd hy (recoverOrFail_ne _ _ _ _ _ _ _ _ _ _ _ _)
 
-theorem stripList_append {L : Type} (a b : List (DNode L)) :
-    stripList (a ++ b) = stripList a ++ stripList b := by
-  induction a with
-  | nil => simp [stripList]
-  | cons t a ih => simp [stripList, ih]
+/-- **After hydration, the instance updates as one created by `mount`** (api.hydrate.interactive):
+    every update of the instance of a successful hydration, in any context and any new scope,
+    has the view that `render` gives for that scope, provided no boundary of the instance shows
+    its `failed` snippet. This is a statement about the instance, not about the hydrated DOM `b`:
+    the model has no DOM updates, and after a repair that keeps a server value (`{@html}`, `src`)
+    `b` differs from the instance's view (sec-annex-d-ssr-not-proved). `hydrate_ssr_update`
+    connects the two when hydration adopts the server output. -/
+theorem hydrate_update (P : Prog) (S : SCtx V) (M : Markers) (g fuel : Nat) (sc : Scope V)
+    (ns : List RNode) (target head : List (DNode (Lis V))) (recover : Bool) {is : List (Inst V)}
+    {b h : List (DNode (Lis V))} {log : List HAction}
+    (hy : hydrate P S M g fuel sc ns target head recover = .hydrated is b h log)
+    (hh : Inst.healthyL is = true) (C : RCtx V) (g' : Nat) (sc' : Scope V) :
+    (update P C g' fuel [] sc' ns is).map Inst.viewL = render P C fuel sc' ns :=
+  update_view P C g' fuel [] sc' ns is
+    (mount_wf P S.srv g fuel [] sc ns is (hydrate_mount P S M g fuel sc ns target head recover hy)) hh
 
-theorem adoptOnly_cons_claim (l : List HAction) : adoptOnly (.claim :: l) = adoptOnly l := rfl
+/-- **Hydrating the server output, then updating** (api.hydrate.adopt, api.hydrate.interactive;
+    sec-annex-d-ssr-theorems): in the situation of `hydrate_ssr`, the hydrated target, without
+    markers and surrounding nodes, is the DOM of the view of the hydrated instance, and every
+    update of that instance, in any context and scope, has the view that `render` gives; so the
+    DOM from which the updates start is the one that the instance describes. -/
+theorem hydrate_ssr_update (P : Prog) (S : SCtx V) (M : Markers) (hM : M.OK) (g n : Nat)
+    (sc : Scope V) (ns : List RNode) (is : List (Inst V))
+    (before after headBefore headAfter : List (DNode (Lis V))) (recover : Bool)
+    (h : mount P S.srv g n [] sc ns = .ok is) (hh : Inst.healthyL is = true)
+    (ht : Inst.tsepL M is = true) (hb : findStart M before = none)
+    (hhb : findHead M headBefore = none) :
+    ∃ body head log,
+      hydrate P S M g n sc ns (before ++ rootOut M .root (dStripL (srvOfL M is)) ++ after)
+        (headBefore ++ dHeadL M (srvOfL M is) ++ headAfter) recover = .hydrated is body head log ∧
+      stripList body = stripList before ++ dStripL (domOfL (Inst.viewL is)) ++ stripList after ∧
+      ∀ (C : RCtx V) (g' : Nat) (sc' : Scope V),
+        (update P C g' n [] sc' ns is).map Inst.viewL = render P C n sc' ns := by
+  obtain ⟨body, head, log, h1, h2, -, -⟩ :=
+    hydrate_ssr P S M hM g n sc ns is before after headBefore headAfter recover h ht hb hhb
+  exact ⟨body, head, log, h1, h2, fun C g' sc' => hydrate_update P S M g n sc ns _ _ recover h1 hh C g' sc'⟩
 
-theorem adoptOnly_append (a b : List HAction) : adoptOnly (a ++ b) = (adoptOnly a && adoptOnly b) := by
-  simp [adoptOnly, List.all_append]
+/-! ## Repairs -/
 
-theorem noNul_of_rawR (s : Str) (h : (s.isEmpty || rawOK s) = true) : noNul s = true := by
-  cases s with
-  | nil => rfl
-  | cons c s' =>
-    simp only [List.isEmpty_cons, Bool.false_or, rawOK, Bool.and_eq_true] at h
-    simp only [noNul, Bool.not_eq_true']
-    cases e : (c :: s').contains '\x00'
-    · rfl
-    · exfalso
-      obtain ⟨x, hx, hx2⟩ : ∃ x ∈ c :: s', x = '\x00' := by simpa using e
-      have := List.all_eq_true.mp h.2 x hx
-      simp [rawCharOK, hx2] at this
+/-- **Text repair** (hydrate.text.repair): a text claims the server's text node and sets its data
+    to the client value when it differs, without failing. -/
+theorem hydrate_text_repair (M : Markers) (id : NodeId) (s : String) (t : Str)
+    (rest : List (DNode (Lis V))) :
+    claimNode M (.text id s : Inst V) (.text t :: rest) =
+      .ok ([.text s.toList], rest, if t = s.toList then [.claim] else [.claim, .setText]) := by
+  by_cases h : t = s.toList
+  · subst h; simp [claimNode]
+  · simp [claimNode, h]
 
-theorem notClose_srv {L L' : Type} (rs : List (R L)) (tail : List (DNode L'))
-    (hr : radmList rs = true) (ht : notClose tail = true) : notClose (srvList rs ++ tail) = true := by
-  match rs with
-  | [] => simpa [srvList] using ht
-  | .text s :: rs' =>
-    simp only [radmList, Bool.and_eq_true, Bool.not_eq_true'] at hr
-    by_cases he : s.isEmpty = true
-    · simp only [srvList, srvNode, he, ite_true, List.nil_append]
-      exact notClose_srv rs' tail hr.1.2 ht
-    · simp [srvList, srvNode, he, notClose]
-  | .element n as ls cs :: rs' => simp [srvList, srvNode, notClose]
-  | .block m items :: rs' =>
-    simp only [radmList, radmNode, markerOK, Bool.and_eq_true] at hr
-    have hm := hr.1.1.1.2
-    simp only [srvList, srvNode, List.cons_append, List.append_assoc]
-    cases m with
-    | nil => simp at hm
-    | cons c m' =>
-      have : c = '[' := by simpa using hm
-      subst this
-      simp [notClose]
+theorem setAttrIn_keep {sv : List (Str × Str)} {k w k' v' : Str} (h : (k, w) ∈ sv) (hk : k' ≠ k) :
+    (k, w) ∈ setAttrIn sv k' v' := by
+  unfold setAttrIn
+  split
+  · exact List.mem_map.mpr ⟨(k, w), h, by simp [hk.symm]⟩
+  · exact List.mem_append_left _ h
+
+theorem setAttrIn_mem (sv : List (Str × Str)) (k v : Str) : (k, v) ∈ setAttrIn sv k v := by
+  unfold setAttrIn
+  split
+  · rename_i hany
+    obtain ⟨a, ha, hk⟩ := List.any_eq_true.mp hany
+    exact List.mem_map.mpr ⟨a, ha, by simp at hk; simp [hk]⟩
+  · simp
+
+theorem setAll_keep (el : Str) {k w : Str} :
+    ∀ (cl sv : List (Str × Str)), (k, w) ∈ sv →
+      (∀ e ∈ cl, e.1 ≠ k ∨ keepsServerValue el e.1 = true) → (k, w) ∈ (setAll el sv cl).1
+  | [], sv, h, _ => h
+  | (k', v') :: rest, sv, h, hc => by
+    have hc' := fun e he => hc e (List.mem_cons_of_mem _ he)
+    simp only [setAll]
+    split
+    · exact setAll_keep el rest sv h hc'
+    · rename_i hn
+      rcases hc _ (List.mem_cons_self ..) with hk | hk
+      · exact setAll_keep el rest _ (setAttrIn_keep h hk) hc'
+      · simp [hk] at hn
+
+theorem setAll_set (el : Str) {k v : Str} (hk : keepsServerValue el k = false) :
+    ∀ (cl sv : List (Str × Str)), (k, v) ∈ cl → (cl.map Prod.fst).Nodup →
+      (k, v) ∈ (setAll el sv cl).1
+  | [], _, h, _ => by cases h
+  | (k', v') :: rest, sv, h, hn => by
+    simp only [List.map_cons, List.nodup_cons, List.mem_map] at hn
+    rcases List.mem_cons.mp h with e | h'
+    · cases e
+      have hc : ∀ e ∈ rest, e.1 ≠ k ∨ keepsServerValue el e.1 = true :=
+        fun e he => Or.inl (fun ek => hn.1 ⟨e, he, ek⟩)
+      simp only [setAll, hk, Bool.false_or]
+      split
+      · rename_i hm
+        exact setAll_keep el rest sv (of_decide_eq_true hm) hc
+      · exact setAll_keep el rest _ (setAttrIn_mem sv k v) hc
+    · simp only [setAll]
+      split
+      · exact setAll_set el hk rest sv h' hn.2
+      · exact setAll_set el hk rest _ h' hn.2
+
+/-- **Attribute repair** (hydrate.attribute.repair): after hydration, a claimed element has every
+    attribute that the client renders, with the client value, except those whose server value
+    is kept (attr.runtime.hydration-src). -/
+theorem repairAttrs_set (el : Str) (sv cl : List (Str × Str)) {k v : Str} (h : (k, v) ∈ cl)
+    (hn : (cl.map Prod.fst).Nodup) (hk : keepsServerValue el k = false) :
+    (k, v) ∈ (repairAttrs el sv cl).1 := by
+  simp only [repairAttrs]
+  refine List.mem_filter.mpr ⟨setAll_set el hk cl sv h hn, ?_⟩
+  simp only [keepAttr, Bool.or_eq_true, List.any_eq_true, beq_iff_eq]
+  exact Or.inr ⟨(k, v), h, rfl⟩
+
+/-- **Attribute repair** (hydrate.attribute.repair): after hydration, a claimed element has no
+    attribute that the client does not render (a nullish value removes the attribute), except
+    those whose server value is kept (attr.runtime.hydration-src). -/
+theorem repairAttrs_remove (el : Str) (sv cl : List (Str × Str)) {k w : Str}
+    (hc : ∀ v, (k, v) ∉ cl) (hk : keepsServerValue el k = false) :
+    (k, w) ∉ (repairAttrs el sv cl).1 := by
+  simp only [repairAttrs]
+  intro hm
+  have := (List.mem_filter.mp hm).2
+  simp only [keepAttr, hk, Bool.false_or, List.any_eq_true, beq_iff_eq] at this
+  obtain ⟨⟨k', v'⟩, hm', e⟩ := this
+  simp only at e
+  subst e
+  exact hc v' hm'
+
+/-- **Server values that hydration keeps** (attr.runtime.hydration-src): an attribute of
+    `keepsServerValue` that the server rendered keeps its server value. -/
+theorem repairAttrs_keep (el : Str) (sv cl : List (Str × Str)) {k w : Str} (h : (k, w) ∈ sv)
+    (hk : keepsServerValue el k = true) : (k, w) ∈ (repairAttrs el sv cl).1 := by
+  simp only [repairAttrs]
+  refine List.mem_filter.mpr ⟨setAll_keep el cl sv h (fun e _ => ?_), by simp [keepAttr, hk]⟩
+  by_cases e1 : e.1 = k
+  · exact Or.inr (e1 ▸ hk)
+  · exact Or.inl e1
+
+/-! ## Balanced server output -/
+
+section bal
+variable (M : Markers) (hM : M.OK)
+include hM
+
+/-- A list of nodes that `skipBlock` passes over at every depth (sec-annex-d-ssr-markers). -/
+def Bal {L : Type} (X : List (DNode L)) : Prop :=
+  ∃ k, ∀ d rest, skipBlock M d (X ++ rest) = (skipBlock M d rest).map (fun r => (r.1 + k, r.2))
+
+omit hM in
+theorem bal_nil {L : Type} : Bal M ([] : List (DNode L)) :=
+  ⟨0, fun d rest => by simp⟩
+
+omit hM in
+theorem bal_append {L : Type} {A B : List (DNode L)} (ha : Bal M A) (hb : Bal M B) :
+    Bal M (A ++ B) := by
+  obtain ⟨k1, h1⟩ := ha
+  obtain ⟨k2, h2⟩ := hb
+  refine ⟨k1 + k2, fun d rest => ?_⟩
+  rw [List.append_assoc, h1, h2, Option.map_map]
+  congr 1
+  funext r
+  simp [Nat.add_assoc, Nat.add_comm k2 k1]
+
+omit hM in
+theorem bal_plain {L : Type} (n : DNode L) (hn : ∀ m, n ≠ .comment m) : Bal M [n] := by
+  refine ⟨1, fun d rest => ?_⟩
+  cases n with
+  | comment m => exact absurd rfl (hn m)
+  | text t => rfl
+  | element a b c e f => rfl
+  | raw h => rfl
+
+theorem bal_blk1 {L : Type} (b : Branch) {C : List (DNode L)} (hc : Bal M C) :
+    Bal M (blk1 M b C) := by
+  obtain ⟨k, h⟩ := hc
+  refine ⟨k + 3, fun d rest => ?_⟩
+  have e : blk1 M b C ++ rest = .comment (M.opening b) :: (C ++ .comment M.sep :: .comment M.close :: rest) := by
+    simp [blk1]
+  rw [e]
+  simp only [skipBlock, hM.opening_isOpen, ite_true, h, hM.sep_not_open, Bool.false_eq_true,
+    ite_false, hM.sep_ne_close, hM.close_not_open, Option.map_map]
+  congr 1
+  funext r
+  simp only [Function.comp_apply, Prod.mk.injEq, and_true]
+  omega
+
+theorem bal_rootOut {L : Type} (b : Branch) {C : List (DNode L)} (hc : Bal M C) :
+    Bal M (rootOut M b C) := by
+  obtain ⟨k, h⟩ := hc
+  refine ⟨k + 2, fun d rest => ?_⟩
+  have e : rootOut M b C ++ rest = .comment (M.opening b) :: (C ++ .comment M.close :: rest) := by
+    simp [rootOut]
+  rw [e]
+  simp only [skipBlock, hM.opening_isOpen, ite_true, h, hM.close_not_open, Bool.false_eq_true,
+    ite_false, Option.map_map]
+  congr 1
+  funext r
+  simp only [Function.comp_apply, Prod.mk.injEq, and_true]
+  omega
 
 mutual
-theorem claim_srvNode {L : Type} : ∀ (r : R L) (rest : List (DNode L)), radmNode r = true →
-    (r.isText = true → headIsText rest = false) →
-    ∃ hd log, claimNode r (srvNode r ++ rest) = .ok (hd, rest, log) ∧
-      stripList hd = domNode r ∧ adoptOnly log = true
-  | .text s, rest, _, hh => by
-    by_cases he : s.isEmpty = true
-    · have hs : s = [] := by simpa using he
-      subst hs
-      have hr := hh rfl
-      simp only [srvNode, List.isEmpty_nil, ite_true, List.nil_append]
-      refine ⟨[.text []], [.createText []], ?_, by simp [stripList, stripNode, domNode], rfl⟩
-      match rest, hr with
-      | [], _ => rfl
-      | .comment _ :: _, _ => rfl
-      | .element _ _ _ _ :: _, _ => rfl
-    · simp only [srvNode, he, Bool.false_eq_true, ite_false, List.singleton_append]
-      exact ⟨[.text s], [.claim], by simp [claimNode], by simp [stripList, stripNode, domNode], rfl⟩
-  | .element n as ls cs, rest, h, _ => by
-    simp only [radmNode, Bool.and_eq_true, decide_eq_true_eq] at h
-    obtain ⟨⟨⟨-, -⟩, hnd⟩, hc⟩ := h
-    have hrc : radmList cs = true := by
-      by_cases hv : isVoid n = true
-      · simp only [hv, ite_true] at hc
-        have : cs = [] := by simpa using hc
-        subst this; rfl
-      · simp only [hv, Bool.false_eq_true, ite_false] at hc
-        by_cases hr : isRaw n = true
-        · simp only [hr, ite_true] at hc
-          match cs, hc with
-          | [], _ => rfl
-          | [.text s], hc =>
-            simp only [radmList, radmNode, headIsTextR, Bool.and_true, Bool.and_eq_true]
-            exact ⟨noNul_of_rawR s (by simpa [rawR] using hc), by simp⟩
-        · simpa [hr] using hc
-    obtain ⟨kids, log, e1, s1, a1⟩ := claim_srvList cs [] hrc rfl
-    have hrep := repairAttrs_self n as (presentAttrs as) (lookup_present as hnd)
-    refine ⟨[.element n (presentAttrs as) ls kids], .claim :: log, ?_, ?_, ?_⟩
-    · simp only [List.append_nil] at e1
-      simp [srvNode, claimNode, e1, hrep]
-    · simp [stripList, stripNode, s1, domNode]
-    · rw [adoptOnly_cons_claim]; exact a1
-  | .block m items, rest, h, _ => by
-    simp only [radmNode, markerOK, Bool.and_eq_true] at h
-    obtain ⟨⟨-, -⟩, hi⟩ := h
-    obtain ⟨kids, log, h1, h2, h3⟩ := claim_srvItems items rest hi
-    refine ⟨.comment m :: kids ++ [.comment closeM], .claim :: log ++ [.claim], ?_, ?_, ?_⟩
-    · simp only [srvNode, List.cons_append, List.append_assoc]
-      simp only [closeM] at h1 ⊢
-      simp [claimNode, h1, closeM]
-    · simp [stripList_append, stripList, stripNode, domNode, h2]
-    · rw [List.cons_append, adoptOnly_cons_claim, adoptOnly_append, h3]; rfl
-theorem claim_srvList {L : Type} : ∀ (rs : List (R L)) (rest : List (DNode L)),
-    radmList rs = true → headIsText rest = false →
-    ∃ hd log, claimList rs (srvList rs ++ rest) = .ok (hd, rest, log) ∧
-      stripList hd = domList rs ∧ adoptOnly log = true
-  | [], rest, _, _ => ⟨[], [], rfl, rfl, rfl⟩
-  | r :: rs, rest, h, hh => by
-    simp only [radmList, Bool.and_eq_true, Bool.not_eq_true'] at h
-    have hh' : r.isText = true → headIsText (srvList rs ++ rest) = false := by
-      intro hr
-      apply headIsText_srv rs rest _ hh
-      cases e : headIsTextR rs
-      · rfl
-      · simp [hr, e] at h
-    obtain ⟨a, l1, e1, s1, a1⟩ := claim_srvNode r (srvList rs ++ rest) h.1.1 hh'
-    obtain ⟨b, l2, e2, s2, a2⟩ := claim_srvList rs rest h.1.2 hh
-    refine ⟨a ++ b, l1 ++ l2, ?_, by simp [stripList_append, s1, s2, domList], by
-      simp [adoptOnly_append, a1, a2]⟩
-    simp only [srvList, List.append_assoc]
-    simp [claimList, e1, e2]
-theorem claim_srvItems {L : Type} : ∀ (items : List (List (R L))) (rest : List (DNode L)),
-    radmItems items = true →
-    ∃ hd log, claimItems items (srvItems items ++ .comment closeM :: rest) =
-      .ok (hd, .comment closeM :: rest, log) ∧ stripList hd = domItems items ∧ adoptOnly log = true
-  | [], rest, _ => ⟨[], [], by simp [srvItems, claimItems, closeM, notClose], rfl, rfl⟩
-  | it :: its, rest, h => by
-    simp only [radmItems, Bool.and_eq_true] at h
-    obtain ⟨a, l1, e1, s1, a1⟩ := claim_srvList it (.comment sepM :: srvItems its ++ .comment closeM :: rest) h.1 rfl
-    obtain ⟨b, l2, e2, s2, a2⟩ := claim_srvItems its rest h.2
-    refine ⟨a ++ .comment sepM :: b, l1 ++ .claim :: l2, ?_, ?_, ?_⟩
-    · have hnc : notClose (srvList it ++ (.comment sepM :: srvItems its ++ .comment closeM :: rest)) = true :=
-        notClose_srv it _ h.1 (by simp [notClose, sepM])
-      simp only [srvItems, List.append_assoc, List.cons_append] at hnc e1 ⊢
-      simp only [sepM, closeM] at hnc e1 e2 ⊢
-      simp [claimItems, hnc, e1, e2, sepM]
-    · simp [stripList_append, stripList, stripNode, s1, s2, domItems]
-    · rw [adoptOnly_append, adoptOnly_cons_claim, a1, a2]; rfl
+theorem bal_srv : ∀ (x : Inst V), Bal M (dStripL (srvOf M x : List (DNode (Lis V))))
+  | .text _ s => by
+    by_cases h : s = ""
+    · simp only [srvOf, h, ite_true, dStripL]; exact bal_nil M
+    · simp only [srvOf, h, ite_false, dStripL, dStrip, List.append_nil]
+      exact bal_plain M _ (fun _ e => by cases e)
+  | .raw _ _ s => by
+    rw [srvOf, dStripL_blk1]
+    refine bal_blk1 M hM _ ?_
+    by_cases h : s = ""
+    · simp only [h, ite_true, dStripL]; exact bal_nil M
+    · simp only [h, ite_false, dStripL, dStrip, List.append_nil]
+      exact bal_plain M _ (fun _ e => by cases e)
+  | .elem _ ns t d cs => by
+    simp only [srvOf, dStripL, dStrip, List.append_nil]
+    split
+    · exact bal_nil M
+    · exact bal_plain M _ (fun _ e => by cases e)
+  | .none => bal_nil M
+  | .ifb _ c => by rw [srvOf, dStripL_blk1]; exact bal_blk1 M hM _ (balL_srv c)
+  | .each items fbOn fb => by
+    cases fbOn
+    · simp only [srvOf, Bool.false_eq_true, ite_false, dStripL_rootOut]
+      exact bal_rootOut M hM _ (balI_srv items)
+    · simp only [srvOf, ite_true, dStripL_blk1]
+      exact bal_blk1 M hM _ (balL_srv fb)
+  | .item _ c => by rw [srvOf]; exact balL_srv c
+  | .key _ c => by rw [srvOf, dStripL_blk1]; exact bal_blk1 M hM _ (balL_srv c)
+  | .await _ c => by rw [srvOf, dStripL_blk1]; exact bal_blk1 M hM _ (balL_srv c)
+  | .call _ c => by rw [srvOf, dStripL_blk1]; exact bal_blk1 M hM _ (balL_srv c)
+  | .comp c => by rw [srvOf, dStripL_blk1]; exact bal_blk1 M hM _ (balL_srv c)
+  | .dyn _ c => by rw [srvOf, dStripL_blk1]; exact bal_blk1 M hM _ (balL_srv c)
+  | .boundary _ c => by rw [srvOf, dStripL_blk1]; exact bal_blk1 M hM _ (balL_srv c)
+
+theorem balL_srv : ∀ (xs : List (Inst V)), Bal M (dStripL (srvOfL M xs : List (DNode (Lis V))))
+  | [] => bal_nil M
+  | x :: xs => by
+    rw [srvOfL, dStripL_append]
+    exact bal_append M (bal_srv x) (balL_srv xs)
+
+theorem balI_srv : ∀ (xs : List (Inst V)), Bal M (dStripL (srvItems M xs : List (DNode (Lis V))))
+  | [] => bal_nil M
+  | x :: xs => by
+    simp only [srvItems, dStripL_append, dStripL, dStrip, List.singleton_append]
+    refine bal_append M (bal_srv x) ?_
+    refine bal_append M (L := Lis V) (A := [.comment M.sep]) ⟨1, fun d rest => ?_⟩ (balI_srv xs)
+    simp [skipBlock, hM.sep_not_open, hM.sep_ne_close]
 end
 
-/-! ## Main theorems -/
+end bal
 
-section Main
+mutual
+theorem stripList_domOf : ∀ (t : Tree V), stripList (domOf t) = domOf t
+  | .text s => rfl
+  | .raw s => by by_cases h : s = "" <;> simp [domOf, h, stripList, stripNode]
+  | .elem ns t d cs => by simp [domOf, stripList, stripNode, stripList_domOfL cs]
 
-variable {V S : Type} (O : SsrOracle V S)
+theorem stripList_domOfL : ∀ (ts : List (Tree V)), stripList (domOfL ts) = domOfL ts
+  | [] => rfl
+  | t :: ts => by simp only [domOfL, stripList_append, stripList_domOf t, stripList_domOfL ts]
+end
 
-/-- The server renders whenever the client mounts, and the server tree is made of the evaluated
-    tree of the client (event.server.omitted, ssr.single-pass). -/
-theorem ssr_of_mount (σ : S) (ts : List T) (dom : List (DNode (Listener V)))
-    (hm : mount O σ ts = .ok dom) :
-    ∃ rs, evalList O true σ ts = .ok rs ∧ dom = domList rs ∧
-      ssrTree O σ ts = .ok (.comment openM :: srvList rs ++ [.comment closeM]) := by
-  simp only [mount, bind_ok, pure_ok] at hm
-  obtain ⟨rs, h1, rfl⟩ := hm
-  refine ⟨rs, h1, rfl, ?_⟩
-  simp [ssrTree, evalList_server O ts σ rs h1, srvList_drop, bind, Except.bind, pure, Except.pure]
+/-! ## Block repairs -/
 
-/-- **Server rendering round trip** (sec-annex-d-ssr-theorems; ssr.output.markers,
-    text.server.escape, attr.server.escape, markup.element.server, markup.element.server-raw,
-    markup.expression-tag.server): for every oracle whose ToString never yields U+0000, every
-    scope and every admissible template that the client mounts as `dom`, server rendering
-    succeeds, parsing its HTML text with the parsing model gives exactly the server tree, and
-    the server tree without its comments (the hydration markers) and empty text nodes is the
-    mounted DOM without its listeners and empty text nodes. -/
-theorem ssr_parse (hO : O.NoNul) (σ : S) (ts : List T) (hts : tadmList ts = true)
-    (dom : List (DNode (Listener V))) (hm : mount O σ ts = .ok dom) :
-    ∃ tree body, ssrTree O σ ts = .ok tree ∧ ssrBody O σ ts = .ok body ∧
-      parseHtml body = tree ∧
-      (normList tree : List (DNode (Listener V))) = normList dom := by
-  obtain ⟨rs, h1, rfl, h2⟩ := ssr_of_mount O σ ts dom hm
-  have hr := radm_evalList O hO true ts σ rs hts h1
-  have hwf : wfList (.comment openM :: srvList rs ++ [.comment closeM] : List (DNode (Listener V))) = true := by
-    simp only [List.cons_append, wfList_cons, wfNode, Bool.and_eq_true, Bool.not_eq_true']
-    refine ⟨⟨by simp [openM, commentOK, commentCharOK], ?_⟩, by simp [DNode.isText]⟩
-    exact wf_srvList rs _ hr (by simp [wfList, wfNode, closeM, commentOK, commentCharOK, headIsText, DNode.isText]) rfl
-  refine ⟨_, _, h2, by simp [ssrBody, h2, bind, Except.bind, pure, Except.pure], parse_serialize _ hwf, ?_⟩
-  simp [normList_append, normList, normNode, norm_srvList]
+section repairs
+variable (M : Markers) (hM : M.OK)
+include hM
 
-/-- **Hydration correctness** (sec-annex-d-ssr-theorems; sec-hydrateroot, api.hydrate.adopt,
-    api.hydrate.interactive, hydrate.text.repair, hydrate.attribute.repair): under the
-    hypotheses of `ssr_parse`, hydrating the parsed server output in the same scope, with or
-    without `recover`, succeeds; the hydrated DOM without its hydration markers is the DOM that
-    the client mounts, with the same attributes and the same listeners; and hydration only claims
-    server nodes (it creates nothing but the empty text nodes of empty text runs, repairs
-    nothing and removes nothing). -/
-theorem hydrate_ssr (hO : O.NoNul) (σ : S) (ts : List T) (hts : tadmList ts = true)
-    (dom : List (DNode (Listener V))) (hm : mount O σ ts = .ok dom) (recover : Bool) :
-    ∃ body, ssrBody O σ ts = .ok body ∧
-      ∃ hd log, hydrate O σ ts (parseHtml body) recover = .hydrated hd log ∧
-        stripList hd = dom ∧ adoptOnly log = true := by
-  obtain ⟨tree, body, h1, h2, h3, -⟩ := ssr_parse O hO σ ts hts dom hm
-  obtain ⟨rs, e1, rfl, e2⟩ := ssr_of_mount O σ ts dom hm
-  rw [e2] at h1
-  cases h1
-  have hr := radm_evalList O hO true ts σ rs hts e1
-  obtain ⟨hd, log, c1, c2, c3⟩ := claim_srvList rs [.comment closeM] hr rfl
-  refine ⟨body, h2, .comment openM :: hd ++ [.comment closeM], log, ?_, ?_, c3⟩
-  · rw [h3]
-    simp only [closeM] at c1
-    simp [hydrate, findStart, openM, e1, c1, closeM]
-  · simp [stripList_append, stripList, stripNode, c2]
+/-- When the server opened a block with the opening marker of another branch, hydration removes
+    the server content up to the matching end marker and creates the client's content, without
+    failing (sec-blocks-hydration). -/
+theorem blockWith_mismatch {L : Type} (b : Branch) (cl : List (DNode L) → Except HFail (HOut L))
+    (fresh : List (DNode L)) (m : Str) (rest rest' : List (DNode L)) (k : Nat)
+    (hm : m ≠ M.opening b) (ho : M.isOpen m = true) (hs : skipBlock M 0 rest = some (k, rest')) :
+    blockWith M b cl fresh (.comment m :: rest) =
+      .ok (.comment (M.opening b) :: fresh ++ [.comment M.sep, .comment M.close], rest',
+        [.remove (k + 1), .createBlock]) := by
+  simp [blockWith, hm, ho, hs]
 
-/-- **Text repair** (hydrate.text.repair): a claimed text node gets the data of the client,
-    without failure. -/
-theorem claim_text_repair {L : Type} (s t : Str) (rest : List (DNode L)) :
-    ∃ log, claimNode (.text s : R L) (.text t :: rest) = .ok ([.text s], rest, log) := by
-  by_cases h : t = s
-  · subst h; exact ⟨[.claim], by simp [claimNode]⟩
-  · exact ⟨[.claim, .setText], by simp [claimNode, h]⟩
+theorem skip_srv_block (_b : Branch) (C : List (DNode (Lis V))) (hc : Bal M C)
+    (rest : List (DNode (Lis V))) :
+    ∃ k, skipBlock M 0 (C ++ .comment M.sep :: .comment M.close :: rest) = some (k, rest) := by
+  obtain ⟨k, h⟩ := hc
+  refine ⟨k + 2, ?_⟩
+  rw [h]
+  simp [skipBlock, hM.sep_not_open, hM.sep_ne_close, hM.close_not_open]
+  omega
 
-/-- **Block repair** (if.hydrate.mismatch, each.hydrate.mismatch): when the server opened the
-    block with another opening marker than the client (another branch: `[0` or `[1` for an if
-    block, `[` or `[!` for an each block), hydration removes the server content of the block, up
-    to its matching end marker, and creates the content of the client, without failure. -/
-theorem claim_block_repair {L : Type} (m m' : Str) (items : List (List (R L)))
-    (rest rest' : List (DNode L)) (k : Nat) (hm : m' ≠ m) (ho : isOpen m' = true)
-    (hs : skipBlock 0 rest = some (k, rest')) :
-    claimNode (.block m items) (.comment m' :: rest) =
-      .ok (.comment m' :: domItems items ++ [.comment closeM], rest',
-        [.claim, .remove k, .createBlock]) := by
-  simp [claimNode, hm, ho, hs]
+/-- **If block mismatch** (if.hydrate.mismatch): when the server rendered the other branch of an
+    if block, hydration removes the server content of the block and creates the client's branch,
+    without failing; the hydrated nodes, without markers, are the client's DOM of the branch. -/
+theorem hydrate_if_mismatch (t : Bool) (c c' : List (Inst V)) (rest : List (DNode (Lis V))) :
+    ∃ out log, claimNode M (.ifb t c) (dStripL (srvOf M (.ifb (!t) c')) ++ rest) = .ok (out, rest, log) ∧
+      stripList out = dStripL (domOfL (Inst.viewL c)) := by
+  obtain ⟨k, hk⟩ := skip_srv_block M hM (if !t then .ifT else .ifF) _ (balL_srv M hM c') rest
+  refine ⟨.comment (M.opening (if t then .ifT else .ifF)) :: freshOf c ++
+      [.comment M.sep, .comment M.close], [.remove (k + 1), .createBlock], ?_, ?_⟩
+  · rw [srvOf, dStripL_blk1]
+    simp only [claimNode, blk1, List.cons_append, List.append_assoc, List.cons_append,
+      List.nil_append]
+    rw [blockWith_mismatch M hM _ _ _ _ _ rest k ?_ (hM.opening_isOpen _) hk]
+    · rfl
+    intro e
+    have := hM.opening_inj _ _ e
+    cases t <;> simp at this
+  · simp [stripList_append, stripList, stripNode, freshOf, strip_domL, stripList_domOfL]
 
-/-- A comment that is not an opening marker where a block is expected is a hydration mismatch
-    (sec-hydration-mismatch). -/
-theorem claim_block_mismatch {L : Type} (m m' : Str) (items : List (List (R L)))
-    (rest : List (DNode L)) (hm : m' ≠ m) (ho : isOpen m' = false) :
-    claimNode (.block m items) (.comment m' :: rest) = .error .mismatch := by
-  simp [claimNode, hm, ho]
-
-/-! ## Attribute repair -/
-
-theorem setAttrIn_cons (a1 a2 : Str) (sv : List (Str × Str)) (k v : Str) :
-    setAttrIn ((a1, a2) :: sv) k v = (if a1 = k then (k, v) else (a1, a2)) :: setAttrIn sv k v :=
+/-- A block whose server content opened with the marker of another branch is removed and the
+    client's content created (sec-blocks-hydration). -/
+theorem block_mismatch_srv (b b' : Branch) (hb : b ≠ b') (c' : List (Inst V))
+    (cl : List (DNode (Lis V)) → Except HFail (HOut (Lis V))) (fresh rest : List (DNode (Lis V))) :
+    ∃ k, blockWith M b cl fresh (dStripL (blk1 M b' (srvOfL M c')) ++ rest) =
+      .ok (.comment (M.opening b) :: fresh ++ [.comment M.sep, .comment M.close], rest,
+        [.remove (k + 1), .createBlock]) := by
+  obtain ⟨k, hk⟩ := skip_srv_block M hM b' _ (balL_srv M hM c') rest
+  refine ⟨k, ?_⟩
+  rw [dStripL_blk1]
+  simp only [blk1, List.cons_append, List.append_assoc, List.nil_append]
+  rw [blockWith_mismatch M hM _ _ _ _ _ rest k (fun e => hb (hM.opening_inj _ _ e).symm)
+    (hM.opening_isOpen _) hk]
   rfl
 
-theorem lookup_setAttrIn_other (sv : List (Str × Str)) (k k' v : Str) (h : k' ≠ k) :
-    (setAttrIn sv k v).lookup k' = sv.lookup k' := by
-  induction sv with
+/-- **Await block mismatch** (await.hydrate.mismatch): when the server rendered another branch of
+    an await block (for example the then clause while the client's value is a thenable), hydration
+    removes the server content of the block and creates the client's branch, without failing. -/
+theorem hydrate_await_mismatch (b b' : Nat) (hb : Branch.ofAwait b ≠ Branch.ofAwait b')
+    (c c' : List (Inst V)) (rest : List (DNode (Lis V))) :
+    ∃ out log, claimNode M (.await b c) (dStripL (srvOf M (.await b' c')) ++ rest) =
+      .ok (out, rest, log) ∧ stripList out = dStripL (domOfL (Inst.viewL c)) := by
+  obtain ⟨k, hk⟩ := block_mismatch_srv M hM _ _ hb c' (claimList M c) (freshOf c) rest
+  refine ⟨_, _, by rw [claimNode, srvOf]; exact hk, ?_⟩
+  simp [stripList_append, stripList, stripNode, freshOf, strip_domL, stripList_domOfL]
+
+/-- **Each block mismatch, server items** (each.hydrate.mismatch): when the server rendered items
+    and the client's list is empty, hydration removes the server items and creates the else
+    fragment, without failing. -/
+theorem hydrate_each_mismatch_items (items' fb : List (Inst V)) (rest : List (DNode (Lis V))) :
+    ∃ out log, claimNode M (.each [] true fb) (dStripL (srvOf M (.each items' false [])) ++ rest) =
+      .ok (out, rest, log) ∧ stripList out = dStripL (domOfL (Inst.viewL fb)) := by
+  obtain ⟨k, hk⟩ := balI_srv M hM items'
+  have hs : skipBlock M 0 (dStripL (srvItems M items') ++ .comment M.close :: rest) = some (k + 1, rest) := by
+    rw [hk]; simp [skipBlock, hM.close_not_open]; omega
+  refine ⟨.comment (M.opening .eachElse) :: freshOf fb ++ [.comment M.sep, .comment M.close],
+    [.remove (k + 1 + 1), .createBlock], ?_, ?_⟩
+  · rw [srvOf]
+    simp only [Bool.false_eq_true, ite_false]
+    rw [dStripL_rootOut]
+    simp only [claimNode, ite_true, rootOut, List.cons_append, List.append_assoc,
+      List.nil_append]
+    rw [blockWith_mismatch M hM .eachElse _ _ (M.opening .each) _ rest (k + 1)
+      (fun e => by have := hM.opening_inj _ _ e; cases this) (hM.opening_isOpen _) hs]
+    rfl
+  · simp [stripList_append, stripList, stripNode, freshOf, strip_domL, stripList_domOfL]
+
+/-- **Each block mismatch, server else fragment** (each.hydrate.mismatch): when the server
+    rendered the else fragment and the client's list is not empty, hydration removes the server
+    content and creates the items, without failing. -/
+theorem hydrate_each_mismatch_else (items fb' : List (Inst V)) (rest : List (DNode (Lis V))) :
+    ∃ out log, claimNode M (.each items false []) (dStripL (srvOf M (.each [] true fb')) ++ rest) =
+      .ok (out, rest, log) ∧ stripList out = dStripL (domOfL (Inst.viewL items)) := by
+  obtain ⟨k, hk⟩ := skip_srv_block M hM .eachElse _ (balL_srv M hM fb') rest
+  refine ⟨.comment (M.opening .each) :: freshOf items ++ [.comment M.close],
+    [.remove (k + 1), .createBlock], ?_, ?_⟩
+  · rw [srvOf]
+    simp only [ite_true]
+    rw [dStripL_blk1]
+    simp only [blk1, List.cons_append, List.append_assoc, List.nil_append]
+    have hne : M.opening .eachElse ≠ M.opening .each := fun e => by
+      have := hM.opening_inj _ _ e; cases this
+    simp [claimNode, hne, hM.opening_isOpen, hk]
+  · simp [stripList_append, stripList, stripNode, freshOf, strip_domL, stripList_domOfL]
+
+theorem srvItems_append (xs ys : List (Inst V)) :
+    (srvItems M (xs ++ ys) : List (DNode (Lis V))) = srvItems M xs ++ srvItems M ys := by
+  induction xs with
   | nil => rfl
-  | cons a sv ih =>
-    obtain ⟨a1, a2⟩ := a
-    rw [setAttrIn_cons]
-    by_cases ha : a1 = k
-    · subst ha
-      rw [ite_eq_left rfl, lookup_cons_ne _ _ _ _ h, lookup_cons_ne _ _ _ _ h, ih]
-    · rw [ite_eq_right ha]
-      by_cases hk : k' = a1
-      · subst hk; rw [lookup_cons_eq, lookup_cons_eq]
-      · rw [lookup_cons_ne _ _ _ _ hk, lookup_cons_ne _ _ _ _ hk, ih]
+  | cons x xs ih => simp [srvItems, ih]
 
-theorem lookup_setAttrIn_self (sv : List (Str × Str)) (k v : Str) (h : (sv.lookup k).isSome) :
-    (setAttrIn sv k v).lookup k = some v := by
-  induction sv with
-  | nil => simp at h
-  | cons a sv ih =>
-    obtain ⟨a1, a2⟩ := a
-    rw [setAttrIn_cons]
-    by_cases ha : a1 = k
-    · subst ha; rw [ite_eq_left rfl, lookup_cons_eq]
-    · rw [ite_eq_right ha]
-      have hk : k ≠ a1 := fun e => ha e.symm
-      rw [lookup_cons_ne _ _ _ _ hk] at h ⊢
-      exact ih h
+theorem claimItems_prefix (ys : List (Inst V)) (Z R out0 : List (DNode (Lis V))) (log0 : List HAction)
+    (D : List (DNode (Lis V))) (hbase : claimItems M ys Z = .ok (out0, R, log0))
+    (hD : stripList out0 = D) :
+    ∀ (xs : List (Inst V)), Inst.eokL xs = true → Inst.tsepI M xs = true →
+      ∃ out log, claimItems M (xs ++ ys) (dStripL (srvItems M xs) ++ Z) = .ok (out, R, log) ∧
+        stripList out = dStripL (domOfL (Inst.viewL xs)) ++ D
+  | [], _, _ => ⟨out0, log0, by simpa [srvItems, dStripL] using hbase, by simp [hD, Inst.viewL, domOfL, dStripL]⟩
+  | x :: xs, he, ht => by
+    simp only [Inst.eokL, Bool.and_eq_true] at he
+    simp only [Inst.tsepI, Bool.and_eq_true] at ht
+    have e : dStripL (srvItems M (x :: xs)) ++ Z =
+        dStripL (srvOf M x) ++ (.comment M.sep :: (dStripL (srvItems M xs) ++ Z)) := by
+      simp [srvItems, dStripL_append, dStripL, dStrip]
+    have hsc : startsClose M (dStripL (srvOf M x) ++ (.comment M.sep :: (dStripL (srvItems M xs) ++ Z))) = false :=
+      startsClose_srv M hM x _ (by simp [startsClose, hM.sep_ne_close])
+    obtain ⟨a, l1, h1, hs1, -⟩ := claimNode_srv M hM x (.comment M.sep :: (dStripL (srvItems M xs) ++ Z))
+      he.1 ht.1 (fun _ => rfl)
+    obtain ⟨b, l2, h2, hs2⟩ := claimItems_prefix ys Z R out0 log0 D hbase hD xs he.2 ht.2
+    refine ⟨a ++ .comment M.sep :: b, l1 ++ .claim :: l2, ?_, ?_⟩
+    · rw [e, List.cons_append]
+      simp only [claimItems, hsc, Bool.false_eq_true, ite_false, h1, ite_true, h2]
+    · simp [stripList_append, stripList, stripNode, hs1, hs2, Inst.viewL, domOfL_append,
+        dStripL_append]
 
-theorem lookup_removeAttrIn (sv : List (Str × Str)) (k k' : Str) :
-    (removeAttrIn sv k).lookup k' = if k' = k then none else sv.lookup k' := by
-  induction sv with
-  | nil => simp [removeAttrIn]
-  | cons a sv ih =>
-    obtain ⟨a1, a2⟩ := a
-    by_cases ha : a1 = k
-    · subst ha
-      have e : removeAttrIn ((a1, a2) :: sv) a1 = removeAttrIn sv a1 := by simp [removeAttrIn]
-      rw [e, ih]
-      by_cases hk : k' = a1
-      · simp [hk]
-      · rw [ite_eq_right hk, ite_eq_right hk, lookup_cons_ne _ _ _ _ hk]
-    · have e : removeAttrIn ((a1, a2) :: sv) k = (a1, a2) :: removeAttrIn sv k := by
-        simp [removeAttrIn, ha]
-      rw [e]
-      by_cases hk : k' = a1
-      · subst hk; rw [lookup_cons_eq, lookup_cons_eq, ite_eq_right ha]
-      · rw [lookup_cons_ne _ _ _ _ hk, lookup_cons_ne _ _ _ _ hk, ih]
+/-- **Each block with more client items** (each.hydrate.count, m > n): when the server rendered
+    the first items of the client's list, hydration claims them and creates the others, without
+    failing; the hydrated nodes, without markers, are the client's DOM of all its items. -/
+theorem hydrate_each_fewer (xs ys : List (Inst V)) (hy : ys ≠ []) (he : Inst.eokL xs = true)
+    (ht : Inst.tsepI M xs = true) (rest : List (DNode (Lis V))) :
+    ∃ out log, claimNode M (.each (xs ++ ys) false []) (dStripL (srvOf M (.each xs false [])) ++ rest) =
+      .ok (out, rest, log) ∧ stripList out = dStripL (domOfL (Inst.viewL (xs ++ ys))) := by
+  have hbase : claimItems M ys (.comment M.close :: rest) =
+      .ok (freshOf ys, .comment M.close :: rest, [.createBlock]) := by
+    cases ys with
+    | nil => exact absurd rfl hy
+    | cons y ys => simp [claimItems, startsClose]
+  obtain ⟨out, log, h1, h2⟩ := claimItems_prefix M hM ys _ _ _ _ (freshOf ys) hbase
+    (by simp [freshOf, strip_domL, stripList_domOfL]) xs he ht
+  refine ⟨.comment (M.opening .each) :: out ++ [.comment M.close], .claim :: log ++ [.claim], ?_, ?_⟩
+  · rw [srvOf]
+    simp only [Bool.false_eq_true, ite_false]
+    rw [dStripL_rootOut]
+    simp only [rootOut, List.cons_append, List.append_assoc]
+    simp [claimNode, h1]
+  · simp [stripList_append, stripList, stripNode, h2, viewL_append, domOfL_append, dStripL_append,
+      freshOf]
 
-theorem lookup_append_other (sv : List (Str × Str)) (k k' v : Str) (h : k' ≠ k) :
-    (sv ++ [(k, v)]).lookup k' = sv.lookup k' := by
-  induction sv with
-  | nil => rw [List.nil_append, lookup_cons_ne _ _ _ _ h]
-  | cons a sv ih =>
-    obtain ⟨a1, a2⟩ := a
-    rw [List.cons_append]
-    by_cases hk : k' = a1
-    · subst hk; rw [lookup_cons_eq, lookup_cons_eq]
-    · rw [lookup_cons_ne _ _ _ _ hk, lookup_cons_ne _ _ _ _ hk, ih]
+/-- **Each block with fewer client items** (each.hydrate.count, m < n): when the server rendered
+    more items than the client's list, of which the first are the client's, hydration claims
+    those and removes the others, without failing. -/
+theorem hydrate_each_more (xs ys : List (Inst V)) (hy : ys ≠ []) (he : Inst.eokL xs = true)
+    (ht : Inst.tsepI M xs = true) (rest : List (DNode (Lis V))) :
+    ∃ out log, claimNode M (.each xs false []) (dStripL (srvOf M (.each (xs ++ ys) false [])) ++ rest) =
+      .ok (out, rest, log) ∧ stripList out = dStripL (domOfL (Inst.viewL xs)) := by
+  obtain ⟨k, hk⟩ := balI_srv M hM ys
+  have hbase : claimItems M [] (dStripL (srvItems M ys) ++ .comment M.close :: rest) =
+      .ok ([], .comment M.close :: rest, [.remove k]) := by
+    have hsc : startsClose M (dStripL (srvItems M ys) ++ .comment M.close :: rest) = false := by
+      cases ys with
+      | nil => exact absurd rfl hy
+      | cons y ys =>
+        simp only [srvItems, dStripL_append, dStripL, dStrip, List.append_assoc, List.cons_append]
+        exact startsClose_srv M hM y _ (by simp [startsClose, hM.sep_ne_close])
+    have hs : skipBlock M 0 (dStripL (srvItems M ys) ++ .comment M.close :: rest) = some (k + 1, rest) := by
+      rw [hk]; simp [skipBlock, hM.close_not_open]; omega
+    simp [claimItems, hsc, hs]
+  obtain ⟨out, log, h1, h2⟩ := claimItems_prefix M hM [] _ _ _ _ [] hbase rfl xs he ht
+  refine ⟨.comment (M.opening .each) :: out ++ [.comment M.close], .claim :: log ++ [.claim], ?_, ?_⟩
+  · rw [srvOf]
+    simp only [Bool.false_eq_true, ite_false]
+    rw [dStripL_rootOut]
+    simp only [rootOut, srvItems_append M hM, dStripL_append, List.cons_append, List.append_assoc]
+    rw [List.append_nil] at h1
+    simp [claimNode, h1]
+  · simp [stripList_append, stripList, stripNode, h2]
 
-theorem lookup_append_self (sv : List (Str × Str)) (k v : Str) (h : sv.lookup k = none) :
-    (sv ++ [(k, v)]).lookup k = some v := by
-  induction sv with
-  | nil => rw [List.nil_append, lookup_cons_eq]
-  | cons a sv ih =>
-    obtain ⟨a1, a2⟩ := a
-    rw [List.cons_append]
-    by_cases hk : k = a1
-    · subst hk; rw [lookup_cons_eq] at h; cases h
-    · rw [lookup_cons_ne _ _ _ _ hk] at h ⊢; exact ih h
+/-- **HTML tags keep the server content** (hydrate.html.kept, html-tag.hydrate.mismatch): an
+    `{@html}` tag whose string value on the client is not empty claims the nodes that the server
+    rendered for it, without failing; the client value is not applied. (The model does the same
+    for an empty client value, which is implementation-defined, sec-annex-d-ssr-simplifications;
+    the hypothesis `_hs` restricts the statement to what the specification requires.) -/
+theorem hydrate_html_kept (id id' : NodeId) (v v' : V) (s s' : String) (_hs : s ≠ "")
+    (rest : List (DNode (Lis V))) :
+    claimNode M (.raw id v s) (dStripL (srvOf M (.raw id' v' s' : Inst V)) ++ rest) =
+      .ok (dStripL (srvOf M (.raw id' v' s' : Inst V)), rest, [.claim]) := by
+  by_cases hs : s' = ""
+  · subst hs
+    have e : dStripL (srvOf M (Inst.raw id' v' "" : Inst V)) ++ rest =
+        .comment (M.opening .html) :: ([] ++ .comment M.sep :: .comment M.close :: rest) := by
+      simp [srvOf, blk1, dStripL, dStrip]
+    rw [e]
+    simp only [claimNode, ite_true, skip_raw M hM [] rest (Or.inl rfl)]
+    simp [srvOf, blk1, dStripL, dStrip]
+  · have e : dStripL (srvOf M (Inst.raw id' v' s' : Inst V)) ++ rest =
+        .comment (M.opening .html) :: ([.raw s'.toList] ++ .comment M.sep :: .comment M.close :: rest) := by
+      simp [srvOf, blk1, dStripL, dStrip, hs]
+    rw [e]
+    simp only [claimNode, ite_true, skip_raw M hM [.raw s'.toList] rest (Or.inr ⟨_, rfl⟩)]
+    simp [srvOf, blk1, dStripL, dStrip, hs]
 
-theorem repairStep_self (el : Str) (sv : List (Str × Str)) (k : Str) (o : Option Str) :
-    (repairStep el sv k o).1.lookup k = if keepsServerValue el k = true then sv.lookup k else o := by
-  unfold repairStep
-  by_cases hkeep : keepsServerValue el k = true
-  · simp [hkeep]
-  · rw [ite_eq_right hkeep, ite_eq_right hkeep]
-    cases o with
-    | some v =>
-      cases hl : sv.lookup k with
-      | some v' =>
-        by_cases hv : v' = v
-        · subst hv; simp [hl]
-        · simp only [hv, ite_false]
-          exact lookup_setAttrIn_self sv k v (by simp [hl])
-      | none => exact lookup_append_self sv k v hl
-    | none =>
-      cases hl : sv.lookup k with
-      | some _ => simp [lookup_removeAttrIn]
-      | none => simp [hl]
-
-theorem repairStep_other (el : Str) (sv : List (Str × Str)) (k : Str) (o : Option Str) (k' : Str)
-    (h : k' ≠ k) : (repairStep el sv k o).1.lookup k' = sv.lookup k' := by
-  unfold repairStep
-  split
-  · rfl
-  · split
-    · split
-      · rfl
-      · exact lookup_setAttrIn_other sv k k' _ h
-    · exact lookup_append_other sv k k' _ h
-    · rw [lookup_removeAttrIn, ite_eq_right h]
-    · rfl
-
-/-- **Attribute repair** (hydrate.attribute.repair, attr.runtime.hydration-src,
-    sec-hydration-repairs): for client attributes `cl` with pairwise distinct names (the
-    evaluated attributes of an element, absent ones included as `none`) and the attributes `sv`
-    of the claimed element named `el`, after `repairAttrs` each attribute of the client has the
-    client state (its value, or absence), except an attribute of `keepsServerValue`, which keeps
-    its server state; an attribute that the client does not render at all keeps its server
-    state (Annex E). -/
-theorem repairAttrs_lookup (el : Str) :
-    ∀ (cl : List (Str × Option Str)) (sv : List (Str × Str)), (cl.map Prod.fst).Nodup →
-      ∀ k, (repairAttrs el sv cl).1.lookup k =
-        match cl.lookup k with
-        | none => sv.lookup k
-        | some o => if keepsServerValue el k = true then sv.lookup k else o
-  | [], sv, _, k => rfl
-  | (k0, o) :: cl, sv, hn, k => by
-    simp only [List.map_cons, List.nodup_cons] at hn
-    have ih := repairAttrs_lookup el cl (repairStep el sv k0 o).1 hn.2 k
-    have e : (repairAttrs el sv ((k0, o) :: cl)).1 =
-        (repairAttrs el (repairStep el sv k0 o).1 cl).1 := rfl
-    rw [e, ih]
-    by_cases hk : k = k0
-    · subst hk
-      rw [lookup_none_of_not_mem k cl hn.1, lookup_cons_eq]
-      exact repairStep_self el sv k o
-    · rw [lookup_cons_ne _ _ _ _ hk]
-      simp only [repairStep_other el sv k0 o k hk]
-
-/-- **Element repair** (hydrate.attribute.repair, api.hydrate.interactive): claiming a
-    server-rendered element (without children, for brevity) succeeds, keeps the server's element
-    name (the static parts are not compared, sec-hydration-repairs), attaches the client
-    listeners, and gives the attributes of `repairAttrs_lookup`. -/
-theorem claim_element_repair {L : Type} (n n' : Str) (as : List (Str × Option Str))
-    (ls ls' : List L) (as' : List (Str × Str)) (rest : List (DNode L))
-    (hn : (as.map Prod.fst).Nodup) :
-    ∃ attrs log, claimNode (.element n as ls [] : R L) (.element n' as' ls' [] :: rest) =
-        .ok ([.element n' attrs ls []], rest, log) ∧
-      ∀ k, attrs.lookup k =
-        match as.lookup k with
-        | none => as'.lookup k
-        | some o => if keepsServerValue n' k = true then as'.lookup k else o :=
-  ⟨(repairAttrs n' as' as).1, .claim :: (repairAttrs n' as' as).2,
-    by simp [claimNode, claimList], repairAttrs_lookup n' as as' hn⟩
-
-end Main
+end repairs
 
 end SvelteSSR

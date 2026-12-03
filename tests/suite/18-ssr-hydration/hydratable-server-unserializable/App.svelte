@@ -1,7 +1,12 @@
 <script>
 	import { hydratable } from 'svelte';
 	let { value } = $props();
-	hydratable('data', () => ({ f: value }));
+	let result = 'returned';
+	try {
+		hydratable('data', () => ({ f: value }));
+	} catch {
+		result = 'threw';
+	}
 </script>
 
-<p>x</p>
+<p>{result}</p>

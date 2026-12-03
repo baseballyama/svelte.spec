@@ -7,7 +7,9 @@ export default defineTest({
 	modes: ['server'],
 	runtimeError: 'invalid_id_prefix',
 	testServer({ module, assert }) {
-		assert.ok(module.valid_body().includes('id="my-app'));
+		const t = document.createElement('template');
+		t.innerHTML = module.valid_body();
+		assert.ok(t.content.querySelector('p').id.startsWith('my-app'));
 		module.sync_body();
 	}
 });

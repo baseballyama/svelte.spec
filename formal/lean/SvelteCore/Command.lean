@@ -22,11 +22,12 @@ structure Command where
     each (sec-annex-d-core-executable): `parse` (the grammar and tree construction,
     sec-component-syntax, sec-tree-construction), `check` (the early errors and warnings of the
     static semantics, sec-diagnostic-codes), `render` (client rendering, sec-instantiatefragment,
-    sec-term-mount), `ssr` (server rendering, sec-term-server-rendering) and `hydrate`
-    (sec-term-hydration). A planned command that no library provides yet is reported as not
+    sec-term-mount), `ssr` (server rendering, sec-term-server-rendering), `hydrate`
+    (sec-term-hydration) and `css` (the scoping and pruning of the style sheet of a component
+    given its template, sec-scoped-styles, sec-css-output). A planned command that no library provides yet is reported as not
     implemented. -/
 def plannedCommands : List (String × String) :=
   [("parse", "SvelteSyntax"), ("check", "SvelteStatic"), ("render", "SvelteRender"),
-   ("ssr", "SvelteSSR"), ("hydrate", "SvelteSSR")]
+   ("ssr", "SvelteSSR"), ("hydrate", "SvelteSSR"), ("css", "SvelteStyle")]
 
 end SvelteCore

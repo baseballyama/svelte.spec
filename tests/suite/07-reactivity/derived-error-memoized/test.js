@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ['reactivity.derived.error-value'],
+	spec: ['reactivity.derived.error-value', 'reactivity.inv.derived-value', 'reactivity.inv.error-containment'],
 	description: 'If a derived throws and no error boundary handles it, the exception is its value: reads rethrow it without re-evaluation until a dependency changes',
 	kind: 'runtime',
 	test({ target, assert, logs }) {

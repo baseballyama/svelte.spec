@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ['reactivity.effect.children', 'reactivity.effect.children-destroyed-first'],
+	spec: ['reactivity.effect.children', 'reactivity.effect.children-destroyed-first', 'reactivity.inv.teardown-once'],
 	description: 'Effects created while an effect runs are its children: they re-run independently, and are destroyed (child teardown first) before the parent re-runs',
 	kind: 'runtime',
 	test({ target, assert, flushSync, logs }) {

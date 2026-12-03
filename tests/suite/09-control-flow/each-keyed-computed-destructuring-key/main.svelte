@@ -4,4 +4,5 @@
 </script>
 
 <button onclick={() => options.reverse()}>reverse</button>
+<button onclick={() => (options[0] = { a: 30, v: 'a3' })}>replace</button>
 <Child {options} labelKey="a" valueKey="v" />

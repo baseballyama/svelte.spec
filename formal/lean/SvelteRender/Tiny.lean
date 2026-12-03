@@ -8,7 +8,8 @@
   the generator uses: integers (no fractions, no NaN), strings, booleans, `null`, `undefined`,
   array and object literals, member access, `.length`, the operators `+ - * % ! === !== < > <=
   >= && || ??` and `? :`. Arrays and objects are values without identity, so two of them are
-  never SameValue. Calls other than `Array.from` throw. Patterns: identifiers, array and object
+  never SameValue. Calls other than `Array.from` and the handler constructor `H(label, stop)` of
+  the generated tests throw. Patterns: identifiers, array and object
   patterns, default values. See spec/93-annex-d-formal/06-render.md.
 -/
 import SvelteRender.Oracle
@@ -502,7 +503,13 @@ def evalT : Nat → TE → m TV
   | n + 1, .cond c a b => do
     let x ← evalT n c
     if toBoolean x then evalT n a else evalT n b
-  | _ + 1, .call _ _ => throwThe TV (.str "TypeError: calls are not supported")
+  | n + 1, .call f args => match f with
+    | .var "H" => do
+      -- the event handlers of the generated tests (sec-annex-d-render-tiny): `H(label, stop)` is a
+      -- handler that logs `label` and stops propagation when `stop` is truthy
+      let vs ← evalL n args
+      pure (.obj [("label", vs.headD .undef), ("stop", .bool (toBoolean (vs.getD 1 .undef)))])
+    | _ => throwThe TV (.str "TypeError: calls are not supported")
 /-- Evaluate a list of expressions (sec-annex-d-render-tiny). -/
 def evalL : Nat → List TE → m (List TV)
   | 0, _ => pure []
@@ -661,5 +668,24 @@ def renderCall (js : Js) : Option (String × List Js × Bool) :=
       some (String.ofList name, parts.map (fun t => { kind := .expression, span := js.span, text := t }), opt)
     | _ => none
   | _ => none
+
+end SvelteRender.Tiny
+
+namespace SvelteRender.Tiny
+
+/-- The label of a handler `H(label, stop)` (sec-annex-d-render-tiny). -/
+def handlerLabel : TV → String
+  | .obj kvs => match kvs.lookup "label" with
+    | some v => toStr v
+    | none => "?"
+  | _ => "?"
+
+/-- Whether a handler `H(label, stop)` stops propagation: when `stop` is truthy (ToBoolean,
+    sec-annex-d-render-tiny). -/
+def handlerStops : TV → Bool
+  | .obj kvs => match kvs.lookup "stop" with
+    | some v => toBoolean v
+    | none => false
+  | _ => false
 
 end SvelteRender.Tiny

@@ -24,6 +24,7 @@ def diamond : Graph Nat where
 def okState : Outcome Nat → Option (St Nat)
   | .ok st => some st
   | .depthExceeded _ => none
+  | .error _ => none
 
 def afterMount : Option (St Nat) := okState (flush diamond 1000 (init diamond (fun _ => 0)))
 
@@ -51,7 +52,7 @@ def afterMount : Option (St Nat) := okState (flush diamond 1000 (init diamond (f
 
 -- With a round limit of 1, the self-incrementing effect exceeds the update depth.
 #guard (match flush diamond 1 (init diamond (fun _ => 0)) with
-  | .ok _ => false | .depthExceeded _ => true)
+  | .ok _ => false | .depthExceeded _ => true | .error _ => false)
 
 /-- The lost update of sec-removereaction (sec-annex-f-inv-disconnected):
   `d = $derived(x); e = $derived(c ? d : 0); $effect(() => { if (!c) log(d); log(e); })`.
@@ -255,6 +256,7 @@ def depthState : Option (St Nat) :=
   match flush dropped 2 (init dropped (fun _ => 0)) with
   | .ok _ => none
   | .depthExceeded st => some st
+  | .error _ => none
 
 -- With a round limit of 2, effect `0` runs twice and the flush stops; the batch is dropped:
 -- nothing is scheduled and `held` lists effect `0`, which is not clean.
@@ -366,8 +368,8 @@ def userChain : Graph Nat where
 -- did not invalidate, so `1` runs in the next batch of the same flush
 -- (reactivity.effect.invalidated-during-user-effects).
 #guard (okState (flush userChain 1000 (init userChain (fun _ => 0)))).map (fun st =>
-  let st1 := round userChain (set userChain st 1 5)
-  (st1.log.drop st.log.length, st1.sched, (round userChain st1).log.drop st.log.length))
+  let st1 := step userChain (set userChain st 1 5)
+  (st1.log.drop st.log.length, st1.sched, (step userChain st1).log.drop st.log.length))
   == some ([0], [1], [0, 1])
 
 /-- The teardown view (sec-teardown-view): the teardown of effect `0`, which reads `x`
@@ -461,5 +463,239 @@ def ownedScenario (g : Graph Nat) : Option (St Nat) := do
   let st ← okState (flush owned 1000 (suspend owned 0 (set owned st 0 1)))
   some (st.susp 0, (st.effDeps 0).map (·.val), noLostUpdates owned st))
   == some (true, [1], true)
+
+/-! ### Values and equality (sec-reactivity-equality) -/
+
+def okS {V : Type} : Outcome V → Option (St V)
+  | .ok st => some st
+  | _ => none
+
+/-- A small domain of JavaScript values for the equality examples: integers, `+0`, `-0`, `NaN`,
+  and objects, compared by identity (`obj id`). It instantiates the abstract values `V`; the
+  JavaScript semantics enters only through the equality functions below, which are [[Equals]] of
+  the signals (sec-strictequals, sec-safeequals), not axioms. -/
+inductive JV where
+  | int (n : Int)
+  | posZero
+  | negZero
+  | nan
+  | obj (id : Nat)
+  deriving DecidableEq, Repr, Inhabited
+
+/-- StrictEquals (sec-strictequals, `===`) on `JV`. -/
+def strictEq : JV → JV → Bool
+  | .nan, _ => false
+  | _, .nan => false
+  | .posZero, .negZero => true
+  | .negZero, .posZero => true
+  | a, b => decide (a = b)
+
+/-- SafeEquals (sec-safeequals) on `JV`. -/
+def safeEq (a b : JV) : Bool :=
+  match a with
+  | .nan => decide (b = .nan)
+  | .obj _ => false
+  | _ => strictEq a b
+
+/-- A source `x` (`src 0`) with the given [[Equals]], read by one effect. -/
+def eqGraph (eq : JV → JV → Bool) : Graph JV where
+  fn := fun _ => .pure .nan
+  eff := fun _ => .read (.src 0) (fun _ => .done)
+  nEff := 1
+  srcEq := some (fun _ => eq)
+
+/-- After the first flush with `x = v0`, Set(x, v1): what is scheduled, and the value of `x`. -/
+def eqWrite (eq : JV → JV → Bool) (v0 v1 : JV) : Option (List Nat × JV) := do
+  let st ← okS (flush (eqGraph eq) 1000 (init (eqGraph eq) (fun _ => v0)))
+  let st' := set (eqGraph eq) st 0 v1
+  some (st'.sched, st'.src.val 0)
+
+-- reactivity.equality.nan: with StrictEquals, writing NaN over NaN is a change.
+#guard eqWrite strictEq .nan .nan == some ([0], .nan)
+-- reactivity.equality.signed-zero: writing -0 over +0 is not a change, and x keeps +0.
+#guard eqWrite strictEq .posZero .negZero == some ([], .posZero)
+-- reactivity.equality.object-identity: writing the object x holds is not a change.
+#guard eqWrite strictEq (.obj 1) (.obj 1) == some ([], .obj 1)
+-- SafeEquals (legacy state, stores): any write of an object is a change, and NaN equals NaN.
+#guard eqWrite safeEq (.obj 1) (.obj 1) == some ([0], .obj 1)
+#guard eqWrite safeEq .nan .nan == some ([], .nan)
+
+/-- Why the theorems assume that [[Equals]] of a derived relates only identical results of its
+  function (`Graph.Std`): `d = $derived(x)` with StrictEquals, read by an effect. Its function
+  returns both `+0` and `-0`, so the graph does not satisfy `Graph.Std`. After `x = -0` (a change
+  for a source whose [[Equals]] is identity), SetDerivedValue keeps `+0` (step 2 of
+  sec-setderivedvalue), so the cached value of the clean derived is not its function on the
+  current values: the conclusion of Theorem A (`consistency`) holds only up to StrictEquals here,
+  and the effect does not run again. -/
+def zeroDer : Graph JV where
+  fn := fun _ => .read (.src 0) (fun x => .pure x)
+  eff := fun _ => .read (.der 0) (fun _ => .done)
+  nEff := 1
+  derEq := some (fun _ => strictEq)
+
+#guard (do
+  let st ← okS (flush zeroDer 1000 (init zeroDer (fun _ => .posZero)))
+  let st ← okS (flush zeroDer 1000 (set zeroDer st 0 .negZero))
+  some (st.src.val 0, st.ds.status 0 == .clean, st.ds.val 0, (get zeroDer st.src (.der 0) st.ds).2, st.log))
+  == some (.negZero, true, some .posZero, .posZero, [0])
+
+/-- A graph whose derived uses StrictEquals and satisfies `Graph.Std`, so that every theorem
+  applies to it: `d = $derived(x === 0 ? 0 : x)` never returns `-0`, and StrictEquals relates
+  only identical values other than `-0` (sec-strictequals, step 2 of sec-setderivedvalue). -/
+def noNegZero : Graph JV where
+  fn := fun _ => .read (.src 0) (fun x => .pure (if x = .negZero then .posZero else x))
+  eff := fun _ => .read (.der 0) (fun _ => .done)
+  nEff := 1
+  derEq := some (fun _ => strictEq)
+
+theorem strictEq_eq {v w : JV} (hv : v ≠ .negZero) (hw : w ≠ .negZero) (h : strictEq v w = true) :
+    v = w := by
+  cases v <;> cases w <;> simp_all [strictEq]
+
+/-- `noNegZero` satisfies the hypothesis `Graph.Std` of the theorems. -/
+theorem noNegZero_std : noNegZero.Std := by
+  refine ⟨rfl, fun k v w h ⟨ρ, hv⟩ ⟨ρ', hw⟩ => ?_⟩
+  have hne : ∀ x : JV, (if x = .negZero then JV.posZero else x) ≠ .negZero := by
+    intro x; split <;> simp_all
+  have hv' : v ≠ .negZero := by rw [← hv]; exact hne _
+  have hw' : w ≠ .negZero := by rw [← hw]; exact hne _
+  exact strictEq_eq hv' hw' h
+
+-- After `x = -0` the derived returns `+0` again, which is its value: nothing runs again, and its
+-- cached value is its function on the current values (Theorem A).
+#guard (do
+  let st ← okS (flush noNegZero 1000 (init noNegZero (fun _ => .posZero)))
+  let st ← okS (flush noNegZero 1000 (set noNegZero st 0 .negZero))
+  some (st.src.val 0, st.ds.status 0 == .clean, st.ds.val 0, trueVal noNegZero st.src (.der 0), st.log))
+  == some (.negZero, true, some .posZero, .posZero, [0])
+
+/-! ### Repeated traversals (step 5 of sec-processbatch) -/
+
+/-- `$effect.pre(() => { if (count < 3) count++; })` (effect `0`, kind `pre`) and
+  `$effect(() => log(count))` (effect `1`). The first run of the pre effect reads `count` for the
+  first time, so its write reaches no reaction and ScheduleSelfInvalidation schedules it in the
+  batch: the traversal is repeated before the user effect runs (step 5.d of sec-processbatch). In
+  its later runs the effect is a reaction of `count`, MarkReactions reaches it during the traversal
+  and it runs in the next batch (TraversalUpdates), after the user effect. -/
+def repeatPre : Graph Nat where
+  fn := fun _ => .pure 0
+  eff := fun e => match e with
+    | 0 => .read (.src 0) (fun a => if a < 3 then .write 0 (a + 1) .done else .done)
+    | _ => .read (.src 0) (fun _ => .done)
+  nEff := 2
+  kind := fun e => if e = 0 then .pre else .user
+
+#guard (okS (flush repeatPre 1000 (init repeatPre (fun _ => 0)))).map (fun st => (st.log, st.src.val 0))
+  == some ([0, 0, 1, 0, 1, 0], 3)
+
+-- The conformance test `pre-effect-self-increment`: mounted with `count = 3`, then `count = 0`.
+-- After its first run the pre effect is a reaction of `count`, so each of its writes reaches it
+-- during the traversal, after the traversal visited it: it runs in the next batch, after the user
+-- effect (reactivity.effect.invalidated-during-traversal). Runs of the second flush: pre, user,
+-- pre, user, pre, user, pre; the user effect reads 1, 2 and 3.
+#guard (do
+  let st ← okS (flush repeatPre 1000 (init repeatPre (fun _ => 3)))
+  let n := st.log.length
+  let st' ← okS (flush repeatPre 1000 (set repeatPre st 0 0))
+  some (st.log, st'.log.drop n, st'.src.val 0))
+  == some ([0, 1], [0, 1, 0, 1, 0, 1, 0], 3)
+
+/-! ### Errors (sec-reactivity-errors) -/
+
+/-- An error boundary (effect `0`, if `b`) whose content is a render effect (`1`) that throws when
+  `x > 0`, and a user effect (`2`) outside it that reads `x`. -/
+def bnd (b : Bool) : Graph Nat where
+  fn := fun _ => .pure 0
+  eff := fun e => match e with
+    | 0 => .done
+    | 1 => .read (.src 0) (fun x => if x > 0 then .throw else .done)
+    | _ => .read (.src 0) (fun _ => .done)
+  nEff := 3
+  parent := fun e => if e = 1 then some 0 else none
+  kind := fun e => if e = 0 then .block else if e = 1 then .render else .user
+  boundary := fun e => b && e = 0
+
+/-- After the first flush, `x = 1` and a flush: the outcome, the runs, whether the effect that
+  threw is destroyed, `held`, `failed`. -/
+def errScenario (b : Bool) : Option (Bool × List Nat × Bool × List Nat × List Nat) := do
+  let st ← okS (flush (bnd b) 1000 (init (bnd b) (fun _ => 0)))
+  match flush (bnd b) 1000 (set (bnd b) st 0 1) with
+  | .ok st => some (true, st.log, st.dead 1, st.held, st.failed)
+  | .error st => some (false, st.log, st.dead 1, st.held, st.failed)
+  | .depthExceeded _ => none
+
+-- reactivity.error.effect-boundary: the boundary takes the exception and destroys its content;
+-- the flush goes on and the user effect runs.
+#guard errScenario true == some (true, [0, 1, 2, 1, 2], true, [], [1])
+-- reactivity.error.effect-no-boundary(-ends-flush): the exception ends the flush; the user effect
+-- does not run and is held; the effect that threw keeps the dependencies of its failed run and is
+-- left out of Theorems H and H' (`failed`).
+#guard errScenario false == some (false, [0, 1, 2, 1], false, [2], [1])
+
+/-- reactivity.error.creation: a render effect whose first run throws is destroyed, and the
+  exception goes to the boundary of its parent; with no boundary it propagates out of the flush. -/
+def errFirst (b : Bool) : Option (Bool × List Nat × Bool) :=
+  match flush (bnd b) 1000 (init (bnd b) (fun _ => 1)) with
+  | .ok st => some (true, st.log, st.dead 1)
+  | .error st => some (false, st.log, st.dead 1)
+  | .depthExceeded _ => none
+
+#guard errFirst true == some (true, [0, 1, 2], true)
+#guard errFirst false == some (false, [0, 1], true)
+
+/-- A lost update after an exception that a boundary handles (reported as a defect of
+  reactivity.inv.no-lost-updates): effect `2`, under a root effect (`1`, as created by
+  `$effect.root`) in the content of a boundary (`0`), reads `c` (`src 1`) and, once `c` is set,
+  reads `x` (`src 0`) for the first time, writes it and throws. The
+  boundary destroys its content but not the root effect, so effect `2` survives; step 8 of
+  sec-updatereaction skips the self-invalidation (and `x` had no reaction to mark), so it stays
+  clean with a dependency on `x` whose version is not current, and the flush completes: the conclusion of Theorem H' fails for it, which is not
+  `held` but is `failed`. -/
+def lostAfterError : Graph Nat where
+  fn := fun _ => .pure 0
+  eff := fun e => match e with
+    | 2 => .read (.src 1) (fun c => if c > 0 then .read (.src 0) (fun x => .write 0 (x + 1) .throw) else .done)
+    | _ => .done
+  nEff := 3
+  parent := fun e => if e = 1 then some 0 else if e = 2 then some 1 else none
+  kind := fun e => if e = 0 then .block else if e = 1 then .root else .render
+  boundary := fun e => e = 0
+
+#guard (do
+  let st ← okS (flush lostAfterError 1000 (init lostAfterError (fun _ => 0)))
+  let st ← okS (flush lostAfterError 1000 (set lostAfterError st 1 1))
+  some (st.dead 2, st.effStatus 2 == .clean, st.src.val 0,
+    (st.effDeps 2).map (fun d => curVer st.src st.ds d.sig == d.ver), st.held, st.failed))
+  == some (false, true, 1, [true, false], [], [2])
+
+/-- The [[Parent]] of a root effect that survives the destruction of its parent's [[Children]]
+  becomes null (step 2.b of sec-destroyeffectchildren), and InvokeErrorBoundary stops there (step
+  2.b of sec-invokeerrorboundary). Effect `2`, under a root effect (`1`, an `$effect.root`) in the
+  content of a boundary (`0`), throws when `c > 0` (conformance test
+  `effect-error-detached-root-propagates`). The boundary takes the first exception and destroys
+  its content but not the root effect, whose [[Parent]] becomes null; effect `2` survives, and its
+  next exception reaches no boundary and ends the flush. -/
+def detached : Graph Nat where
+  fn := fun _ => .pure 0
+  eff := fun e => match e with
+    | 2 => .read (.src 0) (fun c => if c > 0 then .throw else .done)
+    | _ => .done
+  nEff := 3
+  parent := fun e => if e = 1 then some 0 else if e = 2 then some 1 else none
+  kind := fun e => if e = 0 then .block else if e = 1 then .root else .user
+  boundary := fun e => e = 0
+
+/-- Mount, then `c = 1` and a flush, then `c = 2` and a flush: whether each of the two flushes
+  completes (sec-flushbatch, sec-invokeerrorboundary), which effects are destroyed at the end, and
+  the runs. -/
+def detachedScenario : Option (Bool × Bool × List Bool × List Nat) := do
+  let st ← okS (flush detached 1000 (init detached (fun _ => 0)))
+  let (ok1, st) := match flush detached 1000 (set detached st 0 1) with
+    | .ok st => (true, st) | .error st => (false, st) | .depthExceeded st => (false, st)
+  let (ok2, st) := match flush detached 1000 (set detached st 0 2) with
+    | .ok st => (true, st) | .error st => (false, st) | .depthExceeded st => (false, st)
+  some (ok1, ok2, [st.dead 0, st.dead 1, st.dead 2], st.log)
+
+#guard detachedScenario == some (true, false, [false, false, false], [0, 1, 2, 2, 2])
 
 end SvelteReactivity.Examples

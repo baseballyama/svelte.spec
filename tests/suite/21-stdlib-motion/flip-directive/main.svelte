@@ -7,6 +7,6 @@
 <button onclick={() => items.reverse()}>reverse</button>
 <ul>
 	{#each items as item (item)}
-		<li style="transform-origin: 0px 0px" animate:flip={{ duration: 100, easing: linear }}>{item}</li>
+		<li style="transform-origin: 0px 0px" animate:flip={{ duration: 120, easing: linear }}>{item}</li>
 	{/each}
 </ul>

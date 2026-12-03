@@ -29,6 +29,7 @@ DetermineComponentMode(component, effective)
 - [[req:mode.option-true]] A component whose effective `runes` option is `true` MUST be compiled in runes mode, whatever its content.
 - [[req:mode.option-false]] A component whose effective `runes` option is `false` MUST be compiled in legacy mode, whatever its content; in particular, a reference to a rune name is then not a rune ([[ref:sec-store-subscriptions]]).
 - [[req:mode.option-function]] When the `runes` compile option is a function, it MUST be called with `{ filename }` and its result used as the option.
+- [[req:mode.option-function-element]] When the component's `<svelte:options>` has a `runes` attribute, the `runes` compile option MUST NOT be called if it is a function (step 4 of [[ref:sec-resolvecomponentoptions]]).
 - [[req:mode.default-legacy]] A component with no `runes` option, no top-level `await` and no free rune reference MUST be compiled in legacy mode.
 
 > NOTE: Step 5 and 6 come before the `experimental_async` check ([[ref:sec-script-top-level-await-early-errors]]): a component that uses top-level `await` without `experimental.async` is in runes mode and is rejected with `experimental_async`.
@@ -41,6 +42,7 @@ ContainsTopLevelAwait(*part*) is true if *part* (a script, or the template inclu
 - [[req:mode.await-template]] An `await` expression in an expression of the template that is not inside a function MUST put a component with no `runes` option in runes mode.
 - [[req:mode.await-in-function]] An `await` expression inside a function (for example an `async` arrow function used as an event handler) MUST NOT affect the mode.
 - [[req:mode.await-module-script]] An `await` expression at the top level of the module script MUST NOT affect the mode.
+- [[req:mode.for-await]] A `for await` statement (an `await` that is part of a `ForOfStatement`, not an `AwaitExpression`) MUST NOT by itself affect the mode, wherever it occurs. A component whose only top-level `await` is a `for await` statement at the top level of the instance script and that has no `runes` option and no free rune reference is therefore in legacy mode, and is rejected with `experimental_async` or `legacy_await_invalid` ([[ref:source.tla.for-await]]).
 
 ### FreeRuneReference ( r, component ) {#sec-freerunereference}
 

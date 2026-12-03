@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ['reactivity.get.teardown-untracked'],
+	spec: ['reactivity.get.teardown-untracked', 'untrack.inv.untracked'],
 	description: 'Reads made by a teardown function record no dependency, also when the teardown runs while a reaction is active (here an effect owned by a derived, torn down while the derived is re-evaluated for an effect that reads it)',
 	kind: 'runtime',
 	modes: ['client', 'hydrate'],

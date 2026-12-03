@@ -52,6 +52,8 @@ RunTransition(element, config, counterpart, target, onBegin, onFinish)
 7. Return r.
 ```
 
+A run whose delay is 0 starts at the clock time of the flush that requested it. The point within the animation frame or task at which the implementation performs StartRun for it is implementation-defined (Annex E), but the clock does not advance before that point, and the elapsed time of the run's animation (step 8 of StartRun) is measured from that clock time.
+
 ### StartRun ( r ) {#sec-startrun}
 
 ```algorithm

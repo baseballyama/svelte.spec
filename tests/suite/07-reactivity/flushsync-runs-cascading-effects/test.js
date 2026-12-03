@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ['batch.cascade'],
+	spec: ['batch.cascade', 'batch.inv.flush-completeness'],
 	description: 'Writes made by effects during a flush are flushed by the same flushSync() call before it returns',
 	kind: 'runtime',
 	modes: ['client', 'hydrate'],

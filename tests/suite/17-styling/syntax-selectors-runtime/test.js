@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ["css.syntax.accept","css.syntax.strings-and-urls","css.analysis.escapes"],
+	spec: ["css.syntax.accept","css.syntax.strings-and-urls"],
 	description: "Comments around list commas, identifiers beginning with - and --, special characters in strings and an apostrophe in a comment do not change which rules apply (ported from the reference tests css/comments-after-last-selector, css/weird-selectors, css/double-hyphen, css/special-characters, css/comment-with-apostrophe and css/quote-mark-inside-string)",
 	kind: 'runtime',
 

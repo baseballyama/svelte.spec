@@ -7,7 +7,7 @@ export default defineTest({
 	modes: ['server'],
 	compileOptions: { experimental: { async: true } },
 	async testServer({ module, assert, logs }) {
-		assert.deepEqual(await module.run(), ['boom1', 'render']);
+		assert.deepEqual(await module.run(), ['destroy#0', 'render']);
 		assert.deepEqual(logs, ['destroy 0', 'destroy 1', 'destroy 2', 'destroy 0', 'destroy 1']);
 	}
 });

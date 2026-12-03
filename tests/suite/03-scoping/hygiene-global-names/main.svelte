@@ -1,4 +1,4 @@
-<script module>
+<script>
 	globalThis.frag = 'f';
 	globalThis.root = 'r';
 	globalThis.anchor = 'a';

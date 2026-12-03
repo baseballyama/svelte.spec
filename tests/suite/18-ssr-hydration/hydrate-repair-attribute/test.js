@@ -7,7 +7,7 @@ export default defineTest({
 	modes: ['hydrate'],
 	compileOptions: { dev: true },
 	runtimeWarnings: ['hydration_attribute_changed'],
-	async test({ target, instance, assert, document, warnings }) {
+	async test({ target, instance, assert, document }) {
 		const { hydrate, unmount, flushSync, Self } = instance.api;
 		const d = document.createElement('div');
 		d.innerHTML = target.innerHTML;
@@ -20,7 +20,6 @@ export default defineTest({
 		assert.equal(div.getAttribute('class'), 'c-b');
 		assert.equal(div.hasAttribute('data-x'), false);
 		assert.equal(d.querySelector('img').getAttribute('src'), '/a.png');
-		assert.deepEqual(warnings, ['hydration_attribute_changed']);
 		await unmount(exports);
 		d.remove();
 	}

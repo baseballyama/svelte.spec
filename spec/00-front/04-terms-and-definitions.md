@@ -203,6 +203,10 @@ The behavior that this document specifies and that the conformance suite checks 
 
 Behavior that a conforming implementation may choose freely, within the constraints stated by this document. Every implementation-defined aspect is listed in Annex E.
 
+### undefined behavior {#sec-term-undefined-behavior}
+
+Behavior for a use that this document declares unsupported: it places no requirement at all on what happens, not even that the implementation stays usable afterwards ([[ref:sec-undefined-behavior]]).
+
 ### profile {#sec-term-profile}
 
 A named set of features for which conformance can be claimed separately ([[ref:sec-conformance-profiles]]).

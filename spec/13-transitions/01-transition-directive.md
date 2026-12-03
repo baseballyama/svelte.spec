@@ -67,6 +67,7 @@ When the target of a transition directive is created on the client, the implemen
 
 - [[req:transition.name.lazy]] The function reference of a transition directive MUST be evaluated each time a transition configuration is requested ([[ref:sec-gettransitionconfiguration]]), not when the element is created. Reassigning the variable it refers to changes the function used by later transitions of the same element.
 - [[req:transition.params.lazy]] The parameters expression of a transition directive MUST likewise be evaluated each time a transition configuration is requested, with the values that the state it reads has in the flush that requests the transition, not when the element is created. This holds also when it reads state that nothing has read before, such as a `$derived` of a component whose content is being removed.
+- [[req:transition.params.bind-this]] When the target of a transition directive also has a `bind:this` directive ([[ref:sec-bind-this]]), the element MUST have been assigned to the bound variable before the function reference and the parameters expression are evaluated for the target's first intro, so that they can read the element through that variable.
 
 ## Runtime semantics: server {#sec-transition-directive-server}
 

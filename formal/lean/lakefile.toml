@@ -1,6 +1,6 @@
 name = "SvelteReactivity"
 version = "0.1.0"
-defaultTargets = ["SvelteReactivity", "SvelteCore", "SvelteSyntax", "SvelteStatic", "SvelteRender", "SvelteSSR", "svelte-model"]
+defaultTargets = ["SvelteReactivity", "SvelteCore", "SvelteSyntax", "SvelteStatic", "SvelteRender", "SvelteSSR", "SvelteAsync", "SvelteStyle", "SvelteStdlib", "SvelteLegacy", "SvelteElements", "svelte-model"]
 
 [leanOptions]
 autoImplicit = false
@@ -15,8 +15,8 @@ name = "SvelteReactivity"
 name = "SvelteCore"
 
 # Annex D.4: the grammar notation and Match, the grammar of the specification and its
-# well-formedness, and parse trees (`parse`); no construction of the abstract syntax
-# (spec/93-annex-d-formal/04-syntax.md).
+# well-formedness, parse trees (`parse`), preprocessing, the construction of the abstract
+# syntax and the codes of syntax errors (`ast`) (spec/93-annex-d-formal/04-syntax.md).
 [[lean_lib]]
 name = "SvelteSyntax"
 
@@ -31,6 +31,29 @@ name = "SvelteRender"
 # Server rendering and hydration (`ssr`, `hydrate`).
 [[lean_lib]]
 name = "SvelteSSR"
+
+# Asynchronous reactivity (spec/08-async); placeholder.
+[[lean_lib]]
+name = "SvelteAsync"
+
+# Annex D.8: styling: selectors, the selector analysis and pruning, effective selectors, with
+# proofs; command `css` (spec/93-annex-d-formal/08-style.md).
+[[lean_lib]]
+name = "SvelteStyle"
+
+# The standard library (spec/20-stdlib-reactivity, spec/21-stdlib-motion); placeholder.
+[[lean_lib]]
+name = "SvelteStdlib"
+
+# Legacy mode (spec/91-annex-b-legacy): reactive statements, legacy state, props, events and
+# slots, with proofs; commands `legacy-reactive` and `legacy-on` (spec/93-annex-d-formal/11-legacy.md).
+[[lean_lib]]
+name = "SvelteLegacy"
+
+# Custom elements and custom renderers (spec/19-custom-elements, spec/22-custom-renderers);
+# placeholder.
+[[lean_lib]]
+name = "SvelteElements"
 
 # The command-line front end of the models: `svelte-model <command>` reads JSON on stdin and
 # writes JSON on stdout (formal/lean/README.md).

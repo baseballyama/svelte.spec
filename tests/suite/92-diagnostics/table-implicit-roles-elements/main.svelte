@@ -1,0 +1,43 @@
+<a href="/" role="link">x</a>
+<area href="/" alt="x" role="link" />
+<link role="link" />
+<article role="article">x</article>
+<aside role="complementary">x</aside>
+<body role="document">x</body>
+<button role="button">x</button>
+<summary role="button">x</summary>
+<datalist role="listbox">x</datalist>
+<dd role="definition">x</dd>
+<dfn role="term">x</dfn>
+<dt role="term">x</dt>
+<dialog role="dialog">x</dialog>
+<details role="group">x</details>
+<fieldset role="group">x</fieldset>
+<optgroup role="group">x</optgroup>
+<figure role="figure">x</figure>
+<form role="form">x</form>
+<h1 role="heading">x</h1>
+<h2 role="heading">x</h2>
+<h3 role="heading">x</h3>
+<h4 role="heading">x</h4>
+<h5 role="heading">x</h5>
+<h6 role="heading">x</h6>
+<hr role="separator" />
+<img alt="x" role="img" />
+<li role="listitem">x</li>
+<main role="main">x</main>
+<menu role="list">x</menu>
+<ol role="list">x</ol>
+<ul role="list">x</ul>
+<meter role="progressbar">x</meter>
+<progress role="progressbar">x</progress>
+<nav role="navigation">x</nav>
+<option role="option">x</option>
+<output role="status">x</output>
+<section role="region">x</section>
+<table role="table"></table>
+<tbody role="rowgroup"></tbody>
+<tfoot role="rowgroup"></tfoot>
+<thead role="rowgroup"></thead>
+<textarea role="textbox">x</textarea>
+<tr role="row"></tr>

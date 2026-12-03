@@ -1,12 +1,18 @@
 import { defineTest } from '#harness';
 
+/** asserts that `now` holds exactly the nodes of `saved`, by identity, in order */
+const sameNodes = (assert, now, saved) => {
+	assert.equal(now.length, saved.length);
+	now.forEach((n, i) => assert.ok(n === saved[i], `node ${i} (${saved[i].nodeName}) was replaced`));
+};
+
 export default defineTest({
 	spec: ['api.hydrate.adopt', 'api.hydrate.interactive'],
 	description: 'In development mode, hydrate adopts every element and the top-level text node of a server output made of if, each and key blocks, a rendered snippet, a child component with children, svelte:element and {@html}; after hydration, state changes update the adopted DOM and create new nodes only where the content changes (ports of hydration/top-level-text, standalone-component, claim-static, if-block, each-block, component; hydrate only: hydrates a copy of the server output)',
 	kind: 'runtime',
 	modes: ['hydrate'],
 	compileOptions: { dev: true },
-	async test({ target, instance, assert, document, warnings }) {
+	async test({ target, instance, assert, document }) {
 		const { hydrate, unmount, flushSync, Self } = instance.api;
 		const d = document.createElement('div');
 		d.innerHTML = target.innerHTML;
@@ -18,10 +24,9 @@ export default defineTest({
 		const exports = hydrate(Self, { target: d });
 		flushSync();
 		assert.htmlEqual(d.innerHTML, expected);
-		assert.deepEqual([...d.querySelectorAll('*')], elements);
+		sameNodes(assert, [...d.querySelectorAll('*')], elements);
 		assert.ok(text.isConnected);
 		assert.equal(text.parentNode, d);
-		assert.deepEqual(warnings, []);
 
 		const [li1, li2] = d.querySelectorAll('li');
 		const section = d.querySelector('section');

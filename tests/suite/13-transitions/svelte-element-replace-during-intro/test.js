@@ -2,7 +2,7 @@ import { defineTest } from '#harness';
 
 // ported from svelte/tests/runtime-legacy/samples/dynamic-element-transition
 export default defineTest({
-	spec: ['transition.svelte-element.replace', 'transition.stop', 'transition.outro.global'],
+	spec: ['transition.svelte-element.replace', 'transition.stop'],
 	description: 'When the tag of a svelte:element changes during its intro, the old element is removed with its running intro and the new element plays no intro; the new element plays its outro later',
 	kind: 'runtime',
 	html: '<button>visible</button><button>h2</button>',

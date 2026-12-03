@@ -1,0 +1,30 @@
+<ul role="listbox">x</ul>
+<ul role="menu">x</ul>
+<ul role="menubar">x</ul>
+<ul role="radiogroup">x</ul>
+<ul role="tablist">x</ul>
+<ul role="tree">x</ul>
+<ul role="treegrid">x</ul>
+<ol role="listbox">x</ol>
+<ol role="menu">x</ol>
+<ol role="menubar">x</ol>
+<ol role="radiogroup">x</ol>
+<ol role="tablist">x</ol>
+<ol role="tree">x</ol>
+<ol role="treegrid">x</ol>
+<menu role="listbox">x</menu>
+<menu role="menu">x</menu>
+<menu role="menubar">x</menu>
+<menu role="radiogroup">x</menu>
+<menu role="tablist">x</menu>
+<menu role="tree">x</menu>
+<menu role="treegrid">x</menu>
+<li role="menuitem">x</li>
+<li role="option" aria-selected="false">x</li>
+<li role="row">x</li>
+<li role="tab">x</li>
+<li role="treeitem" aria-selected="false">x</li>
+<table role="grid"></table>
+<td role="gridcell">x</td>
+<fieldset role="radiogroup">x</fieldset>
+<fieldset role="presentation">x</fieldset>

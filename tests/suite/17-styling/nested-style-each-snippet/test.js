@@ -1,23 +1,32 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ["css.nested-style.lifecycle","css.nested-style.raw-text"],
-	description: "Nested style elements in a snippet rendered in each items contain the literal text, and apply only while their item exists",
+	spec: ["css.nested-style.lifecycle","css.nested-style.raw-text","css.nested-style.as-is"],
+	description: "Nested style elements in a snippet rendered in each items contain the literal text ({c} is not an expression), and a valid one applies to the document only while its item exists",
 	kind: 'runtime',
 
-	test({ target, assert, window, document, flushSync, tick, mode }) {
-		const cs = (/** @type {Element} */ el) => window.getComputedStyle(el);
+	test({ target, assert, window, flushSync }) {
+		const color = (/** @type {Element} */ el) => window.getComputedStyle(el).color;
 		const [red, blue] = target.querySelectorAll('p');
-		const [add, remove] = target.querySelectorAll('button');
-		const styles = target.querySelectorAll('style');
-		assert.equal(styles.length, 1);
-		assert.equal(styles[0].textContent, '.{c} { color: {c}; }');
-		assert.notEqual(cs(red).color, 'rgb(255, 0, 0)');
+		const [add, shift, pop] = target.querySelectorAll('button');
+		const styles = () => [...target.querySelectorAll('style')].map((s) => s.textContent);
+		assert.deepEqual(styles(), ['.{c} { color: {c}; }']);
+		assert.notEqual(color(red), 'rgb(255, 0, 0)');
+		assert.notEqual(color(blue), 'rgb(0, 0, 255)');
 		add.click();
 		flushSync();
-		assert.equal(target.querySelectorAll('style').length, 2);
-		remove.click();
+		assert.deepEqual(styles(), ['.{c} { color: {c}; }', '.{c} { color: {c}; }', '.blue { color: blue; }']);
+		assert.equal(color(blue), 'rgb(0, 0, 255)');
+		shift.click();
 		flushSync();
-		assert.equal(target.querySelectorAll('style').length, 1);
+		assert.deepEqual(styles(), ['.{c} { color: {c}; }', '.blue { color: blue; }']);
+		assert.equal(color(blue), 'rgb(0, 0, 255)');
+		pop.click();
+		flushSync();
+		assert.deepEqual(styles(), []);
+		assert.notEqual(color(blue), 'rgb(0, 0, 255)');
+		add.click();
+		flushSync();
+		assert.equal(color(blue), 'rgb(0, 0, 255)');
 	}
 });

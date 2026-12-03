@@ -10,3 +10,4 @@
 </script>
 
 <p>{count}</p>
+<button onclick={() => (count = 10)}>set</button>

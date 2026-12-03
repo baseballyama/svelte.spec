@@ -180,6 +180,13 @@ inductive Match : Expr → Nat → Env → Option (Nat × Env) → Prop
     and the nodes of the invocations made while matching its definition. -/
 inductive PNode where
   | node (rule start stop : Nat) (children : List PNode)
+  /-- A successful match of the external nonterminal `@x` on `S[start, stop)`
+      (sec-match step 4). It is not a node of the parse tree of sec-grammar-notation-goal, which
+      records nonterminals only: `nodeView` and the JSON output of `parse` leave it out. The
+      construction of the abstract syntax (`SvelteSyntax/Build.lean`) reads the expressions,
+      patterns and programs of the abstract syntax from these leaves
+      (sec-grammar-notation-abstract-syntax: "the expression is the `@Expression` match"). -/
+  | ext (x : External) (start stop : Nat)
 deriving Repr, Inhabited
 
 /-- A sequence of parse tree nodes, in source order (sec-grammar-notation-goal). -/
@@ -195,6 +202,7 @@ def Grammar.node (n i j : Nat) (ts : Forest) : Forest :=
 
 /-- Match extended with the parse tree (sec-grammar-notation-goal): `MatchT g S X e i Γ r` holds
     when Match(e, i, Γ) returns `r` with, on success, the forest of the nonterminal invocations
+    of the match, together with a leaf (`PNode.ext`) for each successful external nonterminal
     of the match. The nodes made inside a lookahead or inside a failed expression are dropped:
     the tree records the invocations that take part in the result (an interpretation of
     sec-grammar-notation-goal, listed in sec-annex-d-syntax-simplifications).
@@ -203,7 +211,7 @@ inductive MatchT : Expr → Nat → Env → Option (Nat × Env × Forest) → Pr
   | lit {cps ci i Γ} : MatchT (.lit cps ci) i Γ ((litStep S cps ci i).map (·, Γ, []))
   | cls {neg rs i Γ} : MatchT (.cls neg rs) i Γ ((clsStep S neg rs i).map (·, Γ, []))
   | any {i Γ} : MatchT .any i Γ ((anyStep S i).map (·, Γ, []))
-  | ext {x i Γ} : MatchT (.ext x) i Γ ((X x i).map (·, Γ, []))
+  | ext {x i Γ} : MatchT (.ext x) i Γ ((X x i).map fun j => (j, Γ, [.ext x i j]))
   | backref {x i Γ} : MatchT (.backref x) i Γ ((backrefStep S Γ x i).map (·, Γ, []))
   | ref {n b i Γ r} : g.rules[n]? = some b → MatchT b i Γ r →
       MatchT (.ref n) i Γ (r.map fun p => (p.1, Γ, g.node n i p.1 p.2.2))

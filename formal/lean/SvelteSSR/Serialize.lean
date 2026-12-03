@@ -10,6 +10,8 @@ import SvelteSSR.Basic
 
 namespace SvelteSSR
 
+open SvelteRender (Ns)
+
 /-- `&amp;` (text.server.escape, attr.server.escape) -/
 def ampRef : Str := ['&', 'a', 'm', 'p', ';']
 /-- `&lt;` (text.server.escape, attr.server.escape) -/
@@ -61,21 +63,38 @@ def startsWithLF {L : Type} : List (DNode L) → Bool
     a line feed, because the tree construction of the HTML parser drops a line feed that follows
     a `pre` start tag ([HTML, the "in body" insertion mode](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody),
     markup.whitespace.pre-newline), so that the content is preserved (markup.whitespace.pre). -/
-def preLF {L : Type} (n : Str) (cs : List (DNode L)) : Str :=
-  if n = preName ∧ startsWithLF cs = true then ['\n'] else []
+def preLF {L : Type} (ns : Ns) (n : Str) (cs : List (DNode L)) : Str :=
+  if ns = .html ∧ n = preName ∧ startsWithLF cs = true then ['\n'] else []
+
+/-- Whether an element of namespace `ns` named `n` is a void element of HTML: no content and no
+    end tag (markup.element.server, sec-void-elements). -/
+def voidIn (ns : Ns) (n : Str) : Bool :=
+  match ns with
+  | .html => isVoid n
+  | _ => false
+
+/-- Whether an element of namespace `ns` named `n` is a raw text element of HTML, whose content is
+    written verbatim (markup.element.server-raw, sec-raw-text-elements). -/
+def rawIn (ns : Ns) (n : Str) : Bool :=
+  match ns with
+  | .html => isRaw n
+  | _ => false
 
 mutual
 /-- The HTML serialization of a node (sec-annex-d-ssr-serialize): escaped text, a comment, or an
     element as its start tag, its content and its end tag; a void element has no content and no
     end tag (markup.element.server); the content of a raw text element is written verbatim
-    (markup.element.server-raw). -/
+    (markup.element.server-raw); the name keeps its case (ns.server-case); the markup of an HTML
+    tag is written verbatim (html-tag.server). -/
 def serNode {L : Type} : DNode L → Str
   | .text d => escText d
   | .comment d => ['<', '!', '-', '-'] ++ d ++ ['-', '-', '>']
-  | .element n as _ cs =>
+  | .element ns n as _ cs =>
     '<' :: n ++ serAttrs as ++ ['>'] ++
-      (if isVoid n then []
-       else (if isRaw n then rawText cs else preLF n cs ++ serList cs) ++ '<' :: '/' :: n ++ ['>'])
+      (if voidIn ns n then []
+       else (if rawIn ns n then rawText cs else preLF ns n cs ++ serList cs) ++
+         '<' :: '/' :: n ++ ['>'])
+  | .raw h => h
 
 /-- The HTML serialization of a list of nodes, in order (markup.element.server, sec-annex-d-ssr-serialize). -/
 def serList {L : Type} : List (DNode L) → Str

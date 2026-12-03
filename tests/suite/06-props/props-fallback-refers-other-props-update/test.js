@@ -2,7 +2,7 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ['props.fallback.reactive', 'props.fallback.reapply'],
-	description: 'A fallback that reads another prop follows changes of that prop while in use, and is used again after the parent passes undefined',
+	description: 'A fallback that is not simple (a call) and reads another prop follows changes of that prop while in use, and is used again after the parent passes undefined',
 	kind: 'runtime',
 	html: '<button>a</button><button>b</button><p>1 2</p>',
 

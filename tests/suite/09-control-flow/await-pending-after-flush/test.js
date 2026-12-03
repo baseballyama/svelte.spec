@@ -4,7 +4,6 @@ export default defineTest({
 	spec: ['await.pending', 'await.fulfilled'],
 	description: 'When the expression becomes a promise that has not settled, the pending branch is shown no later than the end of the next flush, and the then branch when it fulfils (svelte test await-pending-wait)',
 	kind: 'runtime',
-	modes: ['client', 'hydrate'],
 	html: '<button>slow</button><output><i>pending</i></output>',
 
 	async test({ target, assert, flushSync }) {

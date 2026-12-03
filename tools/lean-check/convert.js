@@ -96,6 +96,9 @@ function analyze(roots) {
 	const decls = [];
 	const refs = [];
 	const awaits = [];
+	const labels = [];
+	const classes = [];
+	const arrowAwaits = [];
 
 	const mkScope = (parent, node, fn = false) => ({ parent, start: node.start, end: node.end, names: new Map(), fn });
 	const fnScope = (s) => {
@@ -103,11 +106,15 @@ function analyze(roots) {
 		return s;
 	};
 	const declare = (id, form, scope, fns) => {
-		const d = { name: id.name, start: id.start, end: id.end, form, scope, fns };
+		const d = { name: id.name, start: id.start, end: id.end, form, scope, fns, node: id, param: form === 'parameter' };
 		decls.push(d);
 		if (!scope.names.has(id.name)) scope.names.set(id.name, d);
 	};
-	const ref = (id, role, scope, fns) => refs.push({ name: id.name, start: id.start, end: id.end, role, scope, fns, node: id });
+	// `head`: an identifier of the left-hand side of a for-in or for-of statement (an assignment
+	// target that is not that of an assignment expression); `updateRoot`: the root identifier of a
+	// member expression that is the operand of an update expression
+	const ref = (id, role, scope, fns, flags = {}) =>
+		refs.push({ name: id.name, start: id.start, end: id.end, role, scope, fns, node: id, head: !!flags.head, updateRoot: !!flags.updateRoot });
 
 	function declPattern(p, form, scope, fns) {
 		if (!p) return;
@@ -140,12 +147,12 @@ function analyze(roots) {
 		}
 	}
 
-	function assignTarget(p, role, scope, fns) {
+	function assignTarget(p, role, scope, fns, head = false) {
 		if (!p) return;
-		if (TS_WRAPPERS.has(p.type)) return assignTarget(p.expression, role, scope, fns);
+		if (TS_WRAPPERS.has(p.type)) return assignTarget(p.expression, role, scope, fns, head);
 		switch (p.type) {
 			case 'Identifier':
-				ref(p, role, scope, fns);
+				ref(p, role, scope, fns, { head });
 				break;
 			case 'MemberExpression':
 				member(p, scope, fns, true);
@@ -153,23 +160,23 @@ function analyze(roots) {
 			case 'ObjectPattern':
 			case 'ObjectExpression':
 				for (const prop of p.properties) {
-					if (prop.type === 'RestElement' || prop.type === 'SpreadElement') assignTarget(prop.argument, role, scope, fns);
+					if (prop.type === 'RestElement' || prop.type === 'SpreadElement') assignTarget(prop.argument, role, scope, fns, head);
 					else {
 						if (prop.computed) expr(prop.key, scope, fns);
-						assignTarget(prop.value, role, scope, fns);
+						assignTarget(prop.value, role, scope, fns, head);
 					}
 				}
 				break;
 			case 'ArrayPattern':
 			case 'ArrayExpression':
-				for (const e of p.elements) assignTarget(e, role, scope, fns);
+				for (const e of p.elements) assignTarget(e, role, scope, fns, head);
 				break;
 			case 'RestElement':
 			case 'SpreadElement':
-				assignTarget(p.argument, role, scope, fns);
+				assignTarget(p.argument, role, scope, fns, head);
 				break;
 			case 'AssignmentPattern':
-				assignTarget(p.left, role, scope, fns);
+				assignTarget(p.left, role, scope, fns, head);
 				expr(p.right, scope, fns);
 				break;
 			default:
@@ -177,7 +184,7 @@ function analyze(roots) {
 		}
 	}
 
-	function member(m, scope, fns, mutate) {
+	function member(m, scope, fns, mutate, updateRoot = false) {
 		let o = m;
 		const parts = [];
 		while (o.type === 'MemberExpression' || TS_WRAPPERS.has(o.type)) {
@@ -186,7 +193,7 @@ function analyze(roots) {
 				o = o.object;
 			} else o = o.expression;
 		}
-		if (o.type === 'Identifier') ref(o, mutate ? 'mutate' : 'read', scope, fns);
+		if (o.type === 'Identifier') ref(o, mutate ? 'mutate' : 'read', scope, fns, { updateRoot });
 		else expr(o, scope, fns);
 		for (const p of parts) expr(p, scope, fns);
 	}
@@ -208,6 +215,7 @@ function analyze(roots) {
 	function cls(node, scope, fns) {
 		let s = scope;
 		if (node.type === 'ClassExpression' && node.id) {
+			classes.push({ name: node.id.name, start: node.id.start, end: node.id.end, scope, fns });
 			s = mkScope(scope, node);
 			declare(node.id, 'className', s, fns);
 		}
@@ -268,14 +276,14 @@ function analyze(roots) {
 			case 'ForInStatement':
 			case 'ForOfStatement': {
 				const s = mkScope(scope, node);
-				if (node.type === 'ForOfStatement' && node.await) awaits.push({ start: node.start, end: node.end, fns });
+				if (node.type === 'ForOfStatement' && node.await) awaits.push({ start: node.start, end: node.end, fns, forAwait: true });
 				if (node.type === 'ForStatement') {
 					if (node.init) node.init.type === 'VariableDeclaration' ? stmt(node.init, s, fns) : expr(node.init, s, fns);
 					if (node.test) expr(node.test, s, fns);
 					if (node.update) expr(node.update, s, fns);
 				} else {
 					if (node.left.type === 'VariableDeclaration') stmt(node.left, s, fns);
-					else assignTarget(node.left, 'assign', s, fns);
+					else assignTarget(node.left, 'assign', s, fns, true);
 					expr(node.right, s, fns);
 				}
 				return stmt(node.body, s, fns);
@@ -299,6 +307,7 @@ function analyze(roots) {
 				return;
 			}
 			case 'LabeledStatement':
+				if (node.label.name === '$') labels.push({ start: node.start, end: node.end, node });
 				return stmt(node.body, scope, fns);
 			case 'BreakStatement':
 			case 'ContinueStatement':
@@ -353,11 +362,12 @@ function analyze(roots) {
 				let a = node.argument;
 				while (TS_WRAPPERS.has(a.type)) a = a.expression;
 				if (a.type === 'Identifier') return ref(a, 'update', scope, fns);
-				if (a.type === 'MemberExpression') return member(a, scope, fns, true);
+				if (a.type === 'MemberExpression') return member(a, scope, fns, true, true);
 				return expr(a, scope, fns);
 			}
 			case 'AwaitExpression':
 				awaits.push({ start: node.start, end: node.end, fns });
+				if (fns.length && fns[fns.length - 1].arrow) arrowAwaits.push(fns[fns.length - 1].node);
 				return expr(node.argument, scope, fns);
 			case 'Property':
 				if (node.computed) expr(node.key, scope, fns);
@@ -388,7 +398,7 @@ function analyze(roots) {
 	}
 
 	for (const r of roots) stmt(r, ROOT, []);
-	for (const r of refs) {
+	for (const r of [...refs, ...classes]) {
 		let s = r.scope;
 		r.decl = null;
 		while (s) {
@@ -399,7 +409,21 @@ function analyze(roots) {
 			s = s.parent;
 		}
 	}
-	return { decls, refs, awaits };
+	return { decls, refs, awaits, labels, classes, arrowAwaits };
+}
+
+/** The Unicode properties ID_Start and ID_Continue of the code points of `text` outside ASCII
+ * (`JsStatic.idStart`, `JsStatic.idContinue`). */
+export function unicodeEntries(text) {
+	const seen = new Set();
+	const out = [];
+	for (const ch of text) {
+		const c = ch.codePointAt(0);
+		if (c < 128 || seen.has(c)) continue;
+		seen.add(c);
+		out.push({ code: c, idStart: /\p{ID_Start}/u.test(ch), idContinue: /\p{ID_Continue}/u.test(ch) });
+	}
+	return out;
 }
 
 /** The special elements whose placement, number and content the reference parser checks. */
@@ -449,6 +473,48 @@ export function convert(source, options = {}, { metaPlaceholders = false } = {})
 	const fragments = new Map(); // key -> FragmentEntry
 	const bound = [];
 	const sites = new Map();
+	const labelsOut = [];
+	const ignoresOut = new Map();
+	const classOut = [];
+	const scopesOut = new Map();
+	const arrowOut = new Map();
+	const forAwaitOut = [];
+	const assignsOut = [];
+	const scopeIds = new Map();
+	const scopeId = (sc, param) => {
+		const k = sc;
+		if (!scopeIds.has(k)) scopeIds.set(k, scopeIds.size * 2 + 1);
+		return scopeIds.get(k) + (param ? 1 : 0);
+	};
+
+	// JavaScript comments (ast.comments): the comments that precede the token at each position, with
+	// only white space and other comments in between (`JsStatic.ignores`)
+	const leadMap = new Map();
+	{
+		const cs = [...(ast.comments ?? [])].sort((x, y) => x.start - y.start);
+		const byStart = new Map(cs.map((c) => [c.start, c]));
+		for (const c of cs) {
+			let pos = c.end;
+			for (;;) {
+				while (pos < source.length && /\s/.test(source[pos])) pos++;
+				const nx = byStart.get(pos);
+				if (nx) pos = nx.end;
+				else break;
+			}
+			if (!leadMap.has(pos)) leadMap.set(pos, []);
+			leadMap.get(pos).push(c.value);
+		}
+	}
+	/** The comments that precede `node` or an enclosing node of its fragment. */
+	function ignoresOf(node) {
+		const out = [];
+		for (let n = node; n; n = n.__parent) for (const v of leadMap.get(n.start) ?? []) if (!out.includes(v)) out.push(v);
+		return out;
+	}
+	function recordIgnores(node) {
+		const cs = ignoresOf(node);
+		if (cs.length) ignoresOut.set(`${cp[node.start]}:${cp[node.end]}`, { span: span(node.start, node.end), comments: cs });
+	}
 
 	/** Registers the facts of the fragment [a, b) of an analysis. */
 	function register(A, kind, a, b, shapeNode, extra = {}) {
@@ -478,10 +544,24 @@ export function convert(source, options = {}, { metaPlaceholders = false } = {})
 						inNonArrowFunction: fs.some((f) => !f.arrow)
 					};
 				}),
-			topLevelAwait: A.awaits.some((w) => within(w) && !w.fns.some((f) => a <= f.node.start && f.node.end <= b)),
+			topLevelAwait: A.awaits.some((w) => !w.forAwait && within(w) && !w.fns.some((f) => a <= f.node.start && f.node.end <= b)),
 			topLevel: extra.topLevel ?? []
 		};
 		fragments.set(key, entry);
+		for (const d of A.decls.filter(within)) scopesOut.set(`${cp[d.start]}:${cp[d.end]}`, { span: span(d.start, d.end), scope: scopeId(d.scope, d.param) });
+		if (A.awaits.some((w) => w.forAwait && within(w) && !w.fns.some((f) => a <= f.node.start && f.node.end <= b)))
+			forAwaitOut.push({ kind, span: j.span });
+		const cn = (A.classes ?? []).filter((k) => within(k) && (k.decl === null || !(a <= k.decl.scope.start && k.decl.scope.end <= b)));
+		if (cn.length) classOut.push({ kind, span: j.span, names: cn.map((k) => ({ name: k.name, span: span(k.start, k.end) })) });
+		for (const n of A.arrowAwaits ?? []) arrowOut.set(`${cp[n.start]}:${cp[n.end]}`, { kind: 'expression', span: span(n.start, n.end) });
+		// the targets of the assignment expressions and update expressions of the fragment, at any
+		// depth, whether or not they resolve inside it (`JsStatic.assignTargets`)
+		const tgts = A.refs.filter(
+			(r) => within(r) && (r.role === 'update' || (r.role === 'assign' && !r.head) || (r.role === 'mutate' && r.updateRoot))
+		);
+		if (tgts.length) assignsOut.push({ kind, span: j.span, names: tgts.map((r) => ({ name: r.name, span: span(r.start, r.end) })) });
+		const ls = (A.labels ?? []).filter((l) => within(l) && !(l.start === a && l.end === b));
+		if (ls.length) labelsOut.push({ kind, span: j.span, labels: ls.map((l) => span(l.start, l.end)) });
 		entry.shape = 'other';
 		if (shapeNode) entry.shape = shapeOf(A, shapeNode, 3);
 		return j;
@@ -606,6 +686,8 @@ export function convert(source, options = {}, { metaPlaceholders = false } = {})
 
 	/** RefSite of every reference of an analysis whose root nodes are `roots`. */
 	function computeSites(A, roots) {
+		for (const d of A.decls) if (d.node) recordIgnores(d.node);
+		for (const l of A.labels ?? []) recordIgnores(l.node);
 		const rootSet = new Set(roots);
 		const up = (n) => {
 			let p = n.__parent;
@@ -636,12 +718,34 @@ export function convert(source, options = {}, { metaPlaceholders = false } = {})
 				}
 				break;
 			}
+			// eqTarget: the left-hand side of `=`, or contained in it through member expressions only
+			let eqTarget = false;
+			{
+				let c = r.node;
+				let viaMember = false;
+				for (;;) {
+					const p = c.__parent;
+					if (!p) break;
+					if (TS_WRAPPERS.has(p.type)) {
+						c = p;
+						continue;
+					}
+					if (p.type === 'MemberExpression' && (p.object === c || (p.computed && p.property === c))) {
+						viaMember = true;
+						c = p;
+						continue;
+					}
+					if (p.type === 'AssignmentExpression' && p.operator === '=' && p.left === c) eqTarget = true;
+					break;
+				}
+			}
+			recordIgnores(r.node);
 			let storeNameLocal = false;
 			if (r.name.startsWith('$') && !r.name.startsWith('$$') && r.name.length > 1) {
 				const s0 = r.name.slice(1);
 				for (let s = r.scope; s && s.start !== -1; s = s.parent) if (s.names.has(s0)) storeNameLocal = true;
 			}
-			const site = { steps, parent: classify(A, cur, parent, rootSet), storeNameLocal };
+			const site = { steps, parent: classify(A, cur, parent, rootSet), storeNameLocal, eqTarget };
 			sites.set(`${cp[r.start]}:${cp[r.end]}`, { span: span(r.start, r.end), site });
 		}
 	}
@@ -867,9 +971,14 @@ export function convert(source, options = {}, { metaPlaceholders = false } = {})
 				case 'ExportDefaultDeclaration':
 					items.push({ exportDefault: { value: js('expression', node.declaration.start, node.declaration.end), code } });
 					break;
-				case 'LabeledStatement':
-					items.push({ labeled: { label: node.label.name, body: js('statement', node.body.start, node.body.end), code } });
+				case 'LabeledStatement': {
+					const body = node.body;
+					// the identifiers of the left-hand side of `$: lhs = e` (sec-legacy-reactive-implicit)
+					if (node.label.name === '$' && body.type === 'ExpressionStatement' && body.expression.type === 'AssignmentExpression' && body.expression.operator === '=' && ['Identifier', 'ObjectPattern', 'ArrayPattern'].includes(body.expression.left.type))
+						bound.push({ kind: 'statement', span: span(body.start, body.end), names: boundIds(body.expression.left).map(ident) });
+					items.push({ labeled: { label: node.label.name, body: js('statement', body.start, body.end), code } });
 					break;
+				}
 				default:
 					if (node.type.startsWith('TS') || node.declare) items.push({ typeOnly: { code } });
 					else items.push({ statement: { code } });
@@ -1025,9 +1134,51 @@ export function convert(source, options = {}, { metaPlaceholders = false } = {})
 		if (n.type === 'SvelteElement' && n.tag) {
 			const t = n.tag;
 			const isExpr = source[t.start - 1] === '{' || source.slice(n.start, t.start).trimEnd().endsWith('{');
-			const value = isExpr
+			let value = isExpr
 				? { expression: { expr: expression(t, t.start, t.end), shorthand: false, span: span(t.start - 1, t.end + 1) } }
 				: { chunks: { quote: 'double', chunks: [{ text: { raw: source.slice(t.start, t.end), data: String(t.value ?? ''), span: span(t.start, t.end) } }] } };
+			// the reference parser keeps only the first expression of a value with several chunks
+			// (`this={a}{b}`, `this="{a}x"`): read the chunks of the value from the source text
+			if (isExpr) {
+				let j = t.start - 1;
+				while (j > n.start && /[\s{"']/.test(source[j])) j--;
+				if (source[j] === '=') {
+					let k = j + 1;
+					while (/\s/.test(source[k])) k++;
+					const q = source[k] === '"' || source[k] === "'" ? source[k] : null;
+					let i = q ? k + 1 : k;
+					const parts = [];
+					while (i < n.end) {
+						if (q ? source[i] === q : /[\s>]/.test(source[i]) || source.startsWith('/>', i)) break;
+						if (source[i] === '{') {
+							let depth = 0;
+							let e = i;
+							for (; e < n.end; e++) {
+								if (source[e] === '{') depth++;
+								else if (source[e] === '}' && --depth === 0) break;
+							}
+							parts.push({ kind: 'expr', a: i, b: e + 1 });
+							i = e + 1;
+						} else {
+							let e = i;
+							while (e < n.end && source[e] !== '{' && !(q ? source[e] === q : /[\s>]/.test(source[e]) || source.startsWith('/>', e))) e++;
+							parts.push({ kind: 'text', a: i, b: e });
+							i = e;
+						}
+					}
+					if (parts.length > 1 || q) {
+						const chunks = parts.map((p) => {
+							if (p.kind === 'text') return { text: { raw: source.slice(p.a, p.b), data: source.slice(p.a, p.b), span: span(p.a, p.b) } };
+							const inner = source.slice(p.a + 1, p.b - 1);
+							const lead = inner.length - inner.trimStart().length;
+							const trail = inner.length - inner.trimEnd().length;
+							const expr = p.a < t.start && t.end < p.b ? expression(t, p.a + 1, p.b - 1) : js('expression', p.a + 1 + lead, p.b - 1 - trail);
+							return { expression: { expr, span: span(p.a, p.b) } };
+						});
+						value = { chunks: { quote: q === '"' ? 'double' : q === "'" ? 'single' : 'unquoted', chunks } };
+					}
+				}
+			}
 			attributes.unshift({ attribute: { a: { name: 'this', nameSpan: span(t.start, t.start), value, span: span(t.start, t.end) } } });
 		}
 		if (n.type === 'SvelteComponent' && n.expression) {
@@ -1211,7 +1362,18 @@ export function convert(source, options = {}, { metaPlaceholders = false } = {})
 	return {
 		component,
 		syntax: { externals: [], fragments: [...fragments.values()] },
-		static: { bound, sites: [...sites.values()] },
+		static: {
+			bound,
+			sites: [...sites.values()],
+			labels: labelsOut,
+			ignores: [...ignoresOut.values()],
+			unicode: unicodeEntries(source),
+			classNames: classOut,
+			scopes: [...scopesOut.values()],
+			arrowAwaits: [...arrowOut.values()],
+			forAwaits: forAwaitOut,
+			assigns: assignsOut
+		},
 		options: {
 			runes: options.runes ?? null,
 			customElement: !!options.customElement,

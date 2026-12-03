@@ -68,6 +68,8 @@ The fallback expression is not evaluated when the prop is provided, and it is ev
 - [[req:legacy.props.bind]] Every declared prop is bindable: when the parent binds it with `bind:` ([[ref:sec-bind-component-props]]), an assignment to the prop in the child MUST write the parent's bound expression.
 - [[req:legacy.props.bind-default]] When a bound prop is undefined at initialization and the declaration has an initializer, the default value MUST be written to the parent's bound expression.
 - [[req:legacy.props.mutation]] Mutating a bound prop in the child (an assignment whose target is a member expression rooted at the prop) MUST invalidate the parent's bound binding as well as the prop.
+- [[req:legacy.props.mutation-unbound]] Mutating a prop in the child (an assignment or update expression whose target is a member expression rooted at the prop) when the parent did not bind it MUST invalidate the prop as a whole, so that every expression, reactive statement and lifecycle callback of the child that depends on the prop is updated. It MUST NOT invalidate the bindings of the parent from which the value was passed: the parent's expressions that read the mutated object are updated only when they are invalidated for another reason.
+- [[req:legacy.props.each-item]] Assigning or mutating an item of an each block whose collection expression references a prop of the component (step 3 of [[ref:sec-legacyeachitemassign]]) MUST invalidate the prop, as for [[ref:legacy.props.mutation-unbound]].
 - [[req:legacy.props.bind-runes-child-mutation]] When a legacy component binds (`bind:`) a prop of a child component in runes mode, and the child mutates the bound value (an assignment whose target is a member expression rooted at the `$bindable` prop), the parent's bound binding MUST be invalidated, so that the parent's expressions that read it are updated. Without `bind:`, such a mutation in a runes-mode child does not invalidate the legacy parent ([[ref:sec-props-rune]]).
 
 ## `$$props` and `$$restProps` {#sec-legacy-dollar-props}
@@ -77,10 +79,10 @@ In a legacy component, the identifiers `$$props` and `$$restProps` (when not sha
 - `$$props` is a view of the props object without the implementation-reserved properties (those that represent slots, event listeners and the `children` content, [[ref:sec-props-conventions]]).
 - `$$restProps` is a view of `$$props` without the properties named by the prop names of the declared props and the exported names of the exports.
 
-Both views are reactive as a whole: reading any property of them in an effect makes the effect depend on every prop.
+Both views are reactive as a whole: reading any property of them in an effect makes the effect depend on every prop. Both views list their own keys in the order in which the props object lists them ([[ref:component.props.order]]), leaving out the excluded keys.
 
 - [[req:legacy.props.dollar-props]] `$$props` MUST contain every prop passed by the parent (declared or not), with its current value; its keys MUST NOT include the props that represent slot content, the `children` content or component event listeners.
-- [[req:legacy.props.rest-props]] `$$restProps` MUST contain the props of `$$props` whose names are neither prop names of declared props nor names of exports, and MUST reflect the current values passed by the parent.
+- [[req:legacy.props.rest-props]] `$$restProps` MUST contain the props of `$$props` whose names are neither prop names of declared props nor names of exports, and MUST reflect the current values passed by the parent. Its own keys MUST be in the order of the own keys of the props object.
 
 Both views can also be written, for compatibility with Svelte 4:
 

@@ -7,7 +7,10 @@ export default defineTest({
 	compileOptions: { experimental: { async: true } },
 	html: '<p>hello</p>',
 	testServer({ head, assert }) {
-		const tags = [...head.matchAll(/<(script|meta|title|style)\b/g)].map((m) => m[1]);
+		// parsed, not matched as text
+		const template = document.createElement('template');
+		template.innerHTML = head;
+		const tags = [...template.content.children].map((e) => e.localName);
 		assert.deepEqual(tags, ['script', 'meta', 'title', 'style']);
 	}
 });

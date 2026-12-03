@@ -1,0 +1,1 @@
+{#await p then [1]}x{/await}

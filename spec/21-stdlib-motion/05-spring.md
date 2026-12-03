@@ -56,7 +56,7 @@ The accessors are defined on `Spring.prototype`.
 - [[req:lib.motion.spring.accessors]] Assigning `stiffness` or `damping` MUST store the value clamped to the interval from 0 to 1; assigning `precision` MUST store the value as given.
 - [[req:lib.motion.spring.current-readonly]] `current` MUST be an accessor property without a setter: assigning it in strict mode code throws a `TypeError` and does not change the value.
 - [[req:lib.motion.spring.target-setter]] Assigning `target` MUST behave as calling `set` with the assigned value and no options.
-- [[req:lib.motion.spring.reactive]] Reading `current`, `target`, `stiffness`, `damping` or `precision` in a reaction MUST make the reaction depend on the corresponding source: a template expression that reads `spring.current` is updated after each frame in which the current value changes.
+- [[req:lib.motion.spring.reactive]] Reading `current`, `target`, `stiffness`, `damping` or `precision` in a reaction MUST make the reaction depend on the corresponding source: in runes mode and in an unmarked legacy component ([[ref:sec-legacy-template-expressions]]), a template expression that reads `spring.current` is updated after each frame in which the current value changes.
 
 ## Spring.prototype.set ( value [ , options ] ) {#sec-spring-set}
 

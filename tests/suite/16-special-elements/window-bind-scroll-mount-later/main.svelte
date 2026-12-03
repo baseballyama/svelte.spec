@@ -1,12 +1,11 @@
 <script>
 	import './window-globals.js';
+	import { spy_scroll } from './scroll-spy.js';
 	import Child from './Child.svelte';
 	let show = $state(false);
 	let y = $state(99);
 	$effect.pre(() => {
-		const original = globalThis.scrollTo;
-		globalThis.scrollTo = (a, b) => console.log('scrollTo ' + a + ' ' + b);
-		return () => (globalThis.scrollTo = original);
+		return spy_scroll();
 	});
 </script>
 

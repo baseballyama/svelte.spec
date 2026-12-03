@@ -26,15 +26,18 @@ Get(signal)
    c. If shouldConnect is true, set signal.[[Connected]] to true.
    d. Perform ? UpdateDerived(signal).
    e. If shouldConnect is true and hadRun is true, perform ? Reconnect(signal) ([[ref:sec-reconnect]]).
-4. If signal.[[IsError]] is true, throw signal.[[Value]].
-5. Return signal.[[Value]].
+4. If step 1.c was performed, let run be the record of the run of ActiveReaction in progress; if run.[[ReadVersions]] has no entry for signal, set run.[[ReadVersions]][signal] to signal.[[Version]].
+5. If signal.[[IsError]] is true, throw signal.[[Value]].
+6. Return signal.[[Value]].
 ```
+
+Step 4 records the version that the first tracked read of the run saw, after a derived was brought up to date. It is not performed if step 3 completes abruptly; step 3 of CommitDependencies then falls back to the version at the end of the run. CommitDependencies ([[ref:sec-commitdependencies]]) records it as the version of the dependency, so that a change made later in the same run is a change for IsDirty.
 
 An effect is always connected; a derived is connected as defined in [[ref:sec-reactivity-connection]].
 
 ### AddDependency ( reaction, signal ) {#sec-adddependency}
 
-While a reaction runs, the machine accumulates the list of signals it reads, in order of first read. The list replaces the reaction's [[Deps]] when the run ends ([[ref:sec-commitdependencies]]).
+While a reaction runs, the machine accumulates the list of signals it reads, in order of first read, and the version that each first read saw (step 4 of Get). The list replaces the reaction's [[Deps]] when the run ends ([[ref:sec-commitdependencies]]).
 
 ```algorithm
 AddDependency(reaction, signal)
@@ -56,7 +59,7 @@ AddDependency(reaction, signal)
 The **owned sources** of a running reaction are the sources (and, outside experimental async mode, the deriveds) created by CreateSource or CreateDerived while it runs (step 3 of [[ref:sec-createsource]]). They exist only for the duration of the run: they are owned by the run of the reaction, not by any other run.
 
 - [[req:reactivity.owned.derived]] A source created while a derived is evaluated MUST NOT become a dependency of that derived when it reads it during the same evaluation, and writing it during that evaluation is allowed ([[ref:reactivity.set.unsafe-mutation.owned]]).
-- [[req:reactivity.owned.effect-sync]] Outside experimental async mode, a source created while an effect runs MUST NOT become a dependency of that effect when it reads it during the same run, and writing it during that run MUST NOT schedule the effect again ([[ref:sec-scheduleselfinvalidation]]).
+- [[req:reactivity.owned.effect-sync]] Outside experimental async mode, a source created while an effect runs MUST NOT become a dependency of that effect when it reads it during the same run (nor a derived declared with `$derived` during the run, [[ref:derived.deps.created-in-reaction]]), and writing such a source during that run MUST NOT schedule the effect again ([[ref:sec-scheduleselfinvalidation]]), also when the effect reads a value computed from the source through a derived created elsewhere.
 - [[req:reactivity.owned.nested-effect]] A source owned by the run of an effect is an ordinary source for every other reaction: a child effect created by that run (whose own runs are distinct runs) that reads it MUST depend on it and re-run when it changes.
 
 > NOTE: In experimental async mode, sources created while an effect runs are ordinary dependencies of it: an effect that creates a source, reads it and then writes it is scheduled again. This is specified and tested by [[ref:sec-async]].

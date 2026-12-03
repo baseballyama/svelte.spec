@@ -17,7 +17,7 @@ Common reasons used below:
 
 ### svelte-element.syntax
 - (1) every special element in both forms: syntax-all-forms; the end tag of a special element closes a regular element in it: syntax-element-closes-inner-regular
-- (3) not implicitly closed by an ancestor end tag: syntax-element-not-implicitly-closed; unclosed: syntax-unclosed; white space after `<`: syntax-self-closing-space
+- (3) not implicitly closed by an ancestor end tag: syntax-element-not-implicitly-closed; unclosed: syntax-unclosed; white space between `/` and `>` (markup.self-closing.space): syntax-self-closing-space
 - (4)(6): n/a (compile-time)
 
 ### svelte-boundary.syntax-self-closing
@@ -26,6 +26,7 @@ Common reasons used below:
 
 ### svelte-element.legacy-syntax
 - (1) svelte:component, svelte:self, svelte:fragment: syntax-legacy-elements
+- (4) legacy mode: syntax-legacy-elements; runes mode (with the deprecation warnings): syntax-legacy-elements-runes
 - (3) n/a: their early errors are Annex B requirements (91-legacy)
 
 ### svelte-window.duplicate / svelte-document.duplicate / svelte-body.duplicate / svelte-head.duplicate
@@ -73,7 +74,7 @@ Common reasons used below:
 
 ### svelte-window.class-directive-ignored
 - (1) accepted on window, document and body: window-class-style-directives
-- (6) no effect at runtime on document and body (class: and style:): window-class-directive-no-effect
+- (6) no effect at runtime on window, document and body (class: and style:), initially and after the directive values change twice: window-class-directive-no-effect
 
 ### svelte-window.event
 - (1) dispatched on window, and bubbling from body: window-event
@@ -112,12 +113,12 @@ Common reasons used below:
 - (1) scroll event updates: window-bind-scroll-event; store target in legacy mode: window-bind-scroll-store
 
 ### svelte-window.bind.scroll-write
-- (1) scrollY and scrollX writes call scrollTo with the other coordinate: window-bind-scroll-write
+- (1) scrollY and scrollX writes call scrollTo with the other coordinate: window-bind-scroll-write (the spy, scroll-spy.js, replaces scrollTo and scroll on both the global object and window and accepts positional or ScrollToOptions arguments, so the tests do not depend on which of them an implementation calls; window-globals.js only adds the addEventListener/removeEventListener globals that a browser has and the jsdom environment lacks)
 - (2) null does not scroll: window-bind-scroll-write
-- (7) the "scrolling" period is implementation-defined (Annex E): tests wait 150 ms
+- (7) which changes are ignored while "scrolling" is implementation-defined (Annex E), bounded at 500 ms by the requirement: window-bind-scroll-write waits 550 ms before each change
 
 ### svelte-window.bind.teardown
-- (6) after destruction: window-bind-teardown
+- (6) after destruction, resize branch (innerWidth): window-bind-teardown; scroll branch (scrollX, scrollY) and online/offline listeners: window-bind-teardown-scroll-online
 
 ### svelte-window.server
 - (1) nothing output, attribute expressions not evaluated: window-server
@@ -128,7 +129,7 @@ Common reasons used below:
 ## svelte:document (03-svelte-document.md)
 
 ### svelte-document.attributes
-- (3) spread: document-spread; static attribute: document-attribute; no value: document-boolean-attribute; several chunks: document-mixed-attribute
+- (3) spread: document-spread; static attribute: document-attribute; no value: document-boolean-attribute; several chunks: document-mixed-attribute; non-event name with an expression value (fails only on the name): document-non-event-attribute; event name with a text value (fails only on the value): document-static-event-attribute
 
 ### svelte-document.directives-allowed
 - (1) all directives: document-directives; event attribute forms: document-event-forms; legacy on: and use: with a parameter at runtime: document-on-directive-legacy
@@ -201,6 +202,10 @@ Common reasons used below:
 - (2) character references and markup characters: title-character-reference
 - (5) title in an if block appearing later: head-blocks-toggle
 
+### svelte-head.title.client-several
+- (1)(4) last instantiated wins at mount and hydration, same title as the server (client, server, hydrate): title-client-several (titles in a block and in the hoisted head of the main component, then in two children), title-client-after-component (title after a component in svelte:head)
+- (6) the title whose text changed last wins: title-client-several
+
 ### svelte-head.title.nullish
 - (2) undefined (missing property) and null: title-nullish
 
@@ -230,9 +235,11 @@ Common reasons used below:
 
 ### svelte-head.server / svelte-head.server.order
 - (1): head-insert, head-order, head-nested-component-order
+- (5) with a component binding that makes the parent render again (ssr.bind.rerender): the head content of the parent and of each child appears once, with the final values: head-binding-rerender
 
 ### svelte-head.hydrate
-- (1): head-insert, head-blocks-html-component, head-nested-component-order, head-repeated-component, head-svelte-element-style
+- (1): head-insert, head-blocks-html-component, head-nested-component-order, head-repeated-component, head-svelte-element-style (no second copy)
+- (7) node identity across hydration and updates applied to the server-rendered nodes (element, element in a block, child component head): head-hydrate-node-identity
 - (5) each block of head-only components: head-hydrate-each-headonly (reference defect, see the NOTE in the clause); render tag in dev mode: head-render-snippet-dev (reference defect candidate)
 
 ### svelte-head.hydrate.missing
@@ -251,8 +258,9 @@ Common reasons used below:
 - (7) only the first chunk is used at runtime: element-this-text-first-chunk
 - (3) no warning for `{tag}` and `"{tag}"`: element-this-expression
 
-### svelte-element.ns.svg-parent / ns.foreign-object / ns.svg-tag / ns.xmlns / ns.mathml / ns.option / ns.dynamic-xmlns
+### svelte-element.ns.svg-parent / ns.foreign-object / ns.svg-tag / ns.xmlns / ns.xmlns-other / ns.mathml / ns.option / ns.dynamic-xmlns
 - (1): element-ns-svg-parent, element-ns-svg-tag, element-ns-xmlns, element-ns-mathml (reference defect, see the NOTE), element-ns-option, element-ns-dynamic-xmlns
+- (7) SvelteElementNamespace step 1b (text xmlns equal to the MathML namespace): element-ns-xmlns-mathml (same reference defect); step 1c (other text xmlns, inside svg): element-ns-xmlns-html; step 2a with the html option, rendered inside svg by a parent or by the component receiving the content: element-ns-option-html-in-svg
 - (5) inside an SVG svelte:element, an each block in svg, a block in a foreignObject: element-ns-nested-and-each; in a child component with the svg option and in component content: element-ns-option-in-component
 - (6) tag and xmlns change together: element-ns-dynamic-xmlns-change
 - (4) client only for the cases where the HTML parser cannot produce the namespace (described in each test); element-ns-svg-parent, element-ns-svg-tag and element-ns-option-in-component run in all modes
@@ -263,7 +271,7 @@ Common reasons used below:
 - (5) in svelte:head: head-svelte-element-style
 
 ### svelte-element.falsy
-- (2) '', null, undefined, false, 0: element-falsy
+- (2)(7) '', null, undefined, false, 0; no element, no content, and the use: action and the attachment are not called: element-falsy
 
 ### svelte-element.tag-change / tag-same / tag-toggle
 - (6): element-tag-change, element-tag-same, element-tag-toggle; action destroyed and created anew: element-action-update; attributes and on: in legacy mode: element-tag-change-attributes-legacy; store tag: element-store-tag; after hydration: element-hydrate-claims; async tag: element-async-tag
@@ -292,13 +300,18 @@ Common reasons used below:
 ### svelte-element.void-content-warning
 - (1) text content: element-void-content-warning; (3) no warning without content: element-void-no-warning-without-content
 - (2) component content, block content that renders nothing: element-void-content-warning-forms
-- (4) prod: n/a (development-only warning, nothing to observe)
+- (4) prod (no warning): element-void-content-no-warning-prod (client, server, hydrate); on the client and in hydration also element-void, which runs in production with content in a void tag under the harness default of no runtime warnings
 
 ### svelte-element.invalid-name-client
 - (3): element-invalid-name-client
 
 ### svelte-element.server / server.placement-dev / server.invalid-tag
-- (1): element-server, element-attach-server; placement: element-server-placement-dev, element-server-placement-dev-ok; invalid tag prod and dev: element-server-invalid-tag, element-server-invalid-tag-dev
+- (1): element-server, element-attach-server; title, style and script tags with static and expression content: element-raw-text-tags; placement: element-server-placement-dev (any message that contains the code inside the script), element-server-placement-dev-ok; invalid tag prod and dev: element-server-invalid-tag, element-server-invalid-tag-dev
+- invalid-tag (2) valid names at the edges of the pattern (non-ASCII, `.`, `_`, `·` and an astral code point after the hyphen, trailing hyphen, digits, uppercase): element-server-valid-tag-edges; (3) disallowed character before the hyphen: element-server-invalid-tag-dot (`a.b-c`), element-server-invalid-tag-non-ascii-first (`é-x`)
+
+### svelte-element.server.rcdata
+- (1)(2)(4)(6) title and textarea with `<`, `&` and `</title>` in an expression value, client, server (parsed output) and hydrate, and after an update: element-rcdata-tags
+- script and style with such values: n/a, implementation-defined (Annex E, see the NOTE)
 
 ### svelte-element.hydrate
 - (1): element-create (hydrate mode); identity of the claimed element and its content: element-hydrate-claims
@@ -307,7 +320,7 @@ Common reasons used below:
 ## svelte:boundary (07-svelte-boundary.md)
 
 ### svelte-boundary.snippet-props / snippet-wins
-- (1): boundary-content, boundary-snippet-wins; server: boundary-pending-snippet-wins-server, boundary-pending-nullish-attribute-snippet-server (reference defect, see the NOTE)
+- (1): boundary-content, boundary-snippet-wins; server, failed (with transformError): boundary-snippet-wins-server-failed; server, pending: boundary-pending-snippet-wins-server, boundary-pending-nullish-attribute-snippet-server (reference defect, see the NOTE)
 - (3) duplicate snippet: boundary-duplicate-snippet
 
 ### svelte-boundary.invalid-attribute
@@ -320,7 +333,8 @@ Common reasons used below:
 - (1) all three forms and no attributes: boundary-attributes-ok; duplicate attribute (attribute_duplicate): boundary-duplicate-attribute
 
 ### svelte-boundary.able
-- (2) falsy non-nullish handlers: boundary-failed-falsy, boundary-falsy-handlers-propagate
+- (2) falsy non-nullish handlers: boundary-failed-falsy, boundary-falsy-handlers-propagate; truthy onerror that is not callable (TypeError to the enclosing boundary, BoundaryFail step 4a): boundary-onerror-not-callable
+- (6) decided by the current value: onerror from a function to null, failed from null to a snippet: boundary-able-current-value
 
 ### svelte-boundary.content
 - (1): boundary-content, boundary-server-content; (2) self-closing: boundary-self-closing-runtime
@@ -332,17 +346,20 @@ Common reasons used below:
 
 ### svelte-boundary.catch.update
 - (1): boundary-catch-update; (4) async mode: boundary-catch-async-mode
-- (5) await then/catch branches and unhandled rejection: boundary-catch-await; derived in a child: boundary-catch-derived-in-child; derived declared outside read in two boundaries: boundary-derived-outside-shared; read alone: boundary-derived-outside-alone (reference defect candidate, see the NOTE); const tag: boundary-catch-const-tag
+- (5) await then/catch branches and unhandled rejection: boundary-catch-await; derived in a child: boundary-catch-derived-in-child; derived declared outside read after changed state, in one and in two boundaries: boundary-derived-outside-with-state, boundary-derived-outside-shared; const tag: boundary-catch-const-tag
+
+### svelte-boundary.catch.update-outside-derived
+- (1)(3) derived owned outside the boundary that throws during the dirty check propagates out of flushSync: boundary-derived-outside-alone; (7) the derived's owner has an outer boundary among its ancestors: the outer boundary handles it, the inner one does not: boundary-derived-outside-ancestor; the expression also reads changed state, so the effect runs and the boundary handles it: boundary-derived-outside-with-state, and in two sibling boundaries: boundary-derived-outside-shared
 
 ### svelte-boundary.catch.effect
 - (1) $effect: boundary-catch-effect; $effect.pre: boundary-nested-rethrow-reset
 - (5) effect update depth error: boundary-catch-update-depth; derived read in a teardown: boundary-catch-teardown-derived; derived read by an effect: boundary-catch-derived-in-child
 
 ### svelte-boundary.not-caught
-- (3) event handler: boundary-not-caught-event; setTimeout: boundary-not-caught-timeout
+- (3) event handler: boundary-not-caught-event; uncaught exception of a setTimeout callback scheduled from the content: boundary-not-caught-timeout
 
 ### svelte-boundary.remove-content
-- (7) removal and teardown before onerror: boundary-remove-content-first; nodes before the failing block: boundary-catch-in-block-removes-all; await settling later: boundary-catch-await-pending
+- (7) removal and teardown before onerror: boundary-remove-content-first; content with out: removed at once, without outro (BoundaryHandleErrorNow step 1): boundary-transitions; nodes before the failing block: boundary-catch-in-block-removes-all; await settling later: boundary-catch-await-pending
 
 ### svelte-boundary.onerror
 - (1) arguments and order: boundary-arguments-and-order; current value: boundary-onerror-current-value
@@ -369,27 +386,38 @@ Common reasons used below:
 
 ### svelte-boundary.failed-read / failed-falsy / failed-throws / failed-effect-error
 - (1): boundary-failed-read-before-onerror, boundary-failed-falsy, boundary-failed-throws, boundary-failed-effect-error
+- (7) failed-throws versus failed-effect-error at the edge: first run of a $effect.pre of a component in the failed snippet goes to the enclosing boundary: boundary-failed-effect-pre-init
 
 ### svelte-boundary.reset / reset-again / reset-noop / reset-onerror / reset-after-onerror-throws / reset-destroyed
-- (1)(6): boundary-reset, boundary-reset-again, boundary-nested-rethrow-reset, boundary-reset-legacy-await
-- (4) reset-noop in dev and prod: boundary-reset-noop, boundary-reset-noop-prod; reset-onerror in prod (all modes) and dev: boundary-reset-onerror, boundary-reset-onerror-outer
-- (3): boundary-reset-after-onerror-throws (reference defect, see the NOTE), boundary-reset-destroyed
+- (1)(6): boundary-reset, boundary-reset-again, boundary-nested-rethrow-reset, boundary-reset-legacy-await; (7) reset step 5, failed snippet plays its outro while the new content is present: boundary-transitions
+- (4) reset-noop in dev and prod (prod also asserts that the content is not created again): boundary-reset-noop, boundary-reset-noop-prod; reset-onerror in prod (all modes) and dev: boundary-reset-onerror, boundary-reset-onerror-outer
+- (3): boundary-reset-after-onerror-throws (reference defect, see the NOTE), boundary-reset-destroyed (after destruction; a log in the content shows it is not created again), boundary-reset-while-destroying (from an action destroy of the failed snippet while the boundary is destroyed)
 
 ### svelte-boundary.destroyed-before-handled
 - (7) destroyed while transformError's promise is pending: boundary-destroyed-before-handled; destroyed by onerror before the failed snippet: boundary-onerror-destroys-boundary
 
 ### svelte-boundary.transform-error / transform-error-throws / transform-error-rejects
-- (1): boundary-transform-error, boundary-transform-error-async, boundary-transform-error-throws, boundary-transform-error-rejects (client only: transformError is a mount option)
+- (1): boundary-transform-error, boundary-transform-error-async, boundary-transform-error-throws, boundary-transform-error-rejects (client mode: they call mount with transformError); the last two also check that the enclosing boundary applies transformError to the new exception (its result is prefixed)
+- (4) hydrate option: exception thrown on the client while hydrating, transformed by hydrate's transformError: boundary-hydrate-transform-error; server-rendered failed snippet: the client transformError is not applied to the deserialized value: boundary-hydrate-failed-no-retransform
 
 ### svelte-boundary.fork-deferred
 - (1)(3) committed and discarded forks: boundary-fork-deferred
 
 ### svelte-boundary.pending-sync / server.pending / server.pending-nullish / hydrate.pending
 - (1): boundary-pending-sync (all modes), boundary-server-pending-not-evaluated, boundary-server-pending-nullish; async-mode pending behavior is specified by 08-async
+- hydrate.pending (7) the server-rendered pending node is adopted (same node object while the content is pending), then replaced: boundary-hydrate-pending-adopt (hydrate, async mode)
 
 ### svelte-boundary.server.*
-- content: boundary-server-content; no-failed: boundary-server-no-failed, boundary-server-no-failed-transform (with transformError and onerror only); nested: boundary-server-nested; default-rethrow: boundary-server-default-rethrow; failed (snippet and attribute): boundary-server-failed, boundary-server-failed-attribute; failed-head: boundary-server-failed-head; failed-throws: boundary-server-failed-throws; transform-throws: boundary-server-transform-throws; transform-promise sync and async: boundary-server-transform-promise, boundary-server-transform-promise-async
+- content: boundary-server-content; no-failed: boundary-server-no-failed, boundary-server-no-failed-transform (with transformError and onerror only); nested: boundary-server-nested; default-rethrow: boundary-server-default-rethrow; failed (snippet and attribute): boundary-server-failed, boundary-server-failed-attribute; failed-head: boundary-server-failed-head; failed-throws: boundary-server-failed-throws; transform-throws: boundary-server-transform-throws; transform-promise sync and async: boundary-server-transform-promise, boundary-server-transform-promise-async; step 4, thenable that is not a Promise used as the value (sync and async rendering, synchronous exception): boundary-server-transform-thenable, boundary-server-transform-thenable-async; awaited for an exception from asynchronous content: boundary-server-transform-thenable-async-content
 - failed-serialization: boundary-server-failed-value-escape (`-->`, `--!>`, `<!--` in the value)
 
 ### svelte-boundary.hydrate.failed / failed-onerror / failed-reset
-- (1): boundary-hydrate-failed, boundary-hydrate-failed-reset; value with comment delimiters: boundary-server-failed-value-escape
+- (1): boundary-hydrate-failed (onerror in a microtask, before any flush, with the same reset function as the failed snippet), boundary-hydrate-failed-reset; value with comment delimiters: boundary-server-failed-value-escape; client transformError not applied again: boundary-hydrate-failed-no-retransform
+- (5) if block that takes another branch on the client and skips a boundary whose server output is its failed snippet: boundary-hydrate-failed-skipped
+
+### svelte-boundary.hydrate.mismatch
+- (1)(3) hydration mismatch in a boundary with onerror and failed: boundary-hydrate-mismatch (p in p); nested boundaries with an extra element: boundary-hydrate-mismatch-nested; contrast with a user exception, which is handled: boundary-hydrate-client-error
+
+## Svelte samples ported in this round
+
+runtime-runes: error-boundary-12 (boundary-derived-outside-alone), error-boundary-19 and error-boundary-30 (boundary-derived-outside-with-state, boundary-derived-outside-shared), error-boundary-17 (boundary-failed-effect-pre-init), error-boundary-hydrate-skip (boundary-hydrate-failed-skipped), error-boundary-reset-destroyed part 3 (boundary-reset-while-destroying; parts 1 and 2: boundary-reset-destroyed, boundary-destroyed-before-handled). hydration: boundary-mismatch-recovery (boundary-hydrate-mismatch), boundary-nested-extra-node (boundary-hydrate-mismatch-nested). server-side-rendering: head-title-after-component, head-multiple-title, head-title-after-each, head-title-siblings (title-client-after-component, title-client-several, and the title-server-last-* tests), head-no-duplicates-with-binding and head-with-multiple-binding-components (head-binding-rerender), head-svelte-components-raw-content (element-raw-text-tags)

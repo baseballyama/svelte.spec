@@ -89,6 +89,10 @@ inductive Eff (V : Type) where
   | read (s : Sig) (k : V → Eff V)
   | write (i : Nat) (v : V) (next : Eff V)
   | readU (s : Sig) (k : V → Eff V)
+  /-- The function throws an exception (step 6 of sec-updatereaction completes abruptly). The
+    model does not distinguish exceptions: what an error boundary does with the exception
+    (`onerror`, the `failed` snippet) is outside the reactivity model. -/
+  | throw
 
 /-- [[Kind]] of an effect (sec-reactivity-effect-kinds). Eager effects are not modelled. -/
 inductive Kind where
@@ -131,9 +135,38 @@ structure Graph (V : Type) where
   /-- The teardown returned by a run of the effect that read the given dependencies
     (step 8.a of sec-runeffect). -/
   teardown : Nat → List (Dep V) → Option (Eff V) := fun _ _ => none
+  /-- [[Equals]] of each source (sec-reactivity-equality, sec-createsource): `srcEq i v old`
+    tells whether writing `v` to source `i`, whose value is `old`, is not a change (step 1 of
+    sec-internalset). `none` stands for identity of the abstract values (`=` on `V`); a graph
+    over a value type with JavaScript values gives StrictEquals (sec-strictequals) or SafeEquals
+    (sec-safeequals) here, which need not be reflexive (`NaN`) and may relate distinct values
+    (`+0` and `-0`). -/
+  srcEq : Option (Nat → V → V → Bool) := none
+  /-- [[Equals]] of each derived (sec-reactivity-equality, sec-createderived): `derEq k v old`
+    tells whether the new value `v` of derived `k`, whose value is `old`, is not a change (step 2
+    of sec-setderivedvalue). `none` stands for identity. The theorems require that it relates
+    only identical values among the results of the function of the derived (`Graph.Std`); it
+    need not be reflexive. -/
+  derEq : Option (Nat → V → V → Bool) := none
+  /-- Whether the effect is the effect of an error boundary that handles exceptions (a
+    `<svelte:boundary>` with an `onerror` handler or a `failed` snippet, sec-reactivity-errors,
+    sec-svelte-boundary). Its children are the content of the boundary. -/
+  boundary : Nat → Bool := fun _ => false
   /-- Not part of the program: the variant of the algorithms that the machine runs. Every
     theorem assumes the specification, `spec`. -/
   variant : Variant := .spec
+
+/-- Equals(v, old) of source `i` (step 1 of sec-internalset). -/
+def Graph.srcEquals {V : Type} [DecidableEq V] (g : Graph V) (i : Nat) (v old : V) : Bool :=
+  match g.srcEq with
+  | none => decide (v = old)
+  | some f => f i v old
+
+/-- Equals(v, old) of derived `k` (step 2 of sec-setderivedvalue). -/
+def Graph.derEquals {V : Type} [DecidableEq V] (g : Graph V) (k : Nat) (v old : V) : Bool :=
+  match g.derEq with
+  | none => decide (v = old)
+  | some f => f k v old
 
 /-- An event of the lifecycle of an effect, as recorded by the instrumentation `St.ev` of the
   model (not in the specification): the effect is created (sec-createeffect), runs (UpdateReaction
@@ -296,13 +329,15 @@ def pre (o : Sig → V) : Eff V → List Sig
   | read s k => s :: pre o (k (o s))
   | write _ _ _ => []
   | readU _ _ => []
+  | throw => []
 
-/-- Whether the replay with the answers `o` reaches a write or an untracked read. -/
+/-- Whether the replay with the answers `o` reaches a write, an untracked read or a throw. -/
 def reachesWrite (o : Sig → V) : Eff V → Bool
   | done => false
   | read s k => reachesWrite o (k (o s))
   | write _ _ _ => true
   | readU _ _ => true
+  | throw => true
 
 /-- The replay up to the first write depends only on the answers to the reads it makes. -/
 theorem pre_congr (o₁ o₂ : Sig → V) : ∀ (p : Eff V),
@@ -310,23 +345,37 @@ theorem pre_congr (o₁ o₂ : Sig → V) : ∀ (p : Eff V),
   | done, _ => ⟨rfl, rfl⟩
   | write _ _ _, _ => ⟨rfl, rfl⟩
   | readU _ _, _ => ⟨rfl, rfl⟩
+  | throw, _ => ⟨rfl, rfl⟩
   | read s k, h => by
     have hs : o₁ s = o₂ s := h s (by simp [pre])
     have ih := pre_congr o₁ o₂ (k (o₁ s)) (fun s' hs' => h s' (by simp [pre, hs']))
     simp only [pre, reachesWrite, ← hs]
     exact ⟨by rw [ih.1], ih.2⟩
 
-/-- An effect function that never writes a source. -/
+/-- An effect function that never writes a source and completes normally (it never throws). -/
 def NoWrite : Eff V → Prop
   | done => True
   | read _ k => ∀ v, NoWrite (k v)
   | write _ _ _ => False
   | readU _ k => ∀ v, NoWrite (k v)
+  | throw => False
 
 end Eff
 
 /-- The graph is acyclic (with deriveds numbered topologically). -/
 def Graph.Acyclic {V : Type} (g : Graph V) : Prop := ∀ d, (g.fn d).Below d
+
+/-- The hypothesis of the theorems about the algorithms: the machine runs the algorithms of the
+  specification (`g.variant = .spec`), and the equality function of every derived relates only
+  identical values among the values that its function can return (for some answers to its
+  reads). An equality that relates two distinct results of the function, such as StrictEquals on
+  `+0` and `-0` for `$derived(x * 0)`, makes the derived keep a value that is not the result of
+  its function (step 2 of sec-setderivedvalue; see Annex D.1). So a graph whose deriveds use
+  StrictEquals satisfies it when no derived can return both `+0` and `-0` (example `noNegZero`).
+  The equality functions of sources are unrestricted, and neither needs to be reflexive. -/
+def Graph.Std {V : Type} [DecidableEq V] (g : Graph V) : Prop :=
+  g.variant = .spec ∧ ∀ k v w, g.derEquals k v w = true →
+    (∃ ρ : Sig → V, (g.fn k).eval ρ = v) → (∃ ρ : Sig → V, (g.fn k).eval ρ = w) → v = w
 
 /-- Source store: [[Value]] and [[Version]] of every source (sec-reactivity-sources). -/
 structure Src (V : Type) where

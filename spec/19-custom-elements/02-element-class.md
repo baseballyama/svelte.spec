@@ -80,7 +80,7 @@ HostPropSet(name), called on host with argument value
 7. Else perform SetInstanceProp(instance, name, value) ([[ref:sec-setinstanceprop]]).
 ```
 
-- [[req:ce.prop.get]] Reading a prop property of an element MUST return the current value of the prop in the hosted instance when the prop is a declared prop and an instance exists; otherwise it returns the value last stored for that name by a property assignment, an attribute or the initial attributes (or undefined).
+- [[req:ce.prop.get]] Reading a prop property of an element MUST return the current value of the prop in the hosted instance when the prop is a declared prop and an instance exists; otherwise it returns the value last stored for that name by a property assignment, an attribute, the initial attributes or reflection ([[ref:sec-createreflecteffect]], step b.ii: the value of a reflected prop in the instance, unconverted) (or undefined).
 - [[req:ce.prop.set-before]] Setting a prop property before the instance is created MUST store the value, and the instance MUST be created with that value as the prop ([[ref:sec-host-connected]]).
 - [[req:ce.prop.set-sync]] Setting the property of a declared prop while an instance exists MUST update the prop synchronously, through the accessor of the instance: when the assignment returns, the DOM of the instance and its effects have been updated ([[ref:ce.compile.accessor-sync]]), and in runes mode undefined selects the fallback value ([[ref:ce.compile.accessor-fallback]]).
 - [[req:ce.prop.set-undeclared]] Setting the property of a prop that is in the props definition but is not a declared prop (it is only listed in the `props` configuration) while an instance exists MUST update the props of the instance at the next flush, not synchronously.

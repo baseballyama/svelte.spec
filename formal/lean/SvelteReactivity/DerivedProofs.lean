@@ -36,7 +36,7 @@ theorem Stale.frame {g : Graph V} {σ : Src V} {b : Nat} {ds ds' : DSt V} {k : N
     | der j =>
       rw [e] at hne
       simp only [curVer] at hne ⊢
-      rcases hf.ver j with ⟨h1, _⟩ | ⟨h1, _⟩
+      rcases hf.ver j with ⟨h1, _⟩ | h1
       · rw [h1]; exact hne
       · have := hg.depVer k d hd; omega
 
@@ -711,7 +711,7 @@ theorem removes_spec (stk : Stk) (k : Nat) (new : List Sig) :
     exact h.trans ((removeR_spec .spec (new :: stk) k s (.der k) a (hl s hs)).mono (Nat.le_refl _)
       (fun s' e => by rw [e]; exact hn))
 
-theorem commitDer_ok (hrm : g.variant = .spec) {ds : DSt V} {k : Nat}
+theorem commitDer_ok (hrm : g.Std) {ds : DSt V} {k : Nat}
     {acc : List (Dep V)} {v : V} (stk : Stk) (P : Nat → Prop)
     (hg : Good g σ ds) (hc : ConnP P ds) (hnk : ¬ OK σ ds k)
     (hacc : AccOK σ k ds acc) (haccC : AccConn k ds acc)
@@ -827,12 +827,12 @@ theorem commitDer_ok (hrm : g.variant = .spec) {ds : DSt V} {k : Nat}
     · have := cle2 k e; rw [e'] at this; cases this
     · rfl
   -- SetDerivedValue
-  let ds3 : DSt V := if ds2.val k = some v then ds2 else
+  let ds3 : DSt V := if derSame g k v (ds2.val k) = true then ds2 else
     { ds2 with val := fset ds2.val k (some v), ver := fset ds2.ver k (ds2.wv + 1), wv := ds2.wv + 1 }
   let sk : Status := if ds3.conn k || acc.isEmpty then .clean else .maybeDirty
   let ds4 : DSt V := { ds3 with status := fset ds3.status k sk, runs := fset ds3.runs k (ds3.runs k + 1) }
   have hfinal : commitDer g stk k acc v ds = ds4 := by
-    simp only [commitDer, hrm]; rfl
+    simp only [commitDer, hrm.1]; rfl
   rw [hfinal]
   have c3 : ds3.conn = ds2.conn := by simp only [ds3]; split <;> rfl
   have rx3 : ds3.rx = ds2.rx := by simp only [ds3]; split <;> rfl
@@ -846,7 +846,14 @@ theorem commitDer_ok (hrm : g.variant = .spec) {ds : DSt V} {k : Nat}
     · simp only [ds4, fset_ne _ _ hx, ds3]; split <;> simp
   have val4 : ds4.val k = some v := by
     simp only [ds4, ds3]; split
-    · rename_i h; exact h
+    · rename_i h
+      have hw : ∀ w, ds2.val k = some w → ∃ ρ : Sig → V, (g.fn k).eval ρ = w := by
+        intro w hw
+        rw [v2] at hw
+        exact ⟨_, (hg.trace k w hw).1⟩
+      revert h hw; cases ds2.val k with
+      | none => intro h; cases h
+      | some w => intro h hw; exact congrArg some (hrm.2 k v w h ⟨_, heval⟩ (hw w rfl)).symm
     · simp
   have deps4 : ds4.deps k = acc := by simp only [ds4, ds3]; split <;> simp [d2]
   have conn4 : ds4.conn = ds2.conn := by simp only [ds4]; exact c3
@@ -855,13 +862,10 @@ theorem commitDer_ok (hrm : g.variant = .spec) {ds : DSt V} {k : Nat}
     intro x hx; simp only [ds4, fset_ne _ _ hx, st3]
   have stK4 : ds4.status k = if ds2.conn k || acc.isEmpty then .clean else .maybeDirty := by
     simp only [ds4, sk, fset_same, c3]
-  have ver4 : (ds4.ver k = ds.ver k ∧ ds4.val k = ds.val k) ∨
-      (ds.wv < ds4.ver k ∧ ds4.val k ≠ ds.val k) := by
+  have ver4 : (ds4.ver k = ds.ver k ∧ ds4.val k = ds.val k) ∨ ds.wv < ds4.ver k := by
     simp only [ds4, ds3]; split
     · left; rw [ver2, v2]; exact ⟨rfl, rfl⟩
-    · rename_i hne
-      right; refine ⟨by simp [w2], ?_⟩
-      simp only [fset_same]; rw [← v2]; exact fun e => hne e.symm
+    · right; simp [w2]
   have wv4 : ds.wv ≤ ds4.wv := by simp only [ds4, ds3]; split <;> simp [w2]
   have verk4 : ds4.ver k ≤ ds4.wv := by
     simp only [ds4, ds3]; split
@@ -881,7 +885,7 @@ theorem commitDer_ok (hrm : g.variant = .spec) {ds : DSt V} {k : Nat}
         simp only [Bool.or_eq_true, List.isEmpty_iff] at h'
         exact h'
       · cases h)
-    (ver4.imp id (fun h => h.1)) wv4 verk4
+    ver4 wv4 verk4
   have st2above : ∀ x, k ≤ x → ds2.status x = ds.status x := by
     intro x hx
     rcases hR2 with h | ⟨h, _⟩
@@ -982,7 +986,7 @@ theorem commitDer_ok (hrm : g.variant = .spec) {ds : DSt V} {k : Nat}
 
 /-! ### ExecuteDerived and UpdateDerived -/
 
-theorem executeDer_ok (hgr : g.Acyclic) (hrm : g.variant = .spec) {k : Nat} {rec : Rec V k}
+theorem executeDer_ok (hgr : g.Acyclic) (hrm : g.Std) {k : Nat} {rec : Rec V k}
     (hrec : RecOK g σ k rec) (stk : Stk) (P : Nat → Prop) (hP : ∀ p, P p → k ≤ p)
     (ds : DSt V) (hg : Good g σ ds) (hc : ConnP P ds) (hst : Stale σ ds k) :
     Good g σ (executeDer g σ k rec stk ds) ∧ OK σ (executeDer g σ k rec stk ds) k ∧
@@ -1017,7 +1021,7 @@ theorem executeDer_ok (hgr : g.Acyclic) (hrm : g.variant = .spec) {k : Nat} {rec
     by rw [ck2, hck], by rw [rx2, hrxk], p2, fun h hcase => c2 h ?_⟩
   rw [hsame.2.2.1]; exact hcase
 
-theorem updStep_ok (hgr : g.Acyclic) (hrm : g.variant = .spec) {k : Nat} {rec : Rec V k}
+theorem updStep_ok (hgr : g.Acyclic) (hrm : g.Std) {k : Nat} {rec : Rec V k}
     (hrec : RecOK g σ k rec) (stk : Stk) (P : Nat → Prop) (hP : ∀ p, P p → k ≤ p)
     (ds : DSt V) (hg : Good g σ ds) (hc : ConnP P ds) :
     Good g σ (updStep g σ k rec stk ds) ∧ OK σ (updStep g σ k rec stk ds) k ∧
@@ -1050,7 +1054,7 @@ theorem updStep_ok (hgr : g.Acyclic) (hrm : g.variant = .spec) {k : Nat} {rec : 
 /-- **UpdateDerived preserves the invariants**, leaves the derived up to date, only runs the
   functions of deriveds with a number not greater than `k`, and keeps the connection
   invariant (sec-updatederived). -/
-theorem upd_ok (hgr : g.Acyclic) (hrm : g.variant = .spec) (stk : Stk) (k : Nat) (ds : DSt V)
+theorem upd_ok (hgr : g.Acyclic) (hrm : g.Std) (stk : Stk) (k : Nat) (ds : DSt V)
     (P : Nat → Prop) (hg : Good g σ ds) (hc : ConnP P ds) (hP : ∀ p, P p → k ≤ p) :
     Good g σ (upd g σ stk k ds) ∧ OK σ (upd g σ stk k ds) k ∧ Frame σ (k + 1) ds (upd g σ stk k ds) ∧
     CFrame (k + 1) stk ds (upd g σ stk k ds) ∧

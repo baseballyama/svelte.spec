@@ -203,6 +203,10 @@ function avalSrc(v) {
 
 function attrAst(a) {
 	if (a.t === 'attr') return { attribute: { a: { name: a.name, nameSpan: SP, value: avalAst(a.v), span: SP } } };
+	if (a.t === 'bind')
+		return { directive: { d: { kind: 'bind', name: a.name, modifiers: [], value: avalAst({ t: 'expr', e: a.e }), nameSpan: SP, span: SP } } };
+	if (a.t === 'trans')
+		return { directive: { d: { kind: 'transition', name: a.name, modifiers: a.mods ?? [], value: null, nameSpan: SP, span: SP } } };
 	const kind = a.t === 'class' ? 'class_' : 'style';
 	return {
 		directive: {
@@ -220,6 +224,8 @@ function attrAst(a) {
 
 function attrSrc(a) {
 	if (a.t === 'attr') return ` ${a.name}${avalSrc(a.v)}`;
+	if (a.t === 'bind') return ` bind:${a.name}={${a.e}}`;
+	if (a.t === 'trans') return ` transition:${a.name}${(a.mods ?? []).map((m) => '|' + m).join('')}`;
 	const pre = a.t === 'class' ? 'class' : 'style';
 	return ` ${pre}:${a.name}${a.important ? '|important' : ''}${a.v ? avalSrc(a.v) : ''}`;
 }
@@ -258,6 +264,20 @@ function nodeAst(n) {
 						attributes: [attrAst({ t: 'attr', name: 'this', v: { t: 'expr', e: n.tag } }), ...n.attrs.map(attrAst)],
 						children: ast(n.kids),
 						ending: 'endTag',
+						span: SP
+					}
+				}
+			};
+		case 'special':
+			return {
+				element: {
+					e: {
+						form: { special: { kind: n.kind } },
+						name: `svelte:${n.kind}`,
+						nameSpan: SP,
+						attributes: n.attrs.map(attrAst),
+						children: ast(n.kids ?? []),
+						ending: n.kids?.length ? 'endTag' : 'selfClosing',
 						span: SP
 					}
 				}
@@ -312,6 +332,9 @@ function nodeAst(n) {
 	throw new Error(n.t);
 }
 
+/** Void elements, written with `/>` (sec-void-elements). */
+const VOID = ['input', 'meta', 'br', 'hr', 'img'];
+
 function src(nodes) {
 	return nodes.map(nodeSrc).join('');
 }
@@ -325,7 +348,13 @@ function nodeSrc(n) {
 		case 'html':
 			return `{@html ${n.e}}`;
 		case 'el':
-			return `<${n.name}${n.attrs.map(attrSrc).join('')}>${src(n.kids)}</${n.name}>`;
+			return VOID.includes(n.name)
+				? `<${n.name}${n.attrs.map(attrSrc).join('')} />`
+				: `<${n.name}${n.attrs.map(attrSrc).join('')}>${src(n.kids)}</${n.name}>`;
+		case 'special':
+			return n.kids?.length
+				? `<svelte:${n.kind}${n.attrs.map(attrSrc).join('')}>${src(n.kids)}</svelte:${n.kind}>`
+				: `<svelte:${n.kind}${n.attrs.map(attrSrc).join('')} />`;
 		case 'comp':
 			return n.kids.length
 				? `<${n.name}${n.attrs.map(attrSrc).join('')}>${src(n.kids)}</${n.name}>`
@@ -779,6 +808,163 @@ const families = {
 			desc: 'Nested blocks and elements render and update as the model computes',
 			nodes
 		};
+	},
+	events(r) {
+		const stopE = () => r.pick(['false', 'false', 'true', 'f', 'a > 4']);
+		const handler = (l) => ({ t: 'attr', name: 'onclick', v: { t: 'expr', e: `H('${l}', ${stopE()})` } });
+		// a handler that is null while f holds (event.handler.nullish)
+		const nullH = r.bool(0.35);
+		// two instances of a child component with a svelte:window handler, the first one created
+		// when f becomes true: its listener is added last (event.special.parent-first)
+		const kids = r.bool(0.4);
+		const blk = r.pick([
+			{ t: 'if', branches: [{ test: boolExpr(r, STATE), kids: [el('em', [handler('e')], [text('e')])] }], alt: [el('u', [], [text('u')])] },
+			{
+				t: 'each',
+				coll: 'xs',
+				ctx: 'x',
+				idx: null,
+				key: r.bool() ? 'x' : null,
+				kids: [el('i', [{ t: 'attr', name: 'onclick', v: { t: 'expr', e: "H('i' + x, x % 2 === 0)" } }], [expr('x')])],
+				fb: null
+			}
+		]);
+		const doc = r.bool(0.6);
+		const body = r.bool(0.6);
+		const labels = (res) => res.steps.flatMap((s) => s.clicks.flat());
+		return {
+			reqs: [
+				['event.delegate.path-order', (p, res) => res.steps.some((s) => s.clicks.some((c) => c.length > 1))],
+				['event.delegate.stop', (p, res) => res.steps.some((s) => s.clicks.some((c) => c.length > 0 && c[c.length - 1] !== 'w'))],
+				['event.special.after-delegated', (p, res) => res.steps.some((s) => s.clicks.some((c) => c.length > 1 && c[c.length - 1] === 'w'))],
+				['svelte-window.event', (p, res) => labels(res).includes('w')],
+				['svelte-document.event', (p, res) => doc && labels(res).includes('doc')],
+				['svelte-body.event', (p, res) => body && labels(res).includes('body')],
+				['event.handler.nullish', (p) => nullH && anyStep(p, (st) => st.f)],
+				['event.special.parent-first', (p, res) => kids && labels(res).includes('ka')],
+				['event.attr.type', true]
+			],
+			desc: 'A click runs the handlers of the event path in order and stops at stopPropagation, as the model dispatches it',
+			specials: [
+				{ t: 'special', kind: 'window', attrs: [{ t: 'attr', name: 'onclick', v: { t: 'expr', e: "H('w', false)" } }] },
+				...(doc ? [{ t: 'special', kind: 'document', attrs: [{ t: 'attr', name: 'onclick', v: { t: 'expr', e: `H('doc', ${stopE()})` } }] }] : []),
+				...(body ? [{ t: 'special', kind: 'body', attrs: [{ t: 'attr', name: 'onclick', v: { t: 'expr', e: `H('body', ${stopE()})` } }] }] : [])
+			],
+			handlers: true,
+			nodes: [
+				el('div', [handler('d')], [
+					el('section', r.bool() ? [handler('c')] : [], [el('span', r.bool(0.7) ? [handler('s')] : [], [expr(textExpr(r, STATE))]), el('b', [], [text('b')]), blk]),
+					el('p', [nullH ? { t: 'attr', name: 'onclick', v: { t: 'expr', e: `f ? null : H('p', ${stopE()})` } } : handler('p')], [text('p')]),
+					...(kids
+						? [
+								{ t: 'if', branches: [{ test: 'f', kids: [{ t: 'comp', name: 'Child', attrs: [{ t: 'attr', name: 'l', v: { t: 'str', s: 'ka' } }], kids: [] }] }], alt: null },
+								{ t: 'comp', name: 'Child', attrs: [{ t: 'attr', name: 'l', v: { t: 'str', s: 'kb' } }], kids: [] }
+							]
+						: [])
+				])
+			],
+			...(kids
+				? {
+						child: {
+							props: [{ name: 'l', default: null }],
+							nodes: [
+								{ t: 'special', kind: 'window', attrs: [{ t: 'attr', name: 'onclick', v: { t: 'expr', e: 'H(l, false)' } }] },
+								el('i', [], [expr('l')])
+							],
+							src: `<script>\n\tlet { l } = $props();\n\t// the handler H(label, stop) of the model (formal/lean/SvelteRender/Tiny.lean)\n\tconst H = (label, stop) => (e) => {\n\t\tconsole.log(label);\n\t\tif (stop) e.stopPropagation();\n\t};\n</script>\n\n`
+						}
+					}
+				: {})
+		};
+	},
+	binding(r) {
+		const cb = r.bool(0.5);
+		// the checkbox is bound to the Boolean f or to the integer a (ToBoolean, bind.checked.initial)
+		const cbVar = cb && r.bool(0.4) ? 'a' : 'f';
+		// the bound string is null at some steps (bind.value.initial)
+		const nulls = r.bool(0.4);
+		return {
+			reqs: [
+				['bind.value.input-event', (p) => p.domSteps.some((d) => d && 'value' in d)],
+				['bind.checked.change-event', (p) => p.domSteps.some((d) => d && 'checked' in d)],
+				['bind.runtime.update', (p) => p.domSteps.some((d) => d)],
+				['bind.value.property', true],
+				['bind.value.initial', (p) => !nulls || anyStep(p, (st) => st.s === null)],
+				['bind.checked.initial', (p) => cb && (cbVar === 'f' || anyStep(p, (st) => typeof st.a === 'number'))]
+			],
+			desc: 'Two-way bindings write the element value to the state, and the DOM follows the state, as the model computes',
+			bound: true,
+			dom: cb ? ['value', 'checked'] : ['value'],
+			cbVar,
+			adjust: nulls
+				? (st, r2, domSteps) => {
+						// a button step assigns null to s, which stays null until it is assigned again
+						for (let i = 1; i < st.length; i++) {
+							if (domSteps[i] || !r2.bool(0.4)) continue;
+							const old = st[i].s;
+							for (let j = i; j < st.length && st[j].s === old && !(domSteps[j] && 'value' in domSteps[j]); j++) st[j].s = null;
+						}
+					}
+				: undefined,
+			nodes: [
+				el('div', [], [
+					el('input', [{ t: 'bind', name: 'value', e: 's' }], []),
+					...(cb ? [el('input', [{ t: 'attr', name: 'type', v: { t: 'str', s: 'checkbox' } }, { t: 'bind', name: 'checked', e: cbVar }], [])] : []),
+					el('p', [], [expr('s'), text('|'), expr(cbVar)]),
+					{ t: 'if', branches: [{ test: cbVar, kids: [el('b', [], [expr("s + '!'")])] }], alt: [el('i', [], [text('off')])] }
+				])
+			]
+		};
+	},
+	head(r) {
+		const meta = (name, content) => el('meta', [{ t: 'attr', name: 'data-gen', v: { t: 'str', s: 'x' } }, { t: 'attr', name: 'name', v: { t: 'str', s: name } }, { t: 'attr', name: 'content', v: content }], []);
+		const title = r.bool(0.7);
+		// two title elements whose texts change exactly when a or s changes
+		// (svelte-head.title.client-several)
+		const two = title && r.bool(0.5);
+		const cond = r.bool();
+		return {
+			reqs: [
+				['svelte-head.client.insert', true],
+				['svelte-head.client.reactive', (p, res) => res.steps.slice(1).some((s, i) => s.head !== res.steps[i].head || s.title !== res.steps[i].title)],
+				['svelte-head.title.client', title && !two],
+				['svelte-head.title.client-several', two]
+			],
+			desc: 'The content of svelte:head is inserted into the head and updated, and a title element sets the document title, as the model computes',
+			specials: [
+				{
+					t: 'special',
+					kind: 'head',
+					attrs: [],
+					kids: [
+						...(two
+							? [el('title', [], [text('T '), expr('a')]), el('title', [], [text('U '), expr('s')])]
+							: title
+								? [el('title', [], [text('T '), expr(textExpr(r, STATE))])]
+								: []),
+						meta('g', { t: 'expr', e: strExpr(r, STATE) }),
+						...(cond ? [{ t: 'if', branches: [{ test: 'f', kids: [meta('h', { t: 'str', s: 'on' })] }], alt: null }] : [])
+					]
+				}
+			],
+			head: true,
+			nodes: leaf(r, STATE)
+		};
+	},
+	transition(r) {
+		const trans = () => ({ t: 'trans', name: 'fade_', mods: r.bool() ? ['global'] : [] });
+		const ifb = r.bool();
+		return {
+			reqs: [
+				['transition.outro.wait', (p, res) => res.steps.slice(1).some((s, i) => res.steps[i].elements.some((id) => !s.elements.includes(id)))],
+				['transition.run.fill', (p, res) => res.steps.slice(1).some((s, i) => s.elements.some((id) => !res.steps[i].elements.includes(id)))]
+			],
+			desc: 'Once the intros and outros have finished, the DOM is the one the model computes',
+			transitions: true,
+			nodes: ifb
+				? [el('div', [], [{ t: 'if', branches: [{ test: r.bool(0.7) ? r.pick(['f', '!f']) : boolExpr(r, STATE), kids: [el('p', [trans()], leaf(r, STATE, 2))] }], alt: r.bool() ? [el('span', [trans()], [text('alt')])] : null }])]
+				: [el('ul', [], [{ t: 'each', coll: 'xs', ctx: 'x', idx: null, key: 'x', kids: [el('li', [trans()], [expr('x')])], fb: null }])]
+		};
 	}
 };
 
@@ -794,9 +980,13 @@ function chooseReq(prog, res) {
 // ---------------------------------------------------------------------------------------------
 // Steps
 
-function steps(r, boundary) {
+/** ToBoolean of a value of a state variable. */
+const truthy = (v) => !!v;
+
+function steps(r, boundary, dom, domSteps, cbVar = 'f') {
 	const n = r.int(3, 5);
 	const out = [];
+	if (domSteps) domSteps.push(null);
 	let cur = {};
 	for (const [name, type] of Object.entries(VARS)) cur[name] = value(r, type);
 	// a boundary whose content throws while it is created (o = null) or later
@@ -814,6 +1004,18 @@ function steps(r, boundary) {
 			next.os = r.shuffle(kept);
 		}
 		if (boundary && i === 1) next.o = r.bool() ? null : next.o;
+		if (dom && r.bool(0.6)) {
+			// a DOM event on a bound element: the binding writes the element's value (bind.runtime.update)
+			const kind = r.pick(dom);
+			const ev = kind === 'value' ? { input: 0, value: r.pick(WORDS) } : { input: 1, checked: !truthy(cur[cbVar]) };
+			domSteps.push(ev);
+			// the state the binding writes; the model computes it too (the `set` of its output),
+			// and main() checks that both agree
+			cur = kind === 'value' ? { ...cur, s: ev.value } : { ...cur, [cbVar]: ev.checked };
+			out.push({ ...cur });
+			continue;
+		}
+		if (domSteps) domSteps.push(null);
 		cur = next;
 		out.push({ ...cur });
 	}
@@ -823,7 +1025,7 @@ function steps(r, boundary) {
 // ---------------------------------------------------------------------------------------------
 // Test files
 
-const CANON = `function canon(nodes, strictClass) {
+const CANON = `function canon(nodes, strictClass, bound) {
 	let out = '';
 	let text = '';
 	const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -835,7 +1037,9 @@ const CANON = `function canon(nodes, strictClass) {
 			out += esc(text);
 			text = '';
 			const attrs = [];
+			const input = bound && n.localName === 'input';
 			for (const a of n.attributes) {
+				if (input && (a.name === 'value' || a.name === 'checked')) continue;
 				if (a.name === 'class') {
 					const t = [...new Set(a.value.split(/\\s+/).filter(Boolean))].sort();
 					if (t.length || strictClass) attrs.push(['class', t.join(' ')]);
@@ -848,9 +1052,10 @@ const CANON = `function canon(nodes, strictClass) {
 					if (d.length) attrs.push(['style', d.sort().join(';')]);
 				} else attrs.push([a.name, a.value]);
 			}
+			if (input) attrs.push(n.type === 'checkbox' ? ['bind:checked', String(n.checked)] : ['bind:value', n.value]);
 			attrs.sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0));
 			const tag = ns(n) + n.localName;
-			out += '<' + tag + attrs.map(([k, v]) => ' ' + k + '="' + escA(v) + '"').join('') + '>' + canon(n.childNodes, strictClass) + '</' + tag + '>';
+			out += '<' + tag + attrs.map(([k, v]) => ' ' + k + '="' + escA(v) + '"').join('') + '>' + canon(n.childNodes, strictClass, bound) + '</' + tag + '>';
 		}
 	}
 	return out + esc(text);
@@ -860,18 +1065,24 @@ function testJs(prog, res) {
 	const expected = res.steps.map((s) => s.html);
 	const ids = res.steps.map((s) => s.elements);
 	const texts = res.steps.map((s) => s.texts);
-	return `// Generated by tools/gen-lean-tests.js from the Lean model of client rendering
+	const parts = [];
+	parts.push(`// Generated by tools/gen-lean-tests.js from the Lean model of client rendering
 // (formal/lean/SvelteRender, Annex D.6). Do not edit: regenerate.
 import { defineTest } from '#harness';
 
 /** The canonical DOM of the model (formal/lean/SvelteRender/Command.lean, \`canon\`). With
  *  \`strictClass\`, a \`class\` attribute without classes is kept (attr.class.static-empty); without
  *  it (the program has \`class:\` directives), it is dropped, since whether it remains after an
- *  update is implementation-defined. */
+ *  update is implementation-defined. With \`bound\`, the bound property of an input is written as
+ *  the attribute \`bind:value\` or \`bind:checked\`, as the model writes it, and the content
+ *  attributes \`value\` and \`checked\` (which server rendering outputs) are left out. */
 ${CANON}
 
 /** Whether the program has no \`class:\` directive. */
 const strictClass = ${prog.strictClass};
+
+/** Whether the program has two-way bindings. */
+const bound = ${!!prog.bound};
 
 /** The DOM after mounting and after each step, as the model computes it. */
 const expected = ${JSON.stringify(expected, null, '\t')};
@@ -881,7 +1092,62 @@ const ids = ${JSON.stringify(ids)};
 
 /** For each element, the identity of its only text run or HTML tag (null: other content). */
 const texts = ${JSON.stringify(texts)};
-
+`);
+	if (prog.handlers)
+		parts.push(`
+/** For each step and each element, the labels of the handlers that a click on it runs, in order. */
+const clicks = ${JSON.stringify(res.steps.map((s) => s.clicks))};
+`);
+	if (prog.head)
+		parts.push(`
+/** The content of svelte:head (title elements excluded) and the document title, for each step. */
+const head = ${JSON.stringify(res.steps.map((s) => s.head))};
+const titles = ${JSON.stringify(res.steps.map((s) => s.title))};
+`);
+	if (prog.bound)
+		parts.push(`
+/** The DOM events of the steps: null for a step whose state is assigned by the button; otherwise
+ *  the index of the bound input and the value or checked state that the event carries. */
+const domSteps = ${JSON.stringify(prog.domSteps)};
+`);
+	const checks = [];
+	if (prog.handlers)
+		checks.push(`			// event.delegate.path-order, event.delegate.stop, event.special.after-delegated
+			for (let k = 0; k < now.length; k++) {
+				const before = logs.length;
+				now[k].click();
+				assert.deepEqual(logs.slice(before), clicks[i][k], 'handlers of a click on element ' + k + ' at step ' + i);
+			}`);
+	if (prog.head)
+		checks.push(`			assert.equal(canon(document.head.querySelectorAll('[data-gen]'), strictClass, bound), head[i], 'head at step ' + i);
+			if (titles[i] !== null) assert.equal(document.title, titles[i], 'title at step ' + i);`);
+	const settle = prog.transitions
+		? `
+			// let every intro and outro finish (transition.outro.wait, transition.run.fill)
+			raf.tick(raf.time + 1000);
+			flushSync();`
+		: '';
+	const act = prog.bound
+		? `const dom = domSteps[i];
+			if (dom) {
+				const input = output.querySelectorAll('input')[dom.input];
+				if ('checked' in dom) {
+					input.checked = dom.checked;
+					input.dispatchEvent(new window.Event('change', { bubbles: true }));
+				} else {
+					input.value = dom.value;
+					input.dispatchEvent(new window.Event('input', { bubbles: true }));
+				}
+			} else button.click();`
+		: 'button.click();';
+	const outro = prog.transitions
+		? `
+			// transition.outro.wait: removed elements stay in the document until their outros finish
+			const gone = els.filter((e, m) => !ids[i].includes(ids[i - 1][m]));
+			for (const e of gone) assert.ok(output.contains(e), 'a removed element stays during its outro at step ' + i);${settle}
+			for (const e of gone) assert.ok(!output.contains(e), 'a removed element is removed after its outro at step ' + i);`
+		: '';
+	parts.push(`
 /** The text nodes that are children of an element. */
 const textNodes = (el) => [...el.childNodes].filter((n) => n.nodeType === 3);
 
@@ -891,19 +1157,24 @@ export default defineTest({
 	kind: 'runtime',
 	modes: ${JSON.stringify(prog.modes)},
 
-	async test({ target, assert, flushSync, tick }) {
+	async test({ target, assert, flushSync, tick, raf, logs, document, window }) {
 		const [output] = target.querySelectorAll('output');
 		const [button] = target.querySelectorAll('button');
+		const check = (i) => {
+			const now = [...output.querySelectorAll('*')];
+${checks.join('\n')}
+		};
 		flushSync();
-		await tick();
+		await tick();${settle}
 		let els = [...output.querySelectorAll('*')];
 		let tns = els.map(textNodes);
-		assert.equal(canon(output.childNodes, strictClass), expected[0]);
+		assert.equal(canon(output.childNodes, strictClass, bound), expected[0]);
+		check(0);
 		for (let i = 1; i < expected.length; i++) {
-			button.click();
+			${act}
 			flushSync();
-			await tick();
-			assert.equal(canon(output.childNodes, strictClass), expected[i], 'step ' + i);
+			await tick();${outro}
+			assert.equal(canon(output.childNodes, strictClass, bound), expected[i], 'step ' + i);
 			const now = [...output.querySelectorAll('*')];
 			assert.equal(now.length, ids[i].length, 'number of elements at step ' + i);
 			for (let k = 0; k < now.length; k++) {
@@ -918,20 +1189,31 @@ export default defineTest({
 					}
 				} else assert.ok(!els.includes(now[k]), 'element ' + k + ' created at step ' + i);
 			}
+			check(i);
 			els = now;
 			tns = els.map(textNodes);
 		}
 	}
 });
-`;
+`);
+	return parts.join('');
 }
 
 function mainSvelte(prog) {
 	const lines = ['<script>'];
 	if (prog.child) lines.push(`\timport Child from './Child.svelte';`);
 	for (const [name] of Object.entries(VARS)) lines.push(`\tlet ${name} = $state(${lit(prog.steps[0][name])});`);
+	if (prog.handlers) {
+		lines.push('\t// the handler H(label, stop) of the model (formal/lean/SvelteRender/Tiny.lean)');
+		lines.push('\tconst H = (label, stop) => (e) => {');
+		lines.push('\t\tconsole.log(label);');
+		lines.push('\t\tif (stop) e.stopPropagation();');
+		lines.push('\t};');
+	}
+	if (prog.transitions) lines.push("\tconst fade_ = () => ({ duration: 100, css: (t) => 'opacity: ' + t });");
 	lines.push('\tconst steps = [');
 	for (let i = 1; i < prog.steps.length; i++) {
+		if (prog.domSteps?.[i]) continue;
 		const assigns = Object.keys(VARS)
 			.filter((k) => JSON.stringify(prog.steps[i][k]) !== JSON.stringify(prog.steps[i - 1][k]))
 			.map((k) => `${k} = ${lit(prog.steps[i][k])};`);
@@ -941,6 +1223,7 @@ function mainSvelte(prog) {
 	lines.push('\tlet step = 0;');
 	lines.push('</script>');
 	lines.push('');
+	if (prog.specials) lines.push(src(prog.specials));
 	lines.push(`<output>${src(prog.nodes)}</output>`);
 	lines.push('<button onclick={() => steps[step++]()}>next</button>');
 	return lines.join('\n') + '\n';
@@ -949,7 +1232,12 @@ function mainSvelte(prog) {
 /** The values of a step as the model's root scope: only the variables whose value changes keep
  *  their identity in the reference (an unchanged variable is not reassigned). */
 function modelSteps(prog) {
-	return prog.steps.map((st) => Object.entries(st).map(([k, v]) => [k, lit(v)]));
+	return prog.steps.map((st, i) => {
+		const d = prog.domSteps?.[i];
+		// a DOM event on bound element d.input: the model computes the state the binding writes
+		if (d) return { event: 'checked' in d ? { bound: d.input, checked: d.checked } : { bound: d.input, value: d.value } };
+		return Object.entries(st).map(([k, v]) => [k, lit(v)]);
+	});
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -966,8 +1254,9 @@ function build() {
 			prog.family = fam;
 			prog.seed = `${seed}/${fam}/${i}`;
 			prog.name = `${fam.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}-${String(i).padStart(3, '0')}`;
-			prog.steps = steps(r, !!prog.boundary);
-			if (prog.adjust) prog.adjust(prog.steps, r);
+			if (prog.dom) prog.domSteps = [];
+			prog.steps = steps(r, !!prog.boundary, prog.dom, prog.domSteps, prog.cbVar);
+			if (prog.adjust) prog.adjust(prog.steps, r, prog.domSteps);
 			prog.strictClass = !/"kind":"class_"/.test(JSON.stringify(ast(prog.nodes)));
 			const initialFails = prog.boundary && prog.steps[0].o === null;
 			const clientOnly = initialFails
@@ -985,7 +1274,7 @@ function runModel(progs) {
 	const input = progs.map((p) => ({
 		main: 'Main',
 		components: [
-			{ name: 'Main', props: [], fragment: ast(p.nodes) },
+			{ name: 'Main', props: [], fragment: ast([...(p.specials ?? []), ...p.nodes]) },
 			...(p.child ? [{ name: 'Child', props: p.child.props, fragment: ast(p.child.nodes) }] : [])
 		],
 		steps: modelSteps(p)
@@ -1019,6 +1308,15 @@ function main() {
 		if (!prog.req) {
 			skipped.push(`${prog.name}: the program exercises none of the requirements of its family`);
 			continue;
+		}
+		// the state after a DOM event is the one the model's binding wrote (bind.runtime.update)
+		for (let j = 1; j < prog.steps.length; j++) {
+			const d = prog.domSteps?.[j];
+			if (!d) continue;
+			const [name, val] = res.steps[j].set;
+			const expected = { ...prog.steps[j - 1], [name]: 'checked' in d ? d.checked : d.value };
+			if (JSON.stringify(expected) !== JSON.stringify(prog.steps[j]) || val !== String(expected[name]))
+				throw new Error(`${prog.name}: the state after the DOM event of step ${j} differs from the model's ${JSON.stringify(res.steps[j].set)}`);
 		}
 		if (!prog.strictClass && res.steps.some((s) => s.html.includes('class=""')))
 			throw new Error(`${prog.name}: an empty class attribute in a program with class: directives`);

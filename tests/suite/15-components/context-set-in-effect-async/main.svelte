@@ -5,12 +5,8 @@
 
 	$effect(() => {
 		if (run) {
-			try {
-				setContext('k', 1);
-				message = 'no error';
-			} catch (e) {
-				message = e.message.includes('set_context_after_init') ? 'set_context_after_init' : e.message;
-			}
+			setContext('k', 1);
+			message = 'no error';
 		}
 	});
 </script>

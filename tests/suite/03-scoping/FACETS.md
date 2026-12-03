@@ -25,11 +25,12 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 
 ### scope.import-hoisting
 - instance import visible in module script: import-hoisting
-- conflict with a module declaration: duplicate-import-across-scripts
+- conflict with a module declaration (let, function declaration, import of the module script): duplicate-import-across-scripts, duplicate-import-across-scripts-function, duplicate-import-across-scripts-import
 - module-script import used by a store subscription in the instance script: store-sub-module-and-import
 
 ### scope.class-expression
 - name visible inside the body, shadows reactive state (EF): class-expression-name-scope
+- name visible inside the body, shadows a plain instance binding of the same name: class-expression-name-shadows-plain-binding
 - name not visible outside the class: class-expression-name-not-visible-outside
 - `$` names: see scope.dollar.class-expression
 
@@ -41,6 +42,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 
 ### scope.each
 - collection and else outside, key and body inside: each-scope
+- key evaluated in the each scope, observed through node identity on reorder: each-scope-key-identity
 - else branch assigns the outer binding (dynamic): each-else-assigns-outer
 - store subscription in the collection resolves outside (EF), in else: store-scoped-each-collection, store-scoped-each-else
 - body declarations conflict with context/index: duplicate-each-context-body-const, duplicate-each-context-body-snippet, duplicate-each-context-body-declaration-tag
@@ -56,7 +58,8 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 
 ### scope.snippet
 - parameters only in the body, name visible in its own body (recursion): snippet-scope
-- parameter redeclared in the body: duplicate-snippet-param-body-const, duplicate-snippet-param-body-declaration-tag
+- top-level body declarations are in the snippet scope, so redeclaring a parameter is a duplicate: duplicate-snippet-param-body-const, duplicate-snippet-param-body-declaration-tag, duplicate-snippet-param-body-snippet
+- nested fragment of the body may redeclare a parameter: snippet-param-nested-const-shadows
 - snippet inside each/component sees enclosing context: snippet-in-component-sees-each-item
 
 ### scope.shadowing
@@ -64,7 +67,12 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 - declaration tag in a nested fragment shadowing an instance binding, after the outer binding is reassigned: declaration-tag-shadows-instance
 - each context: each-scope, global-shadowed-by-each-item, each-destructured-shadow-member-bind, each-item-shadows-collection-bind-legacy
 - await names: await-scope-then, await-scope-catch (EF), await-then-shadows-awaited
-- snippet that is not at the top level: nested-snippet-shadows-instance
+- snippet that is not at the top level: nested-snippet-shadows-instance (compile), nested-snippet-shadows-instance-runtime (child of an element, runtime, dynamic; fails on the server and in hydrate mode, reference defect, see the NOTE under scope.shadowing; needs an expected-failures entry for [server] and [hydrate]), nested-snippet-shadows-instance-if-block (branch of an if block, all modes, dynamic, branch removed and re-inserted)
+- shorthand attribute and `class:` shorthand: reference-shorthand-attribute-and-class (dynamic)
+- shorthand `bind:` (legacy, two-way): reference-shorthand-bind-legacy
+- `transition:`, `in:`, `out:`, `animate:` names: reference-transition-directive-names, reference-animate-directive-name
+- first segment of a dotted component name (each context, snippet parameter): reference-dotted-component-name
+- `let:` names (directive name and pattern, `$`-prefixed): dollar-prefix-let-directive
 - names in functions of a `{@const}` initializer: const-tag-initializer-function-shadowing (dynamic)
 - component name and `style:` shorthand: reference-component-name-and-style-shorthand
 - `$`-prefixed template bindings: dollar-prefix-template-bindings-runtime
@@ -78,14 +86,15 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 ### scope.top-level-snippet-dollar
 - not visible in the script: top-level-snippet-dollar-not-visible-in-script
 - conflict with a store subscription (declared or global): top-level-snippet-dollar-store-conflict, top-level-snippet-dollar-global-store-conflict
-- near miss (template only): top-level-snippet-dollar-template-only
+- near miss (template only): top-level-snippet-dollar-template-only (compile), top-level-snippet-dollar-template-only-runtime (the template reference renders the snippet, not the store)
 
 ### scope.top-level-snippet-shadows-module
-- module-script declaration, hoisted snippet (EF): top-level-snippet-shadows-module
-- instance import, which is declared in the module scope, hoisted snippet (EF, same defect): top-level-snippet-vs-instance-import
+- module-script declaration, hoisted snippet; the module script keeps seeing its own binding (EF): top-level-snippet-shadows-module
+- instance import, which is declared in the module scope, hoisted snippet (fails in all modes, same hoisting defect as top-level-snippet-shadows-module; needs an expected-failures entry): top-level-snippet-vs-instance-import
 - accepted at compile time (no declaration_duplicate), module script and instance import: top-level-snippet-shadows-module-compile, top-level-snippet-vs-instance-import-compile
 - snippet that reads instance state (not hoisted), template and instance function, initial and after update: top-level-snippet-shadows-module-not-hoisted (module script), top-level-snippet-vs-instance-import-not-hoisted (instance import, also read at the top level of the instance script)
-- top level of the instance script with a module-script declaration (EF, the reference folds the read to the module value): top-level-snippet-shadows-module-script-read
+- top level of the instance script with a module-script declaration (fails in all modes against the reference: the template constant-folds `{kind}` from the module declaration; a separate defect from hoisting, see the second NOTE; needs an expected-failures entry): top-level-snippet-shadows-module-script-read
+- relation to snippet.export.module-visible (the shadowing snippet is not a module-scope binding): covered by top-level-snippet-shadows-module (module function reads its own binding)
 
 ### scope.duplicate
 - each pattern / context = index: duplicate-each-context-pattern, duplicate-each-context-index
@@ -94,19 +103,20 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 - then/catch pattern and body: duplicate-await-then-pattern, duplicate-await-catch-pattern, duplicate-await-then-body-const, duplicate-await-catch-body-const, duplicate-await-then-body-snippet, duplicate-await-catch-body-snippet
 - same fragment: duplicate-const-tags, duplicate-declaration-tags, duplicate-declaration-tag-and-const, duplicate-snippet-and-const, duplicate-snippets-root
 - two function declarations in one function body: duplicate-function-declarations-in-function
-- instance import vs module declaration: duplicate-import-across-scripts
+- instance import vs module declaration: duplicate-import-across-scripts (let), duplicate-import-across-scripts-function (function declaration), duplicate-import-across-scripts-import (module-script import)
 - near misses: var-redeclaration, duplicate-var-and-function-in-function (var exemption), const-tags-sibling-branches, duplicate-await-then-nested-ok, snippet-param-nested-const-shadows (different scopes), function-param-same-name-body (parameter scope vs body scope: function and var declarations in the body named like a parameter)
 - duplicate lexical declarations in one script: n/a (ECMA-262 `js_parse_error`, chapter 01)
 
 ### scope.top-level-namespace
 - snippet vs instance let / function: top-level-snippet-vs-instance, top-level-snippet-vs-instance-function
 - declaration tag (const / let) vs instance: top-level-declaration-tag-vs-instance, top-level-declaration-tag-let-vs-instance
-- near miss, instance import: top-level-snippet-vs-instance-import-compile, top-level-snippet-vs-instance-import-not-hoisted (both pass); top-level-snippet-vs-instance-import (EF, hoisting defect)
+- near miss, instance import: top-level-snippet-vs-instance-import-compile, top-level-snippet-vs-instance-import-not-hoisted (both pass); top-level-snippet-vs-instance-import (hoisting defect, needs an expected-failures entry)
 - near miss, nested snippet: nested-snippet-shadows-instance
 
 ### scope.module-import-conflict
 - let, var, destructured const: module-import-conflict, module-import-conflict-var, module-import-conflict-const-destructure
-- near misses (block var, function declaration, nested variables in either script): module-import-shadowed-by-block-var, module-import-shadowed-by-function-declaration, module-import-shadowed-in-function, module-import-conflict-nested-ok
+- near misses (block var, function declaration, class declaration, nested variables in either script): module-import-shadowed-by-block-var, module-import-shadowed-by-function-declaration, module-import-shadowed-by-class-declaration, module-import-shadowed-in-function, module-import-conflict-nested-ok
+- function and class declarations shadow the import at run time while the module script still sees it: module-import-shadowed-by-function-declaration-runtime, module-import-shadowed-by-class-declaration
 
 ### scope.arguments
 - instance top level, module script, module file, template, arrows: arguments-instance-top-level, arguments-module-script, arguments-module-file, arguments-template, arguments-arrow, arguments-template-arrow
@@ -121,7 +131,8 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 - a `for (let ...)` or block scope inside a function ends at the statement, so a later assignment in the same function targets the outer reactive binding (script and template arrow, runes and legacy): for-let-scope-ends-at-statement, for-let-scope-ends-at-statement-legacy
 - rune declarations in nested scopes shadow top-level names: script-nested-rune-shadowing
 - instance binding named like a global: global-shadowed-by-instance (dynamic)
-- template reference forms: component name and `style:` shorthand (reference-component-name-and-style-shorthand), `style:$name` (store-style-shorthand-dollar, store-style-shorthand-dollar-store), first segment of a `use:` name (store-sub-directive-name)
+- template reference forms: component name and `style:` shorthand (reference-component-name-and-style-shorthand), `style:$name` (store-style-shorthand-dollar, store-style-shorthand-dollar-store), first segment of a `use:` name (store-sub-directive-name), shorthand attribute and `class:` shorthand (reference-shorthand-attribute-and-class), shorthand `bind:` (reference-shorthand-bind-legacy), `transition:`/`in:`/`out:` (reference-transition-directive-names), `animate:` (reference-animate-directive-name), first segment of a dotted component name (reference-dotted-component-name)
+- reference in the template to a `$`-prefixed root snippet: top-level-snippet-dollar-template-only-runtime
 - module import shadowed by nested variables: module-import-conflict-nested-ok
 
 ### scope.global
@@ -134,9 +145,11 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 
 ### scope.hygiene
 - user names that generated code might use, reactive and plain, in script, template and each: hygiene (client, server, hydrate)
+- user bindings named like globals (document, window, console, Error, Object, Map) with svelte:head/window/body, keyed each and the name option window: hygiene-deconflict-globals
 
 ### scope.hygiene-globals
-- globals with such names: hygiene-global-names
+- globals with such names (set by the instance script and removed in test()/testServer()): hygiene-global-names
+- global named like the component (name option Set), instance script/template and module script: hygiene-component-name-global, hygiene-component-name-module-global
 
 ### scope.per-instance
 - fresh instance bindings, shared module bindings, independent state updates: per-instance-bindings
@@ -170,6 +183,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 - lowercase undeclared -> global_reference_invalid: class-expression-dollar-name-lowercase
 - module script -> store_invalid_subscription: class-expression-dollar-name-module-script
 - module file: `$C` with a top-level `C` -> store_invalid_subscription_module: class-expression-dollar-name-module-file-store; `$$x` -> global_reference_invalid: class-expression-dollar-name-module-file-double; near miss, `$C` with `C` undeclared is accepted: class-expression-dollar-name-module-file-undeclared
+- component near miss: `$C` resolves to a binding of the enclosing scope (legacy, `let $C` in a function body), accepted and the name denotes the class in its body: class-expression-dollar-name-resolved-legacy
 
 ### scope.dollar.params-exempt
 - function, rest, destructured, arrow and template-arrow parameters (runes): dollar-prefix-params
@@ -184,7 +198,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 - legacy nested declarations (script, template arrow, module script): dollar-prefix-legacy-nested, dollar-prefix-legacy-template-arrow, dollar-prefix-legacy-module-script-nested, dollar-local-bindings-legacy
 - runes nested function expression name and catch parameter: dollar-prefix-runes-nested-function-expression, dollar-prefix-runes-nested-catch
 - properties, class fields, labels are not bindings: dollar-prefix-property-and-label
-- `let:` names: n/a (Annex B; let: directive names follow the same rule as template bindings, covered by the general template-binding tests)
+- `let:` names, as directive name (`let:$x`) and in the pattern (`let:y={$y}`), shadowing a store subscription, initial and after update: dollar-prefix-let-directive
 - runtime of `$` / `$$` template bindings: n/a (implementation-defined, Annex E)
 
 ### scope.dollar.global-reference
@@ -412,7 +426,8 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 - block destroyed and recreated: store-sub-instance-lifetime
 
 ### store.sub.destroyed
-- read and update in an effect teardown: store-sub-destroy-read
+- read and update in an effect teardown (subscriptions still active, StoreGet step 5); set is called and the store holds the new value: store-sub-destroy-read
+- read and assignment after the instance is destroyed and its subscriptions removed (StoreGet step 4), including a value set after destruction: store-sub-read-after-destroy
 
 ### store.sub.per-instance
 - two instances: store-sub-per-instance
@@ -421,7 +436,8 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 - template handler, script, destructured derived: store-sub-assign, store-sub-script-read, store-sub-from-derived-destructure, store-sub-script-compound-top-level
 
 ### store.sub.compound
-- `+=`, `**=`, `??=` (short-circuit set is implementation-defined): store-sub-compound
+- `+=`, `**=`, `??=` on a nullish value: store-sub-compound
+- short-circuit evaluates to the current value (`??=` on non-nullish, `&&=` on falsy, `||=` on truthy) and non-short-circuit `&&=`/`||=` store the new value; whether set is called on a short-circuit is implementation-defined and not observed: store-sub-logical-short-circuit
 - top-level script: store-sub-script-compound-top-level
 
 ### store.sub.update-expression
@@ -472,6 +488,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 
 ### ts.lang-any-script
 - module script lang decides for the instance script: ts-lang-module-script, ts-module-script-erasure
+- instance script lang decides for the module script (TypeScript in a module script without lang): ts-lang-instance-script-module-ts
 - first lang attribute decides: ts-lang-first-script-decides
 
 ### ts.no-lang
@@ -508,7 +525,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 
 ### ts.erase.expressions
 - all wrappers in script and template: ts-erase-expressions, ts-template-expressions
-- around bind: expressions and rune calls: ts-erase-bind-expressions
+- around bind: expressions and rune calls, bind:this and write-through of bind:value: ts-erase-bind-expressions
 
 ### ts.erase.declarations
 - interfaces, aliases, declare, overloads, declare fields: ts-erase-declarations, ts-module-script-erasure
@@ -526,6 +543,6 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 
 ## Svelte samples reviewed
 
-Ported (by behavior, rewritten in the harness format): compiler-errors `dollar-binding-*`, `invalid-arguments-usage`, `invalid-snippet-*`, `legacy-no-const-*`, `runes-invalid-each-*`, `runes-module-store-subscription`, `runes-no-const-*`, `store-autosub-context-module`, `store-contextual`, `store-global-disallowed`, `store-prevent-user-declarations`, `store-shadow-scope*`, `store-template-expression-scope`; validator `assignment-to-const*`, `binding-await-*`, `binding-const`, `binding-import-*`, `binding-let`, `const-tag-conflict-*`, `const-tag-readonly-*`, `declaration-tag-already-declared`, `declaration-tag-snippet-parameter`, `dollar-*-global-in-*`, `illegal-variable-declaration`, `snippet-already-declared`, `store-rune*-conflict*`, `ts-unsupported-*`; runtime-runes `binding-property-store`, `bound-store-sub`, `class-static-block-scope`, `derived-name-shadowed`, `derived-shadowed`, `each-bind-store-no-warning`, `each-fallback-outer-scope`, `event-store-no-hoisting`, `function-parameter-shadowing`, `global-variable-assignment`, `globals-deconflicted`, `reassigned-store-not-state`, `rune-name-used-by-rune`, `snippet-scope`, `snippet-store`, `state-store`, `store-assignments`, `store-async-first-value`, `store-directive`, `store-from-derived`, `store-from-props-*`, `store-increment-decrement`, `store-no-mutation-validation`, `store-reassign-object`, `store-subscribe-effect-init`, `store-update-on-destroy`, `async-store-sub-blocker`, `async-store-sub-teardown`, `typescript*`, `snippet-typescript`; runtime-legacy `store-*` (assignment, auto-subscribe, each-binding, imported, resubscribe, dev-mode-error, shadow-scope-declaration), `binding-store*`, `binding-this-store`, `component-binding-store`, `await-then-shadowed`, `await-with-update-catch-scope`, `const-tag-shadow*`, `each-block-scope-shadow*`, `globals-shadowed-by-*`, `module-context-bind`, `instrumentation-script-loop-scope` and `instrumentation-template-loop-scope` (as for-let-scope-ends-at-statement-legacy, plus a runes variant); runtime-runes `declaration-tag-shadows-reassigned-state` (as declaration-tag-shadows-instance).
+Ported (by behavior, rewritten in the harness format): compiler-errors `dollar-binding-*`, `invalid-arguments-usage`, `invalid-snippet-*`, `legacy-no-const-*`, `runes-invalid-each-*`, `runes-module-store-subscription`, `runes-no-const-*`, `store-autosub-context-module`, `store-contextual`, `store-global-disallowed`, `store-prevent-user-declarations`, `store-shadow-scope*`, `store-template-expression-scope`; validator `assignment-to-const*`, `binding-await-*`, `binding-const`, `binding-import-*`, `binding-let`, `const-tag-conflict-*`, `const-tag-readonly-*`, `declaration-tag-already-declared`, `declaration-tag-snippet-parameter`, `dollar-*-global-in-*`, `illegal-variable-declaration`, `snippet-already-declared`, `store-rune*-conflict*`, `ts-unsupported-*`; runtime-runes `binding-property-store`, `bound-store-sub`, `class-static-block-scope`, `derived-name-shadowed`, `derived-shadowed`, `each-bind-store-no-warning`, `each-fallback-outer-scope`, `event-store-no-hoisting`, `function-parameter-shadowing`, `global-variable-assignment`, `globals-deconflicted`, `reassigned-store-not-state`, `rune-name-used-by-rune`, `snippet-scope`, `snippet-store`, `state-store`, `store-assignments`, `store-async-first-value`, `store-directive`, `store-from-derived`, `store-from-props-*`, `store-increment-decrement`, `store-no-mutation-validation`, `store-reassign-object`, `store-subscribe-effect-init`, `store-update-on-destroy`, `async-store-sub-blocker`, `async-store-sub-teardown`, `typescript*`, `snippet-typescript`; runtime-legacy `deconflict-globals` (as hygiene-deconflict-globals), `deconflict-component-name-with-global` and `deconflict-component-name-with-module-global` (as hygiene-component-name-global, hygiene-component-name-module-global), `store-*` (assignment, auto-subscribe, each-binding, imported, resubscribe, dev-mode-error, shadow-scope-declaration), `binding-store*`, `binding-this-store`, `component-binding-store`, `await-then-shadowed`, `await-with-update-catch-scope`, `const-tag-shadow*`, `each-block-scope-shadow*`, `globals-shadowed-by-*`, `module-context-bind`, `instrumentation-script-loop-scope` and `instrumentation-template-loop-scope` (as for-let-scope-ends-at-statement-legacy, plus a runes variant); runtime-runes `declaration-tag-shadows-reassigned-state` (as declaration-tag-shadows-instance).
 
-Not ported, with reason: `store-unsubscribe-not-referenced-after*` (asserts immediate unsubscription on reassignment, implementation-defined by [[store.sub.store-change]]); `name-clash-hoisting`, `component-name-dollar`, `deconflict-*`, `names-deconflicted*` (code-generation hygiene with names the conformance hygiene tests already cover, or file names, not scoping); `store-reschedule`, `store-invalidation-while-update-*`, `store-updated-in-reactive-statement`, `reactive-*-store*`, `store-auto-subscribe-in-reactive-declaration*` (legacy `$:` scheduling, Annex B); `async-await-store-mutate` (async boundary behavior, 08-async); `fromStore`/`toStore` samples (20-stdlib-reactivity).
+Not ported, with reason: `store-unsubscribe-not-referenced-after*` (asserts immediate unsubscription on reassignment, implementation-defined by [[store.sub.store-change]]); `name-clash-hoisting`, `component-name-dollar`, the other `deconflict-*` samples and `names-deconflicted*` (user bindings named `ctx`, `foo`, `value`, `createElement`, `template` and the like, which hygiene already declares in kind (plain and reactive bindings in script, template and each), or file names, not scoping; `deconflict-contextual-action` and `deconflict-contextual-bind` are template reference forms covered by store-sub-directive-name and reference-shorthand-bind-legacy); `store-reschedule`, `store-invalidation-while-update-*`, `store-updated-in-reactive-statement`, `reactive-*-store*`, `store-auto-subscribe-in-reactive-declaration*` (legacy `$:` scheduling, Annex B); `async-await-store-mutate` (async boundary behavior, 08-async); `fromStore`/`toStore` samples (20-stdlib-reactivity).

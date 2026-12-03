@@ -5,8 +5,10 @@ import { defineTest } from '#harness';
 /** The canonical DOM of the model (formal/lean/SvelteRender/Command.lean, `canon`). With
  *  `strictClass`, a `class` attribute without classes is kept (attr.class.static-empty); without
  *  it (the program has `class:` directives), it is dropped, since whether it remains after an
- *  update is implementation-defined. */
-function canon(nodes, strictClass) {
+ *  update is implementation-defined. With `bound`, the bound property of an input is written as
+ *  the attribute `bind:value` or `bind:checked`, as the model writes it, and the content
+ *  attributes `value` and `checked` (which server rendering outputs) are left out. */
+function canon(nodes, strictClass, bound) {
 	let out = '';
 	let text = '';
 	const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -18,7 +20,9 @@ function canon(nodes, strictClass) {
 			out += esc(text);
 			text = '';
 			const attrs = [];
+			const input = bound && n.localName === 'input';
 			for (const a of n.attributes) {
+				if (input && (a.name === 'value' || a.name === 'checked')) continue;
 				if (a.name === 'class') {
 					const t = [...new Set(a.value.split(/\s+/).filter(Boolean))].sort();
 					if (t.length || strictClass) attrs.push(['class', t.join(' ')]);
@@ -31,9 +35,10 @@ function canon(nodes, strictClass) {
 					if (d.length) attrs.push(['style', d.sort().join(';')]);
 				} else attrs.push([a.name, a.value]);
 			}
+			if (input) attrs.push(n.type === 'checkbox' ? ['bind:checked', String(n.checked)] : ['bind:value', n.value]);
 			attrs.sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0));
 			const tag = ns(n) + n.localName;
-			out += '<' + tag + attrs.map(([k, v]) => ' ' + k + '="' + escA(v) + '"').join('') + '>' + canon(n.childNodes, strictClass) + '</' + tag + '>';
+			out += '<' + tag + attrs.map(([k, v]) => ' ' + k + '="' + escA(v) + '"').join('') + '>' + canon(n.childNodes, strictClass, bound) + '</' + tag + '>';
 		}
 	}
 	return out + esc(text);
@@ -41,6 +46,9 @@ function canon(nodes, strictClass) {
 
 /** Whether the program has no `class:` directive. */
 const strictClass = true;
+
+/** Whether the program has two-way bindings. */
+const bound = false;
 
 /** The DOM after mounting and after each step, as the model computes it. */
 const expected = [
@@ -64,19 +72,24 @@ export default defineTest({
 	kind: 'runtime',
 	modes: ["client"],
 
-	async test({ target, assert, flushSync, tick }) {
+	async test({ target, assert, flushSync, tick, raf, logs, document, window }) {
 		const [output] = target.querySelectorAll('output');
 		const [button] = target.querySelectorAll('button');
+		const check = (i) => {
+			const now = [...output.querySelectorAll('*')];
+
+		};
 		flushSync();
 		await tick();
 		let els = [...output.querySelectorAll('*')];
 		let tns = els.map(textNodes);
-		assert.equal(canon(output.childNodes, strictClass), expected[0]);
+		assert.equal(canon(output.childNodes, strictClass, bound), expected[0]);
+		check(0);
 		for (let i = 1; i < expected.length; i++) {
 			button.click();
 			flushSync();
 			await tick();
-			assert.equal(canon(output.childNodes, strictClass), expected[i], 'step ' + i);
+			assert.equal(canon(output.childNodes, strictClass, bound), expected[i], 'step ' + i);
 			const now = [...output.querySelectorAll('*')];
 			assert.equal(now.length, ids[i].length, 'number of elements at step ' + i);
 			for (let k = 0; k < now.length; k++) {
@@ -91,6 +104,7 @@ export default defineTest({
 					}
 				} else assert.ok(!els.includes(now[k]), 'element ' + k + ' created at step ' + i);
 			}
+			check(i);
 			els = now;
 			tns = els.map(textNodes);
 		}

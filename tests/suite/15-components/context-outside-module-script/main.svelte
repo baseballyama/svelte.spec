@@ -9,7 +9,8 @@
 			fn();
 			return 'no error';
 		} catch (e) {
-			return e.message.includes('lifecycle_outside_component') ? 'lifecycle_outside_component' : 'other';
+			// the message format is the reference's; the test reads it only at the reference level
+			return e.message.includes('lifecycle_outside_component') ? 'lifecycle_outside_component' : 'error';
 		}
 	}
 

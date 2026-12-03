@@ -1,0 +1,109 @@
+/-
+  Annex D.8 (SvelteAsync): the model on small programs, checked at build time with `#guard`
+  (sec-annex-d-async-examples). Values are integers; the request of an async expression reads
+  its sources and combines them into one integer.
+-/
+import SvelteAsync.Machine
+
+namespace SvelteAsync.Examples
+
+open SvelteAsync
+open SvelteReactivity (Sig Graph)
+
+/-- A graph without deriveds or effects. -/
+def g0 : Graph Int := { fn := fun _ => .pure 0, eff := fun _ => .done, nEff := 0 }
+
+/-- `<p>{x} {y} {await f(x, y)}</p>` with `x` source 0 and `y` source 1; the request of
+  `f(x, y)` is `10 * x + y`. -/
+def torn (v : Variant) : App Int :=
+  { g := g0, init := fun _ => 0, nA := 1,
+    areq := fun _ => .read (.src 0) (fun x => .read (.src 1) (fun y => .pure (10 * x + y))),
+    nodes := [.sig (.src 0), .sig (.src 1), .aexp 0], variant := v }
+
+/-- The run of expression `j` started in batch `b` with sequence number `n`. -/
+def rid (b j n : Nat) : Rid := ⟨b, j, n⟩
+
+/-- Mount, resolve the first run with 0, write `x = 1` (batch 1), then `y = 1` (batch 2), and
+  resolve the run of batch 2 (request `0 * 10 + 1`) first. -/
+def tornTrace : List (Event Int) :=
+  [.resolve (rid 0 0 0) 0, .update 1 [(0, 1)], .update 2 [(1, 1)], .resolve (rid 2 0 0) 1]
+
+-- Before the update, the root content is not inserted (async.initial.root-waits).
+#guard (init (torn .model)).dom = none
+#guard (exec (torn .model) (init (torn .model)) [.resolve (rid 0 0 0) 0]).dom =
+  some [some 0, some 0, some 0]
+
+-- The model: batch 2 commits alone (async.batch.independent), with `x` still 0: no torn read.
+#guard (exec (torn .model) (init (torn .model)) tornTrace).dom = some [some 0, some 1, some 1]
+-- Batch 1 was validated again in its new view and runs the expression with x = 1, y = 1.
+#guard ((exec (torn .model) (init (torn .model)) tornTrace).bs.map
+    (fun b => b.runs.map (fun r => (r.rid, r.req)))) = [[(rid 1 0 1, 11)]]
+-- The obsolete run of batch 1 (request 10) changes nothing when it settles; the new one commits.
+#guard (exec (torn .model) (init (torn .model)) (tornTrace ++ [.resolve (rid 1 0 0) 10])).dom =
+  some [some 0, some 1, some 1]
+#guard (exec (torn .model) (init (torn .model))
+    (tornTrace ++ [.resolve (rid 1 0 0) 10, .resolve (rid 1 0 1) 11])).dom =
+  some [some 1, some 1, some 11]
+
+-- The variant `literal` (CommitBatch step 2 as written, no validation after a commit): batch 1
+-- is merged into batch 2 and the DOM shows x = 1 next to the value computed for x = 0.
+#guard (exec (torn .literal) (init (torn .literal)) tornTrace).dom = some [some 1, some 1, some 1]
+
+/-- `<p>{n}: {await slow(n)}</p>`, the program of the tests `batch-resolve-in-order` and
+  `batch-resolve-out-of-order`, with `other` (source 1) shown too. -/
+def slow : App Int :=
+  { g := g0, init := fun _ => 0, nA := 1,
+    areq := fun _ => .read (.src 0) (fun n => .pure n),
+    nodes := [.sig (.src 0), .sig (.src 1), .aexp 0] }
+
+def slowBase : List (Event Int) := [.resolve (rid 0 0 0) 0, .update 1 [(0, 1)], .update 2 [(0, 2)]]
+
+-- async.batch.overlap: the runs settle in order, and each batch is committed in turn.
+#guard (exec slow (init slow) (slowBase ++ [.resolve (rid 1 0 0) 1])).dom = some [some 1, some 0, some 1]
+#guard (exec slow (init slow) (slowBase ++ [.resolve (rid 1 0 0) 1, .resolve (rid 2 0 0) 2])).dom =
+  some [some 2, some 0, some 2]
+-- async.batch.supersede: the later run settles first; batch 2 is merged into batch 1 and
+-- committed; the obsolete run of batch 1 is ignored.
+#guard (exec slow (init slow) (slowBase ++ [.resolve (rid 2 0 0) 2])).dom = some [some 2, some 0, some 2]
+#guard (exec slow (init slow) (slowBase ++ [.resolve (rid 2 0 0) 2, .resolve (rid 1 0 0) 1])).dom =
+  some [some 2, some 0, some 2]
+#guard (exec slow (init slow) (slowBase ++ [.resolve (rid 2 0 0) 2])).log.contains (.commit [1, 2])
+
+-- async.settled.merged and batch-supersede-merged-writes-kept: the writes of the earlier batch
+-- (`other = 1`) are committed with the later one.
+#guard (exec slow (init slow)
+    [.resolve (rid 0 0 0) 0, .update 1 [(0, 1), (1, 1)], .update 2 [(0, 2)], .resolve (rid 2 0 0) 2]).dom =
+  some [some 2, some 1, some 2]
+
+-- async.batch.wait: while batch 1 is pending, its write to `n` is not shown.
+#guard (exec slow (init slow) [.resolve (rid 0 0 0) 0, .update 1 [(0, 1)]]).dom = some [some 0, some 0, some 0]
+-- async.batch.independent: a write that no async expression reads commits at once.
+#guard (exec slow (init slow) [.resolve (rid 0 0 0) 0, .update 1 [(0, 1)], .update 2 [(1, 5)]]).dom =
+  some [some 0, some 5, some 0]
+-- async.effect-pending.count
+#guard pendingCount (exec slow (init slow) slowBase) = 2
+
+-- Forks (sec-async-fork): `fork(() => n = 5)` evaluates `slow(5)` without showing anything.
+def forkBase : List (Event Int) := [.resolve (rid 0 0 0) 0, .fork 1 [(0, 5)]]
+#guard (exec slow (init slow) forkBase).dom = some [some 0, some 0, some 0]
+#guard pendingCount (exec slow (init slow) forkBase) = 1
+-- async.fork.speculative: even when its work has settled, a fork is not applied.
+#guard (exec slow (init slow) (forkBase ++ [.resolve (rid 1 0 0) 5])).dom = some [some 0, some 0, some 0]
+-- async.fork.commit: committing a settled fork applies it at once.
+#guard (exec slow (init slow) (forkBase ++ [.resolve (rid 1 0 0) 5, .commitFork 1])).dom =
+  some [some 5, some 0, some 5]
+-- Committing a pending fork applies it when its work settles.
+#guard (exec slow (init slow) (forkBase ++ [.commitFork 1])).dom = some [some 0, some 0, some 0]
+#guard (exec slow (init slow) (forkBase ++ [.commitFork 1, .resolve (rid 1 0 0) 5])).dom =
+  some [some 5, some 0, some 5]
+-- async.fork.discard: after `discard()`, nothing of the fork is left.
+#guard (exec slow (init slow) (forkBase ++ [.discard 1, .resolve (rid 1 0 0) 5])).dom =
+  some [some 0, some 0, some 0]
+#guard pendingCount (exec slow (init slow) (forkBase ++ [.discard 1])) = 0
+-- async.fork.commit-superseded: a later batch writes `n` and commits; committing the fork then
+-- applies nothing (the fork's run is dropped since the committed value is valid in its view).
+#guard (exec slow (init slow) (forkBase ++ [.update 2 [(0, 1)], .resolve (rid 2 0 0) 1, .commitFork 1])).dom =
+  some [some 1, some 0, some 1]
+#guard pendingCount (exec slow (init slow) (forkBase ++ [.update 2 [(0, 1)], .resolve (rid 2 0 0) 1])) = 0
+
+end SvelteAsync.Examples

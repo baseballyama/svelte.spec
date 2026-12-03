@@ -49,9 +49,9 @@ The **boolean attribute names** are `allowfullscreen`, `async`, `autofocus`, `au
 
 The attributes of a regular element without spread attributes are applied one by one with ApplyAttribute, in source order, when the element is created; an attribute whose value depends on reactive state is re-applied in a `render` effect whenever its value changes.
 
-An attribute with a text-only value or no value (a **static attribute**) of an element that is not a custom element is set as a content attribute, with its name as written (which the HTML parser lowercases for an element in the HTML namespace) and its decoded text (or the empty String) as value, without ApplyAttribute, except for `class` and `style` attributes, a `value` attribute of a `textarea`, a `defaultValue` attribute of a `select` ([[ref:html.select.default-value]]), and attributes whose name is written exactly `autofocus`, `muted`, `defaultValue` or `defaultChecked`. Those are applied with ApplyAttribute. In particular, the alias table is not applied to other spellings of a static attribute: `defaultvalue="x"` creates a content attribute named `defaultvalue`.
+An attribute with a text-only value or no value (a **static attribute**) of an element that is not a custom element is set as a content attribute, with its name as written (which the HTML parser lowercases for an element in the HTML namespace) and its decoded text (or the empty String) as value, without ApplyAttribute, except for `class` and `style` attributes, a `value` attribute of a `textarea`, an attribute of a `select` whose name is an ASCII case-insensitive match for `defaultValue` (so `defaultvalue` too; [[ref:html.select.default-value]]), and attributes whose name is written exactly `autofocus`, `muted`, `defaultValue` or `defaultChecked`. Those are applied with ApplyAttribute. In particular, the alias table is not applied to other spellings of a static attribute: `defaultvalue="x"` creates a content attribute named `defaultvalue` (except on a `select`, as said above).
 
-- [[req:attr.runtime.static-name-exact]] A static attribute MUST be applied through the `autofocus`, `muted`, `defaultValue` or `defaultChecked` special cases only when its name is written exactly in that case; a static attribute with another spelling of these names (for example `defaultvalue="x"`) MUST be set as a content attribute of that name. A regular element with at least one spread attribute is handled by ApplySpreadAttributes ([[ref:sec-spread-attributes]]).
+- [[req:attr.runtime.static-name-exact]] A static attribute MUST be applied through the `autofocus`, `muted`, `defaultValue` or `defaultChecked` special cases only when its name is written exactly in that case; a static attribute with another spelling of these names (for example `defaultvalue="x"`) MUST be set as a content attribute of that name. The exception is a `select` element, on which a static attribute whose name is an ASCII case-insensitive match for `defaultValue` MUST be applied as a `defaultValue` attribute ([[ref:html.select.default-value]]) and not set as a content attribute. A regular element with at least one spread attribute is handled by ApplySpreadAttributes ([[ref:sec-spread-attributes]]).
 
 ### ApplyAttribute ( el, element, name, value ) {#sec-applyattribute}
 
@@ -62,7 +62,9 @@ ApplyAttribute(el, element, name, value)
 3. If element is a custom element, perform SetCustomElementData ([[ref:sec-custom-elements]]) and return.
 4. If name is `autofocus` and value is truthy, set el.autofocus to true and, in a microtask, call el.focus() if the document's active element is the body element. Return.
 5. If name is `muted`, set el.muted to value and return.
-6. If name is `value`, set el.value to value, or to the empty String if value is undefined or null (see also [[ref:sec-element-special-cases]] for `option`, `select` and `textarea`). Return.
+6. If name is `value`, then
+   a. If el is a `select` element, update its selection as defined in [[ref:sec-select-option-value]] ([[ref:html.select.value]], [[ref:html.select.multiple-value]], [[ref:html.select.multiple-nullish]], [[ref:html.select.multiple-invalid]]) and return; the `value` property of el is not set otherwise.
+   b. Set el.value to value, or to the empty String if value is undefined or null (see also [[ref:sec-element-special-cases]] for `option` and `textarea`). Return.
 7. If name is `checked`, set el.checked to value and return.
 8. If name is `selected`, then if value is truthy, add the attribute `selected` with the empty String as value if it is absent; otherwise remove the attribute `selected`. Return.
 9. If name is `defaultValue` or `defaultChecked`, then
@@ -82,6 +84,8 @@ ApplyAttribute(el, element, name, value)
 - [[req:attr.runtime.boolean]] An attribute whose value is not text-only and whose name is a boolean attribute name, on an HTML element that is not a custom element and has no spread attribute, MUST be present if and only if its value is truthy. In particular, `required={''}` produces no attribute, while the text-only `required=""` produces one ([[ref:attr.runtime.static]]). For an element with a spread attribute, see [[ref:attr.spread.boolean]] and [[ref:attr.spread.boolean-string]].
 - [[req:attr.runtime.property]] For an attribute whose name has a property setter on the element (for example `hidden`, `title`, `translate`, `draggable`, `spellcheck`) and whose value is not a String, the corresponding DOM property MUST be set to the value, so that the attribute reflects the property (for example `translate={false}` produces `translate="no"` and `hidden={false}` produces no attribute).
 - [[req:attr.runtime.case]] On an element that is neither an SVG nor a MathML element, attribute names MUST be ASCII-lowercased; on SVG and MathML elements the case MUST be preserved (`viewBox`).
+> NOTE: The HTML parser adjusts the case of some attribute names of SVG and MathML elements (for example `viewbox` becomes `viewBox`). Which name an attribute gets when it is written in another case than the adjusted one is implementation-defined (Annex E); conformance tests use the adjusted case.
+
 - [[req:attr.runtime.xlink]] An attribute whose name starts with `xlink:` MUST be set in the XLink namespace.
 - [[req:attr.runtime.update]] When the value of a reactive attribute changes, the attribute (or property) MUST be updated in the next `render` effect execution; an attribute whose evaluated value is unchanged (SameValue for the previous evaluated value) is not re-applied.
 - [[req:attr.runtime.value-property]] The `value` attribute of an `input` element MUST be applied to the `value` property (an `undefined` or `null` value sets it to the empty String); a static `value` attribute sets the `value` content attribute, and thereby the default value. A `value` attribute whose value is an expression MUST NOT set the `value` content attribute, so the `defaultValue` property is left unchanged.
@@ -118,25 +122,31 @@ ApplySpreadAttributes(el, element, previous)
    b. Else set next[a.name] to ? EvaluateAttributeValue(a.value).
 3. For each key k of previous that is not a key of next and does not start with `$$`, set next[k] to null.
 4. If next.class is truthy, set next.class to ToClassValue(next.class) ([[ref:sec-class-attribute]]).
-5. For each key k of next, in order, do
+5. If el is an `input` element and next has both a `type` key and a `value` key, then before the other keys: if next.type is not SameValue to previous.type (or it is undefined while el has a `type` attribute), apply it as in steps 6.k to 6.m below, and skip the key `type` in step 6.
+6. For each key k of next, in order, do
    a. Let v be next[k].
    b. If k is `class` or `style`, apply it as in [[ref:sec-class-attribute]] / [[ref:sec-style-attribute]] and continue.
    c. If v is SameValue to previous[k] (and v is not undefined while el still has the attribute k), continue.
    d. If k starts with `$$`, continue.
    e. If k starts with `on` in any case and is longer than two code points, then if k starts with exactly `on` it is an event handler ([[ref:sec-event-attributes]]); continue.
-   f. If k is `autofocus`, set el.autofocus according to v and continue.
-   g. If el is not a custom element and k is `value` and v is not undefined or null, set el.value to v (if it differs) and continue.
+   f. If k is `autofocus`, apply it as in step 4 of ApplyAttribute (when v is truthy, set el.autofocus to true and focus the element in a microtask if the document's active element is the body element) and continue.
+   g. If el is not a custom element and k is `value` and v is not undefined or null, set el.value to v (if it differs) and continue. For a `select` element, the selection is then determined by [[ref:html.select.spread]], which replaces the effect of this step.
    h. If el is an `option` element and k is `selected`, apply it as in step 8 of ApplyAttribute and continue.
    i. Let name be k, normalized as described above if el is in the HTML namespace.
    j. If el is an `option` element, k is `value` and v is undefined or null, set el.value to the empty String, remember the empty String as the option's value ([[ref:html.option.value]]), and continue. (This step is performed even when v is SameValue to previous[k].)
-   k. If v is undefined or null and el is not a custom element, remove the attribute k (for `value` and `checked` on an `input` element, keep the default value) and continue.
+   k. If v is undefined or null and el is not a custom element, then
+      i. If el is an `input` element and k is `value` (`checked`), remove the content attribute k while keeping the `defaultValue` (`defaultChecked`) property unchanged; then, if previous[k] is undefined, set the `value` (`checked`) property of el to its `defaultValue` (`defaultChecked`), and otherwise set it to the empty String (false).
+      ii. Else remove the attribute k.
+      iii. Continue.
    l. If name is `defaultValue` or `defaultChecked`, or if (el is a custom element or v is not a String) and el has a property setter named name, set the property name of el to v and continue.
    m. If v is not a function, call el.setAttribute(name, v).
-6. Return next.
+7. Return next.
 ```
 
 - [[req:attr.spread.merge]] The properties of a spread object MUST be applied as attributes; when several attributes or spread properties have the same name, the one that comes last in source order MUST win.
 - [[req:attr.spread.removed]] When a property disappears from the merged object on update, the corresponding attribute MUST be removed.
+- [[req:attr.spread.input-clear]] On an `input` element with a spread attribute, a `value` (`checked`) property of the merged object that is `undefined` or `null` MUST leave the `defaultValue` (`defaultChecked`) property unchanged, and MUST set the `value` property to the empty String (the `checked` property to false) when the previous merged object had a value for it that was not `undefined`, and to the default value (default checkedness) otherwise (step 6.k).
+- [[req:attr.spread.input-type-first]] On an `input` element with a spread attribute, when the merged object has both a `type` property and a `value` property, the `type` MUST be applied before the `value`, whatever their order in the merged object, so that the value is not sanitized according to the previous type (for example, a value with line feeds is kept when the type becomes `hidden`).
 - [[req:attr.spread.update]] When a spread expression depends on reactive state, the merged object MUST be recomputed and re-applied when that state changes.
 - [[req:attr.spread.boolean]] A spread property whose name is a boolean attribute name and whose value is a non-String MUST be applied through the property (so that `false` removes the attribute and `true` adds it).
 - [[req:attr.spread.boolean-string]] On an element with a spread attribute, a property of the merged object whose name is a boolean attribute name and whose value is a String, including the empty String, MUST make the attribute present; server rendering MUST output it as `name=""` when its value is the empty String. This also applies to the attributes of the element that are not spread attributes (for example `disabled=""`).

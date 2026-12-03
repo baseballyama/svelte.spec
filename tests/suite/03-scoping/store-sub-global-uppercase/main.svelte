@@ -1,4 +1,4 @@
-<script module>
+<script>
 	import { writable } from 'svelte/store';
 	globalThis.ScopingGlobalStore = writable('global');
 </script>

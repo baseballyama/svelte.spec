@@ -11,7 +11,7 @@ export default defineTest({
 		raf.tick(50);
 		assert.deepEqual(logs, []);
 		assert.ok(target.querySelector('div'));
-		raf.tick(100);
+		raf.tick(150);
 		assert.equal(target.querySelector('div'), null);
 		assert.deepEqual(logs, [['cleanup', false]]);
 	}

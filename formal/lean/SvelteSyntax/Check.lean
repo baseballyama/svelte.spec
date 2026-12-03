@@ -101,12 +101,14 @@ def checkReachable (g : Grammar) (s : Nat) (c : Certificate) : Bool :=
 section
 variable {g : Grammar} {ν : External → Bool}
 
+/-- Soundness of a step of the checker of the well-formedness conditions (sec-grammar-notation-well-formedness). -/
 theorem forallRules_spec {p : Nat → Expr → Bool} (h : forallRules g p = true) {n : Nat} {b : Expr}
     (hb : g.rules[n]? = some b) : p n b = true := by
   have hn := lt_of_getElem? hb
   have := List.all_eq_true.mp h n (List.mem_range.mpr hn)
   simpa [hb] using this
 
+/-- Soundness of a step of the checker of the well-formedness conditions (sec-grammar-notation-well-formedness). -/
 theorem nullableB_sound {N : List Nat}
     (hcl : ∀ n b, g.rules[n]? = some b → nullableB ν N b = true → N.contains n = true)
     {e : Expr} (h : Nullable g ν e) : nullableB ν N e = true := by
@@ -122,6 +124,7 @@ theorem nullableB_sound {N : List Nat}
   | opt | star | and | not => rfl
   | plus _ ih => exact ih
 
+/-- Soundness of a step of the checker of the well-formedness conditions (sec-grammar-notation-well-formedness). -/
 theorem firstCallsB_sound {N : List Nat}
     (hcl : ∀ n b, g.rules[n]? = some b → nullableB ν N b = true → N.contains n = true)
     {e : Expr} {m : Nat} (h : FirstCall g ν e m) : m ∈ firstCallsB ν N e := by
@@ -133,6 +136,7 @@ theorem firstCallsB_sound {N : List Nat}
   | choiceL _ ih => simp [firstCallsB, ih]
   | choiceR _ ih => simp [firstCallsB, ih]
 
+/-- Soundness of a step of the checker of the well-formedness conditions (sec-grammar-notation-well-formedness). -/
 theorem refsOkB_sound {e : Expr} (h : refsOkB g.rules.size e = true) : RefsDefined g e := by
   induction e with
   | ref n => simpa [refsOkB, RefsDefined] using h
@@ -142,6 +146,7 @@ theorem refsOkB_sound {e : Expr} (h : refsOkB g.rules.size e = true) : RefsDefin
     exact ⟨iha h.1, ihb h.2⟩
   | lit | cls | any | ext | backref => trivial
 
+/-- Soundness of a step of the checker of the well-formedness conditions (sec-grammar-notation-well-formedness). -/
 theorem repOkB_sound {N : List Nat}
     (hcl : ∀ n b, g.rules[n]? = some b → nullableB ν N b = true → N.contains n = true)
     {e : Expr} (h : repOkB ν N e = true) : NoNullableRep g ν e := by
@@ -199,6 +204,7 @@ theorem checkWellFormed_rank {c : Certificate} (h : checkWellFormed g ν c = tru
   have := List.all_eq_true.mp (each n b hb).2 m (firstCallsB_sound hcl hf)
   simpa using this
 
+/-- Soundness of a step of the checker of the well-formedness conditions (sec-grammar-notation-well-formedness). -/
 theorem refsB_sound {e : Expr} {n : Nat} (h : n ∈ refsB e) : Refers e n := by
   induction e with
   | ref k => simp [refsB] at h; subst h; exact .ref

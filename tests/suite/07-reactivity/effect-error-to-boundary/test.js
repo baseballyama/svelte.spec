@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ['reactivity.error.effect-boundary'],
+	spec: ['reactivity.error.effect-boundary', 'reactivity.inv.error-containment'],
 	description: 'An exception thrown by an effect is passed to the nearest error boundary that contains the effect',
 	kind: 'runtime',
 	modes: ['client', 'hydrate'],

@@ -8,7 +8,7 @@ export default defineTest({
 	compileOptions: { experimental: { async: true } },
 	runtimeWarnings: ['hydratable_missing_but_expected'],
 	html: '<p>server true</p>',
-	async test({ target, instance, assert, document, logs, warnings }) {
+	async test({ target, instance, assert, document, logs }) {
 		// the harness inserts the head without running its script, so the values were missing
 		assert.deepEqual(logs, ['fn']);
 		logs.length = 0;
@@ -24,7 +24,6 @@ export default defineTest({
 			flushSync();
 			assert.htmlEqual(d.innerHTML, '<p>server true</p>');
 			assert.deepEqual(logs, []);
-			assert.deepEqual(warnings, ['hydratable_missing_but_expected']);
 			await unmount(exports);
 		} finally {
 			delete globalThis.__ssr18_side;

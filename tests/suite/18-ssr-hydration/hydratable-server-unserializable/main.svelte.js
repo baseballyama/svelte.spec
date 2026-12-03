@@ -7,10 +7,10 @@ export async function run() {
 	const results = [];
 	for (const value of [1, () => {}, Symbol('s'), new Custom()]) {
 		try {
-			await render(App, { props: { value } });
-			results.push('ok');
+			const r = await render(App, { props: { value } });
+			results.push(r.body);
 		} catch {
-			results.push('failed');
+			results.push('render failed');
 		}
 	}
 	return results;

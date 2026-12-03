@@ -1,7 +1,13 @@
 import { defineTest } from '#harness';
 import { createHash } from 'node:crypto';
 
-const script_of = (head) => /<script([^>]*)>([\s\S]*)<\/script>/.exec(head);
+/** parses server output with the DOM, so that the serialization of the markup (quoting, attribute order) is not compared */
+const parse = (html) => {
+	const t = document.createElement('template');
+	t.innerHTML = html;
+	return t.content;
+};
+const script_of = (head) => parse(head).querySelector('script');
 
 export default defineTest({
 	spec: ['api.hydratable.csp.nonce', 'api.hydratable.csp.hash', 'api.hydratable.csp.none'],
@@ -11,18 +17,17 @@ export default defineTest({
 	compileOptions: { experimental: { async: true } },
 	async testServer({ module, assert }) {
 		const none = await module.run();
-		const [, attrs0] = script_of(none.head);
-		assert.equal(attrs0.trim(), '');
+		assert.equal(script_of(none.head).hasAttribute('nonce'), false);
 		assert.deepEqual(none.hashes.script, []);
 
 		const nonce = await module.run({ nonce: 'abc123' });
-		const [, attrs1] = script_of(nonce.head);
-		assert.equal(attrs1.trim(), 'nonce="abc123"');
+		assert.equal(script_of(nonce.head).getAttribute('nonce'), 'abc123');
 		assert.deepEqual(nonce.hashes.script, []);
 
 		const hash = await module.run({ hash: true });
-		const [, attrs2, text] = script_of(hash.head);
-		assert.equal(attrs2.trim(), '');
+		const script = script_of(hash.head);
+		assert.equal(script.hasAttribute('nonce'), false);
+		const text = script.textContent;
 		const expected = 'sha256-' + createHash('sha256').update(text, 'utf8').digest('base64');
 		assert.deepEqual(hash.hashes.script, [expected]);
 	}

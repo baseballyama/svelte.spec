@@ -8,7 +8,12 @@ export default defineTest({
 	compileOptions: { experimental: { async: true } },
 
 	async test({ assert, target, tick }) {
-		target.querySelector('button').click();
+		const [go, discard] = target.querySelectorAll('button');
+		go.click();
+		await tick();
+		assert.htmlEqual(target.querySelector('p').innerHTML, '1 0');
+		// discard the fork, so that no batch is left for later tests
+		discard.click();
 		await tick();
 		assert.htmlEqual(target.querySelector('p').innerHTML, '1 0');
 	}

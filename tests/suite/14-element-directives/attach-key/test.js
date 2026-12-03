@@ -10,5 +10,8 @@ export default defineTest({
 		target.querySelector('button').click();
 		flushSync();
 		assert.deepEqual(logs, [['attach', 'DIV'], 'cleanup']);
+	},
+	testServer({ assert, logs }) {
+		assert.deepEqual(logs, []);
 	}
 });

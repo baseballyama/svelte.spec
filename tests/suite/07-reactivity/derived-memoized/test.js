@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ['reactivity.derived.memo'],
+	spec: ['reactivity.derived.memo', 'reactivity.inv.memoization'],
 	description: 'A derived is evaluated at most once while none of its dependencies changes, even when read outside any reaction',
 	kind: 'runtime',
 	test({ target, assert, flushSync, logs }) {

@@ -7,7 +7,7 @@
 			target: el,
 			transformError: (error) => {
 				if (error.message === 'x') return Promise.reject(new Error('rejected by transformError'));
-				return error;
+				return new Error('T2 ' + error.message);
 			}
 		});
 	});

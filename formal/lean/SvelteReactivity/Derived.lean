@@ -140,10 +140,17 @@ def runProg (get : List (Dep V) → Sig → DSt V → DSt V × V) :
     let r := get acc s ds
     runProg get (k r.2) (record acc s (curVer σ r.1 s) r.2) r.1
 
+/-- Whether the new value `v` of derived `k` is equal to its value `o` by the derived's equality
+  function (step 2 of sec-setderivedvalue); a derived that never ran has no value to keep. -/
+def derSame (k : Nat) (v : V) : Option V → Bool
+  | some w => g.derEquals k v w
+  | none => false
+
 /-- CommitDependencies (sec-commitdependencies) followed by SetDerivedValue
   (sec-setderivedvalue) for derived `k`, whose run read `acc`; `stk` are the runs in
   progress around it. A new version is allocated only when the value is not equal to the
-  previous one (reactivity.version.derived-keeps-version). -/
+  previous one by the derived's equality function (step 2 of sec-setderivedvalue,
+  reactivity.version.derived-keeps-version); an equal value is not stored. -/
 def commitDer (stk : Stk) (k : Nat) (acc : List (Dep V)) (v : V) (ds : DSt V) : DSt V :=
   let old := sigs (ds.deps k)
   let new := sigs acc
@@ -152,7 +159,7 @@ def commitDer (stk : Stk) (k : Nat) (acc : List (Dep V)) (v : V) (ds : DSt V) : 
       let ds' := new.foldl (fun a s => if s ∈ old then a else addRx a s (.der k)) ds1
       old.foldl (fun a s => if s ∈ new then a else removeR g.variant (new :: stk) s (.der k) a) ds'
     else ds1
-  let ds3 := if ds2.val k = some v then ds2 else
+  let ds3 := if derSame g k v (ds2.val k) = true then ds2 else
     { ds2 with val := fset ds2.val k (some v), ver := fset ds2.ver k (ds2.wv + 1), wv := ds2.wv + 1 }
   { ds3 with status := fset ds3.status k (if ds3.conn k || acc.isEmpty then .clean else .maybeDirty),
              runs := fset ds3.runs k (ds3.runs k + 1) }

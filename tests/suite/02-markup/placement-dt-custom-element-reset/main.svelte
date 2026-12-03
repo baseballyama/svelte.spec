@@ -1,0 +1,9 @@
+<dl>
+	<dt>valid</dt>
+	<dd>
+		<foo-bar>
+			<dt>valid</dt>
+			<dd>valid</dd>
+		</foo-bar>
+	</dd>
+</dl>

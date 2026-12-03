@@ -8,9 +8,10 @@ export default defineTest({
 		assert.equal(target.querySelector('p').style.getPropertyValue('--label'), '"A&B" <x>');
 	},
 	testServer({ html, assert }) {
-		assert.ok(!html.includes('"A&B"'));
 		const template = document.createElement('template');
 		template.innerHTML = html;
+		// the value cannot break out of the attribute: the p has only its style attribute
+		assert.deepEqual([...template.content.querySelector('p').attributes].map((a) => a.name), ['style']);
 		assert.equal(template.content.querySelector('p').style.getPropertyValue('--label'), '"A&B" <x>');
 	}
 });

@@ -40,25 +40,59 @@ structure St (V : Type) where
   td : Nat → Option (Eff V)
   /-- Whether a flush is in progress (FlushBatch, sec-flushbatch): TeardownView is not null. -/
   flushing : Bool
-  /-- The sources when the batch being processed (or, outside a flush, the pending batch)
-    started: its [[Previous]] entries are the values here of the sources whose version has
-    changed since (sec-recordpreviousvalue). -/
-  bsnap : Src V
-  /-- While the user effects of a batch run (steps 7 to 9 of sec-processbatch), the sources
-    when the next batch started: writes go to that batch. -/
-  nsnap : Option (Src V)
-  /-- TeardownWrite (sec-teardownwrite): the version that a source had when a teardown wrote it.
-    The entry of the source is out of TeardownView while the source keeps this version
-    (RecordPreviousValue puts it back at the next write, step 3 of sec-recordpreviousvalue). -/
-  tdrop : Nat → Option Nat
+  /-- [[Previous]] of CurrentBatch, the batch that receives writes (sec-reactivity-batches): for
+    each source written by the batch, its value and version before the batch's first write to it
+    (step 1 of sec-recordpreviousvalue). Empty when there is no current batch. -/
+  prev : Nat → Option (V × Nat)
+  /-- The entries of TeardownView (sec-teardown-view) during a flush: initialized from the
+    [[Previous]] of the batch that the flush starts with (step 1 of sec-flushbatch), set again by
+    each write of a batch (step 3 of sec-recordpreviousvalue), removed by TeardownWrite
+    (sec-teardownwrite), and pruned when the next batch starts (step 12 of sec-processbatch). -/
+  tview : Nat → Option (V × Nat)
+  /-- Whether ScheduleEffect has appended an effect to the [[Scheduled]] of the batch since the
+    current traversal started (sec-scheduleeffect): step 5 of sec-processbatch then traverses the
+    tree again before the user effects run. -/
+  again : Bool
+  /-- Whether the flush is between two traversals of one batch (step 5 of sec-processbatch): the
+    last traversal scheduled effects in the batch, so the next step of the flush traverses the tree
+    again before the user effects of the batch run. -/
+  mid : Bool
+  /-- Whether an exception is propagating (an abrupt completion, sec-reactivity-errors): the run of
+    an effect threw and no error boundary has handled the exception yet. The operations in
+    progress do nothing more until the operation that performed the flush, or the operation outside
+    a flush, ends with the exception. -/
+  exc : Bool
+  /-- Instrumentation (not in the spec): the effects whose last run threw an exception (and that
+    have not completed a run since, nor been created again). Such an effect is clean with the
+    dependencies that its run read before the exception (step 8 of sec-updatereaction: no
+    self-invalidation, no check of the versions), so it can have read a value that is no longer
+    current, also when an error boundary handled the exception and the effect survived. The
+    theorems leave these effects out. This is broader than the exclusions of
+    reactivity.inv.no-lost-updates, which leave out only an effect that has not run since an
+    exception escaped a flush: the requirement does not hold for the algorithm of
+    sec-updatereaction there (Annex D.1, the example `lostAfterError`). The model never reads it. -/
+  failed : List Nat
   /-- Instrumentation (not in the spec): the lifecycle events of the effects, in order. -/
   ev : List Event
-  /-- Instrumentation (not in the spec): the effects of the batch that a flush stopped by the
-    round limit dropped (step 3.b of sec-flushbatch, reactivity.error.effect-no-boundary-ends-flush)
-    and that have not been visited since: a round of a later flush visits every effect, and
-    ResumeOwnedEffects runs one. The model never reads it; the theorems exclude these effects, as
+  /-- Instrumentation (not in the spec): the effects of the batch that a flush dropped (step 3.b
+    of sec-flushbatch, reactivity.error.effect-no-boundary-ends-flush), because the round limit
+    stopped it or because an exception that no error boundary handled ended it, and that have
+    not been visited since: a round of a later flush visits every effect, and ResumeOwnedEffects
+    runs one. The model never reads it; the theorems exclude these effects, as
     reactivity.inv.no-lost-updates does. -/
   held : List Nat
+  /-- For each effect, how many times its [[Children]] list has been emptied: by
+    DestroyEffectChildren (step 2 of sec-destroyeffect, step 3 of sec-runeffect, step 1.f of
+    sec-suspendownedeffects, the destruction of the content of an error boundary) or by step 3 of
+    RunEffect for a block effect. With `born`, it gives the [[Parent]] of a root effect, which
+    step 2.b of sec-destroyeffectchildren sets to null. -/
+  kidsGen : Nat → Nat
+  /-- For each effect, the value of `kidsGen` when it was created (sec-createeffect). A root
+    effect `c` whose parent `p` has `kidsGen p ≠ born c p` was left in place by
+    DestroyEffectChildren of `p`: its [[Parent]] is null (step 2.b of
+    sec-destroyeffectchildren), so InvokeErrorBoundary stops at it (step 2.b of
+    sec-invokeerrorboundary). -/
+  born : Nat → Nat → Nat
 
 variable {V : Type} [Inhabited V] [DecidableEq V]
 
@@ -119,14 +153,27 @@ def mark (st : St V) (s : Sig) : St V :=
     sched := st.sched ++ (List.range g.nEff).filter
       (fun e => affEff st s e && decide (st.effStatus e ≠ .dirty)) }
 
+/-- Step 1 of RecordPreviousValue (sec-recordpreviousvalue) for source `i`, before a write:
+  [[Previous]] of the current batch records the value and version of `i` if it has no entry. -/
+def recPrev (st : St V) (i : Nat) : Nat → Option (V × Nat) :=
+  if st.prev i = none then fset st.prev i (some (st.src.val i, st.src.ver i)) else st.prev
+
+/-- Step 3 of RecordPreviousValue (sec-recordpreviousvalue): during a flush, the entry of
+  TeardownView for `i` becomes the entry of [[Previous]]. (In a teardown, step 2 replaces it by
+  TeardownWrite, which `runTd` performs after the write.) -/
+def recView (st : St V) (i : Nat) : Nat → Option (V × Nat) :=
+  if st.flushing = true then fset st.tview i (recPrev st i i) else st.tview
+
 /-- Set(source, value) = InternalSet(source, value, user) (sec-set, sec-internalset):
-  an equal value is not a change; otherwise the source gets the value and a new version
-  (sec-newversion), and its reactions are marked. -/
+  a value that the source's equality function finds equal to the current one is not a change
+  (step 1; the source keeps its value); otherwise RecordPreviousValue (step 4,
+  sec-recordpreviousvalue), the source gets the value and a new version (step 5,
+  sec-newversion), and its reactions are marked (step 7). -/
 def set (st : St V) (i : Nat) (v : V) : St V :=
-  if v = st.src.val i then st else
+  if g.srcEquals i v (st.src.val i) = true then st else
   let w := st.ds.wv + 1
-  mark g { st with src := ⟨fset st.src.val i v, fset st.src.ver i w⟩, ds := { st.ds with wv := w } }
-    (.src i)
+  mark g { st with src := ⟨fset st.src.val i v, fset st.src.ver i w⟩, ds := { st.ds with wv := w },
+                   prev := recPrev st i, tview := recView st i } (.src i)
 
 /-- Step 4.b of IsDirty for an effect: check dependencies in order, bringing each
   derived up to date with UpdateDerived. -/
@@ -181,17 +228,22 @@ def execEff (e : Nat) : Eff V → List (Dep V) → List Nat → St V → St V ×
     execEff e (k r.2) (record acc s (curVer st.src r.1 s) r.2) ws { st with ds := r.1 }
   | .write i v next, acc, ws, st =>
     let st' := set g st i v
-    let ws' := if v ≠ st.src.val i ∧ st'.effStatus e = .clean then ws ++ [i] else ws
+    let ws' := if ¬ g.srcEquals i v (st.src.val i) = true ∧ st'.effStatus e = .clean then ws ++ [i] else ws
     execEff e next acc ws' st'
   | .readU s k, acc, ws, st =>
     let r := getU g st.src [sigs acc] s st.ds
     execEff e (k r.2) acc ws { st with ds := r.1 }
+  | .throw, acc, ws, st => ({ st with exc := true }, acc, ws)
 
-/-- ScheduleEffect(effect, status) (sec-scheduleeffect), steps 5-6. -/
+/-- ScheduleEffect(effect, status) (sec-scheduleeffect), steps 5-6. During the traversal of a
+  batch (the only time the model calls it during a flush, from steps 7.c and 7.d of
+  sec-updatereaction), the batch receiving the effect is the one being processed, so step 5 of
+  sec-processbatch traverses the tree again (`again`). -/
 def scheduleEffect (st : St V) (e : Nat) (status : Status) : St V :=
   { st with
     effStatus := fset st.effStatus e (if st.effStatus e = .dirty then .dirty else status)
-    sched := st.sched ++ [e] }
+    sched := st.sched ++ [e]
+    again := true }
 
 /-- One step of ScheduleSelfInvalidation (sec-scheduleselfinvalidation) for a source `i` that
   the run of effect `e` wrote, with ReachSelfInvalidation (sec-reachselfinvalidation) in
@@ -237,6 +289,24 @@ def commitEff (e : Nat) (acc : List (Dep V)) (st : St V) : St V :=
   { st with ds := linkEff g e (sigs (st.effDeps e)) (sigs acc) st.ds,
             effDeps := fset st.effDeps e (commitVers g acc st), effRan := fset st.effRan e true }
 
+/-- Step 8 of UpdateReaction (sec-updatereaction) for effect `e`, whose run read `acc` and threw:
+  CommitDependencies records the reads made before the exception (steps 8.c and 8.d); [[HasRun]]
+  is not set (step 7.a is for a normal completion only), and there is no self-invalidation and no
+  check of the versions (steps 7.c and 7.d). The model commits before HandleError, which RunEffect
+  (`runEffect`) performs after the run, while step 8 performs HandleError (8.b) first and then
+  CommitDependencies (8.c, 8.d). The two orders give the same state unless HandleError destroys the
+  effect itself (an error boundary that destroys its content, the effect included):
+  then step 1 of CommitDependencies does nothing and the destroyed effect keeps the [[Deps]] of its
+  previous run, while here it has those of the failed run, and DestroyEffect removes it from their
+  [[Reactions]]. In that case [[Connected]] can also differ: in the specification the run is still
+  in progress while HandleError destroys the effect, so RemoveReaction (step 2 of
+  sec-removereaction) keeps connected the deriveds that the run read, while here no run is in
+  progress and they may be disconnected (with the status of step 2.c). This is a static reading
+  of the two orders, not a theorem (Annex D.1 lists it). -/
+def commitAbrupt (e : Nat) (acc : List (Dep V)) (st : St V) : St V :=
+  { st with ds := linkEff g e (sigs (st.effDeps e)) (sigs acc) st.ds,
+            effDeps := fset st.effDeps e (commitVers g acc st) }
+
 /-- Step 7.c of UpdateReaction (sec-updatereaction): ScheduleSelfInvalidation
   (sec-scheduleselfinvalidation), if the effect is still clean and its run read and wrote
   signals. -/
@@ -254,13 +324,19 @@ def runStart (e : Nat) (st : St V) : St V := { st with effStatus := fset st.effS
 
 /-- Steps 5 and 6 of RunEffect (sec-runeffect) for effect `e`: set it clean (step 5), then
   UpdateReaction: run its function, commit its dependencies (7.b), schedule it again if it
-  invalidated itself (7.c) or if a dependency it recorded changed after it was read (7.d).
+  invalidated itself (7.c) or if a dependency it recorded changed after it was read (7.d); if the
+  function threw, commit the dependencies read before the exception (step 8), which keeps
+  propagating (`exc`).
   The whole of RunEffect, with the children and the teardown, is `runEffect`
   (`Lifecycle.lean`). -/
 def runEff (e : Nat) (st : St V) : St V :=
   let r : St V × List (Dep V) × List Nat := execEff g e (g.eff e) [] [] (runStart e st)
+  if r.1.exc = true then
+    let st4 := commitAbrupt g e r.2.1 r.1
+    { st4 with log := st4.log ++ [e], failed := st4.failed ++ [e] }
+  else
   let st4 := recheck e (selfInvalIf e r.2.1 r.2.2 (commitEff g e r.2.1 r.1))
-  { st4 with log := st4.log ++ [e] }
+  { st4 with log := st4.log ++ [e], failed := st4.failed.filter (· ≠ e) }
 
 end ops
 

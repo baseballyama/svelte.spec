@@ -1,5 +1,13 @@
-<svelte:window onclick={() => console.log('window')} />
-<svelte:document onclick={() => console.log('document')} />
-<svelte:body onclick={() => console.log('body')} />
+<script>
+	import { hydrate, unmount, flushSync } from 'svelte';
+	import Self from './main.svelte';
+	let { listen = false } = $props();
+	const log = (m) => listen && console.log(m);
+	export const api = { hydrate, unmount, flushSync, Self };
+</script>
 
-<p>{@html '<p>invalid</p>'}</p>
+<svelte:window onclick={() => log('window')} />
+<svelte:document onclick={() => log('document')} />
+<svelte:body onclick={() => log('body')} />
+
+<p>content</p>

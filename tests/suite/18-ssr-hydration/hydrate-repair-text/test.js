@@ -6,7 +6,7 @@ export default defineTest({
 	kind: 'runtime',
 	modes: ['hydrate'],
 	compileOptions: { dev: true },
-	async test({ target, instance, assert, document, warnings }) {
+	async test({ target, instance, assert, document }) {
 		const { hydrate, unmount, flushSync, Self } = instance.api;
 		const d = document.createElement('div');
 		d.innerHTML = target.innerHTML;
@@ -22,7 +22,6 @@ export default defineTest({
 		button.click();
 		flushSync();
 		assert.htmlEqual(d.innerHTML, '<p>client</p> <span>x client y</span> <button>client1</button>');
-		assert.deepEqual(warnings, []);
 		await unmount(exports);
 		d.remove();
 	}

@@ -1,5 +1,12 @@
 import { defineTest } from '#harness';
 
+/** parses server output with the DOM, so that the serialization of the markup (quoting, attribute order) is not compared */
+const parse = (html) => {
+	const t = document.createElement('template');
+	t.innerHTML = html;
+	return t.content;
+};
+
 export default defineTest({
 	spec: ['api.hydratable.server.value', 'api.hydratable.server.same-key', 'api.hydratable.server.script', 'api.hydratable.client.transferred'],
 	description: 'Falsy hydratable values (undefined, null, 0, the empty string under the empty key, false, NaN) are entries like any other: a later call with a key whose value is undefined returns undefined, the head starts with the script, and a hydrating client receives each value without calling fn (server and hydrate: the hydrate mode runs the script of the head itself)',
@@ -12,7 +19,9 @@ export default defineTest({
 	runtimeWarnings: { hydrate: ['hydratable_missing_but_expected', 'hydratable_missing_but_expected', 'hydratable_missing_but_expected', 'hydratable_missing_but_expected', 'hydratable_missing_but_expected', 'hydratable_missing_but_expected', 'hydratable_missing_but_expected'] },
 	testServer({ head, assert, logs }) {
 		assert.deepEqual(logs, ['fn undef', 'fn nul', 'fn zero', 'fn empty-key', 'fn no', 'fn nan']);
-		assert.ok(head.trim().startsWith('<script>'));
+		const parsed = parse(head);
+		assert.equal(parsed.firstElementChild?.tagName, 'SCRIPT');
+		assert.equal(parsed.querySelectorAll('script').length, 1);
 	},
 	async test({ target, instance, assert, document, logs }) {
 		logs.length = 0;

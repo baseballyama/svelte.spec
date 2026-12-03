@@ -8,8 +8,9 @@
 			try {
 				fn();
 				return 'ok';
-			} catch (e) {
-				return /state_unsafe_mutation/.test(/** @type {Error} */ (e).message) ? 'unsafe' : String(e);
+			} catch {
+				// any error: the code is checked by unsafe-mutation-code-params
+				return 'unsafe';
 			}
 		});
 		return result;

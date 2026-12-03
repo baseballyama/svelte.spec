@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ['reactivity.effect.resume'],
+	spec: ['reactivity.effect.resume', 'reactivity.inv.no-lost-updates', 'reactivity.inv.inert-resume'],
 	description: 'When a paused subtree is resumed, its effects whose dependencies changed while paused are scheduled and re-run',
 	kind: 'runtime',
 	modes: ['client', 'hydrate'],

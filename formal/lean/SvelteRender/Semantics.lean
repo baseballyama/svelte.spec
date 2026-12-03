@@ -18,10 +18,10 @@
   syntax inside an induction on the bound.
 
   JavaScript evaluation is the argument `C : RCtx V`. Every expression is evaluated again by an
-  update. This is the value that the spec's effects would see only under the assumption that
-  the runtime re-runs every effect whose value may have changed (complete dependency tracking),
-  which this library does not prove; see "Fine-grained effects" in the simplifications of
-  Annex D.6.
+  update. With the evaluations answered by the effects of the reactivity model (`effCtx`,
+  `SvelteRender/Reactive.lean`), each evaluation is the output of the effect that evaluates the
+  expression at its last run, so `update` also describes the runtime's fine-grained updates
+  (`dom_after_flush`, sec-annex-d-render-reactive).
   See spec/93-annex-d-formal/06-render.md.
 -/
 import SvelteRender.Attrs

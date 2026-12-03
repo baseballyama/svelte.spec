@@ -39,6 +39,8 @@ The client runtime semantics of this specification, including those of `mount` a
 
 > NOTE: In an XML document, the `tagName` of an element in the HTML namespace is not converted to upper case, and markup is parsed by the XML parser. The reference decides once, when its client runtime module is evaluated, whether `globalThis.document.contentType` contains `xml`; if it does, the runtime compares element names in lower case. The reference also writes the comments of its templates in a form that is well-formed XML. Its own test suite `runtime-xhtml` exercises this mode.
 
+- [[req:api.mount.other-document]] The target of `mount` MAY be a node of an HTML document other than the global `document`, such as the document of an `iframe` or one created by `document.implementation.createHTMLDocument()`. The nodes of the instance MUST then be in the node document of the target, and the instance MUST behave as in the global document: its event handlers run, and changes of its state update its DOM. The injection of CSS into such a document is specified by [[ref:css.injected.other-document]].
+
 ## Additional requirements on mount and unmount {#sec-imperative-api-mount}
 
 The basic behavior of `mount` and `unmount` is specified by [[ref:sec-component-mount]]. In addition:

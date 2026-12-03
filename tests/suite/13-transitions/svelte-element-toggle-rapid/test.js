@@ -2,8 +2,8 @@ import { defineTest } from '#harness';
 
 // ported from svelte/tests/runtime-legacy/samples/component-transition
 export default defineTest({
-	spec: ['transition.svelte-element.toggle', 'transition.reverse.outro-to-intro', 'transition.reverse.intro-to-outro'],
-	description: 'Toggling the tag of a svelte:element between a name and null several times in one task keeps at most one element, which is removed after its outro when the tag ends up null',
+	spec: ['transition.svelte-element.toggle'],
+	description: 'Toggling the tag of a svelte:element between a name and null several times in one task renders only the final value (no reversal happens), keeps at most one element, which is removed after its outro when the tag ends up null',
 	kind: 'runtime',
 	ssrHtml: '<button>toggle</button><section><div>CONTENT</div></section>',
 

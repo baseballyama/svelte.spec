@@ -2,9 +2,8 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ["const.lazy"],
-	description: "The initializer of a const tag read several times is evaluated once per change of its dependencies (client)",
+	description: "The initializer of a const tag read several times is evaluated once per change of its dependencies",
 	kind: "runtime",
-	modes: ["client", "hydrate"],
 	html: "<button>inc</button><p>2 2 2</p>",
 
 	test({ target, assert, flushSync, logs }) {

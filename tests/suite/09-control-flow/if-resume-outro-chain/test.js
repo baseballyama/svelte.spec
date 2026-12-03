@@ -15,11 +15,16 @@ export default defineTest({
 		flushSync();
 		raf.tick(30);
 		assert.equal(first.isConnected, true);
+		const middle = [...div.querySelectorAll('p')].find((p) => p.textContent === 'one');
+		assert.ok(middle, 'the branch selected in between is created');
 
 		zero.click();
 		flushSync();
+		raf.tick(60);
+		assert.equal(middle.isConnected, true, 'the branch selected in between stays while its outro runs');
 		raf.tick(300);
 		assert.equal(div.querySelectorAll('p').length, 1);
 		assert.equal(div.querySelector('p'), first);
+		assert.equal(middle.isConnected, false);
 	}
 });

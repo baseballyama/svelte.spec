@@ -323,8 +323,8 @@ theorem nodeFrags_env (st : JsStatic) (env : Env) (anc : List Anc) (n : Node) :
 theorem fragOccs_env (st : JsStatic) (c : Component) :
     ∀ f ∈ fragOccs st c,
       (f.place = .moduleScript ∧ f.env = moduleEnv c) ∨
-      (f.place = .instanceScript ∧ f.env = instanceEnv c) ∨
-      (f.place = .template ∧ ∃ pre, pre ≠ [] ∧ f.env = pre ++ instanceScopeEnv c) := by
+      (f.place = .instanceScript ∧ f.env = instanceEnv st c) ∨
+      (f.place = .template ∧ ∃ pre, pre ≠ [] ∧ f.env = pre ++ instanceScopeEnv st c) := by
   intro f hf
   simp only [fragOccs, List.mem_append, List.mem_map, List.mem_flatMap] at hf
   rcases hf with (⟨it, _, rfl⟩ | ⟨it, _, rfl⟩) | ⟨v, hv, n, _, hf⟩
@@ -334,7 +334,7 @@ theorem fragOccs_env (st : JsStatic) (c : Component) :
     obtain ⟨hp, he⟩ := nodeFrags_env st v.env v.ancestors n f hf
     obtain ⟨pre, hpre⟩ := fragVisits_env st c v hv
     refine ⟨hp, ?_⟩
-    have hr : rootEnv st c = rootFrame st c :: instanceScopeEnv c := rfl
+    have hr : rootEnv st c = rootFrame st c :: instanceScopeEnv st c := rfl
     rcases he with he | ⟨fr, he⟩
     · exact ⟨pre ++ [rootFrame st c], by simp, by rw [he, hpre, hr]; simp⟩
     · exact ⟨fr :: pre ++ [rootFrame st c], by simp, by rw [he, hpre, hr]; simp⟩
@@ -345,8 +345,8 @@ theorem fragOccs_env (st : JsStatic) (c : Component) :
     declaration shadows them. -/
 theorem template_resolve (st : JsStatic) (c : Component) (f : FragOcc) (hf : f ∈ fragOccs st c)
     (hp : f.place = .template) :
-    ∃ pre, pre ≠ [] ∧ f.env = pre ++ instanceScopeEnv c ∧
-      ∀ n, (∀ fr ∈ pre, fr.lookup n = none) → resolve f.env n = resolve (instanceScopeEnv c) n := by
+    ∃ pre, pre ≠ [] ∧ f.env = pre ++ instanceScopeEnv st c ∧
+      ∀ n, (∀ fr ∈ pre, fr.lookup n = none) → resolve f.env n = resolve (instanceScopeEnv st c) n := by
   rcases fragOccs_env st c f hf with ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, pre, hne, he⟩
   · rw [hp] at h; cases h
   · rw [hp] at h; cases h
@@ -376,7 +376,7 @@ theorem determineMode_runes_iff (syn : JsSyntax) (st : JsStatic) (o : CheckOptio
     determineMode syn st o c = .runes ↔
       effectiveRunes syn o c = some true ∨
       (effectiveRunes syn o c = none ∧
-        (hasTopLevelAwait syn st c = true ∨ ∃ r ∈ refOccs syn st c, r.isFreeRune syn c = true)) := by
+        (hasTopLevelAwait syn st c = true ∨ ∃ r ∈ refOccs syn st c, r.isFreeRune syn st c = true)) := by
   unfold determineMode
   cases h : effectiveRunes syn o c with
   | some v => cases v <;> simp
@@ -422,47 +422,48 @@ theorem checkDeclaredName_plain (f : DeclForm) (n : String) (hs : n.startsWith "
 /-! ## Store subscriptions (sec-isstoresubscription) -/
 
 /-- store.sub.runes-false: with `runes: false`, every dollar reference is a store subscription. -/
-theorem isStoreSubscription_runes_false (syn : JsSyntax) (o : CheckOptions) (c : Component)
+theorem isStoreSubscription_runes_false (syn : JsSyntax) (st : JsStatic) (o : CheckOptions) (c : Component)
     (n : String) (h : effectiveRunes syn o c = some false) :
-    isStoreSubscription syn o c n = true := by
+    isStoreSubscription syn st o c n = true := by
   simp [isStoreSubscription, h]
 
 /-- IsStoreSubscription step 3: a dollar reference whose name is not a rune name is a store
     subscription (store.sub.declared-store, store.sub.global). -/
-theorem isStoreSubscription_not_rune (syn : JsSyntax) (o : CheckOptions) (c : Component)
+theorem isStoreSubscription_not_rune (syn : JsSyntax) (st : JsStatic) (o : CheckOptions) (c : Component)
     (n : String) (h : isBaseRuneName n = false) :
-    isStoreSubscription syn o c n = true := by
+    isStoreSubscription syn st o c n = true := by
   simp [isStoreSubscription, h]
 
 /-- store.sub.rune-name-undeclared: when the runes option is not false, a rune name whose store
     name is not declared at the top level is not a store subscription (it is a rune reference). -/
-theorem isStoreSubscription_undeclared (syn : JsSyntax) (o : CheckOptions) (c : Component)
+theorem isStoreSubscription_undeclared (syn : JsSyntax) (st : JsStatic) (o : CheckOptions) (c : Component)
     (n : String) (hr : effectiveRunes syn o c ≠ some false) (hn : isBaseRuneName n = true)
-    (hd : resolve (instanceScopeEnv c) (dropChars n 1) = none) :
-    isStoreSubscription syn o c n = false := by
+    (hd : resolve (instanceScopeEnv st c) (dropChars n 1) = none) :
+    isStoreSubscription syn st o c n = false := by
   simp [isStoreSubscription, hr, hn, hd]
 
 /-- The scope chain of the instance scope resolves in the instance frame, then in the module frame
     (sec-resolvebinding, scope.instance-scope). -/
-theorem resolve_instanceScopeEnv (c : Component) (s : String) :
-    resolve (instanceScopeEnv c) s = ((instanceFrame c).lookup s <|> (moduleFrame c).lookup s) := by
+theorem resolve_instanceScopeEnv (st : JsStatic) (c : Component) (s : String) :
+    resolve (instanceScopeEnv st c) s =
+      ((instanceFrame st c).lookup s <|> (moduleFrame c).lookup s) := by
   simp only [instanceScopeEnv, resolve]
-  cases (instanceFrame c).lookup s <;> cases (moduleFrame c).lookup s <;> rfl
+  cases (instanceFrame st c).lookup s <;> cases (moduleFrame c).lookup s <;> rfl
 
 /-- IsStoreSubscriptionCandidate (sec-isstoresubscriptioncandidate), which DetermineComponentMode
     uses before the mode is known, agrees with IsStoreSubscription (sec-isstoresubscription) for
     every rune name when the runes option is not false: the two algorithms of the specification
     classify a dollar reference with a rune name in the same way. -/
-theorem isStoreSubscription_eq_candidate (syn : JsSyntax) (o : CheckOptions) (c : Component)
+theorem isStoreSubscription_eq_candidate (syn : JsSyntax) (st : JsStatic) (o : CheckOptions) (c : Component)
     (n : String) (hr : effectiveRunes syn o c ≠ some false) (hn : isBaseRuneName n = true) :
-    isStoreSubscription syn o c n = isStoreCandidate syn c n := by
+    isStoreSubscription syn st o c n = isStoreCandidate syn st c n := by
   unfold isStoreSubscription isStoreCandidate
   have hr' : (effectiveRunes syn o c == some false) = false := by
     cases h : effectiveRunes syn o c with
     | none => rfl
     | some v => cases v <;> simp_all
   simp only [hr', hn, Bool.false_eq_true, ↓reduceIte, Bool.not_true, resolve_instanceScopeEnv]
-  cases (instanceFrame c).lookup (dropChars n 1) <|> (moduleFrame c).lookup (dropChars n 1) with
+  cases (instanceFrame st c).lookup (dropChars n 1) <|> (moduleFrame c).lookup (dropChars n 1) with
   | none => rfl
   | some d =>
     simp only
@@ -483,7 +484,7 @@ theorem isStoreSubscription_eq_candidate (syn : JsSyntax) (o : CheckOptions) (c 
     (mode.rune-reference). -/
 theorem legacy_dollar_isStoreSub (syn : JsSyntax) (st : JsStatic) (o : CheckOptions) (c : Component)
     (r : RefOcc) (hm : determineMode syn st o c = .legacy) (hr : r ∈ refOccs syn st c)
-    (hd : r.isDollar = true) : r.isStoreSub syn o c = true := by
+    (hd : r.isDollar = true) : r.isStoreSub syn st o c = true := by
   unfold RefOcc.isStoreSub
   rw [hd, Bool.true_and]
   cases he : effectiveRunes syn o c with
@@ -492,16 +493,16 @@ theorem legacy_dollar_isStoreSub (syn : JsSyntax) (st : JsStatic) (o : CheckOpti
     · simp [isStoreSubscription, he]
     · simp [determineMode, he] at hm
   | none =>
-    have hfree : r.isFreeRune syn c = false := by
+    have hfree : r.isFreeRune syn st c = false := by
       simp only [determineMode, he] at hm
-      cases hf : r.isFreeRune syn c
+      cases hf : r.isFreeRune syn st c
       · rfl
-      · have : (refOccs syn st c).any (·.isFreeRune syn c) = true :=
+      · have : (refOccs syn st c).any (·.isFreeRune syn st c) = true :=
           List.any_eq_true.mpr ⟨r, hr, hf⟩
         simp [this] at hm
     cases hb : isBaseRuneName r.name
     · simp [isStoreSubscription, hb]
-    · rw [isStoreSubscription_eq_candidate syn o c r.name (by simp [he]) hb]
+    · rw [isStoreSubscription_eq_candidate syn st o c r.name (by simp [he]) hb]
       have hnone : r.binding.isNone = true := by
         simp only [RefOcc.isDollar, Bool.and_eq_true] at hd
         exact hd.2
@@ -549,38 +550,44 @@ theorem placementCode_constTag (x : Ctx) (f : FragOcc) (ru : Rune) (hf : f.role 
     diagnostics, unless the rune's spread check or argument check precedes it
     (props.early.spread-precedence, host.early.arguments). -/
 theorem runeDiags_call (x : Ctx) (r : RefOcc) (ru : Rune) (spread : List Bool) (opt aw : Bool)
-    (l : Bool) (p : RefParent) (c : Code)
-    (hsite : x.st.site r.ref.span = ⟨[.callee spread opt aw], p, l⟩)
+    (l l₁ : Bool) (p : RefParent) (c : Code)
+    (hsite : x.st.site r.ref.span = ⟨[.callee spread opt aw], p, l, l₁⟩)
     (hname : Rune.ofName? r.name = some ru) (hsp : Ctx.spreadPrecedes ru = false)
     (hh : ru ≠ .host) (hc : x.placementCode r.occ ru p = some c) :
     diag c r.ref.span ∈ x.runeDiags r := by
   have hh' : (ru == Rune.host) = false := by revert hh; cases ru <;> decide
   simp [Ctx.runeDiags, hsite, Ctx.runeDiags.walk, Ctx.callDiags, hname, hsp, hh', hc]
 
-/-- A diagnostic of the rune checks is a diagnostic of `check`. -/
+/-- An error is never suppressed by a `svelte-ignore` comment (markup.ignore.suppress applies to
+    warnings only). -/
+theorem suppressed_error (x : Ctx) (d : Diagnostic) (h : d.severity = .error) :
+    x.suppressed d = false := by
+  simp [Ctx.suppressed, h]
+
+/-- An error of the rune checks is a diagnostic of `check`. -/
 theorem mem_check_of_checkRunes {syn : JsSyntax} {st : JsStatic} {o : CheckOptions}
-    {c : Component} {d : Diagnostic} (h : d ∈ (mkCtx syn st o c).checkRunes) :
-    d ∈ check syn st o c := by
-  simp [check, h]
+    {c : Component} {d : Diagnostic} (h : d ∈ (mkCtx syn st o c).checkRunes)
+    (he : d.severity = .error) : d ∈ check syn st o c := by
+  simp [check, Ctx.base, h, suppressed_error _ d he]
 
 /-- state.placement.const-tag, end to end: in runes mode, `check` rejects a component in which a
     `$state(...)` or `$derived(...)` call is the initializer of a `{@const}` tag
     (`{@const x = $state(0)}`) with `state_invalid_placement`. -/
 theorem check_constTag_state (syn : JsSyntax) (st : JsStatic) (o : CheckOptions) (c : Component)
-    (r : RefOcc) (spread : List Bool) (opt aw l : Bool)
+    (r : RefOcc) (spread : List Bool) (opt aw l l₁ : Bool)
     (hr : r ∈ refOccs syn st c) (hm : determineMode syn st o c = .runes)
-    (hrune : r.isRune syn o c = true) (hname : r.name = "$state" ∨ r.name = "$derived")
+    (hrune : r.isRune syn st o c = true) (hname : r.name = "$state" ∨ r.name = "$derived")
     (hrole : r.occ.role = .constInit)
-    (hsite : st.site r.ref.span = ⟨[.callee spread opt aw], .root, l⟩) :
+    (hsite : st.site r.ref.span = ⟨[.callee spread opt aw], .root, l, l₁⟩) :
     diag .state_invalid_placement r.ref.span ∈ check syn st o c := by
-  apply mem_check_of_checkRunes
+  refine mem_check_of_checkRunes ?_ rfl
   have hrr : r ∈ (mkCtx syn st o c).runeRefs := by
     simp [Ctx.runeRefs, Ctx.runes, mkCtx, hm, hr, hrune]
   obtain ⟨ru, hru, hstate⟩ : ∃ ru, Rune.ofName? r.name = some ru ∧ (ru = .state ∨ ru = .derived) := by
     rcases hname with h | h <;> rw [h]
     · exact ⟨.state, by decide, Or.inl rfl⟩
     · exact ⟨.derived, by decide, Or.inr rfl⟩
-  have hd := runeDiags_call (mkCtx syn st o c) r ru spread opt aw l .root .state_invalid_placement
+  have hd := runeDiags_call (mkCtx syn st o c) r ru spread opt aw l l₁ .root .state_invalid_placement
     hsite hru (by rcases hstate with rfl | rfl <;> rfl) (by rcases hstate with rfl | rfl <;> decide)
     (placementCode_constTag _ r.occ ru hrole (by rcases hstate with rfl | rfl <;> simp))
   simp only [Ctx.checkRunes, List.mem_append, List.mem_flatMap]
@@ -675,11 +682,11 @@ theorem assignCode_eachItem_legacy (x : Ctx) (bind : Bool) (b : Binding)
     x.assignCode bind b = none := by
   simp [Ctx.assignCode, hm, h, Ctx.constantForm]
 
-/-- A diagnostic of the assignment checks is a diagnostic of `check`. -/
+/-- An error of the assignment checks is a diagnostic of `check`. -/
 theorem mem_check_of_checkAssignments {syn : JsSyntax} {st : JsStatic} {o : CheckOptions}
-    {c : Component} {d : Diagnostic} (h : d ∈ (mkCtx syn st o c).checkAssignments) :
-    d ∈ check syn st o c := by
-  simp [check, h]
+    {c : Component} {d : Diagnostic} (h : d ∈ (mkCtx syn st o c).checkAssignments)
+    (he : d.severity = .error) : d ∈ check syn st o c := by
+  simp [check, Ctx.base, h, suppressed_error _ d he]
 
 /-- scope.assign.const and scope.assign.import, end to end: `check` rejects every assignment or
     update whose target resolves (in the scope of the reference) to a `const` binding, a
@@ -690,7 +697,7 @@ theorem check_assign_constant (syn : JsSyntax) (st : JsStatic) (o : CheckOptions
     (hrole : r.ref.role = .assign ∨ r.ref.role = .update) (hb : r.binding = some b)
     (hf : Ctx.constantForm b.form = true) :
     diag .constant_assignment r.ref.span ∈ check syn st o c := by
-  apply mem_check_of_checkAssignments
+  refine mem_check_of_checkAssignments ?_ rfl
   rw [checkAssignments_iff]
   exact ⟨r, hr, by rcases hrole with h | h <;> rw [h] <;> rfl, b, _, hb,
     assignCode_constant _ b hf, rfl⟩
@@ -702,7 +709,7 @@ theorem check_assign_eachItem (syn : JsSyntax) (st : JsStatic) (o : CheckOptions
     (hrole : r.ref.role = .assign ∨ r.ref.role = .update) (hb : r.binding = some b)
     (hf : b.form = .eachItem) :
     diag .each_item_invalid_assignment r.ref.span ∈ check syn st o c := by
-  apply mem_check_of_checkAssignments
+  refine mem_check_of_checkAssignments ?_ rfl
   rw [checkAssignments_iff]
   exact ⟨r, hr, by rcases hrole with h | h <;> rw [h] <;> rfl, b, _, hb,
     assignCode_eachItem_runes _ false b hf (by simp [Ctx.runes, mkCtx, hm]), rfl⟩

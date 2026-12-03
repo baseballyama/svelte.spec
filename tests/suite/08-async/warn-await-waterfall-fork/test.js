@@ -7,15 +7,22 @@ export default defineTest({
 	modes: ['client'],
 	compileOptions: { experimental: { async: true }, dev: true },
 	runtimeWarnings: ['await_waterfall'],
+	// test() inspects the warnings itself
+	level: 'diagnostic',
 
 	async test({ assert, target, warnings }) {
 		await new Promise((f) => setTimeout(f, 20));
 		assert.deepEqual(warnings, []);
-		assert.htmlEqual(target.innerHTML, '<button>fork</button><p>2</p>');
+		assert.htmlEqual(target.innerHTML, '<button>fork</button><button>discard</button><p>2</p>');
 
-		target.querySelector('button').click();
+		const [run, discard] = target.querySelectorAll('button');
+		run.click();
 		await new Promise((f) => setTimeout(f, 20));
 		assert.deepEqual(warnings, ['await_waterfall']);
-		assert.htmlEqual(target.innerHTML, '<button>fork</button><p>2</p>');
+		assert.htmlEqual(target.innerHTML, '<button>fork</button><button>discard</button><p>2</p>');
+		// discard the fork, so that no batch is left for later tests
+		discard.click();
+		await new Promise((f) => setTimeout(f, 20));
+		assert.htmlEqual(target.innerHTML, '<button>fork</button><button>discard</button><p>2</p>');
 	}
 });

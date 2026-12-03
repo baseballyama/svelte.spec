@@ -25,7 +25,7 @@ Common n/a reasons:
 - near miss: directive-syntax-forms
 
 ### transition.value.invalid
-- neg: directive-invalid-value-text, directive-invalid-value-empty, directive-invalid-value-mixed, directive-invalid-value-two-chunks
+- neg: directive-invalid-value-text, directive-invalid-value-empty, directive-invalid-value-mixed, directive-invalid-value-two-chunks; (unquoted `/`, `in:f=/>`): directive-invalid-value-slash
 - near miss (quoted single expression, white space around `=`): directive-syntax-forms, fn-params-falsy (`"{'x'}"`)
 
 ### transition.duplicate
@@ -69,7 +69,13 @@ Common n/a reasons:
 ### transition.params.lazy
 - pos (evaluated at request with the values of that flush): params-lazy
 - edge (unread `$derived` of a component being removed): outro-params-derived-unread
-- mode (experimental.async, state declared after top-level await): async-params-after-await
+- mode (experimental.async, state declared after top-level await; client only, whether the hydrate intro option applies is impl-defined): async-params-after-await
+- ctx (reads the element through its own bind:this): params-bind-this
+
+### transition.params.bind-this
+- pos (intro on mount, intro when a block adds the element): params-bind-this
+- mode (hydrate: no intro by default, the binding is still assigned): params-bind-this
+- n/a (outro): the binding was assigned when the element was created
 
 ### transition.server
 - pos: server-ignored
@@ -80,7 +86,7 @@ Common n/a reasons:
 
 ### transition.config.defaults
 - pos (undefined, null, {}): config-defaults
-- dyn (undefined first, an object later): config-undefined-then-object
+- dyn (undefined first, an object later for a new element): config-undefined-then-object
 - ctx (duration undefined in an each outro group): outro-each-group-nested-mixed
 - n/a: non-callable css/tick/easing, negative or non-finite delay/duration (impl-defined)
 
@@ -101,6 +107,7 @@ Common n/a reasons:
 ### transition.fn.error
 - pos (transition function throws, intro and outro): fn-error
 - neg (function reference evaluation throws; parameters expression throws, intro and outro): fn-error-reference-and-params
+- alg (outro: the boundary enclosing the construct, not a boundary enclosing only the target): fn-error-outro-boundary
 
 ### transition.fn.timing
 - pos (intro after insertion, outro while connected): fn-timing
@@ -113,13 +120,13 @@ Common n/a reasons:
 
 ### transition.fn.fresh
 - pos: fn-fresh-after-intro
-- dyn: config-undefined-then-object, params-lazy
+- dyn: params-lazy
 
 ### transition.fn.deferred
 - pos (called in a microtask before flushSync returns, with direction): deferred-config
 - edge (direction never "both"): deferred-direction
 - alg (all transition functions of the flush run first): legacy-deferred-coordination
-- alg (aborted before the deferred configuration runs, step 2.b.i): deferred-outro-restored-same-flush
+- alg (aborted before the deferred configuration runs, step 2.b.i; the transition function itself is called): deferred-outro-restored-same-flush
 
 ### transition.fn.deferred-each-run
 - pos: deferred-config
@@ -129,12 +136,13 @@ Common n/a reasons:
 ### transition.run.delay
 - pos (intro, outro): run-delay-intro, run-delay-outro, events-listeners
 - ctx (css and tick, events): events-delay-css-and-tick
-- edge (delay without duration, intro and outro): run-zero-duration-delayed-intro, run-zero-outro-variants
+- edge (delay without duration, intro and outro): run-zero-duration-delayed-intro, run-zero-outro-variants; (outro aborted during its delay never starts): outro-aborted-during-delay
+- edge (delay 0 starts at the clock time of the request; the point within the frame is impl-defined and not asserted): run-zero-outro-variants, reverse-eased-progress
 - ctx (each with per-index delay): legacy-aborted-outro-in-each; (animation): animate-delay
 
 ### transition.run.intro-initial-state
 - pos (css(0, 1) and tick(0, 1) during the delay): run-delay-intro, events-delay-css-and-tick
-- neg (outro applies nothing during its delay): run-delay-outro
+- neg (outro applies nothing during its delay): run-delay-outro, outro-aborted-during-delay; (intro that replaces a running outro applies neither css(0, 1) nor tick(0, 1)): reverse-delay-outro-to-intro
 - edge (zero delay: initial state applied at once): run-css-and-tick, config-undefined-then-object; (zero duration): run-zero-duration-delayed-intro
 - ctx (animation run): animate-delay
 
@@ -196,17 +204,18 @@ Common n/a reasons:
 ### transition.reverse.intro-to-outro
 - pos: reverse-intro-to-outro
 - edge (eased progress): reverse-eased-progress; (reversed at progress 0, the outro has no duration): reverse-at-progress-zero
-- ctx (snippet, slot, await, svelte:element): local-snippet-in-child-if, legacy-slot-content, await-branches-reverse, svelte-element-toggle-rapid
+- ctx (snippet, slot, await, svelte:element): local-snippet-in-child-if, legacy-slot-content, await-branches-reverse, svelte-element-reverse
 - mode (dev): dev-mode-run
 
 ### transition.reverse.outro-to-intro
 - pos: reverse-outro-to-intro
-- ctx (each in if, if in each, outer transition around each, svelte:element, slot): global-each-in-if-abort, global-if-in-each, local-each-in-reversed-outer, svelte-element-toggle-rapid, legacy-slot-outro-frozen
+- ctx (each in if, if in each, outer transition around each, svelte:element, slot): global-each-in-if-abort, global-if-in-each, local-each-in-reversed-outer, svelte-element-reverse, legacy-slot-outro-frozen
 - dyn (content updated with state changed during the outro): reverse-outer-nested-each-update, legacy-slot-outro-frozen
 - mode (experimental.async): async-mode-basic
 
 ### transition.reverse.delay
-- pos: reverse-delay
+- pos (intro reversed into an outro): reverse-delay
+- alg (outro reversed into an intro: no initial state during the delay, the outro keeps playing): reverse-delay-outro-to-intro
 
 ### transition.inout.continue
 - pos: inout-continue
@@ -214,7 +223,7 @@ Common n/a reasons:
 
 ### transition.inout.restart
 - pos: inout-restart, inout-restart-intro
-- edge (aborted before its delay elapsed): legacy-aborted-outro-in-each; (zero duration): run-zero-outro-variants; (deferred, before the deferred configuration ran): deferred-outro-restored-same-flush
+- edge (aborted before its delay elapsed): outro-aborted-during-delay; (aborted after the delays elapsed, unkeyed each): legacy-aborted-outro-in-each; (zero duration): run-zero-outro-variants; (deferred, before the deferred configuration ran): deferred-outro-restored-same-flush
 - ctx (if/else switch back): outro-if-else-switch
 
 ## 04 Intros and outros
@@ -232,7 +241,7 @@ Common n/a reasons:
 
 ### transition.intro.local.transparent
 - pos (render tag, dynamic component, svelte:element, boundary): local-transparent, local-render-switch
-- mode (dev + hmr): local-dynamic-component-hmr
+- mode (dev): see dev-mode-run; (hmr): local-dynamic-component-hmr at level reference only, since the effect of `hmr` is implementation-defined (01-source-text, Annex E)
 
 ### transition.intro.mount-option
 - pos (default true, false): intro-mount-top-level, intro-mount-option-false
@@ -249,11 +258,13 @@ Common n/a reasons:
 - pos: intro-mount-top-level, intro-mount-option-false
 
 ### transition.intro.async
-- pos (top-level await, mount and hydrate): async-params-after-await
+- pos (mount with intro false: script await, template await, boundary pending snippet; intro true: local and global intros play): intro-async-mount-option
+- mode (client mount default true, hydrate default false; script await and template await): intro-async-hydrate-default
+- n/a: directives referring to bindings declared after a top-level await, and content that hydrate creates for a server-rendered pending snippet (impl-defined)
 
 ### transition.outro.wait
 - pos: bidirectional-intro-outro, out-only, outro-wait-longest
-- ctx (each, each else, descendant element, nested outros, component inside dynamic component, condition re-evaluated, if/else switch): local-each, legacy-each-else, local-descendant-element, outro-nested-fill, outro-local-in-dynamic-component, outro-compound-condition, outro-if-else-switch
+- ctx (each, each else, descendant element, nested outros, component inside dynamic component, condition re-evaluated, if/else switch, global outros in nested blocks): local-each, legacy-each-else, local-descendant-element, outro-nested-fill, outro-local-in-dynamic-component, outro-compound-condition, outro-if-else-switch, outro-global-component-and-element
 - dyn (items pushed during an outro): outro-each-remove-then-push
 - mode (experimental.async, pending boundary): async-pending-never-shown, async-mode-basic
 
@@ -264,18 +275,20 @@ Common n/a reasons:
 
 ### transition.outro.local
 - pos: local-global-nested-if, outro-immediate
-- neg (not directly in the removed unit): stop-on-destroy, local-nested-if-static, legacy-nested-each-local-dev, outro-local-not-direct-binding
+- neg (not directly in the removed unit): stop-on-destroy, local-nested-if-static, legacy-nested-each-local-dev, outro-local-not-direct-binding, outro-global-component-and-element
 - ctx: see transition.intro.local; (render tag switch): local-render-switch
 
 ### transition.outro.global
 - pos: local-global-nested-if, outro-wait-longest
-- ctx (key block in removed if, component in svelte:component, svelte:element, each in if): outro-global-key-in-removed-if, outro-local-in-dynamic-component, svelte-element-replace-during-intro, global-each-in-if-abort
+- ctx (key block in removed if, each in if): outro-global-key-in-removed-if, global-each-in-if-abort; (nested block in a child component, svelte:element in a nested block, with local counterparts that do not play): outro-global-component-and-element
 - mode (legacy): legacy-local-and-global
 
 ### transition.outro.inert
 - pos: outro-inert
 - edge (inert when created is kept; elements recreated after the outro are not inert; in: only not inert): outro-inert-initial-true, outro-inert
-- n/a: hosts without `inert` (impl-defined)
+- ctx (content not updated while paused): outro-paused-content-not-updated
+- host: jsdom does not implement `inert`; these tests install an `inert` property that reflects the content attribute (`inert.js`), so they run in a host that implements it and do not depend on how the implementation sets it
+- n/a: hosts without `inert` (impl-defined; not exercised)
 
 ### transition.outro.in-only
 - pos: in-only, outro-immediate
@@ -283,7 +296,7 @@ Common n/a reasons:
 
 ### transition.outro.resume
 - pos: reverse-outro-to-intro, inout-restart
-- ctx (if/else, unkeyed each with delays, deferred outro, slot, outer transition around each): outro-if-else-switch, legacy-aborted-outro-in-each, deferred-outro-restored-same-flush, legacy-slot-outro-frozen, reverse-outer-nested-each-update; (if chains, key, keyed each): 09-control-flow/if-resume-outro-chain, 09-control-flow/key-resume-outro, 09-control-flow/each-keyed-resume-outro
+- ctx (if/else, unkeyed each with delays, deferred outro, slot, outer transition around each, nested block updated on resume): outro-if-else-switch, legacy-aborted-outro-in-each, deferred-outro-restored-same-flush, legacy-slot-outro-frozen, reverse-outer-nested-each-update, outro-paused-content-not-updated; (if chains, key, keyed each): 09-control-flow/if-resume-outro-chain, 09-control-flow/key-resume-outro, 09-control-flow/each-keyed-resume-outro
 
 ### transition.outro.each-group
 - pos: outro-each-group
@@ -292,12 +305,13 @@ Common n/a reasons:
 
 ### transition.outro.each-group-resume
 - pos: outro-each-group-resume
-- alg (finished item selected again; last running item selected again removes the finished siblings at once): outro-each-group-resume-mixed
+- alg (finished item selected again while others still run: they stay until their outros finish; last running item selected again removes the finished siblings at once): outro-each-group-resume-mixed
 
 ### transition.outro.teardown-view
 - pos: outro-teardown-view
 - edge (derived cached for one teardown is not reused by another): outro-teardown-view-derived-cache
 - dyn (teardown writes state): outro-teardown-write-state
+- n/a: a source read by the torn-down `$effect` in its last run and written later by another batch (impl-defined; the reference suite's skipped sample effect-teardown-paused-old-value expects the old value, 5.59.2 gives the current one)
 
 ### transition.outro.resume-removed
 - pos (if): nested-global-resume-no-resurrect; (each item): nested-global-resume-no-resurrect-each
@@ -318,13 +332,18 @@ Common n/a reasons:
 
 ### transition.svelte-element.toggle
 - pos: svelte-element-toggle
-- dyn (toggled several times in one task): svelte-element-toggle-rapid
+- dyn (toggled several times in one task, only the final value rendered): svelte-element-toggle-rapid; (null then another tag during the outro): svelte-element-reverse
+
+### transition.svelte-element.reselect
+- pos (null then the same tag during the outro keeps and reverses the element): svelte-element-reverse
+- neg (another tag: the old element finishes its outro, a new one is created; same tag after the old element was removed: new element): svelte-element-reverse
 
 ## 05 The animate directive
 
 ### animate.syntax
 - pos: animate-syntax
 - ctx (svelte:element): animate-svelte-element, animate-svelte-element-tag-change
+- edge (member names `a.b`, `a.b.c-d`, `a?.b` on a `$derived`, evaluated per animation): animate-name-member
 
 ### animate.placement
 - neg (top level, nested element, nested block, siblings of each kind, component children): animate-top-level, animate-nested-element, animate-nested-block, animate-sibling-element, animate-sibling-expression, animate-sibling-snippet, animate-sibling-text, animate-in-component-children
@@ -346,7 +365,7 @@ Common n/a reasons:
 - neg: animate-missing-name, animate-missing-name-modifier
 
 ### animate.value.invalid
-- neg: animate-invalid-value
+- neg: animate-invalid-value; (unquoted `/`): animate-invalid-value-slash
 
 ### animate.await
 - neg: animate-await; near miss: animate-await-in-nested-function
@@ -394,9 +413,15 @@ Samples of the reference's own test suite (`packages/svelte/tests`) in the scope
 ### runtime-runes
 - animate-no-transition-events: covered by animate-run
 - async-branch-reintro: n/a (no transition; 08-async)
-- async-transition-blockers: async-params-after-await
+- async-effect-resume-no-rerun, async-effect-resume-no-rerun-pending, async-effect-resume-rerun-pending: n/a (whether resumed async effects re-run; 07-reactivity / 08-async; `fade` is 21-stdlib-motion)
+- async-transition-blockers: async-params-after-await (client only; the hydrate case is impl-defined), intro-async-mount-option, intro-async-hydrate-default
+- bind-this-order: params-bind-this
+- directives-with-member-access: directive-name-member-syntax, name-member, animate-name-member
+- each-updates-12, each-updates-13: 09-control-flow/each-unkeyed-resume-outro, 09-control-flow/each-keyed-resume-all-reordered (resume of an each outro group)
+- effect-teardown-paused-old-value: n/a (skipped by the reference suite as a known bug; the value is impl-defined, see transition.outro.teardown-view)
+- if-nested-template: outro-paused-content-not-updated
 - async-transition-pending-boundary: async-pending-never-shown
-- component-transition-hmr: local-dynamic-component-hmr
+- component-transition-hmr: local-dynamic-component-hmr (level reference)
 - deferred-outro-restored: deferred-outro-restored-same-flush (custom deferred function instead of `crossfade`)
 - dynamic-component-transition, dynamic-if-component-transition: outro-local-in-dynamic-component
 - dynamic-element-transition: svelte-element-in-if
@@ -433,7 +458,8 @@ Samples of the reference's own test suite (`packages/svelte/tests`) in the scope
 - dynamic-element-animation-2: animate-svelte-element-tag-change
 - attribute-boolean-inert: n/a (no transition; 02-markup)
 - class-shortcut-with-transition: n/a (`slide`, 21-stdlib-motion; class directive in 14)
-- component-transition: svelte-element-toggle-rapid
+- bitmask-overflow-if, bitmask-overflow-if-2: n/a (no transition directive; 09-control-flow)
+- component-transition: svelte-element-toggle-rapid; the reversal it does not reach is tested by svelte-element-reverse
 - const-tag-if-else-outro: covered by run-zero-duration and outro-immediate
 - dynamic-element-transition: svelte-element-replace-during-intro
 - dynamic-component-nulled-out-intro, each-block-else-mount-or-intro, each-block-empty-outro, if-block-component-without-outro, if-block-compound-outro-no-dependencies, if-block-else-partial-outro, if-block-no-outro-else-with-outro, if-block-outro-computed-function, if-block-outro-nested-else, if-block-outro-unique-select-block-type, if-block-static-with-else-and-outros, if-block-static-with-elseif-else-and-outros, nested-transition-detach-if-false, nested-transition-if-block-not-remounted, transition-js-nested-each-keyed-2: n/a (no transition directive; 09-control-flow, 15-components)

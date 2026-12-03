@@ -1,0 +1,33 @@
+/-
+  Annex D.12: the library SvelteElements of the Lean models of the language, for custom
+  renderers (chapter 22, sec-custom-renderers) and custom elements (chapter 19,
+  sec-custom-elements), with the subcommand `elements` of `svelte-model`.
+  See spec/93-annex-d-formal/12-elements.md (sec-annex-d-elements).
+
+  Files: `Store` (the node store: the reference model of the renderer contract), `Renderer`
+  (renderers, the contract `Lawful`, programs, `exec`, `execRef`, the DOM renderer),
+  `Independence` (renderer independence), `Crossing` (placement and crossings), `Host` (custom
+  element hosts), `HostProofs` (their theorems), `Concrete` (the concrete oracle and the template
+  language of the executable), `Command` (the subcommand), `Examples` (build-time checks),
+  `Axioms` (axiom audit). JavaScript enters only as oracle structures
+  (sec-annex-d-core-javascript): `V` in the renderer model, `CE.Oracle V` for hosts.
+-/
+import SvelteCore
+import SvelteElements.Store
+import SvelteElements.Renderer
+import SvelteElements.Independence
+import SvelteElements.Crossing
+import SvelteElements.Host
+import SvelteElements.HostProofs
+import SvelteElements.Concrete
+import SvelteElements.Command
+import SvelteElements.Examples
+import SvelteElements.Axioms
+
+namespace SvelteElements
+
+/-- The subcommands of `svelte-model` that this library provides (sec-annex-d-core-executable):
+    `elements` (sec-annex-d-elements-executable). -/
+def commands : List SvelteCore.Command := [Cmd.elements]
+
+end SvelteElements

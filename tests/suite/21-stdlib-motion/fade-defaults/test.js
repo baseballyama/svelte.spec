@@ -10,25 +10,6 @@ function close(assert, actual, expected, message = '') {
 		message + ': ' + actual + ' is not ' + expected
 	);
 }
-/** Parses CSS text into [property, value] pairs, normalizing insignificant white space. */
-function decls(css) {
-	return css
-		.split(';')
-		.map((s) => s.trim())
-		.filter(Boolean)
-		.map((s) => {
-			const i = s.indexOf(':');
-			const value = s
-				.slice(i + 1)
-				.trim()
-				.replace(/\s+/g, ' ')
-				.replace(/\s*,\s*/g, ', ')
-				.replace(/\(\s+/g, '(')
-				.replace(/\s+\)/g, ')');
-			return [s.slice(0, i).trim(), value];
-		});
-}
-
 /** Creates an element in the document with the given inline style. */
 function el(style = '', tag = 'div') {
 	const node = document.createElement(tag);
@@ -49,7 +30,7 @@ export default defineTest({
 	modes: ["client"],
 	test({ module, assert }) {
 		const node = el();
-		for (const config of [module.fade(node), module.fade(node, undefined), module.fade(node, { delay: undefined, duration: undefined, easing: undefined }), module.fade(node, {}, { direction: 'in' })]) {
+		for (const config of [module.fade(node), module.fade(node, undefined), module.fade(node, { delay: undefined, duration: undefined, easing: undefined }), module.fade(node, {}, { direction: 'in', duration: 1, delay: 7, easing: () => 0.5 })]) {
 			assert.deepEqual(Object.keys(config), ['delay', 'duration', 'easing', 'css']);
 			assert.equal(config.delay, 0);
 			assert.equal(config.duration, 400);

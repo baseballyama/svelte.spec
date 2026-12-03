@@ -2,9 +2,8 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ["html-tag.update", "html-tag.nullish", "html-tag.only-child"],
-	description: "An HTML tag that is the only child of an element is updated, cleared by null and filled again (client only)",
+	description: "An HTML tag that is the only child of an element is updated, cleared by null and filled again",
 	kind: "runtime",
-	modes: ["client"],
 	html: "<button>next</button><div><b>a</b>x</div>",
 
 	test({ target, assert, flushSync }) {

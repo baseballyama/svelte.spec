@@ -8,10 +8,11 @@ export default defineTest({
 	compileOptions: { experimental: { async: true } },
 	html: '<button>run</button><output></output>',
 
-	test({ target, assert, flushSync }) {
+	// the error escapes the effect, so the harness reads its code with adapter.errorCode
+	runtimeError: 'set_context_after_init',
+
+	test({ target, flushSync }) {
 		target.querySelector('button').click();
 		flushSync();
-		const [output] = target.querySelectorAll('output');
-		assert.equal(output.textContent, 'set_context_after_init');
 	}
 });

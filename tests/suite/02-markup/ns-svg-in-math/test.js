@@ -2,7 +2,7 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ["ns.svg-root-element"],
-	description: "An svg element is in the SVG namespace even next to MathML elements (expected to fail on the reference, which creates it in the MathML namespace)",
+	description: "An svg element is in the SVG namespace even next to MathML elements (expected to fail on the reference in client mode, which creates it in the MathML namespace; client only: hydration is tested by ns-svg-in-math-hydrate, which passes, and server output has no namespace to check)",
 	kind: "runtime",
 	modes: ["client"],
 	test: ({ target, assert }) => {

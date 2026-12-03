@@ -141,10 +141,11 @@ theorem runTd_rec : ∀ (p : Eff V) (st : St V),
   | .done, _ => ⟨rfl, rfl, rfl⟩
   | .read _ _, st => by simp only [runTd]; exact runTd_rec _ st
   | .readU _ _, st => by simp only [runTd]; exact runTd_rec _ st
+  | .throw, _ => ⟨rfl, rfl, rfl⟩
   | .write i v next, st => by
     simp only [runTd]
     obtain ⟨a, b, c⟩ := runTd_rec next _
-    obtain ⟨l1, _, _, _, l5, _, _, _, _, l10, _⟩ := set_life g st i v
+    obtain ⟨l1, _, _, _, l5, _, l10, _⟩ := set_life g st i v
     exact ⟨a.trans l1, b.trans l5, c.trans l10⟩
 
 theorem destroy_dead_self (e : Nat) (st : St V) : (destroy g e st).dead e = true := by
@@ -209,28 +210,6 @@ theorem runBody_below (e : Nat) (st : St V) (x : Nat) (hx : x ≤ e) :
   show (runEff g e (runTeardown g false e _)).dead x = _
   rw [St.life_dead (runEff_life g e _), runTeardown_dead, destroyKids_below g _ e st x hx]
 
-theorem runEffect_below : ∀ (n e : Nat) (st : St V), g.nEff - e = n →
-    ∀ x, x ≤ e → (runEffect g e st).dead x = st.dead x := by
-  intro n
-  induction n using Nat.strongRecOn with
-  | ind n ih =>
-  intro e st hn x hx
-  rw [runEffect_eq]
-  split
-  · rfl
-  · rw [← runBody_below g e st x hx]
-    exact foldl_induct (I := fun (a : St V) => a.dead x = (runBody g e st).dead x) _ _ rfl (by
-      intro b c hc hb
-      have := (mem_children g).mp hc
-      have hxc : x ≠ c := by omega
-      unfold createStep
-      split
-      · split
-        · simp only [fresh, fset_ne _ _ hxc]; exact hb
-        · rw [ih (g.nEff - c) (by omega) c _ rfl x (by omega)]
-          simp only [fresh, fset_ne _ _ hxc]; exact hb
-      · exact hb)
-
 /-! ### The lifecycle operations follow the automaton -/
 
 theorem runTeardown_tr (d : Bool) (e : Nat) (st : St V) (ha : st.dead e = false)
@@ -261,7 +240,7 @@ theorem runTeardown_tr (d : Bool) (e : Nat) (st : St V) (ha : st.dead e = false)
 
 
 theorem Tr.life {st st' : St V} (h : st'.life = st.life) : Tr g st st' :=
-  Tr.same g (congrArg (fun x => x.2.2.2.2.2.2.2.2.2) h) (St.life_dead h) (congrArg (fun x => x.2.2.2.2.1) h)
+  Tr.same g (congrArg (fun x => x.2.2.2.2.2.2) h) (St.life_dead h) (congrArg (fun x => x.2.2.2.2.1) h)
 
 theorem runTeardown_rec (d : Bool) (e : Nat) (st : St V) :
     (runTeardown g d e st).td e = none ∧ ∀ x, x ≠ e → (runTeardown g d e st).td x = st.td x := by
@@ -399,7 +378,7 @@ theorem runBody_tr (e : Nat) (st : St V) (ha : st.dead e = false) : Tr g st (run
   · intro h x q hq
     simp only [runBody] at hq
     by_cases hx : x = e
-    · subst hx; simp at hq; exact ⟨_, hq⟩
+    · subst hx; simp at hq; exact ⟨_, hq.2⟩
     · rw [fset_ne _ _ hx] at hq; exact h x q hq
 
 theorem fresh_tr (c : Nat) (st : St V) (hd : st.dead c = true) (hp : ∀ p, g.parent c = some p → st.dead p = false) :
@@ -424,6 +403,42 @@ theorem fresh_tr (c : Nat) (st : St V) (hd : st.dead c = true) (hp : ∀ p, g.pa
     · subst hx; simp at hq
     · rw [fset_ne _ _ hx] at hq; exact h x q hq
 
+theorem boundaryUp_tr : ∀ (a : Nat) (st : St V), Tr g st (boundaryUp g a st) := by
+  intro a
+  induction a using Nat.strongRecOn with
+  | ind a ih =>
+  intro st
+  unfold boundaryUp
+  split
+  · split
+    · exact (Tr.same g (by rfl) (by rfl) (by rfl)).trans g (destroyKids_tr g _ a _)
+    · exact Tr.refl g st
+  · split
+    · exact Tr.refl g st
+    · split
+      · split
+        · exact Tr.refl g st
+        · exact ih _ (by assumption) st
+      · exact Tr.refl g st
+
+theorem invokeBoundary_tr (a : Nat) (st : St V) : Tr g st (invokeBoundary g a st) := by
+  unfold invokeBoundary
+  split
+  · exact Tr.same g (by rfl) (by rfl) (by rfl)
+  · exact boundaryUp_tr g a st
+
+theorem handleError_tr (e : Nat) (st : St V) (ha : st.dead e = false) :
+    Tr g st (handleError g e st) := by
+  unfold handleError
+  split
+  · have hd := (Tr.same g (st := st) (st' := { st with exc := false }) (by rfl) (by rfl) (by rfl)).trans g
+      (destroy_tr g _ e _ rfl ha)
+    dsimp only
+    split
+    · exact hd.trans g (Tr.same g (by rfl) (by rfl) (by rfl))
+    · exact (hd.trans g (Tr.same g (by rfl) (by rfl) (by rfl))).trans g (invokeBoundary_tr g _ _)
+  · exact invokeBoundary_tr g e st
+
 theorem runEffect_tr : ∀ (n e : Nat) (st : St V), g.nEff - e = n → Tr g st (runEffect g e st) := by
   intro n
   induction n using Nat.strongRecOn with
@@ -436,25 +451,30 @@ theorem runEffect_tr : ∀ (n e : Nat) (st : St V), g.nEff - e = n → Tr g st (
     have ha : st.dead e = false := by simpa using hd
     have hb := runBody_tr g e st ha
     have hbd : (runBody g e st).dead e = false := by rw [runBody_below g e st e (Nat.le_refl e)]; exact ha
-    have := foldl_induct (I := fun (a : St V) => Tr g st a ∧ a.dead e = false)
-      (f := fun a c => createStep g (runEffect g c) c a) (children g e) _ ⟨hb, hbd⟩ (by
-      intro a c hc ⟨ht, hae⟩
+    split
+    · exact hb.trans g (handleError_tr g e _ hbd)
+    exact foldl_induct (I := fun (a : St V) => Tr g st a)
+      (f := fun a c => if a.exc = false ∧ a.dead e = false then createStep g (runEffect g c) c a else a)
+      (children g e) _ hb (by
+      intro a c hc ht
       have hm := (mem_children g).mp hc
-      have hce : e ≠ c := by omega
-      have hfd : (fresh c a).dead e = false := by simp only [fresh, fset_ne _ _ hce]; exact hae
-      unfold createStep
       split
-      · rename_i hcd
-        have hf := fresh_tr g c a hcd (fun p hp => by rw [hm.2.2] at hp; cases hp; exact hae)
+      · rename_i hg
+        have hae : a.dead e = false := hg.2
+        unfold createStep
         split
-        · exact ⟨ht.trans g (hf.trans g (Tr.same g (by rfl) (by rfl) (by rfl))), hfd⟩
-        · refine ⟨ht.trans g (hf.trans g (ih (g.nEff - c) (by omega) c _ rfl)), ?_⟩
-          rw [runEffect_below g _ c _ rfl e (by omega)]; exact hfd
-      · exact ⟨ht, hae⟩)
-    exact this.1
+        · rename_i hcd
+          have hf := fresh_tr g c a hcd (fun p hp => by rw [hm.2.2] at hp; cases hp; exact hae)
+          split
+          · exact ht.trans g (hf.trans g (Tr.same g (by rfl) (by rfl) (by rfl)))
+          · exact ht.trans g (hf.trans g (ih (g.nEff - c) (by omega) c _ rfl))
+        · exact ht
+      · exact ht)
 
 theorem visit_tr (st : St V) (e : Nat) : Tr g st (visit g st e) := by
   unfold visit
+  split
+  · exact Tr.refl g st
   split
   · dsimp only
     have h := Tr.life g (isDirtyEff_life g st e)
@@ -467,24 +487,35 @@ theorem foldl_visit_tr (l : List Nat) (st : St V) : Tr g st (l.foldl (visit g) s
   foldl_induct (I := fun (a : St V) => Tr g st a) _ _ (Tr.refl g st)
     (fun b c _ hb => hb.trans g (visit_tr g b c))
 
-theorem round_tr (st : St V) : Tr g st (round g st) := by
-  have h1 := foldl_visit_tr g (travList g) { st with sched := [] }
-  have h2 := foldl_visit_tr g (userRun g ((travList g).foldl (visit g) { st with sched := [] }))
-    { (travList g).foldl (visit g) { st with sched := [] } with
-    nsnap := some ((travList g).foldl (visit g) { st with sched := [] }).src }
-  exact ((Tr.same g (by rfl) (by rfl) (by rfl)).trans g h1).trans g
-    ((Tr.same g (by rfl) (by rfl) (by rfl)).trans g (h2.trans g (Tr.same g (by rfl) (by rfl) (by rfl))))
+theorem step_tr (st : St V) : Tr g st (step g st) := by
+  have h1 := foldl_visit_tr g (travList g) { st with sched := [], again := false }
+  have h0 : Tr g st (pass g st) := (Tr.same g (by rfl) (by rfl) (by rfl)).trans g h1
+  show Tr g st (if (pass g st).exc = true then pass g st else
+    if (pass g st).again = true then { pass g st with mid := true } else commit g (pass g st))
+  split
+  · exact h0
+  cases (pass g st).again
+  · have h2 := foldl_visit_tr g (userRun g (pass g st))
+      { pass g st with prev := fun _ => none }
+    exact h0.trans g ((Tr.same g (by rfl) (by rfl) (by rfl)).trans g
+      (h2.trans g (Tr.same g (by rfl) (by rfl) (by rfl))))
+  · exact h0.trans g (Tr.same g (by rfl) (by rfl) (by rfl))
 
 theorem flush_life (n : Nat) (st st' : St V) (h : Life g st)
-    (hf : flush g n st = .ok st' ∨ flush g n st = .depthExceeded st') : Life g st' := by
-  have hl : ∀ (st : St V), Life g st → Life g (round g st) := fun st h => h.tr g (round_tr g st)
-  have hv : ∀ (st : St V) (b : Bool) (t : Nat → Option Nat) (s : Src V), Life g st →
-      Life g { st with flushing := b, tdrop := t, bsnap := s } :=
-    fun st b t s h => h.tr g (Tr.same g (by rfl) (by rfl) (by rfl))
-  rcases hf with hf | hf
-  · exact (flush_ok_props g (Life g) hl hv n st st' h hf).1
-  · exact flush_depth_props g (Life g) hl hv
-      (fun st h => h.tr g (Tr.same g (by rfl) (by rfl) (by rfl))) n st st' h hf
+    (hf : flush g n st = .ok st' ∨ flush g n st = .depthExceeded st' ∨ flush g n st = .error st') :
+    Life g st' := by
+  have hl : ∀ (st : St V), Life g st → Life g (step g st) := fun st h => h.tr g (step_tr g st)
+  have hv : ∀ (st : St V) (b : Bool) (t p : Nat → Option (V × Nat)), Life g st →
+      Life g { st with flushing := b, tview := t, prev := p } :=
+    fun st b t p h => h.tr g (Tr.same g (by rfl) (by rfl) (by rfl))
+  have h0 : Life g { st with flushing := true, tview := st.prev, mid := false, exc := false } :=
+    h.tr g (Tr.same g (by rfl) (by rfl) (by rfl))
+  rcases hf with hf | hf | hf
+  · exact (flush_ok_props g (Life g) hl hv n st st' h0 hf).1
+  · exact flush_depth_props g (Life g) hl (Life g)
+      (fun st h => h.tr g (Tr.same g (by rfl) (by rfl) (by rfl))) hv n st st' h0 hf
+  · exact flush_error_props g (Life g) hl (Life g)
+      (fun st h => h.tr g (Tr.same g (by rfl) (by rfl) (by rfl))) hv n st st' h0 hf
 
 theorem destroyTop_tr (e : Nat) (st : St V) : Tr g st (destroyTop g e st) := by
   unfold destroyTop
@@ -611,7 +642,8 @@ theorem reachable_life {st : St V} (h : Reachable g st) : Life g st := by
     exact ih.tr g (Tr.life g (set_life' g _ i v))
   | get s _ ih => exact ih.tr g (Tr.same g (by rfl) (by rfl) (by rfl))
   | flushOk n _ hf ih => exact flush_life g n _ _ ih (Or.inl hf)
-  | flushDepth n _ hf ih => exact flush_life g n _ _ ih (Or.inr hf)
+  | flushDepth n _ hf ih => exact flush_life g n _ _ ih (Or.inr (Or.inl hf))
+  | flushError n _ hf ih => exact flush_life g n _ _ ih (Or.inr (Or.inr hf))
   | destroy e _ ih => exact ih.tr g (destroyTop_tr g e _)
   | createTop e _ ih => exact ih.tr g (createTop_tr g e _)
   | pause e _ ih => exact ih.tr g (pause_tr g e _)

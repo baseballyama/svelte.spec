@@ -9,10 +9,10 @@ This clause specifies the diagnostic codes of the reference implementation that 
 
 The runtime is in **async mode** once code compiled with the `experimental.async` compile option has been loaded ([[ref:sec-async-runtime-mode]]). Async mode is a property of the whole runtime instance, not of a component; the requirements below apply to a runtime instance that has never been put into async mode.
 
-- [[req:diag.experimental_async_required.fork]] If the runtime is not in async mode, a call of `fork(fn)` ([[ref:sec-async-fork]]) MUST throw a runtime error with code `experimental_async_required` before *fn* is called.
+- [[req:diag.experimental_async_required.fork]] If the client runtime is not in async mode, a call of `fork(fn)` ([[ref:sec-async-fork]]) in the client runtime MUST throw a runtime error with code `experimental_async_required` before *fn* is called. (The server runtime's `fork` is specified by [[ref:sec-async-fork]]: it throws whether or not the runtime is in async mode.)
 - [[req:diag.experimental_async_required.hydratable]] If the runtime is not in async mode, a call of `hydratable(key, fn)` ([[ref:sec-hydratable]]) MUST throw a runtime error with code `experimental_async_required`, in the client runtime and in the server runtime, before *fn* is called and whether or not a render is in progress.
 
-> NOTE: Because a conformance test shares its runtime instance with the other tests of its worker process, the tests of these requirements run the call in a new process that loads only the runtime.
+> NOTE: Because a conformance test shares its runtime instance with the other tests of its worker process, the tests of these requirements run the call in a new process that loads only the runtime (and, for a call during a render, one component compiled without `experimental.async`).
 
 ## Reserved codes {#sec-diagnostics-reserved}
 

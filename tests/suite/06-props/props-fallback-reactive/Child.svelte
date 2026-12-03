@@ -1,6 +1,11 @@
 <script>
 	let n = $state(1);
-	let { value = n * 10 } = $props();
+
+	function get_n() {
+		return n;
+	}
+
+	let { value = get_n() * 10 } = $props();
 </script>
 
 <button onclick={() => n++}>{value}</button>

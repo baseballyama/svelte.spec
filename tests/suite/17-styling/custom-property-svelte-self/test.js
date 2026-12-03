@@ -1,4 +1,5 @@
 import { defineTest } from '#harness';
+import { serverDecls } from '../_lib/wrapper.js';
 
 export default defineTest({
 	spec: ["css.custom-property.wrapper","css.custom-property.nullish","css.custom-property.server"],
@@ -17,7 +18,6 @@ export default defineTest({
 	},
 
 	testServer({ html, head, assert }) {
-		assert.equal((html.match(/<svelte-css-wrapper style="display: contents;/g) ?? []).length, 2);
-		assert.equal((html.match(/--c: red;/g) ?? []).length, 1);
+		assert.deepEqual(serverDecls(html), [['display: contents', '--c: red'], ['display: contents']]);
 	}
 });

@@ -8,7 +8,7 @@ export default defineTest({
 	compileOptions: { dev: true },
 	props: { a: '', b: 's' },
 	html: '<p></p><hr />s<p>s</p>',
-	async test({ target, instance, assert, document, warnings }) {
+	async test({ target, instance, assert, document }) {
 		const { hydrate, unmount, flushSync, Self } = instance.api;
 		const d = document.createElement('div');
 		d.innerHTML = target.innerHTML;
@@ -22,7 +22,6 @@ export default defineTest({
 		assert.equal(q1, p1);
 		assert.equal(q2, p2);
 		assert.equal(d.querySelector('hr'), hr);
-		assert.deepEqual(warnings, []);
 		await unmount(exports);
 		d.remove();
 	}

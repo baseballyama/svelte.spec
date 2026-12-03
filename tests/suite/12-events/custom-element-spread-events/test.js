@@ -2,7 +2,7 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ['event.custom-element', 'event.spread.handler'],
-	description: 'on-prefixed properties of a spread on a custom element are event handlers, not properties or attributes of the element',
+	description: 'on-prefixed properties of a spread on a custom element are event handlers, not properties (including the onclick IDL attribute) or attributes of the element',
 	kind: 'runtime',
 	compileOptions: { runes: true },
 	html: '<x-spread-widget></x-spread-widget>',
@@ -14,5 +14,7 @@ export default defineTest({
 		assert.equal(Object.hasOwn(el, 'onchange-value'), false);
 		assert.equal(Object.hasOwn(el, 'onclick'), false);
 		assert.equal(el.attributes.length, 0);
+		// not handled by setting the IDL attribute onclick (which would neither reflect nor be an own property)
+		assert.equal(el.onclick, null);
 	}
 });

@@ -7,6 +7,8 @@ export default defineTest({
 	compileOptions: { runes: true, dev: true },
 	modes: ['client', 'hydrate'],
 	runtimeWarnings: ['event_handler_invalid', 'event_handler_invalid', 'event_handler_invalid'],
+	// test() inspects the warnings itself
+	level: 'diagnostic',
 	test({ target, assert, warnings }) {
 		const counts = {};
 		for (const id of ['assign', 'seq-effect', 'seq-pure', 'call', 'null', 'cond']) {

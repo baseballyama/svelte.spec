@@ -6,7 +6,16 @@ export default defineTest({
 	kind: 'ssr',
 	compileOptions: { css: 'injected' },
 	html: '<p>styled</p>',
-	testServer({ assert, head }) {
-		assert.match(head, /<style[^>]*>[^<]*color: ?red/);
+	testServer({ assert, html, head }) {
+		// The text of the style sheet is implementation-defined; check that its rules apply.
+		const styles = document.createElement('div');
+		styles.innerHTML = head;
+		assert.ok(styles.querySelector('style'));
+		const container = document.createElement('div');
+		container.innerHTML = html;
+		document.head.append(...styles.childNodes);
+		document.body.append(container);
+		assert.equal(getComputedStyle(container.querySelector('p')).color, 'rgb(255, 0, 0)');
+		container.remove();
 	}
 });

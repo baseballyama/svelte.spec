@@ -1,10 +1,14 @@
 export function run() {
-	const a = $state([1, 2, 3]);
-	let threw = false;
-	try {
-		a.length = -1;
-	} catch (e) {
-		threw = e instanceof RangeError;
+	const results = [];
+	for (const value of [-1, NaN]) {
+		const a = $state([1, 2, 3]);
+		let threw = false;
+		try {
+			a.length = value;
+		} catch (e) {
+			threw = e instanceof RangeError;
+		}
+		results.push([threw, a.length, JSON.stringify(a)]);
 	}
-	return [threw, a.length, JSON.stringify(a)];
+	return results;
 }

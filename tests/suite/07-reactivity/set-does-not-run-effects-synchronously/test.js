@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ['reactivity.set.schedules'],
+	spec: ['reactivity.set.schedules', 'reactivity.inv.batching'],
 	description: 'A write schedules dependent effects without running them; the DOM is unchanged until the flush',
 	kind: 'runtime',
 	test({ target, assert, flushSync, logs }) {

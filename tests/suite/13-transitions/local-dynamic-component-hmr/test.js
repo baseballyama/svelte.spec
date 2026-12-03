@@ -3,8 +3,9 @@ import { defineTest } from '#harness';
 // ported from svelte/tests/runtime-runes/samples/component-transition-hmr
 export default defineTest({
 	spec: ['transition.intro.local.transparent'],
-	description: 'In development mode with hmr, a local intro at the top level of a dynamic component plays when the component changes back to it',
+	description: 'Reference level: the effect of the hmr compile option is implementation-defined (01-source-text, Annex E), so this only checks that the reference behaves as without it. In development mode with hmr, a local intro at the top level of a dynamic component plays when the component changes back to it',
 	kind: 'runtime',
+	level: 'reference',
 	compileOptions: { dev: true, hmr: true },
 	runtimeWarnings: { client: [], hydrate: [] },
 

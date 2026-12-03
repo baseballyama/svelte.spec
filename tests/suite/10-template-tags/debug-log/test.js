@@ -4,7 +4,6 @@ export default defineTest({
 	spec: ["debug.log", "debug.rerun", "debug.syntax"],
 	description: "A debug tag logs a snapshot of its arguments once and again whenever one of them changes, including deep changes",
 	kind: "runtime",
-	modes: ["client", "hydrate"],
 
 	test({ target, assert, flushSync, logs }) {
 		const [a, deep, other] = target.querySelectorAll('button');

@@ -2,7 +2,7 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ['props.fallback.reactive'],
-	description: 'A fallback in use is re-evaluated when state it reads changes; it is ignored while a value is passed',
+	description: 'A fallback that is not simple (a call) and is in use is re-evaluated when state it reads changes; it is ignored while a value is passed',
 	kind: 'runtime',
 	html: '<button>10</button><button>5</button>',
 

@@ -36,7 +36,7 @@ theorem grammar_wellFormed : WellFormed grammar External.mayBeEmpty :=
 theorem grammar_reachable : ∀ n, n < grammar.rules.size → Reachable grammar goal n :=
   checkReachable_sound (c := certificate) (by decide +kernel)
 
-/-- No nonterminal of the grammar is left-recursive (condition 2, as the absence of a cycle). -/
+/-- No nonterminal of the grammar is left-recursive (condition 2, as the absence of a cycle) (sec-grammar-notation-well-formedness). -/
 theorem grammar_noLeftCycle (n : Nat) :
     ¬ Relation.TransGen (LeftCall grammar External.mayBeEmpty) n n :=
   grammar_wellFormed.noLeftCycle n

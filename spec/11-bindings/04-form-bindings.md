@@ -57,10 +57,14 @@ Setting the value property converts the value to a String (DOM). The value is wr
 
 > NOTE: The documentation of the reference implementation says that an empty or invalid number input yields `undefined`; the implementation yields `null`, which this specification requires.
 
-Step 5.d keeps a partially typed date intact. In addition, the binding effect of BindValue does not write the value property in the following case:
+- [[req:bind.value.date-partial]] If the type property of the input is `date`, the bound value is falsy and the value property of the input is the empty String, the binding effect MUST NOT write the value property (step 5.d). This keeps a partially typed date intact: while a date is incomplete, its value property is the empty String.
+
+In addition, the binding effect of BindValue does not write the value property in the following case:
 
 - [[req:bind.value.focused-deferred]] If the input is the focused element of its document when the binding effect runs, and the batch whose state the binding effect observes ([[ref:sec-async-batches]]) is one in which the `input` listener of this binding (or step 4) assigned the bound value, the binding effect MUST NOT write the value property. So when updates started by typing are deferred by asynchronous work, committing an earlier batch does not replace what the user typed since.
 - [[req:bind.value.focused-programmatic]] A focused input MUST otherwise be written as usual: when its bound value is changed by other code (for example an event handler), in a batch that the binding did not start, the binding effect writes the value property.
+
+> NOTE: A `$effect` that changes the bound value in response to the value the binding assigned (for example to clamp it) runs while the batch of the binding is committed; its write goes to a new batch ([[ref:sec-flushbatch]]), which the binding did not start, so the focused input is written.
 
 ## bind:checked and bind:indeterminate {#sec-bind-checked}
 

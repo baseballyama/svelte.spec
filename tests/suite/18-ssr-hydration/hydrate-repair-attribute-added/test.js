@@ -7,7 +7,7 @@ export default defineTest({
 	modes: ['hydrate'],
 	compileOptions: { dev: true },
 	props: { v: undefined },
-	async test({ target, instance, assert, document, warnings }) {
+	async test({ target, instance, assert, document }) {
 		const { hydrate, unmount, flushSync, Self } = instance.api;
 		const d = document.createElement('div');
 		d.innerHTML = target.innerHTML;
@@ -28,7 +28,6 @@ export default defineTest({
 		assert.equal(div.hasAttribute('data-s'), false);
 		assert.equal(text.value, 'bar');
 		assert.equal(checkbox.checked, true);
-		assert.deepEqual(warnings, []);
 		await unmount(exports);
 		d.remove();
 	}

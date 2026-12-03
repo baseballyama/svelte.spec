@@ -1,16 +1,5 @@
 import { defineTest } from '#harness';
 
-const EPS = 1e-9;
-/** Number comparison with the rounding tolerance of the chapter conventions. */
-function close(assert, actual, expected, message = '') {
-	if (Number.isNaN(expected)) return assert.ok(Number.isNaN(actual), message + ': expected NaN, got ' + actual);
-	assert.equal(typeof actual, 'number', message + ': not a number: ' + actual);
-	assert.ok(
-		Math.abs(actual - expected) <= EPS * Math.max(1, Math.abs(expected)),
-		message + ': ' + actual + ' is not ' + expected
-	);
-}
-/** Parses CSS text into [property, value] pairs, normalizing insignificant white space. */
 export default defineTest({
 	spec: ["lib.transition.directive","lib.transition.blur.css"],
 	description: "in:blur blurs an inserted element from amount to 0 and fades it in; an in-only element is removed without an outro",
@@ -21,11 +10,14 @@ export default defineTest({
 		button.click();
 		flushSync();
 		const p = target.querySelector('p');
-		raf.tick(50);
+		// a quarter of the intro: t = 0.25, u = 0.75 (linear easing: exact for any number of keyframes; not the
+		// half-way point, where an intro played backwards would look the same)
+		// the duration 120 ms puts 30 ms on a keyframe of the reference too (keyframes every 1/8 of the run), so the check does not depend on how the harness animation polyfill interpolates between keyframes
+		raf.tick(30);
 		const m = /blur\(\s*([-\d.]+)px\s*\)/.exec(p.style.filter);
-		assert.ok(m && Math.abs(Number(m[1]) - 5) < 0.2, 'filter ' + p.style.filter);
-		assert.ok(Math.abs(Number(p.style.opacity) - 0.5) < 0.02, 'opacity ' + p.style.opacity);
-		raf.tick(101);
+		assert.ok(m && Math.abs(Number(m[1]) - 7.5) < 1e-6, 'filter ' + p.style.filter);
+		assert.ok(Math.abs(Number(p.style.opacity) - 0.25) < 1e-6, 'opacity ' + p.style.opacity);
+		raf.tick(121);
 		assert.equal(p.style.filter, '');
 		button.click();
 		flushSync();

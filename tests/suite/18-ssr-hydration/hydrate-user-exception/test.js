@@ -2,7 +2,7 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ['api.hydrate.user-exception'],
-	description: 'A user exception during hydration makes hydrate empty the target and mount the component; if mounting throws, hydrate throws (hydrate only: tests hydrate failures)',
+	description: 'A user exception during hydration makes hydrate empty the target and mount the component, and returns the exports of the mounted instance; if mounting throws, hydrate throws (hydrate only: tests hydrate failures)',
 	kind: 'runtime',
 	modes: ['hydrate'],
 	async test({ target, instance, assert, document, logs }) {
@@ -20,6 +20,7 @@ export default defineTest({
 		assert.htmlEqual(d.innerHTML, '<p>ok</p>');
 		assert.notEqual(d.querySelector('p'), p);
 		assert.deepEqual(logs, ['script']);
+		assert.equal(exports.paragraph(), d.querySelector('p'));
 		await unmount(exports);
 
 		d.innerHTML = html;
@@ -31,8 +32,9 @@ export default defineTest({
 			error = e;
 		}
 		globalThis.__ssr18_fail = 0;
-		assert.ok(error instanceof Error);
-		assert.equal(error.message, 'user boom');
+		// the exception of the mount (the second throw), not a wrapper of it; messages are not compared
+		assert.ok(error !== null && error === globalThis.__ssr18_error);
+		delete globalThis.__ssr18_error;
 		d.remove();
 	}
 });

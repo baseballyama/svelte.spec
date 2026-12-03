@@ -7,7 +7,7 @@
 	onMount(() => console.log('mount ' + p.isConnected));
 	afterUpdate(() => console.log('afterUpdate'));
 	function action(node) {
-		console.log('action ' + node.tagName);
+		console.log('action ' + (node === globalThis.__ssr18_adopted));
 	}
 	console.log('script');
 	export const api = { getP: () => p, hydrate, mount, unmount, flushSync, Self };

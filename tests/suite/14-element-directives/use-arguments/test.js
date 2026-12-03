@@ -6,7 +6,7 @@ export default defineTest({
 	kind: 'runtime',
 	html: '<button>0</button><div></div><span></span><em></em>',
 	test({ target, assert, logs, flushSync }) {
-		assert.deepEqual(logs, [['DIV', 1, undefined, undefined], ['SPAN', 2, 0, undefined], ['EM', 2, undefined, undefined]]);
+		assert.deepEqual(logs, [['DIV', 1, undefined], ['SPAN', 2, 0], ['EM', 2, undefined]]);
 		target.querySelector('button').click();
 		flushSync();
 		assert.equal(logs.length, 3);

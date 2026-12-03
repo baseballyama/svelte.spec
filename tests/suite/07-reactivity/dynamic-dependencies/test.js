@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ['reactivity.get.dynamic'],
+	spec: ['reactivity.get.dynamic', 'reactivity.inv.no-spurious-reruns'],
 	description: 'The dependencies of a reaction are the signals read by its most recent run',
 	kind: 'runtime',
 	test({ target, assert, flushSync, logs }) {

@@ -1,16 +1,5 @@
 import { defineTest } from '#harness';
 
-const EPS = 1e-9;
-/** Number comparison with the rounding tolerance of the chapter conventions. */
-function close(assert, actual, expected, message = '') {
-	if (Number.isNaN(expected)) return assert.ok(Number.isNaN(actual), message + ': expected NaN, got ' + actual);
-	assert.equal(typeof actual, 'number', message + ': not a number: ' + actual);
-	assert.ok(
-		Math.abs(actual - expected) <= EPS * Math.max(1, Math.abs(expected)),
-		message + ': ' + actual + ' is not ' + expected
-	);
-}
-/** Parses CSS text into [property, value] pairs, normalizing insignificant white space. */
 export default defineTest({
 	spec: ["lib.transition.directive","lib.transition.fade.css"],
 	description: "Legacy mode: transition:fade fades an element out to 0 and back in to its computed opacity",
@@ -21,15 +10,18 @@ export default defineTest({
 		button.click();
 		flushSync();
 		const p = target.querySelector('p');
-		raf.tick(50);
-		assert.ok(Math.abs(Number(p.style.opacity) - 0.25) < 0.01, 'outro half way: ' + p.style.opacity);
+		// a quarter of the outro: t runs from 1 to 0, so t = 0.75 and opacity 0.75 * 0.5 (fade's default easing is
+		// linear: exact for any number of keyframes; not the half-way point, where an outro played backwards looks the same)
+		raf.tick(25);
+		assert.ok(Math.abs(Number(p.style.opacity) - 0.375) < 1e-6, 'outro at a quarter: ' + p.style.opacity);
 		raf.tick(101);
 		assert.equal(target.querySelector('p'), null);
 		button.click();
 		flushSync();
 		const p2 = target.querySelector('p');
-		raf.tick(151);
-		assert.ok(Math.abs(Number(p2.style.opacity) - 0.25) < 0.01, 'intro half way: ' + p2.style.opacity);
+		// a quarter of the intro: t = 0.25, opacity 0.25 * 0.5
+		raf.tick(126);
+		assert.ok(Math.abs(Number(p2.style.opacity) - 0.125) < 1e-6, 'intro at a quarter: ' + p2.style.opacity);
 		raf.tick(300);
 		assert.equal(target.querySelector('p'), p2);
 	},

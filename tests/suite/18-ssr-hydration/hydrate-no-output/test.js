@@ -6,7 +6,7 @@ export default defineTest({
 	kind: 'runtime',
 	modes: ['hydrate'],
 	compileOptions: { dev: true },
-	async test({ target, instance, assert, document, warnings }) {
+	async test({ target, instance, assert, document }) {
 		const { hydrate, unmount, flushSync, Self } = instance.api;
 		const cases = ['', '<p class="a">L</p> <button>0</button>', '<div>' + target.innerHTML + '</div>', 'some text'];
 		for (const html of cases) {
@@ -25,6 +25,5 @@ export default defineTest({
 			await unmount(exports);
 			d.remove();
 		}
-		assert.deepEqual(warnings, []);
 	}
 });

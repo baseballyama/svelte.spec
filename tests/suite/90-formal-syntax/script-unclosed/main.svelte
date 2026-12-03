@@ -1,0 +1,3 @@
+<p>a</p>
+<script>
+	let a = 1;

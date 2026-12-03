@@ -8,7 +8,16 @@
 
 	try {
 		await foo();
+		console.log('not thrown');
 	} catch (e) {
-		console.log(e.message.split('\n')[0]);
+		console.log('caught');
+		// let the error escape so that its code can be checked
+		setTimeout(() => {
+			throw e;
+		});
 	}
+
+	const after = await Promise.resolve('script continued');
 </script>
+
+<p>{after}</p>

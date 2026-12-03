@@ -5,7 +5,7 @@ title: "Annex G (informative): Quality of the conformance suite"
 
 This annex measures how well the conformance suite ([[ref:sec-requirement-markers-tests]]) checks the behavior that this document specifies, by mutation testing of the reference implementation. It adds no requirement. That every requirement is listed by a test (checked by `pnpm coverage`) says that each requirement is exercised; it does not say that the tests would notice an implementation that gets the requirement wrong. Mutation testing estimates that: it makes many small changes to the reference implementation, one at a time, and counts the changes that make at least one test fail.
 
-The results below are for svelte 5.59.2 and a snapshot of the suite of 5683 tests. They are a sample: the numbers change as tests are added, and a later run with the same seed gives other numbers if the suite has changed.
+The results below are for svelte 5.59.2 and a snapshot of the suite of 6697 tests, taken after the first run of the sample (on a snapshot of 5683 tests) and used to run again every mutant that the earlier runs did not detect ([[ref:sec-annex-g-recheck]]). They are a sample: the numbers change as tests are added, and a later run with the same seed gives other numbers if the suite has changed.
 
 ## Method {#sec-annex-g-method}
 
@@ -52,61 +52,80 @@ An **equivalent** mutant cannot be detected by any test: the change does not alt
 
 ## Results {#sec-annex-g-results}
 
-The run used seed 1 and a sample of 1600 mutants from the eight areas below, out of 44458 mutants that the operators produce there. The sample of an area is proportional to the square root of its number of mutants, so that small areas get enough mutants to give a rate, and the total is weighted by the number of mutants of each area. Of the 5683 tests of the snapshot, 5563 counted (the others are expected failures of the reference or failed in one of the two runs). The run took 10.8 hours of worker time (about 1.5 hours with eight mutants in parallel); a mutant ran against a median of 41 tests.
+The run used seed 1 and a sample of 1600 mutants from the eight areas below, out of 44458 mutants that the operators produce there. The sample of an area is proportional to the square root of its number of mutants, so that small areas get enough mutants to give a rate, and the total is weighted by the number of mutants of each area. Of the 6697 tests of the snapshot, 6557 counted (the others are expected failures of the reference or failed in one of the two runs). The first run took 10.8 hours of worker time (about 1.5 hours with eight mutants in parallel), the first recheck 3.2 hours (about 40 minutes with five in parallel), the second 4.4 hours (about 50 minutes with six in parallel, with the baseline and the coverage); a mutant ran against a median of 37 tests.
 
 | Area | Mutants (all) | Sampled | Killed | Timeout | Survived | No coverage | Kill rate | Kill rate of covered code | Adjusted kill rate |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `src/internal/client` | 13165 | 464 | 315 | 10 | 105 | 34 | 70.0% | 75.6% | 85.1% |
-| `src/internal/server` | 1184 | 139 | 98 | 0 | 30 | 11 | 70.5% | 76.6% | 76.1% |
-| `src/compiler/phases` | 28633 | 685 | 468 | 7 | 187 | 23 | 69.3% | 71.8% | 77.0% |
+| `src/internal/client` | 13165 | 464 | 317 | 10 | 105 | 32 | 70.5% | 75.7% | 85.3% |
+| `src/internal/server` | 1184 | 139 | 99 | 0 | 29 | 11 | 71.2% | 77.3% | 76.7% |
+| `src/compiler/phases` | 28633 | 685 | 480 | 7 | 183 | 15 | 71.1% | 72.7% | 79.4% |
 | `src/reactivity` | 659 | 104 | 71 | 2 | 27 | 4 | 70.2% | 73.0% | 82.5% |
 | `src/store` | 193 | 56 | 55 | 0 | 1 | 0 | 98.2% | 98.2% | 98.2% |
-| `src/motion` | 470 | 88 | 74 | 0 | 12 | 2 | 84.1% | 86.0% | 86.9% |
+| `src/motion` | 470 | 88 | 75 | 0 | 13 | 0 | 85.2% | 85.2% | 92.0% |
 | `src/attachments` | 18 | 17 | 17 | 0 | 0 | 0 | 100% | 100% | 100% |
-| `src/legacy` | 136 | 47 | 34 | 0 | 13 | 0 | 72.3% | 72.3% | 72.3% |
-| **All (sample)** | 44458 | 1600 | 1132 | 19 | 375 | 74 | 71.9% | 75.4% | 81.2% |
+| `src/legacy` | 136 | 47 | 36 | 0 | 11 | 0 | 76.6% | 76.6% | 76.6% |
+| **All (sample)** | 44458 | 1600 | 1150 | 19 | 369 | 62 | 73.1% | 76.0% | 82.9% |
 
-The kill rate of the sample, weighted by the number of mutants of each area, is 69.9%. The **adjusted kill rate** leaves out the share of the surviving mutants that the triage found equivalent (61 of 150, applied to the survivors of each area). It estimates the share of mutants that change observable behavior and that the suite detects: about four in five. Most of the undetected rest are in the compiler (which has the most code per test), in the timing of asynchronous work, and in tables of data (character references, implicit ARIA roles).
+The kill rate of the sample, weighted by the number of mutants of each area, is 71.2%. The **adjusted kill rate** leaves out the share of the surviving mutants that the triage found equivalent (66 of 150, applied to the survivors of each area). It estimates the share of mutants that change observable behavior and that the suite detects: about five in six. Most of the undetected rest are in the compiler (which has the most code per test), in the timing of asynchronous work, and in tables of data (character references, implicit ARIA roles).
 
-By operator, removed and swapped conditions and changed return values are detected most often (ConditionalNegation 82.8%, ReturnValue 85.2%, UnaryOperator 87.5%); changed constants (ConstantReplacement 41.9%), swapped methods (45.5%) and bitwise operators (36.4%) least often. Changed constants are mostly entries of data tables, and bitwise operators mostly operate on the internal flags of the reactivity machine, where a mutant often changes only the work done, not its result. `tools/mutation/report.json` has the figures per operator.
+By operator, removed and swapped conditions and changed return values are detected most often (ConditionalNegation 84.4%, ReturnValue 85.2%, UnaryOperator 87.5%); changed constants (ConstantReplacement 41.9%), swapped methods (48.5%) and bitwise operators (36.4%) least often. Changed constants are mostly entries of data tables, and bitwise operators mostly operate on the internal flags of the reactivity machine, where a mutant often changes only the work done, not its result. `tools/mutation/report.json` has the figures per operator.
 
-The run also found two tests that fail against the unchanged reference when they run after other tests in the same worker, ordered by duration: `05-derived-effects/derived-dynamic-dependencies` (in the group of synchronous tests in production mode) and `08-async/abort-signal-fork-block-condition` together with `08-async/abort-signal-fork` (in the group of `experimental.async` tests). They pass alone and in the order of the harness. A test that depends on what earlier tests did to the runtime can hide or fake a failure of another implementation; these are listed so that they can be made independent.
+The tests of a worker share one instance of the runtime. A test that leaves work of the runtime unfinished, such as a batch that is never committed or discarded, changes what later tests in the same worker observe. The tooling runs the tests against a mutant ordered by duration, which the harness does not do, and it does not count a failure that does not repeat when the test runs alone; such a test is recorded as order-dependent for that mutant (`orderDependent` in the results, totals in `tools/mutation/report.json`). In the results (the mutants detected by the earlier runs and all mutants of the second recheck) this is recorded for 147 mutants, nearly all for three tests that also fail against the unchanged reference after particular earlier tests (they pass alone):
+
+- `08-async/abort-signal-fork` (95 mutants) fails after `08-async/fork-timing-pending-changes`, which creates a fork and neither commits nor discards it; the pending fork changes which abort signals a later fork aborts.
+- `05-derived-effects/derived-dynamic-dependencies` (117 mutants) evaluates its derived once more than expected while the runtime keeps a batch that it never processes. Such a batch is left by `19-custom-elements/prop-set-sync-during-parent-flush` and `parent-flush-each-after-host-accessor` (a batch made while the parent flush continues after the `flushSync` of the host accessor), by `05-derived-effects/effect-in-teardown` and by `07-reactivity/flushsync-in-traversal-write-not-dropped`, among others.
+- `08-async/abort-signal-fork-block-condition` (36 mutants, all in the first run) is no longer in the suite.
+
+The other 16 tests were recorded for one mutant each. When each worker group of the snapshot runs in full against the reference, ordered by duration, only `abort-signal-fork` and `derived-dynamic-dependencies` fail, so the state that those 16 saw was left by the mutant. A test that depends on what earlier tests did to the runtime can hide or fake a failure of another implementation; these tests are listed so that they, or the tests before them, can be made independent.
+
+### Recheck after the suite grew {#sec-annex-g-recheck}
+
+After the first run, 915 tests were added to the suite. The recheck (`--refresh --recheck`) took a new snapshot, computed the baseline and the coverage again, and ran again the 301 undetected mutants that more tests execute than before; detected mutants were not run again. 16 of the 301 were killed; the totals above include them (the first run alone gave a kill rate of 71.9%, 69.9% weighted, and 1132 killed, 375 survived, 74 with no coverage).
+
+Seven of the 16 were in the triage sample, which checks the triage: the six that were judged gaps (`css-prune.js` at lines 948, 1024 and 1123, `css/utils.js:64`, `legacy-client.js:232` and `tweened.js:136`) were killed by tests written for those facets, and one that was judged equivalent was killed too, so that verdict was wrong: `src/compiler/phases/3-transform/css/index.js:255:9` (ConditionalNegation) comments out unused selectors of a minified (injected) style sheet instead of removing them, and since minified output does not write the opening `/*`, a used selector next to an unused one in a selector list stops matching (`17-styling/injected-unused-selectors`). The verdict had assumed that only the CSS text changes. The triage sample was then refilled with the next seven survivors by hash, which were all judged equivalent.
+
+The first recheck only ran again the mutants that more tests executed than before, so a mutant whose covering tests had changed without growing, or whose tests had been edited, kept its old result. The rule now compares a fingerprint of the covering tests (their ids and the contents of their directories, and those of the harness and the adapters) that each result records, and runs a mutant again when it differs; results without a fingerprint run again. The second recheck took another snapshot of 6697 tests and ran all 433 undetected mutants again. Two were killed: `src/compiler/phases/3-transform/client/transform-client.js:727:9` (MethodExpression), a verdict of the triage that was wrong (below), by a test written for it, and `src/compiler/phases/2-analyze/css/utils.js:30:3` (RemoveCall), which was not in the triage sample, by `17-styling/analysis-class-and-unknown`. The other 431 are undetected again.
+
+The equivalent verdict for `transform-client.js:727:9` was wrong. The mutant moves the `customElements.define` call that the `hmr` option guards to the start of the module body. The verdict had assumed that this changes nothing because the component function is hoisted, but the call runs `extend`, which can read `const` declarations of the module script; these are then not initialized yet, so evaluating the module throws a `ReferenceError` ([[ref:ce.compile.define-hmr]]). The test `19-custom-elements/compile-define-hmr-extend-module` passes against the reference and fails against the mutant. The triage sample was refilled with the next survivor by hash, a gap.
+
+The runs that wrote the results are listed in `history` of `tools/mutation/report.json`. The first two entries were written afterwards, from the files of those runs (`backfilled`), because the tooling did not record a history then.
+
 
 ## Triage of surviving mutants {#sec-annex-g-triage}
 
-The triage sample is the 150 surviving mutants (status survived or no coverage) whose hash of the seed and the id is smallest (`node tools/mutation/show.js --sample 150 --seed 1`). Each was decided by reading the mutated code of the reference implementation and the tests that execute it; except where stated, a verdict was not confirmed by writing a test. A verdict marked **low confidence** depends on an analysis of the reference implementation that was not carried far enough to be sure, typically in the scheduling of batches. The decisions, with the requirement and the facet of each gap, are in `tools/mutation/triage.json`.
+The triage sample is the 150 surviving mutants (status survived or no coverage) whose hash of the seed and the id is smallest (`node tools/mutation/show.js --sample 150 --seed 1`). Each was decided by reading the mutated code of the reference implementation and the tests that execute it; except where stated, a verdict was not confirmed by writing a test. A verdict marked **low confidence** depends on an analysis of the reference implementation that was not carried far enough to be sure, typically in the scheduling of batches. The decisions, with the requirement and the facet of each gap, are in `tools/mutation/triage.json`, which keeps the eight verdicts of mutants that the rechecks killed ([[ref:sec-annex-g-recheck]]).
 
 | Area | Triaged | Equivalent | Gaps | Gaps of low confidence | Gaps unreachable in the harness |
 |---|---:|---:|---:|---:|---:|
-| `src/internal/client` | 49 | 29 | 20 | 9 | 3 |
+| `src/internal/client` | 51 | 30 | 21 | 9 | 3 |
 | `src/internal/server` | 12 | 3 | 9 | 5 | 1 |
-| `src/compiler/phases` | 68 | 22 | 46 | 12 | 1 |
+| `src/compiler/phases` | 66 | 24 | 42 | 12 | 1 |
 | `src/reactivity` | 12 | 6 | 6 | 2 | 0 |
 | `src/store` | 1 | 0 | 1 | 1 | 0 |
-| `src/motion` | 5 | 1 | 4 | 1 | 0 |
-| `src/legacy` | 3 | 0 | 3 | 2 | 0 |
-| **All** | 150 | 61 | 89 | 32 | 5 |
+| `src/motion` | 6 | 3 | 3 | 1 | 0 |
+| `src/legacy` | 2 | 0 | 2 | 2 | 0 |
+| **All** | 150 | 66 | 84 | 32 | 5 |
 
-The 61 equivalent mutants fall into four groups:
+The 66 equivalent mutants fall into four groups:
 
-- 29 change only what this document leaves implementation-defined: the output of `$inspect.trace` and its styling, the development labels of internal sources, the text of messages, the extra development output of `effect_update_depth_exceeded`, development metadata on elements, generated code and CSS text, and environment detection that cannot happen on the platform of the harness.
-- 21 are redundant in the reference implementation: a guard that cannot fail where it is, a value that is written but never read, an optimization whose slow path gives the same result.
+- 30 change only what this document leaves implementation-defined: the output of `$inspect.trace` and its styling, the development labels of internal sources, the text of messages, the extra development output of `effect_update_depth_exceeded`, development metadata on elements, generated code and CSS text, and environment detection that cannot happen on the platform of the harness.
+- 25 are redundant in the reference implementation: a guard that cannot fail where it is, a value that is written but never read, an optimization whose slow path gives the same result, a transformation that another visitor also makes.
 - 8 are in an internal debugging helper (`src/internal/client/dev/debug.js`) that nothing calls.
-- 3 are in features outside this document: loose parsing for editor tooling and hot module replacement.
+- 3 are in features outside this document: loose parsing for editor tooling and hot module replacement of a component.
 
-Of the 89 gaps, 80 name the requirement whose facet is not tested; 9 are behavior that no requirement covers. The requirements with more than one gap are `text.charref.named` and `text.charref.named-without-semicolon` (13 together: one entry each of the table of character references), `a11y.redundant-role` (5, entries of the table of implicit roles), `html.customizable-select.selectedcontent` (4, all unreachable in the harness), `async.batch.independent` (4), and with two each `props.ownership.binding`, `css.keyframes.scoped`, `css.analysis.sibling`, `store.sub.assign`, `state.dev.assignment-value-stale`, `async.abort.rerun`, `html.placement.ssr-dev`, `svelte-boundary.server.failed`, `legacy.api.create-class-component`, `lib.motion.tween.interpolate-option` and `lib.reactivity.url.component`.
+Of the 84 gaps, 75 name the requirement whose facet is not tested; 9 are behavior that no requirement covers. The requirements with more than one gap are `text.charref.named` and `text.charref.named-without-semicolon` (13 together: one entry each of the table of character references), `a11y.redundant-role` (5, entries of the table of implicit roles), `html.customizable-select.selectedcontent` (4, all unreachable in the harness), `async.batch.independent` (4), `props.ownership.binding` (3), and with two each `css.keyframes.scoped`, `store.sub.assign`, `state.dev.assignment-value-stale`, `async.abort.rerun`, `html.placement.ssr-dev`, `svelte-boundary.server.failed`, `legacy.api.create-class-component` and `lib.reactivity.url.component`.
 
 The gaps suggest these additions to the suite, in order of the number of gaps they would close:
 
 - data tables: a test that decodes every named character reference (the table of HTML is normative for `text.charref.named`), and one per entry of the implicit roles and autocomplete tokens used by the accessibility warnings;
 - server rendering: the value of a store assignment, `$effect.pre` after an `await` of the script, failed boundaries in asynchronous rendering, the development-mode nesting check against ancestors other than the parent, and context in nested asynchronous steps;
-- the reactive classes: `SvelteURL` (`origin`, `host` and the port), `MediaQuery` with `not`, and `spring`/`tweened` stores set again after they settled;
+- the reactive classes: `SvelteURL` (`origin`, `host` and the port), `MediaQuery` with `not`, and a `spring` store set again after it settled;
 - several overlapping batches where effects depend on the changed state through deriveds, or are paused, and the abort signals of the runs they supersede;
-- smaller facets: a falsy `autofocus`, a redispatched event at the element of the handler, the MathML namespace URI in `svelte:options`, single-quoted attribute selectors, a `selectedcontent` style, `$derived.by` in a constructor, and a style before a TypeScript script.
+- smaller facets: a falsy `autofocus`, a redispatched event at the element of the handler, the MathML namespace URI in `svelte:options`, single-quoted attribute selectors, `$derived.by` in a constructor, and a style before a TypeScript script.
 
 ## Surviving mutants {#sec-annex-g-survivors}
 
-All 449 surviving mutants of the sample (375 survived, 74 with no coverage) are listed in `tools/mutation/report.json` (`survivors`), each with its location in the reference package, the change, the number of tests that execute it and, for the 150 triaged ones, the verdict. The gaps of the triage sample are:
+All 431 surviving mutants of the sample (369 survived, 62 with no coverage) are listed in `tools/mutation/report.json` (`survivors`), each with its location in the reference package, the change, the number of tests that execute it and, for the 150 triaged ones, the verdict. The gaps of the triage sample are:
 
 | Location | Operator | Requirement | Facet not tested |
 |---|---|---|---|
@@ -128,11 +147,7 @@ All 449 surviving mutants of the sample (375 survived, 74 with no coverage) are 
 | `src/compiler/phases/1-parse/utils/html.js:129:6` | ConditionalNegation | [[ref:text.charref.named]] | a numeric character reference to a code point of the supplementary special-purpose plane |
 | `src/compiler/phases/2-analyze/css/css-analyze.js:53:7` | ConditionalTrue | [[ref:css.keyframes.scoped]] | an at-rule other than `@keyframes` whose prelude is also used as an animation name (low confidence) |
 | `src/compiler/phases/2-analyze/css/css-prune.js:829:52` | StringLiteral | [[ref:css.analysis.attribute]] | an attribute selector with a single-quoted value (`[type='text']`) |
-| `src/compiler/phases/2-analyze/css/css-prune.js:948:5` | LogicalOperator | [[ref:css.analysis.type]] | a selector that matches content of an `option` through a `selectedcontent` element |
-| `src/compiler/phases/2-analyze/css/css-prune.js:1024:10` | ConditionalNegation | [[ref:css.analysis.sibling]] | `+` combinator where the previous sibling definitely exists: siblings before it must not be considered |
 | `src/compiler/phases/2-analyze/css/css-prune.js:1076:26` | EqualityOperator | [[ref:css.analysis.sibling]] | a `+` combinator across a snippet rendered at one site whose last element definitely exists (low confidence) |
-| `src/compiler/phases/2-analyze/css/css-prune.js:1123:4` | RemoveEarlyExit | [[ref:css.analysis.snippet]] | a snippet that renders itself recursively, with a style that the pruning must analyze |
-| `src/compiler/phases/2-analyze/css/utils.js:64:5` | LogicalOperator | [[ref:css.analysis.class-object-array]] | a `class` object with a spread or computed key, next to a style with a class selector |
 | `src/compiler/phases/2-analyze/visitors/AwaitExpression.js:133:9` | ConditionalNegation | none | an `await` in the key of a computed property in a template expression (low confidence) |
 | `src/compiler/phases/2-analyze/visitors/AwaitExpression.js:149:12` | BooleanLiteral | [[ref:async.script.sequential]] | an `await` in the initializer of a variable declaration of the instance script and what it blocks (low confidence) |
 | `src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:110:10` | StringLiteral | [[ref:a11y.redundant-role]] | `<dfn role="term">` (implicit role of `dfn`) |
@@ -173,6 +188,7 @@ All 449 surviving mutants of the sample (375 survived, 74 with no coverage) are 
 | `src/internal/client/reactivity/batch.js:992:8` | ConditionalTrue | [[ref:async.batch.overlap]] | the value that teardowns and other batches see for a source that a later batch also wrote (low confidence) |
 | `src/internal/client/reactivity/batch.js:1786:20` | BitwiseOperator | [[ref:async.batch.independent]] | re-runs of eager block effects skip branches destroyed or paused by an earlier re-run (low confidence) |
 | `src/internal/client/reactivity/batch.js:1802:10` | ConditionalTrue | [[ref:async.batch.independent]] | writes made by an eager block re-run that are older than the captured version (low confidence) |
+| `src/internal/client/reactivity/props.js:227:7` | ConditionalFalse | [[ref:props.reassign.local]] | a `$bindable` prop that is not bound but comes from a spread of a state object (`<Child {...obj} />` with `obj = $state(...)`), assigned in the child: the child must read the assigned value (since tested by `06-props/props-reassign-local-bindable-spread-state`, which kills this mutant) |
 | `src/internal/client/runtime.js:340:6` | ConditionalFalse | [[ref:state.unsafe-mutation.local]] | a reaction that writes a source it created during the same run, outside async mode, is not invalidated by that write |
 | `src/internal/client/runtime.js:400:4` | ConditionalFalse | [[ref:async.abort.rerun]] | the abort signal of a run that another batch still records is not aborted when this batch re-runs the reaction (low confidence) |
 | `src/internal/client/runtime.js:432:19` | LogicalOperator | [[ref:async.abort.rerun]] | the abort signal of a derived that re-runs outside a batch view, or while it is not outdated (low confidence) |
@@ -187,11 +203,9 @@ All 449 surviving mutants of the sample (375 survived, 74 with no coverage) are 
 | `src/internal/server/renderer.js:817:7` | RemoveCall | [[ref:svelte-boundary.server.failed]] | the server output of a boundary whose `failed` snippet renders after an error in async rendering, then hydrated (low confidence) |
 | `src/legacy/legacy-client.js:104:6` | RemoveEarlyExit | [[ref:legacy.api.create-class-component]] | binding checks of a component created with `createClassComponent` (the props object must report the internal legacy marker) (low confidence) |
 | `src/legacy/legacy-client.js:104:10` | ConditionalNegation | [[ref:legacy.api.create-class-component]] | binding checks of a component created with `createClassComponent` (the props object must report the internal legacy marker) (low confidence) |
-| `src/legacy/legacy-client.js:232:5` | OptionalChaining | [[ref:legacy.api.handlers]] | `handlers()` with a null or undefined function among its arguments |
 | `src/motion/spring.js:82:31` | ConstantReplacement | [[ref:lib.motion.spring.momentum]] | the initial mass recovery rate of a `spring` store before the first `set` with `hard` or `soft` (low confidence) |
 | `src/motion/spring.js:130:9` | ConditionalFalse | [[ref:lib.motion.spring.settle]] | setting a new target after a `spring` store has settled starts a new animation |
 | `src/motion/tweened.js:38:4` | RemoveThrow | [[ref:lib.motion.tween.interpolate-option]] | the default interpolator throws when the start or target object is null |
-| `src/motion/tweened.js:136:5` | RemoveAssignment | [[ref:lib.motion.tween.interpolate-option]] | the interpolator is created once when the movement starts, not again in later frames |
 | `src/reactivity/map.js:272:9` | UnaryOperator | [[ref:lib.reactivity.map.keys]] | reading the entries after the map was changed outside a reaction, while an earlier reader still depends on the source of an existing key (low confidence) |
 | `src/reactivity/media-query.js:17:84` | StringLiteral | [[ref:lib.reactivity.mediaquery.normalize]] | a query made only of keywords that contains `not` (it must not be wrapped in parentheses) |
 | `src/reactivity/url.js:96:3` | RemoveCall | [[ref:lib.reactivity.url.component]] | assigning `host` re-runs the reactions that read `hostname` |
@@ -200,6 +214,7 @@ All 449 surviving mutants of the sample (375 survived, 74 with no coverage) are 
 | `src/reactivity/window/index.js:102:10` | ReturnValue | [[ref:lib.window.scroll]] | the pending animation frame is cancelled when the last reader of `scrollX`/`scrollY` goes away (low confidence) |
 | `src/store/utils.js:18:7` | ConditionalFalse | [[ref:store.sub.nullish]] | a store subscription that changes to a nullish store invalidates the subscribers (legacy `$:` statements that read it) (low confidence) |
 
+
 The locations are in the reference package `svelte` 5.59.2 (line and column, 1-based).
 
 ## Limitations {#sec-annex-g-limitations}
@@ -207,5 +222,7 @@ The locations are in the reference package `svelte` 5.59.2 (line and column, 1-b
 - The sample is 1600 of the 44458 mutants that the operators produce in these areas; the kill rate of an area with few sampled mutants has a wide margin of error.
 - The operators change one expression or statement. Faults that need several coordinated changes, and behavior that no single expression decides, are not modeled.
 - Equivalence was decided for a sample of the survivors only. The adjusted kill rates assume that the other survivors are equivalent in the same proportion.
+- The rechecks ran again only the mutants that the earlier runs did not detect. A mutant killed in an earlier run counts as killed even if the test that killed it changed since; and the two verdicts of the triage that later tests refuted ([[ref:sec-annex-g-recheck]]) show that the verdicts not checked by a test can be wrong.
+- The tests of a worker share the runtime, and some tests leave unfinished work in it ([[ref:sec-annex-g-results]]). A failure against a mutant that only happens after other tests is not counted, and a test whose result against a mutant depends on state left by an earlier test can also pass where it would fail alone; such a mutant would be reported as surviving.
 - The DOM of the harness is jsdom. Code paths of the reference implementation that depend on features jsdom does not have (layout, `ResizeObserver`, customizable select elements, real animation timing) cannot be reached by any test of this suite; their survivors are marked as such and are gaps of the harness rather than of the tests.
 - Coverage is attributed to tests at the granularity of statements, so a mutant runs against tests that execute its statement even when they do not evaluate the mutated sub-expression; this costs time, not precision. Code that runs at module evaluation is attributed by module, which can leave out a test that depends on such code only through a third module; a mutant could then be reported as surviving although some test would detect it.

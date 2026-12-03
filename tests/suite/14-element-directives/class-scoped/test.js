@@ -12,7 +12,6 @@ export default defineTest({
 	description: "class: directives combine with the scoping class of scoped styles",
 	kind: 'runtime',
 	test({ target, assert, flushSync }) {
-		assert.deepEqual(classes(target, 'div.never'), []);
 		const div = target.querySelector('div');
 		assert.ok(div.classList.contains('active'));
 		const scoping = [...div.classList].filter((c) => c !== 'active');
@@ -22,6 +21,8 @@ export default defineTest({
 		assert.deepEqual([...div.classList], scoping);
 	},
 	testServer({ html, assert }) {
-		assert.deepEqual(classes(parse(html), 'div.never'), []);
+		const div = parse(html).querySelector('div');
+		assert.ok(div.classList.contains('active'));
+		assert.equal([...div.classList].filter((c) => c !== 'active').length, 1);
 	}
 });

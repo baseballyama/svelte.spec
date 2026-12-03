@@ -104,6 +104,14 @@
 		"reason": "scope.dollar.runes-declarations: In runes mode a nested function $f($f) {} is accepted, because the declared name is looked up in the scope of the function itself and finds the parameter. BUG: The check (sveltejs/svelte#13261) rejects the same declaration without the parameter. Upstream: no issue found. See sec-annex-f-dollar-nested."
 	},
 	{
+		"test": "03-scoping/nested-snippet-shadows-instance-runtime [hydrate]",
+		"reason": "scope.shadowing: In server output a snippet that is a child of a regular element becomes a function declaration in the same function body as an instance let of the same name, so the server module declares the name twice and does not load; the client is correct and the analysis accepts the program. BUG: Same cause as snippet-scope-not-outside-server: element children get no JavaScript block on the server unless they contain a declaration tag (has_child_declarations in 3-transform/server/visitors/RegularElement.js); sveltejs/svelte#18593 fixed the same collision for failed snippets of svelte:boundary only. Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-snippet-server-scope."
+	},
+	{
+		"test": "03-scoping/nested-snippet-shadows-instance-runtime [server]",
+		"reason": "scope.shadowing: In server output a snippet that is a child of a regular element becomes a function declaration in the same function body as an instance let of the same name, so the server module declares the name twice and does not load; the client is correct and the analysis accepts the program. BUG: Same cause as snippet-scope-not-outside-server: element children get no JavaScript block on the server unless they contain a declaration tag (has_child_declarations in 3-transform/server/visitors/RegularElement.js); sveltejs/svelte#18593 fixed the same collision for failed snippets of svelte:boundary only. Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-snippet-server-scope."
+	},
+	{
 		"test": "03-scoping/store-global-not-identifier",
 		"reason": "store.sub.global: $1foo is accepted and compiled to a subscription to 1foo, which is not valid ECMAScript. BUG: The generated code fails to load; only the first character is tested. Upstream: no issue found. See sec-annex-f-store-global."
 	},
@@ -126,6 +134,14 @@
 	{
 		"test": "03-scoping/top-level-snippet-shadows-module",
 		"reason": "scope.top-level-snippet-shadows-module: A top-level snippet that does not use instance state is emitted at module level even if the module script declares its name, so the generated module declares the name twice and does not load. BUG: Introduced with snippet hoisting (sveltejs/svelte#14315); sveltejs/svelte#18351 reports declaration_duplicate only for names that the instance script declares. Upstream: no issue found. See sec-annex-f-snippet-module-name."
+	},
+	{
+		"test": "03-scoping/top-level-snippet-shadows-module-script-read",
+		"reason": "scope.top-level-snippet-shadows-module, scope.top-level-snippet: When the module script declares the name of a top-level snippet that is not hoisted, the template replaces {kind} (const kind = typeof s in the instance script) by the constant 'string' computed from the module declaration, while the generated instance code evaluates typeof s with the snippet ('function'). BUG: The template disagrees with the value of the binding it reads; the static evaluation of an Identifier in phases/scope.js resolves the name from the instance scope, which does not contain the snippet, and evaluates the never-updated module initializer. Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-snippet-fold."
+	},
+	{
+		"test": "03-scoping/top-level-snippet-vs-instance-import",
+		"reason": "scope.top-level-snippet-shadows-module, scope.top-level-namespace: A top-level snippet that reads no instance state is emitted at module level next to an instance import of the same name, so the generated module declares the name twice and does not load (SyntaxError: Identifier 's' has already been declared). The program compiles, and the same snippet shadows the import when it is not hoisted. BUG: Same cause as top-level-snippet-shadows-module: 2-analyze/visitors/SnippetBlock.js checks only the instance scope for declaration_duplicate (sveltejs/svelte#18351) and then overwrites the module binding of a hoistable snippet; module-level hoisting was introduced by sveltejs/svelte#14315 (commit 4d2f2fb8e). Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-snippet-module-name."
 	},
 	{
 		"test": "03-scoping/ts-class-index-signature",
@@ -154,6 +170,10 @@
 	{
 		"test": "03-scoping/ts-parameter-property-override",
 		"reason": "ts.invalid.parameter-property: A parameter property declared with override only is accepted and silently loses its assignment. BUG: sveltejs/svelte#14153 (issue sveltejs/svelte#14152) fixed the same omission for readonly. Upstream: no issue found. See sec-annex-f-ts-override."
+	},
+	{
+		"test": "04-state/array-length-negative-throws [client]",
+		"reason": "state.array.length-coercion: a.length = -1 or a.length = NaN on a state proxy does not throw a RangeError; the proxy stores the value as the length and removes every element, an array state that no ordinary array can be in (the server, with a plain array, throws). BUG: Same cause as array-length-string: the set trap of proxy.js (since sveltejs/svelte#12916, commit 0812b1010) uses the raw value without ToUint32/ToNumber. proxy.js on main (0dfc773fb) is unchanged. Upstream: no issue found. See sec-annex-f-array-length."
 	},
 	{
 		"test": "04-state/array-length-string",
@@ -204,6 +224,26 @@
 		"reason": "state.placement.constructor-return, derived.placement.invalid: return this.x = $state(0) (and $derived) is accepted, but the field is not registered, so the internal source object becomes the value. BUG: Constructor assignments (sveltejs/svelte#15820) are documented as statements of the constructor; nested positions are rejected. Upstream: no issue found. See sec-annex-f-constructor-return."
 	},
 	{
+		"test": "04-state/placement-for-init-dev [client]",
+		"reason": "state.placement.valid, state.decl.read, state.decl.write: for (let i = $state(0); i < 2; i++) is accepted, but the client output keeps i as the source object (for (let i = $.state(0); ...)), so the comparison is false and the body never runs; the server output (let i = 0) is correct. BUG: The client transform installs the state read and write transformers only for Program, BlockStatement, StaticBlock and DeclarationTag, not for the scope of a for statement; the same accepted source behaves differently on client and server. Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-state-for-init."
+	},
+	{
+		"test": "04-state/placement-for-init-dev [hydrate]",
+		"reason": "state.placement.valid, state.decl.read, state.decl.write: for (let i = $state(0); i < 2; i++) is accepted, but the client output keeps i as the source object (for (let i = $.state(0); ...)), so the comparison is false and the body never runs; the server output (let i = 0) is correct. BUG: The client transform installs the state read and write transformers only for Program, BlockStatement, StaticBlock and DeclarationTag, not for the scope of a for statement; the same accepted source behaves differently on client and server. Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-state-for-init."
+	},
+	{
+		"test": "04-state/placement-for-init-ok [client]",
+		"reason": "state.placement.valid, state.decl.read, state.decl.write: for (let i = $state(0); i < 2; i++) is accepted, but the client output keeps i as the source object (for (let i = $.state(0); ...)), so the comparison is false and the body never runs; the server output (let i = 0) is correct. BUG: The client transform installs the state read and write transformers only for Program, BlockStatement, StaticBlock and DeclarationTag, not for the scope of a for statement; the same accepted source behaves differently on client and server. Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-state-for-init."
+	},
+	{
+		"test": "04-state/placement-for-init-ok [hydrate]",
+		"reason": "state.placement.valid, state.decl.read, state.decl.write: for (let i = $state(0); i < 2; i++) is accepted, but the client output keeps i as the source object (for (let i = $.state(0); ...)), so the comparison is false and the body never runs; the server output (let i = 0) is correct. BUG: The client transform installs the state read and write transformers only for Program, BlockStatement, StaticBlock and DeclarationTag, not for the scope of a for statement; the same accepted source behaves differently on client and server. Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-state-for-init."
+	},
+	{
+		"test": "04-state/proxy-define-property-array-length-removes",
+		"reason": "state.proxy.define-value, state.array.truncate: Object.defineProperty(a, 'length', { value: 1 }) on an array state proxy sets the length but keeps the elements at indices 1 and 2 (1 in a, a[2] === 3, Object.keys lists '0','1','2'), which no ordinary array can be. BUG: The defineProperty trap of proxy.js only sets the length source, without the truncation that the set trap performs; ECMAScript defines [[DefineOwnProperty]] of length through ArraySetLength. sveltejs/svelte#19065 (open) changes the same trap but not for length. Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-define-length."
+	},
+	{
 		"test": "04-state/proxy-define-property-as-set",
 		"reason": "state.proxy.define-value: Defining a new property on a state proxy stores the value without a proxy and does not notify readers of the keys, unlike redefining it. BUG: sveltejs/svelte#12916 introduced the write path for existing keys. Upstream: sveltejs/svelte#19065 (open). See sec-annex-f-define-property."
 	},
@@ -224,8 +264,24 @@
 		"reason": "state.unsafe-mutation.mode, state.unsafe-mutation.derived: In production, code of a runes component that has no component context runs as legacy-mode code once any legacy component was loaded, and the check is skipped. BUG: The omission of the context is an optimization without intended semantics (sveltejs/svelte#11319, sveltejs/svelte#14180); sveltejs/svelte#16211 states which mode applies to module code. Upstream: no issue found. See sec-annex-f-unsafe-mutation."
 	},
 	{
+		"test": "05-derived-effects/derived-expression-callee-lazy",
+		"reason": "derived.lazy.expression: $derived(f()) with no arguments is compiled to CreateDerived(f) (the unthunk optimization of builders.js), so the callee is read when the declaration runs: a later reassignment of f is ignored, a function declared later throws a ReferenceError, and a class field reads it at construction. BUG: The documentation says $derived(expression) is equivalent to $derived.by(() => expression); maintainers removed the same optimization from template expressions as a bug (sveltejs/svelte#17938, commit 32a48ed17, issue sveltejs/svelte#17404). Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-derived-unthunk."
+	},
+	{
+		"test": "05-derived-effects/derived-expression-callee-lazy-class-field",
+		"reason": "derived.lazy.expression: $derived(f()) with no arguments is compiled to CreateDerived(f) (the unthunk optimization of builders.js), so the callee is read when the declaration runs: a later reassignment of f is ignored, a function declared later throws a ReferenceError, and a class field reads it at construction. BUG: The documentation says $derived(expression) is equivalent to $derived.by(() => expression); maintainers removed the same optimization from template expressions as a bug (sveltejs/svelte#17938, commit 32a48ed17, issue sveltejs/svelte#17404). Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-derived-unthunk."
+	},
+	{
+		"test": "05-derived-effects/derived-expression-callee-tdz",
+		"reason": "derived.lazy.expression: $derived(f()) with no arguments is compiled to CreateDerived(f) (the unthunk optimization of builders.js), so the callee is read when the declaration runs: a later reassignment of f is ignored, a function declared later throws a ReferenceError, and a class field reads it at construction. BUG: The documentation says $derived(expression) is equivalent to $derived.by(() => expression); maintainers removed the same optimization from template expressions as a bug (sveltejs/svelte#17938, commit 32a48ed17, issue sveltejs/svelte#17404). Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-derived-unthunk."
+	},
+	{
 		"test": "05-derived-effects/derived-field-literal-key-server",
 		"reason": "derived.server, derived.class-field: this['x'] = $derived(...) in a constructor throws a TypeError during server rendering. BUG: Literal keys are supported by sveltejs/svelte#15820; the server handled them until sveltejs/svelte#16051 excluded computed members. The client is correct. Upstream: no issue found. See sec-annex-f-derived-literal-key."
+	},
+	{
+		"test": "05-derived-effects/derived-override-null [server]",
+		"reason": "derived.server.override, derived.override: During server rendering a derived that was assigned null (or undefined) is evaluated again and yields the computed value; the client keeps null. BUG: Same cause as derived-override-undefined [server]: the server derived returns updated_value ?? get_value(). Introduced for variables by sveltejs/svelte#17674 (commit 09c4cb5084), which states that it preserves the earlier behavior, in which null was kept. Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-override-undefined."
 	},
 	{
 		"test": "05-derived-effects/derived-override-stale-equal",
@@ -240,6 +296,14 @@
 		"reason": "state.placement.constructor-return, derived.placement.invalid: return this.x = $state(0) (and $derived) is accepted, but the field is not registered, so the internal source object becomes the value. BUG: Constructor assignments (sveltejs/svelte#15820) are documented as statements of the constructor; nested positions are rejected. Upstream: no issue found. See sec-annex-f-constructor-return."
 	},
 	{
+		"test": "05-derived-effects/effect-owned-derived-reconnect-tracks [client]",
+		"reason": "effect.owned-derived.reconnect, reactivity.derived.disconnect-owned-effects, reactivity.inv.no-lost-updates: An owned effect that has a teardown, run again when its derived reconnects, does not track the signals it reads if it reads the same signals in the same order as before the disconnection: freeze_derived_effects removes it from their reactions but keeps its dependencies, and the fast path of update_dependencies does not add it back, so later changes do not re-run it. BUG: Introduced by sveltejs/svelte#17682 (5.50.3), present on 5.59.2 and main; sveltejs/svelte#17682 meant to unfreeze the effects on reconnection. Upstream: no issue found. See sec-annex-f-owned-effect-reconnect."
+	},
+	{
+		"test": "05-derived-effects/effect-owned-derived-reconnect-tracks [hydrate]",
+		"reason": "effect.owned-derived.reconnect, reactivity.derived.disconnect-owned-effects, reactivity.inv.no-lost-updates: An owned effect that has a teardown, run again when its derived reconnects, does not track the signals it reads if it reads the same signals in the same order as before the disconnection: freeze_derived_effects removes it from their reactions but keeps its dependencies, and the fast path of update_dependencies does not add it back, so later changes do not re-run it. BUG: Introduced by sveltejs/svelte#17682 (5.50.3), present on 5.59.2 and main; sveltejs/svelte#17682 meant to unfreeze the effects on reconnection. Upstream: no issue found. See sec-annex-f-owned-effect-reconnect."
+	},
+	{
 		"test": "05-derived-effects/effect-pending-declaration",
 		"reason": "effect.pending: const p = $effect.pending() is omitted from the output; later references throw on the client and render empty on the server. BUG: An omission of sveltejs/svelte#15844; sveltejs/svelte#18809 corrected the same list for another rune. Upstream: sveltejs/svelte#18996 (open). See sec-annex-f-pending-declaration."
 	},
@@ -250,6 +314,14 @@
 	{
 		"test": "05-derived-effects/effect-pending-untracked [hydrate]",
 		"reason": "effect.pending: $effect.pending() at the top level of the instance script throws a TypeError on the client, because the reactive count is created only for a tracked call. BUG: The call is accepted by the compiler and the count has a defined value (sveltejs/svelte#15844). Only the crash is certain. Upstream: no issue found. See sec-annex-f-pending-untracked."
+	},
+	{
+		"test": "06-props/assign-for-in-head [client]",
+		"reason": "props.reassign.for-head: A prop written by the head of a for-in statement is compiled to for (a() in obj), which throws a ReferenceError (Invalid left-hand side in for-loop) when the statement runs. BUG: Same cause as assign-for-of-head: the client transform treats the head as a read. Upstream: no issue found. See sec-annex-f-for-heads."
+	},
+	{
+		"test": "06-props/assign-for-in-head [hydrate]",
+		"reason": "props.reassign.for-head: A prop written by the head of a for-in statement is compiled to for (a() in obj), which throws a ReferenceError (Invalid left-hand side in for-loop) when the statement runs. BUG: Same cause as assign-for-of-head: the client transform treats the head as a read. Upstream: no issue found. See sec-annex-f-for-heads."
 	},
 	{
 		"test": "06-props/assign-for-of-head [client]",
@@ -276,12 +348,36 @@
 		"reason": "inspect.value, inspect.with.init: In production const x = $inspect(a) and a template expression with $inspect(a) compile to an invalid program; in server development mode $inspect(a).with(cb) in a declarator evaluates to cb without calling it. BUG: $inspect is accepted in expression positions (sveltejs/svelte#9838, sveltejs/svelte#12780); sveltejs/svelte#13127 (issue sveltejs/svelte#13121), sveltejs/svelte#17407 (issue sveltejs/svelte#17406) and sveltejs/svelte#17943 (issue sveltejs/svelte#17514) corrected neighbouring cases. Upstream: no issue found. See sec-annex-f-inspect-value."
 	},
 	{
+		"test": "06-props/inspect-member-call-production",
+		"reason": "inspect.value: In production $inspect(x).foo(); is compiled to ;.foo(); on client and server, which does not parse; development mode throws a TypeError at run time as specified. BUG: Same cause as inspect-expression-value: production replaces the call by an empty statement (sveltejs/svelte#12780), which earlier fixes corrected for other positions (sveltejs/svelte#17407, sveltejs/svelte#17943). Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-inspect-value."
+	},
+	{
 		"test": "06-props/inspect-with-declarator-dev",
 		"reason": "inspect.value, inspect.with.init: In production const x = $inspect(a) and a template expression with $inspect(a) compile to an invalid program; in server development mode $inspect(a).with(cb) in a declarator evaluates to cb without calling it. BUG: $inspect is accepted in expression positions (sveltejs/svelte#9838, sveltejs/svelte#12780); sveltejs/svelte#13127 (issue sveltejs/svelte#13121), sveltejs/svelte#17407 (issue sveltejs/svelte#17406) and sveltejs/svelte#17943 (issue sveltejs/svelte#17514) corrected neighbouring cases. Upstream: no issue found. See sec-annex-f-inspect-value."
 	},
 	{
+		"test": "06-props/props-identifier-reassign-member-read [client]",
+		"reason": "props.rest.reassign: After rest = { x: 'new' } (rest props or let props = $props()), a member read rest.x on the client still reads the props object; the server reads the new object. BUG: The client compiler rewrites non-computed member reads of a rest props binding to $$props.x (sveltejs/svelte#12201, commit 33e44ea69) without checking whether the binding is reassigned; sveltejs/svelte#16898 corrected another case where this rewrite changed the meaning. Reassigning props is documented. Unchanged on main (0dfc773fb). Upstream: issue search incomplete. See sec-annex-f-props-member-read."
+	},
+	{
+		"test": "06-props/props-identifier-reassign-member-read [hydrate]",
+		"reason": "props.rest.reassign: After rest = { x: 'new' } (rest props or let props = $props()), a member read rest.x on the client still reads the props object; the server reads the new object. BUG: The client compiler rewrites non-computed member reads of a rest props binding to $$props.x (sveltejs/svelte#12201, commit 33e44ea69) without checking whether the binding is reassigned; sveltejs/svelte#16898 corrected another case where this rewrite changed the meaning. Reassigning props is documented. Unchanged on main (0dfc773fb). Upstream: issue search incomplete. See sec-annex-f-props-member-read."
+	},
+	{
 		"test": "06-props/props-illegal-name-string-key",
 		"reason": "props.early.illegal-name: let { '$$slots': s } = $props() is accepted, which exposes implementation-reserved props. BUG: sveltejs/svelte#12207 (issue sveltejs/svelte#12184) added the check to prevent exactly this access. Upstream: no issue found. See sec-annex-f-props-illegal."
+	},
+	{
+		"test": "06-props/props-mutate-warning-renamed",
+		"reason": "props.mutate.warning: A mutation of a renamed prop (let { object: renamed } = $props()) does not emit ownership_invalid_mutation. BUG: Same cause as 04-state/dev-ownership-mutation-renamed: the validator of sveltejs/svelte#15678 receives the prop name but looks up the local name. Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-ownership-renamed."
+	},
+	{
+		"test": "06-props/props-read-empty-string-key [client]",
+		"reason": "props.read.value, props.decl.rename: let { '': empty } = $props() reads the prop named after the local binding (empty) on the client instead of the prop with the key ''. BUG: client/visitors/Program.js tests the key with a truthiness test (else if (binding.prop_alias)), while every other use, and the server, use binding.prop_alias ?? name. Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-props-empty-key."
+	},
+	{
+		"test": "06-props/props-read-empty-string-key [hydrate]",
+		"reason": "props.read.value, props.decl.rename: let { '': empty } = $props() reads the prop named after the local binding (empty) on the client instead of the prop with the key ''. BUG: client/visitors/Program.js tests the key with a truthiness test (else if (binding.prop_alias)), while every other use, and the server, use binding.prop_alias ?? name. Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-props-empty-key."
 	},
 	{
 		"test": "06-props/props-rest-numeric-key [client]",
@@ -292,24 +388,64 @@
 		"reason": "props.rest.contents: let { 1: one, ...rest } = $props() leaves 1 on rest on the client; the server excludes it. BUG: Numeric keys are supported (sveltejs/svelte#10854, sveltejs/svelte#11539, sveltejs/svelte#12683); other uses of the key convert it (sveltejs/svelte#16898). Upstream: no issue found. See sec-annex-f-rest-numeric."
 	},
 	{
+		"test": "06-props/props-rest-reassign-member-read [client]",
+		"reason": "props.rest.reassign: After rest = { x: 'new' } (rest props or let props = $props()), a member read rest.x on the client still reads the props object; the server reads the new object. BUG: The client compiler rewrites non-computed member reads of a rest props binding to $$props.x (sveltejs/svelte#12201, commit 33e44ea69) without checking whether the binding is reassigned; sveltejs/svelte#16898 corrected another case where this rewrite changed the meaning. Reassigning props is documented. Unchanged on main (0dfc773fb). Upstream: issue search incomplete. See sec-annex-f-props-member-read."
+	},
+	{
+		"test": "06-props/props-rest-reassign-member-read [hydrate]",
+		"reason": "props.rest.reassign: After rest = { x: 'new' } (rest props or let props = $props()), a member read rest.x on the client still reads the props object; the server reads the new object. BUG: The client compiler rewrites non-computed member reads of a rest props binding to $$props.x (sveltejs/svelte#12201, commit 33e44ea69) without checking whether the binding is reassigned; sveltejs/svelte#16898 corrected another case where this rewrite changed the meaning. Reassigning props is documented. Unchanged on main (0dfc773fb). Upstream: issue search incomplete. See sec-annex-f-props-member-read."
+	},
+	{
+		"test": "07-reactivity/derived-disconnect-keeps-read-of-enclosing-run [client]",
+		"reason": "reactivity.inv.no-lost-updates, reactivity.get.tracks: When a derived stops depending on a derived that the running effect has already read, the reference disconnects it (remove_reaction only looks at the innermost run), and later writes do not reach the effect. Found by the invariant check (sec-reactivity-invariants, Annex D.2), not by differential testing: the specification had the same step. BUG: Present from 5.20.0 to main; sveltejs/svelte#13292 fixed a loss of the same kind (sveltejs/svelte#13284). Upstream: no issue found. See sec-annex-f-inv-disconnected."
+	},
+	{
 		"test": "07-reactivity/derived-stale-edge-no-rerun [client]",
 		"reason": "reactivity.derived.memo, reactivity.get.dynamic: A reaction keeps edges to signals it no longer reads (while another batch is pending) and a write to one of them evaluates it again, although the versions of its recorded dependencies match. Found by the executable model (Annex D.2). BUG: A regression of 5.58.1 (sveltejs/svelte#19030), whose design documents allow extra checks but not extra runs; theorem E'' of sec-annex-d-lean-violated is violated. Upstream: sveltejs/svelte#19461 (issue sveltejs/svelte#19460) is a partial correction on main. See sec-annex-f-model-retained."
 	},
 	{
+		"test": "07-reactivity/effect-write-after-read-through-derived [client]",
+		"reason": "reactivity.inv.no-lost-updates, reactivity.set.self-invalidation: An effect that writes a source after reading it, where the write reaches it through a derived its previous run read, is marked maybe-dirty, skips the self-invalidation, and records the end-of-run version, so it does not run again. Found by the invariant check (sec-reactivity-invariants, Annex D.2), not by differential testing: the specification had the same step. BUG: Present from 5.20.0 to main; contradicts the effect_update_depth_exceeded documentation and the tests of sveltejs/svelte#14989. Upstream: no issue found. See sec-annex-f-inv-read-version."
+	},
+	{
+		"test": "07-reactivity/effect-write-by-nested-flush-after-read [client]",
+		"reason": "reactivity.inv.no-lost-updates, batch.flushsync.nested: A write made by effects of a flushSync() in the first run of an effect, to a signal the run read before the call, does not run the effect again, because the end-of-run version is recorded. Found by the invariant check (sec-reactivity-invariants, Annex D.2), not by differential testing: the specification had the same step. BUG: Present from 5.20.0 to main. Upstream: no issue found. See sec-annex-f-inv-read-version."
+	},
+	{
 		"test": "07-reactivity/flushsync-after-self-invalidation [client]",
-		"reason": "reactivity.set.self-invalidation, batch.flushsync.nested: An effect that writes a source that it read for the first time in the same run, and then calls flushSync(), throws a TypeError, because the current batch is null when the self-invalidation is scheduled. Found by the executable model. BUG: A regression of 5.53.8 (sveltejs/svelte#17805): 5.53.0 runs the effect again; violates theorem A'' (G) of sec-annex-d-lean-violated. Upstream: related: sveltejs/svelte#18850, sveltejs/svelte#18956 (reports), sveltejs/svelte#18863 and sveltejs/svelte#18957 (open). See sec-annex-f-model-self."
+		"reason": "reactivity.set.self-invalidation, batch.flushsync.nested: An effect that writes a source that it read for the first time in the same run, and then calls flushSync(), throws a TypeError, because the current batch is null when the self-invalidation is scheduled. Found by the executable model. BUG: A regression of 5.53.8 (sveltejs/svelte#17805): 5.53.0 runs the effect again; violates theorem D'' of sec-annex-d-lean-violated (the flush neither completes nor throws effect_update_depth_exceeded). Upstream: related: sveltejs/svelte#18850, sveltejs/svelte#18956 (reports), sveltejs/svelte#18863 and sveltejs/svelte#18957 (open). See sec-annex-f-model-self."
 	},
 	{
 		"test": "07-reactivity/flushsync-callback-throws-pending-flushed",
 		"reason": "batch.flushsync.callback-throws: When the callback of flushSync throws after a write, the batch stays current without a scheduled flush, and later writes join it, so nothing is flushed until the next flushSync() or tick(). BUG: A regression of 5.36.4 (sveltejs/svelte#16394); sveltejs/svelte#16482, sveltejs/svelte#18761 and sveltejs/svelte#19120 corrected other ways in which a throw blocked flushing. Upstream: no issue found. See sec-annex-f-flushsync-throws."
 	},
 	{
+		"test": "07-reactivity/flushsync-in-first-run-of-pre-effect [client]",
+		"reason": "reactivity.inv.no-lost-updates, batch.flushsync.nested: An effect created by a pre effect that then calls flushSync() in its first run never runs. Found by the invariant check (sec-reactivity-invariants, Annex D.2), not by differential testing: the specification had the same step. BUG: 5.20.0 runs it; 5.45.0 to main do not. Upstream: sveltejs/svelte#18522 (open); sveltejs/svelte#19481 was closed without being merged. See sec-annex-f-inv-detached."
+	},
+	{
+		"test": "07-reactivity/flushsync-in-traversal-write-not-dropped [client]",
+		"reason": "reactivity.inv.no-lost-updates, batch.flushsync.applies: A write made by a pre effect after it called flushSync() during the traversal creates a batch that the end of the traversal drops; its effects stay pending. Found by the invariant check (sec-reactivity-invariants, Annex D.2), not by differential testing: the specification had the same step. BUG: 5.20.0 and 5.45.0 run the effect; 5.58.0 to main do not. Upstream: sveltejs/svelte#18546 (closed) describes the mechanism; sveltejs/svelte#18209 (open) may be related. See sec-annex-f-inv-dropped-batch."
+	},
+	{
 		"test": "07-reactivity/flushsync-nested-pre-effect-not-lost [client]",
-		"reason": "batch.flushsync.applies, batch.cascade: Pre effects invalidated in a batch that is merged by a nested flushSync() are never run. Found by the executable model. BUG: A regression of 5.55.6 (sveltejs/svelte#18205); sveltejs/svelte#18761 reported another loss through the same merge and was fixed by sveltejs/svelte#19030. Violates theorem D'' of sec-annex-d-lean-violated. Upstream: sveltejs/svelte#19457 (open) is related. See sec-annex-f-model-lost-effects."
+		"reason": "batch.flushsync.applies, batch.cascade: Pre effects invalidated in a batch that is merged by a nested flushSync() are never run. Found by the executable model. BUG: A regression of 5.55.6 (sveltejs/svelte#18205); sveltejs/svelte#18761 reported another loss through the same merge and was fixed by sveltejs/svelte#19030. Violates theorems A'' and G of sec-annex-d-lean-violated (the flush completes with effects that are not clean and not scheduled). Upstream: sveltejs/svelte#19457 (open) is related. See sec-annex-f-model-lost-effects."
 	},
 	{
 		"test": "07-reactivity/flushsync-reentered-effect-dependencies [client]",
 		"reason": "reactivity.get.tracks: When a nested flushSync() runs the effect that called it again, the reads that the outer run makes after the call are not recorded, so later writes do not run the effect. Found by the executable model. BUG: Present in 5.53.0 and later versions up to main: the updating flag is toggled off by the inner run (sveltejs/svelte#15844) and the read versions are not refreshed (sveltejs/svelte#15777). Violates theorem E' of sec-annex-d-lean-violated; sec-annex-d-model has the analysis. Upstream: related open issues and pull requests: sveltejs/svelte#19484, sveltejs/svelte#19486, sveltejs/svelte#19506, sveltejs/svelte#19507, sveltejs/svelte#19509. See sec-annex-f-model-lost-deps."
+	},
+	{
+		"test": "07-reactivity/self-invalidation-read-write-read-through-derived [client]",
+		"reason": "reactivity.set.self-invalidation, reactivity.inv.no-lost-updates: An effect that reads a derived, writes a source of the derived, and reads the derived again is scheduled maybe-dirty by the self-invalidation, and the check compares the derived with the version recorded at the end of the run, which the second read saw, so it does not run again although its first read saw the old value. Found by a review of the requirement, which described this behavior while the algorithms of the specification (the versions of the first reads, sec-commitdependencies) and the JS model already re-ran the effect; not by differential testing. BUG: Present on 5.59.2; contradicts the effect_update_depth_exceeded documentation and the tests of sveltejs/svelte#14989; violates theorem H' of sec-annex-d-lean-violated. Upstream: no issue found. See sec-annex-f-inv-read-version."
+	},
+	{
+		"test": "07-reactivity/teardown-of-run-destroyed-by-own-flush [client]",
+		"reason": "reactivity.inv.teardown-once, reactivity.effect.teardown-on-destroy: The teardown returned by a run of an effect that a flushSync() in the run destroyed is never called. Found by the invariant check (sec-reactivity-invariants, Annex D.2), not by differential testing: the specification had the same step. BUG: Present from 5.20.0 to main; the effect documentation says teardowns run when the effect is destroyed. Upstream: no issue found. See sec-annex-f-inv-destroyed-run-teardown."
+	},
+	{
+		"test": "07-reactivity/update-depth-counts-nested-flushes [client]",
+		"reason": "reactivity.inv.termination, batch.depth-exceeded: Every nested flush resets the round counter, so an effect that invalidates itself and calls flushSync() in every run never reaches the update depth limit. Found by the invariant check (sec-reactivity-invariants, Annex D.2), not by differential testing: the specification had the same step. BUG: 5.45.0 throws effect_update_depth_exceeded; 5.20.0 and 5.58.0 to main do not stop. Upstream: no issue found. See sec-annex-f-inv-nested-rounds."
 	},
 	{
 		"test": "08-async/ce-for-await-requires-option",
@@ -318,6 +454,10 @@
 	{
 		"test": "08-async/warn-await-waterfall [client]",
 		"reason": "async.warn.waterfall: In the ordinary case the warning is suppressed, because the changed-value check runs after the new value has been stored. BUG: The warning (sveltejs/svelte#18297) lost this case with sveltejs/svelte#19030 (5.58.1). Upstream: the ordering was corrected in sveltejs/svelte#19240 (commit 6c8e86517), closed unmerged. See sec-annex-f-waterfall."
+	},
+	{
+		"test": "09-control-flow/await-sync-reject-thenable-initial [hydrate]",
+		"reason": "await.sync-settle, await.rejected: A thenable that rejects synchronously inside then, during hydration, leaves the catch content in the server-rendered pending element (<i> instead of <s>). BUG: Same cause as await-sync-thenable [hydrate]: the hydration path of await.js ensures the pending branch without the settled check of the client path (sveltejs/svelte#16977). await.js on main (0dfc773fb) is unchanged. Upstream: no issue found. See sec-annex-f-await-sync."
 	},
 	{
 		"test": "09-control-flow/await-sync-thenable [hydrate]",
@@ -342,6 +482,14 @@
 	{
 		"test": "09-control-flow/each-controlled-outro",
 		"reason": "each.remove-transition: An each block that is the only child of an element empties the element when all remaining items are removed without transitions, also removing items whose outro from an earlier update is still running. BUG: The fast path is an optimization; an outroing item otherwise stays until its transition ends. Related history of the fast path: sveltejs/svelte#17150, sveltejs/svelte#18610, sveltejs/svelte#19042. Upstream: no issue found. See sec-annex-f-each-controlled."
+	},
+	{
+		"test": "09-control-flow/each-fallback-resume-outro-only-child [client]",
+		"reason": "each.fallback.resume-outro, each.render: An each block that is the only child of an element, whose else content is outroing when the list becomes empty again, empties the element and resumes the else content without its nodes; the next non-empty list then renders nothing. BUG: Same fast path as each-controlled-outro: pause_effects in each.js clears the parent when the items finish synchronously and ignores the outroing fallback, which commit then resumes. Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-each-controlled."
+	},
+	{
+		"test": "09-control-flow/each-fallback-resume-outro-only-child [hydrate]",
+		"reason": "each.fallback.resume-outro, each.render: An each block that is the only child of an element, whose else content is outroing when the list becomes empty again, empties the element and resumes the else content without its nodes; the next non-empty list then renders nothing. BUG: Same fast path as each-controlled-outro: pause_effects in each.js clears the parent when the items finish synchronously and ignores the outroing fallback, which commit then resumes. Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-each-controlled."
 	},
 	{
 		"test": "09-control-flow/each-item-destructuring-assignment",
@@ -552,6 +700,10 @@
 		"reason": "snippet.props.conflict: Content that consists only of &nbsp; (U+00A0) next to a snippet block named children is not reported as snippet_conflict, and replaces the snippet. BUG (decided by a Svelte maintainer): the check ignores every code point that String.prototype.trim removes (node.data.trim()), while the code that builds the children prop treats U+00A0 as content; the check and the transform must agree on what white space is. Upstream: no issue found (related: sveltejs/svelte#18658, sveltejs/svelte#18659). See sec-annex-f-snippet-conflict-nbsp."
 	},
 	{
+		"test": "16-special-elements/boundary-hydrate-client-error-after-mismatch [hydrate]",
+		"reason": "svelte-boundary.catch.render, svelte-boundary.failed: When a mismatched branch inside a boundary throws during hydration, the server-rendered content after the branch stays in the DOM next to the failed snippet. FIXED_UPSTREAM: fixed by sveltejs/svelte#19021 (commit f076077c6, issue sveltejs/svelte#19020), released in svelte 5.60.0; its sample hydration-mismatch-error-boundary covers the case. See sec-annex-f-boundary-hydrate-mismatch."
+	},
+	{
 		"test": "16-special-elements/boundary-pending-nullish-attribute-snippet-server [server]",
 		"reason": "svelte-boundary.snippet-wins: On the server the attribute wins over a snippet (on the client, and for failed, the snippet wins), and a nullish attribute with a snippet throws a TypeError. BUG: sveltejs/svelte#16855 changed this code for the nullish attribute without the case of both; for failed, added by sveltejs/svelte#17672, the snippet is used. For the nullish attribute, a maintainer wrote in sveltejs/kit#14447, from which sveltejs/svelte#16855 was made, that the presence of the attribute was incorrectly interpreted as a guarantee that it is not nullish. The documentation says that during server rendering a boundary with a pending snippet renders that snippet (sveltejs/svelte#18922); it does not discuss an attribute next to it, so which of the two wins rests on this sentence, the client and failed. The nullish test is a defect by itself: in experiments, preferring the snippet fixed both tests, and preferring it for a literal null fixed only this one. Upstream: no issue found. See sec-annex-f-boundary-pending."
 	},
@@ -568,28 +720,100 @@
 		"reason": "svelte-element.ns.mathml: On the client a svelte:element with the static MathML namespace is created in the SVG namespace. BUG: MathML support (sveltejs/svelte#11387); server rendering is correct. Upstream: sveltejs/svelte#19295 (open). See sec-annex-f-element-mathml."
 	},
 	{
+		"test": "16-special-elements/element-ns-xmlns-mathml",
+		"reason": "svelte-element.ns.mathml: On the client a svelte:element with xmlns set to the MathML namespace is created in the SVG namespace. BUG: Same cause as element-ns-mathml: the client transform passes metadata.mathml as the SVG flag and no namespace (sveltejs/svelte#11387). Upstream: sveltejs/svelte#19295 (open) fixes both. See sec-annex-f-element-mathml."
+	},
+	{
 		"test": "16-special-elements/head-hydrate-each-headonly [hydrate]",
 		"reason": "svelte-head.hydrate: Items of an each block that render only head content are taken for missing items, so hydration stops and duplicates the head content. BUG: Head content is claimed without duplication by design (sveltejs/svelte#12335, sveltejs/svelte#12475). Upstream: no issue found. See sec-annex-f-head-each."
+	},
+	{
+		"test": "16-special-elements/head-render-snippet-dev [hydrate]",
+		"reason": "svelte-head.hydrate: In development mode a render tag directly in svelte:head throws invalid_snippet_arguments during hydration. BUG: svelte-head.js passes no anchor while hydrating, and the development check of snippet arguments added by sveltejs/svelte#15521 (commit ec1d85c89, 5.26.0) requires a Node; sveltejs/svelte#15755 (issue sveltejs/svelte#15753) fixed the same error for server rendering only. Fails on main (0dfc773fb) too. Upstream: no issue found. See sec-annex-f-head-snippet-dev."
 	},
 	{
 		"test": "17-styling/analysis-attribute-name-escape",
 		"reason": "css.analysis.escapes, css.analysis.attribute: p[data\\-x] is reported as unused and removed although it matches. BUG: sveltejs/svelte#15976 fixed the same false positive for hexadecimal escapes, in attribute names too. Upstream: no issue found. See sec-annex-f-css-attr-name."
 	},
 	{
+		"test": "17-styling/analysis-attribute-name-escape-runtime [client]",
+		"reason": "css.analysis.escapes, css.analysis.attribute: p[data\\-x] is removed as unused although it matches, so the element is not styled (runtime twin of analysis-attribute-name-escape). BUG: Attribute selector names keep the backslash of a non-hexadecimal escape, while class and id selectors are unescaped. Upstream: no issue found. See sec-annex-f-css-attr-name."
+	},
+	{
+		"test": "17-styling/analysis-attribute-name-escape-runtime [hydrate]",
+		"reason": "css.analysis.escapes, css.analysis.attribute: p[data\\-x] is removed as unused although it matches, so the element is not styled (runtime twin of analysis-attribute-name-escape). BUG: Attribute selector names keep the backslash of a non-hexadecimal escape, while class and id selectors are unescaped. Upstream: no issue found. See sec-annex-f-css-attr-name."
+	},
+	{
 		"test": "17-styling/analysis-attribute-quote-in-value",
 		"reason": "css.analysis.attribute: A value that contains quotes at its ends loses code points, so the selector is wrongly reported as unused. BUG: The second removal is a leftover of Svelte 4, whose CSS parser kept the quotes (commit d2f5296bd); the parser removes them since commit fe8a9ce31. Upstream: no issue found. See sec-annex-f-css-attr-quote."
+	},
+	{
+		"test": "17-styling/analysis-attribute-quote-in-value-runtime [client]",
+		"reason": "css.analysis.attribute: Attribute selectors whose value has quotes at its ends are removed as unused, so the elements are not styled (runtime twin of analysis-attribute-quote-in-value). BUG: The value is unquoted twice, and unquote() strips a leading double quote without a matching end. sveltejs/svelte#19505 changes only the printer. Upstream: no issue found. See sec-annex-f-css-attr-quote."
+	},
+	{
+		"test": "17-styling/analysis-attribute-quote-in-value-runtime [hydrate]",
+		"reason": "css.analysis.attribute: Attribute selectors whose value has quotes at its ends are removed as unused, so the elements are not styled (runtime twin of analysis-attribute-quote-in-value). BUG: The value is unquoted twice, and unquote() strips a leading double quote without a matching end. sveltejs/svelte#19505 changes only the printer. Upstream: no issue found. See sec-annex-f-css-attr-quote."
 	},
 	{
 		"test": "17-styling/analysis-sibling-svelte-component",
 		"reason": "css.analysis.sibling: A svelte:component or svelte:self sibling is skipped by the sibling search, so rules that match its output are removed. BUG: sveltejs/svelte#15630 (issue sveltejs/svelte#15523) treats components as unknown siblings (also sveltejs/svelte#14456). Upstream: no issue found. See sec-annex-f-css-sibling."
 	},
 	{
+		"test": "17-styling/analysis-sibling-svelte-component-runtime [client]",
+		"reason": "css.analysis.sibling: A rule whose previous sibling is the output of a svelte:component is removed, so the element is not styled (runtime twin of analysis-sibling-svelte-component). BUG: The sibling search handles Component (sveltejs/svelte#15630) but not SvelteComponent or SvelteSelf. Upstream: no issue found. See sec-annex-f-css-sibling."
+	},
+	{
+		"test": "17-styling/analysis-sibling-svelte-component-runtime [hydrate]",
+		"reason": "css.analysis.sibling: A rule whose previous sibling is the output of a svelte:component is removed, so the element is not styled (runtime twin of analysis-sibling-svelte-component). BUG: The sibling search handles Component (sveltejs/svelte#15630) but not SvelteComponent or SvelteSelf. Upstream: no issue found. See sec-annex-f-css-sibling."
+	},
+	{
 		"test": "17-styling/global-block-list-mixed-order",
 		"reason": "css.global-block.list-mixed: .y, .x :global { ... } is accepted and .x :global, .y { ... } is rejected. BUG: A regression of 5.27.0 (sveltejs/svelte#15762): before, both orders were rejected, and the documentation of the error describes lists without regard to order. Upstream: no issue found. See sec-annex-f-css-global-order."
 	},
 	{
+		"test": "17-styling/keyframes-reference-space-before-colon [client]",
+		"reason": "css.keyframes.reference: In .c { animation :drop 1s; } the keyframes name is not rewritten to the scoped name, so .c refers to keyframes that do not exist. BUG: The transform starts scanning one character after the property name and reads ':drop' as one token; CSS Syntax allows white space before the colon. A regression of sveltejs/svelte#10432 (commit 49bfb6b1d); the code before split the parsed value. Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-keyframes-colon."
+	},
+	{
+		"test": "17-styling/keyframes-reference-space-before-colon [hydrate]",
+		"reason": "css.keyframes.reference: In .c { animation :drop 1s; } the keyframes name is not rewritten to the scoped name, so .c refers to keyframes that do not exist. BUG: The transform starts scanning one character after the property name and reads ':drop' as one token; CSS Syntax allows white space before the colon. A regression of sveltejs/svelte#10432 (commit 49bfb6b1d); the code before split the parsed value. Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-keyframes-colon."
+	},
+	{
 		"test": "17-styling/syntax-escape-out-of-range",
 		"reason": "css.syntax.accept: A hexadecimal escape above U+10FFFF makes the compiler throw a RangeError without a code. BUG: CSS Syntax maps it to U+FFFD; the decoding was added by sveltejs/svelte#15976. Upstream: no issue found. See sec-annex-f-css-escape."
+	},
+	{
+		"test": "17-styling/syntax-escape-out-of-range-runtime",
+		"reason": "css.analysis.escapes, css.syntax.accept: A hexadecimal escape of zero, of a surrogate or above U+10FFFF in a selector is not decoded to U+FFFD: zero and surrogates give a selector that never matches, which is reported as css_unused_selector and removed, and a value above U+10FFFF makes the compiler throw a RangeError without a code. BUG: CSS Syntax (consume an escaped code point) maps these to U+FFFD; read_identifier in 1-parse/read/style.js decodes with String.fromCodePoint since sveltejs/svelte#15976 (commit 4875cd6e6). Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-css-escape."
+	},
+	{
+		"test": "17-styling/syntax-escape-surrogate [client]",
+		"reason": "css.analysis.escapes, css.syntax.accept: A hexadecimal escape of zero, of a surrogate or above U+10FFFF in a selector is not decoded to U+FFFD: zero and surrogates give a selector that never matches, which is reported as css_unused_selector and removed, and a value above U+10FFFF makes the compiler throw a RangeError without a code. BUG: CSS Syntax (consume an escaped code point) maps these to U+FFFD; read_identifier in 1-parse/read/style.js decodes with String.fromCodePoint since sveltejs/svelte#15976 (commit 4875cd6e6). Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-css-escape."
+	},
+	{
+		"test": "17-styling/syntax-escape-surrogate [hydrate]",
+		"reason": "css.analysis.escapes, css.syntax.accept: A hexadecimal escape of zero, of a surrogate or above U+10FFFF in a selector is not decoded to U+FFFD: zero and surrogates give a selector that never matches, which is reported as css_unused_selector and removed, and a value above U+10FFFF makes the compiler throw a RangeError without a code. BUG: CSS Syntax (consume an escaped code point) maps these to U+FFFD; read_identifier in 1-parse/read/style.js decodes with String.fromCodePoint since sveltejs/svelte#15976 (commit 4875cd6e6). Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-css-escape."
+	},
+	{
+		"test": "17-styling/syntax-escape-surrogate-compile",
+		"reason": "css.analysis.escapes, css.syntax.accept: A hexadecimal escape of zero, of a surrogate or above U+10FFFF in a selector is not decoded to U+FFFD: zero and surrogates give a selector that never matches, which is reported as css_unused_selector and removed, and a value above U+10FFFF makes the compiler throw a RangeError without a code. BUG: CSS Syntax (consume an escaped code point) maps these to U+FFFD; read_identifier in 1-parse/read/style.js decodes with String.fromCodePoint since sveltejs/svelte#15976 (commit 4875cd6e6). Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-css-escape."
+	},
+	{
+		"test": "17-styling/syntax-escape-zero [client]",
+		"reason": "css.analysis.escapes, css.syntax.accept: A hexadecimal escape of zero, of a surrogate or above U+10FFFF in a selector is not decoded to U+FFFD: zero and surrogates give a selector that never matches, which is reported as css_unused_selector and removed, and a value above U+10FFFF makes the compiler throw a RangeError without a code. BUG: CSS Syntax (consume an escaped code point) maps these to U+FFFD; read_identifier in 1-parse/read/style.js decodes with String.fromCodePoint since sveltejs/svelte#15976 (commit 4875cd6e6). Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-css-escape."
+	},
+	{
+		"test": "17-styling/syntax-escape-zero [hydrate]",
+		"reason": "css.analysis.escapes, css.syntax.accept: A hexadecimal escape of zero, of a surrogate or above U+10FFFF in a selector is not decoded to U+FFFD: zero and surrogates give a selector that never matches, which is reported as css_unused_selector and removed, and a value above U+10FFFF makes the compiler throw a RangeError without a code. BUG: CSS Syntax (consume an escaped code point) maps these to U+FFFD; read_identifier in 1-parse/read/style.js decodes with String.fromCodePoint since sveltejs/svelte#15976 (commit 4875cd6e6). Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-css-escape."
+	},
+	{
+		"test": "17-styling/syntax-escape-zero-compile",
+		"reason": "css.analysis.escapes, css.syntax.accept: A hexadecimal escape of zero, of a surrogate or above U+10FFFF in a selector is not decoded to U+FFFD: zero and surrogates give a selector that never matches, which is reported as css_unused_selector and removed, and a value above U+10FFFF makes the compiler throw a RangeError without a code. BUG: CSS Syntax (consume an escaped code point) maps these to U+FFFD; read_identifier in 1-parse/read/style.js decodes with String.fromCodePoint since sveltejs/svelte#15976 (commit 4875cd6e6). Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-css-escape."
+	},
+	{
+		"test": "18-ssr-hydration/hydrate-text-split-mixed",
+		"reason": "hydrate.text.split: When the server text of static text combined with an expression tag is split into Text nodes of which the first has 65536 code units, hydration reports hydration_mismatch and mounts again instead of merging the nodes. BUG: sveltejs/svelte#17587 (commit 8933653fb, issue sveltejs/svelte#17582) merges only when the compiler passes is_text, which it does only for a text sequence of length one. Observed in jsdom with splitText; the split itself was not reproduced in current Chromium. Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-text-split-mixed."
 	},
 	{
 		"test": "18-ssr-hydration/render-hashes-sync",
@@ -602,6 +826,10 @@
 	{
 		"test": "19-custom-elements/event-remove-per-type",
 		"reason": "ce.event.remove-before-creation, ce.event.remove, ce.event.registration-per-type: A listener removed before the instance exists is still called, and a function registered for two types loses or keeps the wrong registration when removed for one. BUG: sveltejs/svelte#13556 (Svelte 4 branch only, commit 82861641) fixed the first case; the per-type loss dates from sveltejs/svelte#8457. The DOM contract of removeEventListener is per type. Upstream: no issue found. See sec-annex-f-ce-remove."
+	},
+	{
+		"test": "19-custom-elements/parent-flush-each-after-host-accessor",
+		"reason": "batch.flushsync.applies, batch.flushsync.nested, ce.compile.accessor-sync: When a template effect sets a prop of a hosted custom element, the generated accessor flushes inside the traversal; the write of a later each block then creates a batch that the end of the traversal drops, so after click() and flushSync() the each block still shows the old value until a later microtask flush. BUG: Same mechanism as flushsync-in-traversal-write-not-dropped, traced by instrumenting #process_step of batch.js; the nested flush comes from the compiled accessor, not from user code, and the reference sample runtime-legacy/flush-sync-each-block (sveltejs/svelte#18040, whose commit leaves the root cause open) expects the update. Fails on main (0dfc773fb) too. Upstream: sveltejs/svelte#18546 (closed without a fix) describes the mechanism. See sec-annex-f-inv-dropped-batch."
 	},
 	{
 		"test": "20-stdlib-reactivity/derived-diamond-many [client]",

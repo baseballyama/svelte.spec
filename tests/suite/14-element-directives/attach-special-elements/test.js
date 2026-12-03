@@ -6,10 +6,12 @@ export default defineTest({
 	kind: 'runtime',
 	html: '<p>x</p>',
 	test({ assert, logs }) {
-		assert.deepEqual(logs, [
-			['window', true, false, false],
+		// the relative order of the three setups is implementation-defined (Annex E)
+		const sorted = [...logs].sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+		assert.deepEqual(sorted, [
+			['body', false, false, true],
 			['document', false, true, false],
-			['body', false, false, true]
+			['window', true, false, false]
 		]);
 	}
 });

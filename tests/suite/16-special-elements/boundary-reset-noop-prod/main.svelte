@@ -1,11 +1,21 @@
 <script>
+	let fails = true;
 	let reset;
-	function fail() {
-		throw new Error('x');
+	function check() {
+		console.log('render');
+		if (fails) throw new Error('x');
+		return 'ok';
 	}
 </script>
 
 <svelte:boundary onerror={(e, r) => (reset = r)}>
-	{fail()}
+	<p>{check()}</p>
+	{#snippet failed()}<p>failed</p>{/snippet}
 </svelte:boundary>
-<button onclick={() => { try { reset(); } catch {} reset(); }}>reset twice</button>
+<button
+	onclick={() => {
+		fails = false;
+		reset();
+		reset();
+	}}>reset twice</button
+>

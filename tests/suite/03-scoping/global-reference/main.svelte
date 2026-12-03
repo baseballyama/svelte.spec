@@ -1,8 +1,5 @@
-<script module>
-	globalThis.__scopingGlobal = 'global';
-</script>
-
 <script>
+	globalThis.__scopingGlobal = 'global';
 	const fromScript = __scopingGlobal;
 </script>
 

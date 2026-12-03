@@ -1,0 +1,9 @@
+<script>
+	function handler() {
+		console.log('handler');
+	}
+</script>
+
+<div id="parent" on:click={() => console.log('parent')}>
+	<div id="element" on:click|self|once|once={handler} on:click={() => console.log('later')}><span>child</span></div>
+</div>

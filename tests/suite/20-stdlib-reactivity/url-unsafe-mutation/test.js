@@ -2,7 +2,7 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ["lib.reactivity.unsafe-mutation"],
-	description: "Setters of a SvelteURL created outside a derived throw state_unsafe_mutation inside it (client only: the server variant has no reactions, so nothing is unsafe there)",
+	description: "Setters of a SvelteURL created outside a derived throw inside it (client only: the server variant has no reactions, so nothing is unsafe there)",
 	kind: "runtime",
 	modes: ["client"],
 

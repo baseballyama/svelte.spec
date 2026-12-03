@@ -35,7 +35,7 @@ If a shorthand directive's class name is not an IdentifierName, or is a reserved
 
 - [[req:class.name.missing]] It is a compile error with code `directive_missing_name` if the class name of a `class:` directive is empty (as in `class:` or `class:|x`).
 - [[req:class.value.invalid]] It is a compile error with code `directive_invalid_value` if a `class:` directive has a value that is not a single expression value: a value containing a text chunk (including `""`) or a value with more than one chunk.
-- [[req:class.component]] It is a compile error with code `component_invalid_directive` if a `class:` directive is placed on a component ([[ref:sec-component-elements]]), including `<svelte:component>`.
+- [[req:class.component]] It is a compile error with code `component_invalid_directive` if a `class:` directive is placed on a component ([[ref:sec-component-elements]]), including `<svelte:component>` and `<svelte:self>`.
 
 Two `class:` directives of one element with the same class name are rejected with `attribute_duplicate` ([[ref:attr.duplicate]]); a `class:` directive and a `class` attribute do not conflict.
 

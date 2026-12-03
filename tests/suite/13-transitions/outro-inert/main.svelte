@@ -1,4 +1,8 @@
 <script>
+	import { installInert } from './inert.js';
+
+	installInert();
+
 	let visible = $state(true);
 	let flag = $state(false);
 

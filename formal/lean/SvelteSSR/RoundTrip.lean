@@ -12,6 +12,8 @@ import SvelteSSR.Parse
 
 namespace SvelteSSR
 
+open SvelteRender (Ns)
+
 /-! ## Serializable DOMs -/
 
 /-- The string has no U+0000 (which the HTML parser drops from text and replaces in attribute
@@ -38,6 +40,11 @@ def rawOK (d : Str) : Bool := !d.isEmpty && d.all rawCharOK
 def attrsOK (as : List (Str × Str)) : Bool :=
   as.all (fun a => attrNameOK a.1 && noNul a.2) && decide (as.map Prod.fst).Nodup
 
+/-- The attributes of an element of namespace `ns` that the model can serialize: `attrsOK`, and
+    names that `nsAttrOK` admits in the namespace (sec-annex-d-ssr-parse). -/
+def attrsOKIn (ns : Ns) (as : List (Str × Str)) : Bool :=
+  attrsOK as && as.all (fun a => nsAttrOK ns a.1)
+
 /-- The children of a raw text element of the model: none, or one text node (sec-annex-d-ssr-parse). -/
 def rawKids {L : Type} : List (DNode L) → Bool
   | [] => true
@@ -49,37 +56,58 @@ def headIsText {L : Type} : List (DNode L) → Bool
   | t :: _ => t.isText
   | [] => false
 
+/-- The elements that the model admits in content of kind `c` (sec-annex-d-ssr-parse): in HTML
+    content, the HTML elements of `safeName`, an `svg` element of the SVG namespace and a `math`
+    element of the MathML namespace (ns.element); in SVG content, the SVG elements of `svgNames`;
+    in MathML content, the MathML elements of `mathNames`; none in the content of a MathML text
+    integration point. -/
+def elemOK (c : Ctx) (ns : Ns) (n : Str) : Bool :=
+  match c, ns with
+  | .html, .html => safeName n
+  | .html, .svg => n == svgName
+  | .html, .mathml => n == mathName
+  | .svg, .svg => svgNames.contains n
+  | .mathml, .mathml => mathNames.contains n
+  | _, _ => false
+
 mutual
-/-- A node that the model can serialize and parse back (sec-annex-d-ssr-parse): a non-empty text
-    without U+0000; a comment with `commentOK` data; an element without listeners whose name is
-    admitted (`safeName`), with `attrsOK` attributes, no children if it is void, a `rawKids`
-    content if it is a raw text element, and serializable children otherwise. -/
-def wfNode {L : Type} : DNode L → Bool
+/-- A node that the model can serialize and parse back in content of kind `c`
+    (sec-annex-d-ssr-parse): a non-empty text without U+0000; a comment with `commentOK` data; an
+    element without listeners that `elemOK` admits, with `attrsOKIn` attributes, no children if it
+    is a void element of HTML, a `rawKids` content if it is a raw text element of HTML, and
+    serializable children in the content of its kind (`childCtx`) otherwise. The markup of an HTML
+    tag is not part of it. -/
+def wfNode {L : Type} (c : Ctx) : DNode L → Bool
   | .text d => !d.isEmpty && noNul d
   | .comment d => commentOK d
-  | .element n as ls cs =>
-    ls.isEmpty && safeName n && attrsOK as &&
-      (if isVoid n then cs.isEmpty else if isRaw n then rawKids cs else wfList cs)
+  | .element ns n as ls cs =>
+    ls.isEmpty && elemOK c ns n && attrsOKIn ns as &&
+      (if voidIn ns n then cs.isEmpty else if rawIn ns n then rawKids cs
+       else wfList (childCtx ns n) cs)
+  | .raw _ => false
 
 /-- A list of serializable nodes in which no two text nodes are adjacent (the parser merges
     adjacent text) (sec-annex-d-ssr-parse). -/
-def wfList {L : Type} : List (DNode L) → Bool
+def wfList {L : Type} (c : Ctx) : List (DNode L) → Bool
   | [] => true
-  | t :: ts => wfNode t && wfList ts && !(t.isText && headIsText ts)
+  | t :: ts => wfNode c t && wfList c ts && !(t.isText && headIsText ts)
 end
 
 /-! ## The tokens of a DOM -/
 
 mutual
-/-- The tokens that the tokenizer reads from the serialization of a node (sec-annex-d-ssr-theorems). -/
+/-- The tokens that the tokenizer reads from the serialization of a node (sec-annex-d-ssr-theorems):
+    the tag names are lowercased by the tokenizer. -/
 def toksNode {L : Type} : DNode L → List Token
   | .text d => d.map .char
   | .comment d => [.comment d]
-  | .element n as _ cs =>
-    .startTag n as false ::
-      (if isVoid n then []
-       else (if isRaw n then (rawText cs).map .char else (preLF n cs).map .char ++ toksList cs) ++
-         [.endTag n])
+  | .element ns n as _ cs =>
+    .startTag (lowerS n) as false ::
+      (if voidIn ns n then []
+       else (if rawIn ns n then (rawText cs).map .char
+             else (preLF ns n cs).map .char ++ toksList cs) ++
+         [.endTag (lowerS n)])
+  | .raw _ => []
 
 /-- The tokens of a list of nodes (sec-annex-d-ssr-theorems). -/
 def toksList {L : Type} : List (DNode L) → List Token
@@ -159,6 +187,50 @@ theorem nameChar_facts (c : Char) (h : isNameChar c = true) :
 theorem isAlpha_of_isLowerAlpha (c : Char) (h : isLowerAlpha c = true) : c.isAlpha = true := by
   simp [isLowerAlpha, Char.isAlpha, Char.isLower, Char.le_def] at *
   simp [h]
+
+theorem nameCharU_facts (c : Char) (h : isNameCharU c = true) :
+    isWS c = false ∧ c ≠ '/' ∧ c ≠ '>' ∧ c ≠ '\x00' ∧ c ≠ '\r' := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · cases hw : isWS c
+    · rfl
+    · simp [isWS] at hw
+      rcases hw with ((hw | hw) | hw) | hw <;> subst hw <;>
+        simp [isNameCharU, isNameChar, isUpperAlpha, isLowerAlpha, isDigitC] at h
+  all_goals (rintro rfl; simp [isNameCharU, isNameChar, isUpperAlpha, isLowerAlpha, isDigitC] at h)
+
+theorem isNameCharU_of_isNameChar (c : Char) (h : isNameChar c = true) : isNameCharU c = true := by
+  simp [isNameCharU, h]
+
+theorem lower_of_isNameChar (c : Char) (h : isNameChar c = true) : lowerC c = c :=
+  lower_of_isAttrChar c (isAttrChar_of_isNameChar c h)
+
+theorem lowerS_of_all_nameChar (n : Str) (h : n.all isNameChar = true) : lowerS n = n := by
+  induction n with
+  | nil => rfl
+  | cons c n ih =>
+    simp only [List.all_cons, Bool.and_eq_true] at h
+    simp [lowerS, lower_of_isNameChar c h.1]
+    exact ih h.2
+
+theorem lowerS_of_nameOK (n : Str) (h : nameOK n = true) : lowerS n = n := by
+  match n, h with
+  | c :: n', h =>
+    simp only [nameOK, Bool.and_eq_true] at h
+    exact lowerS_of_all_nameChar _ h.2
+
+theorem nameOKU_of_nameOK (n : Str) (h : nameOK n = true) : nameOKU n = true := by
+  match n, h with
+  | c :: n', h =>
+    simp only [nameOK, Bool.and_eq_true, List.all_cons] at h
+    simp only [nameOKU, h.1, Bool.true_or, Bool.true_and, List.all_cons,
+      isNameCharU_of_isNameChar c h.2.1, List.all_eq_true]
+    intro x hx
+    exact isNameCharU_of_isNameChar x (List.all_eq_true.mp h.2.2 x hx)
+
+theorem isAlpha_of_start (c : Char) (h : (isLowerAlpha c || isUpperAlpha c) = true) :
+    c.isAlpha = true := by
+  simp [isLowerAlpha, isUpperAlpha, Char.isAlpha, Char.isLower, Char.isUpper, Char.le_def] at *
+  rcases h with h | h <;> simp [h]
 
 /-! ## Tokenizer: text -/
 
@@ -276,18 +348,17 @@ theorem steps_dq_escAttr (t : TagB) (v : Str) (hv : noNul v = true) :
 
 /-! ## Tokenizer: names and attributes -/
 
-theorem steps_tagName (t : TagB) (n : Str) (h : n.all isNameChar = true) :
-    steps (.tagName t) n = (.tagName { t with name := t.name ++ n }, []) := by
+theorem steps_tagName (t : TagB) (n : Str) (h : n.all isNameCharU = true) :
+    steps (.tagName t) n = (.tagName { t with name := t.name ++ lowerS n }, []) := by
   induction n generalizing t with
-  | nil => simp [steps_nil]
+  | nil => simp [steps_nil, lowerS]
   | cons c n ih =>
     simp only [List.all_cons, Bool.and_eq_true] at h
-    obtain ⟨hw, h1, h2, h3, -⟩ := nameChar_facts c h.1
-    have hl : lowerC c = c := lower_of_isAttrChar c (isAttrChar_of_isNameChar c h.1)
-    have hs : step (.tagName t) c = (.tagName { t with name := t.name ++ [c] }, []) := by
-      simp [step, stepTagName, hw, h1, h2, h3, hl]
+    obtain ⟨hw, h1, h2, h3, -⟩ := nameCharU_facts c h.1
+    have hs : step (.tagName t) c = (.tagName { t with name := t.name ++ [lowerC c] }, []) := by
+      simp [step, stepTagName, hw, h1, h2, h3]
     rw [steps_cons_of hs (ih _ h.2)]
-    simp
+    simp [lowerS]
 
 theorem steps_attrName (t : TagB) (n v k : Str) (h : k.all isAttrChar = true) :
     steps (.attrName { t with cur := some (n, v) }) k =
@@ -407,36 +478,38 @@ theorem foldl_addAttr (acc as : List (Str × Str)) (h : ((acc ++ as).map Prod.fs
     rw [e, ih (acc ++ [a]) (by simpa using h)]
     simp
 
-/-- A start tag of the model: one start tag token with exactly its attributes. -/
-theorem steps_startTag (n : Str) (as : List (Str × Str)) (hn : nameOK n = true)
+/-- A start tag of the model: one start tag token, with the lowercased name and exactly its
+    attributes. -/
+theorem steps_startTag (n : Str) (as : List (Str × Str)) (hn : nameOKU n = true)
     (ha : attrsOK as = true) :
     steps .data ('<' :: n ++ serAttrs as ++ ['>']) =
-      ((if isRaw n then .raw n else .data), [.startTag n as false]) := by
+      ((if isRaw (lowerS n) then .raw (lowerS n) else .data), [.startTag (lowerS n) as false]) := by
   match n, hn with
   | c :: n', hn =>
-    simp only [nameOK, Bool.and_eq_true, List.all_cons] at hn
+    simp only [nameOKU, Bool.and_eq_true, List.all_cons] at hn
     obtain ⟨hc0, hc, hn'⟩ := hn
-    have hl : lowerC c = c := lower_of_isAttrChar c (isAttrChar_of_isNameChar c hc)
-    have hal : c.isAlpha = true := isAlpha_of_isLowerAlpha c hc0
-    have hne1 : c ≠ '!' := by rintro rfl; simp [isLowerAlpha] at hc0
-    have hne2 : c ≠ '/' := by rintro rfl; simp [isLowerAlpha] at hc0
+    have hal : c.isAlpha = true := isAlpha_of_start c hc0
+    have hne1 : c ≠ '!' := by rintro rfl; simp [isLowerAlpha, isUpperAlpha] at hc0
+    have hne2 : c ≠ '/' := by rintro rfl; simp [isLowerAlpha, isUpperAlpha] at hc0
     have s0 : step .data '<' = (.tagOpen, []) := rfl
-    have s1 : step .tagOpen c = (.tagName ⟨false, [c], [], none⟩, []) := by
-      simp [step, stepTagOpen, hne1, hne2, hal, hl]
-    have s2 := steps_tagName ⟨false, [c], [], none⟩ n' hn'
+    have s1 : step .tagOpen c = (.tagName ⟨false, [lowerC c], [], none⟩, []) := by
+      simp [step, stepTagOpen, hne1, hne2, hal]
+    have s2 := steps_tagName ⟨false, [lowerC c], [], none⟩ n' hn'
+    have hln : [lowerC c] ++ lowerS n' = lowerS (c :: n') := by simp [lowerS]
+    simp only [hln] at s2
     simp only [attrsOK, Bool.and_eq_true, decide_eq_true_eq] at ha
     obtain ⟨t', ⟨s', e1, e2, e3, e4, e5⟩⟩ :
-        ∃ t' s', steps (.tagName ⟨false, c :: n', [], none⟩) (serAttrs as) = (s', []) ∧
-          tagRest s' = some t' ∧ t'.commit.isEnd = false ∧ t'.commit.name = c :: n' ∧
+        ∃ t' s', steps (.tagName ⟨false, lowerS (c :: n'), [], none⟩) (serAttrs as) = (s', []) ∧
+          tagRest s' = some t' ∧ t'.commit.isEnd = false ∧ t'.commit.name = lowerS (c :: n') ∧
           t'.commit.attrs = as.foldl addAttr [] := by
       obtain ⟨s', t', h1, h2, h3, h4, h5⟩ :=
-        steps_attrs as (.tagName ⟨false, c :: n', [], none⟩) ⟨false, c :: n', [], none⟩ rfl
-          (by simpa [attrOK] using ha.1)
+        steps_attrs as (.tagName ⟨false, lowerS (c :: n'), [], none⟩)
+          ⟨false, lowerS (c :: n'), [], none⟩ rfl (by simpa [attrOK] using ha.1)
       exact ⟨t', s', h1, h2, h3, h4, h5⟩
     have e5' : t'.commit.attrs = as := by
       rw [e5, foldl_addAttr [] as (by simpa using ha.2)]; simp
-    have s3 : step s' '>' = ((if isRaw (c :: n') then .raw (c :: n') else .data),
-        [.startTag (c :: n') as false]) := by
+    have s3 : step s' '>' = ((if isRaw (lowerS (c :: n')) then .raw (lowerS (c :: n')) else .data),
+        [.startTag (lowerS (c :: n')) as false]) := by
       rw [step_tagRest_gt e2]
       simp [emit, e3, e4, e5']
     have e : '<' :: (c :: n') ++ serAttrs as ++ ['>'] = '<' :: c :: (n' ++ (serAttrs as ++ ['>'])) := by
@@ -445,21 +518,23 @@ theorem steps_startTag (n : Str) (as : List (Str × Str)) (hn : nameOK n = true)
       (steps_single_of s3))))]
     simp
 
-/-- An end tag of the model. -/
-theorem steps_endTag (n : Str) (hn : nameOK n = true) :
-    steps .data ('<' :: '/' :: n ++ ['>']) = (.data, [.endTag n]) := by
+/-- An end tag of the model: one end tag token with the lowercased name. -/
+theorem steps_endTag (n : Str) (hn : nameOKU n = true) :
+    steps .data ('<' :: '/' :: n ++ ['>']) = (.data, [.endTag (lowerS n)]) := by
   match n, hn with
   | c :: n', hn =>
-    simp only [nameOK, Bool.and_eq_true, List.all_cons] at hn
+    simp only [nameOKU, Bool.and_eq_true, List.all_cons] at hn
     obtain ⟨hc0, hc, hn'⟩ := hn
-    have hl : lowerC c = c := lower_of_isAttrChar c (isAttrChar_of_isNameChar c hc)
-    have hal : c.isAlpha = true := isAlpha_of_isLowerAlpha c hc0
+    have hal : c.isAlpha = true := isAlpha_of_start c hc0
     have s0 : step .data '<' = (.tagOpen, []) := rfl
     have s1 : step .tagOpen '/' = (.endTagOpen, []) := rfl
-    have s2 : step .endTagOpen c = (.tagName ⟨true, [c], [], none⟩, []) := by
-      simp [step, stepEndTagOpen, hal, hl]
-    have s3 := steps_tagName ⟨true, [c], [], none⟩ n' hn'
-    have s4 : step (.tagName ⟨true, c :: n', [], none⟩) '>' = (.data, [.endTag (c :: n')]) := by
+    have s2 : step .endTagOpen c = (.tagName ⟨true, [lowerC c], [], none⟩, []) := by
+      simp [step, stepEndTagOpen, hal]
+    have s3 := steps_tagName ⟨true, [lowerC c], [], none⟩ n' hn'
+    have hln : [lowerC c] ++ lowerS n' = lowerS (c :: n') := by simp [lowerS]
+    simp only [hln] at s3
+    have s4 : step (.tagName ⟨true, lowerS (c :: n'), [], none⟩) '>' =
+        (.data, [.endTag (lowerS (c :: n'))]) := by
       simp [step, stepTagName, isWS, emit, TagB.commit]
     have e : '<' :: '/' :: (c :: n') ++ ['>'] = '<' :: '/' :: c :: (n' ++ ['>']) := by simp
     rw [e, steps_cons_of s0 (steps_cons_of s1 (steps_cons_of s2 (steps_append_of s3
@@ -529,8 +604,8 @@ theorem isVoid_of_isRaw (n : Str) (h : isRaw n = true) : isVoid n = false := by
 
 theorem isRaw_pre : isRaw preName = false := by decide
 
-theorem steps_preLF {L : Type} (n : Str) (cs : List (DNode L)) :
-    steps .data (preLF n cs) = (.data, (preLF n cs).map .char) := by
+theorem steps_preLF {L : Type} (ns : Ns) (n : Str) (cs : List (DNode L)) :
+    steps .data (preLF ns n cs) = (.data, (preLF ns n cs).map .char) := by
   unfold preLF; split <;> rfl
 
 theorem rawText_ok {L : Type} (cs : List (DNode L)) (h : rawKids cs = true) :
@@ -539,55 +614,126 @@ theorem rawText_ok {L : Type} (cs : List (DNode L)) (h : rawKids cs = true) :
   | [], _ => rfl
   | [.text d], h => simp [rawKids, rawOK] at h; simpa [rawText] using h.2
 
-/-! ## Tokenizer: nodes -/
-
-theorem wfNode_element {L : Type} {n : Str} {as : List (Str × Str)} {ls : List L}
-    {cs : List (DNode L)} (h : wfNode (.element n as ls cs) = true) :
-    ls = [] ∧ safeName n = true ∧ attrsOK as = true ∧
-      (if isVoid n then cs.isEmpty else if isRaw n then rawKids cs else wfList cs) = true := by
-  simp only [wfNode, Bool.and_eq_true, List.isEmpty_iff] at h
-  exact ⟨h.1.1.1, h.1.1.2, h.1.2, h.2⟩
+/-! ## Facts on the admitted names -/
 
 theorem nameOK_of_safeName (n : Str) (h : safeName n = true) : nameOK n = true := by
   simp only [safeName, Bool.and_eq_true] at h; exact h.1
 
+/-- Facts on the admitted SVG names: valid, in the case that the parser restores, not ending
+    foreign content, not raw text elements for the tokenizer. -/
+theorem svgNames_facts : ∀ m ∈ svgNames, nameOKU m = true ∧ adjustSvgTag (lowerS m) = m ∧
+    breakoutNames.contains (lowerS m) = false ∧ isRaw (lowerS m) = false := by decide
+
+/-- Facts on the admitted MathML names. -/
+theorem mathNames_facts : ∀ m ∈ mathNames, nameOKU m = true ∧ lowerS m = m ∧
+    breakoutNames.contains (lowerS m) = false ∧ isRaw (lowerS m) = false := by decide
+
+theorem safe_ne (n : Str) (h : safeName n = true) : n ≠ svgName ∧ n ≠ mathName := by
+  constructor <;> (rintro rfl; revert h; decide)
+
+theorem isParserVoid_of_safe (n : Str) (h : safeName n = true) : isParserVoid n = isVoid n := by
+  have hne : n ≠ commandName := by
+    rintro rfl
+    exact absurd h (by decide)
+  simp [isParserVoid, hne]
+
+/-- What the tokenizer and the tree construction use of an admitted element. -/
+theorem elemOK_facts {c : Ctx} {ns : Ns} {n : Str} (h : elemOK c ns n = true) :
+    nameOKU n = true ∧ (ns = .html → safeName n = true ∧ lowerS n = n) ∧
+      (ns ≠ .html → isRaw (lowerS n) = false) := by
+  match c, ns, h with
+  | .html, .html, h =>
+    simp only [elemOK] at h
+    exact ⟨nameOKU_of_nameOK n (nameOK_of_safeName n h),
+      fun _ => ⟨h, lowerS_of_nameOK n (nameOK_of_safeName n h)⟩, fun e => absurd rfl e⟩
+  | .html, .svg, h =>
+    simp only [elemOK, beq_iff_eq] at h
+    subst h; exact ⟨by decide, fun e => Ns.noConfusion e, fun _ => by decide⟩
+  | .html, .mathml, h =>
+    simp only [elemOK, beq_iff_eq] at h
+    subst h; exact ⟨by decide, fun e => Ns.noConfusion e, fun _ => by decide⟩
+  | .svg, .svg, h =>
+    simp only [elemOK, List.contains_iff_mem] at h
+    obtain ⟨h1, -, -, h4⟩ := svgNames_facts n h
+    exact ⟨h1, fun e => Ns.noConfusion e, fun _ => h4⟩
+  | .mathml, .mathml, h =>
+    simp only [elemOK, List.contains_iff_mem] at h
+    obtain ⟨h1, -, -, h4⟩ := mathNames_facts n h
+    exact ⟨h1, fun e => Ns.noConfusion e, fun _ => h4⟩
+  | .svg, .html, h | .svg, .mathml, h | .mathml, .html, h | .mathml, .svg, h
+  | .textOnly, _, h => simp [elemOK] at h
+
+theorem voidIn_html {ns : Ns} {n : Str} (h : voidIn ns n = true) : ns = .html ∧ isVoid n = true := by
+  cases ns <;> simp_all [voidIn]
+
+theorem rawIn_html {ns : Ns} {n : Str} (h : rawIn ns n = true) : ns = .html ∧ isRaw n = true := by
+  cases ns <;> simp_all [rawIn]
+
+theorem attrsOK_of_In {ns : Ns} {as : List (Str × Str)} (h : attrsOKIn ns as = true) :
+    attrsOK as = true := by
+  simp only [attrsOKIn, Bool.and_eq_true] at h; exact h.1
+
+/-! ## Tokenizer: nodes -/
+
+theorem wfNode_element {L : Type} {c : Ctx} {ns : Ns} {n : Str} {as : List (Str × Str)}
+    {ls : List L} {cs : List (DNode L)} (h : wfNode c (.element ns n as ls cs) = true) :
+    ls = [] ∧ elemOK c ns n = true ∧ attrsOKIn ns as = true ∧
+      (if voidIn ns n then cs.isEmpty else if rawIn ns n then rawKids cs
+       else wfList (childCtx ns n) cs) = true := by
+  simp only [wfNode, Bool.and_eq_true, List.isEmpty_iff] at h
+  exact ⟨h.1.1.1, h.1.1.2, h.1.2, h.2⟩
+
 mutual
-theorem steps_node {L : Type} : ∀ (t : DNode L), wfNode t = true →
+theorem steps_node {L : Type} : ∀ (c : Ctx) (t : DNode L), wfNode c t = true →
     steps .data (serNode t) = (.data, toksNode t)
-  | .text d, _ => by simp only [serNode, toksNode]; exact steps_data_escText d
-  | .comment d, h => by
+  | _, .text d, _ => by simp only [serNode, toksNode]; exact steps_data_escText d
+  | _, .comment d, h => by
     simp only [serNode, toksNode]; exact steps_comment d (by simpa [wfNode] using h)
-  | .element n as ls cs, h => by
-    obtain ⟨-, hs, ha, hc⟩ := wfNode_element h
-    have hn := nameOK_of_safeName n hs
-    have st := steps_startTag n as hn ha
+  | _, .raw _, h => by simp [wfNode] at h
+  | _, .element ns n as ls cs, h => by
+    obtain ⟨-, he, ha, hc⟩ := wfNode_element h
+    obtain ⟨hnU, hH, hF⟩ := elemOK_facts he
+    have st := steps_startTag n as hnU (attrsOK_of_In ha)
     simp only [serNode, toksNode]
-    by_cases hv : isVoid n = true
-    · have hr : isRaw n = false := by
+    by_cases hv : voidIn ns n = true
+    · obtain ⟨hns, hvo⟩ := voidIn_html hv
+      have hr : isRaw (lowerS n) = false := by
+        rw [(hH hns).2]
         cases e : isRaw n
         · rfl
-        · rw [isVoid_of_isRaw n e] at hv; exact absurd hv (by simp)
+        · rw [isVoid_of_isRaw n e] at hvo; exact absurd hvo (by simp)
       simp only [hv, ite_true, List.append_nil]
       simpa [hr] using st
     · simp only [hv, ↓reduceIte, Bool.false_eq_true] at hc ⊢
-      by_cases hr : isRaw n = true
-      · simp only [hr, ↓reduceIte] at hc st ⊢
+      by_cases hr : rawIn ns n = true
+      · obtain ⟨hns, hri⟩ := rawIn_html hr
+        have hl := (hH hns).2
+        simp only [hr, ↓reduceIte] at hc ⊢
+        rw [hl] at st ⊢
+        simp only [hri, ↓reduceIte] at st
         rw [List.append_assoc (rawText cs) ('<' :: '/' :: n) ['>']]
         rw [steps_append_of st (steps_append_of (steps_raw n _ (rawText_ok cs hc))
-          (steps_rawEnd n hr))]
+          (steps_rawEnd n hri))]
         simp
-      · simp only [hr, ↓reduceIte, Bool.false_eq_true] at hc st ⊢
-        rw [List.append_assoc (preLF n cs ++ serList cs) ('<' :: '/' :: n) ['>']]
-        rw [steps_append_of st (steps_append_of (steps_append_of (steps_preLF n cs)
-          (steps_list cs hc)) (steps_endTag n hn))]
+      · simp only [hr, ↓reduceIte, Bool.false_eq_true] at hc ⊢
+        have hr' : isRaw (lowerS n) = false := by
+          by_cases hns : ns = .html
+          · subst hns
+            rw [(hH rfl).2]
+            simpa [rawIn] using hr
+          · exact hF hns
+        simp only [hr', Bool.false_eq_true, ↓reduceIte] at st
+        rw [List.append_assoc (preLF ns n cs ++ serList cs) ('<' :: '/' :: n) ['>']]
+        rw [steps_append_of st (steps_append_of (steps_append_of (steps_preLF ns n cs)
+          (steps_list (childCtx ns n) cs hc)) (steps_endTag n hnU))]
         simp
-theorem steps_list {L : Type} : ∀ (ts : List (DNode L)), wfList ts = true →
+theorem steps_list {L : Type} : ∀ (c : Ctx) (ts : List (DNode L)), wfList c ts = true →
     steps .data (serList ts) = (.data, toksList ts)
-  | [], _ => rfl
-  | t :: ts, h => by
+  | _, [], _ => rfl
+  | c, t :: ts, h => by
     simp only [wfList, Bool.and_eq_true] at h
     simp only [serList, toksList]
-    exact steps_append_of (steps_node t h.1.1) (steps_list ts h.1.2)
+    exact steps_append_of (steps_node c t h.1.1) (steps_list c ts h.1.2)
 end
 
 /-! ## Tree construction -/
@@ -601,39 +747,43 @@ theorem feed_append {L : Type} (st : BSt L) (a b : List Token) :
     feed st (a ++ b) = feed (feed st a) b := by
   simp [feed, List.foldl_append]
 
-theorem feed_chars_ext {L : Type} (n : Str) (as : List (Str × Str)) (os : List (Frame L))
+theorem feed1_char {L : Type} (fr : Frame L) (os : List (Frame L)) (c : Char) (hc : c ≠ '\x00') :
+    feed1 (⟨fr :: os, false⟩ : BSt L) (.char c) = ⟨addChar c (fr :: os), false⟩ := by
+  simp only [feed1]
+  split <;> simp
+
+theorem feed_chars_ext {L : Type} (ns : Ns) (n : Str) (as : List (Str × Str)) (os : List (Frame L))
     (ks : List (DNode L)) (t d : Str) (hd : noNul d = true) :
-    feed ⟨⟨n, as, .text t :: ks⟩ :: os, false⟩ (d.map .char) =
-      ⟨⟨n, as, .text (t ++ d) :: ks⟩ :: os, false⟩ := by
+    feed ⟨⟨ns, n, as, .text t :: ks⟩ :: os, false⟩ (d.map .char) =
+      ⟨⟨ns, n, as, .text (t ++ d) :: ks⟩ :: os, false⟩ := by
   induction d generalizing t with
   | nil => simp [feed_nil]
   | cons c d ih =>
     simp [noNul] at hd
     have hc : c ≠ '\x00' := fun h => hd.1 (h ▸ rfl)
-    rw [List.map_cons, feed_cons]
-    have : feed1 (⟨⟨n, as, .text t :: ks⟩ :: os, false⟩ : BSt L) (.char c) =
-        ⟨⟨n, as, .text (t ++ [c]) :: ks⟩ :: os, false⟩ := by
-      simp [feed1, hc, addChar]
-    rw [this, ih _ (by simp [noNul]; exact hd.2)]
+    rw [List.map_cons, feed_cons, feed1_char _ _ _ hc]
+    simp only [addChar]
+    rw [ih _ (by simp [noNul]; exact hd.2)]
     simp
 
-theorem feed_chars {L : Type} (n : Str) (as : List (Str × Str)) (os : List (Frame L))
+theorem feed_chars {L : Type} (ns : Ns) (n : Str) (as : List (Str × Str)) (os : List (Frame L))
     (ks : List (DNode L)) (d : Str) (hd : d.isEmpty = false) (hn : noNul d = true)
     (hk : headIsText ks = false) :
-    feed ⟨⟨n, as, ks⟩ :: os, false⟩ (d.map .char) = ⟨⟨n, as, .text d :: ks⟩ :: os, false⟩ := by
+    feed ⟨⟨ns, n, as, ks⟩ :: os, false⟩ (d.map .char) = ⟨⟨ns, n, as, .text d :: ks⟩ :: os, false⟩ := by
   match d, hd with
   | c :: d', _ =>
     simp [noNul] at hn
     have hc : c ≠ '\x00' := fun h => hn.1 (h ▸ rfl)
-    rw [List.map_cons, feed_cons]
-    have : feed1 (⟨⟨n, as, ks⟩ :: os, false⟩ : BSt L) (.char c) =
-        ⟨⟨n, as, .text [c] :: ks⟩ :: os, false⟩ := by
-      simp only [feed1, Bool.false_and, Bool.false_eq_true, ite_false, hc]
+    rw [List.map_cons, feed_cons, feed1_char _ _ _ hc]
+    have : addChar c (⟨ns, n, as, ks⟩ :: os : List (Frame L)) =
+        ⟨ns, n, as, .text [c] :: ks⟩ :: os := by
+      simp only [addChar]
       match ks, hk with
       | [], _ => rfl
       | .comment _ :: _, _ => rfl
-      | .element _ _ _ _ :: _, _ => rfl
-    rw [this, feed_chars_ext n as os ks [c] d' (by simp [noNul]; exact hn.2)]
+      | .element _ _ _ _ _ :: _, _ => rfl
+      | .raw _ :: _, _ => rfl
+    rw [this, feed_chars_ext ns n as os ks [c] d' (by simp [noNul]; exact hn.2)]
     simp
 
 theorem feed1_skip {L : Type} (stk : List (Frame L)) (t : Token) (h : t ≠ .char '\n') :
@@ -641,12 +791,17 @@ theorem feed1_skip {L : Type} (stk : List (Frame L)) (t : Token) (h : t ≠ .cha
   cases t with
   | char c =>
     have : c ≠ '\n' := fun e => h (e ▸ rfl)
-    simp [feed1, this]
-  | _ => rfl
+    cases stk with
+    | nil => rfl
+    | cons fr os => simp [feed1, this]
+  | comment d => rfl
+  | startTag n as sc => cases stk <;> rfl
+  | endTag n =>
+    rcases stk with _ | ⟨fr, _ | ⟨p, os⟩⟩ <;> rfl
 
 /-- The first token of the content and end tag of an element that does not start with a line
     feed. -/
-theorem toks_head {L : Type} (cs : List (DNode L)) (m : Str) (h : wfList cs = true)
+theorem toks_head {L : Type} (c : Ctx) (cs : List (DNode L)) (m : Str) (h : wfList c cs = true)
     (hl : startsWithLF cs = false) :
     ∃ t rest, toksList cs ++ [Token.endTag m] = t :: rest ∧ t ≠ .char '\n' := by
   match cs, h, hl with
@@ -659,64 +814,131 @@ theorem toks_head {L : Type} (cs : List (DNode L)) (m : Str) (h : wfList cs = tr
     subst e
     simp [startsWithLF] at hl
   | .comment d :: cs', _, _ => exact ⟨.comment d, _, rfl, by simp⟩
-  | .element n as ls ks :: cs', _, _ => exact ⟨.startTag n as false, _, rfl, by simp⟩
+  | .element ns n as ls ks :: cs', _, _ => exact ⟨.startTag (lowerS n) as false, _, rfl, by simp⟩
+  | .raw _ :: _, h, _ => simp [wfList, wfNode] at h
 
-theorem closeUntil_top {L : Type} (m : Str) (bs : List (Str × Str)) (k : List (DNode L))
+theorem closeUntil_top {L : Type} (ns : Ns) (m : Str) (bs : List (Str × Str)) (k : List (DNode L))
     (p : Frame L) (os : List (Frame L)) :
-    closeUntil m (⟨m, bs, k⟩ :: p :: os) = { p with kids := Frame.close ⟨m, bs, k⟩ :: p.kids } :: os := by
+    closeUntil m (⟨ns, m, bs, k⟩ :: p :: os) =
+      { p with kids := Frame.close ⟨ns, m, bs, k⟩ :: p.kids } :: os := by
   simp [closeUntil]
 
-theorem feed_endTag {L : Type} (m : Str) (bs : List (Str × Str)) (k : List (DNode L))
-    (n : Str) (as : List (Str × Str)) (ks : List (DNode L)) (os : List (Frame L)) :
-    feed1 ⟨⟨m, bs, k⟩ :: ⟨n, as, ks⟩ :: os, false⟩ (.endTag m) =
-      ⟨⟨n, as, .element m bs [] k.reverse :: ks⟩ :: os, false⟩ := by
-  have hany : (List.dropLast (⟨m, bs, k⟩ :: ⟨n, as, ks⟩ :: os : List (Frame L))).any
-      (fun fr => fr.name == m) = true := by
-    simp [List.dropLast_cons_cons]
-  simp only [feed1, hany, ite_true, closeUntil_top]
-  rfl
+theorem feed_endTag {L : Type} (ens : Ns) (m : Str) (bs : List (Str × Str)) (k : List (DNode L))
+    (ns : Ns) (n : Str) (as : List (Str × Str)) (ks : List (DNode L)) (os : List (Frame L))
+    (hm : ens = .html → lowerS m = m) :
+    feed1 ⟨⟨ens, m, bs, k⟩ :: ⟨ns, n, as, ks⟩ :: os, false⟩ (.endTag (lowerS m)) =
+      ⟨⟨ns, n, as, .element ens m bs [] k.reverse :: ks⟩ :: os, false⟩ := by
+  by_cases he : ens = .html
+  · subst he
+    rw [hm rfl]
+    have hany : (List.dropLast (⟨.html, m, bs, k⟩ :: ⟨ns, n, as, ks⟩ :: os : List (Frame L))).any
+        (fun fr => fr.name == m) = true := by
+      simp [List.dropLast_cons_cons]
+    simp only [feed1, ne_eq, not_true_eq_false, false_and, ↓reduceIte, hany, closeUntil_top]
+    rfl
+  · simp only [feed1, ne_eq, he, not_false_eq_true, true_and, ↓reduceIte, closeTop]
+    rfl
+
+/-- Whether a line feed after the start tag of an element is ignored: after `pre` in HTML
+    (markup.whitespace.pre-newline). -/
+def preSkip (ns : Ns) (m : Str) : Bool :=
+  match ns with
+  | .html => m == preName
+  | _ => false
+
+theorem startHtml_ok {L : Type} (stk : List (Frame L)) (ens : Ns) (m : Str)
+    (bs : List (Str × Str)) (he : elemOK .html ens m = true) :
+    startHtml stk (lowerS m) bs =
+      if voidIn ens m then ⟨addKid (.element ens m bs [] []) stk, false⟩
+      else ⟨⟨ens, m, bs, []⟩ :: stk, preSkip ens m⟩ := by
+  cases ens <;> simp only [elemOK, beq_iff_eq] at he
+  · have hl := lowerS_of_nameOK m (nameOK_of_safeName m he)
+    obtain ⟨h1, h2⟩ := safe_ne m he
+    rw [hl]
+    by_cases hv : isVoid m = true <;>
+      simp [startHtml, h1, h2, isParserVoid_of_safe m he, voidIn, preSkip, hv]
+  · subst he; rfl
+  · subst he; rfl
+
+theorem feed_start {L : Type} (ns : Ns) (n : Str) (as : List (Str × Str)) (ks : List (DNode L))
+    (os : List (Frame L)) (ens : Ns) (m : Str) (bs : List (Str × Str))
+    (he : elemOK (childCtx ns n) ens m = true) :
+    feed1 (⟨⟨ns, n, as, ks⟩ :: os, false⟩ : BSt L) (.startTag (lowerS m) bs false) =
+      if voidIn ens m then ⟨⟨ns, n, as, .element ens m bs [] [] :: ks⟩ :: os, false⟩
+      else ⟨⟨ens, m, bs, []⟩ :: ⟨ns, n, as, ks⟩ :: os, preSkip ens m⟩ := by
+  have hhtml : childCtx ns n = .html → htmlMode ns n = true := by
+    cases ns <;> simp [childCtx, htmlMode] <;> split <;> simp_all
+  by_cases hc : childCtx ns n = .html
+  · rw [hc] at he
+    simp only [feed1, hhtml hc, ↓reduceIte]
+    rw [startHtml_ok _ ens m bs he]
+    split <;> rfl
+  · cases ns with
+    | html => simp [childCtx] at hc
+    | svg =>
+      have hn : (n == foreignObjectName) = false := by
+        cases e : (n == foreignObjectName)
+        · rfl
+        · simp [childCtx, e] at hc
+      have hc' : childCtx .svg n = .svg := by simp [childCtx, hn]
+      rw [hc'] at he
+      cases ens <;> simp only [elemOK, List.contains_iff_mem] at he
+      all_goals try (simp at he)
+      obtain ⟨-, h2, h3, -⟩ := svgNames_facts m he
+      simp only [feed1, htmlMode, hn, Bool.false_eq_true, ↓reduceIte, h3, h2, voidIn, preSkip]
+    | mathml =>
+      have hn : mathTextNames.contains n = false := by
+        cases e : mathTextNames.contains n
+        · rfl
+        · have hct : childCtx .mathml n = .textOnly := by
+            simp [childCtx, List.contains_iff_mem.mp e]
+          rw [hct] at he
+          cases ens <;> simp [elemOK] at he
+      have hn' : n ∉ mathTextNames := by simpa using hn
+      have hc' : childCtx .mathml n = .mathml := by simp [childCtx, hn']
+      rw [hc'] at he
+      cases ens <;> simp only [elemOK, List.contains_iff_mem] at he
+      all_goals try (simp at he)
+      obtain ⟨-, h2, h3, -⟩ := mathNames_facts m he
+      rw [h2] at h3
+      have h3' : m ∉ breakoutNames := by simpa using h3
+      simp [feed1, htmlMode, hn', h3', h2, voidIn, preSkip]
 
 mutual
-theorem isParserVoid_of_safe (n : Str) (h : safeName n = true) : isParserVoid n = isVoid n := by
-  have hne : n ≠ commandName := by
-    rintro rfl
-    exact absurd h (by decide)
-  simp [isParserVoid, hne]
-
-theorem feed_node {L : Type} : ∀ (t : DNode L) (n : Str) (as : List (Str × Str))
-    (ks : List (DNode L)) (os : List (Frame L)), wfNode t = true →
+theorem feed_node {L : Type} : ∀ (t : DNode L) (ns : Ns) (n : Str) (as : List (Str × Str))
+    (ks : List (DNode L)) (os : List (Frame L)), wfNode (childCtx ns n) t = true →
     (t.isText = true → headIsText ks = false) →
-    feed ⟨⟨n, as, ks⟩ :: os, false⟩ (toksNode t) = ⟨⟨n, as, t :: ks⟩ :: os, false⟩
-  | .text d, n, as, ks, os, h, hk => by
+    feed ⟨⟨ns, n, as, ks⟩ :: os, false⟩ (toksNode t) = ⟨⟨ns, n, as, t :: ks⟩ :: os, false⟩
+  | .text d, ns, n, as, ks, os, h, hk => by
     simp only [wfNode, Bool.and_eq_true, Bool.not_eq_true'] at h
     simp only [toksNode]
-    exact feed_chars n as os ks d h.1 h.2 (hk rfl)
-  | .comment d, n, as, ks, os, _, _ => rfl
-  | .element m bs ls cs, n, as, ks, os, h, _ => by
-    obtain ⟨hls, hsafe, -, hc⟩ := wfNode_element h
-    have hpv := isParserVoid_of_safe m hsafe
+    exact feed_chars ns n as os ks d h.1 h.2 (hk rfl)
+  | .comment d, ns, n, as, ks, os, _, _ => rfl
+  | .raw _, _, _, _, _, _, h, _ => by simp [wfNode] at h
+  | .element ens m bs ls cs, ns, n, as, ks, os, h, _ => by
+    obtain ⟨hls, he, -, hc⟩ := wfNode_element h
+    obtain ⟨-, hH, -⟩ := elemOK_facts he
+    have hm : ens = .html → lowerS m = m := fun e => (hH e).2
     subst hls
     simp only [toksNode]
-    by_cases hv : isVoid m = true
+    rw [feed_cons, feed_start ns n as ks os ens m bs he]
+    by_cases hv : voidIn ens m = true
     · simp only [hv, ite_true] at hc ⊢
       have : cs = [] := by simpa using hc
       subst this
-      simp [feed_cons, feed_nil, feed1, hpv, hv, addKid]
-    · simp only [hv, ite_false, Bool.false_eq_true] at hc ⊢
-      rw [feed_cons]
-      have hpush : feed1 (⟨⟨n, as, ks⟩ :: os, false⟩ : BSt L) (.startTag m bs false) =
-          ⟨⟨m, bs, []⟩ :: ⟨n, as, ks⟩ :: os, m == preName⟩ := by
-        simp [feed1, hpv, hv]
-      rw [hpush]
-      by_cases hr : isRaw m = true
-      · simp only [hr, ite_true] at hc ⊢
-        have hpre : (m == preName) = false := by
-          cases e : (m == preName)
+      rfl
+    · simp only [hv, ↓reduceIte, Bool.false_eq_true] at hc ⊢
+      by_cases hr : rawIn ens m = true
+      · obtain ⟨hens, -⟩ := rawIn_html hr
+        subst hens
+        simp only [hr, ite_true] at hc ⊢
+        have hpre : preSkip .html m = false := by
+          cases e : preSkip .html m
           · rfl
-          · simp at e; subst e; simp [isRaw_pre] at hr
+          · simp [preSkip] at e; subst e; simp [rawIn, isRaw_pre] at hr
         rw [hpre, feed_append]
         match cs, hc with
-        | [], _ => simp [rawText, feed_nil, feed_cons, feed_endTag]
+        | [], _ => simp [rawText, feed_nil, feed_cons, feed_endTag _ _ _ _ _ _ _ _ _ hm]
         | [.text d], hc =>
           simp only [rawKids, rawOK, Bool.and_eq_true, Bool.not_eq_true'] at hc
           have hnul : noNul d = true := by
@@ -730,44 +952,49 @@ theorem feed_node {L : Type} : ∀ (t : DNode L) (n : Str) (as : List (Str × St
               have := List.all_eq_true.mp this x hx
               simp [rawCharOK, hx2] at this
           have : rawText ([DNode.text d] : List (DNode L)) = d := by simp [rawText]
-          rw [this, feed_chars m bs (⟨n, as, ks⟩ :: os) [] d hc.1 hnul rfl]
-          simp [feed_cons, feed_nil, feed_endTag]
+          rw [this, feed_chars .html m bs (⟨ns, n, as, ks⟩ :: os) [] d hc.1 hnul rfl]
+          simp [feed_cons, feed_nil, feed_endTag _ _ _ _ _ _ _ _ _ hm]
       · simp only [hr, ite_false, Bool.false_eq_true] at hc ⊢
         unfold preLF
-        by_cases hp : m = preName ∧ startsWithLF cs = true
-        · obtain ⟨rfl, hl⟩ := hp
+        by_cases hp : ens = .html ∧ m = preName ∧ startsWithLF cs = true
+        · obtain ⟨rfl, rfl, hl⟩ := hp
           simp only [hl, and_self, ↓reduceIte]
-          have hm : (preName == preName) = true := rfl
-          rw [hm, List.map_cons, List.map_nil, List.append_assoc, List.cons_append,
+          have hm' : preSkip .html preName = true := rfl
+          rw [hm', List.map_cons, List.map_nil, List.append_assoc, List.cons_append,
             List.nil_append, feed_cons]
-          have : feed1 (⟨⟨preName, bs, []⟩ :: ⟨n, as, ks⟩ :: os, true⟩ : BSt L) (.char '\n') =
-              ⟨⟨preName, bs, []⟩ :: ⟨n, as, ks⟩ :: os, false⟩ := by simp [feed1]
-          rw [this, feed_append, feed_list cs preName bs [] _ hc (fun _ => rfl)]
-          simp [feed_cons, feed_nil, feed_endTag]
+          have : feed1 (⟨⟨.html, preName, bs, []⟩ :: ⟨ns, n, as, ks⟩ :: os, true⟩ : BSt L)
+              (.char '\n') = ⟨⟨.html, preName, bs, []⟩ :: ⟨ns, n, as, ks⟩ :: os, false⟩ := by
+            simp [feed1, htmlMode]
+          rw [this, feed_append, feed_list cs .html preName bs [] _ hc (fun _ => rfl)]
+          simp [feed_cons, feed_nil, feed_endTag _ _ _ _ _ _ _ _ _ hm]
         · simp only [hp, ↓reduceIte, List.map_nil, List.nil_append]
-          have key : feed (⟨⟨m, bs, []⟩ :: ⟨n, as, ks⟩ :: os, m == preName⟩ : BSt L)
-              (toksList cs ++ [Token.endTag m]) =
-              feed ⟨⟨m, bs, []⟩ :: ⟨n, as, ks⟩ :: os, false⟩ (toksList cs ++ [Token.endTag m]) := by
-            cases e : (m == preName)
+          have key : feed (⟨⟨ens, m, bs, []⟩ :: ⟨ns, n, as, ks⟩ :: os, preSkip ens m⟩ : BSt L)
+              (toksList cs ++ [Token.endTag (lowerS m)]) =
+              feed ⟨⟨ens, m, bs, []⟩ :: ⟨ns, n, as, ks⟩ :: os, false⟩
+                (toksList cs ++ [Token.endTag (lowerS m)]) := by
+            cases e : preSkip ens m
             · rfl
-            · have hl : startsWithLF cs = false := by
+            · have hpm : ens = .html ∧ m = preName := by
+                cases ens <;> simp_all [preSkip]
+              have hl : startsWithLF cs = false := by
                 cases e2 : startsWithLF cs
                 · rfl
-                · exact absurd ⟨by simpa using e, e2⟩ hp
-              obtain ⟨tk, rest, he, hne⟩ := toks_head cs m hc hl
-              rw [he, feed_cons, feed_cons, feed1_skip _ _ hne]
-          rw [key, feed_append, feed_list cs m bs [] _ hc (fun _ => rfl)]
-          simp [feed_cons, feed_nil, feed_endTag]
-theorem feed_list {L : Type} : ∀ (ts : List (DNode L)) (n : Str) (as : List (Str × Str))
-    (ks : List (DNode L)) (os : List (Frame L)), wfList ts = true →
+                · exact absurd ⟨hpm.1, hpm.2, e2⟩ hp
+              obtain ⟨tk, rest, he', hne⟩ := toks_head (childCtx ens m) cs (lowerS m) hc hl
+              rw [he', feed_cons, feed_cons, feed1_skip _ _ hne]
+          rw [key, feed_append, feed_list cs ens m bs [] _ hc (fun _ => rfl)]
+          simp [feed_cons, feed_nil, feed_endTag _ _ _ _ _ _ _ _ _ hm]
+theorem feed_list {L : Type} : ∀ (ts : List (DNode L)) (ns : Ns) (n : Str)
+    (as : List (Str × Str)) (ks : List (DNode L)) (os : List (Frame L)),
+    wfList (childCtx ns n) ts = true →
     (headIsText ts = true → headIsText ks = false) →
-    feed ⟨⟨n, as, ks⟩ :: os, false⟩ (toksList ts) = ⟨⟨n, as, ts.reverse ++ ks⟩ :: os, false⟩
-  | [], _, _, _, _, _, _ => rfl
-  | t :: ts, n, as, ks, os, h, hk => by
+    feed ⟨⟨ns, n, as, ks⟩ :: os, false⟩ (toksList ts) = ⟨⟨ns, n, as, ts.reverse ++ ks⟩ :: os, false⟩
+  | [], _, _, _, _, _, _, _ => rfl
+  | t :: ts, ns, n, as, ks, os, h, hk => by
     simp only [wfList, Bool.and_eq_true, Bool.not_eq_true'] at h
     simp only [toksList]
-    rw [feed_append, feed_node t n as ks os h.1.1 hk,
-      feed_list ts n as (t :: ks) os h.1.2 (fun ht => by
+    rw [feed_append, feed_node t ns n as ks os h.1.1 hk,
+      feed_list ts ns n as (t :: ks) os h.1.2 (fun ht => by
         simp only [headIsText]
         cases e : t.isText
         · rfl
@@ -814,12 +1041,12 @@ theorem cr_not_mem_attrName (k : Str) (h : attrNameOK k = true) : '\r' ∉ k := 
     simp only [attrNameOK, Bool.and_eq_true, List.all_eq_true] at h
     exact (attrChar_facts '\r' (h.2 _ hm)).2.2.2.2.2.1 rfl
 
-theorem cr_not_mem_name (n : Str) (h : nameOK n = true) : '\r' ∉ n := by
+theorem cr_not_mem_name (n : Str) (h : nameOKU n = true) : '\r' ∉ n := by
   intro hm
   match n, h with
   | c :: n', h =>
-    simp only [nameOK, Bool.and_eq_true, List.all_eq_true] at h
-    exact (nameChar_facts '\r' (h.2 _ hm)).2.2.2.2.2.1 rfl
+    simp only [nameOKU, Bool.and_eq_true, List.all_eq_true] at h
+    exact (nameCharU_facts '\r' (h.2 _ hm)).2.2.2.2 rfl
 
 theorem cr_not_mem_serAttrs (as : List (Str × Str)) (h : attrsOK as = true) :
     '\r' ∉ serAttrs as := by
@@ -835,13 +1062,15 @@ theorem cr_not_mem_rawText {L : Type} (cs : List (DNode L)) (h : rawKids cs = tr
   have := List.all_eq_true.mp (rawText_ok cs h) _ hm
   simp [rawCharOK] at this
 
-theorem cr_not_mem_preLF {L : Type} (n : Str) (cs : List (DNode L)) : '\r' ∉ preLF n cs := by
+theorem cr_not_mem_preLF {L : Type} (ns : Ns) (n : Str) (cs : List (DNode L)) :
+    '\r' ∉ preLF ns n cs := by
   unfold preLF; split <;> decide
 
 mutual
-theorem cr_not_mem_serNode {L : Type} : ∀ (t : DNode L), wfNode t = true → '\r' ∉ serNode t
-  | .text d, _ => by simp only [serNode]; exact cr_not_mem_escText d
-  | .comment d, h => by
+theorem cr_not_mem_serNode {L : Type} : ∀ (c : Ctx) (t : DNode L), wfNode c t = true →
+    '\r' ∉ serNode t
+  | _, .text d, _ => by simp only [serNode]; exact cr_not_mem_escText d
+  | _, .comment d, h => by
     simp only [serNode]
     simp only [wfNode, commentOK, List.all_eq_true] at h
     intro hm
@@ -850,10 +1079,11 @@ theorem cr_not_mem_serNode {L : Type} : ∀ (t : DNode L), wfNode t = true → '
     · simp at hm
     · have := h _ hm; simp [commentCharOK] at this
     · simp at hm
-  | .element n as ls cs, h => by
-    obtain ⟨-, hs, ha, hc⟩ := wfNode_element h
-    have hn := cr_not_mem_name n (nameOK_of_safeName n hs)
-    have hat := cr_not_mem_serAttrs as ha
+  | _, .raw _, h => by simp [wfNode] at h
+  | _, .element ns n as ls cs, h => by
+    obtain ⟨-, he, ha, hc⟩ := wfNode_element h
+    have hn := cr_not_mem_name n (elemOK_facts he).1
+    have hat := cr_not_mem_serAttrs as (attrsOK_of_In ha)
     simp only [serNode]
     intro hm
     simp only [List.mem_append, List.mem_cons, List.not_mem_nil] at hm
@@ -868,16 +1098,16 @@ theorem cr_not_mem_serNode {L : Type} : ∀ (t : DNode L), wfNode t = true → '
         simp_all
       · rename_i hr
         simp only [hr, ite_false, Bool.false_eq_true] at hc
-        have h1 := cr_not_mem_serList cs hc
-        have h2 := cr_not_mem_preLF n cs
+        have h1 := cr_not_mem_serList _ cs hc
+        have h2 := cr_not_mem_preLF ns n cs
         simp_all
-theorem cr_not_mem_serList {L : Type} : ∀ (ts : List (DNode L)), wfList ts = true →
+theorem cr_not_mem_serList {L : Type} : ∀ (c : Ctx) (ts : List (DNode L)), wfList c ts = true →
     '\r' ∉ serList ts
-  | [], _ => by simp [serList]
-  | t :: ts, h => by
+  | _, [], _ => by simp [serList]
+  | c, t :: ts, h => by
     simp only [wfList, Bool.and_eq_true] at h
     simp only [serList, List.mem_append, not_or]
-    exact ⟨cr_not_mem_serNode t h.1.1, cr_not_mem_serList ts h.1.2⟩
+    exact ⟨cr_not_mem_serNode c t h.1.1, cr_not_mem_serList c ts h.1.2⟩
 end
 
 theorem normNL_id (s : Str) (h : '\r' ∉ s) : normNL s = s := by
@@ -892,14 +1122,15 @@ theorem normNL_id (s : Str) (h : '\r' ∉ s) : normNL s = s := by
 /-! ## The round trip -/
 
 /-- **Round trip** (sec-annex-d-ssr-theorems, text.server.escape, attr.server.escape,
-    markup.element.server, markup.element.server-raw): parsing the HTML serialization of a
-    serializable list of nodes yields the same nodes. -/
-theorem parse_serialize {L : Type} (ns : List (DNode L)) (h : wfList ns = true) :
+    markup.element.server, markup.element.server-raw, ns.server-case): parsing the HTML
+    serialization of a serializable list of nodes, as HTML content, yields the same nodes, with
+    their namespaces. -/
+theorem parse_serialize {L : Type} (ns : List (DNode L)) (h : wfList .html ns = true) :
     parseHtml (serList ns) = ns := by
   unfold parseHtml run
-  rw [normNL_id _ (cr_not_mem_serList ns h), steps_list ns h]
+  rw [normNL_id _ (cr_not_mem_serList .html ns h), steps_list .html ns h]
   simp only [eof, List.append_nil]
-  rw [feed_list ns [] [] [] [] h (fun _ => rfl)]
+  rw [feed_list ns .html [] [] [] [] h (fun _ => rfl)]
   simp [closeAll]
 
 /-- **Escaping safety of text** (text.server.escape, markup.expression-tag.no-html): the
@@ -916,7 +1147,7 @@ theorem tokens_startTag (n : Str) (as : List (Str × Str)) (hn : nameOK n = true
     (ha : attrsOK as = true) (hr : isRaw n = false) :
     run .data ('<' :: n ++ serAttrs as ++ ['>']) = [.startTag n as false] := by
   unfold run
-  rw [steps_startTag n as hn ha]
+  rw [steps_startTag n as (nameOKU_of_nameOK n hn) ha, lowerS_of_nameOK n hn]
   simp [hr, eof]
 
 /-- **Escaping safety in a document** (text.server.escape, attr.server.escape): an element whose
@@ -925,12 +1156,13 @@ theorem tokens_startTag (n : Str) (as : List (Str × Str)) (hn : nameOK n = true
 theorem parse_element_text {L : Type} (n : Str) (as : List (Str × Str)) (d : Str)
     (hn : safeName n = true) (hv : isVoid n = false) (hr : isRaw n = false)
     (ha : attrsOK as = true) (hd : d ≠ []) (hnul : noNul d = true) :
-    parseHtml (L := L) (serList [DNode.element n as ([] : List L) [.text d]]) =
-      [DNode.element n as ([] : List L) [.text d]] := by
+    parseHtml (L := L) (serList [DNode.element .html n as ([] : List L) [.text d]]) =
+      [DNode.element .html n as ([] : List L) [.text d]] := by
   apply parse_serialize
   cases d with
   | nil => exact absurd rfl hd
   | cons c d' =>
-    simp [wfList, wfNode, hn, ha, hv, hr, hnul, headIsText, DNode.isText]
+    simp [wfList, wfNode, elemOK, hn, attrsOKIn, ha, nsAttrOK, voidIn, rawIn, hv, hr, hnul,
+      headIsText, DNode.isText]
 
 end SvelteSSR

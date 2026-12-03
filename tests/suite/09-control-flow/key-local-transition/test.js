@@ -29,6 +29,10 @@ export default defineTest({
 		assert.htmlEqual(div.innerHTML, '');
 		x.click();
 		flushSync();
-		assert.equal(div.querySelector('p').dataset.t, undefined);
+		const p = div.querySelector('p');
+		raf.tick(150);
+		raf.tick(300);
+		assert.equal(div.querySelector('p'), p);
+		assert.equal(p.dataset.t, undefined);
 	}
 });

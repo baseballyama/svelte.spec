@@ -2,13 +2,13 @@
 
 This file lists, for every requirement of `spec/04-state`, the facets that apply to it (CONTRIBUTING.md section 6.3, completeness in the test262 sense) and the tests that cover each one, or the reason a facet does not apply. The `tests` line of each entry lists every test whose `spec` field names the requirement; keep this file in sync when adding or changing tests.
 
-Legend for the modes column: C = client, S = server, H = hydrate; dev/prod = `compileOptions.dev`; L = legacy mode; A = `experimental.async`; `(xfail)` = expected failure of the reference implementation (see Annex F).
+Legend for the modes column: C = client, S = server, H = hydrate; dev/prod = `compileOptions.dev`; L = legacy mode; A = `experimental.async`; `(xfail)` = the test fails against the reference implementation in at least one mode because of a reference defect (see Annex F; listed in `tests/adapters/reference.expected-failures.json`, or reported for listing by the consolidator).
 
 Facets that are not applicable to whole groups of requirements:
 
 - **Compile-time rules** (`state.rune.*`, `state.placement.*`, `state.warn.*`, `state.field.forms` to `state.field.static-same-name`, `state.perf.*`, `state.export.*`, `state.snapshot.anywhere`, `state.eager.anywhere`): runtime modes and dev/prod are n/a (compile kinds run the client compiler only, and the rules do not depend on `dev`); dynamic updates are n/a. Legacy mode is listed where the rule mentions it or where it is the boundary.
 - **State proxies** (`state.proxy.*`, `state.array.*` except where a test runs on the server): the server mode is n/a, because `$state` does not create proxies on the server (Annex E); tests that only observe ordinary JavaScript results run on the server too.
-- **Development-mode diagnostics** (`state.dev.*`, `state.snapshot.warning*`, `state.rune.outside-svelte`): prod is covered by `dev-production-no-warnings` and `dev-equality-production`; the server mode is n/a (the server emits none of them).
+- **Development-mode diagnostics** (`state.dev.*`, `state.rune.outside-svelte`): prod is covered by `dev-production-no-warnings` and `dev-equality-production`; the server mode is n/a (the server emits none of them). The `state_snapshot_uncloneable` warning of `state.snapshot.warning*` is not in this group: `$state.snapshot` is shared by the client and the server, so the server emits it too (snapshot-warning runs in all modes).
 - **Reactions on the server**: the server has no reactions, so "re-runs"/"updates" facets of runtime requirements are n/a in server mode; the server output of the initial render is still checked whenever a test runs in all modes.
 - **experimental.async**: only `state.eager.pending` depends on it; for the other requirements of this chapter it does not change behavior (n/a).
 
@@ -106,14 +106,14 @@ Facets that are not applicable to whole groups of requirements:
 
 ### state.rune.invalid-usage
 
-- tests: `rune-invalid-usage-derived` (compile-error), `rune-invalid-usage-module-script` (compile-error), `rune-invalid-usage-options-legacy` (compile-error), `rune-invalid-usage-props` (compile-error)
-- negative: rune-invalid-usage-module-script ($state), rune-invalid-usage-derived ($derived), rune-invalid-usage-props ($props), rune-invalid-usage-options-legacy (made legacy by svelte:options)
+- tests: `rune-invalid-usage-compile-option-legacy` (compile-error), `rune-invalid-usage-derived` (compile-error), `rune-invalid-usage-module-script` (compile-error), `rune-invalid-usage-props` (compile-error)
+- negative: rune-invalid-usage-module-script ($state), rune-invalid-usage-derived ($derived), rune-invalid-usage-props ($props), rune-invalid-usage-compile-option-legacy (made legacy by the compile option runes: false, no svelte:options)
 - near miss: rune-invalid-usage-instance-ok
 
 ### state.rune.invalid-usage-instance
 
-- tests: `rune-invalid-usage-instance-ok` (compile), `rune-invalid-usage-module-script-raw-ok` (compile)
-- positive: rune-invalid-usage-instance-ok, rune-invalid-usage-module-script-raw-ok (svelte:options form), rune-legacy-store-subscription (runtime)
+- tests: `rune-invalid-usage-instance-compile-option-ok` (compile), `rune-invalid-usage-instance-ok` (compile)
+- positive: rune-invalid-usage-instance-ok (made legacy by svelte:options), rune-invalid-usage-instance-compile-option-ok (made legacy by the compile option runes: false), rune-legacy-store-subscription (runtime)
 
 ### state.rune.outside-svelte
 
@@ -126,8 +126,8 @@ Facets that are not applicable to whole groups of requirements:
 
 ### state.placement.valid
 
-- tests: `decl-in-event-handler` (CSH prod), `passing-closure-getter` (CSH prod), `placement-for-init-ok` (compile), `placement-valid-declarations` (compile), `placement-valid-module` (compile), `placement-valid-static-block` (CSH prod), `placement-valid-typescript` (compile)
-- positive: placement-valid-declarations (let/const/var, destructuring, nested function, block), placement-valid-module, placement-valid-static-block (runtime), placement-valid-typescript, placement-for-init-ok
+- tests: `decl-in-event-handler` (CSH prod), `passing-closure-getter` (CSH prod), `placement-for-init-dev` (CSH dev) (xfail), `placement-for-init-ok` (CSH prod) (xfail), `placement-valid-declarations` (compile), `placement-valid-module` (compile), `placement-valid-static-block` (CSH prod), `placement-valid-typescript` (compile)
+- positive: placement-valid-declarations (let/const/var, destructuring, nested function, block), placement-valid-module, placement-valid-static-block (runtime), placement-valid-typescript; for statement initializer: placement-for-init-ok (runtime, prod), placement-for-init-dev (runtime, dev); both xfail in C and H (the reference accepts the declaration but compiles the reads and writes of the loop variable as plain variable accesses, see the NOTE after InitializeStateVariable in spec/04-state/02-state-declarations.md), pass in S
 - interactions: decl-in-event-handler (declaration in an event handler), passing-closure-getter, passing-define-property-accessor (in a loop body), unsafe-mutation-local-function (in a function called from a derived)
 
 ### state.placement.invalid
@@ -159,9 +159,10 @@ Facets that are not applicable to whole groups of requirements:
 
 ### state.warn.referenced-locally
 
-- tests: `warn-referenced-locally-console` (compile-warning), `warn-referenced-locally-derived-argument` (compile-warning), `warn-referenced-locally-export-specifier` (compile-warning), `warn-referenced-locally-initializer` (compile-warning), `warn-referenced-locally-module` (compile-warning), `warn-referenced-locally-primitive` (compile-warning), `warn-referenced-locally-raw` (compile-warning), `warn-referenced-locally-reassigned` (compile-warning), `warn-referenced-locally-same-function` (compile-warning), `warn-referenced-locally-statically-primitive` (compile-warning), `warn-referenced-locally-types-ok` (compile), `warn-referenced-locally-write-only-ok` (compile)
+- tests: `warn-referenced-locally-compound-assignment-ok` (compile), `warn-referenced-locally-console` (compile-warning), `warn-referenced-locally-derived-argument` (compile-warning), `warn-referenced-locally-export-specifier` (compile-warning), `warn-referenced-locally-function` (compile-warning), `warn-referenced-locally-initializer` (compile-warning), `warn-referenced-locally-module` (compile-warning), `warn-referenced-locally-primitive` (compile-warning), `warn-referenced-locally-raw` (compile-warning), `warn-referenced-locally-reassigned` (compile-warning), `warn-referenced-locally-same-function` (compile-warning), `warn-referenced-locally-statically-primitive` (compile-warning), `warn-referenced-locally-template-literal` (compile-warning), `warn-referenced-locally-types-ok` (compile), `warn-referenced-locally-unary` (compile-warning), `warn-referenced-locally-undefined` (compile-warning), `warn-referenced-locally-write-only-ok` (compile)
 - positive: warn-referenced-locally-primitive, -console, -initializer, -statically-primitive, -raw, -reassigned, -same-function, -module, warn-referenced-locally-derived-argument ($state argument warns, $derived argument does not)
-- negative: warn-referenced-locally-write-only-ok, warn-referenced-locally-types-ok (type annotations)
+- IsStaticallyNonProxyable branches that warn: Literal (warn-referenced-locally-primitive), BinaryExpression and Identifier bound to a literal (warn-referenced-locally-statically-primitive), TemplateLiteral (warn-referenced-locally-template-literal), ArrowFunctionExpression and FunctionExpression (warn-referenced-locally-function), UnaryExpression (warn-referenced-locally-unary), the identifier undefined (warn-referenced-locally-undefined)
+- negative: warn-referenced-locally-write-only-ok, warn-referenced-locally-compound-assignment-ok (left operand of +=, operand of ++), warn-referenced-locally-types-ok (type annotations)
 - legacy: n/a (runes-only rule)
 
 ### state.warn.referenced-locally-closure
@@ -171,8 +172,8 @@ Facets that are not applicable to whole groups of requirements:
 
 ### state.warn.referenced-locally-object
 
-- tests: `warn-referenced-locally-object-ok` (compile)
-- negative: warn-referenced-locally-object-ok
+- tests: `warn-referenced-locally-identifier-function-ok` (compile), `warn-referenced-locally-identifier-object-ok` (compile), `warn-referenced-locally-identifier-reassigned-ok` (compile), `warn-referenced-locally-object-ok` (compile)
+- negative: warn-referenced-locally-object-ok, IsStaticallyNonProxyable step 4 branches that do not warn: warn-referenced-locally-identifier-reassigned-ok (binding reassigned), warn-referenced-locally-identifier-function-ok (function declaration), warn-referenced-locally-identifier-object-ok (bound to an object literal)
 
 ### state.warn.referenced-locally-inspect
 
@@ -181,8 +182,8 @@ Facets that are not applicable to whole groups of requirements:
 
 ### state.warn.non-reactive-update
 
-- tests: `warn-non-reactive-update` (compile-warning), `warn-non-reactive-update-export-specifier` (compile-warning), `warn-non-reactive-update-ignored` (compile), `warn-non-reactive-update-legacy-ok` (compile), `warn-non-reactive-update-module-script` (compile-warning), `warn-non-reactive-update-nested-ok` (compile), `warn-non-reactive-update-once` (compile-warning), `warn-non-reactive-update-proxy-mutation-ok` (compile), `warn-non-reactive-update-several` (compile-warning), `warn-non-reactive-update-state-ok` (compile)
-- positive: warn-non-reactive-update, warn-non-reactive-update-module-script, warn-non-reactive-update-several (two variables), warn-non-reactive-update-export-specifier
+- tests: `warn-non-reactive-update` (compile-warning), `warn-non-reactive-update-export-specifier` (compile-warning), `warn-non-reactive-update-ignored` (compile), `warn-non-reactive-update-legacy-ok` (compile), `warn-non-reactive-update-module-script` (compile-warning), `warn-non-reactive-update-nested-ok` (compile), `warn-non-reactive-update-once` (compile-warning), `warn-non-reactive-update-proxy-mutation-ok` (compile), `warn-non-reactive-update-several` (compile-warning), `warn-non-reactive-update-state-ok` (compile), `warn-non-reactive-update-var` (compile-warning)
+- positive: warn-non-reactive-update, warn-non-reactive-update-module-script, warn-non-reactive-update-several (two variables), warn-non-reactive-update-export-specifier, warn-non-reactive-update-var (var declaration)
 - boundary: warn-non-reactive-update-once (once per variable)
 - negative: warn-non-reactive-update-state-ok, warn-non-reactive-update-proxy-mutation-ok, warn-non-reactive-update-nested-ok, warn-non-reactive-update-ignored (svelte-ignore), warn-non-reactive-update-legacy-ok (legacy mode)
 
@@ -207,11 +208,11 @@ Facets that are not applicable to whole groups of requirements:
 
 ### state.decl.read
 
-- tests: `decl-initial-value` (CSH prod), `decl-reactive-update` (CSH prod), `decl-read-in-blocks` (CSH prod), `decl-var-hoisting` (CSH prod), `raw-independent-sources` (CSH prod)
+- tests: `decl-initial-value` (CSH prod), `decl-reactive-update` (CSH prod), `decl-read-in-blocks` (CSH prod), `decl-var-hoisting` (CSH prod), `placement-for-init-dev` (CSH dev) (xfail), `placement-for-init-ok` (CSH prod) (xfail), `raw-independent-sources` (CSH prod)
 - positive: decl-reactive-update, decl-initial-value
 - interactions: decl-read-in-blocks (if, each, key, snippet, component prop, svelte:element attribute)
 - dynamic: decl-read-in-blocks (removal and re-creation of a branch)
-- boundary: decl-var-hoisting
+- boundary: decl-var-hoisting; for statement initializer: placement-for-init-ok, placement-for-init-dev (xfail in C and H)
 - negative (unrelated source): raw-independent-sources
 
 ### state.decl.var-hoisting
@@ -221,16 +222,18 @@ Facets that are not applicable to whole groups of requirements:
 
 ### state.decl.write
 
-- tests: `decl-assignment-value` (C prod), `decl-initial-value-edge` (CSH prod), `decl-logical-assignment` (CSH prod), `decl-reactive-update` (CSH prod), `decl-read-in-blocks` (CSH prod), `decl-reassign-copied-target` (CSH dev), `decl-var-hoisting` (CSH prod), `proxy-bigint-increment` (CSH prod), `raw-independent-sources` (CSH prod)
+- tests: `decl-assignment-value` (C prod), `decl-initial-value-edge` (CSH prod), `decl-logical-assignment` (CSH prod), `decl-reactive-update` (CSH prod), `decl-read-in-blocks` (CSH prod), `decl-reassign-copied-target` (CSH dev), `decl-var-hoisting` (CSH prod), `placement-for-init-dev` (CSH dev) (xfail), `placement-for-init-ok` (CSH prod) (xfail), `proxy-bigint-increment` (CSH prod), `raw-independent-sources` (CSH prod)
 - positive: decl-reactive-update, decl-initial-value-edge
 - branches ($state proxies, raw stores as is): decl-assignment-value, raw-no-proxy, decl-reassign-copied-target (copied and frozen objects)
 - interactions: decl-read-in-blocks
+- boundary: for statement update `i++`: placement-for-init-ok, placement-for-init-dev (xfail in C and H)
 - modes: C S H prod, dev (decl-reassign-copied-target)
 
 ### state.decl.logical-assignment
 
-- tests: `decl-assignment-value-nullish-push` (CSH prod), `decl-logical-assignment` (CSH prod), `unsafe-mutation-logical-short-circuit` (C prod, error)
+- tests: `decl-assignment-value-nullish-push` (CSH prod), `decl-logical-assignment` (CSH prod), `decl-logical-assignment-right-operand` (CSH prod), `unsafe-mutation-logical-short-circuit` (C prod, error)
 - positive: decl-logical-assignment, decl-assignment-value-nullish-push
+- right operand evaluated only when ECMAScript would: decl-logical-assignment-right-operand (side-effecting right operand: 0 evaluations when short-circuiting, 1 otherwise, for ||=, &&= and ??=)
 - negative/error: unsafe-mutation-logical-short-circuit (short-circuit still checks)
 
 ### state.decl.destructuring-assignment
@@ -313,8 +316,8 @@ Facets that are not applicable to whole groups of requirements:
 
 ### state.unsafe-mutation.effect-ok
 
-- tests: `unsafe-mutation-effect-ok` (CSH prod), `unsafe-mutation-local-function` (CSH prod)
-- positive: unsafe-mutation-effect-ok ($effect, $effect.pre, handler), unsafe-mutation-local-function
+- tests: `unsafe-mutation-effect-ok` (CSH prod), `unsafe-mutation-local-function` (CSH prod), `unsafe-mutation-outside-reaction-ok` (CSH prod)
+- positive: unsafe-mutation-effect-ok ($effect, $effect.pre, handler), unsafe-mutation-local-function, unsafe-mutation-outside-reaction-ok (outside every reaction: a microtask callback and an exported function called by the test, while a derived exists)
 
 ### state.unsafe-mutation.untrack
 
@@ -323,8 +326,8 @@ Facets that are not applicable to whole groups of requirements:
 
 ### state.unsafe-mutation.eager
 
-- tests: `unsafe-mutation-eager` (C prod, error), `unsafe-mutation-inspect-with` (C dev, error)
-- branches: unsafe-mutation-eager ($state.eager), unsafe-mutation-inspect-with ($inspect().with, dev)
+- tests: `unsafe-mutation-eager` (C prod, error), `unsafe-mutation-eager-untrack` (C prod, error), `unsafe-mutation-inspect-with` (C dev, error)
+- branches: unsafe-mutation-eager ($state.eager), unsafe-mutation-eager-untrack (write inside an explicit untrack in the argument of $state.eager, the difference from state.unsafe-mutation.untrack), unsafe-mutation-inspect-with ($inspect().with, dev; untracked by the runtime itself)
 
 ### state.unsafe-mutation.mode
 
@@ -459,14 +462,16 @@ Facets that are not applicable to whole groups of requirements:
 
 ### state.proxy.define-value
 
-- tests: `proxy-define-property-as-set` (C prod) (xfail)
-- positive: proxy-define-property-as-set (xfail)
+- tests: `proxy-define-property-array-length` (C prod), `proxy-define-property-array-length-removes` (C prod) (xfail), `proxy-define-property-as-set` (C prod) (xfail), `proxy-define-property-existing-key` (C prod), `proxy-define-property-replaces-accessor` (C prod)
+- positive: proxy-define-property-existing-key (key with a source: proxied value, readers re-run; step 7)
+- branches: proxy-define-property-replaces-accessor (accessor of the target replaced without calling the setter), proxy-define-property-array-length (step 2: array length, readers of the length re-run), proxy-define-property-array-length-removes (step 2: removed indices absent; xfail), proxy-define-property-as-set (new key: proxied, key readers re-run; xfail)
+- negative/error: see state.proxy.define-fixed
 
 ### state.proxy.delete
 
-- tests: `array-delete-element` (CSH prod), `proxy-add-delete-in-effect` (CSH prod), `proxy-delete` (CSH prod), `proxy-delete-json` (CSH prod), `proxy-delete-missing` (C prod), `proxy-keys-derived-delete` (CSH prod), `proxy-symbol-unicode-keys` (C prod)
+- tests: `array-delete-element` (CSH prod), `proxy-add-delete-in-effect` (CSH prod), `proxy-delete` (CSH prod), `proxy-delete-json` (CSH prod), `proxy-delete-missing` (C prod), `proxy-delete-read-missing` (C prod), `proxy-keys-derived-delete` (CSH prod), `proxy-symbol-unicode-keys` (C prod)
 - positive: proxy-delete, proxy-keys-derived-delete, proxy-delete-json
-- boundary: proxy-delete-missing (absent key), array-delete-element (array hole), proxy-symbol-unicode-keys (symbol key)
+- boundary: proxy-delete-missing (absent key never read: step 3, no re-run), proxy-delete-read-missing (absent key read before, so it has a source: step 4, key readers re-run), array-delete-element (array hole), proxy-symbol-unicode-keys (symbol key)
 - dynamic: proxy-keys-derived-delete and proxy-delete-json (re-adding), proxy-add-delete-in-effect (child teardown)
 
 ### state.proxy.delete-non-configurable
@@ -484,7 +489,7 @@ Facets that are not applicable to whole groups of requirements:
 ### state.proxy.ownkeys-order
 
 - tests: `proxy-delete-json` (CSH prod), `proxy-ownkeys-order` (C prod)
-- positive: proxy-ownkeys-order, proxy-delete-json (re-added key comes last)
+- positive: proxy-ownkeys-order, proxy-delete-json (a deleted key of the target that is re-added keeps its position among the target's keys: a,b,c, unlike an ordinary object)
 
 ### state.proxy.prototype-fixed
 
@@ -498,21 +503,22 @@ Facets that are not applicable to whole groups of requirements:
 
 ### state.array.length
 
-- tests: `array-bind-this-elements` (CH prod), `array-length` (CSH prod) (xfail), `array-length-zero` (CSH prod)
+- tests: `array-bind-this-elements` (CH prod), `array-length` (CSH prod), `array-length-zero` (CSH prod)
 - positive: array-length
 - boundary: array-length-zero
 - interactions: array-bind-this-elements (bind:this into indices, C and H)
 
 ### state.array.truncate
 
-- tests: `array-length-zero` (CSH prod), `array-truncate` (CSH prod)
+- tests: `array-length-zero` (CSH prod), `array-truncate` (CSH prod), `proxy-define-property-array-length` (C prod), `proxy-define-property-array-length-removes` (C prod) (xfail)
 - positive: array-truncate
+- interactions: proxy-define-property-array-length (by Object.defineProperty), proxy-define-property-array-length-removes (xfail)
 - boundary: array-length-zero (to 0, then push)
 
 ### state.array.length-coercion
 
-- tests: `array-length-negative-throws` (CS prod), `array-length-string` (C prod) (xfail)
-- branches: array-length-string ('0', 1.5; xfail), array-length-negative-throws (-1; xfail on the client, passes on the server)
+- tests: `array-length-negative-throws` (CS prod) (xfail), `array-length-string` (C prod) (xfail)
+- branches: array-length-string ('0', 1.5; xfail), array-length-negative-throws (-1 and NaN; xfail on the client, passes on the server)
 
 ### state.array.methods
 
@@ -649,9 +655,10 @@ Facets that are not applicable to whole groups of requirements:
 
 ### state.perf.nested-class
 
-- tests: `perf-nested-class` (compile-warning), `perf-nested-class-legacy` (compile-warning), `perf-nested-class-module-deep` (compile-warning), `perf-nested-class-module-ok` (compile), `perf-nested-class-module-script` (compile-warning), `perf-nested-class-used-in-function-ok` (compile)
+- tests: `perf-nested-class` (compile-warning), `perf-nested-class-expression-ok` (compile), `perf-nested-class-legacy` (compile-warning), `perf-nested-class-module-deep` (compile-warning), `perf-nested-class-module-ok` (compile), `perf-nested-class-module-script` (compile-warning), `perf-nested-class-static-block` (compile-warning), `perf-nested-class-static-block-ok` (compile), `perf-nested-class-used-in-function-ok` (compile)
 - positive: perf-nested-class, perf-nested-class-module-deep, perf-nested-class-module-script, perf-nested-class-legacy (legacy mode)
-- negative: perf-nested-class-module-ok, perf-nested-class-used-in-function-ok
+- negative: perf-nested-class-module-ok, perf-nested-class-used-in-function-ok, perf-nested-class-expression-ok (class expression at function depth 2 in the instance script)
+- class static block counts for the depth: perf-nested-class-static-block (depth 2, warns), perf-nested-class-static-block-ok (depth 1, no warning)
 
 ### state.field.accessor
 
@@ -661,9 +668,9 @@ Facets that are not applicable to whole groups of requirements:
 
 ### state.field.reactive
 
-- tests: `field-effect-in-constructor` (CSH prod), `field-forms` (C prod), `field-name-collision-private-plain` (CSH prod), `field-per-instance` (CSH prod), `field-private-raw-accessors` (CSH prod), `field-read-in-constructor` (CSH prod), `field-string-literal-toggle` (CSH prod)
+- tests: `field-effect-in-constructor` (CSH prod), `field-forms` (C prod), `field-name-collision-private-method` (CSH prod), `field-name-collision-private-plain` (CSH prod), `field-per-instance` (CSH prod), `field-private-raw-accessors` (CSH prod), `field-read-in-constructor` (CSH prod), `field-string-literal-toggle` (CSH prod)
 - positive: field-forms, field-per-instance
-- branches: field-private-raw-accessors (private raw via user setter), field-effect-in-constructor (effect in constructor), field-read-in-constructor (read before reassignment), field-name-collision-private-plain, field-string-literal-toggle
+- branches: field-private-raw-accessors (private raw via user setter), field-effect-in-constructor (effect in constructor), field-read-in-constructor (read before reassignment), field-name-collision-private-plain, field-name-collision-private-method (user private method with the name of the public state field; port of runtime-runes/class-disabinguate-private-method-definition), field-string-literal-toggle
 - modes: C S H in the component tests
 
 ### state.field.proxy
@@ -673,14 +680,23 @@ Facets that are not applicable to whole groups of requirements:
 
 ### state.field.logical-assignment
 
-- tests: `field-logical-assignment-in-derived-throws` (C prod, error), `field-logical-assignment-short-circuit` (CSH prod), `field-private-logical-assignment-constructor` (CSH prod)
+- tests: `field-assignment-value` (CSH prod), `field-logical-assignment-in-derived-throws` (C prod, error), `field-logical-assignment-right-operand` (CSH prod), `field-logical-assignment-short-circuit` (CSH prod), `field-private-logical-assignment-constructor` (CSH prod)
 - branches: field-logical-assignment-short-circuit (||=, &&=, ??= short-circuit; private and public), field-logical-assignment-in-derived-throws (no short-circuit writes), field-private-logical-assignment-constructor (stored values are proxied)
+- right operand evaluated only when ECMAScript would: field-logical-assignment-right-operand (private and public fields, side-effecting right operand)
+- value of the expression: field-assignment-value (see state.field.assignment-value)
+
+### state.field.assignment-value
+
+- tests: `field-assignment-value` (CSH prod)
+- positive: field-assignment-value (private =, ||=, &&=, ??= evaluate to the stored value: the proxy on the client; public ||= evaluates to the right operand)
+- modes: C S H (the server stores the object itself, so the comparisons with the stored value hold there too; the proxy/object distinction is checked in C and H by test())
+- dynamic: n/a (the value of an expression)
 
 ### state.field.private-receiver
 
-- tests: `field-name-collision-private-plain` (CSH prod), `field-private-local-receiver` (CSH prod), `field-private-other-receiver` (CSH prod), `field-public-and-private-same-name` (CSH prod)
+- tests: `field-name-collision-private-method` (CSH prod), `field-name-collision-private-plain` (CSH prod), `field-private-local-receiver` (CSH prod), `field-private-other-receiver` (CSH prod), `field-public-and-private-same-name` (CSH prod)
 - positive: field-private-other-receiver, field-private-local-receiver
-- boundary: field-public-and-private-same-name, field-name-collision-private-plain
+- boundary: field-public-and-private-same-name, field-name-collision-private-plain, field-name-collision-private-method
 
 ### state.field.per-instance
 
@@ -695,7 +711,7 @@ Facets that are not applicable to whole groups of requirements:
 ### state.field.this-binding
 
 - tests: `field-this-binding` (CSH prod)
-- positive: field-this-binding
+- positive: field-this-binding (arrow field keeps the instance; a method passed without its receiver, onclick={todo.check}, is called with another this; todo.clear() is called with the instance)
 
 ### state.field.server
 
@@ -907,13 +923,16 @@ Facets that are not applicable to whole groups of requirements:
 
 ### state.dev.equality-array-methods-range
 
-- tests: `dev-equality-includes-from-index` (C dev)
-- positive: dev-equality-includes-from-index
+- tests: `dev-equality-includes-from-index` (C dev), `dev-equality-negative-from-index` (C dev)
+- positive: dev-equality-includes-from-index (positive fromIndex for the three methods)
+- boundary: dev-equality-negative-from-index (negative fromIndex: indexOf scans from 0 and warns, lastIndexOf scans no index)
+- level: both tests inspect warnings in test(), so they declare level: 'diagnostic'
 
 ### state.dev.console-log
 
-- tests: `dev-console-log` (CSH dev), `dev-console-log-methods` (CSH dev), `dev-production-no-warnings` (CSH prod)
-- positive: dev-console-log (log), dev-console-log-methods (info, debug, dir, group, groupCollapsed)
+- tests: `dev-console-log` (CSH dev), `dev-console-log-error-trace-warn` (CH dev), `dev-console-log-methods` (CSH dev), `dev-console-log-original-call` (CH dev), `dev-production-no-warnings` (CSH prod)
+- positive: dev-console-log (log), dev-console-log-methods (info, debug, dir, group, groupCollapsed), dev-console-log-error-trace-warn (error, trace, warn)
+- original call still happens with the original arguments: dev-console-log-original-call (the logged entries include the call with the proxy itself; the snapshot log is implementation-defined and not asserted)
 - prod: dev-production-no-warnings
 
 ### state.dev.console-log-syntactic
@@ -939,7 +958,7 @@ Facets that are not applicable to whole groups of requirements:
 
 ### state.dev.ownership-mutation
 
-- tests: `dev-ownership-context-ok` (CSH dev), `dev-ownership-mount-root` (C dev), `dev-ownership-mutation` (CSH dev) (xfail), `dev-ownership-mutation-renamed` (CH dev) (xfail), `dev-ownership-mutation-repeated` (CSH dev), `dev-production-no-warnings` (CSH prod)
+- tests: `dev-ownership-context-ok` (CSH dev), `dev-ownership-mount-root` (C dev), `dev-ownership-mutation` (CSH dev), `dev-ownership-mutation-renamed` (CH dev) (xfail), `dev-ownership-mutation-repeated` (CSH dev), `dev-production-no-warnings` (CSH prod)
 - positive: dev-ownership-mutation, dev-ownership-mutation-repeated (again after replacement)
 - negative: dev-ownership-mount-root (no parent), dev-ownership-context-ok (context, not a prop), dev-production-no-warnings (prod)
 - renamed prop: dev-ownership-mutation-renamed (xfail)

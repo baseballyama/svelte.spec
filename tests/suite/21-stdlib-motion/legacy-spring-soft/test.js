@@ -10,57 +10,6 @@ function close(assert, actual, expected, message = '') {
 		message + ': ' + actual + ' is not ' + expected
 	);
 }
-/** Parses CSS text into [property, value] pairs, normalizing insignificant white space. */
-function decls(css) {
-	return css
-		.split(';')
-		.map((s) => s.trim())
-		.filter(Boolean)
-		.map((s) => {
-			const i = s.indexOf(':');
-			const value = s
-				.slice(i + 1)
-				.trim()
-				.replace(/\s+/g, ' ')
-				.replace(/\s*,\s*/g, ', ')
-				.replace(/\(\s+/g, '(')
-				.replace(/\s+\)/g, ')');
-			return [s.slice(0, i).trim(), value];
-		});
-}
-
-/** Deep comparison with tolerance (numbers), time values (Dates), arrays and plain objects. */
-function closeDeep(assert, actual, expected, message = '') {
-	if (typeof expected === 'number') return close(assert, actual, expected, message);
-	if (expected instanceof Date) {
-		assert.ok(actual instanceof Date, message + ': expected a Date');
-		return close(assert, actual.getTime(), expected.getTime(), message + ' (time value)');
-	}
-	if (Array.isArray(expected)) {
-		assert.ok(Array.isArray(actual), message + ': expected an Array');
-		assert.equal(actual.length, expected.length, message + ': length');
-		expected.forEach((e, i) => closeDeep(assert, actual[i], e, message + '[' + i + ']'));
-		return;
-	}
-	if (expected !== null && typeof expected === 'object') {
-		assert.deepEqual(Object.keys(actual), Object.keys(expected), message + ': keys');
-		for (const k of Object.keys(expected)) closeDeep(assert, actual[k], expected[k], message + '.' + k);
-		return;
-	}
-	assert.equal(actual, expected, message);
-}
-
-/** Settles after a macrotask: 'pending', 'fulfilled' or 'rejected'. */
-async function promiseState(p) {
-	let state = 'pending';
-	p.then(
-		() => (state = 'fulfilled'),
-		() => (state = 'rejected')
-	);
-	await new Promise((r) => setTimeout(r, 0));
-	return state;
-}
-
 /** SpringStep of the specification. */
 function springStep(ctx, last, current, target) {
 	if (typeof current === 'number' || Object.prototype.toString.call(current) === '[object Date]') {
@@ -81,59 +30,6 @@ function springStep(ctx, last, current, target) {
 		return next;
 	}
 	throw new Error('cannot spring');
-}
-
-/** The Spring class of the specification, driven by explicit times. */
-class SpringModel {
-	constructor(value, options = {}) {
-		this.current = value;
-		this.target = value;
-		this.stiffness = typeof options.stiffness === 'number' ? Math.max(0, Math.min(1, options.stiffness)) : 0.15;
-		this.damping = typeof options.damping === 'number' ? Math.max(0, Math.min(1, options.damping)) : 0.8;
-		this.precision = typeof options.precision === 'number' ? options.precision : 0.01;
-		this.last = undefined;
-		this.lastTime = 0;
-		this.invMass = 1;
-		this.momentum = 0;
-		this.running = false;
-		this.rate = 0;
-	}
-	set(value, now, options) {
-		if (options?.instant || this.current === undefined) {
-			this.running = false;
-			this.target = this.current = this.last = value;
-			return;
-		}
-		if (options?.preserveMomentum) {
-			this.invMass = 0;
-			this.momentum = options.preserveMomentum;
-		}
-		this.target = value;
-		this.last ??= this.current;
-		if (!this.running) {
-			this.lastTime = now;
-			this.rate = 1000 / (this.momentum * 60);
-			this.running = true;
-		}
-	}
-	frame(now) {
-		if (!this.running) return;
-		this.invMass = Math.min(this.invMass + this.rate, 1);
-		const elapsed = Math.min(now - this.lastTime, 1000 / 30);
-		const ctx = {
-			invMass: this.invMass,
-			stiffness: this.stiffness,
-			damping: this.damping,
-			precision: this.precision,
-			settled: true,
-			dt: (elapsed * 60) / 1000
-		};
-		const next = springStep(ctx, this.last, this.current, this.target);
-		this.last = this.current;
-		this.lastTime = now;
-		this.current = next;
-		if (ctx.settled) this.running = false;
-	}
 }
 
 /** The spring store of the specification, driven by explicit times. */

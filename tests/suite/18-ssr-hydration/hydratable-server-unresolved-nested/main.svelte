@@ -1,14 +1,21 @@
 <script>
 	import { hydratable, hydrate, unmount, flushSync, tick } from 'svelte';
 	import Self from './main.svelte';
-	// on the client, the first instance is hydrated by the harness over the server output: keep a copy of it
-	const html = globalThis.document?.querySelector('main')?.innerHTML;
-	if (html && globalThis.__ssr18_body === undefined) globalThis.__ssr18_body = html;
 	const client = () => globalThis.__ssr18_side === 'client';
-	const later = (v) => new Promise((res, rej) => (client() ? rej(new Error('should not run')) : setTimeout(() => res(v), 0)));
+	// the function given to $effect.root is called on the client and never on the server (effect.server)
+	let on_client = false;
+	$effect.root(() => {
+		on_client = true;
+	})();
+	// the instance hydrated by the harness (on the client, before the test sets __ssr18_side) runs this before
+	// any node is claimed: keep a copy of the server output that the harness put in its target (a fresh <main>),
+	// because the target no longer shows the pending snippet once that instance has hydrated
+	if (on_client && !client()) globalThis.__ssr18_body = globalThis.document.querySelector('main').innerHTML;
+	// the promise left unawaited settles clearly later than the one the content awaits
+	const later = (v, ms) => new Promise((res, rej) => (client() ? rej(new Error('should not run')) : setTimeout(() => res(v), ms)));
 	const data = hydratable('partially_used', () => {
 		console.log('fn');
-		return { used: later('used value'), unused: later('unused value') };
+		return { used: later('used value', 0), unused: later('unused value', 50) };
 	});
 	export const api = { hydrate, unmount, flushSync, tick, Self };
 </script>

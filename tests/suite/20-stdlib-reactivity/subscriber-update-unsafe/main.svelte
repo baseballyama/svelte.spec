@@ -10,9 +10,11 @@
 		starts++;
 	});
 
+	let reads = 0;
 	function read() {
 		subscribe();
-		return 'subscribed';
+		reads++;
+		return `subscribed ${reads}`;
 	}
 
 	let n = $state(0);
@@ -23,8 +25,9 @@
 		try {
 			fn();
 			return 'ok';
-		} catch (e) {
-			return /state_unsafe_mutation/.test(/** @type {Error} */ (e).message) ? 'unsafe' : String(e);
+		} catch {
+			// any error: the code is checked by unsafe-mutation-code-subscriber
+			return 'unsafe';
 		}
 	}
 

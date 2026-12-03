@@ -132,6 +132,7 @@ IsComponentName(name) is true if and only if name matches, in its entirety, eith
 - [[req:markup.classify.component-dotted]] An element whose tag name is a dotted identifier path (for example `ui.button`) MUST be a component, even if it starts with a lowercase letter.
 - [[req:markup.classify.custom-element]] An element whose tag name starts with an uppercase letter but contains a code point that is not an identifier code point or `.` (for example `A-b`) MUST NOT be a component; it is a regular element.
 - [[req:markup.classify.special]] An element whose tag name starts with `svelte:` MUST be one of the special elements of [[ref:sec-special-elements]]; any other `svelte:` name is the compile error `svelte_meta_invalid_tag`.
+- [[req:markup.classify.slot-shadowroot]] An element named `slot` that has an ancestor regular element with an attribute named `shadowrootmode` (a declarative shadow root) MUST be a regular element, creating a DOM `slot` element; it is not a legacy slot element ([[ref:sec-annex-b-legacy]]) and is not reported as one.
 - [[req:markup.classify.regular]] Every other element MUST be a regular element. In particular, a lowercase tag name that is not a known HTML, SVG or MathML element name is a regular element, never a reference to a component in scope.
 
 ## Static semantics: element names {#sec-element-names}
@@ -160,6 +161,10 @@ The **void element names** are `area`, `base`, `br`, `col`, `command`, `embed`, 
 - [[req:markup.void.no-content]] A regular element with a void element name MUST have no content and no end tag; its start tag MAY end with `/>` or `>`.
 - [[req:markup.void.end-tag]] It is a compile error with code `void_element_invalid_content` if an end tag names a void element name.
 - [[req:markup.void.case-sensitive]] Void element names MUST be compared case-sensitively: `<bR>` is not a void element.
+
+- [[req:markup.void.command]] `command` is a void element name of the component syntax (it is not a void element of the current HTML standard, whose parser makes the nodes that follow a `command` start tag its children). Where the nodes that follow a `command` element in the same parent are placed in the DOM (as its siblings or as its children), on the client, in the DOM parsed from server output and after hydration, is implementation-defined (Annex E). Server rendering outputs the `command` element without an end tag, as for every void element ([[ref:markup.element.server]]). The implementation MUST still render those nodes in order, and MUST update them when the state they depend on changes, as for nodes that follow any other void element.
+
+> NOTE: The reference instantiates the content of an element through an HTML template, which the host HTML parser restructures, and then walks the result as if the nodes were siblings of the `command` element. Mounting and hydrating such a fragment with dynamic content fails with a `TypeError`. The test `02-markup/void-command` fails against the reference in client and hydrate modes for this reason (defect candidate). The list of void element names of the reference also contains `keygen`, which the HTML parser still treats as void.
 
 ## Self-closing tags {#sec-self-closing-tags}
 
@@ -207,7 +212,7 @@ InstantiateRegularElement(element, parent, anchor, namespace)
 ```
 
 - [[req:markup.element.create]] A regular element MUST produce one DOM element with the element's tag name (ASCII-lowercased in the HTML namespace) in the namespace given by [[ref:sec-namespaces]], containing the DOM nodes of its content.
-- [[req:markup.element.lowercase]] In the HTML namespace, the local name of the DOM element MUST be the ASCII lowercase form of the tag name (`<dIV>` creates a `div` element). In the SVG and MathML namespaces the case MUST be preserved (`<clipPath>`).
+- [[req:markup.element.lowercase]] In the HTML namespace, the local name of the DOM element MUST be the ASCII lowercase form of the tag name (`<dIV>` creates a `div` element). In the SVG namespace, a tag name that is written as in the HTML standard's table for adjusting SVG tag names ([HTML, adjust SVG tag names](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inforeign)) MUST keep that case (`<clipPath>`, `<foreignObject>`, `<linearGradient>`), and a tag name without upper-case letters MUST be kept as written. The local name of an SVG or MathML element whose tag name has upper-case letters and is not written as in that table (for example `<fooBar>` or `<mI>`) is implementation-defined (Annex E).
 - [[req:markup.element.destroy]] When the fragment containing a regular element is destroyed, the DOM element MUST be removed from the document.
 - [[req:markup.element.noscript]] On the client, a `noscript` element MUST be created empty and without attributes: neither its content nor its attributes (static or dynamic) nor its directives are applied. Server rendering outputs its attributes and content ([[ref:markup.element.server]]).
 - [[req:markup.element.noscript-hydrate]] During hydration, the server-rendered `noscript` element MUST be adopted with its attributes and content left as they are (its content is not hydrated, and its attributes and directives are not applied), and hydration MUST continue with the nodes that follow it without a mismatch.

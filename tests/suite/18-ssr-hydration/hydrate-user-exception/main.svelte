@@ -4,10 +4,14 @@
 	let { fail = 0 } = $props();
 	if (globalThis.__ssr18_fail > 0) {
 		globalThis.__ssr18_fail--;
-		throw new Error('user boom');
+		throw (globalThis.__ssr18_error = new Error('user boom'));
 	}
 	console.log('script');
+	let el;
+	export function paragraph() {
+		return el;
+	}
 	export const api = { hydrate, unmount, flushSync, Self };
 </script>
 
-<p>ok</p>
+<p bind:this={el}>ok</p>

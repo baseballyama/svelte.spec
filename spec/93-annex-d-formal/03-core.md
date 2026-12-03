@@ -15,6 +15,11 @@ Besides the reactivity model of [[ref:sec-annex-d-lean]], the Lean project in `f
 | `SvelteStatic` | the static semantics: scoping, mode determination, early errors and warnings | `check` |
 | `SvelteRender` | the runtime semantics on the client | `render` |
 | `SvelteSSR` | server rendering and hydration | `ssr`, `hydrate` |
+| `SvelteAsync` | asynchronous reactivity ([[ref:sec-async]]); placeholder | |
+| `SvelteStyle` | selector matching, the selector analysis and pruning, and effective selectors of style sheets ([[ref:sec-styling]]), with proofs ([[ref:sec-annex-d-style]]) | `css` |
+| `SvelteStdlib` | the standard library ([[ref:sec-stdlib-reactivity]], [[ref:sec-stdlib-motion]]); placeholder | |
+| `SvelteLegacy` | legacy mode ([[ref:sec-annex-b-legacy]]): reactive statements and their order, legacy state, props, `on:` directives, component events and slots ([[ref:sec-annex-d-legacy]]) | `legacy-reactive`, `legacy-on` |
+| `SvelteElements` | custom renderers ([[ref:sec-custom-renderers]]) and custom element hosts ([[ref:sec-custom-elements]]) ([[ref:sec-annex-d-elements]]) | `elements` |
 | `svelte-model` (executable, `Main.lean`) | the command-line front end of the libraries ([[ref:sec-annex-d-core-executable]]) | |
 
 Each library is a `lean_lib` of `formal/lean/lakefile.toml` with a root file of the same name, and all of them, with the executable, are default targets, so `lake build --wfail` checks them all, and the `lean` job of the CI workflow with it. `SvelteCore` and the other language libraries do not depend on `SvelteReactivity`. Every library that states theorems has an axiom audit (`Axioms.lean`) in the form described in [[ref:sec-annex-d-lean-checking]], with a `#guard_msgs` for each theorem, and every definition cites, in its documentation comment, the clause ids of what it models.
@@ -67,7 +72,7 @@ svelte-model commands               # the commands, as JSON
 svelte-model parse < input.json     # run a command
 ```
 
-The exit status is 0 on success, 1 when the input is not JSON or the command reports an error (the output is then an object with a field `error`), 2 for an unknown command, and 3 for a planned command that no library provides yet. The planned commands are `parse` (`SvelteSyntax`), `check` (`SvelteStatic`), `render` (`SvelteRender`), `ssr` and `hydrate` (`SvelteSSR`). The input and output of each command are defined by the library that provides it.
+The exit status is 0 on success, 1 when the input is not JSON or the command reports an error (the output is then an object with a field `error`), 2 for an unknown command, and 3 for a planned command that no library provides yet. The planned commands are `parse` (`SvelteSyntax`), `check` (`SvelteStatic`), `render` (`SvelteRender`), `ssr` and `hydrate` (`SvelteSSR`), and `css` (`SvelteStyle`). The input and output of each command are defined by the library that provides it.
 
 ## Theorems {#sec-annex-d-core-theorems}
 

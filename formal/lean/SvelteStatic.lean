@@ -2,7 +2,8 @@
   Annex D.3: the library SvelteStatic of the Lean models of the language, for the static
   semantics: scoping (chapter 03), mode determination (sec-mode-determination), the placement and
   arguments of runes (chapters 04-06), and the early errors and warnings of the template chapters
-  (09-17) and of Annex C that the model decides. It provides the subcommand `check` of
+  (09-17), Annex B and Annex C that the model decides, and the early phase from the source text
+  (with the parser of SvelteSyntax, `SvelteStatic.early`). It provides the subcommand `check` of
   `svelte-model`. See spec/93-annex-d-formal/05-static.md.
 -/
 import SvelteCore
@@ -12,7 +13,10 @@ import SvelteStatic.Scope
 import SvelteStatic.Analysis
 import SvelteStatic.Checks
 import SvelteStatic.Command
+import SvelteStatic.Graph
 import SvelteStatic.Theorems
+import SvelteStatic.RuleTheorems
+import SvelteStatic.FromSource
 import SvelteStatic.Axioms
 
 namespace SvelteStatic

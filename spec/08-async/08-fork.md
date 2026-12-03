@@ -46,13 +46,13 @@ Fork(fn)
 
 1. If the fork has already been committed, it returns a promise that resolves when the batch is committed.
 2. If the fork has been discarded, the returned promise rejects with a runtime error with code `fork_discarded`.
-3. Otherwise the fork's writes are applied, in order, as if they had been made when the fork was created: for a state that has been written by a batch created after the fork, the fork's write is replaced by that later write; other writes take effect now. The batch stops being a fork and is flushed, and is committed when it has no pending work. The returned promise resolves when the batch has been committed.
+3. Otherwise, synchronously, the fork's writes are applied, in order, as if they had been made when the fork was created: for a state that has been written by a batch created after the fork, the fork's write is replaced by that later write; other writes take effect now. The batch stops being a fork and is flushed, and is committed when it has no pending work. The returned promise resolves when the batch has been committed.
 
 `discard()` discards the fork's batch: its writes are never applied and its pending work is ignored. It does nothing if the fork has already been committed.
 
 - [[req:async.fork.speculative]] The state changes made by `fn` MUST NOT be applied to the DOM, and effects depending on them MUST NOT run, until the fork is committed, even when the fork has no pending async work.
 - [[req:async.fork.reverted]] After `fork(fn)` returns, reading the state written by `fn` outside the fork MUST give the values from before `fn` ran. Async expressions that depend on the changes MUST have been evaluated (their work started) in the fork.
-- [[req:async.fork.commit]] `commit()` MUST apply the fork's changes. If the fork's async work has settled, the DOM is updated in the same flush; otherwise it is updated when the work settles, as for any other batch ([[ref:sec-async-batches]]).
+- [[req:async.fork.commit]] `commit()` MUST apply the fork's changes synchronously, before it returns its promise. If the fork's async work has settled, the DOM MUST also be updated before `commit()` returns; otherwise it is updated when the work settles, as for any other batch ([[ref:sec-async-batches]]).
 - [[req:async.fork.commit-promise]] The promise returned by `commit()` MUST resolve after the fork's batch has been committed.
 - [[req:async.fork.commit-order]] A write of the fork to a state that a batch created after the fork has also written MUST NOT overwrite the later value when the fork is committed; the fork's other writes MUST be applied.
 - [[req:async.fork.commit-superseded]] If, when `commit()` is called, no write of the fork would take effect (every state it wrote has been written by a batch created after the fork and since committed, or its writes left every state unchanged), `commit()` MUST apply nothing, and the promise it returns MUST resolve; it MUST NOT reject.

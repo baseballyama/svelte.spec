@@ -1,7 +1,7 @@
 <script>
 	let name = $state('world');
 	function a(node) {
-		console.log(node.isConnected, node.parentNode?.nodeName, node.id, node.className, node.style.color, node.innerHTML);
+		console.log(node.isConnected, node.parentNode?.nodeName, node.id, [...node.classList].join(' '), node.style.color, node.innerHTML);
 	}
 </script>
 

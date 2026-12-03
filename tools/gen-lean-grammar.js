@@ -322,6 +322,26 @@ export function generateLeanGrammar(specDir = path.join(root, 'spec')) {
 	out.push('    `grammarKinds` of grammar/node-map.js (sec-grammar-notation-abstract-syntax). -/');
 	out.push(`def nodeKinds : List Nat := [${nodeKinds.join(', ')}]`);
 	out.push('');
+	// named indices of the nonterminals, for the construction of the abstract syntax
+	// (formal/lean/SvelteSyntax/Build.lean), which refers to nonterminals by name
+	// `_` and `__` (sec-white-space) are not Lean identifiers: they get the names below
+	const aliases = { _: 'OptionalWhiteSpace', __: 'RequiredWhiteSpace' };
+	const named = rules
+		.map((p, k) => [/** @type {Record<string, string>} */ (aliases)[p.name] ?? p.name, k, p.name])
+		.filter(([n]) => /^[A-Z][A-Za-z0-9]*$/.test(/** @type {string} */ (n)));
+	out.push('namespace NT');
+	out.push('');
+	out.push('/-! The index of each nonterminal whose name is a Lean identifier, by name');
+	out.push('    (sec-grammar-notation-productions); `_` and `__` (sec-white-space) are');
+	out.push('    `OptionalWhiteSpace` and `RequiredWhiteSpace`. -/');
+	out.push('');
+	for (const [n, k] of named) out.push(`@[reducible] def ${n} : Nat := ${k}`);
+	out.push('');
+	out.push('/-- The named indices and the names of the nonterminals, for `nt_table_ok`. -/');
+	out.push(`def table : List (Nat × String) := [${named.map(([n, , name]) => `(${n}, ${JSON.stringify(name)})`).join(', ')}]`);
+	out.push('');
+	out.push('end NT');
+	out.push('');
 	out.push('end SvelteSyntax.Generated');
 	return { text: out.join('\n') + '\n', problems: [] };
 }

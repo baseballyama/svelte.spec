@@ -1,11 +1,22 @@
-{#each await Promise.resolve([]) as item}
-	{await Promise.reject(new Error('body'))}
+<script>
+	function load(value) {
+		console.log(value);
+		return Promise.resolve(value);
+	}
+
+	function fail(value) {
+		console.log(value);
+		return Promise.reject(new Error(value));
+	}
+</script>
+
+{#each await load([]) as item}
+	{await fail('body of empty each')}
 {:else}
-	{await Promise.resolve(4)}
+	{await load('else of empty each')}
 {/each}
-{#each { length: 1 }}
-	{@const data = await Promise.resolve('each')}
-	{data}
+{#each ['a', 'b'] as item}
+	<span>{await load(`item ${item}`)}</span>
 {:else}
-	{await Promise.reject(new Error('else'))}
+	{await fail('else of non-empty each')}
 {/each}

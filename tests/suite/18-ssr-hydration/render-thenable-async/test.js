@@ -17,6 +17,6 @@ export default defineTest({
 		assert.htmlEqual(sync.body, '<p>plain</p>');
 		const hashed = await module.run_hash();
 		assert.deepEqual(hashed.hashes.script, []);
-		assert.equal(hashed.head, '');
+		assert.equal(hashed.head.replace(/<!--[\s\S]*?-->/g, '').trim(), '');
 	}
 });

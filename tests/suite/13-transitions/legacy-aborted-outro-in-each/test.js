@@ -3,7 +3,7 @@ import { defineTest } from '#harness';
 // ported from svelte/tests/runtime-legacy/samples/transition-js-aborted-outro-in-each
 export default defineTest({
 	spec: ['transition.inout.restart', 'transition.outro.resume', 'transition.run.delay'],
-	description: 'Items of an unkeyed each block selected again during their delayed outros keep their DOM nodes; each aborted outro calls tick(1, 0), whether or not its delay had elapsed',
+	description: 'Items of an unkeyed each block selected again during their delayed outros keep their DOM nodes; each aborted outro, aborted after its delay elapsed, calls tick(1, 0)',
 	kind: 'runtime',
 	html: '<button>clear</button><button>restore</button><span>one</span><span>two</span><span>three</span>',
 
@@ -26,7 +26,7 @@ export default defineTest({
 		restore.click();
 		flushSync();
 		raf.tick(225);
-				assert.deepEqual([...target.querySelectorAll('span')], [...spans]);
+		assert.deepEqual([...target.querySelectorAll('span')], [...spans]);
 		assert.deepEqual([...spans].map((s) => s.dataset.t), ['1', '1', '1']);
 	}
 });

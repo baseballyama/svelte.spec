@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ['reactivity.source.read-after-write'],
+	spec: ['reactivity.source.read-after-write', 'reactivity.inv.batching'],
 	description: 'Reading a source right after writing it returns the new value, without waiting for a flush',
 	kind: 'runtime',
 	html: '<button>set</button><output></output>',

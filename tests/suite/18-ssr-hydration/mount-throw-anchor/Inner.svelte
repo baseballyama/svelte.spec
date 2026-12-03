@@ -1,6 +1,7 @@
 <script>
 	function boom() {
-		throw new Error('template boom');
+		globalThis.__ssr18_boom = new Error('template boom');
+		throw globalThis.__ssr18_boom;
 	}
 </script>
 

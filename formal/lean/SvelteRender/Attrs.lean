@@ -46,14 +46,30 @@ def attrValue (sc : Scope V) : AVal → R V V
 def plainAttrName (name : String) : Bool :=
   name.startsWith "data-" || name.startsWith "aria-"
 
+/-- The bound property of a two-way binding of the model (sec-annex-d-render-core), written as a
+    String: for `bind:checked`, ToBoolean of the bound value (bind.checked.initial), as `true` or
+    `false`; for `bind:value`, the empty String when the bound value is nullish and otherwise the
+    String that the `value` property holds after it is set to the value (bind.value.initial,
+    bind.value.property). -/
+def bindString (name : String) (v : V) : R V (Option String) :=
+  if name == "bind:checked" then pure (some (if C.truthy v then "true" else "false"))
+  else if C.nullish v then pure (some "")
+  else match C.string? v with
+    | some s => pure (some s)
+    | none => do
+      let s ← C.text v
+      pure (some s)
+
 /-- The content attribute that ApplyAttribute (sec-applyattribute) leaves for an attribute that is
     not `class`, `style` or an event attribute, whose value is the JavaScript value `v`
     (attr.runtime.nullish-removed, attr.runtime.stringified; for `svelte:element`, steps 5.k-5.m
     of sec-applyspreadattributes): `none` when the value is nullish, the String itself, or
     ToString of the value for a name without a property setter. A non-String value of another
-    name is outside the model. -/
+    name is outside the model. The names `bind:value` and `bind:checked` are the bound
+    properties of the two-way bindings of the model (`bindString`). -/
 def attrStringV (name : String) (v : V) : R V (Option String) :=
-  if C.nullish v then pure none
+  if name.startsWith "bind:" then bindString C name v
+  else if C.nullish v then pure none
   else match C.string? v with
     | some s => pure (some s)
     | none =>
@@ -130,7 +146,8 @@ structure AttrAcc (V : Type) where
 /-- One item of a start tag (sec-attribute-runtime-client): an attribute is applied with
     ApplyAttribute (sec-applyattribute); a `class:` directive contributes its condition
     (class.truthy); a `style:` directive its value, absent when nullish or empty (style.absent);
-    an event attribute its handler (sec-event-attributes).
+    an event attribute its handler, unless the handler is nullish (sec-event-attributes,
+    event.handler.nullish).
 
     When `spread` is true, the attributes are applied as for an element with a spread attribute,
     as CreateDynamicElement does for `svelte:element` (sec-createdynamicelement step 3,
@@ -172,8 +189,10 @@ def attrStep (spread : Bool) (sc : Scope V) (acc : AttrAcc V) : RAttr → R V (A
       let s ← C.text v
       pure { acc with styleDirs := acc.styleDirs ++ [(name, if s = "" then none else some s, imp)] }
   | .event type e => do
+    -- event.handler.nullish: a nullish handler adds no listener, so a dispatch runs nothing for it
     let v ← C.eval sc e
-    pure { acc with listeners := acc.listeners ++ [(type, v)] }
+    if C.nullish v then pure acc
+    else pure { acc with listeners := acc.listeners ++ [(type, v)] }
 
 /-- ASCII white space (sec-classtokenset: the tokens of base split on ASCII white space). -/
 def isAsciiWs (c : Char) : Bool := c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\x0c'

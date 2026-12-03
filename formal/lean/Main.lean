@@ -14,13 +14,20 @@ import SvelteSyntax
 import SvelteStatic
 import SvelteRender
 import SvelteSSR
+import SvelteAsync
+import SvelteStyle
+import SvelteStdlib
+import SvelteLegacy
+import SvelteElements
 
 open SvelteCore
 
 /-- The commands of all libraries, in the order of `SvelteCore.plannedCommands`
     (sec-annex-d-core-executable). -/
 def commands : List Command :=
-  SvelteSyntax.commands ++ SvelteStatic.commands ++ SvelteRender.commands ++ SvelteSSR.commands
+  SvelteSyntax.commands ++ SvelteStatic.commands ++ SvelteRender.commands ++ SvelteSSR.commands ++
+    SvelteAsync.commands ++ SvelteStyle.commands ++ SvelteStdlib.commands ++ SvelteLegacy.commands ++
+    SvelteElements.commands
 
 /-- The JSON error object of the front end (sec-annex-d-core-executable). -/
 def errorJson (msg : String) : Lean.Json :=

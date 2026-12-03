@@ -8,6 +8,7 @@ export default defineTest({
 	compileOptions: { customElement: true },
 
 	async test({ assert, flushSync }) {
+		const before = document.head.querySelectorAll('style').length;
 		const el = document.createElement('ce-t-shadow-init');
 		assert.deepEqual({ ...el.init }, { mode: 'closed' });
 		assert.equal(el.shadowRoot, null);
@@ -20,7 +21,7 @@ export default defineTest({
 		assert.ok(slot);
 		assert.equal(slot.assignedNodes().length, 1);
 		assert.equal(el.root.querySelectorAll('style').length, 1);
-		assert.equal(document.head.querySelectorAll('style').length, 0);
+		assert.equal(document.head.querySelectorAll('style').length, before);
 		el.root.querySelectorAll('style').forEach((s) => s.remove());
 		assert.htmlEqual(el.root.innerHTML, '<p>closed</p><slot></slot>');
 		assert.htmlEqual(el.innerHTML, 'light');

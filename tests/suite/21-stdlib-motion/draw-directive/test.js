@@ -1,16 +1,5 @@
 import { defineTest } from '#harness';
 
-const EPS = 1e-9;
-/** Number comparison with the rounding tolerance of the chapter conventions. */
-function close(assert, actual, expected, message = '') {
-	if (Number.isNaN(expected)) return assert.ok(Number.isNaN(actual), message + ': expected NaN, got ' + actual);
-	assert.equal(typeof actual, 'number', message + ': not a number: ' + actual);
-	assert.ok(
-		Math.abs(actual - expected) <= EPS * Math.max(1, Math.abs(expected)),
-		message + ': ' + actual + ' is not ' + expected
-	);
-}
-/** Parses CSS text into [property, value] pairs, normalizing insignificant white space. */
 export default defineTest({
 	spec: ["lib.transition.directive","lib.transition.draw.css","lib.transition.draw.length"],
 	description: "in:draw on an SVG path animates stroke-dashoffset from the path length to 0 (getTotalLength is stubbed: jsdom has no SVG geometry)",
@@ -25,10 +14,13 @@ export default defineTest({
 			target.querySelector('button').click();
 			flushSync();
 			const path = target.querySelector('path');
-			raf.tick(50);
+			// a quarter of the intro: t = 0.25, u = 0.75 (linear easing: exact for any number of keyframes; not the
+			// half-way point, where an intro played backwards would look the same)
+			// the duration 120 ms puts 30 ms on a keyframe of the reference too (keyframes every 1/8 of the run), so the check does not depend on how the harness animation polyfill interpolates between keyframes
+			raf.tick(30);
 			assert.equal(parseFloat(path.style.strokeDasharray), 80);
-			assert.ok(Math.abs(parseFloat(path.style.strokeDashoffset) - 40) < 2, 'offset ' + path.style.strokeDashoffset);
-			raf.tick(101);
+			assert.ok(Math.abs(parseFloat(path.style.strokeDashoffset) - 60) < 1e-6, 'offset ' + path.style.strokeDashoffset);
+			raf.tick(121);
 			assert.equal(path.style.strokeDashoffset, '');
 		} finally {
 			if (had) proto.getTotalLength = original;

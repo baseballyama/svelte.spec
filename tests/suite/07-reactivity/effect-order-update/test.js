@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ['reactivity.effect.order-update', 'reactivity.effect.pre-sees-old-dom', 'reactivity.effect.teardown-before-rerun'],
+	spec: ['reactivity.effect.order-update', 'reactivity.effect.pre-sees-old-dom', 'reactivity.effect.teardown-before-rerun', 'reactivity.inv.effect-order'],
 	description: 'In a flush, pre effects and template effects run in tree order before any $effect; then $effects run in tree order; each re-run is preceded by its teardown',
 	kind: 'runtime',
 	modes: ['client', 'hydrate'],

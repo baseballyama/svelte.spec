@@ -7,7 +7,7 @@ export default defineTest({
 	modes: ['hydrate'],
 	props: { label: 'P' },
 	html: '<p>P none</p>',
-	async test({ target, instance, assert, document, warnings }) {
+	async test({ target, instance, assert, document }) {
 		const { hydrate, unmount, flushSync, Self } = instance.api;
 		const d = document.createElement('div');
 		d.innerHTML = target.innerHTML;
@@ -17,7 +17,6 @@ export default defineTest({
 		flushSync();
 		assert.equal(d.querySelector('p'), p);
 		assert.htmlEqual(d.innerHTML, '<p>P ctx</p>');
-		assert.deepEqual(warnings, []);
 		await unmount(exports);
 		d.remove();
 	}

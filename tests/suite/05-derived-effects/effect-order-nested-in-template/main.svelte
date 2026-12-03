@@ -1,15 +1,14 @@
 <script>
-	$effect.pre(() => {
-		$effect(() => {
-			console.log('effect 1');
-		});
+	$effect(() => {
+		console.log('top-level effect');
 	});
 
 	function template() {
 		$effect(() => {
-			console.log('effect 2');
+			console.log('template effect');
 		});
+		return 'x';
 	}
 </script>
 
-{template()}
+<p>{template()}</p>

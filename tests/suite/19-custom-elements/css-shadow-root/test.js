@@ -8,6 +8,7 @@ export default defineTest({
 	compileOptions: { customElement: true, css: 'external' },
 
 	async test({ assert, flushSync }) {
+		const before = document.head.querySelectorAll('style').length;
 		const a = document.createElement('ce-t-css-shadow');
 		const b = document.createElement('ce-t-css-shadow');
 		document.body.append(a, b);
@@ -16,9 +17,9 @@ export default defineTest({
 		for (const el of [a, b]) {
 			const styles = el.shadowRoot.querySelectorAll('style');
 			assert.equal(styles.length, 1);
-			assert.match(styles[0].textContent, /color: ?red/);
+			assert.equal(getComputedStyle(el.shadowRoot.querySelector('p')).color, 'rgb(255, 0, 0)');
 		}
-		assert.equal(document.head.querySelectorAll('style').length, 0);
+		assert.equal(document.head.querySelectorAll('style').length, before);
 		a.remove();
 		b.remove();
 	}

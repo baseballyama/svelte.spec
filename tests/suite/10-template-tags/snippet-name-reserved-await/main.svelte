@@ -1,0 +1,1 @@
+{#snippet await()}x{/snippet}

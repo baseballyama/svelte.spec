@@ -2,7 +2,7 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ["snippet.value.direct-call"],
-	description: "In development mode, calling a snippet directly without arguments throws invalid_snippet_arguments (client only: the call happens in an event handler)",
+	description: "In development mode, calling a snippet directly without arguments throws invalid_snippet_arguments (server mode is excluded: the call happens in an event handler, which the server never runs)",
 	kind: "runtime",
 	modes: ["client", "hydrate"],
 	compileOptions: {"dev":true},

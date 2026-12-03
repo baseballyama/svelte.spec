@@ -25,14 +25,26 @@ def firstSegment (s : String) : String := (s.splitOn ".").headD s
 /-- Whether `c` is an ASCII lowercase letter (store.sub.global). -/
 def isAsciiLower (c : Char) : Bool := 'a' ≤ c && c ≤ 'z'
 
-/-- Whether `s` is an ECMAScript *IdentifierName* (store.sub.global), restricted to the code
-    points that a name of the model can contain: it is not empty, it does not start with an ASCII
-    digit, and every code point is a letter, a digit, `$` or `_`, or is not ASCII. -/
-def isIdentifierName (s : String) : Bool :=
+/-- Whether `c` is an *IdentifierStartChar* (ECMA-262: `UnicodeIDStart`, `$` or `_`; store.sub.global).
+    The model decides ASCII; outside ASCII, the Unicode property ID_Start is the oracle's
+    (`JsStatic.idStart`, the code points that `@UnicodeIDStart` matches, sec-external-unicode). -/
+def isIdStart (st : JsStatic) (c : Char) : Bool :=
+  if c.toNat < 128 then c.isAlpha || c == '$' || c == '_' else st.idStart c.toNat
+
+/-- Whether `c` is an *IdentifierPartChar* (ECMA-262: `UnicodeIDContinue`, `$`, U+200C or U+200D;
+    store.sub.global); outside ASCII the property ID_Continue is the oracle's
+    (`JsStatic.idContinue`, sec-external-unicode). -/
+def isIdPart (st : JsStatic) (c : Char) : Bool :=
+  if c.toNat < 128 then c.isAlphanum || c == '$' || c == '_'
+  else st.idContinue c.toNat || c.toNat == 0x200C || c.toNat == 0x200D
+
+/-- Whether `s` is an ECMAScript *IdentifierName* (store.sub.global, ClassifyDollarReferences
+    step f, sec-classifydollarreferences): an *IdentifierStartChar* followed by
+    *IdentifierPartChar*s. -/
+def isIdentifierName (st : JsStatic) (s : String) : Bool :=
   match s.toList with
   | [] => false
-  | c :: _ =>
-    !c.isDigit && s.toList.all (fun c => c.isAlphanum || c == '$' || c == '_' || c.toNat ≥ 128)
+  | c :: cs => isIdStart st c && cs.all (isIdPart st)
 
 /-- ECMAScript WhiteSpace and LineTerminator code points, the code points that
     `String.prototype.trim` removes (block.empty, sec-lexical-conventions). -/
@@ -104,20 +116,55 @@ def itemBindings (scope : ScopeKind) : TopLevelItem → List Binding
 def Binding.isImport (b : Binding) : Bool := b.form == .import_ || b.form == .typeImport
 
 /-- The module scope (sec-scope-tree item 1): the top-level declarations of the module script
-    and every import declaration of the component (scope.import-hoisting). Snippets that
-    snippet.export.module-visible makes module bindings are not modelled
-    (sec-annex-d-static-simplifications). -/
+    and every import declaration of the component (scope.import-hoisting). The snippets that
+    snippet.export.module-visible makes module bindings are in `moduleSnippetFrame`, which the
+    references of the module script see after this frame (scope.top-level-snippet-shadows-module:
+    a name that this frame declares is not one of them). -/
 def moduleFrame (c : Component) : Frame :=
   { kind := .module,
     bindings := (itemsOf (moduleScript c)).flatMap (itemBindings .module) ++
       ((itemsOf (instanceScript c)).flatMap (itemBindings .module)).filter (·.isImport) }
 
-/-- The instance scope (sec-scope-tree item 2): the top-level declarations of the instance script
-    other than imports, which declare in the module scope (scope.import-hoisting). -/
-def instanceFrame (c : Component) : Frame :=
+/-- The top-level declarations of the instance script other than imports, which declare in the
+    module scope (sec-scope-tree item 2, scope.import-hoisting). -/
+def declaredInstanceBindings (c : Component) : List Binding :=
+  ((itemsOf (instanceScript c)).flatMap (itemBindings .instance)).filter (fun b => !b.isImport)
+
+/-- The snippets at the top level of the root fragment whose names do not start with `$`, visible
+    in the instance script as if declared at its top level (scope.top-level-snippet,
+    scope.top-level-snippet-dollar). -/
+def topSnippetFrame (c : Component) : Frame :=
   { kind := .instance,
-    bindings := ((itemsOf (instanceScript c)).flatMap (itemBindings .instance)).filter
-      (fun b => !b.isImport) }
+    bindings := c.fragment.filterMap (fun
+      | .snippetBlock b =>
+        if b.name.name.startsWith "$" then none
+        else some { name := b.name.name, span := b.name.span, form := .snippet, scope := .instance }
+      | _ => none) }
+
+/-- The implicit declarations of the reactive statements (sec-legacy-reactive-implicit,
+    legacy.reactive.implicit-declaration): for each statement labelled `$` at the top level of the
+    instance script, the identifiers of the left-hand side of its `=` assignment (`boundNames` of
+    its body, sec-annex-d-static-javascript) that do not start with `$` and do not resolve to a
+    binding of the instance script (including the snippets visible in it), of the module script,
+    or of an earlier implicit declaration; each is a `let` binding of the instance scope. -/
+def implicitBindings (st : JsStatic) (c : Component) : List Binding :=
+  let declared := declaredInstanceBindings c ++ (topSnippetFrame c).bindings ++ (moduleFrame c).bindings
+  let cands := (itemsOf (instanceScript c)).flatMap (fun
+    | .labeled "$" body _ => st.boundNames body
+    | _ => [])
+  let rec go : List Ident → List String → List Binding
+    | [], _ => []
+    | i :: is, seen =>
+      if i.name.startsWith "$" || declared.any (·.name == i.name) || seen.contains i.name then
+        go is seen
+      else { name := i.name, span := i.span, form := .let_, scope := .instance } :: go is (i.name :: seen)
+  go cands []
+
+/-- The instance scope (sec-scope-tree item 2): the top-level declarations of the instance script
+    other than imports, then the implicit declarations of its reactive statements
+    (sec-legacy-reactive-implicit). -/
+def instanceFrame (st : JsStatic) (c : Component) : Frame :=
+  { kind := .instance, bindings := declaredInstanceBindings c ++ implicitBindings st c }
 
 /-! ## Template declarations -/
 
@@ -204,13 +251,24 @@ def FragKind.isClause : FragKind → Bool
   | .root | .children _ _ _ => false
   | _ => true
 
-/-- An enclosing construct of a fragment: an element (form and name) or a block (`snippet` for a
-    snippet block, false for an if, each, await or key block); read by sec-svelte-head-title and
-    state.warn.non-reactive-update-bind-this. -/
+/-- The kind of a block (sec-blocks-syntax, sec-snippet-block-syntax). -/
+inductive BlockKind where
+  | if_ | each | await | key | snippet
+deriving Repr, BEq, DecidableEq, Inhabited
+
+/-- An enclosing construct of a fragment: an element (form, name and the names of its
+    attributes) or a block; read by sec-svelte-head-title,
+    state.warn.non-reactive-update-bind-this, sec-classifyelement (a `slot` element inside an
+    element with a `shadowrootmode` attribute), the owner of a `slot` attribute
+    (sec-slot-attribute-early-errors) and legacy.svelte-self.early.placement. -/
 inductive Anc where
-  | element (form : ElementForm) (name : String)
-  | block (snippet : Bool)
+  | element (form : ElementForm) (name : String) (attrs : List String)
+  | block (kind : BlockKind)
 deriving Repr, BEq, Inhabited
+
+/-- The names of the attributes of a start tag (sec-attributes-syntax). -/
+def attrNames (items : List AttrItem) : List String :=
+  items.filterMap (fun | .attribute a => some a.name | _ => none)
 
 /-- A fragment of the template with its context: its kind, its nodes, the scope chain inside it
     (its own scope first), its enclosing constructs, innermost first (the construct whose fragment
@@ -286,7 +344,7 @@ def visitElement (st : JsStatic) (env : Env) (anc : List Anc) (ign : List String
     Element → List FragVisit
   | ⟨form, name, _, attrs, children, _, _⟩ =>
     let env' := plainFrame st .fragment (letBindings st attrs) children :: env
-    let anc' := Anc.element form name :: anc
+    let anc' := Anc.element form name (attrNames attrs) :: anc
     { kind := .children form name (hasSlotAttr attrs), nodes := children, env := env',
       ancestors := anc', ignores := ign } ::
       visitNodes st env' anc' ign [] children
@@ -295,8 +353,8 @@ def visitElement (st : JsStatic) (env : Env) (anc : List Anc) (ign : List String
 def visitIf (st : JsStatic) (env : Env) (anc : List Anc) (ign : List String) :
     IfBlock → List FragVisit
   | ⟨branches, alternate, _⟩ =>
-    visitBranches st env (Anc.block false :: anc) ign branches ++
-      visitElse st env (Anc.block false :: anc) ign alternate
+    visitBranches st env (Anc.block .if_ :: anc) ign branches ++
+      visitElse st env (Anc.block .if_ :: anc) ign alternate
 
 /-- The branches of an if block, in order (sec-if-block). -/
 def visitBranches (st : JsStatic) (env : Env) (anc : List Anc) (ign : List String) :
@@ -329,7 +387,7 @@ def visitEach (st : JsStatic) (env : Env) (anc : List Anc) (ign : List String) :
     let keyed := isKeyedEach key idx
     let size := (body.filter nodeSignificant).length
     let envBody := eachFrame st b :: env
-    let anc' := Anc.block false :: anc
+    let anc' := Anc.block .each :: anc
     ({ kind := .eachBody keyed size, nodes := body, env := envBody, ancestors := anc',
        ignores := ign } ::
       visitNodes st envBody anc' ign [] body) ++
@@ -349,7 +407,7 @@ def visitEachElse (st : JsStatic) (env : Env) (anc : List Anc) (ign : List Strin
 def visitAwait (st : JsStatic) (env : Env) (anc : List Anc) (ign : List String) :
     AwaitBlock → List FragVisit
   | ⟨_, pending, thenC, catchC, _⟩ =>
-    let anc' := Anc.block false :: anc
+    let anc' := Anc.block .await :: anc
     visitPending st env anc' ign pending ++
       visitClause st env anc' ign .thenValue .awaitThen thenC ++
       visitClause st env anc' ign .catchError .awaitCatch catchC
@@ -377,7 +435,7 @@ def visitKey (st : JsStatic) (env : Env) (anc : List Anc) (ign : List String) :
     KeyBlock → List FragVisit
   | ⟨_, body, _⟩ =>
     let env' := plainFrame st .fragment [] body :: env
-    let anc' := Anc.block false :: anc
+    let anc' := Anc.block .key :: anc
     { kind := .keyBody, nodes := body, env := env', ancestors := anc', ignores := ign } ::
       visitNodes st env' anc' ign [] body
 
@@ -386,7 +444,7 @@ def visitSnippet (st : JsStatic) (env : Env) (anc : List Anc) (ign : List String
     SnippetBlock → List FragVisit
   | ⟨name, tps, params, body, sp⟩ =>
     let env' := snippetFrame st ⟨name, tps, params, body, sp⟩ :: env
-    let anc' := Anc.block true :: anc
+    let anc' := Anc.block .snippet :: anc
     { kind := .snippetBody, nodes := body, env := env', ancestors := anc', ignores := ign } ::
       visitNodes st env' anc' ign [] body
 
@@ -397,28 +455,17 @@ def rootFrame (st : JsStatic) (c : Component) : Frame := plainFrame st .template
 
 /-- The scope chain of the root fragment: template, instance and module scopes (sec-scope-tree
     items 1-3). -/
-def rootEnv (st : JsStatic) (c : Component) : Env := [rootFrame st c, instanceFrame c, moduleFrame c]
-
-/-- The snippets at the top level of the root fragment whose names do not start with `$`, visible
-    in the instance script as if declared at its top level (scope.top-level-snippet,
-    scope.top-level-snippet-dollar). -/
-def topSnippetFrame (c : Component) : Frame :=
-  { kind := .instance,
-    bindings := c.fragment.filterMap (fun
-      | .snippetBlock b =>
-        if b.name.name.startsWith "$" then none
-        else some { name := b.name.name, span := b.name.span, form := .snippet, scope := .instance }
-      | _ => none) }
+def rootEnv (st : JsStatic) (c : Component) : Env := [rootFrame st c, instanceFrame st c, moduleFrame c]
 
 /-- The scope chain of the instance script (scope.instance-scope, scope.top-level-snippet). -/
-def instanceEnv (c : Component) : Env := [topSnippetFrame c, instanceFrame c, moduleFrame c]
+def instanceEnv (st : JsStatic) (c : Component) : Env := [topSnippetFrame c, instanceFrame st c, moduleFrame c]
 
 /-- The scope chain of the module script (scope.module-scope). -/
 def moduleEnv (c : Component) : Env := [moduleFrame c]
 
 /-- ResolveBinding from the instance scope (ClassifyDollarReferences step c,
     sec-classifydollarreferences). -/
-def instanceScopeEnv (c : Component) : Env := [instanceFrame c, moduleFrame c]
+def instanceScopeEnv (st : JsStatic) (c : Component) : Env := [instanceFrame st c, moduleFrame c]
 
 /-- Every fragment of the template with its context, the root fragment first (sec-fragments,
     sec-scope-tree). -/
@@ -503,7 +550,7 @@ def nodeFrags (st : JsStatic) (env : Env) (anc : List Anc) : Node → List FragO
     (sec-template-expressions). -/
 def fragOccs (st : JsStatic) (c : Component) : List FragOcc :=
   (itemsOf (moduleScript c)).map (fun it => ⟨itemCode it, moduleEnv c, .moduleScript, .statement, []⟩) ++
-  (itemsOf (instanceScript c)).map (fun it => ⟨itemCode it, instanceEnv c, .instanceScript, .statement, []⟩) ++
+  (itemsOf (instanceScript c)).map (fun it => ⟨itemCode it, instanceEnv st c, .instanceScript, .statement, []⟩) ++
   (fragVisits st c).flatMap (fun v => v.nodes.flatMap (nodeFrags st v.env v.ancestors))
 where
   itemCode : TopLevelItem → Js
@@ -544,10 +591,121 @@ def nameRefs (v : FragVisit) : List RefOcc :=
         | _ => [])
     | _ => [])
 
-/-- Every reference of the component (sec-identifier-resolution). -/
-def refOccs (syn : JsSyntax) (st : JsStatic) (c : Component) : List RefOcc :=
-  (fragOccs st c).flatMap (fun f => (syn.references f.js).map (fun r => ⟨r, f⟩)) ++
+/-- The references of the template (sec-identifier-resolution): the free references of its
+    JavaScript fragments and the references outside JavaScript fragments (`nameRefs`). -/
+def templateRefOccs (syn : JsSyntax) (st : JsStatic) (c : Component) : List RefOcc :=
+  ((fragOccs st c).filter (·.place == .template)).flatMap
+    (fun f => (syn.references f.js).map (fun r => ⟨r, f⟩)) ++
   (fragVisits st c).flatMap nameRefs
+
+/-- The snippet blocks at the top level of the root fragment (sec-isexportablesnippet step 2). -/
+def rootSnippets (c : Component) : List SnippetBlock :=
+  c.fragment.filterMap (fun | .snippetBlock b => some b | _ => none)
+
+/-- IsExportableSnippet(snippet, visited) (sec-isexportablesnippet) for a snippet block at the top
+    level of the root fragment, over the references `refs` of the template: every reference in
+    its parameters and body (a reference whose span lies in the span of the block) is unresolved
+    (a global; a dollar reference is a store subscription, a binding of the instance scope, step
+    c), or resolves to a binding of the module scope (step c), to a binding declared inside the
+    snippet (step d: its parameters, the declarations of its body, and its own name), or to a
+    snippet block at the top level of the root fragment that is visited or exportable (step e).
+    `visited` holds the names of the visited snippets (the names of the snippets at the top level
+    of the root fragment are distinct, scope.duplicate). The recursion is bounded by `fuel`: each
+    level adds a name to `visited`, so `fuel` greater than the number of top-level snippets is
+    never exhausted. -/
+def isExportableSnippet (refs : List RefOcc) (roots : List SnippetBlock) :
+    Nat → List String → SnippetBlock → Bool
+  | 0, _, _ => false
+  | fuel + 1, visited, s =>
+    (refs.filter (fun r => s.span.contains r.ref.span)).all (fun r =>
+      match r.binding with
+      | none => !(r.name.startsWith "$" && r.name != "$" && !r.name.startsWith "$$")
+      | some b =>
+        b.scope == .module || s.span.contains b.span ||
+        (b.form == .snippet && b.scope == .template &&
+          (visited.contains b.name ||
+            match roots.find? (·.name.name == b.name) with
+            | some s' => isExportableSnippet refs roots fuel (b.name :: visited) s'
+            | none => false)))
+
+/-- Whether a snippet block at the top level of the root fragment is exportable
+    (IsExportableSnippet with an empty visited list, sec-isexportablesnippet). -/
+def snippetExportable (syn : JsSyntax) (st : JsStatic) (c : Component) (s : SnippetBlock) : Bool :=
+  let roots := rootSnippets c
+  isExportableSnippet (templateRefOccs syn st c) roots (roots.length + 1) [] s
+
+/-- The snippet blocks that are bindings of the module scope (snippet.export.module-visible):
+    the exportable snippet blocks whose names the module frame does not declare
+    (scope.top-level-snippet-shadows-module, scope.module-scope). -/
+def moduleSnippetFrame (syn : JsSyntax) (st : JsStatic) (c : Component) : Frame :=
+  { kind := .module,
+    bindings := (rootSnippets c).filterMap (fun s =>
+      if ((moduleFrame c).lookup s.name.name).isSome then none
+      else if snippetExportable syn st c s then
+        some { name := s.name.name, span := s.name.span, form := .snippet, scope := .module }
+      else none) }
+
+/-- Every reference of the component (sec-identifier-resolution). A reference of the module script
+    resolves in the module scope, which also holds the module-visible snippets
+    (`moduleSnippetFrame`, snippet.export.module-visible); they come after the module frame, which
+    never declares their names, so the order does not matter. -/
+def refOccs (syn : JsSyntax) (st : JsStatic) (c : Component) : List RefOcc :=
+  let msf := moduleSnippetFrame syn st c
+  (fragOccs st c).flatMap (fun f =>
+    let f := if f.place == .moduleScript then { f with env := f.env ++ [msf] } else f
+    (syn.references f.js).map (fun r => ⟨r, f⟩)) ++
+  (fragVisits st c).flatMap nameRefs
+
+/-- The names of the class expressions of the component that do not resolve inside their
+    fragment (`JsStatic.classNames`) and start with `$`, as references from the scope that
+    contains the class expression (scope.dollar.class-expression: "the name of a class expression
+    is reserved in the same way as a reference"; "an early error if the name starts with `$` and
+    does not resolve to a binding from the scope that contains the class expression"). -/
+def classRefOccs (syn : JsSyntax) (st : JsStatic) (c : Component) : List RefOcc :=
+  let msf := moduleSnippetFrame syn st c
+  (fragOccs st c).flatMap (fun f =>
+    let f := if f.place == .moduleScript then { f with env := f.env ++ [msf] } else f
+    ((st.classNames f.js).filter (fun i => i.name.startsWith "$")).map
+      (fun i => ⟨⟨i.name, i.span, .read, 0, false⟩, f⟩))
+
+/-! ## Spans and comments of the component -/
+
+/-- The span of a node (sec-fragments-syntax). -/
+def nodeSpan : Node → Span
+  | .text t => t.span
+  | .comment cm => cm.span
+  | .expressionTag t => t.span
+  | .element e => e.span
+  | .ifBlock b => b.span
+  | .eachBlock b => b.span
+  | .awaitBlock b => b.span
+  | .keyBlock b => b.span
+  | .snippetBlock b => b.span
+  | .htmlTag t => t.span
+  | .renderTag t => t.span
+  | .constTag t => t.span
+  | .debugTag t => t.span
+  | .declarationTag t => t.span
+
+/-- ScriptIgnoreComment(script) (sec-scriptignorecomment): the data of the comment, among the
+    top-level nodes of the template and the `<svelte:options>` elements that precede the start
+    tag of the script, that is the last of them before only white-space text, when the last node
+    ends immediately before the start tag. -/
+def scriptIgnoreComment (c : Component) (s : Script) : Option String :=
+  let nodes := ((c.fragment ++ c.options.map Node.element).filter
+    (fun n => (nodeSpan n).stop ≤ s.span.start)).mergeSort
+    (fun a b => (nodeSpan a).start ≤ (nodeSpan b).start)
+  match nodes.getLast? with
+  | none => none
+  | some last =>
+    if (nodeSpan last).stop != s.span.start then none
+    else
+      let rec back : List Node → Option String
+        | [] => none
+        | .comment cm :: _ => some cm.data
+        | .text t :: rest => if t.data.toList.all isJsWhitespace then back rest else none
+        | _ :: _ => none
+      back nodes.reverse
 
 /-! ## Runes -/
 
@@ -591,10 +749,17 @@ def getRuneName (syn : JsSyntax) (env : Env) (e : Js) : Option Rune :=
     | none => none
   | _ => none
 
+/-- The scope chain of the instance scope without the implicit declarations of reactive
+    statements. A rune name starts with `$` and an implicit declaration never does
+    (sec-legacy-reactive-implicit), so GetRuneName resolves alike in it and in
+    `instanceScopeEnv`. -/
+def declaredScopeEnv (c : Component) : Env :=
+  [{ kind := .instance, bindings := declaredInstanceBindings c }, moduleFrame c]
+
 /-- The rune of the initializer of a script binding (sec-state-variables, sec-derived-variables,
     sec-props-rune), resolved from the scope that declares it. -/
 def bindingRune (syn : JsSyntax) (c : Component) (b : Binding) : Option Rune :=
-  b.init.bind (getRuneName syn (if b.scope == .module then moduleEnv c else instanceScopeEnv c))
+  b.init.bind (getRuneName syn (if b.scope == .module then moduleEnv c else declaredScopeEnv c))
 
 /-! ## Store subscriptions -/
 
@@ -615,12 +780,13 @@ def effectiveRunes (syn : JsSyntax) (o : CheckOptions) (c : Component) : Option 
 
 /-- IsStoreSubscription(N, D, component) (sec-isstoresubscription), with D = ResolveBinding(S,
     the instance scope). -/
-def isStoreSubscription (syn : JsSyntax) (o : CheckOptions) (c : Component) (n : String) : Bool :=
+def isStoreSubscription (syn : JsSyntax) (st : JsStatic) (o : CheckOptions) (c : Component)
+    (n : String) : Bool :=
   if effectiveRunes syn o c == some false then true
   else if !isBaseRuneName n then true
   else
     let s := dropChars n 1
-    match resolve (instanceScopeEnv c) s with
+    match resolve (instanceScopeEnv st c) s with
     | none => false
     | some d =>
       let step7 := !(n == "$derived" && d.form == .import_ && d.source == some "svelte/store")
@@ -635,13 +801,15 @@ def RefOcc.isDollar (r : RefOcc) : Bool :=
 
 /-- Whether the dollar reference `r` is a store subscription (ClassifyDollarReferences step d,
     sec-classifydollarreferences). -/
-def RefOcc.isStoreSub (syn : JsSyntax) (o : CheckOptions) (c : Component) (r : RefOcc) : Bool :=
-  r.isDollar && isStoreSubscription syn o c r.name
+def RefOcc.isStoreSub (syn : JsSyntax) (st : JsStatic) (o : CheckOptions) (c : Component)
+    (r : RefOcc) : Bool :=
+  r.isDollar && isStoreSubscription syn st o c r.name
 
 /-- A rune reference (sec-rune-references): a reference whose name is a base rune name, that does
     not resolve to a binding, and that is not a store subscription. -/
-def RefOcc.isRune (syn : JsSyntax) (o : CheckOptions) (c : Component) (r : RefOcc) : Bool :=
-  isBaseRuneName r.name && r.binding.isNone && !r.isStoreSub syn o c
+def RefOcc.isRune (syn : JsSyntax) (st : JsStatic) (o : CheckOptions) (c : Component)
+    (r : RefOcc) : Bool :=
+  isBaseRuneName r.name && r.binding.isNone && !r.isStoreSub syn st o c
 
 /-! ## Mode -/
 
@@ -651,9 +819,9 @@ inductive Mode where
 deriving Repr, DecidableEq, Inhabited, Lean.ToJson, Lean.FromJson
 
 /-- IsStoreSubscriptionCandidate(n, component) (sec-isstoresubscriptioncandidate). -/
-def isStoreCandidate (syn : JsSyntax) (c : Component) (n : String) : Bool :=
+def isStoreCandidate (syn : JsSyntax) (st : JsStatic) (c : Component) (n : String) : Bool :=
   let s := dropChars n 1
-  match (instanceFrame c).lookup s <|> (moduleFrame c).lookup s with
+  match (instanceFrame st c).lookup s <|> (moduleFrame c).lookup s with
   | none => false
   | some d =>
     if n == "$derived" && d.form == .import_ && d.source == some "svelte/store" then false
@@ -663,8 +831,8 @@ def isStoreCandidate (syn : JsSyntax) (c : Component) (n : String) : Bool :=
       | none => true
 
 /-- FreeRuneReference(r, component) (sec-freerunereference). -/
-def RefOcc.isFreeRune (syn : JsSyntax) (c : Component) (r : RefOcc) : Bool :=
-  isBaseRuneName r.name && r.binding.isNone && !isStoreCandidate syn c r.name
+def RefOcc.isFreeRune (syn : JsSyntax) (st : JsStatic) (c : Component) (r : RefOcc) : Bool :=
+  isBaseRuneName r.name && r.binding.isNone && !isStoreCandidate syn st c r.name
 
 /-- ContainsTopLevelAwait of the instance script and of the template (sec-containstoplevelawait,
     DetermineComponentMode steps 5 and 6). -/
@@ -678,7 +846,7 @@ def determineMode (syn : JsSyntax) (st : JsStatic) (o : CheckOptions) (c : Compo
   | some true => .runes
   | some false => .legacy
   | none =>
-    if hasTopLevelAwait syn st c || (refOccs syn st c).any (·.isFreeRune syn c) then .runes
+    if hasTopLevelAwait syn st c || (refOccs syn st c).any (·.isFreeRune syn st c) then .runes
     else .legacy
 
 /-- Whether a legacy component is unmarked (sec-unmarked-legacy): no `runes` option, no free
@@ -686,7 +854,7 @@ def determineMode (syn : JsSyntax) (st : JsStatic) (o : CheckOptions) (c : Compo
     top level of the instance script. -/
 def isUnmarked (syn : JsSyntax) (st : JsStatic) (o : CheckOptions) (c : Component) : Bool :=
   let inst := itemsOf (instanceScript c)
-  let letNames := ((instanceFrame c).bindings ++ (moduleFrame c).bindings).filter (·.form == .let_)
+  let letNames := (declaredInstanceBindings c ++ (moduleFrame c).bindings).filter (·.form == .let_)
   effectiveRunes syn o c == none &&
   !(refOccs syn st c).any (fun r => (r.name == "$$props" || r.name == "$$restProps") && r.binding.isNone) &&
   !inst.any (fun | .labeled _ _ _ => true | _ => false) &&

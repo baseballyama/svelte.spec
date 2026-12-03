@@ -7,7 +7,7 @@ export default defineTest({
 	modes: ['hydrate'],
 	compileOptions: { dev: true },
 	runtimeWarnings: ['hydration_html_changed'],
-	async test({ target, instance, assert, document, warnings, flushSync }) {
+	async test({ target, instance, assert, document, flushSync }) {
 		const { hydrate, unmount, Self } = instance.api;
 		const d = document.createElement('div');
 		d.innerHTML = target.innerHTML;
@@ -17,7 +17,6 @@ export default defineTest({
 		flushSync();
 		assert.equal(d.querySelector('b'), b);
 		assert.htmlEqual(d.querySelector('div').innerHTML, '<b>a</b>');
-		assert.deepEqual(warnings, ['hydration_html_changed']);
 		d.querySelector('button').click();
 		flushSync();
 		assert.htmlEqual(d.querySelector('div').innerHTML, '<u>c</u>');

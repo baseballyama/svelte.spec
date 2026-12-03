@@ -4,7 +4,6 @@ export default defineTest({
 	spec: ["debug.log.uncloneable", "debug.log"],
 	description: "In development mode, a debug tag argument that cannot be cloned emits state_snapshot_uncloneable, and the logged property keeps the function",
 	kind: "runtime",
-	modes: ["client", "hydrate"],
 	compileOptions: {"dev":true},
 	runtimeWarnings: ["state_snapshot_uncloneable"],
 

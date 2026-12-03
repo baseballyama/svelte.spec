@@ -275,8 +275,9 @@ structure Frame (σ : Src V) (b : Nat) (ds ds' : DSt V) : Prop where
     date, and one whose function did not run keeps its value, version and dependencies. -/
   runs : ∀ x, ds.runs x ≤ ds'.runs x ∧ ds'.runs x ≤ ds.runs x + 1 ∧
     (ds'.runs x ≠ ds.runs x → OK σ ds' x) ∧ (ds'.runs x = ds.runs x → Keep ds ds' x)
-  /-- A version changes only to a new one, and only with the value. -/
-  ver : ∀ x, (ds'.ver x = ds.ver x ∧ ds'.val x = ds.val x) ∨ (ds.wv < ds'.ver x ∧ ds'.val x ≠ ds.val x)
+  /-- A version changes only to a new one (the value may stay: an equality function need not be
+    reflexive). -/
+  ver : ∀ x, (ds'.ver x = ds.ver x ∧ ds'.val x = ds.val x) ∨ ds.wv < ds'.ver x
 
 theorem Keep.refl (ds : DSt V) (x : Nat) : Keep ds ds x := ⟨rfl, rfl, rfl, rfl⟩
 
@@ -309,14 +310,11 @@ theorem Frame.trans {σ : Src V} {b : Nat} {ds₁ ds₂ ds₃ : DSt V} (h₁ : F
     · have e1 : ds₂.runs x = ds₁.runs x := by omega
       exact (d1 e1).trans (d2 (by omega))
   ver x := by
-    rcases h₁.ver x with ⟨e1, f1⟩ | ⟨l1, m1⟩ <;> rcases h₂.ver x with ⟨e2, f2⟩ | ⟨l2, m2⟩
+    rcases h₁.ver x with ⟨e1, f1⟩ | l1 <;> rcases h₂.ver x with ⟨e2, f2⟩ | l2
     · exact Or.inl ⟨e2.trans e1, f2.trans f1⟩
-    · exact Or.inr ⟨Nat.lt_of_le_of_lt h₁.wv l2, by rw [← f1]; exact m2⟩
-    · exact Or.inr ⟨by rw [e2]; exact l1, by rw [f2]; exact m1⟩
-    · exfalso
-      -- a value changes at most once: after its run, `x` is up to date and kept
-      have hr1 : ds₂.runs x ≠ ds₁.runs x := fun e => m1 ((h₁.runs x).2.2.2 e).1
-      exact m2 (h₂.ok x ((h₁.runs x).2.2.1 hr1)).1
+    · exact Or.inr (Nat.lt_of_le_of_lt h₁.wv l2)
+    · exact Or.inr (by rw [e2]; exact l1)
+    · exact Or.inr (Nat.lt_of_le_of_lt h₁.wv l2)
 
 theorem Frame.mono {σ : Src V} {b b' : Nat} {ds ds' : DSt V} (h : Frame σ b ds ds') (hb : b ≤ b') :
     Frame σ b' ds ds' :=

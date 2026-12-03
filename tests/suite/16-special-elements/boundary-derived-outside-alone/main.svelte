@@ -7,11 +7,7 @@
 </script>
 
 <button onclick={() => count++}>change</button>
-<svelte:boundary onerror={() => console.log('caught alone')}>
+<svelte:boundary onerror={() => console.log('onerror')}>
 	{d}
-	{#snippet failed()}<p>failed alone</p>{/snippet}
-</svelte:boundary>
-<svelte:boundary onerror={() => console.log('caught with state')}>
-	{count} / {d}
-	{#snippet failed()}<p>failed with state</p>{/snippet}
+	{#snippet failed()}<p>failed</p>{/snippet}
 </svelte:boundary>

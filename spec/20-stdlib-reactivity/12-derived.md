@@ -72,7 +72,7 @@ Because the store returned by `derived` is a `readable` store, its value is kept
 - [[req:lib.store.derived.restart]] When a derived store is started again after it stopped, its first subscriber MUST receive the last value the store had, unless fn sets another value synchronously.
 - [[req:lib.store.derived.falsy]] `derived` MUST throw an `Error` when stores is falsy, or is an array that has an element that is falsy and not undefined (for example `null` or `0`).
 
-When stores is an array that has a hole or an element that is undefined, the behavior of `derived` and of the store it returns is undefined: this document places no requirement on it, and the conformance suite does not test it ([[ref:sec-annex-e-20-stdlib-reactivity]]).
+When stores is an array that has a hole or an element that is undefined, the behavior of `derived` and of the store it returns is undefined: this document places no requirement on it, and the conformance suite does not test it ([[ref:sec-undefined-behavior]], [[ref:sec-annex-e-00-front-undefined]]).
 
 > NOTE: The types of `derived` do not allow such an array. The reference implementation throws for an element that is undefined, and accepts a hole, after which the stop of the store throws a `TypeError` (since sveltejs/svelte#10969; Svelte 4 tolerated holes). A Svelte maintainer decided that both cases are undefined behavior.
 

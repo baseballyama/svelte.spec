@@ -5,6 +5,7 @@ export default defineTest({
 	description: "In development mode, includes checks every element for a proxy of the searched value regardless of fromIndex, indexOf only from fromIndex, lastIndexOf from 0 to fromIndex (client only)",
 	kind: 'runtime',
 	modes: ['client'],
+	level: 'diagnostic',
 	compileOptions: { dev: true },
 	runtimeWarnings: ['state_proxy_equality_mismatch', 'state_proxy_equality_mismatch'],
 

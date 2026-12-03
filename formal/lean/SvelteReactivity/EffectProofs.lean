@@ -188,7 +188,7 @@ theorem tframe {g : Graph V} {σ : Src V} {b : Nat} {ds ds' : DSt V} (W : List N
             have hu : u < x := hlow d0 hd0 u hd0s
             have hvu : ds'.val u ≠ ds.val u := fun e => hdiff (by simp [curVal, e])
             have hver : ds'.ver u ≠ ds.ver u := by
-              rcases hf.ver u with ⟨_, e⟩ | ⟨l, _⟩
+              rcases hf.ver u with ⟨_, e⟩ | l
               · exact absurd e hvu
               · have := hg.derVer u; omega
             exact (ih u hu (hrec d0 hd0 u hd0s)).2.2 hver
@@ -200,10 +200,16 @@ theorem tframe {g : Graph V} {σ : Src V} {b : Nat} {ds ds' : DSt V} (W : List N
             have hmm := hg.exact x _ hm
             rw [← hrd] at hmm
             exact mem_new _ hmm (tsig _ hm ht0)
-        · exfalso
-          rcases hf.ver x with ⟨e, _⟩ | ⟨_, hne⟩
-          · exact hv e
-          · apply hne; rw [hv1, hv0, ← he1, ← he0, heq]
+        · -- `x` ran again and read the same values: it read a signal that depends on `W`, or it
+          -- was up to date and did not run (the new version may have the same value, since an
+          -- equality function need not be reflexive)
+          by_cases ht : Tainted W ds (.der x)
+          · cases ht with
+            | der hm ht0 =>
+              have hmm := hg.exact x _ hm
+              rw [← hrd] at hmm
+              exact mem_new _ hmm (tsig _ hm ht0)
+          · exact absurd (hf.ok x (OKT.ok (.mk hs hcur hrec) ht)).2.2.2 hr
     exact ⟨hok'.okt W, fun ht => key (Or.inl ht), fun hv => key (Or.inr hv)⟩
 
 /-! ### Reachability over the [[Reactions]] lists -/
@@ -333,26 +339,37 @@ theorem markStatus_dirty {a b : Bool} {o : Status} (h : markStatus a b o = .dirt
 section
 variable (g : Graph V)
 
-theorem set_eq_self (st : St V) (i : Nat) (v : V) (h : v = st.src.val i) : set g st i v = st := by
+theorem set_eq_self (st : St V) (i : Nat) (v : V) (h : g.srcEquals i v (st.src.val i) = true) : set g st i v = st := by
   simp [set, h]
 
 /-- The state right before MarkReactions in InternalSet (steps 5 and 2 of sec-internalset). -/
 abbrev bump (st : St V) (i : Nat) (v : V) : St V :=
-  { st with src := ⟨fset st.src.val i v, fset st.src.ver i (st.ds.wv + 1)⟩, ds := { st.ds with wv := st.ds.wv + 1 } }
+  { st with src := ⟨fset st.src.val i v, fset st.src.ver i (st.ds.wv + 1)⟩, ds := { st.ds with wv := st.ds.wv + 1 },
+            prev := recPrev st i, tview := recView st i }
 
-theorem set_ne (st : St V) (i : Nat) (v : V) (h : v ≠ st.src.val i) :
+theorem set_ne (st : St V) (i : Nat) (v : V) (h : ¬ g.srcEquals i v (st.src.val i) = true) :
     set g st i v = mark g (bump st i v) (.src i) := by
   simp [set, h, bump]
 
 theorem set_log (st : St V) (i : Nat) (v : V) : (set g st i v).log = st.log := by
-  by_cases h : v = st.src.val i
+  by_cases h : g.srcEquals i v (st.src.val i) = true
+  · rw [set_eq_self g st i v h]
+  · rw [set_ne g st i v h]; rfl
+
+theorem set_failed (st : St V) (i : Nat) (v : V) : (set g st i v).failed = st.failed := by
+  by_cases h : g.srcEquals i v (st.src.val i) = true
+  · rw [set_eq_self g st i v h]
+  · rw [set_ne g st i v h]; rfl
+
+theorem set_exc (st : St V) (i : Nat) (v : V) : (set g st i v).exc = st.exc := by
+  by_cases h : g.srcEquals i v (st.src.val i) = true
   · rw [set_eq_self g st i v h]
   · rw [set_ne g st i v h]; rfl
 
 /-- The lifecycle fields of a state, which the operations of the dependency machine (Get,
   Set, IsDirty, UpdateReaction) do not change. -/
 def St.life (st : St V) :=
-  (st.dead, st.inert, st.paused, st.susp, st.td, st.flushing, st.bsnap, st.nsnap, st.tdrop, st.ev)
+  (st.dead, st.inert, st.paused, st.susp, st.td, st.flushing, st.ev)
 
 theorem St.life_dead {st st' : St V} (h : st'.life = st.life) : st'.dead = st.dead :=
   congrArg (fun x => x.1) h
@@ -367,16 +384,15 @@ theorem St.life_live {st st' : St V} (h : st'.life = st.life) : st'.live = st.li
 theorem set_life (st : St V) (i : Nat) (v : V) :
     (set g st i v).dead = st.dead ∧ (set g st i v).inert = st.inert ∧
     (set g st i v).paused = st.paused ∧ (set g st i v).susp = st.susp ∧ (set g st i v).td = st.td ∧
-    (set g st i v).flushing = st.flushing ∧ (set g st i v).bsnap = st.bsnap ∧
-    (set g st i v).nsnap = st.nsnap ∧ (set g st i v).tdrop = st.tdrop ∧ (set g st i v).ev = st.ev ∧
+    (set g st i v).flushing = st.flushing ∧ (set g st i v).ev = st.ev ∧
     (set g st i v).effRan = st.effRan ∧ (set g st i v).effDeps = st.effDeps := by
-  by_cases h : v = st.src.val i
+  by_cases h : g.srcEquals i v (st.src.val i) = true
   · rw [set_eq_self g st i v h]; simp
   · rw [set_ne g st i v h]; simp [mark, bump]
 
 theorem set_life' (st : St V) (i : Nat) (v : V) : (set g st i v).life = st.life := by
-  obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, _⟩ := set_life g st i v
-  simp only [St.life, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10]
+  obtain ⟨a1, a2, a3, a4, a5, a6, a7, _⟩ := set_life g st i v
+  simp only [St.life, a1, a2, a3, a4, a5, a6, a7]
 
 /-- What a Set changes in the deriveds: only statuses and WriteVersion. -/
 theorem set_ds (st : St V) (i : Nat) (v : V) :
@@ -385,7 +401,7 @@ theorem set_ds (st : St V) (i : Nat) (v : V) :
     st.ds.wv ≤ (set g st i v).ds.wv ∧ (set g st i v).effDeps = st.effDeps ∧
     (∀ j, j ≠ i → (set g st i v).src.ver j = st.src.ver j) ∧
     (∀ j, j ≠ i → (set g st i v).src.val j = st.src.val j) := by
-  by_cases h : v = st.src.val i
+  by_cases h : g.srcEquals i v (st.src.val i) = true
   · rw [set_eq_self g st i v h]
     exact ⟨fun _ => Keep.refl _ _, rfl, rfl, rfl, Nat.le_refl _, rfl, fun _ _ => rfl, fun _ _ => rfl⟩
   · rw [set_ne g st i v h]
@@ -416,7 +432,7 @@ theorem OK.unreached {σ σ' : Src V} {ds : DSt V} {i : Nat} (hc : ConnP NoP ds)
 /-- The invariant of the deriveds is preserved by Set. -/
 theorem set_good {st : St V} (hg : Good g st.src st.ds) (hc : ConnP NoP st.ds) (i : Nat) (v : V) :
     Good g (set g st i v).src (set g st i v).ds := by
-  by_cases h : v = st.src.val i
+  by_cases h : g.srcEquals i v (st.src.val i) = true
   · rw [set_eq_self g st i v h]; exact hg
   rw [set_ne g st i v h]
   have cv : ∀ s, s ≠ .src i →
@@ -503,7 +519,7 @@ def SchedInv (st : St V) : Prop := SchedInvR g st []
 
 theorem set_schedR {st : St V} {R : List Nat} (h : SchedInvR g st R) (i : Nat) (v : V) :
     SchedInvR g (set g st i v) R := by
-  by_cases hv : v = st.src.val i
+  by_cases hv : g.srcEquals i v (st.src.val i) = true
   · rw [set_eq_self g st i v hv]; exact h
   rw [set_ne g st i v hv]
   intro e he hl
@@ -527,7 +543,7 @@ theorem set_schedR {st : St V} {R : List Nat} (h : SchedInvR g st R) (i : Nat) (
 /-- The status of an effect after a Set is clean only if it was clean before. -/
 theorem set_effStatus_clean (st : St V) (i : Nat) (v : V) (e : Nat)
     (h : (set g st i v).effStatus e = .clean) : st.effStatus e = .clean := by
-  by_cases hv : v = st.src.val i
+  by_cases hv : g.srcEquals i v (st.src.val i) = true
   · rw [set_eq_self g st i v hv] at h; exact h
   rw [set_ne g st i v hv] at h
   simp only [mark] at h
@@ -538,7 +554,7 @@ theorem set_effStatus_clean (st : St V) (i : Nat) (v : V) (e : Nat)
 /-- **Dirtiness propagation (deriveds).** After a Set that changes the value, every
   derived that transitively depends on the source is not clean. -/
 theorem set_marks_deriveds {st : St V} (hg : Good g st.src st.ds) (hc : ConnP NoP st.ds) (i : Nat) (v : V)
-    (hv : v ≠ st.src.val i) (k : Nat) (hd : DependsOn st.ds (.src i) k) :
+    (hv : ¬ g.srcEquals i v (st.src.val i) = true) (k : Nat) (hd : DependsOn st.ds (.src i) k) :
     (set g st i v).ds.status k ≠ .clean := by
   rw [set_ne g st i v hv]
   show markStatus _ _ _ ≠ .clean
@@ -556,7 +572,7 @@ theorem set_marks_deriveds {st : St V} (hg : Good g st.src st.ds) (hc : ConnP No
 /-- A Set changes the status of no derived that does not depend on the source. -/
 theorem set_keeps_deriveds {st : St V} (i : Nat) (v : V) (k : Nat)
     (hd : ¬ DependsOn st.ds (.src i) k) : (set g st i v).ds.status k = st.ds.status k := by
-  by_cases hv : v = st.src.val i
+  by_cases hv : g.srcEquals i v (st.src.val i) = true
   · rw [set_eq_self g st i v hv]
   rw [set_ne g st i v hv]
   show markStatus (affDer (bump st i v).ds (.src i) k) _ _ = _
@@ -572,7 +588,7 @@ theorem set_keeps_deriveds {st : St V} (i : Nat) (v : V) (k : Nat)
 theorem set_keeps_effects {st : St V} (i : Nat) (v : V) (e : Nat)
     (hd : ¬ EffDependsOn st (.src i) e) :
     (set g st i v).effStatus e = st.effStatus e ∧ (e ∈ (set g st i v).sched → e ∈ st.sched) := by
-  by_cases hv : v = st.src.val i
+  by_cases hv : g.srcEquals i v (st.src.val i) = true
   · rw [set_eq_self g st i v hv]; exact ⟨rfl, id⟩
   rw [set_ne g st i v hv]
   have ha : affEff (bump st i v) (.src i) e = false := by
@@ -593,7 +609,7 @@ theorem set_keeps_effects {st : St V} (i : Nat) (v : V) (e : Nat)
     · rw [List.mem_filter, ha] at h; simp at h
 
 /-- A Set marks every connected direct dependent dirty. -/
-theorem set_marks_direct {st : St V} (hc : ConnP NoP st.ds) (i : Nat) (v : V) (hv : v ≠ st.src.val i)
+theorem set_marks_direct {st : St V} (hc : ConnP NoP st.ds) (i : Nat) (v : V) (hv : ¬ g.srcEquals i v (st.src.val i) = true)
     (k : Nat) (hk : st.ds.conn k = true)
     (d : Dep V) (hd : d ∈ st.ds.deps k) (hs : d.sig = .src i) :
     (set g st i v).ds.status k = .dirty := by
@@ -610,7 +626,7 @@ theorem set_marks_direct {st : St V} (hc : ConnP NoP st.ds) (i : Nat) (v : V) (h
 /-- A change gives the source a version that no recorded dependency has
   (reactivity.version.new-on-change). -/
 theorem set_new_version {st : St V} (hg : Good g st.src st.ds) (i : Nat) (v : V)
-    (hv : v ≠ st.src.val i) :
+    (hv : ¬ g.srcEquals i v (st.src.val i) = true) :
     (set g st i v).src.ver i = st.ds.wv + 1 ∧ st.src.ver i < (set g st i v).src.ver i ∧
     ∀ x, ∀ d ∈ st.ds.deps x, d.ver < (set g st i v).src.ver i := by
   rw [set_ne g st i v hv]

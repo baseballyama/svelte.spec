@@ -2,7 +2,7 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ["css.keyframes.vendor","css.keyframes.reference"],
-	description: "Vendor-prefixed keyframes are local keyframes; references in global rules and in upper-case properties are rewritten",
+	description: "Vendor-prefixed keyframes are local keyframes: the @-webkit-keyframes at-rule is renamed; references in global rules and in upper-case properties are rewritten",
 	kind: 'runtime',
 
 	test({ target, assert, window, document, flushSync }) {
@@ -22,6 +22,8 @@ export default defineTest({
 		const anim = (/** @type {Element} */ el) => window.getComputedStyle(el).animationName;
 		const own = anim(target.querySelector('p'));
 		assert.notEqual(own, 'wobble');
+		assert.ok(kf(document).includes(own));
+		assert.ok(!kf(document).includes('wobble'));
 		assert.equal(anim(target.querySelector('.child')), own);
 	}
 });

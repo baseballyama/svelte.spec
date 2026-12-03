@@ -7,6 +7,7 @@
   simplifications are listed in spec/93-annex-d-formal/05-static.md.
 -/
 import SvelteStatic.Analysis
+import SvelteStatic.Graph
 
 namespace SvelteStatic
 
@@ -24,11 +25,12 @@ structure Ctx where
   frags : List FragOcc
   refs : List RefOcc
   visits : List FragVisit
+  classRefs : List RefOcc := []
 
 /-- The context of a component (sec-mode-determination for `mode`). -/
 def mkCtx (syn : JsSyntax) (st : JsStatic) (o : CheckOptions) (c : Component) : Ctx :=
   { syn, st, opts := o, c, mode := determineMode syn st o c, frags := fragOccs st c,
-    refs := refOccs syn st c, visits := fragVisits st c }
+    refs := refOccs syn st c, visits := fragVisits st c, classRefs := classRefOccs syn st c }
 
 /-- A diagnostic with the code `code` for the node at `sp` (sec-diagnostic-codes). -/
 def diag (code : Code) (sp : Span) : Diagnostic := ⟨code, sp⟩
@@ -60,11 +62,26 @@ def frameDuplicates (fr : Frame) : List Binding :=
        else []) ++ go (seen ++ [b]) bs
   go [] fr.bindings
 
+/-- The elements of `l` that `R` relates an element of `seen` or an earlier element of `l` to,
+    in order: the later declaration of each duplicate (scope.duplicate, attr.duplicate). -/
+def laterDups {α : Type} (R : α → α → Bool) : List α → List α → List α
+  | _, [] => []
+  | seen, b :: bs => (if seen.any (R · b) then [b] else []) ++ laterDups R (seen ++ [b]) bs
+
+/-- The bindings of `bs` that a binding before them in `bs` declares in the same scope
+    (`scope sp`, the scope of the binding at `sp`) with the same name (scope.duplicate). -/
+def scopeDuplicates (scope : Span → Nat) (bs : List JsBinding) : List JsBinding :=
+  laterDups (fun a b => a.name == b.name && scope a.span == scope b.span) [] bs
+
 /-- scope.duplicate (every scope of the template, and an import of the instance script whose name
     is declared at the top level of the module script), scope.top-level-namespace (a snippet or
     declaration tag of the root fragment whose name the instance script declares at its top
-    level), and scope.module-import-conflict (`declaration_duplicate_module_import`). The
-    duplicates inside one script are ECMA-262 early errors (`js_parse_error`). -/
+    level), and scope.module-import-conflict (`declaration_duplicate_module_import`). Inside a
+    function body of a fragment (depth at least 1), two bindings of one scope (`JsStatic.declScope`)
+    with the same name, neither declared by `var`, are a duplicate (scope.duplicate: "two
+    function declarations with the same name at the top level of one function body, although
+    ECMA-262 allows them there"); the other duplicates inside one script are ECMA-262 early errors
+    (`js_parse_error`). -/
 def checkDuplicates : List Diagnostic :=
   let tmpl := x.visits.flatMap (fun v => (v.env.head?.elim [] frameDuplicates).map
     (fun b => diag .declaration_duplicate b.span))
@@ -72,7 +89,7 @@ def checkDuplicates : List Diagnostic :=
   let instImports := (x.instItems.flatMap (itemBindings .module)).filter (·.isImport)
   let importDup := instImports.filterMap (fun b =>
     if modDecls.any (·.name == b.name) then some (diag .declaration_duplicate b.span) else none)
-  let inst := (instanceFrame x.c).bindings
+  let inst := (instanceFrame x.st x.c).bindings
   let rootDecls := (fragDecls x.st .template x.c.fragment).filter
     (fun b => b.form == .snippet || b.form == .declLet || b.form == .declConst)
   let ns := rootDecls.filterMap (fun b =>
@@ -83,7 +100,11 @@ def checkDuplicates : List Diagnostic :=
         (fun b => if modImports.any (·.name == b.name) then
           some (diag .declaration_duplicate_module_import b.span) else none)
     | _ => [])
-  tmpl ++ importDup ++ ns ++ modImport
+  let fnBody := x.frags.flatMap (fun f =>
+    if f.role == .pattern then [] else
+    (scopeDuplicates x.st.declScope ((x.syn.declarations f.js).filter
+      (fun b => b.depth > 0 && b.form != .var_))).map (fun b => diag .declaration_duplicate b.span))
+  tmpl ++ importDup ++ ns ++ modImport ++ fnBody
 
 /-- CheckDeclaredName (sec-checkdeclaredname): the code for a declared name, if any. -/
 def checkDeclaredName (form : DeclForm) (name : String) : Option Code :=
@@ -97,8 +118,9 @@ def checkDeclaredName (form : DeclForm) (name : String) : Option Code :=
     module scope 0, the instance scope 1, plus the function bodies of the fragment), and in runes
     mode to every binding declared by a variable declarator, a function or a class declaration at
     any depth, in the scripts and in the template. Template bindings of
-    sec-template-declarations other than declaration tags are not checked (scope.dollar.unchecked);
-    the names of class expressions are not modelled (sec-annex-d-static-simplifications). -/
+    sec-template-declarations other than declaration tags are not checked (scope.dollar.unchecked).
+    The names of class expressions are not bindings of the fragment's scope for this rule; they
+    are checked as references by `checkClassNames` (scope.dollar.class-expression). -/
 def checkDollarNames : List Diagnostic :=
   x.frags.flatMap (fun f =>
     if f.role == .pattern then [] else
@@ -152,11 +174,11 @@ def isCallee (r : RefOcc) : Bool :=
     later step are reported only when no earlier step throws; the warnings of step g.ii are
     reported with the errors of step h. -/
 def storeDiags (n : String) : List Diagnostic :=
-  let subs := x.refs.filter (·.isStoreSub x.syn x.opts x.c)
+  let subs := x.refs.filter (·.isStoreSub x.syn x.st x.opts x.c)
   (
     let refs := subs.filter (·.name == n)
     let s := dropChars n 1
-    let d := resolve (instanceScopeEnv x.c) s
+    let d := resolve (instanceScopeEnv x.st x.c) s
     let e := refs.filterMap (fun r =>
       if (x.st.site r.ref.span).storeNameLocal then
         some (diag .store_invalid_scoped_subscription r.ref.span) else
@@ -164,7 +186,7 @@ def storeDiags (n : String) : List Diagnostic :=
       | some b => if b.scope != .module && b.scope != .instance then
           some (diag .store_invalid_scoped_subscription r.ref.span) else none
       | none => none)
-    let f := if !isIdentifierName s then
+    let f := if !isIdentifierName x.st s then
       refs.take 1 |>.map (fun r => diag .global_reference_invalid r.ref.span) else []
     let runesNotFalse := effectiveRunes x.syn x.opts x.c != some false
     let gi := if runesNotFalse && d.isNone && (s.toList.head?.any isAsciiLower) then
@@ -180,7 +202,7 @@ def storeDiags (n : String) : List Diagnostic :=
 
 /-- The names of the store subscriptions of the component (sec-classifydollarreferences). -/
 def storeNames : List String :=
-  ((x.refs.filter (·.isStoreSub x.syn x.opts x.c)).map (·.name)).eraseDups
+  ((x.refs.filter (·.isStoreSub x.syn x.st x.opts x.c)).map (·.name)).eraseDups
 
 /-- ClassifyDollarReferences for every store subscription (sec-classifydollarreferences). -/
 def checkStores : List Diagnostic := x.storeNames.flatMap x.storeDiags
@@ -192,7 +214,7 @@ def checkDollarSnippets : List Diagnostic :=
   let rootDecls := (fragDecls x.st .template x.c.fragment).filter (·.form == .snippet)
   -- the binding of step i, declared only when the classification raised no error
   let declared := x.storeNames.filter (fun n =>
-    x.refs.any (fun r => r.name == n && r.occ.place != .template && r.isStoreSub x.syn x.opts x.c) &&
+    x.refs.any (fun r => r.name == n && r.occ.place != .template && r.isStoreSub x.syn x.st x.opts x.c) &&
     (x.storeDiags n).all (·.severity == .warning))
   let dollarSnippets := rootDecls.filterMap (fun b =>
     if b.form == .snippet && declared.contains b.name then
@@ -264,13 +286,23 @@ inductive BindTarget where
   | member (root : Option (String × Span))
   | sequence (operands : Nat)
   | parenSequence
+  | text
   | invalid
 
+/-- Whether a value contains a text chunk (bind.early.text-value). -/
+def valueHasText : AttrValue → Bool
+  | .chunks _ cs => cs.any (fun | .text .. => true | _ => false)
+  | _ => false
+
 /-- The binding target of a `bind:` directive; a directive without a value binds its name
-    (sec-bind-directive-syntax). -/
+    (sec-bind-directive-syntax); a value with text is `text` (bind.early.text-value, reported as
+    `directive_invalid_value` by `directiveDiags`). -/
 def bindTarget (d : Directive) : BindTarget :=
   match d.value.bind (·.singleExpression?) with
-  | none => if d.value.isNone then .ident d.name d.nameSpan else .invalid
+  | none =>
+    match d.value with
+    | none => .ident d.name d.nameSpan
+    | some v => if valueHasText v then .text else .invalid
   | some e =>
     let e := eraseTs x.syn e
     match x.syn.shape e with
@@ -294,6 +326,7 @@ def checkBinds : List Diagnostic :=
     let sp := b.d.span
     match x.bindTarget b.d with
     | .invalid => [diag .bind_invalid_expression sp]
+    | .text => []
     | .parenSequence => [diag .bind_invalid_parens sp]
     | .sequence n =>
       (if n != 2 then [diag .bind_invalid_expression sp] else []) ++
@@ -306,7 +339,7 @@ def checkBinds : List Diagnostic :=
       match resolve b.env n with
       | some bd => (x.assignCode true bd).toList.map (fun c => diag c isp)
       | none =>
-        let store := n.startsWith "$" && isStoreSubscription x.syn x.opts x.c n
+        let store := n.startsWith "$" && isStoreSubscription x.syn x.st x.opts x.c n
         if b.d.name != "this" && !store then [diag .bind_invalid_value sp] else [])
 
 /-! ## Mode (sec-mode-early-errors, sec-unmarked-legacy) -/
@@ -344,12 +377,15 @@ def reassigned (b : Binding) : Bool :=
     source.export.star-as-default, source.import.internal-forbidden,
     source.import.before-after-update, source.export.derived,
     source.export.derived-module-specifier, source.export.state-reassigned,
-    source.export.state-module-specifier and source.export.undefined. -/
+    source.export.state-module-specifier, source.export.undefined, and source.export.snippet with
+    snippet.export.invalid (`snippet_invalid_export`: a snippet block that is not module-visible,
+    snippet.export.module-visible). -/
 def checkImportsExports : List Diagnostic :=
   let items := x.modItems ++ x.instItems
   let modBindings := x.modItems.flatMap (itemBindings .module)
-  let rootSnippets := x.visits.flatMap (fun v => v.nodes.filterMap (fun
+  let allSnippets := x.visits.flatMap (fun v => v.nodes.filterMap (fun
     | .snippetBlock b => some b.name | _ => none))
+  let moduleSnippets := (moduleSnippetFrame x.syn x.st x.c).bindings
   let runeOf (b : Binding) := bindingRune x.syn x.c b
   let isDerived (b : Binding) := runeOf b == some .derived || runeOf b == some .derivedBy
   let isState (b : Binding) := runeOf b == some .state || runeOf b == some .stateRaw
@@ -382,31 +418,53 @@ def checkImportsExports : List Diagnostic :=
         else if isState b && x.reassigned b then some (diag .state_invalid_export sp.span)
         else none
       | none =>
-        if rootSnippets.any (·.name == sp.localName) || sp.typeOnly then none
+        if moduleSnippets.any (·.name == sp.localName) || sp.typeOnly then none
+        else if allSnippets.any (·.name == sp.localName) then
+          some (diag .snippet_invalid_export sp.span)
         else some (diag .export_undefined sp.span))
     | _ => [])
   declExports ++ specExports ++ defaults ++ imports
 
 /-! ## Await (sec-async-enabling-early-errors) -/
 
+/-- An operand of a function binding without TypeScript wrappers and one pair of parentheses
+    (sec-typescript-erasure, sec-bind-directive-syntax). -/
+def arrowOperand (o : Js) : Js :=
+  let o := eraseTs x.syn o
+  match x.syn.shape o with
+  | .paren inner => eraseTs x.syn inner
+  | _ => o
+
 /-- async.enable.required-tla, async.enable.required-template (`experimental_async`),
     async.enable.runes-only (`legacy_await_invalid`) and async.enable.illegal-directive
-    (`illegal_await_expression`, use.await, transition.await, animate.await, attach.await). The
-    rule for `$derived` arguments (async.enable.required-derived) is in `checkRunes`. -/
+    (`illegal_await_expression`, use.await, transition.await, animate.await, attach.await,
+    bind.early.await: an `await` in a `bind:` expression outside functions, or directly in the
+    body of an arrow-function getter or setter, `JsStatic.arrowBodyAwait`). A top-level
+    `for await` statement of the instance script counts as a top-level await
+    (source.tla.for-await, `JsStatic.forAwait`) but does not affect the mode (mode.for-await).
+    The rule for `$derived` arguments (async.enable.required-derived) is in `checkRunes`. -/
 def checkAwait : List Diagnostic :=
   let instTla := x.instItems.filterMap (fun it =>
     let code := fragOccs.itemCode it
-    if x.syn.topLevelAwait code then some code.span else none)
+    if x.syn.topLevelAwait code || x.st.forAwait code then some code.span else none)
   let tmplTla := x.frags.filter (fun f => f.place == .template && x.syn.topLevelAwait f.js)
+  let bindArrow := x.binds.filterMap (fun b =>
+    (b.d.value.bind (·.singleExpression?)).bind (fun e =>
+      match x.syn.shape (eraseTs x.syn e) with
+      | .sequence ops =>
+        if ops.any (fun o => x.st.arrowBodyAwait (x.arrowOperand o)) then some e.span else none
+      | _ => none))
   if !x.opts.experimentalAsync then
-    (instTla ++ tmplTla.map (·.js.span)).map (diag .experimental_async)
+    (instTla ++ tmplTla.map (·.js.span) ++ bindArrow).map (diag .experimental_async)
   else
     (if x.mode == .legacy then
       (instTla ++ tmplTla.map (·.js.span)).take 1 |>.map (diag .legacy_await_invalid) else []) ++
     tmplTla.filterMap (fun f => match f.role with
       | .directive .use _ | .directive .transition _ | .directive .in_ _ | .directive .out _
-      | .directive .animate _ | .attach => some (diag .illegal_await_expression f.js.span)
-      | _ => none)
+      | .directive .animate _ | .directive .bind _ | .attach =>
+        some (diag .illegal_await_expression f.js.span)
+      | _ => none) ++
+    bindArrow.map (diag .illegal_await_expression)
 
 /-! ## Runes (sec-runes-early-errors and the clauses of the runes) -/
 
@@ -544,7 +602,7 @@ def runeDiags (r : RefOcc) : List Diagnostic :=
 
 /-- The rune references of the component (in runes mode; sec-runes-legacy-mode). -/
 def runeRefs : List RefOcc :=
-  if x.runes then x.refs.filter (·.isRune x.syn x.opts x.c) else []
+  if x.runes then x.refs.filter (·.isRune x.syn x.st x.opts x.c) else []
 
 /-- Whether a rune reference is the callee of a call of the rune `rune` (`$props()` or
     `$props.id()`; props.early.duplicate, props.id.early.duplicate). -/
@@ -589,7 +647,7 @@ def checkProps : List Diagnostic :=
   if !x.runes then [] else
   let decls := x.instItems.flatMap (fun
     | .variableDecl _ ds _ _ => ds.filter (fun d =>
-        d.init.any (fun i => getRuneName x.syn (instanceScopeEnv x.c) i == some .props))
+        d.init.any (fun i => getRuneName x.syn (instanceScopeEnv x.st x.c) i == some .props))
     | _ => [])
   let perDecl := decls.map (fun (d : Declarator) =>
     match x.syn.shape d.pattern with
@@ -688,8 +746,182 @@ def isComponentLike (e : Element) : Bool :=
     ancestor that is a regular element, a component or `svelte:head` is `svelte:head`. -/
 def isTitleElement (anc : List Anc) (e : Element) : Bool :=
   e.form == .regular && e.name == "title" &&
-  (anc.find? (fun | .element f _ => f == .regular || f == .component || f == .special .head
-                  | _ => false)) == some (.element (.special .head) "svelte:head")
+  match anc.find? (fun | .element f _ _ => f == .regular || f == .component || f == .special .head
+                       | _ => false) with
+  | some (.element (.special .head) _ _) => true
+  | _ => false
+
+/-! ## Directives and Annex B (sec-annex-b-legacy) -/
+
+/-- Whether the component is a custom element: the `customElement` compile option, or a
+    `customElement` attribute of `<svelte:options>` (sec-custom-elements; host.early.placement,
+    legacy.slot.deprecated, legacy.slot.early.snippet-conflict). -/
+def isCustomElement : Bool :=
+  x.opts.customElement || x.c.options.any (fun e => e.attributes.any (fun
+    | .attribute a => a.name == "customElement" | _ => false))
+
+/-- The text of a value that consists of text chunks only (none for a boolean attribute or a value
+    with an expression): the concatenation of their data (sec-attributes-syntax). -/
+def valueText? : AttrValue → Option String
+  | .chunks _ cs =>
+    if cs.all (fun | .text .. => true | _ => false) then
+      some (String.join (cs.filterMap (fun | .text _ d _ => some d | _ => none)))
+    else none
+  | _ => none
+
+/-- The value of the attribute named `n` of a start tag, if any (sec-attributes-syntax). -/
+def attrValueOf (items : List AttrItem) (n : String) : Option AttrValue :=
+  items.findSome? (fun | .attribute a => if a.name == n then some a.value else none | _ => none)
+
+/-- A slot element (sec-slot-element, ClassifyElement step 4, sec-classifyelement): a `slot`
+    element that is not inside a regular element with an attribute named `shadowrootmode`
+    (legacy.slot.shadowroot). -/
+def isSlotElement (anc : List Anc) (e : Element) : Bool :=
+  e.form == .regular && e.name == "slot" &&
+  !anc.any (fun | .element .regular _ attrs => attrs.contains "shadowrootmode" | _ => false)
+
+/-- Whether an element is a component element: a component, `svelte:component` or `svelte:self`
+    (sec-slot-attribute). -/
+def isComponentForm (f : ElementForm) : Bool :=
+  f == .component || f == .special .component || f == .special .self
+
+/-- The modifiers of `on:` on a regular element or `svelte:element` (legacy.on.early.modifier). -/
+def eventModifiers : List String :=
+  ["preventDefault", "stopPropagation", "stopImmediatePropagation", "capture", "once", "passive",
+   "nonpassive", "self", "trusted"]
+
+/-- Whether the value of a directive is invalid (`directive_invalid_value`): for `bind:`, `on:`
+    and `let:`, a value that contains text, or a quoted value that is not exactly one expression
+    chunk (bind.early.text-value, legacy.on.early.value, legacy.let.early.value); for `class:`,
+    `use:`, `transition:`, `in:`, `out:` and `animate:`, a value that is not a single expression
+    (class.value.invalid, use.value.invalid, transition.value.invalid, animate.value.invalid).
+    A `style:` value may be text (sec-style-directive-syntax). -/
+def invalidDirectiveValue (d : Directive) : Bool :=
+  match d.value with
+  | none => false
+  | some v =>
+    match d.kind with
+    | .style => false
+    | .bind | .on | .let_ =>
+      valueHasText v || (match v with | .chunks q cs => q != .unquoted && cs.length != 1 | _ => false)
+    | _ => v.singleExpression?.isNone
+
+/-- The early errors of the directives of an element: `directive_missing_name` for a directive
+    with an empty name (bind.early.missing-name, class.name.missing, style.name.missing,
+    use.name.missing, transition.name.missing, animate.name.missing,
+    legacy.on.early.missing-name, legacy.let.early.missing-name), `directive_invalid_value`
+    (`invalidDirectiveValue`), and the modifiers of `on:` on a regular element or
+    `svelte:element` (legacy.on.early.modifier, legacy.on.early.passive). -/
+def directiveDiags (e : Element) : List Diagnostic :=
+  e.attributes.flatMap (fun
+    | .directive d =>
+      (if d.name.isEmpty then [diag .directive_missing_name d.span] else []) ++
+      (if invalidDirectiveValue d then [diag .directive_invalid_value d.span] else []) ++
+      (if d.kind == .on && isRegularLike e then
+        (if d.modifiers.any (fun m => !eventModifiers.contains m) then
+          [diag .event_handler_invalid_modifier d.span] else []) ++
+        (if d.modifiers.contains "passive" &&
+            (d.modifiers.contains "preventDefault" || d.modifiers.contains "nonpassive") then
+          [diag .event_handler_invalid_modifier_combination d.span] else [])
+       else [])
+    | _ => [])
+
+/-- Whether a direct child of a component element has a `slot` attribute with the text `t`, and
+    is not a slot element (sec-slot-attribute; the rules of sec-slot-attribute-early-errors do not
+    apply to slot elements, legacy.slot-attr.slot-element). -/
+def childSlotText (anc : List Anc) : Node → Option (String × Span)
+  | .element ch =>
+    if isSlotElement anc ch then none else
+    match attrValueOf ch.attributes "slot" with
+    | some v => (valueText? v).map (·, ch.span)
+    | none => none
+  | _ => none
+
+/-- The early errors and warnings of Annex B for one element `e` of the fragment `v`: slot elements
+    (legacy.slot.early.name, legacy.slot.early.name-default, legacy.slot.early.attribute,
+    legacy.slot.deprecated), `slot` attributes (legacy.slot-attr.early.static,
+    legacy.slot-attr.early.placement, legacy.slot-attr.early.duplicate,
+    legacy.slot-attr.early.default-duplicate), `svelte:fragment`
+    (legacy.fragment.early.placement, legacy.fragment.early.attribute), `let:` directives
+    (legacy.let.early.placement, snippet.props.let-conflict), `svelte:component`
+    (legacy.svelte-component.early.missing-this, legacy.svelte-component.early.invalid-this) and
+    `svelte:self` (legacy.svelte-self.early.placement). -/
+def legacyElementDiags (v : FragVisit) (ign : List String) (e : Element) : List Diagnostic :=
+  let sp := e.span
+  let slotEl := isSlotElement v.ancestors e
+  let slotElement := if !slotEl then [] else
+    (match attrValueOf e.attributes "name" with
+      | some val => match valueText? val with
+        | none => [diag .slot_element_invalid_name sp]
+        | some t => if t == "default" then [diag .slot_element_invalid_name_default sp] else []
+      | none => []) ++
+    (if e.attributes.any (fun | .attribute _ | .spread .. => false
+                              | .directive d => d.kind != .let_ | .attach .. => true) then
+      [diag .slot_element_invalid_attribute sp] else []) ++
+    (if x.runes && !x.isCustomElement then warn ign .slot_element_deprecated sp else [])
+  let parentForm := match v.kind with | .children f _ _ => some f | _ => none
+  let parentIsComponent := parentForm.any isComponentForm
+  let parentIsSnippet := v.kind == .snippetBody
+  let slotAttr := if slotEl then [] else
+    if !(e.form == .regular || e.form == .special .element || e.form == .component ||
+         e.form == .special .component || e.form == .special .self ||
+         e.form == .special .fragment) then [] else
+    match attrValueOf e.attributes "slot" with
+    | none => []
+    | some val =>
+      (if (parentIsComponent || parentIsSnippet) && (valueText? val).isNone then
+        [diag .slot_attribute_invalid sp] else []) ++
+      (if e.form == .component || parentIsSnippet then [] else
+        let isOwner (a : Anc) : Bool := match a with
+          | .element f n attrs => isComponentForm f || f == .special .element ||
+              (f == .regular && (n.contains '-' || attrs.contains "is"))
+          | _ => false
+        match v.ancestors.find? isOwner with
+        | none => [diag .slot_attribute_invalid_placement sp]
+        | some (.element f _ _) =>
+          let ownerIsParent := parentForm.isSome && (v.ancestors.head?.any isOwner)
+          if isComponentForm f && !ownerIsParent then [diag .slot_attribute_invalid_placement sp]
+          else []
+        | some _ => [])
+  let childAnc := Anc.element e.form e.name (attrNames e.attributes) :: v.ancestors
+  let children := if !isComponentForm e.form then [] else
+    let texts := e.children.filterMap (childSlotText childAnc)
+    let rec dups : List (String × Span) → List String → List Diagnostic
+      | [], _ => []
+      | (t, s) :: rest, seen =>
+        (if seen.contains t then [diag .slot_attribute_duplicate s] else []) ++ dups rest (t :: seen)
+    let otherDefault := e.children.any (fun
+      | .text t => !t.data.toList.all isJsWhitespace
+      | .element ch =>
+        !((ch.form == .regular && !isSlotElement childAnc ch || ch.form == .special .fragment) &&
+          (attrValueOf ch.attributes "slot").isSome)
+      | _ => true)
+    dups texts [] ++
+    (if texts.any (·.1 == "default") && otherDefault then [diag .slot_default_duplicate sp] else [])
+  let fragment := if e.form != .special .fragment then [] else
+    (if parentForm.any (fun f => f == .component || f == .special .component) then []
+     else [diag .svelte_fragment_invalid_placement sp]) ++
+    (if e.attributes.any (fun | .attribute _ => false | .directive d => d.kind != .let_ | _ => true)
+     then [diag .svelte_fragment_invalid_attribute sp] else [])
+  let hasLet := e.attributes.any (fun | .directive d => d.kind == .let_ | _ => false)
+  let letPlacement :=
+    if hasLet && (e.form == .special .window || e.form == .special .document ||
+        e.form == .special .body) then [diag .let_directive_invalid_placement sp] else []
+  let letSnippet :=
+    if isComponentForm e.form && hasLet && (attrValueOf e.attributes "slot").isNone &&
+        e.children.any (fun | .snippetBlock b => b.name.name == "children" | _ => false) then
+      [diag .let_directive_snippet_conflict sp] else []
+  let svelteComponent := if e.form != .special .component then [] else
+    match attrValueOf e.attributes "this" with
+    | none => [diag .svelte_component_missing_this sp]
+    | some val => if val.singleExpression?.isNone then [diag .svelte_component_invalid_this sp] else []
+  let svelteSelf :=
+    if e.form == .special .self && !v.ancestors.any (fun
+        | .block k => k == .if_ || k == .each || k == .snippet
+        | .element f _ _ => isComponentForm f) then
+      [diag .svelte_self_invalid_placement sp] else []
+  slotElement ++ slotAttr ++ children ++ fragment ++ letPlacement ++ letSnippet ++
+    svelteComponent ++ svelteSelf
 
 /-- The early errors and warnings of one element (sec-special-elements, sec-attributes,
     sec-event-attributes, sec-component-elements, sec-transition-directive, sec-animate-directive,
@@ -719,8 +951,10 @@ def elementDiags (v : FragVisit) (ign : List String) (e : Element) : List Diagno
         [diag .svelte_boundary_invalid_attribute_value sp] else [])
     | .special .element =>
       match attrs.find? (·.name == "this") with
-      | some a => if a.value.singleExpression?.isNone then [diag .svelte_element_invalid_this sp] else []
-      | none => []
+      | some a => match a.value with
+        | .boolean => [diag .svelte_element_missing_this sp]
+        | v => if v.singleExpression?.isNone then [diag .svelte_element_invalid_this sp] else []
+      | none => [diag .svelte_element_missing_this sp]
     | .special .component => if x.runes then warn ign .svelte_component_deprecated sp else []
     | .special .self => if x.runes then warn ign .svelte_self_deprecated sp else []
     | _ => []
@@ -810,7 +1044,7 @@ def elementDiags (v : FragVisit) (ign : List String) (e : Element) : List Diagno
        else [])
     else []
   special ++ placement ++ title ++ compDirs ++ styleMods ++ trans ++ attrRules ++ attach ++
-    onDeprecated ++ textarea ++ snippets
+    onDeprecated ++ textarea ++ snippets ++ directiveDiags e ++ x.legacyElementDiags v ign e
 
 /-- Whether white space follows the `{` at the start of a span of the source text
     (block_unexpected_character, sec-blocks-syntax). -/
@@ -883,6 +1117,106 @@ def checkComponentWide : List Diagnostic :=
 def checkTemplate : List Diagnostic :=
   x.visits.flatMap x.fragmentDiags ++ x.checkComponentWide
 
+/-! ## Attribute names and `<svelte:options>` (sec-attributes-early-errors, sec-svelte-options) -/
+
+/-- What an item of a start tag is compared as, for attr.duplicate: an attribute or a `bind:`
+    directive (class 0), a `class:` directive (class 1) or a `style:` directive (class 2), with
+    its name; an attribute or binding named `this`, spread attributes, attachments and the other
+    directives are not compared (attr.duplicate, bind.early.duplicate, style.duplicate,
+    component.attr.duplicate). -/
+def attrKey : AttrItem → Option (Nat × String × Span)
+  | .attribute a => if a.name == "this" then none else some (0, a.name, a.span)
+  | .directive d =>
+    match d.kind with
+    | .bind => if d.name == "this" then none else some (0, d.name, d.span)
+    | .class_ => some (1, d.name, d.span)
+    | .style => some (2, d.name, d.span)
+    | _ => none
+  | _ => none
+
+/-- The spans of the keys of `ks` that an earlier key of `ks` equals (the class and the name,
+    compared case-sensitively). -/
+def laterDuplicates (ks : List (Nat × String × Span)) : List Span :=
+  (laterDups (fun a b => a.1 == b.1 && a.2.1 == b.2.1) [] ks).map (·.2.2)
+
+/-- attr.duplicate, bind.early.duplicate, style.duplicate, component.attr.duplicate (every
+    element of the template and the `<svelte:options>` elements), and
+    source.static-attribute.duplicate (the top-level `script` and `style` elements):
+    `attribute_duplicate` at the later of two attributes with the same name. -/
+def checkAttributeDuplicates : List Diagnostic :=
+  let elems := x.visits.flatMap (fun v => v.nodes.filterMap (fun
+    | .element e => some e
+    | _ => none)) ++ x.c.options
+  (elems.flatMap (fun e => laterDuplicates (e.attributes.filterMap attrKey))).map
+    (diag .attribute_duplicate) ++
+  ((x.c.scripts.map (·.attributes) ++ x.c.styles.map (·.attributes)).flatMap (fun as =>
+    laterDuplicates (as.map (fun a => (0, a.name, a.span))))).map (diag .attribute_duplicate)
+
+/-- The value of StaticOptionValue (sec-staticoptionvalue): `true` for a boolean attribute or an
+    empty value, the data of a single text, the value of a single literal expression, and
+    `null` (here `none`) otherwise; a literal other than a string or a Boolean is `other`. -/
+inductive OptionValue where
+  | bool (b : Bool)
+  | str (s : String)
+  | nullLit
+  | other
+  | none
+deriving BEq
+
+/-- StaticOptionValue(attribute) (sec-staticoptionvalue). -/
+def staticOptionValue (v : AttrValue) : OptionValue :=
+  match v.chunkList with
+  | [] => .bool true
+  | [.text _ d _] => .str d
+  | [.expression e _] =>
+    match x.syn.shape e with
+    | .literal (.string s) => .str s
+    | .literal (.boolean b) => .bool b
+    | .literal .null => .nullLit
+    | .literal _ => .other
+    | _ => .none
+  | _ => .none
+
+/-- options.element.boolean, options.element.namespace-value, options.element.css-value and
+    options.element.custom-renderer-value: whether the value of the option attribute `a` is
+    invalid. -/
+def invalidOptionValue (a : Attribute) : Bool :=
+  let v := x.staticOptionValue a.value
+  if ["runes", "immutable", "accessors", "preserveWhitespace"].contains a.name then
+    !(match v with | .bool _ => true | _ => false)
+  else if a.name == "namespace" then
+    !(match v with
+      | .str s => ["html", "svg", "mathml", "http://www.w3.org/2000/svg",
+          "http://www.w3.org/1998/Math/MathML"].contains s
+      | _ => false)
+  else if a.name == "css" then v != .str "injected"
+  else if a.name == "customRenderer" then
+    match a.value with
+    | .boolean => true
+    | v => match v.chunkList with
+      | [.text ..] => false
+      | [.expression e _] =>
+        !(match x.syn.shape e with | .literal (.string _) | .literal .null => true | _ => false)
+      | _ => true
+  else false
+
+/-- options.element.attribute-kind (`svelte_options_invalid_attribute`),
+    options.element.unknown-attribute, options.element.tag and the rules for the values
+    (`invalidOptionValue`), for the `<svelte:options>` elements of the component. The value of a
+    `customElement` attribute (sec-svelte-options-custom-element) and the `customRenderer` compile
+    option (options.element.custom-renderer-disabled) are not modelled. -/
+def checkOptionsElement : List Diagnostic :=
+  x.c.options.flatMap (fun e => e.attributes.flatMap (fun
+    | .attribute a =>
+      if !["runes", "namespace", "css", "customElement", "customRenderer", "immutable",
+          "accessors", "preserveWhitespace", "tag"].contains a.name then
+        [diag .svelte_options_unknown_attribute a.span]
+      else if a.name == "tag" then [diag .svelte_options_deprecated_tag a.span]
+      else if x.invalidOptionValue a then [diag .svelte_options_invalid_attribute_value a.span]
+      else []
+    | .spread _ sp | .attach _ sp => [diag .svelte_options_invalid_attribute sp]
+    | .directive d => [diag .svelte_options_invalid_attribute d.span]))
+
 /-! ## Warnings of the scripts and of `<svelte:options>` -/
 
 /-- source.script.unknown-attribute, source.script.context-deprecated,
@@ -911,7 +1245,7 @@ def checkNonReactive : List Diagnostic :=
   if !x.runes then [] else
   let exportedNames := x.instItems.flatMap (fun
     | .exportNamed specs none _ => specs.map (·.localName) | _ => [])
-  let cands := ((instanceFrame x.c).bindings ++
+  let cands := ((instanceFrame x.st x.c).bindings ++
       (x.modItems.flatMap (itemBindings .module))).filter (fun b =>
     (b.form == .let_ || b.form == .var_) && (bindingRune x.syn x.c b).isNone)
   cands.filterMap (fun b =>
@@ -919,22 +1253,163 @@ def checkNonReactive : List Diagnostic :=
     let inTemplate := x.refs.any (fun r =>
       r.occ.place == .template && r.ref.depth == 0 && r.binding.any (sameBinding b) &&
       !(match r.occ.role with
-        | .directive .bind "this" => !r.occ.ancestors.any (· == .block false)
+        | .directive .bind "this" =>
+          !r.occ.ancestors.any (fun | .block k => k != .snippet | _ => false)
         | _ => false))
     if reassigned && inTemplate then some (diag .non_reactive_update b.span) else none)
 
+/-! ## Reactive statements, props and slots of legacy mode (sec-annex-b-legacy) -/
+
+/-- The reactive statements: the statements labelled `$` at the top level of the instance script
+    (sec-legacy-reactive-declarations), as the fragments of the whole statements. -/
+def reactiveStatements : List Js :=
+  x.instItems.filterMap (fun | .labeled "$" _ code => some code | _ => none)
+
+/-- The references of a statement of the instance script (sec-identifier-resolution). -/
+def stmtRefs (code : Js) : List RefOcc :=
+  x.refs.filter (fun r => r.occ.place == .instanceScript && r.occ.js == code)
+
+/-- The dependencies of a reactive statement (sec-legacy-reactive-dependencies), by name: the
+    references anywhere in it that resolve to a binding of the component (or are store
+    subscriptions, sec-store-subscriptions), except those that are only the target of an `=`
+    assignment (`RefSite.eqTarget`). -/
+def dependencies (code : Js) : List String :=
+  (((x.stmtRefs code).filter (fun r => (r.binding.isSome || r.isDollar) &&
+    !(x.st.site r.ref.span).eqTarget)).map (·.name)).eraseDups
+
+/-- The assignments of a reactive statement (sec-legacy-reactive-dependencies), by name: the
+    bindings that are targets of its assignment expressions and update expressions anywhere in it,
+    including inside nested functions (`JsStatic.assignTargets`). A target that is a free
+    reference of the statement counts when it resolves to a binding of the component or is a
+    store subscription (not a global); a target that is not a free reference resolves to a
+    binding declared inside the statement, which counts by its name (the NOTE of
+    sec-orderreactivestatements: `$: { const f = () => { let x; x = 5; }; }` assigns `x`). -/
+def assignments (code : Js) : List String :=
+  (((x.st.assignTargets code).filter (fun i =>
+    match (x.stmtRefs code).find? (fun r => r.ref.span == i.span) with
+    | some r => r.binding.isSome || r.isDollar
+    | none => true)).map (·.name)).eraseDups
+
+/-- The edges of OrderReactiveStatements step 2 (sec-orderreactivestatements): for each reactive
+    statement, each of its assignments `a` and each of its dependencies `d` that is not one of its
+    assignments, the pair `(a, d)`. -/
+def reactiveEdges : Graph.Edges :=
+  x.reactiveStatements.flatMap (fun code =>
+    let as := x.assignments code
+    let ds := (x.dependencies code).filter (fun d => !as.contains d)
+    as.flatMap (fun a => ds.map (a, ·)))
+
+/-- legacy.slot.early.snippet-conflict (`slot_snippet_conflict`, in both modes), and in legacy
+    mode: legacy.reactive.cycle (`reactive_declaration_cycle`, OrderReactiveStatements step 3,
+    decided by `Graph.hasCycle`), legacy.reactive.invalid-placement (a statement labelled `$` in a
+    fragment of the template or in a nested position of a script, and at the top level of the
+    module script), legacy.reactive.module-dependency, and legacy.props.unused
+    (`export_let_unused`, for the declared props of sec-legacy-props-declarations items 1 and 2). -/
+def checkLegacy : List Diagnostic :=
+  let renders := x.visits.flatMap (fun v => v.nodes.filterMap (fun
+    | .renderTag t => some t.span | _ => none))
+  let dollarSlots := x.refs.any (fun r => r.name == "$$slots" && r.binding.isNone)
+  let slotElements := x.visits.any (fun v => v.nodes.any (fun
+    | .element e => isSlotElement v.ancestors e | _ => false))
+  let slotConflict :=
+    if !renders.isEmpty && (dollarSlots || (!x.isCustomElement && slotElements)) then
+      (renders.take 1).map (diag .slot_snippet_conflict) else []
+  if x.runes then slotConflict else
+  let cycle := if Graph.hasCycle x.reactiveEdges then
+      (x.reactiveStatements.take 1).map (fun c => diag .reactive_declaration_cycle c.span) else []
+  let placement := ((x.frags.flatMap (fun f => x.st.dollarLabels f.js)) ++
+    x.modItems.filterMap (fun | .labeled "$" _ code => some code.span | _ => none)).map
+    (diag .reactive_declaration_invalid_placement)
+  let moduleDep := x.reactiveStatements.flatMap (fun code => (x.stmtRefs code).filterMap (fun r =>
+    match r.binding with
+    | some b => if b.scope == .module && x.reassigned b then
+        some (diag .reactive_declaration_module_script_dependency r.ref.span) else none
+    | none => none))
+  let exportSpans := x.instItems.filterMap (fun | .exportNamed _ none code => some code.span | _ => none)
+  let declared := declaredInstanceBindings x.c
+  let props := x.instItems.flatMap (fun it => match it with
+    | .variableDecl k _ true _ => if k == .const_ then [] else itemBindings .instance it
+    | .exportNamed specs none _ => specs.filterMap (fun sp =>
+        declared.find? (fun b => b.name == sp.localName && (b.form == .let_ || b.form == .var_)))
+    | _ => [])
+  let unused := props.filterMap (fun b =>
+    let used := x.refs.any (fun r => (r.binding.any (sameBinding b) &&
+        !exportSpans.any (·.contains r.ref.span)) || r.name == "$" ++ b.name)
+    if used then none else some (diag .export_let_unused b.span))
+  slotConflict ++ cycle ++ placement ++ moduleDep ++ unused
+
+/-! ## `svelte-ignore` comments of the scripts (markup.ignore.script, sec-scriptignorecomment) -/
+
+/-- The warnings that the compiler emits while parsing, which `svelte-ignore` comments do not
+    suppress (markup.ignore.parse-warnings). -/
+def parseWarning (c : Code) : Bool :=
+  c == .svelte_element_invalid_this || c == .script_unknown_attribute
+
+/-- The codes that `svelte-ignore` comments of JavaScript suppress for a diagnostic at `sp`: those
+    of the comments that precede the node or an enclosing node (markup.ignore.script,
+    `JsStatic.ignores`), and, inside the content of a top-level script, those of the comment that
+    ScriptIgnoreComment of the script returns (source.script.svelte-ignore,
+    markup.ignore.script-element). -/
+def scriptIgnoreCodes (sp : Span) : List String :=
+  let codes (data : String) := if isIgnoreComment data then ignoreCodes x.runes data else []
+  (x.st.ignores sp).flatMap codes ++
+  (x.c.scripts.filter (fun s => s.content.span.contains sp)).flatMap (fun s =>
+    (scriptIgnoreComment x.c s).elim [] codes)
+
+/-- Whether a diagnostic is a warning that a `svelte-ignore` comment of JavaScript suppresses
+    (`scriptIgnoreCodes`); errors and parse warnings are never suppressed. -/
+def suppressed (d : Diagnostic) : Bool :=
+  d.severity == .warning && !parseWarning d.code && (x.scriptIgnoreCodes d.span).contains d.code.name
+
+/-- The diagnostics for the name of a class expression at the reference `r`, given the
+    diagnostics `ds` of the rules for a context whose references include it: the errors of `ds`
+    at its span, or `dollar_prefix_invalid` if there are none (scope.dollar.class-expression). -/
+def classNameDiags (ds : List Diagnostic) (r : RefOcc) : List Diagnostic :=
+  let es := ds.filter (fun d => d.severity == .error && decide (d.span = r.ref.span))
+  if es.isEmpty then [diag .dollar_prefix_invalid r.ref.span] else es
+
+/-- The diagnostics of the groups of rules, in their order: scopes, stores, mode, imports and
+    exports, await, runes, assignments and bindings, the template, the warnings, and the rules of
+    Annex B (sec-diagnostic-codes). -/
+def base : List Diagnostic :=
+  x.checkDuplicates ++ x.checkDollarNames ++ x.checkGlobalRefs ++ x.checkArguments ++
+  x.checkStores ++ x.checkDollarSnippets ++ x.checkImportsExports ++ x.checkMode ++ x.checkBinds ++
+  x.checkAwait ++ x.checkRunes ++ x.checkProps ++ x.checkAssignments ++ x.checkTemplate ++
+  x.checkScriptWarnings ++ x.checkNonReactive ++ x.checkLegacy ++ x.checkAttributeDuplicates ++
+  x.checkOptionsElement
+
+/-- The mode of the component with the additional reference `r` (DetermineComponentMode,
+    sec-determinecomponentmode): the `runes` option if there is one, and otherwise runes mode
+    when the component is in runes mode or `r` is a free rune reference (sec-freerunereference). -/
+def modeWith (r : RefOcc) : Mode :=
+  match effectiveRunes x.syn x.opts x.c with
+  | some true => .runes
+  | some false => .legacy
+  | none => if x.mode == .runes || r.isFreeRune x.syn x.st x.c then .runes else .legacy
+
+/-- The component with the additional reference `r` and the mode that it determines
+    (scope.dollar.class-expression: "a reference with that name at that position"). -/
+def withRef (r : RefOcc) : Ctx := { x with refs := x.refs ++ [r], mode := x.modeWith r }
+
+/-- scope.dollar.class-expression, in a component: the name of a class expression that starts
+    with `$` and does not resolve from the scope that contains it (`classRefs`) gets the errors
+    that the rules give to a reference with that name at that position: the errors of `base`
+    at its span, for the component with that one additional reference (whose mode
+    DetermineComponentMode decides with the reference, `modeWith`); if there are none, the code
+    is `dollar_prefix_invalid`. -/
+def checkClassNames : List Diagnostic :=
+  x.classRefs.flatMap (fun r => classNameDiags (x.withRef r).base r)
+
 end Ctx
 
-/-- The diagnostics of a component (sec-diagnostic-codes), in the order of the groups of rules:
-    scopes, stores, mode, imports and exports, await, runes, assignments and bindings, the
-    template, and the warnings. Every condition is decided by a terminating function of the
-    abstract syntax and of the answers of the oracles. -/
+/-- The diagnostics of a component (sec-diagnostic-codes): those of the groups of rules
+    (`Ctx.base`) and of the names of class expressions (`Ctx.checkClassNames`), without the
+    warnings that `svelte-ignore` comments of JavaScript suppress (`Ctx.suppressed`). Every
+    condition is decided by a terminating function of the abstract syntax and of the answers of
+    the oracles. -/
 def check (syn : JsSyntax) (st : JsStatic) (o : CheckOptions) (c : Component) : List Diagnostic :=
   let x := mkCtx syn st o c
-  x.checkDuplicates ++ x.checkDollarNames ++ x.checkGlobalRefs ++ x.checkArguments ++
-  x.checkStores ++ x.checkDollarSnippets ++ x.checkImportsExports ++ x.checkMode ++ x.checkBinds ++ x.checkAwait ++
-  x.checkRunes ++ x.checkProps ++ x.checkAssignments ++ x.checkTemplate ++
-  x.checkScriptWarnings ++ x.checkNonReactive
+  (x.base ++ x.checkClassNames).filter (!x.suppressed ·)
 
 /-- The compile errors of `check` (sec-diagnostic-codes-compile-errors). -/
 def errors (ds : List Diagnostic) : List Diagnostic := ds.filter (·.severity == .error)

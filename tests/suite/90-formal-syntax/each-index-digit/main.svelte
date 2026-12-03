@@ -1,0 +1,1 @@
+{#each [1] as x, 2}{x}{/each}

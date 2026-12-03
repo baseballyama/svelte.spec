@@ -3,6 +3,7 @@
 	let restore = $state(false);
 
 	function send(node) {
+		console.log('send');
 		return () => {
 			console.log('deferred');
 			return { duration: 100, css: (t) => `opacity: ${t}` };

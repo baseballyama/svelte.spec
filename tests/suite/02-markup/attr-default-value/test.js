@@ -2,9 +2,8 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ["attr.runtime.default-value"],
-	description: "defaultValue sets the default without changing the current value",
+	description: "defaultValue sets the default without changing the current value given by a text-only value attribute, on the client and after hydration of the server output (which has value=\"v\")",
 	kind: "runtime",
-	modes: ["client"],
 	compileOptions: {"runes":true},
 	test: ({ target, assert, flushSync }) => {
 		const [button] = target.querySelectorAll('button');

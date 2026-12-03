@@ -18,17 +18,25 @@ export default defineTest({
 			assert.htmlEqual(d.innerHTML, '<p>failed T bad</p><button>reset</button>');
 			const p = d.querySelector('p');
 			let calls = 0;
+			const resets = {};
 			const exports = hydrate(Child, {
 				target: d,
 				props: {
 					check: () => {
 						calls++;
 						return 'ok';
+					},
+					record: (who, reset) => {
+						resets[who] = reset;
 					}
 				}
 			});
 			assert.deepEqual(logs, []);
+			assert.equal(typeof resets.failed, 'function');
 			await Promise.resolve();
+			// onerror has been called in a microtask, without a flush
+			assert.deepEqual(logs, [['onerror', 'T bad', 'string', false, 'function']]);
+			assert.equal(resets.onerror, resets.failed, 'onerror receives the reset function of the failed snippet');
 			flushSync();
 			assert.htmlEqual(d.innerHTML, '<p>failed T bad</p><button>reset</button>');
 			assert.equal(d.querySelector('p'), p);

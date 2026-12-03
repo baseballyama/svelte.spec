@@ -5,7 +5,7 @@
 		try {
 			console.log('value ' + d);
 		} catch (e) {
-			console.log(e.message.split('\n')[0]);
+			console.log('threw ' + (e instanceof Error));
 		}
 	}
 </script>

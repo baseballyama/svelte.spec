@@ -1,0 +1,2 @@
+const a = {};
+with (a) {}

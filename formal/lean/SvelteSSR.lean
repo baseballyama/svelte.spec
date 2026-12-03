@@ -3,10 +3,13 @@
   and hydration (chapter 18), with the subcommands `ssr` and `hydrate` of `svelte-model`.
   See spec/93-annex-d-formal/07-ssr.md (sec-annex-d-ssr).
 
-  Files: `Basic` (DOM, names), `Serialize` (HTML serialization), `Parse` (the HTML parsing
-  model), `RoundTrip` (parse ∘ serialize = id, escaping safety), `Template` (template subset,
-  oracle, evaluation, server and client trees), `Hydrate` (hydration), `Theorems` (main
-  theorems), `Exe` (the commands), `Examples` (build-time checks), `Axioms` (axiom audit).
+  Files: `Basic` (DOM nodes, names, namespaces), `Serialize` (HTML serialization), `Parse` (the
+  HTML parsing model, with SVG and MathML), `RoundTrip` (parse ∘ serialize = id), `Server`
+  (server rendering of the core language of SvelteRender, markers, body and head),
+  `ServerProofs` (the server output is the client's DOM), `Hydrate` (hydration over instances of
+  SvelteRender), `HydrateProofs` (hydration adopts the server output), `Theorems` (end to end,
+  updates after hydration, repairs), `Exe` (the commands), `Examples` (build-time checks),
+  `Axioms` (axiom audit).
 -/
 import SvelteCore
 import SvelteSSR.Exe
@@ -17,6 +20,6 @@ namespace SvelteSSR
 
 /-- The subcommands of `svelte-model` that this library provides
     (sec-annex-d-core-executable): `ssr` and `hydrate` (sec-annex-d-ssr-executable). -/
-def commands : List SvelteCore.Command := ssrCommands
+def commands : List SvelteCore.Command := Cmd.ssrCommands
 
 end SvelteSSR

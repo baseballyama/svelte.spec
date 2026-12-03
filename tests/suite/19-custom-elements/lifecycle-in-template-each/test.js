@@ -2,9 +2,9 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ['ce.lifecycle.move', 'ce.lifecycle.destroy', 'ce.data.svelte-element'],
-	description: 'Hosts rendered by a keyed each block keep their instances (and internal state) when the block moves them, and destroy them when their item is removed (client only: the server renders no custom element)',
+	description: 'Hosts rendered by a keyed each block keep their instances (and internal state) when the block moves them, and destroy them when their item is removed (no server mode: hosted instances exist only on the client)',
 	kind: 'runtime',
-	modes: ['client'],
+	modes: ['client', 'hydrate'],
 
 	async test({ assert, target, logs, flushSync }) {
 		await Promise.resolve();

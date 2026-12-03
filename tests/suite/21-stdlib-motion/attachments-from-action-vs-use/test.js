@@ -1,19 +1,20 @@
 import { defineTest } from '#harness';
 
-const EPS = 1e-9;
-/** Number comparison with the rounding tolerance of the chapter conventions. */
-function close(assert, actual, expected, message = '') {
-	if (Number.isNaN(expected)) return assert.ok(Number.isNaN(actual), message + ': expected NaN, got ' + actual);
-	assert.equal(typeof actual, 'number', message + ': not a number: ' + actual);
-	assert.ok(
-		Math.abs(actual - expected) <= EPS * Math.max(1, Math.abs(expected)),
-		message + ': ' + actual + ' is not ' + expected
-	);
+/**
+ * Checks that `logs` is `expected` followed by `last` in any order: the relative order of the
+ * update of a use: directive and of an action applied with fromAction within one flush is not
+ * specified (the order of re-evaluation of a use: parameter and of render effects is
+ * implementation-defined, Annex E).
+ */
+function endsWithUnordered(assert, logs, expected, last) {
+	assert.deepEqual(logs.slice(0, expected.length), expected);
+	const key = (e) => JSON.stringify(e);
+	assert.deepEqual(logs.slice(expected.length).map(key).sort(), last.map(key).sort());
 }
-/** Parses CSS text into [property, value] pairs, normalizing insignificant white space. */
+
 export default defineTest({
 	spec: ["lib.attachments.from-action.call","lib.attachments.from-action.update","lib.attachments.from-action.destroy"],
-	description: "An action applied with fromAction is created, updated and destroyed at the same points as the same action applied with use: (ported from runtime-runes/attachment-from-action)",
+	description: "An action applied with fromAction is created, updated and destroyed at the same points as (updates compared without regard to their relative order) the same action applied with use: (ported from runtime-runes/attachment-from-action)",
 	html: '<button data-kind="action"></button><button data-kind="attachment"></button><button></button>',
 	kind: "runtime",
 	test({ assert, target, logs, flushSync }) {
@@ -27,8 +28,9 @@ export default defineTest({
 		assert.deepEqual(logs, expected);
 		btn3.click();
 		flushSync();
-		expected.push(['update', 1, 'action'], ['update', 1, 'attachment']);
-		assert.deepEqual(logs, expected);
+		const updates = [['update', 1, 'action'], ['update', 1, 'attachment']];
+		endsWithUnordered(assert, logs, expected, updates);
+		expected.push(...logs.slice(expected.length));
 		btn.click();
 		btn2.click();
 		flushSync();

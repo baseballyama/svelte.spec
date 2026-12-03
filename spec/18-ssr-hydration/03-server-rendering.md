@@ -70,7 +70,7 @@ During server rendering:
 - bindings contribute the current value of the bound expression to the HTML of the element where the binding has a server rendering, and nothing otherwise ([[ref:sec-bind-server]]);
 - the scheduling functions of `svelte` have trivial behavior ([[ref:sec-reactivity-server]]).
 
-- [[req:ssr.single-pass]] Each expression tag, attribute value and block expression of a template MUST be evaluated at most once per rendering of the template that contains it, in document order, and the HTML produced for it MUST NOT change when state is changed afterwards. The only case in which a template is rendered more than once is [[ref:sec-server-bind-rerender]].
+- [[req:ssr.single-pass]] Each expression tag, attribute value (of an element or of a component element, however often the child reads the prop), spread attribute (of an element or of a component element), `class:` and `style:` directive value, `{@html}` expression, argument of a `{@render}` tag (however often the snippet reads its parameter), `this` expression of `svelte:element`, `{@const}` expression (however often it is read) and block expression of a template MUST be evaluated at most once per rendering of the template that contains it, in document order, and the HTML produced for it MUST NOT change when state (including `$state` variables, deeply reactive state and the dependencies of `$derived` values) is changed afterwards. The expressions of a branch that is not rendered, and the conditions of an `{#if}` block that follow its first true condition, MUST NOT be evaluated. The only case in which a template is rendered more than once is [[ref:sec-server-bind-rerender]].
 
 ### Component bindings {#sec-server-bind-rerender}
 

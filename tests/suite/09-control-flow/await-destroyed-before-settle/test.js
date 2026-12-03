@@ -4,7 +4,6 @@ export default defineTest({
 	spec: ['await.destroyed', 'await.fulfilled', 'await.rejected'],
 	description: 'A promise that settles while its block exists renders the then or catch branch; one that settles after the block has been removed renders nothing (svelte test await-pending-destroy)',
 	kind: 'runtime',
-	modes: ['client', 'hydrate'],
 	html: '<button>new</button><button>remove</button><button>resolve</button><button>reject</button>',
 
 	async test({ target, assert, flushSync, logs }) {

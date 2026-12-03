@@ -14,13 +14,23 @@ export default defineTest({
 			['print', 'print'],
 			['all', 'all'],
 			['not print', 'not print'],
+			['not monochrome', 'not monochrome'],
+			['color and monochrome', 'color and monochrome'],
+			['color or monochrome', 'color or monochrome'],
+			['only', 'only'],
+			['notprint', '(notprint)'],
+			['color, not', 'color, not'],
 			['only screen', 'only screen'],
 			['random,screen', 'random,screen'],
 			['prefers-color-scheme: dark', '(prefers-color-scheme: dark)'],
 			['Screen', '(Screen)'],
 			['screens', '(screens)'],
 			['()', '(())'],
-			['(\n)', '((\n))']
+			['(\n)', '((\n))'],
+			['(max-width: 599px), (min-width: 900px)', '(max-width: 599px), (min-width: 900px)'],
+			['screen,print', 'screen,print'],
+			['screen,      print', 'screen,      print'],
+			['screen,      random', 'screen,      random']
 		];
 		for (const [input, expected] of cases) {
 			new m.MediaQuery(input);

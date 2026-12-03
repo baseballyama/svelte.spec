@@ -4,4 +4,4 @@
 	let { obj, flag = true, fn } = $props();
 </script>
 
-<p>{obj?.a} {flag} {typeof fn}</p>
+<p>{obj?.a} {typeof flag} {flag} {typeof fn}</p>

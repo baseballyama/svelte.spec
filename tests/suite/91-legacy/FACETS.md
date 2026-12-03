@@ -7,6 +7,7 @@ Facets: **basic** (positive case), **boundary** (edge inputs), **negative** (err
 Conventions used below:
 
 - A runtime test without a `modes` restriction runs in client, server and hydrate mode; "C/S/H" marks such tests. "C/H" means client and hydrate only.
+- Tests that run in hydrate mode with a bound `input` (`bind:value`) never put that input in compared HTML (`html`, `htmlEqual` of a region containing it): the time at which the server-rendered `value` attribute is removed after hydration is implementation-defined (Annex E, bind.hydrate.remove-defaults). They check `input.value` and the surrounding text instead, and keep the server HTML in `ssrHtml`.
 - Production mode is the default of every test; the `dev-*` tests repeat the main behaviors of each clause in development mode.
 - Compile-time rules (early errors and warnings) are independent of client/server/hydrate and dev/prod: the harness compiles compile-kind tests once with `generate: 'client'`. For them "modes" lists only runes/legacy where the rule depends on the mode.
 - `experimental.async` changes the behavior of this annex only for `createClassComponent` and the static `render` of `asClassComponent`; elsewhere it is "n/a: legacy components are not affected by async mode". Client-side tests compiled with `experimental.async` are avoided because async mode is a process-wide flag of the reference runtime that would leak into later tests of the same worker.
@@ -21,6 +22,7 @@ Conventions used below:
 - interaction: state-assignment-in-each-handler (each + if), state-assignment-in-script-function (loop in a script function)
 - dynamic: state-assignment, state-assignment-timing (applied at the next flush / tick, not synchronously)
 - branches: n/a: LegacyAssign has a single observable step
+- boundary (wave 2): state-assignment-shadowed-in-script-function (shadowing loop in a nested function of a script function)
 
 ### legacy.state.classification
 - basic: state-not-referenced-not-reactive (C)
@@ -53,6 +55,7 @@ Conventions used below:
 - modes: C/S/H; dev: dev-state-and-reactive
 - interaction: reactive-mutation-dependency (reactive statements), 14-element-directives/style-legacy-mutation, 14-element-directives/use-legacy-mutation
 - dynamic: all of the above
+- branches (wave 2): state-mutation-as-expression-value (LegacyMutate step 4: the value of the assignment / update expression is returned, also inside an `if` condition)
 
 ### legacy.state.equality
 - basic: state-safe-equals (C/H)
@@ -82,12 +85,14 @@ Conventions used below:
 - interaction: state-each-item-assign-keyed (keyed each), state-each-item-assign-index (with an index), state-each-item-bind, state-each-item-transitive-bind (`bind:`)
 - dynamic: all of the above
 - branches: LegacyEachItemAssign step 1 (identifier) state-each-item-assign; step 2 (destructured) state-each-item-assign-destructured; step 3 state-each-item-invalidates
+- interaction (wave 2): state-each-item-bind-sibling-each, reactive-each-bind-const-collection (reactive statement depending on the collection)
 
 ### legacy.state.each-item
 - basic: state-each-item-invalidates
 - interaction: state-each-item-shadow-bind, state-each-item-transitive
 - modes: C/S/H
 - dynamic: all of the above
+- interaction (wave 2): state-each-item-bind-sibling-each (bind: on an item updates a sibling each block over the same const collection)
 
 ### legacy.state.each-item-transitive
 - basic: state-each-item-transitive
@@ -114,6 +119,8 @@ Conventions used below:
 - interaction: marked-template-prop-deep (props read recursively)
 - modes: C/S/H, C/H
 - dynamic: all
+- boundary (wave 3): the `this` expression of svelte:component and svelte:element, whether state read only inside a called function is a dependency: n/a, implementation-defined (Annex E; the reference tracks it as in runes mode, Svelte 4 did not)
+- exception, MUST half (wave 4): svelte-component-expression-coarse (svelte:component: re-evaluated on a static dependency change, not on unrelated state; C/S/H), svelte-element-this-coarse (svelte:element: the same; C/S/H)
 
 ### legacy.template.unmarked
 - basic: unmarked-template-call-fine
@@ -125,6 +132,7 @@ Conventions used below:
 - boundary: immutable-each-mutation (mutation of an array element), immutable-implicit-reactive (implicitly declared reactive binding)
 - negative: immutable-svelte-options-false (the attribute `false` overrides the option)
 - modes: C/H: observable only through updates; legacy only (runes components behave as immutable: n/a)
+- dynamic (wave 2): immutable-mutation-then-reassign (mutation ignored, a later reassignment shows the mutated value)
 
 ### legacy.immutable.svelte-options
 - basic: immutable-svelte-options
@@ -163,6 +171,7 @@ Conventions used below:
 - boundary: reactive-implicit-destructuring (object), reactive-implicit-array-destructuring (holes, defaults, rest), reactive-implicit-store-destructured (undefined parts), reactive-implicit-self-dependency
 - negative: reactive-implicit-member-not-declared (member target), reactive-implicit-not-if-declared (assignment inside `if`), reactive-implicit-store-assignment (`$store` is not declared), reactive-block-local-not-implicit
 - modes: C/S/H
+- interaction (wave 2): reactive-implicit-read-by-handler (read by a script function called from an event handler, before and after an update)
 
 ### legacy.reactive.dependencies
 - basic: reactive-indirect-dependency
@@ -170,6 +179,7 @@ Conventions used below:
 - negative: reactive-assignment-target-not-dependency, reactive-computed-key-not-dependency, reactive-function-not-tracked, reactive-no-dependencies
 - interaction: state-import-mutation-reactive (import dependency)
 - modes: C/S/H, C/H
+- interaction (wave 2): reactive-each-bind-const-collection (const collection invalidated through bind: on an item)
 
 ### legacy.reactive.store
 - basic: reactive-store-dependency
@@ -179,16 +189,19 @@ Conventions used below:
 ### legacy.reactive.props
 - basic: props-reactive-statement
 - interaction: reactive-prop-overwritten (accessor overrides the prop assigned by a statement)
+- interaction (wave 2): reactive-store-set-in-statement
 
 ### legacy.reactive.dollar-props
 - basic: reactive-dollar-props (C), reactive-dollar-props-hydrate (C/S/H, also `$$restProps`)
 - negative: dollar-props-reactive-per-instance (changes of another instance's props do not re-run)
+- interaction (wave 2): rest-props-reactive-and-spread (`$$restProps` with keys added by a spread)
 
 ### legacy.reactive.topological
 - basic: reactive-topological
 - boundary: reactive-declaration-order-independent, reactive-order-by-name, reactive-no-cycle-separate-bindings (diamond)
 - interaction: reactive-mutual-via-function (assignment inside a called function does not order)
 - modes: dev: dev-state-and-reactive
+- boundary (wave 2): reactive-block-assigns-several (block statement assigning several bindings, written after its dependant)
 
 ### legacy.reactive.initial-run
 - basic: reactive-initial-order
@@ -207,6 +220,7 @@ Conventions used below:
 - basic: reactive-batched
 - boundary: reactive-rerun-same-flush (re-run when a later effect changes a dependency)
 - interaction: reactive-mutual-via-function
+- interaction (wave 2): lifecycle-reactive-loop-guard-in-each (20 instances with beforeUpdate)
 
 ### legacy.reactive.self-invalidation
 - basic: reactive-self-invalidation
@@ -215,6 +229,7 @@ Conventions used below:
 ### legacy.reactive.statement-kinds
 - basic: reactive-block-and-if
 - boundary: reactive-for-and-switch, reactive-block-local-declarations
+- interaction (wave 2): reactive-block-assigns-several
 
 ### legacy.reactive.break
 - basic: reactive-break (C/S/H)
@@ -222,6 +237,7 @@ Conventions used below:
 
 ### legacy.reactive.writes
 - basic: reactive-write-in-derived-allowed
+- interaction (wave 2): reactive-store-set-in-statement (stores set by a child statement, one of them read by the parent for the prop)
 
 ### legacy.reactive.server
 - basic: reactive-server
@@ -233,6 +249,7 @@ Conventions used below:
 - basic: props-export-let
 - boundary: props-unicode-name, props-export-var
 - modes: C/S/H
+- boundary (wave 2): props-multiple-declarators (`export let a, b = 1, c`)
 
 ### legacy.props.specifier
 - basic: props-export-alias
@@ -263,10 +280,12 @@ Conventions used below:
 ### legacy.props.unused
 - basic: export-let-unused (one warning per prop, including `export var` and specifiers)
 - negative: export-let-used-store, export-let-used-in-template-only, export-let-used-as-component, export-let-unused-specifier-function (functions and classes not warned)
+- negative (wave 2, also cite markup.ignore.script): export-let-unused-svelte-ignore (svelte-ignore suppresses the warning of the next declaration only), export-let-unused-svelte-ignore-other-used (pair: the declaration not preceded by the comment is used, no warning; fails if the comment applies to the wrong declaration)
 
 ### legacy.props.default
 - basic: props-export-let
 - boundary: props-default-null (null, 0, empty string, explicit undefined), props-default-uses-other-prop
+- boundary (wave 2): props-multiple-declarators
 
 ### legacy.props.default-lazy
 - basic: props-default-lazy
@@ -302,6 +321,17 @@ Conventions used below:
 ### legacy.props.mutation
 - basic: props-mutation-parent
 
+### legacy.props.mutation-unbound
+- basic: props-mutation-unbound (C/S/H)
+- boundary: props-mutation-unbound (nested property `obj.a.n`, repeated mutation)
+- negative: props-mutation-unbound (the parent's `{o.a.n}` is not updated)
+- dynamic: props-mutation-unbound (the prop takes the next object the parent passes)
+
+### legacy.props.each-item
+- basic: props-each-item-mutation (item mutation, ported from runtime-legacy/event-handler-each-context-invalidation)
+- branches: LegacyEachItemAssign step 1 (identifier context) props-each-item-assign; mutation of an item props-each-item-mutation
+- dynamic: props-each-item-mutation (two successive toggles)
+
 ### legacy.props.bind-runes-child-mutation
 - basic: props-bind-runes-child-mutation
 - negative: props-bind-runes-child-mutation-near-miss
@@ -310,12 +340,16 @@ Conventions used below:
 - basic: dollar-props
 - boundary: dollar-props-spread-dynamic-keys (keys added by a later spread), dollar-props-reserved (no slot/event/children keys)
 - interaction: dollar-props-slot-prop (passed as a slot prop), dollar-props-reactive-per-instance
+- interaction (wave 2): dollar-props-spread-to-child (spread onto a child, overridden by a later attribute; dynamic), slot-fallback-dollar-props (in slot fallback content)
+- boundary (wave 3): dollar-props-key-order (keys in the order of the props object, spread in the middle)
 
 ### legacy.props.rest-props
 - basic: rest-props
 - boundary: rest-props-excludes-exports (exported names and specifier names), dollar-props-reserved
 - interaction: rest-props-spread-element (spread onto an element)
 - dynamic: dollar-props-spread-dynamic-keys, rest-props-spread-element
+- boundary/dynamic (wave 2): rest-props-reactive-and-spread (function export excluded, spread keys added later, values in reactive statements; the order of Object.values follows the key order now stated in sec-legacy-dollar-props)
+- boundary (wave 3): dollar-props-key-order (key order of the props object, declared prop left out)
 
 ### legacy.props.dollar-props-write
 - basic: dollar-props-write, rest-props-write
@@ -347,6 +381,7 @@ Conventions used below:
 - basic: on-syntax-whitespace
 - boundary: on-name-with-colon, on-quoted-expression
 - interaction: on-svelte-element-listener (svelte:element), svelte-component-once-modifier, svelte-self-events-and-slots
+- boundary (wave 2): on-hyphenated-event-names (hyphens in event types of elements, components and forwarding directives)
 
 ### legacy.on.early.missing-name
 - negative: on-early-missing-name, on-early-missing-name-modifier, on-early-missing-name-value
@@ -377,8 +412,12 @@ Conventions used below:
 ### legacy.on.element
 - basic: on-element-listener
 - boundary: on-null-handler, on-handler-return-ignored (return value ignored)
+- arguments (wave 4): on-handler-arguments (the handler, a function value or an inline function expression, receives exactly one argument, the event)
+- negative/branches (wave 3): on-handler-not-callable (step 2: a non-callable, non-nullish value throws a TypeError at dispatch, reported; the next listener still runs; C/H)
 - interaction: on-element-in-each (keyed each, items added), on-svelte-element-listener (re-created element)
 - modes: dev: dev-events-and-dispatcher
+- dynamic (wave 2): on-element-removed-listener (re-created element; the blur-on-removal facet of runtime-legacy/event-handler-removal is n/a: whether the host fires blur when a focused element is removed is host-dependent, jsdom does not), on-keyed-each-reorder-modifier (keyed each by id, items with changing labels; clicked after filling, in reversed order and after restoring)
+- negative: whether a removed non-media element keeps its listener is implementation-defined (Annex E); see legacy.on.teardown-media
 
 ### legacy.on.binding-order
 - basic: on-bind-order
@@ -392,6 +431,8 @@ Conventions used below:
 - basic: on-handler-reassigned
 - boundary: on-null-handler
 - interaction: on-component-handler-dynamic (on a component)
+- interaction (wave 2): on-modifier-once-handler-reassigned (with once)
+- dynamic (wave 3): on-handler-not-callable (null -> 42 -> undefined)
 
 ### legacy.on.special-elements
 - basic: on-window (C), on-special-elements-document-body
@@ -399,26 +440,34 @@ Conventions used below:
 - interaction: on-body-once (modifier)
 
 ### legacy.on.modifier.* (one test per modifier)
-- prevent-default: on-modifier-prevent-default; interaction on-forward-with-modifier
+- prevent-default: on-modifier-prevent-default; interaction on-forward-with-modifier, on-keyed-each-reorder-modifier (wave 2)
 - stop-propagation: on-modifier-stop-propagation
 - stop-immediate-propagation: on-modifier-stop-immediate
-- capture: on-modifier-capture; boundary on-modifier-capture-order
-- once: on-modifier-once, on-modifier-once-prevent-default; interaction on-body-once
+- capture: on-modifier-capture; boundary on-modifier-capture-order; interaction on-media-element-teardown-modifiers (capture listener of a video runs before the listener of its source child)
+- once: on-modifier-once, on-modifier-once-prevent-default; interaction on-body-once, on-media-element-teardown-modifiers; dynamic (wave 2) on-modifier-once-handler-reassigned; boundary (wave 3) on-modifier-once-per-instance (once state per listener: two component instances, two each iterations)
 - passive: on-modifier-passive; boundary on-modifier-passive-prevent-ignored
 - nonpassive: on-modifier-nonpassive (C/H)
-- self: on-modifier-self; boundary on-modifier-self-skips-prevent-default
-- trusted: on-modifier-trusted
+- self: on-modifier-self; boundary on-modifier-self-skips-prevent-default; interaction (wave 2) on-modifier-self-dynamic-handler (reassigned handler binding)
+- trusted: on-modifier-trusted (negative: script-dispatched event); on-modifier-trusted-positive (positive: host-fired change of a checkbox, isTrusted true)
 - order: on-modifier-order, on-modifier-once-prevent-default, on-modifier-self-skips-prevent-default (OnDirectiveHandler steps 4-9)
 - duplicate: on-duplicate-modifier (C)
+
+### legacy.on.teardown-media
+- basic: on-media-element-teardown (C/S/H; the listener of a removed `video` is not called)
+- boundary: on-media-element-teardown-audio (`audio`; re-created element gets its own listener)
+- interaction: on-media-element-teardown-unmount (destroyed by `unmount` of the component, C/H), on-media-element-teardown-forward (forwarding `on:play`), on-media-element-teardown-modifiers (once, capture, preventDefault|stopPropagation; each checked before the teardown), on-media-element-teardown-svelte-element (`svelte:element this="video"`)
+- negative: other elements: n/a, implementation-defined (Annex E)
 
 ### legacy.on.component
 - basic: dispatcher-basic
 - negative: on-component-dom-event-not-implicit
 - boundary: on-component-null-handler (null and undefined handlers)
 - interaction: on-component-in-each, on-svelte-component-events (svelte:component across switches)
+- interaction (wave 2): dispatcher-runes-child (runes-mode child), on-hyphenated-event-names, dispatcher-reads-current-state (listener on a component that forwards an element event)
 
 ### legacy.on.component-once
 - basic: on-component-once
+- boundary (wave 3): on-component-once-per-instance (once state per listener: instances of one directive in an each block, two static instances)
 - interaction: on-component-handler-dynamic, svelte-component-once-modifier
 
 ### legacy.on.forward
@@ -426,11 +475,16 @@ Conventions used below:
 - negative: on-forward-no-listener
 - boundary: on-forward-this-value (this is the element), on-forward-with-modifier
 - interaction: on-forward-from-slot-fallback
+- boundary (wave 2): on-hyphenated-event-names
+- interaction (wave 2): dispatcher-reads-current-state (element forwarding inside a child whose parent listens with a component listener)
+- arguments (wave 4): on-handler-arguments (the listener receives exactly one argument, the DOM event)
+- branches (wave 3): dispatcher-listeners-copied (DispatchComponentEvent step 2: a listener added with $on during the dispatch is not called for it)
 
 ### legacy.on.forward-component
 - basic: on-forward-component
 - boundary: on-forward-this-value (this is the exports of the dispatching component)
 - interaction: svelte-self-events-and-slots
+- interaction (wave 2): on-forward-svelte-component (svelte:component)
 
 ### legacy.on.mount-events
 - basic: mount-events-option (mount, C)
@@ -441,6 +495,10 @@ Conventions used below:
 - boundary: dispatcher-detail-and-options (no detail gives null)
 - negative: dispatcher-listener-throws (exception propagates, later listeners not called)
 - modes: dev: dev-events-and-dispatcher
+- dynamic (wave 2): dispatcher-reads-current-state (detail built from the current prop value)
+- interaction (wave 2): dispatcher-runes-child (runes-mode child), dispatcher-redispatch-detail (re-dispatch from a listener)
+- branches (wave 3): dispatcher-listeners-copied (step 3e iterates a copy: a listener added with $on during the dispatch is called only from the next dispatch; C/H, the scenario runs in onMount)
+- arguments (wave 4): on-handler-arguments (the listener receives exactly one argument, the CustomEvent)
 
 ### legacy.dispatcher.result
 - basic: dispatcher-cancelable
@@ -460,7 +518,7 @@ Conventions used below:
 
 ### legacy.slot.shadowroot
 - basic: slot-element-in-shadowroot (ssr)
-- client/hydrate: n/a: the client builds the template from the same static markup; the observable difference (slot content not rendered) is shown by the server output
+- client/server/hydrate (wave 4): slot-element-in-shadowroot-with-content (the parent passes content for the slot name; the slot inside the template stays empty while a slot element of the same name outside it renders the content, also after an update)
 
 ### legacy.slot.early.name
 - negative: slot-early-name-dynamic, slot-early-name-no-value, slot-early-name-quoted-expression
@@ -494,30 +552,37 @@ Conventions used below:
 - boundary: slot-name-with-hyphen (hyphen, non-ASCII)
 - interaction: slot-named-fallback-partial, svelte-component-slot-and-spread
 - modes: dev: dev-slots-and-dynamic
+- boundary (wave 2): slot-names-special-characters (leading digit, hyphen, underscore, character reference, space)
+- interaction (wave 2): slot-named-in-if-of-child (slot element inside an if block of the child)
 
 ### legacy.slot.fallback
 - basic: slot-fallback (white space and comments are no content)
 - boundary: slot-named-fallback-partial, slot-comment-removed
 - dynamic: slot-fallback-reactive (fallback bound to the child's state)
 - interaction: on-forward-from-slot-fallback
+- interaction (wave 2): slot-fallback-dollar-props (fallback in a slot forwarded as default content, reads `$$props`), slot-fallback-with-slot-props (content vs fallback per instance, independent updates)
 
 ### legacy.slot.multiple
 - basic: slot-named-twice, slot-in-each
 - dynamic: fragment-multiple-nodes-let
+- dynamic (wave 2): slot-fallback-with-slot-props
 
 ### legacy.slot.content-scope
 - basic: slot-default
 - dynamic: slot-in-if-block (re-created with current parent state), slot-chained-default
+- dynamic (wave 2): slot-if-before-static-content (if block before static content), slot-key-block-in-default (key block re-creates content; C/S/H), slot-named-in-if-of-child
 
 ### legacy.slot.props
 - basic: slot-in-each
 - boundary: slot-props-name-excluded, slot-props-slot-excluded, slot-props-spread
 - interaction: slot-forward-with-let
+- boundary (wave 2): slot-props-function-through-nested-slots (function slot prop closing over an enclosing slot prop)
 
 ### legacy.slot.props-reactive
 - basic: slot-props-reactive
 - interaction: slot-let-in-nested-component, slot-let-parent-mutation, dollar-props-slot-prop
 - modes: dev: dev-slots-and-dynamic
+- interaction (wave 2): let-rename-in-if-nested-component, slot-fallback-with-slot-props, slot-props-function-through-nested-slots
 
 ### legacy.slot.server
 - basic: slot-ssr; every slot runtime test without a mode restriction also runs in server mode
@@ -540,10 +605,17 @@ Conventions used below:
 
 ### legacy.slot-attr.early.static
 - negative: slot-attr-early-dynamic (element), fragment-slot-dynamic (svelte:fragment), slot-attr-early-component-dynamic (component)
+- negative (wave 4): slot-attr-early-no-value (attribute without a value), slot-attr-early-snippet-dynamic (parent is a snippet block), slot-attr-early-svelte-component-dynamic (parent is svelte:component), slot-attr-early-svelte-self-dynamic (parent is svelte:self)
+- boundary (wave 4, must not trigger): slot-attr-snippet (text value under a snippet block), slot-attr-custom-element-in-component-dynamic (expression value whose parent is a custom element inside a component element)
+- boundary (wave 2, must not trigger): slot-attr-component-dynamic-not-direct-child (dynamic value on a component that is not a direct child of a component)
 
 ### legacy.slot-attr.early.placement
 - negative: slot-attr-early-placement, slot-attr-early-placement-if-block, slot-attr-early-placement-each-block, slot-attr-early-placement-root, slot-attr-early-nested-in-slotted
 - boundary (must not trigger): slot-attr-component-anywhere, slot-attr-custom-element, slot-attr-snippet, slot-attr-svelte-element-owner, slot-attr-duplicate-custom-element-ok
+- negative (wave 2): slot-attr-early-placement-component-in-custom-element (component inside a custom element is the owner)
+- boundary (wave 2): slot-attr-component-dynamic-not-direct-child
+- boundary (wave 4, must not trigger): slot-attr-custom-element-in-component-static, slot-attr-custom-element-in-component-dynamic (the custom element is the nearest owner although a component encloses it; text and expression values; the expression value updates), slot-attr-is-custom-element (a regular element with an `is` attribute is a custom element owner)
+- negative (wave 4): slot-attr-early-placement-is-absent (near miss: the same markup without `is`)
 
 ### legacy.slot-attr.early.duplicate
 - negative: slot-attr-early-duplicate, slot-attr-early-duplicate-fragment, slot-attr-early-duplicate-components, slot-attr-early-duplicate-element-component
@@ -556,6 +628,7 @@ Conventions used below:
 ### legacy.fragment.slot
 - basic: fragment-slot
 - interaction: fragment-in-svelte-component, fragment-multiple-nodes-let (each block, let:), slot-named-fallback-partial
+- interaction (wave 2): slot-props-function-through-nested-slots (svelte:fragment with let: that renders a slot element)
 
 ### legacy.fragment.default
 - basic: fragment-default
@@ -577,14 +650,18 @@ Conventions used below:
 
 ### legacy.let.constant
 - negative: let-assignment-error, let-update-expression-error
+- negative (wave 2): let-bind-constant-error (`bind:` to a renamed let: binding of a named-slot svelte:fragment, `constant_binding`; the plain form is 11-bindings/let-directive-binding and 03-scoping/bind-let-directive)
+- negative, must not trigger (wave 3): let-bind-member-computed-key (`bind:value={letters[index]}` with a let: binding as computed key compiles and writes the parent array; C/S/H, inputs kept out of the compared HTML)
 
 ### legacy.let.default
 - basic: let-syntax
 - boundary: slot-let-missing-prop (missing slot prop is undefined)
 - interaction: slot-let-in-nested-component, svelte-self-events-and-slots, slot-in-each
+- boundary (wave 2): let-scope-default-vs-named (not in scope in named slots; `typeof` of the name is undefined there)
 
 ### legacy.let.rename
 - basic: let-syntax, slot-in-each
+- interaction/dynamic (wave 2): let-rename-in-if-nested-component (in an if block and in the slot of a nested component)
 
 ### legacy.let.destructure
 - basic: let-destructure
@@ -594,12 +671,16 @@ Conventions used below:
 - basic: slot-props-name-excluded
 - boundary: let-scope-fragment-only (shadowing only inside the fragment)
 - interaction: slot-forward-with-let, fragment-multiple-nodes-let
+- boundary (wave 2): let-scope-default-vs-named (a named slot without let: sees the parent binding of the same name)
 
 ### legacy.let.slotted-component
 - basic: let-on-component-with-slot
 
 ### legacy.let.children-invalid
-- basic: slot-invalid-default-snippet (C)
+- basic: slot-invalid-default-snippet (C; let: on the component element)
+- basic (wave 3): slot-invalid-default-snippet-fragment (C/S; let: on a svelte:fragment of the default slot)
+- negative (wave 3): fragment-default-children-snippet (a svelte:fragment without let: still gives a usable children snippet; C/S/H, dynamic)
+- modes: server: slot-invalid-default-snippet-fragment; hydrate n/a for the throwing case (the server render already throws, so there is nothing to hydrate)
 
 ### legacy.let.runes-mode
 - basic: let-runes-mode
@@ -631,17 +712,20 @@ Conventions used below:
 - boundary: svelte-component-quoted-this
 - interaction: svelte-component-slot-and-spread (spread, named and default slots)
 - dynamic: svelte-component-props-update (prop updates without re-creation)
+- interaction (wave 2): svelte-component-bind-this (bind:this; C/S/H, the server leaves the ref unset), svelte-component-expression-coarse (call in the component expression of a marked component, re-evaluated on a static dependency change)
 
 ### legacy.svelte-component.switch
 - basic: svelte-component-switch
 - negative: svelte-component-same-value (same component, no re-creation)
 - interaction: svelte-component-bind-recreated (bind:), on-svelte-component-events (on:), svelte-component-outro (transitions, C/H)
 - modes: svelte-component-runes; dev: dev-slots-and-dynamic
+- interaction (wave 2): svelte-component-bind-this, svelte-component-spread-switch (spread props from a reactive statement)
 
 ### legacy.svelte-component.falsy
 - basic: svelte-component-switch
 - boundary: svelte-component-falsy-values (false, 0, '', null, undefined), svelte-component-ssr-null
 - interaction/dynamic: svelte-component-null-in-if
+- dynamic (wave 2): svelte-component-expression-coarse (null, then a component)
 
 ### legacy.svelte-self.early.placement
 - negative: svelte-self-early-root, svelte-self-early-element, svelte-self-early-key, svelte-self-early-await, svelte-self-early-boundary
@@ -653,6 +737,7 @@ Conventions used below:
 ### legacy.svelte-self.render
 - basic: svelte-self-recursion
 - interaction: svelte-self-each, svelte-self-else-branch, svelte-self-events-and-slots
+- dynamic (wave 2): svelte-self-dynamic-depth (recursion grows and shrinks with props)
 
 ## 07-lifecycle
 
@@ -660,9 +745,12 @@ Conventions used below:
 - basic: lifecycle-order (C), lifecycle-before-update-sync (C)
 - boundary: lifecycle-multiple-callbacks (several callbacks in registration order)
 - modes: lifecycle-hydrate-dom (hydrate), lifecycle-multiple-callbacks (C/H); server: lifecycle-server; dev: dev-lifecycle
+- interaction/dynamic (wave 2): lifecycle-before-update-in-each-child (children in an each block, items added), lifecycle-recreated-in-if (destroyed and re-created instance)
+- basic (wave 2): lifecycle-after-update-sees-dom (sees the created and the updated DOM; C/S/H, the server leaves the second paragraph empty); dynamic: lifecycle-recreated-in-if
 
 ### legacy.lifecycle.reactive-before
 - basic: lifecycle-nesting-order; dev-lifecycle
+- interaction (wave 2): lifecycle-reactive-loop-guard-in-each
 
 ### legacy.lifecycle.nesting
 - basic: lifecycle-nesting-order
@@ -681,9 +769,12 @@ Conventions used below:
 
 ### legacy.lifecycle.self-write
 - basic: lifecycle-self-write
+- interaction (wave 2): lifecycle-before-update-in-each-child
 
 ### legacy.lifecycle.server
 - basic: lifecycle-server; dev-lifecycle (server mode)
+- afterUpdate (wave 4): lifecycle-after-update-sees-dom (server mode: the callback that copies text does not run)
+- interaction (wave 2): lifecycle-before-update-in-each-child (server output keeps the initial value)
 
 ## 08-component-api
 

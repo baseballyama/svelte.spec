@@ -1,0 +1,1 @@
+{#await Promise.resolve(1)}a{:catch e}b{:catch f}c{/await}

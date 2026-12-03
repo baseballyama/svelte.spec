@@ -1,14 +1,15 @@
 import { defineTest } from '#harness';
 
 const classes = (root, selector) => [...root.querySelectorAll(selector)].map((el) => [...el.classList].sort().join(' '));
-const has = (root) => [...root.querySelectorAll('div')].map((el) => el.hasAttribute('class'));
+// the sixth div has a base containing white space, for which a class attribute of white space only is implementation-defined (Annex E): only its class list is checked
+const has = (root) => [...root.querySelectorAll('div')].slice(0, 5).map((el) => el.hasAttribute('class'));
 const parse = (html) => {
 	const template = document.createElement('template');
 	template.innerHTML = html;
 	return template.content;
 };
 const expected_classes = ['', 'a', '', '', '', ''];
-const expected_has = [false, true, false, false, false, false];
+const expected_has = [false, true, false, false, false];
 
 export default defineTest({
 	spec: ["class.no-attribute","class.server"],

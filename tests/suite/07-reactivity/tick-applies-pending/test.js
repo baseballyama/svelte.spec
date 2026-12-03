@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ['tick.applies-pending', 'tick.idle'],
+	spec: ['tick.applies-pending', 'tick.idle', 'batch.inv.flush-completeness'],
 	description: 'tick() returns a promise that resolves (to undefined) once pending changes are applied; with nothing pending it still resolves',
 	kind: 'runtime',
 	async test({ target, assert, logs }) {

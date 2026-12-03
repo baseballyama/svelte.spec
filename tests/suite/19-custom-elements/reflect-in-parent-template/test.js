@@ -2,9 +2,9 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ['ce.reflect.update', 'ce.reflect.plain', 'ce.data.svelte-element', 'ce.prop.set-sync'],
-	description: 'Ported from runtime-legacy/flush-sync-each-block: when a parent template sets a reflected prop of a host during the microtask flush, the host and its reflected attribute are updated and the rest of the parent update is not lost (client only)',
+	description: 'Ported from runtime-legacy/flush-sync-each-block: when a parent template sets a reflected prop of a host during the microtask flush, the host and its reflected attribute are updated and the rest of the parent update is not lost (no server mode: hosted instances exist only on the client)',
 	kind: 'runtime',
-	modes: ['client'],
+	modes: ['client', 'hydrate'],
 	compileOptions: { runes: false },
 
 	async test({ assert, target, tick }) {

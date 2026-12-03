@@ -1,8 +1,8 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ['async.derived.in-step', 'async.derived.rerun', 'async.batch.effects', 'async.batch.independent'],
-	description: 'An async derived created by a module function called from a script step updates when its dependencies change; effects that depend on it wait for the batch, while content outside the boundary that does not depend on the pending work is updated at once',
+	spec: ['async.derived.in-step', 'async.derived.rerun', 'async.batch.effects', 'async.batch.wait'],
+	description: 'An async derived created by a module function called from a script step updates when its dependencies change; effects that depend on it, and content outside the boundary that reads the same changed state, wait until the batch is committed',
 	kind: 'runtime',
 	modes: ['client'],
 	compileOptions: { experimental: { async: true } },

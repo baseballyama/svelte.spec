@@ -8,13 +8,15 @@ export default defineTest({
 	compileOptions: { dev: true },
 	runtimeWarnings: ['binding_property_non_reactive'],
 
-	test({ target, assert, flushSync, warnings }) {
+	test({ target, assert, flushSync, warnings, level }) {
+		// the warnings are inspected here, so these assertions apply from the diagnostic level on
+		const diagnostic = level !== 'language';
 		const [input] = target.querySelectorAll('input');
 		const [button] = target.querySelectorAll('button');
-		assert.deepEqual([...warnings], []);
+		if (diagnostic) assert.deepEqual([...warnings], []);
 		button.click();
 		flushSync();
 		assert.equal(input.value, 'y');
-		assert.deepEqual([...warnings], ['binding_property_non_reactive']);
+		if (diagnostic) assert.deepEqual([...warnings], ['binding_property_non_reactive']);
 	}
 });

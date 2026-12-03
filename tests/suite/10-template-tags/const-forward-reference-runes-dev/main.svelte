@@ -1,3 +1,5 @@
+<svelte:options runes />
+
 {#if true}
 	<svelte:boundary onerror={(e) => console.log(e.name)}>
 		{@const a = b + 1}

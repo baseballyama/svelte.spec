@@ -3,12 +3,8 @@
 	let message = $state('');
 
 	function run() {
-		try {
-			setContext('k', 1);
-			message = 'no error';
-		} catch (e) {
-			message = e.message.includes('lifecycle_outside_component') ? 'lifecycle_outside_component' : e.message;
-		}
+		setContext('k', 1);
+		message = 'no error';
 	}
 </script>
 

@@ -7,6 +7,6 @@
 <button onclick={() => (show = !show)}>toggle</button>
 <svg>
 	{#if show}
-		<path d="M0 0 L100 0" style="stroke-linecap: butt" in:draw={{ duration: 100, easing: linear }} />
+		<path d="M0 0 L100 0" style="stroke-linecap: butt" in:draw={{ duration: 120, easing: linear }} />
 	{/if}
 </svg>

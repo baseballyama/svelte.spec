@@ -33,6 +33,7 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
 
 ### event.attr.type
 - basic: type-case-preserved
+- steps (IsDelegatedEventType is case-sensitive, so `onClick`, `onCLICK`, `onInput` use a managed listener; non-bubbling events reach them): type-case-not-delegated
 - edge: hyphen, upper case, non-ASCII, digits, underscore, a lone hyphen: type-edge-names; `capture` inside the name: capture-suffix-edges; empty type: event.attr.empty-type
 - neg: other types do not trigger: type-case-preserved, type-edge-names
 - modes: runes, all three DOM modes; legacy: n/a: the mapping is mode-independent and covered for legacy by legacy-mode
@@ -87,6 +88,7 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
 
 ### event.handler.function
 - basic: handler-function-literal
+- created once (state stored on the function persists across dispatches, delegated and non-delegated): handler-function-created-once
 - edge: async arrow and async function expression stay async, in dev and prod: handler-async-arrow-dev, handler-async-arrow-prod; variable names that could clash with generated code: handler-identifier-names
 - neg: n/a: no error path
 - modes: dev/prod: handler-arrow-lexical-this-dev/-prod, handler-async-arrow-*; runes; legacy: legacy-mode (arrow handlers)
@@ -145,6 +147,7 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
 - edge: from a $derived: handler-untracked-derived; from a template expression: handler-dispatched-during-render
 - neg: no state_unsafe_mutation is thrown: handler-untracked-derived, handler-dispatched-during-render
 - dyn: handler-untracked, handler-untracked-derived (later state changes do not re-run the reaction)
+- steps (ActiveReaction/ActiveEffect restored after a delegated and a managed handler: the effect and the derived still track what they read afterwards): handler-untracked-restored
 
 ### event.handler.dev-warning
 - basic: dev-warning-invalid-handler
@@ -160,6 +163,7 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
 
 ### event.attach.direct
 - basic: attach-direct
+- edge: other case of a delegated type (`onClick`, `onCLICK`, `onInput`) is not delegated: type-case-not-delegated
 - edge: capture suffix on a delegated type: attach-direct, capture-suffix; non-bubbling non-delegated event: delegate-bubbles-only-contrast
 - inter/dyn: as for event.attach.delegated (same tests dispatch a custom `ping`)
 - modes: legacy-mode
@@ -175,8 +179,10 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
 - inter: spreads: spread-custom-types
 
 ### event.attach.before-actions
-- basic: attach-before-actions
+- basic: attach-before-actions (non-delegated types)
+- edge: delegated type (click dispatched by `use:` and by an attachment, also reaching an ancestor's handler): attach-before-actions-delegated
 - inter: spread and svelte:element: attach-before-actions-spread
+- modes: client and hydrate (actions do not run on the server)
 
 ### event.attach.after-bindings
 - basic: attach-after-bindings-delegated
@@ -223,6 +229,7 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
 ### event.delegate.managed-boundary
 - basic: delegate-managed-boundary
 - edge: special elements: delegate-special-elements; redispatch on the managed node: delegate-stop-managed-variants
+- steps (AddManagedListener 1.a `? DispatchDelegated`: a descendant's handler throws, the managed handler is not called, the error is reported from that listener): delegate-errors-managed-boundary
 
 ### event.delegate.same-node
 - basic: delegate-same-node
@@ -252,6 +259,7 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
 - basic: delegate-errors
 - edge: falsy thrown values: delegate-errors-falsy (expected failure)
 - modes: dev: delegate-errors-dev
+- inter: thrown while running on behalf of a managed listener: delegate-errors-managed-boundary
 
 ### event.delegate.outside-root
 - basic: delegate-outside-root
@@ -259,6 +267,7 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
 
 ### event.delegate.late-registration
 - basic: delegate-late-registration-import, delegate-late-registration-spread
+- modes: client only. Delegated types stay registered for the whole worker process, so hydrate mode (run after client mode of the same test in the same worker) would not exercise late registration. Client mode exercises it only while no test that sorts earlier in the same worker uses `contextmenu` or `dblclick` (none does today: only delegated-types, which sorts after both); a new test using these types must sort after them or the two tests become vacuous.
 
 ### event.delegate.shadow-root
 - basic: delegate-shadow-root
@@ -273,6 +282,7 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
 
 ### event.delegate.this
 - basic: handler-this-and-arguments
+- edge: delegated spread handlers and svelte:element: spread-this-and-arguments-delegated
 - modes: dev: handler-this-capture-dev
 
 ### event.managed.pointer-timing
@@ -302,11 +312,13 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
 - inter: each: spread-in-each; components: component-forward-dynamic; svelte:element tag changes: svelte-element-events-update; re-computation of the merged object: spread-reapply-keeps-handler
 
 ### event.spread.precedence
-- basic: spread-precedence
+- basic: spread-precedence (delegated type)
+- edge: types run by a managed listener (`onping`, `onclickcapture`), both orders, element with spread and svelte:element: spread-precedence-managed
 - inter: through component props: spread-precedence-component
 
 ### event.spread.other-case
 - basic: spread-two-code-point-keys
+- neg (function values under `OnClick`, `ONclick`, `oNping`, `ONPING` are not called for click/Click/ping/PING): spread-other-case-dispatch
 - edge: svelte:element attributes: spread-other-case-svelte-element (client only; server is Annex E)
 
 ### event.spread.not-callable
@@ -314,10 +326,11 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
 - edge: svelte:element: spread-not-callable-svelte-element
 
 ### event.spread.passive
-- basic: spread-passive (client only)
+- basic: spread-passive (client only; asserts that no element listener requests `passive: true` and that each capture handler has a listener, not the number or order of the calls)
 
 ### event.spread.this-and-arguments
-- basic: spread-update
+- basic: spread-update (managed)
+- edge: delegated spread handlers (`onclick`, `oninput`) and a delegated svelte:element handler: spread-this-and-arguments-delegated
 - modes: dev: spread-update-dev, handler-this-capture-dev (svelte:element)
 
 ### event.spread.server
@@ -345,10 +358,12 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
 - edge: `on`: spread-key-on; non-callable: spread-not-callable-svelte-element; other case: spread-other-case-svelte-element
 - dyn: tag and handler change, removal: svelte-element-events-update
 - modes: experimental.async: spread-async-blocker; server: spread-server-svelte-element
+- edge: attribute `on` written as text or as a String expression (client: no attribute, TypeError for type ""): svelte-element-on-text (client only; the server side is Annex E)
+- inter: precedence with a spread: spread-precedence-managed; delegated this/arguments: spread-this-and-arguments-delegated
 
 ### event.custom-element
-- basic: custom-element-events
-- edge: spread: custom-element-spread-events; early error: invalid-handler-custom-element; server: server-omits-event-attributes-legacy
+- basic: custom-element-events (also checks that the `onclick` IDL attribute stays null, so the handler is not set as a property)
+- edge: spread: custom-element-spread-events (same check); early error: invalid-handler-custom-element; server: server-omits-event-attributes-legacy
 
 ### event.special.after-delegated
 - basic: delegate-special-elements
@@ -368,16 +383,17 @@ All replay tests are hydrate-only (the behavior concerns server-rendered HTML) o
 
 ### event.replay.attributes-removed
 - basic: replay-attributes-removed
-- edge: link/embed/object/track: replay-other-elements; legacy, nested: replay-legacy-nested-dev
+- edge: link/embed/object/track: replay-other-elements; style/script nested in the template: replay-style-script; legacy, nested: replay-legacy-nested-dev
 
 ### event.replay.dispatch
 - basic: replay-dispatch
-- edge: error: replay-error; spread: replay-spread; action: replay-action-last; other elements: replay-other-elements
+- edge: error: replay-error; spread: replay-spread; action: replay-action-last; other elements: replay-other-elements, replay-style-script (style, script); the same Event object (not a new one) for an attribute, a spread handler and an action: replay-same-object
+- n/a: `iframe`: the DOM used by the harness cannot create an iframe window; `body`: the HTML parser does not create an element for a `body` start tag inside the body (it merges its attributes into the existing body), so server-rendered HTML cannot contain a `body` element inside the mount target to hydrate
 - modes: legacy + dev, inside each/if and a child component: replay-legacy-nested-dev
 
 ### event.replay.most-recent
 - basic: replay-action-last (load then error)
-- edge: two load events: replay-most-recent-load-twice
+- edge: two load events: replay-most-recent-load-twice; the replayed object is the second one: replay-same-object
 
 ### event.replay.disconnected
 - basic: replay-disconnected
@@ -403,6 +419,8 @@ Ported (source sample -> test):
 - runtime-runes/event-on-stop-propagation -> delegate-stop-managed-variants
 - runtime-runes/event-spread-rerun -> spread-reapply-keeps-handler
 - runtime-runes/event-without-params-clash -> handler-identifier-names
+- runtime-runes/event-global-mount-error-cleanup -> special-failed-mount-teardown
+- runtime-runes/event-global-hydration-error-cleanup -> special-hydration-recover
 - runtime-runes/destructure-derived-event -> handler-reevaluated-const-tag
 
 Already covered by existing tests (not ported again):
@@ -429,7 +447,7 @@ Already covered by existing tests (not ported again):
 
 Not ported (out of scope of this chapter):
 - `on:` directive samples (event-attribute-delegation-4, -5, dynamic-event-handler-2, -3, event-arguments, event-arguments-2, event-exported, event-listener-spread, event-used-in-component-and-element, hydration/event-handler, runtime-legacy/event-handler-*, component-event*, window-event*, document-event, dynamic-element-event-handler*): Annex B (91-legacy)
-- event-attribute-window, event-global-*-cleanup: 16-special-elements
+- event-attribute-window: 16-special-elements
 - event-on-3, event-import-no-param-hoisting, event-store-no-hoisting, event-attribute-rest-prop, event-prop-reference: compiler hoisting regressions whose observable behavior is ordinary scoping, module bindings, stores or props (03-scoping, 06-props), not event semantics
 - server-side-rendering/dynamic-element-xss-prevention: `dynamic_element_invalid_tag` belongs to 16-special-elements
 - server-side-rendering/spread-attributes-event-handler-xss (keys with leading white space or empty names): invalid attribute names belong to 02-markup

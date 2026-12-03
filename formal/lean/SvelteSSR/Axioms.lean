@@ -1,11 +1,10 @@
 /-
   Annex D.7 (SvelteSSR): axiom audit (sec-annex-d-ssr-theorems). Each `#guard_msgs` fails the
-  build if a theorem of `SvelteSSR/Parse.lean`, `SvelteSSR/RoundTrip.lean` or
-  `SvelteSSR/Theorems.lean` depends on anything beyond Lean's standard axioms (`propext`,
-  `Classical.choice`, `Quot.sound`), for example `sorryAx`. Every theorem of the library is
-  listed here.
+  build if a theorem of the library depends on anything beyond Lean's standard axioms
+  (`propext`, `Classical.choice`, `Quot.sound`), for example `sorryAx`. Every theorem of the
+  library is listed here.
 -/
-import SvelteSSR.Theorems
+import SvelteSSR.Exe
 
 /-- info: 'SvelteSSR.dropLF_length' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteSSR.dropLF_length
@@ -46,6 +45,27 @@ import SvelteSSR.Theorems
 /-- info: 'SvelteSSR.isAlpha_of_isLowerAlpha' depends on axioms: [propext] -/
 #guard_msgs in #print axioms SvelteSSR.isAlpha_of_isLowerAlpha
 
+/-- info: 'SvelteSSR.nameCharU_facts' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteSSR.nameCharU_facts
+
+/-- info: 'SvelteSSR.isNameCharU_of_isNameChar' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteSSR.isNameCharU_of_isNameChar
+
+/-- info: 'SvelteSSR.lower_of_isNameChar' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.lower_of_isNameChar
+
+/-- info: 'SvelteSSR.lowerS_of_all_nameChar' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.lowerS_of_all_nameChar
+
+/-- info: 'SvelteSSR.lowerS_of_nameOK' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.lowerS_of_nameOK
+
+/-- info: 'SvelteSSR.nameOKU_of_nameOK' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.nameOKU_of_nameOK
+
+/-- info: 'SvelteSSR.isAlpha_of_start' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteSSR.isAlpha_of_start
+
 /-- info: 'SvelteSSR.step_data_plain' depends on axioms: [propext] -/
 #guard_msgs in #print axioms SvelteSSR.step_data_plain
 
@@ -82,7 +102,7 @@ import SvelteSSR.Theorems
 /-- info: 'SvelteSSR.steps_dq_escAttr' depends on axioms: [propext] -/
 #guard_msgs in #print axioms SvelteSSR.steps_dq_escAttr
 
-/-- info: 'SvelteSSR.steps_tagName' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteSSR.steps_tagName' depends on axioms: [propext] -/
 #guard_msgs in #print axioms SvelteSSR.steps_tagName
 
 /-- info: 'SvelteSSR.steps_attrName' depends on axioms: [propext, Quot.sound] -/
@@ -115,7 +135,7 @@ import SvelteSSR.Theorems
 /-- info: 'SvelteSSR.steps_startTag' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteSSR.steps_startTag
 
-/-- info: 'SvelteSSR.steps_endTag' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteSSR.steps_endTag' depends on axioms: [propext] -/
 #guard_msgs in #print axioms SvelteSSR.steps_endTag
 
 /-- info: 'SvelteSSR.commentCharOK_facts' depends on axioms: [propext] -/
@@ -148,11 +168,35 @@ import SvelteSSR.Theorems
 /-- info: 'SvelteSSR.rawText_ok' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteSSR.rawText_ok
 
-/-- info: 'SvelteSSR.wfNode_element' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.wfNode_element
-
 /-- info: 'SvelteSSR.nameOK_of_safeName' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteSSR.nameOK_of_safeName
+
+/-- info: 'SvelteSSR.svgNames_facts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.svgNames_facts
+
+/-- info: 'SvelteSSR.mathNames_facts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.mathNames_facts
+
+/-- info: 'SvelteSSR.safe_ne' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.safe_ne
+
+/-- info: 'SvelteSSR.isParserVoid_of_safe' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.isParserVoid_of_safe
+
+/-- info: 'SvelteSSR.elemOK_facts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.elemOK_facts
+
+/-- info: 'SvelteSSR.voidIn_html' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.voidIn_html
+
+/-- info: 'SvelteSSR.rawIn_html' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteSSR.rawIn_html
+
+/-- info: 'SvelteSSR.attrsOK_of_In' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.attrsOK_of_In
+
+/-- info: 'SvelteSSR.wfNode_element' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.wfNode_element
 
 /-- info: 'SvelteSSR.steps_node' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteSSR.steps_node
@@ -168,6 +212,9 @@ import SvelteSSR.Theorems
 
 /-- info: 'SvelteSSR.feed_append' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteSSR.feed_append
+
+/-- info: 'SvelteSSR.feed1_char' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.feed1_char
 
 /-- info: 'SvelteSSR.feed_chars_ext' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteSSR.feed_chars_ext
@@ -187,8 +234,11 @@ import SvelteSSR.Theorems
 /-- info: 'SvelteSSR.feed_endTag' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteSSR.feed_endTag
 
-/-- info: 'SvelteSSR.isParserVoid_of_safe' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.isParserVoid_of_safe
+/-- info: 'SvelteSSR.startHtml_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.startHtml_ok
+
+/-- info: 'SvelteSSR.feed_start' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.feed_start
 
 /-- info: 'SvelteSSR.feed_node' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteSSR.feed_node
@@ -244,194 +294,359 @@ import SvelteSSR.Theorems
 /-- info: 'SvelteSSR.parse_element_text' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteSSR.parse_element_text
 
-/-- info: 'SvelteSSR.bind_ok' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.bind_ok
+/-- info: 'SvelteSSR.bind_ok_eq' does not depend on any axioms -/
+#guard_msgs in #print axioms SvelteSSR.bind_ok_eq
 
-/-- info: 'SvelteSSR.pure_ok' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SvelteSSR.pure_ok
+/-- info: 'SvelteSSR.serializeAttr_plain' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.serializeAttr_plain
 
-/-- info: 'SvelteSSR.map_ok' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.map_ok
+/-- info: 'SvelteSSR.serialize_ofString' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.serialize_ofString
 
-/-- info: 'SvelteSSR.dropItems_eq_map' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SvelteSSR.dropItems_eq_map
+/-- info: 'SvelteSSR.attr_agree' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.attr_agree
 
-/-- info: 'SvelteSSR.srvNode_drop' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SvelteSSR.srvNode_drop
+/-- info: 'SvelteSSR.srvStep_agree' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.srvStep_agree
 
-/-- info: 'SvelteSSR.srvList_drop' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SvelteSSR.srvList_drop
+/-- info: 'SvelteSSR.fold_agree' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.fold_agree
 
-/-- info: 'SvelteSSR.srvItems_drop' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SvelteSSR.srvItems_drop
+/-- info: 'SvelteSSR.lookup_mem' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteSSR.lookup_mem
 
-/-- info: 'SvelteSSR.evalEach_map' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.evalEach_map
+/-- info: 'SvelteSSR.progAdmB_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.progAdmB_sound
 
-/-- info: 'SvelteSSR.evalEach_forall' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.evalEach_forall
+/-- info: 'SvelteSSR.srvData_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.srvData_eq
 
-/-- info: 'SvelteSSR.evalNode_server' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.evalNode_server
+/-- info: 'SvelteSSR.mapR_items_srv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.mapR_items_srv
 
-/-- info: 'SvelteSSR.evalList_server' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.evalList_server
+/-- info: 'SvelteSSR.sList_mount' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.sList_mount
 
-/-- info: 'SvelteSSR.noNul_append' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SvelteSSR.noNul_append
+/-- info: 'SvelteSSR.sNode_mount' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.sNode_mount
 
-/-- info: 'SvelteSSR.evalRun_noNul' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.evalRun_noNul
-
-/-- info: 'SvelteSSR.attrValue_noNul' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.attrValue_noNul
-
-/-- info: 'SvelteSSR.evalAttrs_props' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.evalAttrs_props
-
-/-- info: 'SvelteSSR.presentAttrs_sublist' does not depend on any axioms -/
-#guard_msgs in #print axioms SvelteSSR.presentAttrs_sublist
-
-/-- info: 'SvelteSSR.mem_presentAttrs' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SvelteSSR.mem_presentAttrs
-
-/-- info: 'SvelteSSR.attrsOK_of_eval' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.attrsOK_of_eval
-
-/-- info: 'SvelteSSR.evalNode_isText' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.evalNode_isText
-
-/-- info: 'SvelteSSR.evalList_head' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.evalList_head
-
-/-- info: 'SvelteSSR.rawR_of_eval' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.rawR_of_eval
-
-/-- info: 'SvelteSSR.radm_evalNode' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.radm_evalNode
-
-/-- info: 'SvelteSSR.radm_evalList' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.radm_evalList
-
-/-- info: 'SvelteSSR.headIsText_srv' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SvelteSSR.headIsText_srv
-
-/-- info: 'SvelteSSR.wfList_cons' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.wfList_cons
-
-/-- info: 'SvelteSSR.rawKids_srv' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SvelteSSR.rawKids_srv
-
-/-- info: 'SvelteSSR.wf_srvNode' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.wf_srvNode
-
-/-- info: 'SvelteSSR.wf_srvList' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.wf_srvList
-
-/-- info: 'SvelteSSR.wf_srvItems' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.wf_srvItems
+/-- info: 'SvelteSSR.sRender_mount' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.sRender_mount
 
 /-- info: 'SvelteSSR.normList_append' depends on axioms: [propext] -/
 #guard_msgs in #print axioms SvelteSSR.normList_append
 
-/-- info: 'SvelteSSR.norm_srvNode' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SvelteSSR.norm_srvNode
+/-- info: 'SvelteSSR.dStripL_append' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.dStripL_append
 
-/-- info: 'SvelteSSR.norm_srvList' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SvelteSSR.norm_srvList
-
-/-- info: 'SvelteSSR.norm_srvItems' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SvelteSSR.norm_srvItems
-
-/-- info: 'SvelteSSR.lookup_cons_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.lookup_cons_eq
-
-/-- info: 'SvelteSSR.lookup_cons_ne' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SvelteSSR.lookup_cons_ne
-
-/-- info: 'SvelteSSR.lookup_none_of_not_mem' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SvelteSSR.lookup_none_of_not_mem
-
-/-- info: 'SvelteSSR.lookup_present_none' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SvelteSSR.lookup_present_none
-
-/-- info: 'SvelteSSR.lookup_present' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.lookup_present
-
-/-- info: 'SvelteSSR.repairStep_noop' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.repairStep_noop
-
-/-- info: 'SvelteSSR.repairAttrs_self' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.repairAttrs_self
+/-- info: 'SvelteSSR.dSpecialsL_append' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.dSpecialsL_append
 
 /-- info: 'SvelteSSR.stripList_append' depends on axioms: [propext] -/
 #guard_msgs in #print axioms SvelteSSR.stripList_append
 
-/-- info: 'SvelteSSR.adoptOnly_cons_claim' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SvelteSSR.adoptOnly_cons_claim
+/-- info: 'SvelteSSR.domOfL_append' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.domOfL_append
 
-/-- info: 'SvelteSSR.adoptOnly_append' depends on axioms: [propext] -/
-#guard_msgs in #print axioms SvelteSSR.adoptOnly_append
+/-- info: 'SvelteSSR.normList_blk1' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteSSR.normList_blk1
 
-/-- info: 'SvelteSSR.noNul_of_rawR' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.noNul_of_rawR
+/-- info: 'SvelteSSR.normList_rootOut' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteSSR.normList_rootOut
 
-/-- info: 'SvelteSSR.notClose_srv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.notClose_srv
+/-- info: 'SvelteSSR.normList_itemsOut' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteSSR.normList_itemsOut
 
-/-- info: 'SvelteSSR.claim_srvNode' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.claim_srvNode
+/-- info: 'SvelteSSR.dSpecial_toList' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.dSpecial_toList
 
-/-- info: 'SvelteSSR.claim_srvList' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.claim_srvList
+/-- info: 'SvelteSSR.srvOf_norm' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.srvOf_norm
 
-/-- info: 'SvelteSSR.claim_srvItems' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.claim_srvItems
+/-- info: 'SvelteSSR.srvOfL_norm' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.srvOfL_norm
 
-/-- info: 'SvelteSSR.ssr_of_mount' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.ssr_of_mount
+/-- info: 'SvelteSSR.srvItems_norm' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.srvItems_norm
+
+/-- info: 'SvelteSSR.mapR_eok' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteSSR.mapR_eok
+
+/-- info: 'SvelteSSR.mList_eok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.mList_eok
+
+/-- info: 'SvelteSSR.mNode_eok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.mNode_eok
+
+/-- info: 'SvelteSSR.mount_eok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.mount_eok
+
+/-- info: 'SvelteSSR.toList_beq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.toList_beq
+
+/-- info: 'SvelteSSR.normList_flatMap' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteSSR.normList_flatMap
+
+/-- info: 'SvelteSSR.dStripL_flatMap' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.dStripL_flatMap
+
+/-- info: 'SvelteSSR.domOfL_flatMap' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.domOfL_flatMap
+
+/-- info: 'SvelteSSR.norm_strip1' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.norm_strip1
+
+/-- info: 'SvelteSSR.norm_stripL' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.norm_stripL
+
+/-- info: 'SvelteSSR.norm_specials1' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.norm_specials1
+
+/-- info: 'SvelteSSR.norm_specialsL' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.norm_specialsL
+
+/-- info: 'SvelteSSR.strip_dom1' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.strip_dom1
+
+/-- info: 'SvelteSSR.strip_domL' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.strip_domL
+
+/-- info: 'SvelteSSR.specials_dom1' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.specials_dom1
+
+/-- info: 'SvelteSSR.specials_domL' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.specials_domL
+
+/-- info: 'SvelteSSR.norm_dHead' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.norm_dHead
+
+/-- info: 'SvelteSSR.norm_dHead0' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.norm_dHead0
+
+/-- info: 'SvelteSSR.head_dom' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.head_dom
+
+/-- info: 'SvelteSSR.ssr_render' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.ssr_render
 
 /-- info: 'SvelteSSR.ssr_parse' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteSSR.ssr_parse
 
+/-- info: 'SvelteSSR.dStripL_blk1' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.dStripL_blk1
+
+/-- info: 'SvelteSSR.dStripL_rootOut' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.dStripL_rootOut
+
+/-- info: 'SvelteSSR.stripList_blk1' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteSSR.stripList_blk1
+
+/-- info: 'SvelteSSR.headIsText_append' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteSSR.headIsText_append
+
+/-- info: 'SvelteSSR.setAll_mem' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.setAll_mem
+
+/-- info: 'SvelteSSR.repairAttrs_same' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.repairAttrs_same
+
+/-- info: 'SvelteSSR.opening_ne_close' does not depend on any axioms -/
+#guard_msgs in #print axioms SvelteSSR.opening_ne_close
+
+/-- info: 'SvelteSSR.startsClose_blk1' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.startsClose_blk1
+
+/-- info: 'SvelteSSR.startsClose_rootOut' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.startsClose_rootOut
+
+/-- info: 'SvelteSSR.startsClose_srv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.startsClose_srv
+
+/-- info: 'SvelteSSR.startsCloseL_srv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.startsCloseL_srv
+
+/-- info: 'SvelteSSR.block_srv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.block_srv
+
+/-- info: 'SvelteSSR.skip_raw' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteSSR.skip_raw
+
+/-- info: 'SvelteSSR.claimNode_srv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.claimNode_srv
+
+/-- info: 'SvelteSSR.claimItems_srv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.claimItems_srv
+
+/-- info: 'SvelteSSR.claimList_srv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.claimList_srv
+
+/-- info: 'SvelteSSR.dSpecialsL_blk1' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.dSpecialsL_blk1
+
+/-- info: 'SvelteSSR.dSpecialsL_rootOut' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.dSpecialsL_rootOut
+
+/-- info: 'SvelteSSR.specialsL_append' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.specialsL_append
+
+/-- info: 'SvelteSSR.head_tag' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.head_tag
+
+/-- info: 'SvelteSSR.head_tagT' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.head_tagT
+
+/-- info: 'SvelteSSR.heads_srv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.heads_srv
+
+/-- info: 'SvelteSSR.headsL_srv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.headsL_srv
+
+/-- info: 'SvelteSSR.headsI_srv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.headsI_srv
+
+/-- info: 'SvelteSSR.heads_view' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.heads_view
+
+/-- info: 'SvelteSSR.headsL_view' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.headsL_view
+
+/-- info: 'SvelteSSR.eokL_mem' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteSSR.eokL_mem
+
+/-- info: 'SvelteSSR.tsepL_mem' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.tsepL_mem
+
+/-- info: 'SvelteSSR.tsepI_mem' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.tsepI_mem
+
+/-- info: 'SvelteSSR.heads_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.heads_ok
+
+/-- info: 'SvelteSSR.headsL_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.headsL_ok
+
+/-- info: 'SvelteSSR.findHead_append' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteSSR.findHead_append
+
+/-- info: 'SvelteSSR.claimHeads_missing' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.claimHeads_missing
+
+/-- info: 'SvelteSSR.claimHeads_srv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.claimHeads_srv
+
+/-- info: 'SvelteSSR.findStart_append' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteSSR.findStart_append
+
 /-- info: 'SvelteSSR.hydrate_ssr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteSSR.hydrate_ssr
 
-/-- info: 'SvelteSSR.claim_text_repair' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.claim_text_repair
+/-- info: 'SvelteSSR.ssr_hydrate' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.ssr_hydrate
 
-/-- info: 'SvelteSSR.claim_block_repair' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.claim_block_repair
+/-- info: 'SvelteSSR.recoverOrFail_ne' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.recoverOrFail_ne
 
-/-- info: 'SvelteSSR.claim_block_mismatch' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.claim_block_mismatch
+/-- info: 'SvelteSSR.hydrate_mount' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.hydrate_mount
 
-/-- info: 'SvelteSSR.setAttrIn_cons' does not depend on any axioms -/
-#guard_msgs in #print axioms SvelteSSR.setAttrIn_cons
+/-- info: 'SvelteSSR.hydrate_update' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.hydrate_update
 
-/-- info: 'SvelteSSR.lookup_setAttrIn_other' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.lookup_setAttrIn_other
+/-- info: 'SvelteSSR.hydrate_ssr_update' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.hydrate_ssr_update
 
-/-- info: 'SvelteSSR.lookup_setAttrIn_self' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.lookup_setAttrIn_self
+/-- info: 'SvelteSSR.hydrate_text_repair' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.hydrate_text_repair
 
-/-- info: 'SvelteSSR.lookup_removeAttrIn' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.lookup_removeAttrIn
+/-- info: 'SvelteSSR.setAttrIn_keep' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.setAttrIn_keep
 
-/-- info: 'SvelteSSR.lookup_append_other' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.lookup_append_other
+/-- info: 'SvelteSSR.setAttrIn_mem' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.setAttrIn_mem
 
-/-- info: 'SvelteSSR.lookup_append_self' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.lookup_append_self
+/-- info: 'SvelteSSR.setAll_keep' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.setAll_keep
 
-/-- info: 'SvelteSSR.repairStep_self' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.repairStep_self
+/-- info: 'SvelteSSR.setAll_set' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.setAll_set
 
-/-- info: 'SvelteSSR.repairStep_other' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.repairStep_other
+/-- info: 'SvelteSSR.repairAttrs_set' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.repairAttrs_set
 
-/-- info: 'SvelteSSR.repairAttrs_lookup' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.repairAttrs_lookup
+/-- info: 'SvelteSSR.repairAttrs_remove' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.repairAttrs_remove
 
-/-- info: 'SvelteSSR.claim_element_repair' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SvelteSSR.claim_element_repair
+/-- info: 'SvelteSSR.repairAttrs_keep' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.repairAttrs_keep
+
+/-- info: 'SvelteSSR.bal_nil' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.bal_nil
+
+/-- info: 'SvelteSSR.bal_append' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.bal_append
+
+/-- info: 'SvelteSSR.bal_plain' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteSSR.bal_plain
+
+/-- info: 'SvelteSSR.bal_blk1' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.bal_blk1
+
+/-- info: 'SvelteSSR.bal_rootOut' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.bal_rootOut
+
+/-- info: 'SvelteSSR.bal_srv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.bal_srv
+
+/-- info: 'SvelteSSR.balL_srv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.balL_srv
+
+/-- info: 'SvelteSSR.balI_srv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.balI_srv
+
+/-- info: 'SvelteSSR.stripList_domOf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.stripList_domOf
+
+/-- info: 'SvelteSSR.stripList_domOfL' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.stripList_domOfL
+
+/-- info: 'SvelteSSR.blockWith_mismatch' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteSSR.blockWith_mismatch
+
+/-- info: 'SvelteSSR.skip_srv_block' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.skip_srv_block
+
+/-- info: 'SvelteSSR.hydrate_if_mismatch' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.hydrate_if_mismatch
+
+/-- info: 'SvelteSSR.block_mismatch_srv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.block_mismatch_srv
+
+/-- info: 'SvelteSSR.hydrate_await_mismatch' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.hydrate_await_mismatch
+
+/-- info: 'SvelteSSR.hydrate_each_mismatch_items' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.hydrate_each_mismatch_items
+
+/-- info: 'SvelteSSR.hydrate_each_mismatch_else' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.hydrate_each_mismatch_else
+
+/-- info: 'SvelteSSR.srvItems_append' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.srvItems_append
+
+/-- info: 'SvelteSSR.claimItems_prefix' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.claimItems_prefix
+
+/-- info: 'SvelteSSR.hydrate_each_fewer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.hydrate_each_fewer
+
+/-- info: 'SvelteSSR.hydrate_each_more' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.hydrate_each_more
+
+/-- info: 'SvelteSSR.hydrate_html_kept' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.hydrate_html_kept
+
+/-- info: 'SvelteSSR.Cmd.modelMarkers_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.Cmd.modelMarkers_ok
+
+/-- info: 'SvelteSSR.Cmd.tinyS_lawful' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.Cmd.tinyS_lawful

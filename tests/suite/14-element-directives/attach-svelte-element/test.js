@@ -8,6 +8,8 @@ export default defineTest({
 	test({ target, assert, logs, flushSync }) {
 		target.querySelector('button').click();
 		flushSync();
-		assert.deepEqual(logs, [['attach', 'EM'], ['cleanup', 'EM'], ['attach', 'STRONG']]);
+		assert.deepEqual(logs[0], ['attach', 'EM']);
+		// the order of the teardown on the old element and the setup on the new element is not specified
+		assert.deepEqual(logs.slice(1).map(String).sort(), ['attach,STRONG', 'cleanup,EM']);
 	}
 });

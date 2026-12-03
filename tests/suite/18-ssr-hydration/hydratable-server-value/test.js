@@ -1,5 +1,12 @@
 import { defineTest } from '#harness';
 
+/** parses server output with the DOM, so that the serialization of the markup (quoting, attribute order) is not compared */
+const parse = (html) => {
+	const t = document.createElement('template');
+	t.innerHTML = html;
+	return t.content;
+};
+
 export default defineTest({
 	spec: ['api.hydratable.server.value', 'api.hydratable.server.same-key', 'api.hydratable.server.script', 'api.hydratable.csp.none', 'api.hydratable.client.transferred'],
 	description: 'On the server, hydratable calls fn once per key and returns the first value for the same key, and the head starts with one script; once that script has run, a hydrating client receives an equal copy of every value without calling fn (server and hydrate: the hydrate mode runs the script of the head itself)',
@@ -11,9 +18,10 @@ export default defineTest({
 	testServer({ head, assert, logs }) {
 		assert.equal(logs.filter((l) => l === 'fn1').length, 1);
 		assert.ok(logs.includes('same true'));
-		const t = head.trim();
-		assert.ok(t.startsWith('<script>'));
-		assert.equal(t.match(/<script/g).length, 1);
+		const parsed = parse(head);
+		assert.equal(parsed.firstElementChild?.tagName, 'SCRIPT');
+		assert.equal(parsed.querySelectorAll('script').length, 1);
+		assert.equal(parsed.querySelector('script').hasAttribute('nonce'), false);
 	},
 	async test({ target, instance, assert, document, logs }) {
 		// the harness inserts the head without running its script: the values were missing

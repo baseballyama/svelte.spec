@@ -1,9 +1,11 @@
 <script>
-	import { writable } from 'svelte/store';
+	import { get } from 'svelte/store';
+	import { logged } from './store.js';
 	import Test from './Test.svelte';
-	const store = writable(0);
+	const store = logged(0);
 	let show = $state(true);
 </script>
 
 <button onclick={() => (show = false)}>hide</button>
+<button onclick={() => console.log('get', get(store))}>get</button>
 {#if show}<Test {store} />{/if}

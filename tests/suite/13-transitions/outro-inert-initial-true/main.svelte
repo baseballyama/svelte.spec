@@ -1,4 +1,8 @@
 <script>
+	import { installInert } from './inert.js';
+
+	installInert();
+
 	let visible = $state(true);
 	const initial = true;
 

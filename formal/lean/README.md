@@ -1,4 +1,4 @@
-# Lean models (Annex D.1 and D.3)
+# Lean models (Annex D)
 
 The Lean 4 project of the specification. It uses only the Lean core library (no Mathlib, no
 other dependency); the toolchain is pinned in `lean-toolchain`.
@@ -16,9 +16,14 @@ of `.github/workflows/ci.yml`) builds and checks all of them.
 | `SvelteReactivity` | the reactivity machine of `spec/07-reactivity`, with proofs | `spec/93-annex-d-formal/01-lean.md` |
 | `SvelteCore` | the shared contract: source positions (`Source`), JavaScript fragments (`Js`) and oracles (`Oracle`, `OracleTable`), scripts (`Script`), style sheets (`Css`), the abstract syntax of components (`Template`), the command registry (`Command`) | `spec/93-annex-d-formal/03-core.md` |
 | `SvelteSyntax` | the grammar notation and Match as a relation, the generated grammar of the specification (`SvelteSyntax/Grammar.lean`, from `tools/gen-lean-grammar.js`), well-formedness, an interpreter proved sound and complete with a fuel proved to suffice; provides `parse` | `spec/93-annex-d-formal/04-syntax.md` |
-| `SvelteStatic` | static semantics: scoping, mode, early errors, warnings; provides `check` | placeholder |
+| `SvelteStatic` | static semantics: scoping, mode, early errors, warnings; provides `check` | `spec/93-annex-d-formal/05-static.md` |
 | `SvelteRender` | client runtime semantics, with proofs; provides `render` | `spec/93-annex-d-formal/06-render.md` |
-| `SvelteSSR` | server rendering and hydration; provides `ssr` and `hydrate` | placeholder |
+| `SvelteSSR` | server rendering and hydration; provides `ssr` and `hydrate` | `spec/93-annex-d-formal/07-ssr.md` |
+| `SvelteAsync` | asynchronous reactivity of `spec/08-async` | placeholder |
+| `SvelteStyle` | styling of `spec/17-styling`: selectors and their matching, the selector analysis and PruneStyleSheet, effective selectors, possible renders of a template, with proofs (scoping preserves matching, `:global` escapes the scope, pruning is sound on a fragment); provides `css` | `spec/93-annex-d-formal/08-style.md` |
+| `SvelteStdlib` | the standard library of `spec/20-stdlib-reactivity` and `spec/21-stdlib-motion` | placeholder |
+| `SvelteLegacy` | legacy mode of `spec/91-annex-b-legacy`: OrderReactiveStatements and flushes of reactive statements, legacy state, props, `on:` modifiers, component events, slots, with proofs; provides `legacy-reactive` and `legacy-on` | `spec/93-annex-d-formal/11-legacy.md` |
+| `SvelteElements` | custom renderers (`spec/22-custom-renderers`): the renderer contract, renderer-generic programs, renderer independence, crossings; custom element hosts (`spec/19-custom-elements`): attributes, properties, reflection, lifecycle; with proofs; provides `elements` | `spec/93-annex-d-formal/12-elements.md` |
 | `svelte-model` (`Main.lean`) | command-line front end | below |
 
 Conventions for every library:

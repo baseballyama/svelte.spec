@@ -13,3 +13,4 @@
 <input type="number" bind:value={(with_state as { foo: number }).foo} />
 <input type="number" bind:value={binding!} />
 <p>{element?.tagName} {other?.tagName}</p>
+<output>{with_state.foo} {binding}</output>

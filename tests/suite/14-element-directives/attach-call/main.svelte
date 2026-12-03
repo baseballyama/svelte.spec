@@ -1,6 +1,6 @@
 <script>
 	function attachment(node) {
-		console.log(arguments.length, this, node.isConnected, node.id, node.className, node.style.color, node.innerHTML);
+		console.log(arguments.length, this, node.isConnected, node.id, [...node.classList].join(' '), node.style.color, node.innerHTML);
 	}
 </script>
 

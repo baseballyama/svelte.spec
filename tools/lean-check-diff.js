@@ -5,12 +5,20 @@
  * diagnostic codes of the model with those the test expects, restricted to the codes the model
  * decides. See spec/93-annex-d-formal/05-static.md (sec-annex-d-static-differential).
  *
- *   node tools/lean-check-diff.js [--filter substring] [--json out.json] [--verbose]
+ *   node tools/lean-check-diff.js [--front lean|svelte] [--filter substring] [--json out.json] [--verbose]
  *
- * Front end: the Lean parser (SvelteSyntax) does not provide `parse` yet, so the abstract syntax
- * is built from `svelte/compiler` `parse` (modern AST) by tools/lean-check/convert.js. The model
- * runs as `formal/lean/.lake/build/bin/svelte-model check` when that executable provides `check`,
- * and otherwise through `lake env lean --run tools/lean-check/run.lean` (same input and output).
+ * Front end (`--front lean`, the default): the abstract syntax is the one that the Lean model
+ * constructs from its own parse of the source text (formal/lean/SvelteSyntax, `svelte-model ast`,
+ * tools/lean-syntax/front.js): preprocessing, the grammar of the specification and the
+ * construction of sec-grammar-notation-abstract-syntax. A source text that the Lean grammar
+ * rejects is a syntax error of the model, whose code (SvelteSyntax/Errors.lean) is compared with
+ * the expected one. Only the answers of the JavaScript oracles (the facts of the JavaScript
+ * fragments, JsSyntax and JsStatic) still come from `svelte/compiler` `parse` through
+ * tools/lean-check/convert.js; they are re-keyed to the fragments of the Lean abstract syntax
+ * (`rekey`). `--front svelte` builds the abstract syntax from `svelte/compiler` `parse` by
+ * tools/lean-check/convert.js, as before. The model runs as
+ * `formal/lean/.lake/build/bin/svelte-model check` when that executable provides `check`, and
+ * otherwise through `lake env lean --run tools/lean-check/run.lean` (same input and output).
  *
  * The formalized subset: a test whose only component or module file is `main.svelte`, whose
  * compile options are among those the model reads (or that do not affect the decided codes), and
@@ -30,6 +38,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parse } from 'svelte/compiler';
 import { convert, metaPlaceholderSource, Unsupported } from './lean-check/convert.js';
+import { astItem, runAst, astCommand } from './lean-syntax/front.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SUITE = path.join(ROOT, 'tests/suite');
@@ -39,6 +48,7 @@ const args = process.argv.slice(2);
 const flag = (n) => args.includes(n);
 const opt = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : undefined);
 const filter = opt('--filter');
+const front = opt('--front') ?? 'lean';
 
 /** The codes the model decides: the constructors of `SvelteStatic.Code`. */
 function decidedCodes() {
@@ -83,6 +93,104 @@ function modelCommand() {
 	return { cmd: lake, args: ['env', 'lean', '--run', path.join(ROOT, 'tools/lean-check/run.lean')], how: 'lake env lean --run tools/lean-check/run.lean' };
 }
 
+/** The JavaScript fragments (`SvelteCore.Js`) of a JSON value, in document order. */
+function jsFragments(v, out = []) {
+	if (Array.isArray(v)) v.forEach((x) => jsFragments(x, out));
+	else if (v && typeof v === 'object') {
+		if (typeof v.kind === 'string' && v.span && typeof v.text === 'string') out.push(v);
+		else Object.values(v).forEach((x) => jsFragments(x, out));
+	}
+	return out;
+}
+
+/**
+ * Re-key the answers of the JavaScript oracles, computed by convert.js for the fragments of its
+ * abstract syntax, to the fragments of the Lean abstract syntax: a Lean fragment without an entry
+ * of its kind and span takes the entry of the same kind whose span is the largest one inside it,
+ * when what is outside is only white space and parentheses (the parameter list of a snippet
+ * includes its parentheses, sec-snippet-block-syntax; convert.js leaves them out).
+ */
+function rekey(component, syntax, stat) {
+	const key = (k, sp) => `${k}:${sp.start}:${sp.stop}`;
+	const frags = new Map(syntax.fragments.map((e) => [key(e.kind, e.span), e]));
+	const bound = new Map(stat.bound.map((e) => [key(e.kind, e.span), e]));
+	const extraF = [];
+	const extraB = [];
+	for (const f of jsFragments(component)) {
+		const k = key(f.kind, f.span);
+		const inside = (e) => e.kind === f.kind && e.span.start >= f.span.start && e.span.stop <= f.span.stop;
+		const trivial = (e) => {
+			const a = [...f.text];
+			const pre = a.slice(0, e.span.start - f.span.start).join('');
+			const post = a.slice(e.span.stop - f.span.start).join('');
+			const bare = (t) => t.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ');
+			return /^[\s(]*$/.test(bare(pre)) && /^[\s)]*$/.test(bare(post));
+		};
+		const best = (m) => [...m.values()].filter((e) => inside(e) && trivial(e)).sort((x, y) => (y.span.stop - y.span.start) - (x.span.stop - x.span.start))[0];
+		if (!frags.has(k)) {
+			const e = best(frags);
+			if (e) extraF.push({ ...e, span: f.span });
+		}
+		if (!bound.has(k)) {
+			const e = best(bound);
+			if (e) extraB.push({ ...e, span: f.span });
+		}
+	}
+	return { syntax: { ...syntax, fragments: [...syntax.fragments, ...extraF] }, static: { ...stat, bound: [...stat.bound, ...extraB] } };
+}
+
+/**
+ * The first difference between the Lean abstract syntax and that of convert.js, after the
+ * normalizations for the conventions in which they knowingly differ: the source text (convert.js
+ * keeps the trailing white space that preprocessing removes), the order and spans of the `this`
+ * attribute of `svelte:element` and `svelte:component` (convert.js moves it first), the spans of
+ * if branches, await clauses, directive names, snippet parameters and the content of style
+ * sheets, `inOpeningTag` of a catch clause in the opening tag (convert.js cannot tell), and the
+ * texts of JavaScript fragments (compared by span).
+ */
+function astDiff(a, b, where = 'component') {
+	const SKIP = new Set(['source', 'nameSpan', 'sheet', 'content', 'inOpeningTag', 'text', 'typeParameters']);
+	if (Array.isArray(a) && Array.isArray(b)) {
+		if (where.endsWith('.attributes')) {
+			const norm = (xs) => xs.map((x) => JSON.stringify(stripSpans(x))).sort();
+			const na = norm(a);
+			const nb = norm(b);
+			if (na.join() !== nb.join()) return `${where}: attributes differ: Lean ${na.join(' ')} | convert ${nb.join(' ')}`;
+			return null;
+		}
+		if (a.length !== b.length) return `${where}: length: Lean ${a.length}, convert ${b.length}`;
+		for (let i = 0; i < a.length; i++) {
+			const d = astDiff(a[i], b[i], `${where}[${i}]`);
+			if (d) return d;
+		}
+		return null;
+	}
+	if (a && b && typeof a === 'object' && typeof b === 'object') {
+		const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+		for (const k of keys) {
+			if (SKIP.has(k)) continue;
+			if (k === 'span' && (/branches\[\d+\]$/.test(where) || /Clause$/.test(where) || /\.parameters$/.test(where))) continue;
+			const d = astDiff(a[k], b[k], `${where}.${k}`);
+			if (d) return d;
+		}
+		return null;
+	}
+	if (a === b || (a == null && b == null)) return null;
+	return `${where}: Lean ${JSON.stringify(a)?.slice(0, 80)}, convert ${JSON.stringify(b)?.slice(0, 80)}`;
+}
+
+/** A value without its spans (for the comparison of attribute lists as multisets). */
+function stripSpans(v) {
+	if (Array.isArray(v)) return v.map(stripSpans);
+	if (v && typeof v === 'object') {
+		const o = {};
+		// the text of a JavaScript fragment (an object with `kind`) is compared by span elsewhere
+		for (const k of Object.keys(v).sort()) if (k !== 'span' && k !== 'nameSpan' && !(k === 'text' && 'kind' in v)) o[k] = stripSpans(v[k]);
+		return o;
+	}
+	return v;
+}
+
 async function main() {
 	const C = decidedCodes();
 	const rows = [];
@@ -115,6 +223,11 @@ async function main() {
 			parse(source, { modern: true });
 		} catch (e) {
 			if (!META_CODES.has(e.code)) {
+				if (front === 'lean') {
+					// the Lean front end decides it; the JavaScript facts are not available
+					rows.push({ rel, kind, expectedError: t.error?.code, expectedWarnings: t.warnings, input: null, source, co, referenceRejects: e.code });
+					continue;
+				}
 				out(`${group}: rejected by the reference parser`);
 				continue;
 			}
@@ -129,6 +242,10 @@ async function main() {
 		try {
 			input = convert(source, co, { metaPlaceholders });
 		} catch (e) {
+			if (front === 'lean') {
+				rows.push({ rel, kind, expectedError: t.error?.code, expectedWarnings: t.warnings, input: null, source, co });
+				continue;
+			}
 			if (e instanceof Unsupported) out(`${group}: construct not supported by the converter`);
 			else {
 				out(`${group}: converter failure`);
@@ -137,7 +254,46 @@ async function main() {
 			continue;
 		}
 		if (metaPlaceholders) viaPlaceholders++;
-		rows.push({ rel, kind, expectedError: t.error?.code, expectedWarnings: t.warnings, input });
+		rows.push({ rel, kind, expectedError: t.error?.code, expectedWarnings: t.warnings, input, source, co });
+	}
+
+	// ---- the Lean front end: preprocessing, the grammar, the abstract syntax, syntax errors ----
+	/** rows decided by the Lean front end as syntax errors */
+	const syntaxRows = [];
+	const astStats = {};
+	const astInc = (k) => (astStats[k] = (astStats[k] ?? 0) + 1);
+	const astDiffs = [];
+	let astHow = '';
+	if (front === 'lean') {
+		const items = rows.map((r) => astItem(r.source, { fragments: r.input?.syntax.fragments ?? [] }));
+		const cmd = astCommand();
+		astHow = cmd.how;
+		const outs = await runAst(items, { command: cmd });
+		const kept = [];
+		rows.forEach((r, i) => {
+			const o = outs[i];
+			if (!o.ok) {
+				syntaxRows.push({ ...r, model: o.error });
+				return;
+			}
+			const conv = r.input;
+			const fallback = { syntax: { externals: [], fragments: [] }, static: { bound: [], sites: [] } };
+			const base = conv ?? {
+				...fallback,
+				options: { runes: r.co.runes ?? null, customElement: !!r.co.customElement, experimentalAsync: !!r.co.experimental?.async }
+			};
+			if (conv) {
+				const d = astDiff(o.component, conv.component);
+				if (d) {
+					astInc(`differs: ${d.split(':')[0]}`);
+					astDiffs.push({ test: r.rel, diff: d });
+				} else astInc('same as convert.js (normalized)');
+			} else astInc(r.referenceRejects ? 'reference parser rejects; no JavaScript facts' : 'converter fails; no JavaScript facts');
+			const rk = rekey(o.component, base.syntax, base.static);
+			kept.push({ ...r, input: { ...base, component: o.component, syntax: rk.syntax, static: rk.static }, noFacts: !conv });
+		});
+		rows.length = 0;
+		rows.push(...kept);
 	}
 
 	const model = modelCommand();
@@ -167,6 +323,7 @@ async function main() {
 	const pc = (code, k) => ((perCode[code] ??= { agree: 0, disagree: 0 })[k]++);
 	rows.forEach((r, i) => {
 		const o = outputs[i];
+		if (r.noFacts) inc(`${r.kind}: (without JavaScript facts)`);
 		if (o.error) {
 			inc(`${r.kind}: model input error`);
 			disagreements.push({ test: r.rel, why: 'model input error', detail: o.error });
@@ -226,7 +383,32 @@ async function main() {
 		}
 	});
 
-	console.log(`lean-check-diff: front end svelte/compiler parse -> tools/lean-check/convert.js; model ${model.how} (${seconds}s)`);
+	if (front === 'lean') {
+		console.log(`lean-check-diff: front end Lean (${astHow}); JavaScript facts from tools/lean-check/convert.js; model ${model.how} (${seconds}s)`);
+		const se = {};
+		const sinc = (k) => (se[k] = (se[k] ?? 0) + 1);
+		const seDis = [];
+		for (const r of syntaxRows) {
+			if (r.kind !== 'compile-error') {
+				sinc(`${r.kind}: rejected by the Lean grammar (disagree)`);
+				seDis.push({ test: r.rel, expected: 'accepted', model: r.model.code, pos: r.model.pos, stack: r.model.stack?.slice(0, 4) });
+			} else if (r.model.code === r.expectedError) sinc('compile-error: syntax error code agrees');
+			else {
+				sinc('compile-error: syntax error code differs');
+				seDis.push({ test: r.rel, expected: r.expectedError, model: r.model.code, pos: r.model.pos, expectedItems: r.model.expected?.slice(0, 4), stack: r.model.stack?.slice(0, 4) });
+			}
+		}
+		console.log(`syntax errors of the Lean grammar: ${syntaxRows.length}`);
+		for (const [k, v] of Object.entries(se).sort()) console.log(`  ${k}: ${v}`);
+		console.log('abstract syntax of the Lean front end against tools/lean-check/convert.js:');
+		for (const [k, v] of Object.entries(astStats).sort()) console.log(`  ${k}: ${v}`);
+		if (flag('--verbose')) {
+			console.log('syntax error disagreements:');
+			for (const d of seDis) console.log('  ' + JSON.stringify(d));
+			console.log('abstract syntax differences:');
+			for (const d of astDiffs) console.log('  ' + JSON.stringify(d));
+		}
+	} else console.log(`lean-check-diff: front end svelte/compiler parse -> tools/lean-check/convert.js; model ${model.how} (${seconds}s)`);
 	console.log(`decided codes: ${C.size}`);
 	console.log(`tests in the subset: ${rows.length} (of which ${viaPlaceholders} converted through placeholder elements)`);
 	console.log('outside the subset:');

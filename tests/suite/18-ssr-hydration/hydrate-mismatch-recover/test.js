@@ -18,6 +18,8 @@ export default defineTest({
 		assert.htmlEqual(d.innerHTML, '<p class="a">L</p> <button>0</button>');
 		assert.notEqual(d.querySelector('p'), p);
 		assert.equal(exports.hello(), 'hi L');
+		// the exports are those of the mounted instance, not of the failed attempt
+		assert.equal(exports.paragraph(), d.querySelector('p'));
 		d.querySelector('button').click();
 		flushSync();
 		assert.htmlEqual(d.innerHTML, '<p class="a">L</p> <button>1</button>');

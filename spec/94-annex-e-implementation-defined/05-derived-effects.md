@@ -5,7 +5,9 @@ title: Derived state and effects
 
 ## Implementation-defined aspects of derived state and effects {#sec-annex-e-05-derived-effects-list}
 
-- The exception thrown when a derived reads itself during its own evaluation outside development mode ([[ref:derived.self-reference]]). The reference implementation overflows the call stack and throws a `RangeError`.
+- The exception thrown when a derived reads itself during its own evaluation outside development mode, and on the server in all modes ([[ref:derived.self-reference]]). The reference implementation overflows the call stack and throws a `RangeError`; its server runtime has no self-reference check, also in development mode.
+- Whether, on the server, a later read of a derived whose function threw calls the function again ([[ref:derived.server.error]]). The reference implementation calls it again at every read, because the memoization of server deriveds stores nothing when the function throws.
+- The relative order in which, when a derived becomes disconnected, the teardown function of an owned effect and the teardown functions of the child effects of that effect are called ([[ref:effect.owned-derived.disconnect]]). The reference implementation calls the teardown function of the owned effect first, which is the reverse of the order of [[ref:effect.teardown.order]].
 - How many times the function of a derived is called on the server outside the rendering of a component, for example for a derived at the top level of a Svelte module ([[ref:sec-derived-runtime-server]]). The reference implementation calls it at every read.
 - Whether a value assigned on the server to a derived created outside the rendering of a component is discarded when a state that the derived reads is written ([[ref:sec-derived-runtime-server]]). The reference implementation keeps the assigned value.
 - The number of flush iterations after which `effect_update_depth_exceeded` is thrown ([[ref:effect.update-depth]]). The reference implementation throws after more than 1000 iterations of one flush.

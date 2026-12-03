@@ -1,0 +1,3 @@
+<svelte:options runes={false} />
+
+<p>x</p>

@@ -38,7 +38,8 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 
 ### block.eof-in-tag
 - after `{#`, in opening tag, after `then`, in closing tag: block-eof-after-hash, block-eof-in-opening-tag, block-eof-after-then, block-eof-in-closing-tag
-- inside a pattern (each, await) and inside a string of a pattern: block-eof-in-pattern-each, block-eof-in-pattern-await, block-eof-in-pattern-string
+- inside a pattern (each, await) and inside a string of a pattern: block-eof-in-pattern-each, block-eof-in-pattern-await, block-eof-in-pattern-string, block-eof-in-pattern-await-string
+- inside a template literal of a pattern: block-eof-in-pattern-template
 
 ### block.invalid-placement
 - quoted attribute, unquoted attribute, textarea: block-invalid-placement-attribute, block-invalid-placement-unquoted-attribute, block-invalid-placement-textarea
@@ -93,7 +94,7 @@ Not a requirement; each step is observable through the requirements of the block
 ### if.test-order
 - order and short-circuit, client and server: if-test-evaluation-order
 - on update: if-test-reevaluation
-- legacy mode: if-legacy-mode
+- legacy mode (logged evaluation order on mount and on updates, and on the server): if-legacy-mode
 
 ### if.test-reevaluation
 - changed signal re-evaluates, unchanged may be reused (only the required part asserted): if-test-reevaluation
@@ -117,10 +118,10 @@ Not a requirement; each step is observable through the requirements of the block
 
 ### if.update.resume-outro
 - single branch: if-outro-aborted
-- else-if chain, back to the outroing branch: if-resume-outro-chain
+- else-if chain, back to the outroing branch; the branch selected in between is created and stays during its own outro: if-resume-outro-chain
 
 ### if.elseif.local-transitions
-- else-if chain plays, nested if in else does not: if-elseif-local-transition
+- else-if branch outro plays when an earlier test becomes truthy, and its intro plays when it is selected again; nested if in else plays neither outro nor intro: if-elseif-local-transition
 
 ### if.server
 - chain: if-chain-selection; constants: if-static-tests; dev / legacy / async: if-dev-mode, if-legacy-mode, if-async-mode
@@ -140,6 +141,7 @@ Not a requirement; each step is observable through the requirements of the block
 ### each.pattern
 - reserved word, not a pattern, unclosed bracket: each-context-reserved-word, each-invalid-pattern, block-eof-in-pattern-each
 - invalid destructuring (js_parse_error): each-context-reserved-word-in-array, each-context-reserved-word-in-object, each-context-rest-not-last
+- brackets that do not match (expected_token), `{ ]` and `[ }`: each-pattern-mismatched-brace, each-pattern-mismatched-bracket
 
 ### each.index-identifier
 - missing, not an identifier, reserved word: each-index-missing, each-index-not-identifier, each-index-reserved-word
@@ -227,19 +229,26 @@ Not a requirement; each step is observable through the requirements of the block
 - dev / legacy: each-dev-mode, each-legacy-mode
 - scope of the else fragment: each-fallback-outer-scope
 
+### each.fallback.resume-outro
+- list empty again while the else fragment outros, block followed by a sibling: each-fallback-resume-outro
+- same, block is the only child of its parent, then non-empty again (EF candidate): each-fallback-resume-outro-only-child
+- server, hydrate: n/a for the outro itself (no transitions on the server); the tests run in all modes for the initial render
+
 ### each.context-pattern
 - object, array, defaults, rest: each-destructuring
 - default refers to earlier identifier: each-destructuring-default-earlier
 - computed keys, used in the key expression: each-keyed-computed-destructuring-key
 
 ### each.context-pattern.default-once
-- prod and dev: each-default-evaluated-once, each-default-evaluated-once-dev
+- prod and dev, initial render: each-default-evaluated-once, each-default-evaluated-once-dev
+- updates (unrelated state: not again; replaced element and unkeyed reverse: once per new value), prod and dev: each-default-evaluated-once-updates, each-default-evaluated-once-updates-dev
+- server: each-default-evaluated-once (server mode)
 
 ### each.context-pattern.tdz
 - not evaluated: each-destructuring-default-forward-unevaluated
-- dev client throws: each-destructuring-default-tdz-dev
+- dev client throws, runes and legacy: each-destructuring-default-tdz-dev, each-destructuring-default-tdz-dev-legacy
 - prod client: n/a, implementation-defined (Annex E)
-- server throws: n/a in a runtime test (the ReferenceError aborts the whole render; no harness kind asserts a non-Svelte server error)
+- server throws, runes and legacy (render() called from a module test): each-destructuring-default-tdz-server
 
 ### each.item.reactive
 - deep mutation, replacement, keyed: each-item-reactivity
@@ -277,6 +286,7 @@ Not a requirement; each step is observable through the requirements of the block
 
 ### each.keyed.reuse
 - reorder, insert/remove, value replace: each-keyed-reorder, each-keyed-insert-remove, each-keyed-value-update
+- items containing await blocks keep their nodes and pending/then content when an item is inserted before them: await-in-each
 - unshift, shift, push, swap, rotate, clear, refill: each-keyed-edits
 - permutation sequence: each-keyed-permutations
 - nested keyed blocks: each-keyed-nested
@@ -288,6 +298,7 @@ Not a requirement; each step is observable through the requirements of the block
 
 ### each.keyed.value-update
 - new object with same key: each-keyed-value-update
+- computed destructuring key, element replaced by a new object with the same key: each-keyed-computed-destructuring-key
 - computed destructuring: each-keyed-computed-destructuring-key
 
 ### each.keyed.index
@@ -336,6 +347,7 @@ Not a requirement; each step is observable through the requirements of the block
 
 ### each.unkeyed.resume-outro
 - grow while items outro: each-unkeyed-resume-outro
+- resumed item gets a different element value: each-unkeyed-resume-outro-new-value
 
 ### each.remove-transition
 - keyed item and else fragment: each-remove-transition, each-fallback-outro
@@ -405,7 +417,7 @@ Not a requirement; each step is observable through the requirements of the block
 
 ### key.transition
 - new content inserted after old, intro plays: key-transition
-- local transitions inside an if block: key-local-transition
+- local transitions inside an if block (no intro when the if block adds the key block, clock advanced): key-local-transition
 
 ### key.server
 - content rendered, dev, legacy, async: key-recreate, key-dev-mode, key-legacy-primitive, key-async-mode
@@ -421,6 +433,8 @@ Not a requirement; each step is observable through the requirements of the block
 
 ### await.pattern
 - reserved words, empty patterns, invalid patterns, unclosed bracket: await-then-reserved-word, await-catch-reserved-word, await-then-empty-pattern, await-catch-empty-pattern, await-then-invalid-pattern, await-inline-then-invalid-pattern, block-eof-in-pattern-await
+- brackets that do not match (expected_token), opening tag, then and catch continuation: await-then-pattern-mismatched-brace, await-then-pattern-mismatched-bracket, await-catch-pattern-mismatched-brace
+- invalid destructuring (js_parse_error): await-then-pattern-reserved-in-object, await-then-pattern-literal-element, await-catch-pattern-rest-not-last
 
 ### await.clause-duplicate
 - then / catch, inline and continuation: await-then-duplicate, await-then-duplicate-continuation, await-catch-duplicate, await-catch-duplicate-inline
@@ -456,6 +470,7 @@ Not a requirement; each step is observable through the requirements of the block
 - at latest after the next flush: await-pending-after-flush
 - switching to a pending promise: await-switch-settled-promises
 - dev / legacy / async: await-dev-mode, await-legacy-mode, await-async-mode
+- async with an `await` expression in the block expression (the run's promise is the thenable, async.expr.await-block): await-expression-with-await-async
 - inside each, nested await, other constructs: await-in-each, await-nested, await-inside-constructs
 
 ### await.fulfilled
@@ -479,7 +494,8 @@ Not a requirement; each step is observable through the requirements of the block
 
 ### await.sync-settle
 - synchronous fulfilment (EF hydrate): await-sync-thenable
-- synchronous rejection: await-sync-reject-thenable
+- synchronous rejection, block created by an update: await-sync-reject-thenable
+- synchronous rejection at the initial render, incl. hydration (EF candidate hydrate): await-sync-reject-thenable-initial
 
 ### await.destroyed
 - removed block, rejection not reported: await-destroyed
@@ -505,13 +521,14 @@ Not a requirement; each step is observable through the requirements of the block
 
 ### await.value-pattern
 - object, array, rest, catch pattern: await-value-pattern
-- computed, string, numeric keys, nested, defaults, holes: await-value-pattern-forms
+- computed, string, numeric keys, nested, defaults, holes (client, server, hydrate): await-value-pattern-forms
 - server: await-value-pattern-server
 - pattern of an outer await used by an inner one: await-nested
 
 ### await.server.pending
 - pending, already settled, rejected: await-fulfil, await-server-rejected, await-thenable, await-missing-clauses, await-reject
 - dev / legacy / async: await-dev-mode, await-legacy-mode, await-async-mode
+- async with an `await` expression in the block expression: await-expression-with-await-async
 
 ### await.server.rejection
 - no unhandled rejection: await-server-rejected
@@ -600,7 +617,8 @@ Legacy samples exercise the same block semantics through legacy reactivity. The 
 - each-block-keyed-bind-group, each-block-keyed-component-action, keyed-each-bind-read-index: n/a, bind:group and actions (11-bindings, 14-element-directives)
 - keyed-each-dev-unique, keyed-each-dev-unique-update: covered by each-key-duplicate-mount-dev, each-key-duplicate-update-dev
 - keyed-each-index-same, keyed-each-index-same-2: covered by each-key-is-index-unkeyed
-- each-block-destructured-* (array, sparse, nested rest, computed props, default, default-before-initialised, default-binding, object, object-binding, literal props, literal rest, reserved key, rest): covered by each-destructuring, each-destructuring-default-earlier, each-destructuring-default-forward-unevaluated, each-keyed-computed-destructuring-key; bindings in each-bind-rest-* and each-item-assignment-legacy
+- each-block-destructured-* (array, sparse, nested rest, computed props, default, default-binding, object, object-binding, literal props, literal rest, reserved key, rest): covered by each-destructuring, each-destructuring-default-earlier, each-destructuring-default-forward-unevaluated, each-keyed-computed-destructuring-key; bindings in each-bind-rest-* and each-item-assignment-legacy
+- each-block-destructured-default-before-initialised (legacy, dev, `b = c` evaluated, ReferenceError): each-destructuring-default-tdz-dev-legacy; runes variant each-destructuring-default-tdz-dev
 - each-block-else, -else-starts-empty, -else-in-if, -unkeyed-else-2, -dynamic-else-static, -else-mount-or-intro, -empty-outro: covered by each-fallback-toggle, each-fallback-outro, each-legacy-mode
 - each-block-index-only, each-block-indexed, each-block-string, each-block-with-iterable, each-block-array-literal, each-block-static, each-block-text-node, each-block-function, each-block-func-function, each-blocks-expression: covered by each-without-context, each-collection-array-like, each-collection-dynamic-kinds, each-legacy-mode
 - each-block-scope-shadow, -shadow-self, -shadow-bind (1–4), each-block-deconflict-name-context, each-block-after-let, each-block-ref-import: covered by each-scope, each-fallback-outer-scope; binding forms by each-bind-item-member

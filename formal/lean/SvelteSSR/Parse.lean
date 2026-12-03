@@ -28,6 +28,8 @@ import SvelteSSR.Serialize
 
 namespace SvelteSSR
 
+open SvelteRender (Ns)
+
 /-- A token of the tokenizer: a start tag (name, attributes, self-closing flag), an end tag, a
     comment, or a character (sec-annex-d-ssr-parse). -/
 inductive Token where
@@ -391,9 +393,11 @@ decreasing_by
 
 /-! ## Tree construction -/
 
-/-- An open element of the tree construction: its name, attributes and children (in reverse
-    order). The bottom of the stack is the context of the fragment, with the empty name (sec-annex-d-ssr-parse). -/
+/-- An open element of the tree construction: its namespace, name, attributes and children (in
+    reverse order). The bottom of the stack is the context of the fragment, an HTML element with
+    the empty name (sec-annex-d-ssr-parse). -/
 structure Frame (L : Type) where
+  ns : Ns
   name : Str
   attrs : List (Str × Str)
   kids : List (DNode L)
@@ -405,7 +409,8 @@ structure BSt (L : Type) where
   skip : Bool
 
 /-- The element of a closed frame (sec-annex-d-ssr-parse). -/
-def Frame.close {L : Type} (fr : Frame L) : DNode L := .element fr.name fr.attrs [] fr.kids.reverse
+def Frame.close {L : Type} (fr : Frame L) : DNode L :=
+  .element fr.ns fr.name fr.attrs [] fr.kids.reverse
 
 /-- Appends a node to the current node (sec-annex-d-ssr-parse). -/
 def addKid {L : Type} (n : DNode L) : List (Frame L) → List (Frame L)
@@ -432,25 +437,73 @@ def closeUntil {L : Type} (n : Str) : List (Frame L) → List (Frame L)
   | s => s
 termination_by s => s.length
 
+/-- Closes the current node (sec-annex-d-ssr-parse). -/
+def closeTop {L : Type} : List (Frame L) → List (Frame L)
+  | fr :: p :: rest => { p with kids := fr.close :: p.kids } :: rest
+  | s => s
+
+/-- Closes the elements of foreign content up to an element whose content is HTML content, for a
+    start tag that ends foreign content
+    ([HTML, parsing tokens in foreign content](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inforeign))
+    (sec-annex-d-ssr-parse). -/
+def popForeign {L : Type} : List (Frame L) → List (Frame L)
+  | fr :: p :: rest =>
+    if htmlMode fr.ns fr.name then fr :: p :: rest
+    else popForeign ({ p with kids := fr.close :: p.kids } :: rest)
+  | s => s
+termination_by s => s.length
+
+/-- A start tag processed with the rules of HTML content (sec-annex-d-ssr-parse, after
+    [HTML, in body](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)):
+    `svg` and `math` start an SVG or MathML element (ns.element), a void element of the parser
+    (`isParserVoid`) is inserted, another start tag pushes an HTML element, and a `pre` start tag
+    makes the parser ignore a following line feed (markup.whitespace.pre-newline). -/
+def startHtml {L : Type} (stk : List (Frame L)) (n : Str) (as : List (Str × Str)) : BSt L :=
+  if n = svgName then { stack := ⟨.svg, n, as, []⟩ :: stk, skip := false }
+  else if n = mathName then { stack := ⟨.mathml, n, as, []⟩ :: stk, skip := false }
+  else if isParserVoid n then { stack := addKid (.element .html n as [] []) stk, skip := false }
+  else { stack := ⟨.html, n, as, []⟩ :: stk, skip := n == preName }
+
 /-- One token of the tree construction (sec-annex-d-ssr-parse, after
-    [HTML, in body](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)): a
-    character is appended, except U+0000 and a line feed right after a `pre` start tag
-    (markup.whitespace.pre-newline); a comment is inserted; a start tag of a void element of the
-    parser (`isParserVoid`) inserts an element, another start tag pushes one; an end tag pops up
-    to the open element of that name, or is ignored. -/
+    [HTML, in body](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody) and
+    [HTML, parsing tokens in foreign content](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inforeign)).
+    The current node decides which rules apply (`htmlMode`): in HTML content a character is
+    appended, except U+0000 and a line feed right after a `pre` start tag, and a start tag is
+    processed by `startHtml`; in foreign content U+0000 becomes U+FFFD, a start tag of
+    `breakoutNames` closes the foreign elements and is processed as HTML content, and any other
+    start tag pushes an element of the namespace of the current node, with the SVG name case of
+    `adjustSvgTag`. A comment is inserted. An end tag pops the current node when it is an element
+    of SVG or MathML whose lowercased name is the tag name; otherwise it pops up to the open element
+    of that name, or is ignored. -/
 def feed1 {L : Type} (st : BSt L) : Token → BSt L
   | .char c =>
-    if st.skip && c == '\n' then { st with skip := false }
-    else if c = '\x00' then { st with skip := false }
-    else { stack := addChar c st.stack, skip := false }
+    match st.stack with
+    | fr :: _ =>
+      if htmlMode fr.ns fr.name then
+        if st.skip && c == '\n' then { st with skip := false }
+        else if c = '\x00' then { st with skip := false }
+        else { stack := addChar c st.stack, skip := false }
+      else { stack := addChar (if c = '\x00' then replacementChar else c) st.stack, skip := false }
+    | [] => { st with skip := false }
   | .comment d => { stack := addKid (.comment d) st.stack, skip := false }
   | .startTag n as _ =>
-    if isParserVoid n then { stack := addKid (.element n as [] []) st.stack, skip := false }
-    else { stack := ⟨n, as, []⟩ :: st.stack, skip := n == preName }
+    match st.stack with
+    | fr :: _ =>
+      if htmlMode fr.ns fr.name then startHtml st.stack n as
+      else if breakoutNames.contains n then startHtml (popForeign st.stack) n as
+      else
+        { stack := ⟨fr.ns, (if fr.ns = .svg then adjustSvgTag n else n), as, []⟩ :: st.stack,
+          skip := false }
+    | [] => { st with skip := false }
   | .endTag n =>
-    { stack := if st.stack.dropLast.any (fun fr => fr.name == n) then closeUntil n st.stack
-               else st.stack,
-      skip := false }
+    match st.stack with
+    | fr :: _ :: _ =>
+      if fr.ns ≠ .html ∧ lowerS fr.name = n then { stack := closeTop st.stack, skip := false }
+      else
+        { stack := if st.stack.dropLast.any (fun fr => fr.name == n) then closeUntil n st.stack
+                   else st.stack,
+          skip := false }
+    | _ => { st with skip := false }
 
 /-- The tree construction of a list of tokens (sec-annex-d-ssr-parse). -/
 def feed {L : Type} (st : BSt L) (ts : List Token) : BSt L := ts.foldl feed1 st
@@ -465,6 +518,6 @@ termination_by s => s.length
 /-- The parsing model (sec-annex-d-ssr-parse): the nodes that parsing `s` as the content of an
     element of the HTML namespace yields. Listeners are never produced. -/
 def parseHtml {L : Type} (s : Str) : List (DNode L) :=
-  closeAll (feed ⟨[⟨[], [], []⟩], false⟩ (run .data (normNL s))).stack
+  closeAll (feed ⟨[⟨.html, [], [], []⟩], false⟩ (run .data (normNL s))).stack
 
 end SvelteSSR

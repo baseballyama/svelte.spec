@@ -8,7 +8,7 @@ spec: ['source.interface.module-exports-not-instance', 'source.interface.instanc
 	html: '<p>42</p>',
 
 	test({ instance, assert }) {
-		assert.equal(instance.answer, undefined);
+		assert.ok(!Object.hasOwn(instance, 'answer'));
 		assert.equal(instance.hello(), 'hi');
 	}
 });

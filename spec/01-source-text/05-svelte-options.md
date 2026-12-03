@@ -36,7 +36,9 @@ The start tag of `<svelte:options>` has the attribute syntax of every element (`
 - [[req:options.element.custom-renderer-disabled]] It is a compile error with code `svelte_options_customrenderer_disabled` if the start tag has a `customRenderer` attribute and the `experimental.customRenderer` compile option is not set ([[ref:sec-custom-renderers]]). The option is **set** if its value is truthy (ToBoolean); an absent option and the empty string `""` (which the option validation accepts, [[ref:options.compile.custom-renderer-value]]) are not set.
 - The value of a `customElement` attribute is validated by [[ref:sec-svelte-options-custom-element]].
 
-The attributes are checked in source order, and each attribute is checked completely before the next one; content is checked after the attributes. Duplicate attribute names are an error of the markup ([[ref:sec-markup]], code `attribute_duplicate`).
+- [[req:options.element.check-order]] *Level: reference.* The attributes MUST be checked in source order, each attribute completely before the next one (its kind, then its name, then its value), and content MUST be checked after the attributes ([[ref:sec-svelteoptionsrecord]]). For example, `<svelte:options foo on:click={f} />` is rejected with `svelte_options_unknown_attribute`, `<svelte:options on:click={f} foo />` with `svelte_options_invalid_attribute`, and `<svelte:options foo>x</svelte:options>` with `svelte_options_unknown_attribute`. Below the reference level, which of these errors is reported is implementation-defined ([[ref:sec-conformance-compiler]]).
+
+Duplicate attribute names are an error of the markup ([[ref:sec-markup]], code `attribute_duplicate`).
 
 ## Static semantics: warnings {#sec-svelte-options-warnings}
 
@@ -60,7 +62,7 @@ StaticOptionValue(attribute)
 8. Return null.
 ```
 
-> NOTE: `runes`, `runes={true}` and `runes="{true}"` all have the value true; `runes="true"` has the string value `"true"` and is an error. An identifier, even one bound to a Boolean, is not a static value: `<svelte:options {runes} />` is an error.
+> NOTE: `runes`, `runes={true}` and `runes="{true}"` all have the value true; `runes="true"` has the string value `"true"` and is an error. A quoted value with nothing between the quotes is a single empty text ([[ref:sec-attributes]]), so `runes=""` has the value `""` and is an error too. An identifier, even one bound to a Boolean, is not a static value: `<svelte:options {runes} />` is an error.
 
 ### SvelteOptionsRecord ( element ) {#sec-svelteoptionsrecord}
 

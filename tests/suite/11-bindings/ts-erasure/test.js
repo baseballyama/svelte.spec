@@ -4,10 +4,11 @@ export default defineTest({
 	spec: ['bind.syntax.ts-erasure'],
 	description: 'TypeScript wrappers (as, !, satisfies, angle-bracket assertions) around the binding expression or its parts are erased: the binding reads and assigns the unwrapped target',
 	kind: 'runtime',
-	html: '<input /><input /><input /><input /><input /><output>x y z</output>',
 	ssrHtml: '<input value="x" /><input value="y" /><input value="z" /><input value="y" /><input value="x" /><output>x y z</output>',
 
-	test({ target, assert, flushSync }) {
+	test({ target, assert, flushSync, mode }) {
+		// when a hydrated control loses its server-rendered value/checked/text default is implementation-defined (Annex E)
+		if (mode === 'client') assert.htmlEqual(target.innerHTML, '<input /><input /><input /><input /><input /><output>x y z</output>');
 		const inputs = target.querySelectorAll('input');
 		const [output] = target.querySelectorAll('output');
 		assert.deepEqual([...inputs].map((i) => i.value), ['x', 'y', 'z', 'y', 'x']);

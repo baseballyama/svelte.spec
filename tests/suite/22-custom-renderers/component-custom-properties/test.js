@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ["renderer.attr.custom-properties"],
+	spec: ["renderer.attr.custom-properties", "renderer.attr.custom-properties-wrapper"],
 	description: "A component with custom CSS properties is wrapped in a svelte-css-wrapper element whose style attribute holds them (client only: the components are mounted with the renderer option)",
 	kind: 'runtime',
 	modes: ['client'],
@@ -12,7 +12,12 @@ export default defineTest({
 		const state = R.reset();
 		const root = r.createFragment();
 			const instance = svelte.mount(module.Scene, { target: root, renderer: r });
-			const decl = (s) => s.split(';').map((d) => d.trim()).filter(Boolean);
+			// display: contents first, then the custom properties as a set; spacing around ':' normalized
+			const decl = (s) => {
+				const d = String(s).split(';').map((x) => x.trim()).filter(Boolean)
+					.map((x) => x.slice(0, x.indexOf(':')).trim() + ': ' + x.slice(x.indexOf(':') + 1).trim());
+				return [d[0], ...d.slice(1).sort()];
+			};
 			const wrapper = R.find(root, 'svelte-css-wrapper');
 			assert.ok(wrapper);
 			assert.equal(R.serialize(wrapper).replace(/ style="[^"]*"/, ''), '<svelte-css-wrapper><inner></inner></svelte-css-wrapper>');

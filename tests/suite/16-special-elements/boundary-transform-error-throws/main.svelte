@@ -7,7 +7,7 @@
 			target: el,
 			transformError: (error) => {
 				if (error.message === 'x') throw new Error('thrown by transformError');
-				return error;
+				return new Error('T2 ' + error.message);
 			}
 		});
 	});

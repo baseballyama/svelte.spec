@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ['reactivity.error.effect-no-boundary-ends-flush'],
+	spec: ['reactivity.error.effect-no-boundary-ends-flush', 'reactivity.inv.error-containment'],
 	description: 'When an effect error escapes with no boundary, the flush ends and its batch is dropped: the remaining user effects of the batch do not run, not even at the next flushSync(); each runs again when it is next scheduled (here when one of its dependencies changes), and the failing effect keeps the dependencies of its failed run',
 	kind: 'runtime',
 	modes: ['client', 'hydrate'],
