@@ -55,7 +55,19 @@ const GENERATORS = {
 	'reactivity-state-ext': [['tools/gen-lean-state-ext-tests.js'], '90-formal-reactivity-state-ext'],
 	'static-es': [['tools/gen-lean-static-es-tests.js'], '90-formal-static-es'],
 	'reactivity-machine': [['tools/gen-lean-machine-tests.js'], '90-formal-reactivity-machine'],
-	'render-motion-units': [['tools/gen-lean-render-motion-units-tests.js', '--check'], null]
+	'render-motion-units': [['tools/gen-lean-render-motion-units-tests.js', '--check'], null],
+	'render-unify': [['tools/gen-lean-render-unify-tests.js', '--check'], null],
+	'static-int': [['tools/gen-lean-static-int-tests.js'], '90-formal-static-int'],
+	'syntax-int': [['tools/lean-syntax/gen-int-tests.js', '--check'], null],
+	'reactivity-machine-unify': [['tools/gen-lean-machine-unify-tests.js'], '90-formal-reactivity-machine-unify'],
+	'style-int': [['tools/gen-lean-style-int-tests.js', '--check'], null],
+	'ssr-int': [['tools/gen-lean-ssr-int-tests.js'], '90-formal-ssr-int'],
+	'reactivity-state-int': [['tools/gen-lean-state-int-tests.js'], '90-formal-reactivity-state-int'],
+	'render-bindings-events-int': [['tools/gen-lean-render-bindings-events-int-tests.js'], '90-formal-render-bindings-events-int'],
+	'async-int': [['tools/gen-lean-async-int-tests.js'], '90-formal-async-int'],
+	'elements-ce-int': [['tools/gen-lean-elements-ce-int-tests.js', '--check'], null],
+	'legacy-el-int': [['tools/gen-lean-legacy-el-int-tests.js', '--check'], null],
+	'render-motion-int': [['tools/gen-lean-render-motion-int-tests.js', '--check'], null]
 };
 
 /** @param {string} dir @returns {string[]} */

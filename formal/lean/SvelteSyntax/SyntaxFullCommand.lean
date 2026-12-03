@@ -2,12 +2,15 @@
   Annex D.4 (SvelteSyntax): the command `svelte-model ast-full`: as `ast`
   (sec-annex-d-syntax-ast), with the style sheets of the top-level `style` elements constructed
   (`constructFull`, sec-style-sheet-abstract-syntax) and the code of a syntax error given by the
-  complete classifier (`syntaxErrorFull`, sec-grammar-notation-syntax-errors), which also reads the
-  declaration oracle (`DeclOracle`, sec-externallexicaldeclaration).
+  classifier `Int.syntaxErrorInt` (sec-grammar-notation-syntax-errors, with each.continuation-precedence,
+  await.continuation-precedence and the IdentifierPart rule of sec-externallexicaldeclaration;
+  sec-annex-d-syntax-errors-int), which refines `syntaxErrorFull` and also reads the declaration
+  oracle (`DeclOracle`, sec-externallexicaldeclaration).
   See spec/93-annex-d-formal/04-syntax.md (sec-annex-d-syntax-ast).
 -/
 import SvelteSyntax.Ast
 import SvelteSyntax.SyntaxFullErrors
+import SvelteSyntax.SyntaxIntErrors
 import SvelteSyntax.SyntaxFullSheet
 
 namespace SvelteSyntax.Full
@@ -52,7 +55,7 @@ structure AstFullInput where
 deriving FromJson
 
 /-- The output of `ast-full` for one item (sec-annex-d-syntax-ast): as `runAst`, with the style
-    sheets constructed and the code of `syntaxErrorFull`. -/
+    sheets constructed and the code of `Int.syntaxErrorInt`. -/
 def runAstFull (refs : NamedRefs) (it : AstFullItem) : Except String Json := do
   let input : List Nat ←
     match it.units, it.source with
@@ -79,7 +82,7 @@ def runAstFull (refs : NamedRefs) (it : AstFullItem) : Except String Json := do
     let esTs := it.externalsTs.getD es
     let XTs := tableExt S esTs
     let D := declOracleOf (it.declarations.getD [])
-    let err := syntaxErrorFull S X (if ts then none else some XTs) D
+    let err := SvelteSyntax.Int.syntaxErrorInt S X (if ts then none else some XTs) D
     return Json.mkObj [("ok", false), ("end", stop), ("length", toJson S.size),
       ("component", Json.null), ("error", toJson err)]
 

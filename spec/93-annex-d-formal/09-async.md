@@ -486,3 +486,132 @@ Against svelte 5.59.2, the 95 tests (115 runs) pass.
 - **Merges** treat a blocked run of the merged batch as a run that replaces the runs of the earlier batch, deferring their aborts until it starts.
 - **Hydration order.** As in the extended model, every unit waits for the root unit, and the root unit for every script step; the theorems therefore assume `RootFree`. The reference shows the content of a boundary without async work as soon as hydration starts, while a script step is still pending ([[ref:async.script.suspend]], [[ref:async.hydrate.pending]]).
 - **Rejections and signals** are parameters and programs: `isRej`, `eb`, and `EProg` with arbitrary continuations stand for JavaScript, which is not modelled.
+
+## Connected models: `settled()`, `AbortSignal` objects and hydration with root async work {#sec-annex-d-async-int}
+
+These models are built on the extended machine (`step`, `init`, `Reach`, [[ref:sec-annex-d-async-full]]) and on its observations (`ostep`, `OReach`, [[ref:sec-annex-d-async-ext-spec]]) without changing them: each adds state next to the machine and states its theorems as invariants of the states that the machine reaches. They are in the namespace `SvelteAsync.Full.Conn`. What they add to the coverage differs by model: the `settled()` model proves invariants of the machine; the signal model mostly wraps `signalOf` ([[ref:sec-annex-d-async-ext-signal]]) in a transcription of the DOM's `AbortSignal`; the hydration model proves that the client's values are the server's, while its document holds the server values by construction (below).
+
+### Files {#sec-annex-d-async-int-files}
+
+| File | Content |
+| --- | --- |
+| `SvelteAsync/IntSettled.lean` | the structural invariant `SI` of batch ids, the promises of `settled()` (`TSt`, `tstep`, `TReach`), and the theorems `int_settled_*` |
+| `SvelteAsync/IntSignal.lean` | the `AbortSignal` objects of the DOM Standard (`DSig`, `signalAbort`, `throwIfAborted`), the machine with them (`ASt`, `astep`, `AReach`), and the theorems `int_signal_*` |
+| `SvelteAsync/IntHydrate.lean` | the document during a hydration with root async work and script steps (`hval`, `hrev`, `hR`, `hdocH`), and the theorems `int_hydrate_*` |
+| `SvelteAsync/IntExe.lean` | the command `async-int` of `svelte-model` |
+| `SvelteAsync/AxiomsInt.lean` | `#guard_msgs` of `#print axioms` for every theorem of the three model files: 64 theorems and the 9 fields of `SI` |
+| `tools/gen-lean-async-int-tests.js` | the generator of `tests/suite/90-formal-async-int/` |
+| `tools/lean-async-int-run.lean` | the same command through `lake env lean --run`, for when `svelte-model` is not built |
+
+### `settled()` {#sec-annex-d-async-int-settled}
+
+A batch has an id (its creation time) and the list `ids` of the batches merged into it. `SI` is an invariant of every reachable state (`reach_si`): the ids of the open batches are below the clock and pairwise disjoint, every batch carries its own id, an id that was committed (`Cmtd`: it is in the list of an event `commit` of the log) is carried by no open batch, every write of an open batch has an id of that batch and is in the history, every write of the history is either in an open batch or applied (`done`) with its batch committed, and a batch without writes is a batch of its own without runs. `Tr` relates a state to the next: the log only grows, and every id of an open batch is either still carried by an open batch or in one `commit` event of the extension together with every other id of its batch.
+
+The machine with promises (`TSt`) adds to the state a list of promises `(id, resolved)`. The input `settled ws` is an update (a batch whose id is the clock) whose task calls `settled()`: it adds the promise of that batch ([[ref:async.settled.resolves]], "a new batch if none is"; [[ref:sec-ensurebatch]]). After every input, a promise is resolved once its id is carried by no open batch (`resolveP`). The theorems hold in every reachable state, for every program with `A.WF`:
+
+```lean
+theorem int_settled_resolves {A : App V} (hA : A.WF) {ts : TSt V} (h : TReach A ts) {t : Nat}
+    (hp : (t, true) ∈ ts.proms) :
+    Cmtd ts.st t ∧ (∀ b ∈ ts.st.bs, t ∉ b.ids) ∧ ∀ w ∈ ts.st.hist, w.bid = t → w ∈ ts.st.done
+theorem int_settled_waits {A : App V} (hA : A.WF) {ts : TSt V} (h : TReach A ts) {t : Nat}
+    (hp : (t, false) ∈ ts.proms) : (∃ b ∈ ts.st.bs, t ∈ b.ids) ∧ ¬ Cmtd ts.st t
+theorem int_settled_merged {A : App V} (hA : A.WF) {ts : TSt V} (h : TReach A ts) (i : TIn V) {t : Nat}
+    {b : Batch V} (hb : b ∈ ts.st.bs) (htb : t ∈ b.ids) (hr : (t, true) ∈ (tstep A ts i).proms) :
+    ∃ ext, (tstep A ts i).st.log = ts.st.log ++ ext ∧ ∃ ids, Ev.commit ids ∈ ext ∧ b.id ∈ ids ∧ ∀ k ∈ b.ids, k ∈ ids
+theorem int_settled_idle {A : App V} (hA : A.WF) {ts : TSt V} (h : TReach A ts) :
+    (ts.st.clock, true) ∈ (tstep A ts (.settled [])).proms
+```
+
+A resolved promise belongs to a committed batch whose writes are all applied ([[ref:async.settled.resolves]], step 8 of [[ref:sec-commitbatch]]); a promise that has not resolved belongs to a batch that is still open and not committed; the input at which the promise of a batch, or of a batch merged into it, resolves commits that batch together with every batch merged into it ([[ref:async.settled.merged]], step 4 of [[ref:sec-mergebatch]]); with `resolveP`, these say that a promise resolves exactly at the input that commits its batch. `settled()` without a change resolves at once: [[ref:sec-ensurebatch]] creates a batch without writes, which has no pending work and overlaps no batch, so [[ref:sec-commitbatch]] commits it at once and resolves its promise (step 8). This is stronger than [[ref:async.settled.idle]], which requires it only when no work is pending: other batches may still wait for their async work.
+
+### `AbortSignal` objects {#sec-annex-d-async-int-signal}
+
+`DSig R` is an `AbortSignal` of the DOM Standard: its abort reason (`none` stands for undefined) and the number of times its abort steps ran. `signalAbort` transcribes the algorithm "signal abort" (return if the signal is aborted; set the reason; run the abort steps, which fire `abort`); the DOM Standard is an external standard and the transcription is not proved. `ASt` is the observed machine (`OSt`) with a signal object per evaluation; after every input, `abortAll` calls `signalAbort` with the runtime's reason `rsn`, a parameter, on the signal of every evaluation that the specification has aborted (`signalOf`, [[ref:sec-annex-d-async-ext-signal]]). In every reachable state:
+
+```lean
+theorem int_signal_state {R : Type} {A : App V} {rsn : R} {a : ASt V R} (h : AReach A rsn a) (x : Rid) :
+    a.sigs x = if (signalOf a.o x).aborted then ⟨some rsn, 1⟩ else ⟨none, 0⟩
+theorem int_signal_aborted {R : Type} {A : App V} {rsn : R} {a : ASt V R} (h : AReach A rsn a) (x : Rid) :
+    (a.sigs x).aborted = (signalOf a.o x).aborted
+theorem int_signal_reason {R : Type} {A : App V} {rsn : R} {a : ASt V R} (h : AReach A rsn a) (x : Rid) :
+    ((a.sigs x).aborted = true → (a.sigs x).reason = some rsn) ∧
+      ((a.sigs x).aborted = false → (a.sigs x).reason = none)
+theorem int_signal_event_once {R : Type} {A : App V} {rsn : R} {a : ASt V R} (h : AReach A rsn a) (x : Rid) :
+    (a.sigs x).fired = if (a.sigs x).aborted then 1 else 0
+theorem int_signal_stable {R : Type} {A : App V} {rsn : R} {a : ASt V R} (h : AReach A rsn a) (e : OEvent V)
+    (x : Rid) (hx : (a.sigs x).aborted = true) : (astep A rsn a e).sigs x = a.sigs x
+theorem int_signal_throw {R : Type} {A : App V} {rsn : R} {a : ASt V R} (h : AReach A rsn a) (x : Rid) :
+    (a.sigs x).throwIfAborted = if (signalOf a.o x).aborted then .error rsn else .ok ()
+theorem int_signal_listener_obsolete {R : Type} {A : App V} (hA : A.WF) {rsn : R} {a : ASt V R}
+    (h : AReach A rsn a) {x : Rid} (hf : (a.sigs x).fired = 1) (hc : x ∉ a.o.cmt) :
+    NotLive a.o.st x ∧ pendingRid a.o.st x = false ∧ ∀ v, step A a.o.st (.resolve x v) = a.o.st
+```
+
+Since `abortAll` calls "signal abort" exactly on the evaluations for which `signalOf` holds, the first six theorems follow from that construction, from `ext_signal_sticky` and from step 1 of the transcribed DOM algorithm: the `aborted` attribute is `signalOf`, which [[ref:sec-annex-d-async-ext-signal]] already relates to [[ref:async.abort.rerun]]; the reason is `rsn` when the signal is aborted and undefined otherwise, and never changes; `abort` is dispatched once per aborted signal; and `throwIfAborted()` throws the reason. They are a transcription of the `AbortSignal` interface on top of the model, not properties of the specification. That the reason is an `Error` object ([[ref:async.abort.reason]]) is a requirement on the value that the runtime chooses; `rsn` is a parameter and the requirement is not proved. The one result about the specification's machine is `int_signal_listener_obsolete`, a corollary of `ext_spec_abort_dead`: when the `abort` listeners of an evaluation that is not a replaced committed evaluation run, the evaluation is obsolete: it is no run of an open batch nor a held run, and its settlement, with any outcome, changes nothing ([[ref:async.abort.discard-outcome]]).
+
+### Hydration with root async work and script steps {#sec-annex-d-async-int-hydrate}
+
+The extended model states hydration only for programs whose root unit has no async work (`RootFree`, [[ref:sec-annex-d-async-ext-hydrate]]), because the machine reveals the units only after the root unit. `hdocH` is the document during a hydration of every program (`HReach`: from mounting, the held runs settle with the outcome `out` that the server awaited): a boundary shows (`hR`) when it is the root, when the machine has revealed it, or when it is a unit whose parent shows and whose own held runs have all settled (`hrev`); a shown expression has the committed value once its boundary is revealed, the server's value (`sval`) in the root, and otherwise the outcome of its held run. For every program with `A.WF` and every reachable state of a hydration:
+
+```lean
+theorem int_hydrate_doc {A : App V} (hA : A.WF) {out : Nat → V → V} {st : St V} (h : HReach A out st) :
+    hdocH A out st = renderT A.snip (KS A out) (svals A out) (fun B => decide (B ∈ hR A st)) A.tmpl 0
+theorem int_hydrate_agrees {A : App V} (hA : A.WF) {out : Nat → V → V} {st : St V} (h : HReach A out st)
+    (h0 : 0 ∈ st.rev) : dom A st = some (hdocH A out st)
+theorem int_hydrate_server {A : App V} (hA : A.WF) {out : Nat → V → V} {st : St V} (h : HReach A out st)
+    (hn : ∀ B ∈ hR A st, B = 0 ∨ A.snip B = false) : hdocH A out st = ssrAwait A out
+theorem int_hydrate_boundary {A : App V} (hA : A.WF) {out : Nat → V → V} {st : St V} (_h : HReach A out st)
+    {B : Nat} (hB : B < A.nB) (hB0 : B ≠ 0) :
+    B ∈ hR A st ↔ B ∈ st.rev ∨ (A.unit B = true ∧ A.rpar B ∈ hR A st ∧
+      ∀ j < A.nA, A.pb j = B → ∃ r, ownRun st.held j = some r ∧ r.out.isSome = true)
+theorem int_hydrate_final {A : App V} (hA : A.WF) {out : Nat → V → V} {st : St V} (h : HReach A out st)
+    (hz : ∀ B, pendingIn A st B = 0) :
+    hdocH A out st = renderT A.snip (KS A out) (svals A out) (fun B => decide (B < A.nB)) A.tmpl 0
+```
+
+The key lemma, `hydrate_held_val`, shows by strong induction over the expressions that a settled held run of a hydration has the server's value: the client's requests are the server's. With it, at every point of a hydration, the document is the server's rendering, with the values the server awaited, of the boundaries that show ([[ref:async.hydrate.resolved]], for the document); it is the machine's DOM once the root content is shown (`int_hydrate_agrees`); once nothing is pending, every boundary shows the server's content ([[ref:async.hydrate.pending]]). Two parts hold by construction and are not evidence for the requirements: `hval` gives the root expressions the server value until the root content shows and `HReach` settles the client's runs with the server's outcomes, so `int_hydrate_server` (the document is the server output while no shown boundary other than the root has a `pending` snippet) is a congruence of `renderT`, and a mismatch cannot be expressed; `int_hydrate_boundary` is the definition of `hrev`. `int_hydrate_server` is about the client's document, not the server output of [[ref:async.ssr.await-render]], which `full_ssr_order` ([[ref:sec-annex-d-async-full]]) covers. `hrev` is an overlay for the document, taken from the behaviour of the reference implementation (findings); the machine itself (`st.rev`, `dom`, the pending counts) still reveals units only after the root unit.
+
+### Not proved {#sec-annex-d-async-int-not-proved}
+
+The following topics of the area are not formalized by these models:
+
+- that the abort reason is an `Error` object ([[ref:async.abort.reason]]): the reason is a parameter; the `AbortSignal` interface is transcribed, not proved;
+- the dependencies of an expression per view, other than through the machine's existing validation;
+- blocks (`{#if}`, `{#each}`) with async work, rejections and error boundaries, the display and destruction of the `failed` snippet, and destroyed work ([[ref:async.pending.destroyed-work]]);
+- content that shows its `pending` snippet and `$effect.pending()` there;
+- step 3 of [[ref:sec-commitbatch]] for evaluations with the current value, and the unblocking of blocked evaluations: the observations decide them with `extraEval` ([[ref:sec-annex-d-async-ext-spec]]), which compares the dependencies of the committed value, not those of the run that is replaced (findings, below);
+- the view and the validation of a batch whose write is superseded by a later committed write (findings, below);
+- the root content as more than a unit (the machine still commits an update made before the root content is shown at once), and the order in which the machine itself reveals units during hydration;
+- the promises of `settled()` of discarded batches, and the rejection of `settled()`: step 9.a of [[ref:sec-commitbatch]] discards only forks and batches without writes, since step 5 leaves no earlier open batch that is not a fork and overlaps the committed batch, and the machine discards neither;
+- the hydration of nodes that differ from the server output (mismatches), since the client and the server compute the same values in the model.
+
+### The executable {#sec-annex-d-async-int-executable}
+
+`svelte-model async-int` reads the programs of `async-full` ([[ref:sec-annex-d-async-full-executable]]) with one more input, `settled` (an update whose task also calls `settled()`; with no writes, a call without a current batch). It runs the observations with the promises (`resolveP`) and the signal objects (`abortAll`, with the reason `()` standing for the runtime's `Error`), and writes after mounting and after each input the DOM, the pending keys, every promise as `[id, resolved]`, every evaluation that requested a signal as `[expression, request, aborted, fired]`, and the flags of `async-ext`, with four more: `asyncOverlap` is also set when the case arises before validation and settlement of an input; `blockedRep` is set when an abort of the specification waits for a blocked replacement, or when a blocked run of an expression that requested a signal is evaluated with the current value (`extraEval`); and `superseded` is set when an open batch has a write that a later committed write supersedes, or when an input commits a batch that carries, through a merge, a write coming after a write of another open batch to the same source (`skipW`, `supStep`); and `rebaseLit` is set when a step of an input replaces the committed evaluation of an expression `j` while an open batch that has no run of `j` keeps a run of an expression gated by `j` (findings). It also writes the server output and the documents `hdocH` of a hydration in which the started held runs settle in the order given by `hydrate`.
+
+### Generated tests {#sec-annex-d-async-int-tests}
+
+`node tools/gen-lean-async-int-tests.js` writes into `tests/suite/90-formal-async-int/` (`experimental.async`) 60 tests:
+
+- `settled-*` (20 programs without `pending` snippets): after every input, the DOM is the model's and the promises of `settled()` that have resolved are exactly the model's resolved promises; once every promise has settled, every promise of `settled()` has resolved. A promise that has not resolved is required by [[ref:async.settled.resolves]] (it resolves after the commit); a promise that has resolved at the commit of its batch by step 8 of [[ref:sec-commitbatch]], and for a merged batch by [[ref:async.settled.merged]] and step 4 of [[ref:sec-mergebatch]]; a call without a change that resolves at once by [[ref:sec-ensurebatch]] and [[ref:sec-commitbatch]], and by [[ref:async.settled.idle]] when no work is pending.
+- `signal-*` (20 programs where most expressions request a signal, the first 20 of 100 candidates in which at least one aborted signal is compared): after every input, `getAbortSignal()` has been called once per evaluation of the model that requested a signal, with the same expression and request ([[ref:sec-getabortsignal]], step 5); the calls and the evaluations with the same key are matched in order, and every signal is aborted exactly when the model aborted it ([[ref:async.abort.rerun]]), with its `abort` event dispatched once; the reason of an aborted signal is an `Error` ([[ref:async.abort.reason]], checked by the tests only). `throwIfAborted()` and the stability of the reason are the platform's and are not asserted.
+- `hydrate-*` (20 programs with async work in the root content and script steps; 14 of them have script steps, and in 14 a boundary shows before the root work has settled; modes `server` and `hydrate`): the server output is `ssrAwait`, the document after each settlement of the client is `hdocH`, and the root paragraph of the server is kept ([[ref:async.hydrate.resolved]], [[ref:async.ssr.await-render]], [[ref:async.hydrate.pending]]).
+
+The inputs compared are cut at the first input flagged `unmerged`, `asyncOverlap`, `depsDiffer`, `heldBatch`, `blockedRep`, `superseded` or `rebaseLit`: 249 inputs of `settled-*` are compared (8 programs are cut early: 3 at `blockedRep`, 1 at `superseded`, 4 at `rebaseLit`) and 221 of `signal-*` (4 are cut early: 3 at `asyncOverlap`, 1 at `blockedRep`). `rebaseLit` flags a step that replaces the committed evaluation of an expression `j` while an open batch without a run of `j` keeps a run of an expression gated by `j` (a script step); it is a sufficient condition for the case `settled-01-003` of the findings, not a characterization, and it also cuts 3 programs on which the reference implementation was not seen to differ.
+
+Against svelte 5.59.2, the 60 tests (80 runs) pass. `settled-01-003`, which failed before the cut `rebaseLit`, is described in the findings.
+
+### Findings {#sec-annex-d-async-int-findings}
+
+- **Hydration order, for the document.** The reference implementation shows a boundary whose own work has settled while the root work or a script step is still pending. The first version of `hdocH`, in which every unit waits for the root, failed 15 of the 20 `hydrate-*` tests; with `hrev`, all pass. This replaces the simplification "Hydration order" of [[ref:sec-annex-d-async-ext-simplifications]] for the document only: the machine's `rev`, `dom` and pending counts keep the order of that simplification.
+- **Evaluations with the current value** (`signal-01-001` and `signal-01-011` of an earlier generation, before the cut `blockedRep`). In both, `extraEval` decides against the reference implementation, which is consistent with [[ref:sec-createasyncexpression]] and [[ref:async.abort.rerun]]. In the first, a batch writes a source that a pending async derived reads; an expression that reads the derived and a source written only by an earlier open batch is not evaluated again by the reference implementation (none of its dependencies changed in the batch), while `extraEval`, which compares with the committed value, evaluates it with the current value and aborts the earlier batch's run. In the second, after an independent batch is committed, the reference implementation evaluates such an expression again, in the view of a later batch, with the current value of the pending derived, and aborts the run of the earlier batch; `extraEval` finds no difference with the committed value, so the blocked run starts nothing. Comparing with the dependencies of the run that is replaced would, by our hypothesis, decide both as the reference implementation does; this was not checked in the Lean code.
+- **Evaluations again after a commit** (`settled-01-003`, now cut at `rebaseLit`). After the batch that writes `s0 = 20` is committed, the reference implementation evaluates the async derived `a0 = await q(0, s0)` again, in the view of the later batch that writes `s2 = 42, s1 = 11` (call `0:20`, the request just committed), and again with `0:30` after the batch that writes `s0 = 30` is committed; the later batch, whose run of an expression gated by the script step `a0` waits for them, is committed only after they settle, whereas the model commits it at step 15. `a0` does not depend on that batch's writes, so the validation of [[ref:sec-async-batch-view]] does not evaluate it again; [[ref:async.batch.rebase]] read literally ("an async expression whose dependencies have different values in the new view is evaluated again") does. This is the case `gen-01-005` of [[ref:sec-annex-d-async-full-tests]]: an inconsistency between the two texts, not settled here. The reference implementation conforms to [[ref:async.batch.rebase]] read literally, so the failure was a divergence of the model, not a defect of the reference implementation, and the executable now cuts the inputs at it (`rebaseLit`) instead of asserting the model's commit.
+- **A write superseded by a merge past an open batch** (`settled-01-016`, now cut at `superseded`; minimized to three batches B1: `s1 = 11`; B2: `settled()` with `s0 = 30`; B3: `s0 = 40, s1 = 21`, where expression 2 reads `s1` and requests a signal). B3's run of expression 2 replaces B1's, so step 3 of [[ref:sec-commitbatch]] merges B3 into B1, past B2, which B3 also overlaps (the reference implementation logs the merge of B3 into B1). When B1 is committed, the committed `s0` is B3's 40, which comes after B2's write of 30 in the order of [[ref:sec-async-batch-view]]. B2 is later than B1, so step 9.a does not discard it, and B2 is not merged, so [[ref:async.settled.merged]] does not apply; its promise resolves when B2 itself is committed. The specification left two questions open, which are now settled. (1) The view of B2 gave "the latest of the writes by B and by the batches included in its view", so `s0 = 30`, and committing B2 would have made 30 current again, undoing the later write of B3; neither the reference implementation (its later writer keeps 40) nor the model (writes ordered by batch id) does so. [[ref:sec-async-batch-view]] and step 6 of [[ref:sec-commitbatch]] now say that such a committed write supersedes B2's write. (2) Whether the expressions that read only a superseded write of B2 are validated again: the reference implementation evaluates them again with the committed requests (`0:347`, `1:40`, `3:2776`), and B2, with its promise, waits for them (the DOM does not change); the model finds that they no longer depend on a change of B2 and commits B2 at once. This is now implementation-defined ([[ref:sec-annex-e-async-list]]), and the inputs are still cut at `superseded`. Earlier reports of this case are corrected: the promise is not of a discarded batch (step 9.a), and the reference implementation does not deviate from [[ref:async.settled.merged]].
+- **Implementation-defined async overlap** (`signal-01-004` of an earlier generation). The reference implementation treats the recorded outcomes of the same async expression as an overlap ([[ref:sec-annex-e-async]]); `asyncOverlap` is now also set before settlement, so the case is cut.
+
+### Simplifications {#sec-annex-d-async-int-simplifications}
+
+- **Signal objects** have one reason, a parameter, the same for every abort, and no listeners other than the count of `abort` events; `AbortSignal.any`, `timeout` and the abort algorithms of other specifications are not modelled. "Signal abort" is transcribed from the DOM Standard, not proved.
+- **`settled()`** is called only in the task of an update (the input `settled`), or without a change; the order in which the promises resolve within one input is not modelled.
+- **Hydration**: the client's values are the server's (`out`) by construction; `hdocH` is stated for the document, not for the identity of its nodes; a unit is shown with `hrev` from the settlement of its own held runs only, as the reference implementation does in the tests, which [[ref:sec-createboundarycontent]] does not state for hydration, and the machine's own order of revealing units is unchanged.
+- **Executable cuts**: `blockedRep`, `superseded` and `rebaseLit` cut the inputs at cases that the observations decide differently from the specification, or that the specification leaves open (findings), instead of modelling them.

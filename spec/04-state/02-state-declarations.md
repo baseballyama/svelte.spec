@@ -79,6 +79,8 @@ The same warning applies to references to deriveds and props ([[ref:sec-derived]
 
 - [[req:state.warn.referenced-locally-inspect]] A reference to a locally referenceable state variable inside the arguments of `$inspect(...)` MUST NOT cause `state_referenced_locally`.
 
+> NOTE: The reference implementation emits no `state_referenced_locally` for a state or derived variable that is declared and read in the same class static block (`class C { static { let x = $state(0); console.log(x); } }` in a Svelte module), although it does for a read of a top-level variable in a static block. sveltejs/svelte#19335 (ed33e3f7e, first released in 5.59.2) gave a static block a scope of its own whose function depth is one more than that of the enclosing scope, while the check compares it with the function depth of the analysis, which a static block does not change. This is a defect of the reference ([[ref:sec-annex-f-static-block-local]]); the generated tests `90-formal-static-int/*--static-block` are expected failures.
+
 A **plain variable** is a variable that is declared with `let` or `var` without a rune and is not a prop, an import, a function, a class or a template declaration.
 
 - [[req:state.warn.non-reactive-update]] In a component in runes mode, the compiler MUST emit a warning with code `non_reactive_update` for a plain variable declared at the top level of the instance script or of the module script that is reassigned somewhere and is referenced in the template outside any function. The warning is emitted at most once per variable.

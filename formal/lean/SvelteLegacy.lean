@@ -17,6 +17,9 @@ import SvelteLegacy.AxiomsLegacyFull
 import SvelteLegacy.ExtDepth
 import SvelteLegacy.ExtCommand
 import SvelteLegacy.AxiomsExt
+import SvelteLegacy.ELIntServer
+import SvelteLegacy.ELIntCommand
+import SvelteLegacy.AxiomsELInt
 
 
 /-!
@@ -37,7 +40,7 @@ namespace SvelteLegacy
 
 /-- The subcommands of `svelte-model` that this library provides (sec-annex-d-core-executable,
     sec-annex-d-legacy-executable): `legacy-reactive` and `legacy-on`, and those of
-    sec-annex-d-legacy-full-executable, and `legacy-ext` (sec-annex-d-legacy-ext). -/
-def commands : List SvelteCore.Command := commandList ++ LegacyFull.commandList ++ [ExtCmd.legacyExt]
+    sec-annex-d-legacy-full-executable, and `legacy-ext` (sec-annex-d-legacy-ext), and `legacy-el-int` (sec-annex-d-legacy-el-int). -/
+def commands : List SvelteCore.Command := commandList ++ LegacyFull.commandList ++ [ExtCmd.legacyExt] ++ [ELIntCmd.legacyElInt]
 
 end SvelteLegacy

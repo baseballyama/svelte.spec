@@ -31,11 +31,16 @@ import SvelteStatic.EsCodesCommand
 import SvelteStatic.EsTheorems
 import SvelteStatic.EsCodesTheorems
 import SvelteStatic.AxiomsEs
+import SvelteStatic.ModRunesCommand
+import SvelteStatic.AxiomsModRunes
+import SvelteStatic.ModRunesWalk
+import SvelteStatic.ModRunesParent
 
 namespace SvelteStatic
 
 /-- The subcommands of `svelte-model` that this library provides (sec-annex-d-core-executable). -/
 def commands : List SvelteCore.Command := [checkCommand, A11y.a11yCommand, checkCodesCommand,
-  Es.checkEsCommand, Es.checkExtCommand, Es.checkModuleCommand]
+  Es.checkEsCommand, Es.checkExtCommand, Es.checkModuleCommand,
+  Es.checkModuleRunesCommand]
 
 end SvelteStatic

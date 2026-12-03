@@ -143,10 +143,30 @@ def step5 (removable : Bool) : Option WNode → List WNode → List WNode
     (if keepText removable s' then [.text s'] else []) ++ step5 removable (some (.text s')) rest
   | _, n :: rest => n :: step5 removable (some n) rest
 
-/-- Step 7. -/
+/-- Whether a value starts with a line feed, optionally preceded by U+000D
+    (sec-cleanfragmentnodes step 7, markup.whitespace.pre-newline). -/
+def startsNl : List Char → Bool
+  | '\n' :: _ => true
+  | '\r' :: '\n' :: _ => true
+  | _ => false
+
+/-- A value without the line feed (optionally preceded by U+000D) at its start
+    (sec-cleanfragmentnodes step 7, markup.whitespace.pre-newline). -/
+def stripNl : List Char → List Char
+  | '\n' :: r => r
+  | '\r' :: '\n' :: r => r
+  | s => s
+
+/-- Step 7 (sec-cleanfragmentnodes, markup.whitespace.pre-newline): when the parent is a `pre`
+    element and the first node is a text node whose value starts with a line feed (optionally
+    preceded by U+000D), that line feed is removed from the value, and the node is removed when
+    its value is then empty. -/
 def step7 (c : WCtx) (ns : List WNode) : List WNode :=
   match ns with
-  | .text s :: rest => if c.parentPre && (s == ['\n'] || s == ['\r', '\n']) then rest else ns
+  | .text s :: rest =>
+    if c.parentPre && startsNl s then
+      (if stripNl s = [] then rest else .text (stripNl s) :: rest)
+    else ns
   | _ => ns
 
 /-- CleanFragmentNodes (sec-cleanfragmentnodes). -/
@@ -271,9 +291,14 @@ theorem step7_sig (c : WCtx) (ns : List WNode) : (step7 c ns).flatMap sig = ns.f
   split
   · rename_i s rest
     split
-    · rename_i h
-      simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h
-      rcases h.2 with h | h <;> subst h <;> simp [sig, isWs]
+    · have hs : (s.filter (fun c => !isWs c)) = (stripNl s).filter (fun c => !isWs c) := by
+        unfold stripNl
+        split <;> simp [isWs]
+      split
+      · rename_i he
+        rw [he] at hs
+        simp [sig, hs]
+      · simp [sig, hs]
     · rfl
   · rfl
 
@@ -935,17 +960,19 @@ def otherCaseOn (k : String) : Bool :=
   | _ => false
 
 /-- Step 6 of ApplySpreadAttributes (sec-applyspreadattributes) for a key `k` (with the normalized
-    name `name`) whose value is not SameValue to the previous one. -/
+    name `name`) whose value is not SameValue to the previous one. Step 6.e makes every key that
+    starts with exactly `on`, the key `on` included, an event handler, and step 6.k excludes
+    `defaultValue` and `defaultChecked`. -/
 def spreadAction (k name : String) (f : SFacts) : SAct :=
   if k == "class" || k == "style" then .classStyle
   else if k.startsWith "$$" then .skip
-  else if k.length > 2 && k.startsWith "on" then .event
+  else if k.startsWith "on" then .event
   else if k.length > 2 && otherCaseOn k then .skip
   else if k == "autofocus" then .autofocus
   else if !f.isCustom && k == "value" && !f.nullish then .valueProp
   else if f.isOption && k == "selected" then .optionSelected
   else if f.isOption && k == "value" && f.nullish then .optionValueNull
-  else if f.nullish && (!f.isCustom || !f.hasSetter) then .remove
+  else if f.nullish && name != "defaultValue" && name != "defaultChecked" && (!f.isCustom || !f.hasSetter) then .remove
   else if name == "defaultValue" || name == "defaultChecked" || ((f.isCustom || !f.isStr) && f.hasSetter) then .prop
   else if !f.isFn then .setAttr
   else .skip
@@ -968,7 +995,7 @@ theorem action_event (k name : String) (f : SFacts) (hl : k.length > 2)
     (k.startsWith "on" = true → spreadAction k name f = .event) ∧
       (k.startsWith "on" = false → otherCaseOn k = true → spreadAction k name f = .skip) := by
   constructor
-  · intro h; simp [spreadAction, hc, hd, h, hl]
+  · intro h; simp [spreadAction, hc, hd, h]
   · intro h ho; simp [spreadAction, hc, hd, h, hl, ho]
 
 /-! ## Spread event handlers -/

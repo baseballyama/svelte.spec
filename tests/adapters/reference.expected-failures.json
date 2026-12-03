@@ -1518,5 +1518,141 @@
 	{
 		"test": "11-bindings/handler-order-non-delegated [hydrate]",
 		"reason": "bind.runtime.handler-order-direct, event.attach.after-bindings: for a non-delegated event, the handler of an event attribute runs before the binding of the same element has updated its state. BUG: The documentation says that event attributes fire after events from bindings. sveltejs/svelte#11230 made this hold for spread attributes; the review of sveltejs/svelte#14387 accepted the limitation for non-delegated events without spread, to be revisited if it causes problems. Upstream: sveltejs/svelte#17305 (open issue) and sveltejs/svelte#18870 (open pull request). See sec-annex-f-attach-order."
+	},
+	{
+		"test": "90-formal-reactivity-state-int/length-fraction [client]",
+		"reason": "state.array.length-coercion: a value assigned to the length of an array state proxy is stored without ToUint32/ToNumber: a string, a fraction, NaN, a negative number, a number above 2**32 - 1 or an object is stored as the length (an object's valueOf is called several times, and 2**32 later gives a RangeError of a Map), instead of the RangeError or the conversion of an ordinary array (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-int). BUG: A state proxy is documented to behave like the array it wraps; sveltejs/svelte#12916 corrected another effect of assigning length. Upstream: no issue found. See sec-annex-f-array-length."
+	},
+	{
+		"test": "90-formal-reactivity-state-int/length-nan [client]",
+		"reason": "state.array.length-coercion: a value assigned to the length of an array state proxy is stored without ToUint32/ToNumber: a string, a fraction, NaN, a negative number, a number above 2**32 - 1 or an object is stored as the length (an object's valueOf is called several times, and 2**32 later gives a RangeError of a Map), instead of the RangeError or the conversion of an ordinary array (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-int). BUG: A state proxy is documented to behave like the array it wraps; sveltejs/svelte#12916 corrected another effect of assigning length. Upstream: no issue found. See sec-annex-f-array-length."
+	},
+	{
+		"test": "90-formal-reactivity-state-int/length-negative [client]",
+		"reason": "state.array.length-coercion: a value assigned to the length of an array state proxy is stored without ToUint32/ToNumber: a string, a fraction, NaN, a negative number, a number above 2**32 - 1 or an object is stored as the length (an object's valueOf is called several times, and 2**32 later gives a RangeError of a Map), instead of the RangeError or the conversion of an ordinary array (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-int). BUG: A state proxy is documented to behave like the array it wraps; sveltejs/svelte#12916 corrected another effect of assigning length. Upstream: no issue found. See sec-annex-f-array-length."
+	},
+	{
+		"test": "90-formal-reactivity-state-int/length-string-bad [client]",
+		"reason": "state.array.length-coercion: a value assigned to the length of an array state proxy is stored without ToUint32/ToNumber: a string, a fraction, NaN, a negative number, a number above 2**32 - 1 or an object is stored as the length (an object's valueOf is called several times, and 2**32 later gives a RangeError of a Map), instead of the RangeError or the conversion of an ordinary array (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-int). BUG: A state proxy is documented to behave like the array it wraps; sveltejs/svelte#12916 corrected another effect of assigning length. Upstream: no issue found. See sec-annex-f-array-length."
+	},
+	{
+		"test": "90-formal-reactivity-state-int/length-string-ok [client]",
+		"reason": "state.array.length-coercion: a value assigned to the length of an array state proxy is stored without ToUint32/ToNumber: a string, a fraction, NaN, a negative number, a number above 2**32 - 1 or an object is stored as the length (an object's valueOf is called several times, and 2**32 later gives a RangeError of a Map), instead of the RangeError or the conversion of an ordinary array (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-int). BUG: A state proxy is documented to behave like the array it wraps; sveltejs/svelte#12916 corrected another effect of assigning length. Upstream: no issue found. See sec-annex-f-array-length."
+	},
+	{
+		"test": "90-formal-reactivity-state-int/length-too-large [client]",
+		"reason": "state.array.length-coercion: a value assigned to the length of an array state proxy is stored without ToUint32/ToNumber: a string, a fraction, NaN, a negative number, a number above 2**32 - 1 or an object is stored as the length (an object's valueOf is called several times, and 2**32 later gives a RangeError of a Map), instead of the RangeError or the conversion of an ordinary array (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-int). BUG: A state proxy is documented to behave like the array it wraps; sveltejs/svelte#12916 corrected another effect of assigning length. Upstream: no issue found. See sec-annex-f-array-length."
+	},
+	{
+		"test": "90-formal-reactivity-state-int/length-valueof-bad [client]",
+		"reason": "state.array.length-coercion: a value assigned to the length of an array state proxy is stored without ToUint32/ToNumber: a string, a fraction, NaN, a negative number, a number above 2**32 - 1 or an object is stored as the length (an object's valueOf is called several times, and 2**32 later gives a RangeError of a Map), instead of the RangeError or the conversion of an ordinary array (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-int). BUG: A state proxy is documented to behave like the array it wraps; sveltejs/svelte#12916 corrected another effect of assigning length. Upstream: no issue found. See sec-annex-f-array-length."
+	},
+	{
+		"test": "90-formal-reactivity-state-int/length-valueof-ok [client]",
+		"reason": "state.array.length-coercion: a value assigned to the length of an array state proxy is stored without ToUint32/ToNumber: a string, a fraction, NaN, a negative number, a number above 2**32 - 1 or an object is stored as the length (an object's valueOf is called several times, and 2**32 later gives a RangeError of a Map), instead of the RangeError or the conversion of an ordinary array (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-int). BUG: A state proxy is documented to behave like the array it wraps; sveltejs/svelte#12916 corrected another effect of assigning length. Upstream: no issue found. See sec-annex-f-array-length."
+	},
+	{
+		"test": "90-formal-reactivity-state-int/inspect-mutation-local [client]",
+		"reason": "inspect.with.update: a write, in the callback of $inspect(...).with, to state that the callback created calls the callback again from inside the write, so one change calls it hundreds of times instead of once (generated from the Lean model of Annex D.1, inspect_update_sync). BUG: run_eager_effects clears the set of eager effects only after its loop, and the write flushes eager effects again (Batch.capture), so the running inspect effect is run again; the set and its clear() date from sveltejs/svelte#12065 and sveltejs/svelte#17004. Upstream: no issue found (sveltejs/svelte#10177 is another loop). See sec-annex-f-inspect-reentrant."
+	},
+	{
+		"test": "90-formal-static-int/state--ctor-return",
+		"reason": "state.placement.invalid, derived.placement.invalid, state.placement.constructor-return: return this.x = $state(0) (and $state.raw, $derived, $derived.by) in a constructor of a class in a Svelte module is accepted (generated from the Lean model of Annex D.5, sec-annex-d-static-modrunes). BUG: Constructor assignments (sveltejs/svelte#15820) are documented as statements of the constructor; nested positions are rejected. Upstream: no issue found. See sec-annex-f-constructor-return."
+	},
+	{
+		"test": "90-formal-static-int/state--static-block",
+		"reason": "state.warn.referenced-locally, derived.referenced-locally: a state or derived variable declared and read in the same class static block does not cause state_referenced_locally, although a static block is not a function for this purpose and a read of a top-level variable in a static block does warn (generated from the Lean model of Annex D.5). BUG: sveltejs/svelte#19335 (commit ed33e3f7e, in 5.59.2) gave static blocks a scope with a function depth of its own, which the check compares with the depth of the visitor, which a static block does not increase. Upstream: no issue found. See sec-annex-f-static-block-local."
+	},
+	{
+		"test": "90-formal-static-int/state-raw--ctor-return",
+		"reason": "state.placement.invalid, derived.placement.invalid, state.placement.constructor-return: return this.x = $state(0) (and $state.raw, $derived, $derived.by) in a constructor of a class in a Svelte module is accepted (generated from the Lean model of Annex D.5, sec-annex-d-static-modrunes). BUG: Constructor assignments (sveltejs/svelte#15820) are documented as statements of the constructor; nested positions are rejected. Upstream: no issue found. See sec-annex-f-constructor-return."
+	},
+	{
+		"test": "90-formal-static-int/state-raw--static-block",
+		"reason": "state.warn.referenced-locally, derived.referenced-locally: a state or derived variable declared and read in the same class static block does not cause state_referenced_locally, although a static block is not a function for this purpose and a read of a top-level variable in a static block does warn (generated from the Lean model of Annex D.5). BUG: sveltejs/svelte#19335 (commit ed33e3f7e, in 5.59.2) gave static blocks a scope with a function depth of its own, which the check compares with the depth of the visitor, which a static block does not increase. Upstream: no issue found. See sec-annex-f-static-block-local."
+	},
+	{
+		"test": "90-formal-static-int/derived--ctor-return",
+		"reason": "state.placement.invalid, derived.placement.invalid, state.placement.constructor-return: return this.x = $state(0) (and $state.raw, $derived, $derived.by) in a constructor of a class in a Svelte module is accepted (generated from the Lean model of Annex D.5, sec-annex-d-static-modrunes). BUG: Constructor assignments (sveltejs/svelte#15820) are documented as statements of the constructor; nested positions are rejected. Upstream: no issue found. See sec-annex-f-constructor-return."
+	},
+	{
+		"test": "90-formal-static-int/derived--static-block",
+		"reason": "state.warn.referenced-locally, derived.referenced-locally: a state or derived variable declared and read in the same class static block does not cause state_referenced_locally, although a static block is not a function for this purpose and a read of a top-level variable in a static block does warn (generated from the Lean model of Annex D.5). BUG: sveltejs/svelte#19335 (commit ed33e3f7e, in 5.59.2) gave static blocks a scope with a function depth of its own, which the check compares with the depth of the visitor, which a static block does not increase. Upstream: no issue found. See sec-annex-f-static-block-local."
+	},
+	{
+		"test": "90-formal-static-int/derived-by--ctor-return",
+		"reason": "state.placement.invalid, derived.placement.invalid, state.placement.constructor-return: return this.x = $state(0) (and $state.raw, $derived, $derived.by) in a constructor of a class in a Svelte module is accepted (generated from the Lean model of Annex D.5, sec-annex-d-static-modrunes). BUG: Constructor assignments (sveltejs/svelte#15820) are documented as statements of the constructor; nested positions are rejected. Upstream: no issue found. See sec-annex-f-constructor-return."
+	},
+	{
+		"test": "90-formal-static-int/derived-by--static-block",
+		"reason": "state.warn.referenced-locally, derived.referenced-locally: a state or derived variable declared and read in the same class static block does not cause state_referenced_locally, although a static block is not a function for this purpose and a read of a top-level variable in a static block does warn (generated from the Lean model of Annex D.5). BUG: sveltejs/svelte#19335 (commit ed33e3f7e, in 5.59.2) gave static blocks a scope with a function depth of its own, which the check compares with the depth of the visitor, which a static block does not increase. Upstream: no issue found. See sec-annex-f-static-block-local."
+	},
+	{
+		"test": "90-formal-static-int/other--bare-argument",
+		"reason": "state.rune.missing-parentheses-argument: console.log($effect) in a Svelte module is accepted and reads a global variable at run time, because only the kind of the parent node is checked (generated from the Lean model of Annex D.5). BUG: The documentation (sveltejs/svelte#18589) says that runes are not values and cannot be passed as arguments. Upstream: no issue found. See sec-annex-f-rune-argument."
+	},
+	{
+		"test": "90-formal-style-int/ce-002 [compile]",
+		"reason": "css.analysis.sibling, css.unused.warning: elements with a slot attribute inside a custom element are rendered in place, but the sibling search skips them, so the reference reports rules as unused that match (ce-006, ce-009), and, because a skipped element no longer ends the search for an adjacent sibling, keeps a rule that the specification reports as unused (ce-002) (generated from the Lean model of Annex D.8, sec-annex-d-style-tests). With the slot attributes removed the reference gives the warnings of the model. BUG: the skip came with the scoping of sibling combinators in sveltejs/svelte#5427 (commit 967b88186), when such an element in the children of a component was rendered in a slot of that component; css-prune.js still skips it whatever its parent is. Upstream: no issue found. See sec-annex-f-css-slot-attribute."
+	},
+	{
+		"test": "90-formal-style-int/ce-006 [compile]",
+		"reason": "css.analysis.sibling, css.unused.warning: elements with a slot attribute inside a custom element are rendered in place, but the sibling search skips them, so the reference reports rules as unused that match (ce-006, ce-009), and, because a skipped element no longer ends the search for an adjacent sibling, keeps a rule that the specification reports as unused (ce-002) (generated from the Lean model of Annex D.8, sec-annex-d-style-tests). With the slot attributes removed the reference gives the warnings of the model. BUG: the skip came with the scoping of sibling combinators in sveltejs/svelte#5427 (commit 967b88186), when such an element in the children of a component was rendered in a slot of that component; css-prune.js still skips it whatever its parent is. Upstream: no issue found. See sec-annex-f-css-slot-attribute."
+	},
+	{
+		"test": "90-formal-style-int/ce-009 [compile]",
+		"reason": "css.analysis.sibling, css.unused.warning: elements with a slot attribute inside a custom element are rendered in place, but the sibling search skips them, so the reference reports rules as unused that match (ce-006, ce-009), and, because a skipped element no longer ends the search for an adjacent sibling, keeps a rule that the specification reports as unused (ce-002) (generated from the Lean model of Annex D.8, sec-annex-d-style-tests). With the slot attributes removed the reference gives the warnings of the model. BUG: the skip came with the scoping of sibling combinators in sveltejs/svelte#5427 (commit 967b88186), when such an element in the children of a component was rendered in a slot of that component; css-prune.js still skips it whatever its parent is. Upstream: no issue found. See sec-annex-f-css-slot-attribute."
+	},
+	{
+		"test": "90-formal-style-int/ce-006 [client]",
+		"reason": "css.analysis.sibling, css.unused.warning: elements with a slot attribute inside a custom element are rendered in place, but the sibling search skips them, so the reference reports rules as unused that match (ce-006, ce-009), and, because a skipped element no longer ends the search for an adjacent sibling, keeps a rule that the specification reports as unused (ce-002) (generated from the Lean model of Annex D.8, sec-annex-d-style-tests). With the slot attributes removed the reference gives the warnings of the model. BUG: the skip came with the scoping of sibling combinators in sveltejs/svelte#5427 (commit 967b88186), when such an element in the children of a component was rendered in a slot of that component; css-prune.js still skips it whatever its parent is. Upstream: no issue found. See sec-annex-f-css-slot-attribute. At the language level the warnings are not checked and the client and hydrate modes run: the rule that the reference removes does not style the elements that it matches (ce-006, ce-009)."
+	},
+	{
+		"test": "90-formal-style-int/ce-006 [hydrate]",
+		"reason": "css.analysis.sibling, css.unused.warning: elements with a slot attribute inside a custom element are rendered in place, but the sibling search skips them, so the reference reports rules as unused that match (ce-006, ce-009), and, because a skipped element no longer ends the search for an adjacent sibling, keeps a rule that the specification reports as unused (ce-002) (generated from the Lean model of Annex D.8, sec-annex-d-style-tests). With the slot attributes removed the reference gives the warnings of the model. BUG: the skip came with the scoping of sibling combinators in sveltejs/svelte#5427 (commit 967b88186), when such an element in the children of a component was rendered in a slot of that component; css-prune.js still skips it whatever its parent is. Upstream: no issue found. See sec-annex-f-css-slot-attribute. At the language level the warnings are not checked and the client and hydrate modes run: the rule that the reference removes does not style the elements that it matches (ce-006, ce-009)."
+	},
+	{
+		"test": "90-formal-style-int/ce-009 [client]",
+		"reason": "css.analysis.sibling, css.unused.warning: elements with a slot attribute inside a custom element are rendered in place, but the sibling search skips them, so the reference reports rules as unused that match (ce-006, ce-009), and, because a skipped element no longer ends the search for an adjacent sibling, keeps a rule that the specification reports as unused (ce-002) (generated from the Lean model of Annex D.8, sec-annex-d-style-tests). With the slot attributes removed the reference gives the warnings of the model. BUG: the skip came with the scoping of sibling combinators in sveltejs/svelte#5427 (commit 967b88186), when such an element in the children of a component was rendered in a slot of that component; css-prune.js still skips it whatever its parent is. Upstream: no issue found. See sec-annex-f-css-slot-attribute. At the language level the warnings are not checked and the client and hydrate modes run: the rule that the reference removes does not style the elements that it matches (ce-006, ce-009)."
+	},
+	{
+		"test": "90-formal-style-int/ce-009 [hydrate]",
+		"reason": "css.analysis.sibling, css.unused.warning: elements with a slot attribute inside a custom element are rendered in place, but the sibling search skips them, so the reference reports rules as unused that match (ce-006, ce-009), and, because a skipped element no longer ends the search for an adjacent sibling, keeps a rule that the specification reports as unused (ce-002) (generated from the Lean model of Annex D.8, sec-annex-d-style-tests). With the slot attributes removed the reference gives the warnings of the model. BUG: the skip came with the scoping of sibling combinators in sveltejs/svelte#5427 (commit 967b88186), when such an element in the children of a component was rendered in a slot of that component; css-prune.js still skips it whatever its parent is. Upstream: no issue found. See sec-annex-f-css-slot-attribute. At the language level the warnings are not checked and the client and hydrate modes run: the rule that the reference removes does not style the elements that it matches (ce-006, ce-009)."
+	},
+	{
+		"test": "90-formal-syntax-int/decl-enum-non-ascii",
+		"reason": "decl.invalid-type: an expression tag that starts with an identifier beginning with a declaration keyword (var, enum, interface, ...) followed by $, a non-ASCII character or a joiner is rejected with declaration_tag_invalid_type, because the end of the keyword is found with \\b (generated from the Lean model of Annex D.4, sec-annex-d-syntax-errors-int). BUG: A regression of 5.56.0 (sveltejs/svelte#18282); sveltejs/svelte#18330 fixed the same error for expressions that start with type. Upstream: no issue found. See sec-annex-f-decl-keyword."
+	},
+	{
+		"test": "90-formal-syntax-int/decl-interface-zwj",
+		"reason": "decl.invalid-type: an expression tag that starts with an identifier beginning with a declaration keyword (var, enum, interface, ...) followed by $, a non-ASCII character or a joiner is rejected with declaration_tag_invalid_type, because the end of the keyword is found with \\b (generated from the Lean model of Annex D.4, sec-annex-d-syntax-errors-int). BUG: A regression of 5.56.0 (sveltejs/svelte#18282); sveltejs/svelte#18330 fixed the same error for expressions that start with type. Upstream: no issue found. See sec-annex-f-decl-keyword."
+	},
+	{
+		"test": "90-formal-syntax-int/decl-var-dollar",
+		"reason": "decl.invalid-type: an expression tag that starts with an identifier beginning with a declaration keyword (var, enum, interface, ...) followed by $, a non-ASCII character or a joiner is rejected with declaration_tag_invalid_type, because the end of the keyword is found with \\b (generated from the Lean model of Annex D.4, sec-annex-d-syntax-errors-int). BUG: A regression of 5.56.0 (sveltejs/svelte#18282); sveltejs/svelte#18330 fixed the same error for expressions that start with type. Upstream: no issue found. See sec-annex-f-decl-keyword."
+	},
+	{
+		"test": "90-formal-syntax-int/decl-enum-non-ascii-mismatch",
+		"reason": "decl.invalid-type: an expression tag that starts with an identifier beginning with a declaration keyword followed by $ or a non-ASCII character, and that has a syntax error later, is rejected with declaration_tag_invalid_type instead of the code of that syntax error (generated from the Lean model of Annex D.4, sec-annex-d-syntax-errors-int). BUG: A regression of 5.56.0 (sveltejs/svelte#18282); sveltejs/svelte#18330 fixed the same error for expressions that start with type. Upstream: no issue found. See sec-annex-f-decl-keyword."
+	},
+	{
+		"test": "90-formal-syntax-int/decl-var-dollar-eof",
+		"reason": "decl.invalid-type: an expression tag that starts with an identifier beginning with a declaration keyword followed by $ or a non-ASCII character, and that has a syntax error later, is rejected with declaration_tag_invalid_type instead of the code of that syntax error (generated from the Lean model of Annex D.4, sec-annex-d-syntax-errors-int). BUG: A regression of 5.56.0 (sveltejs/svelte#18282); sveltejs/svelte#18330 fixed the same error for expressions that start with type. Upstream: no issue found. See sec-annex-f-decl-keyword."
+	},
+	{
+		"test": "90-formal-syntax-int/decl-var-dollar-parse-error",
+		"reason": "decl.invalid-type: an expression tag that starts with an identifier beginning with a declaration keyword followed by $ or a non-ASCII character, and that has a syntax error later, is rejected with declaration_tag_invalid_type instead of the code of that syntax error (generated from the Lean model of Annex D.4, sec-annex-d-syntax-errors-int). BUG: A regression of 5.56.0 (sveltejs/svelte#18282); sveltejs/svelte#18330 fixed the same error for expressions that start with type. Upstream: no issue found. See sec-annex-f-decl-keyword."
+	},
+	{
+		"test": "17-styling/analysis-sibling-slot-attribute-component-children",
+		"reason": "css.analysis.sibling: in NestedSiblings, an element with a slot attribute in the children of a component is counted as an adjacent sibling and ends the scan, although it is passed to a slot of the component, so .b + p is reported as unused for <Child><div class=\"b\"></div><b slot=\"x\">t</b></Child><p>p</p> with Child = <slot />, and its rule is removed. BUG: the scan of the fragments (loop_child in css-prune.js) has no check of the slot attribute, unlike the search of step 2.a.i (sveltejs/svelte#5427); found by the Lean model of Annex D.8 (slotNested_counter). Upstream: no issue found. See sec-annex-f-css-slot-nested."
+	},
+	{
+		"test": "17-styling/analysis-sibling-slot-attribute-component-children-runtime [client]",
+		"reason": "css.analysis.sibling: in NestedSiblings, an element with a slot attribute in the children of a component is counted as an adjacent sibling and ends the scan, although it is passed to a slot of the component, so .b + p is reported as unused for <Child><div class=\"b\"></div><b slot=\"x\">t</b></Child><p>p</p> with Child = <slot />, and its rule is removed. BUG: the scan of the fragments (loop_child in css-prune.js) has no check of the slot attribute, unlike the search of step 2.a.i (sveltejs/svelte#5427); found by the Lean model of Annex D.8 (slotNested_counter). Upstream: no issue found. See sec-annex-f-css-slot-nested."
+	},
+	{
+		"test": "17-styling/analysis-sibling-slot-attribute-component-children-runtime [hydrate]",
+		"reason": "css.analysis.sibling: in NestedSiblings, an element with a slot attribute in the children of a component is counted as an adjacent sibling and ends the scan, although it is passed to a slot of the component, so .b + p is reported as unused for <Child><div class=\"b\"></div><b slot=\"x\">t</b></Child><p>p</p> with Child = <slot />, and its rule is removed. BUG: the scan of the fragments (loop_child in css-prune.js) has no check of the slot attribute, unlike the search of step 2.a.i (sveltejs/svelte#5427); found by the Lean model of Annex D.8 (slotNested_counter). Upstream: no issue found. See sec-annex-f-css-slot-nested."
 	}
 ]

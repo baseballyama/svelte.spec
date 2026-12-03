@@ -258,3 +258,65 @@ theorem cyc_exceeds (limit : Nat) (st : LState Bool Nat) (h : CycInv st) :
 - **Cycles.** `cyc_exceeds` is stated for the two hand-built effects `cyc` only; `exceeds_of_inv` is the general form, but no other cycle is proved to satisfy its hypotheses.
 - **Boundaries.** [[ref:batch.depth-exceeded-boundary]] (the error passed to the nearest boundary of the last scheduled effect) is not modelled; the tests have no boundary.
 - **Still not modelled** from the gaps of [[ref:sec-annex-d-legacy-full-not-proved]]: slot props and `let:` composed with the instance tree, blocks between legacy instances, the `this` value of `$on` listeners, `run`, `asClassComponent` and `render`, `passive` and `nonpassive`, the server build of `svelte/legacy`, and the server lifecycle and `svelte:self` beyond the generated tests.
+
+## The server side of lifecycle callbacks and of `svelte:self` {#sec-annex-d-legacy-el-int}
+
+`SvelteLegacy/ELIntServer.lean` models server rendering ([[ref:sec-render]]) as a tree of renderers: the body of every component instance is a renderer, other renderers (blocks) are transparent, and `onDestroy` registers its callback on the current renderer. It renders the recursive components of [[ref:sec-annex-d-legacy-full]] (`SNode`, with `svelte:self`) with the lifecycle callbacks that their script registers. Separately, `iTop` gives the instance tree that the specification describes for the same template and prop ([[ref:legacy.svelte-self.render]], [[ref:sec-renderinstance]]: one instance per rendered `svelte:self`, with the `onDestroy` callbacks of its script, its child instances in document order), without renderers. `ssrComp` makes the rendered component a component of the server API of [[ref:sec-annex-d-ssr-full-api]] (`SvelteSSR.Api.Component`). `SvelteLegacy/ELIntCommand.lean` is the subcommand `legacy-el-int`, and `SvelteLegacy/AxiomsELInt.lean` has a `#guard_msgs` for each of the 26 theorems.
+
+### Theorems {#sec-annex-d-legacy-el-int-theorems}
+
+- **Order of the `onDestroy` callbacks on renderer trees** ([[ref:lifecycle.ondestroy.server]]). `visit` runs the callbacks after the tree is rendered: a transparent renderer appends its callbacks to the list of the enclosing instance, and the body of an instance starts a new list, visits its output and then runs its list. `post` is the order the requirement gives: the callbacks of the descendants, each child subtree in document order, then those of the instance in registration order. For every renderer tree, whatever the nesting of transparent renderers:
+
+  ```lean
+  theorem visit_post (od : List X) (out : List (R X)) :
+      (visit (.node true od out) []).2 = post (.inst (od ++ ownL out) (kidsL out))
+  ```
+
+- **`svelte:self` on the server** ([[ref:legacy.svelte-self.render]]). For every template, every registration of callbacks and every prop, the HTML of the server rendering is that of `renderSelf` (the model of [[ref:sec-annex-d-legacy-full]] that `guarded_terminates` and `unguarded_diverges` are about):
+
+  ```lean
+  theorem server_self (tpl : List SNode) (reg : Int → List LCb) (f : Nat) (n : Int) :
+      (rTop tpl reg f n).map ser = renderSelf tpl f n ∧
+      ∀ r, rTop tpl reg f n = some r →
+        ∃ od out, r = .node true od out ∧ (visit r []).2 = post (.inst (od ++ ownL out) (kidsL out))
+  ```
+
+- **The order on the instance tree of the specification** ([[ref:lifecycle.ondestroy.server]], [[ref:legacy.svelte-self.render]]). The renderer tree exists exactly when the instance tree does, and the callbacks that the traversal runs are `post` of the instance tree, so the order is the one the requirement gives on component instances, not only relative to the renderers (`rN_tree`: the renderers of a node carry no callback outside instance bodies, and the instances they contain are those of `iN`):
+
+  ```lean
+  theorem server_order (tpl : List SNode) (reg : Int → List LCb) (f : Nat) (n : Int) :
+      (rTop tpl reg f n).isSome = (iTop tpl reg f n).isSome ∧
+      ∀ r, rTop tpl reg f n = some r → ∃ t, iTop tpl reg f n = some t ∧ (visit r []).2 = post t
+  ```
+
+- **`render`** ([[ref:sec-rendercomponent]], [[ref:ssr.render.ondestroy-throw]], [[ref:ssr.render.ondestroy-before-abort]], [[ref:ssr.output.head-empty]]). Through `SvelteSSR.Api.renderComponent`, for every outcome of the callbacks (`out`, `none` when a callback returns and `some e` when it throws), every mode and every SerializeHydratables that maps the empty table to no script: the callbacks are called in the post order of the instance tree and then the signal is aborted; the render fails with the first exception in that order, and otherwise `body` is `renderSelf` and `head` is empty:
+
+  ```lean
+  theorem server_render {E : Type} (H : SvelteSSR.Api.Hydr Unit) (hH : H.serialize () = .ok none)
+      (o : SvelteSSR.Api.RenderOpts) (hp : (o.idPrefix.map SvelteSSR.Api.hasDashDash).getD false = false)
+      (m : SvelteSSR.Api.Mode) (tpl : List SNode) (reg : Int → List LCb) (f : Nat) (n : Int)
+      (out : Int × Nat → Option E) (r : R (Int × Nat)) (hr : rTop tpl reg f n = some r) :
+      ∃ t s, iTop tpl reg f n = some t ∧ renderSelf tpl f n = some s ∧
+        (SvelteSSR.Api.renderComponent H (ssrComp r out) o m).2 =
+          SvelteSSR.Api.destroyEvents ((post t).map out) ∧
+        (SvelteSSR.Api.renderComponent H (ssrComp r out) o m).1 =
+          match SvelteSSR.Api.firstThrow ((post t).map out) with
+          | some e => .error (.user e)
+          | none => .ok { head := "", body := s, hashes := [] }
+  ```
+
+- **Instance numbers** ([[ref:sec-component-instantiation-server]]). `numI` numbers the instances in the order their scripts run (pre-order: a script runs when its component element is reached, before the template of its instance). `post_num`: numbering does not change the order of the callbacks. The command and the tests log the numbers, so that sibling instances with the same prop, and several callbacks of one instance, are told apart.
+
+- `server_only_ondestroy`: every callback that runs is an `onDestroy` callback that the script of its instance registered. That `beforeUpdate`, `afterUpdate` and `onMount` register nothing on the server ([[ref:legacy.lifecycle.server]], [[ref:lifecycle.onmount.server]]) is the definition `odOf`, so this theorem only shows that the renderers and their traversal neither drop nor invent callbacks; the exclusion itself is assumed, not proved.
+
+### The executable and the tests {#sec-annex-d-legacy-el-int-tests}
+
+`svelte-model legacy-el-int` reads `{ kind: "server", count, tokens, n, fuel, reg }` (the template in the prefix encoding of `legacy-self`, and the registrations `[kind, id]`) and writes the HTML (`rTop`) and the `onDestroy` callbacks in the post order of `iTop`, each as `"i:n:id"` with `i` the number of the instance from `numI`. `node tools/gen-lean-legacy-el-int-tests.js` writes `server-NNN` into `tests/suite/90-formal-legacy-el-int/` (seed 1, 12 tests, `kind: 'ssr'`): a recursive legacy component, with every `svelte:self` inside `{#if n > k}` with `k ≥ 0` and decreasing the prop, whose script takes its instance number from a counter shared through context ([[ref:context.set]]) and logs `"i:n:id"` from `beforeUpdate`, `afterUpdate`, `onMount` and `onDestroy` callbacks (at least one `onDestroy`, in about half of the tests two or more); every other test adds two sibling `svelte:self` elements below one instance, one inside a key block and one inside an element. The test checks the HTML and the logs. All 12 pass against `svelte` 5.59.2, and so do seeds 2 to 5 with `--count 15` (60 tests). Swapping two sibling subtrees, or an instance and its descendant, in the expected logs of the committed tests makes them fail. It is registered in `tools/check-lean-tests.js` as `legacy-el-int`.
+
+### Not proved, and simplifications {#sec-annex-d-legacy-el-int-not-proved}
+
+- **Server rendering.** The renderer tree has only HTML pieces and renderers; hydration markers, `svelte:head`, styles and async rendering are not modelled, so `server_render` instantiates the API model with an empty head, no asynchronous work and an empty hydratable table. The server compiles the blocks of the template without transparent renderers; `rN` gives a key block one, so that `visit_post` is exercised with nesting, which does not change the order.
+- **The instance tree.** `iN` follows the same recursion over the template as `renderN` and `rN` (it is a separate definition, not derived from RenderInstance step by step); the pre-order numbering assumes that a script runs before the template of its instance and that the child instances are reached in document order, as [[ref:sec-renderinstance]] says.
+- **Registrations.** The callbacks a script registers depend on nothing but the prop (`reg n` is the same for every instance with prop `n`; the command uses one list for every prop); callbacks registered in blocks are not generated. The outcome of a callback (`out`) depends only on its prop and identifier; the tests never throw from a callback.
+- **Client.** The client side of `svelte:self` is `renderSelf` of [[ref:sec-annex-d-legacy-full]]; hydration of the server HTML is not modelled.
+- **Not done in this area.** Slot props and `let:`, blocks between legacy instances, flushes whose callbacks keep invalidating each other beyond the two-callback cycle ([[ref:sec-annex-d-legacy-ext]]), the `this` value of `$on` listeners, `run` on the client, `asClassComponent` and its `render`, `passive` and `nonpassive`, and the server build of `svelte/legacy` (the stubs of [[ref:legacy.api.server-stubs]] and the server `run` of [[ref:legacy.api.run]]) are still not modelled.

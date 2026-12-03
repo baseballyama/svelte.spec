@@ -44,6 +44,7 @@ import SvelteRender.Semantics
 import SvelteRender.Tiny
 import SvelteRender.Lower
 import SvelteRender.Events
+import SvelteRender.UnifyLower
 
 namespace SvelteRender.Cmd
 
@@ -399,7 +400,8 @@ def runRender (j : Json) : Except String Json := do
   let inp ← (fromJson? j : Except String RenderInE)
   let names := inp.components.map (·.name)
   let lowerAll : Lower.LM (List (String × CompDef)) := inp.components.mapM fun c => do
-    let body ← Lower.lowerComponent names Tiny.renderCall c.fragment
+    -- the lowering with the models of white space and namespaces (sec-annex-d-render-unify)
+    let body ← Unify.lowerComponent names Tiny.renderCall c.fragment
     pure (c.name, { props := c.props.map (fun p => (p.name, p.default.map mkJs)), body := body })
   let (comps, st) ← lowerAll.run {}
   let P : Prog := { snippets := st.snippets, comps := comps }

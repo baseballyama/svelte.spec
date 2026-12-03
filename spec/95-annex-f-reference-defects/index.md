@@ -557,7 +557,7 @@ export function run() {
 }
 ```
 
-- Expected failures: `04-state/array-length-string`, `04-state/array-length-negative-throws [client]`, and the generated tests `90-formal-reactivity-state-ext/length-000` to `length-005`, in which an object is assigned to the length and the reference stores it instead of calling its `valueOf` ([[ref:sec-annex-d-lean-state-ext]]).
+- Expected failures: `04-state/array-length-string`, `04-state/array-length-negative-throws [client]`, the generated tests `90-formal-reactivity-state-ext/length-000` to `length-005`, in which an object is assigned to the length and the reference stores it instead of calling its `valueOf` ([[ref:sec-annex-d-lean-state-ext]]), and the generated tests `90-formal-reactivity-state-int/length-fraction`, `length-nan`, `length-negative`, `length-string-bad`, `length-string-ok`, `length-too-large`, `length-valueof-bad` and `length-valueof-ok` (each `[client]`; [[ref:sec-annex-d-lean-state-int]]). In the last two an object is stored as a proxy length and its `valueOf` is called five times; a length of `2**32` later throws a RangeError of a `Map`, not of the array.
 - Evidence: A state proxy is documented to behave like the array it wraps; sveltejs/svelte#12916 (commit 0812b1010) corrected another effect of assigning `length`. Only explicit assignments of values that are not valid lengths are affected; the results are array states that no ordinary array can be in, and the server, where the array is not a proxy, throws.
 - Upstream: no issue found.
 
@@ -729,8 +729,27 @@ export class A {
 }
 ```
 
-- Expected failures: `04-state/placement-constructor-return`, `05-derived-effects/derived-placement-constructor-return`.
+- Expected failures: `04-state/placement-constructor-return`, `05-derived-effects/derived-placement-constructor-return`, and the generated tests `90-formal-static-int/state--ctor-return`, `state-raw--ctor-return`, `derived--ctor-return` and `derived-by--ctor-return` ([[ref:sec-annex-d-static-modrunes]]).
 - Evidence: Constructor assignments (sveltejs/svelte#15820) are documented as statements of the constructor; nested positions are rejected.
+- Upstream: no issue found.
+
+#### State declared in a static block is not referenced locally {#sec-annex-f-static-block-local}
+
+Violates [[ref:state.warn.referenced-locally]], [[ref:derived.referenced-locally]]. A state or derived variable declared and read in the same class static block of a Svelte module does not cause `state_referenced_locally`, although a static block is not a function for this purpose and a read of a top-level state variable in a static block does warn.
+
+Minimal reproduction (test `90-formal-static-int/state--static-block`, `main.svelte.js`):
+
+```js
+export class C {
+	static {
+		let x = $state(0);
+		console.log(x);
+	}
+}
+```
+
+- Expected failures: the generated tests `90-formal-static-int/state--static-block`, `state-raw--static-block`, `derived--static-block` and `derived-by--static-block` ([[ref:sec-annex-d-static-modrunes]]).
+- Evidence: sveltejs/svelte#19335 (commit ed33e3f7e, first released in 5.59.2) gave a static block a scope of its own, created with `scope.child()`, which adds one to the function depth of the bindings declared in it; the check (`2-analyze/visitors/Identifier.js`) compares that depth with the function depth of the visitor, which a static block does not increase. Before that change such bindings were declared in the enclosing scope, and the pull request is about run-time scoping only.
 - Upstream: no issue found.
 
 #### `Object.defineProperty` does not behave like an assignment {#sec-annex-f-define-property}
@@ -798,7 +817,7 @@ Minimal reproduction (test `04-state/rune-as-call-argument`):
 </script>
 ```
 
-- Expected failures: `04-state/rune-as-call-argument`.
+- Expected failures: `04-state/rune-as-call-argument`, and the generated test `90-formal-static-int/other--bare-argument` (`console.log($effect)` in a Svelte module, [[ref:sec-annex-d-static-modrunes]]).
 - Evidence: The documentation (sveltejs/svelte#18589) says that runes are not values and cannot be passed as arguments.
 - Upstream: no issue found.
 
@@ -1053,6 +1072,29 @@ Minimal reproduction (test `06-props/inspect-expression-value`):
 - Expected failures: `06-props/inspect-expression-value [client]`, `06-props/inspect-expression-value [hydrate]`, `06-props/inspect-expression-value [server]`, `06-props/inspect-with-declarator-dev`, `06-props/inspect-member-call-production`.
 - Evidence: `$inspect` is accepted in expression positions (sveltejs/svelte#9838, sveltejs/svelte#12780); sveltejs/svelte#13127 (issue sveltejs/svelte#13121), sveltejs/svelte#17407 (issue sveltejs/svelte#17406) and sveltejs/svelte#17943 (issue sveltejs/svelte#17514) corrected neighbouring cases.
 - Upstream: no issue found.
+
+#### Writes in an `$inspect` callback call it again {#sec-annex-f-inspect-reentrant}
+
+Violates [[ref:inspect.with.update]]. In development mode, a write in the callback of `$inspect(...).with` to state that the callback created itself (allowed by [[ref:state.unsafe-mutation.eager]]) calls the callback again from inside the write, so one change of the inspected value calls the callback with `"update"` again and again (hundreds of times in the test, until the call stack overflows) instead of once.
+
+Minimal reproduction (test `90-formal-reactivity-state-int/inspect-mutation-local`, development mode):
+
+```svelte
+<script>
+	let n = $state(0);
+	$inspect(n).with((kind) => {
+		console.log(kind);
+		const q = $state({ a: 0 });
+		q.a = 1;
+	});
+</script>
+
+<button onclick={() => n++}>{n}</button>
+```
+
+- Expected failures: `90-formal-reactivity-state-int/inspect-mutation-local [client]` ([[ref:sec-annex-d-lean-state-int]], where `inspect_update_sync` proves that the specified eager run calls the callback exactly once).
+- Evidence: `run_eager_effects` (`reactivity/sources.js`) clears the set of eager effects only after its loop, and the write in the callback flushes the eager effects again (`Batch.capture` in `reactivity/batch.js`), so the effect that is running is found dirty and run again. The set and its `clear()` after the loop come from sveltejs/svelte#12065 (commit 69ee547c2) and sveltejs/svelte#17004 (commit c08ecba1b); main at commit b3d8f3e68 is unchanged. A write to state that the callback did not create throws `state_unsafe_mutation` instead, so the loop needs state created in the callback.
+- Upstream: no issue found (sveltejs/svelte#10177 is a loop through bound props).
 
 #### String-keyed `$$` props are accepted {#sec-annex-f-props-illegal}
 
@@ -1813,7 +1855,7 @@ Minimal reproduction (test `10-template-tags/decl-const-order-unmarked`):
 
 #### Declaration keyword detection is limited to ASCII {#sec-annex-f-decl-keyword}
 
-Violates [[ref:decl.invalid-type]]. The expression tag `{var$}` (and any identifier that begins with `var` followed by `$` or a non-ASCII character) is rejected as a declaration, because the end of the keyword is found with `\b`.
+Violates [[ref:decl.invalid-type]]. The expression tag `{var$}` (and any identifier that begins with a keyword of a declaration, such as `var`, `enum` or `interface`, followed by `$`, a non-ASCII character or a joiner) is rejected as a declaration, because the end of the keyword is found with `\b`. When the tag has a syntax error later, its code is `declaration_tag_invalid_type` instead of the code of that error.
 
 Minimal reproduction (test `10-template-tags/decl-var-non-ascii-identifier`):
 
@@ -1825,7 +1867,7 @@ Minimal reproduction (test `10-template-tags/decl-var-non-ascii-identifier`):
 {varé}
 ```
 
-- Expected failures: `10-template-tags/decl-var-dollar-identifier`, `10-template-tags/decl-var-non-ascii-identifier`.
+- Expected failures: `10-template-tags/decl-var-dollar-identifier`, `10-template-tags/decl-var-non-ascii-identifier`, and the generated tests `90-formal-syntax-int/decl-enum-non-ascii`, `decl-enum-non-ascii-mismatch`, `decl-interface-zwj`, `decl-var-dollar`, `decl-var-dollar-eof` and `decl-var-dollar-parse-error` ([[ref:sec-annex-d-syntax-errors-int]]).
 - Evidence: A regression of 5.56.0 (sveltejs/svelte#18282); sveltejs/svelte#18330 fixed the same error for expressions that start with `type`.
 - Upstream: no issue found.
 
@@ -2684,7 +2726,7 @@ Minimal reproduction (test `17-styling/analysis-sibling-component-in-block`):
 
 #### Elements with a `slot` attribute inside custom elements are not siblings {#sec-annex-f-css-slot-attribute}
 
-Violates [[ref:css.analysis.sibling]] (step 2.a.i of [[ref:sec-possibleelementsiblings]]). The sibling search skips every element that has a `slot` attribute, also under a custom element or a regular element, where the attribute is an ordinary attribute ([[ref:legacy.slot-attr.early.placement]]) and the element is rendered in place; rules that rely on it as a sibling are reported as unused and removed.
+Violates [[ref:css.analysis.sibling]] (step 2.a.i of [[ref:sec-possibleelementsiblings]]). The sibling search skips every element that has a `slot` attribute, also under a custom element or a regular element, where the attribute is an ordinary attribute ([[ref:legacy.slot-attr.early.placement]]) and the element is rendered in place; rules that rely on it as a sibling are reported as unused and removed. Because a skipped element also no longer ends the search for an adjacent sibling, the search can go on to an element that is not adjacent, and a rule that the specification reports as unused is kept (`90-formal-style-int/ce-002`).
 
 Minimal reproduction (test `17-styling/analysis-sibling-slot-attribute-custom-element`):
 
@@ -2696,8 +2738,30 @@ Minimal reproduction (test `17-styling/analysis-sibling-slot-attribute-custom-el
 </style>
 ```
 
-- Expected failures: `17-styling/analysis-sibling-slot-attribute-custom-element`, `17-styling/analysis-sibling-slot-attribute-custom-element-runtime [client]`, `17-styling/analysis-sibling-slot-attribute-custom-element-runtime [hydrate]`.
+- Expected failures: `17-styling/analysis-sibling-slot-attribute-custom-element`, `17-styling/analysis-sibling-slot-attribute-custom-element-runtime [client]`, `17-styling/analysis-sibling-slot-attribute-custom-element-runtime [hydrate]`, and the generated tests `90-formal-style-int/ce-002 [compile]`, `ce-006 [compile]` and `ce-009 [compile]` ([[ref:sec-annex-d-style-tests]]); with the `slot` attributes removed, the reference gives the warnings of the model in all three. The harness does not run the runtime modes of a test whose compile assertion failed, so the loss of the styles of `div + .a` (ce-006) and `div + section` (ce-009) at run time is not checked there.
 - Evidence: The skip came with the scoping of sibling combinators in sveltejs/svelte#5427 (commit 967b88186), when an element with a `slot` attribute in the children of a component was rendered in a slot of that component, not in place; `css-prune.js` still skips the element whatever its parent is. Found by the Lean model of Annex D.8 ([[ref:sec-annex-d-style-not-proved]]); this document skipped every such element until it was corrected.
+- Upstream: no issue found.
+
+#### Elements with a `slot` attribute in the children of a component end the sibling scan {#sec-annex-f-css-slot-nested}
+
+Violates [[ref:css.analysis.sibling]] (step 4.b of NestedSiblings, [[ref:sec-possibleelementsiblings]]). When the sibling search scans the children of a component, an element with a `slot` attribute counts as an adjacent sibling and ends the scan, although it is passed to a slot of the component and not rendered at its place; an element before it that is adjacent to what follows the component is missed, and rules that rely on it are reported as unused and removed.
+
+Minimal reproduction (test `17-styling/analysis-sibling-slot-attribute-component-children`, with `Child.svelte` being `<slot />`):
+
+```svelte
+<script>
+	import Child from './Child.svelte';
+</script>
+
+<Child><div class="b"></div><b slot="x">t</b></Child><p>p</p>
+
+<style>
+	.b + p { color: red; }
+</style>
+```
+
+- Expected failures: `17-styling/analysis-sibling-slot-attribute-component-children`, `17-styling/analysis-sibling-slot-attribute-component-children-runtime [client]`, `17-styling/analysis-sibling-slot-attribute-component-children-runtime [hydrate]`.
+- Evidence: Step 2.a.i of the search skips such an element because it is rendered in a slot (sveltejs/svelte#5427, commit 967b88186); the scan of the fragments (`loop_child` in `css-prune.js`) has no such check. Server rendering of the reproduction gives `<div class="b"></div><p>p</p>`, which `.b + p` matches. Found by the Lean model of Annex D.8 (`slotNested_counter`, [[ref:sec-annex-d-style-not-proved]]); this document had the same defect until it was corrected.
 - Upstream: no issue found.
 
 #### Falsy literals on the left of `&&` are not possible values {#sec-annex-f-css-gather-falsy}
@@ -3328,6 +3392,7 @@ The following behavior is unclear. This document leaves it implementation-define
 - **`bind:this` after the outros of a replaced instance** ([[ref:component.bind.this.dynamic]], [[ref:sec-bindthis]]): on a dynamic component element whose components have outros, the switch binds the new instance, and when the outros of the old instance finish its BindThis teardown reads the bound value through the teardown view of [[ref:transition.outro.teardown-view]], sees the old instance and assigns null, so the binding is null while the new instance is shown (reproduced on 5.59.2). For a defect: sveltejs/svelte#8891 reported the same symptom for Svelte 4 ("incorrectly nulling the bound value, in situations where the variable has since been bound to another element") and was closed as fixed in Svelte 5; the teardown view came later (sveltejs/svelte#15469, sveltejs/svelte#19030). For intent: the teardown view is applied to every teardown, and the algorithms of this document, read together, give the same result. Found by the Lean model of [[ref:sec-annex-d-render-integration]], whose generated tests accept both values. Is the teardown of BindThis to read the current value?
 - **`toStore` started after its effect was destroyed** ([[ref:sec-store-tostore]], [[ref:lib.store.tostore.update]]): a store returned by `toStore` inside an effect P and started (subscribed to) for the first time, or again, after P was destroyed creates its effect root as a child of P, which no traversal reaches, so later changes are not delivered (reproduced on 5.59.2, `index-client.js` sets `active_effect` to the captured effect around `effect_root`). For a defect: [[ref:lib.store.tostore.outlives-parent]] keeps a store that was started while P existed. For intent: the captured effect is set on purpose so that the root is traversed with P, and no source speaks of a start after P is gone. Found by the Lean model of [[ref:sec-annex-d-stdlib-ext]] (`tostore_late_start`). Is a store started after P was destroyed to deliver changes?
 - **Boolean attribute names on elements whose property does not reflect them** ([[ref:attr.runtime.boolean]]): for `<div disabled={v}>`, the reference client sets the property `disabled`, which creates no attribute on a `div`, while server rendering outputs `disabled=""` for a truthy value and hydration keeps it, so the DOM after hydration differs from the DOM after `mount`. For a defect: Svelte 4 used the property only for the elements to which the attribute applies (`applies_to` in its `attribute_lookup`) and set the attribute otherwise. For intent: Svelte 5 dropped that table from the start (commit fe8a9ce31), and the reference's own tests do not use such attributes. Is the client to set the attribute, or the server to omit it?
+- **A value of `transformError` that `JSON.stringify` does not serialize** ([[ref:svelte-boundary.server.failed]], [[ref:sec-svelte-boundary-hydration]]): `render(C, { transformError: () => undefined })` (or a function as the value), where C has a boundary with a `failed` snippet whose content throws, throws `TypeError: Cannot read properties of undefined (reading 'replace')` instead of rendering the `failed` snippet (`#serialize_failed_boundary` in `internal/server/renderer.js` calls `replace` on the result of `JSON.stringify`). For a defect: the crash was introduced by the escaping of the serialization in commit 0298e9793 (a security fix); before it, the comment contained the text `undefined`. For intent: the documentation says that `transformError` "must return a JSON-stringifiable object" (sveltejs/svelte#17672 introduced it with that condition).
 
 The six items that were listed here earlier were decided by a Svelte maintainer, and this document was updated accordingly:
 
@@ -3377,6 +3442,7 @@ These were noticed during the review. They have no test, and whether they are de
 
 - Siblings of `svelte:boundary` are ignored by the sibling search of the style analysis (reproduced). The same holds for `{@html ...}` tags (reproduced), which [[ref:sec-css-selector-analysis]] lists among the cases in which the analysis does not over-approximate.
 - Escapes in the values of attribute selectors are not decoded (reproduced).
+- With a component `C` that renders `<slot /><slot name="x" />`, the selector `section + i` is reported as unused and removed for `<C><section></section><i slot="x">i</i></C>`, although server rendering gives `<section></section><i slot="x">i</i>`: the reference starts the search from an element with a `slot` attribute at the component and skips the other children of the component ([[ref:sec-possibleelementsiblings]] keeps the selector; [[ref:sec-annex-d-style-not-proved]]; reproduced, no test).
 - A nullish `value` attribute next to `defaultValue` on a server-rendered input is handled like a present value ([[ref:attr.server.default-value]]).
 - Unknown compiler options with the name of a property of `Object.prototype` may not be reported.
 - Listeners of custom elements may be registered again when an element is connected again.
@@ -3399,6 +3465,5 @@ These were noticed during the review. They have no test, and whether they are de
 - The `svelte-ignore` code `module-script-reactive-declaration` of legacy mode is mapped to `reactive_declaration_module_script`, a warning that was renamed to `reactive_declaration_module_script_dependency` (commit 57a4b5d19, sveltejs/svelte#12824), so the legacy word no longer suppresses it ([[ref:sec-svelte-ignore-evaluation]]; reproduced, no test).
 - A nested namespace declaration in TypeScript (`namespace N { declare namespace M { const a: number; } }`) is rejected with `typescript_invalid_feature`, and `namespace N.M { export type T = number; }` makes the compiler throw an internal error ([[ref:ts.invalid.namespace]]; reproduced, no test).
 - In a constructor, `this.x ||= $state(0)` after a class field `x = 1` is rejected with `duplicate_class_field` instead of `state_invalid_placement`: the compound assignment is treated as a state field declaration for the duplicate check ([[ref:state.field.invalid-operator]], [[ref:state.field.duplicate-member]]; reproduced, no test).
-- A state variable declared and read in the same class static block (`class C { static { let b = $state(0); b = 1; console.log(b); } }`) does not cause `state_referenced_locally`, although a read of a top-level state variable in a static block does ([[ref:state.warn.referenced-locally]]; reproduced, no test).
 
 When the pinned version is updated, sveltejs/svelte#19467 (commit 90718c0d8, `bind:this` in custom renderers) and sveltejs/svelte#19437 (commit 0f61bdd1b, `checked` and `value` passed as they are) change behavior that this document specifies.

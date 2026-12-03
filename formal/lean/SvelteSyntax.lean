@@ -28,6 +28,8 @@ import SvelteSyntax.SyntaxFullSheet
 import SvelteSyntax.SyntaxFullCommand
 import SvelteSyntax.SyntaxFullExamples
 import SvelteSyntax.AxiomsSyntaxFull
+import SvelteSyntax.SyntaxIntCommand
+import SvelteSyntax.AxiomsSyntaxInt
 
 namespace SvelteSyntax
 
@@ -36,6 +38,7 @@ namespace SvelteSyntax
     (sec-preprocesscomponentsource, sec-grammar-notation-abstract-syntax,
     sec-grammar-notation-syntax-errors), and `ast-full` (the same with the style sheets,
     sec-style-sheet-abstract-syntax, and the complete classifier of syntax errors). -/
-def commands : List SvelteCore.Command := [parseCommand, astCommand, Full.astFullCommand]
+def commands : List SvelteCore.Command := [parseCommand, astCommand, Full.astFullCommand,
+  Int.astIntCommand]
 
 end SvelteSyntax

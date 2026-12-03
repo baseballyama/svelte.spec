@@ -1,0 +1,1 @@
+{#await p}{:catch}a{:then}b{:thenx}{/await}

@@ -42,6 +42,9 @@ import SvelteStdlib.ExtServer
 import SvelteStdlib.ExtToStore
 import SvelteStdlib.ExtCommand
 import SvelteStdlib.AxiomsExt
+import SvelteStdlib.ELIntURL
+import SvelteStdlib.ELIntReadonly
+import SvelteStdlib.AxiomsELInt
 
 /-!
   Annex D: the library SvelteStdlib of the Lean models of the language, for the standard library

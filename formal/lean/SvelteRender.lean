@@ -47,6 +47,21 @@ import SvelteRender.IntegCommand
 import SvelteRender.IntegTree
 import SvelteRender.IntegRender
 import SvelteRender.AxiomsInteg
+import SvelteRender.UnifyCommand
+import SvelteRender.UnifyExamples
+import SvelteRender.AxiomsUnify
+import SvelteRender.BindEventsIntMedia
+import SvelteRender.BindEventsIntReplay
+import SvelteRender.BindEventsIntDispatch
+import SvelteRender.BindEventsIntScroll
+import SvelteRender.BindEventsIntMachine
+import SvelteRender.BindEventsIntCommand
+import SvelteRender.AxiomsBindEventsInt
+import SvelteRender.BindEventsIntFocus
+import SvelteRender.MotionIntBal
+import SvelteRender.MotionIntReach
+import SvelteRender.MotionIntTree
+import SvelteRender.AxiomsMotionInt
 
 namespace SvelteRender
 
@@ -57,6 +72,8 @@ def commands : List SvelteCore.Command := [Cmd.renderCommand] ++ [Motion.Cmd.mot
   [BindEvents.Cmd.bindEventsCommand] ++
   [MotionU.Cmd.unitsCommand] ++
   [BindEventsExt.Cmd.bindEventsExtCommand] ++
-  [Integ.Cmd.integrationCommand]
+  [Integ.Cmd.integrationCommand] ++
+  [Unify.Cmd.unifyCommand] ++
+  [BindEventsInt.Cmd.bindEventsIntCommand]
 
 end SvelteRender

@@ -11,7 +11,7 @@ Every change to state belongs to a batch (`CurrentBatch()`). Batches are ordered
 
 ### The view of a batch {#sec-async-batch-view}
 
-When a batch is flushed, deriveds and effects that depend on its changes are evaluated *in the view of the batch*. The earlier batches that are open, are not forks, and overlap a batch B are *included* in the view of B. In the view of B, a source has the value of the latest of the writes to it by B and by the batches included in the view of B, if any; otherwise its committed value. Writes are ordered by the creation of the batch that made them, so that B's own write comes after those of the batches included in its view; a write that MergeBatch moved into another batch keeps the place of the batch that made it. The writes of the other open batches (later batches, earlier batches that do not overlap B, and forks other than B) are not visible in the view of B. Evaluating an async expression in the view of B starts a run that is pending work of B ([[ref:sec-addpendingwork]]).
+When a batch is flushed, deriveds and effects that depend on its changes are evaluated *in the view of the batch*. The earlier batches that are open, are not forks, and overlap a batch B are *included* in the view of B. In the view of B, a source has the value of the latest of the writes to it by B and by the batches included in the view of B, if any; otherwise its committed value. Writes are ordered by the creation of the batch that made them, so that B's own write comes after those of the batches included in its view; a write that MergeBatch moved into another batch keeps the place of the batch that made it. A committed write that comes after B's own write to the same source in this order (a write of a later batch that step 3 of [[ref:sec-commitbatch]] merged into an earlier batch, past B, before that batch was committed) supersedes B's write: in the view of B the source has the committed value, and step 6 of CommitBatch does not make B's write current again. The writes of the other open batches (later batches, earlier batches that do not overlap B, and forks other than B) are not visible in the view of B. Evaluating an async expression in the view of B starts a run that is pending work of B ([[ref:sec-addpendingwork]]).
 
 A batch is *validated* in its view by evaluating again, in that view, every derived and effect that depends on a change of the batch and whose last evaluation used by the batch read a value that differs in the view. The view of an open batch changes when another batch is committed or merged; the batch is then validated again before it is committed or merged itself, so that the values committed with its changes are computed in its current view.
 
@@ -40,7 +40,8 @@ CommitBatch(batch)
    a. Let earlier be the latest such batch.
    b. Perform MergeBatch(batch, earlier).
    c. Perform CommitBatch(earlier) and return unused.
-6. Make the values written in batch, and the fulfilled values of its runs, the current values.
+6. Make the values written in batch, other than its writes that a committed write supersedes
+   ([[ref:sec-async-batch-view]]), and the fulfilled values of its runs, the current values.
 7. Run the render, block and branch effects that batch scheduled, updating the DOM, then its
    $effect.pre and $effect effects, in the order defined by [[ref:sec-flush]] and
    [[ref:sec-async-order]].

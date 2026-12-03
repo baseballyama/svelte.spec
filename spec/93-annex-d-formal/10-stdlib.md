@@ -324,3 +324,62 @@ theorem tostore_outlives_parent (σ : PS V) (hr : Reach σ) (os : List (POp V))
 - **Restating theorems.** `xrun_base`, `brand_checks`, `xsync_step`, `construct_spec` and `construct_svelte` unfold their definitions.
 - **Not modelled.** The brand checks of the setters of `SvelteURL` (RequireInternalSlot, step 3 of [[ref:sec-svelteurl-setters]]), and the constructor and the brand checks of `SvelteURLSearchParams`.
 - **Writes of an equal value.** `FullStore` marks the render effect of `toStore` dirty on every write of the source; with `$state`, a write of an equal value marks nothing. The generator writes only new values.
+
+## URL objects in a heap, and readonly stores {#sec-annex-d-stdlib-el-int}
+
+The files `SvelteStdlib/ELInt*.lean` take the models of `SvelteURL` ([[ref:sec-annex-d-stdlib-full]], `FullURL.lean`) and of the store machine ([[ref:sec-annex-d-stdlib]], `Store.lean`) over whole programs. `SvelteStdlib/AxiomsELInt.lean` has a `#guard_msgs` for each of their 48 theorems.
+
+| File | Content |
+|---|---|
+| `SvelteStdlib/ELIntURL.lean` | a heap of objects (`HObj`: built-in `URL` and `URLSearchParams` objects, `SvelteURL` objects with their `searchParams`, standalone `SvelteURLSearchParams`, other objects with the result of their ToString) with ConstructingURL; programs (`HOp`) of `new SvelteURL(url, base)` with a String or an object as url (converted with ToString, `argStr`, from the heap), `SvelteURL` and `SvelteURLSearchParams` called without `new`, the built-in constructors, `new SvelteURLSearchParams(init)`, and calls of the getters and setters of `SvelteURL.prototype` and of the reading (`get`, `has`, `toString`, `size`) and writing methods of `SvelteURLSearchParams.prototype` with any object as the this value; the constructor step by step ([[ref:sec-svelteurl-constructor]] steps 1 to 7: step 3 parses the `href` of the record of step 2 again, step 6 constructs the `searchParams` object, linked through ConstructingURL, [[ref:sec-svelteurlsearchparams-constructor]]) |
+| `SvelteStdlib/ELIntReadonly.lean` | the actions that holders of `readonly` handles can make (`NoSet`, `ROnly`), `ReachP`, the reachable states of the store machine from a given program, and the objects themselves (`Handle`: a store as `writable` returns it, or the object that `readonly(x)` returns) with the calls on them (`HCall`) and the actions they perform (`lower`) |
+| `SvelteStdlib/AxiomsELInt.lean` | the axiom audit of these files |
+
+The URL Standard stays an oracle (`FullURL.Oracle` with its `Laws`, the parser `Parser`, and the hypothesis `Reparse`: the parser parses the serialization of a URL record to a record with the same components), never an axiom.
+
+### Theorems {#sec-annex-d-stdlib-el-int-theorems}
+
+- **Invariant of the heap** ([[ref:sec-svelteurl-constructor]], [[ref:sec-svelteurlsearchparams-constructor]], [[ref:lib.reactivity.url.search-params-identity]]). `heap_inv` (under `Laws` and `Reparse`): for every program from the empty heap, ConstructingURL is null between operations; every `SvelteURL` satisfies `Sync` of `FullURL.lean` (its component sources hold the built-in getters of its URL record, and the list of its `searchParams` is the list of its query), and its `searchParams` object is the one created with it, to which no other object is linked; every `SvelteURLSearchParams` that the program constructs is unlinked and satisfies `Sync`.
+- **Brand checks of `SvelteURL`** ([[ref:sec-svelteurl-getters]] step 2, [[ref:sec-svelteurl-setters]] steps 3 and 5). In every reachable heap, a getter called on an object that is not a `SvelteURL` (a built-in `URL`, a `SvelteURLSearchParams`, any other object) throws a TypeError and changes nothing, and on a `SvelteURL` returns the URL Standard's getter of its URL record:
+
+  ```lean
+  theorem brand_get (hl : Laws O) (hrp : Reparse O P) (os : List HOp) (i : Nat) (c : Comp) :
+      let h := (hrun O P u0 Heap.empty os).1
+      (hstep O P u0 h (.get i c)).1 = h ∧
+      ((∀ σ, h.objs[i]? ≠ some (.surl σ)) → (hstep O P u0 h (.get i c)).2 = .typeError) ∧
+      (∀ σ, h.objs[i]? = some (.surl σ) → (hstep O P u0 h (.get i c)).2 = .val (O.get σ.url c))
+  ```
+
+  `brand_set`: a setter called on an object that is not a `SvelteURL` throws a TypeError before the built-in setter, and the heap is unchanged.
+- **Brand checks of `SvelteURLSearchParams`** ([[ref:sec-svelteurlsearchparams-reading]], [[ref:sec-svelteurlsearchparams-writing]]). `brand_read`: in every reachable heap, a reading method called on an object without [[URLObject]] (a built-in `URLSearchParams` included) throws a TypeError and changes nothing; on the `searchParams` object of a `SvelteURL` it returns the value on the query of that URL record, and on a standalone `SvelteURLSearchParams` the value on its list:
+
+  ```lean
+  theorem brand_read (hl : Laws O) (hrp : Reparse O P) (os : List HOp) (i : Nat) (m : RMeth) :
+      let h := (hrun O P u0 Heap.empty os).1
+      (hstep O P u0 h (.pread i m)).1 = h ∧
+      ((∀ j, h.objs[i]? ≠ some (.params j)) → (∀ σ, h.objs[i]? ≠ some (.sparams σ)) →
+        (hstep O P u0 h (.pread i m)).2 = .typeError) ∧
+      (∀ j, h.objs[i]? = some (.params j) →
+        ∃ σ, h.objs[j]? = some (.surl σ) ∧ (hstep O P u0 h (.pread i m)).2 = readL O m (O.params σ.url)) ∧
+      (∀ σ, h.objs[i]? = some (.sparams σ) → (hstep O P u0 h (.pread i m)).2 = readL O m σ.list)
+  ```
+
+  `brand_write`: a writing method called on such an object throws a TypeError and the heap is unchanged.
+- **Constructor** ([[ref:lib.reactivity.url.constructor]], [[ref:sec-svelteurl-constructor]] steps 1 and 3). `ctor_errors`: in every reachable heap, calling `SvelteURL` or `SvelteURLSearchParams` without `new`, or `new SvelteURL` with a URL that does not parse, throws a TypeError and creates no object. `ctor_copy`: `new SvelteURL(x)` of a `SvelteURL` `x` creates a `SvelteURL` whose getters return those of `x` (under `Reparse`).
+- **Other objects and independence** ([[ref:lib.reactivity.url.component]]). `foreign_stable`: no program changes a built-in `URL`, a built-in `URLSearchParams` or another object through these prototypes. `hrun_frame`: a `SvelteURL` that no operation of a program targets (no setter on it and no writing method on its `searchParams`) is unchanged by the program. `copy_independent`: after `new SvelteURL(x)`, whatever a later program does to `x` and to every other object, the getters of the copy return what those of `x` returned when the copy was made.
+- **readonly** ([[ref:lib.store.readonly]], [[ref:sec-store-readonly]] steps 1 to 5, with [[ref:sec-store-writable]], [[ref:sec-storesubscribe]], [[ref:sec-storeset]], [[ref:sec-store-get]], [[ref:sec-derivedstart]]). For every reachable state of the store machine from a program in which user code holds only readonly handles of a writable store `s0` (no `set` on `s0` in the program or in any run callback), the value of `s0` is its initial value or a value its own start function sets, whatever the subscriptions, `get` calls and derived stores over it:
+
+  ```lean
+  theorem readonly_value_mem (c : Cfg V) (s0 : Nat) {v0 : V} {start : List V} {stop : Bool}
+      (hk : c.kind s0 = .writable v0 start stop) (hcb : ROnly c s0) {prog : List (Act V)}
+      (hp : NoSet s0 prog) {σ : St V} {k : List (Ctl V)} (h : ReachP c prog σ k) :
+      (σ.store s0).value ∈ v0 :: start
+  ```
+
+  The objects of steps 1 to 5 are `Handle.ro x`, whose only own property is `subscribe`, bound to `x`. `lower_ro`: their `subscribe` and `get` perform those of `x`. `lowerP_noSet`: `set` on them throws a TypeError, so a program of calls that holds only readonly objects of `s0` performs no `set` on it. `readonly_objects` is `readonly_value_mem` for programs and callbacks of such calls. `readonly_value_const` is the case of a start function that sets nothing. `reachP_reach` shows that `ReachP` states are states of `Reach`. The proof goes through every operation of the machine: StoreSubscribe and the start of derived stores (`subscribe_G`, for every fuel), the unsubscriber and DerivedStart's stop (`unsubscribe_val`), `sync` and the delivery loop.
+
+### Not proved, and simplifications {#sec-annex-d-stdlib-el-int-not-proved}
+
+- **URL.** The getters, setters and the parser of the URL Standard are oracles, and `Reparse` is a hypothesis about them. The reading methods are `get`, `has`, `toString` and `size` (`readL`); `getAll`, iteration, `keys`, `values` and `entries` are not modelled. The writing methods of a standalone `SvelteURLSearchParams` and the reactivity of the sources (which effects re-run, and the read of [[VersionSource]]) are those of `FullURL.lean`; the heap model only checks which object they reach. `brand_set`, `brand_write` and `ctor_errors` unfold one step of `hstep` in a reachable heap; their content is the definition of `hstep`, which transcribes the brand checks.
+- **readonly.** `update` is a `set` in the store machine, and the `set` that a start function receives is modelled only as the values it sets synchronously when the store starts (`start`); values set later by that function (asynchronously, from a timer or a promise) are not modelled, so `readonly_value_mem` lists only the synchronous ones.
+- **Tests.** No tests are generated from these files. The getter brand checks and the constructor are tested by [[ref:sec-annex-d-stdlib-ext-tests]]; the setter and `SvelteURLSearchParams` brand checks, the copy constructor and `readonly` are proved but not tested here.

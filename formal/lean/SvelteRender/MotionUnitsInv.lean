@@ -12,9 +12,9 @@
   StartRun, RunTransition, TransitionOut, the closure. These are operation-level results under
   the hypotheses `Good` and `rem = cnt`: that the other operations (`mount`, `flush`, `frame`,
   `resolve`, ResumeTransitions, TransitionIn, the destruction and update of units, the sweep)
-  keep them, so that they hold on every reachable state, is not proved; it needs the ownership of
-  outros by the units being removed. The conformance tests check the machine on the generated
-  cases. `sweepU_group` proves that the sweep keeps an outro group while one of its items is not
+  keep them, so that they hold on every reachable state, is proved in `MotionIntReach.lean` and
+  `MotionIntTree.lean` (sec-annex-d-render-motion-int), with the ownership of outros by the units
+  being removed. The conformance tests check the machine on the generated cases. `sweepU_group` proves that the sweep keeps an outro group while one of its items is not
   finished; `getConfig_cached` and `failCheck_cancels` restate definitions.
   See spec/93-annex-d-formal/06-render.md, sec-annex-d-render-motion-units.
 -/

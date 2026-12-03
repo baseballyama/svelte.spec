@@ -522,3 +522,129 @@ All 16 tests pass against `svelte` 5.59.2 (32 runs), and so do 60 more of seed 5
 - **Boundaries.** `svBoundary` removes every node that the content created, not only its top-level nodes, and the pending snippet, `onerror` and reset are not modelled. The guest content of a crossing in a failed boundary is removed only through `teardown_removes_content`.
 - **An anchor equal to the node.** [[ref:sec-renderer-objects]] allows it ("a child of parent") without saying its result. The model leaves the node in place, as the DOM's `insertBefore` does.
 - **Cycles.** As before, an `insert` of an ancestor of the parent is valid in the model.
+
+## Integration: programs derived from the client model {#sec-annex-d-elements-rint}
+
+`SvelteElements/RendererInt.lean` derives renderer programs from the client model of the compiler (`SvelteRender`), where [[ref:sec-annex-d-elements-rext]] writes the templates by hand. `AxiomsRendererInt.lean` audits its 31 theorems.
+
+- **Mount and destruction.** An instance of the client model, such as one that `SvelteRender.mount` creates, compiles to a template, `tOfInstL` ([[ref:sec-custom-renderer-nodes]]). It holds the instance's elements with their attributes and listeners, its texts, and the content of its blocks. The template is mounted with `mountList` and destroyed by the model's destruction program, which removes the top-level nodes that the mount created (`topsL`). The destruction is not derived from the client model.
+- **Attribute updates.** `attrPatch x old new` is the program that updates the attributes of an element: `setAttribute` for each attribute of `new`, then `removeAttribute` for each name of `old` that `new` does not have. Every value is set again, so every changed value is re-applied ([[ref:attr.runtime.update]]); whether an unchanged value is set again is implementation-defined for custom renderers ([[ref:sec-annex-e-custom-renderers-list]]). `old` and `new` are the attributes of an element's instance before `SvelteRender.update` and those that the update computes (`attrsOf`). The values are the Strings of the client model (`EData.attrs`).
+
+### Theorems {#sec-annex-d-elements-rint-theorems}
+
+- `listenerCalls_mountList`: the listener calls of a mount program are those of the event attributes of its elements, all additions, followed by those of the continuation ([[ref:renderer.event.listener]]).
+- `compiled_mount_destroy`: for any instance of the client model, mounting the derived program and then running the model's destruction program makes one `addEventListener` call per listener of the instance and no `removeEventListener` call. The second part holds by construction of the destruction program, which only removes nodes; it shows [[ref:renderer.event.no-remove-on-destroy]] consistent with the model, not that the implementation's calls satisfy it.
+- `compiled_destroy_keeps_listeners`: `unmount_keeps_listeners` of [[ref:sec-annex-d-elements-rext]] for the top-level nodes of the derived template: for every renderer that satisfies the contract, the destruction, when it succeeds on the reference store, makes no listener call and leaves the registered listeners as they were.
+- `attrsOf_nodup`: an invariant of the client model: the attributes that `attrsOf` computes have distinct names ([[ref:sec-applyattribute]]).
+- `uNode_element`, `uNode_dynamic_same`: `SvelteRender.update` keeps a regular element, and a `svelte:element` whose tag is unchanged ([[ref:svelte-element.tag-same]]), with the state that `attrsOf` computes in the new scope.
+- `attrPatch_update`, `attrPatch_update_dyn`: when the store node of such an element shows the attributes of its instance before the update, the program `attrPatch` from those attributes to the ones after the update leaves it showing exactly the attributes that `SvelteRender.update` computes ([[ref:attr.runtime.update]], [[ref:renderer.attr.nullish]], [[ref:attr.runtime.nullish-removed]]). `attrPatch_ref` is the same for any two lists whose new names are distinct, and `attrPatch_calls` says that the program makes no listener call.
+
+### Not proved, and simplifications {#sec-annex-d-elements-rint-not-proved}
+
+- **Derived programs.** Mount programs are derived from instances of the client model; the destruction program is the model's, and the destruction of block content during an update (a branch switch, a removed each item) is not a program. Hydration and boundary programs are still the hand-written ones of [[ref:sec-annex-d-elements-rext-store]]. The tree that the derived mount builds on the store is not compared with `SvelteRender.render`; only its listener calls are proved, and that the store shows an instance's attributes before an update is a hypothesis of `attrPatch_update`.
+- **Values.** The client model keeps attribute values as Strings (`EData.attrs`), so the derived programs pass Strings. This agrees with [[ref:renderer.attr.value-as-is]] only when the value is a String: for a `data-` or `aria-` attribute with another value, the client model passes its String where a custom renderer receives the value itself. Spread attributes ([[ref:sec-applyspreadattributes]]) are not part of the core language; `svelte:element` uses the per-name rules of an element with a spread.
+- **Updates.** Updates of blocks and texts are not programs of `XProg`.
+- **Not done:** connections whose node is not new, both sides of a crossing in one program, and blocks as `XProg` programs. The generated tests of this area are those of [[ref:sec-annex-d-ssr-int-tests]]; no test is generated from `RendererInt.lean`, because the calls it proves are those of [[ref:sec-annex-d-elements-rext-tests]].
+
+## Several hosts, re-creations and nested shadow trees {#sec-annex-d-elements-ce-int}
+
+The files `SvelteElements/CEInt*.lean` take the composed host of [[ref:sec-annex-d-elements-ext]] (`XHost`, `xstep`, `xrunT`) over whole programs: re-creations of the instance of one host, documents with several hosts of several classes, dispatch through nested shadow trees with stop flags, and `extend` and closed shadow roots over programs. Every definition cites the clauses it transcribes or composes.
+
+| File | Contents |
+| --- | --- |
+| `SvelteElements/CEIntHost.lean` | `xcre` (a run of `xrunT` that keeps the entry `children` of [[Data]] and records the child nodes, the `children` attribute and `$$slots` at each creation) and `xtrace` (a run that records the additions and removals of listeners, the creations with the registrations passed to them, and the destructions); `pendOf`, the registrations that steps 16 and 17 of [[ref:sec-host-connected]], step 1 of [[ref:sec-host-addeventlistener]] and step 2 of [[ref:sec-host-removeeventlistener]] keep for the next creation |
+| `SvelteElements/CEIntDoc.lean` | `Doc`: hosts of several classes (`Cls`: a component and whether it has a style sheet) in one document, each in a container (the document or the shadow root of another host) and rendering into its own shadow root or into the root of its container, and `dstep` (connection and disconnection cascade over the shadow-including subtree), `drun`; the style elements of every root (`styleSeq`) and the first effects of every class in it (`effSeq`) |
+| `SvelteElements/CEIntDispatch.lean` | DOM dispatch with `stopPropagation` and `stopImmediatePropagation` (`dispatchS`) along a path of nodes, and `nestPath`, the path of an event dispatched inside nested shadow trees, with the listeners of each host taken from a run of `drun` |
+| `SvelteElements/CEIntExtend.lean` | programs of property reads, writes and host operations on the class returned by `extend` (`erun`, with every write, `.setProp` included, through OrdinarySet over the lookup of the extension), and what code outside a closed shadow root sees (`outsideView`) |
+| `SvelteElements/CEIntCommand.lean` | the subcommand `elements-ce-int` |
+| `SvelteElements/AxiomsCEInt.lean` | the axiom audit of every theorem of these files |
+| `tools/gen-lean-elements-ce-int-tests.js`, `tests/suite/90-formal-elements-ce-int/` | the test generator and its tests |
+
+### Theorems {#sec-annex-d-elements-ce-int-theorems}
+
+- **`$$slots` across re-creations** ([[ref:ce.slot.slots-object]], [[ref:ce.slot.children]], [[ref:ce.lifecycle.unknown-attributes]], [[ref:ce.lifecycle.reconnect]], [[ref:legacy.slots-object]]). `xcre` keeps the entry `children` of [[Data]] (`dataChildren`: step 7.a of [[ref:sec-host-connected]] stores the slot snippet when the default slot has content and the entry is missing or falsy, then step 8 stores the value of an attribute whose prop name is `children`, unconverted, when there is still no entry) and records, at each creation, the child nodes, that attribute (`ca`) and `$$slots`. For every program from a new element, with child node changes, attribute writes (`children` included), connections, disconnections, microtasks and flushes, at every creation, `$$slots` has the key `k` iff the template has a slot `k` and the host has a child for it then, or `k` is `default` and either an earlier creation saw content for the default slot (`KDef`), or the first `children` attribute that a creation found, this one or an earlier one, is a non-empty String:
+
+  ```lean
+  theorem x_slots_recreate (C : Comp V) (O : Oracle V) (tpl : List SlotEl) (css : Bool)
+      (_hc : ∀ d ∈ C.defs, d.name ≠ "children")
+      (cfg : ShadowCfg) (s : Bool) (ops : List (XOp V))
+      (r : XHost V × Option ChildrenVal × List CObs)
+      (hr : xcre C O tpl css (XHost.new cfg s) none [] ops = .ok r)
+      (pre : List CObs) (e : CObs) (suf : List CObs) (he : r.2.2 = pre ++ e :: suf) (k : String) :
+      k ∈ e.slots ↔
+        (k ∈ tpl.map SlotEl.name ∧ ∃ c ∈ e.kids, c.slotName = k) ∨
+        (k = "default" ∧ (KDef tpl pre ∨ ∃ s, firstCA (pre ++ [e]) = some s ∧ s ≠ ""))
+  ```
+
+  The audit's counterexample to the previous statement (a template with `<slot>` and `<slot name="a">`, no child, `setAttribute('children', 'x')` before the connection) gives `["default"]` in the model and in `svelte` 5.59.2.
+
+- **Listeners across re-creations** ([[ref:sec-host-connected]] steps 16 and 17, [[ref:sec-host-addeventlistener]], [[ref:sec-host-removeeventlistener]]). `x_regs_recreate`: the registrations passed to each creation are `pendOf` of the trace before it (the additions and removals made since the previous creation, which resets the list). `x_listener_lost`: a listener that was not added again between two creations is not registered on the second instance:
+
+  ```lean
+  theorem x_listener_lost (C : Comp V) (O : Oracle V) (tpl : List SlotEl) (css : Bool)
+      (cfg : ShadowCfg) (s : Bool) (ops : List (XOp V)) (r : XHost V × List TEv)
+      (hr : xtrace C O tpl css (XHost.new cfg s) [] ops = .ok r)
+      (a mid : List TEv) (R1 R2 : List (String × Nat)) (suf : List TEv)
+      (he : r.2 = a ++ .cre R1 :: mid ++ .cre R2 :: suf) (p : String × Nat)
+      (hp : TEv.add p ∉ mid) : p ∉ R2
+  ```
+
+- **Style elements of several hosts, nested** ([[ref:ce.compile.css-injected]], [[ref:css.injected.once]], [[ref:ce.compile.css-before-effects]], [[ref:ce.lifecycle.deferred]], [[ref:ce.lifecycle.target]]). `Doc.new hs` places every host in a container (`Root`: the document, or the shadow root of another host), so a host with `shadow: "none"` inside the shadow root of another host renders into that shadow root, and AppendStyles puts its style element there. Inserting or removing a host runs connectedCallback or disconnectedCallback for it and for the connected hosts of its shadow-including subtree, as DOM does (`dstep`). For every program over such a document, in every root, the style elements are inserted in the order in which the classes with a style sheet first ran their effects in that root (`doc_style_order`), each class at most once per root, and a root holds the style element of a class iff that class has run its first effects there (`doc_style_once`):
+
+  ```lean
+  theorem doc_style_order (cls : Nat → Cls V) (hs : List (Nat × ShadowCfg × Root))
+      (ops : List (Nat × XOp V)) (d : Doc V) (h : drun cls (Doc.new hs) ops = .ok d) (r : Root) :
+      styleSeq (sig (Doc.new hs : Doc V)) r d.log =
+        effSeq (fun k => (cls k).css) (sig (Doc.new hs : Doc V)) r d.log
+  ```
+
+  `doc_style_before`: every first run of effects of an instance of a class with a style sheet comes after a style element of that class in the root of the instance, whichever host added it and at whichever earlier step:
+
+  ```lean
+  theorem doc_style_before (cls : Nat → Cls V) (hs : List (Nat × ShadowCfg × Root))
+      (ops : List (Nat × XOp V)) (d : Doc V) (h : drun cls (Doc.new hs) ops = .ok d)
+      (pre : List (Nat × XLog)) (i g : Nat) (suf : List (Nat × XLog))
+      (he : d.log = pre ++ (i, .effects g) :: suf) (r : Root) (k : Nat)
+      (hσ : sig (Doc.new hs : Doc V) i = some (r, k)) (hc : (cls k).css = true) :
+      k ∈ styleSeq (sig (Doc.new hs : Doc V)) r pre
+  ```
+
+- **Nested hosts and stop flags** ([[ref:ce.event.dom-listener]], [[ref:ce.class.shadow-init]], [DOM dispatch](https://dom.spec.whatwg.org/#concept-event-dispatch)). `dispatchS_prefix`: the calls with stop flags are a prefix of the calls without them. `dispatchS_imm`: after a listener that calls `stopImmediatePropagation()` nothing is called. `dispatchS_stop`: after a listener that calls `stopPropagation()` only listeners of the same node are called. `dispatchS_none_eq`: without stops, `dispatchS` is `dispatchDOM` of [[ref:sec-annex-d-elements-ext]]. `nested_host_called`: a composed event dispatched in the innermost of nested shadow trees calls on every host, when no listener stops it, its capture listeners and then its other listeners. `nested_not_composed`: an event that is not composed reaches no host. `dstep_dom` and `doc_dom_host` connect the two models: the hosts of the path `nestPath` are hosts `e 1, e 2, …` of a document of `drun` (with the containment that `_hnest` states), and the listeners that the dispatch calls on each are those that DOM keeps for the operations of the program on that element, whatever the operations on the others and whatever the connection cascades.
+- **`extend` over programs** ([[ref:ce.class.extend]]). A write, `.set` or the host operation `.setProp`, follows OrdinarySet over the lookup of the extended class (`setE`): an own property of the element, a field of D, an accessor of D (whose setter is user code, `acc i = true`) or a data member of D (shadowed by a new own property), and otherwise the property write of the host machine. `extend_conservative`: a program whose reads and writes name only names that D does not define has the same run, step by step, with and without the extension. `extend_member_reach`: an accessor member of D is what the lookup finds in every state that a program reaches. `extend_override`: when D defines `name` as an accessor (and not as a field) and the element has no own property `name`, dropping every write of `name` from any program does not change the final host:
+
+  ```lean
+  theorem extend_override (C : Comp V) (O : Oracle V) (exports html : List String) (D : Ext)
+      (acc : Nat → Bool) (name : String) (i : Nat) (hp : D.proto.lookup name = some i)
+      (ha : acc i = true) (hfd : D.fields.lookup name = none) :
+      ∀ (ops : List (EOp V)) (h : Host V), NoOwn name h →
+        finalOf (erun C O exports html D acc h ops) =
+          finalOf (erun C O exports html D acc h (dropSets name ops))
+  ```
+
+  The proof uses `hstep_ownSub` and `setStep_noOwn` (no host operation and no write of another name creates an own property `name`) instead of assuming it.
+- **Closed shadow roots** ([[ref:ce.class.shadow-init]]). `closed_unobservable`: for every program, the run with `{ mode: 'closed' }` shows nothing of the shadow tree to code outside it (`outsideView` is empty), and the run with `{ mode: 'open' }` renders the same slots and child nodes and shows the slot elements and inner nodes.
+
+### The executable and the tests {#sec-annex-d-elements-ce-int-tests}
+
+`svelte-model elements-ce-int` reads an object with `mode`: `doc` (hosts of two or three classes, each in the document or, with `"in": j`, in the shadow root of host `j`, connected and disconnected in any order, with microtasks and `flushSync`; it writes the style elements of the head and of each shadow root, in order), `recreate` (`$$slots` of every instance of a legacy custom element whose child nodes and `children` attribute change between creations) and `nested` (the listeners called by a DOM event dispatched inside two or three nested shadow trees, with stop flags). In `doc` the order of microtasks across hosts (a global FIFO queue) is executable only; the theorems are about the order of the log, whatever the scheduling.
+
+`node tools/gen-lean-elements-ce-int-tests.js` writes `doc-NNN`, `recreate-NNN` and `nested-NNN` into `tests/suite/90-formal-elements-ce-int/` (seed 1, count 6: 18 tests, client only). The order of the style elements of the head is observed through the cascade: for each pair of classes a probe element whose color the later style element decides. Odd-numbered `doc` tests connect the last class before the first, so the head order is not ascending (`[2,0]` or `[1,0]`); even-numbered ones put a `shadow: "none"` host inside the shadow root of another host and connect the outer host last, so its connection cascades to the inner one and the inner style element goes to the outer shadow root. The style elements of each shadow root are compared in order by the color of their rules. `recreate` tests set and remove the `children` attribute between creations. All 18 pass against `svelte` 5.59.2, and so do seeds 2 to 5 with `--count 15` (180 tests). It is registered in `tools/check-lean-tests.js` as `elements-ce-int`. Which listeners a re-created instance has is implementation-defined (Annex E), so `x_regs_recreate` and `x_listener_lost` are not tested.
+
+### Findings {#sec-annex-d-elements-ce-int-findings}
+
+**Inconsistent, now resolved: listeners of a re-created instance.** [[ref:ce.event.dispatcher]] requires a component event to call every listener added with `addEventListener`, "whether the listener was added before or after the instance was created". Steps 16 and 17 of [[ref:sec-host-connected]] and the steps of [[ref:sec-host-event-listeners]] instead determine the registrations of an instance created on a later connection, and by them a listener added before the first creation and not added again is not registered on the second instance (`x_listener_lost`): the algorithm violates [[ref:ce.event.dispatcher]]. Annex E ([[ref:sec-annex-e-custom-elements-list]]) makes these registrations implementation-defined, which hides the contradiction but does not resolve it. The reference implementation (`svelte` 5.59.2), with a custom element `pr-ev` whose export `fire()` dispatches a component event `x`: add `pre` before connecting; after the creation add `mid` and `rem` and remove `rem`; then disconnect, wait, reconnect, wait, twice. The listeners called by `fire()` are `pre`, then `pre,mid`, after the first re-creation `mid,rem`, after the second re-creation none, while `dispatchEvent(new CustomEvent('x'))` still calls `pre,mid`. That `rem` is called after its removal is the known defect [[ref:sec-annex-f-ce-remove]] (`removeEventListener` does not remove the listener from `$$l`, the list passed to the next creation; sveltejs/svelte#13556 fixed a related case on the Svelte 4 branch only). That `pre` is lost after the first re-creation and every listener after the second (because `$$l` is emptied after each creation) also violates [[ref:ce.event.dispatcher]]; whether it is a defect of the reference implementation is debatable while the Annex E entry stands. Of the two ways out (the algorithm keeps every listener that was added and not removed across creations, which would make the reference implementation defective after a re-creation; or [[ref:ce.event.dispatcher]] is limited), this document took the second: for an instance created on a later connection, which of the listeners added before its creation are called is implementation-defined, as the Annex E entry says, and only the listeners added after its creation must be called. `x_listener_lost` states what the algorithm of [[ref:sec-host-connected]] gives, one of the allowed behaviors.
+
+**Agreement: style elements of several classes.** With two classes A and B with `shadow: "none"`, connecting B first puts B's style element before A's in the head, as `doc_style_order` gives. A `shadow: "none"` host inside the shadow root of another host puts its style element in that shadow root, also when it is connected by the cascade of the outer host's connection. All generated `doc` tests pass.
+
+**Agreement: `children` attribute and `$$slots`.** An attribute `children` on a host whose component declares no `children` prop is stored by step 8 of [[ref:sec-host-connected]] ([[ref:ce.lifecycle.unknown-attributes]]) and makes `$$slots.default` true when it is a non-empty String, at that creation and every later one; the reference implementation agrees (`recreate` tests).
+
+### Not proved, and simplifications {#sec-annex-d-elements-ce-int-not-proved}
+
+- **Effects.** The first effects of an instance are a log entry of `xfirst`, not runs of the effect machine of `SvelteReactivity`; effects connected to that machine are not done. Within one step, the style element before the first effects (`xpost`) is the transcription of AppendStyles before the flush ([[ref:ce.compile.css-before-effects]]), not derived; `doc_style_before` is about the order across steps and hosts.
+- **Scheduling.** The theorems hold for every order of operations in the program; the order in which microtasks of several hosts run is fixed only in the executable (a global FIFO queue). The connection cascade runs the callbacks of the subtree in the index order of the hosts, which is tree order for the generated documents.
+- **Nesting.** `Doc.new` takes the container of each host as given and does not check that the containment is acyclic; the generated documents nest at depth one, with at most one host per container. In `doc_dom_host` the containment hypothesis `_hnest` is not used by the proof: the listeners of a host do not depend on where it is.
+- **DOM.** `dispatchS` and `xactiveDom` transcribe the DOM Standard, an external standard; `dispatchS_*` and `nested_*` are facts of that transcription. `nestPath` builds the path of nested shadow trees with one inner node per level; slot assignment of the nested hosts and `relatedTarget` are not modelled.
+- **`children`.** `x_slots_recreate` assumes that the component declares no prop named `children` (`_hc`); with such a prop, PropNameForAttribute and the prop conversion change what step 8 stores.
+- **`extend`.** The extension is still a lookup in three lists (`Ext` of [[ref:sec-annex-d-elements-ext]]); whether a prototype member is an accessor, and that its setter does not write the props of the host, are the parameter `acc`, not code.
+- **Closed roots.** `closed_unobservable` combines the parametricity of `x_closed` with `outsideView`, which transcribes DOM's `publicShadowRoot` and the composed tree; it says nothing new about the algorithms of Svelte.
+- **Listeners.** The trace of listeners records additions and removals by `(type, id)`; `capture` flags and `once` are not distinguished there.

@@ -17,12 +17,12 @@ CleanFragmentNodes(fragment)
 4. Let removable be true if either
    a. the namespace of the fragment is SVG ([[ref:sec-namespaces]]) and neither the parent element of fragment nor any enclosing regular element is a `text` element; or
    b. the parent of fragment is a regular element named `select`, `datalist`, `table`, `tbody`, `thead`, `tfoot`, `tr` or `colgroup`.
-5. For each text node t of nodes, with previous node p and next node n (if any), do
+5. For each text node t of nodes, in order, with previous node p (if p is a text node, with the value that this step has already given it) and next node n (if any), do
    a. If p is not an expression tag, replace the white space at the start of t's value (if any) by a single U+0020, or by nothing if p is a text node whose value ends with white space.
    b. If n is not an expression tag, replace the white space at the end of t's value (if any) by a single U+0020.
    c. If t's value is now empty, or it is a single U+0020 and removable is true, remove t from nodes.
 6. Return nodes.
-7. If the parent of fragment is a `pre` element and the first node of nodes is a text node whose value is exactly U+000A or U+000D U+000A, remove it.
+7. If the parent of fragment is a `pre` element and the first node of nodes is a text node whose value starts with U+000A or with U+000D U+000A, remove that U+000A (with the U+000D before it, if any) from its value, and remove the node from nodes if its value is then empty.
 8. Return nodes.
 ```
 

@@ -84,7 +84,7 @@ The template of a component (`SvelteCore.Fragment`) is lowered to the core langu
 | `svelte:element` | `dynamic ns this attrs children`, with its static namespace | [[ref:sec-svelte-element]], [[ref:sec-svelteelementnamespace]] |
 | `svelte:boundary` | `boundary failed children` | [[ref:sec-svelte-boundary]] |
 
-White space follows CleanFragmentNodes ([[ref:sec-cleanfragmentnodes]]) for the cases the generated programs use; see [[ref:sec-annex-d-render-simplifications]]. The pseudo-elements of the special elements are placed after the `@const` tags and snippets of their fragment; they are not in place ([[ref:sec-cleanfragmentnodes]] step 1), and `stripL` removes them from the DOM of the fragment ([[ref:sec-annex-d-render-events]]). Lowering rejects `bind:value` on an element other than `input` and `textarea` and `bind:checked` on an element other than an `input` whose `type` attribute is the static text `checkbox` (`bind_invalid_target`, [[ref:bind.target.valid-elements]], [[ref:bind.target.checked-type]]; `svelte:element` counts as its own element name). Spread attributes, `bind:value` on `select` and on an `input` whose `type` is dynamic, `number` or `range`, bindings other than `bind:value` and `bind:checked` (and every binding of `svelte:window`, `svelte:document` and `svelte:body`), `on:` and `let:` (on elements and on components; the other directives are compile errors on components), an `xmlns` attribute of `svelte:element` whose value is an expression, the attributes of `svelte:boundary`, and `svelte:options` and the other special elements make lowering fail with an error, except that `svelte:options`, `svelte:fragment` and the legacy special elements are not rendered in place and are dropped. An attachment on a component is dropped: it is passed as a Symbol-keyed prop, which a component without rest props never reads.
+The executable lowers with `SvelteRender/UnifyLower.lean` ([[ref:sec-annex-d-render-unify]]), which processes white space with CleanFragmentNodes ([[ref:sec-cleanfragmentnodes]]) and computes namespaces with the models of [[ref:sec-namespaces]], reads `<svelte:options>` and lowers render tags with a conditional callee; the table describes `SvelteRender/Lower.lean`, whose white space and namespaces are the approximations of [[ref:sec-annex-d-render-simplifications]]. The pseudo-elements of the special elements are placed after the `@const` tags and snippets of their fragment; they are not in place ([[ref:sec-cleanfragmentnodes]] step 1), and `stripL` removes them from the DOM of the fragment ([[ref:sec-annex-d-render-events]]). Lowering rejects `bind:value` on an element other than `input` and `textarea` and `bind:checked` on an element other than an `input` whose `type` attribute is the static text `checkbox` (`bind_invalid_target`, [[ref:bind.target.valid-elements]], [[ref:bind.target.checked-type]]; `svelte:element` counts as its own element name). Spread attributes, `bind:value` on `select` and on an `input` whose `type` is dynamic, `number` or `range`, bindings other than `bind:value` and `bind:checked` (and every binding of `svelte:window`, `svelte:document` and `svelte:body`), `on:` and `let:` (on elements and on components; the other directives are compile errors on components), an `xmlns` attribute of `svelte:element` whose value is an expression, the attributes of `svelte:boundary`, and `svelte:options` and the other special elements make lowering fail with an error, except that `svelte:options`, `svelte:fragment` and the legacy special elements are not rendered in place and are dropped. An attachment on a component is dropped: it is passed as a Symbol-keyed prop, which a component without rest props never reads.
 
 ## Abstract DOM and instances {#sec-annex-d-render-dom}
 
@@ -262,7 +262,7 @@ The other theorems are lemmas: the rules of `Except.map` (`E.*`), `viewL_append`
 - **The shared functions.** That `attrsOf`, `textRun`, `fragScope`, `itemScope`, `snippetScope` and `propScope` follow the clauses they cite is not proved; `render`, `mount` and `update` share them, so the theorems do not test them. The generated tests check them against the reference implementation.
 - **Failed boundaries.** `update_view` and `reach_view` assume that no boundary of the instance has failed (`healthy`). A failed boundary keeps its `failed` snippet until `reset` is called ([[ref:sec-createboundary]]), which depends on the history of the instance, not on the current scope, so the DOM after the update is not a function of the scope. The generated tests check such updates against the executable instead.
 - **Uniqueness of identities.** That two distinct nodes of one instance have distinct identities is not proved. That a created node is not a node of the instance before the update is proved for runs (`reach_fresh`); the tests check both against the reference runtime.
-- **Lowering.** That `lower` agrees with the static steps of the specification (white space, namespaces, the classification of attributes) is not proved.
+- **Lowering.** That the lowering agrees with the static steps of the specification is proved for white space (`cleanN_proj`, [[ref:sec-annex-d-render-unify-ws]]), not for namespaces and the classification of attributes.
 - **The tiny oracle.** That the tiny oracle agrees with ECMA-262 on its subset is not proved; the generated tests sample it.
 - **Server rendering and hydration** are not part of this model.
 - **Dispatch.** That `dispatch` is what delegation computes ([[ref:sec-dispatchdelegated]]: one listener at the root, `currentTarget`, managed and native listeners, [[ref:event.delegate.after-native]]) is not proved here; [[ref:sec-annex-d-render-bindings-events-dispatch]] proves it for one delegation root and elements without native or managed listeners (`delegation_eq_dispatch`), and the generated tests compare it with the reference implementation. That the order of creation of the special elements (`idLe`) is the order in which the runtime adds their listeners is not proved either; the generated tests with special elements in child components created at different times compare it with the reference implementation.
@@ -292,17 +292,17 @@ Everything is deterministic for a seed (`--seed`, default 1); `--count` is the n
 - **Transitions, animations, actions and attachments** are dropped by lowering: `render`, `mount` and `update` describe the DOM once every transition has completed, and actions and attachments do not change it. Transitions in progress are the overlay of [[ref:sec-annex-d-render-transitions]], whose runs are a parameter, not derived from the template, and whose theorems follow from its definition. The separate machine of [[ref:sec-annex-d-render-motion]] models transitions on the fake clock for `#if` blocks, and AnimateEachUpdate and `flip` as functions, with its own simplifications ([[ref:sec-annex-d-render-motion-simplifications]]).
 - **Bindings.** Only `bind:value` on `input` (without a dynamic, `number` or `range` type) and `textarea`, and `bind:checked` on checkbox inputs, are modelled, as an attribute that holds the bound property as a String (the value, or the empty String for a nullish value; ToBoolean of the value); `bind:value` on `select`, the conversions of number inputs, groups, `bind:this`, the other bindings, bindings of components and of special elements, and the timing details of [[ref:sec-bind-runtime]] (focused inputs, deferred resynchronisation, the nullish value that is kept while the input is empty) are not. The DOM-to-state direction is the Set of `bind_roundtrip` in the reactivity model and, in the executable, an event step that sets a state of the root scope; it is not a step of `update`.
 - **Events.** Event attributes are listeners whose values are opaque (a nullish value adds none); `dispatch` describes the bubble phase of one dispatch of a bubbling event along the event path; capture, non-bubbling events, `disabled` elements, native and managed listeners other than those of the special elements, `currentTarget`, exceptions in handlers, `on:` and spread attributes are not modelled. A handler changes state only through the writes of `event_then_flush`; in the executable, handlers only log.
-- **Special elements.** `svelte:window`, `svelte:document` and `svelte:body` contribute their event attributes only (no bindings, actions or attachments), with their listeners in the order of creation of the special elements; `svelte:head` contributes its content, placed in document order of the `svelte:head` elements (not in the order of [[ref:sec-svelte-head-order]] when it differs), and the canonical DOM leaves out its title elements, whose texts give the `title`; a title element assigns `document.title` when its title text changes, not when the values it reads change without changing it (one of the behaviors that [[ref:svelte-head.title.client-unchanged]] allows; the reference also assigns it in the second case, so the generated programs avoid it); how the content is inserted into `document.head` relative to other nodes, its hydration, and `svelte:options` are not modelled.
+- **Special elements.** `svelte:window`, `svelte:document` and `svelte:body` contribute their event attributes only (no bindings, actions or attachments), with their listeners in the order of creation of the special elements; `svelte:head` contributes its content, placed in document order of the `svelte:head` elements (not in the order of [[ref:sec-svelte-head-order]] when it differs), and the canonical DOM leaves out its title elements, whose texts give the `title`; a title element assigns `document.title` when its title text changes, not when the values it reads change without changing it (one of the behaviors that [[ref:svelte-head.title.client-unchanged]] allows; the reference also assigns it in the second case, so the generated programs avoid it); how the content is inserted into `document.head` relative to other nodes, and its hydration are not modelled; of `svelte:options`, the lowering of [[ref:sec-annex-d-render-unify-ns]] reads `namespace` and `preserveWhitespace`.
 - **Attributes.** Every attribute is a content attribute with a String value; properties (such as `value` of inputs), non-String values other than those of `data-` and `aria-` attributes, and custom elements are not modelled. For `svelte:element`, the attributes are applied as for an element with a spread attribute: every value is evaluated first, so an attribute without a value is `true`, and a `class` value is converted with ToClassValue also when it is quoted; the other steps of ApplySpreadAttributes (properties, `$$` names, boolean attributes) are outside the model like the corresponding cases of regular elements.
 - **Inline style.** The `style` attribute is parsed with a simple `;` and `:` split, without CSS comments, strings or escapes.
 - **Template expressions are pure.** An assignment in a template expression is a model error, and the heap after an evaluation is discarded.
 - **Fine-grained effects.** `update` evaluates every expression of the instance again; with `effCtx` each evaluation returns the output of the effect that evaluates it at its last run, so `dom_after_flush_current` covers the runtime's fine-grained updates when every evaluated expression has a served effect. The effects are given by a wiring that is a hypothesis, and that coverage is the hypothesis `hok` ([[ref:sec-annex-d-render-not-proved]]): the model does not build the effect tree of a template (in the examples every effect is at the top level of the graph, also the render effect inside an `#if` branch), and how often an expression is evaluated is not modelled.
-- **Render tags** call a snippet named by an identifier; other callees (member expressions, conditional callees, snippets as values) are outside the model. The branch slots of [[ref:sec-annex-d-render-components]] model a render tag whose callee selects one of several snippets, for the instances it creates and destroys.
+- **Render tags** call a snippet named by an identifier, or a conditional expression whose branches are snippet identifiers or nullish, lowered to an `#if` block ([[ref:sec-annex-d-render-unify-rcall]]); other callees (member expressions, snippets as values) are outside the model. The branch slots of [[ref:sec-annex-d-render-components]] model a render tag whose callee selects one of several snippets, for the instances it creates and destroys.
 - **Components** are resolved by name at lowering; dynamic components, rest props, `$bindable`, and props that change their identity are not modelled. A prop is the value of its attribute in the parent's scope, or the value of its fallback expression when the attribute is absent or its value is undefined, evaluated in an empty scope at every update (the memoization of [[ref:props.fallback.memo]] and the laziness of [[ref:props.fallback.lazy]] are not observable for pure fallback expressions). Dynamic components, context, the lifecycle functions, `mount` and `unmount` are modelled apart from `render` by the instance tree of [[ref:sec-annex-d-render-components]], and `$bindable` by a small model there.
 - **Snippets** close over the scope of the fragment that declares them, after its `@const` tags.
 - **Await blocks** observe the settlement of a thenable through the environment (`Env.settled`), not through the microtask queue, and `update` keeps the then clause when the value is in the same state: for a new thenable that has settled, the spec first shows the pending fragment ([[ref:await.pending]]) and then creates the then clause anew ([[ref:await.fulfilled]]), so the model keeps nodes that the runtime recreates. The tiny oracle has no thenables, so the generated tests use non-thenable values only.
 - **HTML tags** are raw strings; their nodes are not parsed, and the executable handles plain text only ([[ref:sec-annex-d-render-executable]]). When the new value is strictly equal to the old one, the model keeps the identity of the nodes and recomputes their String from the value; the specification leaves the DOM unchanged. The two differ only for a value whose String changes while it stays the same value, which the model's pure, heap-free evaluation excludes.
-- **Namespaces and white space** are approximations of [[ref:sec-elementnamespace]] and [[ref:sec-cleanfragmentnodes]] for the programs of the generator. Lowering implements steps 1, 3 and 5 of CleanFragmentNodes and preserves white space inside `pre` and `textarea`; it does not remove the leading line feed of step 7, does not read the compile options `preserveWhitespace` and `preserveComments`, computes `removable` from the parent element only (so the fragments of blocks inside SVG, and the descendants of an SVG `text` element, are not distinguished), and takes the namespace of an element from `svg`, `math` and `foreignObject` only. The static namespace of a `svelte:element` is that of a text `xmlns` attribute, or else the namespace of its fragment as computed for regular elements (so the `namespace` compile option inside components and snippets is not read); its element is created in the namespace of ElementCreationNamespace, whose step 1 (an `xmlns` expression) is outside the model.
+- **Namespaces and white space** in `SvelteRender/Lower.lean` are approximations of [[ref:sec-elementnamespace]] and [[ref:sec-cleanfragmentnodes]] for the programs of the generator; the executable uses the lowering of [[ref:sec-annex-d-render-unify]] instead, with its own simplifications ([[ref:sec-annex-d-render-unify-simplifications]]). Lowering implements steps 1, 3 and 5 of CleanFragmentNodes and preserves white space inside `pre` and `textarea`; it does not remove the leading line feed of step 7, does not read the compile options `preserveWhitespace` and `preserveComments`, computes `removable` from the parent element only (so the fragments of blocks inside SVG, and the descendants of an SVG `text` element, are not distinguished), and takes the namespace of an element from `svg`, `math` and `foreignObject` only. The static namespace of a `svelte:element` is that of a text `xmlns` attribute, or else the namespace of its fragment as computed for regular elements (so the `namespace` compile option inside components and snippets is not read); its element is created in the namespace of ElementCreationNamespace, whose step 1 (an `xmlns` expression) is outside the model.
 - **Boundaries.** A failed boundary stays failed until `reset`, which `render` and `update` never call ([[ref:svelte-boundary.reset]] is not modelled by them); `update_view` excludes failed boundaries, and `boundary_failed_view` describes them locally. The `pending` snippet is dropped, which is what the client does outside async mode ([[ref:svelte-boundary.pending-sync]]); async mode, the `onerror` and `failed` attributes, `transformError`, and errors thrown asynchronously are not modelled by `render`. Only thrown JavaScript values (`Err.js`) are caught; model errors are not. The reset function, `onerror`, `transformError` and failed boundaries in hydration are transcribed by a small model of [[ref:sec-annex-d-render-components]] whose laws follow from its definitions; it is not connected to `render`.
 - **Identities.** A `NodeId` is a generation and a path; it identifies a node within a run of the model, not a DOM node of an implementation.
 - **Recursion bound.** Components and snippets are expanded up to `fuel` levels; a deeper program is a model error. The bound is not part of the semantics: a result that is not a model error is the same at every larger bound (`render_stable`, [[ref:sec-annex-d-render-components-theorems]]).
@@ -778,7 +778,7 @@ Part 2. `update` is UpdateBranchSlot ([[ref:sec-updatebranchslot]]) for a dynami
 - The `ref` placement is read from the reference implementation (compiled output and runs); it agrees with the corrected steps 5 to 8 of [[ref:sec-instantiateregularelement]] for `bind:this`, and its order of the intros is one that Annex E allows, but no theorem derives it from the new text. The generated tests check only what both placements agree on, and [[ref:transition.params.bind-this]].
 - That `SvelteRender`'s user effects run as `EN.runsL` lists them is the tree order of [[ref:sec-traverseeffecttree]], not a proof about the reactivity machine; the teardowns are connected to the dynamic effect tree model only.
 - `render` is connected to the set of instances after a mount, not to their events or to updates; `render` does not use `styleDecls`.
-- Not covered: the deep read of action parameters; updates of the arguments of raw snippets and their HTML; rune declarators of declaration tags; `@html` content that is not plain text; the head order, the title and the boundary functions in `render`; `svelte:options` at run time; the DOM of render tags whose callee is not an identifier (only the instances they create, through `xev`).
+- Not covered: the deep read of action parameters; updates of the arguments of raw snippets and their HTML; rune declarators of declaration tags; `@html` content that is not plain text; the head order, the title and the boundary functions in `render`; the DOM of render tags whose callee is neither an identifier nor a conditional expression of identifiers (only the instances they create, through `xev`). `svelte:options` at run time (`namespace`, `preserveWhitespace`) and conditional callees are in the lowering of [[ref:sec-annex-d-render-unify]].
 
 ### The executable {#sec-annex-d-render-integration-executable}
 
@@ -1017,9 +1017,9 @@ White space processing keeps every code point that is not white space and every 
 
 - **Dispatch with `stopPropagation()` on several roots.** `nostop_delegs`, `nostop_all_delegated` and `nostop_managed_boundary` assume that no handler stops propagation; with `stopPropagation()` the theorems of [[ref:sec-annex-d-render-bindings-events-dispatch]] apply, and the agreement with `dispatch` of [[ref:sec-annex-d-render-events]] is still only `delegation_eq_dispatch` for one root. The step of DispatchDelegated that a global boundary skips (step 7.b) is part of `walkedBy`, read from the algorithm, not from a requirement. `xDispatch_refines` needs that no handler throws or that the path has no bubble-phase managed listener of the type: a throwing delegated handler that a managed listener walks skips that listener's handler, so `xDispatch` then differs from `domDispatch` by design.
 - **Events on components and the replay of `load` and `error`** ([[ref:sec-event-callback-props]], [[ref:sec-event-replay-hydration]]) are not modelled.
-- **Connection to `render`.** None of the models is connected to `render`, `mount`, `update` or the reactivity machine: the timing of bindings is an order of steps (an assignment, an event, a tick), not batches and flushes. `render` uses the white space processing `cleanWs` and the namespaces `elementNs` and `childNs` of `SvelteRender/Lower.lean`, not `clean`, `inferNs` and `childNs` of this clause; `cleanWs` reads the previous node of step 5 with its unprocessed value, so it renders `<p>a <!--x--> <!--y--> b</p>` as `a b` where `clean` and the reference give `a  b`.
-- **Namespaces.** The `a` and `title` rules of IsSvgElement ([[ref:ns.svg-a-title]], [[ref:ns.svg-a-children]]) and the elements outside foreign content ([[ref:sec-namespace-foreign-breakout]]) are not modelled; ChildNamespace classifies an element by its name even when ElementNamespace creates it in the HTML namespace, which the HTML parser and the reference do not do; the generated tests give such elements no children.
-- **Step 6 of ApplySpreadAttributes** is a decision per key over oracle facts (`SFacts`); its effect on the DOM (attributes, properties, the `input` and `option` special cases, the order of `type` before `value`) is not modelled.
+- **Connection to `render`.** None of the models is connected to `render`, `mount`, `update` or the reactivity machine: the timing of bindings is an order of steps (an assignment, an event, a tick), not batches and flushes. The executable of `render` now lowers with `clean` (with the step 7 of [[ref:markup.whitespace.pre-newline]], which `step7` of this clause does not implement for a first text node that continues after the line feed, [[ref:sec-annex-d-render-unify-ws]]), `inferNs`, `childNs` and `elementNs` of this clause ([[ref:sec-annex-d-render-unify]], `cleanN_proj`); `Lower.cleanWs`, which it used before, read the previous node of step 5 with its unprocessed value and rendered `<p>a <!--x--> <!--y--> b</p>` as `a b` where `clean` and the reference give `a  b`.
+- **Namespaces.** The `a` and `title` rules of IsSvgElement ([[ref:ns.svg-a-title]], [[ref:ns.svg-a-children]]) are not in `clsOfName`; they are in the lowering of [[ref:sec-annex-d-render-unify-ns]] (`isSvgEl`), without a theorem. The elements outside foreign content ([[ref:sec-namespace-foreign-breakout]]) are not modelled; ChildNamespace classifies an element by its name even when ElementNamespace creates it in the HTML namespace, which the HTML parser and the reference do not do; the generated tests give such elements no children.
+- **Step 6 of ApplySpreadAttributes** is here a decision per key over oracle facts (`SFacts`); its effect on the DOM is modelled by `Spread.apply` of [[ref:sec-annex-d-render-unify-spread]], with the invariants of the content attributes of every reachable state and of plain keys, the calls of setAttribute and the order of `type` before `value`.
 - **Read-only event tables.** `roEvents` and `roByName` are transcriptions that no theorem constrains; the generated tests check 18 of their names against the reference (not `buffered`, `seekable`, `played`, `focused` and the dimension bindings).
 - **Untested models.** `currentTime`, `paused`, `muted`, `volume`, `playbackRate`, `bind:files`, `buffered` and the dimension bindings have theorems but no generated tests: the executable has no family for them.
 - **Restating theorems.** `nostop_eq_plan`, `reset_canceled`, `group_throws`, `focused_programmatic`, `hydrate_group_radio_same`, `ro_destroy_kept`, `ct_nan_no_write`, `server_omitted`, `expr_neighbours_kept`, `ns_svg_root_element`, `ns_nested_foreign`, `ns_foreign_object`, `action_skipped`, `action_event` and `seh_ref_twice` follow from the definitions in a few steps; they are kept as checks of the definitions against the requirements they cite and are not counted as formalization.
@@ -1056,14 +1056,14 @@ A run is outstanding for the removal `p` (`outb`) when it is an outro that repor
 - `finishRun_closure`: for a state that satisfies `Good`, when an outstanding outro of a pending removal whose counter equals its number of outstanding outros finishes ([[ref:sec-finishrun]]), `done` is called exactly when it was the last outstanding outro, and otherwise the equality still holds; every other pending removal keeps its balance.
 - `sweepU_group`: while an item of an outro group of an each block is not finished (its removal has not called `done`, or was cancelled), the sweep of the units of the block keeps every item of that group with its key, state and group ([[ref:transition.outro.each-group]]): no item of the group is destroyed, also when the sweep of other items cancels removals on the way, because destruction never finishes a removal (`destroyL_mono`, `sweepU_mono`). Whether an item is finished is the `done` of its PauseTransitions, which is related to the end of its outros only by the two theorems above.
 
-These are results about single operations under the hypotheses `Good` and `rem = cnt`: that the closure of PauseTransitions is called once by each outro, when it finishes, on every reachable state is not proved ([[ref:sec-annex-d-render-motion-units-not-proved]]).
+These are results about single operations under the hypotheses `Good` and `rem = cnt`. Their versions on every reachable state (`reach_counts`, `reach_finishRun_closure`), with the ownership of outros and the one place of a manager that they need, are proved in [[ref:sec-annex-d-render-motion-int]].
 
 The following lemmas restate the definitions and are not counted as a formalization of the requirements they mention: `decr_idle` (the closure does nothing once its removal is completed or cancelled: the guard of the closure), `getConfig_cached` (step 1 of GetTransitionConfiguration: a second call returns the cached configuration; it is not a theorem about reversal, so [[ref:transition.fn.reuse]] is not proved on this machine), `failCheck_cancels` (after the one boundary of the model has failed, every removal is cancelled and TransitionIn and TransitionOut do nothing, as `failCheck`, `transitionIn` and `transitionOut` are written; which boundary receives the exception, the subject of [[ref:transition.fn.error]], is not modelled).
 
 ### Not proved {#sec-annex-d-render-motion-units-not-proved}
 
-- **The invariant on every reachable state.** No theorem shows that `mount`, `flush`, `frame`, `resolve`, the sweep, the destruction of units, ResumeTransitions, TransitionIn (which aborts or deactivates [[OutroRun]]) or the update of blocks keep `Good` or `rem = cnt`. So that `done` is called exactly when the last outro of a removal finishes, and at most once, is proved for PauseTransitions and FinishRun from a state that satisfies the hypotheses, not for the states that the machine reaches. A proof needs the fact that every outstanding outro of a pending removal belongs to a manager inside the unit being removed, reached from it through shown units, and that a manager is in one place of the tree; neither is formalized. The generated tests check the machine.
-- **Outro groups.** `sweepU_group` is about one sweep of one block; that `done` of an item means that its outros have finished needs the invariant above.
+- **The invariant on every reachable state.** In this clause, that `done` is called exactly when the last outro of a removal finishes, and at most once, is proved for PauseTransitions and FinishRun from a state that satisfies the hypotheses. That every operation keeps the hypotheses, with the ownership of outstanding outros by the units being removed and the one place of a manager in the tree, is proved in [[ref:sec-annex-d-render-motion-int]] (`reach_all`, `Acc.own`, `Acc.nd`, `reach_counts`, `reach_finishRun_closure`).
+- **Outro groups.** `sweepU_group` is about one sweep of one block; outro groups on the tree of every reachable state are proved in [[ref:sec-annex-d-render-motion-int]] (`reach_swept`, `reach_item_waits`).
 - **Animations and each blocks.** Which items AnimateEachUpdate animates, from which rows, and that every key has an item after an update are computed by the machine and checked by the generated tests, not proved.
 - **Reversal, reuse and errors.** The theorems of reversal, of [[ref:transition.fn.reuse]] and of the choice of the boundary of [[ref:transition.fn.error]] are those of the `#if` machine of [[ref:sec-annex-d-render-motion]], if any; none is proved on this machine.
 - **Connection to the `#if` machine and to `update`.** No simulation or refinement theorem relates this machine to the `#if` machine of [[ref:sec-annex-d-render-motion]], so the theorems of that machine (TransitionsOf, local and global intros, reversal, removal at the last closure, cancelled removals that stay cancelled) are not transferred to the other units. The machine has its own template; it is not connected to `render`, `mount` and `update` of [[ref:sec-annex-d-render-theorems]].
@@ -1086,3 +1086,446 @@ The following lemmas restate the definitions and are not counted as a formalizat
 - **Parameters.** A transition function receives a parameter that is a natural number or, without a parameters expression, no value; the model logs `none` and the tests compare the empty object of [[ref:transition.fn.params-default]] (that it is a new object is not observed).
 - **Microtasks and frames.** As in [[ref:sec-annex-d-render-motion-simplifications]]: what RunTransition defers to a microtask happens in the flush, and `tick` at the clock time at which a run starts is not modelled.
 - **Values.** The text of the declarations that `css` returns is not modelled; numbers are exact rationals.
+
+## Render unification {#sec-annex-d-render-unify}
+
+The files `SvelteRender/Unify*.lean` replace, in the subcommand `render` ([[ref:sec-annex-d-render-executable]]), the lowering of `SvelteRender/Lower.lean` by one that takes the static steps of chapter 02 from their models of [[ref:sec-annex-d-render-bindings-events-ext-markup]] instead of the approximations `Lower.cleanWs`, `Lower.elementNs` and `Lower.childNs`, read `<svelte:options>` at run time and lower render tags with a conditional callee; and they model the effect of ApplySpreadAttributes on the element, as a separate model. `render`, `mount` and `update` are unchanged (they are defined on the core language, which the lowering produces), so the theorems of [[ref:sec-annex-d-render-theorems]] hold for the new lowering as for the old one. The theorems are listed in `SvelteRender/AxiomsUnify.lean` (86 theorems) and depend on no axiom other than `propext`, `Classical.choice` and `Quot.sound`. ECMAScript is a parameter (the oracle `SO` of JavaScript values, the facts `EK` of the element), never an axiom.
+
+| File | Content |
+|---|---|
+| `SvelteRender/UnifyWs.lean` | `cleanN`: CleanFragmentNodes on the nodes of `SvelteCore`, and its projection on `cleanP` (`Markup.clean` with the step 7 of [[ref:markup.whitespace.pre-newline]]) |
+| `SvelteRender/UnifyLower.lean` | the lowering that `render` uses: `lowerFragU`, IsSvgElement (`isSvgEl`), the namespace of a fragment (`fragNs`), SvelteElementNamespace, `runOptions`, `condCall` |
+| `SvelteRender/UnifySpread.lean` | ApplySpreadAttributes on an element (`apply`, `runs`) and its invariants |
+| `SvelteRender/UnifyCommand.lean` | the subcommand `render-unify` ([[ref:sec-annex-d-render-unify-executable]]) |
+| `SvelteRender/UnifyExamples.lean` | `#guard` checks of the lowering |
+| `SvelteRender/AxiomsUnify.lean` | the axiom audit |
+| `tools/gen-lean-render-unify-tests.js` | the test generator ([[ref:sec-annex-d-render-unify-tests]]) |
+| `tests/suite/90-formal-render-unify/` | its generated tests |
+
+### White space {#sec-annex-d-render-unify-ws}
+
+`cleanN c ns` performs the steps of CleanFragmentNodes ([[ref:sec-cleanfragmentnodes]], steps 1 to 8, with the previous node of step 5 as step 5 left it) on the nodes of `SvelteCore`, and the lowering applies it to every fragment, with step 4 computed from the namespace of the fragment and the enclosing `text` elements, step 7 for a `pre` parent, and step 1 removing comments, `<svelte:options>` and the `title` elements of `svelte:head` (which the lowering places after the other content of `svelte:head`). The projection `proj` maps a node to the node of the clause.
+
+Step 7 is modelled as [[ref:markup.whitespace.pre-newline]] requires it (`step7P`): a line feed, optionally preceded by U+000D, at the start of the first text node of a `pre` element is removed from its value, and the node is removed when nothing is left. The text of step 7 removed only a first text node whose value is exactly U+000A or U+000D U+000A, which kept the line feed of `<pre>` + LF + `x</pre>`, against the requirement, the HTML parser, the reference and the test `02-markup/ws-pre-newline`; this model found the defect, and step 7 and `Markup.step7` (`BindEventsExtMarkup.lean`, with `step7_sig` proved again) were corrected to it. `cleanP` is `Markup.clean` with `step7P`; `cleanP_clean` states that the two are equal when white space is not preserved or the parent is not a `pre` element, which was the only case in which they differed before the correction.
+
+```lean
+theorem cleanN_proj (c : Markup.WCtx) (ns : List Node) :
+    (cleanN c ns).map proj = cleanP c (ns.map proj)
+
+theorem cleanN_pre_newline (c : Markup.WCtx) (hp : c.preserved = true) (hpre : c.parentPre = true)
+    (ns : List Node) (lf s : List Char) (rest : List Markup.WNode)
+    (hlf : lf = ['\n'] ∨ lf = ['\r', '\n'])
+    (h : (step1N c ns).map proj = .text (lf ++ s) :: rest) :
+    content ((cleanN c ns).map proj) = content (.text s :: rest)
+
+theorem cleanN_others (c : Markup.WCtx) (ns : List Node) :
+    (cleanN c ns).filter (fun n => !isTextN n) = (step1N c ns).filter (fun n => !isTextN n)
+
+theorem cleanN_from (c : Markup.WCtx) (ns : List Node) : From ns (cleanN c ns)
+```
+
+So the white space processing of `render` is the model of the clause (`cleanN_proj`), and the theorems of that model hold for it (`cleanN_sig`, `cleanN_head`, `cleanN_removable`: [[ref:markup.whitespace.nbsp]], [[ref:markup.whitespace.trim-edges]], [[ref:markup.whitespace.removable]]). In a fragment whose white space is preserved, the content (the code points of the text nodes and the other nodes, in order) is that of step 1 without one leading line feed of a `pre` element (`cleanN_pre_newline`, [[ref:markup.whitespace.pre-newline]]), and otherwise the nodes of step 1 unchanged, an expression tag first included (`cleanN_pre_kept`, [[ref:markup.whitespace.pre]], [[ref:markup.whitespace.pre-newline-value]]); these two follow directly from `step7P`. White space processing keeps every node that is not a text node, the same nodes in the same order (`cleanN_others`), and creates no node: every node of the result is a node of the input, or a text node of the input with another value (`cleanN_from`). The old lowering removed comments before step 5 and read the previous node unprocessed: for `<p>a <!--x--> <!--y--> b</p>` it gave `a b`, where the clause and the reference give `a  b` (`UnifyExamples.lean`, and the generated tests `wsgap-*`).
+
+The context `WCtx` of each fragment (whether white space is preserved, the value of `removable` by steps 4.a and 4.b, whether the parent is a `pre` element) is computed by the lowering from its `FCtx` (`wctx`, `FCtx.inside`, `FCtx.below`); that it is the context the clause describes is the definition of the lowering, not a theorem ([[ref:sec-annex-d-render-unify-not-proved]]).
+
+### Namespaces and `<svelte:options>` {#sec-annex-d-render-unify-ns}
+
+The lowering classifies a regular element with IsSvgElement and IsMathMLElement ([[ref:sec-issvgelement]]) including the `a` and `title` rules: `isSvgEl` is IsSvgElementByAncestry, from the classification of the nearest enclosing regular element through blocks, snippet blocks, components and special elements, or an `a` element without a nearest enclosing regular element in the sense of [[ref:sec-content-restrictions]] with a child regular element, other than `svg`, whose tag name is an SVG element name ([[ref:ns.svg-a-title]], [[ref:ns.svg-a-children]]). The namespace of a fragment is InferFragmentNamespace (`Markup.inferNs`) with its parent (a regular element, the component root, a component or snippet block, or a block or `svelte:boundary`), and an element is created in ElementNamespace (`Markup.elementNs`) with whether it has an enclosing regular element; the static namespace of `svelte:element` is SvelteElementNamespace ([[ref:sec-svelteelementnamespace]]) with its step 2 (the namespace in which the nearest enclosing regular element is created, HTML inside `foreignObject`, the `namespace` option at a component or snippet block) and its step 3 (the `namespace` option, also inside `svelte:head`, where the walk of step 2 does not stop). `runOptions` reads the `namespace` and `preserveWhitespace` attributes of `<svelte:options>` (SvelteOptionsRecord, [[ref:sec-svelteoptionsrecord]]): the namespace is the inherited namespace of the root fragment and the namespace of step 3 of SvelteElementNamespace ([[ref:ns.option]], [[ref:options.element.namespace-uri]]), and `preserveWhitespace` preserves the white space of every fragment of the component ([[ref:markup.whitespace.preserve-option]]). These are definitions used by the executable and checked by `#guard` and by the generated tests; no theorem is stated about them.
+
+### Render tags with a conditional callee {#sec-annex-d-render-unify-rcall}
+
+A render tag `{@render (t ? a : b)(args)}` or `{@render (t ? a : b)?.(args)}`, whose branches `a` and `b` are snippet identifiers or `null` or `undefined`, is lowered to an `#if` block on `t` whose branches are the render tags of `a` and `b` (a nullish branch renders nothing in an optional call; in a call that is not optional it is outside the model, [[ref:render.nullish]]), and to the render tag of `a` when both branches are the same identifier. This is RenderRenderTag ([[ref:sec-renderrendertag]]) for these callees: the block effect evaluates the callee, ToBoolean of `t` selects the snippet, two distinct snippet blocks are distinct snippets, so the content is kept exactly while the same branch is selected ([[ref:render.callee-change]]) and updated in place when only the arguments change ([[ref:render.args-reactive]]); `if_same_branch_keeps` and `if_switch_new` of [[ref:sec-annex-d-render-theorems]] apply to it. That the lowering is RenderRenderTag is argued here, not proved.
+
+### ApplySpreadAttributes on the element {#sec-annex-d-render-unify-spread}
+
+`Spread.apply` performs steps 1 to 7 of ApplySpreadAttributes ([[ref:sec-applyspreadattributes]]) on an element `ElS` (its content attributes, its properties and the trace of the DOM operations, each tagged with the key that caused it), with the merged object of `Markup.merge` and `Markup.withRemoved`, step 4, step 5 (`type` first on an `input`) and the whole of step 6 (6.b to 6.m, including 6.j before 6.c and the condition of 6.c on an attribute that the element still has). `Spread.runs` is a sequence of applications from an element without attributes, as the render effect of an element with a spread attribute performs them ([[ref:attr.spread.update]]). This model is not connected to `render`: the core language has no spread attribute ([[ref:sec-annex-d-render-unify-not-proved]]).
+
+Step 6.e is modelled as [[ref:sec-event-spread]] states it ([[ref:event.spread.handler]], [[ref:event.spread.other-case]]) and as the reference does: a key that starts with exactly `on`, the key `on` included, is an event handler, and a key of more than two code points that starts with `On`, `ON` or `oN` is skipped. The text of step 6.e applied its condition "longer than two code points" to both cases, which made the key `on` an attribute; this model found the difference, and step 6.e was corrected (with [[ref:attr.runtime.event-not-attribute]], which had said that every spread key starting with `on` in any case is not set, against [[ref:event.spread.other-case]]). For a `defaultValue` or `defaultChecked` key whose value is undefined or null, step 6.k removed the attribute of the key, which leaves the property unchanged, while the reference assigns the property, as step 9.b of ApplyAttribute does without a spread (`<input {...{defaultValue: null}}>` and `<input defaultValue={null}>` both give `value="null"`); step 6.k now excludes these two names, and the model (here and `spreadAction` of `BindEventsExtMarkup.lean`) follows it; no generated test covers it.
+
+```lean
+theorem spread_attr_reach (O : SO V) (HL : Lawful O) (E : EK) (k : String) (hp : Plain E k)
+    (seq : List (List (String × V))) (hother : ∀ k' ∈ seqKeys seq, k' ≠ k → E.norm k' ≠ k) :
+    AttrOK O (runs O E seq).1 (runs O E seq).2 k
+
+theorem spread_attrs_reach (O : SO V) (E : EK) (seq : List (List (String × V))) (n : String) (v : V)
+    (h : (runs O E seq).1.attrs n = some v) : ∃ k ∈ seqKeys seq, GoodKey O E k n v
+
+theorem spread_setAttr_reach (O : SO V) (E : EK) (seq : List (List (String × V))) :
+    ∀ o ∈ (runs O E seq).1.trace, GoodOp O E o
+
+theorem spread_type_first (O : SO V) (E : EK) (s : ElS V) (prev : Obj V) (items : List (String × V))
+    (hin : E.input = true)
+    (ht : ohas (step4 O (withRemoved O.null prev (merge items))) "type" = true)
+    (hv : ohas (step4 O (withRemoved O.null prev (merge items))) "value" = true) :
+    ∃ A B, (apply O E s prev items).1.trace = s.trace ++ A ++ B ∧
+      (∀ o ∈ A, o.key = "type") ∧ (∀ o ∈ B, o.key ≠ "type")
+```
+
+- `spread_attr_reach` is an invariant of every reachable state: for a key `k` that is applied as a plain content attribute (`Plain`: not `class`, `style`, `autofocus`, `value`, `checked`, `type`, `selected`, `defaultValue` or `defaultChecked`, not starting with `$$`, not an event handler or skipped by step 6.e, normalized to itself and without a property setter) and such that no other key of the attributes and spread objects of the sequence normalizes to `k`, the attribute is the value of the key in the last merged object when that value is not a function, and it is absent when the value is undefined or null or the key is in no merged object; a key that disappears gets null by step 3 and its attribute is removed ([[ref:attr.spread.merge]], [[ref:attr.spread.removed]], [[ref:attr.spread.update]]). The condition on the other keys is necessary: in the HTML namespace `Data-A` normalizes to `data-a`, and the reference renders `{'data-a': 'l', 'Data-A': 'u'}` as `data-a="u"`. It holds for any key of an element whose normalization is the identity (SVG, MathML, custom elements), and for an HTML element whenever no two keys of the sequence differ only in case or by an alias. The laws `Lawful` of the oracle are hypotheses: SameValue implies equality, null and undefined are nullish. A function value leaves the attribute as it was (step 6.m), which the invariant does not constrain and the generated tests observe.
+- `spread_attrs_reach` is an invariant of every reachable state: every content attribute `n` that the element has, with the value `v`, was set by setAttribute for a key `k` of the sequence with `GoodKey`: `n` is the normalization of `k` (step 6.i), `v` is neither a function nor undefined or null, and `k` does not start with `$$` or exactly `on`, is not a key of more than two code points that starts with `On`, `ON` or `oN`, and is not `class`, `style`, `autofocus`, nor the key `value` on an element that is not a custom element ([[ref:attr.spread.skipped]], [[ref:attr.spread.value]], [[ref:event.spread.handler]], [[ref:event.spread.other-case]]). The condition is on the key: a key `VALUE` on a `div` is normalized to `value` and set with setAttribute, as the clause says and the reference does (`<div value="v">`). Its proof carries two invariants along the sequence: every attribute comes from a setAttribute of the trace, and every key of the trace and of the merged object is a key of the sequence.
+- `spread_setAttr_reach` states `GoodKey` for every call of setAttribute in the trace. It holds for each application from any state (`apply_good`), so it is a case analysis of the branches of step 6 rather than an invariant of reachable states.
+- `spread_type_first`: in an application to an `input` whose merged object has `type` and `value` keys, from any state, the operations are first operations for `type` only, then operations for other keys only ([[ref:attr.spread.input-type-first]]). This too is a property of each application.
+
+### Not proved {#sec-annex-d-render-unify-not-proved}
+
+- **The lowering as a whole.** No theorem is stated about `lowerFragU`: that it applies `cleanN` to every fragment with the context of [[ref:sec-cleanfragmentnodes]] (preserved white space, steps 4.a and 4.b, a `pre` parent), computes namespaces with `isSvgEl`, `fragNs` and `elemNs`, and lowers a conditional callee to an `#if` block is its definition; that the tree it produces satisfies [[ref:ns.children-svg]] and the other requirements on namespaces is checked by `#guard` and by the generated tests, not proved. The classification and the namespace functions have no theorem of their own beyond those of [[ref:sec-annex-d-render-bindings-events-ext-markup]].
+- **The server and hydration.** The lowering of the SSR model (`SvelteSSR/Exe.lean`) still uses `Lower.lowerComponent`; the namespace and white space of server rendering are not connected to these models.
+- **Spread attributes in `render`.** The core language has no spread attribute, so `render`, `mount` and `update` do not apply `Spread.apply`; the model of the element is separate and the executable runs it on its own (`render-unify`). Properties (6.g, 6.h, 6.j, 6.l), `autofocus`, the `input` and `option` special cases, `class` and `style` (6.b) and the `select` element of [[ref:html.select.spread]] are performed as operations but no theorem states their effect beyond the order of `type` and `value`; [[ref:attr.spread.input-clear]] and [[ref:attr.spread.boolean]] are not proved, and the reflection of properties in content attributes is not modelled. The content attribute of a key to which another key of the sequence normalizes (`Data-A` and `data-a` on an HTML element) has no theorem.
+- **Not covered**, from the gaps of chapters 10, 14, 15 and 16: the deep read of action parameters; updates of the arguments of raw snippets and their HTML; rune declarators of declaration tags; `@html` content that is not plain text in the executable; bindings other than `bind:this` and `out:` transitions in the derived effect tree and steps 1 and 2 of MaybeScheduleIntro in it (they are in the machine of [[ref:sec-annex-d-render-motion]], `schedulesIntro`, not in the effect tree of [[ref:sec-annex-d-render-integration-directives]]); the order of binding listeners and event attributes; `styleDecls` in `render`; the events and updates of the instances, the props of dynamic components per instance, nested instances for context functions after the initialization, the lifecycle functions outside a component, context in deriveds, after `await` and in async mode; the head order, the title and the boundary functions in `render`; render tags whose callee is a member expression or another expression than a conditional expression of identifiers.
+
+### The executable {#sec-annex-d-render-unify-executable}
+
+The subcommand `render` lowers with `Unify.lowerComponent`. `svelte-model render-unify` reads an object with `family` `spread`, the facts of the element (`input`, `option`, `custom`) and the successive lists of attributes and spread properties, whose values are Strings, integers, Booleans, null, undefined and numbered functions (SameValue is equality; no key has a property setter and normalization is the identity); it writes, for each application, the content attributes of the element with ToString of their values, and the keys whose event handler the application applies.
+
+### Generated tests {#sec-annex-d-render-unify-tests}
+
+`node tools/gen-lean-render-unify-tests.js` (`--seed`, default 1, `--count`, default 10, `--out`, `--check`) writes 60 tests into `tests/suite/90-formal-render-unify/`. Each test mounts its component, clicks a button that assigns the state of the next step, and compares the canonical DOM of its `<output>` element (with the namespaces of the elements) and the identity of its elements with the model's, or, for `spread`, the attributes of the element. Each test cites the requirements its program exercises, computed from the program.
+
+- **ws** (10): text, comments, expression tags and elements in `p`, `pre`, `div`, an SVG `g` and an SVG `text` element; modes `client` and `hydrate`. The requirements cited are those of the edges, of the boundaries with elements and expression tags, of white-space-only nodes between nodes, and of `pre` and its leading line feed; a program without white space to process cites [[ref:sec-cleanfragmentnodes]]; all cite [[ref:markup.whitespace.server]], which the hydrate mode checks.
+- **wsgap** (10): text nodes separated by comments and white space, where the old lowering differed; modes `client` and `hydrate`. They cite [[ref:sec-cleanfragmentnodes]] and [[ref:markup.whitespace.server]] (the hydrate mode) only: what they decide is how step 5 reads the previous node (as step 5 left it), which no requirement states; step 5 of the clause now says so explicitly.
+- **ns** (10): `a` and `title` elements in SVG content and through an `#if` block, and an `a` element at the root of a child component with and without SVG children; client mode, since the namespace that hydration gives to an element that the HTML parser places otherwise is implementation-defined.
+- **opts** (10): a child component with `<svelte:options namespace="svg">`, with the namespace URI, without the option, or with `preserveWhitespace`; the `svelte:element` of its root takes the static namespace of the option; client mode.
+- **rcall** (10): `{@render (c ? a : b)(x)}` and `{@render (c ? a : null)?.(x)}` with `c` taking truthy and falsy values; the content is kept while `c` selects the same snippet; modes `client` and `hydrate`.
+- **spread** (10): `<div data-a="s0" {...obj}>` with five successive objects of `data-*` and `$$` keys with values of every kind, `onclick` and `on` handlers and an `ONCLICK` key; modes `client` and `hydrate`. Keys are their own normalization, so `On`, `ON` and `oN` (attributes named `on`) are not generated.
+
+Against the reference implementation all 100 runs pass. `node tools/check-lean-tests.js --only render-unify` checks that the suite is up to date.
+
+### Simplifications {#sec-annex-d-render-unify-simplifications}
+
+- **Comments.** The compile option `preserveComments` is not read (comments are removed by step 1); the compile options `namespace` and `preserveWhitespace` are read from `<svelte:options>` only.
+- **Classification.** `svelte:element` is classified as an HTML element (neither SVG nor MathML) in the walk of step 2.b of InferFragmentNamespace, whatever its static namespace; elements outside foreign content ([[ref:sec-namespace-foreign-breakout]]) are not modelled, and the generated tests put no element inside an SVG `title`; ChildNamespace classifies an element by its classification even when ElementNamespace creates it in the HTML namespace (as before, [[ref:sec-annex-d-render-bindings-events-ext-not-proved]]); the content of `svelte:head` is an HTML fragment.
+- **Conditional callees** have identifiers or `null`/`undefined` as branches; two different identifiers are assumed to be different snippets.
+- **Spread attributes.** As in [[ref:sec-annex-d-render-bindings-events-ext-simplifications]] for the objects; the element is its content attributes and its properties as two maps, and setAttribute and removeAttribute change exactly the attribute of the name they are given. The DOM lowercases that name on an HTML element in an HTML document, which the model does not do: removeAttribute of a key `Data-A` (step 6.k removes the attribute named by the key, not by its normalization) removes `data-a` in the DOM and nothing in the model. Step 6.e follows [[ref:sec-event-spread]] for the key `on`, not the text of the step. `spread_attr_reach` is for plain keys to which no other key of the sequence normalizes. The executable has no property setters and its normalization is the identity, also for the `div` of the generated tests, whose keys are their own normalization.
+
+## Bindings and events, integrated {#sec-annex-d-render-bindings-events-int}
+
+Seven files of `SvelteRender` take up what [[ref:sec-annex-d-render-bindings-events-ext-not-proved]] leaves out for chapters 11, 12 and 16:
+
+- one binding on the reactivity machine of Annex D.1, and the bound properties that `render` gives to `bind:value` and `bind:checked`;
+- the media bindings `volume` and `playbackRate` after their setup;
+- read-only bindings with events queued by the host, and `bind:focused` on a model of the focus of a document;
+- the scroll bindings of `svelte:window` as a machine with timers and queued `scroll` events;
+- the dispatch with `stopPropagation()` on every path;
+- the replay of `load` and `error`.
+
+Only the binding of [[ref:sec-annex-d-render-bindings-events-int-machine]] runs on the reactivity machine. The other models are separate step systems with their own reachable states (an inductive `…Reach` of the setup and any steps). In those systems, an assignment runs the binding effect at once, without a flush ([[ref:sec-annex-d-render-bindings-events-int-not-proved]]).
+
+The results are of two kinds:
+
+- **Invariants and whole-run properties.** These are the results that formalize the clauses. They are invariants of every reachable state of a step system, or properties of every run or of every dispatch path. They are listed first in each subsection.
+- **Lemmas.** One-step facts about an arbitrary state, and facts that unfold a definition. They are used by the proofs and by the executable, and they formalize nothing by themselves. They are named as lemmas below.
+
+JavaScript, the DOM, HTML, CSSOM View and ECMAScript are not formalized. Values are a parameter `V`, with the oracles of [[ref:sec-annex-d-render-bindings-events-ext]] (`BOracle` and `NOracle`) and their laws `BLaws` and `NLaws`, which are hypotheses, never axioms. What the host does is a parameter (`HostRO`, the `stops` of a dispatch, the clamping `cl` of `scrollTo`), except in the model of the focus of a document. The theorems use only `propext`, `Classical.choice` and `Quot.sound`. The axiom audit is `SvelteRender/AxiomsBindEventsInt.lean`, with 83 theorems.
+
+| File | Content |
+|---|---|
+| `SvelteRender/BindEventsIntMachine.lean` | A two-way binding on the reactivity machine (`MBind`, `MStep`, `MReach`). The binding effect is a render effect of the machine that reads the bound source, an input sets the source, and a flush of the machine runs the effect. The write of the element is applied after the flush (`elAfter`). Also the bound properties that `render` gives to `bind:value` and `bind:checked`. |
+| `SvelteRender/BindEventsIntMedia.lean` | Read-only bindings with change events queued by the host (`QSt`, `QReach`). `bind:volume` and `bind:playbackRate` from the setup, with assignments, changes of the property, and queued `volumechange` and `ratechange` events (`NSt`, `nStep`, `NReach`). |
+| `SvelteRender/BindEventsIntFocus.lean` | Read-only bindings with events dispatched by scripts (`QStepS`, `QReachS`). `bind:focused` of any number of elements on a model of the focus of a document (`FSt`, `fStep`, `FReach`). |
+| `SvelteRender/BindEventsIntScroll.lean` | `bind:scrollX` and `bind:scrollY` of `svelte:window`, with time, the timer of the busy period and queued `scroll` events (`SSt`, `sStep`, `SReach`). |
+| `SvelteRender/BindEventsIntDispatch.lean` | `domDispatch` with `stopPropagation()`, compared with the same dispatch without it (`noStop`), on every path. |
+| `SvelteRender/BindEventsIntReplay.lean` | The recording, the hydration and the microtask of the replay of `load` and `error` (`RSt`, `rStep`, `rRun`). |
+| `SvelteRender/BindEventsIntCommand.lean` | The subcommand `bind-events-int` ([[ref:sec-annex-d-render-bindings-events-int-executable]]). |
+| `SvelteRender/AxiomsBindEventsInt.lean` | The axiom audit of the theorems of the seven files. |
+| `tools/lean-render-bindings-events-int-run.lean` | The front end of the executable, used when `svelte-model` is older than the model files. |
+| `tools/gen-lean-render-bindings-events-int-tests.js` | The test generator ([[ref:sec-annex-d-render-bindings-events-int-tests]]). |
+| `tests/suite/90-formal-render-bindings-events-int/` | Its generated tests. |
+
+### Bindings on the machine and on `render` {#sec-annex-d-render-bindings-events-int-machine}
+
+`MBind` is a graph of the machine with a source `src` (the bound state) and a render effect `eff` that reads it (`Shape`), together with a two-way binding `B : TwoWay V E` of [[ref:sec-annex-d-render-bindings-events]]. A state is a state of the machine and an element. A step is one of:
+
+- an assignment by the program (`set`);
+- an input of the user: the element changes, and the listener sets the source to `B.read e` ([[ref:bind.runtime.update]]);
+- a flush.
+
+The element is outside the machine. After a flush, `elAfter` sets the element to `B.effect v`, where `v` is the value that the binding effect read, when the effect's recorded dependency (version and value) changed in that flush. Otherwise the element is unchanged. This detects that the effect ran; it is not a step of the machine.
+
+`mreach_reachable` proves that the machine part of every reachable state is a `Reachable` state of Annex D.1. So every theorem of the machine holds for it, and the theorems below are those theorems applied to the binding.
+
+```lean
+theorem bind_input_schedules (M : MBind V E) (hg : M.g.Acyclic) (hrm : M.g.Std) {s : MSt V E}
+    (h : MReach M s) (e : E) (hv : ¬ M.g.srcEquals M.src (M.B.read e) (s.st.src.val M.src) = true)
+    (he : M.eff < M.g.nEff) (hl : s.st.live M.eff = true) (hh : M.eff ∉ s.st.held)
+    (hd : ∃ d ∈ s.st.effDeps M.eff, d.sig = .src M.src) :
+    (mStep M s (.user e)).st.effStatus M.eff ≠ .clean ∧ M.eff ∈ (mStep M s (.user e)).st.sched
+```
+
+Invariants:
+
+- `mreach_reachable`: every reachable state of the composed system is reachable on the machine.
+- `bind_input_schedules` ([[ref:bind.runtime.update]]): an input that changes the bound value marks the binding effect and schedules it. This is `propagation_effects` (Theorem E') of the machine.
+- `bind_after_flush` ([[ref:bind.runtime.update]], [[ref:sec-reactivity-invariant-no-lost-updates]]): after a completed flush from a reachable state, the binding effect is clean, and the value it last read is the current bound value. This is `no_lost_updates` of the machine.
+
+Lemmas:
+
+- `bind_flush_shows`: when the flush ran the binding effect, the element is a fixed point of the binding effect for the current bound value, for every binding whose effect is idempotent (`TwoWay.Idem` after `bind_after_flush`). When the flush did not run it, the element is unchanged, which is the definition of `elAfter`.
+- `bind_input_equal` ([[ref:sec-set]], [[ref:reactivity.inv.equality-cutoff]]): an input whose value the [[Equals]] of the source finds equal to the bound value changes no state of the machine. This is `set_equal` of the machine.
+- `render_bind_value` and `render_bind_checked` ([[ref:bind.value.initial]], [[ref:bind.checked.initial]]): the bound property that `render` gives an element with `bind:value` or `bind:checked` (`bindString`, used by `attrStringV`) is the value that the binding effect of `textValue` or `checked` writes. This holds under `RBLaws`, which relates the operations of `RCtx` and `BOracle`. It is an agreement of two definitions.
+- `pre_shape` and `lookup_find`.
+
+### Media bindings and queued events {#sec-annex-d-render-bindings-events-int-media}
+
+The host queues a change event when a property changes. A later task dispatches it, and the listener reads the property at that time. For a read-only binding, `HostRO` is a parameter that says which events a change fires. `Covers B H` states that every change of the converted value fires an event of the binding's table. `Covers` is a hypothesis: [[ref:sec-annex-d-render-bindings-events-int-focus]] discharges it for `bind:focused`, and no other host is modelled.
+
+For `bind:volume` and `bind:playbackRate`, an assignment that changes the bound value runs the binding effect (`nEffect`) in the same step. The flush in which the effect runs is not modelled.
+
+```lean
+theorem ro_quiescent {P : Type} (B : ROBind P V) (H : HostRO P) (hi : B.initial = true)
+    (hc : Covers B H) {st : QSt P V} (h : QReach B H st) (hq : st.queue = []) :
+    st.bound = B.conv st.prop
+
+theorem num_quiescent {N : Type} (O : BOracle V) (NO : NOracle V N) (L : NLaws O NO) (rate : Bool)
+    {st : NSt V N} (h : NReach O NO rate st) (hq : st.queued = 0) : NAgree NO st
+
+theorem num_no_lost_assignment {N : Type} (O : BOracle V) (NO : NOracle V N) (L : NLaws O NO)
+    (st : NSt V N) (v : V) (n : N) (hv : NO.toNum v = some n) (hc : O.strictEq st.bound v = false)
+    (k : Nat) :
+    Holds NO n ((List.replicate k NStep.dispatch).foldl (nStep O NO) (nStep O NO st (.assign v)))
+```
+
+Invariants and run properties:
+
+- `ro_queue_listened` and `ro_quiescent` ([[ref:bind.media.event-table]], [[ref:bind.readonly.initial]]): when no event is queued, the bound value of a read-only binding is the converted property. This holds for every host whose changes fire an event of the table.
+- `num_inv` and `num_quiescent` ([[ref:bind.media.volume]], [[ref:bind.media.playback-rate]]): in every reachable state of `bind:volume` (from `volSetup`) and `bind:playbackRate` (from `rateSetup'`), ToNumber of the bound value is NaN or equal to the property, or a change event is queued.
+- `num_no_lost_assignment`: after an assignment of a value whose ToNumber is `n` and that differs from the bound value, the property is `n`, and it stays `n` through any number of dispatched change events.
+
+Lemmas (one step from any state):
+
+- `num_dispatch_no_write`: a dispatched event makes no write (no echo).
+- `num_dispatch_reads_now`: a dispatched event assigns the property as it is at that time.
+- `rate_setup_number` and `volume_setup_nullish`: the setups.
+- `q_assigns_only_listened`, `nAssign_ofNum_bound`, `nEffect_agree`, `nEffect_queued`, `nAssign_agree`, `nAssign_ofNum_agree`, `nAssign_inv`, `dispatch_holds`.
+
+### `bind:focused` and the focus of a document {#sec-annex-d-render-bindings-events-int-focus}
+
+`QStepS` adds to the steps of `QSt` the dispatch of an event by a script (`dispatchEvent`), which changes no property. `qs_queue_listened` and `qs_quiescent` are `ro_queue_listened` and `ro_quiescent` for these steps.
+
+`FSt` is a document whose elements `0, 1, …` carry `bind:focused` (`roByName "focused"`, with the table `roEvents "focused"`). A step is `focus()` of an element, `blur()` of the active element, or an event of any type that a script dispatches on an element. The host is a model of the HTML focusing, unfocusing and focus update steps (an external standard), as a definition:
+
+- `focus()` of an element that is not the active element: the active element, if any, stops being active and receives `blur`, then the element becomes active and receives `focus`;
+- `focus()` of the active element does nothing;
+- the events are fired synchronously, so each step ends with no queued event.
+
+```lean
+theorem focus_covers : Covers focusedB focusHost
+
+theorem focused_agrees {st : FSt} (h : FReach st) (k : Nat) :
+    (st.ins k).bound = decide (st.active = some k)
+```
+
+- `focus_covers` ([[ref:bind.focused]]): the event table of `bind:focused` covers this host, so `Covers` is discharged for it.
+- `fInv_reach` and `focused_agrees` ([[ref:bind.focused]], [[ref:bind.readonly.initial]]): in every reachable state of the document, after any sequence of `focus()`, `blur()` and dispatched events, the value bound by the binding of each element is whether that element is the active element.
+- Lemmas: `qInv_step`, `qStep_dispatch_queue`, `qDrain_spec`, `fSet_spec`, `fBlur_inv`.
+
+### Scroll bindings {#sec-annex-d-render-bindings-events-int-scroll}
+
+A step is one of:
+
+- time advances, and the timer of the busy period clears the mark at its deadline;
+- the user changes the position, which queues a `scroll` event;
+- a queued `scroll` event is dispatched: the listener marks the window, restarts the timer and assigns the position;
+- the program assigns the bound value: when the window is not marked, the binding effect calls `scrollTo` in the same step.
+
+The position that `scrollTo` leaves is the host's: the parameter `cl` (CSSOM View clamps to the scrollable range). `sInv_reach` is the invariant of the timer in every reachable state: the window is marked exactly while the timer is pending, and its deadline is the last activity plus the busy period.
+
+```lean
+theorem scroll_quiet_write (busy : Nat) (cl : N → N) (hb : 0 < busy) (hb5 : busy ≤ 500) {st : SSt N}
+    (h : SReach busy cl st) (n : N) (hn : some n ≠ st.bound) (hq : st.lastAct + 500 ≤ st.now) :
+    (sStep busy cl st (.assign (some n))).scrolls = st.scrolls ++ [n] ∧
+      (sStep busy cl st (.assign (some n))).pos = cl n
+```
+
+Invariants:
+
+- `sInv_reach`: the invariant of the timer.
+- `scroll_quiet_write` ([[ref:svelte-window.bind.scroll-write]]): for every busy period of at most 500 ms, an assignment of a new number at least 500 ms after the last activity calls `scrollTo` with it. That call (`scrolls`) is what the requirement asks for. The resulting position `cl n` is the host's.
+- `scroll_bounded`: in every reachable state, the scrolls of the binding are at most the assignments that changed the bound value. No sequence of `scroll` events, timers and user scrolls makes the binding scroll.
+
+Lemmas (one step from any state): `scroll_nullish` and `scroll_setup_none` ([[ref:svelte-window.bind.scroll-write]], [[ref:svelte-window.bind.scroll-initial]]), `scroll_event_reads_now` ([[ref:svelte-window.bind.scroll-event]]) and `scroll_listener_no_scroll`.
+
+### Dispatch with `stopPropagation()` {#sec-annex-d-render-bindings-events-int-dispatch}
+
+`Sim` relates a run of each operation of `domDispatch` with the environment `E` to the same run with `noStop E`, from the same state. One lemma per operation (`callH_sim` to `domDispatch_sim`) carries it through the whole dispatch. `upToStop E l` is `l` up to and including its first call of a handler that stops propagation. Each theorem below holds for every path: several delegation roots, nested applications, `body` as a mount target, native and managed listeners of both phases, `disabled` elements, and the global nodes.
+
+```lean
+theorem stop_prefix (E : DEnv V) (bubbles : Bool) :
+    ((domDispatch E bubbles).log = (domDispatch (noStop E) bubbles).log ∧
+        ∀ d ∈ (domDispatch E bubbles).log, E.stops d.h = false) ∨
+    ∃ A c B B', (domDispatch E bubbles).log = A ++ c :: B ∧
+      (domDispatch (noStop E) bubbles).log = A ++ c :: B' ∧ E.stops c.h = true ∧
+      (∀ d ∈ A, E.stops d.h = false) ∧ ∀ d ∈ B, d.at_ = c.at_ ∧ d.capture = c.capture
+
+theorem stop_delegs_prefix (E : DEnv V) :
+    delegs (upToStop E (domDispatch E true).log) <+: dplan E
+
+theorem stop_managed_skipped (E : DEnv V) (bubbles : Bool) (A B : List (Call V)) (c : Call V)
+    (h : (domDispatch E bubbles).log = A ++ c :: B) (hk : c.kind = .delegated)
+    (hc : E.stops c.h = true) (hA : ∀ d ∈ A, E.stops d.h = false) :
+    (∀ d ∈ (domDispatch E bubbles).log, d.kind = .managed → d.capture = false → d.node ≠ c.at_) ∧
+      ∀ d ∈ B, d.kind = .native ∧ d.at_ = c.at_
+```
+
+- `stop_prefix` ([[ref:event.delegate.stop]]): the dispatch makes the calls of the dispatch without `stopPropagation()` up to and including the first handler that stops. After it, only listeners of the same node and phase run.
+- `stop_delegs_prefix` and `stop_delegs_eq` ([[ref:event.delegate.path-order]], [[ref:event.delegate.nested-roots]], [[ref:event.delegate.stop]]): the delegated handlers that run up to it are a prefix of `dplan`, the handlers that the requirements call for. When the handler that stops is delegated, they are all the delegated handlers that run.
+- `stop_managed_boundary` ([[ref:event.delegate.managed-boundary]], [[ref:event.delegate.same-node]]): up to that call, a bubble-phase managed listener runs after the delegated handlers whose boundary is at or below its node, and before those whose boundary is above it.
+- `stop_managed_skipped` ([[ref:event.delegate.stop-managed]]): when the first handler that stops is a delegated handler with the boundary N, no bubble-phase managed listener of N is called in the whole dispatch, neither before it nor after it. After it, only native listeners of N run. `domDispatch_cleanM` is its invariant: `Clean` of [[ref:sec-annex-d-render-bindings-events]], strengthened.
+- Lemmas: `callH_sim` to `domDispatch_sim`, `upToStop_spec`, `invoke_stoppedM`, `invokeNode_cleanM`, `delegated_not_capture`.
+
+### Replay of `load` and `error` {#sec-annex-d-render-bindings-events-int-replay}
+
+The state holds:
+
+- the recording attributes and the recorded event (an identity and a type);
+- whether the element is hydrated and whether it is connected;
+- the queued microtask;
+- the calls of the handlers, and the microtasks that ran, each with whether it dispatched its event.
+
+Before hydration, an event of a replayed type (`replayedTypes`, [[ref:sec-event-replay]]) replaces the recorded one. Hydration removes the attributes and queues the recorded event. The microtask dispatches it again if the element is connected, with `domDispatch` on the one-node path of the element.
+
+```lean
+theorem replay_most_recent (R : RElem V) (stops : V → Bool) (pre post : List RStep)
+    (h : NoHydrate pre) :
+    (rRun R stops (pre ++ RStep.hydrate :: post)).handled.map (·.1) ++
+        (rRun R stops (pre ++ RStep.hydrate :: post)).micro = (lastRec R pre).toList
+```
+
+Run properties:
+
+- `replay_most_recent` and `replays_last` ([[ref:event.replay.most-recent]], [[ref:event.replay.dispatch]]): whatever happens after hydration, the only event that is or will be dispatched again is the most recent event of a replayed type fired before hydration.
+- `no_attrs_after_hydration` ([[ref:event.replay.attributes-removed]], [[ref:event.replay.server]]): in every state, the recording attributes are those of the replayed types before hydration, and there are none after it.
+- `before_hydration` and `after_hydration`: no handler runs before hydration; after it, every microtask of the replay has run or is still queued.
+
+Lemmas:
+
+- `replay_disconnected` ([[ref:event.replay.disconnected]]): one step of the microtask. It dispatches nothing when the element is disconnected, and dispatches the recorded event when the element is connected.
+- `replay_calls_listeners`: the dispatch again calls the element's listeners of the type, capture first, then the others, as any dispatch does. The order of the listeners is an input, not a result.
+- `before_hydration'`, `replays_sublist`, `listeners_fold`.
+
+### Not proved {#sec-annex-d-render-bindings-events-int-not-proved}
+
+- **Only one binding is on the reactivity machine.** `MBind` connects one binding effect of the shape of step 5 of [[ref:sec-bindvalue]] to the machine:
+  - The element is outside the machine. Its write (`elAfter`) is applied after a flush, when the effect's recorded dependency changed; it is not a step of the effect.
+  - The listener is a direct Set of one source. Binding accessors, function bindings, the Resync after a tick (step 2.d of [[ref:sec-bindvalue]]), and the number-like and date branches are not on the machine.
+  - That the element shows the current bound value after every completed flush is not proved. `bind_flush_shows` covers only a flush that ran the binding effect. The general result would need the monotonicity of versions through the internals of `flush`, which the machine does not export.
+- **The other models are not on the reactivity machine.** `nStep` (`volume`, `playbackRate`), `QSt` and the focus document, `sStep` (scroll) and `rStep` (replay) are separate step systems. They have no flush and no link to `Reachable`. An assignment runs the binding effect in the same step (`nAssign` runs `nEffect`, and `sStep .assign` runs `sEffect`). So the timing between an assignment and the flush in which the binding effect runs is not modelled for these bindings.
+- **`render`.** It is connected only for `bind:value` and `bind:checked`, at the level of the bound property (`bindString`), not through `mount` and `update`.
+- **Read-only event tables.** `ro_quiescent` holds for any table that covers the host's events. `Covers` is discharged only for `bind:focused` on the model of the focus of a document (`focus_covers`). The tables of the media, dimension, `svelte:window` and `svelte:document` bindings are checked by the generated tests, not proved. The `ranges` and `dim` families of the generated tests run the older models `roRun`, `bufStep` and `dimSets` of [[ref:sec-annex-d-render-bindings-events-ext]].
+- **`stopImmediatePropagation()`.** The theorems of [[ref:sec-annex-d-render-bindings-events-int-dispatch]] are about `domDispatch`, in which a handler only sets the stop propagation flag (`stops`, which depends on the handler, not on the call). `stopImmediatePropagation()` is modelled only by `xDispatch` of [[ref:sec-annex-d-render-bindings-events-ext]] (`imm_last`), without `stop_prefix` and `stop_managed_skipped`.
+- **Agreement with `dispatch` beyond one root.** The theorems compare `domDispatch` with and without `stopPropagation()`, and with the plan `dplan`. The agreement of the whole log, managed listeners included, with `dispatch` of [[ref:sec-annex-d-render-events]] is still `delegation_eq_dispatch`, for one root.
+- **Events on components** ([[ref:sec-event-callback-props]]) are not modelled.
+
+### The executable {#sec-annex-d-render-bindings-events-int-executable}
+
+`svelte-model bind-events-int` reads an object, or an array of objects, with a `family`:
+
+- `num`: `rate`, the initial bound value and property, and the steps `{"assign": v}` and `{"user": n}`. Each step is followed by the dispatch of the queued change events. Numbers are hundredths.
+- `replay`: the tag, the flags `onload`, `onerror`, `spread` and `use`, the listeners, the events before hydration, whether the element is removed after hydration, and the events after the replay.
+- `ranges`: `buffered`, `seekable` or `played`, with time range arrays.
+- `focus`: the document of [[ref:sec-annex-d-render-bindings-events-int-focus]] with `n` elements and the steps `{"focus": i}`, `{"blur": true}` and `{"dispatch": i, "type": t}`.
+- `focused`: the older one-step model, kept for compatibility.
+- `dim`: a dimension binding with its box and steps.
+
+`noracle_laws` proves that the executable's values satisfy `NLaws`. Its ToNumber of Strings covers the Strings of the generated tests (decimal numbers with at most two decimals, and Strings of letters), and it rejects other Strings.
+
+### Generated tests {#sec-annex-d-render-bindings-events-int-tests}
+
+`node tools/gen-lean-render-bindings-events-int-tests.js` (options `--seed`, default 1, `--count`, default 8, and `--out`) writes 32 tests into `tests/suite/90-formal-render-bindings-events-int/`. Each test checks observable behavior only, and none expects a runtime error, so each one checks its behavior at every conformance level. `node tools/check-lean-tests.js --only render-bindings-events-int` checks that they are up to date.
+
+| Family | Tests | What it checks |
+|---|---|---|
+| `num` | 8 | `bind:volume` and `bind:playbackRate` with Numbers, Strings, `null` and `undefined`, assignments and changes of the property, waiting for the tasks of the change events. A NaN bound value is told apart from `null`. |
+| `replay` | 8 | Hydrate only: an `img`, `embed` or `object` with `onload`, `onerror`, a spread attribute and `use:`, events with ids before hydration, the removal of the element, and events after the replay. The handlers called are compared per event, in the order of the events. The order of the listeners within one event is an input of the model, so it is not compared. |
+| `ranges` | 6 | A TimeRanges getter installed by the test, events of the table and other events. |
+| `focused` | 4 | Two inputs with `focus()`, `blur()` and dispatched events. The expected values come from `fStep`. |
+| `dim` | 6 | `clientWidth`, `clientHeight`, `offsetHeight`, `contentRect`, `contentBoxSize` and `borderBoxSize`, with a mocked ResizeObserver and the destruction of the element. |
+
+The harness reports every `error` event that reaches the window as an uncaught error. While events are dispatched on the element, the `replay` tests keep it connected inside a shadow tree, so that its `error` events (which do not bubble and are not composed) stop at the shadow root and reach only the element's own listeners. With an implementation that does not replay, all 8 `replay` tests fail at both the `language` and `reference` levels.
+
+### Simplifications {#sec-annex-d-render-bindings-events-int-simplifications}
+
+- **Machine.** The graph has one bound source and one binding effect of the shape of [[ref:sec-bindvalue]]. That the flush ran the binding effect is detected by a new recorded dependency (version and value) of the effect, and the element is written after the flush ([[ref:sec-annex-d-render-bindings-events-int-not-proved]]).
+- **Separate step systems.** The media, read-only, focus, scroll and replay models are not on the reactivity machine. An assignment runs the binding effect at once.
+- **Hosts.**
+  - The events that a change of a property fires (`HostRO`) are a parameter, except for focus.
+  - A change event is queued only when the property changes. A `volumechange` that a change of `muted` alone fires is not a step of the `volume` model; dispatching it would keep `NInv`.
+  - The range of `volume` is not modelled. The DOM throws an IndexSizeError for values outside 0 to 1, so `NAgree` could not hold there. The generated tests assign only values in range.
+  - The position after `scrollTo` is the parameter `cl`, not computed.
+  - The focus model has one document, no focus of the viewport or of other areas, and no `focusin` or `focusout` events.
+- **Time.** Time is in milliseconds, and timers run at a step that advances time. The busy period is a parameter; the theorems hold for every busy period of at most 500 ms.
+- **Dispatch.** As in [[ref:sec-annex-d-render-bindings-events-ext-simplifications]]. The handlers that stop propagation are the parameter `stops`, and `stopImmediatePropagation()` is not in these theorems.
+- **Replay.** One element, and the listeners after hydration are fixed. The generated tests fire before hydration only events of the replayed types, since the other ones are implementation-defined.
+
+## Transitions of removable units on reachable states {#sec-annex-d-render-motion-int}
+
+`SvelteRender/MotionIntBal.lean` and `SvelteRender/MotionIntReach.lean` prove that the accounting of PauseTransitions ([[ref:sec-pausetransitions]], [[ref:transition.outro.wait]]) holds on every state that the machine of [[ref:sec-annex-d-render-motion-units]] reaches, not only after single operations under hypotheses. `SvelteRender/MotionIntTree.lean` proves which units are in the tree of such a state, that is, which DOM nodes are in the document: a unit stays while its removal is pending, and a finished unit leaves at the step at which it finishes, or with its outro group. `SvelteRender/AxiomsMotionInt.lean` holds the axiom audit of every theorem of the three files.
+
+### The invariant {#sec-annex-d-render-motion-int-invariant}
+
+`Reach C S` holds for the state after `mount` (and `hydrate`) and for the states that any sequence of `flush`, `frame` and `resolve` reaches from it. A removal is live (`liveb`) when it has not been cancelled; `remL` is its counter, read as 0 once `done` has been called. `TInv S` is `Inv S (ownL S.tree)`, where `ownL` lists the managers of the tree, each with its owner: the removal of the nearest enclosing unit that is being removed ([[ref:sec-transition-scopes]]). Every manager of the tree is in the accounting, and no other manager is. `Inv` has a structural part (`Good` of [[ref:sec-annex-d-render-motion-units-theorems]]; the counterpart of a run was created before it and reports to no removal or is inactive, [[ref:sec-runtransition]]; an animation run has no manager, [[ref:sec-applyanimation]]; an [[OutroRun]] is a run) and, while the boundary has not failed, the accounting `Acc`:
+
+- every live removal has `remL = cnt`: a pending removal counts its outstanding outros, and a completed one has none;
+- the [[OutroRun]] of a manager that is outstanding for a live removal `q` belongs to a manager whose owner is `q`;
+- a manager has one place, and managers exist.
+
+`Dead S` says that once the boundary has failed no removal is live ([[ref:transition.fn.error]]). `Shape C S` says that, while the boundary has not failed, the tree has the shape of the template (`ConfL`, [[ref:sec-instantiatefragment]]): an element node for each element, a slot for each block, the content of each unit shaped as the content of its block, and exactly one element in a unit of a `<svelte:element>` ([[ref:sec-createsvelteelement]]).
+
+`reach_all`: `Reach C S → (TInv S ∧ Dead S) ∧ Shape C S`, with `reach_inv` and `reach_shape` as its parts. The proof shows that every operation of the machine keeps the invariant, with the managers of the content it works on in a context `E`:
+
+- PauseTransitions (`inv_pauseUnit`): the managers of the unit, whose owner was none, get the new removal as owner, and its counter is the number of entries of TransitionsOf whose TransitionOut leaves an outstanding outro (`OStep.fold`);
+- ResumeTransitions (`inv_resumeUnit`) cancels the removal, so the owners go back to none, and TransitionIn of TransitionsOf (`inv_intros`) aborts or deactivates only [[OutroRun]] of managers owned by no live removal;
+- destruction (`inv_destroyL`, [[ref:sec-destroyeffect]], [[ref:sec-stoptransitions]]) of content whose owner has no outstanding outro: StopTransitions aborts the runs of its managers, which then leave the accounting;
+- the sweep (`inv_sweepL`, `tinv_sweep`, [[ref:sec-outros]]) destroys only finished units, whose removal has no outstanding outro;
+- StartRun and FinishRun of a due run (`tinv_start`, `tinv_finish`, `tinv_settle`, [[ref:sec-startrun]], [[ref:sec-finishrun]]): the closure is called only on a pending removal with a positive counter, which the invariant gives;
+- instantiation with its intros (`inst_facts`, `inv_create`, `conf_instL`, [[ref:sec-instantiatefragment]], [[ref:sec-maybescheduleintro]]) adds managers without runs and without owner, in the shape of the template;
+- UpdateBranchSlot (`inv_slotUpd`, [[ref:sec-updatebranchslot]]), the update of a keyed each block with outro groups and AnimateEachUpdate (`inv_eachUpd`, `inv_applyAnimation`, [[ref:sec-createeachblock]], [[ref:sec-animateeachupdate]]), the update of a `<svelte:element>` (`inv_updDyn`, which uses the shape: the one element of the unit is updated, so no manager is dropped) and its replacement with another tag (`inv_destroyOn`), the update of content in document order (`inv_updL`, which also keeps `ConfL`), the failure of the boundary (`tinv_failCheck`), `later` content (`inv_resolveL`, [[ref:transition.intro.async]]), and the steps `flush`, `frame`, `resolve` and `mount` (`tinv_flush`, `tinv_frame`, `tinv_resolve`, `tinv_mount`, `shape_flush`, `shape_frame`, `shape_resolve`, `shape_mount`).
+
+### The units of the tree {#sec-annex-d-render-motion-int-tree}
+
+`remsL` lists the removals of the units of the tree that are being removed, and `blocksL` lists the blocks of the tree at any depth, each as the list of its units. `TRI S` says that the removals of the tree are distinct and live, and that every pending removal is one of them. `Swept S S.tree` says that no unit of the tree is one that the sweep destroys (`removable` is false for it in its block).
+
+- `reach_tri`: `Reach C S → TRI S`. PauseTransitions adds its new removal to the tree, ResumeTransitions and destruction take removals out of the tree and cancel or keep them, the closure of PauseTransitions only completes removals (`Dec`), and the sweep destroys only finished units (`ri_*`, `tri_*`).
+- `reach_swept`: `Reach C S → Swept S S.tree`. The sweep that ends every step keeps exactly the units that are not to be destroyed when it starts, with their state and group, and leaves no unit that it would destroy (`sweepU_spec`, `swept_sweepL`): the units of a block are swept against the state at the start of the block, which the destruction of other units does not change because the removals are distinct (`kids_disjoint`, `sweepL_frame`).
+
+The theorems on reachable states:
+
+- `reach_pending_in_tree`: the unit of every pending removal is in a block of the tree, in the state of being removed by it, and is not finished ([[ref:transition.outro.wait]]).
+- `reach_outro_in_tree`: the unit of a removal that is not cancelled and that has an outstanding outro (active, not aborted, not finished) is in the tree. With `reach_outro_pending`, this is the "stays in the document until every outro started for it has finished" of [[ref:transition.outro.wait]] for the units of the machine.
+- `reach_branch_gone`: a unit of the tree that is not in an outro group (a branch of an if block, of a key block or of a `<svelte:element>`) has not finished its removal ([[ref:sec-updatebranchslot]] step 4.b, [[ref:sec-outros]]). With `reach_finishRun_closure`, which says that `done` is called exactly at the FinishRun of the last outstanding outro, the unit is in the tree before that FinishRun and is not after the step that performs it.
+- `reach_item_waits`: an item of the tree whose removal has finished is in an outro group with an item in the same block whose removal has not finished ([[ref:transition.outro.each-group]]). So the items of a group leave together, at the step in which the last of them finishes, and a group does not wait for another group.
+- `reach_tree_live`: the removals of the tree are distinct and none is cancelled ([[ref:sec-resumetransitions]]).
+
+### Theorems on the counters {#sec-annex-d-render-motion-int-theorems}
+
+Each theorem is stated for a state of the invariant (`inv_…`), which also covers the intermediate states at which `settle` starts or finishes a run and sweeps, and for the reachable states (`reach_…`):
+
+- `inv_counts`, `reach_counts`: while the boundary has not failed, every pending removal has `rem = cnt` ([[ref:sec-pausetransitions]], [[ref:transition.outro.wait]]). This is `pauseUnit_counts` as an invariant.
+- `inv_done_quiet`, `reach_done_quiet`: a removal whose `done` was called and that was not cancelled has no outstanding outro.
+- `reach_failed`: after a failure of the boundary every removal is cancelled ([[ref:transition.fn.error]]). The boundary fails only in TransitionIn or TransitionOut, inside a step whose `failCheck` cancels every removal; the content of the theorem is that no later step makes a cancelled removal live again. It is a small invariant.
+- `inv_outro_pending`, `reach_outro_pending`: the removal that an outstanding outro reports to, unless cancelled, is pending with a positive counter.
+- `inv_finishRun_closure`, `reach_finishRun_closure`: when an outstanding outro of a removal that is not cancelled finishes, `done` is called exactly when it was the last one, and otherwise the counter still equals the outstanding outros ([[ref:sec-finishrun]], [[ref:sec-transitionout]]). This is `finishRun_closure` without its hypotheses `Good`, `pendb` and `rem = cnt`.
+- `inv_sweepU_group` is a lemma about one call of `sweepU` on an arbitrary list of units; the property of the tree is `reach_swept` and `reach_item_waits`.
+
+### Generated tests {#sec-annex-d-render-motion-int-tests}
+
+`node tools/gen-lean-render-motion-int-tests.js` (`--seed`, default 1, `--count`, default 20, `--model`, `--out`, `--check`) writes 50 tests into `tests/suite/90-formal-render-motion-int/`. They have the template, the model command (`svelte-model motion-units`) and the observations of [[ref:sec-annex-d-render-motion-units-tests]] (the elements in the document, the inert ones, those with transition styles and the fixed items after each step, and the log of each element), with a frame every 20 ms while removals are pending, so that the frame at which an element leaves the document is observed. The scenarios aim at the theorems above:
+
+- 20 `wait`: an `#if`, `#key` or one-item keyed `#each` unit with several elements, some with outros of different durations, some with `in:` only and some without transitions, is removed, and sometimes selected again and removed again (`reach_outro_in_tree`, `reach_branch_gone`, [[ref:transition.outro.wait]]).
+- 20 `group`: items of a keyed each block added at different times are removed by two updates, so that some items reverse an intro and others play a full outro; sometimes an item is selected again (`reach_item_waits`, [[ref:transition.outro.each-group]], [[ref:transition.outro.each-group-resume]]).
+- 10 `nest`: an item of a keyed each block inside an element of an `#if` branch is removed, then the branch is removed while the item is in its outro, and sometimes selected again (`reach_pending_in_tree`, [[ref:transition.outro.local]], [[ref:transition.outro.global]]).
+
+A test cites the requirements that the model's run of it exercises, computed as in [[ref:sec-annex-d-render-motion-units-tests]]. With the default options, all 50 tests pass against the reference implementation; seeds 2, 3 and 4 with 30 scenarios per family (75 tests each) also pass. `node tools/check-lean-tests.js --only render-motion-int` checks that the suite is up to date.
+
+### Simplifications {#sec-annex-d-render-motion-int-simplifications}
+
+- **The tree is the document.** The theorems are about the units of the tree of the machine; that a unit is in the tree exactly when its DOM nodes are in the document is the observation `present` of the executable, which the generated tests compare with the reference implementation, and is not a theorem.
+- **States, not steps.** The theorems describe each reachable state. That a unit leaves at the step in which its last outro finishes follows from two facts about states (before that step its removal is pending and the unit is in the tree; after it the removal is finished and the unit is not), not from a theorem about the step itself.
+- **TransitionsOf** may list a manager twice; the counter is the length of the list, as in [[ref:sec-annex-d-render-motion-units-theorems]].
+- The model of the machine is the one of [[ref:sec-annex-d-render-motion-units-simplifications]]; nothing is added. Its update of a `<svelte:element>` unit keeps only the first node of the unit's content; `reach_shape` shows that on reachable states that content is exactly one element, so nothing is dropped.
+
+### Not proved {#sec-annex-d-render-motion-int-not-proved}
+
+- **Connection to the `#if` machine and to `update`.** No simulation theorem relates the units machine to the `#if` machine of [[ref:sec-annex-d-render-motion]] or to `render`, `mount` and `update` of [[ref:sec-annex-d-render-theorems]]; the theorems above are about the units machine alone.
+- **Resumption of an item.** That an item selected again leaves its outro group ([[ref:transition.outro.each-group-resume]]: a resumed unit has no group, so the rest of its group can be removed without it) is in the machine and the generated tests, but no theorem states it.
+- **Single features.** Deferred configurations, errors of transition functions, lazy function references and parameters, the teardown view of outros, AnimateEachUpdate, `experimental.async` content and nested calls of `mount` are steps that keep the invariant, but no theorem states their own observable behaviour (which configuration is called and when, which value a teardown reads, which items move and from which row, the value of IntrosEnabled).
+- **Liveness.** That an outstanding outro eventually finishes (its run is due at a finite time and `frame` reaches it) is not proved; the theorems say what holds while it is outstanding and once it has finished.

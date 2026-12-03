@@ -37,12 +37,22 @@ import SvelteStyle.ExtCounter
 import SvelteStyle.ExtZeroAnalysis
 import SvelteStyle.ExtZeroSiblings
 import SvelteStyle.AxiomsExt
+import SvelteStyle.IntegAnalysis
+import SvelteStyle.IntegRender
+import SvelteStyle.IntegSiblings
+import SvelteStyle.IntegPrune
+import SvelteStyle.IntegTwice
+import SvelteStyle.IntegExamples
+import SvelteStyle.IntegCommand
+import SvelteStyle.AxiomsInteg
+import SvelteStyle.IntegNamed
+import SvelteStyle.IntegExec
 
 namespace SvelteStyle
 
 /-- The subcommands of `svelte-model` that this library provides (sec-annex-d-core-executable):
-    `css` (sec-css-selector-analysis, sec-scoped-styles) and `css-full` (sec-style-early-errors-list,
-    sec-prunestylesheet). -/
-def commands : List SvelteCore.Command := [cssCommand, cssFullCommand]
+    `css` (sec-css-selector-analysis, sec-scoped-styles), `css-full` (sec-style-early-errors-list,
+    sec-prunestylesheet) and `css-int` (sec-possibleelementsiblings, sec-prunestylesheet). -/
+def commands : List SvelteCore.Command := [cssCommand, cssFullCommand, Integ.cssIntCommand]
 
 end SvelteStyle

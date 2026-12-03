@@ -1,0 +1,1 @@
+{#each [1] as y}a{:else}b{:elsewhere}{/each}
