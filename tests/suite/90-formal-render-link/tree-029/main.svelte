@@ -1,0 +1,17 @@
+<script>
+	import { setContext } from 'svelte';
+	import { st } from './state.svelte.js';
+	import Root from './C0.svelte';
+
+	Object.assign(st, {"show":true,"s1":0,"s2":2,"s3":1,"s4":null,"s0":1,"s7":0,"s8":1,"s6":null,"s10":null,"s9":1,"s5":0});
+	setContext('a', 99);
+</script>
+
+<button id="b1" onclick={() => {
+	st.s6 = 1;
+}}>1</button>
+<button id="b2" onclick={() => {
+	st.s0 = null;
+}}>2</button>
+<button id="bend" onclick={() => (st.show = false)}>end</button>
+<div>{#if st.show}<Root />{/if}</div>

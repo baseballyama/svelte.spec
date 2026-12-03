@@ -45,6 +45,11 @@ import SvelteStdlib.AxiomsExt
 import SvelteStdlib.ELIntURL
 import SvelteStdlib.ELIntReadonly
 import SvelteStdlib.AxiomsELInt
+import SvelteStdlib.R20URL
+import SvelteStdlib.R20Iter
+import SvelteStdlib.R20Readonly
+import SvelteStdlib.R20Command
+import SvelteStdlib.AxiomsR20
 
 /-!
   Annex D: the library SvelteStdlib of the Lean models of the language, for the standard library
@@ -76,6 +81,6 @@ def commands : List SvelteCore.Command :=
    { name := "spring", summary := "exact values of current after the frames of a Spring, and the frame at which it settles",
      run := Cmd.springCmd },
    { name := "stdlib-full", summary := "the models of SvelteStdlib/Full*.lean: tweens, easing, interpolation, springs, store callbacks, toStore, on, fromAction and svelte/reactivity/window",
-     run := FullCmd.fullCmd }] ++ [ExtCmd.stdlibExt]
+     run := FullCmd.fullCmd }] ++ [ExtCmd.stdlibExt] ++ [R20Cmd.stdlibR20]
 
 end SvelteStdlib

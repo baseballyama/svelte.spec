@@ -47,12 +47,22 @@ import SvelteStyle.IntegCommand
 import SvelteStyle.AxiomsInteg
 import SvelteStyle.IntegNamed
 import SvelteStyle.IntegExec
+import SvelteStyle.R17Named
+import SvelteStyle.R17NamedPrune
+import SvelteStyle.R17NamedExamples
+import SvelteStyle.R17NamedCommand
+import SvelteStyle.R17Global
+import SvelteStyle.R17GlobalExamples
+import SvelteStyle.R17NamedExec
+import SvelteStyle.AxiomsR17
 
 namespace SvelteStyle
 
 /-- The subcommands of `svelte-model` that this library provides (sec-annex-d-core-executable):
     `css` (sec-css-selector-analysis, sec-scoped-styles), `css-full` (sec-style-early-errors-list,
-    sec-prunestylesheet) and `css-int` (sec-possibleelementsiblings, sec-prunestylesheet). -/
-def commands : List SvelteCore.Command := [cssCommand, cssFullCommand, Integ.cssIntCommand]
+    sec-prunestylesheet), `css-int` (sec-possibleelementsiblings, sec-prunestylesheet) and `css-named`
+    (sec-possibleelementsiblings, legacy.slot.named). -/
+def commands : List SvelteCore.Command := [cssCommand, cssFullCommand, Integ.cssIntCommand,
+  Integ.cssNamedCommand]
 
 end SvelteStyle

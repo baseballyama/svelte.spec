@@ -34,6 +34,10 @@ import SvelteElements.CEIntCommand
 import SvelteElements.CEIntExtend
 import SvelteElements.AxiomsCEInt
 import SvelteElements.AxiomsRendererInt
+import SvelteElements.R19Once
+import SvelteElements.R19Command
+import SvelteElements.AxiomsR19
+import SvelteElements.AxiomsRendererMount
 
 namespace SvelteElements
 
@@ -41,6 +45,6 @@ namespace SvelteElements
     `elements` (sec-annex-d-elements-executable), `elements-full`
     (sec-annex-d-elements-full-executable), `elements-ext` (sec-annex-d-elements-ext) and
     `elements-ce-int` (sec-annex-d-elements-ce-int). -/
-def commands : List SvelteCore.Command := [Cmd.elements, Full.Cmd.elementsFull] ++ [Ext.Cmd.elementsExt] ++ [CEInt.Cmd.elementsCeInt]
+def commands : List SvelteCore.Command := [Cmd.elements, Full.Cmd.elementsFull] ++ [Ext.Cmd.elementsExt] ++ [CEInt.Cmd.elementsCeInt] ++ [R19.Cmd.elementsR19]
 
 end SvelteElements

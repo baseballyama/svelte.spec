@@ -62,6 +62,34 @@ import SvelteRender.MotionIntBal
 import SvelteRender.MotionIntReach
 import SvelteRender.MotionIntTree
 import SvelteRender.AxiomsMotionInt
+import SvelteRender.RowsOptions
+import SvelteRender.AxiomsRowsOptions
+import SvelteRender.RowsOptionsLower
+import SvelteRender.RowsOptionsExamples
+import SvelteRender.MotionLive
+import SvelteRender.MotionLiveInv
+import SvelteRender.MotionLiveTree
+import SvelteRender.MotionLiveReach
+import SvelteRender.AxiomsMotionLive
+import SvelteRender.LinkMachine
+import SvelteRender.LinkMachineRun
+import SvelteRender.LinkMachineFlush
+import SvelteRender.LinkMachineMount
+import SvelteRender.LinkMachineMain
+import SvelteRender.LinkRender
+import SvelteRender.LinkHead
+import SvelteRender.LinkStyle
+import SvelteRender.AxiomsLink
+import SvelteRender.LinkCommand
+import SvelteRender.Rows1112Frame
+import SvelteRender.Rows1112Bind
+import SvelteRender.Rows1112ReadOnly
+import SvelteRender.Rows1112Roots
+import SvelteRender.Rows1112Imm
+import SvelteRender.Rows1112Comp
+import SvelteRender.Rows1112CompScope
+import SvelteRender.AxiomsRows1112
+import SvelteRender.LinkDestroy
 
 namespace SvelteRender
 
@@ -74,6 +102,7 @@ def commands : List SvelteCore.Command := [Cmd.renderCommand] ++ [Motion.Cmd.mot
   [BindEventsExt.Cmd.bindEventsExtCommand] ++
   [Integ.Cmd.integrationCommand] ++
   [Unify.Cmd.unifyCommand] ++
-  [BindEventsInt.Cmd.bindEventsIntCommand]
+  [BindEventsInt.Cmd.bindEventsIntCommand] ++
+  [Link.Cmd.linkCommand]
 
 end SvelteRender

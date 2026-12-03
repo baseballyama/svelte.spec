@@ -41,7 +41,7 @@ Because step 5 serializes the value when `hydratable` is called, a value that is
 
 ### Serialize ( value ) {#sec-hydratable-serialize}
 
-**Serializable values** are those that the `uneval` function of the [`devalue`](https://github.com/sveltejs/devalue) library serializes (primitives including `undefined`, `-0`, `NaN`, `Infinity` and BigInts, arrays, plain objects, `Map`, `Set`, `Date`, `RegExp`, `URL`, typed arrays, and cyclic or repeated references among them), and promises, at any depth, whose fulfillment value is serializable. Functions, symbols and instances of other classes are not serializable.
+**Serializable values** are those that the `uneval` function of the [`devalue`](https://github.com/sveltejs/devalue) library serializes (primitives including `undefined`, `-0`, `NaN`, `Infinity` and BigInts, arrays, plain objects, `Map`, `Set`, `Date`, `RegExp`, `URL`, `URLSearchParams`, `ArrayBuffer`, typed arrays, objects that wrap a primitive value (such as `new Number(1)`), and cyclic or repeated references among them), and promises, at any depth, whose fulfillment value is serializable. Functions, symbols, objects with an own `__proto__` key or with symbol keys, and instances of other classes are not serializable.
 
 ```algorithm
 Serialize(value)
@@ -49,7 +49,7 @@ Serialize(value)
 2. Return a serialization of value: a representation from which a value equal to value can be reconstructed, in which each promise that value contains is represented by the serialization of its fulfillment value once the promise is fulfilled.
 ```
 
-Two values **serialize identically** when their serializations, after every promise that they contain has been fulfilled, are equal. Equal serializations reconstruct equal values: the same primitive values (with `-0`, `NaN` and BigInts preserved), the same keys and entries, the same prototypes among the supported classes, and the same structure of repeated and cyclic references.
+Two values **serialize identically** when their serializations, after every promise that they contain has been fulfilled, are equal. Equal serializations reconstruct equal values: the same primitive values (with `-0`, `NaN` and BigInts preserved), the same keys of plain objects and the same elements and entries of arrays, `Map` and `Set` objects, the same prototypes among the supported classes, and the same structure of repeated and cyclic references. Own properties of an array, a `Map`, a `Set` or a `Date` other than its elements, entries or time value are not part of the serialization: `Object.assign([1], { foo: 2 })` is reconstructed as `[1]`.
 
 ### SerializeHydratables ( render ) {#sec-serializehydratables}
 
@@ -69,7 +69,7 @@ SerializeHydratables(render)
 - [[req:api.hydratable.server.context]] Calling `hydratable` when the call has no current render, including during a synchronous render, outside any render, and from a function created during a render but called from code that is not part of any render, MUST throw a runtime error with code `server_context_required`.
 - [[req:api.hydratable.server.async-context]] Calling `hydratable` after an `await` in an instance script, or in a component rendered after asynchronous work, MUST add the entry to the hydratable table of the render that is being performed.
 - [[req:api.hydratable.server.isolation]] Concurrent asynchronous renders MUST have independent hydratable tables: a call of `hydratable` in one render never returns, compares with or transfers a value of another render.
-- [[req:api.hydratable.server.script]] When the hydratable table of a render is not empty, the `head` of the server output MUST start with one `script` element that transfers the entries to the client as specified by SerializeHydratables; when it is empty, no such element is added.
+- [[req:api.hydratable.server.script]] When the hydratable table of a render is not empty, the `head` of the server output MUST start, after inter-element white space, with one `script` element that transfers the entries to the client as specified by SerializeHydratables; when it is empty, no such element is added.
 - [[req:api.hydratable.server.promise]] The render MUST wait for every promise contained in a hydratable value, and the transferred value MUST contain, at the place of each promise, a promise fulfilled with the reconstruction of its fulfillment value.
 - [[req:api.hydratable.server.rejected]] When a promise contained in a hydratable value is rejected, the render MUST fail with a runtime error with code `hydratable_serialization_failed`.
 - [[req:api.hydratable.server.unserializable]] When the value returned by *fn* is not serializable, ignoring the fulfillment values of the promises that it contains, the call of `hydratable` MUST throw; the exception propagates to the caller like any other exception of the component, and the value is not added to the table.

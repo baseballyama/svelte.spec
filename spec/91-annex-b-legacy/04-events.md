@@ -116,6 +116,8 @@ createEventDispatcher()
    f. Return true if event.defaultPrevented is false, and false otherwise.
 ```
 
+The this value with which step 3.e calls the listeners, and with which `bubble` of [[ref:legacy.api.create-bubbler]] calls them, is the exports object of the instance once its initialization has finished, when the component has instance exports. During the initialization, and for a component without instance exports, it is implementation-defined ([[ref:sec-annex-e-legacy]]): the reference implementation passes null, where step 3.e gives undefined and, after the initialization, an object without properties.
+
 - [[req:legacy.dispatcher.dispatch]] Calling a dispatcher MUST call each component event listener of the instance for the given type, in order, with a `CustomEvent` whose `type` is the type and whose `detail` is the given detail; by default the event does not bubble and is not cancelable.
 - [[req:legacy.dispatcher.result]] A dispatcher MUST return false if the event is cancelable (`{ cancelable: true }`) and a listener called `preventDefault()`, and true otherwise, including when there is no listener.
 - [[req:legacy.dispatcher.options]] The options argument of a dispatcher MUST be read only when the event type has listeners, as in step 3c: `null` options then throw a TypeError before any listener is called, and options that are not objects but not `null` or `undefined` (for example a number) give an event that does not bubble and is not cancelable.

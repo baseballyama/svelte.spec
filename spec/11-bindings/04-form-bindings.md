@@ -42,9 +42,9 @@ BindValue(input, accessors)
 6. Return unused.
 ```
 
-Setting the value property converts the value to a String (DOM). The value is written as a property: the `value` content attribute is not set.
+Setting the value property converts the value to a String (DOM), and the element then applies its [value sanitization algorithm](https://html.spec.whatwg.org/multipage/input.html#value-sanitization-algorithm) (HTML): for a text input it removes line breaks (`"a\nb"` becomes `"ab"`), and for a number input a String that is not a valid floating-point number becomes the empty String. The bound value itself is not changed. The value is written as a property: the `value` content attribute is not set.
 
-- [[req:bind.value.initial]] When the binding is set up, the value property of the input MUST be set to the bound value, or to the empty String if the bound value is `undefined` or `null`; such a nullish value is not changed when the input is empty.
+- [[req:bind.value.initial]] When the binding is set up, the value property of the input MUST be set to the bound value (so that it holds that value converted to a String and sanitized, as described above), or to the empty String if the bound value is `undefined` or `null`; such a nullish value is not changed when the input is empty.
 - [[req:bind.value.property]] `bind:value` MUST write the value property and MUST NOT set the `value` content attribute of the element on the client.
 - [[req:bind.value.input-event]] After an `input` event on the element, the binding MUST assign the value property of the element (a String).
 - [[req:bind.value.number]] For a number-like input, the binding MUST assign ToNumber of the value property, or null if the value property is the empty String.

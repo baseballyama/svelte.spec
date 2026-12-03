@@ -54,6 +54,8 @@ The listeners are removed when the component instance is destroyed.
 
 - [[req:svelte-document.bind-this]] `bind:this` on `svelte:document` MUST set its bound expression to the `document` object.
 - [[req:svelte-document.bind.active-element]] `bind:activeElement` MUST set the bound expression to `document.activeElement` when the element is instantiated, and again when focus moves (after a `focusin` event, and after a `focusout` event whose `relatedTarget` is null, so that removing focus updates the value to `document.activeElement`, typically the `body` element).
+
+> NOTE: When the focused element is removed from the document, HTML's focusing steps run the focus fixup, which fires neither `blur` nor `focusout`, so the bound value keeps the removed element until focus moves again.
 - [[req:svelte-document.bind.fullscreen-element]] `bind:fullscreenElement` MUST set the bound expression to `document.fullscreenElement` when the element is instantiated and after every `fullscreenchange` event on `document`.
 - [[req:svelte-document.bind.pointer-lock-element]] `bind:pointerLockElement` MUST set the bound expression to `document.pointerLockElement` when the element is instantiated and after every `pointerlockchange` event on `document`.
 - [[req:svelte-document.bind.visibility-state]] `bind:visibilityState` MUST set the bound expression to `document.visibilityState` when the element is instantiated and after every `visibilitychange` event on `document`.

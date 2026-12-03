@@ -19,6 +19,7 @@ import SvelteSSR.FullExe
 import SvelteSSR.AxiomsFull
 import SvelteSSR.AxiomsSsrExt
 import SvelteSSR.AxiomsSsrInt
+import SvelteSSR.AxiomsHydSer
 
 namespace SvelteSSR
 

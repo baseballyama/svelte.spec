@@ -320,3 +320,36 @@ theorem cyc_exceeds (limit : Nat) (st : LState Bool Nat) (h : CycInv st) :
 - **Registrations.** The callbacks a script registers depend on nothing but the prop (`reg n` is the same for every instance with prop `n`; the command uses one list for every prop); callbacks registered in blocks are not generated. The outcome of a callback (`out`) depends only on its prop and identifier; the tests never throw from a callback.
 - **Client.** The client side of `svelte:self` is `renderSelf` of [[ref:sec-annex-d-legacy-full]]; hydration of the server HTML is not modelled.
 - **Not done in this area.** Slot props and `let:`, blocks between legacy instances, flushes whose callbacks keep invalidating each other beyond the two-callback cycle ([[ref:sec-annex-d-legacy-ext]]), the `this` value of `$on` listeners, `run` on the client, `asClassComponent` and its `render`, `passive` and `nonpassive`, and the server build of `svelte/legacy` (the stubs of [[ref:legacy.api.server-stubs]] and the server `run` of [[ref:legacy.api.run]]) are still not modelled.
+
+## The this value of component event listeners {#sec-annex-d-legacy-rb}
+
+`SvelteLegacy/RBThis.lean` models the listener maps of a chain of legacy instances connected by `on:` directives and the root listener map that `I.$on` of `createClassComponent` and the `$on` of the object returned by `mount` change at run time, with DispatchComponentEvent ([[ref:sec-dispatchcomponentevent]]), the dispatcher of createEventDispatcher ([[ref:sec-createeventdispatcher]] step 3.e), forwarding directives on component elements (step 1 of [[ref:sec-on-directive]] for components and of OnDirectiveHandler), handler directives, and the wrapper of `$on` (step 5.c of [[ref:sec-createclasscomponent]]). The this value of a dispatching instance is a parameter `ex`, instantiated by `specEx` (this document: undefined during initialization, then the exports object) and `refEx` (the reference implementation). `SvelteLegacy/RBCommand.lean` is the subcommand `legacy-rb`, and `SvelteLegacy/AxiomsRB.lean` has a `#guard_msgs` for each of the 7 theorems.
+
+### Theorems {#sec-annex-d-legacy-rb-theorems}
+
+- **This values along forwarding** ([[ref:legacy.dispatcher.dispatch]], [[ref:legacy.on.forward-component]], [[ref:legacy.api.v4.on]]). For every chain whose directives are forwarding or handler directives, every root listener map and every dispatch from any instance `d`, every function is called with the this value of `d`, whatever the number of forwarding directives between them, except the functions added with `I.$on`, which are called with `I`:
+
+  ```lean
+  theorem fire_this (ch : Chain) (hok : DirsOK ch) (ex : Nat → Bool → TV) (hx : ∀ k i, ex k i ≠ .inst)
+      (root : List (String × Ent)) (d : Nat) (init : Bool) (type : String) :
+      ∀ c ∈ fire ch ex root d init type,
+        (c.2 = ex d init) ∨ (c.2 = .inst ∧ (type, Ent.wrap c.1) ∈ root)
+  ```
+
+  `fire_indep`: the calls depend only on `ex d init`, not on the this values of the forwarding instances.
+- **`$on` over programs** ([[ref:legacy.api.v4.on]], [[ref:legacy.api.v4.mount-on]]). `on_off_this`: for every program of `I.$on`, removers, `$on` of the object returned by `mount` and dispatches, every call is made with the this value of a dispatching instance or with `I`, and a call with `I` is of a function that `I.$on` added (before in the program or in the initial map). `on_off_restore`: the remover restores the listener map.
+- **Reference and specification** (`ref_spec_agree`): `refEx` and `specEx` agree exactly after the initialization of an instance whose component has exports.
+
+### The executable and the tests {#sec-annex-d-legacy-rb-tests}
+
+`svelte-model legacy-rb` runs `RBThis.run` with `specEx` after initialization. `node tools/gen-lean-legacy-rb-tests.js` writes `this-NNN` into `tests/suite/90-formal-legacy-rb/` (seed 1, 10 tests, client only): a chain of one to three legacy components below a root created with `createClassComponent`, each with an instance export `id` and its dispatcher registered in a shared module, forwarding and handler directives in random order, and a program of `I.$on`, removers and dispatches; the listeners log their number and `this` (`inst`, or the `id` of the exports object). The tests stay where `refEx` and `specEx` agree. All 10 pass against `svelte` 5.59.2, and so do seeds 2 to 5 with `--count 15` (60 tests). It is registered in `tools/check-lean-tests.js` as `legacy-rb`.
+
+### Findings {#sec-annex-d-legacy-rb-findings}
+
+**Disagreement: the this value of a dispatch during initialization and of an instance without exports.** InstantiateComponent ([[ref:sec-instantiatecomponent]] steps 2 and 4.d) sets [[Exports]] to undefined and, after initialization, to a new ordinary object, also when the component has no exports, and step 3.e of [[ref:sec-createeventdispatcher]] passes [[Exports]] as the this value. The reference implementation (`svelte` 5.59.2) calls the listeners with `component_context.x`, which is null until `pop(component)` stores the exports, and `pop` stores them only when the compiled component passes an object (a component with exports or accessors). A legacy child that calls its dispatcher in its script, and another without exports that dispatches on a click, with a parent `<Child on:init={h} on:x={h} />` whose `h` logs `this`, logs `init null` and `x null`, where this document requires undefined and an object without properties; with an export `f`, the listener receives an object with the key `f`, as required. `ref_spec_agree` states where the two agree; the generated tests stay there. After this finding, [[ref:sec-createeventdispatcher]] leaves the this value implementation-defined in the cases where they disagree ([[ref:sec-annex-e-legacy]]), so both `specEx` and `refEx` are allowed.
+
+### Not proved, and simplifications {#sec-annex-d-legacy-rb-not-proved}
+
+- The listener maps of the non-root instances are fixed by the directives (no `{#if}` around a component element, no spread of `$$events`), and the root is the only instance whose map changes at run time. `createBubbler` (whose `bubble` passes [[Exports]] too, [[ref:legacy.api.create-bubbler]]) and the `events` option of `mount` are not separate cases: they are a dispatch with `ex` and a raw function of the root.
+- The events, their `defaultPrevented` and the `once` modifier on component elements are those of [[ref:sec-annex-d-legacy]]; here only the functions called and their this values are modelled.
+- **Still not modelled** in Annex B: `run` (client and server), `asClassComponent` and its `render`, `passive` and `nonpassive`, the server build of `svelte/legacy`, the server lifecycle beyond [[ref:sec-annex-d-legacy-el-int]] (that only `onDestroy` runs is still the definition `odOf`), hydration markers, `svelte:head`, styles and async rendering of `svelte:self`, slot props and `let:`, blocks between legacy instances, and cycles of more than two callbacks.

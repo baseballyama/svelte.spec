@@ -634,3 +634,105 @@ All 18 tests pass against `svelte` 5.59.2 (client, server and hydrate modes).
 - **`render`.** The core language has no `hydratable` call, so the table is given to `coreComponent`; the encoding of values (`Ser`) stays a parameter. `coreComponent` starts no async work and registers no `onDestroy` callback. The `head` String is not parsed.
 - **Custom element data.** `ceHydrate` runs on an attribute list and is not connected to `hydrate`, which treats a custom element as an ordinary element. The upgrade of the element, the SetterNames cache across elements ([[ref:sec-setternames]]) and spreads are not modelled.
 - **Not done:** later updates beyond attributes and `{@html}` (a model of DOM operations); hydration with the specification markers for the new theorems; the client's async work while hydration runs; custom element data inside `hydrate`.
+
+## Hydratable values: a model of the encoding and the table of a render {#sec-annex-d-ssr-hydser}
+
+[[ref:sec-annex-d-ssr-full-hydratable]] keeps the encoding of hydratable values as a parameter `Ser` with the laws `Ser.Lawful`. `SvelteSSR/HydSerText.lean`, `SvelteSSR/HydSer.lean` and `SvelteSSR/HydSerProps.lean` give it a concrete model, `hser`, and prove its laws, so that the theorems of [[ref:sec-annex-d-ssr-full-hydratable]] that assume `Ser.Lawful` (`transfer`, `script_parse` and the theorems built on them) hold for it without that assumption. (`core_render_hydratables` of [[ref:sec-annex-d-ssr-int-root]] does not assume `Ser.Lawful`, so `hser` adds nothing to it.) `SvelteSSR/HydTable.lean` runs `hydratableSrv` over a given list of calls of a render, and `SvelteSSR/HydTableSer.lean` instantiates that run with `hser`. `SvelteSSR/AxiomsHydSer.lean` has a `#guard_msgs` for each of their 84 theorems, all with the standard axioms only.
+
+- **Values** (`JV`, [[ref:sec-hydratable-serialize]]): `undefined`, `null`, Booleans, Numbers, BigInts, Strings, arrays, plain objects (keys in order), `Map`, `Set`, `Date`, `RegExp`, `URL`, and promises (whether settled before the content is produced, and with which fulfillment value or a rejection); symbols, functions and instances of other classes, which are not serializable. Numbers and BigInts are values of an oracle (`NumO`, `BigO`) with a text form and its reading back: `NumO.Lawful` is the law of ECMA-262 Number::toString and StringToNumber that reading the text of a Number gives the Number back (-0 excepted, whose text is `0`, Number::toString note 2, so `-0` is written apart). The law is satisfiable: the identity oracle on texts of the generator's front end satisfies it.
+- **Serialization** (`ser`, `SV`): what [[ref:sec-hydratable-serialize]] step 2 keeps: the structure and primitives, each promise by the serialization of its fulfillment value, or the absence of one. `ser` fails exactly on a value with a symbol, a function or an instance of another class outside the fulfillment values of promises (step 1). `deser` is the value that the client reconstructs: every promise is settled.
+- **Text** (`enc`, `run`): the entries as the text of a classic script, `[["key", expr], …]`, with `expr` an expression of a small grammar (`JE`): words, String literals escaped with `\"`, `\\`, `\n` and `\u` escapes for U+0000, U+000D and `<`, arrays and calls. `void 0`, `Number("…")`, `BigInt("…")`, `Object.fromEntries([…])`, `new Map([…])`, `new Set([…])`, `new Date(Number("…"))`, `new RegExp("…", "…")`, `new URL("…")`, `Promise.resolve(…)` and `Promise.reject()`. `run` reads the text back with a parser of that grammar (`readAll`) and reconstructs the entries. It stands for the execution of the text by ECMAScript. That the two agree is not proved; the test generator checks it on every value it draws ([[ref:sec-annex-d-ssr-hydser-tests]]).
+
+### Theorems {#sec-annex-d-ssr-hydser-theorems}
+
+The substantive results are the round trip of the text (`readAll_prE`), the laws of `hser` (`hser_lawful`), `deser_ser_plain`, `ser_eq_iff`, `rejFree_settled` and the theorems of the table below. `ser_none_iff` and `deser_ser` characterize `ser` and `deser` in terms (`bad`, `settled`) that are defined case by case in parallel with them, so they are close to restatements of the definitions and are not counted as invariants.
+
+- `readAll_prE`: the parser reads back every printed expression, and the printed text has no `<`, U+0000 or U+000D (`prE_safe`), so `escLt` leaves it unchanged (`escLt_id`).
+- `hser_lawful`: for lawful Number and BigInt oracles, `hser` satisfies `Ser.Lawful`, so the laws of [[ref:sec-annex-d-ssr-full-hydratable]] are theorems for it, not assumptions:
+
+  ```lean
+  theorem hser_lawful (hO : O.Lawful) (hB : BO.Lawful) : (hser O BO).Lawful
+  ```
+
+- `ser_none_iff` ([[ref:api.hydratable.server.unserializable]]): `ser v = none ↔ bad v = true`, where `bad` finds a symbol, a function or an instance of another class outside the promises.
+- `deser_ser`, `deser_ser_plain` ([[ref:sec-hydratable-serialize]] step 2): `ser v = some s → deser s = settled v`, the value with each promise settled with its fulfillment value; a value without promises is reconstructed equal (`deser s = v`).
+- `ser_same_time`, `ser_eq_iff` ([[ref:api.hydratable.server.clobbering]], [[ref:api.hydratable.server.clobbering-equal]]): values that differ only in when their promises settle serialize identically; two serializable values serialize identically exactly when their settled values are equal:
+
+  ```lean
+  theorem ser_eq_iff (v w : JV N B) (s s' : SV N B) (hv : ser v = some s) (hw : ser w = some s') :
+      s = s' ↔ settled v = settled w
+  ```
+
+- `transfer_hser`, `transfer_render_ok` ([[ref:api.hydratable.client.transferred]], [[ref:api.hydratable.server.promise]]): for any table that `hydratableSrv` can build (`TableOK`), the script element serialized, parsed and executed makes `hydratable` return, for a key of the table, the server's value with each promise settled, without calling `fn` and without a warning. When `serializeHydratables` succeeded, that value has no rejected promise:
+
+  ```lean
+  theorem transfer_render_ok (hO : O.Lawful) (hB : BO.Lawful) (dev : Bool) (nonce : Str) (hash : Bool)
+      (t : Table (JV N B) (SV N B)) (hok : TableOK (hser O BO) t) (hn : ∀ c ∈ nonce, c ≠ '\x00')
+      (el : DNode Unit) (hs : (serializeHydratables (L := Unit) (hser O BO) nonce hash t).2 = .ok (some el))
+      (key : String) (ent : Entry (JV N B) (SV N B)) (hf : Table.find t key = some ent)
+      (fn : Except E (JV N B)) :
+      hydratableCli (hser O BO) dev true
+          ((hser O BO).run (scriptOfParsed (parseHtml (serList [scriptElem (L := Unit) (hser O BO) nonce hash t]) :
+            List (DNode Unit)))) key fn = .ok (settled ent.value) false [] ∧
+        rejFree (settled ent.value) = true
+  ```
+
+### The table of a render {#sec-annex-d-ssr-hydser-table}
+
+A render's calls of `hydratable` are a list of keys with the outcome of `fn` (`Call`), in the order in which the render makes them. `srvRun` runs `hydratableSrv` over them from a table, and `cliRun` runs `hydratableCli` over a client's calls during hydration. The list is given: it is not produced by `sRender` or `Api.renderComponent`, because the core language has no `hydratable` call, so this is a model next to the render machine, not part of it ([[ref:sec-annex-d-ssr-hydser-not-proved]]). Over every list of calls, for any `Ser`:
+
+- `srvRun_tableOK`, `srvRun_length`: the table stays one that `hydratableSrv` builds, with one outcome per call.
+- `srvRun_entry`, `srvRun_keeps` ([[ref:api.hydratable.server.value]], [[ref:api.hydratable.server.same-key]]): the final table has, for the key of each call that returned a value `v`, an entry whose value is `v`, and entries are never replaced:
+
+  ```lean
+  theorem srvRun_entry : ∀ (t : Table V S) (cs : List (Call V E)) (i : Nat) (c : Call V E)
+      (v : V) (t' : Table V S) (cl : Bool),
+      cs[i]? = some c → (srvRun Z dev t cs).1[i]? = some (.ok v t' cl) →
+      ∃ e, Table.find (srvRun Z dev t cs).2 c.key = some e ∧ e.value = v
+  ```
+
+- `render_hydrate_calls` ([[ref:api.hydratable.client.transferred]]): a client that makes calls with the same keys, during hydration with the script of the server's final table, gets for each call that returned `v` on the server a value that serializes as `v`, without calling `fn`.
+- `render_hydrate_hser` (`HydTableSer.lean`; [[ref:api.hydratable.client.transferred]], [[ref:api.hydratable.server.promise]], [[ref:sec-serializehydratables]] step 5): the same with `hser`, through the HTML of the script element (written by `scriptElem`, serialized by `serList`, parsed by `parseHtml`, executed by `run`), and with the exact value: the client gets `settled v`. `hydratableSrv` compares serializations, so the theorem takes a decidable equality on `SV N B`; every instance agrees with `=`, and one exists (`Classical.decEq`):
+
+  ```lean
+  theorem render_hydrate_hser (hO : O.Lawful) (hB : BO.Lawful) (dev : Bool) (nonce : Str) (hash : Bool)
+      (hn : ∀ c ∈ nonce, c ≠ '\x00') (cs cs' : List (Call (JV N B) E))
+      (hkeys : cs'.map Call.key = cs.map Call.key) (i : Nat) (c : Call (JV N B) E) (v : JV N B)
+      (t' : Table (JV N B) (SV N B)) (cl : Bool) (hc : cs[i]? = some c)
+      (ho : (srvRun (hser O BO) dev [] cs).1[i]? = some (.ok v t' cl)) :
+      (cliRun (hser O BO) dev ((hser O BO).run (scriptOfParsed (parseHtml (serList
+          [scriptElem (L := Unit) (hser O BO) nonce hash (srvRun (hser O BO) dev [] cs).2]) :
+          List (DNode Unit)))) cs')[i]? = some (.ok (settled v) false [])
+  ```
+
+- `srvRun_missing`, `render_hydrate_missing` ([[ref:api.hydratable.client.missing-dev]], [[ref:api.hydratable.client.missing-prod]]): a key for which no server call returned a value is not in the table, and the client gets `missingRequired` in development mode, or calls `fn` with the warning `hydratable_missing_but_expected` in production mode.
+
+`srvRun` continues after a call whose outcome is clobbering (`cl = true`) and after calls whose values would make SerializeHydratables fail, so these theorems also cover runs of calls that end in a failed render, which never hydrate. That makes them more general than needed, not wrong.
+
+### Generated tests {#sec-annex-d-ssr-hydser-tests}
+
+`tools/lean-ssr-hydser-run.lean` reads a value in prefix form and computes, with `hser` and the identity oracles on texts, whether `ser` succeeds, whether every promise is fulfilled with a serializable value, the value that the client receives as in `transfer_hser`, and the text of the parsed script element that `run` reads. `node tools/gen-lean-ssr-hydser-tests.js` first checks the model's text against ECMAScript: for every drawn value whose category is `value` (284 for seed 1, not only the 16 that become tests), it executes the text as a classic script with node's `vm.runInThisContext`, and checks that the result is one entry `["v", x]` whose value `x`, with its promises awaited, is the model's value, and that the text has no `</script` or `<!--`. It then writes `tests/suite/90-formal-ssr-hydser/` (seed 1, 26 tests; registered in `tools/check-lean-tests.js` as `ssr-hydser`):
+
+- `value-NNN` (16, server and hydrate modes, each in a worker of its own because the test runs the head script, whose global state is implementation-defined, Annex E): a component calls `hydratable('v', fn)` with a random nested value (promises, Maps, Sets, Dates, RegExps, URLs, `-0`, `NaN`, `Infinity`, BigInts, and Strings with `</script>`, `<!--`, quotes, U+0000, U+2028 and astral characters). In server mode the test checks the raw head: after inter-element white space it starts with a `script` element, the text up to the first `</script` (ASCII case-insensitive) has no `<!--`, and that `</script` is the end tag of the element, with nothing after it ([[ref:api.hydratable.server.script]], [[ref:api.hydratable.server.escape]]). In hydrate mode the test checks that the script is the first element of the parsed head, runs it, hydrates in production mode and compares the value on the client with the model's: `fn` is not called on the client ([[ref:api.hydratable.client.transferred]], [[ref:api.hydratable.server.promise]]).
+- `unser-NNN` (5): a value with a symbol, a function or a class instance outside promises makes `hydratable` throw ([[ref:api.hydratable.server.unserializable]]).
+- `fail-NNN` (5): a rejected promise, or one fulfilled with an unserializable value, fails the render with `hydratable_serialization_failed` ([[ref:api.hydratable.server.rejected]], [[ref:api.hydratable.server.unserializable-promise]]).
+
+All 26 pass against `svelte` 5.59.2, and so do seeds 2 and 3 with `--count 30` (100 tests; the generator checked the model's text for 564 and 1018 drawn values).
+
+### Findings {#sec-annex-d-ssr-hydser-findings}
+
+[[ref:sec-hydratable-serialize]] defines serializable values as those that devalue `uneval` serializes, adds a list of them, says that instances of other classes are not serializable, and that equal serializations reconstruct "the same keys and entries". devalue 6.0.4, which `svelte` 5.59.2 calls directly (`devalue.uneval(entry.value, replacer)` in `src/internal/server/hydratable.js`), showed three problems with the clause, which was corrected after these findings (it now lists the wrapped primitives, `URLSearchParams` and `ArrayBuffer`, excludes `__proto__` and symbol keys, and says that other own properties of arrays, `Map`, `Set` and `Date` are not part of the serialization):
+
+- **Contradiction.** Extra own properties of arrays, `Map`, `Set` and `Date` are dropped without an error: `{ a: Object.assign([1], { foo: 2 }), m: Object.assign(new Map([[1, 2]]), { bar: 3 }) }` is written `{a:[1],m:new Map([[1,2]])}`, and the hydrating client gets `a.foo === undefined` (checked with a probe test against 5.59.2). `Object.assign(new Date(0), { x: 1 })` is written `new Date(0)` and an extra property of a `Set` is dropped likewise. So the reconstructed value does not have the same keys.
+- **Internal inconsistency.** Instances of `Number`, `String`, `Boolean`, `URLSearchParams`, `ArrayBuffer` and the typed arrays (`BigInt64Array` included) are serialized: `hydratable('v', () => [Object(1), Object('s'), new URLSearchParams('a=1')])` returns on the server instead of throwing. By the normative definition ("those that devalue `uneval` serializes") they are serializable, which conflicts with the clause's own list and with "instances of other classes are not serializable".
+- **Omission, not a defect.** A plain object with an own `__proto__` key ("Cannot stringify objects with __proto__ keys") or with symbol keys ("Cannot stringify POJOs with symbolic keys") throws in devalue. Since serializability is defined by devalue, this is consistent with the clause; the clause could mention it.
+
+The model follows the clause's earlier list: its values have no extra properties on arrays and classes, and objects that wrap a primitive, `URLSearchParams` and `ArrayBuffer` are instances of other classes there, not serializable (so the model and the corrected clause disagree on them; the generated tests avoid these cases).
+
+A smaller observation on [[ref:api.hydratable.server.script]]: the head of `svelte` 5.59.2 starts with white space before the `script` element (`"\n\t\t<script>…"`). The tests accept inter-element white space before the element, and the requirement now says that it may precede the element.
+
+### Not proved, and simplifications {#sec-annex-d-ssr-hydser-not-proved}
+
+- **Values.** Trees only: no repeated or cyclic references. No typed arrays, `ArrayBuffer`, `URLSearchParams`, objects that wrap a primitive (the model does not serialize them, unlike [[ref:sec-hydratable-serialize]]), sparse arrays, objects with a null prototype, or extra properties of arrays and class instances. Object keys keep their insertion order, where ECMAScript orders integer keys first. `Set` and `Map` entries are given distinct and without -0, which ECMAScript normalizes and deduplicates. A promise fulfilled with a promise, impossible in ECMAScript, is a value of the model. The Date time value is not clipped (TimeClip).
+- **Oracles.** The Number and BigInt texts are oracle parameters with the laws of ECMA-262. `run` reads the model's own text back; that it agrees with the execution of that text by ECMAScript is not proved, and is checked by the test generator (node's `vm.runInThisContext`) on the values it draws, not by the generated tests, which run `svelte` and so devalue's text. The text is not devalue's: the theorems hold for any encoding that satisfies `Ser.Lawful`, and `hser` shows one exists for the values above.
+- **The table.** The core language still has no `hydratable` call, so the calls of a render are given as a list in render order. They are not produced by `sRender` or `Api.renderComponent`, `core_render_hydratables` still takes the table as given, and the hydratable table of a render of the core language remains "Only tested" in the coverage table. `srvRun` continues after a clobbering call and after values that make SerializeHydratables fail. Asynchronous calls interleaved across awaits, and the isolation of concurrent renders ([[ref:api.hydratable.server.isolation]]), are not modelled.

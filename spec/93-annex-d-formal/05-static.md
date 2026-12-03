@@ -305,7 +305,7 @@ With `checkAll`, the compile codes that the model does not decide are:
 - the syntax errors of `SvelteSyntax` (25 codes), and `unterminated_string_constant` and `element_invalid_closing_tag_autoclosed` of the parser;
 - `css_unused_selector`, which `SvelteStyle` decides ([[ref:sec-annex-d-style]]);
 - `state_referenced_locally`, `perf_avoid_inline_class` and `perf_avoid_nested_class`, which depend on the references inside JavaScript functions and classes beyond the oracle tables;
-- `duplicate_class_field`, `state_field_duplicate` and `state_field_invalid_assignment` (class fields), `const_tag_invalid_reference` (async), `store_invalid_subscription_module` (Svelte modules, `.svelte.js`) and `legacy_component_creation` (more than one file).
+- `duplicate_class_field`, `state_field_duplicate` and `state_field_invalid_assignment` (class fields), `const_tag_invalid_reference` (async), `store_invalid_subscription_module` (Svelte modules, `.svelte.js`) and `legacy_component_creation` (a rule of one file, [[ref:legacy.api.creation-warning]], that the syntax trees `Es` cannot decide: they record neither the keys of object literals nor which import is a default import; [[ref:sec-annex-d-static-rows-simplifications]]); `const_tag_invalid_reference` is decided by `check-rows` ([[ref:sec-annex-d-static-rows-constref]]).
 
 ### Theorems {#sec-annex-d-static-codes-theorems}
 
@@ -550,3 +550,84 @@ Not proved: that the walk reaches every node of the tree (`TOcc` to `SOcc`); it 
 - `ValidStatePlacement` reads "computed" as "has a key expression" for a class field, and a computed `Literal` key of an assignment as the key `literal` (a string, numeric or BigInt literal) or the key `computed` with a literal as the property expression, as the converter of `tools/lean-check/es.js` builds them; the function of a `MethodDefinition` is taken to be its value, whatever its `FnKind` (ECMAScript makes it a `FunctionExpression`).
 - The acceptance theorems and the invariant are about the positions that the walk reaches; that every call of the tree is reached is argued, not proved ([[ref:sec-annex-d-static-modrunes-parent]]). The rejection side is proved per kind of parent.
 - The template of a component is not covered: components still use the oracle sites of `check` ([[ref:sec-annex-d-static-es]]). `check-module` (`moduleDiags`) and the front end `tools/lean-check/es.js` are unchanged; the rune codes are only in `check-module-runes`, which outputs the diagnostics of `check-module` followed by those of `moduleRuneDiags`.
+
+## Rows 01, 02, 03 and Annex C {#sec-annex-d-static-rows}
+
+This part of `SvelteStatic` decides `const_tag_invalid_reference`, which neither `check` nor `checkAll` decided ([[ref:sec-annex-d-static-codes-coverage]]), and connects the scope analysis over ECMAScript syntax trees ([[ref:sec-annex-d-static-es]]) to the theorems of `check`. Its subcommand is `svelte-model check-rows`.
+
+### Files {#sec-annex-d-static-rows-files}
+
+| File | Content |
+|---|---|
+| `SvelteStatic/RowsConstRef.lean` | [[ref:snippet.props.const-reference-async]] (`constRefSpans`), its statement on the template (`Violation`), and the lemmas that the content fragments of the walk are the contents of the element occurrences of the template (`visit_of_elemIn`, `elemIn_of_visit`) |
+| `SvelteStatic/RowsEsAgree.lean` | the answers of the oracle derived by `check-es` for a covered fragment, and the theorems of `check` for `check-es` |
+| `SvelteStatic/RowsCommand.lean` | the subcommand `check-rows`: the diagnostics of `check` followed by `const_tag_invalid_reference` |
+| `SvelteStatic/AxiomsRows.lean` | the axiom audit: a `#guard_msgs` for each of the 35 theorems of the three files above |
+| `tools/gen-lean-static-rows-tests.js`, `tests/suite/90-formal-static-rows` | the generated tests ([[ref:sec-annex-d-static-rows-tests]]) |
+
+Every definition cites the clause ids or requirement ids it models.
+
+### `const_tag_invalid_reference` {#sec-annex-d-static-rows-constref}
+
+`constRefSpans` is empty without `experimental.async` ([[ref:snippet.props.const-reference]]). With it, for every fragment of the template that is the content of an element of a component form (a component, `svelte:component`, `svelte:self`) or of `svelte:boundary`, and for every snippet block that is a direct child of that content and is constrained (any snippet of a component element, `failed` and `pending` of `svelte:boundary`), it reports every reference of the component (`refOccs`, with the scope chains of `check`) inside the snippet block that resolves ([[ref:sec-resolvebinding]]) to a binding declared by a const tag or a declaration tag of the same content ([[ref:sec-snippets-children-const]]).
+
+`Violation syn st c sp` states the element part of the rule without the walk: an element `e` occurs in the template (`ElemIn`, defined by the structure of the template only, [[ref:sec-annex-d-static-es-theorems]]), a snippet block `s` is a direct child of `e.children` and is constrained, and a node `n` of `e.children` is a const tag or a declaration tag and declares the binding `b`. The reference is still one of `check`: `r ∈ refOccs syn st c` lies in the span of `s`, resolves to `b` and has the span `sp`, and `refOccs` takes its fragment occurrences and their scope chains from `fragOccs`, which is built from the walk `fragVisits`. So `Violation` is not free of the walk; what does not depend on it is the choice of the element, of its content and of the snippet. The main theorem is both directions:
+
+```lean
+theorem constRefSpans_iff (syn : JsSyntax) (st : JsStatic) (o : CheckOptions) (c : Component)
+    (sp : Span) :
+    sp ∈ constRefSpans syn st o c ↔ o.experimentalAsync = true ∧ Violation syn st c sp
+```
+
+with `constRefSpans_sync` (nothing is reported without the option). Its content is `visit_of_elemIn` and `elemIn_of_visit` (by `visitNodes.induct`, over all the visit functions): a fragment that `fragVisits` lists is the content of an element exactly when that element occurs in the template, with the same form and children. The helpers are `elemIn_mono`, `visitNodes_sub`, `visitBranches_sub`, `fromElem_mono`, `mem_snippetsOf`, `mem_contentDecls` and `mem_visitConstRefs`.
+
+### The scope analysis and `check` {#sec-annex-d-static-rows-es}
+
+`check-es` runs `check` on the oracle that `deriveSyntax` and `deriveStatic` derive from the analysis of the groups. For a fragment that the table lists (`t.fragment? f = some e`) and that a group covers (`groupFor (analysed gs) e.span = some (g, A)`):
+
+- `derive_fragment`, `derived_declarations`, `derived_references`, `derived_forAwait`: the answers of the derived oracle are those of the analysis `A` (`fragDeclarations`, `fragReferences`, `fragAwait`);
+- `analysis_refOcc`: every reference `x` of the analysis inside a fragment of the instance script or of the template that does not resolve to a declaration of the fragment (`isFreeIn`) is a reference of the component on the derived oracle, in the scope chain of the fragment, and its binding is `resolve f.env x.name`;
+- the theorems of `check` for `check-es`, which compose `check_assign_constant`, `check_assign_eachItem` and `check_forAwait` with `analysis_refOcc`:
+
+```lean
+theorem checkEs_assign_constant (gs : List Group) (t : SyntaxTable) (s : StaticTable)
+    (o : CheckOptions) (c : Component) {f : FragOcc}
+    (hf : f ∈ fragOccs (deriveStatic (analysed gs) t s).toJsStatic c)
+    (hp : f.place ≠ .moduleScript) {e : FragmentEntry} {g : Group} {A : List Item}
+    (he : t.fragment? f.js = some e) (hg : groupFor (analysed gs) e.span = some (g, A))
+    {x : Ref} (hx : x ∈ refs A) (hin : within f.js.span x.sp = true)
+    (hfree : isFreeIn (decls A) f.js.span x = true) (hrole : x.role = .assign ∨ x.role = .update)
+    {b : Binding} (hb : resolve f.env x.name = some b) (hc : Ctx.constantForm b.form = true) :
+    diag .constant_assignment x.sp ∈ checkEs gs t s o c
+```
+
+  ([[ref:scope.assign.const]], [[ref:scope.assign.import]]); `checkEs_assign_eachItem` ([[ref:scope.assign.each-item]], in runes mode); `checkEs_forAwait` ([[ref:source.tla.for-await]]: an `Item.await` with `forAwait` of the analysis inside a top-level statement of the instance script and in none of its function bodies gives `experimental_async`). In `checkEs_assign_constant` and `checkEs_assign_eachItem` only `hx`, `hin`, `hfree` and `hrole` (the reference, that it is free in the fragment, its role) are facts of the analysis. `hb` resolves the name in the scope chain of `check`, whose template bindings are the names of the oracle table `bound` (`JsStatic.boundNames`, which `deriveStatic` does not replace); `hf` takes the fragment occurrence from the walk of `check` over that table; `he` says that the table lists the fragment (its kind and span; its answers are those of the analysis);
+- `checkEs_assign_script_constant` ([[ref:scope.assign.const]] in the instance script): for a covered top-level statement `it` of the instance script, a reference of the analysis that is free in it and assigns or updates a name that a top-level declaration of the instance script declares with a constant form and that no top-level snippet declares, `check-es` reports `constant_assignment`. The binding is resolved from the component structure (`resolve_instance_declared`: the declarations of the instance script come before the implicit declarations of reactive statements in the instance frame), and the fragment occurrence is the statement itself (`itemOcc_mem`), so no hypothesis is an answer of the oracle tables about scopes or bindings; `he` still says that the table lists the statement;
+- `scopeNumber_inj`: for two declarations of the analysis of one group, `scopeNumber` is the same exactly when the analysis puts them in the same scope ([[ref:scope.duplicate]]); with `mem_scopeList` and `mem_scopeList_foldl`. This is the numbering inside one group. `JsStatic.declScope` of the derived table adds an offset per group, filters the entries of the table and looks a declaration up by its span (`find?`); none of these steps is proved, so the theorem does not state that `JsStatic.declScope` identifies scopes.
+
+The file also proves that the derived `==` of `Span`, `JsKind` and `ScopeId` is equality (`span_eq_of_beq` and the others) and declares the corresponding `LawfulBEq` instances, and `find?_map_keep` and `fragment?_some`. The instances are global: every module that imports `SvelteStatic` sees them. They are proved, not assumed, and the derived `==` of these types has no other lawful reading, so they change no statement.
+
+### Generated tests {#sec-annex-d-static-rows-tests}
+
+`node tools/gen-lean-static-rows-tests.js --clean` writes `tests/suite/90-formal-static-rows` (registered as `static-rows` in `tools/check-lean-tests.js`). The cases combine the element whose content declares (a component with a snippet prop, `svelte:boundary` with a `failed`, a `pending` or another snippet), the declaration (a const tag, a `const` or a `let` declaration tag), the place of the reference in the snippet (its body, an element, an if block, a parameter of the same name, a const tag of the snippet itself, a snippet prop of a component nested in the snippet), and `experimental.async`; also a snippet nested in an element and one nested in an if block of the content, and snippet props of `svelte:component` and of `svelte:self` (with a declaration tag, since a const tag may not be a direct child of `svelte:self`, [[ref:const.placement]]). The component and the JavaScript facts come from `tools/lean-check/convert.js`. One error code gives a `compile-error` test; otherwise a `compile` test without a warning list.
+
+Each test cites the requirements of its outcome: [[ref:snippet.props.const-reference-async]] with `experimental.async`; without it, [[ref:snippet.props.const-reference]] for component elements, [[ref:snippet.props.boundary-const-reference]] for `failed` and `pending`, and [[ref:snippet.scope.closure]] and [[ref:scope.fragment]] for other snippets of the content. When the name is a parameter or a const tag of the snippet itself, the reference never denotes the binding of the content, and the tests cite [[ref:scope.snippet]], [[ref:scope.shadowing]] and [[ref:scope.resolution]] (and, with `experimental.async` and a constrained snippet, [[ref:snippet.props.const-reference-async]], which allows declarations inside the snippet).
+
+Not generated: a reference from a snippet prop of a component nested inside the body of a constrained snippet, with `experimental.async`. The model rejects it, since the reference lies in the constrained snippet and resolves to the binding of the content; the reference implementation accepts it, because its check stops at the first component on the path, and rendering then throws a `ReferenceError` (`x is not defined`, server rendering with Svelte 5.59.2; in the client output of the `failed` variant the reference has no binding either). [[ref:snippet.props.const-reference-async]] now leaves this case implementation-defined ([[ref:sec-annex-e-10-template-tags]], [[ref:sec-annex-f-unclear]]), so no test asserts it. The cases without `experimental.async` and with the unconstrained `other` snippet are generated.
+
+When this clause was last updated there were 143 tests (29 `compile-error`, 114 `compile`); 141 pass against the reference implementation (Svelte 5.59.2). The 2 that fail are rejected by the reference implementation, which reports `const_tag_invalid_reference` for every snippet in the content of a component, at any depth outside a nested component, where [[ref:snippet.props.const-reference-async]] allows snippets nested in an element or a block:
+
+- `const-ref-component-nested-element-async`: a snippet nested in an element of the content ([[ref:sec-annex-f-snippet-const-async]]; the same case as `10-template-tags/snippet-prop-const-reference-async-nested`);
+- `const-ref-component-nested-block-async`: a snippet nested in an if block of the content.
+
+Both are expected failures of [[ref:sec-annex-f-snippet-const-async]], whose text said the opposite (that the nested case is accepted) until this model and these tests corrected it.
+
+With the abstract syntax of `check-rows` on the 4,183 `compile` and `compile-error` tests of the suite outside `90-formal-static-rows` whose `main.svelte` `convert.js` accepts (89 with `experimental.async`), the model reports `const_tag_invalid_reference` exactly for the 3 tests that expect it (one of them, `10-template-tags/snippet-prop-const-reference-async`, has a second component file, which `check-rows` does not read). The main differential test ([[ref:sec-annex-d-static-differential]]) runs `check`, not `check-rows`, so its agreement on the generated tests in its subset says nothing about `const_tag_invalid_reference`.
+
+### Simplifications and not proved {#sec-annex-d-static-rows-simplifications}
+
+- `const_tag_invalid_reference` is decided by `check-rows`, not by `check` or `checkAll`, whose list of codes (`Code`, `XCode`) is unchanged; `tools/lean-check-diff.js` does not run `check-rows`. The bindings of const tags and declaration tags are those of `nodeDecls` (the bound names of the oracle `JsStatic.boundNames`).
+- `Violation` states the element, the content and the snippet without the walk, but the references and their bindings are those of `check` (`refOccs`, over the fragment occurrences and scope chains of the walk).
+- The model rejects a reference from a snippet prop of a component nested inside a constrained snippet, one of the two behaviors that [[ref:snippet.props.const-reference-async]] allows (implementation-defined); no generated test asserts it ([[ref:sec-annex-d-static-rows-tests]]).
+- The theorems of the scope analysis are about the analysis `A` of a group (its items), not directly about the syntax trees; the structural theorems of [[ref:sec-annex-d-static-es-theorems]] link the items to the trees. In `checkEs_assign_constant`, `checkEs_assign_eachItem` and `checkEs_forAwait`, the fragment occurrence and the binding come from the walk and the scope chains of `check` over the oracle table `bound`; only `checkEs_assign_script_constant` resolves the binding from the component structure. `scopeNumber_inj` is about the numbering of one group, not about `JsStatic.declScope`. Not proved: that each answer of the analysis equals the answer of `convert.js` (the agreement of the two implementations is tested), the theorems of `check` other than these for `check-es`, the case of imports and of template bindings without the table `bound`, and the case of fragments of the module script (whose scope chain `refOccs` extends with the module-visible snippets).
+- Still not decided by the model: `legacy_component_creation` (the syntax trees `Es` record neither the keys of object literals nor which import is a default import), and the runtime errors and warnings of Annex C, which are not catalogued against the models that raise them. `unterminated_string_constant` and `element_invalid_closing_tag_autoclosed` are decided by `syntaxErrorFull` and `syntaxErrorInt` of `SvelteSyntax` (bracket matching and `refineAuto`, [[ref:sec-annex-d-syntax-errors-full]]), which `ast-full` and `ast-int` use, but not by `syntaxError`, which `ast` and so the front end of the differential test use.

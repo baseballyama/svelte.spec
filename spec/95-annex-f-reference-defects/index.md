@@ -694,7 +694,8 @@ Minimal reproduction (test `04-state/dev-ownership-mutation-renamed`):
 <button onclick={() => (renamed.count += 1)}>{renamed.count}</button>
 ```
 
-- Expected failures: `04-state/dev-ownership-mutation-renamed`, `06-props/props-mutate-warning-renamed` (also violates [[ref:props.mutate.warning]]).
+- Expected failures: `04-state/dev-ownership-mutation-renamed`, `06-props/props-mutate-warning-renamed` (also violates [[ref:props.mutate.warning]]), and the generated tests `90-formal-reactivity-rows-04-06/ownership-renamed-unbound` (no warning) and `ownership-renamed-bound-shadowed` (a false warning: the prop is bound, but an unbound prop has the local name; also violates [[ref:state.dev.ownership-mutation-bound]]), each `[client]` and `[hydrate]` ([[ref:sec-annex-d-lean-rows-04-06]]).
+- Cause: the compiler passes the prop name (`binding.prop_alias`) to `create_ownership_validator`, which uses the first element of the path, the local name, both for `is_bound_or_unset` and for the walk.
 - Evidence: The validator (sveltejs/svelte#15678) receives the prop name separately and uses it in the message only.
 - Upstream: no issue found.
 
@@ -778,7 +779,7 @@ export function run() {
 }
 ```
 
-- Expected failures: `04-state/proxy-define-property-as-set`, and the generated tests `90-formal-reactivity-state-ext/define-000` to `define-005`, `frozen-001` and `frozen-002` ([[ref:sec-annex-d-lean-state-ext]]).
+- Expected failures: `04-state/proxy-define-property-as-set`, the generated tests `90-formal-reactivity-state-ext/define-000` to `define-005`, `frozen-001` and `frozen-002` ([[ref:sec-annex-d-lean-state-ext]]), and `90-formal-reactivity-rows-04-06/define-new-key-own-keys [client]` and `[hydrate]` (an effect that read `Reflect.ownKeys` does not run again, [[ref:sec-annex-d-lean-rows-04-06]]).
 - Evidence: sveltejs/svelte#12916 introduced the write path for existing keys.
 - Upstream: sveltejs/svelte#19065 (open).
 
@@ -1920,9 +1921,9 @@ Minimal reproduction (test `10-template-tags/raw-snippet-setup-effect-destroyed`
 - Evidence: A regression of 5.35.6: the test passes in every mode against svelte 5.35.5 and fails against 5.35.6 (both run). Commit 8da222f46 ("chore: simplify component pop", sveltejs/svelte#16331) stopped storing the parent effect and reaction of a deferred effect, which sveltejs/svelte#13274 (commit b624380c4) had introduced; its description states that only a top-level `$effect` is ever deferred, which does not hold for `setup` called inside a block during the first render. The teardown that `setup` returns stays with the snippet (reference sample `snippet-raw-teardown`).
 - Upstream: no issue found.
 
-#### Nested snippet prop reference to a const tag is accepted {#sec-annex-f-snippet-const-async}
+#### Snippets nested in the children content are rejected for referencing a const tag {#sec-annex-f-snippet-const-async}
 
-Violates [[ref:snippet.props.const-reference-async]]. With `experimental.async`, a reference to a const tag from a snippet prop is rejected, but not when the reference is in a nested block; rendering then throws a ReferenceError.
+Violates [[ref:snippet.props.const-reference-async]]. With `experimental.async`, a reference to a const tag of the implicit children content of a component element is rejected with `const_tag_invalid_reference` from every snippet in that content, also from a snippet nested in an element or a block, although such a snippet is part of the children snippet and the requirement rejects only snippet props at the level of the content. A snippet inside a nested component is accepted.
 
 Minimal reproduction (test `10-template-tags/snippet-prop-const-reference-async-nested`):
 
@@ -1948,8 +1949,9 @@ Minimal reproduction (test `10-template-tags/snippet-prop-const-reference-async-
 <p>child</p>
 ```
 
-- Expected failures: `10-template-tags/snippet-prop-const-reference-async-nested`.
-- Evidence: sveltejs/svelte#16643 introduced the error; the form without nesting is rejected. (The behavior without the option is intended, and the specification was corrected.)
+- Expected failures: `10-template-tags/snippet-prop-const-reference-async-nested`, and the generated tests `90-formal-static-rows/const-ref-component-nested-element-async` and `const-ref-component-nested-block-async` (the same with `{#if true}` in place of the element, [[ref:sec-annex-d-static-rows-constref]]).
+- Evidence: sveltejs/svelte#16643 introduced the error. The check in `2-analyze/visitors/Identifier.js` walks up from the reference, remembers the name of any snippet block it passes, and reports the error at the fragment of the first component on the path whose default scope declares the binding; its comment says it is meant for a snippet block "at the same level". (The behavior without the option is intended, and the specification was corrected.)
+- A reference from a snippet prop of a component nested inside a snippet prop is a separate question, listed among the unclear items.
 - Upstream: no issue found.
 
 #### No-break space next to a `children` snippet is not a conflict {#sec-annex-f-snippet-conflict-nbsp}
@@ -2764,6 +2766,30 @@ Minimal reproduction (test `17-styling/analysis-sibling-slot-attribute-component
 - Evidence: Step 2.a.i of the search skips such an element because it is rendered in a slot (sveltejs/svelte#5427, commit 967b88186); the scan of the fragments (`loop_child` in `css-prune.js`) has no such check. Server rendering of the reproduction gives `<div class="b"></div><p>p</p>`, which `.b + p` matches. Found by the Lean model of Annex D.8 (`slotNested_counter`, [[ref:sec-annex-d-style-not-proved]]); this document had the same defect until it was corrected.
 - Upstream: no issue found.
 
+#### The sibling search from an element passed to a named slot sees only that slot's children {#sec-annex-f-css-slot-group}
+
+Violates [[ref:css.analysis.sibling]] (step 2.a.i of [[ref:sec-possibleelementsiblings]], which keeps such an element at its place among the children of the component). The analysis visits the children of a component element as one fragment per slot name, so the sibling search from an element with a `slot` attribute sees only the other children passed to the same slot, and then continues at the siblings of the component element. In one direction a selector that matches the render is reported unused and removed; in the other a selector that the analysis as specified reports unused is kept.
+
+Minimal reproduction (test `90-formal-style-named/after-003`, reduced; `C.svelte` is `<slot /><slot name="x" />`):
+
+```svelte
+<script>
+	import C from './C.svelte';
+</script>
+
+<C><i>i</i><b slot="x">b</b></C>
+
+<style>
+	i + b { color: red; }
+</style>
+```
+
+The rendered DOM is `<i>i</i><b slot="x">b</b>`, but `i + b` is reported as `css_unused_selector` and removed. Conversely, `<span>s</span><C><p>p</p><b slot="x">b</b></C>` with `span + b` gives no warning, although by step 2.a.i the element adjacent to `b` is `p` (tests `before-007`, `top-001`, `top-007`; with `C` being `<slot name="x" /><slot />` the selector matches at runtime, which the NOTE of [[ref:sec-css-selector-analysis]] lists among the cases where the analysis does not over-approximate).
+
+- Expected failures: the generated tests `90-formal-style-named/after-003`, `after-011`, `before-007`, `top-001` and `top-007`, each `[compile]`, `[client]` and `[hydrate]` ([[ref:sec-annex-d-style-not-proved]]).
+- Evidence: the fragment per slot name (`2-analyze/visitors/shared/component.js`, `context.visit({ ...node.fragment, nodes: nodes[slot_name] }, state)`) gives each slot its own scope for `let:` directives (sveltejs/svelte#12651); the style analysis reads that path (`get_possible_element_siblings` in `css-prune.js`) and was not changed for it. No search that ignores the markup of the component is both sound and precise here (`slotAdjacent_counter`, `slotTop_counter`, `slotAfter_renders`, [[ref:sec-annex-d-style-not-proved]]), so either choice misses some renders; this document keeps the element at its place. Leaving the case implementation-defined would also resolve it.
+- Upstream: no issue found.
+
 #### Falsy literals on the left of `&&` are not possible values {#sec-annex-f-css-gather-falsy}
 
 Violates [[ref:css.analysis.attribute-values-falsy]]. `<p title={0 && 'x'}>` renders `title="0"`, but `p[title="0"]` is reported as unused and removed.
@@ -3393,6 +3419,7 @@ The following behavior is unclear. This document leaves it implementation-define
 - **`toStore` started after its effect was destroyed** ([[ref:sec-store-tostore]], [[ref:lib.store.tostore.update]]): a store returned by `toStore` inside an effect P and started (subscribed to) for the first time, or again, after P was destroyed creates its effect root as a child of P, which no traversal reaches, so later changes are not delivered (reproduced on 5.59.2, `index-client.js` sets `active_effect` to the captured effect around `effect_root`). For a defect: [[ref:lib.store.tostore.outlives-parent]] keeps a store that was started while P existed. For intent: the captured effect is set on purpose so that the root is traversed with P, and no source speaks of a start after P is gone. Found by the Lean model of [[ref:sec-annex-d-stdlib-ext]] (`tostore_late_start`). Is a store started after P was destroyed to deliver changes?
 - **Boolean attribute names on elements whose property does not reflect them** ([[ref:attr.runtime.boolean]]): for `<div disabled={v}>`, the reference client sets the property `disabled`, which creates no attribute on a `div`, while server rendering outputs `disabled=""` for a truthy value and hydration keeps it, so the DOM after hydration differs from the DOM after `mount`. For a defect: Svelte 4 used the property only for the elements to which the attribute applies (`applies_to` in its `attribute_lookup`) and set the attribute otherwise. For intent: Svelte 5 dropped that table from the start (commit fe8a9ce31), and the reference's own tests do not use such attributes. Is the client to set the attribute, or the server to omit it?
 - **A value of `transformError` that `JSON.stringify` does not serialize** ([[ref:svelte-boundary.server.failed]], [[ref:sec-svelte-boundary-hydration]]): `render(C, { transformError: () => undefined })` (or a function as the value), where C has a boundary with a `failed` snippet whose content throws, throws `TypeError: Cannot read properties of undefined (reading 'replace')` instead of rendering the `failed` snippet (`#serialize_failed_boundary` in `internal/server/renderer.js` calls `replace` on the result of `JSON.stringify`). For a defect: the crash was introduced by the escaping of the serialization in commit 0298e9793 (a security fix); before it, the comment contained the text `undefined`. For intent: the documentation says that `transformError` "must return a JSON-stringifiable object" (sveltejs/svelte#17672 introduced it with that condition).
+- **A const tag referenced from a component nested inside a snippet prop, with `experimental.async`** ([[ref:snippet.props.const-reference-async]]): `<Child>{@const x = f()}{#snippet prop()}<Child>{#snippet t()}{x}{/snippet}</Child>{/snippet}</Child>` is accepted, and server rendering throws a `ReferenceError` (`x is not defined`), as without the option; the reference to the same binding directly in `prop` is rejected. The check in `2-analyze/visitors/Identifier.js` stops at the first component on the path. Its comment limits it to a snippet block "at the same level", but the binding is as unavailable in the nested snippet as in `prop`. Reproduced with 5.59.2.
 
 The six items that were listed here earlier were decided by a Svelte maintainer, and this document was updated accordingly:
 
@@ -3442,7 +3469,6 @@ These were noticed during the review. They have no test, and whether they are de
 
 - Siblings of `svelte:boundary` are ignored by the sibling search of the style analysis (reproduced). The same holds for `{@html ...}` tags (reproduced), which [[ref:sec-css-selector-analysis]] lists among the cases in which the analysis does not over-approximate.
 - Escapes in the values of attribute selectors are not decoded (reproduced).
-- With a component `C` that renders `<slot /><slot name="x" />`, the selector `section + i` is reported as unused and removed for `<C><section></section><i slot="x">i</i></C>`, although server rendering gives `<section></section><i slot="x">i</i>`: the reference starts the search from an element with a `slot` attribute at the component and skips the other children of the component ([[ref:sec-possibleelementsiblings]] keeps the selector; [[ref:sec-annex-d-style-not-proved]]; reproduced, no test).
 - A nullish `value` attribute next to `defaultValue` on a server-rendered input is handled like a present value ([[ref:attr.server.default-value]]).
 - Unknown compiler options with the name of a property of `Object.prototype` may not be reported.
 - Listeners of custom elements may be registered again when an element is connected again.
@@ -3461,6 +3487,7 @@ These were noticed during the review. They have no test, and whether they are de
   - A boundary whose async expression calls `getAbortSignal()` shows a value written by a batch that is not committed (`<p>0 a0</p><div>b1</div>`).
   - A boundary with a `pending` snippet keeps stale content after the batch that wrote its dependency was committed (`<p>1 a1</p><div>b0</div>`).
   - In one generated program (`gen-07-148`, seed 7), the root shows the value of the replaced run after it settles.
+- The Lean models of row 08 ([[ref:sec-annex-d-async-row08-findings]]) found, on generated programs of seeds 2 to 5 that are not in the suite: an async expression evaluated again with the request of a run that has just settled, and the update then not shown; two settlements in one task that combine two batches that do not overlap; an update committed without the evaluation its view requires; and a rejection inside a boundary that shows its `pending` snippet handled at once when the pending work is in a nested boundary without a `pending` snippet, but at the reveal otherwise. Reproduced on 5.59.2, not reduced to a test.
 - `@keyframes /*x*/ foo` is renamed by inserting the prefix before the comment, while `animation: foo` is rewritten to the prefix followed by `foo`, so the animation refers to keyframes that do not exist ([[ref:css.keyframes.reference]], whose name is the prelude without comments; compiled output only, not observable in the conformance harness).
 - The `svelte-ignore` code `module-script-reactive-declaration` of legacy mode is mapped to `reactive_declaration_module_script`, a warning that was renamed to `reactive_declaration_module_script_dependency` (commit 57a4b5d19, sveltejs/svelte#12824), so the legacy word no longer suppresses it ([[ref:sec-svelte-ignore-evaluation]]; reproduced, no test).
 - A nested namespace declaration in TypeScript (`namespace N { declare namespace M { const a: number; } }`) is rejected with `typescript_invalid_feature`, and `namespace N.M { export type T = number; }` makes the compiler throw an internal error ([[ref:ts.invalid.namespace]]; reproduced, no test).

@@ -24,6 +24,8 @@ The read-only media bindings assign, when they are set up and after each of the 
 
 - [[req:bind.media.readonly-initial]] Each read-only media binding MUST assign its value when it is set up.
 - [[req:bind.media.event-table]] Each read-only media binding, and `videoWidth` and `videoHeight`, MUST assign its value after each event listed for it in the table above, and only then.
+> NOTE: HTML changes some of these properties without firing an event of the table, so the bound value can stay stale until the next listed event: reloading a media element (the load algorithm) resets `duration` to NaN without `durationchange`, `seeking` to false without `seeked`, and `videoWidth` and `videoHeight` to 0 without `resize`; changing the `loop` attribute at the end of playback changes `ended` without an event; and `readyState` can change without an event of the table (for example from HAVE_FUTURE_DATA to HAVE_CURRENT_DATA while paused). These are readings of HTML recorded by the Lean model of [[ref:sec-annex-d-render-rows-1112]], not tested (the test environment loads no media).
+
 - [[req:bind.media.time-ranges]] The bindings `buffered`, `seekable` and `played` MUST assign time range arrays, not TimeRanges objects; `buffered` assigns a new array only when the ranges changed.
 
 ## Two-way media bindings {#sec-bind-media-two-way}

@@ -383,3 +383,66 @@ The URL Standard stays an oracle (`FullURL.Oracle` with its `Laws`, the parser `
 - **URL.** The getters, setters and the parser of the URL Standard are oracles, and `Reparse` is a hypothesis about them. The reading methods are `get`, `has`, `toString` and `size` (`readL`); `getAll`, iteration, `keys`, `values` and `entries` are not modelled. The writing methods of a standalone `SvelteURLSearchParams` and the reactivity of the sources (which effects re-run, and the read of [[VersionSource]]) are those of `FullURL.lean`; the heap model only checks which object they reach. `brand_set`, `brand_write` and `ctor_errors` unfold one step of `hstep` in a reachable heap; their content is the definition of `hstep`, which transcribes the brand checks.
 - **readonly.** `update` is a `set` in the store machine, and the `set` that a start function receives is modelled only as the values it sets synchronously when the store starts (`start`); values set later by that function (asynchronously, from a timer or a promise) are not modelled, so `readonly_value_mem` lists only the synchronous ones.
 - **Tests.** No tests are generated from these files. The getter brand checks and the constructor are tested by [[ref:sec-annex-d-stdlib-ext-tests]]; the setter and `SvelteURLSearchParams` brand checks, the copy constructor and `readonly` are proved but not tested here.
+
+## URL objects over whole programs, their iterators, and readonly stores set later {#sec-annex-d-stdlib-r20}
+
+The files `SvelteStdlib/R20*.lean` take the heap machine of [[ref:sec-annex-d-stdlib-el-int]] (`ELIntURL.hstep`, `hrun`) and the store machine of [[ref:sec-annex-d-stdlib]] (`Store.step`, with `ELIntReadonly.ReachP`) over whole programs. Every definition cites the clauses it transcribes. `SvelteStdlib/AxiomsR20.lean` has a `#guard_msgs` for each of their 47 theorems.
+
+| File | Content |
+|---|---|
+| `SvelteStdlib/R20URL.lean` | `Same` and `Keeps` (every object of a heap keeps its kind in every later heap, with versions that only grow, `FullURL.Le`), operations that throw a TypeError over programs, the number of `SvelteURL` objects, and reactions over the heap (`holder`) |
+| `SvelteStdlib/R20Iter.lean` | the heap with the iterator objects of `keys()`, `values()`, `entries()` and `[Symbol.iterator]()` (`IHeap`, `istep`, `irun`), `getAll` and `forEach`, and `next()` of [Web IDL default iterator objects](https://webidl.spec.whatwg.org/#es-default-iterator-object) (an external standard, transcribed) |
+| `SvelteStdlib/R20Readonly.lean` | programs that interleave the actions of user code holding only readonly handles with later calls of the `set` that the start function received (`SetsIn`, `ACall`) |
+| `SvelteStdlib/R20Command.lean` | the subcommand `stdlib-r20`, with a concrete oracle for URLs `https://a.test/?<query>` (executable only) |
+| `tools/gen-lean-stdlib-r20-tests.js`, `tests/suite/90-formal-stdlib-r20/` | the test generator and its tests |
+
+### Theorems {#sec-annex-d-stdlib-r20-theorems}
+
+- **Brand checks of setters and writing methods, and constructors, over programs** ([[ref:sec-svelteurl-setters]] steps 3 and 5, [[ref:sec-svelteurlsearchparams-writing]] step 2, [[ref:sec-svelteurl-constructor]] steps 1 and 2, [[ref:sec-svelteurlsearchparams-constructor]] step 1). `same_run`: an object of a reachable heap is, in every later heap, an object of the same kind. Hence, once an object without the `SvelteURL` brand exists, a setter called on it anywhere later in any program throws and the program behaves as without the call (`insert_set_fail`; `insert_write_fail` for the writing methods and objects without [[VersionSource]]; `insert_call_fail` for `SvelteURL` and `SvelteURLSearchParams` called without `new`; `insert_bad_url` for a URL that does not parse):
+
+  ```lean
+  theorem insert_set_fail (hl : Laws O) (hrp : Reparse O P) (os1 os2 os3 : List HOp) (i : Nat)
+      (o : HObj U) (ho : (hrun O P u0 ELIntURL.Heap.empty os1).1.objs[i]? = some o) (hn : NotURL o)
+      (s : Setter) (v : String) :
+      hrun O P u0 ELIntURL.Heap.empty (os1 ++ os2 ++ .set i s v :: os3) =
+        ((hrun O P u0 ELIntURL.Heap.empty (os1 ++ os2 ++ os3)).1,
+          (hrun O P u0 ELIntURL.Heap.empty (os1 ++ os2)).2 ++ .typeError ::
+            (hrun O P u0 (hrun O P u0 ELIntURL.Heap.empty (os1 ++ os2)).1 os3).2)
+  ```
+
+  `erase_errors`: removing from any program every operation that threw gives the same final heap and the other results in order. `surl_count`: in every reachable heap the number of `SvelteURL` objects is the number of calls of `new SvelteURL` that returned normally.
+- **Reactions in the heap** ([[ref:lib.reactivity.params.read]], [[ref:lib.reactivity.url.component]]). `heap_no_lost_change`: a reaction that read a component or the list of a `SvelteURL`, of its `searchParams` or of a standalone `SvelteURLSearchParams` in a reachable heap, and whose recorded versions are unchanged in the heap of any continuation, reads the same value there, whatever objects the continuation created or wrote through.
+- **Reading methods and iterators** ([[ref:sec-svelteurlsearchparams-reading]], [[ref:lib.reactivity.url.search-params-identity]]). `brand_read_ext`: `getAll`, `forEach`, `keys`, `values` and `entries` throw a TypeError on an object without [[VersionSource]] and change nothing; on the `searchParams` of a `SvelteURL` they read the query of its current URL record. `next_follows_url`: in every reachable heap, `next()` of an iterator over the `searchParams` of a `SvelteURL` returns the entry at its index of the query of the current URL record (ReplaceParams replaces the list of the same object, step 5). `iter_drain`: without writes, `n + 1` calls of `next()` return the names, values or pairs of the list and then done. `iter_after_done`: an iterator whose index is the length of the list returns, after `append`, the appended pair (it is not done for ever); one whose index is past the end stays done. `sym_iter`: `[Symbol.iterator]` is Invoke(params, "entries"), so on a built-in `URLSearchParams` it returns an iterator over its list although `entries` of `SvelteURLSearchParams.prototype` throws there:
+
+  ```lean
+  theorem sym_iter (os : List IOp) (i : Nat) :
+      let h := (irun O P u0 IHeap.empty os).1
+      ((slist h.base i).isSome → istep O P u0 h (.symIter i) = istep O P u0 h (.iter i .entries)) ∧
+      (∀ L, h.base.objs[i]? = some (.bparams L) →
+        istep O P u0 h (.symIter i) = ({ h with iters := h.iters ++ [⟨i, .entries, 0⟩] }, .iter h.iters.length) ∧
+        istep O P u0 h (.iter i .entries) = (h, .typeError)) ∧
+      (blist h.base i = none → istep O P u0 h (.symIter i) = (h, .typeError))
+  ```
+
+- **readonly with values set later** ([[ref:lib.store.readonly]], [[ref:sec-store-readonly]], [[ref:sec-store-writable]], [[ref:sec-storeset]]). A start function may keep the `set` it receives and call it later; StoreSet does not check that the store is started. For every program that interleaves the actions of user code holding only readonly handles of `s0` with such later calls with values in `A`, in every reachable state:
+
+  ```lean
+  theorem readonly_async_mem (c : Cfg V) (s0 : Nat) {v0 : V} {start : List V} {stop : Bool}
+      (hk : c.kind s0 = .writable v0 start stop) (hcb : ROnly c s0) (A : List V)
+      {prog : List (Act V)} (hp : SetsIn s0 A prog) {σ : St V} {k : List (Ctl V)}
+      (h : ReachP c prog σ k) :
+      (σ.store s0).value ∈ v0 :: start ++ A
+  ```
+
+  `readonly_objects_async` is the same for programs of calls on the objects that `readonly` returns; `readonly_async_nil` gives back `readonly_value_mem` of [[ref:sec-annex-d-stdlib-el-int]].
+
+### The executable and the tests {#sec-annex-d-stdlib-r20-tests}
+
+`svelte-model stdlib-r20` runs `irun` on a program of creations (`SvelteURL`, `SvelteURLSearchParams`, built-in `URLSearchParams`, other objects), writes (`append`, `set`, `delete`, the `search` setter) and reads (`getAll`, `forEach`, `keys`, `values`, `entries`, `[Symbol.iterator]`, `next()`) on objects of every kind, with the concrete oracle of `R20Command.lean`. `node tools/gen-lean-stdlib-r20-tests.js` writes `iter-NNN` into `tests/suite/90-formal-stdlib-r20/` (seed 1, 10 tests, client only: in the server variant `SvelteURLSearchParams` is the built-in): each method is called through `SvelteURLSearchParams.prototype` or the property descriptor of `SvelteURL.prototype` with the object as this value, and each result, a thrown TypeError included, is compared with the model. All 10 pass against `svelte` 5.59.2, and so do seeds 2 to 5 with `--count 15` (60 tests). It is registered in `tools/check-lean-tests.js` as `stdlib-r20`.
+
+### Not proved, and simplifications {#sec-annex-d-stdlib-r20-not-proved}
+
+- **URL.** The URL Standard stays an oracle with `Laws` and `Reparse`; the theorems that do not need them (`insert_call_fail`, `insert_bad_url`, `iter_drain`, `sym_iter`) do not assume them. Web IDL iterators are transcribed, not derived. An object other than the URL objects has no method `entries` in the model (user code could give it one, and `[Symbol.iterator]` would call it); the callback of `forEach` writes nothing.
+- **Reactivity.** `heap_no_lost_change` is stated for the versions of `FullURL.lean`: which reactions re-run is the condition `Notified` of a recorded dependency list, not runs of the effect machine of `SvelteReactivity`, and the read of [[VersionSource]] by a reading method is the dependency of `FullURL.deps`, not an operation of the heap.
+- **readonly.** The later calls of `set` are actions of the program with values in a given list `A`; when the event loop runs them (a timer, a promise) is not modelled, and neither is the value a start function computes from earlier values (`update`).
+- **toStore.** A `toStore` store started after its parent effect was destroyed is implementation-defined ([[ref:sec-store-tostore]]) and is still not modelled.

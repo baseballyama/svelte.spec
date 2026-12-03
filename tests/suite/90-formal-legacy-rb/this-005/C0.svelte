@@ -1,0 +1,12 @@
+<script>
+	import { createEventDispatcher } from 'svelte';
+	import { fires, show } from './reg.js';
+	import C1 from './C1.svelte';
+	const dispatch = createEventDispatcher();
+	fires[0] = (t) => dispatch(t);
+	export function id() {
+		return 0;
+	}
+</script>
+
+<C1 on:b />

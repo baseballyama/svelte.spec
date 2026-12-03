@@ -648,3 +648,126 @@ The files `SvelteElements/CEInt*.lean` take the composed host of [[ref:sec-annex
 - **`extend`.** The extension is still a lookup in three lists (`Ext` of [[ref:sec-annex-d-elements-ext]]); whether a prototype member is an accessor, and that its setter does not write the props of the host, are the parameter `acc`, not code.
 - **Closed roots.** `closed_unobservable` combines the parametricity of `x_closed` with `outsideView`, which transcribes DOM's `publicShadowRoot` and the composed tree; it says nothing new about the algorithms of Svelte.
 - **Listeners.** The trace of listeners records additions and removals by `(type, id)`; `capture` flags and `once` are not distinguished there.
+
+## Listeners added with `once` {#sec-annex-d-elements-r19}
+
+`SvelteElements/R19Once.lean` runs the composed host of [[ref:sec-annex-d-elements-ext]] (`xstep`) together with the DOM listeners that were added with `once`, and adds two operations: a DOM event of a type that reaches the element, and a component event dispatched by the instance (`dispatchC`). A listener added with `once` is removed by DOM when a dispatch invokes it ([DOM inner invoke](https://dom.spec.whatwg.org/#concept-event-listener-inner-invoke) step 2.5), which does not call the element's `removeEventListener`. The listeners of the element that a DOM event calls (`domCalls`) are not a new transcription: `domFire_path` and `domFire_nested` prove that they are the calls on the element of `dispatchDOM` ([[ref:sec-annex-d-elements-ext]]) and of `dispatchS` ([[ref:sec-annex-d-elements-ce-int]]) for every event path that reaches it. `SvelteElements/R19Command.lean` is the subcommand `elements-r19`, and `SvelteElements/AxiomsR19.lean` has a `#guard_msgs` for each of the 39 theorems, all with the standard axioms only.
+
+### Theorems {#sec-annex-d-elements-r19-theorems}
+
+- **The DOM dispatch is the existing one** ([[ref:ce.event.dom-listener]], [[ref:sec-host-addeventlistener]] step 3). `domFire_path`: for every event path of `ExtDom.lean` that reaches the element (dispatched on it, or inside its shadow tree and composed, with any ancestors, bubbling or not) and any listeners of the other nodes, the listeners that a DOM event step calls are `callsAt .host (dispatchDOM L t bubbles (evPath ancs o composed))`, so the order (capturing listeners first, then the others, each in the order of addition) comes from `host_called`. `domFire_nested`: the same for the host `j` of a chain of nested shadow trees with `dispatchS`, without stopping listeners.
+- **One DOM call for a listener added with `once`** ([[ref:ce.event.dom-listener]], DOM inner invoke step 2.5). `once_sub_dom`: in every reachable state the listeners recorded with `once` are DOM listeners of the element. `once_dom_once`: for every program from a new element of the shape `pre`, `addEventListener(t, l, { capture: c, once: true })`, `mid`, a DOM event of `t`, `mid2`, a DOM event of `t`, `suf`, where `pre`, `mid` and `mid2` never add `l` for `t` and `mid` neither removes it nor dispatches a DOM event of `t`, the first DOM event calls `l` and the second does not. `mid` and `mid2` may contain any other operation, including disconnections, the destruction of the instance and re-creations:
+
+  ```lean
+  theorem once_dom_once (C : Comp V) (O : Oracle V) (tpl : List SlotEl) (css : Bool) (cfg : ShadowCfg)
+      (st : Bool) (pre mid mid2 suf : List (OOp V)) (t : String) (l : Nat) (c : Bool)
+      (r : OHost V × List (List Nat))
+      (h : orun C O tpl css (OHost.new cfg st)
+        (pre ++ .addOnce t l c :: mid ++ .domFire t :: mid2 ++ .domFire t :: suf) = .ok r)
+      (hpre : ∀ o ∈ pre, ∀ c', addsE (t, l, c') o = false)
+      (hmid : ∀ o ∈ mid, (∀ c', addsE (t, l, c') o = false ∧ removesE (t, l, c') o = false) ∧
+        ∀ t', o = .domFire t' → t' ≠ t)
+      (hmid2 : ∀ o ∈ mid2, ∀ c', addsE (t, l, c') o = false) :
+      ∃ r1 r2, r.2[pre.length + 1 + mid.length]? = some r1 ∧ l ∈ r1 ∧
+        r.2[pre.length + 1 + mid.length + 1 + mid2.length]? = some r2 ∧ l ∉ r2
+  ```
+
+- **Component events are those of the existing machine** ([[ref:ce.event.dispatcher]], [[ref:legacy.dispatcher.dispatch]], [[ref:sec-host-addeventlistener]] steps 1 and 2, [[ref:sec-host-removeeventlistener]] steps 2 and 3, [[ref:sec-host-connected]] steps 16 and 17). `nd_xstep`: every part of the composed host but its DOM listeners evolves independently of them. `comp_fire`: for every program from a new element, a component event dispatched after a prefix `pre` calls `dispatchC` of the run of `xrunT` on `pre` without `once` and without events (`xops pre`), whatever connections, disconnections and re-creations `pre` contains; when that run leaves an instance, destroys none and never adds a listener for a type it is already added for, these are, by `x_dispatch`, the listeners added for the type and not removed for it since, in the order they were added:
+
+  ```lean
+  theorem comp_fire (C : Comp V) (O : Oracle V) (tpl : List SlotEl) (css : Bool) (cfg : ShadowCfg)
+      (st : Bool) (pre suf : List (OOp V)) (t : String) (r : OHost V × List (List Nat))
+      (h : orun C O tpl css (OHost.new cfg st) (pre ++ .compFire t :: suf) = .ok r) :
+      ∃ xr, xrunT C O tpl css (XHost.new cfg st) (xops pre) = .ok xr ∧
+        r.2[pre.length]? = some (dispatchC xr.1.ev t) ∧
+        (xr.1.h.inst.isSome = true → (∀ g, XLog.destroyed g ∉ xr.1.log) → xNoDup [] (xops pre) →
+          r.2[pre.length]? = some (((xactive [] (xops pre)).filter (·.1 == t)).map (·.2)))
+  ```
+
+  `once_comp_called`: a listener added with `once` and not removed with `removeEventListener` afterwards is called by a later component event of its type (under the same conditions), whatever DOM events lie between. `once_dom_comp` puts the two together for one program: the first DOM event of `t` after the addition calls `l`, the second does not, and a component event of `t` after both calls `l`. `comp_same`: every part of the host other than its DOM listeners (`nd`) and the results of every component event are those of the same program in which no listener has `once` and no DOM event is dispatched.
+
+### The executable and the tests {#sec-annex-d-elements-r19-tests}
+
+`svelte-model elements-r19` runs `orun` on an element of a class without props. `node tools/gen-lean-elements-r19-tests.js` writes `once-NNN` into `tests/suite/90-formal-elements-r19/` (seed 1, 10 tests, client only): a legacy custom element whose export `fire(t)` dispatches a component event ([[ref:ce.class.exports]], [[ref:sec-createeventdispatcher]]); listeners added with and without `capture` and `once`, before and after the connection, removals with the same or the other `capture` flag after the instance exists, DOM events dispatched on the element with `dispatchEvent` or composed from a node of its shadow tree (bubbling or not, `domFire_path`), component events with `fire`, and in some programs a disconnection, the destruction of the instance and a re-creation. Every program adds a listener with `once` right after the first creation and then dispatches a DOM event and a component event of its type. Each dispatch is compared with the model, calls and order. The programs avoid what Annex E leaves implementation-defined (a listener added again while it is added for the type; after a re-creation, a component event of a type with listeners added before that creation, [[ref:ce.event.dispatcher]]) and the known defects of [[ref:sec-annex-f-ce-remove]] (a removal of a listener added since the last creation when another creation follows; one listener for two types). All 10 pass against `svelte` 5.59.2, and so do seeds 2 to 5 with `--count 15` (60 tests, 31 of them with a re-creation, 52 with composed events from the shadow tree). It is registered in `tools/check-lean-tests.js` as `elements-r19`.
+
+### Not proved, and simplifications {#sec-annex-d-elements-r19-not-proved}
+
+- `once` is modelled for the listeners of the element only. On a path through nested shadow trees the element's own calls are those of `dispatchS` (`domFire_nested`), but the `once` listeners of the other nodes of the path are not modelled. Listeners that stop the event (`stopPropagation`, `stopImmediatePropagation`), and listeners that add or remove listeners while they run, are not modelled for `once`: every listener of the element for the type is invoked. `passive` and `signal` are not modelled.
+- With a destruction before the component event, `comp_fire` gives the listeners as `dispatchC` of the run of `xrunT`; the explicit list of `x_dispatch` needs a run without destruction. Which listeners a re-created instance has is `x_regs_recreate` of [[ref:sec-annex-d-elements-ce-int]], on the trace `xtrace`, which is not linked to `orun` here.
+- The trace `xtrace` of [[ref:sec-annex-d-elements-ce-int]] still records listeners by `(type, id)`, without `capture` and `once`.
+- The field `ev.dom` of the composed host (the list of DOM listeners of `Full/Events.lean`, without `capture`) is not maintained by DOM events with `once`; the DOM listeners of the composed host are its field `dom`, and no theorem reads `ev.dom`.
+- **Still not modelled** in chapter 19: the observability of a closed shadow root beyond parametricity, AppendStyles and the first effects as runs of the effect machine, cascades in other than index order and documents nested deeper than one level, slot assignment and `relatedTarget` in nested dispatch, `extend` members as code, and a component that declares a prop named `children`.
+
+## The tree of a derived mount, and updates of kept nodes {#sec-annex-d-elements-rmount}
+
+`SvelteElements/RendererMount.lean` compares the tree that a derived mount program builds on the reference store ([[ref:sec-annex-d-elements-rint]]) with the client model's DOM, and derives the program of an update that keeps every node from the instances before and after `SvelteRender.update`, run on the store that the mount left. `SvelteElements/AxiomsRendererMount.lean` has a `#guard_msgs` for each of its 35 theorems, all with the standard axioms only.
+
+- **The client's DOM as renderer trees.** `aOfTreeL` maps the forest of `SvelteRender.render` to the trees that `Store.view` shows: texts, and elements with the attributes that their `setAttribute` calls leave (`setAll`), without the markup of `{@html}`, which is an early error in a custom renderer component ([[ref:html-tag.custom-renderer]]). `aT` is the same for a template (`TNode`).
+- **The invariant of a mount** (`Mounted`): the parent shows its old children followed by the new top-level nodes. Every node that existed before, other than the parent, is unchanged. The new nodes lie in a fresh range that is closed under children, and each new top-level node shows its tree.
+- **The layout of a template** (`Lays`, `LaysL`): each node of the template is at the position that the mount program allocated for it, a text node with its text or an element with its name, the attribute value of each name that its `setAttribute` calls leave, and as children the positions of its children. The mount program establishes it, and the update program needs it: it addresses the nodes that the mount created.
+- **The update program** (`updTL`): for the template of the instances before an update and the template after it, when they have the same shape (`sameL`: texts at the places of texts, elements of the same name at the places of elements), `setText` with the new text on each text node ([[ref:renderer.tree.text-update]]) and `attrPatch` of [[ref:sec-annex-d-elements-rint]] on each element (`setAttribute` for each new attribute, `removeAttribute` for the names that are gone, [[ref:renderer.attr.nullish]]). It creates, inserts and removes no node.
+
+### Theorems {#sec-annex-d-elements-rmount-theorems}
+
+- `mountNode_ref`, `mountList_ref` ([[ref:renderer.mount.target]], [[ref:renderer.tree.elements]], [[ref:renderer.tree.text]]): for every template, the program `mountList` run on the reference store, into an element or fragment `p` and with an `ok` outcome for each listener, reaches its continuation in a state that satisfies `Mounted`, with the trees `aTL` of the template, and in which the template is laid out (`LaysL`).
+- `aT_tOfInstL`: the template compiled from instances of the client model (`tOfInstL`) has the trees of their view, `aOfTreeL (Inst.viewL is)`.
+- `mount_store_render`: for the instances that `SvelteRender.mount` creates for a fragment, the derived mount program leaves `p` with its old children followed by top-level nodes that show, in order, the DOM forest that `SvelteRender.render` gives for the fragment, and every other existing node unchanged:
+
+  ```lean
+  theorem mount_store_render {W : Type} (P : SvelteRender.Prog) (C : SvelteRender.RCtx W) (g n : Nat)
+      (path : List Nat) (sc : SvelteRender.Scope W) (ns : List SvelteRender.RNode)
+      (is : List (SvelteRender.Inst W)) (hm : SvelteRender.mount P C g n path sc ns = .ok is)
+      (p len : Nat) (k : Nat → XProg String E) (B : XRef String) (τ : List (Out String E))
+      (r : Rec Nat String) (hp : B.1 p = some r) (hpk : r.kind.type = .element ∨ r.kind.type = .fragment)
+      (hpl : p < len) (hf : Fresh B.1 len) :
+      ∃ (B' : XRef String) (trees : List (SvelteRender.Tree W)),
+        SvelteRender.render P C n sc ns = .ok trees ∧
+        execRefX (mountList p (tOfInstL is) len k) B len
+            (List.replicate (evNT.evNL (tOfInstL is)) .ok ++ τ) =
+          execRefX (k (len + sizeL (tOfInstL is))) B' (len + sizeL (tOfInstL is)) τ ∧
+        B'.1 p = some { r with children := r.children ++ topsL (tOfInstL is) len } ∧
+        (∀ x, x < len → x ≠ p → B'.1 x = B.1 x) ∧
+        ∃ d, ∀ f, d ≤ f → (topsL (tOfInstL is) len).mapM (B'.1.view f) = some (aOfTreeL trees)
+  ```
+
+- `setAll_nodup`: when the names of an attribute list are distinct (`attrsOf_nodup` of [[ref:sec-annex-d-elements-rint]]), the attributes that `setAttribute` leaves are the list itself. `getAttr_setAll`: in any case, the value that they leave for a name is that of its last occurrence.
+- `attrPatch_ref'` ([[ref:attr.runtime.update]], [[ref:renderer.attr.nullish]]): `attrPatch x old new`, on an element that shows the values that the `setAttribute` calls of `old` leave, makes it show those of `new`, without assuming distinct names.
+- `updT_ref`, `updTL_ref` ([[ref:renderer.tree.text-update]], [[ref:markup.expression-tag.update]], [[ref:attr.runtime.update]]): when a template is laid out and the new one has the same shape, the update program runs to its continuation with the new template laid out at the same positions, every node outside its range unchanged and the listeners unchanged.
+- `lays_view`, `laysL_view`: a laid-out template shows its trees, up to the order of attributes (`AEq`: the same texts, names and nesting, and the same value for each attribute name).
+- `mount_update_store_render` ([[ref:renderer.tree.text-update]], [[ref:markup.expression-tag.update]], [[ref:attr.runtime.update]], [[ref:sec-effects]]): an invariant of the store over a mount followed by an update. Let `SvelteRender.mount` create `is` in scope `sc₀`, with no boundary showing its `failed` snippet, and `SvelteRender.update` give `is'` in scope `sc₁`, keeping every node (`sameL`). Then the mount program of `is` followed by the update program from `is` to `is'` leaves `p` with its old children followed by the top-level nodes of the mount, every other existing node unchanged, and the top-level nodes showing the DOM forest that `SvelteRender.render` gives in `sc₁`, up to the order of attributes. The proof goes through `update_after_mount` of [[ref:sec-annex-d-render]], so the new state is that of the client model, not a program chosen in the statement:
+
+  ```lean
+  theorem mount_update_store_render {W : Type} (P : SvelteRender.Prog) (C : SvelteRender.RCtx W)
+      (g₀ g₁ n : Nat) (path : List Nat) (sc₀ sc₁ : SvelteRender.Scope W) (ns : List SvelteRender.RNode)
+      (is is' : List (SvelteRender.Inst W))
+      (hm : SvelteRender.mount P C g₀ n path sc₀ ns = .ok is) (hh : SvelteRender.Inst.healthyL is = true)
+      (hu : SvelteRender.update P C g₁ n path sc₁ ns is = .ok is')
+      (hs : sameL (tOfInstL is) (tOfInstL is') = true)
+      (p len : Nat) (k : Nat → XProg String E) (B : XRef String) (τ : List (Out String E))
+      (r : Rec Nat String) (hp : B.1 p = some r) (hpk : r.kind.type = .element ∨ r.kind.type = .fragment)
+      (hpl : p < len) (hf : Fresh B.1 len) :
+      ∃ (B' : XRef String) (trees : List (SvelteRender.Tree W)),
+        SvelteRender.render P C n sc₁ ns = .ok trees ∧
+        execRefX (mountList p (tOfInstL is) len
+            (fun len' => updTL (tOfInstL is) (tOfInstL is') len (k len'))) B len
+            (List.replicate (evNT.evNL (tOfInstL is)) .ok ++ τ) =
+          execRefX (k (len + sizeL (tOfInstL is))) B' (len + sizeL (tOfInstL is)) τ ∧
+        B'.1 p = some { r with children := r.children ++ topsL (tOfInstL is') len } ∧
+        (∀ x, x < len → x ≠ p → B'.1 x = B.1 x) ∧
+        ∃ d, ∀ f, d ≤ f → ∃ ts, (topsL (tOfInstL is') len).mapM (B'.1.view f) = some ts ∧
+          AEqL ts (aOfTreeL trees)
+  ```
+
+### Generated tests {#sec-annex-d-elements-rmount-tests}
+
+`tools/lean-elements-rmount-run.lean` reads two values of a state variable `s` and a fragment in prefix form. It mounts the fragment with `SvelteRender.mount` and the tiny oracle in the first state, runs `mountList` on the reference store into a fragment that already has a child `pre`, updates the instances with `SvelteRender.update` in the second state, checks `sameL`, and runs `updTL` after the mount program. It prints the store's tree after the mount and after the update, and `aOfTreeL` of `SvelteRender.render` in each state. `node tools/gen-lean-elements-rmount-tests.js` checks that the store equals the client model in both states (`mount_store_render`, `mount_update_store_render`; the JSON sorts attributes by name), then writes `mount-NNN` into `tests/suite/90-formal-elements-rmount/` (seed 1, 12 tests, client only, registered in `tools/check-lean-tests.js` as `elements-rmount`).
+
+Each test has a custom renderer component with a state variable `s` and random elements (names with upper-case letters, `-` and `:`, such as `myEl`, `ns:Leaf`, `a-B`), static and expression attributes (String values, and in some tests values that are `null` in one of the two states), texts with expression tags, and `#if` and `#each` blocks. The test inserts an element `pre` into a fragment, mounts the component into it with a renderer that is the node store, and compares the tree, without the comments that the implementation creates as markers but with any empty text, with the model's. It then sets `s`, compares the tree with the model's tree after the update, and checks that the text and element nodes are the same objects as before ([[ref:renderer.mount.target]], [[ref:renderer.tree.elements]], [[ref:renderer.tree.text]], [[ref:renderer.tree.text-update]], [[ref:renderer.tree.markers]], [[ref:renderer.attr.text-value]], [[ref:renderer.attr.name-case]], and [[ref:renderer.attr.nullish]] for the tests with `null` values). All 12 pass against `svelte` 5.59.2, and so do seeds 2 and 3 with `--count 30` (60 tests). No `svelte` defect was found.
+
+### Not proved, and simplifications {#sec-annex-d-elements-rmount-not-proved}
+
+- **Markers.** The store of the model has no marker comments: the derived template has none, and the tests leave out the comments that the implementation creates. Where the implementation places its markers is not compared; that it creates no empty texts or extra elements as markers is only tested.
+- **Values.** Attribute values are the client model's Strings, so the tree is compared only for String values ([[ref:renderer.attr.value-as-is]]). The model's mount fails on another value (`k={3}`), and the generated tests use String and `null` values only. `{@html}` is left out of the tree.
+- **Updates.** The update program covers updates that keep every node (`sameL` of the templates before and after, a hypothesis of `mount_update_store_render` that the front end checks): kept texts and the attributes of kept elements, also inside blocks that keep their branch and items. The update of a block that creates, moves or removes nodes (a branch switch, an added, moved or removed each item) and its destruction are not programs. The tree after an update is compared up to the order of attributes, which the store keeps in the order of the calls. The program calls `setAttribute` for every attribute of the new list, also for unchanged values, which is implementation-defined for custom renderers. Hydration and boundary programs remain the hand-written ones of [[ref:sec-annex-d-elements-rext-store]].
+- **Listeners.** Each listener's outcome is `ok`; the tree after an exception of a renderer operation is that of [[ref:sec-annex-d-elements-rext]], not compared with the client model. The update program adds and removes no listener.
+- **Tags of `svelte:element`.** The client model lowercases the tag of `svelte:element` (`normTag`), as for the DOM, which would contradict [[ref:renderer.tree.elements]] for a custom renderer. The generated tests use no `svelte:element`.
