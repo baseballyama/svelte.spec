@@ -257,7 +257,7 @@ For each requirement of `spec/15-components`, the facets that apply and the test
 ### lifecycle.during-init
 - other module: `onmount-external-module`
 - local alias of an import (prod: expected failure, dev): `lifecycle-alias-call-ondestroy`, `lifecycle-alias-call-dev`
-- tagged template whose tag is an import: `lifecycle-tagged-template-call` (fails against the reference in production in the client and hydrate modes, same defect as `sec-annex-f-context-omitted`; reported as a defect candidate, not listed in the expected-failures file, which this chapter's task does not edit)
+- tagged template whose tag is an import: `lifecycle-tagged-template-call` (fails against the reference in production in the client and hydrate modes, same defect as `sec-annex-f-context-omitted`; listed in the expected failures)
 
 ### lifecycle.outside
 - onMount, onDestroy, beforeUpdate, afterUpdate in an event handler: `onmount-outside`, `ondestroy-outside`, `before-update-outside`, `after-update-outside`

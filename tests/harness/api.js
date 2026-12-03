@@ -64,6 +64,7 @@ export const LEVELS = ['language', 'diagnostic', 'reference'];
  * @property {(ctx: TestContext) => any} [test]
  * @property {(ctx: ServerTestContext) => any} [testServer]
  * @property {number} [timeout] per-mode timeout in ms (default 5000)
+ * @property {boolean} [isolate] run the test in a worker process of its own, so that runtime state it leaves behind cannot affect other tests
  * @property {ConformanceLevel} [level] lowest conformance level at which the test runs (default 'language')
  */
 
@@ -78,6 +79,7 @@ const FIELDS = {
 	compileOptions: 'all',
 	timeout: 'all',
 	level: 'all',
+	isolate: ['runtime', 'ssr'],
 	modes: ['runtime'],
 	props: ['runtime', 'ssr'],
 	html: ['runtime', 'ssr'],
@@ -200,6 +202,8 @@ export function validateTest(def) {
 	if (def.level !== undefined && !LEVELS.includes(def.level)) {
 		problems.push(`level must be one of ${LEVELS.join(', ')} (got ${JSON.stringify(def.level)})`);
 	}
+
+	if (def.isolate !== undefined && typeof def.isolate !== 'boolean') problems.push('isolate must be a boolean');
 
 	if (def.timeout !== undefined && !(typeof def.timeout === 'number' && def.timeout > 0)) {
 		problems.push('timeout must be a positive number');

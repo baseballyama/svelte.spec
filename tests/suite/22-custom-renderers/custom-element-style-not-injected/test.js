@@ -4,6 +4,8 @@ export default defineTest({
 	spec: ["renderer.ce.crossing","renderer.css.not-injected"],
 	description: "The styles of a component that uses a custom renderer compiled as a custom element are not injected into its shadow root (client only: the custom element is created with document.createElement)",
 	kind: 'runtime',
+	// the reference keeps a batch of this test that no public API completes; run it in a worker of its own
+	isolate: true,
 	modes: ['client'],
 	compileOptions: { experimental: { customRenderer: true }, customElement: true },
 	async test({ module, assert, flushSync, tick, logs, warnings }) {

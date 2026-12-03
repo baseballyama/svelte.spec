@@ -101,7 +101,7 @@ inductive Ev (V : Type) where
   | stop (st : Nat)
   | fn (st : Nat) (args : List V)
   | got (st : Nat) (v : V)
-  deriving Repr
+  deriving Repr, DecidableEq
 
 /-- The state: the store records, the subscriptions, the periods, the store notification queue
     (sec-store-notification-queue) with the index of the next notification to deliver, and

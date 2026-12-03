@@ -1,5 +1,5 @@
 /-
-  Annex D.8 (SvelteAsync): the model on small programs, checked at build time with `#guard`
+  Annex D.9 (SvelteAsync): the model on small programs, checked at build time with `#guard`
   (sec-annex-d-async-examples). Values are integers; the request of an async expression reads
   its sources and combines them into one integer.
 -/
@@ -100,10 +100,38 @@ def forkBase : List (Event Int) := [.resolve (rid 0 0 0) 0, .fork 1 [(0, 5)]]
 #guard (exec slow (init slow) (forkBase ++ [.discard 1, .resolve (rid 1 0 0) 5])).dom =
   some [some 0, some 0, some 0]
 #guard pendingCount (exec slow (init slow) (forkBase ++ [.discard 1])) = 0
--- async.fork.commit-superseded: a later batch writes `n` and commits; committing the fork then
--- applies nothing (the fork's run is dropped since the committed value is valid in its view).
-#guard (exec slow (init slow) (forkBase ++ [.update 2 [(0, 1)], .resolve (rid 2 0 0) 1, .commitFork 1])).dom =
+-- async.fork.commit-superseded: a later batch writes `n` and commits; the fork's write is replaced
+-- by the later one in its view (`latest`), so the fork evaluates `slow(1)` again; committing the
+-- fork then applies nothing: its batch commits when that run settles, and the DOM is unchanged.
+def superseded : List (Event Int) := forkBase ++ [.update 2 [(0, 1)], .resolve (rid 2 0 0) 1]
+#guard (exec slow (init slow) superseded).dom = some [some 1, some 0, some 1]
+#guard ((exec slow (init slow) superseded).bs.map (fun b => b.runs.map (fun r => (r.rid, r.req)))) =
+  [[(rid 1 0 1, 1)]]
+#guard (exec slow (init slow) (superseded ++ [.commitFork 1])).dom = some [some 1, some 0, some 1]
+#guard (exec slow (init slow) (superseded ++ [.commitFork 1, .resolve (rid 1 0 1) 1])).dom =
   some [some 1, some 0, some 1]
-#guard pendingCount (exec slow (init slow) (forkBase ++ [.update 2 [(0, 1)], .resolve (rid 2 0 0) 1])) = 0
+#guard (exec slow (init slow) (superseded ++ [.commitFork 1, .resolve (rid 1 0 1) 1])).log.contains
+  (.commit [1])
+
+-- A batch that writes `other` only, which no async expression reads, commits at once even while a
+-- fork and another batch are pending (async.batch.independent).
+#guard (exec slow (init slow) (forkBase ++ [.update 2 [(0, 1)], .update 3 [(1, 7)]])).dom =
+  some [some 0, some 7, some 0]
+
+/-- `<p>{b} {await q(d)}</p>` with `d = $derived(a ? b + 1 : 0)`: the dependency of `d` on `b`
+  exists only in a view where `a` is truthy (sec-annex-d-async-tests). -/
+def leak : App Int :=
+  { g := { fn := fun _ => .read (.src 0) (fun a => if a ≠ 0 then .read (.src 1) (fun b => .pure (b + 1))
+                                                     else .pure 0),
+           eff := fun _ => .done, nEff := 0 },
+    init := fun _ => 0, nA := 1,
+    areq := fun _ => .read (.der 0) (fun d => .pure d),
+    nodes := [.sig (.src 1), .aexp 0] }
+
+-- `a = 1` (batch 1) is pending; `b = 5` (batch 2) changes nothing that `q(d)` reads in its view, so
+-- it commits at once. The reference implementation evaluates `q(0)` again in batch 2 and shows
+-- `b = 5` only when that promise settles.
+#guard (exec leak (init leak) [.resolve (rid 0 0 0) 0, .update 1 [(0, 1)], .update 2 [(1, 5)]]).dom =
+  some [some 5, some 0]
 
 end SvelteAsync.Examples

@@ -12,7 +12,7 @@ The two models complement each other:
 
 Each model names, next to each of its definitions, the clause ids of the operations it models, so that a change to an algorithm in the body of this document can be traced to the parts of the models that must change with it.
 
-A third part, **D.3** ([[ref:sec-annex-d-core]]), describes the Lean models of the language beyond reactivity (syntax, static semantics, client and server rendering, styling, legacy mode, custom renderers and custom elements, and, still as placeholders, asynchronous reactivity and the standard library), which share the abstract syntax and the JavaScript oracles of the library `SvelteCore`. The Lean project is organized as follows:
+A third part, **D.3** ([[ref:sec-annex-d-core]]), describes the Lean models of the language beyond reactivity (syntax, static semantics, client and server rendering, styling, legacy mode, custom renderers and custom elements, asynchronous reactivity, and, still as a placeholder, the standard library), which share the abstract syntax and the JavaScript oracles of the library `SvelteCore`. The Lean project is organized as follows:
 
 | Lean library | Models | Clause |
 |---|---|---|
@@ -22,7 +22,7 @@ A third part, **D.3** ([[ref:sec-annex-d-core]]), describes the Lean models of t
 | `SvelteStatic` | scoping, mode determination, early errors and warnings, with proofs (`svelte-model check`) | [[ref:sec-annex-d-static]] |
 | `SvelteRender` | client rendering (`svelte-model render`), with proofs | [[ref:sec-annex-d-render]] |
 | `SvelteSSR` | server rendering and hydration (`svelte-model ssr`, `svelte-model hydrate`), with proofs | [[ref:sec-annex-d-ssr]] |
-| `SvelteAsync` | asynchronous reactivity ([[ref:sec-async]]); placeholder | |
+| `SvelteAsync` | batches and their views, async expressions, commits, `$effect.pending()` and `fork()` of [[ref:sec-async]], with proofs (`svelte-model async`) | [[ref:sec-annex-d-async]] |
 | `SvelteStyle` | selector matching, the selector analysis and pruning, and effective selectors of style sheets ([[ref:sec-styling]]), with proofs (`svelte-model css`) | [[ref:sec-annex-d-style]] |
 | `SvelteStdlib` | the standard library ([[ref:sec-stdlib-reactivity]], [[ref:sec-stdlib-motion]]); placeholder | |
 | `SvelteLegacy` | legacy mode ([[ref:sec-annex-b-legacy]]): reactive statements, legacy state, props, `on:` directives, component events and slots, with proofs (`svelte-model legacy-reactive`, `svelte-model legacy-on`) | [[ref:sec-annex-d-legacy]] |

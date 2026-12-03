@@ -1,6 +1,6 @@
 # Facet checklist: 02-markup
 
-One section per requirement of `spec/02-markup`. Each line is a facet (positive, boundary, negative, mode, interaction, dynamic update, algorithm branch) followed by the tests that cover it, or `n/a` with the reason. Test names are directories of this folder. (EF) marks a test that is an expected failure of the reference implementation (`tests/adapters/reference.expected-failures.json`); (EF candidate) marks a test that fails against the reference and is reported as a defect candidate (see the end of this file).
+One section per requirement of `spec/02-markup`. Each line is a facet (positive, boundary, negative, mode, interaction, dynamic update, algorithm branch) followed by the tests that cover it, or `n/a` with the reason. Test names are directories of this folder. (EF) marks a test that is an expected failure of the reference implementation (`tests/adapters/reference.expected-failures.json`); (expected failure) marks a test that fails against the reference and is reported as a defect candidate (see the end of this file).
 
 Mode conventions: runtime tests run in client, server and hydrate unless their description says otherwise; a test without runes syntax and without `runes` is compiled in legacy mode. Compile kinds compile only the entry, for the client, so server and hydrate are n/a for every early error and compile warning ("compile time" below). Legacy and runes mode give the same markup semantics; tests are written in either mode, and the facets that differ between modes (attr.unquoted-sequence, attr.sequence-expression, attr.warning.quoted, the svelte-ignore list syntax) have a test for each mode.
 
@@ -349,7 +349,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless their d
 - `<bR>` needs an end tag: void-case-sensitive
 
 ### markup.void.command
-- nodes after `<command>` rendered and updated, checked independently of their DOM position (client, hydrate: EF candidate): void-command
+- nodes after `<command>` rendered and updated, checked independently of their DOM position (client, hydrate: EF): void-command
 - server output has no `</command>` and contains the nodes: void-command
 - DOM position (sibling or child): n/a, implementation-defined (Annex E)
 
@@ -1026,7 +1026,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless their d
 - undefined when the select is created: n/a, implementation-defined (Annex E)
 - value set later than its options exist (options created by a block): select-lazy-options
 - value and defaultValue together (value wins the selection): select-default-value-with-value
-- step 6 of ApplyAttribute does not apply to select (the value property is not assigned): select-multiple-invalid-number (EF candidate), select-multiple-invalid-nullish (EF candidate)
+- step 6 of ApplyAttribute does not apply to select (the value property is not assigned): select-multiple-invalid-number (EF), select-multiple-invalid-nullish (EF)
 
 ### html.select.value-update
 - value change with the options unchanged (a to b), then to a value without option: select-value-update
@@ -1040,13 +1040,13 @@ Mode conventions: runtime tests run in client, server and hydrate unless their d
 - spread value array in a child component, legacy mode, update: select-multiple-spread
 
 ### html.select.multiple-nullish
-- static null and undefined, update from an array to null and to undefined, no warning (dev), client and hydrate (EF candidate): select-multiple-invalid-nullish
+- static null and undefined, update from an array to null and to undefined, no warning (dev), client and hydrate (EF): select-multiple-invalid-nullish
 
 ### html.select.multiple-invalid
 - string value matching the selected option, dev warning, client and hydrate: select-multiple-invalid
-- number value, selection kept, client and hydrate (EF candidate): select-multiple-invalid-number
-- prod, no warning, selection kept, client and hydrate (EF candidate): select-multiple-invalid-prod
-- null and undefined do not warn (near miss): select-multiple-invalid-nullish (EF candidate for the selection)
+- number value, selection kept, client and hydrate (EF): select-multiple-invalid-number
+- prod, the warning is still emitted, selection kept, client and hydrate (EF): select-multiple-invalid-prod
+- null and undefined do not warn (near miss): select-multiple-invalid-nullish (EF for the selection)
 - server: n/a, the warning is a client runtime warning and server output has no selection for a non-array value
 
 ### html.select.spread
@@ -1177,9 +1177,9 @@ Samples of `packages/svelte/tests` at tag `svelte@5.59.2` whose subject is this 
 
 Survivors of `tools/mutation/report.json` in the markup compiler and runtime files were triaged. New tests kill: the entity table (charref-named-table), the supplementary-plane check of ValidateCharacterReference (charref-supplementary-special-plane), autofocus handling (attr-autofocus-falsy, attr-autofocus-spread), the dev placement check across components (placement-ssr-dev-ancestor), bidi checks at the start of a text node (bidi-text-start), the static select default value (select-default-value-static), the script end handling of the template builder (element-script-destroy), server stringification of concatenated values (attr-eval-concatenation-dynamic), the `use_default` branch of spread attributes (attr-spread-input-clear), and srcset splitting during hydration (attr-hydration-srcset). The remaining survivors in `element.js`, `RegularElement` (analysis and client visitors) and `template.js` are equivalent mutants: they change generated code only (for example `importNode` vs `cloneNode` choice, or an order of independent statements) and give the same DOM in every mode.
 
-## Defect candidates
+## Expected failures of wave 2
 
-These tests fail against the reference and are not (yet) in `tests/adapters/reference.expected-failures.json` or Annex F; the owners of those files decide on the entries (this chapter does not edit them).
+These tests fail against the reference and are expected failures (`tests/adapters/reference.expected-failures.json`), described in Annex F (`sec-annex-f-void-command`, `sec-annex-f-select-multiple-value`).
 
 - void-command [client], [hydrate]: mounting or hydrating `<div><command><span>{n}</span>...</div>` throws a `TypeError` in `only_child` (reading `firstChild`), because the reference walks the template (whose HTML parser makes the nodes after `<command>` its children) as if they were siblings. Only the absence of a crash and the rendering and update of those nodes are required ([[markup.void.command]]); their DOM position is implementation-defined (Annex E). The server mode passes: the reference outputs `<command>` without an end tag, as the spec requires.
 - select-multiple-invalid-number, select-multiple-invalid-prod, select-multiple-invalid-nullish [client], [hydrate]: for a `select` with `multiple`, the reference compiles a `value` attribute to `select.value = select.__value = v` before `select_option(select, v)`. The assignment converts v to a String, which deselects every option for `123`, `null` or `undefined` (static), and for an update to `null` or `undefined`. Evidence that the selection is meant to be kept: the comments of `select_option` ("If value is null or undefined, keep the selection as is", "If not an array, warn and keep the selection as is"), the text and documentation of `select_multiple_invalid_value` ("The selection will be kept as is"), and the binding (bind.select.multiple-nullish, 11-bindings). History: the assignment was introduced by sveltejs/svelte#10848 (commit efe85fcce) and kept by sveltejs/svelte#15326 (commit d8e78f7f5); the checks and the warning were added by sveltejs/svelte#14816 (commit de8094910) for sveltejs/svelte#14815, an issue about a crash, so the warning text was never true for a value that does not match the selected option. The spec now says explicitly that step 6 of ApplyAttribute does not apply to `select` ([[html.select.value]]).

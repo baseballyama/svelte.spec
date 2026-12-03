@@ -24,6 +24,7 @@
 		fork: (t, writes) => forks.set(t, fork(() => set(writes))),
 		commit: (t) => forks.get(t).commit(),
 		discard: (t) => forks.get(t).discard(),
+		pending,
 		resolve(key, value) {
 			for (const p of pending.filter((p) => p.key === key)) {
 				pending.splice(pending.indexOf(p), 1);

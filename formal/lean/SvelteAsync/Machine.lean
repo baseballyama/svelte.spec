@@ -1,5 +1,5 @@
 /-
-  Annex D.8 (SvelteAsync): the operations of the machine (sec-annex-d-async-operations):
+  Annex D.9 (SvelteAsync): the operations of the machine (sec-annex-d-async-operations):
   validating a batch in its view (starting runs), committing and merging batches, the
   settlement loop, and the step function on inputs.
 -/
@@ -26,17 +26,20 @@ def startJ (A : App V) (shown : Nat → Option (Shown V)) (o : Sig → V) (b : B
 
 /-- Validate expression `j` in batch `b`: keep the current run of `j` in `b` if the values it read
   are those of the view; otherwise it is obsolete (removed, and its abort signal aborted,
-  async.abort.rerun, async.abort.discard-outcome) and a new run is started if needed (`startJ`).
-  This is how a batch re-evaluates "deriveds and effects that depend on the change ... in the view
-  of the batch" (sec-async-commit). -/
+  async.abort.rerun, async.abort.discard-outcome) and the expression is evaluated again in the
+  view: a new run is started, even if the committed value of `j` read the values of the view (the
+  async expression depends on a signal that changed in the view, sec-createasyncexpression). A
+  batch without a run of `j` starts one only if the committed value of `j` is not valid in its view
+  (`startJ`). This is how a batch re-evaluates "deriveds and effects that depend on the change ...
+  in the view of the batch" (sec-async-commit). -/
 def revalJ (A : App V) (shown : Nat → Option (Shown V)) (o : Sig → V) (b : Batch V) (j : Nat) :
     Batch V × List Ev :=
   match ownRun b j with
   | some r =>
     if cons o r.deps then (b, [])
     else
-      let p := startJ A shown o { b with runs := b.runs.filter (fun x => decide (x.rid.expr ≠ j)) } j
-      (p.1, .abort r.rid :: p.2)
+      let bf : Batch V := { b with runs := b.runs.filter (fun x => decide (x.rid.expr ≠ j)) }
+      ({ bf with runs := bf.runs ++ [mkRun A o bf j], nseq := bf.nseq + 1 }, [.abort r.rid])
   | none => startJ A shown o b j
 
 /-- Validate every async expression in batch `b`, in its view (sec-async-commit). -/

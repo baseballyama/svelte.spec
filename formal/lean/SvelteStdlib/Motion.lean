@@ -1,5 +1,5 @@
 /-
-  Annex D (SvelteStdlib): `svelte/easing` (sec-easing), the number interpolation of `Tween`
+  Annex D (SvelteStdlib): `svelte/easing` (sec-svelte-easing), the number interpolation of `Tween`
   (sec-getinterpolator, sec-tween-set) and the step of `Spring` (sec-springstep), over an ordered
   field `F` (for example `Rat`). The functions of the host's `Math` object that the spec uses
   (sin, cos, sqrt, powers of 2, PI) are a parameter (`MathOracle`); IEEE-754 rounding is not
@@ -19,7 +19,7 @@ variable {F : Type} [Field F] [LE F] [LT F] [Std.LawfulOrderLT F] [Std.IsLinearO
 /-- Math.abs. -/
 def fabs (x : F) : F := if x < 0 then -x else x
 
-/-! ### Easing (sec-easing) -/
+/-! ### Easing (sec-svelte-easing) -/
 
 /-- linear (sec-easing-linear). -/
 def linear (t : F) : F := t
@@ -73,7 +73,8 @@ structure MathOracle (F : Type) where
   pow2 : F → F
   pi : F
 
-/-- The sine, exponential and circular families (sec-easing-sine-expo-circ). -/
+/-- The sine, exponential and circular families (sec-easing-sine-expo-circ), and the elastic
+    family (sec-easing-back-elastic-bounce). -/
 def sineIn (M : MathOracle F) (t : F) : F :=
   let v := M.cos (t * M.pi * (1/2))
   if fabs v < 1 / 100000000000000 then 1 else 1 - v
@@ -88,6 +89,12 @@ def circIn (M : MathOracle F) (t : F) : F := 1 - M.sqrt (1 - t * t)
 def circOut (M : MathOracle F) (t : F) : F := let f := t - 1; M.sqrt (1 - f * f)
 def elasticIn (M : MathOracle F) (t : F) : F := M.sin (13 * t * M.pi / 2) * M.pow2 (10 * (t - 1))
 def elasticOut (M : MathOracle F) (t : F) : F := M.sin (-13 * (t + 1) * M.pi / 2) * M.pow2 (-10 * t) + 1
+def circInOut (M : MathOracle F) (t : F) : F :=
+  let v := 2 * t
+  if v < 1 then -(1/2) * (M.sqrt (1 - v * v) - 1) else let w := v - 2; 1/2 * (M.sqrt (1 - w * w) + 1)
+def elasticInOut (M : MathOracle F) (t : F) : F :=
+  if t < 1/2 then 1/2 * M.sin (13 * M.pi / 2 * 2 * t) * M.pow2 (10 * (2 * t - 1))
+  else 1/2 * M.sin (-13 * M.pi / 2 * (2 * t)) * M.pow2 (-10 * (2 * t - 1)) + 1
 
 /-- lib.easing.linear: the linear easing functions map 0 to 0 and 1 to 1 (in exact arithmetic). -/
 theorem linear_endpoints : linear (0 : F) = 0 ∧ linear (1 : F) = 1 := by

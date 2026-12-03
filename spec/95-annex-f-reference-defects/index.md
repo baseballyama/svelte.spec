@@ -30,7 +30,7 @@ export { d } from './x.js';
 
 #### `export * as default` is accepted {#sec-annex-f-star-as-default}
 
-Violates [[ref:source.export.star-as-default]]. `export * as default from '...'` in a component script is accepted and compiled to a module with two default exports, which fails to link.
+Violates [[ref:source.export.star-as-default]]. `export * as default from '...'` in a component script is accepted. In the module script it is compiled to a module with two default exports, which fails to link; in the instance script the declaration is silently dropped.
 
 Minimal reproduction (test `01-source/export-star-as-default`):
 
@@ -40,13 +40,13 @@ Minimal reproduction (test `01-source/export-star-as-default`):
 </script>
 ```
 
-- Expected failures: `01-source/export-star-as-default`.
-- Evidence: Default exports of component scripts are rejected in every other form, including `export { x as default }` (sveltejs/svelte#14368, sveltejs/svelte#16447).
+- Expected failures: `01-source/export-star-as-default`, `01-source/export-star-as-default-instance`.
+- Evidence: Default exports of component scripts are rejected in every other form, including `export { x as default }` (sveltejs/svelte#14368, sveltejs/svelte#16447). For the instance script, the analysis skips `ExportAllDeclaration` with the comment "these can't exist inside `<script>` but TypeScript doesn't know that" (`2-analyze/index.js`, commit 1126ef318, sveltejs/svelte#17038), so the form was assumed to be rejected earlier; `export * from` and `export * as ns from` in the instance script are dropped through the same skip ([[ref:source.export.instance-reexport]] leaves their semantics implementation-defined).
 - Upstream: no issue found.
 
 #### Top-level `for await` generates an invalid program {#sec-annex-f-for-await}
 
-Violates [[ref:source.tla.instance-experimental]], [[ref:async.enable.required-tla]]. A `for await` statement at the top level of the instance script is accepted without `experimental.async` and emitted in a function that is not async, so the generated module does not parse. The output is invalid with the option too.
+Violates [[ref:source.tla.instance-experimental]], [[ref:source.tla.instance-legacy]], [[ref:source.tla.for-await]], [[ref:async.enable.required-tla]]. A `for await` statement at the top level of the instance script is accepted without `experimental.async` and emitted in a function that is not async, so the generated module does not parse. The output is invalid with the option too. In legacy mode (with `runes: false`, or with no `runes` option and no rune, which [[ref:mode.for-await]] makes legacy mode) it is accepted with and without `experimental.async`, where `legacy_await_invalid` or `experimental_async` is required, and the client and server output do not parse either.
 
 Minimal reproduction (test `01-source/tla-for-await-instance`):
 
@@ -59,8 +59,8 @@ Minimal reproduction (test `01-source/tla-for-await-instance`):
 <p>{r}</p>
 ```
 
-- Expected failures: `01-source/tla-for-await-instance`, `08-async/ce-for-await-requires-option`.
-- Evidence: The `experimental_async` error (sveltejs/svelte#15844) is documented for every top-level await; a maintainer wrote in the review of sveltejs/svelte#16521 that a top-level `for await` does not compile. A `for await` with an `await` in its body is rejected without the option. That the code is `experimental_async` is inferred.
+- Expected failures: `01-source/tla-for-await-default-mode`, `01-source/tla-for-await-default-mode-async`, `01-source/tla-for-await-instance`, `01-source/tla-for-await-instance-legacy`, `08-async/ce-for-await-requires-option`.
+- Evidence: The `experimental_async` error (sveltejs/svelte#15844) is documented for every top-level await; a maintainer wrote in the review of sveltejs/svelte#16521 that a top-level `for await` does not compile. A `for await` with an `await` in its body is rejected without the option. That the code is `experimental_async` is inferred. The only checks that raise `experimental_async` and `legacy_await_invalid` are in the visitor of `AwaitExpression` (`2-analyze/visitors/AwaitExpression.js`); nothing checks the `await` flag of a `for ... of` statement. If top-level `for await` were made to select runes mode and were supported, the source of `01-source/tla-for-await-default-mode-async` would be valid; the code required there follows [[ref:mode.for-await]], which matches the mode the reference determines.
 - Upstream: support for top-level `for await` is undecided (review of sveltejs/svelte#16521).
 
 ### Markup {#sec-annex-f-chapter-02-markup}
@@ -140,6 +140,20 @@ Minimal reproduction (test `02-markup/ns-math-after-svg`):
 - Evidence: MathML namespaces were added by sveltejs/svelte#11387; the client output with `fragments: "tree"` (sveltejs/svelte#15538) and server rendering use the own namespace of each element.
 - Upstream: no issue found.
 
+#### Non-array value of a multiple select clears the selection {#sec-annex-f-select-multiple-value}
+
+Violates [[ref:html.select.multiple-invalid]], [[ref:html.select.multiple-nullish]]. For a `select` with `multiple`, a `value` attribute is compiled to an assignment to the `value` property before the selection is updated, and the assignment converts the value to a String. A value that is not an array (a number, `null` or `undefined`, initially or after an update) therefore deselects every option, although the selection that follows keeps it.
+
+Minimal reproduction (test `02-markup/select-multiple-invalid-number`):
+
+```svelte
+<select multiple value={123}><option selected>a</option><option>b</option></select>
+```
+
+- Expected failures: `02-markup/select-multiple-invalid-nullish [client]`, `02-markup/select-multiple-invalid-nullish [hydrate]`, `02-markup/select-multiple-invalid-number [client]`, `02-markup/select-multiple-invalid-number [hydrate]`, `02-markup/select-multiple-invalid-prod [client]`, `02-markup/select-multiple-invalid-prod [hydrate]`.
+- Evidence: The comments of `select_option` ("If value is null or undefined, keep the selection as is", "If not an array, warn and keep the selection as is"), the text and documentation of the warning `select_multiple_invalid_value` ("The selection will be kept as is") and the binding ([[ref:bind.select.multiple-nullish]]) keep the selection. The assignment was introduced by sveltejs/svelte#10848 (commit efe85fcce) and kept by sveltejs/svelte#15326 (commit d8e78f7f5); the checks and the warning were added later by sveltejs/svelte#14816 (commit de8094910) for sveltejs/svelte#14815, an issue about a crash, and its sample checks only the warnings. Calling `select_option` alone keeps the selection (reproduced). The warning is also emitted in production mode, which the expected failures do not concern.
+- Upstream: no issue found.
+
 #### Implicitly closed elements are reported as self-closing {#sec-annex-f-self-closing}
 
 Violates [[ref:markup.warning.self-closing]]. An element that is closed implicitly and whose content ends with `/` (followed by one code point) gives the self-closing warning although its tag is not written with `/`.
@@ -181,6 +195,24 @@ Minimal reproduction (test `02-markup/textarea-server-newline-dynamic`):
 - Expected failures: `02-markup/textarea-server-newline-dynamic [server]`.
 - Evidence: The protection was added by sveltejs/svelte#7280 (a requirement of the HTML parser). Static and dynamic values otherwise agree.
 - Upstream: sveltejs/svelte#19073 (open) covers it.
+
+#### Content after `command` crashes the client {#sec-annex-f-void-command}
+
+Violates [[ref:markup.void.command]]. `command` is in the list of void element names of the reference, but the HTML parser does not treat it as void, so the template HTML of the client makes the nodes after `<command>` its children. The client then walks them as if they were siblings, and mounting or hydrating dynamic content after `<command>` throws a `TypeError` (reading `firstChild` in `only_child`).
+
+Minimal reproduction (test `02-markup/void-command`):
+
+```svelte
+<script>
+	let n = $state(0);
+</script>
+
+<div><command><span>{n}</span><button onclick={() => n++}>b</button></div>
+```
+
+- Expected failures: `02-markup/void-command [client]`, `02-markup/void-command [hydrate]`.
+- Evidence: The name has been in `VOID_ELEMENT_NAMES` (`src/utils.js`) since the start of Svelte 5 (commit fe8a9ce31; deduplicated by sveltejs/svelte#12690, commit a45ad5df7), a leftover of earlier drafts of HTML; Svelte 4 created elements one at a time and did not meet the parser's restructuring. The reference's own tests contain no `command` element. The server output (no end tag) conforms; where the nodes end up in the DOM is implementation-defined (Annex E). Only the crash is a defect; an upstream fix may as well remove the name from the list.
+- Upstream: no issue found.
 
 ### Scoping {#sec-annex-f-chapter-03-scoping}
 
@@ -1309,6 +1341,45 @@ Minimal reproduction (test `07-reactivity/flushsync-in-traversal-write-not-dropp
 - Evidence: The custom element test reaches the same state without a `flushSync()` in user code: a template effect of the parent sets a prop of a hosted custom element, the generated accessor flushes inside the traversal (setting the current batch to null), an each block of the parent then writes its item source, which creates a batch that gets no microtask under the outer `flushSync()`, and the end of the traversal drops it (traced by instrumenting the traversal of main at commit 0dfc773fb). The each block keeps its old value until a later microtask flush. The dropped batch stays in the list of batches after the component is unmounted (seen with an instrumented copy of the runtime that lists the batches after each test: after `19-custom-elements/parent-flush-each-after-host-accessor` and `19-custom-elements/prop-set-sync-during-parent-flush`, which passes, a batch that was never started is left with a scheduled root), so it can be merged into a batch of a later, unrelated component. The tests use only `click()` and `flushSync()` from the public API and unmount the component, so the leftover batch is not caused by the tests. The flush that sets the current batch to null after the traversal dates from sveltejs/svelte#17805 (commit 6fb7b4d26, 5.53.8); sveltejs/svelte#19030 (commit dd3f1c2ad) kept the condition that a batch created while a flush is processing, or under `flushSync()`, gets no microtask. The reference sample `runtime-legacy/flush-sync-each-block` of sveltejs/svelte#18040 expects the update in the same template, flushed by `tick()`; the commit says that the underlying cause is still to be fixed. 5.20.0 and 5.45.0 run `A` again; 5.58.0 to main do not. Annex D.2 dates the change to 5.53.8; in the reference the batch stays linked, and a later batch that writes the same source is merged into it, which makes up for part of the loss. Step 6 of [[ref:sec-processbatch]] dropped the batch too.
 - Upstream: sveltejs/svelte#18546 (closed) describes the mechanism; sveltejs/svelte#18209 (open) may be related.
 
+#### A batch created during a nested flush that merges is never processed {#sec-annex-f-nested-flush-leak}
+
+Violates [[ref:reactivity.derived.memo]], [[ref:reactivity.get.dynamic]]. When a user effect calls `flushSync()` while a `pre` effect invalidates itself, the nested flush creates a batch for the effects it collected (step 7 of [[ref:sec-processbatch]], `Batch.ensure()` in `#process_step`), which becomes the current batch; the nested batch then merges into the batch of the enclosing flush, which is still in progress (`#find_earlier_batch`), and processing continues with that batch. The batch of step 7 has no writes, is never processed and stays in the list of batches. From then on every flush takes the paths that the reference uses when several batches coexist, and a write to a source that a derived no longer reads re-evaluates the derived.
+
+Minimal reproduction (test `07-reactivity/nested-flush-later-derived-memo`):
+
+```svelte
+<script>
+	import { flushSync } from 'svelte';
+	let count = $state(0);
+	$effect.pre(() => {
+		if (count < 3) count++;
+	});
+	$effect(() => {
+		flushSync();
+	});
+
+	let useA = $state(true);
+	let a = $state(0);
+	let b = $state(0);
+	const d = $derived.by(() => {
+		console.log('evaluate');
+		return useA ? a : b;
+	});
+	$effect(() => {
+		console.log('effect ' + d);
+	});
+</script>
+
+<p>{count}</p>
+<button onclick={() => (useA = false)}>use b</button>
+<button onclick={() => a++}>a</button>
+<button onclick={() => b++}>b</button>
+```
+
+- Expected failures: `07-reactivity/nested-flush-later-derived-memo [client]`, `07-reactivity/nested-flush-later-derived-memo [hydrate]`.
+- Evidence: Without the nested `flushSync()` the list of batches is empty after mount and the write to `a` evaluates nothing; with it, one batch that was never started stays linked and the write evaluates the derived (reproduced on 5.59.2 and on main at commit b3d8f3e68 with a script that lists the batches). The edges kept for coexisting batches (`keep_global_run` in `update_dependencies`, on main) serve batches that are still to be processed, not one that no public API can complete. `flushSync()` inside an effect is allowed (sveltejs/svelte#17139, commit 84b261886). sveltejs/svelte#18761, closed as completed by sveltejs/svelte#19030, reported the same family of defect: a batch created during a flush that leaves through the `#find_earlier_batch` merge "stays unstarted forever". The reference's own suite removes all batches after each test (`clear()` in `batch.js`, called by `tests/runtime-legacy/shared.ts` since sveltejs/svelte#15844), so it does not observe this. The leftover batch also changes later, unrelated tests that run in the same process: `20-stdlib-reactivity/fromstore-derived-read-untracked-first` never terminates after it, which is why the tests that leave such a batch run in a process of their own (`isolate`, `tests/harness/README.md`). sveltejs/svelte#19457 (open) would stop merging batches in applications that do not use async mode and may change this path.
+- Upstream: no issue found for this trigger.
+
 #### Effects below a pre effect that flushes in its first run never run {#sec-annex-f-inv-detached}
 
 Violates [[ref:reactivity.inv.no-lost-updates]], [[ref:batch.flushsync.nested]]. An effect created by a `pre` effect during its first run, which then calls `flushSync()`, never runs: the flush cannot reach it, because the `pre` effect is added to the tree only when its first run ends, and the effect is not scheduled again afterwards. Found by the invariant check.
@@ -1682,6 +1753,36 @@ Minimal reproduction (test `10-template-tags/html-tag-hydrate-client-only`):
 - Expected failures: `10-template-tags/html-tag-hydrate-client-only`.
 - Evidence: sveltejs/svelte#12979 handles only matching empty values.
 - Upstream: sveltejs/svelte#19264 (open issue) and sveltejs/svelte#19266 (open pull request).
+
+#### Effects created by `setup` during the first render belong to the component {#sec-annex-f-raw-snippet-effect}
+
+Violates [[ref:snippet.raw.setup]]. When `setup` of a snippet created with `createRawSnippet` creates an effect while the component is first rendered and the render tag is inside a block, the effect is deferred to the end of the component's initialization and then created as an effect of the component instead of the rendered snippet, so it keeps running after the snippet is destroyed. Rendered after mount, the same snippet's effect is destroyed with it.
+
+Minimal reproduction (test `10-template-tags/raw-snippet-setup-effect-destroyed`):
+
+```svelte
+<script>
+	import { createRawSnippet } from 'svelte';
+	let n = $state(1);
+	let show = $state(true);
+	const snippet = createRawSnippet((count) => ({
+		render: () => '<b>x</b>',
+		setup() {
+			$effect(() => {
+				console.log('effect ' + count());
+			});
+		}
+	}));
+</script>
+
+<button onclick={() => n++}>inc</button>
+<button onclick={() => (show = false)}>hide</button>
+{#if show}{@render snippet(n)}{/if}
+```
+
+- Expected failures: `10-template-tags/raw-snippet-setup-effect-destroyed [client]`, `10-template-tags/raw-snippet-setup-effect-destroyed [hydrate]`.
+- Evidence: A regression of 5.35.6: the test passes in every mode against svelte 5.35.5 and fails against 5.35.6 (both run). Commit 8da222f46 ("chore: simplify component pop", sveltejs/svelte#16331) stopped storing the parent effect and reaction of a deferred effect, which sveltejs/svelte#13274 (commit b624380c4) had introduced; its description states that only a top-level `$effect` is ever deferred, which does not hold for `setup` called inside a block during the first render. The teardown that `setup` returns stays with the snippet (reference sample `snippet-raw-teardown`).
+- Upstream: no issue found.
 
 #### Nested snippet prop reference to a const tag is accepted {#sec-annex-f-snippet-const-async}
 
@@ -2133,8 +2234,8 @@ Minimal reproduction (test `15-components/context-alias-set-no-leak`):
 <p>{value}</p>
 ```
 
-- Expected failures: `15-components/context-alias-set-no-leak`, `15-components/lifecycle-alias-call-ondestroy [client]`, `15-components/lifecycle-alias-call-ondestroy [hydrate]`.
-- Evidence: The omission (sveltejs/svelte#11297, sveltejs/svelte#11319) is an optimization; sveltejs/svelte#14049 (issue sveltejs/svelte#14042) corrected another missed call.
+- Expected failures: `15-components/context-alias-set-no-leak`, `15-components/lifecycle-alias-call-ondestroy [client]`, `15-components/lifecycle-alias-call-ondestroy [hydrate]`, `15-components/lifecycle-tagged-template-call [client]`, `15-components/lifecycle-tagged-template-call [hydrate]`.
+- Evidence: The omission (sveltejs/svelte#11297, sveltejs/svelte#11319) is an optimization; sveltejs/svelte#14049 (issue sveltejs/svelte#14042) corrected another missed call. In `15-components/lifecycle-tagged-template-call` the child's only call is a tagged template whose tag is the imported function `register`: a direct call of the import marks the component as needing a context, but the visitor of tagged templates (`TaggedTemplateExpression.js`) never does, so the parent's `onMount` runs before the child's.
 - Upstream: no issue found.
 
 ### Special elements {#sec-annex-f-chapter-16-special-elements}
@@ -2522,8 +2623,8 @@ export function counter(initial) {
 }
 ```
 
-- Expected failures: `20-stdlib-reactivity/derived-diamond-many [client]`.
-- Evidence: Glitch freedom is the purpose of the mask and is documented.
+- Expected failures: `20-stdlib-reactivity/derived-diamond-many [client]`, `20-stdlib-reactivity/derived-diamond-many [server]`.
+- Evidence: Glitch freedom is the purpose of the mask and is documented. The server variant of `svelte/store` (`src/store/index-server.js`) re-exports the same `derived` (`src/store/shared/index.js`), so the server mode fails the same way.
 - Upstream: sveltejs/svelte#18706 was closed because stores are in maintenance mode; sveltejs/svelte#19273 (open) fixes it.
 
 #### `toStore` misses a change between two starts {#sec-annex-f-tostore}
@@ -2875,7 +2976,11 @@ Minimal reproduction (test `16-special-elements/boundary-hydrate-client-error-af
 
 ## Unclear items {#sec-annex-f-unclear}
 
-No behavior is currently unclear. The six items that were listed here were decided by a Svelte maintainer, and this document was updated accordingly:
+The following behavior is unclear. This document leaves it implementation-defined, and no test asserts it:
+
+- **Custom property wrapper of custom renderer content in SVG positions** ([[ref:renderer.attr.custom-properties-wrapper]]): in a custom renderer component, a component with custom properties is wrapped in an element created with `createElement('g')`, without `display: contents`, when the compiler infers the SVG namespace from the names of the surrounding elements (inside an element named `svg`, or next to elements with SVG names such as `path`), and in `svelte-css-wrapper` otherwise (`3-transform/client/visitors/shared/component.js`, which does not check for a custom renderer). For a defect: the documentation says that the elements of a custom renderer component "have no special meaning to Svelte", and the author of sveltejs/svelte#18042 wrote that "every special case for the DOM should be skipped in custom renderers" (about runtime special cases). For intent: the same pull request kept the namespace inference for white space, and its custom renderer branch of `css_props` handles a wrapper without a base style, which only the `g` wrapper is. The code is unchanged on main. The test `22-custom-renderers/component-custom-properties-svg-names` checks only that one wrapper carries the custom properties.
+
+The six items that were listed here earlier were decided by a Svelte maintainer, and this document was updated accordingly:
 
 - **Debug tag in legacy mode** ([[ref:debug.legacy-rerun]]): a defect. The untrack of sveltejs/svelte#13690 was meant only for deep changes; a reassigned argument must be logged again ([[ref:sec-annex-f-debug-legacy]]).
 - **String-literal import of `beforeUpdate`** ([[ref:source.import.before-after-update]]): intended. The runtime error `lifecycle_legacy_only` is enough, and no compile error is required ([[ref:sec-annex-f-intended]]).

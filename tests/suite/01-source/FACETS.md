@@ -269,7 +269,7 @@ This file maps each requirement of `spec/01-source-text` to its facets (CONTRIBU
 ### source.export.star-as-default
 
 - module script: export-star-as-default (expected failure of the reference, sec-annex-f-star-as-default)
-- instance script: export-star-as-default-instance (fails against the reference, same defect; not yet listed in the expected failures)
+- instance script: export-star-as-default-instance (expected failure of the reference, sec-annex-f-star-as-default)
 - runes/legacy: n/a (the rule does not depend on the mode)
 - Tests: `export-star-as-default`, `export-star-as-default-instance`
 
@@ -320,14 +320,14 @@ This file maps each requirement of `spec/01-source-text` to its facets (CONTRIBU
 ### source.tla.instance-experimental
 
 - top level, inside a block, legacy without the option: tla-instance-without-async, tla-instance-in-block, tla-instance-legacy-without-async
-- for await in a component with no runes option (legacy by mode.for-await): tla-for-await-default-mode (fails against the reference, sec-annex-f-for-await)
+- for await in a component with no runes option (legacy by mode.for-await): tla-for-await-default-mode (expected failure of the reference, sec-annex-f-for-await)
 - near miss, inside a function: tla-in-function-ok, tla-for-await-in-function
 - Tests: `tla-for-await-default-mode`, `tla-for-await-in-function`, `tla-in-function-ok`, `tla-instance-in-block`, `tla-instance-legacy-without-async`, `tla-instance-without-async`
 
 ### source.tla.instance-legacy
 
 - await with runes: false: tla-instance-legacy; without the option the other rule applies: tla-instance-legacy-without-async
-- for await with runes: false: tla-for-await-instance-legacy; for await with no runes option (legacy by mode.for-await): tla-for-await-default-mode-async (both fail against the reference, same defect as sec-annex-f-for-await; not yet listed in the expected failures)
+- for await with runes: false: tla-for-await-instance-legacy; for await with no runes option (legacy by mode.for-await): tla-for-await-default-mode-async (both expected failures of the reference, sec-annex-f-for-await)
 - await in the template: n/a here (async.enable.runes-only, 08-async); mode-await-template-attribute-legacy shows it with runes: false
 - Tests: `tla-for-await-default-mode-async`, `tla-for-await-instance-legacy`, `tla-instance-legacy`, `tla-instance-legacy-without-async`
 
@@ -338,7 +338,7 @@ This file maps each requirement of `spec/01-source-text` to its facets (CONTRIBU
 ### source.tla.for-await
 
 - runes without the option: tla-for-await-instance (expected failure, sec-annex-f-for-await)
-- no runes option (legacy mode), without and with the option: tla-for-await-default-mode, tla-for-await-default-mode-async (fail, same defect)
+- no runes option (legacy mode), without and with the option: tla-for-await-default-mode, tla-for-await-default-mode-async (expected failures, same defect)
 - runes: false with the option: tla-for-await-instance-legacy (fails, same defect)
 - near misses, accepted without the option: inside a function (runes, runtime): tla-for-await-in-function; top level of the module script (runtime): tla-for-await-module-script
 - Tests: `tla-for-await-default-mode`, `tla-for-await-default-mode-async`, `tla-for-await-in-function`, `tla-for-await-instance`, `tla-for-await-instance-legacy`, `tla-for-await-module-script`

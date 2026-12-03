@@ -318,7 +318,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 - called with the inserted element: raw-snippet-client
 - inserted between its siblings before setup is called: raw-snippet-setup-inserted (whether the branch is already connected is not specified, so it is not asserted)
 - effect created by setup after mount destroyed with the snippet: raw-snippet-setup-inserted (client, hydrate: the snippet is first rendered after hydration)
-- effect created by setup during the first render destroyed with the snippet: raw-snippet-setup-effect-destroyed (client and hydrate fail: defect candidate, sveltejs/svelte#16331, see the NOTE of the clause; server checks only the HTML)
+- effect created by setup during the first render destroyed with the snippet: raw-snippet-setup-effect-destroyed (client and hydrate: expected failure, sec-annex-f-raw-snippet-effect, sveltejs/svelte#16331; server checks only the HTML)
 - `null` / `undefined`: raw-snippet-setup-nullish (all modes; setup is not called on the server)
 - server: n/a for setup itself, setup is not called on the server (snippet.raw.server)
 

@@ -131,7 +131,7 @@ Facets that are `n/a` for the whole chapter, unless a requirement says otherwise
 - `derived-lazy`; read only in a branch that is not rendered: `derived-lazy-unrendered-branch`
 
 ### reactivity.derived.memo
-- outside reactions: `derived-memoized`; dropped dependency: `get-dynamic-derived` (development mode, see "Test isolation"), `derived-stale-edge-no-rerun` (expected failure); after a nested flush that leaves a batch of the reference behind: `nested-flush-later-derived-memo` (new failing test, defect candidate)
+- outside reactions: `derived-memoized`; dropped dependency: `get-dynamic-derived` (development mode, see "Test isolation"), `derived-stale-edge-no-rerun` (expected failure); after a nested flush that leaves a batch of the reference behind: `nested-flush-later-derived-memo` (expected failure, `sec-annex-f-nested-flush-leak`)
 
 ### reactivity.derived.pull
 - `derived-read-after-write-up-to-date`; after reconnection: `derived-reconnect-conditional-read`
@@ -308,7 +308,7 @@ Samples of `packages/svelte/tests/runtime-runes/samples` in the scope of this ch
 Tests run one after another in a worker process, and the reference keeps the batches it has not finished in a process-wide list ([[sec-processbatch]], NOTE on batches left in the list). A batch left there changes how later, unrelated tests in the same worker behave (for example `20-stdlib-reactivity/fromstore-derived-read-untracked-first` never terminates, and `get-dynamic-derived` sees an extra evaluation). Each test of this chapter was run, in one worker, before a probe (a copy of that 20-stdlib test, in production and development mode); every development-mode runtime test of the suite was run before the development-mode probe.
 
 - Tests whose flush ends with an exception (`effect-error-without-boundary`, `effect-error-without-boundary-microtask`, `user-effect-first-run-error-not-from-mount`, `tick-effect-error-without-boundary`, `update-depth-counts-nested-flushes`) and the expected failures `flushsync-after-self-invalidation` and `flushsync-in-traversal-write-not-dropped` write a source of the unfinished batch again at the end (in a `finally` for expected failures), which completes it; the probe passes after each of them.
-- `flushsync-in-effect-keeps-pre-effects`, `flushsync-nested-pre-effect-not-lost`, `effect-write-by-nested-flush-after-read` and `nested-flush-later-derived-memo` leave a batch without writes (case 2 of the NOTE), which no public API can complete; they still affect later production-mode tests of their worker. Isolating them needs support from the harness (a fresh worker for such tests, or a reset of the runtime between tests as the reference's own suite does); see the report.
+- `flushsync-in-effect-keeps-pre-effects`, `flushsync-nested-pre-effect-not-lost`, `effect-write-by-nested-flush-after-read` and `nested-flush-later-derived-memo` leave a batch without writes (case 2 of the NOTE), which no public API can complete; they declare `isolate: true`, so the harness runs each of them in a worker process of its own (`tests/harness/README.md`).
 - No development-mode test of the suite left a batch behind. Tests that depend on a clean runtime therefore run in development mode (`get-dynamic-derived`, `derived-disconnect-keeps-read-of-enclosing-run`), and the expected failure `derived-disconnect-keeps-read-of-enclosing-run` first checks that the runtime is clean (a normative memoization check), so that it fails whatever ran before it instead of turning into a stale entry.
 
 ## Mutation gaps (Annex G)

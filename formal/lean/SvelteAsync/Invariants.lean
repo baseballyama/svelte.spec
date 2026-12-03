@@ -1,5 +1,5 @@
 /-
-  Annex D.8 (SvelteAsync): the invariants of the reachable states and their preservation
+  Annex D.9 (SvelteAsync): the invariants of the reachable states and their preservation
   (sec-annex-d-async-invariants).
 -/
 import SvelteAsync.Lemmas

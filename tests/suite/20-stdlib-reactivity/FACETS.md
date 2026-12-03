@@ -445,7 +445,7 @@ Mode conventions:
 - mode (server variant): the same tests, through testServer
 
 ### lib.store.derived.glitch-free
-- pos: derived-diamond, derived-unchanged-dependency; bnd (more than 32 dependencies): derived-diamond-many (EF in the client mode; its server mode fails for the same reference defect and is not listed)
+- pos: derived-diamond, derived-unchanged-dependency; bnd (more than 32 dependencies): derived-diamond-many (EF in the client and server modes, the same reference defect)
 - mode (server variant): the same tests, through testServer
 
 ### lib.store.derived.unequal-paths

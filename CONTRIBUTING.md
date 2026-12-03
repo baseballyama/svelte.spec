@@ -206,6 +206,7 @@ export default defineTest({
 
 	compileOptions: { dev: false },   // only documented compile options; `runes`, `dev`, `namespace`, `customElement`, `css`, `experimental`, ...
 	level: 'language',                // lowest conformance level the test applies at (default 'language'; see 6.5)
+	isolate: false,                   // runtime/ssr: run in a worker process of its own (for tests that leave runtime state behind)
 	props: {},                        // props passed to main.svelte
 	html: '<p>a</p><p>b</p>',         // expected target innerHTML after initial mount + flush (normalized compare)
 	ssrHtml: undefined,               // expected server output if it differs from html

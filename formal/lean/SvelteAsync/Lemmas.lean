@@ -1,5 +1,5 @@
 /-
-  Annex D.8 (SvelteAsync): lemmas about the operations of the machine (sec-annex-d-async-theorems):
+  Annex D.9 (SvelteAsync): lemmas about the operations of the machine (sec-annex-d-async-theorems):
   consistency of runs, the last write, the current run of an expression, and the validation of
   a batch.
 -/
@@ -194,36 +194,35 @@ theorem okJ_congr {shown : Nat → Option (Shown V)} {o : Sig → V} {b b' : Bat
   unfold okJ at hb ⊢
   rw [h]; exact hb
 
+/-- Adding a new run of expression `j` to a batch that has no run of `j`. -/
+theorem addRun_spec (A : App V) (shown : Nat → Option (Shown V)) (o : Sig → V) (b : Batch V)
+    {j : Nat} (hj : j < A.nA) (hnone : ownRun b j = none) :
+    let b' : Batch V := { b with runs := b.runs ++ [mkRun A o b j], nseq := b.nseq + 1 }
+    okJ shown o b' j ∧ skel b' = skel b ∧ (∀ j', j' ≠ j → ownRun b' j' = ownRun b j') ∧
+      ∀ r ∈ b'.runs, r ∈ b.runs ∨ (RunWF A r ∧ r.out = none) := by
+  refine ⟨?_, rfl, ?_, ?_⟩
+  · unfold okJ
+    have := ownRun_append_none b (mkRun A o b j) (j := j) rfl b.runs hnone
+    simp only [ownRun] at this ⊢
+    rw [this]
+    exact cons_mk o _
+  · intro j' hj'
+    have := ownRun_append_ne b (mkRun A o b j) (j := j') (fun h => hj' h.symm) b.runs
+    simpa [ownRun] using this
+  · intro r hr
+    simp only [List.mem_append, List.mem_singleton] at hr
+    rcases hr with hr | rfl
+    · exact Or.inl hr
+    · exact Or.inr ⟨mkRun_wf A o b hj, rfl⟩
+
 theorem startJ_spec (A : App V) (shown : Nat → Option (Shown V)) (o : Sig → V) (b : Batch V)
     {j : Nat} (hj : j < A.nA) (hnone : ownRun b j = none) :
     let b' := (startJ A shown o b j).1
     okJ shown o b' j ∧ skel b' = skel b ∧ (∀ j', j' ≠ j → ownRun b' j' = ownRun b j') ∧
       ∀ r ∈ b'.runs, r ∈ b.runs ∨ (RunWF A r ∧ r.out = none) := by
   unfold startJ
-  have hnew : ∀ (x : Run V), x = mkRun A o b j →
-      okJ shown o { b with runs := b.runs ++ [x], nseq := b.nseq + 1 } j ∧
-      skel { b with runs := b.runs ++ [x], nseq := b.nseq + 1 } = skel b ∧
-      (∀ j', j' ≠ j → ownRun { b with runs := b.runs ++ [x], nseq := b.nseq + 1 } j' = ownRun b j') ∧
-      ∀ r ∈ ({ b with runs := b.runs ++ [x], nseq := b.nseq + 1 } : Batch V).runs,
-        r ∈ b.runs ∨ (RunWF A r ∧ r.out = none) := by
-    intro x hx
-    subst hx
-    refine ⟨?_, rfl, ?_, ?_⟩
-    · unfold okJ
-      have := ownRun_append_none b (mkRun A o b j) (j := j) rfl b.runs hnone
-      simp only [ownRun] at this ⊢
-      rw [this]
-      exact cons_mk o _
-    · intro j' hj'
-      have := ownRun_append_ne b (mkRun A o b j) (j := j') (fun h => hj' h.symm) b.runs
-      simpa [ownRun] using this
-    · intro r hr
-      simp only [List.mem_append, List.mem_singleton] at hr
-      rcases hr with hr | rfl
-      · exact Or.inl hr
-      · exact Or.inr ⟨mkRun_wf A o b hj, rfl⟩
   cases hs : shown j with
-  | none => exact hnew _ rfl
+  | none => exact addRun_spec A shown o b hj hnone
   | some c =>
     simp only
     split
@@ -232,7 +231,7 @@ theorem startJ_spec (A : App V) (shown : Nat → Option (Shown V)) (o : Sig → 
       unfold okJ
       rw [hnone]
       exact ⟨c, hs, hc⟩
-    next => exact hnew _ rfl
+    next => exact addRun_spec A shown o b hj hnone
 
 theorem revalJ_spec (A : App V) (shown : Nat → Option (Shown V)) (o : Sig → V) (b : Batch V)
     {j : Nat} (hj : j < A.nA) :
@@ -251,7 +250,7 @@ theorem revalJ_spec (A : App V) (shown : Nat → Option (Shown V)) (o : Sig → 
     next =>
       let bf : Batch V := { b with runs := b.runs.filter (fun x => decide (x.rid.expr ≠ j)) }
       have hnone : ownRun bf j = none := ownRun_filter_self b j
-      obtain ⟨h1, h2, h3, h4⟩ := startJ_spec A shown o bf hj hnone
+      obtain ⟨h1, h2, h3, h4⟩ := addRun_spec A shown o bf hj hnone
       refine ⟨h1, h2, ?_, ?_⟩
       · intro j' hj'
         rw [h3 j' hj']

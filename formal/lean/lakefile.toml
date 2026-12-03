@@ -32,7 +32,8 @@ name = "SvelteRender"
 [[lean_lib]]
 name = "SvelteSSR"
 
-# Asynchronous reactivity (spec/08-async); placeholder.
+# Annex D.9: asynchronous reactivity: batches and their views, async expressions, commits, forks,
+# with proofs; command `async` (spec/93-annex-d-formal/09-async.md).
 [[lean_lib]]
 name = "SvelteAsync"
 

@@ -123,7 +123,7 @@ const ids = discover().filter(matches);
 
 /** @type {Map<string, TestResult>} */
 const results = new Map();
-/** @type {Array<{ id: string, dir: string, dev: boolean, async: boolean, timeout: number }>} */
+/** @type {Array<{ id: string, dir: string, dev: boolean, async: boolean, isolate: boolean, timeout: number }>} */
 const runnable = [];
 
 for (const id of ids) {
@@ -148,6 +148,7 @@ for (const id of ids) {
 			dir,
 			dev: !!def.compileOptions?.dev,
 			async: !!def.compileOptions?.experimental?.async,
+			isolate: !!def.isolate,
 			timeout: (def.timeout ?? 5000) * modes + 15000
 		});
 	} catch (e) {
@@ -286,7 +287,7 @@ const groups = [
 	[false, true],
 	[true, false],
 	[true, true]
-].map(([dev, async]) => ({ dev, tests: runnable.filter((t) => t.dev === dev && t.async === async) }));
+].map(([dev, async]) => ({ dev, tests: runnable.filter((t) => !t.isolate && t.dev === dev && t.async === async) }));
 const max_workers = args.workers ? Math.max(1, Number(args.workers)) : Math.max(1, os.availableParallelism() - 1);
 const total_workers = Math.max(1, Math.min(max_workers, Math.ceil(runnable.length / 20)));
 
@@ -300,6 +301,14 @@ for (const { dev, tests: group } of groups) {
 	group.forEach((t, i) => chunks[i % chunks.length].push(t));
 	for (const chunk of chunks) jobs.push(run_worker(chunk, dev));
 }
+// Tests with `isolate: true` leave runtime state behind (for example batches of the reference that
+// no public API can complete), so each runs in a worker of its own, at most `max_workers` at once.
+const isolated = runnable.filter((t) => t.isolate);
+jobs.push(
+	...Array.from({ length: Math.min(max_workers, isolated.length) }, async () => {
+		for (let t = isolated.shift(); t; t = isolated.shift()) await run_worker([t], t.dev);
+	})
+);
 await Promise.all(jobs);
 if (!args.verbose && process.stdout.isTTY && results.size > 0) process.stdout.write('\n');
 

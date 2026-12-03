@@ -14,6 +14,11 @@
     with the value of `current` after each frame, the frame at which the spring settled, and the
     smallest distance between |d| or |delta| and the precision over all frames (a small margin
     means that rounding could change the frame at which the spring settles).
+  `tween` input: { "from": [n, d], "to": [n, d], "duration": [n, d], "delay": [n, d], "easing": name,
+    "at": time of `set`, "times": [time, ...] }: a `Tween` created with value `from`, whose
+    `set(to)` is called at time `at` with these options (sec-tween-set), and whose animation
+    frames run at the given increasing times.
+  `tween` output: { "values": [decimal, ...] }: the value of `current` after each frame.
 -/
 import SvelteCore.Command
 import SvelteStdlib.Motion
@@ -84,5 +89,23 @@ def springCmd (j : Json) : Except String Json := do
   return Json.mkObj [("values", Json.arr (vs.map (fun v => Json.str (ratStr v))).toArray),
     ("settled", match s with | some i => Json.num (i : Int) | none => Json.null),
     ("margin", Json.str (ratStr m))]
+
+/-- The value of `current` of a single movement after a frame at time `now` (steps 8.a–8.e of
+    Tween.prototype.set, sec-tween-set): unchanged before the start time, then the frame of
+    `tweenFrame` (Motion.lean). -/
+def tweenAt (ease : Rat → Rat) (a b duration start now : Rat) : Rat :=
+  if now < start then a else tweenFrame ease a b duration (now - start)
+
+def tweenCmd (j : Json) : Except String Json := do
+  let a ← getRat (← j.getObjVal? "from")
+  let b ← getRat (← j.getObjVal? "to")
+  let d ← getRat (← j.getObjVal? "duration")
+  let delay ← getRat (← j.getObjVal? "delay")
+  let at_ ← getRat (← j.getObjVal? "at")
+  let name ← j.getObjValAs? String "easing"
+  let some f := easingFn name | throw s!"unknown easing {name}"
+  if d ≤ 0 then throw "the duration must be positive"
+  let ts ← (← j.getObjValAs? (Array Json) "times").toList.mapM getRat
+  return Json.mkObj [("values", Json.arr (ts.map (fun t => Json.str (ratStr (tweenAt f a b d (at_ + delay) t)))).toArray)]
 
 end SvelteStdlib.Cmd

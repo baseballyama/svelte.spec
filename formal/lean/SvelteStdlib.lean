@@ -5,27 +5,48 @@ import SvelteStdlib.Map
 import SvelteStdlib.MapProofs
 import SvelteStdlib.MapTrack
 import SvelteStdlib.MapReq
+import SvelteStdlib.SetReq
+import SvelteStdlib.Date
+import SvelteStdlib.Subscriber
 import SvelteStdlib.Store
+import SvelteStdlib.StoreProofs
+import SvelteStdlib.StoreGlitch
+import SvelteStdlib.Motion
+import SvelteStdlib.SpringConv
 import SvelteStdlib.Command
+import SvelteStdlib.CommandMotion
+import SvelteStdlib.CommandDate
+import SvelteStdlib.Examples
+import SvelteStdlib.Axioms
 
 /-!
   Annex D: the library SvelteStdlib of the Lean models of the language, for the standard library
   (sec-annex-d-stdlib): `svelte/reactivity` (chapter 20, sec-stdlib-reactivity: `SvelteMap`,
-  `SvelteSet`, `createSubscriber`), `svelte/store` (sec-svelte-store) and `svelte/motion` and
-  `svelte/easing` (chapter 21, sec-stdlib-motion).
+  `SvelteSet`, `SvelteDate`, `createSubscriber` and its uses by `MediaQuery` and `fromStore`),
+  `svelte/store` (sec-svelte-store: `writable`, `readable`, `derived`, `get`) and `svelte/motion`
+  and `svelte/easing` (chapter 21, sec-stdlib-motion: the easing functions, the frames of
+  `Tween` and the steps of `Spring`). See spec/93-annex-d-formal/10-stdlib.md.
 
-  JavaScript enters only as parameters (IsStrictlyEqual, SafeNotEqual, the callbacks of user
-  code), never as axioms (sec-annex-d-core-javascript).
+  JavaScript enters only as parameters (IsStrictlyEqual, SafeNotEqual, the host's `Date` and
+  `Math` functions, the callbacks of user code), never as axioms (sec-annex-d-core-javascript).
 -/
 
 namespace SvelteStdlib
 
 /-- The subcommands of `svelte-model` that this library provides (sec-annex-d-core-executable,
-    sec-annex-d-stdlib-executable): `store` and `map`. -/
+    sec-annex-d-stdlib-executable): `store`, `map`, `date`, `easing`, `tween` and `spring`. -/
 def commands : List SvelteCore.Command :=
   [{ name := "store", summary := "run a program of svelte/store stores (writable, derived, get) and log the callbacks",
      run := Cmd.storeCmd },
    { name := "map", summary := "run reactions over a SvelteMap and report which ones re-run after each write",
-     run := Cmd.mapCmd }]
+     run := Cmd.mapCmd },
+   { name := "date", summary := "run reactions over a SvelteDate and report which ones re-run after each batch of writes",
+     run := Cmd.dateCmd },
+   { name := "easing", summary := "exact values of the rational easing functions of svelte/easing",
+     run := Cmd.easingCmd },
+   { name := "tween", summary := "exact values of current after the frames of a Tween movement",
+     run := Cmd.tweenCmd },
+   { name := "spring", summary := "exact values of current after the frames of a Spring, and the frame at which it settles",
+     run := Cmd.springCmd }]
 
 end SvelteStdlib

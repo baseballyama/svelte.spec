@@ -159,5 +159,33 @@ theorem stop_bumps (σ : CS) (h : Inv σ) (ha : σ.act = 0) (hp : 0 < σ.pend) :
   have : 0 < σ.pend ∧ σ.count - σ.pend = 0 := ⟨hp, by omega⟩
   simp [step, this]
 
+/-- The number of calls of start minus the number of calls of stop in a log: the number of
+    subscriptions to the external source that are held. -/
+def held (l : List SEv) : Int := (l.count .start : Int) - (l.count .stop : Int)
+
+theorem held_append (l l' : List SEv) : held (l ++ l') = held l + held l' := by
+  simp only [held, List.count_append]; omega
+
+theorem held_alt (n : Nat) : held (alt n) = 0 := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [alt, held_append, ih]; simp [held]
+
+/-- lib.reactivity.subscriber.start, lib.reactivity.subscriber.stop, and, for the instances of
+    createSubscriber made by `MediaQuery` and `fromStore`, lib.reactivity.mediaquery.listener and
+    lib.store.fromstore.reactive: in every execution, exactly one subscription to the external
+    source is held (start of `MediaQuery` adds one `change` listener and its stop removes it,
+    sec-mediaquery-constructor; start of `fromStore` subscribes to the store once and its stop
+    unsubscribes, sec-store-fromstore) while [[Count]] is positive, and none otherwise; [[Count]]
+    is positive exactly while a render effect of step 2.c is alive or its teardown task has not
+    run yet. -/
+theorem held_iff_active (ops : List SOp) :
+    held (run CS.init ops).log = (if 0 < (run CS.init ops).count then 1 else 0) ∧
+    (0 < (run CS.init ops).count ↔ 0 < (run CS.init ops).act + (run CS.init ops).pend) := by
+  obtain ⟨hc, n, hl⟩ := inv_run CS.init ops inv_init
+  refine ⟨?_, by rw [hc]⟩
+  rw [hl, held_append, held_alt]
+  split <;> simp [held]
+
 end Subscriber
 end SvelteStdlib

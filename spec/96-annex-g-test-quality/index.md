@@ -100,11 +100,11 @@ The triage sample is the 150 surviving mutants (status survived or no coverage) 
 | `src/internal/client` | 51 | 30 | 21 | 9 | 3 |
 | `src/internal/server` | 12 | 3 | 9 | 5 | 1 |
 | `src/compiler/phases` | 66 | 24 | 42 | 12 | 1 |
-| `src/reactivity` | 12 | 6 | 6 | 2 | 0 |
+| `src/reactivity` | 12 | 6 | 6 | 2 | 1 |
 | `src/store` | 1 | 0 | 1 | 1 | 0 |
 | `src/motion` | 6 | 3 | 3 | 1 | 0 |
 | `src/legacy` | 2 | 0 | 2 | 2 | 0 |
-| **All** | 150 | 66 | 84 | 32 | 5 |
+| **All** | 150 | 66 | 84 | 32 | 6 |
 
 The 66 equivalent mutants fall into four groups:
 
@@ -129,9 +129,9 @@ All 431 surviving mutants of the sample (369 survived, 62 with no coverage) are 
 
 | Location | Operator | Requirement | Facet not tested |
 |---|---|---|---|
-| `src/compiler/phases/1-parse/index.js:96:10` | ConditionalFalse | [[ref:ts.lang]] | a component whose first `lang` attribute is not on a `script` element (for example `<style lang="scss">` before `<script lang="ts">`) |
-| `src/compiler/phases/1-parse/read/options.js:110:8` | LogicalOperator | [[ref:options.ce.props]] | a `props` definition whose property is computed, or whose value is not an object literal |
-| `src/compiler/phases/1-parse/read/options.js:179:6` | RemoveAssignment | [[ref:options.element.namespace-uri]] | `namespace="http://www.w3.org/1998/Math/MathML"` in `svelte:options` |
+| `src/compiler/phases/1-parse/index.js:96:10` | ConditionalFalse | [[ref:source.ts.lang-attribute]] | a component in which an HTML comment comes before the TypeScript script (the mutant changes behavior only then; a `style` element with a `lang` attribute never matches the expression it guards). The triage named a requirement that does not exist and a facet that does not reach the mutant (since tested by `01-source/ts-after-html-comment`; the `style` case by `01-source/ts-style-lang-before-script`) |
+| `src/compiler/phases/1-parse/read/options.js:110:8` | LogicalOperator | [[ref:options.ce.props]] | a `props` definition whose property is computed, or whose value is not an object literal (since tested by the `01-source/options-ce-props-*` tests) |
+| `src/compiler/phases/1-parse/read/options.js:179:6` | RemoveAssignment | [[ref:options.element.namespace-uri]] | `namespace="http://www.w3.org/1998/Math/MathML"` in `svelte:options` (since tested by `01-source/options-namespace-mathml-uri-runtime`, which kills this mutant) |
 | `src/compiler/phases/1-parse/utils/entities.js:506:15` | ConstantReplacement | [[ref:text.charref.named]] | the code point of each named character reference (here `&varkappa;`) |
 | `src/compiler/phases/1-parse/utils/entities.js:736:13` | ConstantReplacement | [[ref:text.charref.named]] | the code point of each named character reference (here `&bigvee;`) |
 | `src/compiler/phases/1-parse/utils/entities.js:992:13` | ConstantReplacement | [[ref:text.charref.named]] | the code point of each named character reference (here `&square;`) |
@@ -150,12 +150,12 @@ All 431 surviving mutants of the sample (369 survived, 62 with no coverage) are 
 | `src/compiler/phases/2-analyze/css/css-prune.js:1076:26` | EqualityOperator | [[ref:css.analysis.sibling]] | a `+` combinator across a snippet rendered at one site whose last element definitely exists (low confidence) |
 | `src/compiler/phases/2-analyze/visitors/AwaitExpression.js:133:9` | ConditionalNegation | none | an `await` in the key of a computed property in a template expression (low confidence) |
 | `src/compiler/phases/2-analyze/visitors/AwaitExpression.js:149:12` | BooleanLiteral | [[ref:async.script.sequential]] | an `await` in the initializer of a variable declaration of the instance script and what it blocks (low confidence) |
-| `src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:110:10` | StringLiteral | [[ref:a11y.redundant-role]] | `<dfn role="term">` (implicit role of `dfn`) |
-| `src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:111:2` | ArrayDeclaration | [[ref:a11y.redundant-role]] | `<dialog role="dialog">` (implicit role of `dialog`) |
-| `src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:134:2` | ArrayDeclaration | [[ref:a11y.redundant-role]] | `<output role="status">` (implicit role of `output`) |
-| `src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:138:3` | StringLiteral | [[ref:a11y.redundant-role]] | `<table role="table">` (the implicit role of `table`) |
-| `src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:140:15` | StringLiteral | [[ref:a11y.redundant-role]] | `<textarea role="textbox">` (implicit role of `textarea`) |
-| `src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:203:2` | StringLiteral | [[ref:a11y.autocomplete]] | `autocomplete="one-time-code"` must not be reported |
+| `src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:110:10` | StringLiteral | [[ref:a11y.redundant-role]] | `<dfn role="term">` (implicit role of `dfn`) (since tested by `92-diagnostics/table-implicit-roles-elements`, which kills this mutant in a copy of the reference changed by hand) |
+| `src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:111:2` | ArrayDeclaration | [[ref:a11y.redundant-role]] | `<dialog role="dialog">` (implicit role of `dialog`) (since tested by `92-diagnostics/table-implicit-roles-elements`, which kills this mutant in a copy of the reference changed by hand) |
+| `src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:134:2` | ArrayDeclaration | [[ref:a11y.redundant-role]] | `<output role="status">` (implicit role of `output`) (since tested by `92-diagnostics/table-implicit-roles-elements`, which kills this mutant in a copy of the reference changed by hand) |
+| `src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:138:3` | StringLiteral | [[ref:a11y.redundant-role]] | `<table role="table">` (the implicit role of `table`) (since tested by `92-diagnostics/table-implicit-roles-elements`, which kills this mutant in a copy of the reference changed by hand) |
+| `src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:140:15` | StringLiteral | [[ref:a11y.redundant-role]] | `<textarea role="textbox">` (implicit role of `textarea`) (since tested by `92-diagnostics/table-implicit-roles-elements`, which kills this mutant in a copy of the reference changed by hand) |
+| `src/compiler/phases/2-analyze/visitors/shared/a11y/constants.js:203:2` | StringLiteral | [[ref:a11y.autocomplete]] | `autocomplete="one-time-code"` must not be reported (since tested by `92-diagnostics/table-autocomplete-valid`, which kills this mutant in a copy of the reference changed by hand) |
 | `src/compiler/phases/3-transform/client/utils.js:75:29` | LogicalOperator | [[ref:legacy.immutable.props]] | a prop of an immutable legacy component that is mutated but never reassigned (low confidence) |
 | `src/compiler/phases/3-transform/client/visitors/AssignmentExpression.js:60:55` | StringLiteral | [[ref:derived.class-field]] | a derived field declared by a constructor assignment with `$derived.by` |
 | `src/compiler/phases/3-transform/client/visitors/AssignmentExpression.js:223:5` | LogicalOperator | [[ref:props.ownership.binding]] | assignments in a function binding or in a component prop arrow, in development mode (low confidence) |
@@ -166,7 +166,7 @@ All 431 surviving mutants of the sample (369 survived, 62 with no coverage) are 
 | `src/compiler/phases/3-transform/css/index.js:355:39` | EqualityOperator | [[ref:css.global.root]] | pseudo-classes other than `:root` and `:host` at the start of a selector (the scope requirement is placed before them) and `:root`/`:host` (no scope requirement) |
 | `src/compiler/phases/3-transform/server/visitors/AssignmentExpression.js:78:3` | RemoveEarlyExit | [[ref:store.sub.assign]] | server rendering of an assignment to `$name` where `name` is not declared in the component (low confidence) |
 | `src/compiler/phases/3-transform/server/visitors/CallExpression.js:18:12` | StringLiteral | [[ref:async.ssr.script]] | `$effect.pre` after a top-level `await` of the instance script, in server rendering (it must do nothing) |
-| `src/compiler/phases/3-transform/server/visitors/DeclarationTag.js:83:15` | EqualityOperator | none | the server output of a declaration tag with several assignments, or with one, in async rendering (low confidence) |
+| `src/compiler/phases/3-transform/server/visitors/DeclarationTag.js:83:15` | EqualityOperator | none | the server output of a declaration tag with several assignments, or with one, in async rendering (low confidence) (since tested by `10-template-tags/decl-await-multiple-declarators`, which kills this mutant in server and hydrate mode in a copy of the reference changed by hand) |
 | `src/compiler/phases/3-transform/server/visitors/VariableDeclaration.js:57:13` | StringLiteral | none | server rendering of a legacy-compatible `$props()` destructuring in a component that also uses `$$slots` |
 | `src/compiler/phases/3-transform/server/visitors/VariableDeclaration.js:139:18` | MethodExpression | none | server rendering of a rune declaration with several declarators, where a later one reads an earlier one |
 | `src/compiler/phases/nodes.js:216:9` | ConditionalNegation | [[ref:html.customizable-select.selectedcontent]] | an `optgroup` with content other than `option` elements (rich content of a customizable select) (unreachable in the harness) |
@@ -181,7 +181,7 @@ All 431 surviving mutants of the sample (369 survived, 62 with no coverage) are 
 | `src/internal/client/dom/elements/events.js:301:6` | ConditionalFalse | [[ref:event.delegate.stop]] | a delegated handler that stopped propagation is not run again by a second listener at the same root (low confidence) |
 | `src/internal/client/dom/elements/events.js:363:24` | ConstantReplacement | [[ref:event.delegate.redispatch]] | the same event object dispatched again at the element that has the delegated handler (the target itself) |
 | `src/internal/client/dom/elements/misc.js:12:6` | ConditionalTrue | [[ref:attr.runtime.autofocus]] | an `autofocus` attribute whose value is falsy (the element must not be focused) |
-| `src/internal/client/dom/operations.js:612:43` | StringLiteral | none | `defaultChecked` of an `input` rendered by a custom renderer |
+| `src/internal/client/dom/operations.js:612:43` | StringLiteral | none | `defaultChecked` of an `input` rendered by a custom renderer (since tested by `22-custom-renderers/attribute-default-names-as-written`, which kills this mutant) |
 | `src/internal/client/dom/template.js:326:7` | ConditionalFalse | none | removing or moving a block whose content ends with a `script` element that the client re-created so that it runs |
 | `src/internal/client/reactivity/batch.js:767:5` | RemoveEarlyExit | [[ref:async.batch.independent]] | effects that depend on a committed source through a derived are re-validated in a batch that is still pending (low confidence) |
 | `src/internal/client/reactivity/batch.js:778:16` | BitwiseOperator | [[ref:async.batch.independent]] | effects that are paused by an outro (inert) or eager effects are not re-validated when another batch commits (low confidence) |
@@ -189,15 +189,15 @@ All 431 surviving mutants of the sample (369 survived, 62 with no coverage) are 
 | `src/internal/client/reactivity/batch.js:1786:20` | BitwiseOperator | [[ref:async.batch.independent]] | re-runs of eager block effects skip branches destroyed or paused by an earlier re-run (low confidence) |
 | `src/internal/client/reactivity/batch.js:1802:10` | ConditionalTrue | [[ref:async.batch.independent]] | writes made by an eager block re-run that are older than the captured version (low confidence) |
 | `src/internal/client/reactivity/props.js:227:7` | ConditionalFalse | [[ref:props.reassign.local]] | a `$bindable` prop that is not bound but comes from a spread of a state object (`<Child {...obj} />` with `obj = $state(...)`), assigned in the child: the child must read the assigned value (since tested by `06-props/props-reassign-local-bindable-spread-state`, which kills this mutant) |
-| `src/internal/client/runtime.js:340:6` | ConditionalFalse | [[ref:state.unsafe-mutation.local]] | a reaction that writes a source it created during the same run, outside async mode, is not invalidated by that write |
+| `src/internal/client/runtime.js:340:6` | ConditionalFalse | [[ref:state.unsafe-mutation.local]] | a reaction that writes a source it created during the same run, outside async mode, is not invalidated by that write (since tested by `07-reactivity/effect-owned-source-through-derived-no-rerun`, which kills this mutant in a copy of the reference changed by hand) |
 | `src/internal/client/runtime.js:400:4` | ConditionalFalse | [[ref:async.abort.rerun]] | the abort signal of a run that another batch still records is not aborted when this batch re-runs the reaction (low confidence) |
 | `src/internal/client/runtime.js:432:19` | LogicalOperator | [[ref:async.abort.rerun]] | the abort signal of a derived that re-runs outside a batch view, or while it is not outdated (low confidence) |
 | `src/internal/server/crypto.js:38:15` | StringLiteral | [[ref:api.hydratable.csp.hash]] | the hash computed where `Buffer` is not available (unreachable in the harness) |
 | `src/internal/server/dev.js:76:14` | MethodExpression | [[ref:html.placement.ssr-dev]] | the nesting check against ancestors further up than the parent, where the order of ancestors matters (low confidence) |
 | `src/internal/server/dev.js:82:8` | ConditionalTrue | [[ref:html.placement.ssr-dev]] | no warning for a valid nesting of an element inside a non-parent ancestor in development-mode server rendering |
-| `src/internal/server/index.js:198:8` | ConditionalNegation | none | spreading an object with accessor properties into component props in server rendering: the getter is kept, not read at spread time |
+| `src/internal/server/index.js:198:8` | ConditionalNegation | none | spreading an object with accessor properties into component props in server rendering: the getter is kept, not read at spread time (since tested under [[ref:component.props.spread]] by `15-components/props-spread-getter-read-time`) |
 | `src/internal/server/index.js:280:9` | ReturnValue | [[ref:store.sub.assign]] | the value of `$name = v` used as an expression in server rendering |
-| `src/internal/server/renderer.js:262:6` | RemoveCall | [[ref:context.get]] | `getContext` after an `await` of a sibling async step in server rendering: the context must be restored (low confidence) |
+| `src/internal/server/renderer.js:262:6` | RemoveCall | [[ref:context.get]] | `getContext` after an `await` of a sibling async step in server rendering: the context must be restored (low confidence) (since tested by `15-components/context-outside-after-awaits-microtask`, which kills this mutant in a copy of the reference changed by hand) |
 | `src/internal/server/renderer.js:302:25` | BooleanLiteral | [[ref:context.set]] | `setContext` in a component rendered inside a child renderer of server rendering (the flag that makes it throw `set_context_after_init` defaults to set) (low confidence) |
 | `src/internal/server/renderer.js:814:7` | RemoveAssignment | [[ref:svelte-boundary.server.failed]] | the `failed` snippet of a boundary rendered into the head after an error in async server rendering (low confidence) |
 | `src/internal/server/renderer.js:817:7` | RemoveCall | [[ref:svelte-boundary.server.failed]] | the server output of a boundary whose `failed` snippet renders after an error in async rendering, then hydrated (low confidence) |
@@ -206,12 +206,12 @@ All 431 surviving mutants of the sample (369 survived, 62 with no coverage) are 
 | `src/motion/spring.js:82:31` | ConstantReplacement | [[ref:lib.motion.spring.momentum]] | the initial mass recovery rate of a `spring` store before the first `set` with `hard` or `soft` (low confidence) |
 | `src/motion/spring.js:130:9` | ConditionalFalse | [[ref:lib.motion.spring.settle]] | setting a new target after a `spring` store has settled starts a new animation |
 | `src/motion/tweened.js:38:4` | RemoveThrow | [[ref:lib.motion.tween.interpolate-option]] | the default interpolator throws when the start or target object is null |
-| `src/reactivity/map.js:272:9` | UnaryOperator | [[ref:lib.reactivity.map.keys]] | reading the entries after the map was changed outside a reaction, while an earlier reader still depends on the source of an existing key (low confidence) |
-| `src/reactivity/media-query.js:17:84` | StringLiteral | [[ref:lib.reactivity.mediaquery.normalize]] | a query made only of keywords that contains `not` (it must not be wrapped in parentheses) |
-| `src/reactivity/url.js:96:3` | RemoveCall | [[ref:lib.reactivity.url.component]] | assigning `host` re-runs the reactions that read `hostname` |
-| `src/reactivity/url.js:202:3` | RemoveCall | [[ref:lib.reactivity.url.composite]] | a reaction that read `origin` re-runs when only the port changes |
-| `src/reactivity/url.js:203:10` | ReturnValue | [[ref:lib.reactivity.url.component]] | the value of `origin` |
-| `src/reactivity/window/index.js:102:10` | ReturnValue | [[ref:lib.window.scroll]] | the pending animation frame is cancelled when the last reader of `scrollX`/`scrollY` goes away (low confidence) |
+| `src/reactivity/map.js:272:9` | UnaryOperator | [[ref:lib.reactivity.map.keys]] | reading the entries after the map was changed outside a reaction, while an earlier reader still depends on the source of an existing key (low confidence) (since tested by `20-stdlib-reactivity/map-read-all-keeps-key-sources`, which kills this mutant) |
+| `src/reactivity/media-query.js:17:84` | StringLiteral | [[ref:lib.reactivity.mediaquery.normalize]] | a query made only of keywords that contains `not` (it must not be wrapped in parentheses) (since tested by `20-stdlib-reactivity/mediaquery-normalize`, which kills this mutant) |
+| `src/reactivity/url.js:96:3` | RemoveCall | [[ref:lib.reactivity.url.component]] | assigning `host` re-runs the reactions that read `hostname` (since tested by `20-stdlib-reactivity/url-host-setter` and `url-href-setter`, which kill this mutant) |
+| `src/reactivity/url.js:202:3` | RemoveCall | [[ref:lib.reactivity.url.composite]] | a reaction that read `origin` re-runs when only the port changes (tested by `20-stdlib-reactivity/url-origin`, but the mutant is equivalent on the platform of the harness: in Node, the `origin` getter of `URL.prototype` reads `host`, which a `SvelteURL` overrides with a getter that reads the port; the verdict holds only in browsers, so this is a gap unreachable in the harness) |
+| `src/reactivity/url.js:203:10` | ReturnValue | [[ref:lib.reactivity.url.component]] | the value of `origin` (since tested by `20-stdlib-reactivity/url-origin`, which kills this mutant) |
+| `src/reactivity/window/index.js:102:10` | ReturnValue | [[ref:lib.window.scroll]] | the pending animation frame of `screenTop` is cancelled when its last reader goes away; the triage named `scrollX`/`scrollY`, but the code at this location is that of `screenTop` (since tested by `20-stdlib-reactivity/window-screen-stop`, which kills this mutant and its twin for `screenLeft` at line 80) |
 | `src/store/utils.js:18:7` | ConditionalFalse | [[ref:store.sub.nullish]] | a store subscription that changes to a nullish store invalidates the subscribers (legacy `$:` statements that read it) (low confidence) |
 
 

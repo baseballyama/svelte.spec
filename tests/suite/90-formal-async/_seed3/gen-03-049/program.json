@@ -1,1 +1,0 @@
-{"sources":[0,0,0],"deriveds":[{"add":[{"src":2},{"add":[{"src":2},{"src":1}]}]}],"asyncs":[{"der":0}],"nodes":[{"src":0},{"der":0},{"src":1},{"src":2},{"async":0}],"inputs":[{"pick":0},{"pick":0},{"update":[[2,12]]},{"pick":1},{"pick":3},{"pick":0},{"pick":2},{"pick":3},{"pick":1},{"update":[[0,10]]},{"pick":0},{"pick":0},{"pick":0},{"pick":0},{"pick":0},{"pick":0}]}

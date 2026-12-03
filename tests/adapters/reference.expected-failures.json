@@ -8,6 +8,10 @@
 		"reason": "source.export.star-as-default: export * as default from '...' in a component script is accepted and compiled to a module with two default exports, which fails to link. BUG: Default exports of component scripts are rejected in every other form, including export { x as default } (sveltejs/svelte#14368, sveltejs/svelte#16447). Upstream: no issue found. See sec-annex-f-star-as-default."
 	},
 	{
+		"test": "01-source/export-star-as-default-instance",
+		"reason": "source.export.star-as-default: export * as default from '...' in the instance script is accepted and the declaration is silently dropped. BUG: Default exports of component scripts are rejected in every other form, including export { x as default } (sveltejs/svelte#14368, sveltejs/svelte#16447); the analysis skips ExportAllDeclaration in the instance script assuming it cannot occur (sveltejs/svelte#17038). Upstream: no issue found. See sec-annex-f-star-as-default."
+	},
+	{
 		"test": "01-source/export-state-module-reexport-same-name",
 		"reason": "source.export.reexport-not-local: An export specifier of a declaration with a from clause is checked against the local binding of the same name, so export { d } from './x.js' is rejected when the script has a derived (or reassigned state) named d, although the specifier does not refer to it. BUG: sveltejs/svelte#14620 (issue sveltejs/svelte#14618) corrected the same confusion for another check of the same specifiers; the check was introduced for local exports by sveltejs/svelte#10728. Upstream: no issue found. See sec-annex-f-reexport."
 	},
@@ -16,8 +20,20 @@
 		"reason": "source.export.reexport-not-local: An export specifier of a declaration with a from clause is checked against the local binding of the same name, so export { d } from './x.js' is rejected when the script has a derived (or reassigned state) named d, although the specifier does not refer to it. BUG: sveltejs/svelte#14620 (issue sveltejs/svelte#14618) corrected the same confusion for another check of the same specifiers; the check was introduced for local exports by sveltejs/svelte#10728. Upstream: no issue found. See sec-annex-f-reexport."
 	},
 	{
+		"test": "01-source/tla-for-await-default-mode",
+		"reason": "source.tla.instance-experimental, source.tla.instance-legacy, source.tla.for-await, mode.for-await: A for await statement at the top level of the instance script of a component in legacy mode (runes: false, or no runes option and no rune) is accepted with and without experimental.async, where legacy_await_invalid or experimental_async is required, and the client and server output do not parse. BUG: The same invalid program as in runes mode; a maintainer wrote in the review of sveltejs/svelte#16521 that a top-level for await does not compile; only AwaitExpression is checked (AwaitExpression.js). Upstream: support for top-level for await is undecided (review of sveltejs/svelte#16521). See sec-annex-f-for-await."
+	},
+	{
+		"test": "01-source/tla-for-await-default-mode-async",
+		"reason": "source.tla.instance-experimental, source.tla.instance-legacy, source.tla.for-await, mode.for-await: A for await statement at the top level of the instance script of a component in legacy mode (runes: false, or no runes option and no rune) is accepted with and without experimental.async, where legacy_await_invalid or experimental_async is required, and the client and server output do not parse. BUG: The same invalid program as in runes mode; a maintainer wrote in the review of sveltejs/svelte#16521 that a top-level for await does not compile; only AwaitExpression is checked (AwaitExpression.js). Upstream: support for top-level for await is undecided (review of sveltejs/svelte#16521). See sec-annex-f-for-await."
+	},
+	{
 		"test": "01-source/tla-for-await-instance",
 		"reason": "source.tla.instance-experimental, async.enable.required-tla: A for await statement at the top level of the instance script is accepted without experimental.async and emitted in a function that is not async, so the generated module does not parse. The output is invalid with the option too. BUG: The experimental_async error (sveltejs/svelte#15844) is documented for every top-level await; a maintainer wrote in the review of sveltejs/svelte#16521 that a top-level for await does not compile. A for await with an await in its body is rejected without the option. That the code is experimental_async is inferred. Upstream: support for top-level for await is undecided (review of sveltejs/svelte#16521). See sec-annex-f-for-await."
+	},
+	{
+		"test": "01-source/tla-for-await-instance-legacy",
+		"reason": "source.tla.instance-experimental, source.tla.instance-legacy, source.tla.for-await, mode.for-await: A for await statement at the top level of the instance script of a component in legacy mode (runes: false, or no runes option and no rune) is accepted with and without experimental.async, where legacy_await_invalid or experimental_async is required, and the client and server output do not parse. BUG: The same invalid program as in runes mode; a maintainer wrote in the review of sveltejs/svelte#16521 that a top-level for await does not compile; only AwaitExpression is checked (AwaitExpression.js). Upstream: support for top-level for await is undecided (review of sveltejs/svelte#16521). See sec-annex-f-for-await."
 	},
 	{
 		"test": "02-markup/attr-boolean-empty-string [server]",
@@ -48,6 +64,30 @@
 		"reason": "ns.svg-root-element: When a root fragment contains both svg and math elements, or an svg element inside math, the client creates one of them in the namespace inferred for the fragment instead of its own. Server rendering is correct. BUG: MathML namespaces were added by sveltejs/svelte#11387; the client output with fragments: \"tree\" (sveltejs/svelte#15538) and server rendering use the own namespace of each element. Upstream: no issue found. See sec-annex-f-ns-svg-math."
 	},
 	{
+		"test": "02-markup/select-multiple-invalid-nullish [client]",
+		"reason": "html.select.multiple-invalid, html.select.multiple-nullish: For a multiple select, a value attribute is compiled to an assignment to the value property before select_option, and the String conversion deselects every option for a value that is not an array (a number, null or undefined). BUG: select_option, the warning select_multiple_invalid_value ('The selection will be kept as is') and bind.select.multiple-nullish keep the selection; the assignment (sveltejs/svelte#10848) predates the checks (sveltejs/svelte#14816). Upstream: no issue found. See sec-annex-f-select-multiple-value."
+	},
+	{
+		"test": "02-markup/select-multiple-invalid-nullish [hydrate]",
+		"reason": "html.select.multiple-invalid, html.select.multiple-nullish: For a multiple select, a value attribute is compiled to an assignment to the value property before select_option, and the String conversion deselects every option for a value that is not an array (a number, null or undefined). BUG: select_option, the warning select_multiple_invalid_value ('The selection will be kept as is') and bind.select.multiple-nullish keep the selection; the assignment (sveltejs/svelte#10848) predates the checks (sveltejs/svelte#14816). Upstream: no issue found. See sec-annex-f-select-multiple-value."
+	},
+	{
+		"test": "02-markup/select-multiple-invalid-number [client]",
+		"reason": "html.select.multiple-invalid, html.select.multiple-nullish: For a multiple select, a value attribute is compiled to an assignment to the value property before select_option, and the String conversion deselects every option for a value that is not an array (a number, null or undefined). BUG: select_option, the warning select_multiple_invalid_value ('The selection will be kept as is') and bind.select.multiple-nullish keep the selection; the assignment (sveltejs/svelte#10848) predates the checks (sveltejs/svelte#14816). Upstream: no issue found. See sec-annex-f-select-multiple-value."
+	},
+	{
+		"test": "02-markup/select-multiple-invalid-number [hydrate]",
+		"reason": "html.select.multiple-invalid, html.select.multiple-nullish: For a multiple select, a value attribute is compiled to an assignment to the value property before select_option, and the String conversion deselects every option for a value that is not an array (a number, null or undefined). BUG: select_option, the warning select_multiple_invalid_value ('The selection will be kept as is') and bind.select.multiple-nullish keep the selection; the assignment (sveltejs/svelte#10848) predates the checks (sveltejs/svelte#14816). Upstream: no issue found. See sec-annex-f-select-multiple-value."
+	},
+	{
+		"test": "02-markup/select-multiple-invalid-prod [client]",
+		"reason": "html.select.multiple-invalid, html.select.multiple-nullish: For a multiple select, a value attribute is compiled to an assignment to the value property before select_option, and the String conversion deselects every option for a value that is not an array (a number, null or undefined). BUG: select_option, the warning select_multiple_invalid_value ('The selection will be kept as is') and bind.select.multiple-nullish keep the selection; the assignment (sveltejs/svelte#10848) predates the checks (sveltejs/svelte#14816). Upstream: no issue found. See sec-annex-f-select-multiple-value."
+	},
+	{
+		"test": "02-markup/select-multiple-invalid-prod [hydrate]",
+		"reason": "html.select.multiple-invalid, html.select.multiple-nullish: For a multiple select, a value attribute is compiled to an assignment to the value property before select_option, and the String conversion deselects every option for a value that is not an array (a number, null or undefined). BUG: select_option, the warning select_multiple_invalid_value ('The selection will be kept as is') and bind.select.multiple-nullish keep the selection; the assignment (sveltejs/svelte#10848) predates the checks (sveltejs/svelte#14816). Upstream: no issue found. See sec-annex-f-select-multiple-value."
+	},
+	{
 		"test": "02-markup/self-closing-implicit-close",
 		"reason": "markup.warning.self-closing: An element that is closed implicitly and whose content ends with / (followed by one code point) gives the self-closing warning although its tag is not written with /. BUG: The warning (sveltejs/svelte#11114) is documented for self-closing tags only; the source position check assumes an explicit end. Upstream: no issue found. See sec-annex-f-self-closing."
 	},
@@ -58,6 +98,14 @@
 	{
 		"test": "02-markup/textarea-server-newline-dynamic [server]",
 		"reason": "html.textarea.server: The line feed that protects a leading line feed from the HTML parser is added only if the first chunk of the value is static text, so the server-rendered value of value={'\\n' + x} loses its first line feed. BUG: The protection was added by sveltejs/svelte#7280 (a requirement of the HTML parser). Static and dynamic values otherwise agree. Upstream: sveltejs/svelte#19073 (open) covers it. See sec-annex-f-textarea-newline."
+	},
+	{
+		"test": "02-markup/void-command [client]",
+		"reason": "markup.void.command: command is a void element name of the reference, but the HTML parser nests the following nodes in it, and the client walks them as siblings, so mounting or hydrating dynamic content after <command> throws a TypeError in only_child. BUG: A runtime crash on a source the compiler accepts; the name is a leftover in VOID_ELEMENT_NAMES (commit fe8a9ce31, sveltejs/svelte#12690). Upstream: no issue found. See sec-annex-f-void-command."
+	},
+	{
+		"test": "02-markup/void-command [hydrate]",
+		"reason": "markup.void.command: command is a void element name of the reference, but the HTML parser nests the following nodes in it, and the client walks them as siblings, so mounting or hydrating dynamic content after <command> throws a TypeError in only_child. BUG: A runtime crash on a source the compiler accepts; the name is a leftover in VOID_ELEMENT_NAMES (commit fe8a9ce31, sveltejs/svelte#12690). Upstream: no issue found. See sec-annex-f-void-command."
 	},
 	{
 		"test": "03-scoping/assign-each-item-for-of",
@@ -436,6 +484,14 @@
 		"reason": "reactivity.get.tracks: When a nested flushSync() runs the effect that called it again, the reads that the outer run makes after the call are not recorded, so later writes do not run the effect. Found by the executable model. BUG: Present in 5.53.0 and later versions up to main: the updating flag is toggled off by the inner run (sveltejs/svelte#15844) and the read versions are not refreshed (sveltejs/svelte#15777). Violates theorem E' of sec-annex-d-lean-violated; sec-annex-d-model has the analysis. Upstream: related open issues and pull requests: sveltejs/svelte#19484, sveltejs/svelte#19486, sveltejs/svelte#19506, sveltejs/svelte#19507, sveltejs/svelte#19509. See sec-annex-f-model-lost-deps."
 	},
 	{
+		"test": "07-reactivity/nested-flush-later-derived-memo [client]",
+		"reason": "reactivity.derived.memo, reactivity.get.dynamic: When a user effect calls flushSync() while a pre effect invalidates itself, the batch that the nested flush creates for the effects it collected is never processed or removed (the nested batch merges into the enclosing one through #find_earlier_batch), so later flushes take the paths for coexisting batches and a write to a source that a derived no longer reads re-evaluates it. BUG: sveltejs/svelte#18761 (fixed by sveltejs/svelte#19030) reported the same family of batch that stays unstarted forever; the reference suite hides it by calling clear() after each test. Upstream: no issue found for this trigger. See sec-annex-f-nested-flush-leak."
+	},
+	{
+		"test": "07-reactivity/nested-flush-later-derived-memo [hydrate]",
+		"reason": "reactivity.derived.memo, reactivity.get.dynamic: When a user effect calls flushSync() while a pre effect invalidates itself, the batch that the nested flush creates for the effects it collected is never processed or removed (the nested batch merges into the enclosing one through #find_earlier_batch), so later flushes take the paths for coexisting batches and a write to a source that a derived no longer reads re-evaluates it. BUG: sveltejs/svelte#18761 (fixed by sveltejs/svelte#19030) reported the same family of batch that stays unstarted forever; the reference suite hides it by calling clear() after each test. Upstream: no issue found for this trigger. See sec-annex-f-nested-flush-leak."
+	},
+	{
 		"test": "07-reactivity/self-invalidation-read-write-read-through-derived [client]",
 		"reason": "reactivity.set.self-invalidation, reactivity.inv.no-lost-updates: An effect that reads a derived, writes a source of the derived, and reads the derived again is scheduled maybe-dirty by the self-invalidation, and the check compares the derived with the version recorded at the end of the run, which the second read saw, so it does not run again although its first read saw the old value. Found by a review of the requirement, which described this behavior while the algorithms of the specification (the versions of the first reads, sec-commitdependencies) and the JS model already re-ran the effect; not by differential testing. BUG: Present on 5.59.2; contradicts the effect_update_depth_exceeded documentation and the tests of sveltejs/svelte#14989; violates theorem H' of sec-annex-d-lean-violated. Upstream: no issue found. See sec-annex-f-inv-read-version."
 	},
@@ -558,6 +614,14 @@
 	{
 		"test": "10-template-tags/html-tag-hydrate-client-only",
 		"reason": "html-tag.hydrate.mismatch: When the server value is empty and the client value is not, the tag claims the anchor that follows it, so later values are not inserted. BUG: sveltejs/svelte#12979 handles only matching empty values. Upstream: sveltejs/svelte#19264 (open issue) and sveltejs/svelte#19266 (open pull request). See sec-annex-f-html-hydrate."
+	},
+	{
+		"test": "10-template-tags/raw-snippet-setup-effect-destroyed [client]",
+		"reason": "snippet.raw.setup: An effect that setup of a createRawSnippet snippet creates during the component's first render, with the render tag inside a block, is created as an effect of the component, so it keeps running after the snippet is destroyed. BUG: A regression of 5.35.6 (5.35.5 passes, run): commit 8da222f46 (sveltejs/svelte#16331) dropped the stored parent of deferred effects on the assumption that only top-level $effect is deferred. Upstream: no issue found. See sec-annex-f-raw-snippet-effect."
+	},
+	{
+		"test": "10-template-tags/raw-snippet-setup-effect-destroyed [hydrate]",
+		"reason": "snippet.raw.setup: An effect that setup of a createRawSnippet snippet creates during the component's first render, with the render tag inside a block, is created as an effect of the component, so it keeps running after the snippet is destroyed. BUG: A regression of 5.35.6 (5.35.5 passes, run): commit 8da222f46 (sveltejs/svelte#16331) dropped the stored parent of deferred effects on the assumption that only top-level $effect is deferred. Upstream: no issue found. See sec-annex-f-raw-snippet-effect."
 	},
 	{
 		"test": "10-template-tags/snippet-children-conflict-nbsp",
@@ -693,6 +757,14 @@
 	},
 	{
 		"test": "15-components/lifecycle-alias-call-ondestroy [hydrate]",
+		"reason": "context.set.no-effect-on-ancestors, lifecycle.during-init: In production a component whose calls are believed harmless (aliases of local bindings, globals, tagged templates) has no context of its own, so setContext and onDestroy act on the parent. BUG: The omission (sveltejs/svelte#11297, sveltejs/svelte#11319) is an optimization; sveltejs/svelte#14049 (issue sveltejs/svelte#14042) corrected another missed call. Upstream: no issue found. See sec-annex-f-context-omitted."
+	},
+	{
+		"test": "15-components/lifecycle-tagged-template-call [client]",
+		"reason": "context.set.no-effect-on-ancestors, lifecycle.during-init: In production a component whose calls are believed harmless (aliases of local bindings, globals, tagged templates) has no context of its own, so setContext and onDestroy act on the parent. BUG: The omission (sveltejs/svelte#11297, sveltejs/svelte#11319) is an optimization; sveltejs/svelte#14049 (issue sveltejs/svelte#14042) corrected another missed call. Upstream: no issue found. See sec-annex-f-context-omitted."
+	},
+	{
+		"test": "15-components/lifecycle-tagged-template-call [hydrate]",
 		"reason": "context.set.no-effect-on-ancestors, lifecycle.during-init: In production a component whose calls are believed harmless (aliases of local bindings, globals, tagged templates) has no context of its own, so setContext and onDestroy act on the parent. BUG: The omission (sveltejs/svelte#11297, sveltejs/svelte#11319) is an optimization; sveltejs/svelte#14049 (issue sveltejs/svelte#14042) corrected another missed call. Upstream: no issue found. See sec-annex-f-context-omitted."
 	},
 	{
@@ -833,6 +905,10 @@
 	},
 	{
 		"test": "20-stdlib-reactivity/derived-diamond-many [client]",
+		"reason": "lib.store.derived.glitch-free: Pending dependencies are kept in a 32-bit mask, so with more than 32 dependencies the callback can run with a mix of old and new values. BUG: Glitch freedom is the purpose of the mask and is documented. Upstream: sveltejs/svelte#18706 was closed because stores are in maintenance mode; sveltejs/svelte#19273 (open) fixes it. See sec-annex-f-store-diamond."
+	},
+	{
+		"test": "20-stdlib-reactivity/derived-diamond-many [server]",
 		"reason": "lib.store.derived.glitch-free: Pending dependencies are kept in a 32-bit mask, so with more than 32 dependencies the callback can run with a mix of old and new values. BUG: Glitch freedom is the purpose of the mask and is documented. Upstream: sveltejs/svelte#18706 was closed because stores are in maintenance mode; sveltejs/svelte#19273 (open) fixes it. See sec-annex-f-store-diamond."
 	},
 	{

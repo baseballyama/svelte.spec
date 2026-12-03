@@ -1,5 +1,5 @@
 /-
-  Annex D.8 (SvelteAsync): the command `async` of `svelte-model` (sec-annex-d-async-executable).
+  Annex D.9 (SvelteAsync): the command `async` of `svelte-model` (sec-annex-d-async-executable).
 
   The executable cannot evaluate JavaScript. Values are integers, and deriveds and the requests of
   async expressions are terms of a small expression language (`Expr`) that the generator of the

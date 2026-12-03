@@ -21,6 +21,30 @@
  * both resolutions of the implementation-defined increment of [[VersionSource]] in `set` agree
  * are kept.
  *
+ * Sets (`set-NNN`): as maps, with a `SvelteSet` whose elements are the keys of a map whose values
+ * are all the same (the model of SvelteSet, SvelteStdlib/SetReq.lean): `add` is `set` of that
+ * value, and the readers call `has`, iterate the set, or read `size`.
+ *
+ * Dates (`date-NNN`): a random `SvelteDate`, effects that call a reading method without arguments
+ * (`getUTCHours()`, `getTime()`, `toUTCString()`, ...) or with arguments (`getTime(0)`), and
+ * random batches of writing methods (`setUTCMinutes`, `setTime(NaN)`, ...) with `flushSync()`
+ * after each batch. The host's `Date` is the oracle of the model: the generator computes, with
+ * the `Date` of Node.js, the time value each write leaves and the result of each method for each
+ * time value; the model (`svelte-model date`) computes which effects re-run after each batch.
+ *
+ * Easing (`easing-NNN`): the rational easing functions (linear, quad, cubic, quart, quint, back,
+ * bounce) at random dyadic times from 0 to 1; the model (`svelte-model easing`) gives the exact
+ * values, compared with the rounding tolerance of sec-stdlib-motion-conventions.
+ *
+ * Tweens (`tween-NNN`): a `Tween` with random duration, delay and rational easing, `set` once,
+ * and animation frames every 16 ms; the model (`svelte-model tween`) gives `current` after each
+ * frame (exact, compared with the tolerance).
+ *
+ * Springs (`spring-NNN`): a `Spring` with random stiffness, damping, precision and frame
+ * interval, `set` once; the model (`svelte-model spring`) gives `current` after each frame and
+ * the frame at which it settles. Only programs whose distance to the precision threshold stays
+ * above 1e-6 in every frame are kept, so that rounding cannot change the frame of settling.
+ *
  * The model runs with `formal/lean/.lake/build/bin/svelte-model` if it provides the commands,
  * and otherwise with the interpreter (`lake env lean --run tools/stdlib-model.lean`).
  *
@@ -63,7 +87,9 @@ function modelHasCommands() {
 	try {
 		const out = execFileSync(MODEL, ['commands'], { encoding: 'utf8' });
 		const cmds = JSON.parse(out);
-		return cmds.some((c) => c.name === 'store' && c.implemented);
+		return ['store', 'map', 'date', 'easing', 'tween', 'spring'].every((n) =>
+			cmds.some((c) => c.name === n && c.implemented)
+		);
 	} catch {
 		return false;
 	}
@@ -226,7 +252,10 @@ function storeReqs(input) {
 		reqs.add('lib.store.derived.array');
 		reqs.add('lib.store.derived.auto');
 		reqs.add('lib.store.derived.lazy');
-		reqs.add('lib.store.derived.glitch-free');
+		// a subscriber callback that sets a store can make the callback of a derived store run
+		// with a stale value (sec-annex-d-stdlib-findings), so only programs without such
+		// callbacks are claimed to test glitch-freedom
+		if (!input.callbacks.some((cb) => cb.some((it) => it.act.set))) reqs.add('lib.store.derived.glitch-free');
 	}
 	if (has((s) => s.derived && s.derived.single)) reqs.add('lib.store.derived.single');
 	if (has((s) => s.writable && s.writable.start.length)) reqs.add('lib.store.writable.start-set');
@@ -336,6 +365,368 @@ function mapReqs(input) {
 	return [...reqs].sort();
 }
 
+/* -------------------------------------------------------------------- sets */
+
+function genSetProgram(r) {
+	const pick = (n) => Math.floor(r() * n);
+	const key = () => pick(4);
+	const init = [];
+	const ni = pick(4);
+	for (let k = 0; k < ni; k++) {
+		const kk = key();
+		if (!init.some(([x]) => x === kk)) init.push([kk, 0]);
+	}
+	const reads = [];
+	const nr = 1 + pick(4);
+	for (let k = 0; k < nr; k++) {
+		const o = pick(5);
+		reads.push(o < 2 ? { has: key() } : o < 4 ? 'values' : 'size');
+	}
+	const writes = [];
+	const nw = 2 + pick(6);
+	for (let k = 0; k < nw; k++) {
+		const o = pick(10);
+		writes.push(o < 6 ? { set: [key(), 0] } : o < 9 ? { delete: key() } : 'clear');
+	}
+	return { init, reads, writes };
+}
+
+function setTest(input, runs, id, r) {
+	const how = input.reads.map((x) => (x === 'values' ? ['values', 'keys', 'entries', 'forEach', 'spread'][Math.floor(r() * 5)] : null));
+	// the model's runs read a map whose values are all 0: a set reader sees the keys
+	const exp = runs.map(([w, i, x]) => [w, i, Array.isArray(x) ? x.map((p) => p[0]) : x]);
+	return `// ${MARK} from the Lean model of SvelteSet
+// (formal/lean/SvelteStdlib, Annex D, sec-annex-d-stdlib-tests). Do not edit: regenerate.
+import { defineTest } from '#harness';
+
+/** The initial elements (with the map value 0), one effect per read, and the writes (\`set\` is \`add\`). */
+const input = ${JSON.stringify(input)};
+
+/** How the effects that read all the elements read them. */
+const how = ${JSON.stringify(how)};
+
+/** The runs of the effects that the model computes: [write index (-1: initial run), effect, result]. */
+const expected = ${JSON.stringify(exp)};
+
+export default defineTest({
+	spec: ${JSON.stringify(setReqs(input))},
+	description: ${JSON.stringify(`Effects that read a SvelteSet re-run exactly as the model computes (generated from the Lean model, ${id}; module test, client only since the server variant is the built-in Set)`)},
+	kind: 'runtime',
+	modes: ['client'],
+
+	test({ module: m, assert, flushSync }) {
+		const set = new m.SvelteSet(input.init.map((p) => p[0]));
+		const log = [];
+		let w = -1;
+		const read = (x, i) => {
+			if (x.has !== undefined) return set.has(x.has);
+			if (x === 'size') return set.size;
+			if (how[i] === 'values') return [...set.values()];
+			if (how[i] === 'keys') return [...set.keys()];
+			if (how[i] === 'entries') return [...set.entries()].map((p) => p[0]);
+			if (how[i] === 'spread') return [...set];
+			const out = [];
+			set.forEach((v) => out.push(v));
+			return out;
+		};
+		const stops = input.reads.map((x, i) => m.watch(log, () => [w, i, read(x, i)]));
+		flushSync();
+		input.writes.forEach((x, i) => {
+			w = i;
+			if (x.set) set.add(x.set[0]);
+			else if (x.delete !== undefined) set.delete(x.delete);
+			else set.clear();
+			flushSync();
+		});
+		stops.forEach((s) => s());
+		// the order in which effects of different roots re-run in one flush is not asserted
+		log.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+		assert.deepEqual(log, expected);
+	}
+});
+`;
+}
+
+function setReqs(input) {
+	const reqs = new Set(['lib.reactivity.builtins.subclass']);
+	for (const x of input.reads) {
+		if (x.has !== undefined) {
+			reqs.add('lib.reactivity.set.has-present');
+			reqs.add('lib.reactivity.set.has-absent');
+		} else if (x === 'values') reqs.add('lib.reactivity.set.iterate');
+		else reqs.add('lib.reactivity.set.size');
+	}
+	if (input.writes.some((x) => x.set)) reqs.add('lib.reactivity.set.add-present');
+	if (input.writes.some((x) => x.delete !== undefined || x === 'clear')) reqs.add('lib.reactivity.set.delete-absent');
+	return [...reqs].sort();
+}
+
+/* ------------------------------------------------------------------- dates */
+
+const DMETHODS = ['getUTCHours', 'getUTCMinutes', 'getUTCDate', 'getTime', 'getUTCDay', 'toUTCString', 'valueOf', 'getUTCSeconds'];
+const DWRITES = ['setUTCMinutes', 'setUTCHours', 'setUTCSeconds', 'setUTCDate', 'setTime'];
+
+/** A JSON encoding of a Number or String result, with null for NaN. */
+const jenc = (v) => (typeof v === 'number' && Number.isNaN(v) ? null : v);
+
+function genDateProgram(r) {
+	const pick = (n) => Math.floor(r() * n);
+	const bases = [Date.UTC(2024, 0, 15, 10, 30, 0), Date.UTC(2023, 5, 1, 23, 59, 30), 0, NaN];
+	const init = r() < 0.15 ? NaN : bases[pick(3)];
+	const readers = [];
+	const nr = 1 + pick(4);
+	for (let k = 0; k < nr; k++) readers.push(r() < 0.2 ? -1 : pick(DMETHODS.length));
+	const batches = [];
+	const nb = 1 + pick(5);
+	for (let b = 0; b < nb; b++) {
+		const ws = [];
+		const nw = 1 + pick(3);
+		for (let k = 0; k < nw; k++) {
+			const op = DWRITES[pick(DWRITES.length)];
+			let arg;
+			if (op === 'setTime') arg = r() < 0.3 ? NaN : bases[pick(4)];
+			else if (op === 'setUTCMinutes' || op === 'setUTCSeconds') arg = [0, 30, 59][pick(3)];
+			else if (op === 'setUTCHours') arg = [0, 10, 23][pick(3)];
+			else arg = [1, 15][pick(2)];
+			ws.push([op, jenc(arg)]);
+		}
+		batches.push(ws);
+	}
+	// the oracle: the host's Date
+	const d = new Date(init);
+	const times = new Set([jenc(init)]);
+	const tbatches = batches.map((ws) =>
+		ws.map(([op, arg]) => {
+			d[op](arg === null ? NaN : arg);
+			const t = jenc(d.getTime());
+			times.add(t);
+			return t;
+		})
+	);
+	const res = DMETHODS.map((m) => [...times].map((t) => [t, jenc(new Date(t === null ? NaN : t)[m]())]));
+	return { prog: { init: jenc(init), readers, batches }, model: { init: jenc(init), methods: DMETHODS, readers, batches: tbatches, res } };
+}
+
+function dateTest(prog, runs, id) {
+	return `// ${MARK} from the Lean model of SvelteDate
+// (formal/lean/SvelteStdlib, Annex D, sec-annex-d-stdlib-tests). Do not edit: regenerate.
+import { defineTest } from '#harness';
+
+/** The reading methods called without arguments by the effects. */
+const methods = ${JSON.stringify(DMETHODS)};
+
+/** The initial time value (null: NaN), the method of each effect (-1: \`getTime(0)\`, a reading
+ * method called with an argument), and the batches of writes, each followed by a flush. */
+const input = ${JSON.stringify(prog)};
+
+/** The runs of the effects that the model computes: [batch index (-1: initial run), effect,
+ * result (null: NaN)]. */
+const expected = ${JSON.stringify(runs)};
+
+export default defineTest({
+	spec: ${JSON.stringify(dateReqs(prog, runs))},
+	description: ${JSON.stringify(`Effects that read a SvelteDate re-run exactly as the model computes (generated from the Lean model, ${id}; module test, client only since the server variant is the built-in Date)`)},
+	kind: 'runtime',
+	modes: ['client'],
+
+	test({ module: m, assert, flushSync }) {
+		const date = new m.SvelteDate(input.init === null ? NaN : input.init);
+		const log = [];
+		let b = -1;
+		const enc = (v) => (typeof v === 'number' && Number.isNaN(v) ? null : v);
+		const read = (k) => (k < 0 ? date.getTime(0) : date[methods[k]]());
+		const stops = input.readers.map((k, i) => m.watch(log, () => [b, i, enc(read(k))]));
+		flushSync();
+		input.batches.forEach((ws, i) => {
+			b = i;
+			for (const [op, arg] of ws) date[op](arg === null ? NaN : arg);
+			flushSync();
+		});
+		stops.forEach((s) => s());
+		// the order in which effects of different roots re-run in one flush is not asserted
+		log.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+		assert.deepEqual(log, expected);
+	}
+});
+`;
+}
+
+function dateReqs(prog, runs) {
+	const reqs = new Set(['lib.reactivity.date.getter', 'lib.reactivity.date.getter-isolated', 'lib.reactivity.date.setter-same']);
+	if (prog.readers.includes(-1)) reqs.add('lib.reactivity.date.getter-args');
+	if (prog.init === null || prog.batches.some((ws) => ws.some(([op, a]) => op === 'setTime' && a === null))) reqs.add('lib.reactivity.date.invalid');
+	const ms = prog.readers.filter((k) => k >= 0);
+	if (new Set(ms).size < ms.length) reqs.add('lib.reactivity.date.shared');
+	return [...reqs].sort();
+}
+
+/* ------------------------------------------------------------------ motion */
+
+const EASINGS = {
+	linear: 'lib.easing.linear',
+	quadIn: 'lib.easing.quad', quadOut: 'lib.easing.quad', quadInOut: 'lib.easing.quad',
+	cubicIn: 'lib.easing.cubic', cubicOut: 'lib.easing.cubic', cubicInOut: 'lib.easing.cubic',
+	quartIn: 'lib.easing.quart', quartOut: 'lib.easing.quart', quartInOut: 'lib.easing.quart',
+	quintIn: 'lib.easing.quint', quintOut: 'lib.easing.quint', quintInOut: 'lib.easing.quint',
+	backIn: 'lib.easing.back', backOut: 'lib.easing.back', backInOut: 'lib.easing.back',
+	bounceIn: 'lib.easing.bounce', bounceOut: 'lib.easing.bounce', bounceInOut: 'lib.easing.bounce'
+};
+
+const CLOSE = `const EPS = 1e-9;
+/** Number comparison with the rounding tolerance of sec-stdlib-motion-conventions. */
+function close(assert, actual, expected, message) {
+	assert.equal(typeof actual, 'number', message + ': not a number: ' + actual);
+	assert.ok(Math.abs(actual - expected) <= EPS * Math.max(1, Math.abs(expected)), message + ': ' + actual + ' is not ' + expected);
+}`;
+
+const MAIN_MOTION = `import './match-media.js';\nexport * from 'svelte/motion';\nexport * as easing from 'svelte/easing';\n`;
+
+/** Host stub: the jsdom window of the harness has no window.matchMedia, which svelte/motion needs
+ * when it is evaluated (prefersReducedMotion is a MediaQuery); every list does not match. */
+const MATCH_MEDIA = `// Host stub: the jsdom window of the harness does not implement window.matchMedia, which
+// svelte/motion needs when it is evaluated (prefersReducedMotion is a MediaQuery). Every list
+// created by the stub does not match.
+if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
+	window.matchMedia = (media) => {
+		const list = new window.EventTarget();
+		Object.defineProperty(list, 'media', { value: media });
+		Object.defineProperty(list, 'matches', { value: false });
+		return list;
+	};
+}
+`;
+
+/** Writes the module files of a motion test. */
+function writeMotionMain(dir) {
+	fs.writeFileSync(path.join(dir, 'main.svelte.js'), MAIN_MOTION);
+	fs.writeFileSync(path.join(dir, 'match-media.js'), MATCH_MEDIA);
+}
+
+function easingTest(fn, ts, values, id) {
+	return `// ${MARK} from the Lean model of svelte/easing
+// (formal/lean/SvelteStdlib, Annex D, sec-annex-d-stdlib-tests). Do not edit: regenerate.
+import { defineTest } from '#harness';
+
+${CLOSE}
+
+/** The times [numerator, 1024] and the exact values of the model (\`svelte-model easing\`). */
+const ts = ${JSON.stringify(ts)};
+const expected = ${JSON.stringify(values.map(Number))};
+
+export default defineTest({
+	spec: ${JSON.stringify([EASINGS[fn]])},
+	description: ${JSON.stringify(`${fn} returns the value of its formula, as the model computes it in exact arithmetic (generated from the Lean model, ${id})`)},
+	kind: 'runtime',
+
+	test({ module: m, assert }) {
+		ts.forEach(([n, d], i) => close(assert, m.easing.${fn}(n / d), expected[i], '${fn}(' + n + '/' + d + ')'));
+	}
+});
+`;
+}
+
+function genTween(r) {
+	const pick = (n) => Math.floor(r() * n);
+	const names = Object.keys(EASINGS);
+	return {
+		from: pick(201) - 100,
+		to: pick(201) - 100,
+		duration: [100, 200, 250, 400][pick(4)],
+		delay: [0, 0, 30, 50][pick(4)],
+		easing: names[pick(names.length)],
+		at: 5 + pick(20)
+	};
+}
+
+function tweenTest(p, times, values, id) {
+	const spec = ['lib.motion.tween.frames', 'lib.motion.tween.end', 'lib.motion.interpolate.number', EASINGS[p.easing]];
+	if (p.delay) spec.push('lib.motion.tween.delay');
+	return `// ${MARK} from the Lean model of Tween
+// (formal/lean/SvelteStdlib, Annex D, sec-annex-d-stdlib-tests). Do not edit: regenerate.
+import { defineTest } from '#harness';
+
+${CLOSE}
+
+/** The tween, the time of \`set\`, the frame times, and \`current\` after each frame (\`svelte-model tween\`). */
+const p = ${JSON.stringify(p)};
+const times = ${JSON.stringify(times)};
+const expected = ${JSON.stringify(values.map(Number))};
+
+export default defineTest({
+	spec: ${JSON.stringify(spec.sort())},
+	description: ${JSON.stringify(`A Tween moves through the frames that the model computes and ends on the target (generated from the Lean model, ${id}; client only: frame tasks run in animation frames)`)},
+	kind: 'runtime',
+	modes: ['client'],
+
+	test({ module: m, assert, raf }) {
+		raf.tick(p.at);
+		const tw = new m.Tween(p.from, { duration: p.duration, delay: p.delay, easing: m.easing[p.easing] });
+		tw.set(p.to);
+		times.forEach((t, i) => {
+			raf.tick(t);
+			close(assert, tw.current, expected[i], 'frame at ' + t);
+		});
+		assert.equal(tw.current, p.to);
+	}
+});
+`;
+}
+
+function genSpring(r) {
+	const pick = (n) => Math.floor(r() * n);
+	const from = pick(201) - 100;
+	let to = pick(201) - 100;
+	if (to === from) to = from + 10;
+	return {
+		from,
+		to,
+		stiffness: [[1, 10], [3, 20], [3, 10], [1, 2]][pick(4)],
+		damping: [[1, 2], [4, 5], [9, 10], [1, 4]][pick(4)],
+		precision: [[1, 100], [1, 10], [1, 1000]][pick(3)],
+		frame: [16, 10, 20, 40][pick(4)],
+		frames: 1500
+	};
+}
+
+function springTest(p, values, settled, id) {
+	const spec = ['lib.motion.spring.step', 'lib.motion.spring.settle', 'lib.motion.spring.set-target', 'lib.motion.spring.options'];
+	if (p.frame > 1000 / 30) spec.push('lib.motion.spring.dt-clamp');
+	return `// ${MARK} from the Lean model of Spring
+// (formal/lean/SvelteStdlib, Annex D, sec-annex-d-stdlib-tests). Do not edit: regenerate.
+import { defineTest } from '#harness';
+
+${CLOSE}
+
+/** The spring ([numerator, denominator] parameters), and \`current\` after each frame, every
+ * \`frame\` ms after \`set\`, up to the frame at which it settles (\`svelte-model spring\`). */
+const p = ${JSON.stringify(p)};
+const expected = ${JSON.stringify(values.map(Number))};
+
+export default defineTest({
+	spec: ${JSON.stringify(spec.sort())},
+	description: ${JSON.stringify(`A Spring moves through the frames that the model computes and settles on the target at frame ${settled} (generated from the Lean model, ${id}; client only: frame tasks run in animation frames)`)},
+	kind: 'runtime',
+	modes: ['client'],
+
+	test({ module: m, assert, raf }) {
+		const q = ([n, d]) => n / d;
+		raf.tick(100);
+		const s = new m.Spring(p.from, { stiffness: q(p.stiffness), damping: q(p.damping), precision: q(p.precision) });
+		s.set(p.to);
+		assert.equal(s.current, p.from);
+		expected.forEach((v, i) => {
+			raf.tick(100 + (i + 1) * p.frame);
+			close(assert, s.current, v, 'frame ' + i);
+		});
+		assert.equal(s.current, p.to);
+		// settled: later frames do not move it
+		raf.tick(100 + (expected.length + 1) * p.frame);
+		assert.equal(s.current, p.to);
+	}
+});
+`;
+}
+
 const MAIN_STORE = `export * from 'svelte/store';\n`;
 const MAIN_MAP = `export * from 'svelte/reactivity';
 
@@ -404,4 +795,105 @@ const seed = Number(args.seed);
 		n++;
 	}
 	console.log(`maps: ${n} tests`);
+}
+
+// sets
+{
+	const r = rng(seed + 3000);
+	const cands = [];
+	for (let i = 0; i < count * 3; i++) cands.push(genSetProgram(r));
+	const res = runModel('map', cands);
+	const r2 = rng(seed + 4000);
+	let n = 0;
+	for (let i = 0; i < cands.length && n < count; i++) {
+		const o = res[i];
+		if (o.error || !o.agree) continue;
+		const dir = path.join(out, `set-${String(n).padStart(3, '0')}`);
+		fs.mkdirSync(dir, { recursive: true });
+		fs.writeFileSync(path.join(dir, 'main.svelte.js'), MAIN_MAP);
+		fs.writeFileSync(path.join(dir, 'test.js'), setTest(cands[i], o.runs, `seed ${seed}/set/${i}`, r2));
+		n++;
+	}
+	console.log(`sets: ${n} tests`);
+}
+
+// dates
+{
+	const r = rng(seed + 5000);
+	const cands = [];
+	for (let i = 0; i < count; i++) cands.push(genDateProgram(r));
+	const res = runModel('date', cands.map((c) => c.model));
+	let n = 0;
+	for (let i = 0; i < cands.length; i++) {
+		const o = res[i];
+		if (o.error || JSON.stringify(o).includes('missing')) throw new Error('date model: ' + JSON.stringify(o));
+		const dir = path.join(out, `date-${String(n).padStart(3, '0')}`);
+		fs.mkdirSync(dir, { recursive: true });
+		fs.writeFileSync(path.join(dir, 'main.svelte.js'), MAIN_MAP);
+		fs.writeFileSync(path.join(dir, 'test.js'), dateTest(cands[i].prog, o.runs, `seed ${seed}/date/${i}`));
+		n++;
+	}
+	console.log(`dates: ${n} tests`);
+}
+
+// easing: one test per rational easing function
+{
+	const r = rng(seed + 6000);
+	const names = Object.keys(EASINGS);
+	const cands = names.map(() => {
+		const ts = [[0, 1024], [1024, 1024], [512, 1024]];
+		for (let k = 0; k < 13; k++) ts.push([Math.floor(r() * 1025), 1024]);
+		return ts;
+	});
+	const res = runModel('easing', names.map((fn, i) => ({ fn, ts: cands[i] })));
+	names.forEach((fn, i) => {
+		const o = res[i];
+		if (o.error) throw new Error('easing model: ' + o.error);
+		const dir = path.join(out, `easing-${String(i).padStart(3, '0')}`);
+		fs.mkdirSync(dir, { recursive: true });
+		writeMotionMain(dir);
+		fs.writeFileSync(path.join(dir, 'test.js'), easingTest(fn, cands[i], o.values, `seed ${seed}/easing/${i}`));
+	});
+	console.log(`easing: ${names.length} tests`);
+}
+
+// tweens
+{
+	const r = rng(seed + 7000);
+	const cands = [];
+	for (let i = 0; i < count; i++) cands.push(genTween(r));
+	const times = cands.map((p) => {
+		const ts = [];
+		for (let t = p.at + 16; t <= p.at + p.delay + p.duration + 16; t += 16) ts.push(t);
+		return ts;
+	});
+	const res = runModel('tween', cands.map((p, i) => ({ ...p, times: times[i] })));
+	cands.forEach((p, i) => {
+		const o = res[i];
+		if (o.error) throw new Error('tween model: ' + o.error);
+		const dir = path.join(out, `tween-${String(i).padStart(3, '0')}`);
+		fs.mkdirSync(dir, { recursive: true });
+		writeMotionMain(dir);
+		fs.writeFileSync(path.join(dir, 'test.js'), tweenTest(p, times[i], o.values, `seed ${seed}/tween/${i}`));
+	});
+	console.log(`tweens: ${cands.length} tests`);
+}
+
+// springs
+{
+	const r = rng(seed + 8000);
+	const cands = [];
+	for (let i = 0; i < count * 3; i++) cands.push(genSpring(r));
+	const res = runModel('spring', cands);
+	let n = 0;
+	for (let i = 0; i < cands.length && n < count; i++) {
+		const o = res[i];
+		if (o.error || o.settled === null || Number(o.margin) < 1e-6) continue;
+		const dir = path.join(out, `spring-${String(n).padStart(3, '0')}`);
+		fs.mkdirSync(dir, { recursive: true });
+		writeMotionMain(dir);
+		fs.writeFileSync(path.join(dir, 'test.js'), springTest(cands[i], o.values, o.settled, `seed ${seed}/spring/${i}`));
+		n++;
+	}
+	console.log(`springs: ${n} tests`);
 }

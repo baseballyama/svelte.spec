@@ -6,10 +6,10 @@
 	},
 	"src/compiler/phases/1-parse/index.js:96:9:ConditionalFalse": {
 		"verdict": "gap",
-		"requirement": "ts.lang",
-		"facet": "a component whose first `lang` attribute is not on a `script` element (for example `<style lang=\"scss\">` before `<script lang=\"ts\">`)",
+		"requirement": "source.ts.lang-attribute",
+		"facet": "a component in which an HTML comment comes before the TypeScript script",
 		"confidence": "high",
-		"note": "No test puts another element with a `lang` attribute before the TypeScript script."
+		"note": "The mutant changes behavior only when an HTML comment comes before the TypeScript script; a `style` element with a `lang` attribute never matches the expression it guards (corrected after the first triage, which named the requirement `ts.lang`, which does not exist, and a `style` facet). Tested since by 01-source/ts-after-html-comment."
 	},
 	"src/compiler/phases/1-parse/read/options.js:110:7:LogicalOperator#2": {
 		"verdict": "gap",
@@ -906,7 +906,8 @@
 		"requirement": "lib.reactivity.url.composite",
 		"facet": "a reaction that read `origin` re-runs when only the port changes",
 		"confidence": "high",
-		"note": "No test changes only the port."
+		"note": "No test changed only the port. On Node, the `origin` getter of `URL.prototype` reads `host`, which a SvelteURL overrides with a getter that reads the port source, so the mutant is equivalent on the platform of the harness (checked with a URL subclass); 20-stdlib-reactivity/url-origin covers the facet. The `hostname` read at line 201 is redundant on Node for the same reason.",
+		"harnessLimit": true
 	},
 	"src/reactivity/url.js:203:9:ReturnValue": {
 		"verdict": "gap",
@@ -930,9 +931,9 @@
 	"src/reactivity/window/index.js:102:9:ReturnValue": {
 		"verdict": "gap",
 		"requirement": "lib.window.scroll",
-		"facet": "the pending animation frame is cancelled when the last reader of `scrollX`/`scrollY` goes away",
+		"facet": "the pending animation frame of `screenTop` is cancelled when its last reader goes away",
 		"confidence": "low",
-		"note": "The update after the teardown has no readers."
+		"note": "The code at this location belongs to `screenTop`, not to `scrollX`/`scrollY` as first triaged. Killed by 20-stdlib-reactivity/window-screen-stop, which also kills the `screenLeft` twin at line 80 (checked against the mutant applied to a copy of the reference)."
 	},
 	"src/store/utils.js:18:6:ConditionalFalse": {
 		"verdict": "gap",

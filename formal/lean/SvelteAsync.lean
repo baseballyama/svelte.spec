@@ -1,23 +1,32 @@
 import SvelteCore
+import SvelteAsync.Basic
 import SvelteAsync.Machine
+import SvelteAsync.Lemmas
+import SvelteAsync.Invariants
+import SvelteAsync.Theorems
+import SvelteAsync.Fork
 import SvelteAsync.Examples
 import SvelteAsync.Exe
+import SvelteAsync.Axioms
 
 /-!
-  Annex D: the library SvelteAsync of the Lean models of the language, for asynchronous
-  reactivity (chapter 08, sec-async): async expressions and deriveds (sec-async-expressions,
-  sec-async-derived), top-level `await` in scripts, synchronized updates, pending state, abort
-  signals, `fork`, and asynchronous server rendering.
+  Annex D.9 (sec-annex-d-async): the library SvelteAsync of the Lean models of the language, for
+  asynchronous reactivity (chapter 08, sec-async): batches and their views, async expressions and
+  async deriveds (sec-async-expressions, sec-async-derived), synchronized updates and their commits
+  (sec-async-batches), `$effect.pending()` (sec-async-effect-pending), abort signals
+  (sec-async-abort-signal) and `fork()` (sec-async-fork), with proofs of the guarantees of
+  sec-async-batches and sec-async-fork, and the subcommand `async` of `svelte-model`.
 
-  This root is a placeholder: the library does not model anything yet and provides no
-  subcommand of `svelte-model`. Its modules go in `SvelteAsync/`, and this file imports each of
-  them. JavaScript enters only through the oracles of `SvelteCore` (sec-annex-d-core-javascript).
+  The synchronous reactivity is taken from `SvelteReactivity` (the values of deriveds are
+  `SvelteReactivity.trueVal`). JavaScript enters only as a parameter: the value type, the
+  functions of deriveds and the requests of async expressions are arbitrary, and the outcomes of
+  asynchronous operations are inputs of the machine (sec-annex-d-core-javascript).
 -/
 
 namespace SvelteAsync
 
 /-- The subcommands of `svelte-model` that this library provides (sec-annex-d-core-executable):
-    none yet. -/
+    `async` (sec-annex-d-async-executable). -/
 def commands : List SvelteCore.Command := asyncCommands
 
 end SvelteAsync

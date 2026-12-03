@@ -1,5 +1,5 @@
 /-
-  Annex D.8 (SvelteAsync): the vocabulary of the model of asynchronous reactivity
+  Annex D.9 (SvelteAsync): the vocabulary of the model of asynchronous reactivity
   (sec-async, sec-annex-d-async). Programs, writes, runs, batches, the state, views and the
   rendering of the template.
 

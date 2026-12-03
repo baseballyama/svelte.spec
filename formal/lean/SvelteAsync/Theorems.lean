@@ -1,5 +1,5 @@
 /-
-  Annex D.8 (SvelteAsync): the main theorems (sec-annex-d-async-theorems). Every theorem holds for
+  Annex D.9 (SvelteAsync): the main theorems (sec-annex-d-async-theorems). Every theorem holds for
   every value type, every program (deriveds, requests, template) and every list of inputs; the
   outcomes of the asynchronous operations are arbitrary (they are inputs of the machine).
 -/
