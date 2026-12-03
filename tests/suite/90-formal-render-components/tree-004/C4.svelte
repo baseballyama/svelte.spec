@@ -1,0 +1,6 @@
+<script>
+	import { onDestroy } from 'svelte';
+	onDestroy(() => console.log('teardown 0.0.0.2 0 ' + (document.getElementById('m0.0.0.2') !== null)));
+</script>
+
+<i id="m0.0.0.2"></i>

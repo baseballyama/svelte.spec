@@ -10,7 +10,7 @@ While a component instance is being initialized, and while the reactions it crea
 | Field | Value |
 |---|---|
 | [[Parent]] | the component context that was current when the instance was created, or null |
-| [[Contexts]] | a Map from context keys to values ([[ref:sec-context]]), or empty until the first context function is called |
+| [[Contexts]] | a Map from context keys to values ([[ref:sec-context]]), or ~unset~ until the first context function is called (a Map without entries is not ~unset~) |
 | [[Props]] | the props object of the instance |
 | [[DeferredEffects]] | a List of the functions of the top-level `$effect` calls (and `onMount` callbacks) made during initialization ([[ref:sec-createusereffect]]) |
 | [[Initialized]] | Boolean: true once the initialization of the instance has finished |
@@ -33,7 +33,7 @@ InstantiateComponent creates a component instance on the client. *anchor* is the
 ```algorithm
 InstantiateComponent(component, props, anchor)
 1. Let parent be CurrentComponentContext().
-2. Let ctx be a new component context with [[Parent]] parent, [[Contexts]] empty, [[Props]] props,
+2. Let ctx be a new component context with [[Parent]] parent, [[Contexts]] ~unset~, [[Props]] props,
    [[DeferredEffects]] a new empty List, [[Initialized]] false, [[Exports]] undefined.
 3. Set the current component context to ctx.
 4. Let completion be Completion(the following steps):

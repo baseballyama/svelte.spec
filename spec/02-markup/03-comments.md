@@ -94,12 +94,15 @@ SvelteIgnoreCodes, and with it the warnings `unknown_code` and `legacy_code`, is
 
 - once for the node the comment applies to, if any;
 - once when the comment is the comment before a top-level `script` element described in [[ref:markup.ignore.script-element]];
+- once when the comment is the comment before the top-level `style` element described in [[ref:css.unused.ignore]];
 - once for each text node that follows the comment in the same fragment and whose value contains the code points of [[ref:text.warning.bidi]] ([[ref:text.warning.bidi-ignore]]).
 
 It is evaluated for a JavaScript `svelte-ignore` comment once for the node it precedes.
 
+A JavaScript comment **precedes** a node, for [[ref:markup.ignore.script]] and for this evaluation, when only white space and other comments lie between the end of the comment and the start of the node, and the comment is not a trailing comment of another node ([[ref:markup.ignore.script-trailing]]). Whether a comment that is followed by other tokens before the next node (as in `f(/* svelte-ignore x */);`) applies to that node is implementation-defined (Annex E); the reference attaches each comment to the first node that starts after it.
+
 - [[req:markup.ignore.no-node]] A `svelte-ignore` comment for which none of these cases applies (for example a comment at the end of a fragment, or one followed only by text) MUST NOT cause `unknown_code` or `legacy_code` warnings.
 
-> NOTE: The warnings are therefore emitted more than once for a comment followed by a node and by text with bidirectional control characters. How many times they are emitted in that case is implementation-defined (Annex E).
+> NOTE: The warnings are therefore emitted more than once for a comment followed by a node and by text with bidirectional control characters. How many times they are emitted in that case is implementation-defined (Annex E), and so is how many times they are emitted for one text node with several runs of these code points: the reference evaluates the comment once for each run.
 
 > NOTE: Text nodes do not receive ignored codes from preceding comments in the general way; the warning `bidirectional_control_characters` of a text node has its own rule ([[ref:text.warning.bidi-ignore]]).

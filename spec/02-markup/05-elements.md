@@ -205,10 +205,11 @@ InstantiateRegularElement(element, parent, anchor, namespace)
 2. Let name be the tag name of element. If ns is the HTML namespace, set name to name converted to ASCII lowercase.
 3. Let el be the result of creating an element with local name name in namespace ns (as by `document.createElementNS`). If ns is the HTML namespace and element has an attribute named `is` whose value is text-only, pass the decoded text of that value as the `is` option (as by `document.createElementNS(ns, name, { is })`), so that el is a customized built-in element if one is defined for that name ([HTML, customized built-in element](https://html.spec.whatwg.org/multipage/custom-elements.html#customized-built-in-element)). That attribute is also set as a content attribute in step 5.
 4. If name is `noscript`, insert el into parent before anchor and return el (no attributes, directives or content are applied).
-5. Perform ApplyAttributes(element, el) ([[ref:sec-attribute-runtime]]), together with the directives of element ([[ref:sec-directives]]).
+5. Perform ApplyAttributes(element, el) ([[ref:sec-attribute-runtime]]), together with the directives of element ([[ref:sec-directives]]) other than its `use:` directives and attach tags.
 6. If element is not a void element and its content is not handled specially ([[ref:sec-element-special-cases]]), perform InstantiateFragment(the content of element, el, null).
-7. Insert el into parent before anchor.
-8. Return el.
+7. Apply the `use:` directives and attach tags of element, in the order of [[ref:sec-element-directive-application-order]] (after the content, so that those of the elements inside el are applied first).
+8. Insert el into parent before anchor.
+9. Return el.
 ```
 
 - [[req:markup.element.create]] A regular element MUST produce one DOM element with the element's tag name (ASCII-lowercased in the HTML namespace) in the namespace given by [[ref:sec-namespaces]], containing the DOM nodes of its content.

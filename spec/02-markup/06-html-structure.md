@@ -47,7 +47,7 @@ ClosesByStartTag(parentName, childName) is true if and only if parentName is a c
 
 - [[req:html.autoclose.end-tag]] When an end tag `</`*n*`>` occurs in the content of an open regular element whose tag name is not *n*, that element MUST end immediately before the end tag, without consuming it; the end tag then applies to the enclosing node. This repeats until the end tag matches an open regular element, which it closes.
 - [[req:html.autoclose.end-tag-error]] It is a compile error with code `element_invalid_closing_tag` if this process reaches a node that is not a regular element (the component root, a block, a component or a special element) before the end tag matches an element.
-- [[req:html.autoclose.end-tag-error-autoclosed]] The code is `element_invalid_closing_tag_autoclosed` instead when the end tag names the element that was most recently closed by a start tag ([[ref:sec-closed-by-start-tag]]), and that element's parent is still open.
+- [[req:html.autoclose.end-tag-error-autoclosed]] The code is `element_invalid_closing_tag_autoclosed` instead when the end tag names the element that was most recently closed by a start tag ([[ref:sec-closed-by-start-tag]]), and no end tag has closed that element's parent since (HandleEndTag, step 5). The end of a block is not an end tag: in `{#if true}<p><div></div>{/if}</p>` the `{/if}` closes the parent of the `p`, and `</p>` is still rejected with `element_invalid_closing_tag_autoclosed`.
 - [[req:html.autoclose.warning-end]] The compiler MUST emit the warning `element_implicitly_closed` for each regular element that is closed by an end tag that does not name it, except when the end tag names the element most recently closed by a start tag (in which case no warning is emitted for it).
 
 > EXAMPLE

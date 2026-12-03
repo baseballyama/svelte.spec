@@ -29,7 +29,9 @@ title: The `$props.id` rune
 The value of the binding is determined once per component instance, before the instance script runs.
 
 - [[req:props.id.string]] The value is a string.
-- [[req:props.id.unique]] Distinct component instances created by the same client runtime receive distinct values.
+- [[req:props.id.unique]] Distinct component instances created by the same client runtime receive distinct values, except that instances hydrated from different server renders receive the values of [[ref:props.id.hydration]], which are distinct only when the server renders used distinct `idPrefix` options ([[ref:sec-api-render]]).
+
+> NOTE: The values of a server render are distinct within that render ([[ref:props.id.server-unique]]) but not across renders: two server renders without an `idPrefix`, or with the same one, produce the same values, and a client runtime that hydrates both (for example several islands of one page) gives the corresponding instances equal values. The `idPrefix` option exists for this case (sveltejs/svelte#15428).
 - [[req:props.id.hydration]] When a component instance is hydrated ([[ref:sec-term-hydration]]), its value is the value that the server render produced for the corresponding instance.
 - [[req:props.id.client-distinct]] A value produced for an instance created on the client (not hydrated) is distinct from every value produced for the instances of the server render being hydrated, and from every other client-produced value.
 

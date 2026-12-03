@@ -111,6 +111,9 @@ On an element whose property of that name does not reflect the attribute (for ex
 - [[req:attr.runtime.hydration-remove-defaults]] When an `input` element without `defaultValue` and `defaultChecked` attributes has a `value` or `checked` attribute whose value is not text-only, or a spread attribute, the `value` and `checked` content attributes rendered by the server MUST be removed after hydration, keeping the current `value` and `checked` properties, so that the element's default value and checkedness match a client-side mount. Likewise, the child text rendered by the server for a `textarea` with a `value` attribute whose value is not text-only, or with a spread attribute, MUST be removed after hydration, keeping the current `value` property. The removal happens no later than when a form reset handler of the element runs; its exact time is implementation-defined, as for [[ref:bind.hydrate.remove-defaults]].
 
 - [[req:attr.runtime.hydration-src]] During hydration, an attribute named `src` or `srcset`, or `href` on a `link` element, MUST NOT be re-applied when the server-rendered value differs, so that the resource is not requested again.
+
+> NOTE: When hydration keeps such a server-rendered value, the attribute and its client value differ until the client value changes. Whether a later run of the element's `render` effect in which the client value is unchanged applies it is implementation-defined (Annex E): [[ref:attr.runtime.update]] compares with the previous evaluated value, while the reference compares with the server-rendered value, so it applies the client value at the next run of the effect, for example when another attribute of the element changes. It assumes that the two values are equal ([[ref:attr.runtime.hydration-src-warning]] reports when they are not).
+
 - [[req:attr.runtime.hydration-src-warning]] In dev mode, when such a value differs (after resolving both values as URLs against the document base URL, and comparing `srcset` candidates individually), the runtime MUST emit the warning `hydration_attribute_changed`, unless the element is covered by a `svelte-ignore hydration_attribute_changed` comment ([[ref:sec-svelte-ignore]]).
 
 ## Spread attributes {#sec-spread-attributes}
@@ -137,9 +140,9 @@ ApplySpreadAttributes(el, element, previous)
    f. If k is `autofocus`, apply it as in step 4 of ApplyAttribute (when v is truthy, set el.autofocus to true and focus the element in a microtask if the document's active element is the body element) and continue.
    g. If el is not a custom element and k is `value` and v is not undefined or null, set el.value to v (if it differs) and continue. For a `select` element, the selection is then determined by [[ref:html.select.spread]], which replaces the effect of this step.
    h. If el is an `option` element and k is `selected`, apply it as in step 8 of ApplyAttribute and continue.
-   i. Let name be k, normalized as described above if el is in the HTML namespace.
+   i. Let name be k, normalized as described above if el is in the HTML namespace and is not a custom element (the case of a name is kept on a custom element, [[ref:ce.data.spread]]).
    j. If el is an `option` element, k is `value` and v is undefined or null, set el.value to the empty String, remember the empty String as the option's value ([[ref:html.option.value]]), and continue. (This step is performed even when v is SameValue to previous[k].)
-   k. If v is undefined or null and el is not a custom element, then
+   k. If v is undefined or null, and el is not a custom element or has no property setter named name, then
       i. If el is an `input` element and k is `value` (`checked`), remove the content attribute k while keeping the `defaultValue` (`defaultChecked`) property unchanged; then, if previous[k] is undefined, set the `value` (`checked`) property of el to its `defaultValue` (`defaultChecked`), and otherwise set it to the empty String (false).
       ii. Else remove the attribute k.
       iii. Continue.

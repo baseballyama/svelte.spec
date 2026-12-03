@@ -15,11 +15,14 @@ import SvelteCore
 import SvelteSSR.Exe
 import SvelteSSR.Examples
 import SvelteSSR.Axioms
+import SvelteSSR.FullExe
+import SvelteSSR.AxiomsFull
 
 namespace SvelteSSR
 
 /-- The subcommands of `svelte-model` that this library provides
-    (sec-annex-d-core-executable): `ssr` and `hydrate` (sec-annex-d-ssr-executable). -/
-def commands : List SvelteCore.Command := Cmd.ssrCommands
+    (sec-annex-d-core-executable): `ssr` and `hydrate` (sec-annex-d-ssr-executable), and
+    `ssr-head` (sec-annex-d-ssr-full-head). -/
+def commands : List SvelteCore.Command := Cmd.ssrCommands ++ Head.Cmd.commands
 
 end SvelteSSR

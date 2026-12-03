@@ -34,7 +34,7 @@ mount(component, options)
 1. Let target, anchor, props, context and intro be the corresponding properties of options, with the defaults above.
 2. Let root be CreateEffect(root, a closure that performs the following steps) ([[ref:sec-createeffect]]):
    a. Let a be anchor if anchor is given; otherwise, a new empty Text node appended to target.
-   b. Let ctx be a new component context, the **root context** of the mounted tree, with [[Parent]] CurrentComponentContext() and [[Contexts]] context if given, empty otherwise. Set the current component context to ctx.
+   b. Let ctx be a new component context, the **root context** of the mounted tree, with [[Parent]] CurrentComponentContext() and [[Contexts]] context if given (also when it has no entries), ~unset~ otherwise. Set the current component context to ctx.
    c. While the component is instantiated, intro transitions play if and only if intro is true ([[ref:sec-transition-intro-option]]).
    d. Let exports be ? InstantiateComponent(component, props, a) ([[ref:sec-instantiatecomponent]]).
    e. Restore the previous current component context.

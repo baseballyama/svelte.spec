@@ -36,6 +36,7 @@ In addition to [[ref:sec-blocks-syntax-errors]]:
 - [[req:each.index-identifier]] When `,` (and optional white space) is not followed by an identifier, the code is `expected_identifier`; when it is followed by a reserved word, the code is `unexpected_reserved_word` ([[ref:sec-identifier-syntax-errors]]).
 - [[req:each.else-duplicate]] When a second `{:else}` continuation tag occurs in an each block, the code is `block_duplicate_clause`.
 - [[req:each.continuation-invalid]] When the `:` of a continuation tag of an each block is not immediately followed by `else`, or `else` is not followed by optional white space and `}` (for example `{:else if x}`), the code is `expected_token`.
+- [[req:each.continuation-precedence]] A continuation tag whose `:` is immediately followed by `else` is a `{:else}` tag for [[ref:each.else-duplicate]], whatever follows `else`. So when both [[ref:each.else-duplicate]] and [[ref:each.continuation-invalid]] apply, the code is `block_duplicate_clause`: after `{:else}`, `{:elsewhere}`, `{:else foo}`, `{:else if c}` and `{:else` at the end of the source text are rejected with `block_duplicate_clause`, while `{:then}` is `expected_token`.
 
 The defaults apply otherwise: for example, `as` not followed by white space (`{#each items as}`) is `expected_whitespace`, a missing `)` after the key expression or text after the key is `expected_token`, and an empty key `()` is `js_parse_error`.
 

@@ -1,0 +1,1 @@
+{"sources":[0],"deriveds":[],"asyncs":[{"expr":{"src":0},"sig":false,"gate":[],"boundary":0,"script":false}],"boundaries":[{}],"template":[{"el":"p","children":[{"el":"b","children":[{"tag":{"src":0}}]},{"el":"b","children":[{"await":0}]}]}],"inputs":[{"resolve":[0,0,1000]},{"update":[[0,1]]},{"update":[[0,2]]},{"resolve":[0,1,1001]},{"resolve":[0,2,1002]}]}

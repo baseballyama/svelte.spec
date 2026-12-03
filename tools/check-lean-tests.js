@@ -29,7 +29,20 @@ const GENERATORS = {
 	style: [['tools/gen-lean-style-tests.js', '--check'], null],
 	stdlib: [['tools/gen-lean-stdlib-tests.js'], '90-formal-stdlib'],
 	legacy: [['tools/gen-lean-legacy-tests.js'], '90-formal-legacy'],
-	elements: [['tools/gen-lean-elements-tests.js', '--check'], null]
+	elements: [['tools/gen-lean-elements-tests.js', '--check'], null],
+	'render-motion': [['tools/gen-lean-render-motion-tests.js', '--check'], null],
+	'elements-full': [['tools/gen-lean-elements-full-tests.js', '--check'], null],
+	'reactivity-values': [['tools/gen-lean-values-tests.js'], '90-formal-reactivity-values'],
+	'static-a11y': [['tools/gen-lean-a11y-tests.js'], '90-formal-static-a11y'],
+	'render-bindings-events': [['tools/gen-lean-render-bindings-events-tests.js'], '90-formal-render-bindings-events'],
+	'ssr-full': [['tools/gen-lean-ssr-full-tests.js', '--check'], null],
+	'render-components': [['tools/gen-lean-components-tests.js', '--check'], null],
+	'style-full': [['tools/gen-lean-style-full-tests.js', '--check'], null],
+	'async-full': [['tools/gen-lean-async-full-tests.js'], '90-formal-async-full'],
+	'static-codes': [['tools/gen-lean-static-codes-tests.js'], '90-formal-static-codes'],
+	'legacy-full': [['tools/gen-lean-legacy-full-tests.js'], '90-formal-legacy-full'],
+	'syntax-full': [['tools/lean-syntax/gen-full-tests.js', '--check'], null],
+	'stdlib-full': [['tools/gen-lean-stdlib-full-tests.js'], '90-formal-stdlib-full']
 };
 
 /** @param {string} dir @returns {string[]} */

@@ -1,0 +1,6 @@
+<script>
+	import { getContext } from 'svelte';
+	console.log('got 1.0.1.1 0 ' + String(getContext('a')));
+</script>
+
+<i id="m1.0.1.1"></i>

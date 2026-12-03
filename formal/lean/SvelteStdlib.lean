@@ -18,6 +18,25 @@ import SvelteStdlib.CommandMotion
 import SvelteStdlib.CommandDate
 import SvelteStdlib.Examples
 import SvelteStdlib.Axioms
+import SvelteStdlib.FullURL
+import SvelteStdlib.FullURLProofs
+import SvelteStdlib.FullTween
+import SvelteStdlib.FullTweenProofs
+import SvelteStdlib.FullInterp
+import SvelteStdlib.FullInterpProofs
+import SvelteStdlib.FullSpring
+import SvelteStdlib.FullSpringProofs
+import SvelteStdlib.FullEasing
+import SvelteStdlib.FullStore
+import SvelteStdlib.FullStoreProofs
+import SvelteStdlib.FullMap
+import SvelteStdlib.FullMapProofs
+import SvelteStdlib.FullWindow
+import SvelteStdlib.FullWindowProofs
+import SvelteStdlib.FullEvents
+import SvelteStdlib.FullEventsProofs
+import SvelteStdlib.FullCommand
+import SvelteStdlib.AxiomsFull
 
 /-!
   Annex D: the library SvelteStdlib of the Lean models of the language, for the standard library
@@ -47,6 +66,8 @@ def commands : List SvelteCore.Command :=
    { name := "tween", summary := "exact values of current after the frames of a Tween movement",
      run := Cmd.tweenCmd },
    { name := "spring", summary := "exact values of current after the frames of a Spring, and the frame at which it settles",
-     run := Cmd.springCmd }]
+     run := Cmd.springCmd },
+   { name := "stdlib-full", summary := "the models of SvelteStdlib/Full*.lean: tweens, easing, interpolation, springs, store callbacks, toStore, on, fromAction and svelte/reactivity/window",
+     run := FullCmd.fullCmd }]
 
 end SvelteStdlib

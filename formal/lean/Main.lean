@@ -19,6 +19,7 @@ import SvelteStyle
 import SvelteStdlib
 import SvelteLegacy
 import SvelteElements
+import SvelteReactivity.ValuesCommand
 
 open SvelteCore
 
@@ -27,7 +28,7 @@ open SvelteCore
 def commands : List Command :=
   SvelteSyntax.commands ++ SvelteStatic.commands ++ SvelteRender.commands ++ SvelteSSR.commands ++
     SvelteAsync.commands ++ SvelteStyle.commands ++ SvelteStdlib.commands ++ SvelteLegacy.commands ++
-    SvelteElements.commands
+    SvelteElements.commands ++ SvelteReactivity.Values.Cmd.commands
 
 /-- The JSON error object of the front end (sec-annex-d-core-executable). -/
 def errorJson (msg : String) : Lean.Json :=

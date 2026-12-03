@@ -22,13 +22,20 @@ import SvelteSyntax.Errors
 import SvelteSyntax.Ast
 import SvelteSyntax.Examples
 import SvelteSyntax.Axioms
+import SvelteSyntax.SyntaxFullTrace
+import SvelteSyntax.SyntaxFullErrors
+import SvelteSyntax.SyntaxFullSheet
+import SvelteSyntax.SyntaxFullCommand
+import SvelteSyntax.SyntaxFullExamples
+import SvelteSyntax.AxiomsSyntaxFull
 
 namespace SvelteSyntax
 
 /-- The subcommands of `svelte-model` that this library provides
     (sec-annex-d-core-executable): `parse` (sec-grammar-notation-goal) and `ast`
     (sec-preprocesscomponentsource, sec-grammar-notation-abstract-syntax,
-    sec-grammar-notation-syntax-errors). -/
-def commands : List SvelteCore.Command := [parseCommand, astCommand]
+    sec-grammar-notation-syntax-errors), and `ast-full` (the same with the style sheets,
+    sec-style-sheet-abstract-syntax, and the complete classifier of syntax errors). -/
+def commands : List SvelteCore.Command := [parseCommand, astCommand, Full.astFullCommand]
 
 end SvelteSyntax

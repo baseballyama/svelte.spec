@@ -86,6 +86,8 @@ The model decides 123 codes of Annex C ([[ref:sec-diagnostics-catalogue-compile-
 - the codes about CSS, accessibility (`a11y_*`), the placement of HTML elements (`node_invalid_placement`), the names and targets of `bind:` directives (`bind_invalid_name`, `bind_invalid_target`), TypeScript features, `state_referenced_locally`, `element_implicitly_closed`, the words of `svelte-ignore` comments that are not warning codes (`unknown_code`, `legacy_code`), and the codes of [[ref:sec-annex-b-legacy]] other than those in `Code`;
 - every code that depends on more than one component file, and the rules for modules (`.svelte.js`).
 
+`checkAll` decides most of these codes besides those of `check` ([[ref:sec-annex-d-static-codes]]).
+
 ## From the source text {#sec-annex-d-static-from-source}
 
 `early input ts refs X XTs syn st o` is the early phase of a source text: the code points of [[Source]] after preprocessing ([[ref:sec-preprocesscomponentsource]]), the construction of the abstract syntax from the match of the grammar of the specification (`SvelteSyntax.Build.construct`, [[ref:sec-grammar-notation-abstract-syntax]]), and `check` of that abstract syntax; when the grammar does not match, the syntax error with its code (`SvelteSyntax.Errors.syntaxError`, [[ref:sec-grammar-notation-syntax-errors]]). `X` and `XTs` are the answers of the external nonterminals, and `syn` and `st` the answers of the JavaScript oracles; all of them are parameters. `early` is the composition of the commands `ast` and `check` of `svelte-model`, which the differential test runs one after the other.
@@ -172,3 +174,208 @@ Where the reference compiler and the specification differ, or the specification 
 - A JavaScript `svelte-ignore` comment that follows a node on the same line, with only `,`, `)`, spaces or tabs in between (`let x = 1; /* svelte-ignore non_reactive_update */ let count = 0;`), is a trailing comment of that node and does not apply to the next node ([[ref:markup.ignore.script-trailing]], a requirement of the reference level). The model applies [[ref:markup.ignore.script]] to every comment that precedes a node and suppresses the warning; it is correct below the reference level.
 
 For another example, a `$state(...)` call that is the default value of a property of an each block's context pattern (`{#each xs as { a = $state(0) }}`) is a rune call whose parent is not a valid placement ([[ref:sec-runes-early-errors]], [[ref:sec-isvalidstateruneplacement]]), so `check` reports `state_invalid_placement`; the reference compiler does not check rune calls in context patterns and accepts it.
+
+## Accessibility diagnostics {#sec-annex-d-static-a11y}
+
+`SvelteStatic` also models the accessibility diagnostics of [[ref:sec-a11y-diagnostics]]: the 42 codes `a11y_*` of the clause, all of them warnings. The model is separate from `check`, which still does not decide these codes ([[ref:sec-annex-d-static-coverage]]): its function `a11yCheck` maps a component to the list of its accessibility warnings, and its subcommand is `svelte-model a11y`.
+
+### Files {#sec-annex-d-static-a11y-files}
+
+| File | Content |
+|---|---|
+| `SvelteStatic/A11yTables.lean` | the tables of [[ref:sec-a11y-tables]] as data: ARIA attributes with their value types and tokens, abstract, interactive and non-interactive roles, required and supported properties, implicit roles, element interactivity, semantic role elements, event handler classes, the other element sets and the autofill tokens |
+| `SvelteStatic/A11y.lean` | the codes (`A11yCode`), the oracle `JsText`, the attribute model, the abstract operations of [[ref:sec-a11y-operations]], one rule per requirement (`Rule`) with its condition, the checked elements and their `svelte-ignore` data, and `a11yCheck` |
+| `SvelteStatic/A11yCommand.lean` | the subcommand `a11y` of `svelte-model` |
+| `SvelteStatic/A11yTheorems.lean` | the theorems of [[ref:sec-annex-d-static-a11y-theorems]] |
+| `SvelteStatic/AxiomsA11y.lean` | the axiom audit: a `#guard_msgs` for each of the 85 theorems |
+| `tools/lean-check/a11y.js` | the input of `a11y` (the renderer option, the answers of `JsText`, the codes that `warningFilter` rejects) and the comparison of [[ref:sec-annex-d-static-a11y-differential]] |
+| `tools/gen-lean-a11y-tests.js`, `tests/suite/90-formal-static-a11y` | the tests generated from the model ([[ref:sec-annex-d-static-a11y-tests]]) |
+
+Every definition cites the clause ids or requirement ids of [[ref:sec-a11y-diagnostics]] it models; each table cites its table clause, and each rule its requirement (`Rule.req`, for example `a11y.required-props` for `a11y_role_has_required_aria_props`).
+
+### Model {#sec-annex-d-static-a11y-model}
+
+**Oracle.** Every ECMAScript operation that the clause uses is the oracle `JsText` (a parameter of every theorem, never an axiom): `String.prototype.toLowerCase`, ToNumber, `String.prototype.trim`, `String.prototype.split` with `/\s+/`, and the tests of the regular expressions `/^\W*javascript:/i` ([[ref:a11y.invalid-attribute]]) and `/\b(image|picture|photo)\b/i` ([[ref:a11y.img-redundant-alt]]). ToNumber is answered only up to its class (`NumClass`: NaN, or a number with whether it is integral and its sign), which is all the rules compare. The data form `TextTable` lists the answers that differ from a default (ASCII lower-casing, NaN, the string itself for `trim` and `split`, no match); the front end computes them with the JavaScript engine for every attribute name, attribute value text and text node, and their trimmed and lowercased forms. Only RoleTokens ([[ref:sec-a11y-roletokens]]), whose lowercasing and separators the clause lists code point by code point, is computed in Lean.
+
+**Attribute model** ([[ref:sec-a11y-attribute-model]], [[ref:sec-a11y-staticvalue]]). `Elem e anc` is a checked element with its ancestors: its plain attributes (the attributes that are not event attributes), its event handlers (event attributes and `on:` directives), whether it has a spread, and StaticValue and StaticTextValue of an attribute name (`sv`, `stv`) with the values null, true or a string. Attribute names are compared exactly (`<img ALT>` lacks `alt`).
+
+**Rules.** Each requirement of [[ref:sec-a11y-per-attribute]] and [[ref:sec-a11y-element-checks]] is one constructor of `Rule` (46 rules) with a decidable condition: 19 rules per plain attribute (`attrHolds`), 8 per token of the value of an attribute (`tokenHolds`, for example `a11y_unknown_role` for each token of `role`), and 19 per element (`elementHolds`). `elementWarnings orc E` lists the rules whose condition holds with their site (an attribute, a token of an attribute, or the element). The operations EffectiveRole, IsHiddenFromScreenReader, HasDisabledAttribute, ClosestAncestor, HasContent, HasLabelableDescendant and IsValidAutocomplete ([[ref:sec-a11y-operations]]) are functions by structural recursion over the abstract syntax.
+
+**Component.** `checkedElements` traverses the fragments of a component as the analysis of `check` does and lists every regular element (except legacy `slot` elements and the `title` element of `svelte:head`) and every `svelte:element` ([[ref:a11y.scope.elements]], [[ref:a11y.scope.svelte-element]], [[ref:a11y.scope.not-components]]), each with the data of the `svelte-ignore` comments that apply to it or to an enclosing node ([[ref:sec-svelte-ignore-scope]], [[ref:a11y.ignore]]). `a11yWarnings runes orc ren c` is the warnings of all checked elements, without those whose code the comments ignore in the mode, and is empty when ComponentRendererModule returns a module ([[ref:a11y.scope.custom-renderer]]). `a11yCheck` takes the mode from DetermineComponentMode and the renderer from the `experimental.customRenderer` option and `<svelte:options customRenderer>`. `a11yReported keep` applies the `warningFilter` option ([[ref:a11y.warning-filter]]).
+
+### Theorems {#sec-annex-d-static-a11y-theorems}
+
+Every theorem (85) is checked by the kernel and listed in `SvelteStatic/AxiomsA11y.lean`; none depends on an axiom other than `propext`, `Classical.choice` and `Quot.sound`. They hold for every oracle.
+
+- **Tables** ([[ref:sec-a11y-tables]]), by `decide +kernel`: 51 ARIA attributes without duplicates (`ariaAttributes_length`, `ariaAttributeNames_nodup`); 12 abstract, 38 interactive and 88 non-interactive roles, without duplicates (`ariaRoles_sizes`, `ariaRoles_nodup`); every role, property or implicit role named in a table is in the tables of attributes and roles (`supportedRows_aria`, `requiredProperties_supported`, `implicitRoles_aria`, `semanticRoleRows_aria`, `globalAriaProperties_aria`); the rows of supported properties partition the roles (`supportedRows_partition`); interactive and non-interactive elements are disjoint (`interactiveElements_disjoint`); the handler classes are nested (`handlers_sub`); the presentation roles are non-interactive (`presentationRoles_nonInteractive`); the sets of autofill tokens are disjoint (`autofillTokens_disjoint`); every role of the exceptions of [[ref:a11y.noninteractive-to-interactive]] is interactive, except `presentation` for `fieldset` (`interactiveRoleExceptions_roles`), so that entry never applies; `rules_partition`: the three lists of rules have no duplicates and together list all 46 rules.
+- **Codes** ([[ref:a11y.warning-only]], [[ref:a11y.aria-type.id-reserved]]): `a11yCode_warning`; `rule_code_ne_typeId` with `a11yWarnings_not_typeId`: `a11y_incorrect_aria_attribute_type_id` is never reported; `rule_code_surjective`: every other code has a rule.
+- **RoleTokens** ([[ref:sec-a11y-roletokens]], [[ref:a11y.role.tokens]]). `SplitAt p cs ts` states step 2 as a relation: `ts` are the pieces of `cs` between maximal runs of code points for which `p` holds. The split exists and is unique (`splitAt_splitRunsGo`, `splitAt_eq`, `splitAt_unique`), and RoleTokens is characterized by the two steps:
+
+  ```
+  theorem roleTokens_spec (v : String) (ts : List String) :
+      roleTokens v = ts ↔ SplitAt isRoleSpace (v.toList.map asciiLowerChar) (ts.map String.toList)
+  ```
+
+  with `splitRuns_iff`, and the corollary `roleTokens_chars` (the list is not empty; no token contains a separator or an ASCII upper-case letter).
+- **EffectiveRole** ([[ref:sec-a11y-effectiverole]]): `effectiveRole_spec`: `effectiveRole E = some t` exactly when `t` is the first token of RoleTokens that is a non-abstract ARIA role, or the whole value when there is none; with `has_iff`, `attr_name`, `has_congr` ([[ref:a11y.attr.exact-name]]) and `interactivity_names` ([[ref:sec-a11y-interactivity]]: by names only).
+- **Rules**: `attrHolds_dynamic` and `elementHolds_dynamic` ([[ref:a11y.attr.dynamic]]): the value checks, `a11y_positive_tabindex`, `a11y_autocomplete_valid`, `a11y_invalid_attribute` for `href` and `a11y_img_redundant_alt` do not hold for a dynamic value; `attrHolds_lower` and `tokensOf_lower` ([[ref:a11y.attr.lowercase-name]]): the per-attribute rules see the name of an attribute only lowercased, except those of [[ref:sec-a11y-role-property-checks]], which use the exact name; `isValidAutocomplete_trivial` restates steps 1 and 2 of [[ref:sec-a11y-isvalidautocomplete]].
+- **Bookkeeping of an element.** `Emits orc E r s` restates `elementWarnings` rule by rule with the same conditions (`attrHolds`, `tokenHolds`, `elementHolds`). `mem_elementWarnings`, `nodup_elementWarnings`, `reports_elementWarnings`, `reports_unique` and `elementRule_once` hold by construction: the list has no duplicates and each element rule is emitted at most once per element. They say nothing about whether the conditions are those of the clause.
+- **`svelte-ignore` data** ([[ref:sec-svelte-ignore-scope]], [[ref:markup.ignore.text-between]], [[ref:markup.ignore.not-siblings]], [[ref:a11y.ignore]]). `applyingIgnores pre` is the data of the `svelte-ignore` comments of the longest suffix of `pre` made of comments and text nodes, which is the definition of the comments that apply to the node after `pre`. The data that `checkedElements` attaches to each element is characterized by:
+
+  ```
+  theorem occNodes_split (anc : List Anc) (ign : List String) (pre : List Node) (n : Node)
+      (post : List Node) (hn : commentOrText n = false) :
+      occNodes anc ign [] (pre ++ n :: post) =
+        occNodes anc ign [] pre ++ occNode anc (ign ++ applyingIgnores pre) n ++ occNodes anc ign [] post
+  theorem occNodes_inherit (anc : List Anc) (ign pend : List String) (ns : List Node) :
+      ∀ pre, occNodes anc (pre ++ ign) pend ns = (occNodes anc ign pend ns).map (addIgn pre)
+  ```
+
+  with `occNodes_cot` (comments and text nodes contribute nothing) and `occElement_children` (the elements under an element carry its data first, at any depth).
+- **Component**:
+
+  ```
+  theorem mem_a11yWarnings (runes : Bool) (orc : JsText) (ren : RendererModule) (c : Component)
+      (d : A11yDiag) :
+      d ∈ a11yWarnings runes orc ren c ↔ (∀ s, ren ≠ .module s) ∧
+        ∃ o ∈ checkedElements c, ∃ r s, Emits orc o.elem r s ∧ ignored runes o.ignores r.code = false ∧
+          d = ⟨r.code, o.elem.e.span⟩
+  theorem a11yCheck_options (syn : JsSyntax) (st : JsStatic) (o o' : CheckOptions) (orc : JsText)
+      (opt : RendererOption) (c : Component) (h : ∀ x ∈ checkedElements c, x.ignores = []) :
+      a11yCheck syn st o orc opt c = a11yCheck syn st o' orc opt c
+  ```
+
+  `a11yCheck_options` is [[ref:a11y.mode-independent]] for components without `svelte-ignore` comments on checked elements (the other compile options are not inputs of `a11yCheck`); `a11yWarnings_mode` is its lemma (two modes whose comments ignore the same codes give the same warnings). `checkedElements_form` and `a11yWarnings_scope`: every warning is at a regular element or a `svelte:element`. [[ref:a11y.scope.custom-renderer]]: `a11yCheck_renderer_module` (a String option, including the empty String, and no `customRenderer` attribute give no warning), `a11yWarnings_module`, `rendererModule_unset` and `rendererModule_true`. `a11yWarnings_ignored` ([[ref:a11y.ignore]]) is a corollary of `mem_a11yWarnings`. `mem_a11yReported` ([[ref:a11y.warning-filter]]). `a11yCheck_eq`, `a11yWarnings_module`, `rendererModule_unset`, `rendererModule_true`, `isValidAutocomplete_trivial` and `ignored_nil` restate definitions.
+- **Examples** decided by the kernel: `<button role="button button">` gives `a11y_no_redundant_roles` twice (`example_redundant_twice`); fallback roles (`example_effective`); `role="linK"` (KELVIN SIGN) is an unknown role, since RoleTokens lowercases ASCII only (`example_kelvin`); an element named `constructor` has no warnings (`example_prototype_names`); `<img ALT>` lacks `alt` (`example_exact_name`); a `svelte-ignore a11y_figcaption_index` comment before a `figure` suppresses the warning and one directly before its `figcaption` does not, in both modes (`example_ignore_figure`).
+
+Not proved: that the Boolean condition of each rule is the prose of its requirement (they are transcriptions, sampled by the differential test and the generated tests), and that `checkedElements` lists every regular element and `svelte:element` of the component (only that what it lists has that form, and which `svelte-ignore` data each one carries).
+
+`lake env leanchecker --fresh Main` replays these declarations with the rest of the project and succeeds.
+
+### Differential test {#sec-annex-d-static-a11y-differential}
+
+`node tools/lean-check-diff.js` runs `a11y` after `check` (when the executable provides it) and compares, for every `compile-warning` test and every `compile` test with a warning list, the multiset of the expected `a11y_*` codes with the model's. Besides the tests of the subset of `check`, it compares tests outside it whose accessibility warnings are still those of `main.svelte` alone: compile tests with other component files, tests with `experimental.customRenderer` or `warningFilter`, tests of the reference level, and runtime and server tests with one component file. When this clause was last updated, 2,748 tests were compared (324 outside the subset of `check`, and including the generated tests of [[ref:sec-annex-d-static-a11y-tests]]) and all agreed: 650 that expect an accessibility warning, with 41 codes (all but the reserved `a11y_incorrect_aria_attribute_type_id`), and 2,098 that expect none. A disagreement changes the exit status only with `--strict`.
+
+### Generated tests {#sec-annex-d-static-a11y-tests}
+
+`node tools/gen-lean-a11y-tests.js --clean` writes the tests of `tests/suite/90-formal-static-a11y` from the model, and `node tools/check-lean-tests.js --only static-a11y` checks that they are up to date. Each family enumerates small components for a group of rules: ARIA attributes and value types, roles and fallback roles, element and input rules, autocomplete, handlers, content, ancestors, labels, media, figures, `href`, `alt`, `tabindex`, `svelte-ignore` comments, and combinations. Three families vary the compile options: the custom renderer option and attribute ([[ref:a11y.scope.custom-renderer]]; never the empty String, whose treatment is not settled), `warningFilter` functions ([[ref:a11y.warning-filter]]), and options that must not change the warnings ([[ref:a11y.mode-independent]]). The expected warnings are those of `a11y`, and the test's `spec` lists the requirements of its family and those of the rules that produced the warnings. When this clause was last updated, there were 442 tests (413 `compile-warning`, 29 `compile`), and all 442 pass against the reference implementation at the reference level.
+
+### Simplifications {#sec-annex-d-static-a11y-simplifications}
+
+- **Oracle.** The ECMAScript operations come from `JsText` ([[ref:sec-annex-d-static-a11y-model]]); the model knows only the class of a number. Which strings are `svelte-ignore` comments (`isIgnoreComment`) and the codes of a comment (`Ctx.ignoreCodes`) are those of `check` ([[ref:sec-annex-d-static-simplifications]]).
+- **`warningFilter`** is modelled as the set of codes it rejects; the front end asks the function with an object that has only the code. A filter that depends on the message or the position is not modelled, since those are implementation-defined.
+- **Input of the differential test.** For the tests outside the subset of `check`, the JavaScript facts are those of convert.js without re-keying them to the Lean front end's spans; the rules use only the attribute values, the names of event attributes and `on:` directives, and the `svelte-ignore` data. Only `main.svelte` is checked, and only codes are compared, not positions or messages.
+- **Transcriptions.** See the end of [[ref:sec-annex-d-static-a11y-theorems]]: the conditions of the rules are not proved equal to the prose, and the completeness of `checkedElements` is not proved.
+- **Reference defects.** The model follows the clause where the reference implementation fails: an element named after a property of `Object.prototype` (`<constructor>`) gets no warnings in the model, while the reference compiler throws a `TypeError`.
+- **The empty String as the renderer module.** When ComponentRendererModule returns the empty String, the model makes no check (`a11yCheck_renderer_module`); [[ref:a11y.scope.custom-renderer]] leaves this case implementation-defined (Annex E), and the reference implementation makes the checks. No test covers it, and the generated tests leave it out.
+
+## Compile codes {#sec-annex-d-static-codes}
+
+`SvelteStatic` also decides most of the compile codes that `check` leaves out ([[ref:sec-annex-d-static-coverage]]). `checkAll` extends `check` with 62 more codes (`XCode`): the validation of compile options, the `customElement` and `customRenderer` attributes of `<svelte:options>`, the component structure, the HTML structure rules, markup names, the names and targets of `bind:` directives, template tags, runes in legacy mode, TypeScript features, bidirectional control characters, the words of `svelte-ignore` comments and the early errors of style sheets. With the 123 codes of `Code`, the model decides 185 codes of Annex C: 151 of the 183 compile errors and 34 of the 81 compile warnings (the 42 accessibility warnings are those of [[ref:sec-annex-d-static-a11y]]). Its subcommand is `svelte-model check-codes`.
+
+### Files {#sec-annex-d-static-codes-files}
+
+| File | Content |
+|---|---|
+| `SvelteStatic/CodesBase.lean` | the codes (`XCode`, `AnyCode`), the compile options as data (`OptValue`), the oracle `JsCodes` and its data form `CodesTable`, the tables of [[ref:sec-html-structure]] (closing by start tags, the content model, IsValidChild, IsValidDescendant), the table of binding names ([[ref:sec-validatebindtarget]]), the compile warning codes and the words of `svelte-ignore` comments |
+| `SvelteStatic/CodesCss.lean` | the early errors of style sheets ([[ref:sec-style-early-errors-list]]) by structural recursion over `SvelteCore.StyleSheet` |
+| `SvelteStatic/CodesRules.lean` | ValidateCompileOptions and EvaluateFunctionOption, the rules of each group (`XCtx.rules`) and `checkAll` |
+| `SvelteStatic/CodesCommand.lean` | the subcommand `check-codes` of `svelte-model` |
+| `SvelteStatic/CodesTheorems.lean` | the theorems of [[ref:sec-annex-d-static-codes-theorems]] |
+| `SvelteStatic/AxiomsCodes.lean` | the axiom audit: a `#guard_msgs` for each of the 43 theorems |
+| `tools/lean-check/codes.js` | the input of `check-codes` (the compile options as `OptValue`, the answers of `JsCodes`, the style sheet, the shapes that the reference parser does not give) and the comparison of [[ref:sec-annex-d-static-codes-differential]] |
+| `tools/gen-lean-static-codes-tests.js`, `tests/suite/90-formal-static-codes` | the tests generated from the model ([[ref:sec-annex-d-static-codes-tests]]) |
+
+Every definition cites the clause ids or requirement ids it models.
+
+### Model {#sec-annex-d-static-codes-model}
+
+**Oracle.** The ECMAScript and TypeScript syntax facts that the rules need and that `JsSyntax` and `JsStatic` do not give are the oracle `JsCodes` (a parameter, never an axiom). For each fragment of JavaScript it answers: the identifiers that an `each` pattern binds inside a rest element; for each parameter of a snippet, whether it is a rest element; the TypeScript constructs that [[ref:sec-typescript-early-errors]] names (enums, parameter properties, decorators, `accessor` fields, and namespaces with whether they are `declare` and the syntactic class of each statement of their body: a type declaration, a `declare` declaration, a nested namespace, or another statement), each with whether it is ambient; the string literals and template literal elements with their values; and the JavaScript `svelte-ignore` comments that immediately precede a node of the fragment and are not trailing comments ([[ref:markup.ignore.script-trailing]]). The rules are decided by Lean from these answers: whether a namespace body has only types (`nsTypesOnly`, the recursion of [[ref:ts.invalid.namespace]]), whether a literal contains a bidirectional control character (`bidiLiteralSpans`), and whether the last parameter of a snippet is a rest element. The shapes of expressions are those of `JsSyntax`. The front end computes the answers with the reference parser and acorn.
+
+**Compile options.** `OptValue` is the value of the options object: undefined, null, a boolean, a number (its text), a string, an array, an object with its own properties in order, or a function, which is represented by its result for `{ filename }` (the call of EvaluateFunctionOption, [[ref:sec-evaluatefunctionoption]]). `Options.validate` is ValidateCompileOptions ([[ref:sec-validatecompileoptions]]) with the table of [[ref:sec-compile-options-list]] as data: step 1, step 2 (unrecognised names) for every property before step 3, then the rows in table order (nested options of `experimental` and `compatibility` by `validateFlat`), then the removed options that are errors, and the warnings of removed options and of deprecated options.
+
+**Rules.** Each group is one function of `XCtx` (the context of `check` with the answers of `JsCodes` and the options): `checkCompileOptions`, `checkOptionsAttributes` (ValidateCustomElementTagName, the object form of `customElement`, `options_missing_custom_element`, `svelte_options_customrenderer_disabled`), `checkCustomElementProps`, `checkStructure`, `checkPlacement` (IsValidChild, IsValidDescendant and the text placement over the ancestors of each node, with blocks between an element and its ancestor giving `node_invalid_placement_ssr`), `checkAutoClosed` (HandleStartTag and HandleEndTag of [[ref:sec-closed-by-end-tag]] over the abstract syntax), `checkElements`, `checkBindings` (ValidateBindTarget), `checkTags`, `checkCustomRenderer`, `checkRuneUsage`, `checkTypeScript`, `checkBidi` (string literals of the template with the ignored codes of the node whose tag holds them) and `checkIgnoreWords` (`htmlIgnoreDiags` for the HTML comments of each fragment). `checkAll` appends their diagnostics to those of `check`, removes the warnings that `svelte-ignore` comments of scripts suppress, applies the exemptions of custom renderer components and then the `warningFilter` option.
+
+**Style sheets.** `Css.sheetDiags` walks the rules of a style sheet with whether a rule has a parent rule and whether that parent is a lone global block, and checks each complex selector, including those in the arguments of pseudo-classes (`complexesOf`), with the mutual recursion of the nested CSS types.
+
+### Coverage {#sec-annex-d-static-codes-coverage}
+
+With `checkAll`, the compile codes that the model does not decide are:
+
+- the syntax errors of `SvelteSyntax` (25 codes), and `unterminated_string_constant` and `element_invalid_closing_tag_autoclosed` of the parser;
+- `css_unused_selector`, which `SvelteStyle` decides ([[ref:sec-annex-d-style]]);
+- `state_referenced_locally`, `perf_avoid_inline_class` and `perf_avoid_nested_class`, which depend on the references inside JavaScript functions and classes beyond the oracle tables;
+- `duplicate_class_field`, `state_field_duplicate` and `state_field_invalid_assignment` (class fields), `const_tag_invalid_reference` (async), `store_invalid_subscription_module` (Svelte modules, `.svelte.js`) and `legacy_component_creation` (more than one file).
+
+### Theorems {#sec-annex-d-static-codes-theorems}
+
+Every theorem (43) is checked by the kernel and listed in `SvelteStatic/AxiomsCodes.lean`; none depends on an axiom other than `propext`, `Classical.choice` and `Quot.sound`. They hold for every oracle.
+
+- **HTML structure** ([[ref:sec-html-structure]]): the two tables are consistent, the text placement is the row `#text` of IsValidChild, blocks only downgrade placement to warnings, and a misplaced element gets `node_invalid_placement` end to end:
+
+  ```
+  theorem closesByStartTag_not_validChild (p c : String) (h : closesByStartTag p c = true) :
+      isValidChild c p = false
+  theorem isValidChild_text_iff (p : String) :
+      isValidChild "#text" p = false ↔ p ∈ XCtx.textParents
+  theorem elementPlacement_blocked (ign : List String) (anc : List Anc) (c : String)
+      (sp : Span) (h : ∀ q ∈ XCtx.enclosingRegulars anc false, q.2 = true) :
+      xdiag .node_invalid_placement sp ∉ XCtx.elementPlacement ign anc c sp
+  theorem checkPlacement_parent (y : XCtx) (v : FragVisit) (hv : v ∈ y.x.visits) (e : Element)
+      (i : Nat) (hi : v.nodes[i]? = some (.element e)) (hreg : e.form = .regular)
+      (hslot : Ctx.isSlotElement v.ancestors e = false) (p : String) (rest : List (String × Bool))
+      (henc : XCtx.enclosingRegulars v.ancestors false = (p, false) :: rest)
+      (hinv : isValidChild e.name p = false) :
+      xdiag .node_invalid_placement e.span ∈ y.checkPlacement
+  ```
+
+  with `textParents_plain`, `isValidChild_custom_child`, `isValidChild_custom_parent`, `isValidChild_template` and `isValidDescendant_custom` ([[ref:html.placement.custom-elements]]).
+- **Bindings** ([[ref:sec-validatebindtarget]]): `validateBindTarget_unknown` (an unknown name is `bind_invalid_name`, case-sensitively), `validateBindTarget_this`, `validateBindTarget_checked_no_type`, `validateBindTarget_contenteditable_missing`, `boundElementName_component`.
+- **Custom element names** ([[ref:sec-validatecustomelementtagname]]): `matchesTagName_hyphen` (TagNameRegExp requires a hyphen) and `validateTagName_reserved` (every reserved name passes TagNameRegExp and is `svelte_options_reserved_tagname`); `validateTagName_empty`, `validateTagName_none` and `validateTagName_uppercase` check single inputs.
+- **Compile options** ([[ref:sec-validatecompileoptions]]): `validate_not_object`, `accepts_customRenderer_relative`, and step 2 before step 3:
+
+  ```
+  theorem validate_unrecognised (ps : List OptProp) (p : OptProp) (hp : p ∈ ps)
+      (h1 : ¬ ∃ a, (p.key, a) ∈ Options.topRows) (h2 : p.key ∉ Options.removedErrors)
+      (h3 : ¬ ∃ c, (p.key, c) ∈ Options.removedWarnings) (h4 : p.key ∉ Options.prototypeNames) :
+      Options.validate (.object ps) = .error .options_unrecognised
+  ```
+
+  `validate_removed` holds for an object with one property only, and `accepts_function` unfolds the definition of the accepted values.
+- **TypeScript** ([[ref:ts.invalid.namespace]], [[ref:sec-typescript-early-errors]]): `tsInvalid_namespace_types` (a namespace whose body has only type and `declare` declarations is accepted), `tsInvalid_namespace_other`, `tsInvalid_namespace_nested` (the rule is recursive: a nested namespace with a value makes the outer one an error) and `tsInvalid_ambient` (an ambient construct is erased).
+- **Bidirectional control characters** ([[ref:text.warning.bidi-js]]): `bidiLiteralSpans_iff`: a string literal or template literal element is reported exactly when its value contains one of the code points.
+- **`svelte-ignore` words** ([[ref:markup.ignore.unknown-code]], [[ref:markup.ignore.legacy-code]], [[ref:markup.ignore.no-node]]): `ignoreWordCode_warning`; `ignoreWordCode_legacy`: every legacy code gives `legacy_code` except `module-script-reactive-declaration`, whose replacement is not a warning code and which gives `unknown_code`; `wordDiags_legacy` (no warning in legacy mode); `htmlIgnoreDiags_no_node` (the comments of a fragment that has only comments and text without bidirectional control characters are never evaluated).
+- **Style sheets** ([[ref:sec-style-early-errors-list]]): `ruleDiags_leading` ([[ref:css.selector.leading-combinator]]); `complexDiags_no_nesting` and `ruleDiags_nested_nesting` ([[ref:css.nesting.placement]]: a rule with a parent rule never gets `css_nesting_selector_invalid_placement`); `isGlobalRelative_bare` and `isGlobalRelative_not_global` unfold steps 2 and 3 of IsGlobalRelativeSelector.
+- **`checkAll`** keeps every error of `check` in a component that is not a custom renderer component (by construction: `checkAll` removes warnings only):
+
+  ```
+  theorem checkAll_keeps_errors (syn : JsSyntax) (st : JsStatic) (jc : JsCodes) (co : OptValue)
+      (filtered : List String) (c : Component)
+      (hcr : (XCtx.mk (mkCtx syn st (CheckOptions.ofCompile co) c) jc co).isCustomRenderer = false)
+      (d : Diagnostic) (hd : d ∈ check syn st (CheckOptions.ofCompile co) c)
+      (he : d.severity = .error) :
+      XDiagnostic.ofBase d ∈ checkAll syn st jc co filtered c
+  ```
+
+  with the helper lemmas `lookup_mem`, `isDefined_undefined`, `except_ok_bind` and `except_map_error`.
+
+Not proved: that the rules are the prose of their requirements beyond these theorems (they are transcriptions, sampled by the differential test and the generated tests), and properties of `checkAutoClosed`, of the object form of `customElement`, and of the JavaScript part and the script and style parts of `checkIgnoreWords`.
+
+### Differential test {#sec-annex-d-static-codes-differential}
+
+`node tools/lean-check-diff.js` runs `check-codes` after `check` and `a11y` (when the executable provides it) over the tests of the subset of `check` and over the single-file tests that the subset leaves out because of their compile options (converted with convert.js; those that the reference parser rejects are left out). For a `compile-error` test with a decided code, the model must report it; with an undecided code, the model must report no error; for the other tests, the multisets of decided warnings must be equal. When this clause was last updated, 5,253 tests were compared (175 for their compile options) and all agreed. 2,724 of the compared tests are generated from the Lean models (`90-formal-*`, 1,882 of them from the model of this clause, [[ref:sec-annex-d-static-codes-tests]]) and are not independent of the model; the other 2,529 tests all agreed. An earlier version of `02-markup/ignore-script-element-unknown-code` expected one `unknown_code` for a comment before a `script` element that an expression tag followed, where the model reported two, since by [[ref:sec-svelte-ignore-evaluation]] that comment is evaluated once for the `script` element and once for the expression tag (the NOTE of [[ref:markup.ignore.script-element]]); the test now places the `script` element last.
+
+### Generated tests {#sec-annex-d-static-codes-tests}
+
+`node tools/gen-lean-static-codes-tests.js --clean` writes the tests of `tests/suite/90-formal-static-codes` from the model, and `node tools/check-lean-tests.js --only static-codes` checks that they are up to date. The families enumerate compile options, custom element tag names and `customElement` values, the component structure, every pair of a set of parent and child elements (one test each), placement across blocks and ancestors, the closing by start tags, every binding name on every kind of element, `:global` and `&` in style rules, render, debug and const tags, markup names and self-closing tags, TypeScript statements, bidirectional control characters, `svelte-ignore` words in both modes, JavaScript `svelte-ignore` comments in template expressions and trailing comments, runes in legacy mode and custom renderers. A component with one error code is a `compile-error` test, otherwise the test expects the model's warnings; the components avoid the constructs of the codes that the model does not decide. Each case lists the requirements it exercises; a test cites, for each of its codes, those of them that define the code (their text names it, its row of Annex C cites them or their clause, or the tests outside `90-formal-*` that expect the code cite them), and a test without diagnostics cites the first of them. A code of another rule that the component also triggers is cited with the requirement that the other tests cite most often for it. When this clause was last updated, there were 1,888 tests (1,075 `compile-error`, 112 `compile-warning`, 701 `compile`; 6 of them at the reference level, for [[ref:markup.ignore.script-trailing]]), and all 1,888 pass against the reference implementation at the reference level.
+
+### Simplifications {#sec-annex-d-static-codes-simplifications}
+
+- **Oracle.** The syntactic facts listed in [[ref:sec-annex-d-static-codes-model]] come from `JsCodes`. For [[ref:each.bind-rest]] and [[ref:snippet.rest-parameter]] the oracle answers are the whole syntactic part of the rule (which identifiers lie inside a rest element, which parameters are rest elements); Lean only decides which bindings refer to them and that the last parameter counts. Which node a JavaScript comment immediately precedes, and whether it is a trailing comment ([[ref:markup.ignore.script-trailing]]), are oracle answers too. The comments that precede a node for its `svelte-ignore` codes (`JsStatic.ignores`) are recomputed by `tools/lean-check/codes.js` without trailing comments for `check-codes`; the main pass of `check` still uses those of `tools/lean-check/convert.js`, which keep trailing comments.
+- **Preceding comments.** A JavaScript comment precedes a node only when only white space and other comments lie between them ([[ref:sec-svelte-ignore-evaluation]]). A comment followed by `)`, `;` or `}` precedes no node, so `f(/* svelte-ignore x */);` followed by a statement is never evaluated; whether it applies is implementation-defined (Annex E), and the reference implementation attaches it to the next statement and evaluates it.
+- **Compile options.** A function option is its result for `{ filename }`; a function that depends on anything else is not modelled. Whether a function counts as an object for `experimental` and `compatibility` is not stated by [[ref:sec-validatecompileoptions]]; the model treats it as not an object. Which error is thrown when more than one option is invalid is implementation-defined ([[ref:sec-validatecompileoptions]], Annex E); the model checks the removed options that are errors after the rows of the table, and the reference implementation checks `legacy` before `namespace` and `compatibility` before `namespace`. The names of the properties of `Object.prototype` are accepted by step 2 (implementation-defined, Annex E).
+- **Closing by start tags.** The depth of the stack of open nodes is approximated by the nesting of fragments (each branch of a block is one entry), and the walk is bounded by the length of the source text.
+- **`svelte-ignore` comments.** The comment before the `style` element of [[ref:css.unused.ignore]] is evaluated once, as [[ref:sec-svelte-ignore-evaluation]] lists. An HTML comment followed by a text node with several runs of bidirectional control characters is evaluated once for that text node; the number of evaluations is implementation-defined there (Annex E), and the reference implementation evaluates it once per run.
+- **Debug tags.** As [[ref:sec-debug-tag-syntax]] says, the model removes the redundant parentheses of X first, so `{@debug (a, b)}` has the arguments `a` and `b`.
+- **TypeScript.** The nesting of namespaces that `nsTypesOnly` follows is bounded by the number of TypeScript constructs of the fragment (a deeper nesting cannot occur).
+- **Modules.** Only components are checked; the rules for Svelte modules (`.svelte.js`) and those that need more than one file are not modelled ([[ref:sec-annex-d-static-codes-coverage]]).

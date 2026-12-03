@@ -9,7 +9,7 @@ title: The debug tag
 DebugTag ::= "{" _ "@debug" (_ "}" / @Expression _ "}")
 ```
 
-The **arguments** of a debug tag are empty if the first alternative matches. Otherwise, where X is the expression of the match of `@Expression` ([[ref:sec-externalexpression]]), they are the operands of X if X is a sequence expression, and X itself if it is not.
+The **arguments** of a debug tag are empty if the first alternative matches. Otherwise, where X is the expression of the match of `@Expression` ([[ref:sec-externalexpression]]) with redundant parentheses around it removed, they are the operands of X if X is a sequence expression, and X itself if it is not. So `{@debug (a, b)}` has the arguments `a` and `b`, and `{@debug a, (b)}` the arguments `a` and `(b)`.
 
 - [[req:debug.syntax]] An implementation MUST accept every debug tag matched by `DebugTag`, subject to the early errors below, including `{@debug}`, `{@debug x}` and `{@debug x, y, z}`.
 

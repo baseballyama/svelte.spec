@@ -65,7 +65,7 @@ ValidateCompileOptions(options, schema)
 4. Return the validated options.
 ```
 
-Only undefined selects the default (step 3e). The accepted values of a function option include every function; the result of the function is validated when it is called (see EvaluateFunctionOption below). A nested option whose value is null, or any other value that is not an object, is rejected by step 1 of the nested validation: `experimental: null` and `compatibility: null` are `options_invalid_value`.
+When more than one option is invalid, which of the errors of steps 2 and 3 is thrown is implementation-defined (Annex E): the order of step 3 fixes the result only for this document's own reading, and the reference checks some options in another order (for example `legacy` and `compatibility` before `namespace`). Only undefined selects the default (step 3e). The accepted values of a function option include every function; the result of the function is validated when it is called (see EvaluateFunctionOption below). A nested option whose value is null, or any other value that is not an object, is rejected by step 1 of the nested validation: `experimental: null` and `compatibility: null` are `options_invalid_value`.
 
 > NOTE: The reference implementation reaches the same result differently for null and the other falsy values: it passes the value null (or `false`, `0`, `""`) on to each nested option, and every nested option rejects it. It throws a `TypeError` rather than a compile error when the options object itself is undefined or null.
 

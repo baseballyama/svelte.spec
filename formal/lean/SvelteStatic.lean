@@ -18,10 +18,18 @@ import SvelteStatic.Theorems
 import SvelteStatic.RuleTheorems
 import SvelteStatic.FromSource
 import SvelteStatic.Axioms
+import SvelteStatic.A11yTables
+import SvelteStatic.A11y
+import SvelteStatic.A11yCommand
+import SvelteStatic.A11yTheorems
+import SvelteStatic.AxiomsA11y
+import SvelteStatic.CodesCommand
+import SvelteStatic.CodesTheorems
+import SvelteStatic.AxiomsCodes
 
 namespace SvelteStatic
 
 /-- The subcommands of `svelte-model` that this library provides (sec-annex-d-core-executable). -/
-def commands : List SvelteCore.Command := [checkCommand]
+def commands : List SvelteCore.Command := [checkCommand, A11y.a11yCommand, checkCodesCommand]
 
 end SvelteStatic

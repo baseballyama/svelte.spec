@@ -23,6 +23,8 @@ At the end of the initialization of a legacy component instance whose context ha
 2. an effect of kind `user` that calls the `onMount` callbacks ([[ref:sec-onmount]]);
 3. if [[AfterUpdate]] is not empty, an effect of kind `user` that reads the update signals and then calls every function of [[AfterUpdate]] in order.
 
+The two `user` effects are created with CreateUserEffect ([[ref:sec-createusereffect]]), so they are deferred effects of the instance: they are created at the end of its initialization, after the effects of its template (step 4.c of [[ref:sec-instantiatecomponent]]), in this order.
+
 The `pre` effect runs as soon as it is created, synchronously, during the instantiation of the component (so during `mount` or `hydrate`, or during the instantiation of the parent's template for a child component). The `user` effects run at the next flush, after the template has been created; the effects of a child component run before those of its parent.
 
 The **update signals** of a legacy component instance, at the time one of these effects runs, are the sources that the instance has created so far for its legacy state bindings, its implicitly declared reactive bindings ([[ref:sec-legacy-state]]) and its store subscriptions ([[ref:sec-store-subscriptions]]), and every property, read recursively, of its props object. A store subscription whose source is first created by the template (after the first run of the `pre` effect) is therefore not a dependency of the `beforeUpdate` effect until that effect runs again for another reason. In an immutable component ([[ref:sec-legacy-immutable]]) the props are instead considered changed only when the value of some prop is not the same as at the previous run.

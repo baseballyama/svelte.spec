@@ -26,11 +26,25 @@ import SvelteRender.Command
 import SvelteRender.Examples
 import SvelteRender.ReactiveExamples
 import SvelteRender.Axioms
+import SvelteRender.MotionRun
+import SvelteRender.MotionMachine
+import SvelteRender.MotionCommand
+import SvelteRender.MotionProofs
+import SvelteRender.MotionLib
+import SvelteRender.MotionExamples
+import SvelteRender.AxiomsMotion
+import SvelteRender.MotionInvariants
+import SvelteRender.ComponentsCommand
+import SvelteRender.AxiomsComponents
+import SvelteRender.BindEventsCommand
+import SvelteRender.AxiomsBindEvents
 
 namespace SvelteRender
 
 /-- The subcommands of `svelte-model` that this library provides
     (sec-annex-d-core-executable): `render` (sec-instantiatefragment, sec-term-mount). -/
-def commands : List SvelteCore.Command := [Cmd.renderCommand]
+def commands : List SvelteCore.Command := [Cmd.renderCommand] ++ [Motion.Cmd.motionCommand] ++
+  [Comp.Cmd.componentsCommand] ++
+  [BindEvents.Cmd.bindEventsCommand]
 
 end SvelteRender

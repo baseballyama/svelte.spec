@@ -1,0 +1,2 @@
+<script generics="T">
+</script>

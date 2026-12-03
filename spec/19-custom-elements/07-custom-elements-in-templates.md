@@ -20,7 +20,7 @@ SetCustomElementData(el, name, value)
    b. Let useProperty be true if setters contains name, false otherwise.
 4. Else let useProperty be true if value is an Object that does not have a [[Call]] internal method (`typeof value` is `"object"`, and value is not null), false otherwise. A function value is therefore not assigned as a property.
 5. If useProperty is true, set the property name of el to value.
-6. Else if value is undefined or null, remove the attribute name of el if present.
+6. Else if value is undefined or null, remove the attribute name of el if present, and forget the value this algorithm last set for the attribute name of el.
 7. Else, if ToString(value) differs from the value this algorithm last set for the attribute name of el, call el.setAttribute(name, ToString(value)).
 8. Return unused.
 ```
@@ -44,7 +44,7 @@ SetterNames(*el*) is the set of the names of the properties that have a setter o
 
 Spread attributes are not applied with SetCustomElementData but with ApplySpreadAttributes ([[ref:sec-applyspreadattributes]]), which treats custom elements differently:
 
-- [[req:ce.data.spread]] A property of a spread attribute on a custom element MUST be applied as follows, whether or not the element is defined: when the element has a property setter with that name (SetterNames of the element), the value is assigned to the property, unchanged, whatever its type (including a String); otherwise, undefined or null removes the attribute (it is not assigned as a property), a function value is not applied at all, and any other value, including an object on an element that is not defined, is set as an attribute converted to a String (an object becomes `"[object Object]"`).
+- [[req:ce.data.spread]] A property of a spread attribute on a custom element MUST be applied as follows, whether or not the element is defined: when the element has a property setter with that name (SetterNames of the element), the value is assigned to the property, unchanged, whatever its type (including a String); otherwise, undefined or null removes the attribute (it is not assigned as a property), a function value is not applied at all, and any other value, including an object on an element that is not defined, is set as an attribute converted to a String (an object becomes `"[object Object]"`). The name is the name of the property as written, in any case: a spread of `{ fooBar: v }` uses the setter `fooBar`, or the attribute `fooBar`. As for any spread property (step 6.c of [[ref:sec-applyspreadattributes]]), a property whose value is undefined and was undefined in the previous merged object, including when the element is created, is not applied: a setter is not called with undefined at mount.
 
 ## Runtime semantics: hydration {#sec-custom-element-data-hydration}
 

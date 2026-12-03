@@ -114,12 +114,12 @@ Violates [[ref:markup.ignore.unknown-code]]. In runes mode a `svelte-ignore` com
 Minimal reproduction (test `02-markup/ignore-script-element-unknown-code`):
 
 ```svelte
+<p>{count}</p>
+
 <!-- svelte-ignore foo_bar -->
 <script>
 	let count = 0;
 </script>
-
-{count}
 ```
 
 - Expected failures: `02-markup/ignore-script-element-unknown-code`.
@@ -559,6 +559,53 @@ export function run() {
 
 - Expected failures: `04-state/array-length-string`, `04-state/array-length-negative-throws [client]`.
 - Evidence: A state proxy is documented to behave like the array it wraps; sveltejs/svelte#12916 (commit 0812b1010) corrected another effect of assigning `length`. Only explicit assignments of values that are not valid lengths are affected; the results are array states that no ordinary array can be in, and the server, where the array is not a proxy, throws.
+- Upstream: no issue found.
+
+#### Truncating an array does not notify readers of its keys {#sec-annex-f-array-truncate-keys}
+
+Violates [[ref:state.proxy.ownkeys]] (step 5.h of [[ref:sec-stateproxyset]]). Assigning a smaller `length` to an array state proxy removes elements, but an effect that read the keys with `Reflect.ownKeys` or `Object.getOwnPropertyNames`, which read only the version of the proxy, keeps the removed keys. `Object.keys` and `for`-`in` are not affected, since they also read the descriptor of each key.
+
+Minimal reproduction (test `04-state/array-truncate-own-keys`):
+
+```svelte
+<script>
+	let a = $state([10, 20, 30]);
+	let keys = $state('');
+	$effect(() => {
+		keys = Reflect.ownKeys(a).join(',');
+	});
+</script>
+
+<button onclick={() => (a.length = 1)}>truncate</button>
+<output>{keys}</output>
+```
+
+After the click, the output is still `0,1,2,length`.
+
+- Expected failures: `04-state/array-truncate-own-keys [client]`, `04-state/array-truncate-own-keys [hydrate]`.
+- Evidence: The removal of the indices in the `set` trap (`proxy.js`) came with sveltejs/svelte#13026 (commit eebe42789, "properly handle proxied array length mutations"); it sets their sources to the missing value without incrementing the version, while the `deleteProperty` trap increments it, so removing an element with `delete` or `pop()` notifies the same reader. Found by the Lean model of Annex D.1 ([[ref:sec-annex-d-lean-values-ext]]). Unchanged on main (b3d8f3e68, from reading the `set` trap).
+- Upstream: no issue found.
+
+#### String keys that are not array indices change the length {#sec-annex-f-array-index-key}
+
+Violates [[ref:state.array.length]] (step 10.a of [[ref:sec-stateproxyset]]). Assigning a String key that is not an array index but whose Number is an integer, such as `'01'`, `' 1 '`, `'1e1'` or `''`, to an array state proxy extends its length as if the key were that index; an ordinary array, and the array on the server, keep their length.
+
+Minimal reproduction (test `04-state/array-non-index-key-length`):
+
+```svelte
+<script>
+	let a = $state([]);
+	a['01'] = 1;
+	a['1e1'] = 1;
+</script>
+
+<output>{a.length}</output>
+```
+
+On the client the output is `11`; on the server it is `0`.
+
+- Expected failures: `04-state/array-non-index-key-length [client]`, `04-state/array-non-index-key-length [hydrate]`.
+- Evidence: The `set` trap of `proxy.js` converts the key with `Number(prop)` (since sveltejs/svelte#12916, commit 0812b1010); its comment says that it signals the change of `length` when "we have mutated an array directly", that is, when an index was assigned. ECMAScript extends the length of an array only for array indices. Found by the Lean model of Annex D.1 ([[ref:sec-annex-d-lean-values-ext]]). Unchanged on main (b3d8f3e68, from reading the `set` trap).
 - Upstream: no issue found.
 
 #### State in a `for` initializer is not transformed on the client {#sec-annex-f-state-for-init}
@@ -2458,6 +2505,21 @@ Minimal reproduction (test `17-styling/analysis-attribute-quote-in-value`):
 - Evidence: The second removal is a leftover of Svelte 4, whose CSS parser kept the quotes (commit d2f5296bd); the parser removes them since commit fe8a9ce31.
 - Upstream: no issue found.
 
+#### End of the source right after `/*` in a style sheet {#sec-annex-f-css-comment-eof}
+
+Violates [[ref:css.syntax.expected-token-eof]]. When the source text ends immediately after the `/*` of a comment in a top-level `style` element, the code is `unexpected_eof`; with any text after `/*` it is `expected_token`.
+
+Minimal reproduction (test `17-styling/syntax-eof-comment-empty`):
+
+```svelte
+<p>x</p>
+<style>p { color: red /*
+```
+
+- Expected failures: `17-styling/syntax-eof-comment-empty`.
+- Evidence: `read_comment` (packages/svelte/src/compiler/phases/1-parse/read/style.js) reads the text of the comment with `read_until('*/')`, which reports `unexpected_eof` when it starts at the end of the source text, before `eat('*/', true)` can report `expected_token`. Present since commit fe8a9ce31; unchanged on main at commit b3d8f3e68.
+- Upstream: no issue found.
+
 #### Sibling `svelte:component` is ignored {#sec-annex-f-css-sibling}
 
 Violates [[ref:css.analysis.sibling]]. A `svelte:component` or `svelte:self` sibling is skipped by the sibling search, so rules that match its output are removed.
@@ -2503,7 +2565,7 @@ Minimal reproduction (test `17-styling/global-block-list-mixed-order`):
 </style>
 ```
 
-- Expected failures: `17-styling/global-block-list-mixed-order`.
+- Expected failures: `17-styling/global-block-list-mixed-order`; the tests generated from the model of Annex D.8 `90-formal-style-full/errors-073`, `errors-075`, `errors-077` and `errors-079` (`p, .x :global`, `p, :global .x`, `.y, .x :global` and `.y, :global .x`, each followed by a nested rule).
 - Evidence: A regression of 5.27.0 (sveltejs/svelte#15762): before, both orders were rejected, and the documentation of the error describes lists without regard to order.
 - Upstream: no issue found.
 
@@ -2599,7 +2661,7 @@ Minimal reproduction (test `17-styling/analysis-sibling-component-in-block`):
 {@render children()}
 ```
 
-- Expected failures: `17-styling/analysis-sibling-component-in-block`, `17-styling/analysis-sibling-component-in-block-runtime [client]`, `17-styling/analysis-sibling-component-in-block-runtime [hydrate]`.
+- Expected failures: `17-styling/analysis-sibling-component-in-block`, `17-styling/analysis-sibling-component-in-block-runtime [client]`, `17-styling/analysis-sibling-component-in-block-runtime [hydrate]`; the compile mode of the tests generated from the model of Annex D.8 `90-formal-style-full/corrections-000` to `corrections-003` (a component in an `#if` block, in an `#each` block, in the children of another component, and in an `#if` block inside an element), and their client and hydrate modes, which compare computed styles and run only at level language, where the warnings are not compared.
 - Evidence: sveltejs/svelte#15630 (commit e035e2838, issue sveltejs/svelte#15523) made components possible siblings and scans their children, but the scan of the fragments of blocks and components (`loop_child`) still skips them. Unchanged on main (b3d8f3e68).
 - Upstream: no issue found.
 
@@ -2619,7 +2681,7 @@ Minimal reproduction (test `17-styling/analysis-gather-and-falsy-literal`):
 </style>
 ```
 
-- Expected failures: `17-styling/analysis-gather-and-falsy-literal`, `17-styling/analysis-gather-and-falsy-literal-runtime [client]`, `17-styling/analysis-gather-and-falsy-literal-runtime [hydrate]`.
+- Expected failures: `17-styling/analysis-gather-and-falsy-literal`, `17-styling/analysis-gather-and-falsy-literal-runtime [client]`, `17-styling/analysis-gather-and-falsy-literal-runtime [hydrate]`; the compile mode of the tests generated from the model of Annex D.8 `90-formal-style-full/corrections-013`, `corrections-014` and `corrections-015` (`0 && 'x'`, `false && 'x'` and `0n && 'x'`), and their client and hydrate modes, which run only at level language. `'' && 'x'` (`corrections-016`) is kept by the reference.
 - Evidence: The `&&` case was added by sveltejs/svelte#14714 (commit 015210a1a, svelte 5.16.0); its comment says that the left operand is included when it is falsy, and it keeps falsy values that are not nullish, but the literal case converts the value to a string first, so only `""` is falsy. Before it, the expression was unknown and the selector was used. Unchanged on main (b3d8f3e68).
 - Upstream: no issue found.
 
@@ -2768,6 +2830,29 @@ Minimal reproduction (test `19-custom-elements/event-remove-before-creation`):
 - Evidence: sveltejs/svelte#13556 (Svelte 4 branch only, commit 82861641) fixed the first case; the per-type loss dates from sveltejs/svelte#8457. The DOM contract of `removeEventListener` is per type.
 - Upstream: no issue found.
 
+#### Spread names are lowercased on custom elements {#sec-annex-f-ce-spread-case}
+
+Violates [[ref:ce.data.spread]] (step 6.i of [[ref:sec-applyspreadattributes]]). On a custom element, the name of a spread property is lowercased before the setters are looked up, so a setter whose name has upper-case letters is not called and the value becomes an attribute, while an attribute with the same name written in the template reaches the setter, and the server keeps the case ([[ref:ce.data.server-spread-case]]).
+
+Minimal reproduction (test `19-custom-elements/data-spread-camel-case-setter`):
+
+```svelte
+<script>
+	customElements.define('x-camel', class extends HTMLElement {
+		set camelBar(v) { console.log(v); }
+	});
+	const props = { camelBar: 'y' };
+</script>
+
+<x-camel {...props}></x-camel>
+```
+
+Nothing is logged, and the element has the attribute `camelbar="y"`.
+
+- Expected failures: `19-custom-elements/data-spread-camel-case-setter [client]`.
+- Evidence: `set_attributes` (`attributes.js`) lowercases every name with `normalize_attribute` unless the element is not in the HTML namespace; the custom element case is not excepted, although the server keeps the case of spread names on custom elements and SetCustomElementData looks up the setter by the name as written. Unchanged on main (b3d8f3e68, from reading). Found by the Lean model of Annex D.12 ([[ref:sec-annex-d-elements-full]]).
+- Upstream: sveltejs/svelte#16590 (open).
+
 ### Stores and reactive classes {#sec-annex-f-chapter-20-stdlib-reactivity}
 
 #### Derived stores with more than 32 dependencies glitch {#sec-annex-f-store-diamond}
@@ -2838,6 +2923,23 @@ export function counter(initial) {
 - Expected failures: `20-stdlib-reactivity/tostore-restart`.
 - Evidence: The comparison was added by sveltejs/svelte#14015 (issue sveltejs/svelte#14010) to synchronize the latest value, and covers only the first start.
 - Upstream: sveltejs/svelte#19459 (open).
+
+#### `href` and `origin` readers miss changes that no component shows {#sec-annex-f-url-href}
+
+Violates [[ref:lib.reactivity.url.composite]]. The getters `href` and `origin` of `SvelteURL` depend only on the sources of the components, which do not determine them: adding or removing an empty query or fragment changes `href` but no component, and the origin of a `blob:` URL comes from its path. A reaction that read `href` (or `toString()`, `toJSON()`) or `origin` then keeps its old value.
+
+Minimal reproduction (test `20-stdlib-reactivity/url-href-empty-query`):
+
+```js
+const url = new SvelteURL('https://a.test/p');
+$effect(() => console.log(url.href));
+// later:
+url.search = '?'; // href is now https://a.test/p?, but the effect does not run
+```
+
+- Expected failures: `20-stdlib-reactivity/url-href-empty-query [client]`.
+- Evidence: `SvelteURL` (`url.js`) reads the eight component sources in its `href` getter and three of them in its `origin` getter; the JSDoc of `SvelteURL` says that readers of `href` "will be re-evaluated as necessary when the URL changes". Also reproduced: `searchParams.sort()` on `https://a.test/p?` removes the empty query without notifying `href`; and in Chromium, `url.href = 'blob:https://b.com/x'` on `new SvelteURL('blob:https://a.com/x')` changes `origin` without notifying its readers (in Node the built-in `origin` getter reads the overridden `pathname` getter, so the reaction happens to re-run there). Unchanged on main (b3d8f3e68, from reading). Found by the Lean model of Annex D.10 ([[ref:sec-annex-d-stdlib-full]]).
+- Upstream: no issue found.
 
 ### Motion {#sec-annex-f-chapter-21-stdlib-motion}
 
@@ -3251,5 +3353,13 @@ These were noticed during the review. They have no test, and whether they are de
   - An effect whose first run threw is run again by the specification although the versions it recorded hold, and by the reference only up to 5.58.0 ([[ref:sec-isdirty]]).
   - An effect that was invalidated by its own write and read nothing is removed from the tree before it runs again (since 5.58.1); the documentation does not ask for the run.
   - Dirty deriveds are checked against runs that a batch keeps, and batches are merged outside async mode, which changes the order or number of evaluations and runs.
+- The model of async updates found four differences in which the reference shows a value of a batch that is not committed or a stale one ([[ref:sec-annex-d-async-full]]; reproduced on 5.59.2 and on main at commit b3d8f3e68, not reduced to a test):
+  - With `d = $derived(s0 ? s0 : s1)` read by `{s0} {s1} {await q(d)}`, a write `s0 = 10` in one batch and then `s1 = 11` in a second batch: the view of the first batch drops the dependency of `d` on `s1`, so the second batch is committed without waiting for the async expression, and the paragraph shows `0 11 1000` instead of `0 0 1000` ([[ref:sec-commitbatch]], [[ref:async.batch.wait]]).
+  - A boundary whose async expression calls `getAbortSignal()` shows a value written by a batch that is not committed (`<p>0 a0</p><div>b1</div>`).
+  - A boundary with a `pending` snippet keeps stale content after the batch that wrote its dependency was committed (`<p>1 a1</p><div>b0</div>`).
+  - In one generated program (`gen-07-148`, seed 7), the root shows the value of the replaced run after it settles.
+- `@keyframes /*x*/ foo` is renamed by inserting the prefix before the comment, while `animation: foo` is rewritten to the prefix followed by `foo`, so the animation refers to keyframes that do not exist ([[ref:css.keyframes.reference]], whose name is the prelude without comments; compiled output only, not observable in the conformance harness).
+- The `svelte-ignore` code `module-script-reactive-declaration` of legacy mode is mapped to `reactive_declaration_module_script`, a warning that was renamed to `reactive_declaration_module_script_dependency` (commit 57a4b5d19, sveltejs/svelte#12824), so the legacy word no longer suppresses it ([[ref:sec-svelte-ignore-evaluation]]; reproduced, no test).
+- A nested namespace declaration in TypeScript (`namespace N { declare namespace M { const a: number; } }`) is rejected with `typescript_invalid_feature`, and `namespace N.M { export type T = number; }` makes the compiler throw an internal error ([[ref:ts.invalid.namespace]]; reproduced, no test).
 
 When the pinned version is updated, sveltejs/svelte#19467 (commit 90718c0d8, `bind:this` in custom renderers) and sveltejs/svelte#19437 (commit 0f61bdd1b, `checked` and `value` passed as they are) change behavior that this document specifies.

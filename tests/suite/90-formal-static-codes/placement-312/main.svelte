@@ -1,0 +1,1 @@
+<colgroup><frame></colgroup>

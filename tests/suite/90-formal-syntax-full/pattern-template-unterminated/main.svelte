@@ -1,0 +1,1 @@
+{#each [] as {a = `x}{/each}

@@ -39,6 +39,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parse } from 'svelte/compiler';
 import { convert, metaPlaceholderSource, Unsupported } from './lean-check/convert.js';
 import { astItem, runAst, astCommand } from './lean-syntax/front.js';
+import { a11yPass, hasA11y } from './lean-check/a11y.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SUITE = path.join(ROOT, 'tests/suite');
@@ -442,6 +443,25 @@ async function main() {
 		console.error(`lean-check-diff: ${rows.length - agree} disagreement(s)`);
 		process.exitCode = 1;
 	}
+	// The accessibility warnings (`svelte-model a11y`, sec-annex-d-static-a11y), over the same rows.
+	const a11yExe = path.join(LEAN, '.lake/build/bin/svelte-model');
+	if (fs.existsSync(a11yExe) && hasA11y(a11yExe)) {
+		const a = await a11yPass(rows, a11yExe, LEAN, { verbose: flag('--verbose'), suite: SUITE, filter });
+		if (flag('--strict') && a.disagreements.length > 0) {
+			console.error(`lean-check-diff: ${a.disagreements.length} accessibility disagreement(s)`);
+			process.exitCode = 1;
+		}
+	} else console.log('accessibility warnings: skipped (svelte-model a11y is not built)');
+	// The compile codes that `check` does not decide (`svelte-model check-codes`,
+	// sec-annex-d-static-codes), over the same rows and the tests left out for their compile options.
+	const { codesPass, hasCodes } = await import('./lean-check/codes.js');
+	if (fs.existsSync(a11yExe) && hasCodes(a11yExe)) {
+		const cp = await codesPass(rows, { exe: a11yExe, leanDir: LEAN, suite: SUITE, root: ROOT, verbose: flag('--verbose'), filter });
+		if (flag('--strict') && cp.disagreements.length > 0) {
+			console.error(`lean-check-diff: ${cp.disagreements.length} compile code disagreement(s)`);
+			process.exitCode = 1;
+		}
+	} else console.log('compile codes: skipped (svelte-model check-codes is not built)');
 }
 
 main();

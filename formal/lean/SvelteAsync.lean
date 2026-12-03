@@ -8,11 +8,17 @@ import SvelteAsync.Fork
 import SvelteAsync.Examples
 import SvelteAsync.Exe
 import SvelteAsync.Axioms
+import SvelteAsync.FullExe
+import SvelteAsync.FullExamples
+import SvelteAsync.FullSSR
+import SvelteAsync.FullTheorems
+import SvelteAsync.AxiomsFull
 
 /-!
   Annex D.9 (sec-annex-d-async): the library SvelteAsync of the Lean models of the language, for
   asynchronous reactivity (chapter 08, sec-async): batches and their views, async expressions in
-  the template (sec-async-expressions; async deriveds, sec-async-derived, are not modelled),
+  the template (sec-async-expressions; async deriveds, sec-async-derived, are modelled only by the
+  extended model of the files `Full*.lean`, sec-annex-d-async-full),
   synchronized updates and their commits (sec-async-batches), `$effect.pending()` (sec-async-effect-pending), abort signals
   (sec-async-abort-signal) and `fork()` (sec-async-fork), with proofs of the guarantees of
   sec-async-batches and sec-async-fork, and the subcommand `async` of `svelte-model`.
@@ -26,7 +32,7 @@ import SvelteAsync.Axioms
 namespace SvelteAsync
 
 /-- The subcommands of `svelte-model` that this library provides (sec-annex-d-core-executable):
-    `async` (sec-annex-d-async-executable). -/
-def commands : List SvelteCore.Command := asyncCommands
+    `async` (sec-annex-d-async-executable), and `async-full` (sec-annex-d-async-full-executable). -/
+def commands : List SvelteCore.Command := asyncCommands ++ Full.fullCommands
 
 end SvelteAsync

@@ -19,9 +19,9 @@ The reactivity model (sources, deriveds, effects, batches, `Flush()`) is defined
 
 **Run.** One evaluation of an async expression. A run is *pending* from the time the expression is evaluated until its promise settles. A run is *obsolete* when, before it settles in a way that is committed, the async expression is evaluated again in its batch, the run is replaced by a run of a later batch ([[ref:sec-mergebatch]], [[ref:async.abort.discard-outcome]]), or the expression is destroyed.
 
-**Pending work of a batch.** The set of pending runs that were started while that batch was the current batch (see `CurrentBatch()` in [[ref:sec-reactivity]]), together with suspended instance scripts started in it, and the pending work of the batches merged into it ([[ref:sec-mergebatch]]).
+**Pending work of a batch.** The set of pending runs that were started while that batch was the current batch (see `CurrentBatch()` in [[ref:sec-reactivity]]), together with suspended instance scripts started in it, and the pending work of the batches merged into it ([[ref:sec-mergebatch]]). The *blocking* pending work of a batch is its pending work other than the runs that a boundary showing its pending snippet waits for ([[ref:sec-addpendingwork]], step 4); only blocking pending work holds up the commit of the batch ([[ref:async.pending.nearest]]).
 
-**Commit.** Applying a batch to the DOM: running the render, block and branch effects it scheduled, and then its other effects. In async mode a batch is committed only when it has no pending work ([[ref:sec-async-batches]]).
+**Commit.** Applying a batch to the DOM: running the render, block and branch effects it scheduled, and then its other effects. In async mode a batch is committed only when it has no blocking pending work ([[ref:sec-async-batches]]).
 
 > NOTE: The option is called `experimental` because its details may still change; this specification describes the behavior of the reference version. Async mode is expected to become the default in a future major version.
 

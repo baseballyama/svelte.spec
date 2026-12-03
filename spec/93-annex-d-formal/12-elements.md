@@ -26,6 +26,8 @@ The main theorems are that every renderer that satisfies the contract runs every
 | `SvelteElements/Axioms.lean` | the axiom audit: a `#guard_msgs` for each theorem |
 | `tools/gen-lean-elements-tests.js` | the test generator ([[ref:sec-annex-d-elements-tests]]) |
 | `tests/suite/90-formal-elements/` | the generated tests |
+| `SvelteElements/Full/*.lean`, `SvelteElements/AxiomsFull.lean` | the extension of [[ref:sec-annex-d-elements-full]]: element classes, upgrades, own assignments, events, slots, custom elements in templates, renderer selection and static semantics, snippets, server rendering, renderer events and exceptions, the subcommand `elements-full` and its axiom audit |
+| `tools/gen-lean-elements-full-tests.js`, `tests/suite/90-formal-elements-full/` | its test generator and the generated tests ([[ref:sec-annex-d-elements-full-tests]]) |
 
 Every definition cites, in its documentation comment, the clause ids and requirement ids it models; helpers that model no requirement of their own cite the clause of this annex they belong to. `SvelteElements` imports `SvelteCore` only for the command registry and adds nothing to it; it does not use `SvelteRender`.
 
@@ -207,15 +209,176 @@ Running the generated tests against the reference implementation (`svelte` 5.59.
 
 **Defect of the reference implementation (sveltejs/svelte#19057) on hosts.** Take a component with `let { flag = true } = $props()` and `props: { flag: { reflect: true, type: "Boolean" } }`. With an instance whose attribute `flag` is present, run `el.removeAttribute('flag'); el.flag = true;` with no read in between. The reference implementation then reads `el.flag` as false and leaves the attribute absent: it compares true with the stale value of the derived (true) and discards the assignment. The spec requires `el.flag` to be true synchronously ([[ref:ce.prop.set-sync]], [[ref:derived.override.stale]]) and the reflect effect to write the attribute back. The model follows the spec, and a probe test checked the behaviour of the reference implementation. The generated tests read every observed property after every step, which evaluates the derived, so they do not exercise this case; the conformance test `19-custom-elements/prop-set-after-attribute-removed` does, and is an expected failure of [[ref:sec-annex-f-override-stale]].
 
+## The rest of chapters 19 and 22 {#sec-annex-d-elements-full}
+
+The files under `SvelteElements/Full` extend the model of hosts and renderers to the parts of [[ref:sec-custom-elements]] and [[ref:sec-custom-renderers]] that the sections above leave out. Each file is a small model of one clause, built on `Host.lean` and `Crossing.lean` where they apply, and the theorems state requirements of that clause. Some of them restate their definition (the definition is the requirement written as a function); they are listed as such below.
+
+### Element classes, upgrades and own assignments
+
+`Class.lean` models the shadow root options of [[ref:sec-createcustomelementclass]] (`shadowInit`, `ctorShadowRoot`, `publicShadowRoot`, and the `target` the instance is mounted in), the definition of the element by [[ref:sec-definecomponentelement]] (the registry, the `extend` function called once, the HMR case, no tag), the exports of an instance read through the element, and the **upgrade** of step 9 of [[ref:sec-host-connected]]: `createU` is `create` of `Host.lean` preceded by `adopt`, which, for each prop of the definition without a stored value, takes the value of an own property of that name that is not undefined, stores it and deletes the own property. `upgrade` builds the host of an element that had attributes and own properties before its class was defined (attributeChangedCallback for the observed ones, then connectedCallback). `Own.lean` models the component's own assignment to a declared prop (`selfAssign`: a local assignment of the derived, [[ref:props.reassign.local]], that schedules a flush).
+
+- `createU_eq_create`: for an element without own properties named like a prop, `createU = create`. The upgrade model is a conservative extension, and the theorems of [[ref:sec-annex-d-elements-theorems]] hold for it unchanged.
+- `upgrade_own_property` ([[ref:ce.lifecycle.upgrade]]):
+
+```lean
+theorem upgrade_own_property (C : Comp V) (O : Oracle V) (h h' : Host V) (d : PropDef)
+    (hd : d ∈ C.defs) (hnd : (C.defs.map PropDef.name).Nodup) (v : V)
+    (hv : O.isUndefined v = false) (hconn : h.connected = true) (hi : h.inst = none)
+    (hdata : getAttr d.name h.data = none) (hown : getAttr d.name h.own = some v)
+    (hattrs : ∀ p ∈ h.attrs, propNameForAttr C.defs p.1 ≠ d.name)
+    (hc : createU C O h = .ok h') :
+    ∃ i, h'.inst = some i ∧ getAttr d.name i.props = some v ∧ getAttr d.name h'.own = none ∧
+      (∀ w, setPropU C O h' d.name w = setProp C O h' d.name w) ∧
+      getPropU C O h' d.name = getProp C O h' d.name
+```
+
+  A property set on the element before the upgrade is the initial value of the prop, and the accessor of the class is used from then on.
+- `upgrade_attribute_wins` ([[ref:ce.lifecycle.upgrade]], second sentence): an observed attribute the element had when it was upgraded gives the initial value of its prop, and the own property of that name, if any, stays in place.
+
+```lean
+theorem upgrade_attribute_wins (C : Comp V) (O : Oracle V) (attrs : List (String × String))
+    (own : List (String × V)) (h h' : Host V) (a s : String) (hmem : (a, s) ∈ attrs)
+    (hobs : (observed C.defs).contains a = true) (hu : upgrade C O attrs own true = .ok h)
+    (hc : createU C O h = .ok h') :
+    ∃ i w, h'.inst = some i ∧ getAttr (propNameForAttr C.defs a) h.data = some w ∧
+      getAttr (propNameForAttr C.defs a) i.props = some w ∧
+      getAttr (propNameForAttr C.defs a) h'.own = getAttr (propNameForAttr C.defs a) own
+```
+
+- `selfAssign_read`, `selfAssign_deferred`, `selfAssign_reflects`, `selfAssign_same` ([[ref:props.reassign.local]], [[ref:ce.reflect.update]]): after the component assigns a declared prop, a read of the property gives the assigned value at once (or a value SameValue to it). The attributes, the stored data and the DOM do not change until the next flush. At that flush a reflected prop writes its attribute and stores the value. An assignment of the value the derived already holds schedules nothing.
+- `export_before`, `export_after_create`, `export_after_destroy` ([[ref:ce.class.exports]]): an export read through the element is undefined before the first creation, is the export of the current generation after a creation, and is undefined again after the destruction. `export_before` restates the definition.
+- `shadow_default`, `shadow_none`, `shadow_init`, `define_defines`, `define_twice`, `define_hmr`, `define_no_tag` ([[ref:sec-custom-element-class]], [[ref:sec-custom-element-compilation]]) restate their definitions.
+
+### Component events
+
+`Events.lean` models a host with its pending listeners, its component event registrations, its DOM listeners and whether it has an instance, under `add`, `remove`, `create`, and the dispatch of a component event (`dispatchC`) or a DOM event (`dispatchDom`). `removeSpec` is [[ref:sec-host-removeeventlistener]] as written; `removeReq` also removes the listener from the pending listeners.
+
+- `remove_before_creation_spec_called` proves that the algorithm as written violates [[ref:ce.event.remove-before-creation]] (see [[ref:sec-annex-d-elements-full-findings]]):
+
+```lean
+theorem remove_before_creation_spec_called (t : String) (l : Nat) :
+    dispatchC (runE removeSpec EvHost.new [.add t l, .remove t l, .create]) t = [l] ∧
+      active [] [.add t l, .remove t l, .create] = []
+```
+
+- `dispatch_req` ([[ref:ce.event.dispatcher]], [[ref:ce.event.dom-listener]], [[ref:ce.event.remove]], [[ref:ce.event.remove-before-creation]]): with `removeReq`, for every sequence of operations without a second add of the same pair, a component event and a DOM event of type `t` call exactly the listeners added for `t` and not removed since, in order:
+
+```lean
+theorem dispatch_req (ops : List EvOp) (hn : noDupAdds [] ops) (t : String) :
+    ((runE removeReq EvHost.new ops).inst = true →
+      dispatchC (runE removeReq EvHost.new ops) t = ((active [] ops).filter (·.1 == t)).map (·.2)) ∧
+    dispatchDom (runE removeReq EvHost.new ops) t = ((active [] ops).filter (·.1 == t)).map (·.2)
+```
+
+- `removeSpec_eq_removeReq_after`: the two algorithms agree once no listener is pending. `dispatch_no_instance` restates [[ref:ce.event.dispatcher-not-dom]] for a host without an instance. `ref_violates_per_type` shows that a registry keyed by listener alone, as the reference implementation keeps it, loses the registration for type `b` when the listener is removed for type `a` ([[ref:ce.event.registration-per-type]]; [[ref:sec-annex-f-ce-remove]]).
+
+### Slots and custom elements in templates
+
+`Slots.lean` models the `$$slots` record and `children` given to a hosted instance ([[ref:sec-instantiatehostedslot]]), the native `slot` elements created with a shadow root, and the placeholders without one. Its theorems are `slots_object` ([[ref:ce.slot.slots-object]]: a name is in the record exactly when the template has a `slot` of that name and the element has a child for it), `slot_native` ([[ref:ce.slot.native]]), `slot_no_shadow` ([[ref:ce.slot.no-shadow]]), `slot_children` and `slot_children_kept` ([[ref:ce.slot.children]]), and `slot_regular` ([[ref:ce.slot.regular-instance]]: a component rendered as an ordinary component renders its `slot` elements as their passed content or fallback text).
+
+`Data.lean` models SetCustomElementData ([[ref:sec-setcustomelementdata]]) with the JavaScript kind of a value and its String conversion as an oracle (`DOracle`): `data_setter` ([[ref:ce.data.case]]), `data_defined_no_setter` ([[ref:ce.data.defined-no-setter]]), `data_undefined_object` and `data_undefined_primitive` ([[ref:ce.data.undefined-object]], [[ref:ce.data.undefined-primitive]]), `data_seen_sticky` (step 3: once an element with a key was found defined, later calls for that key decide by the setters, as for a defined element), `data_update_rewrites` ([[ref:ce.data.update]]) and `spread_object_attr` ([[ref:ce.data.spread]]). The model reads step 7 as forgetting the String last set when step 6 removes the attribute, which the step does not say (see [[ref:sec-annex-d-elements-full-findings]]): `step7_literal_drops_attr` proves that the literal reading leaves the attribute absent for the values `"x"`, null, `"x"` on an element that is not defined, and `data_set_after_remove` that the model's reading sets it again, as [[ref:ce.data.undefined-primitive]] requires.
+
+### Renderer selection, static semantics and snippets
+
+`Select.lean` models ComponentRendererModule ([[ref:sec-componentrenderermodule]]) for the option values `true`, a String, a function and an invalid value, and the attribute `customRenderer`: `select_true`, `select_string`, `select_function`, `select_attribute` and `select_relative_rejected` ([[ref:renderer.select.true]], [[ref:renderer.select.string]], [[ref:renderer.select.function]], [[ref:renderer.select.attribute]], [[ref:options.compile.custom-renderer-value]]), which restate the clause. For the static semantics ([[ref:sec-custom-renderer-static-semantics]]) it lists the constructs of a component, which of them are restricted, and the HTML rules: `custom_rejected_iff` (a component with a custom renderer is rejected exactly when its `<svelte:options>` has a `css` attribute, whatever its value, or it has a restricted construct), `dom_never_rejected`, `allowed_accepted` ([[ref:renderer.restrict.allowed]]), `custom_no_html_rules` ([[ref:sec-custom-renderer-relaxed-validation]]) and `custom_renderer_not_injected` ([[ref:sec-custom-renderer-css]]).
+
+`Snippets.lean` gives a snippet value the renderer of the component that declared it and places it with `place` of `Crossing.lean`: `snippet_placed` ([[ref:renderer.snippet.owner]], [[ref:renderer.snippet.cross]]: in place exactly when its owner is the current renderer), `mismatch` and `dom_no_check` ([[ref:renderer.snippet.mismatch]]), `raw_in_custom` ([[ref:renderer.snippet.raw]]), `slot_content_crosses` ([[ref:renderer.snippet.slots]]) and `each_render_own_crossing` ([[ref:renderer.snippet.cross]], "each render of the snippet has its own crossing"): rendering a snippet `k` times across renderers with `crossX` of `REvents.lean` (each render with empty content) inserts one node per render into the host tree, that of its own connection or its own marker, registers one teardown per render, and leaves the current renderer as it was.
+
+### Server rendering and module resolution
+
+`Server.lean` server-renders a tree of text, elements and components. `server_renders_nothing` ([[ref:renderer.server.renders-nothing]], [[ref:renderer.server.no-script]]) is proved by induction on the tree:
+
+```lean
+theorem server_renders_nothing (ns : List SNode) :
+    (ssrList ns).1 = (ssrList (pruneList ns)).1 ∧ (ssrList ns).2 = scriptsList ns
+```
+
+The HTML is that of the tree without its custom renderer components, and the instance scripts that run are exactly those of the components that are not custom renderer components and are not inside one. `ce_server_ordinary` and `ce_server_no_css` ([[ref:ce.server.ordinary]], [[ref:ce.server.no-css]]) restate their definitions. `create_renderer_resolution` ([[ref:sec-custom-renderer-module-resolution]], [[ref:renderer.module.create-renderer]]) proves that `createRenderer` returns its argument when the condition `svelte-custom-renderer` or `browser` is set, and throws `custom_renderer_unavailable_on_server` when neither is set.
+
+### Renderer events and exceptions
+
+`REvents.lean` models the calls an element makes to `addEventListener` and `removeEventListener` of its renderer ([[ref:sec-custom-renderer-events]]). The event type and the capture flag come from the attribute name (`eventOf`).
+
+- `attr_listener_once` ([[ref:renderer.event.listener]], [[ref:renderer.event.handler-update]]): an event attribute adds exactly one listener, whatever the later values of its handler, and that listener calls the last handler. [[ref:renderer.event.no-remove-on-destroy]] is not proved: the model has no destruction step. The generated `revents` tests check it (no call when the component is unmounted).
+
+```lean
+theorem attr_listener_once (name t : String) (c : Bool) (he : eventOf name = some (t, c))
+    (hd : Option Nat) (hs : List (Option Nat)) :
+    (attrRun (attrCreate EvEl.new name hd) name hs).calls = [.add t c 0] ∧
+      invoke (attrRun (attrCreate EvEl.new name hd) name hs) name = (hs.getLast?.getD hd)
+```
+
+- `spread_balanced` ([[ref:renderer.event.spread]]): for an event property of a spread, the calls alternate add and remove with the same type, options and listener. A listener is attached exactly when the current handler is not nullish.
+
+```lean
+theorem spread_balanced (name t : String) (c : Bool) (he : eventOf name = some (t, c))
+    (hs : List (Option Nat)) :
+    BalFrom t c none (spreadRun EvEl.new name hs).calls
+        (SvelteElements.getAttr name (spreadRun EvEl.new name hs).attached) ∧
+      (SvelteElements.getAttr name (spreadRun EvEl.new name hs).attached).isSome =
+        (hs.getLast?.getD none).isSome
+```
+
+- `connection_error`, `cross_restores`, `withRenderer_restores` ([[ref:renderer.cross.connection-error]], [[ref:sec-crossrenderers]], [[ref:sec-custom-renderer-mount]]): an exception of `embed` or `host` propagates (or `renderer_cannot_cross` when no crossing is possible) and leaves the state as it was. A crossing and a mount with a renderer restore the current renderer whether the content renders or throws.
+
+### The executable {#sec-annex-d-elements-full-executable}
+
+`svelte-model elements-full` reads one object with a field `mode`:
+
+- `host`: an upgrade (`pre`: attributes and own properties before the definition), then the steps of `svelte-model elements` plus `selfAssign`. It writes the state after each step, the own properties named like props, and the exports.
+- `events`: `add`, `remove`, `create` and `fire` steps. For each `fire` it writes the listeners called, under `removeReq` and under `removeSpec`.
+- `slots`: the `slot` elements of a template, the children of the element and the shadow root option. It writes the `$$slots` record, `children` and the rendered slots.
+- `data`: a sequence of values for attributes on a defined or undefined element, with or without a spread. It writes, after each update, the attribute and the property of each name.
+- `revents`: event attributes, with or without a spread, and a sequence of handler values. It writes the renderer calls and the handler each listener calls.
+- `static`: the constructs of a component and its renderer. It writes whether it is rejected and which HTML rules apply.
+- `select`: the option and the attribute. It writes the module (null for the DOM) or the compile error.
+
+### Generated tests {#sec-annex-d-elements-full-tests}
+
+`node tools/gen-lean-elements-full-tests.js` writes seven families into `tests/suite/90-formal-elements-full/`: `host-NNN` (an element given attributes and own properties before its class is defined, then a random scenario with own assignments; kind `runtime`, client only; when a prop has both an own property and an observed attribute before the definition, step 9 of [[ref:sec-host-connected]] skips it, and the test never writes or reads that own property afterwards, as the NOTE there asks, and observes the prop only through the instance), `events-NNN` (listeners added and removed before and after the creation, component events dispatched with `createEventDispatcher`, and DOM events; the listeners called are compared in the order they are called), `slots-NNN` (a custom element component with `slot` elements, with and without a shadow root), `data-NNN` (attributes and spreads on defined and undefined custom elements whose setters record their values), `revents-NNN` (a recording renderer, event attributes with and without a spread, handler updates), `static-NNN` (kind `compile` or `compile-error`: restricted and allowed constructs under a custom renderer) and `select-NNN` (the `customRenderer` option as a String, `true`, a function returning a String, null or another value, and the attribute; with the option absent and no attribute, the test is tagged [[ref:renderer.restrict.dom-components]]). The suite is generated with `--seed 1 --count 8` (75 tests) and passes against the reference implementation (`svelte` 5.59.2). Seeds 2 to 7 with `--count 25` (177 tests each) also pass. By default the generator avoids the known defects of the reference implementation: events never remove a listener before the creation or add one listener for two types, spreads use lowercase names, and setters exist only on defined elements. With `--defects` it does not avoid them. The run for seed 11 with `--count 30` failed 6 of 207 tests, each a scenario with a removal before the creation or a listener added for two types ([[ref:sec-annex-f-ce-remove]]). `--check` compares a fresh generation with the files in place (`node tools/check-lean-tests.js --only elements-full`).
+
+### Findings {#sec-annex-d-elements-full-findings}
+
+**Inconsistent: removeEventListener before the creation.** [[ref:sec-host-removeeventlistener]] removes the listener from the DOM and from the registrations of an existing instance. It does not remove it from `[[PendingListeners]]`, so when the instance is created later, step 1 of [[ref:sec-host-addeventlistener]] has left it there and it is registered. `remove_before_creation_spec_called` proves that the algorithm calls the listener, which [[ref:ce.event.remove-before-creation]] forbids. The algorithm now also removes `listener` from `host.[[PendingListeners]][type]` (step 2), as the Svelte 4 fix (sveltejs/svelte#13556) does; `removeReq` is that algorithm, and `dispatch_req` proves that it meets the requirements. `removeSpec` and `remove_before_creation_spec_called` are about the earlier algorithm.
+
+**Inconsistent: spread names on custom elements.** Step 6.i of [[ref:sec-applyspreadattributes]] normalizes the property name of a spread on an HTML element. Custom elements are not excepted, so a camelCase setter is not found and the value becomes an attribute. [[ref:ce.data.spread]] asks for "a setter with that name", and [[ref:ce.data.server-spread-case]] keeps the case. The reference implementation lowercases (`normalize_attribute` in `attributes.js`; open issue sveltejs/svelte#16590). With a defined `x-camel-ef` whose class has `set camelBar(v)`, `<x-camel-ef {...{ camelBar: 'y' }} />` sets the attribute `camelbar="y"` and does not call the setter, while `<x-camel-ef camelBar="z" />` calls it with `"z"`. A probe test against `svelte` 5.59.2 confirmed both. Step 6.i now keeps the case of names on custom elements; the reference implementation's behavior is a defect ([[ref:sec-annex-f-ce-spread-case]], test `19-custom-elements/data-spread-camel-case-setter`). The generated tests use lowercase names only.
+
+**Inaccurate: null in a spread on a custom element without a setter.** For a custom element whose class has no setter of that name, steps 6.k and 6.m of [[ref:sec-applyspreadattributes]] call `setAttribute(name, v)` for every value, so null would be written as `"null"`. [[ref:ce.data.spread]] and the reference implementation remove the attribute instead: with `{...props}` going from `{ foo: 'a' }` to `{ foo: null }`, `foo` is removed. The model follows the requirement, and step 6.k now applies to a custom element without a setter of that name too (test `19-custom-elements/data-spread-null-no-setter`).
+
+**Inconsistent: the String last set after a removal.** Step 7 of [[ref:sec-setcustomelementdata]] skips `setAttribute` when ToString(value) equals "the value this algorithm last set for the attribute", and step 6 removes the attribute for undefined or null without saying that this resets the value last set. Read literally, the values `"x"`, null, `"x"` on an element that is not defined set the attribute, remove it, then leave it absent, which contradicts [[ref:ce.data.undefined-primitive]] and [[ref:ce.data.update]] (`step7_literal_drops_attr`). The reference implementation stores null in its cache of attribute values when it removes the attribute (`set_attribute` in `attributes.js`), so the third value sets it again: a probe with `<zz-undef-probe7 foo={v.foo}>` and the values `"x"`, null, `"x"` against `svelte` 5.59.2 read the attribute as `"x"`, null, `"x"`. The model follows the reference implementation (`setCEData` forgets the value on a removal; `data_set_after_remove`). Step 6 now also forgets the value this algorithm last set for the attribute (test `19-custom-elements/data-set-after-remove`); `step7_literal_drops_attr` is about the earlier text.
+
+**Under-specified: an initial undefined in a spread.** Step 6.c of [[ref:sec-applyspreadattributes]] skips a property whose value is undefined and was undefined before, including the first time, so a setter is not called with undefined at mount. [[ref:ce.data.spread]] did not say so; it now does. The reference implementation agrees with step 6.c, and so does the model.
+
+**Under-specified: event attributes next to a spread.** [[ref:renderer.event.listener]] and [[ref:renderer.event.handler-update]] do not say that on an element with a spread, event attributes are handled as properties of the spread ([[ref:renderer.event.spread]]): the listener is removed when the handler becomes nullish, and none is added for an initial nullish handler. Only step 2 of [[ref:sec-applyspreadattributes]] and [[ref:renderer.attr.spread]] implied it; the three requirements now say it. The first model handled them as event attributes, and the generated tests showed the difference.
+
+### Not proved, and simplifications
+
+- **Restating theorems.** These only unfold their definition (`rfl`, or `simp` with the definitions), which transcribes the clause. They record the reading of the clause and check the executable, but do not establish more than it says:
+  - classes and exports: `shadow_*`, `define_*`, `export_before`;
+  - events and slots: `dispatch_no_instance`, `slot_regular`;
+  - custom element data: `data_setter`, `data_defined_no_setter`, `data_undefined_object`, `data_undefined_primitive`, `spread_object_attr`;
+  - selection and static semantics: `select_*`, `dom_never_rejected`, `custom_no_html_rules`, `custom_renderer_not_injected`;
+  - snippets: `snippet_placed` (its first part), `mismatch`, `dom_no_check`, `raw_in_custom`, `slot_content_crosses`;
+  - server and modules: `ce_server_*`, `create_renderer_resolution`;
+  - exceptions: `connection_error`, `withRenderer_restores`.
+- **Not proved for renderer events.** [[ref:renderer.event.no-remove-on-destroy]]: the model of renderer events has no destruction step, so it is only tested.
+- **Not connected to the host model.** Events, slots, custom element data, renderer events and snippets are separate models. They are not composed with `Host` or with renderer programs (`Prog`). Only upgrades and own assignments extend `Host.lean`.
+- **Events.** A second add of the same type and listener, and listeners that are not functions, are implementation-defined (Annex E) and not modelled. Events after a re-creation are modelled by `create` only. Capture and the propagation of DOM events are not modelled.
+- **Own assignments** of undefined are not modelled ([[ref:props.reassign.fallback]], Annex E).
+- **Slots.** Only the first creation is modelled. Changes to the children of the element after the creation, and the case of [[ref:ce.slot.no-shadow]] for a later creation, are not.
+- **Not modelled:** the members added by `extend`, the observability of a closed shadow root, the time at which styles are injected, the boundaries that catch renderer errors, the hydration of custom renderers ([[ref:sec-custom-renderer-hydration]]), and the server rendering of markers.
+- **SetCustomElementData step 7.** A removal by step 6 forgets the String last set for the attribute, as step 6 now says (see the findings above).
+- **Oracles.** The JavaScript kind and String conversion of values (`DOracle`), whether a module specifier is relative, and the names of event attributes are parameters or small concrete functions. No ECMAScript or CSS syntax is axiomatized.
+
 ## Simplifications {#sec-annex-d-elements-simplifications}
 
-- **Renderer events, `embed` and `host`.** `addEventListener` and `removeEventListener` are not part of `Renderer`, and `embed` and `host` are modelled only by the choice of `place`; events of renderer content ([[ref:sec-custom-renderer-events]]) are not modelled.
+- **Renderer events, `embed` and `host`.** `addEventListener` and `removeEventListener` are not part of `Renderer`, and `embed` and `host` are modelled only by the choice of `place`. The renderer independence theorems do not cover events. Renderer events and the exceptions of `embed` and `host` are modelled separately in `Full/REvents.lean` ([[ref:sec-annex-d-elements-full]]).
 - **Inserting a fragment** is not a valid call of the model (`okInsert`): the contract is not required for it, so the theorems hold for renderers that implement it in any way, and only for programs that do not make it. The implementation does insert fragments; the renderer of the generated tests implements it as [[ref:sec-renderer-objects]] says.
 - **An anchor equal to the node.** `insert(parent, node, node)` with node a child of parent is not a valid call of the model either. The table of [[ref:sec-renderer-objects]] allows it (the anchor is "a child of parent") without saying its result; the DOM's `insertBefore` leaves the node in place, the store would move it to the end.
 - **Cycles.** A valid `insert` may insert an ancestor of the parent (only the parent itself is excluded), which the store performs and the DOM rejects; programs of the implementation never do it.
-- **Renderer exceptions.** A renderer's methods cannot throw; the exceptions of `embed` and `host` ([[ref:renderer.cross.connection-error]]) are not modelled.
+- **Renderer exceptions.** In the programs of `Renderer.lean` a renderer's methods cannot throw. The exceptions of `embed` and `host` ([[ref:renderer.cross.connection-error]]) are modelled only in `Full/REvents.lean`, apart from programs.
 - **Lowercasing.** `lower` is `String.toLower`, which lowercases ASCII letters only, where `observedAttributes` uses String.prototype.toLowerCase; the element's `setAttribute` lowercases ASCII letters, as in an HTML document.
-- **Hosts.** Slots ([[ref:sec-custom-element-slots]]), events ([[ref:sec-custom-element-events]]), exports, the shadow root options, `extend`, styles, custom elements in templates ([[ref:sec-custom-element-data]]) and server rendering are not modelled. Elements are created after their class is defined, so the upgrade of step 9 of [[ref:sec-host-connected]] is not modelled. The component's own assignments to its props are not modelled. An exception while an instance is created leaves the host as it was before the creation microtask ([[ref:ce.lifecycle.creation-error]] leaves the values already stored).
+- **Hosts.** `Host.lean` does not model slots ([[ref:sec-custom-element-slots]]), events ([[ref:sec-custom-element-events]]), exports, the shadow root options, custom elements in templates ([[ref:sec-custom-element-data]]) or server rendering; `Full/` models them separately ([[ref:sec-annex-d-elements-full]]). The upgrade of step 9 of [[ref:sec-host-connected]] and the component's own assignments extend `Host.lean` there. `extend` and styles are not modelled. An exception while an instance is created leaves the host as it was before the creation microtask ([[ref:ce.lifecycle.creation-error]] leaves the values already stored).
 - **Microtasks.** The pending microtasks of a host are its own queue; microtasks of other code and the exact number of ticks of `await` are not modelled. The microtask flush is scheduled at most once while one is pending, and `flushSync` drops it.
 - **Deriveds of declared props.** A re-evaluation that gives a value StrictEquals to the one the derived held stores the new value (they differ only for `+0` and `-0`, [[ref:reactivity.equality.signed-zero]]; the concrete domain has no `-0`). Likewise, a write to the props record that is SafeEquals to the value there stores the new value in `props`, where the source keeps the old one (they differ for `-0` over `+0`). After a local assignment, the fallback of a simple fallback expression may be replaced by the assigned value (Annex E, [[ref:props.reassign.fallback]]); this is not modelled, and it cannot arise on a host: after the creation, the props record never gets undefined for a declared prop (attribute values convert to null or a value, and a declared prop is set through its accessor).
 - **The DOM of the instance.** The template is assumed to read every declared prop and every other prop a host can be given, as the generated components do: the DOM shows the current values of the declared props at each flush, and the other props when one of their sources changed. In the reference implementation a property of the props record that the instance never read has no source yet, so the first write to it is not a change; the model treats it as one.

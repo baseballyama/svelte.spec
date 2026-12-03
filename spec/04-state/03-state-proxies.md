@@ -121,10 +121,16 @@ StateProxySet(P, key, value, receiver)
    c. If SameValueZero(newLen, numberLen) is false, throw a RangeError exception.
    d. Set value to newLen.
    e. Let ls be the source of "length" in P.[[Sources]].
-   f. For each integer i such that value ≤ i < the value of ls, in ascending order, do
+   f. Let removed be false.
+   g. For each integer i such that value ≤ i < the value of ls, in ascending order, do
       i. Let k be ! ToString(i).
-      ii. If k has a source in P.[[Sources]], set that source to ~missing~.
-      iii. Else, if ! HasProperty(target, k) is true, perform CreatePropertySource(P, k, ~missing~).
+      ii. If k has a source in P.[[Sources]], then
+          1. If the value of that source is not ~missing~, set removed to true.
+          2. Set that source to ~missing~.
+      iii. Else, if ! HasProperty(target, k) is true, then
+          1. Perform CreatePropertySource(P, k, ~missing~).
+          2. Set removed to true.
+   h. If removed is true, perform Set(P.[[Version]], the value of P.[[Version]] + 1).
 6. If s is undefined, then
    a. If has is false or IsTrackedOwnProperty(P, key) is true, then
       i. Set s to CreatePropertySource(P, key, undefined).
@@ -135,14 +141,18 @@ StateProxySet(P, key, value, receiver)
 8. Let desc be ! target.[[GetOwnProperty]](key).
 9. If desc is an accessor property descriptor whose [[Set]] is not undefined, perform ? Call(desc.[[Set]], receiver, « value »).
 10. If has is false, then
-    a. If P.[[IsArray]] is true and key is a String, then
+    a. If P.[[IsArray]] is true and key is an array index ([ECMA-262](https://tc39.es/ecma262/#array-index)), then
        i. Let n be ! ToNumber(key).
-       ii. If n is an integral Number and n ≥ the value of the "length" source, perform Set(the "length" source, n + 1).
+       ii. If n ≥ the value of the "length" source, perform Set(the "length" source, n + 1).
     b. Perform Set(P.[[Version]], the value of P.[[Version]] + 1).
 11. Return true.
 ```
 
-In steps 6, 7 and 10, `Set` on sources owned by `P` does not perform `CheckMutation` again (it was performed in step 1).
+In steps 5, 6, 7 and 10, `Set` on sources owned by `P` does not perform `CheckMutation` again (it was performed in step 1).
+
+> NOTE: As for an ordinary array, a String key that is not an array index (for example `'01'`, `' 1 '`, `'1e1'` or `''`) does not change the length in step 10.a. The reference implementation applies `Number` to every String key and extends the length whenever the result is an integer at or beyond it, so `a['01'] = 1` on an empty array state proxy gives the length 2 and `a['1e1'] = 1` the length 11, while the server, where the array is an ordinary one, keeps the length 0. This is a defect of the reference implementation ([[ref:sec-annex-f-array-index-key]]); the test `04-state/array-non-index-key-length` is an expected failure.
+
+> NOTE: Step 5.h makes a reaction that enumerated the keys of the array through `Reflect.ownKeys` or `Object.getOwnPropertyNames`, which read only `P.[[Version]]` ([[ref:sec-stateproxyownkeys]]), run again when the truncation removes elements, as [[ref:state.proxy.ownkeys]] requires and as a deletion does ([[ref:sec-stateproxydelete]]). The reference implementation has no step 5.h, so such a reaction keeps the removed keys; `Object.keys` is not affected, since it also reads the property descriptor of each key. This is a defect of the reference implementation ([[ref:sec-annex-f-array-truncate-keys]]); the test `04-state/array-truncate-own-keys` is an expected failure.
 
 > NOTE: Steps 5.a to 5.d convert the new length as `ArraySetLength` does for an ordinary array ([ECMA-262](https://tc39.es/ecma262/#sec-arraysetlength)). The reference implementation omits them: it stores the assigned value itself as the length, although its own code types the length source as `Source<number>`, and clears the indices by counting from that value with `+= 1`, although its comment (40c295638, sveltejs/svelte#10268) says "clear all signals with index >= value". So `a.length = '0'` makes `a.length` the string `'0'` and leaves index 1 present (the counter becomes `'01'`, a string concatenation), and `a.length = 1.5` stores `1.5` without throwing and clears no index, `a.length = NaN` stores `NaN`, and `a.length = -1` stores `-1` without throwing and removes every element. The array is then inconsistent (`1 in a` while the length is zero), and the server, where the array is an ordinary one, behaves differently. No upstream issue was found. The tests `04-state/array-length-string` and `04-state/array-length-negative-throws` (client mode; it assigns `-1` and `NaN`) are expected failures of the reference implementation.
 

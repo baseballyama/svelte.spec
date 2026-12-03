@@ -1,0 +1,16 @@
+<script>
+	import { onMount, mount } from 'svelte';
+	import Child from './Child.svelte';
+	let container;
+	const show = (c) => console.log(container.textContent, c.k, c.j, 'z' in c);
+	onMount(() => {
+		const c = mount(Child, { target: container, props: { a: 0 } });
+		show(c);
+		c.$set({ z: 0 });
+		show(c);
+		c.$set({ k: 6, z: 3 });
+		show(c);
+	});
+</script>
+
+<div bind:this={container}></div>

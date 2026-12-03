@@ -783,11 +783,14 @@ function main() {
 	for (const s of skipped) console.log('  ' + s);
 	if (args.check) {
 		let d = '';
-		try {
-			execFileSync('diff', ['-r', outDir, args.out], { stdio: 'pipe' });
-		} catch (e) {
-			d = e.stdout.toString();
-		}
+		if (!fs.existsSync(args.out)) d = `${args.out} does not exist`;
+		else
+			try {
+				execFileSync('diff', ['-r', outDir, args.out], { stdio: 'pipe' });
+			} catch (e) {
+				// diff exits with 1 for differences and 2 for trouble
+				d = e.stdout.toString() + e.stderr.toString() || `diff failed with status ${e.status}`;
+			}
 		fs.rmSync(outDir, { recursive: true, force: true });
 		if (d) {
 			console.log(d.slice(0, 4000));

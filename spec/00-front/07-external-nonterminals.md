@@ -165,8 +165,8 @@ ExternalSnippetParameters(S, i)
 
 ```algorithm
 ExternalLexicalDeclaration(S, i)
-1. If the text at i is "var", "interface" or "enum", followed by a position at which \b of an ECMAScript regular expression matches, fail (an early error of the declaration tag applies).
-2. If the text at i is not "let", "const" or "type", each followed by such a position, fail.
+1. If the text at i is "var", "interface" or "enum", followed by a code point that is not an *IdentifierPart* or by the end of S, fail (an early error of the declaration tag applies, [[ref:decl.invalid-type]]).
+2. If the text at i is not "let", "const" or "type", each followed by a code point that is not an *IdentifierPart* or by the end of S, fail.
 3. Parse an ECMAScript StatementListItem at i with the ECMAScript parser. If this fails at position |S| (the parser reaches the end of the source text), fail with the syntax error code `unexpected_eof`. Otherwise, if this fails, fail with the syntax error code `js_parse_error`.
 4. If the statement is not a lexical or variable declaration whose kind is let or const (for example an expression statement such as `type = 1`, or a TypeScript type alias), fail.
 5. Match up to the end of the statement, including a ";" if present. Automatic semicolon insertion applies before "}".
@@ -175,6 +175,8 @@ ExternalLexicalDeclaration(S, i)
 - [[req:notation.external.lexical-declaration.match]] `{let x = 1}`, `{const y = 2}`, a declaration with several declarators, and a declaration terminated by `;` or by a line terminator before `}` MUST be accepted as declaration tags.
 - [[req:notation.external.lexical-declaration.eof]] A declaration that is incomplete at the end of the source text MUST be rejected with `unexpected_eof`: `{let x = ` as the whole source text.
 - [[req:notation.external.lexical-declaration.error]] A declaration that the ECMAScript parser rejects before the end of the source text MUST be rejected with `js_parse_error`: `{let x = )}`.
+
+> NOTE: Steps 1 and 2 look for a whole word, as [[ref:decl.invalid-type]] does. The reference implementation uses `\b` of an ECMAScript regular expression instead, which also ends the word before `$`, a non-ASCII letter or another code point that is an *IdentifierPart* but not `[A-Za-z0-9_]` ([[ref:sec-annex-f-decl-keyword]]).
 
 > NOTE: `{let x = 1` at the end of the source text is a complete declaration (by automatic semicolon insertion); the declaration tag then lacks its `}`, which is `expected_token`.
 

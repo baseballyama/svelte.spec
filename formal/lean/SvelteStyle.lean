@@ -21,11 +21,23 @@ import SvelteStyle.ScopeProofs
 import SvelteStyle.PruneProofs
 import SvelteStyle.Examples
 import SvelteStyle.Axioms
+import SvelteStyle.FullFix
+import SvelteStyle.FullAnalysis
+import SvelteStyle.FullErrors
+import SvelteStyle.FullSheet
+import SvelteStyle.FullRuntime
+import SvelteStyle.FullPrune
+import SvelteStyle.FullCommand
+import SvelteStyle.FullExamples
+import SvelteStyle.AxiomsFull
+import SvelteStyle.FullSiblings
+import SvelteStyle.FullLiterals
 
 namespace SvelteStyle
 
 /-- The subcommands of `svelte-model` that this library provides (sec-annex-d-core-executable):
-    `css` (sec-css-selector-analysis, sec-scoped-styles). -/
-def commands : List SvelteCore.Command := [cssCommand]
+    `css` (sec-css-selector-analysis, sec-scoped-styles) and `css-full` (sec-style-early-errors-list,
+    sec-prunestylesheet). -/
+def commands : List SvelteCore.Command := [cssCommand, cssFullCommand]
 
 end SvelteStyle

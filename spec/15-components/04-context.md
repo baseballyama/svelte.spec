@@ -32,9 +32,9 @@ title: Context
 GetContextMap(name)
 1. Let ctx be CurrentComponentContext() ([[ref:sec-currentcomponentcontext]]).
 2. If ctx is null, throw a runtime error with code `lifecycle_outside_component`.
-3. If ctx.[[Contexts]] is empty, then
+3. If ctx.[[Contexts]] is ~unset~, then
    a. Let p be ctx.[[Parent]].
-   b. While p is not null and p.[[Contexts]] is empty, set p to p.[[Parent]].
+   b. While p is not null and p.[[Contexts]] is ~unset~, set p to p.[[Parent]].
    c. Set ctx.[[Contexts]] to a new Map. If p is not null, add to it every entry of p.[[Contexts]], in order.
 4. Return ctx.[[Contexts]].
 ```

@@ -42,7 +42,7 @@ ValidateEffectCreation(rune)
 
 > NOTE: A teardown function called during a flush (because its effect re-runs or is destroyed by a block) has a current effect, so creating an effect there throws `effect_in_teardown`. A teardown function called outside a flush, for example when an effect root is destroyed from an event handler or when a component is destroyed by `unmount`, may run with no current effect and no active reaction; creating an effect there throws `effect_orphan` (step 1 of `ValidateEffectCreation` is checked first).
 
-> NOTE: Component initialization runs with the component's branch effect as the current effect, so effects created while a component is being initialized (including in functions and class constructors called during initialization) are children of that component. `$effect.root` ([[ref:sec-effect-root]]) creates effects outside this structure.
+> NOTE: Component initialization runs with the effect that contains the component element (a block, branch or root effect, [[ref:sec-instantiatecomponent]]) as the current effect, so effects created while a component is being initialized (including in functions and class constructors called during initialization) are children of that component. `$effect.root` ([[ref:sec-effect-root]]) creates effects outside this structure.
 
 ### CreateUserEffect ( fn ) {#sec-createusereffect}
 
@@ -50,14 +50,14 @@ ValidateEffectCreation(rune)
 CreateUserEffect(fn)
 1. Perform ? ValidateEffectCreation("$effect").
 2. Let ctx be CurrentComponentContext().
-3. If the active reaction is null, the current effect is the branch effect of a component instance, ctx is not null, and the initialization of ctx has not finished, then
+3. If the active reaction is null, ctx is not null, the initialization of ctx has not finished, and the current effect is the effect that was current when InstantiateComponent was called for ctx ([[ref:sec-instantiatecomponent]]; the block, branch or root effect that contains the component element, or the root effect of `mount`), then
    a. Append fn to the deferred effects of ctx.
    b. Return unused.
 4. Perform CreateEffect(user, fn) ([[ref:sec-createeffect]]). The new effect is a child of the current effect; step 4 of CreateEffect adds it to the user effects collected by the flush in progress, or schedules it.
 5. Return unused.
 ```
 
-When the initialization of a component instance finishes (after its instance script and its template have been evaluated, see `InstantiateComponent`), `CreateEffect(user, f)` is performed for each function `f` of its deferred effects, in order, as children of the component's branch effect. They are therefore placed after every effect created by the component's template, including the effects of its child components.
+When the initialization of a component instance finishes (after its instance script and its template have been evaluated, see `InstantiateComponent`), `CreateEffect(user, f)` is performed for each function `f` of its deferred effects, in order, as children of the effect that was current when InstantiateComponent was called. They are therefore placed after every effect created by the component's template, including the effects of its child components.
 
 ### CreatePreEffect ( fn ) {#sec-createpreeffect}
 

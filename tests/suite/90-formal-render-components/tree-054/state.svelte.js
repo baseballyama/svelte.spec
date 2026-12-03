@@ -1,0 +1,1 @@
+export const st = $state({"show":true,"s1":0,"s2":0,"s3":null,"s4":0,"s0":0,"s5":0});

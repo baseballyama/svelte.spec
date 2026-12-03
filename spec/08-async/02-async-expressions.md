@@ -35,7 +35,8 @@ CreateAsyncExpression(fn)
    b. Let result be ? Call(fn), tracking dependencies as specified in
       [[ref:sec-async-dependency-tracking]].
    c. Let promise be ! PromiseResolve(%Promise%, result).
-   d. Let run be a new run of signal in batch. Any earlier run of signal in batch becomes obsolete.
+   d. Let run be a new run of signal in batch. Any earlier run of signal in batch becomes obsolete,
+      and is removed from the pending work of batch and of its boundary as in step 3.
       The evaluation also replaces runs of signal in other batches as specified in
       [[ref:async.abort.rerun]]; a replaced run that requested an abort signal becomes obsolete
       ([[ref:async.abort.discard-outcome]]).
@@ -79,10 +80,12 @@ SettleRun(signal, run, outcome)
 4. Else, record outcome as the value of signal in the batch of run. If it is equal to the
    current value of signal (by the equality of deriveds, see [[ref:sec-derived]]),
    reactions that depend only on signal are not marked dirty.
-5. If the batch of run has no pending work left, perform CommitBatch(batch)
+5. If the batch of run is open and has no blocking pending work left, perform CommitBatch(batch)
    ([[ref:sec-async-batches]]). The batch of run is the batch that run belongs to when it
    settles, which is the batch into which the batch that started it was merged, if any
-   ([[ref:sec-mergebatch]]).
+   ([[ref:sec-mergebatch]]). If the batch of run was committed while a boundary that shows its
+   pending snippet waited for run, the outcome recorded in steps 3 and 4 is the current value of
+   signal, which that boundary's content shows once it is inserted ([[ref:sec-createboundarycontent]]).
 6. Return unused.
 ```
 

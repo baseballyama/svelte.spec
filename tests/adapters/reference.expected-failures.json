@@ -232,6 +232,22 @@
 		"reason": "state.array.length-coercion: a.length = -1 or a.length = NaN on a state proxy does not throw a RangeError; the proxy stores the value as the length and removes every element, an array state that no ordinary array can be in (the server, with a plain array, throws). BUG: Same cause as array-length-string: the set trap of proxy.js (since sveltejs/svelte#12916, commit 0812b1010) uses the raw value without ToUint32/ToNumber. proxy.js on main (0dfc773fb) is unchanged. Upstream: no issue found. See sec-annex-f-array-length."
 	},
 	{
+		"test": "04-state/array-truncate-own-keys [client]",
+		"reason": "state.proxy.ownkeys: Assigning a smaller length to an array state proxy removes elements, but an effect that read the keys with Reflect.ownKeys (which reads only the version of the proxy) is not re-run and keeps the removed keys. BUG: the set trap removes the indices (sveltejs/svelte#13026, commit eebe42789) without incrementing the version, while the deleteProperty trap increments it, so delete and pop() notify the same reader. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-array-truncate-keys."
+	},
+	{
+		"test": "04-state/array-truncate-own-keys [hydrate]",
+		"reason": "state.proxy.ownkeys: Assigning a smaller length to an array state proxy removes elements, but an effect that read the keys with Reflect.ownKeys (which reads only the version of the proxy) is not re-run and keeps the removed keys. BUG: the set trap removes the indices (sveltejs/svelte#13026, commit eebe42789) without incrementing the version, while the deleteProperty trap increments it, so delete and pop() notify the same reader. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-array-truncate-keys."
+	},
+	{
+		"test": "04-state/array-non-index-key-length [client]",
+		"reason": "state.array.length: Assigning a String key that is not an array index but whose Number is an integer ('01', ' 1 ', '1e1', '') to an array state proxy extends its length (to 11 for '1e1'); an ordinary array, and the array on the server, keep the length 0. BUG: the set trap converts every String key with Number(prop) (sveltejs/svelte#12916, commit 0812b1010) although its comment says it handles direct mutations of the array, that is, index writes; ECMAScript extends the length only for array indices. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-array-index-key."
+	},
+	{
+		"test": "04-state/array-non-index-key-length [hydrate]",
+		"reason": "state.array.length: Assigning a String key that is not an array index but whose Number is an integer ('01', ' 1 ', '1e1', '') to an array state proxy extends its length (to 11 for '1e1'); an ordinary array, and the array on the server, keep the length 0. BUG: the set trap converts every String key with Number(prop) (sveltejs/svelte#12916, commit 0812b1010) although its comment says it handles direct mutations of the array, that is, index writes; ECMAScript extends the length only for array indices. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-array-index-key."
+	},
+	{
 		"test": "04-state/array-length-string",
 		"reason": "state.array.length-coercion: a.length = '0' on a state proxy makes a.length the string '0' and leaves stale indices. BUG: A state proxy is documented to behave like the array it wraps; sveltejs/svelte#12916 corrected another effect of assigning length. The weakest of the confirmed entries, because only explicit non-number assignments are affected. Upstream: no issue found. See sec-annex-f-array-length."
 	},
@@ -868,6 +884,10 @@
 		"reason": "css.analysis.attribute: Attribute selectors whose value has quotes at its ends are removed as unused, so the elements are not styled (runtime twin of analysis-attribute-quote-in-value). BUG: The value is unquoted twice, and unquote() strips a leading double quote without a matching end. sveltejs/svelte#19505 changes only the printer. Upstream: no issue found. See sec-annex-f-css-attr-quote."
 	},
 	{
+		"test": "17-styling/syntax-eof-comment-empty",
+		"reason": "css.syntax.expected-token-eof: The end of the source right after the /* of a comment is rejected with unexpected_eof instead of expected_token. BUG: read_comment calls read_until('*/'), which reports unexpected_eof at the end of the source before eat('*/', true) can report expected_token. Upstream: no issue found. See sec-annex-f-css-comment-eof."
+	},
+	{
 		"test": "17-styling/analysis-attribute-spread-after",
 		"reason": "css.analysis.spread: In <p id=\"y\" title=\"a\" {...props}>, #x and p[title=\"b\"] are reported as unused and removed although the spread sets id=\"x\" and title=\"b\". BUG: attribute_matches returns at the first attribute with the name before it reaches a later spread; Svelte 4 returned true for any spread first, and the loop replaced that at the start of Svelte 5 (commit fe8a9ce31). Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-spread-after."
 	},
@@ -892,6 +912,42 @@
 		"reason": "css.analysis.attribute-values-falsy: <p title={0 && 'x'}> renders title=\"0\", but p[title=\"0\"] is reported as unused and removed (likewise false). BUG: The && case of sveltejs/svelte#14714 (commit 015210a1a) keeps the falsy non-nullish values of the left operand, as its comment says, but literals are converted to strings first, so only \"\" is falsy. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-gather-falsy."
 	},
 	{
+		"test": "90-formal-style-full/corrections-013 [compile]",
+		"reason": "Generated test (Annex D.8). css.analysis.attribute-values-falsy: <p title={0 && 'x'}> renders title=\"0\", but p[title=\"0\"] is reported as unused and removed (likewise false and 0n). BUG: The && case of sveltejs/svelte#14714 (commit 015210a1a) keeps the falsy non-nullish values of the left operand, as its comment says, but literals are converted to strings first, so only \"\" is falsy. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-gather-falsy."
+	},
+	{
+		"test": "90-formal-style-full/corrections-013 [client]",
+		"reason": "Generated test (Annex D.8). css.analysis.attribute-values-falsy: <p title={0 && 'x'}> renders title=\"0\", but p[title=\"0\"] is reported as unused and removed (likewise false and 0n). BUG: The && case of sveltejs/svelte#14714 (commit 015210a1a) keeps the falsy non-nullish values of the left operand, as its comment says, but literals are converted to strings first, so only \"\" is falsy. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-gather-falsy. At level language, where the warnings are not compared, the runtime check of the scoping fails for the same reason."
+	},
+	{
+		"test": "90-formal-style-full/corrections-013 [hydrate]",
+		"reason": "Generated test (Annex D.8). css.analysis.attribute-values-falsy: <p title={0 && 'x'}> renders title=\"0\", but p[title=\"0\"] is reported as unused and removed (likewise false and 0n). BUG: The && case of sveltejs/svelte#14714 (commit 015210a1a) keeps the falsy non-nullish values of the left operand, as its comment says, but literals are converted to strings first, so only \"\" is falsy. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-gather-falsy. At level language, where the warnings are not compared, the runtime check of the scoping fails for the same reason."
+	},
+	{
+		"test": "90-formal-style-full/corrections-014 [compile]",
+		"reason": "Generated test (Annex D.8). css.analysis.attribute-values-falsy: <p title={0 && 'x'}> renders title=\"0\", but p[title=\"0\"] is reported as unused and removed (likewise false and 0n). BUG: The && case of sveltejs/svelte#14714 (commit 015210a1a) keeps the falsy non-nullish values of the left operand, as its comment says, but literals are converted to strings first, so only \"\" is falsy. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-gather-falsy."
+	},
+	{
+		"test": "90-formal-style-full/corrections-014 [client]",
+		"reason": "Generated test (Annex D.8). css.analysis.attribute-values-falsy: <p title={0 && 'x'}> renders title=\"0\", but p[title=\"0\"] is reported as unused and removed (likewise false and 0n). BUG: The && case of sveltejs/svelte#14714 (commit 015210a1a) keeps the falsy non-nullish values of the left operand, as its comment says, but literals are converted to strings first, so only \"\" is falsy. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-gather-falsy. At level language, where the warnings are not compared, the runtime check of the scoping fails for the same reason."
+	},
+	{
+		"test": "90-formal-style-full/corrections-014 [hydrate]",
+		"reason": "Generated test (Annex D.8). css.analysis.attribute-values-falsy: <p title={0 && 'x'}> renders title=\"0\", but p[title=\"0\"] is reported as unused and removed (likewise false and 0n). BUG: The && case of sveltejs/svelte#14714 (commit 015210a1a) keeps the falsy non-nullish values of the left operand, as its comment says, but literals are converted to strings first, so only \"\" is falsy. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-gather-falsy. At level language, where the warnings are not compared, the runtime check of the scoping fails for the same reason."
+	},
+	{
+		"test": "90-formal-style-full/corrections-015 [compile]",
+		"reason": "Generated test (Annex D.8). css.analysis.attribute-values-falsy: <p title={0 && 'x'}> renders title=\"0\", but p[title=\"0\"] is reported as unused and removed (likewise false and 0n). BUG: The && case of sveltejs/svelte#14714 (commit 015210a1a) keeps the falsy non-nullish values of the left operand, as its comment says, but literals are converted to strings first, so only \"\" is falsy. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-gather-falsy."
+	},
+	{
+		"test": "90-formal-style-full/corrections-015 [client]",
+		"reason": "Generated test (Annex D.8). css.analysis.attribute-values-falsy: <p title={0 && 'x'}> renders title=\"0\", but p[title=\"0\"] is reported as unused and removed (likewise false and 0n). BUG: The && case of sveltejs/svelte#14714 (commit 015210a1a) keeps the falsy non-nullish values of the left operand, as its comment says, but literals are converted to strings first, so only \"\" is falsy. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-gather-falsy. At level language, where the warnings are not compared, the runtime check of the scoping fails for the same reason."
+	},
+	{
+		"test": "90-formal-style-full/corrections-015 [hydrate]",
+		"reason": "Generated test (Annex D.8). css.analysis.attribute-values-falsy: <p title={0 && 'x'}> renders title=\"0\", but p[title=\"0\"] is reported as unused and removed (likewise false and 0n). BUG: The && case of sveltejs/svelte#14714 (commit 015210a1a) keeps the falsy non-nullish values of the left operand, as its comment says, but literals are converted to strings first, so only \"\" is falsy. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-gather-falsy. At level language, where the warnings are not compared, the runtime check of the scoping fails for the same reason."
+	},
+	{
 		"test": "17-styling/analysis-sibling-component-in-block",
 		"reason": "css.analysis.sibling: i + p for {#if show}<Child><i>i</i></Child>{/if}<p>p</p>, and b + span for <Child><Child><b>b</b></Child></Child><span>s</span>, are reported as unused and removed. BUG: sveltejs/svelte#15630 (commit e035e2838) made components possible siblings and scans their children, but loop_child, which scans the fragments of blocks and components, skips components. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-sibling-nested."
 	},
@@ -902,6 +958,54 @@
 	{
 		"test": "17-styling/analysis-sibling-component-in-block-runtime [hydrate]",
 		"reason": "css.analysis.sibling: i + p for {#if show}<Child><i>i</i></Child>{/if}<p>p</p>, and b + span for <Child><Child><b>b</b></Child></Child><span>s</span>, are reported as unused and removed. BUG: sveltejs/svelte#15630 (commit e035e2838) made components possible siblings and scans their children, but loop_child, which scans the fragments of blocks and components, skips components. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-sibling-nested."
+	},
+	{
+		"test": "90-formal-style-full/corrections-000 [compile]",
+		"reason": "Generated test (Annex D.8). css.analysis.sibling: i + p for {#if show}<Child><i>i</i></Child>{/if}<p>p</p>, and b + span for <Child><Child><b>b</b></Child></Child><span>s</span>, are reported as unused and removed. BUG: sveltejs/svelte#15630 (commit e035e2838) made components possible siblings and scans their children, but loop_child, which scans the fragments of blocks and components, skips components. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-sibling-nested."
+	},
+	{
+		"test": "90-formal-style-full/corrections-000 [client]",
+		"reason": "Generated test (Annex D.8). css.analysis.sibling: i + p for {#if show}<Child><i>i</i></Child>{/if}<p>p</p>, and b + span for <Child><Child><b>b</b></Child></Child><span>s</span>, are reported as unused and removed. BUG: sveltejs/svelte#15630 (commit e035e2838) made components possible siblings and scans their children, but loop_child, which scans the fragments of blocks and components, skips components. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-sibling-nested. At level language, where the warnings are not compared, the runtime check of the scoping fails for the same reason."
+	},
+	{
+		"test": "90-formal-style-full/corrections-000 [hydrate]",
+		"reason": "Generated test (Annex D.8). css.analysis.sibling: i + p for {#if show}<Child><i>i</i></Child>{/if}<p>p</p>, and b + span for <Child><Child><b>b</b></Child></Child><span>s</span>, are reported as unused and removed. BUG: sveltejs/svelte#15630 (commit e035e2838) made components possible siblings and scans their children, but loop_child, which scans the fragments of blocks and components, skips components. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-sibling-nested. At level language, where the warnings are not compared, the runtime check of the scoping fails for the same reason."
+	},
+	{
+		"test": "90-formal-style-full/corrections-001 [compile]",
+		"reason": "Generated test (Annex D.8). css.analysis.sibling: i + p for {#if show}<Child><i>i</i></Child>{/if}<p>p</p>, and b + span for <Child><Child><b>b</b></Child></Child><span>s</span>, are reported as unused and removed. BUG: sveltejs/svelte#15630 (commit e035e2838) made components possible siblings and scans their children, but loop_child, which scans the fragments of blocks and components, skips components. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-sibling-nested."
+	},
+	{
+		"test": "90-formal-style-full/corrections-001 [client]",
+		"reason": "Generated test (Annex D.8). css.analysis.sibling: i + p for {#if show}<Child><i>i</i></Child>{/if}<p>p</p>, and b + span for <Child><Child><b>b</b></Child></Child><span>s</span>, are reported as unused and removed. BUG: sveltejs/svelte#15630 (commit e035e2838) made components possible siblings and scans their children, but loop_child, which scans the fragments of blocks and components, skips components. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-sibling-nested. At level language, where the warnings are not compared, the runtime check of the scoping fails for the same reason."
+	},
+	{
+		"test": "90-formal-style-full/corrections-001 [hydrate]",
+		"reason": "Generated test (Annex D.8). css.analysis.sibling: i + p for {#if show}<Child><i>i</i></Child>{/if}<p>p</p>, and b + span for <Child><Child><b>b</b></Child></Child><span>s</span>, are reported as unused and removed. BUG: sveltejs/svelte#15630 (commit e035e2838) made components possible siblings and scans their children, but loop_child, which scans the fragments of blocks and components, skips components. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-sibling-nested. At level language, where the warnings are not compared, the runtime check of the scoping fails for the same reason."
+	},
+	{
+		"test": "90-formal-style-full/corrections-002 [compile]",
+		"reason": "Generated test (Annex D.8). css.analysis.sibling: i + p for {#if show}<Child><i>i</i></Child>{/if}<p>p</p>, and b + span for <Child><Child><b>b</b></Child></Child><span>s</span>, are reported as unused and removed. BUG: sveltejs/svelte#15630 (commit e035e2838) made components possible siblings and scans their children, but loop_child, which scans the fragments of blocks and components, skips components. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-sibling-nested."
+	},
+	{
+		"test": "90-formal-style-full/corrections-002 [client]",
+		"reason": "Generated test (Annex D.8). css.analysis.sibling: i + p for {#if show}<Child><i>i</i></Child>{/if}<p>p</p>, and b + span for <Child><Child><b>b</b></Child></Child><span>s</span>, are reported as unused and removed. BUG: sveltejs/svelte#15630 (commit e035e2838) made components possible siblings and scans their children, but loop_child, which scans the fragments of blocks and components, skips components. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-sibling-nested. At level language, where the warnings are not compared, the runtime check of the scoping fails for the same reason."
+	},
+	{
+		"test": "90-formal-style-full/corrections-002 [hydrate]",
+		"reason": "Generated test (Annex D.8). css.analysis.sibling: i + p for {#if show}<Child><i>i</i></Child>{/if}<p>p</p>, and b + span for <Child><Child><b>b</b></Child></Child><span>s</span>, are reported as unused and removed. BUG: sveltejs/svelte#15630 (commit e035e2838) made components possible siblings and scans their children, but loop_child, which scans the fragments of blocks and components, skips components. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-sibling-nested. At level language, where the warnings are not compared, the runtime check of the scoping fails for the same reason."
+	},
+	{
+		"test": "90-formal-style-full/corrections-003 [compile]",
+		"reason": "Generated test (Annex D.8). css.analysis.sibling: i + p for {#if show}<Child><i>i</i></Child>{/if}<p>p</p>, and b + span for <Child><Child><b>b</b></Child></Child><span>s</span>, are reported as unused and removed. BUG: sveltejs/svelte#15630 (commit e035e2838) made components possible siblings and scans their children, but loop_child, which scans the fragments of blocks and components, skips components. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-sibling-nested."
+	},
+	{
+		"test": "90-formal-style-full/corrections-003 [client]",
+		"reason": "Generated test (Annex D.8). css.analysis.sibling: i + p for {#if show}<Child><i>i</i></Child>{/if}<p>p</p>, and b + span for <Child><Child><b>b</b></Child></Child><span>s</span>, are reported as unused and removed. BUG: sveltejs/svelte#15630 (commit e035e2838) made components possible siblings and scans their children, but loop_child, which scans the fragments of blocks and components, skips components. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-sibling-nested. At level language, where the warnings are not compared, the runtime check of the scoping fails for the same reason."
+	},
+	{
+		"test": "90-formal-style-full/corrections-003 [hydrate]",
+		"reason": "Generated test (Annex D.8). css.analysis.sibling: i + p for {#if show}<Child><i>i</i></Child>{/if}<p>p</p>, and b + span for <Child><Child><b>b</b></Child></Child><span>s</span>, are reported as unused and removed. BUG: sveltejs/svelte#15630 (commit e035e2838) made components possible siblings and scans their children, but loop_child, which scans the fragments of blocks and components, skips components. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-sibling-nested. At level language, where the warnings are not compared, the runtime check of the scoping fails for the same reason."
 	},
 	{
 		"test": "17-styling/analysis-sibling-svelte-component",
@@ -918,6 +1022,22 @@
 	{
 		"test": "17-styling/global-block-list-mixed-order",
 		"reason": "css.global-block.list-mixed: .y, .x :global { ... } is accepted and .x :global, .y { ... } is rejected. BUG: A regression of 5.27.0 (sveltejs/svelte#15762): before, both orders were rejected, and the documentation of the error describes lists without regard to order. Upstream: no issue found. See sec-annex-f-css-global-order."
+	},
+	{
+		"test": "90-formal-style-full/errors-073",
+		"reason": "Generated test (Annex D.8). css.global-block.list-mixed: .y, .x :global { ... } is accepted (likewise p, .x :global, p, :global .x and .y, :global .x, where the bare :global is in the last selector) and .x :global, .y { ... } is rejected. BUG: A regression of 5.27.0 (sveltejs/svelte#15762): before, both orders were rejected, and the documentation of the error describes lists without regard to order. Upstream: no issue found. See sec-annex-f-css-global-order."
+	},
+	{
+		"test": "90-formal-style-full/errors-075",
+		"reason": "Generated test (Annex D.8). css.global-block.list-mixed: .y, .x :global { ... } is accepted (likewise p, .x :global, p, :global .x and .y, :global .x, where the bare :global is in the last selector) and .x :global, .y { ... } is rejected. BUG: A regression of 5.27.0 (sveltejs/svelte#15762): before, both orders were rejected, and the documentation of the error describes lists without regard to order. Upstream: no issue found. See sec-annex-f-css-global-order."
+	},
+	{
+		"test": "90-formal-style-full/errors-077",
+		"reason": "Generated test (Annex D.8). css.global-block.list-mixed: .y, .x :global { ... } is accepted (likewise p, .x :global, p, :global .x and .y, :global .x, where the bare :global is in the last selector) and .x :global, .y { ... } is rejected. BUG: A regression of 5.27.0 (sveltejs/svelte#15762): before, both orders were rejected, and the documentation of the error describes lists without regard to order. Upstream: no issue found. See sec-annex-f-css-global-order."
+	},
+	{
+		"test": "90-formal-style-full/errors-079",
+		"reason": "Generated test (Annex D.8). css.global-block.list-mixed: .y, .x :global { ... } is accepted (likewise p, .x :global, p, :global .x and .y, :global .x, where the bare :global is in the last selector) and .x :global, .y { ... } is rejected. BUG: A regression of 5.27.0 (sveltejs/svelte#15762): before, both orders were rejected, and the documentation of the error describes lists without regard to order. Upstream: no issue found. See sec-annex-f-css-global-order."
 	},
 	{
 		"test": "17-styling/keyframes-reference-space-before-colon [client]",
@@ -988,6 +1108,10 @@
 		"reason": "ce.event.remove-before-creation, ce.event.remove, ce.event.registration-per-type: A listener removed before the instance exists is still called, and a function registered for two types loses or keeps the wrong registration when removed for one. BUG: sveltejs/svelte#13556 (Svelte 4 branch only, commit 82861641) fixed the first case; the per-type loss dates from sveltejs/svelte#8457. The DOM contract of removeEventListener is per type. Upstream: no issue found. See sec-annex-f-ce-remove."
 	},
 	{
+		"test": "19-custom-elements/data-spread-camel-case-setter [client]",
+		"reason": "ce.data.spread: On a custom element, the name of a spread property is lowercased before the setters are looked up, so {...{ camelBar: 'y' }} does not call the setter camelBar and sets the attribute camelbar, while camelBar=\"z\" written as an attribute calls it. BUG: set_attributes lowercases every name in the HTML namespace (normalize_attribute) without excepting custom elements, although the server keeps the case of spread names on custom elements. Unchanged on main (b3d8f3e68). Upstream: sveltejs/svelte#16590 (open). See sec-annex-f-ce-spread-case."
+	},
+	{
 		"test": "19-custom-elements/parent-flush-each-after-host-accessor",
 		"reason": "batch.flushsync.applies, batch.flushsync.nested, ce.compile.accessor-sync: When a template effect sets a prop of a hosted custom element, the generated accessor flushes inside the traversal; the write of a later each block then creates a batch that the end of the traversal drops, so after click() and flushSync() the each block still shows the old value until a later microtask flush. BUG: Same mechanism as flushsync-in-traversal-write-not-dropped, traced by instrumenting #process_step of batch.js; the nested flush comes from the compiled accessor, not from user code, and the reference sample runtime-legacy/flush-sync-each-block (sveltejs/svelte#18040, whose commit leaves the root cause open) expects the update. Fails on main (0dfc773fb) too. Upstream: sveltejs/svelte#18546 (closed without a fix) describes the mechanism. See sec-annex-f-inv-dropped-batch."
 	},
@@ -1002,6 +1126,10 @@
 	{
 		"test": "20-stdlib-reactivity/tostore-restart",
 		"reason": "lib.store.tostore.initial: A restart compares with the value from the call of toStore instead of the current one, so a new subscriber can get a stale value. BUG: The comparison was added by sveltejs/svelte#14015 (issue sveltejs/svelte#14010) to synchronize the latest value, and covers only the first start. Upstream: sveltejs/svelte#19459 (open). See sec-annex-f-tostore."
+	},
+	{
+		"test": "20-stdlib-reactivity/url-href-empty-query [client]",
+		"reason": "lib.reactivity.url.composite: A reaction that read url.href is not re-run when url.search = '?' (or url.hash = '#') changes href without changing a component. BUG: the href getter of SvelteURL depends only on the eight component sources, which do not determine href (an empty query or fragment is not shown by search and hash); its JSDoc says readers of href are re-evaluated when the URL changes. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-url-href."
 	},
 	{
 		"test": "21-stdlib-motion/legacy-tweened-duration-zero-all",

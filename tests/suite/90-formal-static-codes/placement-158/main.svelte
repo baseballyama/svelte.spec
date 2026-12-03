@@ -1,0 +1,1 @@
+<table><colgroup></colgroup></table>

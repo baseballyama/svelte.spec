@@ -301,7 +301,7 @@ Gather(e, isClass, nested)
 7. Return unknown.
 ```
 
-The result is unknown as soon as any part is unknown. PossibleAttributeValues(a) combines the possible values of the chunks of the value of a (a text chunk has its text as its only possible value):
+A union is unknown as soon as one of its operands is unknown; step 3.a is the only place where an unknown result of a part (the left operand of `&&`) gives a known set. A falsy value of step 3.a is a primitive value; an object with an [[IsHTMLDDA]] internal slot (`document.all`), which is also falsy, is not a value of a literal and does not occur. PossibleAttributeValues(a) combines the possible values of the chunks of the value of a (a text chunk has its text as its only possible value):
 
 ```algorithm
 PossibleAttributeValues(a)

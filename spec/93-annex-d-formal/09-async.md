@@ -151,6 +151,8 @@ Against svelte 5.59.2, the 69 tests pass. 1,000 further random programs (seeds 9
 
 ## Simplifications {#sec-annex-d-async-simplifications}
 
+These are the simplifications of the base model. The extended model ([[ref:sec-annex-d-async-full]]) lifts several of them (async deriveds, script steps, boundaries with `pending` snippets, nested templates, chained `await`s, `getAbortSignal()` with the immediate merge, server rendering and hydration) and lists its own in [[ref:sec-annex-d-async-full-simplifications]].
+
 - **One boundary.** All content is in the root boundary: `svelte:boundary`, `pending` snippets, deferred effects and the count of `$effect.pending()` per boundary ([[ref:sec-async-pending]]) are not modelled, and neither are error boundaries and rejections ([[ref:async.error.boundary]]); every promise fulfills.
 - **Flat template.** The template is a list of expression tags. Blocks, new content created by a batch ([[ref:async.batch.new-content]]), untaken branches ([[ref:async.expr.untaken-branch]]), `{#await}` with a suspending expression ([[ref:async.expr.await-block]]), attributes and components are not modelled.
 - **Scripts.** Top-level `await` in the instance script, script steps and async deriveds declared in scripts ([[ref:sec-async-script]], [[ref:sec-async-derived]]) are not modelled. `$state.eager`, `settled()` (only its event in the log) and the `await_waterfall` and `await_reactivity_loss` warnings are not modelled.
@@ -162,3 +164,194 @@ Against svelte 5.59.2, the 69 tests pass. 1,000 further random programs (seeds 9
 - **`fork()`.** Its errors (`fork_timing`, `experimental_async_required`, `fork_discarded`), a throwing `fn`, the promise of `commit()` and committing a fork twice are not modelled. A `commit()` or `discard()` of a fork that is not pending is ignored.
 - **Server and hydration.** Asynchronous server rendering and hydration ([[ref:sec-async-server]]) are not modelled.
 - **Executable.** Values are integers and expressions are those of the executable's small language; the theorems do not use this instance.
+
+## The extended model {#sec-annex-d-async-full}
+
+The files `SvelteAsync/Full*.lean` add a second machine, in the namespace `SvelteAsync.Full`, for the parts of chapter 08 that the base model leaves out: async deriveds ([[ref:sec-async-derived]]), top-level `await` and script steps at run time ([[ref:sec-runscriptsteps]]), the pending states of boundaries with several nested boundaries and a nested template ([[ref:sec-async-pending]], [[ref:sec-createboundarycontent]]), chained `await`s, `getAbortSignal()` with the immediate merge of step 3 of [[ref:sec-commitbatch]], and asynchronous server rendering and hydration of async content ([[ref:sec-async-server]], [[ref:sec-async-hydration]]). The base model and its theorems are unchanged. Forks are not part of the extended machine (they stay in the base model).
+
+### Files {#sec-annex-d-async-full-files}
+
+| File | Content |
+|---|---|
+| `SvelteAsync/FullBasic.lean` | keys (`Key`: signals and async signals), requests that read async signals (`KProg`), the template (`Tok`), programs (`App`, `App.WF`), units, runs, batches, the state, views, the real world (`K`), the rendering (`renderT`, `dom`) ([[ref:sec-annex-d-async-full-model]]) |
+| `SvelteAsync/FullMachine.lean` | validation of batches and of held runs (`revalJ`, `revalB`, `revalH`, `revalAll`), commit, merge, the immediate merge (`findConflict`), revealing units (`revealB`), the settlement loop (`advance`, `settle`), inputs (`step`), mounting (`init`), reachable states (`Reach`) ([[ref:sec-annex-d-async-full-operations]]) |
+| `SvelteAsync/FullLemmas.lean` | lemmas on requests, consistency and what validation establishes (`okJ`, `revalJ_spec`) |
+| `SvelteAsync/FullInvariants.lean` | the invariants (`Base`, `Valid`, `ValidH`, `NoReady`, `Inv`) and their preservation (`reach_inv`) ([[ref:sec-annex-d-async-full-invariants]]) |
+| `SvelteAsync/FullTheorems.lean` | the theorems on the client ([[ref:sec-annex-d-async-full-theorems]]) |
+| `SvelteAsync/FullSSR.lean` | server rendering (`SSt`, `SReach`, `ssrAwait`), hydration (`HReach`) and their theorems ([[ref:sec-annex-d-async-full-ssr]]) |
+| `SvelteAsync/FullExamples.lean` | `#guard` checks on small programs ([[ref:sec-annex-d-async-full-examples]]) |
+| `SvelteAsync/FullExe.lean` | the subcommand `async-full` ([[ref:sec-annex-d-async-full-executable]]) |
+| `SvelteAsync/AxiomsFull.lean` | the axiom audit: a `#guard_msgs` for each of the 218 theorems of the `Full*` files (152 stated theorems and the 66 fields of the structures of propositions, such as `App.WF` and `Base`) |
+| `tools/gen-lean-async-full-tests.js` | the test generator ([[ref:sec-annex-d-async-full-tests]]) |
+| `tools/lean-async-full-run.lean` | a front end for `async-full` used by the generator when `svelte-model` is not built |
+| `tests/suite/90-formal-async-full/` | the generated tests |
+
+### The model {#sec-annex-d-async-full-model}
+
+**Programs.** A program (`App V`) has the sources and deriveds of a reactivity graph, async expressions `0 .. nA - 1`, boundaries `0 .. nB - 1` (boundary `0` is the root) and a template, a list of tokens: expression tags, await expressions, element starts and ends, and boundary starts and ends, so that boundaries and elements nest. An async expression is either an `{await ...}` of the template or an async derived (`$derived(await ...)`) or top-level `await` of the instance script; its request is a program `KProg V` that reads signals and the values of earlier async expressions (`asy k`), which is how async deriveds and chains of `await`s are modelled. Each async expression has the boundary that contains it (`nb`), the nearest *unit* that encloses it (`pb`: the root or a boundary with a `pending` snippet, [[ref:async.pending.nearest]]), its *gates* (the earlier script steps it waits for on its first evaluation, [[ref:sec-runscriptsteps]]) and whether it calls `getAbortSignal()` (`sig`). `App.WF` requires that an expression read only earlier async expressions of enclosing units, that its gates be earlier and in enclosing units, that units form a tree, and that the template be consistent with the program (`App.TmplOK`): each `{await ...}` `j` is placed inside its unit `pb j` and its nearest boundary `nb j`, an expression tag reads only async deriveds whose unit encloses its position, and a boundary with a `pending` snippet is placed inside the unit `rpar B`. Async deriveds and top-level awaits of the script have no position in the template; their `pb` and `nb` are parameters, constrained only by the reads and gates above. As in the base model, JavaScript enters only as parameters: the value type, the deriveds, the requests and the outcomes, which are inputs.
+
+**State.** The real world (`K`) is the committed writes, the values of the deriveds computed from them, and the committed value of every async expression whose unit shows its content. A unit shows its content (`rev`) once its own work has settled and the unit that encloses it shows its content; the content of a unit that does not show it yet is evaluated by *held runs*, in the real world, which belong to no batch ([[ref:sec-createboundarycontent]], steps 1 to 5: in the reference implementation, work inside a pending boundary does not hold up a batch). Batches have their runs for the expressions of units that show their content. A run is *blocked* (`blk`) while an async value it reads, or a gate, has no value in its view: it starts once that value is there ([[ref:async.derived.independent]], [[ref:async.script.sequential]]). The DOM (`dom`) is `none` until the root unit shows its content, then the template rendered with the real world, each unit that does not show its content being replaced by its `pending` snippet. `renderO` renders the template with a partial oracle instead (a text without a value is `none`), and `PK` is the real world as a partial oracle; they are used to state that the DOM has no missing value.
+
+### Operations {#sec-annex-d-async-full-operations}
+
+- **Validation** (`revalJ`, `revalB`). As in the base model, for every expression of a unit that shows its content, a batch keeps its run while the values it read are those of its view and starts a new one otherwise, and starts a run of an expression without one only if the committed value read a value that the batch's own view changes. Async values are read from the batch's own runs, which is how a change propagates along a chain of `await`s. A blocked run whose expression does not depend on a change of the batch is dropped; in particular, when an async derived settles to its committed value, its reader is not run again ([[ref:async.derived.equal]]). A new run of an expression that calls `getAbortSignal()` aborts the signal of the evaluation it replaces ([[ref:async.abort.rerun]]).
+- **Held runs** (`revalH`). For each expression of a unit that does not show its content, a held run is kept while the values it read are those of the real world; otherwise it is replaced.
+- **Immediate merge** (`findConflict`). When a batch has a started run of an expression that calls `getAbortSignal()` while an earlier batch included in its view also has one, the later batch is merged into the earlier one at once ([[ref:sec-commitbatch]], step 3, [[ref:sec-mergebatch]]): the later run replaces the earlier one, whose outcome is discarded ([[ref:async.abort.discard-outcome]]).
+- **Commit and merge** are those of the base model ([[ref:sec-commitbatch]], steps 4 to 9).
+- **Reveal** (`revealB`). A unit whose enclosing unit shows its content and whose held runs have all settled shows its content: the outcomes of its held runs become committed values ([[ref:sec-createboundarycontent]], step 5). Units are revealed top-down.
+- **Settlement** (`settle`): after every input, validation, then immediate merges, commits and merges, and reveals, one at a time, until none applies. The loop terminates: each step decreases the number of open batches plus the number of units that do not show their content.
+- **Inputs** (`step`): an update (a new batch) and the settlement of the promise of a run (ignored when the run is not a started pending run, [[ref:sec-settlerun]], step 2). Mounting (`init`) starts the held runs of every unit.
+- **`$effect.pending()`** (`pendingIn A st B`): the number of started pending runs, of batches and held, of the async expressions whose boundary is `B` ([[ref:async.effect-pending.count]]).
+
+### Invariants {#sec-annex-d-async-full-invariants}
+
+`reach_inv` proves that every reachable state satisfies `Inv`: `Base` (batch ids are fresh and distinct, runs belong to units that show their content, the runs of a batch are one per expression, every run and committed value recorded what its request read, every committed value of a unit that shows its content is consistent with the real world, units that show their content enclose each other, and every abort event is that of an expression with `sig`), `Valid` (every run of a batch is valid in its view), `ValidH` (every held run is valid in the real world), and `NoReady` (no batch is without pending or blocked work, and no unit is ready to show its content).
+
+### Theorems {#sec-annex-d-async-full-theorems}
+
+Every theorem holds for every value type `V` with decidable equality and a default value, every program with `A.WF`, and every list of inputs, including every order in which promises settle and every outcome. The main theorems, verbatim:
+
+```lean
+theorem full_no_torn_reads {A : App V} (hA : A.WF) {st : St V} (h : Reach A st) :
+    (dom A st = none ↔ 0 ∉ st.rev) ∧
+    ∀ j < A.nA, A.pb j ∈ st.rev → ∃ c, st.shown j = some c ∧ (∀ q ∈ c.deps, K A st q.1 = q.2) ∧
+      (A.req j).run (fun k => some (K A st k)) = some (c.deps, c.req) ∧ c.req = (A.req j).eval (K A st)
+
+theorem full_dom_coherent {A : App V} (hA : A.WF) {st : St V} (h : Reach A st) {d : List (DTok V)}
+    (hd : dom A st = some d) :
+    d = renderO A.snip (PK A st) (fun B => decide (B ∈ st.rev)) A.tmpl 0 ∧ DTok.val none ∉ d
+
+theorem full_root_waits {A : App V} (hA : A.WF) {st : St V} (h : Reach A st) (hd : dom A st ≠ none) :
+    ∀ j < A.nA, A.pb j = 0 → (st.shown j).isSome = true
+
+theorem full_step_wait (A : App V) (st : St V) (e : Event V) :
+    (∃ ext, (step A st e).log = st.log ++ ext ∧ ((∀ ids, Ev.commit ids ∉ ext) → (∀ B, Ev.reveal B ∉ ext) →
+      (step A st e).done = st.done ∧ (step A st e).shown = st.shown ∧ (step A st e).rev = st.rev ∧
+      dom A (step A st e) = dom A st)) ∧
+    ∀ B ∈ st.rev, B ∈ (step A st e).rev
+
+theorem full_unit_waits {A : App V} (hA : A.WF) {st : St V} (h : Reach A st) {B : Nat} (hB : B < A.nB)
+    (hu : A.unit B = true) (hr : B ∉ st.rev) (hp : B = 0 ∨ A.rpar B ∈ st.rev) :
+    ∃ j < A.nA, A.pb j = B ∧ ∃ r, ownRun st.held j = some r ∧ r.out = none
+
+theorem full_unit_shows {A : App V} (hA : A.WF) {st : St V} (h : Reach A st) {B : Nat} (hB : B < A.nB)
+    (hu : A.unit B = true) (hp : B = 0 ∨ A.rpar B ∈ st.rev)
+    (hown : ∀ j < A.nA, A.pb j = B → ∃ r, ownRun st.held j = some r ∧ r.out.isSome = true) : B ∈ st.rev
+
+theorem full_only_if_pending {A : App V} (hA : A.WF) {st : St V} (h : Reach A st) :
+    ∀ B, B < A.nB → A.unit B = true → (∀ U, AncU A U B → ∀ j < A.nA, A.pb j ≠ U) → B ∈ st.rev
+
+theorem full_blocked_waits {A : App V} (hA : A.WF) {st : St V} (h : Reach A st) :
+    ∀ b ∈ st.bs, ∀ r ∈ b.runs, r.blk = true →
+      ∃ k < r.rid.expr, (A.req r.rid.expr).waitsOn (bO A st (view A st b) b) = some (.asy k) ∧
+        ∃ r', ownRun b.runs k = some r' ∧ r'.out = none
+
+theorem full_held_blocked_waits {A : App V} (hA : A.WF) {st : St V} (h : Reach A st) :
+    ∀ r ∈ st.held, r.blk = true →
+      ∃ k < r.rid.expr, (k ∈ A.gate r.rid.expr ∨
+          (A.req r.rid.expr).waitsOn (hO A st st.held) = some (.asy k)) ∧
+        A.pb k ∉ st.rev ∧ ∃ r', ownRun st.held k = some r' ∧ r'.out = none
+
+theorem full_pending_or_committed {A : App V} (hA : A.WF) {st : St V} (h : Reach A st) :
+    ∀ b ∈ st.bs, ∃ r ∈ b.runs, r.out = none
+
+theorem full_no_conflict {A : App V} (hA : A.WF) {st : St V} (h : Reach A st) :
+    ∀ b ∈ st.bs, ∀ a ∈ st.bs, earlier b a = true → ∀ j < A.nA, A.sig j = true →
+      ¬(startedIn a.runs j = true ∧ startedIn b.runs j = true)
+
+theorem full_abort_sig {A : App V} (hA : A.WF) {st : St V} (h : Reach A st) :
+    ∀ r, Ev.abort r ∈ st.log → A.sig r.expr = true
+
+theorem full_obsolete_ignored {A : App V} (hA : A.WF) {st : St V} (h : Reach A st) (r : Rid) (v : V)
+    (hp : pendingRid st r = false) : step A st (.resolve r v) = st
+
+theorem full_effect_pending_zero {A : App V} (hA : A.WF) {st : St V} (h : Reach A st)
+    (hz : ∀ B, pendingIn A st B = 0) :
+    st.bs = [] ∧ (∀ B < A.nB, A.unit B = true → B ∈ st.rev) ∧ st.held = [] ∧
+      ∀ j < A.nA, (st.shown j).isSome = true
+```
+
+- `full_no_torn_reads`: the DOM is absent exactly while the root unit does not show its content, and every async expression and async derived of a unit that shows its content has a committed value whose request read the real world, including values computed from other async values ([[ref:async.derived.value]], [[ref:async.derived.rerun]]).
+- `full_dom_coherent`: the DOM itself is the template evaluated in that one state, the real world, and has no text without a value: every expression tag and every `{await ...}` shown, in the root content and in every boundary that shows its content, has its value there. With `full_no_torn_reads`, values shown in the root content and in every boundary that shows its content are those of one state ([[ref:async.batch.atomic]], [[ref:async.batch.wait]]). It relies on `App.TmplOK`; for templates that break it (an `{await ...}` outside its unit, a tag that reads an async derived of a unit that does not show its content), the DOM could show a missing or default value. That `dom` depends only on the committed state is a definition; what the theorems add is that the committed state is consistent and complete wherever it is shown.
+- `full_root_waits` ([[ref:async.initial.root-waits]]); `full_unit_waits`, `full_unit_shows` and `full_only_if_pending` ([[ref:async.pending.initial]], [[ref:async.pending.nearest]], [[ref:async.pending.only-if-pending]]); `full_step_wait`: an input that logs no commit and no reveal changes nothing that is shown, and a unit that shows its content keeps showing it ([[ref:async.pending.not-for-updates]]).
+- `full_blocked_waits` and `full_held_blocked_waits`: a run is blocked only if its request, evaluated in its view (in the real world for held runs), stops at the async signal of an earlier `k` (`KProg.waitsOn`), or, on its first evaluation, an earlier script step `k` has not settled; and `k` has a pending or blocked run. An evaluation therefore never waits for an async expression that it neither reads nor follows in the script, so expressions that do not read each other are started at once ([[ref:async.derived.independent]], [[ref:async.expr.concurrent]], [[ref:async.script.sequential]]).
+- `full_pending_or_committed` ([[ref:async.batch.commit]]); `full_no_conflict`: the immediate merge of step 3 of [[ref:sec-commitbatch]]; `full_obsolete_ignored` ([[ref:async.abort.discard-outcome]], [[ref:sec-settlerun]], step 2). `full_abort_sig` holds by construction (the machine logs an abort only for an expression with `sig`); it is a sanity check of the model, not a proof of [[ref:async.abort.rerun]].
+- `full_effect_pending_zero`: when `$effect.pending()` is `0` in every boundary, no batch is open, every unit shows its content and every async expression has a value; so the machine never waits forever on blocked work alone. The hypothesis sums over all boundaries, so the theorem does not depend on `nb`; the count of blocked evaluations differs from the specification (see [[ref:sec-annex-d-async-full-simplifications]], [[ref:async.effect-pending.count]]).
+
+### Server rendering and hydration {#sec-annex-d-async-full-ssr}
+
+Server rendering (`SReach`) starts every async expression outside the boundaries with a `pending` snippet as soon as its gates and the async values it reads have settled, and settles them in any order; `ssrAwait` is its output, with every boundary with a `pending` snippet rendered as its snippet. Hydration (`HReach`) runs the client machine from the server output with the outcomes of the server.
+
+```lean
+theorem full_ssr_values {A : App V} (hA : A.WF) {out : Nat → V → V} {s : SSt V} (h : SReach A out s)
+    (j : Nat) (v : V) (hv : s.val j = some v) : v = sval A out j
+
+theorem full_ssr_script {A : App V} (hA : A.WF) {out : Nat → V → V} {s : SSt V} (h : SReach A out s)
+    (j : Nat) (q : V) (hq : s.req j = some q) : ∀ g ∈ A.gate j, (s.val g).isSome = true
+
+theorem full_ssr_concurrent {A : App V} (hA : A.WF) {out : Nat → V → V} {s : SSt V} (h : SReach A out s) :
+    (∀ j < A.nA, A.pb j = 0 → s.req j = none → ∃ k < j,
+      (k ∈ A.gate j ∨ (A.req j).waitsOn (sO A s) = some (.asy k)) ∧ A.pb k = 0 ∧ s.val k = none) ∧
+    (∀ j, A.pb j ≠ 0 → s.req j = none ∧ s.val j = none)
+
+theorem full_ssr_progress {A : App V} (hA : A.WF) {out : Nat → V → V} {s : SSt V} (h : SReach A out s)
+    (hset : ∀ j q, s.req j = some q → (s.val j).isSome = true) :
+    ∀ j < A.nA, A.pb j = 0 → (s.val j).isSome = true
+
+theorem full_ssr_order {A : App V} (hA : A.WF) {out : Nat → V → V} {s : SSt V} (h : SReach A out s)
+    (hset : ∀ j q, s.req j = some q → (s.val j).isSome = true) :
+    renderT A.snip (KS A out) s.val (fun B => B == 0) A.tmpl 0 = ssrAwait A out
+
+theorem full_hydrate {A : App V} (hA : A.WF) {out : Nat → V → V} {st : St V} (h : HReach A out st)
+    (hz : ∀ B, pendingIn A st B = 0) :
+    (∀ j < A.nA, (st.shown j).map (·.val) = some (sval A out j)) ∧
+    dom A st = some (renderT A.snip (KS A out) (fun j => if j < A.nA then some (sval A out j) else none)
+      (fun B => decide (B < A.nB)) A.tmpl 0)
+
+theorem full_hydrate_resolved {A : App V} (hA : A.WF) {out : Nat → V → V} {st : St V} (h : HReach A out st)
+    (hz : ∀ B, pendingIn A st B = 0) (hns : ∀ B, A.snip B = false) : dom A st = some (ssrAwait A out)
+```
+
+They prove that every order of settlement gives the same server values and the same output ([[ref:async.ssr.order]], [[ref:async.ssr.await-render]]), that script steps run in order ([[ref:async.ssr.script]]), that an expression that has not started waits only for an earlier script step or an async value that it reads, and nothing inside a boundary with a `pending` snippet is started ([[ref:async.ssr.concurrent]], [[ref:async.ssr.pending]]). For hydration they prove only the final state: once the client's runs have settled with the server's outcomes, the DOM is the template rendered with the server values, the content of the boundaries replacing their snippets, and without such boundaries it is the server output. They do not model hydration itself: in `HReach` the DOM is `none` until the root unit shows its content, whereas the reference implementation keeps showing the server output; the reuse of the server's nodes and the absence of a mismatch ([[ref:async.hydrate.resolved]]) and hydrating the `pending` snippet before the content ([[ref:async.hydrate.pending]]) are checked only by the generated tests (the root `<p>` element is kept).
+
+### Not proved {#sec-annex-d-async-full-not-proved}
+
+- **Lost updates and progress.** No theorem of the extended model states that no update is lost once every promise has settled (`no_lost_updates` of the base model); `full_effect_pending_zero` gives the final state only when `$effect.pending()` is `0`.
+- **Order of steps in the log.** The gates are proved to hold back evaluations; no theorem states the order of script steps in the log.
+- **Abort signals.** `full_no_conflict` states the immediate merge; `full_abort_sig` holds by construction. No theorem states which evaluation each abort event belongs to, that the replaced evaluation is the one aborted, or that the outcome of an aborted run is ignored ([[ref:async.abort.rerun]], [[ref:async.abort.discard-outcome]]); these are checked only by `#guard` and by the test `scenario-abort-merge`. An evaluation can be aborted twice in the log (aborting is idempotent).
+- **Hydration.** Only the final DOM is proved (see [[ref:sec-annex-d-async-full-ssr]]).
+- **`async.derived.equal`.** It is checked by `#guard` and by the test `scenario-derived-equal`, not stated by a theorem.
+
+### Examples {#sec-annex-d-async-full-examples}
+
+`FullExamples.lean` checks with `#guard`: a chain of an async derived and an await expression that reads it, with a boundary whose content cannot show before the root content; updates along the chain; nested boundaries showing their content outward-in, `$effect.pending()` per boundary, and no `pending` snippet for updates; an update while a boundary still shows its snippet (the root content is updated without waiting for the boundary); script steps that start one after the other and later run at once; `getAbortSignal()` with the immediate merge, and the same program without it, where the batches are committed in turn; an async derived that settles to its value; and the server output of two programs.
+
+### The executable {#sec-annex-d-async-full-executable}
+
+`svelte-model async-full` reads an object (or an array of objects) with `sources`, `deriveds` (expressions as in [[ref:sec-annex-d-async-executable]], plus `{"asy": k}`), `asyncs` (`{"expr": e, "sig": bool, "gate": [k, ...], "boundary": B}`), `boundaries` (`{"parent": P, "pending": bool}`, boundary `0` being the root), `template` (a tree of `{"tag": e}`, `{"await": j}`, `{"el": name, "children": [...]}` and `{"boundary": B, "children": [...]}`) and `inputs` (`{"update": [[i, v], ...]}`, `{"resolve": [j, request, v]}`, `{"pick": k}`). It writes, after mounting and after each input, the DOM as tokens, the started pending runs, `$effect.pending()` per boundary, the units that show their content, and the numbers of abort and commit events; and the output of server rendering (`server`) and the DOM after hydration once everything has settled (`hydrated`), with `1000 * (j + 1) + request` as the outcome of every operation.
+
+### Generated tests {#sec-annex-d-async-full-tests}
+
+`node tools/gen-lean-async-full-tests.js` writes into `tests/suite/90-formal-async-full/` (`experimental.async`) 6 scenarios (`scenario-*`, the programs of `FullExamples.lean`, which assert the DOM after every input) and 40 random programs (`gen-01-*`): two or three sources, up to two deriveds, up to two async deriveds in the script, one to three boundaries, nested, most with a `pending` snippet, one to three await expressions, some of whose functions call `getAbortSignal()`, every value in its own `<b>` element, and random updates and settlements. Each program gives a client test that checks: the DOM after mounting is the model's; after every input the DOM is coherent (every value shown, in the root content and in the boundaries that show their content, is the one computed from the source values shown, and the other boundaries show their snippet); a boundary that showed its content never shows its snippet again; and, once the implementation's promises have all settled, the DOM is the model's final DOM. Each program also gives a test (`-ssr`, modes `server` and `hydrate`) whose promises settle by themselves: the server output is the model's, the hydrated root content is kept, and after hydration the DOM is the model's. The scenarios also check the evaluations (`scenario-script-steps`, `scenario-derived-equal`; only the evaluations that the model makes are compared, in order, since the reference implementation also evaluates blocked expressions with the current value) and the aborted signals (`scenario-abort-merge`). The server tests cite only requirements that their output shows ([[ref:async.ssr.await-render]], [[ref:async.ssr.pending]], [[ref:async.hydrate.resolved]], [[ref:async.hydrate.pending]]); the order of script steps and the concurrency of server rendering are not observable in it. `scenario-update-while-boundary-pending` cites only [[ref:async.pending.nearest]]: step 1 of [[ref:sec-addpendingwork]] and step 4 of [[ref:sec-commitbatch]], as written, would make the batch wait for the runs inside the boundary, which neither the reference implementation nor the model does.
+
+Against svelte 5.59.2, the 92 tests pass. Among 750 further random programs (seeds 2 to 5 and 7, 150 each), all server and hydration tests pass and 13 client tests fail on a torn read; they are defects of the reference implementation (reported with this model; minimal examples are listed below). With `--exact`, which also asserts the model's DOM after every input, 5 of the 40 programs of seed 1 and 23 of 156 programs of seed 8 fail, all only on that assertion (no torn read, snippet or final-state assertion fails): the reference implementation commits a batch or shows content at a different input than the model. The 5 of seed 1 were analyzed. In `gen-01-012`, `gen-01-024` and `gen-01-027` an update happens before the root content is shown: the reference implementation, as the specification, shows the root content only once the whole batch of that update has settled, including its runs inside boundaries with a `pending` snippet, whereas the model commits the update at once and shows the root content when the root unit's own runs settle (the root as a unit, below). In `gen-01-005`, when earlier batches are committed, the reference implementation evaluates again, in the view of a later batch, an expression whose dependencies changed but that does not depend on the later batch's writes, and waits for it ([[ref:async.batch.rebase]] read literally); the model, as the validation of [[ref:sec-async-batch-view]], evaluates again only the expressions that depend on a change of the batch. In `gen-01-011` the reference implementation does not evaluate again, in a later batch, an expression whose dependencies in an earlier batch's view do not include the source that the later batch writes (its shared dependency graph, [[ref:sec-annex-e-async]]). Of the 23 of seed 8, 4 are again the root as a unit; in `gen-08-141` the reference implementation evaluates an expression that reads a pending async derived with its current value, and that evaluation replaces the run of an earlier batch that requested an abort signal, so the two batches are merged at once (step 3 of [[ref:sec-commitbatch]]), where the model's blocked run replaces nothing (blocked runs, below); in `gen-08-120` the reference implementation counts the outcome of a run as a write of its batch for overlaps ([[ref:sec-annex-e-async]]). The other 17 were not analyzed one by one; 16 of them have conditional expressions, whose dependencies differ between views.
+
+The torn reads have three causes, each reproduced by a minimal component (with promises that the test settles):
+
+- `d = $derived(s0 ? s0 : s1)` and `<p>{s0} {s1} {await q(d)}</p>`: after `s0 = 10` (pending) and then `s1 = 11`, the reference shows `0 11 q(0)` at once, although `d` is `11` for the shown sources. The second batch does not overlap the first, so its view does not contain `s0 = 10`, and it must run `q(11)` ([[ref:async.batch.view]], [[ref:async.batch.wait]]); the reference evaluates `d` once, in the first batch's view, where it does not read `s1`.
+- A boundary with a `pending` snippet around `{await q('b', s, getAbortSignal())}`, next to `<p>{s} {await q('a', s)}</p>`: after `a0` settles and `s = 1`, settling `b0` then `b1` shows `b1` in the boundary while the paragraph still shows `0` (the batch of `s = 1` waits for `a1`), against [[ref:async.batch.wait]].
+- The same template with `getAbortSignal()` in the paragraph's expression instead: after `s = 1` commits (the boundary still pending, `b1` pending) and `s = 2`, settling `b0` then `b2` shows `b0` in the boundary next to `1`, although `b1` has not settled ([[ref:async.pending.initial]], [[ref:async.batch.wait]]).
+
+### Simplifications {#sec-annex-d-async-full-simplifications}
+
+- **Content that does not show yet.** The content of a unit that shows its `pending` snippet is evaluated by held runs in the real world, which no batch waits for (they are not blocking pending work, [[ref:sec-async-terms]]; an earlier version of [[ref:sec-addpendingwork]] and step 4 of [[ref:sec-commitbatch]] made a batch wait for them, which this model and the test `scenario-update-while-boundary-pending` showed to differ from the reference implementation) and no update replaces with a run of a batch: an update re-runs a held run only once it is committed. The reference implementation also evaluates that content in the views of pending batches (a run there can replace and abort the run of the content); the model does not: a held run is replaced, and its signal aborted, only when a committed change makes it obsolete, so the content never shows a value computed in a view that is not committed.
+- **Blocked runs.** An evaluation that reads an async value that is pending in its batch waits for it (`blk`); the specification and the reference implementation evaluate it with the current value and again once the value settles ([[ref:sec-createasyncexpression]]). The committed values are the same, but the evaluations, the calls of the functions of async expressions, the abort events of the extra evaluations, `$effect.pending()` (the extra evaluation is a pending run that [[ref:async.effect-pending.count]] counts; `pendingIn` does not count blocked runs) and the input at which batches are committed differ: the extra evaluation can replace a run of an earlier batch that requested an abort signal, so that the batches are merged at once (step 3 of [[ref:sec-commitbatch]]) where the model commits them in turn (`gen-08-141` with `--exact`).
+- **The root as a unit.** The root unit is a unit like the boundaries with a `pending` snippet: until it shows its content, its expressions have held runs, so an update before the root content is inserted is committed at once and re-runs them. The specification and the reference implementation make such an update a batch whose pending work includes the runs inside boundaries with a `pending` snippet that are not created yet, and show the root content only once it has settled; the model can therefore show the root content, with those boundaries' snippets, earlier (3 of the 5 `--exact` differences of seed 1).
+- **Replaced runs.** A run that its batch replaces by a new evaluation is removed from the batch's pending work at once, as in the reference implementation (after `s0 = 1` with `q(s0 + s1)` pending, an independent `s1 = 10` committed, and the new run `q(11)` settled, both show `1 10` while `q(1)` is still pending), and as step 2.d of [[ref:sec-createasyncexpression]] now says. An earlier version of that step left an obsolete run in the pending work until its promise settled; this model found the difference.
+- **Writes after a merge.** A view takes, for each source, the write of the latest batch by creation (`latest` compares batch ids). After a later batch is merged by step 3 of [[ref:sec-commitbatch]] into an earlier one, its writes therefore take precedence, in the view of an intermediate batch that overlaps the earlier one, over the intermediate batch's own writes, as in the reference implementation (the intermediate batch evaluates again with the later value, and the final value is the last one written), and as [[ref:sec-async-batch-view]] and step 1 of [[ref:sec-mergebatch]] now say. An earlier version gave precedence to the batch's own writes, so that MergeBatch of the intermediate batch into the earlier one replaced the later write with the older one; this model found the difference.
+- **Batches.** As in the base model: one batch per update, complete validation after every input, dependencies per view, and the merge of [[ref:sec-commitbatch]], step 5. Forks, `settled()`, `$state.eager` and the warnings are not part of the extended machine.
+- **Errors and destruction.** Every promise fulfills; rejections, error boundaries, destroyed effects ([[ref:async.pending.destroyed-work]], [[ref:async.abort.destroy]]) and blocks that create or destroy content are not modelled. The template has no blocks.
+- **Effects.** `$effect` and deferred effects ([[ref:async.pending.effects-deferred]]) are not modelled; the reveal of a unit is an event of the log.
+- **`getAbortSignal()`** is a flag of the expression; its signal is an event of the log, and its errors are not modelled.
+- **Server.** Server rendering awaits every async expression outside the boundaries with a `pending` snippet; `render()` without `await`, server errors and `$effect.pending()` on the server are not modelled. Hydration assumes that the client's operations settle with the server's outcomes.
+- **Executable.** Values are integers and expressions those of the executable's small language; the theorems do not use this instance. `svelte-model async-full` does not check `App.WF`; the generator produces only well-formed programs (boundaries nest as their parents, and tags read only the async deriveds of the script, which are in the root unit).

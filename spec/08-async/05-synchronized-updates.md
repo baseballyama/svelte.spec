@@ -11,7 +11,7 @@ Every change to state belongs to a batch (`CurrentBatch()`). Batches are ordered
 
 ### The view of a batch {#sec-async-batch-view}
 
-When a batch is flushed, deriveds and effects that depend on its changes are evaluated *in the view of the batch*. The earlier batches that are open, are not forks, and overlap a batch B are *included* in the view of B. In the view of B, a source has the value that B writes to it, if any; otherwise the value written to it by the latest batch included in the view of B that writes it, if any; otherwise its committed value. The writes of the other open batches (later batches, earlier batches that do not overlap B, and forks other than B) are not visible in the view of B. Evaluating an async expression in the view of B starts a run that is pending work of B ([[ref:sec-addpendingwork]]).
+When a batch is flushed, deriveds and effects that depend on its changes are evaluated *in the view of the batch*. The earlier batches that are open, are not forks, and overlap a batch B are *included* in the view of B. In the view of B, a source has the value of the latest of the writes to it by B and by the batches included in the view of B, if any; otherwise its committed value. Writes are ordered by the creation of the batch that made them, so that B's own write comes after those of the batches included in its view; a write that MergeBatch moved into another batch keeps the place of the batch that made it. The writes of the other open batches (later batches, earlier batches that do not overlap B, and forks other than B) are not visible in the view of B. Evaluating an async expression in the view of B starts a run that is pending work of B ([[ref:sec-addpendingwork]]).
 
 A batch is *validated* in its view by evaluating again, in that view, every derived and effect that depends on a change of the batch and whose last evaluation used by the batch read a value that differs in the view. The view of an open batch changes when another batch is committed or merged; the batch is then validated again before it is committed or merged itself, so that the values committed with its changes are computed in its current view.
 
@@ -34,8 +34,8 @@ CommitBatch(batch)
    b. For each batch r of replaced, from the latest to the earliest, perform
       MergeBatch(current, r) and set current to r.
    c. Perform CommitBatch(current) and return unused.
-4. If batch has pending work, return unused. CommitBatch is performed again by SettleRun when
-   its last pending run settles.
+4. If batch has blocking pending work ([[ref:sec-async-terms]]), return unused. CommitBatch is
+   performed again by SettleRun when its last blocking pending run settles.
 5. If an earlier open batch that is not a fork overlaps batch, then
    a. Let earlier be the latest such batch.
    b. Perform MergeBatch(batch, earlier).
@@ -60,7 +60,9 @@ MergeBatch makes the changes and the work of a batch part of an earlier batch, w
 
 ```algorithm
 MergeBatch(later, earlier)
-1. For each source that later writes, set the write of earlier to the value that later writes.
+1. For each source that later writes, set the write of earlier to the later of the two writes,
+   in the order of [[ref:sec-async-batch-view]] (the write of earlier stays when earlier had
+   received it from a batch created after later).
 2. For each async expression that has a run in later, make that run the run of the expression
    in earlier. The run of the expression that earlier had before, if any, becomes obsolete: it
    is removed from the pending work of earlier, its outcome is discarded when it settles, and
@@ -72,7 +74,7 @@ MergeBatch(later, earlier)
 5. Return unused.
 ```
 
-- [[req:async.batch.wait]] While a batch has pending work, none of its changes MUST be visible in the DOM: content that depends on the changed state, including synchronous expressions such as `{a}` next to `{await add(a, b)}`, MUST keep showing the values from before the batch.
+- [[req:async.batch.wait]] While a batch has blocking pending work, none of its changes MUST be visible in the DOM: content that depends on the changed state, including synchronous expressions such as `{a}` next to `{await add(a, b)}`, MUST keep showing the values from before the batch.
 - [[req:async.batch.commit]] When the last pending run of a batch settles, the batch MUST be committed, unless it is merged into an earlier batch ([[ref:async.batch.merge]]), and the DOM MUST then show the changed state and the values of the runs.
 - [[req:async.batch.atomic]] All DOM changes of a batch MUST be applied together: if one change affects several async expressions, none of the affected content is updated until all of them have settled.
 - [[req:async.batch.new-content]] When a batch creates new content (for example a branch of an `{#if}` block or an item of an `{#each}` block) whose instantiation starts async expressions ([[ref:sec-async-template-instantiation]]), those runs MUST be pending work of the batch: the content that the new content replaces stays in the DOM, no `pending` snippet is shown for it ([[ref:async.pending.not-for-updates]]), and the new content appears together with the other changes of the batch when the batch is committed.

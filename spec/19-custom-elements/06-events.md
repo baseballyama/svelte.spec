@@ -26,7 +26,8 @@ addEventListener(type, listener, options), called on host
 ```algorithm
 removeEventListener(type, listener, options), called on host
 1. Perform ? HTMLElement.prototype.removeEventListener.call(host, type, listener, options).
-2. If host.[[Instance]] is not empty and host has a component event registration whose type is type and whose listener is listener, unregister its callback from host.[[Instance]] and remove the registration.
+2. Remove listener from the list host.[[PendingListeners]][type], if it is there.
+3. If host.[[Instance]] is not empty and host has a component event registration whose type is type and whose listener is listener, unregister its callback from host.[[Instance]] and remove the registration.
 ```
 
 ### AddComponentEventListener ( host, type, listener ) {#sec-addcomponenteventlistener}
