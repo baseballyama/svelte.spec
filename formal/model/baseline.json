@@ -29,16 +29,16 @@
 			"reason": "As 154, besides two confirmed defects that the invariant check found (sec-annex-f-inv-teardown-write, sec-annex-f-inv-destroyed-run-teardown)."
 		},
 		"1197": {
-			"attribution": "teardown-of-destroyed-run+merge",
-			"reason": "Equal if batches are not merged. The model runs an effect twice in one commit, the reference once, in the shrunk program; that duplicates as in 773 are the cause is not shown (collecting without duplicates in the model does not make the traces equal). Since the correction of RunEffect step 8, the confirmed defect teardown-of-destroyed-run is needed as well."
+			"attribution": "teardown-of-destroyed-run+teardown-repeated+merge",
+			"reason": "Equal if batches are not merged. The model runs an effect twice in one commit, the reference once, in the shrunk program; that duplicates as in 773 are the cause is not shown (collecting without duplicates in the model does not make the traces equal). Since the correction of RunEffect step 8, the confirmed defect teardown-of-destroyed-run is needed as well, and since step 3 of RunTeardown, teardown-repeated."
 		},
 		"1313": {
 			"attribution": "merge",
 			"reason": "As 154."
 		},
 		"1518": {
-			"attribution": "self-invalidation+kept-run+versions-at-commit+merge | self-invalidation+versions-at-commit+merge+retention",
-			"reason": "Besides a confirmed defect, the reference merges batches and checks a dirty derived against the previous run that a batch keeps of it, which evaluates deriveds in another order. That batches keep previous runs is deliberate (sveltejs/svelte#19030); reactivity.derived.check-order only covers maybe-dirty reactions. Not reviewed; the part that needs the merge was not analyzed. Since the correction of CommitDependencies step 3, the confirmed defect versions-at-commit is needed as well."
+			"attribution": "self-invalidation+kept-run+versions-at-commit+teardown-repeated+merge | self-invalidation+versions-at-commit+teardown-repeated+merge+retention",
+			"reason": "Besides a confirmed defect, the reference merges batches and checks a dirty derived against the previous run that a batch keeps of it, which evaluates deriveds in another order. That batches keep previous runs is deliberate (sveltejs/svelte#19030); reactivity.derived.check-order only covers maybe-dirty reactions. Not reviewed; the part that needs the merge was not analyzed. Since the correction of CommitDependencies step 3, the confirmed defect versions-at-commit is needed as well, and since step 3 of RunTeardown, teardown-repeated."
 		},
 		"1858": {
 			"attribution": "self-invalidation+reentered+merge",

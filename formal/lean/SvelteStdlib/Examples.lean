@@ -22,13 +22,19 @@ def runCmd (f : Json → Except String Json) (s : String) : String :=
     gets its value 1; the callback of `d` is then called with 1 although `a` is already 2. -/
 #guard runCmd Cmd.storeCmd
   "{\"stores\":[{\"writable\":{\"init\":0,\"start\":[],\"stop\":false}},{\"derived\":{\"deps\":[0],\"init\":0,\"fn\":{\"op\":\"sum\",\"k\":0},\"single\":true}}],\"callbacks\":[[{\"when\":1,\"act\":{\"set\":[0,2]}}],[]],\"program\":[{\"subscribe\":[0,0]},{\"subscribe\":[1,1]},{\"set\":[0,1]}]}"
-  = "{\"done\":true,\"log\":[{\"start\":0},{\"call\":[0,0,0]},{\"fn\":[1,[0]]},{\"call\":[1,1,0]},{\"call\":[0,0,1]},{\"fn\":[1,[1]]},{\"call\":[0,0,2]},{\"fn\":[1,[2]]},{\"call\":[1,1,1]},{\"call\":[1,1,2]}]}"
+  = "{\"done\":true,\"log\":[{\"start\":0},{\"call\":[0,0,0]},{\"fn\":[1,[0]]},{\"call\":[1,1,0]},{\"call\":[0,0,1]},{\"fn\":[1,[1]]},{\"call\":[0,0,2]},{\"fn\":[1,[2]]},{\"call\":[1,1,1]},{\"call\":[1,1,2]}],\"safeNeqMatters\":false}"
 
 /-! A writable store is started by its first subscriber and stopped by the last unsubscribe; `get`
     subscribes and unsubscribes. -/
 #guard runCmd Cmd.storeCmd
   "{\"stores\":[{\"writable\":{\"init\":5,\"start\":[6],\"stop\":true}}],\"callbacks\":[[]],\"program\":[{\"subscribe\":[0,0]},{\"subscribe\":[0,0]},{\"unsubscribe\":0},{\"unsubscribe\":1},{\"get\":0}]}"
-  = "{\"done\":true,\"log\":[{\"start\":0},{\"call\":[0,0,6]},{\"call\":[1,0,6]},{\"stop\":0},{\"start\":0},{\"stop\":0},{\"got\":[0,6]}]}"
+  = "{\"done\":true,\"log\":[{\"start\":0},{\"call\":[0,0,6]},{\"call\":[1,0,6]},{\"stop\":0},{\"start\":0},{\"stop\":0},{\"got\":[0,6]}],\"safeNeqMatters\":false}"
+
+/-! A write of the current value does not notify (lib.store.safe-not-equal); the command reports
+    that the log depends on SafeNotEqual. -/
+#guard runCmd Cmd.storeCmd
+  "{\"stores\":[{\"writable\":{\"init\":0,\"start\":[],\"stop\":false}}],\"callbacks\":[[]],\"program\":[{\"subscribe\":[0,0]},{\"set\":[0,0]},{\"set\":[0,1]}]}"
+  = "{\"done\":true,\"log\":[{\"start\":0},{\"call\":[0,0,0]},{\"call\":[0,0,1]}],\"safeNeqMatters\":true}"
 
 /-! A `SvelteMap` reaction that read `get(1)` re-runs when key 1 changes, not when key 2 is added. -/
 #guard runCmd Cmd.mapCmd "{\"init\":[[1,10]],\"reads\":[{\"get\":1}],\"writes\":[{\"set\":[2,20]},{\"set\":[1,11]}]}"

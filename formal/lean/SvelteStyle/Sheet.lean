@@ -69,14 +69,12 @@ def isNestedInGlobalParent (c : Cx) (rc : RCtx) : Bool :=
     | _ => false
   | _ => false
 
-/-- The complex selectors that the reference implementation marks as used in its analysis phase,
-    independently of the template: the arguments of the simple selectors of a global or
-    global-like relative selector, and of the simple selectors after a bare `:global` that starts
-    a global block. PruneStyleSheet (sec-prunestylesheet) does not have this marking, so the
-    specification requires a `css_unused_selector` warning (css.unused.in-is) for `.a` in
-    `:root:is(.a) p`, which the reference does not report. The model adds it when
-    `Env.staticMarks` is true (the default, used by the executable); with false, PruneStyleSheet is
-    as specified. The theorems hold for both (sec-annex-d-style-simplifications). -/
+/-- The complex selectors that step 1 of PruneStyleSheet (sec-prunestylesheet,
+    css.unused.global-arguments) marks as used independently of the template: the arguments of the
+    simple selectors of a global or global-like relative selector, and of the simple selectors
+    after a bare `:global` that starts a global block. The model adds it when `Env.staticMarks` is
+    true (the default, used by the executable), which is PruneStyleSheet as specified; with false,
+    the step is left out. The theorems hold for both (sec-annex-d-style-simplifications). -/
 def staticUsed (env : Env) (c : Cx) : List Nat :=
   c.rels.flatMap fun r =>
     if r.isGlobal || env.globalLike r then usedDeep.usedSels r.sels

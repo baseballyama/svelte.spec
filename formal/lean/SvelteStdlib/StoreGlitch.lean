@@ -43,9 +43,10 @@ theorem storeSet_log (c : Cfg V) (σ : St V) (st : Nat) (v : V) : (storeSet c σ
   · rfl
 
 /-- Step 5.a of DerivedStart (sec-derivedstart): `sync` calls the callback of the derived store,
-    with the values of its dependencies, exactly when no dependency index is pending
-    (lib.store.derived.glitch-free, for the dependencies whose invalidation is recorded in
-    `pending`). -/
+    with the values of its dependencies, exactly when no dependency index is pending. This
+    unfolds the definitions of `sync` and `storeSet`: it checks the transcription of step 5.a,
+    and is not a proof of lib.store.derived.glitch-free (which does not hold as worded,
+    `glitch_counterexample`). -/
 theorem sync_calls_fn (c : Cfg V) (σ : St V) (p : Nat) {deps : List Nat} {init : V} {fn : List V → V}
     (hk : c.kind (σ.per p).store = .derived deps init fn) :
     (sync c σ p).1.log =

@@ -4,4 +4,4 @@
 	}
 </script>
 
-<div in:f=/>
+<div in:f=/></div>

@@ -4,4 +4,4 @@
 	}
 </script>
 
-{#each [] as a (a)}<div animate:f=/>{/each}
+{#each [] as a (a)}<div animate:f=/></div>{/each}

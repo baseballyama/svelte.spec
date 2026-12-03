@@ -246,6 +246,9 @@ Mode conventions used below:
 ### ce.reflect.update
 - (1) reflect-update; (2) normalized value written back: reflect-attribute-normalized; (5) parent template sets the prop: reflect-in-parent-template, reflect-nested-hosts; (4) legacy: attr-camel-case, reflect-boolean-configured-attribute
 
+### ce.reflect.same-value
+- Boolean "false" over true, Number "007" over 7, a second non-numeric String over NaN (SafeEquals): reflect-same-value-not-rewritten
+
 ### ce.reflect.attribute-name
 - (1) reflect-attribute-name; (2) `aria-*` configured name: reflect-boolean-configured-attribute; camelCase name: attr-camel-case
 

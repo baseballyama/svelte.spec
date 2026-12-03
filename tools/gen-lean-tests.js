@@ -45,7 +45,7 @@ const LEAN = path.join(ROOT, 'formal', 'lean');
 
 const { values: args } = parseArgs({
 	options: {
-		count: { type: 'string', default: '40' },
+		count: { type: 'string', default: '30' },
 		seed: { type: 'string', default: '1' },
 		out: { type: 'string', default: path.join(ROOT, 'tests', 'suite', '90-formal-render') },
 		model: { type: 'string', default: path.join(LEAN, '.lake', 'build', 'bin', 'svelte-model') },

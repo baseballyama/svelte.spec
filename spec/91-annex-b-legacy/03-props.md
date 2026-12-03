@@ -57,7 +57,7 @@ The fallback expression is not evaluated when the prop is provided, and it is ev
 
 - [[req:legacy.props.default]] When the parent does not pass a prop (or passes undefined) at initialization, the prop MUST have the value of the initializer of its declaration.
 - [[req:legacy.props.default-lazy]] The initializer of a declared prop MUST be evaluated at most once, during initialization, and only if the prop is undefined at that time.
-- [[req:legacy.props.default-not-restored]] After a prop has had a value other than undefined, it MUST become undefined (not the default value) when the parent passes undefined.
+- [[req:legacy.props.default-not-restored]] After the parent has passed a value other than undefined for a prop (at initialization or later; with `bind:`, this includes the default value written back by step 3.c of CreateLegacyProp), the prop MUST become undefined (not the default value) when the parent passes undefined. While the parent has passed only undefined, the prop keeps its default value (step 4.b).
 
 ### Updates {#sec-legacy-prop-updates}
 
@@ -79,6 +79,8 @@ In a legacy component, the identifiers `$$props` and `$$restProps` (when not sha
 - `$$props` is a view of the props object without the implementation-reserved properties (those that represent slots, event listeners and the `children` content, [[ref:sec-props-conventions]]).
 - `$$restProps` is a view of `$$props` without the properties named by the prop names of the declared props and the exported names of the exports.
 
+- [[req:legacy.props.dollar-props-scope]] In a legacy component, `$$props` and `$$restProps` MUST be bindings of the instance scope ([[ref:sec-scope-tree]]): a reference to them in the instance script or the template that no other binding shadows resolves to that binding ([[ref:sec-resolvebinding]]). In particular, a snippet block that references them is not exportable ([[ref:sec-isexportablesnippet]] step 3.f): `<script module>export { s };</script>` with `{#snippet s()}{$$props.a}{/snippet}` is rejected with `snippet_invalid_export` ([[ref:snippet.export.invalid]]).
+
 Both views are reactive as a whole: reading any property of them in an effect makes the effect depend on every prop. Both views list their own keys in the order in which the props object lists them ([[ref:component.props.order]]), leaving out the excluded keys.
 
 - [[req:legacy.props.dollar-props]] `$$props` MUST contain every prop passed by the parent (declared or not), with its current value; its keys MUST NOT include the props that represent slot content, the `children` content or component event listeners.
@@ -87,7 +89,7 @@ Both views are reactive as a whole: reading any property of them in an effect ma
 Both views can also be written, for compatibility with Svelte 4:
 
 - [[req:legacy.props.dollar-props-write]] Assigning a property *k* of `$$props` or of `$$restProps` (with `=`, a compound assignment operator or an update expression, also from a reactive statement) MUST set a local override of *k* in that view: reading *k* through the view yields the assigned value until the parent passes a new value for *k*, after which it yields the parent's value again. The assignment MUST invalidate every reader of that view (every expression or statement that reads any property of it). The other view is not changed.
-- [[req:legacy.props.rest-props-delete]] `delete $$restProps.k` (or `delete $$props.k`) MUST remove *k* from that view permanently: it is no longer an own key of the view and reading it yields undefined, also after the parent passes new values. Deleting a key that is already absent has no further effect. The deletion invalidates every reader of the view.
+- [[req:legacy.props.rest-props-delete]] `delete $$restProps.k` (or `delete $$props.k`) MUST remove *k* from that view permanently: it is no longer an own key of the view and reading it yields undefined, also after the parent passes new values. Deleting a key that is already absent has no further effect. The deletion invalidates every reader of the view. Assigning the deleted key afterwards ([[ref:legacy.props.dollar-props-write]]) does not restore it: it stays absent from the view and reads as undefined.
 
 ## Accessors {#sec-legacy-accessors}
 

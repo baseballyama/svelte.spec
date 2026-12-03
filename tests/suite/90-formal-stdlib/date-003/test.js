@@ -14,7 +14,7 @@ const input = {"init":1705314600000,"readers":[5,-1,-1,3],"batches":[[["setUTCSe
 const expected = [[-1,0,"Mon, 15 Jan 2024 10:30:00 GMT"],[-1,1,1705314600000],[-1,2,1705314600000],[-1,3,1705314600000],[0,0,"Mon, 15 Jan 2024 00:30:59 GMT"],[0,1,1705278659000],[0,2,1705278659000],[0,3,1705278659000],[2,0,"Invalid Date"],[2,1,null],[2,2,null],[2,3,null],[3,0,"Thu, 15 Jun 2023 23:59:30 GMT"],[3,1,1686873570000],[3,2,1686873570000],[3,3,1686873570000],[4,0,"Thu, 15 Jun 2023 23:30:00 GMT"],[4,1,1686871800000],[4,2,1686871800000],[4,3,1686871800000]];
 
 export default defineTest({
-	spec: ["lib.reactivity.date.getter","lib.reactivity.date.getter-args","lib.reactivity.date.getter-isolated","lib.reactivity.date.invalid","lib.reactivity.date.setter-same"],
+	spec: ["lib.reactivity.date.getter","lib.reactivity.date.getter-args","lib.reactivity.date.invalid","lib.reactivity.date.setter-same","sec-sveltedate-reading","sec-sveltedate-writing"],
 	description: "Effects that read a SvelteDate re-run exactly as the model computes (generated from the Lean model, seed 1/date/3; module test, client only since the server variant is the built-in Date)",
 	kind: 'runtime',
 	modes: ['client'],

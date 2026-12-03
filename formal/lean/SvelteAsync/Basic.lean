@@ -165,13 +165,14 @@ def latest : List (W V) → Nat → Option (W V)
     | none => if w.src = i then some w else none
     | some w' => if w.src = i ∧ w'.bid ≤ w.bid then some w else some w'
 
-/-- The source values given by a list of writes over the initial values. -/
+/-- The source values given by a list of writes over the initial values (sec-async-commit: the
+  values that a batch or the real world reads; sec-annex-d-async-model). -/
 def srcVal (init : Nat → V) (ws : List (W V)) (i : Nat) : V :=
   match latest ws i with
   | some w => w.val
   | none => init i
 
-/-- Whether two batches write a common source. -/
+/-- Whether two batches write a common source (sec-annex-d-async-variants). -/
 def inter (a c : Batch V) : Bool := c.ws.any (fun w => a.ws.any (fun w' => decide (w'.src = w.src)))
 
 section
@@ -189,7 +190,7 @@ def sigma (A : App V) (st : St V) : Nat → V := srcVal A.init st.done
 def earlierInter (b a : Batch V) : Bool := !a.fork && decide (a.id < b.id) && inter a b
 
 /-- The writes of the batches that the view of batch `b` includes besides its own
-  (`earlierInter`). -/
+  (`earlierInter`, sec-annex-d-async-variants). -/
 def folded (st : St V) (b : Batch V) : List (W V) :=
   ((st.bs.filter (earlierInter b)).map (·.ws)).flatten
 
@@ -205,7 +206,16 @@ def renderWith (A : App V) (s : Nat → V) (shown : Nat → Option (Shown V)) : 
     | .sig x => some (ov A s x)
     | .aexp j => (shown j).map (·.val))
 
-/-- What the DOM must show in state `st`: the rendering of the real world. -/
+/-- The own view of batch `b`: its own writes over the committed writes, without the writes of
+  the earlier batches that `view` includes. It decides which async expressions a batch without a
+  run of them re-evaluates: only those whose committed value read a signal that the batch's own
+  writes change, the reactions "that depend on the change" (sec-async-commit,
+  sec-createasyncexpression). The new run is then evaluated in `view`. -/
+def ownView (A : App V) (st : St V) (b : Batch V) : Nat → V :=
+  srcVal A.init (b.ws ++ st.done)
+
+/-- What the DOM must show in state `st`: the rendering of the real world
+  (sec-async-template-instantiation, sec-annex-d-async-model). -/
 def render (A : App V) (st : St V) : List (Option V) := renderWith A (sigma A st) st.shown
 
 end
@@ -220,7 +230,8 @@ def cons (o : Sig → V) (deps : List (Sig × V)) : Bool := deps.all (fun p => d
 
 end
 
-/-- The current run of expression `j` in batch `b`, if any. -/
+/-- The current run of expression `j` in batch `b`, if any (sec-createasyncexpression step 2.d:
+  a batch has at most one current run of an expression). -/
 def ownRun (b : Batch V) (j : Nat) : Option (Run V) := b.runs.find? (fun r => decide (r.rid.expr = j))
 
 /-- A new pending run of expression `j` in batch `b`, evaluated with the oracle `o` (the view of
@@ -235,7 +246,8 @@ def mkRun (A : App V) (o : Sig → V) (b : Batch V) (j : Nat) : Run V :=
   (sec-commitbatch, step 1; sec-fork, step 6). -/
 def ready (b : Batch V) : Bool := !b.fork && b.runs.all (fun r => r.out.isSome)
 
-/-- The number of batches that are not forks. -/
+/-- The number of batches that are not forks (sec-annex-d-async-operations: it bounds the steps of
+  the settlement loop). -/
 def realCount (st : St V) : Nat := (st.bs.filter (fun b => !b.fork)).length
 
 /-- `$effect.pending()` in the root boundary (async.effect-pending.count): the number of pending

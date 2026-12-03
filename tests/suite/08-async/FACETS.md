@@ -202,14 +202,25 @@ For each requirement of `spec/08-async`, the facets that apply and the tests tha
 ### async.batch.effects
 - `batch-effects-after-commit`, `$effect.pre` and `$effect` order: `derived-in-step-module-function-update`
 
+### async.batch.view
+- includes the other writes of an earlier overlapping batch: `batch-view-includes-overlapping`; excludes the writes of an earlier batch that does not overlap: `batch-view-excludes-independent`
+- the view of a chain of batches, and whether recorded run outcomes count as writes: n/a (implementation-defined, Annex E)
+
 ### async.batch.independent
-- `batch-unrelated-update-applies`, `fork-commit-after-work-settled-sync`
+- `batch-unrelated-update-applies`, `fork-commit-after-work-settled-sync`, with a pending run of the same expression in the earlier batch: `batch-independent-same-expression`, `batch-view-excludes-independent`, `abort-signal-rerun-independent-batch`
+
+### async.batch.rebase
+- the earlier batch evaluates the expression again after a later batch commits: `batch-independent-same-expression`, `batch-view-excludes-independent`
+
+### async.batch.merge
+- later batch without async work: `batch-merge-into-earlier` (effects wait too); with async work: `batch-view-includes-overlapping`, `batch-supersede-waits-earlier-work`; committed fork: `fork-commit-merged-into-earlier`
 
 ### async.batch.overlap
-- `batch-resolve-in-order`, `batch-child-sync-updates-wait`, `eager-state-several-updates`
+- `batch-resolve-in-order`, `batch-child-sync-updates-wait`, `eager-state-several-updates`; the exception for runs that requested an abort signal: `abort-signal-rerun-earlier-batch-waits`
 
 ### async.batch.supersede
-- `batch-resolve-out-of-order`, the other writes of the merged batch are kept (CommitBatch step 2): `batch-supersede-merged-writes-kept`, `batch-obsolete-rejection-ignored`, `batch-later-rejection-first`, `batch-never-settling-branch-removed`, `settled-superseded`, `settled-superseded-both-resolve`
+- the merged changes wait for the other work of the earlier batch, not for the replaced run: `batch-supersede-waits-earlier-work`, `batch-view-includes-overlapping`, replaced by an aborting run: `abort-signal-rerun-earlier-batch-waits`
+- `batch-resolve-out-of-order`, the other writes of the earlier batch are kept (MergeBatch): `batch-supersede-merged-writes-kept`, `batch-obsolete-rejection-ignored`, `batch-later-rejection-first`, `batch-never-settling-branch-removed`, `settled-superseded`, `settled-superseded-both-resolve`
 
 ### async.order.block-before-pre
 - `order-block-before-pre`; the non-async branch is n/a (the runtime mode is per process)
@@ -263,10 +274,11 @@ For each requirement of `spec/08-async`, the facets that apply and the tests tha
 ### async.abort.rerun
 - async expression, effect, sync derived used by a block, `$derived.by` async function: `abort-signal-rerun`, `abort-signal-effect-rerun`, `abort-signal-fork` (if condition), `abort-signal-async-derived-by`
 - same signal within one evaluation: `abort-signal-same-evaluation`
+- run of an earlier batch included in the view aborted at once: `abort-signal-rerun-earlier-batch-waits`; not included, aborted only when its batch evaluates again: `abort-signal-rerun-independent-batch`
 - failing rerun: `abort-signal-effect-destroyed-while-running`
 
 ### async.abort.discard-outcome
-- `abort-signal-aborted-run-discarded`
+- `abort-signal-aborted-run-discarded`, the earlier batch waits for the replacing run of a later batch: `abort-signal-rerun-earlier-batch-waits`
 
 ### async.abort.fork-speculative / fork-discard / fork-commit
 - synchronous if condition: `abort-signal-fork`
@@ -302,7 +314,7 @@ All fork tests are client only: `fork()` is unavailable on the server (`async.fo
 - synchronous deriveds of forked state read outside the fork: real update while the fork exists (`fork-reverted-derived-real-update`), derived first evaluated in discarded forks (`fork-reverted-derived-discarded`), stale cached derived evaluated in a discarded fork (`fork-reverted-derived-cached`), dependencies changed in the fork (`fork-reverted-derived-dependencies`)
 
 ### async.fork.commit
-- `fork-commit`, `fork-commit-before-resolve`, work already settled (DOM updated before `commit()` returns): `fork-commit-after-work-settled-sync`, writes applied before `commit()` returns while work is pending: `fork-commit-applies-writes-sync`, `fork-child-script-runs-once`, `fork-new-content-error-after-commit`
+- `fork-commit`, `fork-commit-before-resolve`, work already settled (DOM updated before `commit()` returns): `fork-commit-after-work-settled-sync`, writes applied before `commit()` returns while work is pending: `fork-commit-applies-writes-sync`, `fork-child-script-runs-once`, `fork-new-content-error-after-commit`, fork merged into an earlier pending batch (DOM not updated when `commit()` returns): `fork-commit-merged-into-earlier`
 
 ### async.fork.commit-promise
 - `fork-commit`, `fork-commit-before-resolve`, `fork-commit-unchanged-write`, `fork-outside-handler`

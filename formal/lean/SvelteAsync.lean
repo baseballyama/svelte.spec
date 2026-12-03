@@ -11,9 +11,9 @@ import SvelteAsync.Axioms
 
 /-!
   Annex D.9 (sec-annex-d-async): the library SvelteAsync of the Lean models of the language, for
-  asynchronous reactivity (chapter 08, sec-async): batches and their views, async expressions and
-  async deriveds (sec-async-expressions, sec-async-derived), synchronized updates and their commits
-  (sec-async-batches), `$effect.pending()` (sec-async-effect-pending), abort signals
+  asynchronous reactivity (chapter 08, sec-async): batches and their views, async expressions in
+  the template (sec-async-expressions; async deriveds, sec-async-derived, are not modelled),
+  synchronized updates and their commits (sec-async-batches), `$effect.pending()` (sec-async-effect-pending), abort signals
   (sec-async-abort-signal) and `fork()` (sec-async-fork), with proofs of the guarantees of
   sec-async-batches and sec-async-fork, and the subcommand `async` of `svelte-model`.
 

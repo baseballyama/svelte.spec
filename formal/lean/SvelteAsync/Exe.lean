@@ -48,7 +48,7 @@ def Expr.ofJson : Nat → Json → Except String Expr
       do return .ite (← Expr.ofJson n c) (← Expr.ofJson n a) (← Expr.ofJson n b)
     | _, _, _, _, _ => .error s!"invalid expression {j.compress}"
 
-/-- A node from JSON: `{"src": i}`, `{"der": k}` or `{"async": j}`. -/
+/-- A node from JSON: `{"src": i}`, `{"der": k}` or `{"async": j}` (sec-annex-d-async-executable). -/
 def nodeOfJson (j : Json) : Except String Node :=
   match j.getObjVal? "src", j.getObjVal? "der", j.getObjVal? "async" with
   | .ok v, _, _ => do return .sig (.src (← v.getNat?))
@@ -56,7 +56,7 @@ def nodeOfJson (j : Json) : Except String Node :=
   | _, _, .ok v => do return .aexp (← v.getNat?)
   | _, _, _ => .error s!"invalid node {j.compress}"
 
-/-- A list of writes `[[source, value], ...]`. -/
+/-- A list of writes `[[source, value], ...]` (sec-annex-d-async-executable). -/
 def writesOfJson (j : Json) : Except String (List (Nat × Int)) := do
   let xs ← j.getArr?
   xs.toList.mapM (fun p => do
@@ -72,6 +72,7 @@ inductive Input where
   | resolveAll (j : Nat) (req v : Int)
   | pick (k : Nat)
 
+/-- An input from its JSON form; `n` is its position (sec-annex-d-async-executable). -/
 def inputOfJson (n : Nat) (j : Json) : Except String Input :=
   match j.getObjVal? "pick" with
   | .ok k => do return .pick (← k.getNat?)
@@ -85,19 +86,22 @@ def inputOfJson (n : Nat) (j : Json) : Except String Input :=
   | _, _, _, _, .ok (.arr #[a, r, v]) => do return .resolveAll (← a.getNat?) (← r.getInt?) (← v.getInt?)
   | _, _, _, _, _ => .error s!"invalid input {j.compress}"
 
-/-- The pending runs of expression `j` with request `req`, in the order of their ids. -/
+/-- The pending runs of expression `j` with request `req`, in the order of their ids
+  (sec-annex-d-async-executable, input `resolve`). -/
 def pendingRuns (st : St Int) (j : Nat) (req : Int) : List Rid :=
   let rs := (st.bs.map (fun b => b.runs.filter (fun r => r.out.isNone && r.rid.expr == j && r.req == req))).flatten
   (rs.map (·.rid)).mergeSort (fun a b => a.bid < b.bid || (a.bid == b.bid && a.seq ≤ b.seq))
 
-/-- The outcome that `pick` gives to the runs of expression `j` with request `req`. -/
+/-- The outcome that `pick` gives to the runs of expression `j` with request `req`
+  (sec-annex-d-async-executable). -/
 def answer (j : Nat) (req : Int) : Int := 1000 * (j + 1 : Nat) + req
 
-/-- The pending runs as (expression, request), batch by batch. -/
+/-- The pending runs as (expression, request), batch by batch (sec-annex-d-async-executable). -/
 def pendingKeys (st : St Int) : List (Nat × Int) :=
   (st.bs.map (fun b => (b.runs.filter (fun r => r.out.isNone)).map (fun r => (r.rid.expr, r.req)))).flatten
 
-/-- Apply one input; the result also gives the key that a `pick` resolved, with its value. -/
+/-- Apply one input; the result also gives the key that a `pick` resolved, with its value
+  (sec-annex-d-async-executable). -/
 def applyInput (A : App Int) (st : St Int) : Input → St Int × Option (Nat × Int × Int)
   | .ev e => (step A st e, none)
   | .resolveAll j req v => ((pendingRuns st j req).foldl (fun s r => step A s (.resolve r v)) st, none)
@@ -167,7 +171,7 @@ def runAsync (j : Json) : Except String Json := do
       (s, acc.2 ++ [o])) (st0, [])
   return Json.mkObj [("mount", obsJson st0), ("steps", .arr obs.toArray)]
 
-/-- `runAsync` on one program, or on each program of an array. -/
+/-- `runAsync` on one program, or on each program of an array (sec-annex-d-async-executable). -/
 def runAsyncMany (j : Json) : Except String Json :=
   match j with
   | .arr xs => do return .arr (← xs.mapM runAsync)

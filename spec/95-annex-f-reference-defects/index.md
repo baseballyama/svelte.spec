@@ -59,7 +59,7 @@ Minimal reproduction (test `01-source/tla-for-await-instance`):
 <p>{r}</p>
 ```
 
-- Expected failures: `01-source/tla-for-await-default-mode`, `01-source/tla-for-await-default-mode-async`, `01-source/tla-for-await-instance`, `01-source/tla-for-await-instance-legacy`, `08-async/ce-for-await-requires-option`.
+- Expected failures: `01-source/tla-for-await-default-mode`, `01-source/tla-for-await-default-mode-async`, `01-source/tla-for-await-instance`, `01-source/tla-for-await-instance-legacy`, `08-async/ce-for-await-requires-option`, and the generated tests `90-formal-static/for-await-000`, `90-formal-static/for-await-001`, `90-formal-static/for-await-003`, `90-formal-static/for-await-005`, `90-formal-static/for-await-006`, `90-formal-static/for-await-007`, `90-formal-static/for-await-009`, `90-formal-static/for-await-011` ([[ref:sec-annex-d-static-tests]]).
 - Evidence: The `experimental_async` error (sveltejs/svelte#15844) is documented for every top-level await; a maintainer wrote in the review of sveltejs/svelte#16521 that a top-level `for await` does not compile. A `for await` with an `await` in its body is rejected without the option. That the code is `experimental_async` is inferred. The only checks that raise `experimental_async` and `legacy_await_invalid` are in the visitor of `AwaitExpression` (`2-analyze/visitors/AwaitExpression.js`); nothing checks the `await` flag of a `for ... of` statement. If top-level `for await` were made to select runes mode and were supported, the source of `01-source/tla-for-await-default-mode-async` would be valid; the code required there follows [[ref:mode.for-await]], which matches the mode the reference determines.
 - Upstream: support for top-level `for await` is undecided (review of sveltejs/svelte#16521).
 
@@ -138,6 +138,24 @@ Minimal reproduction (test `02-markup/ns-math-after-svg`):
 
 - Expected failures: `02-markup/ns-math-after-svg [client]`, `02-markup/ns-svg-in-math`.
 - Evidence: MathML namespaces were added by sveltejs/svelte#11387; the client output with `fragments: "tree"` (sveltejs/svelte#15538) and server rendering use the own namespace of each element.
+- Upstream: no issue found.
+
+#### Content that ends foreign content crashes the client {#sec-annex-f-ns-foreign-breakout}
+
+Violates [[ref:ns.foreign-breakout.render]]. For an element whose start tag ends SVG or MathML content in the HTML parser (such as `b` inside an SVG `g` element, [[ref:sec-namespace-foreign-breakout]]), the client template, created by parsing HTML, has the element after the `svg` element, while the generated code walks the template as written. Mounting or hydrating such an element with dynamic content throws a `TypeError`.
+
+Minimal reproduction (test `02-markup/ns-foreign-breakout`):
+
+```svelte
+<script>
+	let n = $state(0);
+</script>
+
+<svg><g><b>{n}</b></g></svg>
+```
+
+- Expected failures: `02-markup/ns-foreign-breakout [client]`, `02-markup/ns-foreign-breakout [hydrate]`.
+- Evidence: A crash on a source that the compiler accepts without a diagnostic. With the compile option `fragments: 'tree'` (sveltejs/svelte#15538) the same component mounts and updates (reproduced on 5.59.2). Elements that the HTML parser only moves into the HTML namespace (inside `desc`, `title`, `mi` and the other integration points) are rendered and updated in place. Whether such content is to be rendered or rejected with a compile error, as [[ref:sec-content-restrictions]] does for HTML content, is open.
 - Upstream: no issue found.
 
 #### Non-array value of a multiple select clears the selection {#sec-annex-f-select-multiple-value}
@@ -296,7 +314,7 @@ Minimal reproduction (test `03-scoping/class-expression-dollar-name`):
 <p>{c.who()}</p>
 ```
 
-- Expected failures: `03-scoping/class-expression-dollar-name`, `03-scoping/class-expression-name-scope [client]`, `03-scoping/class-expression-name-scope [hydrate]`.
+- Expected failures: `03-scoping/class-expression-dollar-name`, `03-scoping/class-expression-name-scope [client]`, `03-scoping/class-expression-name-scope [hydrate]`, and the generated tests `90-formal-static/class-name-000`, `90-formal-static/class-name-001`, `90-formal-static/class-name-002`, `90-formal-static/class-name-004`, `90-formal-static/class-name-013`, `90-formal-static/class-name-030`, `90-formal-static/class-name-031`, `90-formal-static/class-name-032`, `90-formal-static/class-name-034`, `90-formal-static/class-name-043`, `90-formal-static/class-name-060`, `90-formal-static/class-name-061`, `90-formal-static/class-name-062`, `90-formal-static/class-name-064`, `90-formal-static/class-name-073` ([[ref:sec-annex-d-static-tests]]).
 - Evidence: Function expression names are declared, and the check of sveltejs/svelte#13261 was not extended to class expressions. Svelte 4 emitted a valid class. The remedy for names that start with `$` is open.
 - Upstream: no issue found.
 
@@ -846,7 +864,9 @@ Minimal reproduction (test `05-derived-effects/derived-override-stale-equal`):
 <p>{d}</p>
 ```
 
-- Expected failures: `05-derived-effects/derived-override-stale-equal`.
+The defect also reaches the properties of a custom element, whose accessors assign the derived of the prop ([[ref:sec-annex-d-elements-findings]]): with `let { flag = true } = $props()` reflected as a `"Boolean"`, `el.removeAttribute('flag'); el.flag = true;` with no read in between leaves `el.flag` false and the attribute absent, contradicting [[ref:ce.prop.set-sync]] (test `19-custom-elements/prop-set-after-attribute-removed`).
+
+- Expected failures: `05-derived-effects/derived-override-stale-equal`, `19-custom-elements/prop-set-after-attribute-removed [client]`.
 - Evidence: Overrides were added by sveltejs/svelte#15592; the reference signals tests and a sample of sveltejs/svelte#19030 assert that an assignment to a dirty derived is kept.
 - Upstream: sveltejs/svelte#19057 (open issue) and sveltejs/svelte#19059 (open pull request).
 
@@ -1430,6 +1450,32 @@ Minimal reproduction (test `07-reactivity/teardown-of-run-destroyed-by-own-flush
 
 - Expected failures: `07-reactivity/teardown-of-run-destroyed-by-own-flush [client]`.
 - Evidence: Present in every version tried. The `$effect` documentation: teardowns "run when the effect is destroyed". Step 8 of [[ref:sec-runeffect]] stored the teardown too.
+- Upstream: no issue found.
+
+#### A teardown is called again after the next run throws {#sec-annex-f-teardown-repeated}
+
+Violates [[ref:reactivity.effect.teardown-cleared]], [[ref:reactivity.inv.teardown-once]]. The reference does not clear the teardown of an effect when it calls it, and replaces it only when a run returns. When the run that follows a teardown throws, the effect still holds that teardown, which is called a second time: before the next run if no boundary handled the exception, or at once when the error boundary that handles it destroys the effect. Found by the Lean model of the reactivity layer ([[ref:sec-annex-d-lean]]).
+
+Minimal reproduction (tests `07-reactivity/teardown-not-repeated-after-throw` and `07-reactivity/teardown-not-repeated-after-handled-throw`):
+
+```svelte
+<script>
+	let c = $state(0);
+	$effect(() => {
+		const n = c;
+		console.log('run ' + n);
+		if (n === 1) throw new Error('boom');
+		return () => console.log('teardown of run ' + n);
+	});
+</script>
+
+<button onclick={() => c++}>inc</button>
+```
+
+After two clicks the log is `run 0`, `teardown of run 0`, `run 1` (the flush throws `boom`), `teardown of run 0`, `run 2`.
+
+- Expected failures: `07-reactivity/teardown-not-repeated-after-throw [client]`, `07-reactivity/teardown-not-repeated-after-throw [hydrate]`, `07-reactivity/teardown-not-repeated-after-handled-throw [client]`, `07-reactivity/teardown-not-repeated-after-handled-throw [hydrate]`.
+- Evidence: Reproduced on 5.35.5 and 5.59.2. `update_effect` (`runtime.js`) and `execute_effect_teardown` (`reactivity/effects.js`) have had this shape since 5.0.0 (the teardown is set from the result of `update_reaction` after it returns, and is not cleared when called) and are unchanged on main (b3d8f3e68). The `$effect` documentation describes a teardown as running "immediately before the effect re-runs" or when the effect is destroyed, as the counterpart of the run that returned it; calling it twice for one run undoes its cleanup twice (for example a counter decremented twice). No test of the reference covers an effect that throws after a teardown. Step 3 of [[ref:sec-runteardown]] clears the teardown, as the Lean model ([[ref:sec-annex-d-lean]]) does.
 - Upstream: no issue found.
 
 #### A pre effect whose teardown writes its dependency runs twice {#sec-annex-f-inv-teardown-write}
@@ -2499,6 +2545,129 @@ Minimal reproduction (test `17-styling/keyframes-reference-space-before-colon`):
 - Evidence: The transform starts scanning one character after the property name and reads `:drop` as one token; [CSS Syntax](https://www.w3.org/TR/css-syntax-3/#consume-declaration) allows white space before the colon. A regression of sveltejs/svelte#10432 (commit 49bfb6b1d); the code before split the parsed value.
 - Upstream: no issue found.
 
+#### Removing a selector with `:global(...)` breaks the CSS {#sec-annex-f-css-unused-global}
+
+Violates [[ref:css.scope.unused-removal]], [[ref:css.scope.own-elements]]. In CSS output that is not minified, an unused complex selector that starts with `:global(...)` and is first in its selector list, or ends with `:global(...)` and is last, is commented out with an unopened or unclosed comment. The CSS is invalid: the rule with the used selectors is dropped, or the comment swallows the following rules.
+
+Minimal reproduction (test `17-styling/scope-unused-global-in-list`):
+
+```svelte
+<span>a</span><em>b</em><div>c</div><b>d</b>
+
+<style>
+	:global(.y) i, span { color: red; }
+	em { color: red; }
+	div, i:global(.y) { color: red; }
+	b { color: red; }
+</style>
+```
+
+- Expected failures: `17-styling/scope-unused-global-in-list [client]`, `17-styling/scope-unused-global-in-list [hydrate]`, `90-formal-style/global-005 [client]`, `90-formal-style/global-005 [hydrate]`, `90-formal-style/global-009 [client]`, `90-formal-style/global-009 [hydrate]`, `90-formal-style/global-014 [client]`, `90-formal-style/global-014 [hydrate]`.
+- Evidence: `remove_global_pseudo_class` removes `:global(` and `)` with MagicString's `remove`, which discards the comment text attached at those positions (sveltejs/svelte#10482, commit cec3540ac). sveltejs/svelte#15762 (commit a051f96ed) changed the bare `:global` case to `update` because "there could be a closing unused comment at the end", but not the `:global(...)` case. Minified output (`css: "injected"` without `dev`) is not affected. Unchanged on main (b3d8f3e68).
+- Upstream: no issue found.
+
+#### Sibling components inside blocks are ignored {#sec-annex-f-css-sibling-nested}
+
+Violates [[ref:css.analysis.sibling]]. A component inside a block, or inside the children of another component, is skipped by the sibling search, so rules that match the children passed to it are removed.
+
+Minimal reproduction (test `17-styling/analysis-sibling-component-in-block`):
+
+`main.svelte`:
+
+```svelte
+<script>
+	import Child from './Child.svelte';
+	let show = $state(true);
+</script>
+
+<div>{#if show}<Child><i>i</i></Child>{/if}<p>p</p></div>
+<div><Child><Child><b>b</b></Child></Child><span>s</span></div>
+
+<style>
+	i + p { color: red; }
+	b + span { color: red; }
+</style>
+```
+
+`Child.svelte`:
+
+```svelte
+<script>
+	let { children } = $props();
+</script>
+
+{@render children()}
+```
+
+- Expected failures: `17-styling/analysis-sibling-component-in-block`, `17-styling/analysis-sibling-component-in-block-runtime [client]`, `17-styling/analysis-sibling-component-in-block-runtime [hydrate]`.
+- Evidence: sveltejs/svelte#15630 (commit e035e2838, issue sveltejs/svelte#15523) made components possible siblings and scans their children, but the scan of the fragments of blocks and components (`loop_child`) still skips them. Unchanged on main (b3d8f3e68).
+- Upstream: no issue found.
+
+#### Falsy literals on the left of `&&` are not possible values {#sec-annex-f-css-gather-falsy}
+
+Violates [[ref:css.analysis.attribute-values-falsy]]. `<p title={0 && 'x'}>` renders `title="0"`, but `p[title="0"]` is reported as unused and removed.
+
+Minimal reproduction (test `17-styling/analysis-gather-and-falsy-literal`):
+
+```svelte
+<p title={0 && 'x'}>a</p>
+<p title={false && 'x'}>b</p>
+
+<style>
+	p[title='0'] { color: red; }
+	p[title='false'] { background-color: red; }
+</style>
+```
+
+- Expected failures: `17-styling/analysis-gather-and-falsy-literal`, `17-styling/analysis-gather-and-falsy-literal-runtime [client]`, `17-styling/analysis-gather-and-falsy-literal-runtime [hydrate]`.
+- Evidence: The `&&` case was added by sveltejs/svelte#14714 (commit 015210a1a, svelte 5.16.0); its comment says that the left operand is included when it is falsy, and it keeps falsy values that are not nullish, but the literal case converts the value to a string first, so only `""` is falsy. Before it, the expression was unknown and the selector was used. Unchanged on main (b3d8f3e68).
+- Upstream: no issue found.
+
+#### Spread attributes after an attribute are ignored by the analysis {#sec-annex-f-css-spread-after}
+
+Violates [[ref:css.analysis.spread]]. In `<p id="y" {...props}>`, the analysis stops at `id="y"`, so `#x` is reported as unused and removed although the spread sets `id="x"`.
+
+Minimal reproduction (test `17-styling/analysis-attribute-spread-after`):
+
+```svelte
+<script>
+	const props = { id: 'x', title: 'b' };
+</script>
+
+<p id="y" title="a" {...props}>a</p>
+
+<style>
+	#x { color: red; }
+	p[title='b'] { background-color: red; }
+</style>
+```
+
+- Expected failures: `17-styling/analysis-attribute-spread-after`, `17-styling/analysis-attribute-spread-after-runtime [client]`, `17-styling/analysis-attribute-spread-after-runtime [hydrate]`.
+- Evidence: Svelte 4 returned true for an element with a spread attribute before it examined the other attributes; the single loop that replaced this at the start of Svelte 5 (commit fe8a9ce31) returns at the first attribute with the name. Unchanged on main (b3d8f3e68).
+- Upstream: no issue found.
+
+#### Case-insensitive attribute values follow another list than HTML's {#sec-annex-f-css-attr-case}
+
+Violates [[ref:css.analysis.attribute-case]]. `p[lang="EN"]` is reported as unused and removed although it matches `<p lang="en">` in a browser, and `span[role="BUTTON"]` is kept without a warning although it never matches `<span role="button">`.
+
+Minimal reproduction (test `17-styling/analysis-attribute-case-html-list`):
+
+```svelte
+<p lang="en">a</p>
+<a href="/" hreflang="en">b</a>
+<span role="button">c</span>
+
+<style>
+	p[lang='EN'] { color: red; }
+	a[hreflang='EN'] { color: red; }
+	span[role='BUTTON'] { color: red; }
+</style>
+```
+
+- Expected failures: `17-styling/analysis-attribute-case-html-list`, `17-styling/analysis-attribute-case-html-list-runtime [client]`, `17-styling/analysis-attribute-case-html-list-runtime [hydrate]`.
+- Evidence: The list was added by sveltejs/svelte#17712 (commit 60a425193, svelte 5.51.3, issue sveltejs/svelte#17207) to match like the browser; its code comment cites [Case-sensitivity of selectors](https://html.spec.whatwg.org/multipage/semantics-other.html#case-sensitivity-of-selectors), but the list is one of enumerated attributes, not the one of that section. Unchanged on main (b3d8f3e68).
+- Upstream: no issue found.
+
 ### Server rendering {#sec-annex-f-chapter-18-ssr-hydration}
 
 #### `hashes.script` of a synchronous result is a string {#sec-annex-f-hashes}
@@ -2527,6 +2696,26 @@ export function hashes() {
 - Expected failures: `18-ssr-hydration/render-hashes-sync`.
 - Evidence: sveltejs/svelte#17338 changed `script` from a string (commit 6669b9a90) to a list (commit 66f3255ac), but left this literal, which sveltejs/svelte#18798 carried over; the type declarations and the documentation describe a list.
 - Upstream: no issue found.
+
+#### Empty text runs of several expression tags break hydration {#sec-annex-f-text-empty-run}
+
+Violates [[ref:api.hydrate.adopt]]. When a text run of several expression tags (such as `{a}{b}`) is empty on the server, the server output has no text node for it, and the client does not create the missing text node, as it does for a single expression tag; it takes the next node, or none, for the text. Hydration reports `hydration_mismatch` and mounts the component again.
+
+Minimal reproduction (test `18-ssr-hydration/hydrate-adopt-empty-text-run`):
+
+```svelte
+<script>
+	let a = $state('');
+	let b = $state('');
+	let c = $state('');
+</script>
+
+<div>{a}{b}<code>{c}</code></div>
+```
+
+- Expected failures: `18-ssr-hydration/hydrate-adopt-empty-text-run [hydrate]`.
+- Evidence: The client asks for a missing text node only for a sequence of length one (`const is_text = sequence.length === 1;` in `3-transform/client/visitors/shared/fragment.js`, since sveltejs/svelte#12914, commit 23bce2da2, and unchanged on main, b3d8f3e68). A single empty expression tag hydrates. The issue is confirmed upstream.
+- Upstream: sveltejs/svelte#19170 (open issue; sveltejs/svelte#19243 closed as its duplicate); sveltejs/svelte#19171 (open pull request).
 
 #### Split text next to static text is a hydration mismatch {#sec-annex-f-text-split-mixed}
 
@@ -2906,6 +3095,25 @@ Minimal reproduction (test `91-legacy/state-mutated-class`):
 - Evidence: Svelte 4 renders both components and updates them; 5.0.0 and the later versions tried throw. A class binding is classified as state, and the client transform has no case that makes its declaration a source. The tests are classified in two places: in experiments, excluding classes in one fixed only the mutated-class test, and excluding them in the other, or in both, did not fix the each test. For the each case, the same crash was fixed for imports (sveltejs/svelte#13892, issue sveltejs/svelte#13876) and functions (sveltejs/svelte#17431, issue sveltejs/svelte#17393); these changes do not touch the mutated case, for which they are an analogy only.
 - Upstream: no issue found.
 
+#### Compound assignment to an implicitly declared binding reads its source {#sec-annex-f-implicit-compound}
+
+Violates [[ref:legacy.reactive.implicit-declaration]]. On the client, a reactive statement `$: x += 1` (or `??=`, or any other compound or logical operator) whose target is implicitly declared uses the internal source object of `x` as the left operand instead of the value of `x`, so `x` becomes `[object Object]1` (and `y ??= 5` keeps the source object). The server evaluates the operator on the value and renders `NaN`.
+
+Minimal reproduction (test `91-legacy/reactive-implicit-compound-assignment`):
+
+```svelte
+<script>
+	$: x += 1;
+	$: y ??= 5;
+</script>
+
+<p>{x} {y}</p>
+```
+
+- Expected failures: `91-legacy/reactive-implicit-compound-assignment [client]`, `91-legacy/reactive-implicit-compound-assignment [hydrate]`.
+- Evidence: The analysis declares the binding for any assignment operator, with the left-hand identifier as the declaring node. The client transform rewrites `x += 1` as `x = x + 1` with the same identifier node on the right (`build_assignment_value`), and `build_getter` does not transform an identifier that is the declaring node of its binding (`client/utils.js`, unchanged since sveltejs/svelte#12780, commit 57a7b0cd4, and on main). With a declared binding (`let x; $: x += 1;`) or with `$: x = x + 1` the value is read. The server and the client disagree. Svelte 4 was not checked.
+- Upstream: no issue found.
+
 ### Diagnostics {#sec-annex-f-chapter-92-diagnostics}
 
 #### Tag names of inherited properties crash the accessibility checks {#sec-annex-f-a11y-prototype}
@@ -2979,6 +3187,8 @@ Minimal reproduction (test `16-special-elements/boundary-hydrate-client-error-af
 The following behavior is unclear. This document leaves it implementation-defined, and no test asserts it:
 
 - **Custom property wrapper of custom renderer content in SVG positions** ([[ref:renderer.attr.custom-properties-wrapper]]): in a custom renderer component, a component with custom properties is wrapped in an element created with `createElement('g')`, without `display: contents`, when the compiler infers the SVG namespace from the names of the surrounding elements (inside an element named `svg`, or next to elements with SVG names such as `path`), and in `svelte-css-wrapper` otherwise (`3-transform/client/visitors/shared/component.js`, which does not check for a custom renderer). For a defect: the documentation says that the elements of a custom renderer component "have no special meaning to Svelte", and the author of sveltejs/svelte#18042 wrote that "every special case for the DOM should be skipped in custom renderers" (about runtime special cases). For intent: the same pull request kept the namespace inference for white space, and its custom renderer branch of `css_props` handles a wrapper without a base style, which only the `g` wrapper is. The code is unchanged on main. The test `22-custom-renderers/component-custom-properties-svg-names` checks only that one wrapper carries the custom properties.
+- **`svelte:element` whose tag is nullish on the client only** ([[ref:svelte-element.hydrate]]): rendered on the server with a tag and hydrated with a nullish tag, the reference keeps the server-rendered element, which a client-side mount does not create (`svelte-element.js`, `element`, claims the element before it evaluates the tag and never removes it). For a defect: blocks that select a different branch than the server remove the server content ([[ref:if.hydrate.mismatch]]), and the element stays when the tag later becomes truthy, next to the new one (reproduced on 5.59.2). For intent: a Svelte maintainer described keeping the server's element for a different tag as expected (sveltejs/svelte#14272), which the specification leaves implementation-defined. Found by the Lean model of server rendering ([[ref:sec-annex-d-ssr-findings]]). Is a nullish client tag to remove the server-rendered element?
+- **Boolean attribute names on elements whose property does not reflect them** ([[ref:attr.runtime.boolean]]): for `<div disabled={v}>`, the reference client sets the property `disabled`, which creates no attribute on a `div`, while server rendering outputs `disabled=""` for a truthy value and hydration keeps it, so the DOM after hydration differs from the DOM after `mount`. For a defect: Svelte 4 used the property only for the elements to which the attribute applies (`applies_to` in its `attribute_lookup`) and set the attribute otherwise. For intent: Svelte 5 dropped that table from the start (commit fe8a9ce31), and the reference's own tests do not use such attributes. Is the client to set the attribute, or the server to omit it?
 
 The six items that were listed here earlier were decided by a Svelte maintainer, and this document was updated accordingly:
 
@@ -3026,7 +3236,7 @@ The following candidates were intended behavior. The specification was corrected
 
 These were noticed during the review. They have no test, and whether they are defects was not decided.
 
-- Siblings of `svelte:boundary` are ignored by the sibling search of the style analysis (reproduced; the same is expected for html tags from reading the code).
+- Siblings of `svelte:boundary` are ignored by the sibling search of the style analysis (reproduced). The same holds for `{@html ...}` tags (reproduced), which [[ref:sec-css-selector-analysis]] lists among the cases in which the analysis does not over-approximate.
 - Escapes in the values of attribute selectors are not decoded (reproduced).
 - A nullish `value` attribute next to `defaultValue` on a server-rendered input is handled like a present value ([[ref:attr.server.default-value]]).
 - Unknown compiler options with the name of a property of `Object.prototype` may not be reported.

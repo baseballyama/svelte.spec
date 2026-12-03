@@ -62,6 +62,9 @@ export const variants = {
 	/** `drop-teardown-of-destroyed-run`: RunEffect step 8 as before: the teardown of a run whose effect was destroyed
 	 * during the run is stored and never called */
 	'drop-teardown-of-destroyed-run': false,
+	/** `keep-teardown-after-call`: RunTeardown without step 3: [[Teardown]] keeps the function it called, so a run that
+	 * throws leaves it in place and it is called again (like `execute_effect_teardown` in the reference) */
+	'keep-teardown-after-call': false,
 	/** `no-schedule-on-attach`: CreateEffect without step 6.b */
 	'no-schedule-on-attach': false,
 	/** `reset-rounds-in-nested-flush`: FlushBatch step 4 as before: every FlushBatch, also a nested one, sets the flush
@@ -770,7 +773,7 @@ export function RunEffect(effect) {
 	//    a. Let teardown be result's value if IsCallable(result's value) is true, null otherwise.
 	const teardown = typeof result === 'function' ? result : null;
 	//    b. If effect.[[Destroyed]] is true (it was destroyed during the run) and teardown is not null, then set
-	//       effect.[[Teardown]] to teardown and perform ? RunTeardown(effect), then set effect.[[Teardown]] to null.
+	//       effect.[[Teardown]] to teardown and return ? RunTeardown(effect) (which sets effect.[[Teardown]] to null).
 	if (effect.Destroyed && teardown !== null && !variants['drop-teardown-of-destroyed-run']) {
 		effect.Teardown = teardown;
 		try {
@@ -942,7 +945,9 @@ export function RunTeardown(effect) {
 	const teardown = effect.Teardown;
 	// 2. If teardown is null, return unused.
 	if (teardown === null) return;
-	// 3. Save InTeardown and ActiveReaction. Set InTeardown to true and ActiveReaction to null.
+	// 3. Set effect.[[Teardown]] to null. (variant `keep-teardown-after-call`: not done)
+	if (!variants['keep-teardown-after-call']) effect.Teardown = null;
+	// 4. Save InTeardown and ActiveReaction. Set InTeardown to true and ActiveReaction to null.
 	//    (proposed: save TeardownView as well, see TeardownValue step 1)
 	const savedInTeardown = agent.InTeardown;
 	const savedActiveReaction = agent.ActiveReaction;
@@ -951,20 +956,20 @@ export function RunTeardown(effect) {
 	agent.ActiveReaction = null;
 	let completion;
 	try {
-		// 4. Let completion be Completion(Call(teardown, null)).
+		// 5. Let completion be Completion(Call(teardown, null)).
 		teardown.call(null);
 		completion = null;
 	} catch (error) {
 		completion = { error };
 	} finally {
-		// 5. Restore InTeardown and ActiveReaction. (proposed: and TeardownView)
+		// 6. Restore InTeardown and ActiveReaction. (proposed: and TeardownView)
 		agent.InTeardown = savedInTeardown;
 		agent.ActiveReaction = savedActiveReaction;
 		agent.TeardownView = savedTeardownView;
 	}
-	// 6. If completion is an abrupt completion, perform ? InvokeErrorBoundary(completion's value, effect.[[Parent]]).
+	// 7. If completion is an abrupt completion, perform ? InvokeErrorBoundary(completion's value, effect.[[Parent]]).
 	if (completion !== null) InvokeErrorBoundary(completion.error, effect.Parent);
-	// 7. Return unused.
+	// 8. Return unused.
 }
 
 /** The "empty" result of TeardownValue */

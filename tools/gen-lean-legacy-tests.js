@@ -12,9 +12,11 @@
 //   legacy-reactive`) computes the order of OrderReactiveStatements, the statements that run at
 //   initialization and at each flush with the values they read, and the values of the bindings
 //   after each flush. Two fixed programs come first (see `fixed`). When the model reports a cycle, the test is a `compile-error` test for
-//   `reactive_declaration_cycle`. A test whose order depends on the order of the dependencies of
-//   a statement, which the specification does not define yet (step 5.b of
-//   OrderReactiveStatements), gets `level: 'reference'`.
+//   `reactive_declaration_cycle`. Each statement logs its dependencies first, in the order of
+//   the model's list, so that list is the order of first reference that the specification
+//   defines (sec-legacy-reactive-dependencies). A test whose order depends on the order of the
+//   dependencies of a statement (step 5.b of OrderReactiveStatements) also covers
+//   legacy.reactive.dependency-order.
 // * `on-NNN`: an element with an `on:click` directive with random modifiers, a second listener on
 //   the same element and a listener on its parent, and a random list of click events on the
 //   element or on its child. The model (`svelte-model legacy-on`) computes what each call of the
@@ -202,15 +204,9 @@ export default defineTest({
 	const spec = ['legacy.reactive.topological', 'legacy.reactive.initial-run', 'legacy.reactive.rerun', 'legacy.reactive.once-per-flush', 'legacy.reactive.dependencies', 'legacy.reactive.server'];
 	if (p.stmts.some((s) => s.assigns.some((a) => s.deps.includes(a)))) spec.push('legacy.reactive.self-invalidation');
 	// The order of OrderReactiveStatements of this program depends on the order of the
-	// dependencies of a statement (step 5.b), which the specification does not define yet; the
-	// generator uses the order of first reference, as the reference implementation does.
-	const level = depOrder
-		? `
-	// The order of the reactive statements depends on the order of the dependencies of a
-	// statement (sec-orderreactivestatements step 5.b), which the specification does not define
-	// yet: first reference in the statement, as in the reference implementation.
-	level: 'reference',`
-		: '';
+	// dependencies of a statement (step 5.b): the order of first reference, which the source
+	// below gives by logging the dependencies first.
+	if (depOrder) spec.push('legacy.reactive.dependency-order');
 	return (
 		header +
 		`import { defineTest } from '#harness';
@@ -225,7 +221,7 @@ const values = ${JSON.stringify(envText)};
 export default defineTest({
 	spec: ${JSON.stringify(spec)},
 	description: ${JSON.stringify(`Reactive statements run in the order of OrderReactiveStatements, at most once per flush, when a dependency changed (generated from the Lean model, seed ${id})`)},
-	kind: 'runtime',${level}
+	kind: 'runtime',
 	html: ${JSON.stringify(`<output>${envText[0]}</output><button>next</button>`)},
 
 	test({ target, assert, flushSync, logs }) {
@@ -425,4 +421,4 @@ ons.forEach((p, i) => {
 });
 const dependent = depOrder.flatMap((d, i) => (d ? [`reactive-${pad(i)}`] : []));
 console.log(`wrote ${reactive.length} reactive tests (${cycles} with a cycle) and ${ons.length} on: tests to ${path.relative(root, out)}`);
-console.log(`tests whose order depends on the order of dependencies (level 'reference'): ${dependent.join(', ') || 'none'}`);
+console.log(`tests whose order depends on the order of dependencies (legacy.reactive.dependency-order): ${dependent.join(', ') || 'none'}`);

@@ -84,6 +84,9 @@ import SvelteAsync.Fork
 /-- info: 'SvelteAsync.view_revalAll' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteAsync.view_revalAll
 
+/-- info: 'SvelteAsync.ownView_revalAll' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteAsync.ownView_revalAll
+
 /-- info: 'SvelteAsync.revalAll_valid' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteAsync.revalAll_valid
 
@@ -98,6 +101,9 @@ import SvelteAsync.Fork
 
 /-- info: 'SvelteAsync.sigma_commitB' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteAsync.sigma_commitB
+
+/-- info: 'SvelteAsync.ownView_of_folded' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteAsync.ownView_of_folded
 
 /-- info: 'SvelteAsync.commitB_shown_some' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteAsync.commitB_shown_some
@@ -233,6 +239,9 @@ import SvelteAsync.Fork
 
 /-- info: 'SvelteAsync.Rel.view_eq' depends on axioms: [propext] -/
 #guard_msgs in #print axioms SvelteAsync.Rel.view_eq
+
+/-- info: 'SvelteAsync.Rel.ownView_eq' does not depend on any axioms -/
+#guard_msgs in #print axioms SvelteAsync.Rel.ownView_eq
 
 /-- info: 'SvelteAsync.Rel.revalB_eq' depends on axioms: [propext] -/
 #guard_msgs in #print axioms SvelteAsync.Rel.revalB_eq

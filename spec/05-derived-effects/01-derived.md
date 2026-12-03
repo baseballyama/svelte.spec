@@ -136,7 +136,7 @@ A derived is evaluated by ExecuteDerived ([[ref:sec-executederived]]), which the
 
 - [[req:derived.memo]] A derived read several times without a change of any of its dependencies in between MUST be evaluated at most once.
 - [[req:derived.lazy.recompute]] When a dependency of a derived changes, the derived MUST NOT be re-evaluated at the time of the write. It is re-evaluated when it is next read: by a reaction that runs during a flush, or by any other code.
-- [[req:derived.read.current]] Reading a derived after writing one of its dependencies MUST return the value computed from the new values, even before any flush has happened.
+- [[req:derived.read.current]] Reading a derived after writing one of its dependencies MUST return the value computed from the new values, even before any flush has happened. When that value is strictly equal to the previous value but not the same value (`-0` for `+0`, or the reverse), the read returns the previous value ([[ref:derived.equality]], [[ref:reactivity.equality.signed-zero-derived]]).
 - [[req:derived.deps.sync]] The dependencies of a derived are the reactive values (sources and deriveds) read synchronously during its most recent evaluation, including reads performed by functions that the derived function calls.
 - [[req:derived.deps.dynamic]] A value that was read by an earlier evaluation of a derived but not by its most recent one MUST NOT be a dependency of the derived.
 - [[req:derived.deps.untrack]] Values read inside `Untrack(fn)` (the `untrack` function of the `svelte` module) during the evaluation of a derived MUST NOT be dependencies of the derived.

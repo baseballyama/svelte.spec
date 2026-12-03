@@ -240,23 +240,24 @@ def testAttribute (m : Matcher) (e : String) (ci : Bool) (v : String) : Bool :=
   | .suf => isSuffix e v
   | .sub => isInfix e v
 
-/-- AttributeMightMatch(element, name, expected, operator, ci) (sec-attributemightmatch) for the
-    attributes `as` of an element. -/
-def attributeMightMatch (name : String) (expected : Option String) (op : Option Matcher)
+/-- The loop of AttributeMightMatch(element, name, expected, operator, ci)
+    (sec-attributemightmatch) over the attributes `as` of an element, without the test of step 1.a
+    that a spread attribute follows. -/
+def attributeMightMatchList (name : String) (expected : Option String) (op : Option Matcher)
     (ci : Bool) : List Attr → Bool
   | [] => false
   | a :: as =>
     match a with
     | .spread _ => true
-    | .bind n => if n == name then true else attributeMightMatch name expected op ci as
-    | .styleDir _ => if ciEq name "style" then true else attributeMightMatch name expected op ci as
+    | .bind n => if n == name then true else attributeMightMatchList name expected op ci as
+    | .styleDir _ => if ciEq name "style" then true else attributeMightMatchList name expected op ci as
     | .classDir n _ =>
       if ciEq name "class" then
         if op != some .incl || some n == expected then true
-        else attributeMightMatch name expected op ci as
-      else attributeMightMatch name expected op ci as
+        else attributeMightMatchList name expected op ci as
+      else attributeMightMatchList name expected op ci as
     | .attr n v =>
-      if !ciEq n name then attributeMightMatch name expected op ci as
+      if !ciEq n name then attributeMightMatchList name expected op ci as
       else match v, expected, op with
         | .none, _, op => op.isNone
         | _, none, _ => true
@@ -264,12 +265,25 @@ def attributeMightMatch (name : String) (expected : Option String) (op : Option 
         | .text s, some e, some op =>
           let m := testAttribute op e ci s
           if !m && (ciEq name "class" || ciEq name "style") then
-            attributeMightMatch name expected op ci as
+            attributeMightMatchList name expected op ci as
           else m
         | .chunks cs, some e, some op =>
           match possibleValues (ciEq name "class") cs with
           | none => true
-          | some vs => vs.any (testAttribute op e ci) || attributeMightMatch name expected op ci as
+          | some vs => vs.any (testAttribute op e ci) || attributeMightMatchList name expected op ci as
+
+/-- Whether an attribute is a spread attribute. -/
+def Attr.isSpread : Attr → Bool
+  | .spread _ => true
+  | _ => false
+
+/-- AttributeMightMatch(element, name, expected, operator, ci) (sec-attributemightmatch) for the
+    attributes `as` of an element. Step 1.a returns true at an attribute that is a spread
+    attribute or that a spread attribute follows, so the result is true whenever the element has
+    a spread attribute (css.analysis.spread). -/
+def attributeMightMatch (name : String) (expected : Option String) (op : Option Matcher)
+    (ci : Bool) (as : List Attr) : Bool :=
+  as.any Attr.isSpread || attributeMightMatchList name expected op ci as
 
 /-! ## Rules and marks -/
 
@@ -294,9 +308,8 @@ def Marks.empty : Marks := {}
 /-- The environment of the analysis of a style sheet: `afterBlock`, the ids of the relative
     selectors that are after a global block in a complex selector of the selector list of a rule
     (sec-global-blocks), computed from the style sheet; and `staticMarks`, whether PruneStyleSheet
-    also marks as used the complex selectors that the reference implementation marks in its
-    analysis phase (`staticUsed`, which sec-prunestylesheet does not have;
-    sec-annex-d-style-simplifications). -/
+    marks as used the complex selectors of step 1 of sec-prunestylesheet (`staticUsed`,
+    css.unused.global-arguments; sec-annex-d-style-simplifications). -/
 structure Env where
   afterBlock : List Nat := []
   staticMarks : Bool := true
@@ -532,7 +545,7 @@ def simplesApply (env : Env) : Nat → Rel → RCtx → TRef → Dir → List Si
       else cont {}
     | .attr name m v flags =>
       if (e.tagIs "details" || e.tagIs "dialog") && ciEq name "open" then cont {}
-      else if attributeMightMatch name v m (attrCi name flags) e.node.attrs then cont {}
+      else if attributeMightMatch name v m (htmlAttrCi name flags) e.node.attrs then cont {}
       else (false, {})
     | .cls n => if attributeMightMatch "class" (some n) (some .incl) false e.node.attrs then cont {} else (false, {})
     | .id n => if attributeMightMatch "id" (some n) (some .eq) false e.node.attrs then cont {} else (false, {})

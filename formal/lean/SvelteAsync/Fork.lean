@@ -14,7 +14,8 @@ set_option linter.unusedSectionVars false
 
 variable {V : Type} [DecidableEq V] [Inhabited V]
 
-/-- The batches other than the one created at time `t`. -/
+/-- The batches other than the one created at time `t` (sec-annex-d-async-theorems, the simulation
+  `Rel`). -/
 def fl (t : Nat) (bs : List (Batch V)) : List (Batch V) := bs.filter (fun b => decide (b.id ≠ t))
 
 /-- An input that does not refer to the fork created at time `t`, and that creates its batch, if any,
@@ -30,7 +31,8 @@ def Avoids (t : Nat) : Event V → Prop
 /-- The relation between a state `sf` in which the fork created at time `t` exists (or has existed and
   was discarded) and the state `sn` of the same inputs without it: they have the same committed
   writes, committed values, DOM and history, the same batches besides the fork, and the batch of time
-  `t`, if any, is a fork that is neither committed nor discarded. -/
+  `t`, if any, is a fork that is neither committed nor discarded (async.fork.speculative,
+  async.fork.discard, sec-annex-d-async-theorems). -/
 structure Rel (t : Nat) (sf sn : St V) : Prop where
   done : sf.done = sn.done
   shown : sf.shown = sn.shown
@@ -112,10 +114,15 @@ theorem Rel.view_eq {t : Nat} {sf sn : St V} (A : App V) (R : Rel t sf sn) (b : 
   unfold SvelteAsync.view
   rw [R.folded_eq b, R.done]
 
+theorem Rel.ownView_eq {t : Nat} {sf sn : St V} (A : App V) (R : Rel t sf sn) (b : Batch V) :
+    ownView A sf b = ownView A sn b := by
+  unfold SvelteAsync.ownView
+  rw [R.done]
+
 theorem Rel.revalB_eq {t : Nat} {sf sn : St V} (A : App V) (R : Rel t sf sn) (b : Batch V) :
     revalB A sf b = revalB A sn b := by
   unfold SvelteAsync.revalB
-  rw [R.view_eq A b, R.shown]
+  rw [R.view_eq A b, R.ownView_eq A b, R.shown]
 
 theorem Rel.realCount_eq {t : Nat} {sf sn : St V} (R : Rel t sf sn) : realCount sf = realCount sn := by
   unfold SvelteAsync.realCount
@@ -375,7 +382,8 @@ theorem rel_fork (A : App V) (hA : A.variant = .model) {st : St V} (h : Reach A 
 
 /-! ## No batch of a given time -/
 
-/-- No batch has id `t`. -/
+/-- No batch has id `t` (sec-annex-d-async-theorems: after `discard()`, no batch of the fork is
+  left). -/
 def NoId (t : Nat) (st : St V) : Prop := ∀ b ∈ st.bs, b.id ≠ t
 
 theorem noId_revalAll (A : App V) {t : Nat} {st : St V} (h : NoId t st) : NoId t (revalAll A st) := by
@@ -547,8 +555,9 @@ theorem pendingCount_eq_zero (st : St V) :
 
 /-- **`$effect.pending()` and commits** (async.effect-pending.count, async.batch.commit): in a
   reachable state, when the count of pending runs that `$effect.pending()` reads in the root
-  boundary is `0`, every batch that is not a fork has been committed; conversely, while a batch that
-  is not a fork is not committed, the count is positive. -/
+  boundary is `0`, every batch that is not a fork has been committed; equivalently (the
+  contrapositive), while a batch that is not a fork is not committed, the count is positive. The
+  count can be positive when every such batch is committed: the runs of forks are counted too. -/
 theorem effect_pending_zero (A : App V) (hA : A.variant = .model) {st : St V} (h : Reach A st) :
     pendingCount st = 0 → ∀ b ∈ st.bs, b.fork = true := by
   intro h0 b hb

@@ -52,10 +52,11 @@ For a reading method named *name*, `SvelteDate.prototype[name]` performs the fol
 6. Return ? Get(the entry of date.[[MethodDeriveds]] for name).
 ```
 
-The derived of step 5 is created as if it had been created together with the instance, so it is shared by all readers and is not owned by the reaction that first called the method. Because a derived only notifies its readers when its value changes (StrictEquals), a reaction that calls a reading method without arguments re-runs only when the result of that method changes.
+The derived of step 5 is created as if it had been created together with the instance, so it is shared by all readers and is not owned by the reaction that first called the method. Because a derived only notifies its readers when its value changes (StrictEquals), a reaction that calls a reading method without arguments re-runs only when the result of that method changes. The result is compared when the shared derived is evaluated: when the method is next called without arguments, by any code, inside or outside a reaction, or when a reaction that called it is checked ([[ref:sec-isdirty]]). A **change** of the result is an evaluation whose result is not IsStrictlyEqual to the result of the evaluation before it. Writes whose net effect leaves the result unchanged therefore re-run a reaction only if the method was called in between: an effect that read `getUTCHours()` (10) does not re-run after `setUTCHours(11)` and `setUTCHours(10)`, but does if `getUTCHours()` was called, even outside any reaction, between the two writes.
 
-- [[req:lib.reactivity.date.getter]] A reaction that called a reading method without arguments (for example `getHours()`) MUST re-run when a write changes the result of that method.
-- [[req:lib.reactivity.date.getter-isolated]] A reaction that only called reading methods without arguments MUST NOT re-run when a write changes the time value but none of the results it read (for example `getHours()` after `setMinutes`, within the same hour).
+- [[req:lib.reactivity.date.getter]] A reaction that called a reading method without arguments (for example `getHours()`) MUST re-run when the result of that method changes after its call (a change as defined above).
+- [[req:lib.reactivity.date.getter-isolated]] A reaction that only called reading methods without arguments MUST NOT re-run when writes change the time value but none of the results it read changes after its calls (for example `getHours()` after `setMinutes`, within the same hour).
+- [[req:lib.reactivity.date.getter-read-between]] When the writes made after a reaction called a reading method without arguments leave its result unchanged, the reaction MUST re-run if the method was called between the writes while its result differed (the call, also outside any reaction, records a change), and MUST NOT re-run otherwise.
 - [[req:lib.reactivity.date.getter-args]] A reaction that called a reading method with one or more arguments (for example `toLocaleDateString('en-US')`) MUST re-run whenever the time value changes.
 - [[req:lib.reactivity.date.coercion]] Converting a `SvelteDate` to a primitive (`+date`, `` `${date}` ``, `date + ''`) MUST be a reactive read, because `Date.prototype[@@toPrimitive]` calls the `valueOf` or `toString` method of the instance.
 - [[req:lib.reactivity.date.shared]] The results of reading methods MUST be consistent between readers: a derived that first called a reading method, and other reactions that call it later, MUST all observe later writes.
@@ -74,7 +75,7 @@ For a writing method named *name*, `SvelteDate.prototype[name]` performs the fol
 ```
 
 - [[req:lib.reactivity.date.setter-returns]] A writing method MUST return what the built-in method returns (the new time value).
-- [[req:lib.reactivity.date.setter-same]] A writing method that leaves the time value unchanged MUST NOT re-run any reaction.
+- [[req:lib.reactivity.date.setter-same]] A writing method that leaves a time value IsStrictlyEqual to the previous one MUST NOT re-run any reaction. A time value NaN is not IsStrictlyEqual to NaN, so a write that leaves a date invalid is a change ([[ref:lib.reactivity.date.invalid]]).
 - [[req:lib.reactivity.date.invalid]] Because time values are compared with IsStrictlyEqual, a write that leaves an invalid date invalid (time value NaN) is a change: the reactions that called `getTime()`, `valueOf()` or another reading method whose result is `NaN` re-run, while those whose result is unchanged (for example `toString()`, which returns `"Invalid Date"`) do not.
 
 ## Installation of the methods {#sec-sveltedate-lazy-methods}

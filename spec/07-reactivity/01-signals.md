@@ -38,6 +38,7 @@ StrictEquals(a, b)
 - [[req:reactivity.equality.strict]] Sources created for `$state` and `$state.raw` and deriveds created for `$derived` and `$derived.by` MUST use StrictEquals. Writing a value that is `===` to the current value MUST NOT schedule or re-run anything.
 - [[req:reactivity.equality.nan]] Because StrictEquals is `===`, `NaN` is not equal to `NaN`: writing `NaN` to a source whose value is `NaN` is a change.
 - [[req:reactivity.equality.signed-zero]] Because StrictEquals is `===`, `+0` and `-0` are equal: writing `-0` to a source whose value is `+0` is not a change, and the source keeps the value `+0`.
+- [[req:reactivity.equality.signed-zero-derived]] Likewise for a derived that uses StrictEquals: an evaluation that returns `-0` when the value of the derived is `+0` (or `+0` when it is `-0`) is not a change; the derived keeps its value and its version ([[ref:sec-setderivedvalue]]), and every read returns the kept value.
 - [[req:reactivity.equality.object-identity]] Objects are compared by identity: writing the object a source already holds is not a change, even if the object was mutated in between.
 
 > NOTE: The deep reactivity of `$state` comes from state proxies, whose properties are separate sources ([[ref:sec-state]]), not from the equality function.
@@ -80,7 +81,7 @@ Step 3 applies to the sources created by `$state` and `$state.raw` declarations,
 
 - [[req:reactivity.owned.proxy]] The sources of a state proxy and of an instance of a reactive class of `svelte/reactivity` created while a derived is evaluated MUST be owned by that evaluation: mutating the proxy or the instance during the same evaluation does not throw `state_unsafe_mutation`.
 
-- [[req:reactivity.source.read-after-write]] A source's value MUST change as soon as Set returns: Get of the source, from any code, returns the new value immediately, without waiting for a flush.
+- [[req:reactivity.source.read-after-write]] A source's value MUST change as soon as Set returns: Get of the source, from any code, returns the new value immediately, without waiting for a flush. A write of a value that is equal to the current value by the source's [[Equals]] does not change the source (step 1 of [[ref:sec-internalset]]): Get then returns the value the source already had, for example `+0` after `-0` was written to a StrictEquals source holding `+0` ([[ref:reactivity.equality.signed-zero]]).
 
 ## Deriveds {#sec-reactivity-derived-records}
 

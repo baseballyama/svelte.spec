@@ -71,7 +71,7 @@ Because the source of a mutated binding is set to the same object, the mutation 
 - [[req:legacy.state.self-assignment]] A self-assignment (`arr = arr`) of a legacy state binding whose value is an object MUST invalidate the binding.
 - [[req:legacy.state.import-mutation]] An assignment or update expression whose target is a member expression rooted at an import binding of the instance script MUST invalidate that import: the template expressions that read it are updated.
 
-> NOTE: The equality of a legacy state binding never changes how the source is set; it only decides whether reactions are invalidated ([[ref:sec-set]]).
+> NOTE: The equality of a legacy state binding decides whether a write is stored at all: a value that compares equal to the current value is not stored, and reactions are not invalidated (step 1 of [[ref:sec-internalset]]). For example, after `z = -0` while `z` holds `0`, reading `z` yields `+0` (SafeEquals and StrictEquals both consider `0` and `-0` equal), so `1 / z` is `Infinity`.
 
 ## Assignment to each block context bindings {#sec-legacy-each-item-assignment}
 

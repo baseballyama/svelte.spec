@@ -12,7 +12,7 @@ set_option linter.unusedSectionVars false
 
 variable {V : Type} [DecidableEq V] [Inhabited V]
 
-/-- The writes of the batches that are not forks. -/
+/-- The writes of the batches that are not forks (sec-annex-d-async-invariants, `h2` and `h3`). -/
 def realWs (st : St V) : List (W V) := ((st.bs.filter (fun b => !b.fork)).map (·.ws)).flatten
 
 theorem mem_realWs {st : St V} {w : W V} : w ∈ realWs st ↔ ∃ b ∈ st.bs, b.fork = false ∧ w ∈ b.ws := by
@@ -24,13 +24,15 @@ theorem mem_realWs {st : St V} {w : W V} : w ∈ realWs st ↔ ∃ b ∈ st.bs, 
   · rintro ⟨b, hb, hf, hw⟩
     exact ⟨b.ws, ⟨b, ⟨hb, hf⟩, rfl⟩, hw⟩
 
-/-- The dependencies and request of a committed value, as recorded by the run that produced it. -/
+/-- The dependencies and request of a committed value, as recorded by the run that produced it
+  (sec-commitbatch step 3, sec-annex-d-async-invariants). -/
 def ShownWF (A : App V) (j : Nat) (c : Shown V) : Prop :=
   j < A.nA ∧ ∃ o : Sig → V, c.deps = ((A.areq j).reads o).map (fun s => (s, o s)) ∧ c.req = (A.areq j).eval o
 
-/-- Every batch is valid in its view (sec-annex-d-async-invariants). -/
+/-- Every batch is valid (sec-annex-d-async-invariants): its current runs read the values of its
+  view, and the committed value of every other expression read the values of its own view. -/
 def Valid (A : App V) (st : St V) : Prop :=
-  ∀ b ∈ st.bs, ∀ j < A.nA, okJ st.shown (ov A (view A st b)) b j
+  ∀ b ∈ st.bs, ∀ j < A.nA, okJ st.shown (ov A (ownView A st b)) (ov A (view A st b)) b j
 
 /-- No batch that is not a fork is without pending work (async.batch.commit). -/
 def NoReady (st : St V) : Prop := ∀ b ∈ st.bs, ready b = false
@@ -114,12 +116,22 @@ theorem view_revalAll (A : App V) (st : St V) (b : Batch V) :
   rw [hws, hf]
   rfl
 
+theorem ownView_revalAll (A : App V) (st : St V) (b : Batch V) :
+    ownView A (revalAll A st) (revalB A st b).1 = ownView A st b := by
+  unfold ownView
+  have hws : (revalB A st b).1.ws = b.ws := by
+    have := revalB_skel A st b
+    simp only [skel, Prod.mk.injEq] at this
+    exact this.2.2.1
+  rw [hws]
+  rfl
+
 theorem revalAll_valid (A : App V) (st : St V) : Valid A (revalAll A st) := by
   intro b' hb' j hj
   rw [revalAll_bs] at hb'
   simp only [List.mem_map] at hb'
   obtain ⟨b, _, rfl⟩ := hb'
-  rw [view_revalAll]
+  rw [view_revalAll, ownView_revalAll]
   exact (revalB_spec A st b).1 j hj
 
 theorem revalAll_realWs (A : App V) (st : St V) {w : W V} : w ∈ realWs (revalAll A st) ↔ w ∈ realWs st := by
@@ -184,7 +196,13 @@ theorem sigma_commitB (A : App V) (st : St V) (c : Batch V) (hf : folded st c = 
     sigma A (commitB A st c) = view A st c := by
   simp [sigma, view, commitB, hf]
 
-theorem commitB_shown_some (A : App V) (st : St V) (c : Batch V) (hV : ∀ j < A.nA, okJ st.shown (ov A (view A st c)) c j)
+/-- When no earlier batch is folded into the view of `c`, its own view is its view. -/
+theorem ownView_of_folded (A : App V) (st : St V) (c : Batch V) (hf : folded st c = []) :
+    ownView A st c = view A st c := by
+  simp [ownView, view, hf]
+
+theorem commitB_shown_some (A : App V) (st : St V) (c : Batch V)
+    (hV : ∀ j < A.nA, okJ st.shown (ov A (view A st c)) (ov A (view A st c)) c j)
     (hr : ready c = true) {j : Nat} (hj : j < A.nA) :
     ∃ x, commitShown st c j = some x ∧ cons (ov A (view A st c)) x.deps = true ∧
       (commitShown st c j = st.shown j ∨ ∃ r ∈ c.runs, r.rid.expr = j ∧ x.deps = r.deps ∧ x.req = r.req) := by
@@ -210,8 +228,8 @@ theorem commitB_shown_some (A : App V) (st : St V) (c : Batch V) (hV : ∀ j < A
       simp [hro]
 
 theorem commitB_base (A : App V) (st : St V) (c : Batch V) (h : Base A st)
-    (hV : ∀ j < A.nA, okJ st.shown (ov A (view A st c)) c j) (hc : c ∈ st.bs) (hr : ready c = true)
-    (hf : folded st c = []) : Base A (commitB A st c) := by
+    (hV : ∀ j < A.nA, okJ st.shown (ov A (view A st c)) (ov A (view A st c)) c j) (hc : c ∈ st.bs)
+    (hr : ready c = true) (hf : folded st c = []) : Base A (commitB A st c) := by
   have hcf : c.fork = false := by
     unfold ready at hr; simp only [Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true] at hr; exact hr.1
   have hσ := sigma_commitB A st c hf
@@ -424,7 +442,11 @@ theorem advance_inv (A : App V) (hA : A.variant = .model) (st : St V) (c : Batch
       unfold folded
       rw [List.getLast?_eq_none_iff.mp hn]
       rfl
-    refine ⟨revalAll_base A _ (commitB_base A st c h (hV c hc) hc hr hf), revalAll_valid A _, ?_⟩
+    have hV' : ∀ j < A.nA, okJ st.shown (ov A (view A st c)) (ov A (view A st c)) c j := by
+      intro j hj
+      have := hV c hc j hj
+      rwa [ownView_of_folded A st c hf] at this
+    refine ⟨revalAll_base A _ (commitB_base A st c h hV' hc hr hf), revalAll_valid A _, ?_⟩
     rw [realCount_revalAll]
     exact realCount_commitB A st c hc hcf
 

@@ -51,7 +51,7 @@ The hosted component instance is created with the legacy component interface ([[
 
 ```algorithm
 SetInstanceProp(instance, name, value)
-1. Set the property name of the props record of instance to value, as an assignment to a source does ([[ref:sec-scheduleeffect]]): whatever depends on that prop is scheduled to update.
+1. Set the property name of the props record of instance to value, as an assignment to a source with SafeEquals does ([[ref:sec-safeequals]]; each property of the props record is held in such a source, step 1 of [[ref:sec-createclasscomponent]]): if value is not SafeEquals to the current value of the property (undefined if the record has no such property), whatever depends on that prop is scheduled to update ([[ref:sec-scheduleeffect]]); otherwise nothing changes and nothing is scheduled.
 2. Return unused.
 ```
 

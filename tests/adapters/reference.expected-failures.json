@@ -64,6 +64,14 @@
 		"reason": "ns.svg-root-element: When a root fragment contains both svg and math elements, or an svg element inside math, the client creates one of them in the namespace inferred for the fragment instead of its own. Server rendering is correct. BUG: MathML namespaces were added by sveltejs/svelte#11387; the client output with fragments: \"tree\" (sveltejs/svelte#15538) and server rendering use the own namespace of each element. Upstream: no issue found. See sec-annex-f-ns-svg-math."
 	},
 	{
+		"test": "02-markup/ns-foreign-breakout [client]",
+		"reason": "ns.foreign-breakout.render: an element whose start tag ends SVG content in the HTML parser (b inside g) is moved out of the svg element by the client template, which the generated code walks as written, so mounting or hydrating it with dynamic content throws a TypeError. BUG: a crash on a source the compiler accepts; fragments: 'tree' (sveltejs/svelte#15538) renders it. Upstream: no issue found. See sec-annex-f-ns-foreign-breakout."
+	},
+	{
+		"test": "02-markup/ns-foreign-breakout [hydrate]",
+		"reason": "ns.foreign-breakout.render: an element whose start tag ends SVG content in the HTML parser (b inside g) is moved out of the svg element by the client template, which the generated code walks as written, so mounting or hydrating it with dynamic content throws a TypeError. BUG: a crash on a source the compiler accepts; fragments: 'tree' (sveltejs/svelte#15538) renders it. Upstream: no issue found. See sec-annex-f-ns-foreign-breakout."
+	},
+	{
 		"test": "02-markup/select-multiple-invalid-nullish [client]",
 		"reason": "html.select.multiple-invalid, html.select.multiple-nullish: For a multiple select, a value attribute is compiled to an assignment to the value property before select_option, and the String conversion deselects every option for a value that is not an array (a number, null or undefined). BUG: select_option, the warning select_multiple_invalid_value ('The selection will be kept as is') and bind.select.multiple-nullish keep the selection; the assignment (sveltejs/svelte#10848) predates the checks (sveltejs/svelte#14816). Upstream: no issue found. See sec-annex-f-select-multiple-value."
 	},
@@ -336,6 +344,10 @@
 		"reason": "derived.override, derived.override.stale: Assigning to a derived whose dependencies have changed compares with the stale value: if they are equal the assignment is lost. BUG: Overrides were added by sveltejs/svelte#15592; the reference signals tests and a sample of sveltejs/svelte#19030 assert that an assignment to a dirty derived is kept. Upstream: sveltejs/svelte#19057 (open issue) and sveltejs/svelte#19059 (open pull request). See sec-annex-f-override-stale."
 	},
 	{
+		"test": "19-custom-elements/prop-set-after-attribute-removed [client]",
+		"reason": "ce.prop.set-sync, derived.override.stale: After the observed attribute of a reflected prop is removed, setting the property to the stale value of the prop's derived, with no read in between, is discarded: the property reads the value from the attribute and the attribute is not written back. BUG: the custom element accessor assigns the derived, which compares with the stale value (sveltejs/svelte#19057). Upstream: sveltejs/svelte#19057 (open issue) and sveltejs/svelte#19059 (open pull request). See sec-annex-f-override-stale."
+	},
+	{
 		"test": "05-derived-effects/derived-override-undefined [server]",
 		"reason": "derived.server.override, derived.override: During server rendering, a derived that was assigned undefined is evaluated again and yields the computed value. BUG: Introduced for variables by sveltejs/svelte#17674, which states that it preserves the previous behavior, and for class fields by sveltejs/svelte#15964. Upstream: no issue found. See sec-annex-f-override-undefined."
 	},
@@ -498,6 +510,22 @@
 	{
 		"test": "07-reactivity/teardown-of-run-destroyed-by-own-flush [client]",
 		"reason": "reactivity.inv.teardown-once, reactivity.effect.teardown-on-destroy: The teardown returned by a run of an effect that a flushSync() in the run destroyed is never called. Found by the invariant check (sec-reactivity-invariants, Annex D.2), not by differential testing: the specification had the same step. BUG: Present from 5.20.0 to main; the effect documentation says teardowns run when the effect is destroyed. Upstream: no issue found. See sec-annex-f-inv-destroyed-run-teardown."
+	},
+	{
+		"test": "07-reactivity/teardown-not-repeated-after-throw [client]",
+		"reason": "reactivity.effect.teardown-cleared, reactivity.inv.teardown-once: The teardown of an effect is not cleared when it is called, so when the next run throws it is called again before the run after it (no boundary). BUG: Present from 5.0.0 (update_effect and execute_effect_teardown) to main, reproduced on 5.35.5 and 5.59.2; the effect documentation describes the teardown as the counterpart of one run. Upstream: no issue found. See sec-annex-f-teardown-repeated."
+	},
+	{
+		"test": "07-reactivity/teardown-not-repeated-after-throw [hydrate]",
+		"reason": "reactivity.effect.teardown-cleared, reactivity.inv.teardown-once: The teardown of an effect is not cleared when it is called, so when the next run throws it is called again before the run after it (no boundary). BUG: Present from 5.0.0 (update_effect and execute_effect_teardown) to main, reproduced on 5.35.5 and 5.59.2; the effect documentation describes the teardown as the counterpart of one run. Upstream: no issue found. See sec-annex-f-teardown-repeated."
+	},
+	{
+		"test": "07-reactivity/teardown-not-repeated-after-handled-throw [client]",
+		"reason": "reactivity.effect.teardown-cleared, reactivity.inv.teardown-once: The teardown of an effect is not cleared when it is called, so when the next run throws it is called again when the error boundary that handles the exception destroys the effect. BUG: Present from 5.0.0 (update_effect and execute_effect_teardown) to main, reproduced on 5.35.5 and 5.59.2; the effect documentation describes the teardown as the counterpart of one run. Upstream: no issue found. See sec-annex-f-teardown-repeated."
+	},
+	{
+		"test": "07-reactivity/teardown-not-repeated-after-handled-throw [hydrate]",
+		"reason": "reactivity.effect.teardown-cleared, reactivity.inv.teardown-once: The teardown of an effect is not cleared when it is called, so when the next run throws it is called again when the error boundary that handles the exception destroys the effect. BUG: Present from 5.0.0 (update_effect and execute_effect_teardown) to main, reproduced on 5.35.5 and 5.59.2; the effect documentation describes the teardown as the counterpart of one run. Upstream: no issue found. See sec-annex-f-teardown-repeated."
 	},
 	{
 		"test": "07-reactivity/update-depth-counts-nested-flushes [client]",
@@ -804,6 +832,18 @@
 		"reason": "svelte-head.hydrate: In development mode a render tag directly in svelte:head throws invalid_snippet_arguments during hydration. BUG: svelte-head.js passes no anchor while hydrating, and the development check of snippet arguments added by sveltejs/svelte#15521 (commit ec1d85c89, 5.26.0) requires a Node; sveltejs/svelte#15755 (issue sveltejs/svelte#15753) fixed the same error for server rendering only. Fails on main (0dfc773fb) too. Upstream: no issue found. See sec-annex-f-head-snippet-dev."
 	},
 	{
+		"test": "17-styling/analysis-attribute-case-html-list",
+		"reason": "css.analysis.attribute-case: p[lang=\"EN\"] and a[hreflang=\"EN\"] are reported as unused and removed although they match in a browser, and span[role=\"BUTTON\"] is kept without a warning although it never matches. BUG: The list of sveltejs/svelte#17712 (commit 60a425193, issue sveltejs/svelte#17207) is meant to match like the browser and its comment cites the section Case-sensitivity of selectors of the HTML Standard, but it is a list of enumerated attributes, not the list of that section. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-attr-case."
+	},
+	{
+		"test": "17-styling/analysis-attribute-case-html-list-runtime [client]",
+		"reason": "css.analysis.attribute-case: p[lang=\"EN\"] and a[hreflang=\"EN\"] are reported as unused and removed although they match in a browser, and span[role=\"BUTTON\"] is kept without a warning although it never matches. BUG: The list of sveltejs/svelte#17712 (commit 60a425193, issue sveltejs/svelte#17207) is meant to match like the browser and its comment cites the section Case-sensitivity of selectors of the HTML Standard, but it is a list of enumerated attributes, not the list of that section. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-attr-case."
+	},
+	{
+		"test": "17-styling/analysis-attribute-case-html-list-runtime [hydrate]",
+		"reason": "css.analysis.attribute-case: p[lang=\"EN\"] and a[hreflang=\"EN\"] are reported as unused and removed although they match in a browser, and span[role=\"BUTTON\"] is kept without a warning although it never matches. BUG: The list of sveltejs/svelte#17712 (commit 60a425193, issue sveltejs/svelte#17207) is meant to match like the browser and its comment cites the section Case-sensitivity of selectors of the HTML Standard, but it is a list of enumerated attributes, not the list of that section. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-attr-case."
+	},
+	{
 		"test": "17-styling/analysis-attribute-name-escape",
 		"reason": "css.analysis.escapes, css.analysis.attribute: p[data\\-x] is reported as unused and removed although it matches. BUG: sveltejs/svelte#15976 fixed the same false positive for hexadecimal escapes, in attribute names too. Upstream: no issue found. See sec-annex-f-css-attr-name."
 	},
@@ -828,6 +868,42 @@
 		"reason": "css.analysis.attribute: Attribute selectors whose value has quotes at its ends are removed as unused, so the elements are not styled (runtime twin of analysis-attribute-quote-in-value). BUG: The value is unquoted twice, and unquote() strips a leading double quote without a matching end. sveltejs/svelte#19505 changes only the printer. Upstream: no issue found. See sec-annex-f-css-attr-quote."
 	},
 	{
+		"test": "17-styling/analysis-attribute-spread-after",
+		"reason": "css.analysis.spread: In <p id=\"y\" title=\"a\" {...props}>, #x and p[title=\"b\"] are reported as unused and removed although the spread sets id=\"x\" and title=\"b\". BUG: attribute_matches returns at the first attribute with the name before it reaches a later spread; Svelte 4 returned true for any spread first, and the loop replaced that at the start of Svelte 5 (commit fe8a9ce31). Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-spread-after."
+	},
+	{
+		"test": "17-styling/analysis-attribute-spread-after-runtime [client]",
+		"reason": "css.analysis.spread: In <p id=\"y\" title=\"a\" {...props}>, #x and p[title=\"b\"] are reported as unused and removed although the spread sets id=\"x\" and title=\"b\". BUG: attribute_matches returns at the first attribute with the name before it reaches a later spread; Svelte 4 returned true for any spread first, and the loop replaced that at the start of Svelte 5 (commit fe8a9ce31). Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-spread-after."
+	},
+	{
+		"test": "17-styling/analysis-attribute-spread-after-runtime [hydrate]",
+		"reason": "css.analysis.spread: In <p id=\"y\" title=\"a\" {...props}>, #x and p[title=\"b\"] are reported as unused and removed although the spread sets id=\"x\" and title=\"b\". BUG: attribute_matches returns at the first attribute with the name before it reaches a later spread; Svelte 4 returned true for any spread first, and the loop replaced that at the start of Svelte 5 (commit fe8a9ce31). Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-spread-after."
+	},
+	{
+		"test": "17-styling/analysis-gather-and-falsy-literal",
+		"reason": "css.analysis.attribute-values-falsy: <p title={0 && 'x'}> renders title=\"0\", but p[title=\"0\"] is reported as unused and removed (likewise false). BUG: The && case of sveltejs/svelte#14714 (commit 015210a1a) keeps the falsy non-nullish values of the left operand, as its comment says, but literals are converted to strings first, so only \"\" is falsy. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-gather-falsy."
+	},
+	{
+		"test": "17-styling/analysis-gather-and-falsy-literal-runtime [client]",
+		"reason": "css.analysis.attribute-values-falsy: <p title={0 && 'x'}> renders title=\"0\", but p[title=\"0\"] is reported as unused and removed (likewise false). BUG: The && case of sveltejs/svelte#14714 (commit 015210a1a) keeps the falsy non-nullish values of the left operand, as its comment says, but literals are converted to strings first, so only \"\" is falsy. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-gather-falsy."
+	},
+	{
+		"test": "17-styling/analysis-gather-and-falsy-literal-runtime [hydrate]",
+		"reason": "css.analysis.attribute-values-falsy: <p title={0 && 'x'}> renders title=\"0\", but p[title=\"0\"] is reported as unused and removed (likewise false). BUG: The && case of sveltejs/svelte#14714 (commit 015210a1a) keeps the falsy non-nullish values of the left operand, as its comment says, but literals are converted to strings first, so only \"\" is falsy. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-gather-falsy."
+	},
+	{
+		"test": "17-styling/analysis-sibling-component-in-block",
+		"reason": "css.analysis.sibling: i + p for {#if show}<Child><i>i</i></Child>{/if}<p>p</p>, and b + span for <Child><Child><b>b</b></Child></Child><span>s</span>, are reported as unused and removed. BUG: sveltejs/svelte#15630 (commit e035e2838) made components possible siblings and scans their children, but loop_child, which scans the fragments of blocks and components, skips components. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-sibling-nested."
+	},
+	{
+		"test": "17-styling/analysis-sibling-component-in-block-runtime [client]",
+		"reason": "css.analysis.sibling: i + p for {#if show}<Child><i>i</i></Child>{/if}<p>p</p>, and b + span for <Child><Child><b>b</b></Child></Child><span>s</span>, are reported as unused and removed. BUG: sveltejs/svelte#15630 (commit e035e2838) made components possible siblings and scans their children, but loop_child, which scans the fragments of blocks and components, skips components. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-sibling-nested."
+	},
+	{
+		"test": "17-styling/analysis-sibling-component-in-block-runtime [hydrate]",
+		"reason": "css.analysis.sibling: i + p for {#if show}<Child><i>i</i></Child>{/if}<p>p</p>, and b + span for <Child><Child><b>b</b></Child></Child><span>s</span>, are reported as unused and removed. BUG: sveltejs/svelte#15630 (commit e035e2838) made components possible siblings and scans their children, but loop_child, which scans the fragments of blocks and components, skips components. Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-sibling-nested."
+	},
+	{
 		"test": "17-styling/analysis-sibling-svelte-component",
 		"reason": "css.analysis.sibling: A svelte:component or svelte:self sibling is skipped by the sibling search, so rules that match its output are removed. BUG: sveltejs/svelte#15630 (issue sveltejs/svelte#15523) treats components as unknown siblings (also sveltejs/svelte#14456). Upstream: no issue found. See sec-annex-f-css-sibling."
 	},
@@ -850,6 +926,14 @@
 	{
 		"test": "17-styling/keyframes-reference-space-before-colon [hydrate]",
 		"reason": "css.keyframes.reference: In .c { animation :drop 1s; } the keyframes name is not rewritten to the scoped name, so .c refers to keyframes that do not exist. BUG: The transform starts scanning one character after the property name and reads ':drop' as one token; CSS Syntax allows white space before the colon. A regression of sveltejs/svelte#10432 (commit 49bfb6b1d); the code before split the parsed value. Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-keyframes-colon."
+	},
+	{
+		"test": "17-styling/scope-unused-global-in-list [client]",
+		"reason": "css.scope.unused-removal, css.scope.own-elements: In CSS output that is not minified, an unused complex selector that starts with :global(...) and is first in its selector list, or ends with :global(...) and is last, is commented out with an unopened or unclosed comment, so the CSS is invalid and the rule with the used selectors, or the following rules, are dropped. BUG: remove_global_pseudo_class removes ':global(' and ')' with MagicString remove, which discards the comment text attached there (sveltejs/svelte#10482, commit cec3540ac); sveltejs/svelte#15762 (commit a051f96ed) changed the bare :global case to update for this reason but not :global(...). Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-unused-global."
+	},
+	{
+		"test": "17-styling/scope-unused-global-in-list [hydrate]",
+		"reason": "css.scope.unused-removal, css.scope.own-elements: In CSS output that is not minified, an unused complex selector that starts with :global(...) and is first in its selector list, or ends with :global(...) and is last, is commented out with an unopened or unclosed comment, so the CSS is invalid and the rule with the used selectors, or the following rules, are dropped. BUG: remove_global_pseudo_class removes ':global(' and ')' with MagicString remove, which discards the comment text attached there (sveltejs/svelte#10482, commit cec3540ac); sveltejs/svelte#15762 (commit a051f96ed) changed the bare :global case to update for this reason but not :global(...). Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-unused-global."
 	},
 	{
 		"test": "17-styling/syntax-escape-out-of-range",
@@ -882,6 +966,10 @@
 	{
 		"test": "17-styling/syntax-escape-zero-compile",
 		"reason": "css.analysis.escapes, css.syntax.accept: A hexadecimal escape of zero, of a surrogate or above U+10FFFF in a selector is not decoded to U+FFFD: zero and surrogates give a selector that never matches, which is reported as css_unused_selector and removed, and a value above U+10FFFF makes the compiler throw a RangeError without a code. BUG: CSS Syntax (consume an escaped code point) maps these to U+FFFD; read_identifier in 1-parse/read/style.js decodes with String.fromCodePoint since sveltejs/svelte#15976 (commit 4875cd6e6). Unchanged on main (0dfc773fb). Upstream: no issue found. See sec-annex-f-css-escape."
+	},
+	{
+		"test": "18-ssr-hydration/hydrate-adopt-empty-text-run [hydrate]",
+		"reason": "api.hydrate.adopt: a text run of several expression tags that is empty on the server has no server text node, and the client creates the missing node only for a single expression tag, so hydration reports hydration_mismatch and mounts again. BUG: is_text = sequence.length === 1 in client/visitors/shared/fragment.js (sveltejs/svelte#12914, commit 23bce2da2), unchanged on main (b3d8f3e68). Upstream: sveltejs/svelte#19170 (open), sveltejs/svelte#19171 (open pull request). See sec-annex-f-text-empty-run."
 	},
 	{
 		"test": "18-ssr-hydration/hydrate-text-split-mixed",
@@ -968,6 +1056,122 @@
 		"reason": "renderer.snippet.slots: Named slots and default slots with let: are rendered with the renderer of the slot element instead of the renderer of the component that wrote the content. BUG: sveltejs/svelte#19309 states that content of a different renderer crosses; default content was wrapped for this in sveltejs/svelte#18042 (commit cd5e2ee6a), named slots were not. Upstream: no issue found. See sec-annex-f-renderer-slots."
 	},
 	{
+		"test": "90-formal-static/class-name-000",
+		"reason": "scope.class-expression, scope.dollar.class-expression: The name of a class expression is not declared and is resolved as a reference in the enclosing scope. class $foo {} as an expression generates an invalid program, and a name equal to a state variable is rewritten on the client. BUG: Function expression names are declared, and the check of sveltejs/svelte#13261 was not extended to class expressions. Svelte 4 emitted a valid class. The remedy for names that start with $ is open. Upstream: no issue found. See sec-annex-f-class-expression."
+	},
+	{
+		"test": "90-formal-static/class-name-001",
+		"reason": "scope.class-expression, scope.dollar.class-expression: The name of a class expression is not declared and is resolved as a reference in the enclosing scope. class $foo {} as an expression generates an invalid program, and a name equal to a state variable is rewritten on the client. BUG: Function expression names are declared, and the check of sveltejs/svelte#13261 was not extended to class expressions. Svelte 4 emitted a valid class. The remedy for names that start with $ is open. Upstream: no issue found. See sec-annex-f-class-expression."
+	},
+	{
+		"test": "90-formal-static/class-name-002",
+		"reason": "scope.class-expression, scope.dollar.class-expression: The name of a class expression is not declared and is resolved as a reference in the enclosing scope. class $foo {} as an expression generates an invalid program, and a name equal to a state variable is rewritten on the client. BUG: Function expression names are declared, and the check of sveltejs/svelte#13261 was not extended to class expressions. Svelte 4 emitted a valid class. The remedy for names that start with $ is open. Upstream: no issue found. See sec-annex-f-class-expression."
+	},
+	{
+		"test": "90-formal-static/class-name-004",
+		"reason": "scope.class-expression, scope.dollar.class-expression: The name of a class expression is not declared and is resolved as a reference in the enclosing scope. class $foo {} as an expression generates an invalid program, and a name equal to a state variable is rewritten on the client. BUG: Function expression names are declared, and the check of sveltejs/svelte#13261 was not extended to class expressions. Svelte 4 emitted a valid class. The remedy for names that start with $ is open. Upstream: no issue found. See sec-annex-f-class-expression."
+	},
+	{
+		"test": "90-formal-static/class-name-013",
+		"reason": "scope.class-expression, scope.dollar.class-expression: The name of a class expression is not declared and is resolved as a reference in the enclosing scope. class $foo {} as an expression generates an invalid program, and a name equal to a state variable is rewritten on the client. BUG: Function expression names are declared, and the check of sveltejs/svelte#13261 was not extended to class expressions. Svelte 4 emitted a valid class. The remedy for names that start with $ is open. Upstream: no issue found. See sec-annex-f-class-expression."
+	},
+	{
+		"test": "90-formal-static/class-name-030",
+		"reason": "scope.class-expression, scope.dollar.class-expression: The name of a class expression is not declared and is resolved as a reference in the enclosing scope. class $foo {} as an expression generates an invalid program, and a name equal to a state variable is rewritten on the client. BUG: Function expression names are declared, and the check of sveltejs/svelte#13261 was not extended to class expressions. Svelte 4 emitted a valid class. The remedy for names that start with $ is open. Upstream: no issue found. See sec-annex-f-class-expression."
+	},
+	{
+		"test": "90-formal-static/class-name-031",
+		"reason": "scope.class-expression, scope.dollar.class-expression: The name of a class expression is not declared and is resolved as a reference in the enclosing scope. class $foo {} as an expression generates an invalid program, and a name equal to a state variable is rewritten on the client. BUG: Function expression names are declared, and the check of sveltejs/svelte#13261 was not extended to class expressions. Svelte 4 emitted a valid class. The remedy for names that start with $ is open. Upstream: no issue found. See sec-annex-f-class-expression."
+	},
+	{
+		"test": "90-formal-static/class-name-032",
+		"reason": "scope.class-expression, scope.dollar.class-expression: The name of a class expression is not declared and is resolved as a reference in the enclosing scope. class $foo {} as an expression generates an invalid program, and a name equal to a state variable is rewritten on the client. BUG: Function expression names are declared, and the check of sveltejs/svelte#13261 was not extended to class expressions. Svelte 4 emitted a valid class. The remedy for names that start with $ is open. Upstream: no issue found. See sec-annex-f-class-expression."
+	},
+	{
+		"test": "90-formal-static/class-name-034",
+		"reason": "scope.class-expression, scope.dollar.class-expression: The name of a class expression is not declared and is resolved as a reference in the enclosing scope. class $foo {} as an expression generates an invalid program, and a name equal to a state variable is rewritten on the client. BUG: Function expression names are declared, and the check of sveltejs/svelte#13261 was not extended to class expressions. Svelte 4 emitted a valid class. The remedy for names that start with $ is open. Upstream: no issue found. See sec-annex-f-class-expression."
+	},
+	{
+		"test": "90-formal-static/class-name-043",
+		"reason": "scope.class-expression, scope.dollar.class-expression: The name of a class expression is not declared and is resolved as a reference in the enclosing scope. class $foo {} as an expression generates an invalid program, and a name equal to a state variable is rewritten on the client. BUG: Function expression names are declared, and the check of sveltejs/svelte#13261 was not extended to class expressions. Svelte 4 emitted a valid class. The remedy for names that start with $ is open. Upstream: no issue found. See sec-annex-f-class-expression."
+	},
+	{
+		"test": "90-formal-static/class-name-060",
+		"reason": "scope.class-expression, scope.dollar.class-expression: The name of a class expression is not declared and is resolved as a reference in the enclosing scope. class $foo {} as an expression generates an invalid program, and a name equal to a state variable is rewritten on the client. BUG: Function expression names are declared, and the check of sveltejs/svelte#13261 was not extended to class expressions. Svelte 4 emitted a valid class. The remedy for names that start with $ is open. Upstream: no issue found. See sec-annex-f-class-expression."
+	},
+	{
+		"test": "90-formal-static/class-name-061",
+		"reason": "scope.class-expression, scope.dollar.class-expression: The name of a class expression is not declared and is resolved as a reference in the enclosing scope. class $foo {} as an expression generates an invalid program, and a name equal to a state variable is rewritten on the client. BUG: Function expression names are declared, and the check of sveltejs/svelte#13261 was not extended to class expressions. Svelte 4 emitted a valid class. The remedy for names that start with $ is open. Upstream: no issue found. See sec-annex-f-class-expression."
+	},
+	{
+		"test": "90-formal-static/class-name-062",
+		"reason": "scope.class-expression, scope.dollar.class-expression: The name of a class expression is not declared and is resolved as a reference in the enclosing scope. class $foo {} as an expression generates an invalid program, and a name equal to a state variable is rewritten on the client. BUG: Function expression names are declared, and the check of sveltejs/svelte#13261 was not extended to class expressions. Svelte 4 emitted a valid class. The remedy for names that start with $ is open. Upstream: no issue found. See sec-annex-f-class-expression."
+	},
+	{
+		"test": "90-formal-static/class-name-064",
+		"reason": "scope.class-expression, scope.dollar.class-expression: The name of a class expression is not declared and is resolved as a reference in the enclosing scope. class $foo {} as an expression generates an invalid program, and a name equal to a state variable is rewritten on the client. BUG: Function expression names are declared, and the check of sveltejs/svelte#13261 was not extended to class expressions. Svelte 4 emitted a valid class. The remedy for names that start with $ is open. Upstream: no issue found. See sec-annex-f-class-expression."
+	},
+	{
+		"test": "90-formal-static/class-name-073",
+		"reason": "scope.class-expression, scope.dollar.class-expression: The name of a class expression is not declared and is resolved as a reference in the enclosing scope. class $foo {} as an expression generates an invalid program, and a name equal to a state variable is rewritten on the client. BUG: Function expression names are declared, and the check of sveltejs/svelte#13261 was not extended to class expressions. Svelte 4 emitted a valid class. The remedy for names that start with $ is open. Upstream: no issue found. See sec-annex-f-class-expression."
+	},
+	{
+		"test": "90-formal-static/for-await-000",
+		"reason": "source.tla.instance-experimental, source.tla.instance-legacy, source.tla.for-await, mode.for-await: A for await statement at the top level of the instance script of a component in legacy mode (runes: false, or no runes option and no rune) is accepted with and without experimental.async, where legacy_await_invalid or experimental_async is required, and the client and server output do not parse. BUG: The same invalid program as in runes mode; a maintainer wrote in the review of sveltejs/svelte#16521 that a top-level for await does not compile; only AwaitExpression is checked (AwaitExpression.js). Upstream: support for top-level for await is undecided (review of sveltejs/svelte#16521). See sec-annex-f-for-await."
+	},
+	{
+		"test": "90-formal-static/for-await-001",
+		"reason": "source.tla.instance-experimental, source.tla.instance-legacy, source.tla.for-await, mode.for-await: A for await statement at the top level of the instance script of a component in legacy mode (runes: false, or no runes option and no rune) is accepted with and without experimental.async, where legacy_await_invalid or experimental_async is required, and the client and server output do not parse. BUG: The same invalid program as in runes mode; a maintainer wrote in the review of sveltejs/svelte#16521 that a top-level for await does not compile; only AwaitExpression is checked (AwaitExpression.js). Upstream: support for top-level for await is undecided (review of sveltejs/svelte#16521). See sec-annex-f-for-await."
+	},
+	{
+		"test": "90-formal-static/for-await-003",
+		"reason": "source.tla.instance-experimental, async.enable.required-tla: A for await statement at the top level of the instance script is accepted without experimental.async and emitted in a function that is not async, so the generated module does not parse. The output is invalid with the option too. BUG: The experimental_async error (sveltejs/svelte#15844) is documented for every top-level await; a maintainer wrote in the review of sveltejs/svelte#16521 that a top-level for await does not compile. A for await with an await in its body is rejected without the option. That the code is experimental_async is inferred. Upstream: support for top-level for await is undecided (review of sveltejs/svelte#16521). See sec-annex-f-for-await."
+	},
+	{
+		"test": "90-formal-static/for-await-005",
+		"reason": "source.tla.instance-experimental, async.enable.required-tla: A for await statement at the top level of the instance script is accepted without experimental.async and emitted in a function that is not async, so the generated module does not parse. The output is invalid with the option too. BUG: The experimental_async error (sveltejs/svelte#15844) is documented for every top-level await; a maintainer wrote in the review of sveltejs/svelte#16521 that a top-level for await does not compile. A for await with an await in its body is rejected without the option. That the code is experimental_async is inferred. Upstream: support for top-level for await is undecided (review of sveltejs/svelte#16521). See sec-annex-f-for-await."
+	},
+	{
+		"test": "90-formal-static/for-await-006",
+		"reason": "source.tla.instance-experimental, source.tla.instance-legacy, source.tla.for-await, mode.for-await: A for await statement at the top level of the instance script of a component in legacy mode (runes: false, or no runes option and no rune) is accepted with and without experimental.async, where legacy_await_invalid or experimental_async is required, and the client and server output do not parse. BUG: The same invalid program as in runes mode; a maintainer wrote in the review of sveltejs/svelte#16521 that a top-level for await does not compile; only AwaitExpression is checked (AwaitExpression.js). Upstream: support for top-level for await is undecided (review of sveltejs/svelte#16521). See sec-annex-f-for-await."
+	},
+	{
+		"test": "90-formal-static/for-await-007",
+		"reason": "source.tla.instance-experimental, source.tla.instance-legacy, source.tla.for-await, mode.for-await: A for await statement at the top level of the instance script of a component in legacy mode (runes: false, or no runes option and no rune) is accepted with and without experimental.async, where legacy_await_invalid or experimental_async is required, and the client and server output do not parse. BUG: The same invalid program as in runes mode; a maintainer wrote in the review of sveltejs/svelte#16521 that a top-level for await does not compile; only AwaitExpression is checked (AwaitExpression.js). Upstream: support for top-level for await is undecided (review of sveltejs/svelte#16521). See sec-annex-f-for-await."
+	},
+	{
+		"test": "90-formal-static/for-await-009",
+		"reason": "source.tla.instance-experimental, async.enable.required-tla: A for await statement at the top level of the instance script is accepted without experimental.async and emitted in a function that is not async, so the generated module does not parse. The output is invalid with the option too. BUG: The experimental_async error (sveltejs/svelte#15844) is documented for every top-level await; a maintainer wrote in the review of sveltejs/svelte#16521 that a top-level for await does not compile. A for await with an await in its body is rejected without the option. That the code is experimental_async is inferred. Upstream: support for top-level for await is undecided (review of sveltejs/svelte#16521). See sec-annex-f-for-await."
+	},
+	{
+		"test": "90-formal-static/for-await-011",
+		"reason": "source.tla.instance-experimental, async.enable.required-tla: A for await statement at the top level of the instance script is accepted without experimental.async and emitted in a function that is not async, so the generated module does not parse. The output is invalid with the option too. BUG: The experimental_async error (sveltejs/svelte#15844) is documented for every top-level await; a maintainer wrote in the review of sveltejs/svelte#16521 that a top-level for await does not compile. A for await with an await in its body is rejected without the option. That the code is experimental_async is inferred. Upstream: support for top-level for await is undecided (review of sveltejs/svelte#16521). See sec-annex-f-for-await."
+	},
+	{
+		"test": "90-formal-style/global-005 [client]",
+		"reason": "css.scope.unused-removal, css.scope.own-elements: Generated test (Annex D.8). In :global(.a) + p.b > p, *:global(.b) the first selector is unused, so the rule is dropped and *:global(.b) does not apply. In CSS output that is not minified, an unused complex selector that starts with :global(...) and is first in its selector list, or ends with :global(...) and is last, is commented out with an unopened or unclosed comment, so the CSS is invalid and the rule with the used selectors, or the following rules, are dropped. BUG: remove_global_pseudo_class removes ':global(' and ')' with MagicString remove, which discards the comment text attached there (sveltejs/svelte#10482, commit cec3540ac); sveltejs/svelte#15762 (commit a051f96ed) changed the bare :global case to update for this reason but not :global(...). Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-unused-global."
+	},
+	{
+		"test": "90-formal-style/global-005 [hydrate]",
+		"reason": "css.scope.unused-removal, css.scope.own-elements: Generated test (Annex D.8). In :global(.a) + p.b > p, *:global(.b) the first selector is unused, so the rule is dropped and *:global(.b) does not apply. In CSS output that is not minified, an unused complex selector that starts with :global(...) and is first in its selector list, or ends with :global(...) and is last, is commented out with an unopened or unclosed comment, so the CSS is invalid and the rule with the used selectors, or the following rules, are dropped. BUG: remove_global_pseudo_class removes ':global(' and ')' with MagicString remove, which discards the comment text attached there (sveltejs/svelte#10482, commit cec3540ac); sveltejs/svelte#15762 (commit a051f96ed) changed the bare :global case to update for this reason but not :global(...). Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-unused-global."
+	},
+	{
+		"test": "90-formal-style/global-009 [client]",
+		"reason": "css.scope.unused-removal, css.scope.own-elements: Generated test (Annex D.8). In .a:global(.a), #x #x:global(.c) the second selector is unused, so the rule is swallowed by the comment. In CSS output that is not minified, an unused complex selector that starts with :global(...) and is first in its selector list, or ends with :global(...) and is last, is commented out with an unopened or unclosed comment, so the CSS is invalid and the rule with the used selectors, or the following rules, are dropped. BUG: remove_global_pseudo_class removes ':global(' and ')' with MagicString remove, which discards the comment text attached there (sveltejs/svelte#10482, commit cec3540ac); sveltejs/svelte#15762 (commit a051f96ed) changed the bare :global case to update for this reason but not :global(...). Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-unused-global."
+	},
+	{
+		"test": "90-formal-style/global-009 [hydrate]",
+		"reason": "css.scope.unused-removal, css.scope.own-elements: Generated test (Annex D.8). In .a:global(.a), #x #x:global(.c) the second selector is unused, so the rule is swallowed by the comment. In CSS output that is not minified, an unused complex selector that starts with :global(...) and is first in its selector list, or ends with :global(...) and is last, is commented out with an unopened or unclosed comment, so the CSS is invalid and the rule with the used selectors, or the following rules, are dropped. BUG: remove_global_pseudo_class removes ':global(' and ')' with MagicString remove, which discards the comment text attached there (sveltejs/svelte#10482, commit cec3540ac); sveltejs/svelte#15762 (commit a051f96ed) changed the bare :global case to update for this reason but not :global(...). Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-unused-global."
+	},
+	{
+		"test": "90-formal-style/global-014 [client]",
+		"reason": "css.scope.unused-removal, css.scope.own-elements: Generated test (Annex D.8). In *:global(.c), span.b + #y :global(.c) the second selector is unused, so the rule and the .probe rule after it are swallowed by the comment. In CSS output that is not minified, an unused complex selector that starts with :global(...) and is first in its selector list, or ends with :global(...) and is last, is commented out with an unopened or unclosed comment, so the CSS is invalid and the rule with the used selectors, or the following rules, are dropped. BUG: remove_global_pseudo_class removes ':global(' and ')' with MagicString remove, which discards the comment text attached there (sveltejs/svelte#10482, commit cec3540ac); sveltejs/svelte#15762 (commit a051f96ed) changed the bare :global case to update for this reason but not :global(...). Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-unused-global."
+	},
+	{
+		"test": "90-formal-style/global-014 [hydrate]",
+		"reason": "css.scope.unused-removal, css.scope.own-elements: Generated test (Annex D.8). In *:global(.c), span.b + #y :global(.c) the second selector is unused, so the rule and the .probe rule after it are swallowed by the comment. In CSS output that is not minified, an unused complex selector that starts with :global(...) and is first in its selector list, or ends with :global(...) and is last, is commented out with an unopened or unclosed comment, so the CSS is invalid and the rule with the used selectors, or the following rules, are dropped. BUG: remove_global_pseudo_class removes ':global(' and ')' with MagicString remove, which discards the comment text attached there (sveltejs/svelte#10482, commit cec3540ac); sveltejs/svelte#15762 (commit a051f96ed) changed the bare :global case to update for this reason but not :global(...). Unchanged on main (b3d8f3e68). Upstream: no issue found. See sec-annex-f-css-unused-global."
+	},
+	{
 		"test": "91-legacy/create-class-component-sync-false",
 		"reason": "legacy.api.create-class-component-sync: createClassComponent with sync: false flushes, contrary to the comment next to the condition. BUG: The option was added by sveltejs/svelte#12970 so that the flush can be omitted (for sveltejs/kit#12248); a later comment there reports the inverted condition. Upstream: no issue found. See sec-annex-f-create-class-sync."
 	},
@@ -994,6 +1198,14 @@
 	{
 		"test": "91-legacy/props-export-class-specifier [hydrate]",
 		"reason": "legacy.props.specifier-class: class Foo {} export { Foo } becomes a prop, and instantiating the component throws. BUG: A regression of 5.0.0-next.142 (sveltejs/svelte#11794); Svelte 4 exported the class. Upstream: no issue found. See sec-annex-f-export-class."
+	},
+	{
+		"test": "91-legacy/reactive-implicit-compound-assignment [client]",
+		"reason": "legacy.reactive.implicit-declaration: On the client a compound or logical assignment in a reactive statement to an implicitly declared binding uses the internal source object as the left operand ($: x += 1 renders [object Object]1; the server renders NaN). BUG: build_assignment_value reuses the left-hand identifier, which is the declaring node of the implicit binding, and build_getter does not transform the declaring node (client/utils.js, unchanged since sveltejs/svelte#12780 and on main b3d8f3e68); server and client disagree. Upstream: no issue found. See sec-annex-f-implicit-compound."
+	},
+	{
+		"test": "91-legacy/reactive-implicit-compound-assignment [hydrate]",
+		"reason": "legacy.reactive.implicit-declaration: On the client a compound or logical assignment in a reactive statement to an implicitly declared binding uses the internal source object as the left operand ($: x += 1 renders [object Object]1; the server renders NaN). BUG: build_assignment_value reuses the left-hand identifier, which is the declaring node of the implicit binding, and build_getter does not transform the declaring node (client/utils.js, unchanged since sveltejs/svelte#12780 and on main b3d8f3e68); server and client disagree. Upstream: no issue found. See sec-annex-f-implicit-compound."
 	},
 	{
 		"test": "91-legacy/state-each-class-collection [client]",

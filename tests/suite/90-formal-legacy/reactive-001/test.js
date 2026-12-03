@@ -10,13 +10,9 @@ const runs = [["s2","s1",["s0",2,1]],[["s0",7,1]]];
 const values = ["x=1 y=2","x=1 y=7"];
 
 export default defineTest({
-	spec: ["legacy.reactive.topological","legacy.reactive.initial-run","legacy.reactive.rerun","legacy.reactive.once-per-flush","legacy.reactive.dependencies","legacy.reactive.server"],
+	spec: ["legacy.reactive.topological","legacy.reactive.initial-run","legacy.reactive.rerun","legacy.reactive.once-per-flush","legacy.reactive.dependencies","legacy.reactive.server","legacy.reactive.dependency-order"],
 	description: "Reactive statements run in the order of OrderReactiveStatements, at most once per flush, when a dependency changed (generated from the Lean model, seed 1/reactive/1)",
 	kind: 'runtime',
-	// The order of the reactive statements depends on the order of the dependencies of a
-	// statement (sec-orderreactivestatements step 5.b), which the specification does not define
-	// yet: first reference in the statement, as in the reference implementation.
-	level: 'reference',
 	html: "<output>x=1 y=2</output><button>next</button>",
 
 	test({ target, assert, flushSync, logs }) {

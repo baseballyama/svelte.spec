@@ -114,15 +114,18 @@ inductive Op (T M : Type) where
   | write (t : T)
   | read (m : M)
 
+/-- One operation: a writing method (sec-sveltedate-writing, `write`), or Get of the derived of a
+    reading method by some reaction (sec-sveltedate-reading, steps 5 and 6; `refresh`). -/
 def step (O : Oracle T R M) (σ : St T R M) : Op T M → St T R M
   | .write t => write O σ t
   | .read m => (refresh O σ m).1
 
+/-- A sequence of operations (`step`, sec-sveltedate-writing, sec-sveltedate-reading). -/
 def run (O : Oracle T R M) (σ : St T R M) : List (Op T M) → St T R M
   | [] => σ
   | o :: os => run O (step O σ o) os
 
-/-- A sequence of writes only. -/
+/-- A sequence of writing methods (sec-sveltedate-writing), given by the time values they leave. -/
 def writes (O : Oracle T R M) (σ : St T R M) (ts : List T) : St T R M := ts.foldl (write O) σ
 
 /-! ### Lemmas -/
@@ -280,7 +283,9 @@ theorem getter_exact (O : Oracle T R M) (σ : St T R M) (m : M) (ts : List T) :
 
 /-- lib.reactivity.date.getter-args: a reaction that called a reading method with arguments is
     notified by a sequence of writes exactly when the version of [[TimeSource]] changed, that
-    is, when some write changed the time value (InternalSet, `write_tver`). -/
+    is, when some write changed the time value (InternalSet, `write_tver`). This holds by the
+    definition of `notified` (`Iff.rfl`): it checks the transcription of step 4.a of a reading
+    method, not a consequence of it. -/
 theorem getter_args (O : Oracle T R M) (σ : St T R M) (ts : List T) :
     notified O (writes O σ ts) (readArgs σ) ↔ (writes O σ ts).tver ≠ σ.tver := Iff.rfl
 
@@ -311,10 +316,11 @@ theorem setter_same (O : Oracle T R M) (hT : ∀ a b, O.seqT a b = true → a = 
   have e : σ.time = t := hT _ _ hs
   unfold write; rw [h]; simp [hs]; cases σ; simp_all
 
-/-- No lost change (lib.reactivity.date.getter, sec-reactive-builtins): a reaction calls the
+/-- The value of the shared derived of `m` (sec-sveltedate-reading, step 5): a reaction calls the
     reading method `m` without arguments and sees `x`; then any sequence of writes and of reads
     by any reactions runs. If the reaction is not notified, calling `m` again now returns `x`
-    itself. -/
+    itself. This relates `x` only to the derived; `no_lost_change_host` relates it to the
+    host's result on the current time value (lib.reactivity.date.getter). -/
 theorem no_lost_change (O : Oracle T R M) (σ : St T R M) (m : M) (os : List (Op T M))
     (hn : ¬ notified O (run O (readNo O σ m).2.2 os) (readNo O σ m).2.1) :
     (readNo O (run O (readNo O σ m).2.2 os) m).1 = (readNo O σ m).1 := by
@@ -322,6 +328,95 @@ theorem no_lost_change (O : Oracle T R M) (σ : St T R M) (m : M) (os : List (Op
   have := (hist_refresh O m m _ _ _ hh).2 rfl
   simp only [notified, readNo, Classical.not_not] at hn ⊢
   exact this.2 hn
+
+/-! ### A derived that read the current version holds the host's result -/
+
+/-- The invariant of a date when IsStrictlyEqual on time values implies identity: `Inv`, and every
+    derived of [[MethodDeriveds]] read a version of [[TimeSource]] that is not newer than the
+    current one and, if it read the current one, holds the result of its method on the current
+    time value or a value IsStrictlyEqual to it (UpdateDerived, sec-updatederived, keeps the old
+    value when the new one is StrictEquals to it, sec-reactivity-equality). -/
+def Good (O : Oracle T R M) (σ : St T R M) : Prop :=
+  Inv σ ∧ ∀ m c, σ.ders m = some c → c.seen ≤ σ.tver ∧
+    (c.seen = σ.tver → c.val = O.res m σ.time ∨ O.seqR c.val (O.res m σ.time) = true)
+
+/-- A date made by the constructor (sec-sveltedate-constructor) has no method derived yet. -/
+theorem good_create (O : Oracle T R M) (t : T) : Good O (create t : St T R M) :=
+  ⟨rfl, fun _ _ h => by simp [create] at h⟩
+
+theorem good_write (O : Oracle T R M) (hT : ∀ a b, O.seqT a b = true → a = b) (σ : St T R M) (t : T)
+    (h : Good O σ) : Good O (write O σ t) := by
+  obtain ⟨hi, hd⟩ := h
+  unfold write
+  split
+  · rename_i hs
+    have e : t = σ.time := (hT _ _ hs).symm.trans hi
+    refine ⟨(hT _ _ hs), fun m c hc => ?_⟩
+    simp only at hc ⊢
+    rw [e]; exact hd m c hc
+  · refine ⟨rfl, fun m c hc => ?_⟩
+    simp only at hc ⊢
+    have := (hd m c hc).1
+    exact ⟨by omega, fun h' => by omega⟩
+
+theorem good_refresh (O : Oracle T R M) (σ : St T R M) (m : M) (h : Good O σ) : Good O (refresh O σ m).1 := by
+  obtain ⟨hi, hd⟩ := h
+  refine ⟨by show (refresh O σ m).1.src = (refresh O σ m).1.time; rw [refresh_src, refresh_time]; exact hi, ?_⟩
+  intro m' c' hc'
+  rw [refresh_tver, refresh_time]
+  by_cases e : m' = m
+  · subst e
+    have ⟨hcell, hseen⟩ := refresh_cell O σ m'
+    rw [hcell] at hc'
+    cases hc'
+    refine ⟨by omega, fun _ => ?_⟩
+    cases hc : σ.ders m' with
+    | none => rw [refresh_none O σ m' hc]; exact Or.inl rfl
+    | some c =>
+      rw [refresh_some O σ m' c hc]
+      by_cases hs : c.seen = σ.tver
+      · simp only [hs, ite_true]; exact ((hd m' c hc).2 hs)
+      · simp only [hs, ite_false]
+        by_cases hq : O.seqR c.val (O.res m' σ.time) = true
+        · simp [hq]
+        · simp only [hq]; exact Or.inl rfl
+  · rw [refresh_other O σ m m' e] at hc'
+    exact hd m' c' hc'
+
+theorem good_step (O : Oracle T R M) (hT : ∀ a b, O.seqT a b = true → a = b) (σ : St T R M) (o : Op T M)
+    (h : Good O σ) : Good O (step O σ o) := by
+  cases o with
+  | write t => exact good_write O hT σ t h
+  | read m => exact good_refresh O σ m h
+
+theorem good_run (O : Oracle T R M) (hT : ∀ a b, O.seqT a b = true → a = b) (σ : St T R M) (os : List (Op T M))
+    (h : Good O σ) : Good O (run O σ os) := by
+  induction os generalizing σ with
+  | nil => exact h
+  | cons o os ih => exact ih _ (good_step O hT σ o h)
+
+/-- No lost change against the host (lib.reactivity.date.getter, sec-reactive-builtins): when
+    IsStrictlyEqual on time values implies identity (time values are integral Numbers or NaN,
+    never -0), from any date that satisfies `Good` (every date made by the constructor does,
+    `good_create`), a reaction calls the reading method `m` without arguments and sees `x`; then
+    any sequence of writes and of reads by any reactions runs. If the reaction is not notified,
+    `x` is the result of the host's method `m` on the current time value, or IsStrictlyEqual to
+    it: the reaction has not missed a change of the result. -/
+theorem no_lost_change_host (O : Oracle T R M) (hT : ∀ a b, O.seqT a b = true → a = b) (σ : St T R M)
+    (hg : Good O σ) (m : M) (os : List (Op T M))
+    (hn : ¬ notified O (run O (readNo O σ m).2.2 os) (readNo O σ m).2.1) :
+    (readNo O σ m).1 = O.res m (run O (readNo O σ m).2.2 os).time ∨
+      O.seqR (readNo O σ m).1 (O.res m (run O (readNo O σ m).2.2 os).time) = true := by
+  have e := no_lost_change O σ m os hn
+  have g1 : Good O (run O (readNo O σ m).2.2 os) :=
+    good_run O hT _ os (good_refresh O σ m hg)
+  generalize run O (readNo O σ m).2.2 os = τ at e g1 ⊢
+  rw [← e]
+  have g2 := good_refresh O τ m g1
+  have ⟨hcell, hseen⟩ := refresh_cell O τ m
+  have := (g2.2 m _ hcell).2 (by rw [refresh_tver]; exact hseen)
+  rw [refresh_time] at this
+  exact this
 
 /-- lib.reactivity.date.shared: the derived of a reading method is shared by all its readers. A
     reaction A calls `m` without arguments, then any operations run, then a reaction B calls `m`,

@@ -11,18 +11,18 @@ Besides the reactivity model of [[ref:sec-annex-d-lean]], the Lean project in `f
 |---|---|---|
 | `SvelteReactivity` | the reactivity model and its proofs ([[ref:sec-annex-d-lean]]) | |
 | `SvelteCore` | source positions, JavaScript fragments and oracles, the abstract syntax of components (this clause) | |
-| `SvelteSyntax` | the grammar of components and Match, with parse trees ([[ref:sec-annex-d-syntax]]); it does not construct the abstract syntax `Component` from a source text ([[ref:sec-annex-d-syntax-simplifications]]) | `parse` |
-| `SvelteStatic` | the static semantics: scoping, mode determination, early errors and warnings | `check` |
-| `SvelteRender` | the runtime semantics on the client | `render` |
-| `SvelteSSR` | server rendering and hydration | `ssr`, `hydrate` |
+| `SvelteSyntax` | the grammar of components and Match, with parse trees, preprocessing, the construction of the abstract syntax `Component` from a source text and the codes of syntax errors ([[ref:sec-annex-d-syntax]]) | `parse`, `ast` |
+| `SvelteStatic` | the static semantics: scoping, mode determination, early errors and warnings, with proofs ([[ref:sec-annex-d-static]]) | `check` |
+| `SvelteRender` | the runtime semantics on the client, with proofs ([[ref:sec-annex-d-render]]) | `render` |
+| `SvelteSSR` | server rendering and hydration, with proofs ([[ref:sec-annex-d-ssr]]) | `ssr`, `hydrate` |
 | `SvelteAsync` | asynchronous reactivity ([[ref:sec-async]]): batches and their views, async expressions, commits, `$effect.pending()` and `fork()`, with proofs ([[ref:sec-annex-d-async]]) | `async` |
 | `SvelteStyle` | selector matching, the selector analysis and pruning, and effective selectors of style sheets ([[ref:sec-styling]]), with proofs ([[ref:sec-annex-d-style]]) | `css` |
-| `SvelteStdlib` | the standard library ([[ref:sec-stdlib-reactivity]], [[ref:sec-stdlib-motion]]); placeholder | |
+| `SvelteStdlib` | the standard library ([[ref:sec-stdlib-reactivity]], [[ref:sec-stdlib-motion]]): SvelteMap, SvelteSet, SvelteDate, createSubscriber, stores, easing, Tween, Spring, with proofs ([[ref:sec-annex-d-stdlib]]) | `store`, `map`, `date`, `easing`, `tween`, `spring` |
 | `SvelteLegacy` | legacy mode ([[ref:sec-annex-b-legacy]]): reactive statements and their order, legacy state, props, `on:` directives, component events and slots ([[ref:sec-annex-d-legacy]]) | `legacy-reactive`, `legacy-on` |
 | `SvelteElements` | custom renderers ([[ref:sec-custom-renderers]]) and custom element hosts ([[ref:sec-custom-elements]]) ([[ref:sec-annex-d-elements]]) | `elements` |
 | `svelte-model` (executable, `Main.lean`) | the command-line front end of the libraries ([[ref:sec-annex-d-core-executable]]) | |
 
-Each library is a `lean_lib` of `formal/lean/lakefile.toml` with a root file of the same name, and all of them, with the executable, are default targets, so `lake build --wfail` checks them all, and the `lean` job of the CI workflow with it. `SvelteCore` and the other language libraries do not depend on `SvelteReactivity`, except `SvelteAsync`, which takes its programs and the values of deriveds from it ([[ref:sec-annex-d-async]]). Every library that states theorems has an axiom audit (`Axioms.lean`) in the form described in [[ref:sec-annex-d-lean-checking]], with a `#guard_msgs` for each theorem, and every definition cites, in its documentation comment, the clause ids of what it models.
+Each library is a `lean_lib` of `formal/lean/lakefile.toml` with a root file of the same name, and all of them, with the executable, are default targets, so `lake build --wfail` checks them all, and the `lean` job of the CI workflow with it. `SvelteCore` and the other language libraries do not depend on `SvelteReactivity`, except `SvelteRender`, whose template effects are effects of that model ([[ref:sec-annex-d-render-reactive]]), `SvelteSSR` through `SvelteRender`, and `SvelteAsync`, which takes its programs and the values of deriveds from it ([[ref:sec-annex-d-async]]). `SvelteStatic` imports `SvelteSyntax`, and `SvelteSSR` imports `SvelteRender`. Every library that states theorems has an axiom audit (`Axioms.lean`) in the form described in [[ref:sec-annex-d-lean-checking]], with a `#guard_msgs` for each main theorem (`tools/lean-theorems.lean` checks every theorem, [[ref:sec-annex-d-checking]]), and every definition cites, in its documentation comment, the clause ids of what it models.
 
 ## JavaScript {#sec-annex-d-core-javascript}
 

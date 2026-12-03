@@ -14,9 +14,13 @@
     store. The callbacks of derived stores: `sum` (the sum of the arguments plus `k`), `mod`
     (that sum modulo `m`, from 0 to m - 1), `obj` (a new object holding that sum).
   `store` output: { "log": [ {"call": [h, cb, v]} | {"start": st} | {"stop": st}
-                           | {"fn": [st, [v, ...]]} | {"got": [st, v]} ], "done": bool }
+                           | {"fn": [st, [v, ...]]} | {"got": [st, v]} ], "done": bool,
+                    "safeNeqMatters": bool }
     with an object value written {"obj": n}; `done` is false if the program did not finish
-    within `steps` steps.
+    within `steps` steps; `safeNeqMatters` is true when the log of the same program with a
+    SafeNotEqual that is always true differs (or either run did not finish): only then does the
+    program depend on a store write being ignored because the value is SafeEquals to the current
+    one (lib.store.safe-not-equal).
 
   `map` input: { "init": [[k, v], ...], "reads": [ {"get": k} | {"has": k} | "keys" | "values"
                  | "size", ... ], "writes": [ {"set": [k, v]} | {"delete": k} | "clear", ... ] }
@@ -129,7 +133,13 @@ def storeCmd (j : Json) : Except String Json := do
     { n := kinds.length, kind := fun st => kinds.getD st (.writable (.int 0) [] false),
       cb := fun i v => (cbs.getD i (fun _ => [])) v, safeNeq := JV.safeNeq }
   let (σ, k) := Store.run c steps (Store.init c) (prog.map .act)
-  return Json.mkObj [("log", Json.arr (σ.log.map evJson).toArray), ("done", Json.bool k.isEmpty)]
+  -- the same program with a SafeNotEqual that is always true: the logs differ only if some
+  -- StoreSet returned at step 1 (sec-storeset) where it would otherwise have notified, so a
+  -- program for which they differ exercises SafeNotEqual (lib.store.safe-not-equal)
+  let (σ', k') := Store.run { c with safeNeq := fun _ _ => true } steps (Store.init c) (prog.map .act)
+  let matters := !(k.isEmpty && k'.isEmpty && decide (σ.log = σ'.log))
+  return Json.mkObj [("log", Json.arr (σ.log.map evJson).toArray), ("done", Json.bool k.isEmpty),
+    ("safeNeqMatters", Json.bool matters)]
 
 /-! ## SvelteMap -/
 

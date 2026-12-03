@@ -235,6 +235,15 @@ export let is_destroying_effect = false;`
 		variants: ['drop-teardown-of-destroyed-run']
 	},
 	{
+		id: 'teardown-repeated',
+		status: 'defect',
+		annex: 'sec-annex-f-teardown-repeated',
+		// A called teardown stays the teardown of its effect: when the next run throws, it is called again before the
+		// run after it, or when the effect is destroyed.
+		patches: [],
+		variants: ['keep-teardown-after-call']
+	},
+	{
 		id: 'schedule-on-attach',
 		status: 'defect',
 		annex: 'sec-annex-f-inv-detached',

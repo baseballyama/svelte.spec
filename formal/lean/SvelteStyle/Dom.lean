@@ -38,27 +38,10 @@ def isSuffix (p v : String) : Bool := p.toList.isSuffixOf v.toList
 /-- `p` occurs in `v`, on code points (step 5 of TestAttribute, sec-attributemightmatch). -/
 def isInfix (p v : String) : Bool := (List.range (v.length + 1)).any fun i => isPrefix p (String.ofList (v.toList.drop i))
 
-/-- The attributes whose values are compared ASCII case-insensitively in HTML
-    (sec-attributemightmatch, step e of RelativeSelectorMightApply). -/
-def ciAttributes : List String :=
-  ["accept-charset", "autocapitalize", "autocomplete", "behavior", "charset", "crossorigin",
-   "decoding", "dir", "direction", "draggable", "enctype", "enterkeyhint", "fetchpriority",
-   "formenctype", "formmethod", "formtarget", "hidden", "http-equiv", "inputmode", "kind",
-   "loading", "method", "preload", "referrerpolicy", "rel", "rev", "role", "rules", "scope",
-   "shape", "spellcheck", "target", "translate", "type", "valign", "wrap"]
-
-/-- Whether an attribute selector compares values case-insensitively: flag `i`, or no flag `s` and
-    an attribute of `ciAttributes` (step e of sec-relativeselectormightapply,
-    css.analysis.attribute-case). -/
-def attrCi (name flags : String) : Bool :=
-  flags.contains 'i' || (!flags.contains 's' && ciAttributes.contains (lower name))
-
 /-- The attributes whose values attribute selectors compare ASCII case-insensitively on HTML
     elements in an HTML document, as the HTML Standard lists them ("Case-sensitivity of
-    selectors"; sec-normative-references-html). This list differs from `ciAttributes`, the list of
-    the analysis (step e of sec-relativeselectormightapply): it has `lang`, `hreflang`, `media`,
-    `accept`, `checked`, `disabled` and others that `ciAttributes` lacks, and lacks `role`,
-    `hidden`, `autocomplete` and others that `ciAttributes` has. -/
+    selectors"; sec-normative-references-html). The selector analysis uses the same list (step e
+    of sec-relativeselectormightapply, css.analysis.attribute-case). -/
 def htmlCiAttributes : List String :=
   ["accept", "accept-charset", "align", "alink", "axis", "bgcolor", "charset", "checked", "clear",
    "codetype", "color", "compact", "declare", "defer", "dir", "direction", "disabled", "enctype",

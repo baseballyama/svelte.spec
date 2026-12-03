@@ -1,5 +1,6 @@
 /-
-  Runs the subcommands of the library SvelteStdlib (`store`, `map`) without the executable
+  Runs the subcommands of the library SvelteStdlib (`store`, `map`, `date`, `easing`, `tween`,
+  `spring`; sec-annex-d-stdlib-executable) without the executable
   `svelte-model`, with the interpreter (used by tools/gen-lean-stdlib-tests.js when the
   executable is not built):
 

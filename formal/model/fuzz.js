@@ -172,13 +172,13 @@ const variantsOf = (set) => set.flatMap((h) => h.variants ?? []);
 
 /**
  * The attributions of disagreeing programs: for each, the Lists of the hypotheses' ids that are minimal, all of one
- * size (at most 4); empty if there is none.
+ * size (at most 5); empty if there is none.
  */
 async function attribute(items) {
 	const result = new Map(items.map((item) => [item, []]));
 	let open = items;
 	for (const tier of [hypotheses.filter((h) => !h.last), hypotheses]) {
-		for (let size = 1; size <= 4 && open.length > 0; size++) {
+		for (let size = 1; size <= 5 && open.length > 0; size++) {
 			const sets = [...subsets(tier, size)].filter((set) => tier !== hypotheses || set.some((h) => h.last));
 			const pairs = open.flatMap((item) => sets.map((set) => ({ item, set })));
 			// (sets with the same patches share one run of the reference: hypotheses that only change the model have none)

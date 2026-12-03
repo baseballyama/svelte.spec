@@ -1,7 +1,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ["lib.reactivity.date.invalid"],
+	spec: ["lib.reactivity.date.invalid", "lib.reactivity.date.setter-same"],
 	description: "setTime(NaN) on an invalid date is a change for getTime readers but not for toString readers",
 	kind: "runtime",
 

@@ -158,17 +158,17 @@ def tPav : List Node := [.el 1 "p" [.attr "title" (.chunks [.text "y ",
 #guard ((treePos [] (documentOf tPav {})).filter (·.info.src.isSome)).any
   (matchCx Opq.none ⟨1, [cmp 1 none [.type "p" none, .attr "title" (some .eq) (some "y x") ""]]⟩)
 
--- css.analysis.attribute-case: `lang` is compared case-insensitively in HTML but is not in the
--- list of the analysis: `<p lang="en">` with `p[lang="EN"]` is unused, although the selector
--- matches the element instance in a browser (`basicMatch`). `prune_sound` excludes such
--- attribute selectors (`Simple.plain`).
+-- css.analysis.attribute-case: the analysis compares `lang` case-insensitively, as HTML does, so
+-- `<p lang="en">` with `p[lang="EN"]` is used, and the selector matches the element instance in a
+-- browser (`basicMatch`). (The reference implementation uses another list and reports it unused,
+-- sec-annex-f-css-attr-case.)
 /-- `<p lang="en">` (css.analysis.attribute-case). -/
 def tLang : List Node := [.el 1 "p" [.attr "lang" (.text "en")] []]
 /-- `p[lang="EN"]` (css.analysis.attribute-case). -/
 def langSel : Cx := ⟨1, [cmp 1 none [.type "p" none, .attr "lang" (some .eq) (some "EN") ""]]⟩
-#guard !usedIn tLang langSel
+#guard usedIn tLang langSel
 #guard ((treePos [] (documentOf tLang {})).filter (·.info.src.isSome)).any (matchCx Opq.none langSel)
-#guard !(Simple.plain (.attr "lang" (some .eq) (some "EN") ""))
+#guard Simple.plain (.attr "lang" (some .eq) (some "EN") "")
 
 /-! ## The marking of `staticUsed` (sec-prunestylesheet, css.unused.in-is)
 

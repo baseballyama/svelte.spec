@@ -11,15 +11,17 @@ open SvelteReactivity (Sig)
 
 variable {V : Type} [DecidableEq V] [Inhabited V]
 
-/-- Start a run of expression `j` in batch `b` (whose view gives the oracle `o`), unless the
-  committed value of `j` is valid in that view (sec-createasyncexpression, step 2). A run that a
-  batch which is not a fork starts replaces the evaluation of the real world, whose abort signal
-  is aborted (async.abort.rerun); a run started in a fork does not (async.abort.fork-speculative). -/
-def startJ (A : App V) (shown : Nat → Option (Shown V)) (o : Sig → V) (b : Batch V) (j : Nat) :
+/-- Start a run of expression `j` in batch `b`, unless the committed value of `j` read the values
+  of the own view of `b` (oracle `ot`, `ownView`): the expression is re-evaluated only if it
+  depends on a change made by the batch (sec-async-commit, sec-createasyncexpression step 2). The
+  new run is evaluated in the view of `b` (oracle `o`). A run that a batch which is not a fork
+  starts replaces the evaluation of the real world, whose abort signal is aborted
+  (async.abort.rerun); a run started in a fork does not (async.abort.fork-speculative). -/
+def startJ (A : App V) (shown : Nat → Option (Shown V)) (ot o : Sig → V) (b : Batch V) (j : Nat) :
     Batch V × List Ev :=
   match shown j with
   | some c =>
-    if cons o c.deps then (b, [])
+    if cons ot c.deps then (b, [])
     else ({ b with runs := b.runs ++ [mkRun A o b j], nseq := b.nseq + 1 },
           if b.fork then [] else [.abort c.rid])
   | none => ({ b with runs := b.runs ++ [mkRun A o b j], nseq := b.nseq + 1 }, [])
@@ -29,10 +31,10 @@ def startJ (A : App V) (shown : Nat → Option (Shown V)) (o : Sig → V) (b : B
   async.abort.rerun, async.abort.discard-outcome) and the expression is evaluated again in the
   view: a new run is started, even if the committed value of `j` read the values of the view (the
   async expression depends on a signal that changed in the view, sec-createasyncexpression). A
-  batch without a run of `j` starts one only if the committed value of `j` is not valid in its view
-  (`startJ`). This is how a batch re-evaluates "deriveds and effects that depend on the change ...
+  batch without a run of `j` starts one only if the committed value of `j` read a value that the
+  batch's own writes change (`startJ`, `ownView`). This is how a batch re-evaluates "deriveds and effects that depend on the change ...
   in the view of the batch" (sec-async-commit). -/
-def revalJ (A : App V) (shown : Nat → Option (Shown V)) (o : Sig → V) (b : Batch V) (j : Nat) :
+def revalJ (A : App V) (shown : Nat → Option (Shown V)) (ot o : Sig → V) (b : Batch V) (j : Nat) :
     Batch V × List Ev :=
   match ownRun b j with
   | some r =>
@@ -40,12 +42,13 @@ def revalJ (A : App V) (shown : Nat → Option (Shown V)) (o : Sig → V) (b : B
     else
       let bf : Batch V := { b with runs := b.runs.filter (fun x => decide (x.rid.expr ≠ j)) }
       ({ bf with runs := bf.runs ++ [mkRun A o bf j], nseq := bf.nseq + 1 }, [.abort r.rid])
-  | none => startJ A shown o b j
+  | none => startJ A shown ot o b j
 
 /-- Validate every async expression in batch `b`, in its view (sec-async-commit). -/
 def revalB (A : App V) (st : St V) (b : Batch V) : Batch V × List Ev :=
+  let ot := ov A (ownView A st b)
   let o := ov A (view A st b)
-  (List.range A.nA).foldl (fun acc j => let p := revalJ A st.shown o acc.1 j; (p.1, acc.2 ++ p.2))
+  (List.range A.nA).foldl (fun acc j => let p := revalJ A st.shown ot o acc.1 j; (p.1, acc.2 ++ p.2))
     (b, [])
 
 /-- Validate every batch in its view. After a commit, this is how the other batches take the
@@ -83,7 +86,8 @@ def mergeInto (a c : Batch V) : Batch V :=
            runs := c.runs ++ a.runs.filter
              (fun r => !(c.runs.any (fun r' => decide (r'.rid.expr = r.rid.expr)))) }
 
-/-- The runs of `a` that a merge with `c` makes obsolete. -/
+/-- The runs of `a` that a merge with `c` makes obsolete (sec-commitbatch step 2,
+  async.abort.discard-outcome). -/
 def dropped (a c : Batch V) : List (Run V) :=
   a.runs.filter (fun r => c.runs.any (fun r' => decide (r'.rid.expr = r.rid.expr)))
 
@@ -95,21 +99,24 @@ def mergeSt (st : St V) (a c : Batch V) : St V :=
             log := st.log ++ (dropped a c).map (fun r => .abort r.rid) }
 
 /-- The nearest batch before `c` that is not a fork and writes a source that `c` writes (the last
-  one in creation order). -/
+  one in creation order; sec-annex-d-async-variants). -/
 def nearest (bs : List (Batch V)) (c : Batch V) : Option (Batch V) :=
   (bs.filter (earlierInter c)).getLast?
 
-/-- Variant `literal`: whether `c` absorbs the earlier batch `a` by step 2 of CommitBatch as
-  written: every pending run of `a` is of an expression that `c` ran again. -/
+/-- Variant `literal` (sec-annex-d-async-variants): whether `c` absorbs the earlier batch `a` by
+  step 2 of CommitBatch as written (sec-commitbatch): every pending run of `a` is of an expression
+  that `c` ran again. -/
 def absorbs (c a : Batch V) : Bool :=
   !a.fork && decide (a.id < c.id) &&
     a.runs.all (fun r => r.out.isSome || c.runs.any (fun r' => decide (r'.rid.expr = r.rid.expr)))
 
-/-- Variant `literal`: `c` takes the writes of `a`. -/
+/-- Variant `literal` (sec-annex-d-async-variants): `c` takes the writes of `a` (sec-commitbatch
+  step 2). -/
 def absorb (c a : Batch V) : Batch V :=
   { c with ids := c.ids ++ a.ids, ws := c.ws ++ a.ws }
 
-/-- Variant `literal`: CommitBatch as written, without validating the other batches again. -/
+/-- Variant `literal` (sec-annex-d-async-variants): CommitBatch as written (sec-commitbatch), without
+  validating the other batches again. -/
 def advanceLit (A : App V) (st : St V) (c : Batch V) : St V :=
   let abs := st.bs.filter (fun a => absorbs c a && decide (a.id ≠ c.id))
   commitB A { st with bs := st.bs.filter (fun a => !(absorbs c a && decide (a.id ≠ c.id))),
@@ -136,7 +143,8 @@ def stab (A : App V) : Nat → St V → St V
     | none => st
     | some c => stab A n (advance A st c)
 
-/-- The settlement loop, with as many steps as there are batches that are not forks. -/
+/-- The settlement loop, with as many steps as there are batches that are not forks (sec-settlerun
+  step 5). -/
 def settle (A : App V) (st : St V) : St V := stab A (realCount st) st
 
 /-- Record the outcome `v` of the pending run `r` (sec-settlerun, steps 1 to 4). -/
@@ -149,7 +157,7 @@ def addBatch (st : St V) (t : Nat) (ws : List (Nat × V)) (fork : Bool) : St V :
   let b := newBatch t ws fork
   { st with clock := t + 1, bs := st.bs ++ [b], hist := if fork then st.hist else st.hist ++ b.ws }
 
-/-- The fork created at time `t`, if it is neither committed nor discarded. -/
+/-- The fork created at time `t`, if it is neither committed nor discarded (sec-async-fork). -/
 def findFork (st : St V) (t : Nat) : Option (Batch V) := st.bs.find? (fun b => b.fork && decide (b.id = t))
 
 /-- The part of an input that precedes the validation of the batches and the settlement loop:
@@ -187,7 +195,7 @@ def pre (st : St V) : Event V → St V
   `commit()`, async.fork.commit). -/
 def step (A : App V) (st : St V) (e : Event V) : St V := settle A (revalAll A (pre st e))
 
-/-- The empty state. -/
+/-- The empty state, before mounting (sec-async-initial). -/
 def St.empty : St V :=
   { done := [], shown := fun _ => none, bs := [], dom := none, log := [], clock := 0, hist := [] }
 
@@ -195,12 +203,12 @@ def St.empty : St V :=
   content is inserted when it commits (async.initial.root-waits). -/
 def init (A : App V) : St V := step A St.empty (.update 0 [])
 
-/-- Run a list of inputs. -/
+/-- Run a list of inputs (sec-annex-d-async-operations). -/
 def exec (A : App V) (st : St V) : List (Event V) → St V
   | [] => st
   | e :: es => exec A (step A st e) es
 
-/-- The states reachable from mounting. -/
+/-- The states reachable from mounting (sec-annex-d-async-invariants). -/
 inductive Reach (A : App V) : St V → Prop where
   | init : Reach A (init A)
   | step {st : St V} (e : Event V) : Reach A st → Reach A (step A st e)

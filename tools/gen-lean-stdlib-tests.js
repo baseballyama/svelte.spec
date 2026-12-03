@@ -167,7 +167,8 @@ function genStoreProgram(r) {
 	return { stores, callbacks, program, steps: 20000 };
 }
 
-function storeTest(input, log, id) {
+function storeTest(input, out, id) {
+	const log = out.log;
 	return `// ${MARK} from the Lean model of svelte/store
 // (formal/lean/SvelteStdlib, Annex D, sec-annex-d-stdlib-tests). Do not edit: regenerate.
 import { defineTest } from '#harness';
@@ -230,7 +231,7 @@ function run(m) {
 }
 
 export default defineTest({
-	spec: ${JSON.stringify(storeReqs(input))},
+	spec: ${JSON.stringify(storeReqs(input, out))},
 	description: ${JSON.stringify(`Stores notify, start, stop and recompute as the model computes (generated from the Lean model, ${id})`)},
 	kind: 'runtime',
 
@@ -245,25 +246,51 @@ export default defineTest({
 `;
 }
 
-function storeReqs(input) {
-	const reqs = new Set(['lib.store.writable.set', 'lib.store.writable.order', 'lib.store.writable.initial', 'lib.store.queue.reentrant']);
+/**
+ * The requirements a store test exercises: a requirement is listed only when the program
+ * contains the actions it is about and, where the log of the model shows it, when the model's
+ * log contains the calls it constrains.
+ */
+function storeReqs(input, out) {
+	// the algorithms every program runs
+	const reqs = new Set(['sec-storeset', 'sec-storesubscribe']);
+	const log = out.log;
+	const acts = [...input.program, ...input.callbacks.flatMap((cb) => cb.map((it) => it.act))];
 	const has = (pred) => input.stores.some(pred);
-	if (has((s) => s.derived)) {
-		reqs.add('lib.store.derived.array');
+	const calls = log.filter((e) => e.call);
+	if (calls.length) reqs.add('lib.store.writable.initial');
+	if (calls.length && acts.some((a) => a.set)) reqs.add('lib.store.writable.set');
+	// two subscriptions to the same store
+	const subs = acts.filter((a) => a.subscribe).map((a) => a.subscribe[0]);
+	if (calls.length && new Set(subs).size < subs.length) reqs.add('lib.store.writable.order');
+	// a set during a delivery: by a subscriber callback, or by a derived store whose dependency
+	// is written
+	const depOf = new Set(input.stores.flatMap((s) => (s.derived ? s.derived.deps : [])));
+	const cbSets = input.callbacks.some((cb) => cb.some((it) => it.act.set));
+	if (cbSets || acts.some((a) => a.set && depOf.has(a.set[0]))) reqs.add('lib.store.queue.reentrant');
+	const fns = log.some((e) => e.fn);
+	if (has((s) => s.derived) && fns) {
+		if (has((s) => s.derived && !s.derived.single)) reqs.add('lib.store.derived.array');
 		reqs.add('lib.store.derived.auto');
-		reqs.add('lib.store.derived.lazy');
 		// a subscriber callback that sets a store can make the callback of a derived store run
 		// with a stale value (sec-annex-d-stdlib-findings), so only programs without such
 		// callbacks are claimed to test glitch-freedom
-		if (!input.callbacks.some((cb) => cb.some((it) => it.act.set))) reqs.add('lib.store.derived.glitch-free');
+		if (!cbSets) reqs.add('lib.store.derived.glitch-free');
 	}
-	if (has((s) => s.derived && s.derived.single)) reqs.add('lib.store.derived.single');
-	if (has((s) => s.writable && s.writable.start.length)) reqs.add('lib.store.writable.start-set');
-	reqs.add('lib.store.writable.start');
-	reqs.add('lib.store.writable.stop');
-	if (input.program.some((a) => 'get' in a)) reqs.add('lib.store.get');
-	if (input.program.some((a) => 'unsubscribe' in a)) reqs.add('lib.store.writable.unsubscribe-idempotent');
-	reqs.add('lib.store.safe-not-equal');
+	if (has((s) => s.derived)) reqs.add('lib.store.derived.lazy');
+	if (fns && has((s) => s.derived && s.derived.single)) reqs.add('lib.store.derived.single');
+	const started = new Set(log.filter((e) => 'start' in e).map((e) => e.start));
+	if (started.size) reqs.add('lib.store.writable.start');
+	if (input.stores.some((s, i) => s.writable && s.writable.start.length && started.has(i))) reqs.add('lib.store.writable.start-set');
+	if (log.some((e) => 'stop' in e)) reqs.add('lib.store.writable.stop');
+	if (acts.some((a) => 'get' in a) && log.some((e) => e.got)) reqs.add('lib.store.get');
+	// the same unsubscriber called twice by the program, after its subscription delivered a value
+	const twice = input.program
+		.filter((a) => 'unsubscribe' in a)
+		.map((a) => a.unsubscribe)
+		.filter((h, i, l) => l.indexOf(h) !== i && calls.some((e) => e.call[0] === h));
+	if (twice.length) reqs.add('lib.store.writable.unsubscribe-idempotent');
+	if (out.safeNeqMatters) reqs.add('lib.store.safe-not-equal');
 	return [...reqs].sort();
 }
 
@@ -507,7 +534,7 @@ function genDateProgram(r) {
 	return { prog: { init: jenc(init), readers, batches }, model: { init: jenc(init), methods: DMETHODS, readers, batches: tbatches, res } };
 }
 
-function dateTest(prog, runs, id) {
+function dateTest(prog, runs, id, model) {
 	return `// ${MARK} from the Lean model of SvelteDate
 // (formal/lean/SvelteStdlib, Annex D, sec-annex-d-stdlib-tests). Do not edit: regenerate.
 import { defineTest } from '#harness';
@@ -524,7 +551,7 @@ const input = ${JSON.stringify(prog)};
 const expected = ${JSON.stringify(runs)};
 
 export default defineTest({
-	spec: ${JSON.stringify(dateReqs(prog, runs))},
+	spec: ${JSON.stringify(dateReqs(prog, runs, model))},
 	description: ${JSON.stringify(`Effects that read a SvelteDate re-run exactly as the model computes (generated from the Lean model, ${id}; module test, client only since the server variant is the built-in Date)`)},
 	kind: 'runtime',
 	modes: ['client'],
@@ -551,9 +578,40 @@ export default defineTest({
 `;
 }
 
-function dateReqs(prog, runs) {
-	const reqs = new Set(['lib.reactivity.date.getter', 'lib.reactivity.date.getter-isolated', 'lib.reactivity.date.setter-same']);
-	if (prog.readers.includes(-1)) reqs.add('lib.reactivity.date.getter-args');
+/**
+ * The requirements a date test exercises, from the program, the oracle and the runs of the
+ * model.
+ */
+function dateReqs(prog, runs, model) {
+	const reqs = new Set(['sec-sveltedate-reading', 'sec-sveltedate-writing']);
+	const seq = (a, b) => a !== null && a === b;
+	// for each batch: whether the version of [[TimeSource]] changed (some write left a time value
+	// that is not IsStrictlyEqual to the previous one), and whether some write left it
+	// IsStrictlyEqual
+	let t = model.init;
+	const changed = [];
+	let same = false;
+	for (const ws of model.batches) {
+		let c = false;
+		for (const w of ws) {
+			if (seq(t, w)) same = true;
+			else c = true;
+			t = w;
+		}
+		changed.push(c);
+	}
+	const reran = (b, i) => runs.some(([rb, ri]) => rb === b && ri === i);
+	prog.readers.forEach((k, i) => {
+		if (k < 0) {
+			if (changed.some((c) => c)) reqs.add('lib.reactivity.date.getter-args');
+			return;
+		}
+		changed.forEach((c, b) => {
+			if (reran(b, i)) reqs.add('lib.reactivity.date.getter');
+			else if (c) reqs.add('lib.reactivity.date.getter-isolated');
+		});
+	});
+	if (same) reqs.add('lib.reactivity.date.setter-same');
 	if (prog.init === null || prog.batches.some((ws) => ws.some(([op, a]) => op === 'setTime' && a === null))) reqs.add('lib.reactivity.date.invalid');
 	const ms = prog.readers.filter((k) => k >= 0);
 	if (new Set(ms).size < ms.length) reqs.add('lib.reactivity.date.shared');
@@ -771,7 +829,7 @@ const seed = Number(args.seed);
 		const dir = path.join(out, `store-${String(n).padStart(3, '0')}`);
 		fs.mkdirSync(dir, { recursive: true });
 		fs.writeFileSync(path.join(dir, 'main.svelte.js'), MAIN_STORE);
-		fs.writeFileSync(path.join(dir, 'test.js'), storeTest(cands[i], o.log, `seed ${seed}/store/${i}`));
+		fs.writeFileSync(path.join(dir, 'test.js'), storeTest(cands[i], o, `seed ${seed}/store/${i}`));
 		n++;
 	}
 	console.log(`stores: ${n} tests`);
@@ -830,7 +888,7 @@ const seed = Number(args.seed);
 		const dir = path.join(out, `date-${String(n).padStart(3, '0')}`);
 		fs.mkdirSync(dir, { recursive: true });
 		fs.writeFileSync(path.join(dir, 'main.svelte.js'), MAIN_MAP);
-		fs.writeFileSync(path.join(dir, 'test.js'), dateTest(cands[i].prog, o.runs, `seed ${seed}/date/${i}`));
+		fs.writeFileSync(path.join(dir, 'test.js'), dateTest(cands[i].prog, o.runs, `seed ${seed}/date/${i}`, cands[i].model));
 		n++;
 	}
 	console.log(`dates: ${n} tests`);

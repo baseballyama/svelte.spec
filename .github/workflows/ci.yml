@@ -23,7 +23,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Requirement coverage
-        run: pnpm coverage
+        run: node tools/coverage.js --strict
+
+      - name: Spec markdown check
+        if: ${{ !cancelled() }}
+        run: node tools/check-md.js spec
 
       - name: Diagnostic code coverage
         if: ${{ !cancelled() }}
@@ -81,16 +85,23 @@ jobs:
             echo "No formal/lean/lakefile; skipping Lean build."
           fi
 
+      # `lake build --wfail` builds every default target of formal/lean/lakefile.toml: the eleven
+      # libraries of Annex D (SvelteReactivity, SvelteCore, SvelteSyntax, SvelteStatic,
+      # SvelteRender, SvelteSSR, SvelteAsync, SvelteStyle, SvelteStdlib, SvelteLegacy,
+      # SvelteElements) and the `svelte-model` executable. `--wfail` fails on any warning
+      # (including `declaration uses 'sorry'`); the `Axioms.lean` audit of every library fails the
+      # build on non-standard axioms. The `.lake` build directory is cached between runs
+      # (`use-github-cache`), so only changed modules and their dependents are rebuilt.
       - name: Build and check Lean proofs
         if: steps.detect.outputs.found == 'true'
         uses: leanprover/lean-action@v1
         with:
           lake-package-directory: formal/lean
-          # Fail on any warning (including `declaration uses 'sorry'`); the axiom audit in
-          # SvelteReactivity/Axioms.lean fails the build on non-standard axioms.
           build-args: "--wfail"
-          # Re-check every declaration with the kernel checker bundled with the toolchain.
-          leanchecker: "true"
+          use-github-cache: "true"
+          # `lake env leanchecker` without arguments would check only the modules named after the
+          # package (SvelteReactivity); tools/leanchecker.js below checks all of them.
+          leanchecker: "false"
 
       # Annex D.4: the Lean interpreter of the grammar (`svelte-model parse`) against grammar/peg.js.
       - uses: pnpm/action-setup@v4
@@ -104,6 +115,19 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
         if: steps.detect.outputs.found == 'true'
+
+      # Replay every declaration of the eleven libraries (and of the Lean core library they
+      # import) into a fresh environment with the kernel checker bundled with the toolchain.
+      - name: Kernel re-check of every library (leanchecker)
+        if: steps.detect.outputs.found == 'true'
+        run: node tools/leanchecker.js
+
+      # Count the theorems of each library and fail if any of them depends on an axiom other
+      # than propext, Classical.choice and Quot.sound.
+      - name: Theorems and axioms of every library
+        if: steps.detect.outputs.found == 'true'
+        working-directory: formal/lean
+        run: lake env lean --run ../../tools/lean-theorems.lean
 
       - name: Checkout reference test corpus
         if: steps.detect.outputs.found == 'true'
@@ -119,3 +143,14 @@ jobs:
         run: node grammar/lean-differential.js
         env:
           SVELTE_REPO: ${{ github.workspace }}/.reference/svelte
+
+      # The tests in tests/suite/90-formal-* are generated from the models; they run in the
+      # conformance suite of the `check` job. This step checks that each generator, run with the
+      # executable just built, still writes exactly the tests in the suite.
+      - name: Tests generated from the Lean models up to date (Annex D)
+        if: ${{ !cancelled() && steps.detect.outputs.found == 'true' }}
+        run: node tools/check-lean-tests.js
+
+      - name: Lean static semantics differential (Annex D.5)
+        if: ${{ !cancelled() && steps.detect.outputs.found == 'true' }}
+        run: node tools/lean-check-diff.js --strict

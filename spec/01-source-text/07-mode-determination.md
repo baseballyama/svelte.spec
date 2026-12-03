@@ -57,7 +57,7 @@ FreeRuneReference(r, component)
 5. Return true.
 ```
 
-An identifier reference is an occurrence of an identifier in a position where ECMA-262 evaluates it as a reference (for example `$state` in `$state(0)`, in `$state.raw(0)` and in `typeof $state`), not as a property name or a declared name. It may occur anywhere in the three parts, including inside functions.
+An identifier reference is an occurrence of an identifier in a position where ECMA-262 evaluates it as a reference (for example `$state` in `$state(0)`, in `$state.raw(0)` and in `typeof $state`), not as a property name or a declared name. It may occur anywhere in the three parts, including inside functions. The name of a class expression that starts with `$` and does not resolve to a binding also counts as an identifier reference here ([[ref:scope.dollar.class-expression]]).
 
 ### IsStoreSubscriptionCandidate ( n, component ) {#sec-isstoresubscriptioncandidate}
 

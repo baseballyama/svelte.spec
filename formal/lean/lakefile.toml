@@ -20,15 +20,18 @@ name = "SvelteCore"
 [[lean_lib]]
 name = "SvelteSyntax"
 
-# Static semantics: scoping, early errors and warnings (`check`).
+# Annex D.5: static semantics: scoping, mode, early errors and warnings, with proofs; command
+# `check` (spec/93-annex-d-formal/05-static.md).
 [[lean_lib]]
 name = "SvelteStatic"
 
-# Client runtime semantics: instantiation, updates, DOM (`render`).
+# Annex D.6: client rendering: instantiation, updates, DOM, with proofs; command `render`
+# (spec/93-annex-d-formal/06-render.md).
 [[lean_lib]]
 name = "SvelteRender"
 
-# Server rendering and hydration (`ssr`, `hydrate`).
+# Annex D.7: server rendering and hydration, with proofs; commands `ssr` and `hydrate`
+# (spec/93-annex-d-formal/07-ssr.md).
 [[lean_lib]]
 name = "SvelteSSR"
 
@@ -42,17 +45,19 @@ name = "SvelteAsync"
 [[lean_lib]]
 name = "SvelteStyle"
 
-# The standard library (spec/20-stdlib-reactivity, spec/21-stdlib-motion); placeholder.
+# Annex D.10: the standard library (spec/20-stdlib-reactivity, spec/21-stdlib-motion): SvelteMap,
+# SvelteSet, SvelteDate, createSubscriber, stores, easing, Tween, Spring, with proofs; commands
+# `store`, `map`, `date`, `easing`, `tween` and `spring` (spec/93-annex-d-formal/10-stdlib.md).
 [[lean_lib]]
 name = "SvelteStdlib"
 
-# Legacy mode (spec/91-annex-b-legacy): reactive statements, legacy state, props, events and
+# Annex D.11: legacy mode (spec/91-annex-b-legacy): reactive statements, legacy state, props, events and
 # slots, with proofs; commands `legacy-reactive` and `legacy-on` (spec/93-annex-d-formal/11-legacy.md).
 [[lean_lib]]
 name = "SvelteLegacy"
 
-# Custom elements and custom renderers (spec/19-custom-elements, spec/22-custom-renderers);
-# placeholder.
+# Annex D.12: custom renderers and custom element hosts (spec/22-custom-renderers,
+# spec/19-custom-elements), with proofs; command `elements` (spec/93-annex-d-formal/12-elements.md).
 [[lean_lib]]
 name = "SvelteElements"
 

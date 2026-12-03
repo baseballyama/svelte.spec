@@ -153,6 +153,7 @@ When slot content is rendered with slot props *slotProps*, each binding declared
 In a component (in either mode), the identifier `$$slots` (when not shadowed) refers to an object computed once at initialization: it has the property `default` with the value true if the props object has a `children` property whose value is truthy, and the property *n* with the value true for each key *n* of the slot map.
 
 - [[req:legacy.slots-object]] `$$slots` MUST have a truthy property for each slot for which the parent passed content (`default` for the default content), and no property for other slots.
+- [[req:legacy.slots-object.children-attribute]] A truthy `children` prop passed as an attribute of the component element (`children={s}`) MUST make `$$slots.default` true, although it does not fill the default slot: a slot element of the default slot then renders its fallback content ([[ref:sec-renderslotelement]] step 7, [[ref:legacy.slot.interop-snippet]]).
 - [[req:legacy.slots-object.runes]] `$$slots` MAY be used in runes mode; snippet blocks passed as children of the component element, and the implicit `children` content, count as slots.
 
 ## Interoperability with snippets {#sec-legacy-slots-interop}

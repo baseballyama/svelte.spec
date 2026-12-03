@@ -36,6 +36,9 @@ CreateAsyncExpression(fn)
       [[ref:sec-async-dependency-tracking]].
    c. Let promise be ! PromiseResolve(%Promise%, result).
    d. Let run be a new run of signal in batch. Any earlier run of signal in batch becomes obsolete.
+      The evaluation also replaces runs of signal in other batches as specified in
+      [[ref:async.abort.rerun]]; a replaced run that requested an abort signal becomes obsolete
+      ([[ref:async.abort.discard-outcome]]).
    e. Perform AddPendingWork(batch, run, effect).
    f. When promise settles, perform SettleRun(signal, run, outcome), where outcome is the
       fulfillment value or the rejection reason.
@@ -77,7 +80,9 @@ SettleRun(signal, run, outcome)
    current value of signal (by the equality of deriveds, see [[ref:sec-derived]]),
    reactions that depend only on signal are not marked dirty.
 5. If the batch of run has no pending work left, perform CommitBatch(batch)
-   ([[ref:sec-async-batches]]).
+   ([[ref:sec-async-batches]]). The batch of run is the batch that run belongs to when it
+   settles, which is the batch into which the batch that started it was merged, if any
+   ([[ref:sec-mergebatch]]).
 6. Return unused.
 ```
 
@@ -93,7 +98,7 @@ When a template node (an expression tag, an attribute, a block, a component with
 - [[req:async.error.boundary]] When the promise of a run that is not obsolete rejects, the rejection reason MUST be handled as an error thrown by the content that uses the expression: it is passed to the nearest `svelte:boundary` that handles errors, as specified in [[ref:sec-svelte-boundary]]. This applies to async expressions in the template, to async deriveds and to top-level awaits of instance scripts.
 - [[req:async.error.no-boundary]] When no `svelte:boundary` that handles errors encloses the content, the rejection reason MUST propagate as an error of an effect without a boundary ([[ref:reactivity.error.effect-no-boundary]]): it is thrown out of the flush that processes the settlement, and is therefore reported as an uncaught exception.
 
-> NOTE: A run is obsolete only in the cases listed in [[ref:sec-async-commit]], [[ref:sec-createasyncexpression]] and [[ref:async.abort.discard-outcome]]. In particular, when two batches each start a run of the same expression and the run of the earlier batch settles first, that run is not obsolete: its batch is committed ([[ref:async.batch.overlap]]), and if the run rejected, the rejection is handled as above.
+> NOTE: A run is obsolete only in the cases listed in [[ref:sec-createasyncexpression]], [[ref:sec-mergebatch]] and [[ref:async.abort.discard-outcome]]. In particular, when two batches each start a run of the same expression, the run of the earlier batch did not request an abort signal, and it settles before the later batch is merged into the earlier one, that run is not obsolete: its batch can be committed with it ([[ref:async.batch.overlap]]), and if the run rejected, the rejection is handled as above.
 
 ### The expression of an await block {#sec-async-await-block}
 

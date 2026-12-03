@@ -13,7 +13,7 @@ const requests = [(s, d) => s[0]];
 const answer = (j, request) => 1000 * (j + 1) + request;
 
 export default defineTest({
-	spec: ["async.initial.root-waits","async.batch.atomic","async.batch.wait","async.batch.commit","async.fork.speculative","async.fork.commit","async.fork.commit-order"],
+	spec: ["async.initial.root-waits","async.batch.atomic","async.batch.wait","async.batch.commit","async.fork.speculative","async.fork.commit"],
 	description: "Generated from the Lean model of asynchronous reactivity: the root content waits for the runs of the mount, every input leaves the DOM in a coherent state (no torn reads), forks and their discards change nothing, the DOM after every input is the one the model shows, and once every promise has settled the DOM shows the final state of the model",
 	kind: 'runtime',
 	modes: ['client'],

@@ -14,7 +14,7 @@ const input = {"init":1685663970000,"readers":[-1,5,3,5],"batches":[[["setTime",
 const expected = [[-1,0,1685663970000],[-1,1,"Thu, 01 Jun 2023 23:59:30 GMT"],[-1,2,1685663970000],[-1,3,"Thu, 01 Jun 2023 23:59:30 GMT"],[0,0,0],[0,1,"Thu, 01 Jan 1970 00:00:00 GMT"],[0,2,0],[0,3,"Thu, 01 Jan 1970 00:00:00 GMT"],[1,0,59000],[1,1,"Thu, 01 Jan 1970 00:00:59 GMT"],[1,2,59000],[1,3,"Thu, 01 Jan 1970 00:00:59 GMT"],[2,0,0],[2,1,"Thu, 01 Jan 1970 00:00:00 GMT"],[2,2,0],[2,3,"Thu, 01 Jan 1970 00:00:00 GMT"],[3,0,82800000],[3,1,"Thu, 01 Jan 1970 23:00:00 GMT"],[3,2,82800000],[3,3,"Thu, 01 Jan 1970 23:00:00 GMT"],[4,0,36000000],[4,1,"Thu, 01 Jan 1970 10:00:00 GMT"],[4,2,36000000],[4,3,"Thu, 01 Jan 1970 10:00:00 GMT"]];
 
 export default defineTest({
-	spec: ["lib.reactivity.date.getter","lib.reactivity.date.getter-args","lib.reactivity.date.getter-isolated","lib.reactivity.date.setter-same","lib.reactivity.date.shared"],
+	spec: ["lib.reactivity.date.getter","lib.reactivity.date.getter-args","lib.reactivity.date.setter-same","lib.reactivity.date.shared","sec-sveltedate-reading","sec-sveltedate-writing"],
 	description: "Effects that read a SvelteDate re-run exactly as the model computes (generated from the Lean model, seed 1/date/26; module test, client only since the server variant is the built-in Date)",
 	kind: 'runtime',
 	modes: ['client'],

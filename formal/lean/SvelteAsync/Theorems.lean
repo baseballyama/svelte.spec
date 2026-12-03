@@ -49,9 +49,13 @@ theorem root_waits (A : App V) (hA : A.variant = .model) {st : St V} (h : Reach 
 
 /-! ## Commits -/
 
-/-- **Every batch with no pending work is committed** (async.batch.commit, sec-settlerun step 5):
-  in every reachable state, every batch that is not committed and is not a fork has a pending
-  run. -/
+/-- **No batch is left without pending work** (sec-settlerun step 5, sec-annex-d-async-variants):
+  in every reachable state, every batch that is not committed and is not a fork has a pending run.
+  After every input, a batch whose work is done has been committed, or merged into the nearest
+  earlier batch that is not a fork and writes a source it writes; a merged batch is committed only
+  with that batch, once all of its work is done. This is async.batch.commit only for the batches
+  that are not merged: a merged batch waits for the earlier batch's work, even work that does not
+  depend on its own writes, as in the reference implementation (sec-annex-d-async-variants). -/
 theorem pending_or_committed (A : App V) (hA : A.variant = .model) {st : St V} (h : Reach A st) :
     ∀ b ∈ st.bs, b.fork = false → ∃ r ∈ b.runs, r.out = none := by
   intro b hb hf
@@ -64,12 +68,14 @@ theorem pending_or_committed (A : App V) (hA : A.variant = .model) {st : St V} (
   | none => rfl
   | some _ => rw [ho] at hn; simp at hn
 
-/-- **No lost updates** (async.batch.commit, async.batch.overlap, async.batch.supersede,
-  async.fork.commit-order): when every run of every batch has settled, every batch that is not a
-  fork has been committed, and the value of every source is the value of the write to it, among
-  all the writes made by updates and by committed forks (`hist`), of the latest batch: the values
-  that the same updates have in synchronous mode, whatever the order in which the promises
-  settled. -/
+/-- **No lost updates** (async.batch.commit, async.batch.supersede, async.fork.commit-order): when
+  every run of every batch has settled, every batch that is not a fork has been committed, and the
+  value of every source is the value of the write to it, among all the writes made by updates and
+  by committed forks (`hist`), of the latest batch, whatever the order in which the promises
+  settled. That the write of the latest batch wins is how `latest` reads the committed writes (the
+  definition of the model, sec-async-commit), not a consequence; what the theorem proves is that no
+  write recorded in `hist` is missing from the committed writes and that no batch is left. It says
+  nothing about the intermediate states (async.batch.overlap), which only `Examples.lean` checks. -/
 theorem no_lost_updates (A : App V) (hA : A.variant = .model) {st : St V} (h : Reach A st)
     (hset : ∀ b ∈ st.bs, ∀ r ∈ b.runs, r.out.isSome = true) :
     (∀ b ∈ st.bs, b.fork = true) ∧ ∀ i,
@@ -112,8 +118,8 @@ theorem no_lost_updates (A : App V) (hA : A.variant = .model) {st : St V} (h : R
 
 /-! ## Outcomes that are ignored -/
 
-theorem revalJ_id (A : App V) (shown : Nat → Option (Shown V)) (o : Sig → V) (b : Batch V) (j : Nat)
-    (h : okJ shown o b j) : revalJ A shown o b j = (b, []) := by
+theorem revalJ_id (A : App V) (shown : Nat → Option (Shown V)) (ot o : Sig → V) (b : Batch V) (j : Nat)
+    (h : okJ shown ot o b j) : revalJ A shown ot o b j = (b, []) := by
   unfold okJ at h
   unfold revalJ
   cases hr : ownRun b j with
@@ -134,11 +140,13 @@ theorem revalJ_id (A : App V) (shown : Nat → Option (Shown V)) (o : Sig → V)
     · next hn => exact absurd hcc hn
 
 theorem revalB_id (A : App V) (st : St V) (b : Batch V)
-    (h : ∀ j < A.nA, okJ st.shown (ov A (view A st b)) b j) : revalB A st b = (b, []) := by
+    (h : ∀ j < A.nA, okJ st.shown (ov A (ownView A st b)) (ov A (view A st b)) b j) :
+    revalB A st b = (b, []) := by
   unfold revalB
   simp only
   have : ∀ (L : List Nat) (e : List Ev), (∀ j ∈ L, j < A.nA) →
-      L.foldl (fun acc j => let p := revalJ A st.shown (ov A (view A st b)) acc.1 j; (p.1, acc.2 ++ p.2))
+      L.foldl (fun acc j =>
+          let p := revalJ A st.shown (ov A (ownView A st b)) (ov A (view A st b)) acc.1 j; (p.1, acc.2 ++ p.2))
         (b, e) = (b, e) := by
     intro L
     induction L with
@@ -146,7 +154,7 @@ theorem revalB_id (A : App V) (st : St V) (b : Batch V)
     | cons j L ih =>
       intro e hL
       simp only [List.foldl_cons]
-      rw [revalJ_id A _ _ b j (h j (hL j (by simp)))]
+      rw [revalJ_id A _ _ _ b j (h j (hL j (by simp)))]
       simp only [List.append_nil]
       exact ih e (fun x hx => hL x (by simp [hx]))
   exact this _ [] (fun j hj => List.mem_range.mp hj)
@@ -203,7 +211,8 @@ theorem obsolete_ignored (A : App V) (hA : A.variant = .model) {st : St V} (h : 
 /-! ## The DOM changes only when a batch is committed -/
 
 /-- A function on states that appends to the log, and changes the committed values and the DOM
-  only when it appends a commit; once inserted, the DOM stays inserted. -/
+  only when it appends a commit; once inserted, the DOM stays inserted (async.batch.wait,
+  sec-annex-d-async-theorems). -/
 def Quiet (f : St V → St V) : Prop :=
   ∀ st, ∃ ext, (f st).log = st.log ++ ext ∧ ((f st).dom = st.dom ∨ (f st).dom.isSome = true) ∧
     ((∀ ids, Ev.commit ids ∉ ext) →

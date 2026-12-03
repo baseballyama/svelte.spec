@@ -33,6 +33,7 @@ CleanFragmentNodes(fragment)
 - [[req:markup.whitespace.removable]] A white-space-only text node between nodes MUST be removed entirely when its parent is `select`, `datalist`, `table`, `tbody`, `thead`, `tfoot`, `tr` or `colgroup`, or when it is in the SVG namespace outside a `text` element.
 - [[req:markup.whitespace.svg-text]] Inside an SVG `text` element (and its descendants), white-space-only text nodes between nodes MUST be kept as a single space.
 - [[req:markup.whitespace.pre]] White space in a `pre` element, and in any element nested inside it, MUST be preserved unchanged.
-- [[req:markup.whitespace.pre-newline]] A single line feed (U+000A, optionally preceded by U+000D) at the start of the content of a `pre` or `textarea` element MUST NOT be part of the content, as in the HTML parser.
+- [[req:markup.whitespace.pre-newline]] A single line feed (U+000A, optionally preceded by U+000D) at the start of the content of a `pre` or `textarea` element, as written in the source text, MUST NOT be part of the content, as in the HTML parser.
+- [[req:markup.whitespace.pre-newline-value]] A line feed at the start of the value of an expression tag that starts the content of a `pre` element MUST be part of the content (the HTML parser drops a leading line feed only when it parses markup). For `textarea`, see [[ref:html.textarea.dynamic-content]].
 - [[req:markup.whitespace.preserve-option]] When the compile option `preserveWhitespace` is true, white space MUST be preserved in all fragments.
 - [[req:markup.whitespace.server]] Server rendering MUST apply the same white space processing as the client, so that hydration finds the same text.

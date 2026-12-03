@@ -59,6 +59,8 @@ ExternalExpression(S, i)
 2. Match S[i, end), where end is the end of the parse.
 ```
 
+The **expression** of a match of `@Expression` is the result of the parse in step 1, not the matched text: the match also contains the white space and comments that precede the expression and the comments that follow it.
+
 `@Expression` is used for expression tags in fragments and attribute values, the expressions of `{#if}`, `{:else if}`, `{#key}`, `{#await}`, `{@html}`, `{@render}`, `{@debug}`, `{@const}` (initializer) and `{@attach}`, spread attributes, and the key of an each block.
 
 - [[req:notation.external.expression.comments]] Comments MAY appear before and after the expression; a comment MAY contain `}`. For example `{/* } */ 1}` and `{1 // }` followed by a line terminator and `}` are expression tags whose expression is `1`.
@@ -91,6 +93,8 @@ ExternalEachBlockExpression(S, i)
    c. Match S[i, k).
 6. Match S[i, end of E).
 ```
+
+The **expression** of a match of `@EachBlockExpression` is E as it stands when the match is made, except that in step 5 it is E with A replaced by the operand of A (the expression before its `as`). It is not the matched text, which can contain white space and comments at its ends: in `{#each items as item}` step 3 matches `items` followed by a space, and the expression is the identifier `items`.
 
 > NOTE: The grammar of the each block continues with `_ "as" __ @Pattern` (optionally), so the match of steps 3 and 5 ends where `as` (possibly after white space) begins, and in step 6 the remainder `, i` of a sequence expression is left for the index clause.
 

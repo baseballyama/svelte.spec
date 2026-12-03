@@ -17,9 +17,9 @@ The reactivity model (sources, deriveds, effects, batches, `Flush()`) is defined
 
 **Async derived.** A derived whose expression is an async expression ([[ref:sec-async-derived]]).
 
-**Run.** One evaluation of an async expression. A run is *pending* from the time the expression is evaluated until its promise settles. A run is *obsolete* when the async expression is evaluated again, or destroyed, before the run settles in a way that is committed.
+**Run.** One evaluation of an async expression. A run is *pending* from the time the expression is evaluated until its promise settles. A run is *obsolete* when, before it settles in a way that is committed, the async expression is evaluated again in its batch, the run is replaced by a run of a later batch ([[ref:sec-mergebatch]], [[ref:async.abort.discard-outcome]]), or the expression is destroyed.
 
-**Pending work of a batch.** The set of pending runs that were started while that batch was the current batch (see `CurrentBatch()` in [[ref:sec-reactivity]]), together with suspended instance scripts started in it.
+**Pending work of a batch.** The set of pending runs that were started while that batch was the current batch (see `CurrentBatch()` in [[ref:sec-reactivity]]), together with suspended instance scripts started in it, and the pending work of the batches merged into it ([[ref:sec-mergebatch]]).
 
 **Commit.** Applying a batch to the DOM: running the render, block and branch effects it scheduled, and then its other effects. In async mode a batch is committed only when it has no pending work ([[ref:sec-async-batches]]).
 

@@ -189,6 +189,9 @@ Mode conventions:
 ### lib.reactivity.date.getter-isolated
 - pos: date-getter; bnd (setSeconds(60) leaves the seconds unchanged): date-setter-overflow
 
+### lib.reactivity.date.getter-read-between
+- pos (writes that change the result back, with and without a call of the method outside any reaction in between): date-getter-read-between
+
 ### lib.reactivity.date.getter-args
 - pos: date-getter-args
 
@@ -202,7 +205,7 @@ Mode conventions:
 - pos: date-setter-returns, date-every-setter
 
 ### lib.reactivity.date.setter-same
-- pos: date-setter-same, date-every-setter (every setter called twice)
+- pos: date-setter-same, date-every-setter (every setter called twice); neg (NaN to NaN is a change): date-invalid
 
 ### lib.reactivity.date.invalid
 - bnd (NaN to NaN): date-invalid
@@ -447,6 +450,9 @@ Mode conventions:
 ### lib.store.derived.glitch-free
 - pos: derived-diamond, derived-unchanged-dependency; bnd (more than 32 dependencies): derived-diamond-many (EF in the client and server modes, the same reference defect)
 - mode (server variant): the same tests, through testServer
+
+### lib.store.derived.reentrant-write
+- pos (a subscriber of the dependency writes it again while its notification is queued): derived-reentrant-write; mode (server variant): the same test, through testServer
 
 ### lib.store.derived.unequal-paths
 - pos: derived-unequal-paths

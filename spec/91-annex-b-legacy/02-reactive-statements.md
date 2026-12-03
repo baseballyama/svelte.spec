@@ -31,20 +31,22 @@ In runes mode, a reactive statement is a compile error with code `legacy_reactiv
 
 ## Static semantics: implicit declarations {#sec-legacy-reactive-implicit}
 
-If the body of a reactive statement is an expression statement whose expression is an assignment expression with operator `=`, and its left-hand side is an identifier or a destructuring pattern, then each identifier of the left-hand side (the identifiers of the pattern, but not of member expressions in it) that
+If the body of a reactive statement is an expression statement whose expression is an assignment expression (with any assignment operator, including a compound or logical one such as `+=` or `??=`), and its left-hand side is an identifier or a destructuring pattern, then each identifier of the left-hand side (the identifiers of the pattern, but not of member expressions in it) that
 
 1. does not start with `$`, and
 2. does not resolve to a binding of the instance script, of the module script or of an enclosing scope,
 
 is **implicitly declared**: a `let` binding of that name is declared at the top level of the instance script. An implicitly declared binding is held in a source like legacy state ([[ref:sec-legacy-state-runtime]]), initialized to undefined.
 
-- [[req:legacy.reactive.implicit-declaration]] An assignment `$: name = expression` (or `$: ({ a, b } = expression)`, `$: [a, b] = expression`) to identifiers that are not declared MUST declare them as reactive bindings of the instance script, usable in the template and in other statements. An assignment to an identifier that is already declared assigns that binding; an assignment to a member expression declares nothing.
+- [[req:legacy.reactive.implicit-declaration]] An assignment `$: name = expression` (or `$: ({ a, b } = expression)`, `$: [a, b] = expression`) to identifiers that are not declared MUST declare them as reactive bindings of the instance script, usable in the template and in other statements. An assignment to an identifier that is already declared assigns that binding; an assignment to a member expression declares nothing. A compound assignment also declares: `$: x += 1;` with no declaration of `x` declares `x`, which is undefined when the statement first runs, so `x` becomes NaN.
+
+> NOTE: On the client, the reference implementation reads the internal source of an implicitly declared binding instead of its value on the left of a compound assignment (`$: x += 1` renders `[object Object]1`); the server renders `NaN`. This is a defect of the reference implementation ([[ref:sec-annex-f-implicit-compound]]).
 
 ## Static semantics: dependencies and assignments {#sec-legacy-reactive-dependencies}
 
 For a reactive statement *r*:
 
-- The **dependencies** of *r* are the bindings referenced anywhere in *r* (including inside nested functions) that resolve to a declared binding of the component (not globals), except references that are only the target of an `=` assignment: a reference is excluded when it is the left-hand side of an assignment expression with operator `=`, or when it is contained in that left-hand side through a chain of member expressions only (as the object or as the computed property of each member expression of the chain). For example, in `obj[key] = value` both `obj` and `key` are excluded; in `obj[f(key)] = value`, `key` is not excluded because its parent is a call. A binding counts once even if referenced several times; if any of its references is not excluded, it is a dependency.
+- The **dependencies** of *r* are a List of the bindings referenced anywhere in *r* (including inside nested functions) that resolve to a declared binding of the component (not globals), except references that are only the target of an `=` assignment: a reference is excluded when it is the left-hand side of an assignment expression with operator `=`, or when it is contained in that left-hand side through a chain of member expressions only (as the object or as the computed property of each member expression of the chain). For example, in `obj[key] = value` both `obj` and `key` are excluded; in `obj[f(key)] = value`, `key` is not excluded because its parent is a call. A binding occurs once in the List even if referenced several times; if any of its references is not excluded, it is a dependency. The dependencies are ordered by the first reference to each of them in *r*, in source order, whether that reference is excluded or not: in `$: { obj[x] = 1; console.log(y, x); }` the dependencies are `x` and then `y`.
 - The **assignments** of *r* are the bindings that are the target of an assignment expression or an update expression anywhere in *r* (including inside nested functions): for an assignment, the identifiers of the left-hand side pattern (a member expression target contributes nothing); for an update expression, the identifier operand or the root identifier of a member expression operand.
 
 Only dependencies that are reactive (legacy state, props, implicitly declared bindings, store subscriptions, imports, `$$props` and `$$restProps`) can cause a re-run.
@@ -72,7 +74,10 @@ OrderReactiveStatements(statements)
 7. Return ordered.
 ```
 
-- [[req:legacy.reactive.topological]] Reactive statements MUST run in the order computed by OrderReactiveStatements: a statement that assigns a binding runs before the statements that depend on that binding, even if it comes later in the source; statements that are not ordered by a dependency keep their source order.
+- [[req:legacy.reactive.topological]] Reactive statements MUST run in the order computed by OrderReactiveStatements: a statement that assigns a binding runs before the statements that depend on that binding, even if it comes later in the source. Otherwise a statement keeps its place after the statements that precede it in source order, unless it is a transitive prerequisite of one of them, in which case it runs before that statement. Two statements that are not ordered by a dependency therefore do not always keep their source order.
+- [[req:legacy.reactive.dependency-order]] When a statement has several dependencies that are assigned by other statements, the statements that assign them MUST be placed in the order of those dependencies in the List of dependencies (step 5.b): with `$: { obj[x] = 1; console.log(y, x); }`, `$: y = 2;` and `$: x = 1;` in this order, the statement that assigns `x` runs first, then the one that assigns `y`, then the first statement.
+
+> EXAMPLE: With `let x = 0;` followed by `$: console.log('A', x);`, `$: console.log('B');` and `$: { console.log('C'); x = 1; }`, the statements run in the order C, A, B: C is a prerequisite of A, so it is placed before A, and B, which depends on nothing, keeps its place after A.
 
 > NOTE: The ordering uses only the dependencies and assignments that the compiler sees in the statement. An assignment made inside a function that the statement calls does not order the statement before the statements that read the assigned binding. Conversely, because bindings are matched by name, an assignment to a local binding of a function defined in a statement (`$: { const f = () => { let x; x = 5; }; }`) orders that statement before the statements that depend on a top-level binding named `x`.
 

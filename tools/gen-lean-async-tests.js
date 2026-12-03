@@ -2,7 +2,7 @@
 // Generates conformance tests from the Lean model of asynchronous reactivity (SvelteAsync,
 // spec/93-annex-d-formal/09-async.md, sec-annex-d-async-tests).
 //
-//   node tools/gen-lean-async-tests.js [--count 40] [--seed 1] [--out DIR] [--clean] [--exact]
+//   node tools/gen-lean-async-tests.js [--count 60] [--seed 1] [--out DIR] [--clean] [--exact]
 //
 // Each test is a random component in async mode with `$state` sources, `$derived` deriveds, and
 // async expressions `{await q(j, request)}` whose promises the test resolves, and a random list of
@@ -38,7 +38,7 @@ const opt = (name, def) => {
 	const i = args.indexOf(`--${name}`);
 	return i >= 0 ? args[i + 1] : def;
 };
-const count = Number(opt('count', 40));
+const count = Number(opt('count', 60));
 const seed = Number(opt('seed', 1));
 const out = path.resolve(opt('out', path.join(root, 'tests/suite/90-formal-async')));
 const clean = args.includes('--clean');
@@ -208,7 +208,16 @@ function testFile(p, res, name, exact, extraSpec = []) {
 	const final = show(res.steps.at(-1));
 	const spec = new Set(['async.initial.root-waits', 'async.batch.atomic', 'async.batch.wait', 'async.batch.commit']);
 	if (p.inputs.some((i) => 'fork' in i)) spec.add('async.fork.speculative');
-	if (p.inputs.some((i) => 'commit' in i)) spec.add('async.fork.commit').add('async.fork.commit-order');
+	if (p.inputs.some((i) => 'commit' in i)) spec.add('async.fork.commit');
+	// async.fork.commit-order is exercised only when an update after a committed fork writes a source
+	// that the fork writes
+	const commitOrder = p.inputs.some((i) => {
+		if (!('commit' in i)) return false;
+		const f = p.inputs[i.commit - 1];
+		const srcs = new Set(f.fork.map(([s]) => s));
+		return p.inputs.slice(i.commit).some((u) => 'update' in u && u.update.some(([s]) => srcs.has(s)));
+	});
+	if (commitOrder) spec.add('async.fork.commit-order');
 	if (p.inputs.some((i) => 'discard' in i)) spec.add('async.fork.discard');
 	for (const x of extraSpec) spec.add(x);
 	// the nodes of the paragraph, and the functions that compute deriveds and requests

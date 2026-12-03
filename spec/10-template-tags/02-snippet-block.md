@@ -66,7 +66,7 @@ IsExportableSnippet(snippet, visited)
 3. For each identifier reference r in the parameters and body of snippet, do
    a. Let binding be the binding that r resolves to ([[ref:sec-resolvebinding]]).
    b. If binding is unresolved (a global), continue.
-   c. If binding is declared in the module scope (by the module script, or by an import declaration of either script), continue. A store subscription `$name` ([[ref:sec-store-subscriptions]]) is a binding of the instance scope even when `name` is declared in the module scope.
+   c. If binding is declared in the module scope (by the module script, or by an import declaration of either script), continue. A store subscription `$name` ([[ref:sec-store-subscriptions]]) is a binding of the instance scope even when `name` is declared in the module scope, and so are `$$props` and `$$restProps` in legacy mode ([[ref:legacy.props.dollar-props-scope]]).
    d. If binding is declared inside snippet (a parameter, or a declaration of its body), continue.
    e. If binding is declared by a snippet block s at the top level of the root fragment, then
       i. If s is an element of visited, continue.

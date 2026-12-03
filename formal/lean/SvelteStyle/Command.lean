@@ -11,7 +11,8 @@ open Lean (Json ToJson FromJson toJson fromJson?)
 
 /-- The input of `css`: the template, the style sheet, the class name that stands for the scope in
     the CSS text of the output (default `S`), and whether PruneStyleSheet adds the marking of
-    `staticUsed` (default true; false gives PruneStyleSheet as sec-prunestylesheet specifies it)
+    `staticUsed` (default true, PruneStyleSheet as sec-prunestylesheet specifies it; false leaves
+    out its step 1)
     (sec-annex-d-style-executable). -/
 structure CssInput where
   template : List Node

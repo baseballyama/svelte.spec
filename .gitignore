@@ -6,3 +6,4 @@ formal/lean/.lake
 .tools
 .DS_Store
 .reference
+out/

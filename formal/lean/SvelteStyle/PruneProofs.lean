@@ -54,13 +54,13 @@ theorem testAttribute_ci (m : Matcher) (e v : String) :
 def attrsCore (as : List Attr) : Bool :=
   as.all fun | .attr _ .none => false | .attr .. => true | _ => false
 
-/-- AttributeMightMatch is true for an attribute whose value in the document satisfies the test
-    of the selector. -/
+/-- The loop of AttributeMightMatch is true for an attribute whose value in the document satisfies
+    the test of the selector (`amm_of_attr` adds step 1.a). -/
 theorem attributeMightMatch_sound (O : AttrOracle) (name : String) (exp : Option String)
     (op : Option Matcher) (ci : Bool) :
     ∀ (as : List Attr), attrsCore as = true → PAVSound O as → ∀ v w, firstAttr name as = some v →
       AValOK O v w → (∀ e m, exp = some e → op = some m → testAttribute m e ci w = true) →
-      attributeMightMatch name exp op ci as = true := by
+      attributeMightMatchList name exp op ci as = true := by
   intro as
   induction as with
   | nil => intro _ _ v w h; simp [firstAttr] at h
@@ -73,7 +73,7 @@ theorem attributeMightMatch_sound (O : AttrOracle) (name : String) (exp : Option
       by_cases hn : ciEq n name = true
       · simp only [firstAttr, hn, ↓reduceIte, Option.some.injEq] at hf
         subst hf
-        simp only [attributeMightMatch, hn, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+        simp only [attributeMightMatchList, hn, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
         cases v' with
         | none => simp at hc
         | text s =>
@@ -106,7 +106,7 @@ theorem attributeMightMatch_sound (O : AttrOracle) (name : String) (exp : Option
                 rw [this]; simp
       · have hn' : ciEq n name = false := by simpa using hn
         simp only [firstAttr, hn', Bool.false_eq_true, ↓reduceIte] at hf
-        simp only [attributeMightMatch, hn', Bool.not_false, ↓reduceIte]
+        simp only [attributeMightMatchList, hn', Bool.not_false, ↓reduceIte]
         exact ih hc.2 hp' v w hf hv ht
     | _ => simp at hc
 
@@ -378,12 +378,11 @@ theorem good_anc {O : AttrOracle} {S : List TRef} :
 
 /-- A simple selector of the fragment of the soundness theorem (sec-prunestylesheet,
     sec-annex-d-style-theorems): a type, id or class selector, or an attribute selector whose
-    values the analysis compares with the case sensitivity of HTML (`attrCi` and `htmlAttrCi`
-    agree: flag `i` or `s`, or a name in both lists or in neither; css.analysis.attribute-case,
-    sec-annex-d-style-not-proved). -/
+    values the analysis compares with the case sensitivity of HTML, which is every attribute
+    selector since the analysis uses `htmlAttrCi` (css.analysis.attribute-case). -/
 def Simple.plain : Simple → Bool
   | .type .. | .id _ | .cls _ => true
-  | .attr n _ _ f => attrCi n f == htmlAttrCi n f
+  | .attr .. => true
   | _ => false
 
 /-- The relative selectors of the fragment of the soundness theorem: compound selectors of type,
@@ -413,7 +412,9 @@ theorem amm_of_attr {name : String} {exp : Option String} {op : Option Matcher} 
     attributeMightMatch name exp op ci e.node.attrs = true := by
   obtain ⟨hmem, hA, _⟩ := hl e he
   obtain ⟨v, hv, hav⟩ := hA name w hw
-  exact attributeMightMatch_sound O name exp op ci _ (hS e hmem).1 (hS e hmem).2 v w hv hav ht
+  simp only [attributeMightMatch,
+    attributeMightMatch_sound O name exp op ci _ (hS e hmem).1 (hS e hmem).2 v w hv hav ht,
+    Bool.or_true]
 
 theorem simplesApply_fst (env : Env) (fuel : Nat) (r : Rel) (rc : RCtx) (e : TRef) (dir : Dir)
     (k : Marks) :
@@ -475,17 +476,15 @@ theorem simplesApply_sound (hS : AttrsHyp O S) (o : Opq TRef) (env : Env) (r : R
       | attr n m v f =>
         simp only [simplesApply]
         have hb := hm.1
-        have hag : htmlAttrCi n f = attrCi n f := by
-          have := hp.1; simp only [Simple.plain, beq_iff_eq] at this; exact this.symm
-        simp only [basicMatch, hag] at hb
+        simp only [basicMatch] at hb
         split at hb
         · simp at hb
         · rename_i w hw
-          have ha : attributeMightMatch n v m (attrCi n f) e.node.attrs = true :=
+          have ha : attributeMightMatch n v m (htmlAttrCi n f) e.node.attrs = true :=
             amm_of_attr hS hl he hw (fun x mm hx hmm => by
               subst hx; subst hmm
               simp only at hb
-              cases hci : attrCi n f
+              cases hci : htmlAttrCi n f
               · rw [hci] at hb; simp at hb; exact cssAttrTest_testAttribute _ _ _ hb
               · rw [hci] at hb; simp at hb
                 rw [testAttribute_ci]; exact cssAttrTest_testAttribute _ _ _ hb)

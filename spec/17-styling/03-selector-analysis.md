@@ -3,15 +3,17 @@ id: sec-css-selector-analysis
 title: Selector analysis
 ---
 
-The compiler decides statically, for every complex selector of the style sheet and every element of the component, whether the selector **might apply** to the element. The analysis over-approximates: it assumes that a selector might apply whenever it cannot prove the contrary. Its results are observable in three ways:
+The compiler decides statically, for every complex selector of the style sheet and every element of the component, whether the selector **might apply** to the element. The analysis is meant to over-approximate: in most cases it assumes that a selector might apply whenever it cannot prove the contrary. It is not exact in either direction, and the algorithms below are normative where they differ from what can happen at runtime (see the NOTE below). Its results are observable in three ways:
 
 - a complex selector that might apply to no element and is not global is **unused**: it is reported with the warning `css_unused_selector` ([[ref:sec-css-unused-selector]]) and it never matches at runtime ([[ref:css.scope.unused]]);
 - an element to which some selector might apply is **scoped**: its element instances bear the component scope ([[ref:sec-css-scoped-elements]]), and only such element instances can be matched by the scoped parts of selectors ([[ref:sec-scoped-styles]]);
 - a relative selector that took part in a match is **scoped**: the effective selector requires the element it matches to bear the component scope ([[ref:sec-effective-selector]]).
 
+> NOTE: The analysis treats some selectors as matching no element although they can match an element instance of the component in some render, so they are reported as unused and removed. This follows from the algorithms below, which the reference implementation shares: a boolean attribute matches only a selector without a value (`<input disabled>` and `input[disabled=""]`, step 1.f of [[ref:sec-attributemightmatch]]); PossibleAttributeValues is exact only per white-space-separated word, so for operators other than `~=` a value mixing text and expressions can be missed (`<p title="y {a ? 'x' : 'z'}">` and `p[title="y x"]`); a component is transparent to AncestorElements and renders its children once, in place, for PossibleElementSiblings (`<div><C><p class="b"></p></C></div>` and `:global(.a) > .b`, where C may wrap its children in an element with class `a`; `<C><i></i></C>` and `i + i`, where C may render its children twice); `{@html ...}` tags are not possible siblings (`<div>{@html s}<p></p></div>` and `:global(.x) + p`); and the argument of `:global(...)` in a compound selector of its own is matched against the elements of the component (step c.ii of [[ref:sec-relativeselectormightapply]]), so `:global(.a .b) > .c` is unused for `<div class="b"><p class="c"></p></div>` while `:global(.a) .b > .c` is used. Conversely, the analysis keeps some selectors that can never match, such as selectors on the `class` attribute that the scope makes unmatchable ([[ref:sec-styling-terms]]).
+
 ## The analyzed template {#sec-css-analysis-template}
 
-The analysis works on the template of the component as a tree of nodes ([[ref:sec-markup]]). The **analyzed elements** of a component are all `RegularElement` and `svelte:element` nodes of its template, in any position: inside elements, blocks, snippets, `svelte:boundary`, the children of components, and so on, except that elements inside `svelte:head` are never matched (step 3.b of [[ref:sec-prunestylesheet]]). Components, render tags, `{@html ...}` tags and text are not elements; nothing inside an `{@html ...}` tag or another component's template is analyzed.
+The analysis works on the template of the component as a tree of nodes ([[ref:sec-markup]]). The **analyzed elements** of a component are all `RegularElement` and `svelte:element` nodes of its template, in any position: inside elements, blocks, snippets, `svelte:boundary`, the children of components, and so on, except that elements inside `svelte:head` are never matched (step 2.a.iv of [[ref:sec-prunestylesheet]]). Components, render tags, `{@html ...}` tags and text are not elements; nothing inside an `{@html ...}` tag or another component's template is analyzed.
 
 - [[req:css.analysis.child-component]] Elements rendered by another component (including a child component used in the template) MUST NOT be analyzed elements; a selector that only such elements could match is unused.
 - [[req:css.analysis.html-tag]] Elements created by `{@html ...}` MUST NOT be analyzed elements.
@@ -99,12 +101,14 @@ NestedSiblings(n, direction, adjacentOnly)
 3. Let result be a new empty mapping.
 4. For each fragment F of fragments, do
    a. If F is absent, set exhaustive to false and continue.
-   b. Let m be the mapping obtained by scanning the nodes of F starting from the first (direction ~forward~) or the last (~backward~): a RegularElement is definitely (and ends the scan if adjacentOnly is true); a svelte:element is probably; a render tag contributes NestedSiblings of each snippet it may render; a block contributes its NestedSiblings (and ends the scan if adjacentOnly is true and that contains a definitely entry).
+   b. Let m be the mapping obtained by scanning the nodes of F starting from the first (direction ~forward~) or the last (~backward~): a RegularElement is definitely (and ends the scan if adjacentOnly is true); a svelte:element is probably; a render tag contributes NestedSiblings of each snippet it may render; a component (a ComponentElement, svelte:component or svelte:self) is probably and contributes its NestedSiblings, and does not end the scan; a block contributes its NestedSiblings (and ends the scan if adjacentOnly is true and that contains a definitely entry).
    c. If m has no definitely entry, set exhaustive to false.
    d. Merge m into result.
 5. If exhaustive is false, set every value of result to probably.
 6. Return result.
 ```
+
+> NOTE: In NestedSiblings, the reference implementation skips components: a component inside a block, or inside the children of another component, contributes no sibling. As a result, in `<div>{#if show}<C><i>i</i></C>{/if}<p>p</p></div>` the selector `i + p` is reported as unused and removed, although C can render its children so that the `i` precedes the `p`; the same holds for `<C><C><b>b</b></C></C><span>s</span>` and `b + span`. sveltejs/svelte#15630 (commit e035e2838faf26da476e73831fb0e555464bf1d1) made components possible siblings and added their children to NestedSiblings, but not to the scan of the fragments (`loop_child` in `css-prune.js`). It is unchanged on the main branch of sveltejs/svelte as of 2026-12-03. This specification requires components to be scanned; the tests `17-styling/analysis-sibling-component-in-block` and `analysis-sibling-component-in-block-runtime` are expected failures of the reference.
 
 ## Matching {#sec-css-analysis-matching}
 
@@ -112,14 +116,17 @@ NestedSiblings(n, direction, adjacentOnly)
 
 ```algorithm
 PruneStyleSheet(styleSheet, elements)
-1. For each rule R of styleSheet, at any depth (inside at-rules, including @keyframes, and inside the blocks of other rules), except rules nested in the block of a global block rule, do
+1. For each relative selector r of the selector list of a rule of styleSheet, at any depth (including relative selectors in the arguments of pseudo-classes), if r satisfies IsGlobalRelativeSelector or IsGlobalLikeRelativeSelector, mark every complex selector in the arguments of the simple selectors of r, at any depth, as used.
+2. For each rule R of styleSheet, at any depth (inside at-rules, including @keyframes, and inside the blocks of other rules), except rules nested in the block of a global block rule, do
    a. For each complex selector c of the selector list of R, do
       i. Let selectors be MatchingSelectors(c).
       ii. If EveryIsGlobal(selectors, 0, the length of selectors, R) is true, mark c as used.
       iii. If IsNestedInGlobalParent(c, R) is true, mark c as used.
       iv. For each element e of elements, if e is not inside svelte:head and ApplySelector(selectors, R, e, ~backward~, 0, the length of selectors) is true, mark c as used.
-2. Return unused.
+3. Return unused.
 ```
+
+Step 1 does not depend on the elements of the component: the arguments of a global or global-like relative selector (`:root:is(.a)`, `:host:not(.b)`, `p :global:is(.c)`) are matched against elements outside the component, so they are never unused.
 
 ```algorithm
 IsNestedInGlobalParent(c, R)
@@ -234,7 +241,7 @@ RelativeSelectorMightApply(r, rule, element, direction)
          2. For each complex selector c of the arguments, let t be Truncate(c); if t is empty, or ApplySelector(t, rule, element, ~backward~, 0, |t|) is true, mark c as used and set matched to true; otherwise, if c has more than one relative selector, mark c as used, mark every element of t as scoped and set matched to true.
          3. If matched is false, return false.
    d. Else if s is a pseudo-element selector, do nothing.
-   e. Else if s is an attribute selector, then unless the element's name is details or dialog (ASCII case-insensitively) and the name of s is open (ASCII case-insensitively), if AttributeMightMatch(element, the name of s, the value of s or null, the matcher of s or null, ci) is false, return false, where ci is true if the flags of s contain i, or the flags of s do not contain s and the name of s, in ASCII lowercase, is an attribute whose value is case-insensitive in HTML (accept-charset, autocapitalize, autocomplete, behavior, charset, crossorigin, decoding, dir, direction, draggable, enctype, enterkeyhint, fetchpriority, formenctype, formmethod, formtarget, hidden, http-equiv, inputmode, kind, loading, method, preload, referrerpolicy, rel, rev, role, rules, scope, shape, spellcheck, target, translate, type, valign, wrap).
+   e. Else if s is an attribute selector, then unless the element's name is details or dialog (ASCII case-insensitively) and the name of s is open (ASCII case-insensitively), if AttributeMightMatch(element, the name of s, the value of s or null, the matcher of s or null, ci) is false, return false, where ci is true if the flags of s contain i, or the flags of s do not contain s and the name of s, in ASCII lowercase, is one of the attributes whose values the HTML Standard compares ASCII case-insensitively in attribute selectors ([Case-sensitivity of selectors](https://html.spec.whatwg.org/multipage/semantics-other.html#case-sensitivity-of-selectors)): accept, accept-charset, align, alink, axis, bgcolor, charset, checked, clear, codetype, color, compact, declare, defer, dir, direction, disabled, enctype, face, frame, hreflang, http-equiv, lang, language, link, media, method, multiple, nohref, noresize, noshade, nowrap, readonly, rel, rev, rules, scope, scrolling, selected, shape, target, text, type, valign, valuetype, vlink.
    f. Else if s is a class selector, if AttributeMightMatch(element, "class", the name of s, "~=", false) is false, return false.
    g. Else if s is an id selector, if AttributeMightMatch(element, "id", the name of s, "=", false) is false, return false.
    h. Else if s is a type selector, if its name is not "*", element is not a svelte:element, and the name of element and the name of s are not ASCII case-insensitively equal, return false. (The namespace prefix is ignored.)
@@ -252,7 +259,7 @@ Pseudo-classes other than those above (`:hover`, `:first-child`, `:nth-child(...
 ```algorithm
 AttributeMightMatch(element, name, expected, operator, ci)
 1. For each attribute or directive a of element, in source order, do
-   a. If a is a spread attribute, return true.
+   a. If a is a spread attribute, or a spread attribute of element follows a, return true.
    b. If a is a bind: directive whose name is name, return true.
    c. If a is a style: directive and name is "style" (ASCII case-insensitively), return true.
    d. If a is a class: directive and name is "class" (ASCII case-insensitively), then if operator is not "~=" or the name of a is expected, return true; otherwise continue with the next a.
@@ -282,10 +289,10 @@ The possible values of an expression e (for a `class` attribute, isClass is true
 
 ```algorithm
 Gather(e, isClass, nested)
-1. If e is a literal, return « ToString(its value) ».
+1. If e is a literal, return « its value ».
 2. If e is a conditional expression a ? b : c, return the union of Gather(b, isClass, nested) and Gather(c, isClass, nested).
 3. If e is a logical expression a && b, then
-   a. Let left be Gather(a, isClass, nested) and let falsy be: if left is unknown, the strings "", "false", "NaN" and "0"; otherwise the empty string if left contains it.
+   a. Let left be Gather(a, isClass, nested) and let falsy be: if left is unknown, the strings "", "false", "NaN" and "0"; otherwise the values of left that are falsy ([ToBoolean](https://tc39.es/ecma262/#sec-toboolean) returns false) and are neither null nor undefined.
    b. If isClass is true and nested is true, set falsy to the empty set.
    c. Return the union of falsy and Gather(b, isClass, nested).
 4. If e is a logical expression a || b or a ?? b, return the union of Gather(a, isClass, nested) and Gather(b, isClass, nested).
@@ -315,7 +322,7 @@ PossibleAttributeValues(a)
 3. Add every value of prev to possible and return possible.
 ```
 
-> NOTE: This computation is a conservative approximation of the class lists that the attribute can produce at runtime. For example, `class="y {a ? 'x' : 'z'}"` might match `.x`, `.y` and `.z` but not `.w`, and `class="y{a ? 'x' : 'z'}"` might match `.yx` and `.yz`.
+> NOTE: This computation is a conservative approximation of the class lists that the attribute can produce at runtime. For example, `class="y {a ? 'x' : 'z'}"` might match `.x`, `.y` and `.z` but not `.w`, and `class="y{a ? 'x' : 'z'}"` might match `.yx` and `.yz`. It is exact only per white-space-separated word, which suits class selectors and the `~=` matcher; for other matchers it can miss values (`title="y {a ? 'x' : 'z'}"` can be `y x`, which is not one of its possible values).
 
 - [[req:css.analysis.type]] A type selector MUST be treated as possibly matching an element whose name is ASCII case-insensitively equal to it, every element for `*`, and every `svelte:element`; and as not matching other elements.
 - [[req:css.analysis.class-static]] A class selector MUST be treated as not matching an element whose `class` attribute is static text that does not contain the class, and that has no `class:` directive with that name and no spread attribute.
@@ -326,10 +333,18 @@ PossibleAttributeValues(a)
 - [[req:css.analysis.class-dynamic]] A class selector MUST be treated as possibly matching an element whose `class` attribute value has possible values containing the class, or unknown possible values.
 - [[req:css.analysis.class-directive]] A class selector `.x` MUST be treated as possibly matching an element with a `class:x` directive.
 - [[req:css.analysis.class-object-array]] For a `class` attribute whose value is an object or array expression, the keys of the object and the possible values of the array elements MUST be the possible classes; a falsy left operand of `&&` inside an array does not contribute.
-- [[req:css.analysis.spread]] A class, id or attribute selector MUST be treated as possibly matching an element that has a spread attribute.
+- [[req:css.analysis.attribute-values-falsy]] For an expression `a && b` in an attribute value, outside an array of a `class` attribute, the possible values MUST include each falsy value of `a` that Gather knows and that is neither null nor undefined, converted to a string: `title={0 && 'x'}` might be `"0"` or `"x"`.
+
+> NOTE: The reference implementation converts a literal to a string before step 3.a of Gather tests whether it is falsy, so of the falsy literals only `""` is kept: `<p title={0 && 'x'}>` renders `title="0"`, but `p[title="0"]` is reported as unused and removed (likewise `false && 'x'` and `p[title="false"]`). Step 3.a was added by sveltejs/svelte#14714 (commit 015210a1a8a230383303a2c3aa044916a49d2681, svelte 5.16.0), whose comment says that the left operand is included when it is falsy, and which keeps the falsy values that are not nullish; the literal case predates it. Before it, such an expression was unknown, so the selector was used. It is unchanged on the main branch of sveltejs/svelte as of 2026-12-03. The tests `17-styling/analysis-gather-and-falsy-literal` and `analysis-gather-and-falsy-literal-runtime` are expected failures of the reference.
+
+- [[req:css.analysis.spread]] A class, id or attribute selector MUST be treated as possibly matching an element that has a spread attribute, wherever the spread attribute is among the attributes of the element.
+
+> NOTE: The reference implementation examines the attributes in source order and stops at the first attribute with the name of the selector, so a spread attribute after it is not reached: `<p id="y" {...props}>` with `props.id` equal to `"x"` renders `id="x"`, but `#x` is reported as unused and removed. Only `class` and `style` continue past a static value that does not match, to reach their directives. Svelte 4 returned true for an element with a spread attribute before it examined the other attributes; the single loop of `attribute_matches` in `css-prune.js` replaced that at the start of Svelte 5 (sveltejs/svelte commit fe8a9ce31d5fb662b3953b318621ea364992e014). It is unchanged on the main branch of sveltejs/svelte as of 2026-12-03. The tests `17-styling/analysis-attribute-spread-after` and `analysis-attribute-spread-after-runtime` are expected failures of the reference.
 - [[req:css.analysis.id]] An id selector MUST be treated as matching only elements whose `id` attribute might equal it.
 - [[req:css.analysis.attribute]] An attribute selector MUST be treated as possibly matching only according to AttributeMightMatch: a boolean attribute matches only a selector without a value, and values are compared with the matcher's operator.
-- [[req:css.analysis.attribute-case]] Attribute values MUST be compared ASCII case-insensitively when the selector has the `i` flag, or when it has no `s` flag and the attribute is one whose value is case-insensitive in HTML (for example `type`); otherwise case-sensitively.
+- [[req:css.analysis.attribute-case]] Attribute values MUST be compared ASCII case-insensitively when the selector has the `i` flag, or when it has no `s` flag and the attribute is one of those that the HTML Standard lists in [Case-sensitivity of selectors](https://html.spec.whatwg.org/multipage/semantics-other.html#case-sensitivity-of-selectors) (for example `type` and `lang`); otherwise case-sensitively (for example `role`).
+
+> NOTE: The reference implementation uses another list of attributes, although its code cites the same section of the HTML Standard. It lacks attributes of the HTML Standard's list (`lang`, `hreflang`, `accept`, `checked`, `disabled`, `media`, `multiple`, `readonly`, `selected` and others), so `p[lang="EN"]` is reported as unused and removed although it matches `<p lang="en">` in a browser; and it has attributes that the HTML Standard compares case-sensitively (`role`, `hidden`, `autocomplete`, `crossorigin`, `loading` and others), so `span[role="BUTTON"]` is kept without a warning although it never matches `<span role="button">`. The list was added by sveltejs/svelte#17712 (commit 60a425193, svelte 5.51.3, issue sveltejs/svelte#17207), which describes it as "sourced from the HTML spec" and aims at matching like the browser; it is unchanged on the main branch of sveltejs/svelte as of 2026-12-03. The tests `17-styling/analysis-attribute-case-html-list` and `analysis-attribute-case-html-list-runtime` are expected failures of the reference.
 - [[req:css.analysis.attribute-open]] An `[open]` attribute selector MUST be treated as possibly matching every `details` and `dialog` element.
 - [[req:css.analysis.attribute-directives]] A `bind:` directive MUST be treated as possibly providing the attribute of the same name, and a `style:` directive the `style` attribute.
 - [[req:css.analysis.pseudo]] Pseudo-classes other than `:global`, `:has`, `:is`, `:where`, `:not`, `:root` and `:host`, and pseudo-elements, MUST NOT prevent a selector from being treated as matching.
@@ -361,6 +376,7 @@ The compiler visits the style sheet in source order, skipping the content of `@k
 - [[req:css.unused.global]] A global complex selector MUST NOT be reported, and `:global(...)` in a complex selector that also has scoped parts does not by itself make the complex selector used.
 - [[req:css.unused.list-entry]] Each complex selector of a selector list MUST be reported independently.
 - [[req:css.unused.in-is]] A complex selector in the arguments of `:is(...)` or `:where(...)` that might match no element MUST be reported, provided the complex selector containing the pseudo-class is used.
+- [[req:css.unused.global-arguments]] A complex selector in the arguments of a simple selector of a relative selector that satisfies IsGlobalRelativeSelector or IsGlobalLikeRelativeSelector, at any depth, MUST NOT be reported (step 1 of [[ref:sec-prunestylesheet]]): `.a` in `:root:is(.a) p` and `.c` in `p :global:is(.c) span` are not reported, whatever the elements of the component.
 - [[req:css.unused.ignore]] If the top-level `style` element is immediately preceded (with only white space between them) by an HTML comment containing a `svelte-ignore` directive that names `css_unused_selector` ([[ref:sec-annex-c-diagnostics]]), the compiler MUST NOT emit `css_unused_selector` for the style sheet.
 
 The **comment before the style element** is the HTML `svelte-ignore` comment ([[ref:sec-svelte-ignore]]) that precedes the top-level `style` element with only white-space text between them. Any other node between them (another comment, non-white-space text, an expression tag, an element) means there is no such comment. The codes it names are SvelteIgnoreCodes(comment, runes) ([[ref:sec-svelte-ignore]]), evaluated once for the style sheet: in legacy mode the dashed legacy code `css-unused-selector` also names `css_unused_selector`, and in runes mode it is reported once with `legacy_code` ([[ref:markup.ignore.legacy-code]]) and names nothing.

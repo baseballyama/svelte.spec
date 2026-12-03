@@ -5,4 +5,4 @@
 	});
 </script>
 
-<button onclick={() => { z = -0; }}>minus</button>
+<button onclick={() => { z = -0; console.log(Object.is(z, -0) ? 'read minus zero' : 'read plus zero'); }}>minus</button>

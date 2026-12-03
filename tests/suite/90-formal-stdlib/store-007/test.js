@@ -60,7 +60,7 @@ function run(m) {
 }
 
 export default defineTest({
-	spec: ["lib.store.derived.array","lib.store.derived.auto","lib.store.derived.lazy","lib.store.derived.single","lib.store.queue.reentrant","lib.store.safe-not-equal","lib.store.writable.initial","lib.store.writable.order","lib.store.writable.set","lib.store.writable.start","lib.store.writable.start-set","lib.store.writable.stop","lib.store.writable.unsubscribe-idempotent"],
+	spec: ["lib.store.derived.array","lib.store.derived.auto","lib.store.derived.lazy","lib.store.derived.single","lib.store.get","lib.store.queue.reentrant","lib.store.writable.initial","lib.store.writable.order","lib.store.writable.set","lib.store.writable.start","lib.store.writable.start-set","lib.store.writable.stop","sec-storeset","sec-storesubscribe"],
 	description: "Stores notify, start, stop and recompute as the model computes (generated from the Lean model, seed 1/store/7)",
 	kind: 'runtime',
 

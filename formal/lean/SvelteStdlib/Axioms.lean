@@ -464,6 +464,24 @@ import SvelteStdlib.SpringConv
 /-- info: 'SvelteStdlib.SDate.no_lost_change' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteStdlib.SDate.no_lost_change
 
+/-- info: 'SvelteStdlib.SDate.good_create' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteStdlib.SDate.good_create
+
+/-- info: 'SvelteStdlib.SDate.good_write' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.SDate.good_write
+
+/-- info: 'SvelteStdlib.SDate.good_refresh' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.SDate.good_refresh
+
+/-- info: 'SvelteStdlib.SDate.good_step' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.SDate.good_step
+
+/-- info: 'SvelteStdlib.SDate.good_run' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.SDate.good_run
+
+/-- info: 'SvelteStdlib.SDate.no_lost_change_host' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.SDate.no_lost_change_host
+
 /-- info: 'SvelteStdlib.SDate.shared' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteStdlib.SDate.shared
 

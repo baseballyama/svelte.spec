@@ -90,3 +90,7 @@ ValidateCharacterReference(code, inAttribute)
 ## Runtime semantics: server {#sec-text-server}
 
 - [[req:text.server.escape]] Server rendering MUST serialize the value of a text node so that parsing the output as HTML yields the same text: at least `&` and `<` are escaped.
+
+The HTML parser normalizes newlines (it reads U+000D, and U+000D followed by U+000A, as U+000A) and drops a line feed directly after a `pre` start tag. Whether server rendering protects a value from these two changes (for example by writing U+000D as `&#13;`, or by writing an extra line feed after the start tag of a `pre` element whose content starts with a line feed from an expression tag) is implementation-defined (Annex E); [[ref:text.server.escape]] does not cover these two changes. Hydration then repairs the text ([[ref:hydrate.text.repair]]). For `textarea`, see [[ref:html.textarea.server]].
+
+> NOTE: The reference writes U+000D, and the leading line feed of an expression tag in `pre`, as they are, so the text parsed from its output differs from the client text until hydration: `{v}` with `v = 'a\rb'` is read as `a\nb`, and `<pre>{v}</pre>` with `v = '\nx'` as `x`. When the static content of a `pre` element starts with a line feed that is part of the content (a second line feed in the source, [[ref:markup.whitespace.pre-newline]]), it writes the line feed that the parser drops.

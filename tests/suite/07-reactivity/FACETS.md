@@ -28,7 +28,10 @@ Facets that are `n/a` for the whole chapter, unless a requirement says otherwise
 - source: `equality-nan-is-change`; derived re-evaluated to NaN: `equality-nan-derived`
 
 ### reactivity.equality.signed-zero
-- source (keeps +0): `equality-signed-zero`; derived (keeps +0, no re-run): `equality-signed-zero-derived`
+- source (keeps +0, also for a read right after the write): `equality-signed-zero`
+
+### reactivity.equality.signed-zero-derived
+- derived (keeps +0, no re-run, a read returns +0): `equality-signed-zero-derived`
 
 ### reactivity.equality.object-identity
 - proxy-backed `$state` object written again: `equality-object-identity`; `$state.raw` object mutated then written again, and a structurally equal copy: `equality-raw-object-identity`
@@ -186,6 +189,9 @@ Facets that are `n/a` for the whole chapter, unless a requirement says otherwise
 
 ### reactivity.effect.teardown-before-rerun
 - `effect-order-update`, `effect-child-reruns-independently`
+
+### reactivity.effect.teardown-cleared
+- no boundary (not called again before the next run): `teardown-not-repeated-after-throw` (EF, sec-annex-f-teardown-repeated); boundary destroys the effect (not called again by the destruction): `teardown-not-repeated-after-handled-throw` (EF, the same defect)
 
 ### reactivity.effect.non-function-return
 - number and thenable object, on re-run and destroy: `effect-returns-non-function`

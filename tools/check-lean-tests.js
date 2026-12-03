@@ -1,0 +1,82 @@
+#!/usr/bin/env node
+/**
+ * Checks that every directory of tests generated from the Lean models (tests/suite/90-formal-*,
+ * Annex D) is what its generator writes today with the built executable
+ * (formal/lean/.lake/build/bin/svelte-model). Run after `lake build`.
+ *
+ *   node tools/check-lean-tests.js [--only name,name]
+ *
+ * Generators with a `--check` option are run with it; the others write into a temporary
+ * directory, which is compared file by file with the directory in the suite. Exit status 1 if a
+ * generated test is missing, extra or different.
+ */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SUITE = path.join(ROOT, 'tests/suite');
+
+/** name: [generator arguments, suite directory or null when the generator has `--check`] */
+const GENERATORS = {
+	syntax: [['tools/lean-syntax/gen-tests.js', '--check'], null],
+	static: [['tools/gen-lean-static-tests.js', '--exe'], '90-formal-static'],
+	render: [['tools/gen-lean-tests.js', '--check'], null],
+	ssr: [['tools/gen-lean-ssr-tests.js', '--check'], null],
+	async: [['tools/gen-lean-async-tests.js'], '90-formal-async'],
+	style: [['tools/gen-lean-style-tests.js', '--check'], null],
+	stdlib: [['tools/gen-lean-stdlib-tests.js'], '90-formal-stdlib'],
+	legacy: [['tools/gen-lean-legacy-tests.js'], '90-formal-legacy'],
+	elements: [['tools/gen-lean-elements-tests.js', '--check'], null]
+};
+
+/** @param {string} dir @returns {string[]} */
+function files(dir) {
+	const out = [];
+	const walk = (rel) => {
+		for (const e of fs.readdirSync(path.join(dir, rel), { withFileTypes: true })) {
+			const r = rel ? `${rel}/${e.name}` : e.name;
+			if (e.isDirectory()) walk(r);
+			else out.push(r);
+		}
+	};
+	walk('');
+	return out.sort();
+}
+
+const onlyIdx = process.argv.indexOf('--only');
+const only = onlyIdx >= 0 ? process.argv[onlyIdx + 1].split(',') : Object.keys(GENERATORS);
+let failed = 0;
+for (const name of only) {
+	const [args, dir] = GENERATORS[name] ?? [];
+	if (!args) {
+		console.error(`unknown generator ${name}`);
+		process.exit(2);
+	}
+	const t0 = Date.now();
+	const tmp = dir ? fs.mkdtempSync(path.join(os.tmpdir(), `lean-${name}-`)) : null;
+	const res = spawnSync(process.execPath, [...args, ...(tmp ? ['--out', tmp] : [])], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
+	let problems = [];
+	if (res.status !== 0) problems.push(`generator exited with ${res.status}\n${res.stdout.slice(-2000)}${res.stderr.slice(-2000)}`);
+	else if (tmp) {
+		const want = files(tmp);
+		const have = files(path.join(SUITE, dir));
+		for (const f of want) {
+			const p = path.join(SUITE, dir, f);
+			if (!fs.existsSync(p)) problems.push(`missing ${dir}/${f}`);
+			else if (fs.readFileSync(p, 'utf8') !== fs.readFileSync(path.join(tmp, f), 'utf8')) problems.push(`differs ${dir}/${f}`);
+		}
+		for (const f of have) if (!want.includes(f)) problems.push(`extra ${dir}/${f}`);
+	}
+	if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
+	const secs = ((Date.now() - t0) / 1000).toFixed(1);
+	if (problems.length) {
+		failed++;
+		console.log(`${name}: OUT OF DATE (${secs}s)`);
+		for (const p of problems.slice(0, 20)) console.log(`  ${p}`);
+		if (problems.length > 20) console.log(`  ... ${problems.length - 20} more`);
+	} else console.log(`${name}: up to date (${secs}s)`);
+}
+process.exit(failed ? 1 : 0);

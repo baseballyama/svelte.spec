@@ -5,7 +5,7 @@
  * diagnostic codes of the model with those the test expects, restricted to the codes the model
  * decides. See spec/93-annex-d-formal/05-static.md (sec-annex-d-static-differential).
  *
- *   node tools/lean-check-diff.js [--front lean|svelte] [--filter substring] [--json out.json] [--verbose]
+ *   node tools/lean-check-diff.js [--front lean|svelte] [--filter substring] [--json out.json] [--verbose] [--strict]
  *
  * Front end (`--front lean`, the default): the abstract syntax is the one that the Lean model
  * constructs from its own parse of the source text (formal/lean/SvelteSyntax, `svelte-model ast`,
@@ -209,6 +209,13 @@ async function main() {
 		const group = kind;
 		if (comp.length !== 1 || comp[0] !== 'main.svelte') {
 			out(`${group}: not a single main.svelte`);
+			continue;
+		}
+		// The model decides diagnostics up to the diagnostic level (sec-conformance-levels); a test
+		// of a requirement of the reference level (for example markup.ignore.script-trailing) is
+		// outside the subset.
+		if (t.level === 'reference') {
+			out(`${group}: reference level`);
 			continue;
 		}
 		const co = t.compileOptions ?? {};
@@ -430,6 +437,11 @@ async function main() {
 	}
 	const json = opt('--json');
 	if (json) fs.writeFileSync(json, JSON.stringify({ stats, outside, perCode, disagreements, additional, baseline }, null, 1));
+	// --strict (CI): fail when a test of the subset disagrees with the static semantics of the model.
+	if (flag('--strict') && (agree !== rows.length || disagreements.length > 0)) {
+		console.error(`lean-check-diff: ${rows.length - agree} disagreement(s)`);
+		process.exitCode = 1;
+	}
 }
 
 main();

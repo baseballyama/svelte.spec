@@ -28,7 +28,7 @@ The values held by an instance are not made deeply reactive: they are stored as 
 - [[req:lib.reactivity.builtins.untracked]] A read made while IsTrackingContext() is false (outside any reaction, or inside `untrack`) MUST return the same result as in a reaction but MUST NOT record a dependency.
 - [[req:lib.reactivity.builtins.iterators]] `keys()`, `values()`, `entries()` and `[Symbol.iterator]()` of a `SvelteMap` or a `SvelteSet` MUST return an iterator created by the corresponding method of `Map.prototype` or `Set.prototype` (an object whose prototype is %MapIteratorPrototype% or %SetIteratorPrototype%), in both variants; for example, converting it to a string gives `[object Map Iterator]` or `[object Set Iterator]`.
 
-> NOTE: A reaction re-runs when any source it read changes. The algorithms below therefore specify, for every method, which internal sources it reads with Get and which it writes. Reading an instance outside a reaction performs the same Get operations, which have no effect there ([[ref:sec-get]]).
+> NOTE: A reaction re-runs when any source it read changes. The algorithms below therefore specify, for every method, which internal sources it reads with Get and which it writes. Reading an instance outside a reaction performs the same Get operations, which record no dependency there ([[ref:sec-get]]). A Get of a derived outside a reaction still evaluates the derived if a dependency changed, which can give it a new version: for a `SvelteDate`, such a read can decide whether a reaction that read the same method re-runs ([[ref:lib.reactivity.date.getter-read-between]]).
 
 ### Brand checks {#sec-reactive-builtins-brand}
 

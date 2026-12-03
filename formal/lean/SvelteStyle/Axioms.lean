@@ -179,7 +179,7 @@ import SvelteStyle.Examples
 /-- info: 'SvelteStyle.rule_used_global' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteStyle.rule_used_global
 
-/-- info: 'SvelteStyle.plainRels_mem' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'SvelteStyle.plainRels_mem' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteStyle.plainRels_mem
 
 /-- info: 'SvelteStyle.prune_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/

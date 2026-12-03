@@ -110,7 +110,9 @@ theorem start_stop_alternate (ops : List SOp) :
     ∃ n, (run CS.init ops).log = alt n ++ (if 0 < (run CS.init ops).count then [.start] else []) :=
   (inv_run CS.init ops inv_init).2
 
-/-- lib.reactivity.subscriber.untracked: *subscribe* outside a tracking context does nothing. -/
+/-- lib.reactivity.subscriber.untracked: *subscribe* outside a tracking context does nothing.
+    This holds by the definition of `step` (`rfl`): it checks the transcription of step 2.a, not a
+    consequence of it. -/
 theorem sub_untracked (σ : CS) : step σ (.sub false) = σ := rfl
 
 /-- lib.reactivity.subscriber.start, lib.reactivity.subscriber.shared: *subscribe* in a reaction
@@ -148,12 +150,15 @@ theorem no_stop_while_alive (σ : CS) (h : Inv σ) (ha : 0 < σ.act) : (step σ 
   simp [step, this]
 
 /-- lib.reactivity.subscriber.update: *update* changes the version of [[VersionSource]], so every
-    reaction that recorded it (step 2.b) is notified. -/
+    reaction that recorded it (step 2.b) is notified. This unfolds the definition of `step` (step
+    2.c.i.1, IncrementSource); that a notified reaction re-runs is the subject of Annex D.1
+    (sec-annex-d-lean-theorems). -/
 theorem update_notifies (σ : CS) : (step σ .update).ver ≠ σ.ver := by simp [step]
 
 /-- lib.reactivity.subscriber.resubscribe-derived: stopping changes the version of
     [[VersionSource]] (step 2.c.iii.1.b.iii), so a derived that read it while subscribed is
-    re-evaluated when it is read again. -/
+    re-evaluated when it is read again. This unfolds the definition of `step` under `Inv`; the
+    re-evaluation is the subject of Annex D.1 (sec-annex-d-lean-theorems). -/
 theorem stop_bumps (σ : CS) (h : Inv σ) (ha : σ.act = 0) (hp : 0 < σ.pend) : (step σ .flush).ver = σ.ver + 1 := by
   obtain ⟨hc, _⟩ := h
   have : 0 < σ.pend ∧ σ.count - σ.pend = 0 := ⟨hp, by omega⟩
@@ -171,14 +176,15 @@ theorem held_alt (n : Nat) : held (alt n) = 0 := by
   | zero => rfl
   | succ n ih => rw [alt, held_append, ih]; simp [held]
 
-/-- lib.reactivity.subscriber.start, lib.reactivity.subscriber.stop, and, for the instances of
-    createSubscriber made by `MediaQuery` and `fromStore`, lib.reactivity.mediaquery.listener and
-    lib.store.fromstore.reactive: in every execution, exactly one subscription to the external
-    source is held (start of `MediaQuery` adds one `change` listener and its stop removes it,
-    sec-mediaquery-constructor; start of `fromStore` subscribes to the store once and its stop
-    unsubscribes, sec-store-fromstore) while [[Count]] is positive, and none otherwise; [[Count]]
+/-- lib.reactivity.subscriber.start, lib.reactivity.subscriber.stop: in every execution, the
+    number of calls of start minus the number of calls of stop is 1 while [[Count]] is positive
+    and 0 otherwise; the second conjunct is the invariant `count = act + pend` (`Inv`): [[Count]]
     is positive exactly while a render effect of step 2.c is alive or its teardown task has not
-    run yet. -/
+    run yet. Only the calls of start and stop are counted. `MediaQuery` and `fromStore` are not
+    modelled: that this is the number of `change` listeners (lib.reactivity.mediaquery.listener)
+    or store subscriptions (the second half of lib.store.fromstore.reactive) held follows only if
+    their start adds exactly one and their stop removes it (sec-mediaquery-constructor,
+    sec-store-fromstore), which is read off the algorithms, not proved. -/
 theorem held_iff_active (ops : List SOp) :
     held (run CS.init ops).log = (if 0 < (run CS.init ops).count then 1 else 0) ∧
     (0 < (run CS.init ops).count ↔ 0 < (run CS.init ops).act + (run CS.init ops).pend) := by

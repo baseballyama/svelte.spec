@@ -147,4 +147,8 @@ Server rendering compares the tag with the void element names exactly (case-sens
 
 ## Runtime semantics: hydration {#sec-svelte-element-hydration}
 
-- [[req:svelte-element.hydrate]] When hydrating, a `svelte:element` whose server-rendered element is present MUST claim that element instead of creating a second one, and hydrate its attributes, directives and content; the result is the same DOM as after a client-side mount.
+- [[req:svelte-element.hydrate]] When hydrating, a `svelte:element` whose tag on the client is truthy and is the tag that server rendering used for the server-rendered element MUST claim that element instead of creating a second one, and hydrate its attributes, directives and content; the result is the same DOM as after a client-side mount.
+
+When the tag on the client differs from the tag that server rendering used, including when exactly one of them is nullish, the result of hydration is implementation-defined (Annex E), like other differences in the static structure of the template ([[ref:sec-hydration-repairs]]).
+
+> NOTE: The reference claims the server-rendered element before it evaluates the tag, and keeps it in place whatever the tag is. For `<div><svelte:element this={tag}>x</svelte:element></div>`, rendered on the server with `tag = 'b'` and hydrated with `tag = null`, the DOM after hydration is `<div><b>x</b></div>`, while a client-side mount gives `<div></div>`. A Svelte maintainer described keeping the server's element for a different tag as expected (sveltejs/svelte#14272); whether a nullish client tag is to remove the element is an open question ([[ref:sec-annex-f-unclear]]).

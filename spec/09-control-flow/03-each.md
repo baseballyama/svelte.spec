@@ -19,7 +19,7 @@ EachBlockClose ::= "{" _ "/each" _ "}"
 
 The parts of an each block are:
 
-- the **collection expression**, the expression matched by `@EachBlockExpression` ([[ref:sec-external-each-block-expression]]);
+- the **collection expression**, the expression of the match of `@EachBlockExpression` ([[ref:sec-externaleachblockexpression]]);
 - the **context**, the pattern of `EachBlockContext`, if present: an identifier or a destructuring pattern (with default values and rest elements), and, when the component uses TypeScript, an optional type annotation;
 - the **index**, the `Identifier` of `EachBlockIndex`, if present;
 - the **key expression**, the expression of `EachBlockKey`, if present, with enclosing parentheses removed;

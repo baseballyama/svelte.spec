@@ -219,7 +219,11 @@ theorem tween_between (ease : F → F) (a b d e : F) (hab : a ≤ b) (he : 0 ≤
     have h2 : 0 ≤ (1 - ease (e / d)) * (b - a) := OrderedRing.mul_nonneg (by grind) (by grind)
     simp only [lerp]; constructor <;> grind
 
-/-- lib.motion.interpolate.same: the interpolator of a value with itself is constant. -/
+/-- lib.motion.interpolate.same, in exact arithmetic only: the formula of step 5 of
+    GetInterpolator (sec-getinterpolator) is constant when its two numbers are equal, so step 1
+    changes nothing for the numbers of `F`. Step 1 itself is not modelled: the cases it is there
+    for (a first value NaN, or two equal infinities, for which `a + t * (b - a)` is NaN in
+    IEEE 754) are not numbers of `F` (sec-annex-d-stdlib-simplifications). -/
 theorem lerp_same (a t : F) : lerp a a t = a := by simp only [lerp]; grind
 
 /-! ### Spring (sec-springstep) -/

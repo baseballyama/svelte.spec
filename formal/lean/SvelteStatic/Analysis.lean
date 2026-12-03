@@ -605,21 +605,26 @@ def rootSnippets (c : Component) : List SnippetBlock :=
 /-- IsExportableSnippet(snippet, visited) (sec-isexportablesnippet) for a snippet block at the top
     level of the root fragment, over the references `refs` of the template: every reference in
     its parameters and body (a reference whose span lies in the span of the block) is unresolved
-    (a global; a dollar reference is a store subscription, a binding of the instance scope, step
-    c), or resolves to a binding of the module scope (step c), to a binding declared inside the
+    (a global; a dollar reference is a store subscription, and `$$props` and `$$restProps` are,
+    in legacy mode, bindings of the instance scope, step c, legacy.props.dollar-props-scope), or
+    resolves to a binding of the module scope (step c), to a binding declared inside the
     snippet (step d: its parameters, the declarations of its body, and its own name), or to a
     snippet block at the top level of the root fragment that is visited or exportable (step e).
     `visited` holds the names of the visited snippets (the names of the snippets at the top level
     of the root fragment are distinct, scope.duplicate). The recursion is bounded by `fuel`: each
     level adds a name to `visited`, so `fuel` greater than the number of top-level snippets is
-    never exhausted. -/
+    never exhausted. The model treats an unresolved `$$props` or `$$restProps` as a binding of
+    the instance scope in both modes: the mode depends on the references, which depend on this
+    function, and in runes mode the component is rejected with `legacy_props_invalid` anyway
+    (sec-annex-d-static-simplifications). -/
 def isExportableSnippet (refs : List RefOcc) (roots : List SnippetBlock) :
     Nat → List String → SnippetBlock → Bool
   | 0, _, _ => false
   | fuel + 1, visited, s =>
     (refs.filter (fun r => s.span.contains r.ref.span)).all (fun r =>
       match r.binding with
-      | none => !(r.name.startsWith "$" && r.name != "$" && !r.name.startsWith "$$")
+      | none => !(r.name.startsWith "$" && r.name != "$" && !r.name.startsWith "$$") &&
+          r.name != "$$props" && r.name != "$$restProps"
       | some b =>
         b.scope == .module || s.span.contains b.span ||
         (b.form == .snippet && b.scope == .template &&

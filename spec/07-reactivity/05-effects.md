@@ -92,9 +92,7 @@ RunEffect(effect)
    a. Let teardown be result's value if IsCallable(result's value) is true, null otherwise.
    b. If effect.[[Destroyed]] is true and teardown is not null, then (the effect was destroyed during the run, for example by a `flushSync()` that the run called and that re-ran its parent)
       i. Set effect.[[Teardown]] to teardown.
-      ii. Let completion be Completion(RunTeardown(effect)).
-      iii. Set effect.[[Teardown]] to null.
-      iv. Return ? completion.
+      ii. Return ? RunTeardown(effect).
    c. Set effect.[[Teardown]] to teardown.
 9. Return ? result.
 ```
@@ -178,14 +176,21 @@ A run that has read signal adds itself to signal.[[Reactions]] only when it comm
 RunTeardown(effect)
 1. Let teardown be effect.[[Teardown]].
 2. If teardown is null, return unused.
-3. Save InTeardown, ActiveReaction and TeardownView. Set InTeardown to true and ActiveReaction to null.
-4. Let completion be Completion(Call(teardown, null)).
-5. Restore InTeardown, ActiveReaction and TeardownView.
-6. If completion is an abrupt completion, perform ? InvokeErrorBoundary(completion's value, effect.[[Parent]]) ([[ref:sec-invokeerrorboundary]]).
-7. Return unused.
+3. Set effect.[[Teardown]] to null.
+4. Save InTeardown, ActiveReaction and TeardownView. Set InTeardown to true and ActiveReaction to null.
+5. Let completion be Completion(Call(teardown, null)).
+6. Restore InTeardown, ActiveReaction and TeardownView.
+7. If completion is an abrupt completion, perform ? InvokeErrorBoundary(completion's value, effect.[[Parent]]) ([[ref:sec-invokeerrorboundary]]).
+8. Return unused.
 ```
 
-If an error boundary handles the exception (step 6 returns normally), the operation that ran the teardown continues: the remaining teardowns of a destruction run. Otherwise the exception propagates out of RunTeardown and, through the `?` of the callers, out of the operation that destroyed or re-ran the effect ([[ref:reactivity.error.teardown]]).
+Step 3 makes a teardown the counterpart of one run: once called, it is not the teardown of the effect any more. Only a run that completes normally stores a new one (step 8 of [[ref:sec-runeffect]]), so after a run that throws the effect has no teardown, and neither its next run nor its destruction calls one.
+
+- [[req:reactivity.effect.teardown-cleared]] A teardown function MUST NOT be called again after it has been called. When the run that follows the call throws, the effect has no teardown: the teardown is not called again before the next run, nor when the effect is destroyed (for example by the error boundary that handles the exception).
+
+> NOTE: The reference implementation (`execute_effect_teardown` in `reactivity/effects.js`) does not clear the teardown, and `update_effect` in `runtime.js` replaces it only when the run returns. After a run that throws, it calls the teardown of the run before again: before the next run when no boundary handled the exception, or at once when the boundary that handles it destroys the effect ([[ref:sec-annex-f-teardown-repeated]]).
+
+If an error boundary handles the exception (step 7 returns normally), the operation that ran the teardown continues: the remaining teardowns of a destruction run. Otherwise the exception propagates out of RunTeardown and, through the `?` of the callers, out of the operation that destroyed or re-ran the effect ([[ref:reactivity.error.teardown]]).
 
 ### Teardown view {#sec-teardown-view}
 
