@@ -1,0 +1,5 @@
+<script>
+	{
+		class A {}
+	}
+</script>

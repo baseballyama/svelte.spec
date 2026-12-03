@@ -17,6 +17,7 @@ import SvelteSSR.Examples
 import SvelteSSR.Axioms
 import SvelteSSR.FullExe
 import SvelteSSR.AxiomsFull
+import SvelteSSR.AxiomsSsrExt
 
 namespace SvelteSSR
 

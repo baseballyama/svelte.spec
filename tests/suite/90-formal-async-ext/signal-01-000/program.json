@@ -1,0 +1,1 @@
+[{"call":[{"await":{"ret":3}},{"sig":{"ret":1}}]},{"call":[{"await":{"sig":{"await":{"ret":8}}}},{"ret":7}]},{"await":{"ret":7}},{"sig":{"sig":{"await":{"call":[{"ret":9},{"ret":1}]}}}}]

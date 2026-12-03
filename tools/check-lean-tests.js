@@ -42,7 +42,20 @@ const GENERATORS = {
 	'static-codes': [['tools/gen-lean-static-codes-tests.js'], '90-formal-static-codes'],
 	'legacy-full': [['tools/gen-lean-legacy-full-tests.js'], '90-formal-legacy-full'],
 	'syntax-full': [['tools/lean-syntax/gen-full-tests.js', '--check'], null],
-	'stdlib-full': [['tools/gen-lean-stdlib-full-tests.js'], '90-formal-stdlib-full']
+	'stdlib-full': [['tools/gen-lean-stdlib-full-tests.js'], '90-formal-stdlib-full'],
+	'style-ext': [['tools/gen-lean-style-ext-tests.js', '--check'], null],
+	'elements-ext': [['tools/gen-lean-elements-ext-tests.js', '--check'], null],
+	'stdlib-ext': [['tools/gen-lean-stdlib-ext-tests.js', '--check'], null],
+	'legacy-ext': [['tools/gen-lean-legacy-ext-tests.js', '--check'], null],
+	'ssr-renderer-ext': [['tools/gen-lean-ssr-renderer-ext-tests.js', '--lib', 'ssr'], '90-formal-ssr-renderer-ext'],
+	'elements-renderer-ext': [['tools/gen-lean-ssr-renderer-ext-tests.js', '--lib', 'elements'], '90-formal-elements-renderer-ext'],
+	'render-bindings-events-ext': [['tools/gen-lean-render-bindings-events-ext-tests.js'], '90-formal-render-bindings-events-ext'],
+	'render-integration': [['tools/gen-lean-render-integration-tests.js'], '90-formal-render-integration'],
+	'async-ext': [['tools/gen-lean-async-ext-tests.js'], '90-formal-async-ext'],
+	'reactivity-state-ext': [['tools/gen-lean-state-ext-tests.js'], '90-formal-reactivity-state-ext'],
+	'static-es': [['tools/gen-lean-static-es-tests.js'], '90-formal-static-es'],
+	'reactivity-machine': [['tools/gen-lean-machine-tests.js'], '90-formal-reactivity-machine'],
+	'render-motion-units': [['tools/gen-lean-render-motion-units-tests.js', '--check'], null]
 };
 
 /** @param {string} dir @returns {string[]} */

@@ -705,7 +705,7 @@
 	},
 	{
 		"test": "11-bindings/group-server-undefined-checkbox",
-		"reason": "bind.server.group-nullish: Server rendering a checkbox with bind:group of an undefined value throws a TypeError; the client renders it unchecked. BUG: sveltejs/svelte#8215 (issue sveltejs/svelte#8214) made the client treat a nullish value as an empty array. Upstream: sveltejs/svelte#19258 (open). See sec-annex-f-group-nullish."
+		"reason": "bind.server.group-nullish: Server rendering a checkbox with bind:group of an undefined value throws a TypeError; the client renders it unchecked. BUG: sveltejs/svelte#8215 (issue sveltejs/svelte#8214) made the client treat a nullish value as an empty array. Upstream: fixed by sveltejs/svelte#19258 (commit a5196a3a7, merged 2026-12-02, after the pinned version). See sec-annex-f-group-nullish."
 	},
 	{
 		"test": "11-bindings/group-unresolved-member",
@@ -1354,5 +1354,169 @@
 	{
 		"test": "92-diagnostics/prototype-names [compile]",
 		"reason": "a11y.prototype-names: An element named constructor makes compilation fail with an internal TypeError. BUG: The lookup (since sveltejs/svelte#1721, moved by sveltejs/svelte#16345) is guarded by a truthiness test meant for names without an entry; other unknown names compile. Upstream: no issue found. See sec-annex-f-a11y-prototype."
+	},
+	{
+		"test": "90-formal-reactivity-state-ext/define-000 [client]",
+		"reason": "state.proxy.define-value: Object.defineProperty with a data descriptor on a state proxy stores the value without a proxy and does not notify readers of the keys like an assignment (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-ext). BUG: sveltejs/svelte#12916 introduced the write path for existing keys. Upstream: sveltejs/svelte#19065 (open). See sec-annex-f-define-property."
+	},
+	{
+		"test": "90-formal-reactivity-state-ext/define-001 [client]",
+		"reason": "state.proxy.define-value: Object.defineProperty with a data descriptor on a state proxy stores the value without a proxy and does not notify readers of the keys like an assignment (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-ext). BUG: sveltejs/svelte#12916 introduced the write path for existing keys. Upstream: sveltejs/svelte#19065 (open). See sec-annex-f-define-property."
+	},
+	{
+		"test": "90-formal-reactivity-state-ext/define-002 [client]",
+		"reason": "state.proxy.define-value: Object.defineProperty with a data descriptor on a state proxy stores the value without a proxy and does not notify readers of the keys like an assignment (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-ext). BUG: sveltejs/svelte#12916 introduced the write path for existing keys. Upstream: sveltejs/svelte#19065 (open). See sec-annex-f-define-property."
+	},
+	{
+		"test": "90-formal-reactivity-state-ext/define-003 [client]",
+		"reason": "state.proxy.define-value: Object.defineProperty with a data descriptor on a state proxy stores the value without a proxy and does not notify readers of the keys like an assignment (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-ext). BUG: sveltejs/svelte#12916 introduced the write path for existing keys. Upstream: sveltejs/svelte#19065 (open). See sec-annex-f-define-property."
+	},
+	{
+		"test": "90-formal-reactivity-state-ext/define-004 [client]",
+		"reason": "state.proxy.define-value: Object.defineProperty with a data descriptor on a state proxy stores the value without a proxy and does not notify readers of the keys like an assignment (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-ext). BUG: sveltejs/svelte#12916 introduced the write path for existing keys. Upstream: sveltejs/svelte#19065 (open). See sec-annex-f-define-property."
+	},
+	{
+		"test": "90-formal-reactivity-state-ext/define-005 [client]",
+		"reason": "state.proxy.define-value: Object.defineProperty with a data descriptor on a state proxy stores the value without a proxy and does not notify readers of the keys like an assignment (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-ext). BUG: sveltejs/svelte#12916 introduced the write path for existing keys. Upstream: sveltejs/svelte#19065 (open). See sec-annex-f-define-property."
+	},
+	{
+		"test": "90-formal-reactivity-state-ext/frozen-001 [client]",
+		"reason": "state.proxy.define-value: Object.defineProperty on a state proxy that defines a new property does not behave like an assignment; the target has non-writable or non-configurable keys, or is sealed (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-ext). BUG: sveltejs/svelte#12916 introduced the write path for existing keys. Upstream: sveltejs/svelte#19065 (open). See sec-annex-f-define-property."
+	},
+	{
+		"test": "90-formal-reactivity-state-ext/frozen-002 [client]",
+		"reason": "state.proxy.define-value: Object.defineProperty on a state proxy that defines a new property does not behave like an assignment; the target has non-writable or non-configurable keys, or is sealed (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-ext). BUG: sveltejs/svelte#12916 introduced the write path for existing keys. Upstream: sveltejs/svelte#19065 (open). See sec-annex-f-define-property."
+	},
+	{
+		"test": "90-formal-reactivity-state-ext/inherited-000 [client]",
+		"reason": "state.proxy.set-inherited-key: an assignment to a key that the target inherits (toString, map and the like) on a state proxy has no effect (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-ext). BUG: A state proxy is documented to behave like the object it wraps; until sveltejs/svelte#12916 such writes reached the target. Upstream: sveltejs/svelte#18942 (open issue) and sveltejs/svelte#18953 (open pull request). See sec-annex-f-inherited-key."
+	},
+	{
+		"test": "90-formal-reactivity-state-ext/inherited-001 [client]",
+		"reason": "state.proxy.set-inherited-key: an assignment to a key that the target inherits (toString, map and the like) on a state proxy has no effect (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-ext). BUG: A state proxy is documented to behave like the object it wraps; until sveltejs/svelte#12916 such writes reached the target. Upstream: sveltejs/svelte#18942 (open issue) and sveltejs/svelte#18953 (open pull request). See sec-annex-f-inherited-key."
+	},
+	{
+		"test": "90-formal-reactivity-state-ext/inherited-002 [client]",
+		"reason": "state.proxy.set-inherited-key: an assignment to a key that the target inherits (toString, map and the like) on a state proxy has no effect (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-ext). BUG: A state proxy is documented to behave like the object it wraps; until sveltejs/svelte#12916 such writes reached the target. Upstream: sveltejs/svelte#18942 (open issue) and sveltejs/svelte#18953 (open pull request). See sec-annex-f-inherited-key."
+	},
+	{
+		"test": "90-formal-reactivity-state-ext/inherited-003 [client]",
+		"reason": "state.proxy.set-inherited-key: an assignment to a key that the target inherits (toString, map and the like) on a state proxy has no effect (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-ext). BUG: A state proxy is documented to behave like the object it wraps; until sveltejs/svelte#12916 such writes reached the target. Upstream: sveltejs/svelte#18942 (open issue) and sveltejs/svelte#18953 (open pull request). See sec-annex-f-inherited-key."
+	},
+	{
+		"test": "90-formal-reactivity-state-ext/inherited-004 [client]",
+		"reason": "state.proxy.set-inherited-key: an assignment to a key that the target inherits (toString, map and the like) on a state proxy has no effect (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-ext). BUG: A state proxy is documented to behave like the object it wraps; until sveltejs/svelte#12916 such writes reached the target. Upstream: sveltejs/svelte#18942 (open issue) and sveltejs/svelte#18953 (open pull request). See sec-annex-f-inherited-key."
+	},
+	{
+		"test": "90-formal-reactivity-state-ext/inherited-005 [client]",
+		"reason": "state.proxy.set-inherited-key: an assignment to a key that the target inherits (toString, map and the like) on a state proxy has no effect (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-ext). BUG: A state proxy is documented to behave like the object it wraps; until sveltejs/svelte#12916 such writes reached the target. Upstream: sveltejs/svelte#18942 (open issue) and sveltejs/svelte#18953 (open pull request). See sec-annex-f-inherited-key."
+	},
+	{
+		"test": "90-formal-reactivity-state-ext/length-000 [client]",
+		"reason": "state.array.length-coercion: an object assigned to the length of an array state proxy is stored as the length without ToUint32/ToNumber, so valueOf is not called as for an ordinary array (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-ext). The removed indices are also not reported to a reader of the keys (state.proxy.ownkeys, sec-annex-f-array-truncate-keys). BUG: A state proxy is documented to behave like the array it wraps; sveltejs/svelte#12916 corrected another effect of assigning length. The weakest of the confirmed entries, because only explicit non-number assignments are affected. Upstream: no issue found. See sec-annex-f-array-length."
+	},
+	{
+		"test": "90-formal-reactivity-state-ext/length-001 [client]",
+		"reason": "state.array.length-coercion: an object assigned to the length of an array state proxy is stored as the length without ToUint32/ToNumber, so valueOf is not called as for an ordinary array (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-ext). BUG: A state proxy is documented to behave like the array it wraps; sveltejs/svelte#12916 corrected another effect of assigning length. The weakest of the confirmed entries, because only explicit non-number assignments are affected. Upstream: no issue found. See sec-annex-f-array-length."
+	},
+	{
+		"test": "90-formal-reactivity-state-ext/length-002 [client]",
+		"reason": "state.array.length-coercion: an object assigned to the length of an array state proxy is stored as the length without ToUint32/ToNumber, so valueOf is not called as for an ordinary array (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-ext). The removed indices are also not reported to a reader of the keys (state.proxy.ownkeys, sec-annex-f-array-truncate-keys). BUG: A state proxy is documented to behave like the array it wraps; sveltejs/svelte#12916 corrected another effect of assigning length. The weakest of the confirmed entries, because only explicit non-number assignments are affected. Upstream: no issue found. See sec-annex-f-array-length."
+	},
+	{
+		"test": "90-formal-reactivity-state-ext/length-003 [client]",
+		"reason": "state.array.length-coercion: an object assigned to the length of an array state proxy is stored as the length without ToUint32/ToNumber, so valueOf is not called as for an ordinary array (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-ext). The removed indices are also not reported to a reader of the keys (state.proxy.ownkeys, sec-annex-f-array-truncate-keys). BUG: A state proxy is documented to behave like the array it wraps; sveltejs/svelte#12916 corrected another effect of assigning length. The weakest of the confirmed entries, because only explicit non-number assignments are affected. Upstream: no issue found. See sec-annex-f-array-length."
+	},
+	{
+		"test": "90-formal-reactivity-state-ext/length-004 [client]",
+		"reason": "state.array.length-coercion: an object assigned to the length of an array state proxy is stored as the length without ToUint32/ToNumber, so valueOf is not called as for an ordinary array (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-ext). The removed indices are also not reported to a reader of the keys (state.proxy.ownkeys, sec-annex-f-array-truncate-keys). BUG: A state proxy is documented to behave like the array it wraps; sveltejs/svelte#12916 corrected another effect of assigning length. The weakest of the confirmed entries, because only explicit non-number assignments are affected. Upstream: no issue found. See sec-annex-f-array-length."
+	},
+	{
+		"test": "90-formal-reactivity-state-ext/length-005 [client]",
+		"reason": "state.array.length-coercion: an object assigned to the length of an array state proxy is stored as the length without ToUint32/ToNumber, so valueOf is not called as for an ordinary array (generated from the Lean model of Annex D.1, sec-annex-d-lean-state-ext). The removed indices are also not reported to a reader of the keys (state.proxy.ownkeys, sec-annex-f-array-truncate-keys). BUG: A state proxy is documented to behave like the array it wraps; sveltejs/svelte#12916 corrected another effect of assigning length. The weakest of the confirmed entries, because only explicit non-number assignments are affected. Upstream: no issue found. See sec-annex-f-array-length."
+	},
+	{
+		"test": "90-formal-reactivity-machine/override-stale-00 [client]",
+		"reason": "derived.override.stale: an assignment to a derived whose dependencies changed is compared with the stale value and lost when they are equal (generated from the Lean model of Annex D.1, sec-annex-d-lean-machine-ext). BUG: Overrides were added by sveltejs/svelte#15592; the reference signals tests and a sample of sveltejs/svelte#19030 assert that an assignment to a dirty derived is kept. Upstream: sveltejs/svelte#19057 (open issue) and sveltejs/svelte#19059 (open pull request). See sec-annex-f-override-stale."
+	},
+	{
+		"test": "90-formal-reactivity-machine/override-stale-01 [client]",
+		"reason": "derived.override.stale: an assignment to a derived whose dependencies changed is compared with the stale value and lost when they are equal (generated from the Lean model of Annex D.1, sec-annex-d-lean-machine-ext). BUG: Overrides were added by sveltejs/svelte#15592; the reference signals tests and a sample of sveltejs/svelte#19030 assert that an assignment to a dirty derived is kept. Upstream: sveltejs/svelte#19057 (open issue) and sveltejs/svelte#19059 (open pull request). See sec-annex-f-override-stale."
+	},
+	{
+		"test": "90-formal-reactivity-machine/override-stale-02 [client]",
+		"reason": "derived.override.stale: an assignment to a derived whose dependencies changed is compared with the stale value and lost when they are equal (generated from the Lean model of Annex D.1, sec-annex-d-lean-machine-ext). BUG: Overrides were added by sveltejs/svelte#15592; the reference signals tests and a sample of sveltejs/svelte#19030 assert that an assignment to a dirty derived is kept. Upstream: sveltejs/svelte#19057 (open issue) and sveltejs/svelte#19059 (open pull request). See sec-annex-f-override-stale."
+	},
+	{
+		"test": "90-formal-render-bindings-events-ext/selmulti-005 [client]",
+		"reason": "bind.select.multiple-initial-undefined: a multiple select with an undefined bound value and a selected option assigns the value of that option instead of an array (generated from the Lean model of Annex D.6, render-bindings-events-ext). BUG: Every other assignment of this binding is an array; the code dates from sveltejs/svelte#14289 (related: sveltejs/svelte#14816). Upstream: no issue found. See sec-annex-f-select-initial."
+	},
+	{
+		"test": "90-formal-render-bindings-events-ext/selmulti-005 [hydrate]",
+		"reason": "bind.select.multiple-initial-undefined: a multiple select with an undefined bound value and a selected option assigns the value of that option instead of an array (generated from the Lean model of Annex D.6, render-bindings-events-ext). BUG: Every other assignment of this binding is an array; the code dates from sveltejs/svelte#14289 (related: sveltejs/svelte#14816). Upstream: no issue found. See sec-annex-f-select-initial."
+	},
+	{
+		"test": "90-formal-render-bindings-events-ext/server-001 [server]",
+		"reason": "bind.server.default-value, bind.server.default-checked: with a nullish bound value the server does not render the default (generated from the Lean model of Annex D.6, render-bindings-events-ext). BUG: sveltejs/svelte#14289 introduced the defaults and left the server for later; sveltejs/svelte#16481 (issue sveltejs/svelte#16479), sveltejs/svelte#18733 and sveltejs/svelte#18591 corrected neighbouring cases. The documentation states for both that the binding takes precedence for the initial render \"unless it is null or undefined\". The checklist of sveltejs/svelte#14289 says of the server \"not for now\", which is a deferral, and an early comment on sveltejs/svelte#16481 calls the missing server part a conscious decision; that pull request and sveltejs/svelte#18733 then implemented it, without a case for a nullish binding. The two tests share their cause: in an experiment, one change of the precedence check in attributes() fixed both. Not a regression (5.36.0 and 5.51.5 omit checked too). Upstream: sveltejs/svelte#18446 (open). See sec-annex-f-default-value-server."
+	},
+	{
+		"test": "90-formal-render-bindings-events-ext/server-008 [server]",
+		"reason": "bind.server.group-nullish: server rendering bind:group with an undefined value throws a TypeError (generated from the Lean model of Annex D.6, render-bindings-events-ext). BUG: sveltejs/svelte#8215 (issue sveltejs/svelte#8214) made the client treat a nullish value as an empty array. Upstream: fixed by sveltejs/svelte#19258 (commit a5196a3a7, merged 2026-12-02, after the pinned version). See sec-annex-f-group-nullish."
+	},
+	{
+		"test": "90-formal-render-integration/style-000 [client]",
+		"reason": "style.precedence, style.set: a semicolon inside a [] or {} block or after an escaped quote in the style attribute ends the declaration early when the element has style: directives, so later declarations and the directive are lost (generated from the Lean model of Annex D.6, sec-annex-d-render-integration). BUG: to_style (internal/shared/attributes.js, from sveltejs/svelte#15418) splits the attribute with a scan that tracks quotes, comments and parentheses but not [] and {} blocks or escaped quotes; without style: directives the attribute is set as it is and parsed correctly by the host. Upstream: no issue found. See sec-annex-f-style-split."
+	},
+	{
+		"test": "90-formal-render-integration/style-001 [client]",
+		"reason": "style.precedence, style.set: a semicolon inside a [] or {} block or after an escaped quote in the style attribute ends the declaration early when the element has style: directives, so later declarations and the directive are lost (generated from the Lean model of Annex D.6, sec-annex-d-render-integration). BUG: to_style (internal/shared/attributes.js, from sveltejs/svelte#15418) splits the attribute with a scan that tracks quotes, comments and parentheses but not [] and {} blocks or escaped quotes; without style: directives the attribute is set as it is and parsed correctly by the host. Upstream: no issue found. See sec-annex-f-style-split."
+	},
+	{
+		"test": "90-formal-render-integration/style-005 [client]",
+		"reason": "style.precedence, style.set: a semicolon inside a [] or {} block or after an escaped quote in the style attribute ends the declaration early when the element has style: directives, so later declarations and the directive are lost (generated from the Lean model of Annex D.6, sec-annex-d-render-integration). BUG: to_style (internal/shared/attributes.js, from sveltejs/svelte#15418) splits the attribute with a scan that tracks quotes, comments and parentheses but not [] and {} blocks or escaped quotes; without style: directives the attribute is set as it is and parsed correctly by the host. Upstream: no issue found. See sec-annex-f-style-split."
+	},
+	{
+		"test": "90-formal-render-integration/style-006 [client]",
+		"reason": "style.precedence, style.set: a semicolon inside a [] or {} block or after an escaped quote in the style attribute ends the declaration early when the element has style: directives, so later declarations and the directive are lost (generated from the Lean model of Annex D.6, sec-annex-d-render-integration). BUG: to_style (internal/shared/attributes.js, from sveltejs/svelte#15418) splits the attribute with a scan that tracks quotes, comments and parentheses but not [] and {} blocks or escaped quotes; without style: directives the attribute is set as it is and parsed correctly by the host. Upstream: no issue found. See sec-annex-f-style-split."
+	},
+	{
+		"test": "90-formal-render-integration/style-007 [client]",
+		"reason": "style.precedence, style.set: a semicolon inside a [] or {} block or after an escaped quote in the style attribute ends the declaration early when the element has style: directives, so later declarations and the directive are lost (generated from the Lean model of Annex D.6, sec-annex-d-render-integration). BUG: to_style (internal/shared/attributes.js, from sveltejs/svelte#15418) splits the attribute with a scan that tracks quotes, comments and parentheses but not [] and {} blocks or escaped quotes; without style: directives the attribute is set as it is and parsed correctly by the host. Upstream: no issue found. See sec-annex-f-style-split."
+	},
+	{
+		"test": "14-element-directives/style-precedence-declaration-list-blocks [client]",
+		"reason": "style.precedence, style.set: with style: directives, a semicolon inside a [] or {} block or after an escaped quote in the style attribute ends the declaration early, and color and width are lost. BUG: to_style (internal/shared/attributes.js, from sveltejs/svelte#15418) splits the attribute with a scan that tracks quotes, comments and parentheses but not [] and {} blocks or escaped quotes; without style: directives the attribute is set as it is and parsed correctly by the host. Upstream: no issue found. See sec-annex-f-style-split."
+	},
+	{
+		"test": "14-element-directives/style-precedence-declaration-list-blocks [server]",
+		"reason": "style.precedence, style.set: with style: directives, a semicolon inside a [] or {} block or after an escaped quote in the style attribute ends the declaration early, and color and width are lost. BUG: to_style (internal/shared/attributes.js, from sveltejs/svelte#15418) splits the attribute with a scan that tracks quotes, comments and parentheses but not [] and {} blocks or escaped quotes; without style: directives the attribute is set as it is and parsed correctly by the host. Upstream: no issue found. See sec-annex-f-style-split."
+	},
+	{
+		"test": "14-element-directives/style-precedence-declaration-list-blocks [hydrate]",
+		"reason": "style.precedence, style.set: with style: directives, a semicolon inside a [] or {} block or after an escaped quote in the style attribute ends the declaration early, and color and width are lost. BUG: to_style (internal/shared/attributes.js, from sveltejs/svelte#15418) splits the attribute with a scan that tracks quotes, comments and parentheses but not [] and {} blocks or escaped quotes; without style: directives the attribute is set as it is and parsed correctly by the host. Upstream: no issue found. See sec-annex-f-style-split."
+	},
+	{
+		"test": "22-custom-renderers/hydrate-sole-custom-child-nested [hydrate]",
+		"reason": "renderer.server.hydrate: a custom renderer component reached through a component whose only content it is behaves like the sole child of the hydrated root: its node is inserted before the start marker and stays after unmount. BUG: The custom renderer tests of sveltejs/svelte#19309 assert after every test that a component leaves nothing behind after unmount. Upstream: no issue found. See sec-annex-f-renderer-hydrate."
+	},
+	{
+		"test": "17-styling/analysis-sibling-slot-attribute-custom-element",
+		"reason": "css.analysis.sibling: an element with a slot attribute inside a custom element is rendered in place, but the sibling search skips it, so i + p.a is reported as unused. BUG: the skip came with the scoping of sibling combinators in sveltejs/svelte#5427 (commit 967b88186), when such an element in the children of a component was rendered in a slot of that component; css-prune.js still skips it whatever its parent is. Upstream: no issue found. See sec-annex-f-css-slot-attribute."
+	},
+	{
+		"test": "17-styling/analysis-sibling-slot-attribute-custom-element-runtime [client]",
+		"reason": "css.analysis.sibling: the rule i + p.a with an element with a slot attribute inside a custom element is removed, so p.a is not red. BUG: the skip came with the scoping of sibling combinators in sveltejs/svelte#5427 (commit 967b88186), when such an element in the children of a component was rendered in a slot of that component; css-prune.js still skips it whatever its parent is. Upstream: no issue found. See sec-annex-f-css-slot-attribute."
+	},
+	{
+		"test": "17-styling/analysis-sibling-slot-attribute-custom-element-runtime [hydrate]",
+		"reason": "css.analysis.sibling: the rule i + p.a with an element with a slot attribute inside a custom element is removed, so p.a is not red. BUG: the skip came with the scoping of sibling combinators in sveltejs/svelte#5427 (commit 967b88186), when such an element in the children of a component was rendered in a slot of that component; css-prune.js still skips it whatever its parent is. Upstream: no issue found. See sec-annex-f-css-slot-attribute."
+	},
+	{
+		"test": "11-bindings/handler-order-non-delegated [client]",
+		"reason": "bind.runtime.handler-order-direct, event.attach.after-bindings: for a non-delegated event, the handler of an event attribute runs before the binding of the same element has updated its state. BUG: The documentation says that event attributes fire after events from bindings. sveltejs/svelte#11230 made this hold for spread attributes; the review of sveltejs/svelte#14387 accepted the limitation for non-delegated events without spread, to be revisited if it causes problems. Upstream: sveltejs/svelte#17305 (open issue) and sveltejs/svelte#18870 (open pull request). See sec-annex-f-attach-order."
+	},
+	{
+		"test": "11-bindings/handler-order-non-delegated [hydrate]",
+		"reason": "bind.runtime.handler-order-direct, event.attach.after-bindings: for a non-delegated event, the handler of an event attribute runs before the binding of the same element has updated its state. BUG: The documentation says that event attributes fire after events from bindings. sveltejs/svelte#11230 made this hold for spread attributes; the review of sveltejs/svelte#14387 accepted the limitation for non-delegated events without spread, to be revisited if it causes problems. Upstream: sveltejs/svelte#17305 (open issue) and sveltejs/svelte#18870 (open pull request). See sec-annex-f-attach-order."
 	}
 ]

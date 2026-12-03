@@ -254,3 +254,73 @@ The files `SvelteStdlib/Full*.lean` model what the sections above leave out. The
 - **Window.** The property values, events and frames are operations of the model; each event type of an export is one listener of start. The polling of `screenLeft` and `screenTop` is one frame at a time. For `devicePixelRatio`, the `change` event of the watched list is dispatched exactly when whether the ratio equals the watched one changes (the match state of `(resolution: Xdppx)`), and its `current` getter is not modelled beyond [[Source]].
 - **on.** One bubbling event along a path ending at the delegation root, delegated handlers and handlers added with `on` that do not throw, `on` listeners added after the root was created; `stopImmediatePropagation()` is not modelled. The loop of step 13 of DispatchDelegated checks the stop flag only after a node that has a handler, which differs from the algorithm only when the flag is already set on entry, a case the model never reaches.
 - **fromAction.** The attachment is applied once; `fn` reads one signal; a change is a write of that signal followed by a flush.
+
+## Iterators, server variants, URL sources and toStore with its parent {#sec-annex-d-stdlib-ext}
+
+The files `SvelteStdlib/Ext*.lean` extend the models of [[ref:sec-annex-d-stdlib]] and [[ref:sec-annex-d-stdlib-full]]. They follow the same conventions, and `SvelteStdlib/AxiomsExt.lean` has a `#guard_msgs` for each of their 43 theorems.
+
+| File | Content |
+|---|---|
+| `SvelteStdlib/ExtURL.lean` | `XSt`: the state of `FullURL` with [[HrefSource]] and [[OriginSource]]; the constructor ([[ref:sec-svelteurl-constructor]]) over a parser oracle; the brand checks of the getters |
+| `SvelteStdlib/ExtServer.lean` | the server variants of `SvelteSet` and `SvelteDate`; [[SetData]] with ~empty~ elements and the built-in Set iterators (ECMA-262 CreateSetIterator) |
+| `SvelteStdlib/ExtToStore.lean` | `toStore` with the effect that was active when it was called |
+| `SvelteStdlib/ExtCommand.lean` | the subcommand `stdlib-ext` |
+| `SvelteStdlib/AxiomsExt.lean` | the axiom audit of these files |
+| `tools/gen-lean-stdlib-ext-tests.js`, `tests/suite/90-formal-stdlib-ext/` | the test generator and its tests |
+
+### Theorems {#sec-annex-d-stdlib-ext-theorems}
+
+**[[HrefSource]] and [[OriginSource]].** `XSt` adds the two sources to the state of `FullURL`; every operation performs the InternalSet of step 6 of [[ref:sec-svelteurl-setters]] after it. An operation calls the built-in setter at most once and nothing after step 6 changes the URL record (`xstep_url`, `xstep_same_url`), so this gives the values and versions of the algorithm. `xrun_base` says that the rest of the state is that of `FullURL`, so its theorems still apply. With no hypothesis on the URL Standard (no `Laws`, no `Determined`), a reaction that read `href` or `origin` and is not notified after any history would read the same value again ([[ref:lib.reactivity.url.composite]]):
+
+```lean
+theorem composite_no_lost_change_x (σ : XSt U) (hs : XSync O σ) (os : List Op) (r : Read)
+    (hr : r = .href ∨ r = .origin) (hn : ¬ XNotified (xrun O σ os) (xdeps σ r)) :
+    urlRes O (xrun O σ os).base.url r = urlRes O σ.base.url r
+```
+
+`composite_rerun`: an operation that changes the built-in `href` or `origin` notifies its readers. `composite_first_kept`: every reader notified by the earlier getters is still notified. `href_stale_fixed`, `href_stale_sort_fixed` and `origin_stale_fixed` compute the three examples of [[ref:sec-annex-d-stdlib-full-findings]], now notified.
+
+**Constructor and brand checks** ([[ref:lib.reactivity.url.constructor]], [[ref:sec-svelteurl-constructor]], [[ref:sec-svelteurl-getters]]). The URL parser is a parameter `Parser U`, with the hypothesis `Reparse` (parsing the serialization of a parsed URL gives it back). `construct_spec`: without `new` the constructor throws a TypeError; it throws a TypeError exactly when the built-in parser fails; otherwise every source holds the built-in getter of the record, so every read returns what `new URL(url, base)` returns. `construct_svelte`: a `SvelteURL` argument gives the same object as its `href` String, and records the dependencies of a read of `href`, so a reaction that constructs from it re-runs when its `href` changes. `brand_checks`: a getter of `SvelteURL.prototype` called on a `URL` or another object throws a TypeError, and a getter of `URL.prototype` called on a `SvelteURL` returns the same value but records nothing. These three theorems restate the definitions `construct`, `sGet` and `uGet` (`construct_spec` under `Reparse`; three of the four parts of `brand_checks` hold by `rfl`, and the fourth only uses that the component source holds the built-in getter, `Sync`), so the constructor and the brand checks are defined, not derived. The brand checks of the setters (step 3 of [[ref:sec-svelteurl-setters]]) and the constructor and brand checks of `SvelteURLSearchParams` are not modelled.
+
+**Server variants** ([[ref:lib.reactivity.variants.server-builtins]], [[ref:lib.reactivity.builtins.subclass]]). `set_client_server_agree`: for any sequence of reads and writes, the reads of a client `SvelteSet` return what a built-in `Set` returns, from `SMap.client_server_agree` and the correspondence of the writes (`builtinWrite_toMap`). For `SvelteDate`, when IsStrictlyEqual on time values implies identity:
+
+```lean
+theorem date_client_server_agree (O : Oracle T R M) (hT : ∀ a b, O.seqT a b = true → a = b)
+    (σ : St T R M) (hg : Good O σ) (os : List (Op T M)) :
+    Pw (Agree O) (clientRun O σ os) (serverRun O σ.time os)
+```
+
+each read of the client returns the built-in `Date`'s result or a value IsStrictlyEqual to it.
+
+**Iterators** ([[ref:sec-svelteset-values]], [[ref:sec-svelteset-keys]], [[ref:sec-svelteset-entries]], [[ref:sec-svelteset-iterator]], [[ref:lib.reactivity.set.iterate]]). [[SetData]] is a list in which `delete` and `clear` replace elements with ~empty~, and an iterator is the index of the closure of CreateSetIterator and whether its generator has returned. `compact_write` and `client_setdata`: its elements are written as the elements of `SetReq.lean`. `drain_all` and `values_iterator`: an iterator drained with no write in between yields the elements in insertion order, which the read `values` returns. `remaining_write`: a write between two calls of `next` changes what the iterator will yield as it changes the set (a new element at the end, a deleted one no longer, nothing after `clear()`), and an iterator that has returned yields nothing more, even after an `add`. Since the iterator is the built-in one in both variants, these hold on the client and on the server.
+
+**`toStore` and its parent** ([[ref:lib.store.tostore.outlives-parent]], [[ref:reactivity.effect.root-independent]], [[ref:sec-destroyeffectchildren]]). The root effect of step 3.d of [[ref:sec-store-tostore]] is a child of the effect P that was active when `toStore` was called. Destroying or re-running P performs DestroyEffectChildren(P), which makes the root independent, and a flush runs the render effect only if its root is independent or P is in the tree. For every program in which the store is started only while P is not destroyed, the calls of get and the values delivered are those of `FullStore` without P, so `tostore_update` applies after P is destroyed:
+
+```lean
+theorem tostore_outlives_parent (σ : PS V) (hr : Reach σ) (os : List (POp V))
+    (hs : StartsAlive σ os) :
+    (prun .spec σ os).ts = trun .spec σ.ts (onlyT os)
+```
+
+`tostore_late_start` computes the program that `StartsAlive` excludes; see the findings.
+
+### The executable and the tests {#sec-annex-d-stdlib-ext-tests}
+
+`svelte-model stdlib-ext` takes an object whose `kind` is `set-iter` (iterators created and advanced between writes; the elements yielded) or `tostore-parent` (the log with P and the log of the model without P), as described at the top of `SvelteStdlib/ExtCommand.lean`.
+
+`node tools/gen-lean-stdlib-ext-tests.js` writes four families into `tests/suite/90-formal-stdlib-ext/`: `iter-NNN` (iterators of the four kinds, advanced between `add`, `delete` and `clear`; client and server), `server-NNN` (a program on a `SvelteSet` and a `SvelteDate` compared read by read with a built-in `Set` and `Date` replaying it, with the host as the oracle; client and server; the expected values are computed by the built-ins at run time, not by the model: the theorems say that they agree), `tostore-NNN` (`toStore` called in an `$effect`, with subscriptions, writes, flushes and the destruction or a re-run of that effect, in programs that satisfy `StartsAlive`; every program subscribes first, keeps a subscriber after P is destroyed, and ends with two writes and flushes after P is destroyed; every write changes the value of the source, since `FullStore` marks the render effect dirty on every write; client) and `url-NNN` (the constructor with Strings, `URL` and `SvelteURL` objects, with and without a base, valid or not, and without `new`; the brand checks; an effect that constructs a `SvelteURL` from another one, which is then written; the expected values are computed by the built-in `URL` at run time, the oracle of the model). By default `url-NNN` writes only change `href` by changing a component, since the reference implementation lacks [[HrefSource]] ([[ref:sec-annex-f-url-href]]); `--defects` adds `hash = '#'`, and those tests fail against the reference implementation as that Annex F entry says (seed 4, count 8: 1 of 8 `url` tests). The suite is generated with `--seed 1 --count 6` (24 tests, 42 runs with the server variants) and passes against `svelte` 5.59.2, and so do seeds 2 and 3 with `--count 10` (40 tests each). It is registered in `tools/check-lean-tests.js` as `stdlib-ext`.
+
+### Findings {#sec-annex-d-stdlib-ext-findings}
+
+**Inconsistent: `toStore` started, or restarted, after its effect is destroyed.** [[ref:lib.store.tostore.update]] says that while the store has subscribers, a change of the signals read by get is delivered when effects are flushed, and the prose of [[ref:sec-store-tostore]] says that get keeps running until the last subscriber unsubscribes. The algorithm does not do this when the store is started (its first subscription, or a subscription after the last one was removed) after the effect P that was active when `toStore` was called has been destroyed: step 3.c makes P the ActiveEffect, step 6 of [[ref:sec-createeffect]] appends the root effect to P's children although P is destroyed, and no DestroyEffectChildren(P) will run again, so the root is never independent and never traversed. `tostore_late_start` computes `[destroyP, sub, write 1, flush]`: the subscriber receives 0 and never 1; the model gives the same for `[sub, destroyP, unsub, sub, …]`, a store that worked after P was destroyed and is restarted. The reference implementation behaves the same; it sets `active_effect` to the captured P before `effect_root` and restores it afterwards ([index-client.js](https://github.com/sveltejs/svelte/blob/b3d8f3e68d996ba3bfc9e26010b80c080d689e02/packages/svelte/src/store/index-client.js#L47-L75)): with `toStore` called inside `$effect` in `$effect.root`, the root destroyed, then `subscribe`, `s = 1`, `flushSync()`, `s = 2`, `flushSync()`, the log is `get, get, get, {run: 0}` against `svelte` 5.59.2; and a store subscribed before the destruction, which delivers `{run: 1}` after it, then unsubscribed, subscribed again and written twice, gives the new subscriber the current value 1 and neither write. [[ref:lib.store.tostore.outlives-parent]] covers only stores that already have subscribers when the effect is destroyed. [[ref:lib.store.tostore.update]] now excludes this case, and whether such a store delivers changes is implementation-defined ([[ref:sec-store-tostore]], Annex E), with the question recorded in [[ref:sec-annex-f-unclear]]; the algorithm, the model and the reference give no delivery, and the generated tests, whose stores are started while P is alive (`StartsAlive`), do not assert it.
+
+### Not proved, and simplifications {#sec-annex-d-stdlib-ext-not-proved}
+
+- **`readonly`** ([[ref:lib.store.readonly]]) is still not modelled: it delegates `subscribe`, and a model would restate it.
+- **URL.** The two new sources are set at the end of each operation, which is equivalent only because an operation calls the built-in setter at most once (`xstep_url`). CheckMutation, the `URL` objects' own `toString` being replaced by user code, and a `base` argument that is a `URL` object are not modelled. `Reparse` is a hypothesis; the URL Standard has it for every URL the parser returns.
+- **Iterators.** One `SvelteSet`; `entries()` is modelled as `values()` (the test checks that it yields `[v, v]`). `forEach` and the set-like methods are not modelled as iterators.
+- **Dates.** The server agreement is for reading methods without arguments; with arguments the client returns the host's result directly ([[ref:sec-annex-d-stdlib-theorems]]).
+- **`toStore`.** One effect P without its own parent; P is a user effect whose re-run happens at a flush (the test re-runs it through a source it reads). The order of the traversal between the render effect of the store and the re-run of P is not modelled; it does not change the log.
+- **Restating theorems.** `xrun_base`, `brand_checks`, `xsync_step`, `construct_spec` and `construct_svelte` unfold their definitions.
+- **Not modelled.** The brand checks of the setters of `SvelteURL` (RequireInternalSlot, step 3 of [[ref:sec-svelteurl-setters]]), and the constructor and the brand checks of `SvelteURLSearchParams`.
+- **Writes of an equal value.** `FullStore` marks the render effect of `toStore` dirty on every write of the source; with `$state`, a write of an equal value marks nothing. The generator writes only new values.

@@ -557,7 +557,7 @@ export function run() {
 }
 ```
 
-- Expected failures: `04-state/array-length-string`, `04-state/array-length-negative-throws [client]`.
+- Expected failures: `04-state/array-length-string`, `04-state/array-length-negative-throws [client]`, and the generated tests `90-formal-reactivity-state-ext/length-000` to `length-005`, in which an object is assigned to the length and the reference stores it instead of calling its `valueOf` ([[ref:sec-annex-d-lean-state-ext]]).
 - Evidence: A state proxy is documented to behave like the array it wraps; sveltejs/svelte#12916 (commit 0812b1010) corrected another effect of assigning `length`. Only explicit assignments of values that are not valid lengths are affected; the results are array states that no ordinary array can be in, and the server, where the array is not a proxy, throws.
 - Upstream: no issue found.
 
@@ -582,7 +582,7 @@ Minimal reproduction (test `04-state/array-truncate-own-keys`):
 
 After the click, the output is still `0,1,2,length`.
 
-- Expected failures: `04-state/array-truncate-own-keys [client]`, `04-state/array-truncate-own-keys [hydrate]`.
+- Expected failures: `04-state/array-truncate-own-keys [client]`, `04-state/array-truncate-own-keys [hydrate]`. The generated tests `90-formal-reactivity-state-ext/length-000` and `length-002` to `length-005` also show this defect; they are listed under [[ref:sec-annex-f-array-length]].
 - Evidence: The removal of the indices in the `set` trap (`proxy.js`) came with sveltejs/svelte#13026 (commit eebe42789, "properly handle proxied array length mutations"); it sets their sources to the missing value without incrementing the version, while the `deleteProperty` trap increments it, so removing an element with `delete` or `pop()` notifies the same reader. Found by the Lean model of Annex D.1 ([[ref:sec-annex-d-lean-values-ext]]). Unchanged on main (b3d8f3e68, from reading the `set` trap).
 - Upstream: no issue found.
 
@@ -759,7 +759,7 @@ export function run() {
 }
 ```
 
-- Expected failures: `04-state/proxy-define-property-as-set`.
+- Expected failures: `04-state/proxy-define-property-as-set`, and the generated tests `90-formal-reactivity-state-ext/define-000` to `define-005`, `frozen-001` and `frozen-002` ([[ref:sec-annex-d-lean-state-ext]]).
 - Evidence: sveltejs/svelte#12916 introduced the write path for existing keys.
 - Upstream: sveltejs/svelte#19065 (open).
 
@@ -781,7 +781,7 @@ export function run() {
 }
 ```
 
-- Expected failures: `04-state/proxy-set-inherited-key`.
+- Expected failures: `04-state/proxy-set-inherited-key`, and the generated tests `90-formal-reactivity-state-ext/inherited-000` to `inherited-005` ([[ref:sec-annex-d-lean-state-ext]]).
 - Evidence: A state proxy is documented to behave like the object it wraps; until sveltejs/svelte#12916 such writes reached the target.
 - Upstream: sveltejs/svelte#18942 (open issue) and sveltejs/svelte#18953 (open pull request).
 
@@ -857,6 +857,7 @@ Minimal reproduction (test `04-state/unsafe-mutation-legacy-loaded`):
 ```
 
 - Expected failures: `04-state/unsafe-mutation-legacy-loaded`.
+- Consequence: the same flag also turns off the re-run of an effect that invalidated itself with its own write in module code (reproduced, not reviewed). The generated tests of the reactivity machine (`90-formal-reactivity-machine`, [[ref:sec-annex-d-lean-machine-ext]]) run each in a worker of its own (`isolate: true`) so that a legacy component loaded by another test of the same worker does not change them.
 - Evidence: The omission of the context is an optimization without intended semantics (sveltejs/svelte#11319, sveltejs/svelte#14180); sveltejs/svelte#16211 states which mode applies to module code.
 - Upstream: no issue found.
 
@@ -913,7 +914,7 @@ Minimal reproduction (test `05-derived-effects/derived-override-stale-equal`):
 
 The defect also reaches the properties of a custom element, whose accessors assign the derived of the prop ([[ref:sec-annex-d-elements-findings]]): with `let { flag = true } = $props()` reflected as a `"Boolean"`, `el.removeAttribute('flag'); el.flag = true;` with no read in between leaves `el.flag` false and the attribute absent, contradicting [[ref:ce.prop.set-sync]] (test `19-custom-elements/prop-set-after-attribute-removed`).
 
-- Expected failures: `05-derived-effects/derived-override-stale-equal`, `19-custom-elements/prop-set-after-attribute-removed [client]`.
+- Expected failures: `05-derived-effects/derived-override-stale-equal`, `19-custom-elements/prop-set-after-attribute-removed [client]`, and the generated tests `90-formal-reactivity-machine/override-stale-00` to `override-stale-02` ([[ref:sec-annex-d-lean-machine-ext]]).
 - Evidence: Overrides were added by sveltejs/svelte#15592; the reference signals tests and a sample of sveltejs/svelte#19030 assert that an assignment to a dirty derived is kept.
 - Upstream: sveltejs/svelte#19057 (open issue) and sveltejs/svelte#19059 (open pull request).
 
@@ -1982,9 +1983,9 @@ Minimal reproduction (test `11-bindings/group-server-undefined-checkbox`):
 <input type="checkbox" bind:group={picked} value="a" />
 ```
 
-- Expected failures: `11-bindings/group-server-undefined-checkbox`.
+- Expected failures: `11-bindings/group-server-undefined-checkbox`, and the generated test `90-formal-render-bindings-events-ext/server-008 [server]`.
 - Evidence: sveltejs/svelte#8215 (issue sveltejs/svelte#8214) made the client treat a nullish value as an empty array.
-- Upstream: sveltejs/svelte#19258 (open).
+- Upstream: sveltejs/svelte#19258, merged on 2026-12-02 (commit a5196a3a7), after the pinned version; it treats nullish values, and only those, as an empty array.
 
 #### `bind:group` of an unresolved object crashes {#sec-annex-f-group-unresolved}
 
@@ -2019,7 +2020,7 @@ Minimal reproduction (test `11-bindings/input-default-value-server`):
 </form>
 ```
 
-- Expected failures: `11-bindings/checked-default-checked-server [server]`, `11-bindings/input-default-value-server`.
+- Expected failures: `11-bindings/checked-default-checked-server [server]`, `11-bindings/input-default-value-server`, and the generated test `90-formal-render-bindings-events-ext/server-001 [server]`.
 - Evidence: sveltejs/svelte#14289 introduced the defaults and left the server for later; sveltejs/svelte#16481 (issue sveltejs/svelte#16479), sveltejs/svelte#18733 and sveltejs/svelte#18591 corrected neighbouring cases. The documentation states for both that the binding takes precedence for the initial render "unless it is `null` or `undefined`". The checklist of sveltejs/svelte#14289 says of the server "not for now", which is a deferral, and an early comment on sveltejs/svelte#16481 calls the missing server part a conscious decision; that pull request and sveltejs/svelte#18733 then implemented it, without a case for a nullish binding. The two tests share their cause: in an experiment, one change of the precedence check in `attributes()` fixed both. Not a regression (5.36.0 and 5.51.5 omit `checked` too).
 - Upstream: sveltejs/svelte#18446 (open).
 
@@ -2085,7 +2086,7 @@ Minimal reproduction (test `11-bindings/select-multiple-initial-undefined`):
 <output>{JSON.stringify(selected)}</output>
 ```
 
-- Expected failures: `11-bindings/select-multiple-initial-undefined`.
+- Expected failures: `11-bindings/select-multiple-initial-undefined`, and the generated test `90-formal-render-bindings-events-ext/selmulti-005 [client]`, `[hydrate]`.
 - Evidence: Every other assignment of this binding is an array; the code dates from sveltejs/svelte#14289 (related: sveltejs/svelte#14816).
 - Upstream: no issue found.
 
@@ -2138,7 +2139,7 @@ Minimal reproduction (test `11-bindings/textarea-children-initial-hydrate`):
 
 #### Non-delegated event attributes run before bindings {#sec-annex-f-attach-order}
 
-Violates [[ref:event.attach.after-bindings]]. For events that are not delegated, the handler of an event attribute runs before the binding of the same element has updated its state.
+Violates [[ref:event.attach.after-bindings]], [[ref:bind.runtime.handler-order-direct]]. For events that are not delegated, the handler of an event attribute runs before the binding of the same element has updated its state.
 
 Minimal reproduction (test `12-events/attach-after-bindings-non-delegated`):
 
@@ -2150,7 +2151,7 @@ Minimal reproduction (test `12-events/attach-after-bindings-non-delegated`):
 <details bind:open ontoggle={() => console.log('ontoggle', open)}></details>
 ```
 
-- Expected failures: `12-events/attach-after-bindings-non-delegated`.
+- Expected failures: `12-events/attach-after-bindings-non-delegated`, `11-bindings/handler-order-non-delegated`.
 - Evidence: The documentation says that event attributes fire after events from bindings. sveltejs/svelte#11230 made this hold for spread attributes; the review of sveltejs/svelte#14387 accepted the limitation for non-delegated events without spread, to be revisited if it causes problems.
 - Upstream: sveltejs/svelte#17305 (open issue) and sveltejs/svelte#18870 (open pull request).
 
@@ -2283,6 +2284,22 @@ Minimal reproduction (test `14-element-directives/class-shorthand-derived-spread
 - Expected failures: `14-element-directives/class-shorthand-derived-spread-server [server]`, `14-element-directives/class-shorthand-store-spread-server`, `14-element-directives/style-shorthand-derived-server [server]`, `14-element-directives/style-shorthand-store-server`.
 - Evidence: Shorthands are documented as equal to the long form (sveltejs/svelte#4104, sveltejs/svelte#11421, sveltejs/svelte#12392). The store case dates from sveltejs/svelte#11660, which says that its shortcut makes no observable difference, the derived case from 5.52.0 (sveltejs/svelte#17674): 5.51.5 is correct. Three lines of `element.js` have the same omission, one for class directives with a spread, one for style directives with a spread, and one for style directives without; in experiments, the first alone fixed both class tests, the last alone the style store test, and the style derived test needed both style lines. No statement by a maintainer about it was found.
 - Upstream: sveltejs/svelte#19100 (open).
+
+#### Semicolons in blocks and after escaped quotes split the `style` attribute {#sec-annex-f-style-split}
+
+Violates [[ref:style.precedence]], [[ref:style.set]]. On an element with `style:` directives, the `style` attribute is split into declarations by a scan that tracks quotes and parentheses but not `[]` and `{}` blocks or escaped quotes, so a semicolon inside such a block, or after `\'` inside a string, ends the declaration early. The rest of the attribute and the directive's declaration then end up inside the value of the earlier declaration, and are lost, although the attribute is a well-formed declaration list.
+
+Minimal reproduction (test `14-element-directives/style-precedence-declaration-list-blocks`):
+
+```svelte
+<div style="--x: [a;b]; color: blue; width: 1px" style:color={'green'}></div>
+```
+
+The element has no `color` and no `width`; the expected values are `green` and `1px`.
+
+- Expected failures: `14-element-directives/style-precedence-declaration-list-blocks [client]`, `14-element-directives/style-precedence-declaration-list-blocks [server]`, `14-element-directives/style-precedence-declaration-list-blocks [hydrate]`, and the generated tests `90-formal-render-integration/style-000`, `style-001`, `style-005`, `style-006` and `style-007` ([[ref:sec-annex-d-render-integration]]).
+- Evidence: `to_style` (`internal/shared/attributes.js`, from sveltejs/svelte#15418) parses the attribute as a declaration list, with strings, comments and parentheses, so that `url(...)` with a semicolon is kept (test `14-element-directives/style-precedence-declaration-list`, which passes); blocks and escapes of CSS Syntax are not handled. Without `style:` directives the attribute is set as it is, and the host parses it correctly. Found by the Lean model of [[ref:sec-annex-d-render-integration-style]].
+- Upstream: no issue found.
 
 ### Components {#sec-annex-f-chapter-15-components}
 
@@ -2665,6 +2682,24 @@ Minimal reproduction (test `17-styling/analysis-sibling-component-in-block`):
 - Evidence: sveltejs/svelte#15630 (commit e035e2838, issue sveltejs/svelte#15523) made components possible siblings and scans their children, but the scan of the fragments of blocks and components (`loop_child`) still skips them. Unchanged on main (b3d8f3e68).
 - Upstream: no issue found.
 
+#### Elements with a `slot` attribute inside custom elements are not siblings {#sec-annex-f-css-slot-attribute}
+
+Violates [[ref:css.analysis.sibling]] (step 2.a.i of [[ref:sec-possibleelementsiblings]]). The sibling search skips every element that has a `slot` attribute, also under a custom element or a regular element, where the attribute is an ordinary attribute ([[ref:legacy.slot-attr.early.placement]]) and the element is rendered in place; rules that rely on it as a sibling are reported as unused and removed.
+
+Minimal reproduction (test `17-styling/analysis-sibling-slot-attribute-custom-element`):
+
+```svelte
+<my-el><i slot="x"></i><p class="a">x</p></my-el>
+
+<style>
+	i + p.a { color: red; }
+</style>
+```
+
+- Expected failures: `17-styling/analysis-sibling-slot-attribute-custom-element`, `17-styling/analysis-sibling-slot-attribute-custom-element-runtime [client]`, `17-styling/analysis-sibling-slot-attribute-custom-element-runtime [hydrate]`.
+- Evidence: The skip came with the scoping of sibling combinators in sveltejs/svelte#5427 (commit 967b88186), when an element with a `slot` attribute in the children of a component was rendered in a slot of that component, not in place; `css-prune.js` still skips the element whatever its parent is. Found by the Lean model of Annex D.8 ([[ref:sec-annex-d-style-not-proved]]); this document skipped every such element until it was corrected.
+- Upstream: no issue found.
+
 #### Falsy literals on the left of `&&` are not possible values {#sec-annex-f-css-gather-falsy}
 
 Violates [[ref:css.analysis.attribute-values-falsy]]. `<p title={0 && 'x'}>` renders `title="0"`, but `p[title="0"]` is reported as unused and removed.
@@ -3008,7 +3043,7 @@ export function watch(get, log) {
 
 #### Hydrated sole custom renderer child is not removed {#sec-annex-f-renderer-hydrate}
 
-Violates [[ref:renderer.server.hydrate]], [[ref:renderer.cross.context]]. When a custom renderer component is the only content of the hydrated root, its node is inserted before the start marker and stays after unmount.
+Violates [[ref:renderer.server.hydrate]], [[ref:renderer.cross.context]]. When a custom renderer component is the only content of the hydrated root, directly or through components that have no other content, its node is inserted before the start marker and stays after unmount.
 
 Minimal reproduction (test `22-custom-renderers/hydrate-sole-custom-child`):
 
@@ -3026,7 +3061,7 @@ Minimal reproduction (test `22-custom-renderers/hydrate-sole-custom-child`):
 <box>x</box>
 ```
 
-- Expected failures: `22-custom-renderers/context-across-crossings [hydrate]`, `22-custom-renderers/hydrate-sole-custom-child`.
+- Expected failures: `22-custom-renderers/context-across-crossings [hydrate]`, `22-custom-renderers/hydrate-sole-custom-child`, `22-custom-renderers/hydrate-sole-custom-child-nested` (the component reached through a component whose only content it is; found by the Lean model of [[ref:sec-annex-d-elements-rext]]).
 - Evidence: The custom renderer tests of sveltejs/svelte#19309 assert after every test that a component leaves nothing behind after unmount.
 - Upstream: no issue found.
 
@@ -3290,6 +3325,8 @@ The following behavior is unclear. This document leaves it implementation-define
 
 - **Custom property wrapper of custom renderer content in SVG positions** ([[ref:renderer.attr.custom-properties-wrapper]]): in a custom renderer component, a component with custom properties is wrapped in an element created with `createElement('g')`, without `display: contents`, when the compiler infers the SVG namespace from the names of the surrounding elements (inside an element named `svg`, or next to elements with SVG names such as `path`), and in `svelte-css-wrapper` otherwise (`3-transform/client/visitors/shared/component.js`, which does not check for a custom renderer). For a defect: the documentation says that the elements of a custom renderer component "have no special meaning to Svelte", and the author of sveltejs/svelte#18042 wrote that "every special case for the DOM should be skipped in custom renderers" (about runtime special cases). For intent: the same pull request kept the namespace inference for white space, and its custom renderer branch of `css_props` handles a wrapper without a base style, which only the `g` wrapper is. The code is unchanged on main. The test `22-custom-renderers/component-custom-properties-svg-names` checks only that one wrapper carries the custom properties.
 - **`svelte:element` whose tag is nullish on the client only** ([[ref:svelte-element.hydrate]]): rendered on the server with a tag and hydrated with a nullish tag, the reference keeps the server-rendered element, which a client-side mount does not create (`svelte-element.js`, `element`, claims the element before it evaluates the tag and never removes it). For a defect: blocks that select a different branch than the server remove the server content ([[ref:if.hydrate.mismatch]]), and the element stays when the tag later becomes truthy, next to the new one (reproduced on 5.59.2). For intent: a Svelte maintainer described keeping the server's element for a different tag as expected (sveltejs/svelte#14272), which the specification leaves implementation-defined. Found by the Lean model of server rendering ([[ref:sec-annex-d-ssr-findings]]). Is a nullish client tag to remove the server-rendered element?
+- **`bind:this` after the outros of a replaced instance** ([[ref:component.bind.this.dynamic]], [[ref:sec-bindthis]]): on a dynamic component element whose components have outros, the switch binds the new instance, and when the outros of the old instance finish its BindThis teardown reads the bound value through the teardown view of [[ref:transition.outro.teardown-view]], sees the old instance and assigns null, so the binding is null while the new instance is shown (reproduced on 5.59.2). For a defect: sveltejs/svelte#8891 reported the same symptom for Svelte 4 ("incorrectly nulling the bound value, in situations where the variable has since been bound to another element") and was closed as fixed in Svelte 5; the teardown view came later (sveltejs/svelte#15469, sveltejs/svelte#19030). For intent: the teardown view is applied to every teardown, and the algorithms of this document, read together, give the same result. Found by the Lean model of [[ref:sec-annex-d-render-integration]], whose generated tests accept both values. Is the teardown of BindThis to read the current value?
+- **`toStore` started after its effect was destroyed** ([[ref:sec-store-tostore]], [[ref:lib.store.tostore.update]]): a store returned by `toStore` inside an effect P and started (subscribed to) for the first time, or again, after P was destroyed creates its effect root as a child of P, which no traversal reaches, so later changes are not delivered (reproduced on 5.59.2, `index-client.js` sets `active_effect` to the captured effect around `effect_root`). For a defect: [[ref:lib.store.tostore.outlives-parent]] keeps a store that was started while P existed. For intent: the captured effect is set on purpose so that the root is traversed with P, and no source speaks of a start after P is gone. Found by the Lean model of [[ref:sec-annex-d-stdlib-ext]] (`tostore_late_start`). Is a store started after P was destroyed to deliver changes?
 - **Boolean attribute names on elements whose property does not reflect them** ([[ref:attr.runtime.boolean]]): for `<div disabled={v}>`, the reference client sets the property `disabled`, which creates no attribute on a `div`, while server rendering outputs `disabled=""` for a truthy value and hydration keeps it, so the DOM after hydration differs from the DOM after `mount`. For a defect: Svelte 4 used the property only for the elements to which the attribute applies (`applies_to` in its `attribute_lookup`) and set the attribute otherwise. For intent: Svelte 5 dropped that table from the start (commit fe8a9ce31), and the reference's own tests do not use such attributes. Is the client to set the attribute, or the server to omit it?
 
 The six items that were listed here earlier were decided by a Svelte maintainer, and this document was updated accordingly:
@@ -3361,5 +3398,7 @@ These were noticed during the review. They have no test, and whether they are de
 - `@keyframes /*x*/ foo` is renamed by inserting the prefix before the comment, while `animation: foo` is rewritten to the prefix followed by `foo`, so the animation refers to keyframes that do not exist ([[ref:css.keyframes.reference]], whose name is the prelude without comments; compiled output only, not observable in the conformance harness).
 - The `svelte-ignore` code `module-script-reactive-declaration` of legacy mode is mapped to `reactive_declaration_module_script`, a warning that was renamed to `reactive_declaration_module_script_dependency` (commit 57a4b5d19, sveltejs/svelte#12824), so the legacy word no longer suppresses it ([[ref:sec-svelte-ignore-evaluation]]; reproduced, no test).
 - A nested namespace declaration in TypeScript (`namespace N { declare namespace M { const a: number; } }`) is rejected with `typescript_invalid_feature`, and `namespace N.M { export type T = number; }` makes the compiler throw an internal error ([[ref:ts.invalid.namespace]]; reproduced, no test).
+- In a constructor, `this.x ||= $state(0)` after a class field `x = 1` is rejected with `duplicate_class_field` instead of `state_invalid_placement`: the compound assignment is treated as a state field declaration for the duplicate check ([[ref:state.field.invalid-operator]], [[ref:state.field.duplicate-member]]; reproduced, no test).
+- A state variable declared and read in the same class static block (`class C { static { let b = $state(0); b = 1; console.log(b); } }`) does not cause `state_referenced_locally`, although a read of a top-level state variable in a static block does ([[ref:state.warn.referenced-locally]]; reproduced, no test).
 
 When the pinned version is updated, sveltejs/svelte#19467 (commit 90718c0d8, `bind:this` in custom renderers) and sveltejs/svelte#19437 (commit 0f61bdd1b, `checked` and `value` passed as they are) change behavior that this document specifies.

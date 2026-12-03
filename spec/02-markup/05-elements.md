@@ -205,12 +205,15 @@ InstantiateRegularElement(element, parent, anchor, namespace)
 2. Let name be the tag name of element. If ns is the HTML namespace, set name to name converted to ASCII lowercase.
 3. Let el be the result of creating an element with local name name in namespace ns (as by `document.createElementNS`). If ns is the HTML namespace and element has an attribute named `is` whose value is text-only, pass the decoded text of that value as the `is` option (as by `document.createElementNS(ns, name, { is })`), so that el is a customized built-in element if one is defined for that name ([HTML, customized built-in element](https://html.spec.whatwg.org/multipage/custom-elements.html#customized-built-in-element)). That attribute is also set as a content attribute in step 5.
 4. If name is `noscript`, insert el into parent before anchor and return el (no attributes, directives or content are applied).
-5. Perform ApplyAttributes(element, el) ([[ref:sec-attribute-runtime]]), together with the directives of element ([[ref:sec-directives]]) other than its `use:` directives and attach tags.
+5. Perform ApplyAttributes(element, el) ([[ref:sec-attribute-runtime]]), together with the directives of element ([[ref:sec-directives]]) other than its `use:` directives, attach tags, `bind:this` directive and transition directives.
 6. If element is not a void element and its content is not handled specially ([[ref:sec-element-special-cases]]), perform InstantiateFragment(the content of element, el, null).
-7. Apply the `use:` directives and attach tags of element, in the order of [[ref:sec-element-directive-application-order]] (after the content, so that those of the elements inside el are applied first).
-8. Insert el into parent before anchor.
-9. Return el.
+7. Apply the `use:` directives, attach tags and `bind:this` directive of element in source order (BindThis, [[ref:sec-bindthis]], for `bind:this`), in the order of [[ref:sec-element-directive-application-order]] (after the content, so that those of the elements inside el are applied first).
+8. Apply the transition directives of element ([[ref:sec-createtransitionmanager]]).
+9. Insert el into parent before anchor.
+10. Return el.
 ```
+
+Steps 7 and 8 apply `bind:this` after the content and before the transition directives, so that the element is bound when its first intro evaluates the transition function ([[ref:transition.params.bind-this]]) and the elements inside it are bound when its actions and attachments run. The reference implementation creates the transition managers of the elements of a fragment after all the elements of that fragment, those of inner elements first; the resulting order of the calls of transition functions relative to the other effects of the flush is implementation-defined ([[ref:sec-annex-e-transitions]]).
 
 - [[req:markup.element.create]] A regular element MUST produce one DOM element with the element's tag name (ASCII-lowercased in the HTML namespace) in the namespace given by [[ref:sec-namespaces]], containing the DOM nodes of its content.
 - [[req:markup.element.lowercase]] In the HTML namespace, the local name of the DOM element MUST be the ASCII lowercase form of the tag name (`<dIV>` creates a `div` element). In the SVG namespace, a tag name that is written as in the HTML standard's table for adjusting SVG tag names ([HTML, adjust SVG tag names](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inforeign)) MUST keep that case (`<clipPath>`, `<foreignObject>`, `<linearGradient>`), and a tag name without upper-case letters MUST be kept as written. The local name of an SVG or MathML element whose tag name has upper-case letters and is not written as in that table (for example `<fooBar>` or `<mI>`) is implementation-defined (Annex E).

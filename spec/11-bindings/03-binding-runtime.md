@@ -55,7 +55,9 @@ BindProperty(element, property, events, accessors, direction)
 The listeners that a binding adds to its element are added with `addEventListener` on the element itself.
 
 - [[req:bind.runtime.handler-order-delegated]] For an event that is delegated ([[ref:sec-event-delegation]]), such as `input` and `change`, the handler of an event attribute on the bound element MUST observe the bound value already assigned by the binding.
-- [[req:bind.runtime.handler-order-direct]] For an event that is not delegated, such as `toggle`, the listener of an event attribute on the bound element MUST be added before the listeners of the bindings of the element, whatever their order in the start tag; such a handler observes the bound value before the binding assigns it.
+- [[req:bind.runtime.handler-order-direct]] For an event that is not delegated, such as `toggle`, the handler of an event attribute on the bound element MUST likewise observe the bound value already assigned by the binding, whatever their order in the start tag ([[ref:event.attach.after-bindings]]).
+
+> NOTE: The reference implementation adds the listener of the event attribute before the listeners of the bindings for an event that is not delegated, so the handler observes the bound value before the binding assigns it. This is the defect of [[ref:sec-annex-f-attach-order]]; the test `11-bindings/handler-order-non-delegated` is an expected failure. An earlier version of this requirement stated the order of the reference implementation and contradicted [[ref:event.attach.after-bindings]].
 
 ## Development mode diagnostics {#sec-bind-runtime-dev}
 

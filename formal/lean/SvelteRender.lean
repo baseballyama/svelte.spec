@@ -38,6 +38,15 @@ import SvelteRender.ComponentsCommand
 import SvelteRender.AxiomsComponents
 import SvelteRender.BindEventsCommand
 import SvelteRender.AxiomsBindEvents
+import SvelteRender.MotionUnitsCommand
+import SvelteRender.MotionUnitsInv
+import SvelteRender.AxiomsMotionUnits
+import SvelteRender.BindEventsExtCommand
+import SvelteRender.AxiomsBindEventsExt
+import SvelteRender.IntegCommand
+import SvelteRender.IntegTree
+import SvelteRender.IntegRender
+import SvelteRender.AxiomsInteg
 
 namespace SvelteRender
 
@@ -45,6 +54,9 @@ namespace SvelteRender
     (sec-annex-d-core-executable): `render` (sec-instantiatefragment, sec-term-mount). -/
 def commands : List SvelteCore.Command := [Cmd.renderCommand] ++ [Motion.Cmd.motionCommand] ++
   [Comp.Cmd.componentsCommand] ++
-  [BindEvents.Cmd.bindEventsCommand]
+  [BindEvents.Cmd.bindEventsCommand] ++
+  [MotionU.Cmd.unitsCommand] ++
+  [BindEventsExt.Cmd.bindEventsExtCommand] ++
+  [Integ.Cmd.integrationCommand]
 
 end SvelteRender

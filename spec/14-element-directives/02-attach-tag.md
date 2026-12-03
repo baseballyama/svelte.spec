@@ -83,7 +83,7 @@ When an element has spread attributes, the merged object of ApplySpreadAttribute
 
 ```algorithm
 ApplySpreadAttachments(el, next, previous, effects)
-1. For each Symbol s that has an entry in effects, if ToBoolean(next[s]) is false (including when next has no property s), perform DestroyEffect(effects[s]).
+1. For each Symbol s that has an entry in effects, in the order in which the entries were first added to effects, if ToBoolean(next[s]) is false (including when next has no property s), perform DestroyEffect(effects[s]).
 2. For each own Symbol-keyed property s of next, in property order, do
    a. Let n be next[s].
    b. If s is an attachment key and (previous is undefined or IsStrictlyEqual(n, previous[s]) is false), then

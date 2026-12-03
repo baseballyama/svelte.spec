@@ -85,6 +85,8 @@ The requirements below apply to directive values whose String is a valid value o
 - [[req:style.spread]] On an element with spread attributes, the base MUST be the `style` property of the merged object, and the directives MUST be applied on top of it as above, on mount and whenever the merged object is recomputed.
 - [[req:style.svelte-element]] `style:` directives on `<svelte:element>` MUST apply to the element it renders.
 
+> NOTE: The declarations of the attribute are those of a CSS declaration list ([CSS Syntax](https://www.w3.org/TR/css-syntax-3/#parse-list-of-declarations)): a semicolon inside a `[]`, `{}` or `()` block, or inside a string (also after an escaped quote), does not end a declaration. The reference implementation ends a declaration at a semicolon inside a `[]` or `{}` block or after an escaped quote, and loses the declarations that follow when the element has `style:` directives; this is a defect ([[ref:sec-annex-f-style-split]]), and the test `14-element-directives/style-precedence-declaration-list-blocks` is an expected failure.
+
 The text of the resulting `style` attribute (the order of declarations, white space, separators), the parsing of a `style` attribute value that is not a well-formed declaration list, and whether an empty `style` attribute remains when all declarations are removed after an update, are implementation-defined (Annex E).
 
 How many times, and when, the value of a `style:` directive is evaluated is implementation-defined, except as required by [[ref:style.update]] (Annex E); the reference evaluates each directive value only when a signal it read changes.

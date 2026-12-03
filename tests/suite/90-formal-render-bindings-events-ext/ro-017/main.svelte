@@ -1,0 +1,20 @@
+<script>
+	import Bound from './Bound.svelte';
+	// the activeElement property is read through a getter installed here, so that it has its initial
+	// value when the binding is set up; the test restores it
+	const holder = document;
+	const P = (globalThis.__ro = { sets: [], prop: "body", holder, saved: Object.getOwnPropertyDescriptor(holder, "activeElement") });
+	Object.defineProperty(holder, "activeElement", { configurable: true, get: () => P.prop });
+	let value = $state('unset');
+	P.set = (v) => (value = v);
+	let show = $state(true);
+	const steps = [
+		() => { value = 99; },
+	];
+	let step = 0;
+</script>
+
+{#if show}<Bound />{/if}
+<button onclick={() => steps[step++]()}>next</button>
+<button onclick={() => (show = false)}>destroy</button>
+<output>{JSON.stringify(value)}</output>

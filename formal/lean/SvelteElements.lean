@@ -27,12 +27,15 @@ import SvelteElements.Full.Command
 import SvelteElements.Full.Snippets
 import SvelteElements.Full.Server
 import SvelteElements.AxiomsFull
+import SvelteElements.AxiomsRendererExt
+import SvelteElements.ExtCommand
+import SvelteElements.AxiomsExt
 
 namespace SvelteElements
 
 /-- The subcommands of `svelte-model` that this library provides (sec-annex-d-core-executable):
-    `elements` (sec-annex-d-elements-executable) and `elements-full`
-    (sec-annex-d-elements-full-executable). -/
-def commands : List SvelteCore.Command := [Cmd.elements, Full.Cmd.elementsFull]
+    `elements` (sec-annex-d-elements-executable), `elements-full`
+    (sec-annex-d-elements-full-executable) and `elements-ext` (sec-annex-d-elements-ext). -/
+def commands : List SvelteCore.Command := [Cmd.elements, Full.Cmd.elementsFull] ++ [Ext.Cmd.elementsExt]
 
 end SvelteElements

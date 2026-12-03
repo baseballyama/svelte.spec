@@ -230,3 +230,31 @@ When this clause was written, the generator with seed 1 produced 120 tests (26 `
 - **Listener maps.** A listener map is a list of pairs, so it cannot represent a type with an empty list of listeners. For a type whose listeners were all removed, `bubbleResult` returns true, one of the results that [[ref:legacy.api.create-bubbler]] allows (the result is implementation-defined there; the reference keeps an empty entry and returns false for an already prevented event, see [[ref:sec-annex-d-legacy-full-tests]]); `bubble_on_remove` and `bubble_on_remove_fresh` are about this choice.
 - **Object props.** Objects in `legacy-props` are numbers whose StrictEquals is identity; the theorems hold for every oracle. The child of the generated tests has no state and no other props.
 - **svelte/legacy.** Events are described by whether their target is the element and `isTrusted`; the functions of `handlers` by whether they are absent, call `stopImmediatePropagation()` and throw. The generated tests do not exercise two paths that the theorems cover: events created by a script are never trusted, so the `trusted` modifier function always blocks the call in `chain` tests; and no function of a `handlers` test throws, since the harness treats the exception rethrown in a microtask as an uncaught error, so the rethrow part of `handlers_all` is not tested.
+
+## Flushes that exceed the round limit {#sec-annex-d-legacy-ext}
+
+The file `SvelteLegacy/ExtDepth.lean` adds the round limit of [[ref:sec-flushbatch]] to the effect machine of [[ref:sec-annex-d-legacy-full]]. `SvelteLegacy/ExtCommand.lean` provides the subcommand `legacy-ext`, `SvelteLegacy/AxiomsExt.lean` audits the 13 theorems, and `tools/gen-lean-legacy-ext-tests.js` writes `tests/suite/90-formal-legacy-ext/`.
+
+### Theorems {#sec-annex-d-legacy-ext-theorems}
+
+`flushD effs body limit st` is `flushL` with the limit: when effects are still dirty after `limit` batches, it throws `effect_update_depth_exceeded`. `flushD_eq`: it returns the state of `flushL`, so every theorem about `flushL` applies to it, exactly when no effect is dirty after `limit` batches, and throws otherwise. `flushD_settles` ([[ref:batch.depth-limit]]): for every limit of at least 1000 rounds (`AllowedLimit`), a flush whose effects settle after fewer than 1000 batches completes normally, with the state of `flushL` after those batches (`flushL_settled`: once nothing is dirty, more batches change nothing). `exceeds_of_inv` ([[ref:batch.depth-exceeded]]): if an invariant of the states between batches implies that an effect is dirty and every batch keeps it, the flush throws for every limit.
+
+`cyc` and `cycBody` are the `afterUpdate` effects ([[ref:sec-legacy-lifecycle-client]] step 3) of two legacy instances A and B. A's callback calls `s2.set($s1 + 1)` and B's calls `s1.set($s2 + 1)`, so each writes the other's update signal, and neither is marked by its own write ([[ref:sec-legacy-lifecycle-self-write]]). For every round limit, from every state of the cycle (`CycInv`):
+
+```lean
+theorem cyc_exceeds (limit : Nat) (st : LState Bool Nat) (h : CycInv st) :
+    flushD cyc cycBody limit st = .error "effect_update_depth_exceeded"
+```
+
+`cyc_first`: the first batch of the flush after `mount`, in which both callbacks are dirty and have no dependencies yet ([[ref:reactivity.effect.user-after-mount]]), reaches such a state whatever the initial values of the two stores: when B's store already holds A's next value, A's write does not mark B, but B is dirty in that batch anyway and its write marks A. `batch_cyc0` and `batch_cyc1` compute one batch of each phase of the cycle.
+
+### The executable and the tests {#sec-annex-d-legacy-ext-tests}
+
+`svelte-model legacy-ext` with `{ kind: "depth", x0, y0, cap, limit }` runs the creation and the first flush of A and B whose callbacks write `Math.min(v + 1, cap)` (or `v + 1` when `cap` is null, `capBody_none`). It writes whether the flush throws and otherwise the values of the two stores and the number of batches. `node tools/gen-lean-legacy-ext-tests.js` writes `depth-NNN` tests: A and B are mounted by a click, and the test either expects `effect_update_depth_exceeded` (kind `runtime` with `runtimeError`) or checks the values of the two stores after `flushSync()` (the tests that expect the error make no other check). Caps are at most 60, far below the limit of the reference implementation (round 1002, the NOTE of [[ref:batch.depth-limit]]). The suite is generated with `--seed 1 --count 8` (8 tests) and passes against `svelte` 5.59.2, and so does seed 2 with `--count 12`. It is registered in `tools/check-lean-tests.js` as `legacy-ext`.
+
+### Not proved, and simplifications {#sec-annex-d-legacy-ext-not-proved}
+
+- **The instance tree.** `cyc` has only the two `afterUpdate` effects. The other entries of A, B and their parent (scripts, render effects, the `onMount` effects) read neither source and do not write, so they do not change which effects are dirty, but this is not proved: the theorem is not stated for `effsOf` of an instance tree. The round counter is per flush; nested flushes ([[ref:sec-flushbatch]], [[ref:sec-annex-f-inv-nested-rounds]]) are not modelled.
+- **Cycles.** `cyc_exceeds` is stated for the two hand-built effects `cyc` only; `exceeds_of_inv` is the general form, but no other cycle is proved to satisfy its hypotheses.
+- **Boundaries.** [[ref:batch.depth-exceeded-boundary]] (the error passed to the nearest boundary of the last scheduled effect) is not modelled; the tests have no boundary.
+- **Still not modelled** from the gaps of [[ref:sec-annex-d-legacy-full-not-proved]]: slot props and `let:` composed with the instance tree, blocks between legacy instances, the `this` value of `$on` listeners, `run`, `asClassComponent` and `render`, `passive` and `nonpassive`, the server build of `svelte/legacy`, and the server lifecycle and `svelte:self` beyond the generated tests.

@@ -355,3 +355,134 @@ The torn reads have three causes, each reproduced by a minimal component (with p
 - **`getAbortSignal()`** is a flag of the expression; its signal is an event of the log, and its errors are not modelled.
 - **Server.** Server rendering awaits every async expression outside the boundaries with a `pending` snippet; `render()` without `await`, server errors and `$effect.pending()` on the server are not modelled. Hydration assumes that the client's operations settle with the server's outcomes.
 - **Executable.** Values are integers and expressions those of the executable's small language; the theorems do not use this instance. `svelte-model async-full` does not check `App.WF`; the generator produces only well-formed programs (boundaries nest as their parents, and tags read only the async deriveds of the script, which are in the root unit).
+
+## Extensions {#sec-annex-d-async-ext}
+
+The files `SvelteAsync/Ext*.lean` state, over the two machines above and without changing them, parts of chapters 08 and 05 that [[ref:sec-annex-d-async-full-not-proved]] and [[ref:sec-annex-d-async-full-simplifications]] leave out: the abort signals as the specification aborts them, including the evaluations with the current value that the extended machine does not start, `$effect.pending()` with those evaluations, `getAbortSignal()` and its errors, the failed state of boundaries, the document during hydration, and the value of `$state.eager`. The theorems are listed in `SvelteAsync/AxiomsExt.lean` (131 theorems and the 25 fields of the structures `AInv`, `RJ`, `RB`, `RH` and `OInv`, each with the standard axioms only).
+
+### Files {#sec-annex-d-async-ext-files}
+
+| File | Content |
+|---|---|
+| `SvelteAsync/ExtPending.lean` | the blocked runs for which the specification starts an evaluation with the current value (`extraEval`) |
+| `SvelteAsync/ExtSpec.lean` | the observations of the specification over the extended machine: signals, evaluations with the current value, `$effect.pending()` (`OSt`, `ostep`, `OReach`) ([[ref:sec-annex-d-async-ext-spec]]) |
+| `SvelteAsync/ExtAbort.lean` | the invariant on the abort events of the machine (`AInv`) and its preservation (`reach_ainv`) ([[ref:sec-annex-d-async-ext-abort]]) |
+| `SvelteAsync/ExtSignal.lean` | the signal of an evaluation (`signalOf`) and `getAbortSignal()` on evaluations with suspending awaits and calls of async functions (`EProg`) ([[ref:sec-annex-d-async-ext-signal]]) |
+| `SvelteAsync/ExtError.lean` | rejections and the failed state of boundaries (`FSt`, `fstep`, `FReach`) ([[ref:sec-annex-d-async-ext-error]]) |
+| `SvelteAsync/ExtHydrate.lean` | the document during hydration ([[ref:sec-annex-d-async-ext-hydrate]]) |
+| `SvelteAsync/ExtEager.lean` | `$state.eager` on the base machine (`eagerSrc`) ([[ref:sec-annex-d-async-ext-eager]]) |
+| `SvelteAsync/ExtExe.lean` | the commands `async-ext`, `async-signal` and `async-eager` ([[ref:sec-annex-d-async-ext-executable]]) |
+| `SvelteAsync/AxiomsExt.lean` | the axiom audit |
+
+### Observations of the specification {#sec-annex-d-async-ext-spec}
+
+The extended machine logs the abort of an evaluation when it creates the run that replaces it, and holds back an evaluation that reads an async value pending in its batch (`blk`). [[ref:async.abort.rerun]] aborts the signal when the new evaluation *starts*, and [[ref:sec-createasyncexpression]] starts the evaluation of such an expression at once with the current value when it also depends on another change of its batch. `ExtSpec.lean` adds what the specification observes to the machine instead of changing it: `stepSg` and `ostep` run `step` unchanged and compute, beside it, the signals and the evaluations with the current value (`stepSg_fst`, `oreach_reach`: the machine's state is the one that `step` computes, and it is reachable).
+
+- **Started runs.** `specStarted A st b r` holds when the run `r` of batch `b` is started, or when it is blocked, the expression depends on another change of `b` (`extraEval`), and the current values give it a request (`curReq`).
+- **Signals** (`Sg`): the aborted signals, and the deferred aborts, each with the batch and the expression whose new evaluation has not started. After the validation of an expression (`relJ`), its abort events are aborts if the new run started in the specification, stay deferred while it has not, and are dropped if the batch no longer has a run of the expression. In content that does not show yet, a blocked held run is started in the specification when its run read a changed value other than a pending async value and every pending async value has a current value (`heldStart`). MergeBatch ([[ref:sec-mergebatch]], step 2) aborts the runs of the earlier batch that the runs of the merged batch replace when those are started in the specification, and defers them otherwise (`mergeG`); CommitBatch drops the deferred aborts of the committed batch (`commitG`).
+- **Evaluations with the current value** (`curNow`): one for each blocked run of an open batch for which `curLive` holds: `extraEval`, and no later batch that includes the batch in its view has started an evaluation of an expression that calls `getAbortSignal()` (`supersededIn`, which would replace it). `ostep` keeps them with whether they have settled (`OEvent.settleCur`, the settlement of their promise, changes nothing else, since the batch waits for the run that replaces them), and aborts the signals of those that stop being current (`cab`).
+- **Committed evaluations** (`cmtNew`): when a run of an expression that calls `getAbortSignal()` newly starts in the specification, the committed evaluation of the expression is aborted. The machine logs that abort when it creates the run, so it misses it when the committed value changes between the creation and the start.
+- `pendingSpecS A s B` is `$effect.pending()` in boundary `B` as [[ref:async.effect-pending.count]] states it: the started pending runs of the machine (`pendingIn`) and the unsettled evaluations with the current value whose nearest boundary is `B`.
+
+`OInv` (preserved by every input, `oreach_inv`) states that every signal names an evaluation that the machine aborted, and that the evaluations with the current value are exactly `curNow`. The theorems:
+
+- `ext_spec_abort_dead`: an evaluation whose signal is aborted is neither a run of an open batch nor a held run, its promise is not awaited, and its settlement, with any outcome, changes nothing ([[ref:async.abort.rerun]], [[ref:async.abort.discard-outcome]]).
+- `ext_spec_not_current`: the signal of a run of an open batch or of a held run is neither aborted nor deferred.
+- `ext_spec_abort_committed`: an abort of `cmtNew` belongs to the committed evaluation, after the input, of an expression that calls `getAbortSignal()` and has a run of an open batch started in the specification; that evaluation is not current.
+- `ext_abort_validation_own`: every abort event of the validation of batch `b` names a run of `b` that it replaced, or a committed evaluation; never a run of another batch.
+- `ext_abort_merge_view`: every operation of settlement is a merge of a batch `c` into a batch `a` included in the view of `c`, whose abort events name runs of `a` that a run of `c` of the same expression replaces, or a commit or a reveal, which abort nothing. With `ext_abort_validation_own`, no input aborts the run of an open batch that is not in the view of the batch whose evaluation replaces it (the MUST NOT of [[ref:async.abort.rerun]]).
+- `ext_cur_counted`: for every blocked run for which `curLive` holds, the specification has an evaluation with the current value, and while it has not settled, `$effect.pending()` is positive in the nearest boundary of the expression ([[ref:async.effect-pending.count]]).
+- `ext_cur_settled`: the settlement of such an evaluation changes nothing in the machine and decreases `$effect.pending()` in that boundary only.
+- `ext_spec_pending_zero`: `pendingSpecS` is `0` in every boundary exactly when `pendingIn` is, so the conclusion of `full_effect_pending_zero` holds for the count of the specification.
+
+### Abort events of the machine {#sec-annex-d-async-ext-abort}
+
+`AInv` (preserved by every input, `reach_ainv`) relates the abort events of the machine's log to the runs: every run of an open batch and every held run is current (`Cur`) and has no abort event, and the evaluation of every abort event is neither a run of an open batch nor a held run (`NotLive`). It is the base of the soundness of the signals of [[ref:sec-annex-d-async-ext-spec]], whose aborts are abort events of the machine (`Good`).
+
+- `ext_abort_dead`, `ext_abort_ignored`: the evaluation of an abort event is not live, and its settlement with any outcome leaves the state unchanged ([[ref:async.abort.discard-outcome]]; this composes `full_obsolete_ignored` with `ext_abort_dead`).
+- `ext_abort_on_replace`: after any input, a started pending run that requested a signal is still current, or its abort event is in the log, or the input settled it: no evaluation stops being current without an abort event.
+- `ext_abort_not_current`: a current run has no abort event.
+
+These theorems are about the machine's log, which aborts at creation; the timing of [[ref:async.abort.rerun]] is that of [[ref:sec-annex-d-async-ext-spec]].
+
+### The signal and `getAbortSignal()` {#sec-annex-d-async-ext-signal}
+
+The signal of evaluation `x` in an observed state is `⟨x, aborted⟩`, aborted once the specification has aborted it as a replaced run (`s.g.1`) or as a committed evaluation (`s.cmt`) (`signalOf`).
+
+- `ext_signal_sticky`: a signal stays aborted after every later input.
+- `ext_signal_current`: the signal of a run of an open batch or of a held run is not among the aborted replaced runs.
+
+`getAbortSignal()` is modelled on evaluations written with suspending awaits, calls of async functions and arbitrary continuations (`EProg`), for every awaited value. `EProg.run` keeps the active reaction across the expression's own awaits, where it no longer runs synchronously, and has none after an await inside a called async function, which resumes without an active reaction.
+
+- `ext_get_abort_signal_own`: every call that returns, in evaluation `x`, returns the signal of `x` ([[ref:sec-getabortsignal]]).
+- `ext_get_abort_signal_after_await`: after one of the expression's own awaits, a call throws `get_abort_signal_after_await` ([[ref:async.abort.after-await]]).
+- `ext_get_abort_signal_nested`: after an await inside a called async function, a call throws `get_abort_signal_outside_reaction`, and that error rejects the evaluation.
+- `ext_get_abort_signal_outside`: outside a reaction, the first call throws `get_abort_signal_outside_reaction` ([[ref:async.abort.outside-reaction]]).
+- `ext_get_abort_signal_error`: when the outcome of an evaluation that threw is the committed outcome of its expression, the boundary that handles the errors of the expression is failed (`ext_fail_commit`; the error is handled like any other error of the expression, [[ref:async.error.boundary]]).
+
+### Rejections {#sec-annex-d-async-ext-error}
+
+The machine is generic in the outcome type, so a rejection is an outcome for which a parameter `isRej` holds; the boundary that handles the errors of each expression is a parameter `eb`. `FSt` adds the set of failed boundaries to the machine: after each input, every boundary that handles an expression whose committed outcome is a rejection becomes failed (`failNow`), and stays failed (`fstep`).
+
+- `ext_fail_commit`: in every reachable state, the boundary that handles an expression whose committed outcome is a rejection is failed ([[ref:async.error.boundary]]).
+- `ext_fail_sticky`: a failed boundary stays failed after any input, whatever later commits.
+- `ext_fail_at_commit`: an input after which a boundary is newly failed commits a batch or reveals a unit: the rejection is handled with the other changes of its batch, not when the promise rejects ([[ref:async.batch.wait]], [[ref:async.batch.atomic]]).
+- `ext_fail_obsolete`: the settlement of a run that is not pending, in particular one whose signal was aborted, with any outcome, changes neither the machine nor the failed boundaries ([[ref:async.abort.discard-outcome]]).
+- `ext_error_waits`, `ext_error_obsolete`, `ext_error_aborted`, `ext_error_real` state the same on the committed outcomes alone (`failedB`); the first two are parts of `full_step_wait` and `full_obsolete_ignored`.
+
+### Hydration {#sec-annex-d-async-ext-hydrate}
+
+`HReach A out st` (from `FullSSR.lean`) is a hydration: from mounting, held runs settle, in any order, with the server outcomes `out`. The theorems are stated for programs whose root unit has no async work of its own (`RootFree`: every async expression is in a boundary with a `pending` snippet; the script has no async derived), for which the root content shows at once (`hydrate_root`).
+
+- `ext_hydrate_values`: every async expression of a unit that shows its content has the server value ([[ref:async.hydrate.resolved]]).
+- `ext_hydrate_dom`: in every state of hydration, the DOM of the client (`dom`) is the template rendered with the server values, where each boundary with a `pending` snippet that does not show its content yet shows its snippet ([[ref:async.hydrate.pending]]).
+- `ext_hydrate_server`: the server output is the template where every boundary with a `pending` snippet shows its snippet, so the DOM of the client differs from it only inside the boundaries that have shown their content.
+- `ext_hydrate_changes_at_reveal`: a settlement changes the DOM only when a unit shows its content; units that show their content keep it.
+
+### `$state.eager` {#sec-annex-d-async-ext-eager}
+
+On the base machine, `eagerSrc A st` is the source values that `$state.eager` reads ([[ref:sec-evaluateeager]], step 5): the writes of the open batches that are not forks over the committed writes.
+
+- `ext_eager_latest`: in every reachable state, `$state.eager` reads, for each source, the latest write made by an update or a committed fork, or the initial value ([[ref:state.eager.pending]]).
+- `ext_eager_update`: after an update, `$state.eager` reads a write at least as late as the update's, whether or not its batch waits for async work.
+- `ext_eager_fork`: creating a fork, and any later inputs that neither commit nor discard it, leave `eagerSrc` as without the fork ([[ref:async.eager.fork]]).
+
+### Not proved {#sec-annex-d-async-ext-not-proved}
+
+- **Dependencies per view.** The machines keep the dependencies of the shared graph; no theorem is stated for dependencies per view.
+- **Blocks and destruction.** The template has no blocks; destroyed effects ([[ref:async.pending.destroyed-work]], [[ref:async.abort.destroy]], [[ref:async.script.destroyed]]) are not modelled.
+- **Content that shows its `pending` snippet** is still evaluated only in the real world (as in [[ref:sec-annex-d-async-full-simplifications]]); evaluations with the current value are not modelled there.
+- **Step 3 of CommitBatch** ([[ref:sec-commitbatch]]) for evaluations with the current value: when such an evaluation replaces the run of an earlier batch that requested a signal, the specification merges the two batches; the machine does not (its blocked runs replace nothing). `async-ext` reports when this happens (`unmerged`), and the tests stop comparing there.
+- **Committed evaluations.** No theorem states that an evaluation of `cmtNew` is never current again; `ext_spec_abort_committed` states it at the input that aborts it.
+- **Abort signals.** The abort reason ([[ref:async.abort.reason]]) and the `AbortSignal` interface (DOM Standard) are not modelled; `EProg` is a program of one evaluation, connected to the machine by the evaluation's identity and outcome (`ext_get_abort_signal_own`, `ext_get_abort_signal_error`), not by the code of the template.
+- **Rejections.** What a failed boundary shows (its `failed` snippet), and the destruction of its content, are not modelled: the machine keeps the content and its runs.
+- **Hydration** is not stated for programs with async work in the root unit or script steps, nor for the reuse of nodes and mismatches.
+- **`settled()`** is not formalized.
+- **`$state.eager`** is the value that EvaluateEager computes; reactions that read it and what they show are not modelled.
+
+### The executable {#sec-annex-d-async-ext-executable}
+
+`svelte-model async-ext` reads the programs of `async-full` ([[ref:sec-annex-d-async-full-executable]]), where a negative outcome is a rejection, and writes, after mounting and after each input, the DOM, the started pending runs, `$effect.pending()` per boundary as `pendingIn` (`counts`) and as `pendingSpecS` (`countsSpec`), the number of abort events, the signals of every evaluation that requested one (`sigs`, from `signalOf`), the failed boundaries (`failed`), and flags for the cases that the model leaves to the implementation or does not model: the merge of step 3 of CommitBatch (`unmerged`), content that does not show yet evaluated while a batch is open (`held`, `heldBatch`), a run whose dependencies differ from those of the committed evaluation (`depsDiffer`), and two batches that write no common source and have both recorded outcomes of the same async expression (`asyncOverlap`: whether recording an outcome writes the signal is implementation-defined, [[ref:sec-async-batches]], [[ref:sec-annex-e-async]]; the machine takes that it does not). It also writes the documents of a hydration (`hydration`) in which the first started pending held run settles with the server outcome, until none is left. Inputs can settle the evaluations with the current value (`settleKeyS`). `svelte-model async-signal` evaluates `EProg` programs; `svelte-model async-eager` reads the programs of `async` ([[ref:sec-annex-d-async-executable]]) and adds the values that `$state.eager` reads (`eager`) and the committed values (`committed`).
+
+### Generated tests {#sec-annex-d-async-ext-tests}
+
+`node tools/gen-lean-async-ext-tests.js` writes into `tests/suite/90-formal-async-ext/` (`experimental.async`) 95 tests:
+
+- `pending-*` (2 scenarios and 20 random programs of `async-full` without abort signals, with `{$effect.pending()}` first in the root paragraph and in every boundary): the test settles the evaluations of the model by their keys, including the evaluations with the current value; after every input, the DOM is the model's and the counts are `countsSpec`. Comparison stops at the first input after which a key has a different number of settled calls than the model's evaluations of it, or `unmerged`. On svelte 5.59.2 the counts were compared after all 135 inputs that the tests keep (mounting included).
+- `hydrate-*` (20 programs, modes `server` and `hydrate`, with `RootFree`): the server settles every promise at once, the client's promises settle one by one in the model's order; the document after each is the model's `hydration` document, and the root paragraph is kept.
+- `abort-*` (20 programs with abort signals): after every input, `signal.aborted` of every evaluation is the model's `sigs`; every promise whose signal is aborted settles with a value that no evaluation computes, which must never be shown; once every promise has settled, the DOM is the model's. A key is compared only when the implementation made one call with it and the model one evaluation. On svelte 5.59.2, 195 signals were compared after 175 of the 244 inputs.
+- `reject-*` (20 programs where some promises reject, every boundary with a `failed` snippet): after every input, the boundaries that show their `failed` snippet are the model's failed boundaries, up to the first failure.
+- `signal-*` (10 random `EProg` programs): the value of the expression, or the error code shown by the `failed` snippet, is the model's.
+- `eager-scenario-*` (3 programs of `async`, with forks): after every input, the paragraph is the model's and `$state.eager` of every source is `eager`.
+
+The inputs of `pending-*` and `abort-*` are cut at the first update made while content that does not show yet is evaluated only in the real world, at the first input after which such content is evaluated while a batch is open (`heldBatch`), at `depsDiffer`, and at `asyncOverlap`.
+
+Against svelte 5.59.2, the 95 tests (115 runs) pass.
+
+### Simplifications {#sec-annex-d-async-ext-simplifications}
+
+- **Abort timing per input.** Whether a run has started in the specification is decided at the end of each input, after the validation and settlement of that input.
+- **Held content.** `heldStart` uses the dependencies of the replaced held run for the new evaluation, and held content has no evaluations with the current value.
+- **Merges** treat a blocked run of the merged batch as a run that replaces the runs of the earlier batch, deferring their aborts until it starts.
+- **Hydration order.** As in the extended model, every unit waits for the root unit, and the root unit for every script step; the theorems therefore assume `RootFree`. The reference shows the content of a boundary without async work as soon as hydration starts, while a script step is still pending ([[ref:async.script.suspend]], [[ref:async.hydrate.pending]]).
+- **Rejections and signals** are parameters and programs: `isRej`, `eb`, and `EProg` with arbitrary continuations stand for JavaScript, which is not modelled.

@@ -2,7 +2,7 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ['bind.runtime.handler-order-direct'],
-	description: 'For an event that is not delegated, the listener of an event attribute runs before the listener of a binding on the same element, whatever their order in the start tag, and observes the previous bound value',
+	description: 'For an event that is not delegated, the handler of an event attribute observes the value already assigned by a binding on the same element, whatever their order in the start tag (reference defect: the handler runs first)',
 	kind: 'runtime',
 
 	test({ target, assert, logs }) {
@@ -11,6 +11,6 @@ export default defineTest({
 		a.dispatchEvent(new window.Event('toggle'));
 		b.open = true;
 		b.dispatchEvent(new window.Event('toggle'));
-		assert.deepEqual(logs, ['a false', 'b false']);
+		assert.deepEqual(logs, ['a true', 'b true']);
 	}
 });

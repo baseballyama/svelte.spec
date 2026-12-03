@@ -3,7 +3,7 @@ id: sec-state-snapshot
 title: The $state.snapshot rune
 ---
 
-`$state.snapshot(value)` returns a copy of `value` that contains no state proxies and does not change when the state changes. It may be used in any expression position of a component in runes mode or of a Svelte module, and takes exactly one argument ([[ref:sec-runes-early-errors]]).
+`$state.snapshot(value)` returns a copy of `value` in which the arrays and plain objects that Clone copies ([[ref:sec-snapshot-clone]]) are new objects with no state proxies, and which does not change when the state of those objects changes. The entries of a `Map` or `Set`, an `EventTarget` and values that cannot be cloned are kept as they are, so a snapshot can contain a state proxy, for example as the value of a `Map` entry ([[ref:state.snapshot.map-set]]). It may be used in any expression position of a component in runes mode or of a Svelte module, and takes exactly one argument ([[ref:sec-runes-early-errors]]).
 
 - [[req:state.snapshot.anywhere]] A rune call of `$state.snapshot` MUST be accepted in any expression position: a variable initializer, an argument, an expression statement, a template expression, a nested function.
 

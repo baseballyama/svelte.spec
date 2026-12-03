@@ -91,7 +91,7 @@ StateProxyGet(P, key, receiver)
 2. Let s be the source of key in P.[[Sources]], or undefined.
 3. Let exists be ! HasProperty(target, key).
 4. If s is undefined and (exists is false or IsTrackedOwnProperty(P, key) is true), then
-   a. If exists is true, let initial be CreateStateProxy(! Get(target, key)); otherwise let initial be ~missing~.
+   a. If exists is true, let initial be CreateStateProxy(! Get(target, key)), performed as if by the reaction in which P was created (as in step 1 of [[ref:sec-createpropertysource]]); otherwise let initial be ~missing~.
    b. Set s to CreatePropertySource(P, key, initial).
 5. If s is not undefined, then
    a. Let v be Get(s).
@@ -101,9 +101,12 @@ StateProxyGet(P, key, receiver)
 ```
 
 - [[req:state.proxy.get-deep]] Reading a property whose value is a plain object or array returns a state proxy for it; repeated reads of the property return the same proxy until the property is assigned.
+- [[req:state.proxy.get-deep-tracked]] The sources of the state proxy that the first read of such a property creates MUST NOT be owned by the reaction that reads it (step 4.a): a reaction that did not create the outer proxy and reads the nested one for the first time depends on what it reads of it, so that `p.a.push(4)` re-runs a reaction that read `p.a.length`.
 - [[req:state.proxy.get-tracking]] Reading an own writable data property of a state proxy in a reaction makes the reaction depend on that property only: assigning another property does not re-run it.
 - [[req:state.proxy.get-missing]] Reading a property that the proxy does not have returns `undefined` and makes the reaction depend on that property, so that adding the property later re-runs the reaction.
 - [[req:state.proxy.get-accessor]] Reading an accessor property of the target calls its getter with the proxy as `this`, so that the state read by the getter is tracked.
+
+> NOTE: Without the qualification of step 4.a, the [[Version]] and `length` sources of the nested proxy would be owned by the reaction that first reads the property (step 3 of [[ref:sec-createsource]]), Get of them would record no dependency, and that reaction would not run again when the nested proxy changes. The reference implementation creates the nested proxy as it creates the property source, with the reaction in which the outer proxy was created (`with_parent` in `proxy.js`); it does the same in step 4.a.i of [[ref:sec-stateproxyhas]] and step 7.b of [[ref:sec-stateproxyset]], but not in step 6.a.ii of [[ref:sec-stateproxyset]], which this document follows.
 
 ### StateProxySet ( P, key, value, receiver ) {#sec-stateproxyset}
 
@@ -137,7 +140,7 @@ StateProxySet(P, key, value, receiver)
       ii. Perform Set(s, CreateStateProxy(value)).
 7. Else,
    a. Set has to true if the value of s is not ~missing~, and false otherwise.
-   b. Perform Set(s, CreateStateProxy(value)).
+   b. Perform Set(s, CreateStateProxy(value)), where CreateStateProxy is performed as if by the reaction in which P was created.
 8. Let desc be ! target.[[GetOwnProperty]](key).
 9. If desc is an accessor property descriptor whose [[Set]] is not undefined, perform ? Call(desc.[[Set]], receiver, « value »).
 10. If has is false, then
@@ -162,6 +165,8 @@ In steps 5, 6, 7 and 10, `Set` on sources owned by `P` does not perform `CheckMu
 - [[req:state.proxy.set-non-writable]] Assigning a non-writable data property of the target has no effect. If that property is also non-configurable (for example a property of a frozen object) and the assigned value is not SameValue to its current value, the `true` returned by step 11 violates an invariant of the `[[Set]]` internal method of Proxy objects ([ECMA-262](https://tc39.es/ecma262/#sec-proxy-object-internal-methods-and-internal-slots-set-p-v-receiver)) and the assignment throws a `TypeError`; otherwise the assignment does not throw.
 - [[req:state.proxy.set-assignment-value]] An assignment expression whose target is a property of a state proxy evaluates to its right operand, as in ECMAScript, even though the stored value is a state proxy.
 - [[req:state.proxy.set-inherited-key]] Assigning a property whose name is the name of an inherited writable data property (for example `toString` or `constructor` on an object, `map` on an array) MUST create an own property of the proxy, as for an ordinary object, unless the target is not extensible.
+
+> NOTE: Assigning a new key on a state proxy whose target is not extensible (for example `$state(Object.freeze({ a: 1 }))`) succeeds: step 6 creates a source, and the invariants of the `[[Set]]` internal method of Proxy objects constrain only existing properties of the target. Reading the key then returns the value, but `Object.keys`, `Reflect.ownKeys`, `for`-`in` and `Object.getOwnPropertyDescriptor` of the key throw a `TypeError`, because the results of [[ref:sec-stateproxyownkeys]] and of [[ref:sec-stateproxygetownproperty]] violate the invariants of `[[OwnPropertyKeys]]` and `[[GetOwnProperty]]` for a non-extensible target. The reference implementation behaves the same.
 
 #### InheritedWriteIgnored ( P, key ) {#sec-inheritedwriteignored}
 
@@ -189,7 +194,7 @@ StateProxyHas(P, key)
 3. Let has be true if s is not undefined and the value of s is not ~missing~, or if ! HasProperty(target, key) is true; otherwise false.
 4. If s is not undefined, or a reaction is running and (has is false or IsTrackedOwnProperty(P, key) is true), then
    a. If s is undefined, then
-      i. If has is true, let initial be CreateStateProxy(! Get(target, key)); otherwise let initial be ~missing~.
+      i. If has is true, let initial be CreateStateProxy(! Get(target, key)), performed as if by the reaction in which P was created (as in step 1 of [[ref:sec-createpropertysource]]); otherwise let initial be ~missing~.
       ii. Set s to CreatePropertySource(P, key, initial).
    b. If Get(s) is ~missing~, return false.
 5. Return has.

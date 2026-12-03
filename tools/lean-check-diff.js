@@ -462,6 +462,27 @@ async function main() {
 			process.exitCode = 1;
 		}
 	} else console.log('compile codes: skipped (svelte-model check-codes is not built)');
+	// The scope analysis of JavaScript fragments from their ECMAScript syntax trees
+	// (`svelte-model check-es`, sec-annex-d-static-es), over the same rows.
+	const { esPass, hasEs } = await import('./lean-check/es.js');
+	if (fs.existsSync(a11yExe) && hasEs(a11yExe)) {
+		const ep = await esPass(rows, outputs, { exe: a11yExe, leanDir: LEAN, verbose: flag('--verbose') });
+		if (flag('--strict') && ep.disagreements.length > 0) {
+			console.error(`lean-check-diff: ${ep.disagreements.length} scope analysis disagreement(s)`);
+			process.exitCode = 1;
+		}
+	} else console.log('scope analysis of JavaScript fragments: skipped (svelte-model check-es is not built)');
+	// The codes decided over the ECMAScript syntax trees (`svelte-model check-ext`), and Svelte
+	// modules (`svelte-model check-module`), sec-annex-d-static-es.
+	if (fs.existsSync(a11yExe) && hasEs(a11yExe)) {
+		const { extPass, modulePass } = await import('./lean-check/es.js');
+		const xp = await extPass(rows, { exe: a11yExe, leanDir: LEAN, verbose: flag('--verbose') });
+		const mp = await modulePass(SUITE, { exe: a11yExe, leanDir: LEAN, verbose: flag('--verbose'), filter });
+		if (flag('--strict') && xp.disagreements.length + mp.disagreements.length > 0) {
+			console.error(`lean-check-diff: ${xp.disagreements.length + mp.disagreements.length} disagreement(s) of check-ext and check-module`);
+			process.exitCode = 1;
+		}
+	}
 }
 
 main();

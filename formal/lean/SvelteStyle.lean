@@ -32,6 +32,11 @@ import SvelteStyle.FullExamples
 import SvelteStyle.AxiomsFull
 import SvelteStyle.FullSiblings
 import SvelteStyle.FullLiterals
+import SvelteStyle.ExtSiblings
+import SvelteStyle.ExtCounter
+import SvelteStyle.ExtZeroAnalysis
+import SvelteStyle.ExtZeroSiblings
+import SvelteStyle.AxiomsExt
 
 namespace SvelteStyle
 
