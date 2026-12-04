@@ -10,7 +10,7 @@ const expected = [{"scoped":false,"props":[]},{"scoped":false,"props":[]},{"scop
 const PROPS = {"border-top-style":"dotted"};
 
 export default defineTest({
-	spec: ["css.analysis.sibling","legacy.slot.attribute","legacy.slot.named","legacy.slot.default","css.scope.mark","css.unused.warning"],
+	spec: ["css.analysis.sibling","legacy.slot.attribute","legacy.slot.named","css.scope.mark","css.unused.warning"],
 	description: "A child component that renders only its named slot; no rule applies to an element of the rendered document, so the test observes no consequence of the soundness theorems of Annex D.8: the expected scoping and warnings follow the algorithm of the specification. The test checks which elements bear the scope and which rules apply with computed styles (client and hydrate only: server rendering has no computed styles), and the css_unused_selector warnings",
 	kind: 'runtime',
 	modes: ['client', 'hydrate'],

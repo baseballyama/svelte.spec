@@ -50,6 +50,8 @@ import SvelteStdlib.R20Iter
 import SvelteStdlib.R20Readonly
 import SvelteStdlib.R20Command
 import SvelteStdlib.AxiomsR20
+import SvelteStdlib.R1920BLoop
+import SvelteStdlib.AxiomsR1920B
 
 /-!
   Annex D: the library SvelteStdlib of the Lean models of the language, for the standard library

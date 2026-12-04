@@ -755,7 +755,7 @@ export class C {
 
 #### `Object.defineProperty` does not behave like an assignment {#sec-annex-f-define-property}
 
-Violates [[ref:state.proxy.define-value]]. Defining a new property on a state proxy stores the value without a proxy and does not notify readers of the keys, unlike redefining it.
+Violates [[ref:state.proxy.define-value]]. Defining a new property on a state proxy stores the value without a proxy and does not notify readers of the keys, unlike redefining it. Defining an index beyond the length of a state array does not change its `length` either ([[ref:state.array.length]]; step 8 of [[ref:sec-stateproxydefineownproperty]] performs step 10.a of [[ref:sec-stateproxyset]]), so an effect that read the length does not run again.
 
 Minimal reproduction (test `04-state/proxy-define-property-as-set`):
 
@@ -779,7 +779,7 @@ export function run() {
 }
 ```
 
-- Expected failures: `04-state/proxy-define-property-as-set`, the generated tests `90-formal-reactivity-state-ext/define-000` to `define-005`, `frozen-001` and `frozen-002` ([[ref:sec-annex-d-lean-state-ext]]), and `90-formal-reactivity-rows-04-06/define-new-key-own-keys [client]` and `[hydrate]` (an effect that read `Reflect.ownKeys` does not run again, [[ref:sec-annex-d-lean-rows-04-06]]).
+- Expected failures: `04-state/proxy-define-property-as-set`, the generated tests `90-formal-reactivity-state-ext/define-000` to `define-005`, `frozen-001` and `frozen-002` ([[ref:sec-annex-d-lean-state-ext]]), `90-formal-reactivity-rows-04-06/define-new-key-own-keys [client]` and `[hydrate]` (an effect that read `Reflect.ownKeys` does not run again, [[ref:sec-annex-d-lean-rows-04-06]]), and `90-formal-reactivity-rows-04-06-gaps/define-index-beyond-length [client]` and `[hydrate]` (`Object.defineProperty(a, 3, { value: 9 })` on `$state([1])` does not re-run an effect that read `a.length`, [[ref:sec-annex-d-lean-rows-04-06-gaps]]).
 - Evidence: sveltejs/svelte#12916 introduced the write path for existing keys.
 - Upstream: sveltejs/svelte#19065 (open).
 
@@ -2130,7 +2130,7 @@ Minimal reproduction (test `11-bindings/select-multiple-initial-undefined`):
 <output>{JSON.stringify(selected)}</output>
 ```
 
-- Expected failures: `11-bindings/select-multiple-initial-undefined`, and the generated test `90-formal-render-bindings-events-ext/selmulti-005 [client]`, `[hydrate]`.
+- Expected failures: `11-bindings/select-multiple-initial-undefined`, the generated test `90-formal-render-bindings-events-ext/selmulti-005 [client]`, `[hydrate]`, and the generated tests `90-formal-render-rows-11-12/multi-setup-000`, `multi-setup-001` and `multi-setup-002` `[client]` (an option selected when the binding is set up; [[ref:sec-annex-d-render-rows-1112-all]]).
 - Evidence: Every other assignment of this binding is an array; the code dates from sveltejs/svelte#14289 (related: sveltejs/svelte#14816).
 - Upstream: no issue found.
 
@@ -2786,7 +2786,7 @@ Minimal reproduction (test `90-formal-style-named/after-003`, reduced; `C.svelte
 
 The rendered DOM is `<i>i</i><b slot="x">b</b>`, but `i + b` is reported as `css_unused_selector` and removed. Conversely, `<span>s</span><C><p>p</p><b slot="x">b</b></C>` with `span + b` gives no warning, although by step 2.a.i the element adjacent to `b` is `p` (tests `before-007`, `top-001`, `top-007`; with `C` being `<slot name="x" /><slot />` the selector matches at runtime, which the NOTE of [[ref:sec-css-selector-analysis]] lists among the cases where the analysis does not over-approximate).
 
-- Expected failures: the generated tests `90-formal-style-named/after-003`, `after-011`, `before-007`, `top-001` and `top-007`, each `[compile]`, `[client]` and `[hydrate]` ([[ref:sec-annex-d-style-not-proved]]).
+- Expected failures: the generated tests `90-formal-style-named/after-003`, `after-011`, `before-007`, `top-001` and `top-007`, each `[compile]`, `[client]` and `[hydrate]` ([[ref:sec-annex-d-style-not-proved]]); and the generated tests of `90-formal-style-slots`, with elements passed to named slots on either side of `+` and `~` ([[ref:sec-annex-d-style-theorems]]): `after-001`, `after-005`, `after-006`, `after-007`, `after-008` and `after-011`, each `[compile]`, `[client]` and `[hydrate]`, where a selector that matches the render is removed (in `after-007`, `.c + b` is removed although `<span class="c">` and `<b slot="x">` are adjacent in the render), and `after-002`, `before-006` and `before-009` `[client]` and `[hydrate]` and `wrap-000` and `wrap-010` `[compile]`, `[client]` and `[hydrate]`, where the reference marks or keeps less than the analysis as specified, which over-approximates there. At the reference and diagnostic levels a test whose compilation fails does not run its `[client]` and `[hydrate]` assertions; at the language level, where warnings are not compared, they run and fail.
 - Evidence: the fragment per slot name (`2-analyze/visitors/shared/component.js`, `context.visit({ ...node.fragment, nodes: nodes[slot_name] }, state)`) gives each slot its own scope for `let:` directives (sveltejs/svelte#12651); the style analysis reads that path (`get_possible_element_siblings` in `css-prune.js`) and was not changed for it. No search that ignores the markup of the component is both sound and precise here (`slotAdjacent_counter`, `slotTop_counter`, `slotAfter_renders`, [[ref:sec-annex-d-style-not-proved]]), so either choice misses some renders; this document keeps the element at its place. Leaving the case implementation-defined would also resolve it.
 - Upstream: no issue found.
 
@@ -3409,6 +3409,25 @@ Minimal reproduction (test `16-special-elements/boundary-hydrate-client-error-af
 - Evidence: sveltejs/svelte#19020, fixed by sveltejs/svelte#19021 (commit f076077c6), whose sample `hydration-mismatch-error-boundary` covers the same path. The test passes on main at commit 0dfc773fb.
 - Upstream: fixed in svelte 5.60.0, after the pinned version.
 
+### An each block with an empty else clause throws when items are added {#sec-annex-f-each-empty-else}
+
+Violates [[ref:each.fallback]]. When the list of an each block whose else clause is empty becomes non-empty, the client throws a `TypeError` (`Cannot read properties of null (reading 'start')`, in `move` of `each.js`), so the items are not shown. Custom renderers fail the same way.
+
+Minimal reproduction (test `09-control-flow/each-fallback-empty-grow`):
+
+```svelte
+<script>
+	let items = $state([]);
+</script>
+
+<button onclick={() => (items = ['a'])}>add</button>
+<output>{#each items as item}<p>{item}</p>{:else}{/each}</output>
+```
+
+- Expected failures: `09-control-flow/each-fallback-empty-grow [client]`, `[hydrate]`. The generated tests of [[ref:sec-annex-d-elements-rblocks]] meet it with seeds that are not in the suite.
+- Evidence: sveltejs/svelte#19307, fixed by sveltejs/svelte#19321 ("fix: omit empty each fallback callbacks", merge commit 74a4958ce).
+- Upstream: fixed on main, not released with the pinned version.
+
 ## Unclear items {#sec-annex-f-unclear}
 
 The following behavior is unclear. This document leaves it implementation-defined, and no test asserts it:
@@ -3420,6 +3439,7 @@ The following behavior is unclear. This document leaves it implementation-define
 - **Boolean attribute names on elements whose property does not reflect them** ([[ref:attr.runtime.boolean]]): for `<div disabled={v}>`, the reference client sets the property `disabled`, which creates no attribute on a `div`, while server rendering outputs `disabled=""` for a truthy value and hydration keeps it, so the DOM after hydration differs from the DOM after `mount`. For a defect: Svelte 4 used the property only for the elements to which the attribute applies (`applies_to` in its `attribute_lookup`) and set the attribute otherwise. For intent: Svelte 5 dropped that table from the start (commit fe8a9ce31), and the reference's own tests do not use such attributes. Is the client to set the attribute, or the server to omit it?
 - **A value of `transformError` that `JSON.stringify` does not serialize** ([[ref:svelte-boundary.server.failed]], [[ref:sec-svelte-boundary-hydration]]): `render(C, { transformError: () => undefined })` (or a function as the value), where C has a boundary with a `failed` snippet whose content throws, throws `TypeError: Cannot read properties of undefined (reading 'replace')` instead of rendering the `failed` snippet (`#serialize_failed_boundary` in `internal/server/renderer.js` calls `replace` on the result of `JSON.stringify`). For a defect: the crash was introduced by the escaping of the serialization in commit 0298e9793 (a security fix); before it, the comment contained the text `undefined`. For intent: the documentation says that `transformError` "must return a JSON-stringifiable object" (sveltejs/svelte#17672 introduced it with that condition).
 - **A const tag referenced from a component nested inside a snippet prop, with `experimental.async`** ([[ref:snippet.props.const-reference-async]]): `<Child>{@const x = f()}{#snippet prop()}<Child>{#snippet t()}{x}{/snippet}</Child>{/snippet}</Child>` is accepted, and server rendering throws a `ReferenceError` (`x is not defined`), as without the option; the reference to the same binding directly in `prop` is rejected. The check in `2-analyze/visitors/Identifier.js` stops at the first component on the path. Its comment limits it to a snippet block "at the same level", but the binding is as unavailable in the nested snippet as in `prop`. Reproduced with 5.59.2.
+- **`non_reactive_update` for a reassigned snippet** ([[ref:state.warn.non-reactive-update]]): `{#snippet s()}x{/snippet}<button onclick={() => (s = null)}>b</button>` in runes mode gets `non_reactive_update` at the name of the snippet, whose only mention in the template is its own declaration (the loop over the bindings of the instance scope in `2-analyze/index.js` counts the snippet block as a reference; reproduced on 5.59.2). For a defect: the requirement names plain variables of the scripts, and the snippet is not rendered, so no update is lost. For intent: a reassigned snippet that is rendered does not update the template, which is what the warning reports. Found by the unified check of [[ref:sec-annex-d-static-unified]]; `03-scoping/assign-allowed-global-and-snippet` lists no warnings.
 
 The six items that were listed here earlier were decided by a Svelte maintainer, and this document was updated accordingly:
 

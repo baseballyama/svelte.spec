@@ -10,7 +10,7 @@ const expected = [{"scoped":false,"props":[]},{"scoped":false,"props":[]},{"scop
 const PROPS = {"border-top-style":"dotted"};
 
 export default defineTest({
-	spec: ["css.analysis.sibling","legacy.slot.attribute","legacy.slot.named","legacy.slot.default","css.scope.mark"],
+	spec: ["css.analysis.sibling","legacy.slot.attribute","legacy.slot.named","css.scope.mark"],
 	description: "A child component that renders only its named slot; no selector names the element with the slot attribute, so cssNamed_sound (Annex D.8) proves that every selector that matches an element instance of the rendered document is kept. The test checks which elements bear the scope and which rules apply with computed styles (client and hydrate only: server rendering has no computed styles), and the css_unused_selector warnings",
 	kind: 'runtime',
 	modes: ['client', 'hydrate'],

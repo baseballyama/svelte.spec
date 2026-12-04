@@ -311,7 +311,7 @@ function namesPassed(rules) {
 function chooseReqs(fam, rules, out, nested, ruleProps) {
 	const reqs = fam === 'lead'
 		? ['css.analysis.sibling', 'css.analysis.descendant', 'legacy.slot.default', 'css.scope.mark']
-		: ['css.analysis.sibling', 'legacy.slot.attribute', 'legacy.slot.named', 'legacy.slot.default', 'css.scope.mark'];
+		: ['css.analysis.sibling', 'legacy.slot.attribute', 'legacy.slot.named', ...(fam === 'top' ? [] : ['legacy.slot.default']), 'css.scope.mark']; // the child of `top` has no default slot
 	if (rules.some((r) => r.lead && r.lead.text.includes(':root'))) reqs.push('css.global.root');
 	if (rules.some((r) => r.lead && r.lead.text.includes(':global('))) reqs.push('css.global.fn');
 	const applies = out.applied.some((a) => a.props.some((q) => ruleProps.includes(q)));

@@ -37,12 +37,15 @@ import SvelteStatic.ModRunesWalk
 import SvelteStatic.ModRunesParent
 import SvelteStatic.RowsCommand
 import SvelteStatic.AxiomsRows
+import SvelteStatic.UnifiedCommand
+import SvelteStatic.AxiomsUnified
 
 namespace SvelteStatic
 
 /-- The subcommands of `svelte-model` that this library provides (sec-annex-d-core-executable). -/
 def commands : List SvelteCore.Command := [checkCommand, A11y.a11yCommand, checkCodesCommand,
   Es.checkEsCommand, Es.checkExtCommand, Es.checkModuleCommand,
-  Es.checkModuleRunesCommand] ++ [Rows.checkRowsCommand]
+  Es.checkModuleRunesCommand] ++ [Rows.checkRowsCommand] ++
+  [Unified.checkUnifiedCommand, Unified.checkModuleUnifiedCommand]
 
 end SvelteStatic

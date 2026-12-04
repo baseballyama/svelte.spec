@@ -48,9 +48,11 @@ RunTransition(element, config, counterpart, target, onBegin, onFinish)
       ii. If target is 1 and counterpart is empty, then
          1. If r.[[Tick]] is not empty, call r.[[Tick]](0, 1).
          2. If r.[[Css]] is not empty, apply the styles of ParseTransitionCss(r.[[Css]](0, 1)) to element until the run starts.
-      iii. After r.[[Delay]] milliseconds have elapsed on the animation clock, perform StartRun(r).
+      iii. When r.[[Delay]] milliseconds have elapsed on the animation clock since the task ran, perform StartRun(r), at the time given below.
 7. Return r.
 ```
+
+The end of a delay (step 6.a.iii) and the end of the animation of a run (step 10 of StartRun) are observed as Web Animations observes the end of an animation: at the first animation frame whose time is at or after the time at which they are due, when the frame updates the animations and dispatches their finish events ([Web Animations, update animations and send events](https://drafts.csswg.org/web-animations-1/#update-animations-and-send-events)). StartRun and FinishRun are performed then, and the clock reads the time of that frame, not the due time: a run whose delay ends between two frames starts at the later frame, its counterpart's progress (step 3 of StartRun) is read at the time of that frame, and its animation (step 7) and the progress of step 8 are measured from that time. When the delays or animations of several runs end in the same frame, their StartRun and FinishRun are performed in the order of the times at which they were due, as Web Animations orders finish events by their scheduled event time.
 
 A run whose delay is 0 starts at the clock time of the flush that requested it. The point within the animation frame or task at which the implementation performs StartRun for it is implementation-defined (Annex E), but the clock does not advance before that point, and the elapsed time of the run's animation (step 8 of StartRun) is measured from that clock time.
 

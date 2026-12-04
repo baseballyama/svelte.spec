@@ -75,6 +75,8 @@ MergeBatch(later, earlier)
 5. Return unused.
 ```
 
+Step 1 can change the view of other open batches whose view includes the writes of earlier ([[ref:sec-async-batch-view]]). When such a batch evaluates again, in its new view, the deriveds and async expressions that read a source whose value the merge changed is implementation-defined (Annex E).
+
 - [[req:async.batch.wait]] While a batch has blocking pending work, none of its changes MUST be visible in the DOM: content that depends on the changed state, including synchronous expressions such as `{a}` next to `{await add(a, b)}`, MUST keep showing the values from before the batch.
 - [[req:async.batch.commit]] When the last pending run of a batch settles, the batch MUST be committed, unless it is merged into an earlier batch ([[ref:async.batch.merge]]), and the DOM MUST then show the changed state and the values of the runs.
 - [[req:async.batch.atomic]] All DOM changes of a batch MUST be applied together: if one change affects several async expressions, none of the affected content is updated until all of them have settled.

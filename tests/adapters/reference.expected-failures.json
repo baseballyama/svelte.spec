@@ -596,6 +596,14 @@
 		"reason": "scope.assign.each-item, scope.assign.props-id, scope.assign.snippet-param, scope.assign.patterns: Assigning to an each item (runes mode), a snippet parameter or the result of $props.id() through a destructuring pattern or the head of a for-in or for-of statement is accepted; the generated code either has no effect or fails to load. BUG: The checks (sveltejs/svelte#10428 and sveltejs/svelte#13592 for each items, sveltejs/svelte#11168 for snippet parameters, sveltejs/svelte#15185 for $props.id()) are documented for assignments without restriction to one form, and constants are checked in patterns. Upstream: no issue found. See sec-annex-f-assign-patterns."
 	},
 	{
+		"test": "09-control-flow/each-fallback-empty-grow [client]",
+		"reason": "each.fallback: An each block whose else clause is empty throws a TypeError (Cannot read properties of null (reading 'start'), in move of each.js) when the list becomes non-empty. BUG: sveltejs/svelte#19307, fixed by sveltejs/svelte#19321 (merge commit 74a4958ce) after 5.59.2. Upstream: fixed on main. See sec-annex-f-each-empty-else."
+	},
+	{
+		"test": "09-control-flow/each-fallback-empty-grow [hydrate]",
+		"reason": "each.fallback: An each block whose else clause is empty throws a TypeError (Cannot read properties of null (reading 'start'), in move of each.js) when the list becomes non-empty. BUG: sveltejs/svelte#19307, fixed by sveltejs/svelte#19321 (merge commit 74a4958ce) after 5.59.2. Upstream: fixed on main. See sec-annex-f-each-empty-else."
+	},
+	{
 		"test": "10-template-tags/const-cycle-legacy-boundary",
 		"reason": "const.cycle, const.legacy-order: In legacy mode, const tags that are direct children of svelte:boundary are neither reordered nor checked for cycles when compiling for the client; the server does both. BUG: Ordering applies to every fragment (sveltejs/svelte#11908, sveltejs/svelte#11450); boundary const tags were added by sveltejs/svelte#14993. Upstream: no issue found. See sec-annex-f-const-boundary."
 	},
@@ -1456,6 +1464,18 @@
 		"reason": "bind.select.multiple-initial-undefined: a multiple select with an undefined bound value and a selected option assigns the value of that option instead of an array (generated from the Lean model of Annex D.6, render-bindings-events-ext). BUG: Every other assignment of this binding is an array; the code dates from sveltejs/svelte#14289 (related: sveltejs/svelte#14816). Upstream: no issue found. See sec-annex-f-select-initial."
 	},
 	{
+		"test": "90-formal-render-rows-11-12/multi-setup-000 [client]",
+		"reason": "bind.select.multiple-initial-undefined: a multiple select with an undefined bound value and a selected option assigns the value of that option instead of an array (generated from the Lean model of Annex D.6, Rows1112AllBind.lean, multi_setup_keeps). BUG: Every other assignment of this binding is an array; the code dates from sveltejs/svelte#14289 (related: sveltejs/svelte#14816). Upstream: no issue found. See sec-annex-f-select-initial."
+	},
+	{
+		"test": "90-formal-render-rows-11-12/multi-setup-001 [client]",
+		"reason": "bind.select.multiple-initial-undefined: a multiple select with an undefined bound value and a selected option assigns the value of that option instead of an array (generated from the Lean model of Annex D.6, Rows1112AllBind.lean, multi_setup_keeps). BUG: Every other assignment of this binding is an array; the code dates from sveltejs/svelte#14289 (related: sveltejs/svelte#14816). Upstream: no issue found. See sec-annex-f-select-initial."
+	},
+	{
+		"test": "90-formal-render-rows-11-12/multi-setup-002 [client]",
+		"reason": "bind.select.multiple-initial-undefined: a multiple select with an undefined bound value and a selected option assigns the value of that option instead of an array (generated from the Lean model of Annex D.6, Rows1112AllBind.lean, multi_setup_keeps). BUG: Every other assignment of this binding is an array; the code dates from sveltejs/svelte#14289 (related: sveltejs/svelte#14816). Upstream: no issue found. See sec-annex-f-select-initial."
+	},
+	{
 		"test": "90-formal-render-bindings-events-ext/server-001 [server]",
 		"reason": "bind.server.default-value, bind.server.default-checked: with a nullish bound value the server does not render the default (generated from the Lean model of Annex D.6, render-bindings-events-ext). BUG: sveltejs/svelte#14289 introduced the defaults and left the server for later; sveltejs/svelte#16481 (issue sveltejs/svelte#16479), sveltejs/svelte#18733 and sveltejs/svelte#18591 corrected neighbouring cases. The documentation states for both that the binding takes precedence for the initial render \"unless it is null or undefined\". The checklist of sveltejs/svelte#14289 says of the server \"not for now\", which is a deferral, and an early comment on sveltejs/svelte#16481 calls the missing server part a conscious decision; that pull request and sveltejs/svelte#18733 then implemented it, without a case for a nullish binding. The two tests share their cause: in an experiment, one change of the precedence check in attributes() fixed both. Not a regression (5.36.0 and 5.51.5 omit checked too). Upstream: sveltejs/svelte#18446 (open). See sec-annex-f-default-value-server."
 	},
@@ -1664,6 +1684,14 @@
 		"reason": "state.proxy.define-value, state.proxy.ownkeys: Object.defineProperty of a new key on a state proxy does not notify readers of the keys, so an effect that read Reflect.ownKeys does not run again. BUG: Generated from the Lean model (treach_define_new_reruns, sec-annex-d-lean-rows-04-06); same cause as 04-state/proxy-define-property-as-set: the defineProperty trap creates the source of a new key without incrementing the version. Upstream: sveltejs/svelte#19065 (open). See sec-annex-f-define-property."
 	},
 	{
+		"test": "90-formal-reactivity-rows-04-06-gaps/define-index-beyond-length [client]",
+		"reason": "state.proxy.define-value, state.array.length: Object.defineProperty of an index beyond the length of a state array with a value does not update its length, so an effect that read the length does not run again (generated from the Lean model of Annex D.1, Rows46GapDefine.lean, treach_define_index_reruns). BUG: step 8 of StateProxyDefineOwnProperty performs step 10.a of StateProxySet, as an assignment of the index does; the defineProperty trap of proxy.js creates a source for a new key and never updates length or the version. sveltejs/svelte#12916 introduced the write path for existing keys. Upstream: sveltejs/svelte#19065 (open). See sec-annex-f-define-property."
+	},
+	{
+		"test": "90-formal-reactivity-rows-04-06-gaps/define-index-beyond-length [hydrate]",
+		"reason": "state.proxy.define-value, state.array.length: Object.defineProperty of an index beyond the length of a state array with a value does not update its length, so an effect that read the length does not run again (generated from the Lean model of Annex D.1, Rows46GapDefine.lean, treach_define_index_reruns). BUG: step 8 of StateProxyDefineOwnProperty performs step 10.a of StateProxySet, as an assignment of the index does; the defineProperty trap of proxy.js creates a source for a new key and never updates length or the version. sveltejs/svelte#12916 introduced the write path for existing keys. Upstream: sveltejs/svelte#19065 (open). See sec-annex-f-define-property."
+	},
+	{
 		"test": "90-formal-reactivity-rows-04-06/ownership-renamed-unbound [client]",
 		"reason": "state.dev.ownership-mutation: A mutation of a renamed prop (let { object: renamed } = $props()) that the parent passes without bind: emits no ownership_invalid_mutation. BUG: Generated from the Lean model (child_mutation_warns, sec-annex-d-lean-rows-04-06); same cause as 04-state/dev-ownership-mutation-renamed: the validator looks up the local name. Upstream: no issue found. See sec-annex-f-ownership-renamed."
 	},
@@ -1746,5 +1774,125 @@
 	{
 		"test": "90-formal-style-named/top-007 [hydrate]",
 		"reason": "css.analysis.sibling, css.unused.warning: The sibling search from an element passed to a named slot sees only the children passed to the same slot and continues at the siblings of the component element, so a selector that the analysis as specified reports unused is kept. BUG: Generated from the Lean model (cssNamed, sec-annex-d-style-not-proved); the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/after-001 [compile]",
+		"reason": "css.analysis.sibling: The sibling search from an element passed to a named slot sees only the children passed to the same slot, so a selector that matches the render (elements passed to named slots on either side of + or ~) is reported unused and removed. BUG: Generated from the Lean model (cssSlots, R17Slots.lean, sec-annex-d-style-theorems); the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/after-001 [client]",
+		"reason": "css.analysis.sibling: The sibling search from an element passed to a named slot sees only the children passed to the same slot, so a selector that matches the render (elements passed to named slots on either side of + or ~) is reported unused and removed. BUG: Generated from the Lean model (cssSlots, R17Slots.lean, sec-annex-d-style-theorems); the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/after-001 [hydrate]",
+		"reason": "css.analysis.sibling: The sibling search from an element passed to a named slot sees only the children passed to the same slot, so a selector that matches the render (elements passed to named slots on either side of + or ~) is reported unused and removed. BUG: Generated from the Lean model (cssSlots, R17Slots.lean, sec-annex-d-style-theorems); the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/after-005 [compile]",
+		"reason": "css.analysis.sibling: The sibling search from an element passed to a named slot sees only the children passed to the same slot, so a selector that matches the render (elements passed to named slots on either side of + or ~) is reported unused and removed. BUG: Generated from the Lean model (cssSlots, R17Slots.lean, sec-annex-d-style-theorems); the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/after-005 [client]",
+		"reason": "css.analysis.sibling: The sibling search from an element passed to a named slot sees only the children passed to the same slot, so a selector that matches the render (elements passed to named slots on either side of + or ~) is reported unused and removed. BUG: Generated from the Lean model (cssSlots, R17Slots.lean, sec-annex-d-style-theorems); the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/after-005 [hydrate]",
+		"reason": "css.analysis.sibling: The sibling search from an element passed to a named slot sees only the children passed to the same slot, so a selector that matches the render (elements passed to named slots on either side of + or ~) is reported unused and removed. BUG: Generated from the Lean model (cssSlots, R17Slots.lean, sec-annex-d-style-theorems); the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/after-006 [compile]",
+		"reason": "css.analysis.sibling: The sibling search from an element passed to a named slot sees only the children passed to the same slot, so a selector that matches the render (elements passed to named slots on either side of + or ~) is reported unused and removed. BUG: Generated from the Lean model (cssSlots, R17Slots.lean, sec-annex-d-style-theorems); the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/after-006 [client]",
+		"reason": "css.analysis.sibling: The sibling search from an element passed to a named slot sees only the children passed to the same slot, so a selector that matches the render (elements passed to named slots on either side of + or ~) is reported unused and removed. BUG: Generated from the Lean model (cssSlots, R17Slots.lean, sec-annex-d-style-theorems); the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/after-006 [hydrate]",
+		"reason": "css.analysis.sibling: The sibling search from an element passed to a named slot sees only the children passed to the same slot, so a selector that matches the render (elements passed to named slots on either side of + or ~) is reported unused and removed. BUG: Generated from the Lean model (cssSlots, R17Slots.lean, sec-annex-d-style-theorems); the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/after-007 [compile]",
+		"reason": "css.analysis.sibling: The sibling search from an element passed to a named slot sees only the children passed to the same slot, so a selector that matches the render (elements passed to named slots on either side of + or ~) is reported unused and removed. BUG: Generated from the Lean model (cssSlots, R17Slots.lean, sec-annex-d-style-theorems); the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/after-007 [client]",
+		"reason": "css.analysis.sibling: The sibling search from an element passed to a named slot sees only the children passed to the same slot, so a selector that matches the render (elements passed to named slots on either side of + or ~) is reported unused and removed. BUG: Generated from the Lean model (cssSlots, R17Slots.lean, sec-annex-d-style-theorems); the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/after-007 [hydrate]",
+		"reason": "css.analysis.sibling: The sibling search from an element passed to a named slot sees only the children passed to the same slot, so a selector that matches the render (elements passed to named slots on either side of + or ~) is reported unused and removed. BUG: Generated from the Lean model (cssSlots, R17Slots.lean, sec-annex-d-style-theorems); the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/after-008 [compile]",
+		"reason": "css.analysis.sibling: The sibling search from an element passed to a named slot sees only the children passed to the same slot, so a selector that matches the render (elements passed to named slots on either side of + or ~) is reported unused and removed. BUG: Generated from the Lean model (cssSlots, R17Slots.lean, sec-annex-d-style-theorems); the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/after-008 [client]",
+		"reason": "css.analysis.sibling: The sibling search from an element passed to a named slot sees only the children passed to the same slot, so a selector that matches the render (elements passed to named slots on either side of + or ~) is reported unused and removed. BUG: Generated from the Lean model (cssSlots, R17Slots.lean, sec-annex-d-style-theorems); the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/after-008 [hydrate]",
+		"reason": "css.analysis.sibling: The sibling search from an element passed to a named slot sees only the children passed to the same slot, so a selector that matches the render (elements passed to named slots on either side of + or ~) is reported unused and removed. BUG: Generated from the Lean model (cssSlots, R17Slots.lean, sec-annex-d-style-theorems); the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/after-011 [compile]",
+		"reason": "css.analysis.sibling: The sibling search from an element passed to a named slot sees only the children passed to the same slot, so a selector that matches the render (elements passed to named slots on either side of + or ~) is reported unused and removed. BUG: Generated from the Lean model (cssSlots, R17Slots.lean, sec-annex-d-style-theorems); the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/after-011 [client]",
+		"reason": "css.analysis.sibling: The sibling search from an element passed to a named slot sees only the children passed to the same slot, so a selector that matches the render (elements passed to named slots on either side of + or ~) is reported unused and removed. BUG: Generated from the Lean model (cssSlots, R17Slots.lean, sec-annex-d-style-theorems); the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/after-011 [hydrate]",
+		"reason": "css.analysis.sibling: The sibling search from an element passed to a named slot sees only the children passed to the same slot, so a selector that matches the render (elements passed to named slots on either side of + or ~) is reported unused and removed. BUG: Generated from the Lean model (cssSlots, R17Slots.lean, sec-annex-d-style-theorems); the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/after-002 [client]",
+		"reason": "css.analysis.sibling, css.scope.mark: The sibling search from an element passed to a named slot sees only the children passed to the same slot and continues at the siblings of the component element, so the reference marks or keeps fewer elements and selectors than the analysis as specified, which over-approximates here (generated from the Lean model, cssSlots, R17Slots.lean, sec-annex-d-style-theorems). BUG: the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/after-002 [hydrate]",
+		"reason": "css.analysis.sibling, css.scope.mark: The sibling search from an element passed to a named slot sees only the children passed to the same slot and continues at the siblings of the component element, so the reference marks or keeps fewer elements and selectors than the analysis as specified, which over-approximates here (generated from the Lean model, cssSlots, R17Slots.lean, sec-annex-d-style-theorems). BUG: the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/before-006 [client]",
+		"reason": "css.analysis.sibling, css.scope.mark: The sibling search from an element passed to a named slot sees only the children passed to the same slot and continues at the siblings of the component element, so the reference marks or keeps fewer elements and selectors than the analysis as specified, which over-approximates here (generated from the Lean model, cssSlots, R17Slots.lean, sec-annex-d-style-theorems). BUG: the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/before-006 [hydrate]",
+		"reason": "css.analysis.sibling, css.scope.mark: The sibling search from an element passed to a named slot sees only the children passed to the same slot and continues at the siblings of the component element, so the reference marks or keeps fewer elements and selectors than the analysis as specified, which over-approximates here (generated from the Lean model, cssSlots, R17Slots.lean, sec-annex-d-style-theorems). BUG: the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/before-009 [client]",
+		"reason": "css.analysis.sibling, css.scope.mark: The sibling search from an element passed to a named slot sees only the children passed to the same slot and continues at the siblings of the component element, so the reference marks or keeps fewer elements and selectors than the analysis as specified, which over-approximates here (generated from the Lean model, cssSlots, R17Slots.lean, sec-annex-d-style-theorems). BUG: the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/before-009 [hydrate]",
+		"reason": "css.analysis.sibling, css.scope.mark: The sibling search from an element passed to a named slot sees only the children passed to the same slot and continues at the siblings of the component element, so the reference marks or keeps fewer elements and selectors than the analysis as specified, which over-approximates here (generated from the Lean model, cssSlots, R17Slots.lean, sec-annex-d-style-theorems). BUG: the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/wrap-000 [compile]",
+		"reason": "css.analysis.sibling, css.scope.mark: The sibling search from an element passed to a named slot sees only the children passed to the same slot and continues at the siblings of the component element, so the reference marks or keeps fewer elements and selectors than the analysis as specified, which over-approximates here (generated from the Lean model, cssSlots, R17Slots.lean, sec-annex-d-style-theorems). BUG: the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/wrap-000 [client]",
+		"reason": "css.analysis.sibling, css.scope.mark: The sibling search from an element passed to a named slot sees only the children passed to the same slot and continues at the siblings of the component element, so the reference marks or keeps fewer elements and selectors than the analysis as specified, which over-approximates here (generated from the Lean model, cssSlots, R17Slots.lean, sec-annex-d-style-theorems). BUG: the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/wrap-000 [hydrate]",
+		"reason": "css.analysis.sibling, css.scope.mark: The sibling search from an element passed to a named slot sees only the children passed to the same slot and continues at the siblings of the component element, so the reference marks or keeps fewer elements and selectors than the analysis as specified, which over-approximates here (generated from the Lean model, cssSlots, R17Slots.lean, sec-annex-d-style-theorems). BUG: the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/wrap-010 [compile]",
+		"reason": "css.analysis.sibling, css.scope.mark: The sibling search from an element passed to a named slot sees only the children passed to the same slot and continues at the siblings of the component element, so the reference marks or keeps fewer elements and selectors than the analysis as specified, which over-approximates here (generated from the Lean model, cssSlots, R17Slots.lean, sec-annex-d-style-theorems). BUG: the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/wrap-010 [client]",
+		"reason": "css.analysis.sibling, css.scope.mark: The sibling search from an element passed to a named slot sees only the children passed to the same slot and continues at the siblings of the component element, so the reference marks or keeps fewer elements and selectors than the analysis as specified, which over-approximates here (generated from the Lean model, cssSlots, R17Slots.lean, sec-annex-d-style-theorems). BUG: the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
+	},
+	{
+		"test": "90-formal-style-slots/wrap-010 [hydrate]",
+		"reason": "css.analysis.sibling, css.scope.mark: The sibling search from an element passed to a named slot sees only the children passed to the same slot and continues at the siblings of the component element, so the reference marks or keeps fewer elements and selectors than the analysis as specified, which over-approximates here (generated from the Lean model, cssSlots, R17Slots.lean, sec-annex-d-style-theorems). BUG: the analysis visits one fragment per slot name, made for the scopes of let: directives. Upstream: no issue found. See sec-annex-f-css-slot-group."
 	}
 ]

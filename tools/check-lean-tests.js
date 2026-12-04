@@ -80,7 +80,20 @@ const GENERATORS = {
 	'elements-rmount': [['tools/gen-lean-elements-rmount-tests.js'], '90-formal-elements-rmount'],
 	'render-link': [['tools/gen-lean-render-link-tests.js'], '90-formal-render-link'],
 	'render-rows-1112': [['tools/gen-lean-render-rows-1112-tests.js'], '90-formal-render-rows-1112'],
-	'async-row08': [['tools/gen-lean-async-row08-tests.js'], '90-formal-async-row08']
+	'async-row08': [['tools/gen-lean-async-row08-tests.js'], '90-formal-async-row08'],
+	'legacy-r1920b': [['tools/gen-lean-legacy-r1920b-tests.js', '--check'], null],
+	'reactivity-rows-04-06-gaps': [['tools/gen-lean-rows46-gap-tests.js'], '90-formal-reactivity-rows-04-06-gaps'],
+	'elements-r1920b': [['tools/gen-lean-elements-r1920b-tests.js', '--check'], null],
+	'render-rows-11-12': [['tools/gen-lean-render-rows-11-12-tests.js'], '90-formal-render-rows-11-12'],
+	'async-row08b': [['tools/gen-lean-async-row08b-tests.js'], '90-formal-async-row08b'],
+	'style-slots': [['tools/gen-lean-style-slots-tests.js', '--check'], null],
+	'render-rows-10-14-15-16': [['tools/gen-lean-render-rows-1016-tests.js'], '90-formal-render-rows-10-14-15-16'],
+	'static-unified': [['tools/gen-lean-static-unified-tests.js'], '90-formal-static-unified'],
+	'render-rows-09-13-21': [['tools/gen-lean-render-rows-091321-tests.js', '--check'], null],
+	'reactivity-rows-05-07': [['tools/gen-lean-rows0507-tests.js'], '90-formal-reactivity-rows-05-07'],
+	'style-root': [['tools/gen-lean-style-root-tests.js', '--check'], null],
+	'elements-blocks': [['tools/gen-lean-elements-blocks-tests.js'], '90-formal-elements-blocks'],
+	'stdlib-r1920b': [['tools/gen-lean-stdlib-r1920b-tests.js', '--check'], null]
 };
 
 /** @param {string} dir @returns {string[]} */

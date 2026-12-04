@@ -90,6 +90,23 @@ import SvelteRender.Rows1112Comp
 import SvelteRender.Rows1112CompScope
 import SvelteRender.AxiomsRows1112
 import SvelteRender.LinkDestroy
+import SvelteRender.Rows1016Machine
+import SvelteRender.Rows1016Store
+import SvelteRender.Rows1016Sim
+import SvelteRender.Rows1016Main
+import SvelteRender.Rows1016Context
+import SvelteRender.Rows1016Command
+import SvelteRender.AxiomsRows1016
+import SvelteRender.Rows1112AllBind
+import SvelteRender.Rows1112AllLog
+import SvelteRender.Rows1112AllForward
+import SvelteRender.AxiomsRows1112All
+import SvelteRender.Rows091321Live
+import SvelteRender.Rows091321Timing
+import SvelteRender.Rows091321TimingReach
+import SvelteRender.AxiomsRows091321
+import SvelteRender.Rows091321Frame
+import SvelteRender.Rows091321Command
 
 namespace SvelteRender
 
@@ -103,6 +120,8 @@ def commands : List SvelteCore.Command := [Cmd.renderCommand] ++ [Motion.Cmd.mot
   [Integ.Cmd.integrationCommand] ++
   [Unify.Cmd.unifyCommand] ++
   [BindEventsInt.Cmd.bindEventsIntCommand] ++
-  [Link.Cmd.linkCommand]
+  [Link.Cmd.linkCommand] ++
+  [Upd.Cmd.updateCommand] ++
+  [MotionU.Rows091321.Cmd.framesCommand]
 
 end SvelteRender

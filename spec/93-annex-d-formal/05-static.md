@@ -631,3 +631,94 @@ With the abstract syntax of `check-rows` on the 4,183 `compile` and `compile-err
 - The model rejects a reference from a snippet prop of a component nested inside a constrained snippet, one of the two behaviors that [[ref:snippet.props.const-reference-async]] allows (implementation-defined); no generated test asserts it ([[ref:sec-annex-d-static-rows-tests]]).
 - The theorems of the scope analysis are about the analysis `A` of a group (its items), not directly about the syntax trees; the structural theorems of [[ref:sec-annex-d-static-es-theorems]] link the items to the trees. In `checkEs_assign_constant`, `checkEs_assign_eachItem` and `checkEs_forAwait`, the fragment occurrence and the binding come from the walk and the scope chains of `check` over the oracle table `bound`; only `checkEs_assign_script_constant` resolves the binding from the component structure. `scopeNumber_inj` is about the numbering of one group, not about `JsStatic.declScope`. Not proved: that each answer of the analysis equals the answer of `convert.js` (the agreement of the two implementations is tested), the theorems of `check` other than these for `check-es`, the case of imports and of template bindings without the table `bound`, and the case of fragments of the module script (whose scope chain `refOccs` extends with the module-visible snippets).
 - Still not decided by the model: `legacy_component_creation` (the syntax trees `Es` record neither the keys of object literals nor which import is a default import), and the runtime errors and warnings of Annex C, which are not catalogued against the models that raise them. `unterminated_string_constant` and `element_invalid_closing_tag_autoclosed` are decided by `syntaxErrorFull` and `syntaxErrorInt` of `SvelteSyntax` (bracket matching and `refineAuto`, [[ref:sec-annex-d-syntax-errors-full]]), which `ast-full` and `ast-int` use, but not by `syntaxError`, which `ast` and so the front end of the differential test use.
+
+## The unified check {#sec-annex-d-static-unified}
+
+The unified check decides every compile code of Annex C that `SvelteStatic` decides, for a component and for a Svelte module: the codes of `check`, `checkAll`, the rules over ECMAScript syntax trees, `const_tag_invalid_reference`, the accessibility warnings, and the codes that no earlier part decided (`legacy_component_creation`, `inspect_trace_generator`, `experimental_async` for `$derived(await ...)` in a module, `constant_assignment` in a module, the compile options of a module compilation, and `tag_invalid_name` for names that the grammar accepts). The static oracle is the one derived from the scope analysis of the syntax trees ([[ref:sec-annex-d-static-rows-es]]). For a component, `earlyUnified` composes it with the grammar: the source text, `constructFull`, then `checkUnifiedFull`, or the code of `syntaxErrorInt` ([[ref:sec-annex-d-syntax-errors-int]]).
+
+### Files {#sec-annex-d-static-unified-files}
+
+- `SvelteStatic/UnifiedTree.lean`: the children of a node of `Es`, the subterm relation `Sub` and the preorder list `nodes`.
+- `SvelteStatic/UnifiedCodes.lean`: the codes of the unified check (`UCode`, with the new codes `NCode`) and their severities.
+- `SvelteStatic/UnifiedModule.lean`: the side table (generator functions, keys of object literals, default import specifiers, Unicode properties of the code points of tag names), [[ref:inspect.trace.early.generator]], [[ref:async.enable.required-derived]] and [[ref:legacy.api.creation-warning]] in a module, and `checkModuleU`.
+- `SvelteStatic/Unified.lean`: [[ref:legacy.api.creation-warning]] in a component and `checkUnified`.
+- `SvelteStatic/UnifiedNames.lean`: IsValidElementName and IsComponentName, each as an executable reading and as an independent proposition ([[ref:markup.name.invalid]]).
+- `SvelteStatic/UnifiedFull.lean`: ValidateCompileOptions with the module schema, `constant_assignment` in a module, `checkModuleFull` and `checkUnifiedFull`.
+- `SvelteStatic/UnifiedScopes.lean`: the scope numbers of the derived oracle across groups.
+- `SvelteStatic/UnifiedWF.lean`: the well-formedness of the syntax trees (`TreesWF`), the declarations of the analysis as name occurrences of the trees, and `declaration_duplicate` from facts of the analysis.
+- `SvelteStatic/UnifiedEarly.lean`: `earlyUnified`, the early phase of a source text with `checkUnifiedFull`.
+- `SvelteStatic/UnifiedCommand.lean`: `svelte-model check-unified` (`checkUnifiedFull`, and `treesWF` of its input) and `check-module-unified` (`checkModuleFull`). `SvelteStatic/AxiomsUnified.lean` audits the axioms of every theorem of these files.
+- `tools/lean-check/unified.js` (side table, declaration oracle, comments before a parenthesized expression), `tools/lean-check/unified-run.js` (the pipeline), `tools/lean-check-unified.js` (differential test), `tools/gen-lean-static-unified-tests.js` (generated tests).
+
+### Theorems {#sec-annex-d-static-unified-theorems}
+
+The theorems that state properties of the model beyond its definition:
+
+- Tag names ([[ref:markup.name.invalid]], [[ref:sec-isvalidelementname]], [[ref:sec-iscomponentname]]). `ValidName` and `ComponentName` state the regular expressions of the two clauses with explicit decompositions of the name (`l = p ++ ':' :: q`, `l = c :: p ++ '.' :: g₁ ++ ...`), independently of the executable readings `validName` and `componentName` (which splits the name with `List.splitOn`); `validName_iff` and `componentName_iff` prove them equivalent. `checkUnifiedFull_tagInvalid` then characterizes the code by the elements of the template:
+
+  ```lean
+  theorem componentName_iff (u : UniOracle) (l : List Char) :
+      componentName u l = true ↔ ComponentName u l
+
+  theorem checkUnifiedFull_tagInvalid (u : UInput) (c : Component) (sp : Span) :
+      (⟨.new .tag_invalid_name, sp⟩ : UDiag) ∈ checkUnifiedFull u c ↔
+        ∃ v ∈ (u.ctx c).visits, ∃ e, Node.element e ∈ v.nodes ∧ e.span = sp ∧
+          ¬ ValidName e.name.toList ∧ ¬ ComponentName u.side.uni e.name.toList
+  ```
+
+  `earlyUnified_tagInvalid` carries it to the source text: for a source text that the grammar matches, the early phase constructs the component and reports `tag_invalid_name` exactly at those elements.
+- The scope analysis and `check` ([[ref:scope.duplicate]], [[ref:sec-scope-tree]] item 4). `walk_declSpans` proves, by induction over the walk, that the spans of the declarations of the analysis are a sublist of the name occurrences of the trees. From `TreesWF` (the name occurrences of all the trees have distinct spans, and those of a group lie inside its span, a property of the trees alone) `spansNameScopes_of_wf` derives the hypothesis `SpansNameScopes` of `derived_declScope_iff`, and `checkUnified_duplicate_of_analysis` gives `declaration_duplicate` from facts of the analysis only:
+
+  ```lean
+  theorem derivedNumber_eq_iff (gs : List (Group × List Item)) {i j : Nat} (hi : i < gs.length)
+      (hj : j < gs.length) {d₁ d₂ : Decl} (h₁ : d₁ ∈ decls gs[i].2) (h₂ : d₂ ∈ decls gs[j].2) :
+      derivedNumber gs i gs[i].2 d₁ = derivedNumber gs j gs[j].2 d₂ ↔ i = j ∧ d₁.scope = d₂.scope
+
+  theorem spansNameScopes_of_wf (gs : List Group) (s : StaticTable) (h : TreesWF gs) :
+      SpansNameScopes (analysed gs) s
+
+  theorem checkUnified_duplicate_of_analysis (u : UInput) (c : Component)
+      (hcr : (XCtx.mk (u.ctx c) u.codes u.compileOptions).isCustomRenderer = false)
+      (hwf : TreesWF (toGroups u.groups))
+      {f : FragOcc} (hf : f ∈ fragOccs (uSt u.groups u.syntax u.static) c)
+      (hr : (f.role == .pattern) = false) {e : FragmentEntry} {g : Group} {A : List Item}
+      (he : u.syntax.fragment? f.js = some e)
+      (hg : groupFor (analysed (toGroups u.groups)) e.span = some (g, A))
+      {L₁ L₂ : List Decl} {d₁ d₂ : Decl} (hA : decls A = L₁ ++ d₂ :: L₂) (h₁ : d₁ ∈ L₁)
+      (hin₁ : within f.js.span d₁.sp = true) (hin₂ : within f.js.span d₂.sp = true)
+      (hn : d₁.name = d₂.name) (hsc : d₁.scope = d₂.scope)
+      (hv₁ : d₁.form ≠ .var_) (hv₂ : d₂.form ≠ .var_)
+      (hp₁ : 0 < declDepthIn f.js.span d₁.ctx) (hp₂ : 0 < declDepthIn f.js.span d₂.ctx) :
+      UDiag.ofBase (diag .declaration_duplicate d₂.sp) ∈ checkUnified u c
+  ```
+
+  `check-unified` evaluates `treesWF` (`TreesWF` by `decide`) on every input, so the differential test checks the hypothesis.
+- `constant_assignment` in a module ([[ref:scope.assign.const]], [[ref:scope.assign.import]], [[ref:sec-resolvebinding]]): `moduleConst_innermost`, through `resolveIn_innermost`, proves that the binding of every reported assignment is a `const` or import declaration of the name on the scope chain of the assignment and that no nearer scope declares the name.
+- Compile options of a module compilation ([[ref:sec-validatecompileoptions]] step 3.b): `validateModule_componentOnly` proves that replacing the value of every option whose row is not marked "Module" (removed and unknown names included) by any value does not change the result.
+- `legacy_component_creation` in a component ([[ref:legacy.api.creation-warning]], [[ref:sec-resolvebinding]]): `componentCreation_of_analysis` reports a `new` expression from a reference of the scope analysis that is free in its fragment and resolves in the scope chain of the fragment to the default import of a `.svelte` module.
+- The traversal: `mem_nodes_iff` (`x ∈ nodes e ↔ Sub x e`), on which the characterizations of the module rules rest.
+
+The other theorems of these files characterize a code by unfolding its filter or fold (`moduleConst_iff`, `moduleCreation_iff`, `componentCreation_iff`, `traceGen_iff`, `checkModuleU_*`, `checkUnified_creation_iff`, `checkUnified_constRef_iff`, `checkUnifiedFull_keeps`, `checkUnified_no_tagInvalid`, `checkModuleFull_options_error`, `checkModuleFull_errors`, `validateModule_ok`, `validateModule_unrecognised`, whose hypotheses are the lists that the definition tests), carry a theorem of an earlier part to the unified check (`checkUnified_check_errors`, `checkUnified_assign_constant`, `checkUnified_assign_script_constant`, `checkUnified_es_errors`, `checkUnified_a11y`, `checkUnified_duplicate`, `checkUnified_duplicate_wf`), compose the grammar with the check (`earlyUnified_syntaxError_iff`, `earlyUnified_checked`), or are lemmas; `UDiag.ofX_ofBase` and `deriveStatic_scopes` hold by `rfl`. They are not counted as formalization of a requirement.
+
+### Differential test {#sec-annex-d-static-unified-differential}
+
+`node tools/lean-check-unified.js` runs every `compile`, `compile-warning` and `compile-error` test whose entry is `main.svelte` or `main.svelte.js` and that is not of the reference level, and compares every code but `css_unused_selector`. A Svelte module gets the compile options that the harness passes to `compileModule` (`filename`, `generate`, `dev`, and `experimental` and `rootDir` when truthy). On the independent tests, 3273 of 3275 agree; the generated `90-formal-*` tests, which come from the Lean models and so agree partly by construction, agree in all 3752 cases. The two disagreements are codes of the syntax classifier ([[ref:sec-annex-d-syntax-errors-int]]): `01-source/ts-lang-mismatched-quotes` (`unexpected_eof` for `js_parse_error`) and `17-styling/syntax-comment-inside-selector` (`expected_token` for `css_expected_identifier`). Outside the agreement, the tool reports:
+
+- for the 468 tests that list no warnings, the warnings of the model compared with those of the reference compiler: 467 agree; in the other, `03-scoping/assign-allowed-global-and-snippet`, the reference emits `non_reactive_update` for a reassigned snippet declared at the top level of the template, which [[ref:state.warn.non-reactive-update]] now leaves implementation-defined (Annex E, [[ref:sec-annex-f-unclear]]);
+- 49 `compile-error` tests in which the model reports other error codes besides the expected one (the reference reports only the first error);
+- 349 components (343 `compile-error`, 6 `compile`) whose JavaScript facts are empty because the reference parser rejects the source text, so that the facts the model receives depend on that parser;
+- `TreesWF` holds for every component.
+
+### Generated tests {#sec-annex-d-static-unified-tests}
+
+`node tools/gen-lean-static-unified-tests.js --clean` writes `tests/suite/90-formal-static-unified` (registered as `static-unified` in `tools/check-lean-tests.js`): tag names at the edges of the ranges of IsValidElementName and of `Lu`, `ID_Start` and the dotted form of IsComponentName; creation of components with `new` in components and modules; `$inspect.trace()` in generator functions; `$derived(await ...)` in modules; assignments to `const` and import bindings in modules; and the module options `experimental` and `rootDir`. It writes 78 tests (31 `compile`, 36 `compile-error`, 11 `compile-warning`), all of which pass against the reference implementation. A `compile` test asserts that there is no warning (`warnings: []`), and every test cites the requirement of each code it expects. Not generated: the cases that Annex E leaves implementation-defined. `import { default as App }` is generated as a case without the warning, and `{ [target]: ... }` as a case with it: [[ref:legacy.api.creation-warning]] was ambiguous about both, and now says that the default import is an ImportedDefaultBinding and that the computed property name `[target]` is the key `target`, as the reference implementation reads them.
+
+### Simplifications and not proved {#sec-annex-d-static-unified-simplifications}
+
+- ECMAScript syntax and Unicode properties are oracles: the trees `Es` and the side table come from the reference parser (components) and acorn (modules); the properties `ID_Start`, `ID_Continue` and `Lu` of the code points outside ASCII come from the side table. The comments that precede a parenthesized expression ([[ref:markup.ignore.script]]) are added to `JsStatic.ignores` by `tools/lean-check/unified.js` (`parenIgnores`), a second oracle beside `tools/lean-check/codes.js`; which node a JavaScript `svelte-ignore` comment precedes remains an oracle answer.
+- The side table records a property key as the identifier `target` when it is written `target` or `[target]` (`PropKey.ident`), and the default imports as ImportedDefaultBindings (`import App from`), as [[ref:legacy.api.creation-warning]] says.
+- `checkUnifiedFull` reports every error it finds; the reference reports the first one. `tag_invalid_name` is checked on the tree that the grammar built, so a source text whose grammar fails after an invalid tag name reports the syntax error, not `tag_invalid_name`.
+- `earlyUnified` is evaluated only as the composition of the commands `ast-int` and `check-unified`; `ast-int` builds the component with the fragments of `tools/lean-check/convert.js` before they are re-keyed to the Lean abstract syntax, while `earlyUnified` uses the re-keyed table for the top-level statements.
+- `TreesWF` is a hypothesis about the trees of the oracle (checked on every input of the differential test, not proved for the parser). The answers of the analysis are tested, not proved, to agree with the oracle tables of `convert.js` ([[ref:sec-annex-d-static-es]]).
+- In a module, `constant_assignment` is not reported inside rest elements, destructuring defaults and the heads of `for`-`in` and `for`-`of` statements (implementation-defined, [[ref:sec-assignments]]), as the reference does.
+- Not part of the unified check: the runtime errors and warnings of Annex C, the effect of compile options on the output, the component module and Svelte modules at run time, and the place of the removed options in step 3 of ValidateCompileOptions for a component ([[ref:sec-annex-d-static-codes-simplifications]]).

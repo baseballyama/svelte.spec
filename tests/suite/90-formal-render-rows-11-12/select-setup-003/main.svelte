@@ -1,0 +1,8 @@
+<script>
+	const vals = ["x","y","z"];
+	let v = $state();
+	globalThis.__set = (x) => (v = x);
+	globalThis.__get = () => (v === undefined ? "<undefined>" : $state.snapshot(v));
+</script>
+
+<select bind:value={v}><option value="x">x</option><option value="y">y</option><option value="z">z</option></select>

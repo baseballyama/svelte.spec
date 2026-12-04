@@ -55,6 +55,14 @@ import SvelteStyle.R17Global
 import SvelteStyle.R17GlobalExamples
 import SvelteStyle.R17NamedExec
 import SvelteStyle.AxiomsR17
+import SvelteStyle.R17Slots
+import SvelteStyle.R17SlotsOrder
+import SvelteStyle.R17SlotsCommand
+import SvelteStyle.R17SlotsExamples
+import SvelteStyle.AxiomsR17Slots
+import SvelteStyle.R17Root
+import SvelteStyle.AxiomsR17Root
+import SvelteStyle.R17RootExamples
 
 namespace SvelteStyle
 
@@ -63,6 +71,6 @@ namespace SvelteStyle
     sec-prunestylesheet), `css-int` (sec-possibleelementsiblings, sec-prunestylesheet) and `css-named`
     (sec-possibleelementsiblings, legacy.slot.named). -/
 def commands : List SvelteCore.Command := [cssCommand, cssFullCommand, Integ.cssIntCommand,
-  Integ.cssNamedCommand]
+  Integ.cssNamedCommand] ++ [Integ.cssSlotsCommand] -- `css-slots`: sec-possibleelementsiblings, legacy.slot.named
 
 end SvelteStyle

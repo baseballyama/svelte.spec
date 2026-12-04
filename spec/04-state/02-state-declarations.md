@@ -83,7 +83,7 @@ The same warning applies to references to deriveds and props ([[ref:sec-derived]
 
 A **plain variable** is a variable that is declared with `let` or `var` without a rune and is not a prop, an import, a function, a class or a template declaration.
 
-- [[req:state.warn.non-reactive-update]] In a component in runes mode, the compiler MUST emit a warning with code `non_reactive_update` for a plain variable declared at the top level of the instance script or of the module script that is reassigned somewhere and is referenced in the template outside any function. The warning is emitted at most once per variable.
+- [[req:state.warn.non-reactive-update]] In a component in runes mode, the compiler MUST emit a warning with code `non_reactive_update` for a plain variable declared at the top level of the instance script or of the module script that is reassigned somewhere and is referenced in the template outside any function. The warning is emitted at most once per variable. Whether it is emitted for a reassigned snippet declared at the top level of the template is implementation-defined (Annex E).
 - [[req:state.warn.non-reactive-update-bind-this]] A reference that is the target of `bind:this` MUST NOT cause `non_reactive_update`, unless the element or component with that directive is inside an `{#if}`, `{#each}`, `{#await}` or `{#key}` block.
 - [[req:state.warn.non-reactive-update-handler]] A plain variable that is reassigned and referenced only inside functions (for example inside an event handler) MUST NOT cause `non_reactive_update`.
 

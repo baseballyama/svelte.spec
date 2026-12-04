@@ -3,7 +3,7 @@
   theorem of StateIntWF, StateIntReach, StateIntMut, StateIntClone, StateIntQuiet, StateIntRunes,
   StateIntEager and StateIntDev depends on the standard axioms only (`propext`,
   `Classical.choice`, `Quot.sound`), or on none.
-  Clause references: sec-annex-d-lean-state-int, sec-annex-d-trust.
+  Clause references: sec-annex-d-lean-state-int, sec-annex-d-lean-checking.
 -/
 import SvelteReactivity.StateIntReach
 import SvelteReactivity.StateIntEager

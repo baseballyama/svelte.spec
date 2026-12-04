@@ -58,6 +58,11 @@ It then connects the operational semantics to the reactivity model of [[ref:sec-
 | `SvelteRender/AxiomsComponents.lean` | the axiom audit of the theorems of `SvelteRender/Components*.lean` |
 | `tools/gen-lean-components-tests.js` | the test generator of components ([[ref:sec-annex-d-render-components-tests]]) |
 | `tests/suite/90-formal-render-components/` | its generated tests |
+| `SvelteRender/Rows1112AllBind.lean` | checkbox and radio groups, `select` (single and multiple), content bindings, `bind:files`, `bind:muted`, `bind:paused` and `bind:currentTime` on the reactivity machine ([[ref:sec-annex-d-render-rows-1112-all-bind]]) |
+| `SvelteRender/Rows1112AllLog.lean` | the whole log of the dispatch of a delegated event on every path, `rlog`, `full_log_skip`, `full_log`, `full_log_imm` ([[ref:sec-annex-d-render-rows-1112-all-log]]) |
+| `SvelteRender/Rows1112AllForward.lean` | event handlers forwarded by spread rest props, and the element of a spread on the dispatch model ([[ref:sec-annex-d-render-rows-1112-all-forward]]) |
+| `SvelteRender/AxiomsRows1112All.lean` | the axiom audit of these three files |
+| `tools/gen-lean-render-rows-11-12-tests.js`, `tests/suite/90-formal-render-rows-11-12/` | their generator and generated tests |
 
 Every definition cites, in its documentation comment, the clause ids and requirement ids it models. `SvelteRender` adds nothing to `SvelteCore`. It imports `SvelteReactivity` (in `SvelteRender/Reactive.lean` and the files that import it only) and changes nothing in it.
 
@@ -1753,3 +1758,243 @@ The files `SvelteRender/Rows1112*.lean` put the binding effects of chapter 11 on
 - `nested_eq_dispatch` assumes no capture listeners, at most one event attribute per element for the type, no `disabled` element and no native or managed listeners on the elements; the managed listeners of special elements of inner applications are not on the path.
 - `imm_stop_prefix` assumes that no handler throws or that no node has a bubble-phase managed listener of the type.
 - Spreading props onto an element ([[ref:event.component.forward]]) is not modelled: the core language has no spread attributes on regular elements.
+
+## Every binding on the machine, the whole log of a dispatch, forwarded events {#sec-annex-d-render-rows-1112-all}
+
+The files `SvelteRender/Rows1112AllBind.lean`, `SvelteRender/Rows1112AllLog.lean` and `SvelteRender/Rows1112AllForward.lean` close gaps of rows 11 and 12 that [[ref:sec-annex-d-render-rows-1112-not-proved]] lists for the two-way bindings not on the machine, the log of a dispatch on paths with capture listeners, native and managed listeners and `disabled` elements, `stopImmediatePropagation()` and the forwarding of events by spread props. [[ref:sec-annex-d-render-rows-1112-all-not-proved]] lists what stays open. `SvelteRender/AxiomsRows1112All.lean` lists every theorem of these files under `#guard_msgs` ([[ref:sec-annex-d-lean-checking]]); all depend only on `propext`, `Classical.choice` and `Quot.sound`.
+
+### Every two-way binding as steps of the machine {#sec-annex-d-render-rows-1112-all-bind}
+
+`SvelteRender/Rows1112AllBind.lean` instantiates the composed system of [[ref:sec-annex-d-render-rows-1112-bind]] (`BStep`, `BReach`, the program's assignments, the user's and the host's changes with their events, flushes and `MOp`) with the binding effect of each two-way binding that was not on the machine. `plainMB` is a binding without a deferred focus and without Resync (`rs_nil`: no Resync is pending in any reachable state), so `plain_shows_after_flush` needs no hypothesis on Resync. Each theorem below holds in every state `s` reached by the composed system, after any completed flush of `s` with no event queued in which the binding effect is live, not inert, not dropped and did not throw.
+
+- `group_shows_after_flush` ([[ref:bind.group.checkbox]], [[ref:bind.runtime.update]]): the checked properties of the members of a checkbox group are, in order, whether the bound value includes each group value. The group's members are one element cell holding the list of their checked properties; the user's change assigns an Array of the group values of the checked members in member order (step 3 of [[ref:sec-bindgroup]]; [[ref:bind.group.order]] for a static order of the members). The law of its listener (`groupMB_laws`) is proved from `group_roundtrip`: with pairwise distinct group values, the Array of the values of the checked members includes the value of a member exactly when the member is checked.
+- `radio_shows_after_flush` ([[ref:bind.group.radio]]): the checked member is the last member whose group value is the same as the bound value, none when there is none (`lastT`, `radioRun`: setting `checked` of a radio button unchecks the others of its group, so the last one set wins). `radio_unique`: at most one member is checked.
+- `select_shows_after_flush` ([[ref:bind.select.single]], [[ref:bind.select.no-match]], [[ref:bind.select.change-event]]): the selected option of a single `select` is the first option whose value is the same as the bound value, none when there is none (`firstSame`).
+- `multi_shows_after_flush` ([[ref:bind.select.multiple]]): when the bound value is an Array, the selection is, for each option, whether the Array includes its value. `multi_keeps_invalid` ([[ref:bind.select.multiple-nullish]], [[ref:bind.select.multiple-invalid]]): in every reachable state with a nullish or non-Array bound value, the binding effect writes nothing.
+- `content_shows_after_flush` ([[ref:bind.content.set]], [[ref:bind.content.input-event]]): the text of a content binding converted back to the bound type is strictly equal to the bound value, or the bound value is nullish, or the text is the sanitized String of the bound value.
+- `files_shows_after_flush` ([[ref:bind.files]]): when the bound value is a FileList, the `files` property is that FileList.
+- `muted_shows_after_flush`, `paused_shows_after_flush` ([[ref:bind.media.muted]], [[ref:bind.media.paused]]): the property is ToBoolean of the bound value. `currentTime_shows_after_flush` ([[ref:bind.media.current-time]]): ToNumber of the bound value is NaN or equal to the property.
+- The setup of a binding that assigns the bound state before its binding effect first runs is `setupVals`, with the reachable states `SReach`; `sreach_breach` shows that every such state is a state of `BReach`, so the theorems above hold with the setup. `select_setup_selected` and `select_setup_none` ([[ref:bind.select.initial-undefined]]): with an `undefined` bound value, the setup assigns the option value of the selected option, if any, and the first run of the binding effect writes nothing, so the selection is left as it is. `multi_setup_keeps` ([[ref:bind.select.multiple-initial-undefined]]): the setup assigns an Array of the option values of the selected options when one is selected and nothing otherwise, and the first run of the binding effect writes nothing. `media_setup_keeps` ([[ref:bind.media.muted]], [[ref:bind.media.paused]]): with a nullish bound value, the setup assigns the property, and the first run of the binding effect writes nothing (`play()` and `pause()` are not called).
+- The laws of each instance (`groupMB_laws`, `radioMB_laws`, `selectMB_laws`, `multiMB_laws`, `contentMB_laws`, `filesMB_laws`) are proved from the laws of the value oracle (`BLaws`) and the hypotheses `StrictIncludes` (strictly equal values have the same `includes`: two strictly equal objects are one object), `DistinctZ` and `Distinct` (the group or option values are pairwise distinct, and none is the same as `null`), `SameStrict` (the comparison of option values agrees with strict equality except for `+0` and `-0`), `SameEquiv` and `FLStrict`; these are hypotheses on the oracle, not axioms.
+- The hypotheses can be met together. `plainCells_wf`, `all_wf` and `media_wf` show that `MB.WF`, `Acyclic`, `Std` and `eff < nEff` are met by a graph with the binding effect of each binding of this file. `wO_laws`, `wGv_distinct` and `witness_heq` give an oracle (`wO`, on the values `WV`) that meets every hypothesis on the oracle of this file together with `heq` (the [[Equals]] of the bound state is strict equality) on that graph; `group_multi_nonvacuous` states all the hypotheses of `group_shows_after_flush` and `multi_shows_after_flush` other than the reachable state and the completed flush on one instance.
+
+### The whole log of a dispatch {#sec-annex-d-render-rows-1112-all-log}
+
+`SvelteRender/Rows1112AllLog.lean` defines `rlog`, the calls that the requirements of chapter 12 call for, from the requirements and not from the steps of [[ref:sec-dispatchdelegated]]: the capture-phase listeners of the nodes from the outermost inwards ([[ref:event.delegate.capture-first]]), then, node by node from the target outwards, each node's bubble-phase listeners in the order they were added, where a native listener is its own call ([[ref:event.delegate.after-native]], [[ref:event.delegate.same-node]]), and the first of a bubble-phase managed listener or the delegation root of an application to run on a node is preceded by the delegated handlers, not on a `disabled` element, of the nodes whose nearest such node it is (`rdAt`, from `bnd`; [[ref:event.delegate.path-order]], [[ref:event.delegate.managed-boundary]], [[ref:event.delegate.root-listener-order]], [[ref:event.delegate.disabled]], [[ref:event.delegate.nested-roots]], [[ref:event.delegate.outside-root]], [[ref:event.special.after-delegated]]). `rdAt` makes no exception for a global boundary. The calls of the algorithm (`dAt`, from `walkedBy`, which has the exception of step 7.b) are used only in the proofs. The path is any path of the DOM model of [[ref:sec-annex-d-render-bindings-events-ext]]: any number of applications, capture and bubble listeners, native, managed and root listeners, `disabled` elements, global nodes.
+
+- `full_log_skip`: on every path, when no handler stops propagation, the calls of the DOM dispatch with DispatchDelegated (`domDispatch`) are `rlog` without the delegated calls that step 7.b leaves out (`skipped`: the handler of a node whose boundary is the global document or the global object, after an inner boundary handled the event).
+- `full_log_nostop`: on every path on which step 7.b leaves out no delegated handler (`NoGlobalSkip`; `noGlobalSkipB` decides it on a path), when no handler stops propagation, the calls are exactly `rlog`.
+- `full_log` ([[ref:event.delegate.stop]], [[ref:event.delegate.stop-managed]], [[ref:event.delegate.native-stop]]): on such a path, either the calls are `rlog` and no call stops, or there is a first call `c` that stops: the calls up to `c` are those of `rlog`, and every call after it is made by a listener of the node of `c` in the phase of `c` (`at_`). When that listener is a managed listener running DispatchDelegated, these calls can be delegated handlers of nodes below that node.
+- `full_log_imm` ([[ref:event.delegate.stop]]): the same for the extended dispatch with `stopImmediatePropagation()`, which makes no call after `c` when `c` stopped immediate propagation; like `imm_stop_prefix`, it assumes that no handler throws or that no node has a bubble-phase managed listener of the type.
+- `stopped_entry_one`: once a handler stopped propagation, one entry of DispatchDelegated makes at most one more call.
+- `native_stop_example`: a native listener that stops propagation, added on a node before a managed listener, makes the managed listener run after only the first delegated handler below it: the DOM dispatch calls `[3, 1, 4]` where `rlog` calls `[3, 1, 2, 4]` ([[ref:sec-annex-d-render-rows-1112-all-not-proved]]).
+- `global_skip_example`: an element with a delegated handler that is outside the root of its application (moved to `document.body`) and is the mount target of an inner application: the DOM dispatch calls `[1]`, `rlog` calls `[1, 2]`, the call of `2` is the one that `skipped` leaves out (so the path does not satisfy `NoGlobalSkip`), and without the inner application the dispatch calls `[1, 2]`.
+
+### Forwarded events {#sec-annex-d-render-rows-1112-all-forward}
+
+`SvelteRender/Rows1112AllForward.lean` puts events on the model of ApplySpreadAttributes ([[ref:sec-applyspreadattributes]], [[ref:sec-annex-d-render-unify]]): `handlerOf s k` is the handler of the last event operation for the key `k` in the trace of the element.
+
+- `spread_handler_reach` ([[ref:event.spread.handler]], [[ref:event.spread.update]], [[ref:event.spread.precedence]]): after any sequence of spread objects applied to an element, for an event key `k` (`EvKey`: `on`-prefixed and not `class`, `style`, `value`, `type` or `$$`-prefixed), the handler is the value of `k` in the last object (or undefined when it has none), and no attribute `k` is set; it assumes that no other key normalizes to `k`.
+- `forward_handler` ([[ref:event.component.forward]], [[ref:props.rest.contents]]): a component that spreads its rest props between attributes `before` and `after` onto an element forwards the parent's prop `k` with a function `f` as the handler of the element, when it does not declare `k` and `after` has no `k`.
+- `spreadNode` puts the element on the dispatch model of [[ref:sec-annex-d-render-bindings-events-ext]]: the calls of [[ref:sec-applyspreadeventhandler]] recorded in the trace (`hrun`, steps 2 to 7) give its delegated handler ([[ref:sec-setdelegatedhandler]]) for a delegated type without `capture`, or its managed listener ([[ref:sec-addmanagedlistener]]) otherwise, which calls the current value of the key.
+- `spread_dispatch` ([[ref:event.spread.handler]], [[ref:event.spread.delegated]], [[ref:event.spread.update]]): for a bubbling event of the type of the key on that element, without `stopPropagation()`, every call on the element other than a native listener's is of the current value of the key, which is not nullish (a previous value is no longer called, and none is called while the key is nullish or absent); the current value, when it is not nullish, is called, by the delegation of the boundary that reaches the element or by the managed listener. `log_src`: every call of the dispatch has its handler on its node.
+- `forward_called` ([[ref:event.component.forward]]): `forward_handler` and `spread_dispatch` together: the forwarded `f` is called, and it is the only handler of its type called on the element apart from native listeners.
+
+### Generated tests {#sec-annex-d-render-rows-1112-all-tests}
+
+`tools/gen-lean-render-rows-11-12-tests.js` writes `tests/suite/90-formal-render-rows-11-12`:
+
+- `log-NNN`: event attributes of both phases, native and managed listeners of both phases added by attachments, possibly a `disabled` ancestor with a delegated handler, listeners on the mount target, special elements, `stopPropagation()` and `stopImmediatePropagation()`. The handlers called are computed by `xDispatch` through `lake env lean`; the generator checks `noGlobalSkipB` on the path and the calls against `rlog` as `full_log_imm` states. Each test cites the requirements whose situation it contains.
+- `fwd-NNN`: rest props spread between attributes, declared or not, changed by the parent (the conclusions of `forward_handler`, `spread_handler_reach` and `spread_dispatch`).
+- `group-NNN`, `radio-NNN`, `select-NNN`, `multi-NNN` and `content-NNN`: assignments and user changes, each followed by a flush: the bound value and the element.
+- `select-setup-NNN` and `multi-setup-NNN`: the same after a setup with an `undefined` bound value and options with the `selected` attribute (`select_setup_selected`, `multi_setup_keeps`).
+
+The expected values of the binding families are computed in JavaScript from the conclusions of the theorems; the bound value after a user change is the value that the listener of the model assigns, by its definition. Paths that hit `native_stop_example` or `global_skip_example` and nullish content values are not generated. The tests `multi-setup-NNN` with a selected option fail against the reference implementation, which assigns the value of the first selected option instead of an Array ([[ref:sec-annex-f-select-initial]]).
+
+### Simplifications {#sec-annex-d-render-rows-1112-all-simplifications}
+
+- The members of a binding group are one element cell and their binding effects are one effect, so the order of the assigned Array is the order of the members in the model, which is the document order only while the members are not moved ([[ref:bind.group.order]]). Form reset of a group or a `select` ([[ref:bind.select.form-reset]]) is not modelled.
+- The Array that a listener of a group or a `select multiple` creates is modelled by its elements (`BOracle.arr`), not as a new object: an assignment of an Array with the same elements as the bound Array is strictly equal to it in the model and changes nothing, where ECMAScript creates a new object and the binding effect runs again with the same result.
+- A `select` with no selected option reads `null` on `change`; the specification reads the first enabled option in some cases. The options of a `select` are fixed: [[ref:bind.select.options-change]] and [[ref:bind.select.default-value]] are not modelled. [[ref:bind.select.focused-deferred]] is not modelled (no focus cell for `select`).
+- The setup (`setupVals`) is a change of the initial values of the cells, not a step of the binding effect: the binding effect does not write the bound state on the machine (`MB.WF.noWriteSrc`). `BReach` also contains initial states with an `undefined` bound value and no setup; the theorems hold there too, but those states are not states of the program. `select_setup_none` assumes that no option value is the same as the bound value.
+- A content binding with a nullish bound value performs [[Set]] of the property inside the binding effect ([[ref:bind.content.nullish]]); that write is not a step of the machine, so the theorem allows any text in that case.
+- `bind:paused` assumes that `play()` succeeds; a rejected promise is a later host step not modelled. The listener of `bind:paused` assigns the property after each `play`, `pause` and `canplay` event, not only when it differs from the last known value. `bind:currentTime` compares the bound value with the property, not with the value that the binding last read or wrote, so `currentTime_shows_after_flush` is a theorem about that simplified binding effect.
+- `rlog` is defined over the DOM model of [[ref:sec-annex-d-render-bindings-events-ext]]: listeners are not added or removed during the dispatch, and the path is fixed when the dispatch starts.
+- `forward_handler` models the rest props as the props of the parent without the declared names, in order (`restOf`, a filter); the component model of [[ref:sec-annex-d-render-rows-1112]] has no rest props, so this is not stated on it. Getters of props are not modelled. `spreadNode` adds the managed listener after the other listeners of the element, and `spread_dispatch` assumes that the element has no other delegated handler or managed listener of the type and no handler stops propagation.
+- `StrictIncludes`, `DistinctZ`, `SameStrict`, `SameEquiv`, `Distinct`, `FLStrict`, `NoThrow`, `NoManagedBubble` and `NoGlobalSkip` are hypotheses, and ECMAScript values, SameValueZero, `includes`, IsArray and ToNumber are oracles.
+
+### Not proved {#sec-annex-d-render-rows-1112-all-not-proved}
+
+- `full_log_imm` keeps the hypothesis of `imm_stop_prefix`: a handler that throws while a managed listener walks the path skips the managed listener's handler (step 1.a of [[ref:sec-addmanagedlistener]] propagates the throw), which [[ref:event.delegate.managed-boundary]] now states.
+- On a path that does not satisfy `NoGlobalSkip` (an element outside its mount target that is itself the mount target of an inner application), `full_log_skip` gives the calls, which are not `rlog`. The requirements did not say plainly what `rlog` should be there: [[ref:event.delegate.outside-root]] speaks of events dispatched on the moved element, and [[ref:event.delegate.nested-roots]] of events that cross both delegation roots, while here the outer root is not on the path. `rlog` reads them as covering events dispatched on descendants of the moved element; a NOTE after [[ref:event.delegate.outside-root]] now says that they do not, and that step 7.b of [[ref:sec-dispatchdelegated]] skips those handlers, which is `full_log_skip`.
+- On a path with a native listener that stops propagation before a bubble-phase managed listener of its node (`native_stop_example`), the requirement [[ref:event.delegate.managed-boundary]] and the algorithm disagreed, and the reference implementation follows the algorithm; the requirement now states the algorithm's behavior (only the innermost delegated handler runs first), but `rlog` is not changed for it, so `full_log` holds there of the algorithm only, with the call that stops as `c`.
+- `render`, `mount` and `update` are still not connected to these binding effects, and `Covers` for the read-only bindings is as in [[ref:sec-annex-d-render-rows-1112-not-proved]].
+- With `+0` and `-0` as option or group values, `SameStrict` fails, and the theorems for radio groups and `select` do not apply.
+- The hypotheses on the reachable state and the completed flush of the `*_shows_after_flush` theorems are not shown to be met by a run of the machine for these bindings (the hypotheses on the graph and the oracle are, see above).
+
+## Updates on a machine with a dynamic effect tree {#sec-annex-d-render-rows-1016}
+
+The files `SvelteRender/Rows1016Machine.lean`, `SvelteRender/Rows1016Store.lean`, `SvelteRender/Rows1016Sim.lean`, `SvelteRender/Rows1016Main.lean` and `SvelteRender/Rows1016Context.lean` run the updates of the instance tree of [[ref:sec-annex-d-render-components]] on an update machine whose effect tree changes: a write of a source is an operation, the next flush creates the new branches of the block effects that the write marked and destroys the old ones, and the instance scripts of the new branches read their context by walking a store of context records. The update machine is a separate model with the shape of the instance tree (the same templates and events; its instantiation and destruction follow `inst` and `tdE` clause by clause). It is not the D.1 machine of [[ref:sec-annex-d-lean-model]]: it is connected to D.1 only on the mount, its first flush and `unmount`, through the instance tree, and the effect graph of D.1 stays static, so the gap of row 15 that [[ref:sec-annex-d-render-link-not-proved]] lists (updates are not run on the D.1 machine) remains. `SvelteRender/AxiomsRows1016.lean` lists every theorem of these files under `#guard_msgs` ([[ref:sec-annex-d-lean-checking]]); all depend only on `propext`, `Classical.choice` and `Quot.sound`. The subcommand `render-update` of `svelte-model` (`SvelteRender/Rows1016Command.lean`, [[ref:sec-annex-d-core-executable]]) runs the machine and the instance tree side by side and refuses an input on which they disagree.
+
+### The machine {#sec-annex-d-render-rows-1016-machine}
+
+- A state (`MS`) has the values of the sources (the keys of the branch slots), the store of context records, the root effect with its children (`MNode`: a user effect, with its status and whether it holds a teardown, or a block effect, with its source, its alternatives, its [[Context]] in the store, whether it is dirty, the key of its branch in [[Branches]], and the effects of that branch), and the log.
+- `mountM` ([[ref:sec-mount]] steps 2 and 5, [[ref:sec-instantiatecomponent]], [[ref:sec-createeffect]]): the records of the caller's contexts are created first, each linked by [[Parent]] to the next outer one (`storeOf`); each instance creates a record whose [[Parent]] is the context of its creator, runs its instance script (setContext writes its own record; getContext, hasContext and getAllContexts walk the links, [[ref:sec-getcontextmap]]), then its body; a block effect records its context and creates the branch that its key selects.
+- `setM` ([[ref:sec-set]], [[ref:sec-internalset]] step 1, [[ref:sec-markreactions]]): a write of an equal value changes nothing; otherwise the value changes and every block effect of the tree whose source is the written one is marked dirty. Writes run nothing.
+- `flushM` ([[ref:sec-traverseeffecttree]], [[ref:sec-isdirty]], [[ref:sec-runeffect]], [[ref:sec-updatebranchslot]], [[ref:sec-destroyeffect]], [[ref:sec-runusereffects]]): the traversal visits the tree in tree order; a dirty block effect whose branch key is the current value keeps its branch and the traversal enters it; otherwise it creates the branch of the current value (instantiating its components, with their scripts' events) and then destroys the old branch (its removal, then the teardowns of its user effects in post-order); a clean block effect is entered. Then the user effects that have not run run in tree order.
+- `unmountM` ([[ref:sec-unmount]] step 5): the removal of the root, then DestroyEffect of the tree.
+- `MReach`: the states reached from `mountM` by any sequence of writes, flushes and `unmount`.
+
+### Theorems {#sec-annex-d-render-rows-1016-theorems}
+
+Invariants of the reachable states (`MReach`):
+
+- `machine_updates`, `machine_reach`: for every sequence of operations, the machine and the instance tree driven by the same operations (`treeOp`: a write changes the keys, a flush is `step`, `unmount` is `unmount`) have the same keys and the same log, the [[Parent]] links of the store go down, and their effects correspond (`SimS`). This is agreement between two models of the same shape: the dirty statuses with `keeps` against the comparison of the slot keys with the new keys, and the store of records against the list of [[Contexts]] of the ancestors.
+- `machine_store` ([[ref:sec-component-context-record]], [[ref:sec-getcontextmap]] step 3.c, [[ref:sec-setcontext]] step 3, [[ref:context.set.no-effect-on-ancestors]]): in every reachable state the [[Parent]] links go to earlier records, the store extends the store of the caller's contexts and the root context of `mount`, and every operation keeps every existing record, [[Parent]] and [[Contexts]], and so the chain of every existing context (`ext_op`): records are only added, by the instances that a flush creates.
+- `machine_flushed`: after a flush, the effects of every reachable state are those of a `Reach` state of [[ref:sec-annex-d-render-components]] for the current keys, so the laws of that section hold of the machine after any flush.
+- `machine_flush_phases` ([[ref:reactivity.effect.order-update]], [[ref:reactivity.inv.effect-order]]): in every reachable state, the events of a flush are the work of the dirty block effects (the instance scripts of the branches they create, the removals of the old branches and their teardowns), none of which is a callback of a user effect, followed by the callbacks of the user effects, in post-order of their instances.
+- `machine_flush_order` ([[ref:component.instance.effects-order]], [[ref:reactivity.effect.order-mount]]): in every reachable state, the callbacks that a flush runs are in post-order of their instances.
+- `machine_flush_same` ([[ref:if.update.same-branch]], [[ref:component.dynamic.same]], [[ref:render.callee-change]], [[ref:batch.coalesce]]): after a flush of a reachable state, any writes that leave every source with its value at that flush (for example a write and a write back) are followed by a flush that logs nothing: no branch is created or destroyed and no callback runs, although the block effects are marked.
+- `machine_unmount_spec` ([[ref:component.unmount]], [[ref:lifecycle.ondestroy.order]]): in every reachable state after a flush, `unmount` logs the removal of the root and then the teardowns of the instance tree mounted with the current keys, in post-order.
+- `machine_flush_render` ([[ref:component.instance.in-place]]): in every reachable state, `render` of the translated template succeeds for the current keys, and the instance of every callback that a flush runs has its marker in that DOM. This composes `Integ.render_marks` (a fresh `render` for the keys) with `Link.flush_paths`: the machine has no DOM, and `render` is connected to it only through the values of the sources.
+- `machine_flush_reads` ([[ref:context.get]], [[ref:context.get.nearest]], [[ref:context.get.missing]], [[ref:context.has]], [[ref:context.all]], [[ref:context.set.own-component]], [[ref:context.set.no-effect-on-ancestors]]): in every reachable state, every value that a context function gives in the instance script of an instance that a flush creates is the one that the statement gives at a mount with the current keys (`mount_read`): the root context with the setContext calls of the ancestors and of the earlier statements of its own script applied. This states membership of each read, not the order or the completeness of the reads.
+
+Agreement with D.1 on the mount: `machine_d1_mount` and `machine_d1_unmount` say that the callbacks of the first flush after `mount` are those of the flush of the D.1 machine ([[ref:sec-annex-d-render-link]]) and that the teardowns of `unmount` after it are those of `destroyTop` of D.1. They compose `machine_updates` for the operations `[flush]` and `[flush, unmount]` with `Link.machine_mount` and `Link.machine_unmount`; the D.1 graph is built from the instance tree of the mount, not from the state of the update machine, and no update is connected to D.1.
+
+Lemmas (structural, not invariants of reachable states): `inst_sim` and `trav_sim` (one instantiation and one traversal of the machine log what `inst` and `updL` log, and the store is extended), `nearest_chain` (the walk along [[Parent]] equals `inherit` of the chain of [[Contexts]]), `chain_storeOf` (the caller's records give the caller's chain) and `step_runs` (the callbacks of `step` are those of `flushL` after the update).
+
+### Generated tests {#sec-annex-d-render-rows-1016-tests}
+
+`tools/gen-lean-render-rows-1016-tests.js` writes `tests/suite/90-formal-render-rows-10-14-15-16` (`update-NNN`): trees of components with `{#if}` blocks, dynamic components and render tags, rendered by an `{#if}` block or mounted with `mount`, where each step is one click handler that writes several keys in one batch (a write and a write back, an intermediate value, writes in reverse tree order, a slot and a slot inside its current branch), then `flushSync()`. The expected logs come from the update machine (`render-update`); the expected instances in the document come from `instPaths` for the current keys (the instances of the instance tree, whose markers `render` gives by `Integ.render_marks`), not from the machine. A test cites the requirement of the update of a slot only if the slot's block effect exists at the start of the step and no enclosing slot changes in the same batch (otherwise it cites [[ref:reactivity.effect.destroyed-not-run]]); a same-branch requirement only if the branch is rendered and a write of the batch changed the source; [[ref:context.get.nearest]] only for a getContext of a key that two or more ancestors (or the context above the root) set, not shadowed by an earlier setContext of the reader; and [[ref:context.set.no-effect-on-ancestors]] only for a context read by an instance that is not a descendant of a component that set the key, after that component's script ran, which does not see that value.
+
+### Simplifications {#sec-annex-d-render-rows-1016-simplifications}
+
+- This is a new machine that follows the algorithms of D.1 with the shape of the instance tree; it is connected to the D.1 machine of [[ref:sec-annex-d-lean-model]] only on the mount and on `unmount` (`machine_d1_mount`, `machine_d1_unmount`), through the instance tree. The effect graph of D.1 stays static.
+- There are no [[Deps]] or [[Reactions]]: each block effect has the one source that its slot reads (a field of the effect), and MarkReactions marks every block effect of the tree with that source. The recording of the dependency by Get ([[ref:sec-get]]) is not modelled.
+- There are no batches, versions or previous values: InternalSet ([[ref:sec-internalset]]) is modelled up to step 1 and the change of the value; steps 2 to 7 (RecordPreviousValue, versions, the batch of the write) are not.
+- The traversal enters every kept branch, without ResolveRoots. That this gives the same result as ResolveRoots is argued (only block effects are dirty, and every dirty block effect is reached in tree order), not proved.
+- IsDirty is decided by the status alone: block effects depend directly on their source (a dynamic component reads it through a `$derived` in the tests). User effects read no signal ([[ref:lifecycle.onmount.untracked]]), so they run once; `$effect.pre` runs during the initialization and is not kept as a record.
+- RunUserEffects is one pass over the tree in tree order after the traversal. In the specification the traversal collects the dirty user effects (step 2.d of [[ref:sec-traverseeffecttree]]) and does not enter a branch created during it (step 2.a), so the user effects of new branches arrive through ScheduleEffect and run in a later pass of the same flush. The model's one pass gives the same order here only because every user effect that has not run is in a new instance or a branch kept since its creation, no user effect re-runs, and effects write nothing; this equivalence is argued, not proved.
+- The order of the block effects among themselves (tree order of the traversal) holds by construction of the traversal; it is not stated as a separate theorem. `machine_flush_phases` states only that all block effect work comes before every user effect.
+- The machine has no DOM: removals are events with a path, teardowns are not related to `render`, and the instances in the document that the tests check come from `instPaths` for the current keys.
+- There are no transitions, so [[Outroing]] is always false and a branch is destroyed at once; effects write nothing, so a flush is one batch and one round.
+- The field `key` of a block effect is instrumentation for the proofs (the value of the source at its last run); the behaviour uses only the branch key.
+
+### Not proved {#sec-annex-d-render-rows-1016-not-proved}
+
+- Row 14: the effect tree of every directive on the machine, and `render` using `styleDecls` for the `style` attribute, are not done.
+- Row 16: `svelte:boundary` and the head through `lowerFrag` in `render`, and `svelte:options` at run time, are not done.
+- Row 10: the items of row 10 are not done.
+- That the operations of D.1 keep `Settled` ([[ref:sec-annex-d-render-link-not-proved]]) is not proved; the update machine is a separate model, not an extension of D.1, and no update is run on D.1.
+- Props, deriveds and effects that read signals are not on the update machine.
+
+## Liveness under frame sequences and the timing of runs on the units machine {#sec-annex-d-render-rows-091321}
+
+`SvelteRender/Rows091321Frame.lean`, `SvelteRender/Rows091321Live.lean`, `SvelteRender/Rows091321Timing.lean` and `SvelteRender/Rows091321TimingReach.lean` extend [[ref:sec-annex-d-render-motion-live]] on the machine of removable units of [[ref:sec-annex-d-render-motion-units]] (`#if`, `#key`, `#each` and `svelte:element` units, updated by `updL` in a flush). `SvelteRender/Rows091321Command.lean` is the executable. The axiom audit is `SvelteRender/AxiomsRows091321.lean`.
+
+### Animation frames at their clock time {#sec-annex-d-render-rows-091321-frame}
+
+`frame` of the units machine processes a due run with the clock set to its due time, so a delayed StartRun and a FinishRun happen at the time at which the delay or the animation ends. In the reference implementation they happen when the `finish` event of the animation is dispatched, which is in the animation frame that follows that time ([[ref:sec-startrun]] steps 7 to 10, [[ref:sec-finishrun]]). Chapter 13 did not say when they happen relative to animation frames, nor in which order the runs that end in one frame are processed; it now does ([[ref:sec-runtransition]], after the algorithm): at the time of the first frame at or after the due time, in order of due time. `frameF C S T` follows that:
+
+- `settleF` processes every run due at or before `T`, earliest first (`nextDue`), with the clock at `T`: a run whose delay has ended starts at `T` and reads the progress of its counterpart at `T` ([[ref:sec-runtransition]] step 6.a.iii, [[ref:sec-startrun]] steps 3 to 8); a run whose animation has ended finishes ([[ref:sec-finishrun]]); the units that become finished are destroyed (`sweep`, [[ref:sec-outros]]).
+- `tickRuns` then gives `tick` the progress at `T` of every run that plays, is not aborted and started at or before `T`, including a run that this frame started ([[ref:sec-startrun]] step 9, [[ref:transition.run.tick]], [[ref:transition.run.easing]]).
+
+`FReach C S`: the states reached by `mount`, flushes, the resolution of `later` content and `frameF` at any time. `AllI` collects the invariants of [[ref:sec-annex-d-render-motion-int]], [[ref:sec-annex-d-render-motion-live]] and `LInv`, and `freach_all : FReach C S → AllI C S`.
+
+- `frameF_starts_all`: a frame at or after the end of every delay leaves no run that is not aborted waiting.
+- `frameF_finishes_all`: from a state in which no run waits, a frame at or after the end of every animation finishes or aborts every run.
+- `freach_live` ([[ref:transition.outro.wait]], [[ref:sec-pausetransitions]], [[ref:sec-outros]], [[ref:transition.outro.each-group]]): two late enough frames finish every run. One frame does not suffice: a run that it starts plays from the time of that frame.
+
+```lean
+theorem freach_live {C : UCtx F} {S : UState F} (h : FReach C S) :
+    ∃ B1 : F, S.now ≤ B1 ∧ ∀ T1 : F, B1 ≤ T1 → ∃ B2 : F, T1 ≤ B2 ∧ ∀ T2 : F, B2 ≤ T2 →
+      Settled (frameF C (frameF C S T1) T2) ∧ (∀ q, pendb (frameF C (frameF C S T1) T2) q = false) ∧
+      (∀ blk ∈ blocksL (frameF C (frameF C S T1) T2).tree, ∀ u ∈ blk, u.st = .on)
+```
+
+### Liveness under any sequence of frames {#sec-annex-d-render-rows-091321-live}
+
+`frames C S Ts k` is the state after `k` frames `frameF` at the times `Ts 0`, ..., `Ts (k-1)`. `Passes Ts` says that the frame times exceed every bound infinitely often; `Settled S` that every run has finished or been aborted ([[ref:sec-finishrun]], [[ref:sec-abortrun]]).
+
+- `frames_settle`: for frame times that pass every bound, after finitely many frames every run is finished or aborted, and it stays so (`Settled.evo`: the runs only evolve, `REvo`).
+- `settled_done` and `alli_settled_done` ([[ref:sec-pausetransitions]], [[ref:sec-outros]], [[ref:transition.outro.each-group]]): on a reachable state whose runs are all finished or aborted, no removal is pending and no unit of any block is being removed.
+- `reach_live_frames`, `reach_live_fixed` ([[ref:transition.outro.wait]]): from every `FReach` state, frame times that pass every bound, and in particular frames every `δ > 0` milliseconds (`fixedTimes`, with an Archimedean `F`), reach a state from which on every run is finished or aborted, no removal is pending and no unit is being removed.
+
+```lean
+theorem reach_live_fixed {S : UState F} (h : FReach C S) (δ : F) (hδ : 0 < δ)
+    (harch : ∀ x : F, ∃ n : Nat, x ≤ Motion.natF n) :
+    ∃ K, ∀ k, K ≤ k →
+      Settled (frames C S (fixedTimes S.now δ) k) ∧
+      (∀ q, pendb (frames C S (fixedTimes S.now δ) k) q = false) ∧
+      (∀ blk ∈ blocksL (frames C S (fixedTimes S.now δ) k).tree, ∀ u ∈ blk, u.st = .on)
+```
+
+### The timing invariant {#sec-annex-d-render-rows-091321-timing}
+
+`MReach C S`: the states reached by `mount`, flushes, the resolution of `later` content and frames `frameF` at times at or after the clock of the state (`requestAnimationFrame` times do not decrease, [[ref:transition.run.tick]]); `MReach.freach` maps it to `FReach`. `CfgOK C`: delays and durations are not negative. `TIL C S lo` holds of every run of the state, with a lower bound `lo ≤ S.now` for due times, and `TI C S` is `TIL C S S.now`:
+
+- a run that plays has the timing of StartRun for its configuration and target ([[ref:sec-startrun]] steps 3, 4 and 8: `startTiming`), started at or before the clock; its start point is 1 − target without a counterpart, and otherwise the progress (RunProgress, [[ref:sec-runprogress]]) that its counterpart had at that start time; the counterpart is an earlier run, aborted ([[ref:sec-abortrun]]) and so frozen, and if it played it had started by then ([[ref:sec-transition-reversal]], [[ref:transition.reverse.intro-to-outro]], [[ref:transition.reverse.outro-to-intro]]);
+- a run with a counterpart belongs to a manager, and the counterpart is a run of the same manager in the opposite direction ([[ref:sec-transitionin]] step 4, [[ref:sec-transitionout]] step 3); a run of a manager has the element of the manager; the intro and outro runs of a manager are runs of that manager in that direction;
+- a run that is not aborted and waits is due at or after `lo` ([[ref:sec-runtransition]] step 6); one that plays ends at or after `lo` ([[ref:sec-startrun]] step 10);
+- the runs of the managers are runs of the state.
+
+`mreach_ti : CfgOK C → MReach C S → TI C S`. The proof follows every operation of the machine (`tk_*`): RunTransition with GetConfig (deferred configurations included), TransitionIn, TransitionOut, PauseTransitions and ResumeTransitions of units, ApplyAnimation ([[ref:sec-applyanimation]]), StopTransitions and the teardown in destruction ([[ref:sec-destroyeffect]], [[ref:sec-stoptransitions]]), the sweep ([[ref:sec-outros]]), the failure of a boundary, instantiation ([[ref:sec-instantiatefragment]], [[ref:sec-createtransitionmanager]]), the update of `#if`, `#key`, `svelte:element` and keyed `#each` blocks ([[ref:sec-createifblock]], [[ref:sec-createkeyblock]], [[ref:sec-createsvelteelement]], [[ref:sec-createeachblock]]), the resolution of `later` content ([[ref:transition.intro.async]]) and `frameF`. Only StartRun and FinishRun change a phase, of a run that is not aborted. Inside a frame the clock moves to `T` before the first due run is processed (`TIL.raise`), and the due times keep the lower bound of the clock before the frame (`ti_settleF`); after the frame nothing is due before `T` and `TI` holds again (`ti_frameF`).
+
+### Theorems on reachable states {#sec-annex-d-render-rows-091321-theorems}
+
+`EasOK C`: every easing function maps [0, 1] into [0, 1] ([[ref:transition.run.easing]]).
+
+- `reach_counterpart` ([[ref:sec-transition-reversal]], [[ref:sec-transitionin]] step 4, [[ref:sec-transitionout]] step 3, [[ref:sec-runtransition]] step 3): on every `MReach` state, a run with a counterpart `c` belongs to a manager `m`; `c` is an earlier run of `m` in the opposite direction, and `c`, the run and `m` have the same element.
+- `reach_reverse` ([[ref:sec-transition-reversal]], [[ref:transition.reverse.intro-to-outro]], [[ref:transition.reverse.outro-to-intro]], [[ref:sec-startrun]] steps 3 and 4): on every `MReach` state, a run that plays started at or before the clock; without a counterpart its timing is `startTiming` from 1 − target; with a counterpart `c`, `c` is an earlier run of the same manager and element in the opposite direction, aborted, and the run started from the progress `progR w s` of that run at the start time `s` and lasts `duration × |target − progR w s|`.
+- `reach_progress` ([[ref:sec-runprogress]], [[ref:transition.run.easing]], [[ref:transition.run.tick]]): with `EasOK`, the progress of every run that plays is in [0, 1] at every time from its start, which includes the value that a frame gives to `tick`. `TI.t1_unit` (the start points are in [0, 1], by induction on the counterpart chain) and `TI.dur_le` (a run lasts at most its configured duration) are the steps.
+- `reach_due_ge` ([[ref:sec-runtransition]] step 6, [[ref:sec-startrun]] step 10): no run that is not aborted is due before the clock.
+- `reach_live_two` ([[ref:sec-runtransition]] step 6.a.iii, [[ref:sec-startrun]] steps 7, 8 and 10, [[ref:sec-finishrun]], [[ref:sec-pausetransitions]], [[ref:transition.outro.wait]]): with `CfgOK`, `EasOK` and durations bounded by `D`, from every `MReach` state there is a bound `B` (the clock and the latest end of a delay) such that a frame at any `T ≥ B` starts every waiting run at `T`, and a second frame at any `T' ≥ T + D` finishes or aborts every run, and leaves no pending removal and no unit being removed. Unlike `freach_live`, the second bound does not depend on the state after the first frame.
+
+```lean
+theorem reach_reverse (hC : CfgOK C) {S : UState F} (h : MReach C S) {r : Nat} {x : URun F} {tm : Timing F}
+    (hx : S.runs[r]? = some x) (hp : x.phase = .play tm) :
+    tm.start ≤ S.now ∧
+    (x.cp = none → tm = startTiming (C.cfg x.cfg) (tgt x) (1 - tgt x) tm.start) ∧
+    (∀ c, x.cp = some c → c < r ∧ ∃ w, S.runs[c]? = some w ∧ w.aborted = true ∧
+      w.mgr = x.mgr ∧ w.el = x.el ∧ w.intro = !x.intro ∧
+      tm = startTiming (C.cfg x.cfg) (tgt x) (progR w tm.start) tm.start ∧
+      tm.dur = (C.cfg x.cfg).duration * fabs (tgt x - progR w tm.start))
+
+theorem reach_live_two (hC : CfgOK C) (hE : EasOK C) (D : F) (hD : ∀ i, (C.cfg i).duration ≤ D)
+    {S : UState F} (h : MReach C S) :
+    ∃ B : F, S.now ≤ B ∧ ∀ T : F, B ≤ T → ∀ T' : F, T + D ≤ T' →
+      Settled (frameF C (frameF C S T) T') ∧ (∀ q, pendb (frameF C (frameF C S T) T') q = false) ∧
+      (∀ blk ∈ blocksL (frameF C (frameF C S T) T').tree, ∀ u ∈ blk, u.st = .on)
+```
+
+### Executable {#sec-annex-d-render-rows-091321-executable}
+
+`svelte-model motion-frames` ([[ref:sec-annex-d-core-executable]]) takes the input of `motion-units` with the steps `{"set": ...}` (a flush), `{"resolve": true}` and `{"frame": T}` (one `frameF` at `T`, which must not be before the clock), and gives the output of `motion-units`. An entry of `runs` also gives the counterpart, the step that requested the run, and the start time, duration and step of its animation.
+
+### Generated tests {#sec-annex-d-render-rows-091321-tests}
+
+`tools/gen-lean-render-rows-091321-tests.js` writes `tests/suite/90-formal-render-rows-091321` with the template and observations of [[ref:sec-annex-d-render-motion-live-tests]] and the model `motion-frames`. Delays are 0, 20, 30 or 50 ms, and easings are `linear`, `cubicOut`, `quadIn`, `cubicInOut` and, in `fixed`, `backOut`.
+
+- `fixed-NNN`: updates of an `#if` with a nested keyed `#each` and of a `#key` block, then one frame every 16 ms (`reach_live_fixed`).
+- `two-NNN`: updates with no frame between them, then one frame 1000 ms later that starts a delayed run, and a second frame one maximal duration after it (`reach_live_two`).
+- `reverse-NNN`: an `#if` toggled while its transitions wait or run, with a frame every 20 ms and `tick` (`reach_reverse`, `reach_progress`, [[ref:transition.run.tick]], [[ref:transition.run.easing]]).
+
+The generator fails if the model output contradicts the conclusions (an element inert or a unit being removed after the last frame, or a `tick` value outside [0, 1] for an easing of `EasOK`). It leaves out scenarios in which two runs of one element are processed by one frame (the model takes them in order of due time, the harness in order of creation), and scenarios that depend on two differences between the conformance harness and Web Animations: the harness rounds the duration of an animation to an integer, and it runs the `finish` handler of a delay animation before it updates the animations created after it, so the counterpart progress read at that point is that of the previous frame. With both differences removed from a copy of the harness, the scenarios left out for them also pass. All 36 tests pass on the reference implementation.
+
+### Simplifications {#sec-annex-d-render-rows-091321-simplifications}
+
+- The clock of `MReach` does not go back; `FReach` allows any frame time, and the timing theorems do not hold for a frame before the clock.
+- Inside a frame, due runs are processed in order of due time, as Web Animations orders finish events by their scheduled time. Runs of one element with the same frame are not tested, because the harness orders them by creation.
+- `CfgOK` (no negative delay or duration) is a hypothesis of the timing theorems. `EasOK` excludes easing functions that overshoot (`backOut`, `elasticOut` of [[ref:sec-stdlib-motion]]). It is needed only by `reach_progress` and `reach_live_two`, through the bound on durations; `freach_live` and `reach_live_fixed` hold for any easing. `reach_live_two` also needs a bound on the durations of the configurations of the program.
+- `reach_live_fixed` needs an Archimedean field for its frame times; the other theorems are for any ordered field.
+- The counterpart is proved to be a run of the same manager and element in the opposite direction, not the latest such run.
+- The values given to `tick` are bounded through the runs (`reach_progress` at every time from the start of a run), not through the log of the machine. The tests do not compare `tick` calls at the frame or flush at which a run starts.
+
+### Not proved {#sec-annex-d-render-rows-091321-not-proved}
+
+- No simulation relates the units machine to the `#if` machine of [[ref:sec-annex-d-render-motion]]: its theorems on TransitionsOf, local and global intros and events are not transferred, and the reversal theorems are proved again on the units machine instead.
+- The units machine is not connected to `render`, `mount` and `update` of [[ref:sec-annex-d-render-theorems]]; that its tree is the document is checked by the executable and the generated tests only.
+- `frame` of the units machine, used by `Reach` of [[ref:sec-annex-d-render-motion-int]] and [[ref:sec-annex-d-render-motion-units]], still processes runs at their due time; only `frameF` follows the reference implementation.
+- Events (`introstart`, `outroend` and the others) have no theorem on the units machine.
+- Row 21: parameter defaults and SplitCssUnit, the warning of `slide`, the length of `draw`, the configuration objects, the `spring` store and `on` with `capture`, options and its remover are not done.
+- Row 9: thenables in the executables, animations apart from the each block, and the syntax error classifier are not done.

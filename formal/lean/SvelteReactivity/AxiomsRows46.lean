@@ -2,7 +2,7 @@
   Axiom audit of chapters 04 and 06 on the machine (sec-annex-d-lean-rows-04-06): every theorem of
   Rows46Track, Rows46Modules, Rows46Props, Rows46Array, Rows46ArrayRun, Rows46Dev and Rows46Define
   depends on the standard axioms only (`propext`, `Classical.choice`, `Quot.sound`), or on none.
-  Clause references: sec-annex-d-lean-rows-04-06, sec-annex-d-trust.
+  Clause references: sec-annex-d-lean-rows-04-06, sec-annex-d-lean-checking.
 -/
 import SvelteReactivity.Rows46Props
 import SvelteReactivity.Rows46Dev

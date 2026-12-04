@@ -736,3 +736,59 @@ A smaller observation on [[ref:api.hydratable.server.script]]: the head of `svel
 - **Values.** Trees only: no repeated or cyclic references. No typed arrays, `ArrayBuffer`, `URLSearchParams`, objects that wrap a primitive (the model does not serialize them, unlike [[ref:sec-hydratable-serialize]]), sparse arrays, objects with a null prototype, or extra properties of arrays and class instances. Object keys keep their insertion order, where ECMAScript orders integer keys first. `Set` and `Map` entries are given distinct and without -0, which ECMAScript normalizes and deduplicates. A promise fulfilled with a promise, impossible in ECMAScript, is a value of the model. The Date time value is not clipped (TimeClip).
 - **Oracles.** The Number and BigInt texts are oracle parameters with the laws of ECMA-262. `run` reads the model's own text back; that it agrees with the execution of that text by ECMAScript is not proved, and is checked by the test generator (node's `vm.runInThisContext`) on the values it draws, not by the generated tests, which run `svelte` and so devalue's text. The text is not devalue's: the theorems hold for any encoding that satisfies `Ser.Lawful`, and `hser` shows one exists for the values above.
 - **The table.** The core language still has no `hydratable` call, so the calls of a render are given as a list in render order. They are not produced by `sRender` or `Api.renderComponent`, `core_render_hydratables` still takes the table as given, and the hydratable table of a render of the core language remains "Only tested" in the coverage table. `srvRun` continues after a clobbering call and after values that make SerializeHydratables fail. Asynchronous calls interleaved across awaits, and the isolation of concurrent renders ([[ref:api.hydratable.server.isolation]]), are not modelled.
+
+## The integration theorems under the specification's markers {#sec-annex-d-ssr-rows1822-spec}
+
+The theorems of [[ref:sec-annex-d-ssr-int]] assume `Markers.OK`, which the reference's marker texts do not satisfy (`refMarkers_not_ok`). `SvelteSSR/Rows1822SpecInt.lean` proves them again for any `Markers.Spec` ([[ref:sec-annex-d-ssr-ext-markers]]), with the claim lemmas of `SvelteSSR.SpecM`, and for the reference's texts (`refMarkers`). `SvelteSSR/Rows1822RefClose.lean` gives a failed boundary the reference's placement of its markers, the closing one included. `SvelteSSR/AxiomsRows1822.lean` checks with `#guard_msgs` that each of the 12 theorems depends only on `propext`, `Classical.choice` and `Quot.sound`.
+
+- `ssr_hydrate_failed`, `failedMarker_clean`, `ssr_parse_hydrate_failed`: those of [[ref:sec-annex-d-ssr-int-failed]] with `M.Spec` in place of `M.OK`. The proof of hydration claims the failed snippet with `SpecM.claimList_all`, which needs only that the opening markers of a boundary and of its `failed` snippet differ ([[ref:svelte-boundary.hydrate.failed]]).
+- `ssr_hydrate_hoisted`, `hydrateAsync_resolved`, `core_render_hydrate`: those of [[ref:sec-annex-d-ssr-int-head]] and [[ref:sec-annex-d-ssr-int-root]] with `M.Spec`. Each is `SpecM.ssr_hydrate_all` applied to the hoisted program, to the awaited context, or to the body of `render`, so these are corollaries, not new proofs.
+- `ref_ssr_hydrate_all` ([[ref:sec-hydration-markers]], [[ref:api.hydrate.adopt]]): `SpecM.ssr_hydrate_all` with `refMarkers` (`refMarkers_spec`), an instantiation for any fragment of the core language that renders without a failed boundary.
+- `ref_parse_hydrate_failed` ([[ref:svelte-boundary.server.failed]], [[ref:svelte-boundary.server.failed-serialization]], [[ref:svelte-boundary.hydrate.failed]], [[ref:svelte-boundary.hydrate.failed-onerror]]): the end-to-end theorem of a failed boundary with the reference's text and placement of its opening marker. The parsed server output starts with one comment whose data is `[?` followed by the escaped JSON text of the value, as the reference writes `<!--[?${escaped}-->` (`#serialize_failed_boundary` in `packages/svelte/src/internal/server/renderer.js`), then the nodes of the failed snippet and the end markers. Hydration reads the value from that comment, claims every server node with attribute repairs only, and queues `onerror` once with the value:
+
+  ```lean
+  theorem ref_parse_hydrate_failed (tx : Tx V) (htx : tx.Lawful) (P : Prog) (S : SCtx V)
+      (g n : Nat) (p : List Nat) (sc : Scope V) (sid : Nat)
+      (cs cs' : List RNode) (onerror : Bool) (e e' val : V) (tf : V → R V V) (d : SnipDef)
+      (s s' : Scope V) (c : List (DNode (Lis V))) (t : Str) (ci : List (Inst V))
+      (post : List (DNode (Lis V)))
+      (hc : (do let s ← fragScope S.srv sc cs; sList (L := Lis V) P S refMarkers (sRender P S refMarkers n) s cs) =
+        .error (.js e))
+      (htf : S.transformError = some tf) (he : tf e = .ok e') (hd : P.snip sid = some d)
+      (hs : snippetScope S.srv sc d [e', S.noop] = .ok s) (hcall : sRender P S refMarkers n s d.body = .ok c)
+      (ht : tx.stringify e' = some t) (hv : tx.parse t = some val)
+      (hs' : snippetScope S.srv sc d [val, S.srv.reset] = .ok s')
+      (hsame : sRender P S refMarkers n s' d.body = .ok c)
+      (hci : mount P S.srv g n (1 :: p) s' d.body = .ok ci)
+      (hh : Inst.healthyL ci = true) (hf : noFailedL refMarkers c = true)
+      (hts : Inst.tsepL refMarkers ci = true)
+      (hwf : wfList .html (dStripL c ++ .comment [] :: .comment [']'] :: post) = true) :
+      ∃ out, srvBoundaryTx tx P S refMarkers (sRender P S refMarkers n) sc (some sid) cs = .ok out ∧
+        parseHtml (serList (dStripL out ++ post)) =
+          .comment (['[', '?'] ++ escJ t) :: (dStripL c ++ .comment [] :: .comment [']'] :: post) ∧
+        ∃ hyd log,
+          hydrateBoundary tx P S refMarkers g n p sc (some sid) cs' onerror
+              (parseHtml (serList (dStripL out ++ post))) =
+            .ok (.boundary (some val) ci,
+              (.comment (['[', '?'] ++ escJ t) :: hyd ++ [.comment [], .comment [']']],
+                post, .claim :: log ++ [.claim, .claim]),
+              if onerror then [.onerror val S.srv.reset] else []) ∧
+          ARel3 RepairedFrom (stripList hyd) (stripList (dStripL c)) (dStripL (domOfL (Inst.viewL ci))) ∧
+          log.all HAction.adoptingOrAttr = true
+  ```
+
+  `ref_parse_hydrate_failed` is `ssr_parse_hydrate_failed` with `refMarkers`; like the model of [[ref:sec-annex-d-ssr-int-failed]], it writes the empty item comment before the end marker of a failed boundary, which the reference does not write.
+- `srvBoundaryRef_failed`, `ssr_hydrate_failed_close`, `ssr_parse_hydrate_failed_close` and `ref_parse_hydrate_failed_close` (`Rows1822RefClose.lean`; [[ref:svelte-boundary.server.failed]], [[ref:svelte-boundary.server.failed-serialization]], [[ref:svelte-boundary.hydrate.failed]], [[ref:svelte-boundary.hydrate.failed-onerror]], [[ref:ssr.output.markers]]): the same theorems for `srvBoundaryRef` and `hydrateBoundaryRef`, which are `srvBoundaryTx` and `hydrateBoundary` with the reference's placement of the markers of a failed boundary: the server writes `<!--[?${escaped}-->`, the output of the `failed` snippet and `<!--]-->`, as the reference does (it pushes the end marker right after the snippet's output; with `svelte` 5.59.2, `render` of `<svelte:boundary>` whose content throws, with a `failed` snippet `<b>{e.m}</b>` and a `transformError` that returns `{ m: '<a>' }`, gives `<!--[?{"m":"\u003ca\u003e"}--><b>&lt;a></b><!--]-->` inside the root markers), and hydration claims the snippet's nodes and then the end marker. With `refMarkers`, the parsed server output is the failed marker, the snippet's nodes, the comment `]` and `post`, and hydration reads the value, claims every server node with attribute repairs only, and queues `onerror` once. The content branch of a boundary keeps the model's placement.
+
+The original theorems of [[ref:sec-annex-d-ssr-int]] follow from these through `Markers.OK.spec`; their modules are unchanged.
+
+### Generated tests {#sec-annex-d-ssr-rows1822-spec-tests}
+
+None. The new theorems change the marker conditions, and the texts of the markers are implementation-defined ([[ref:ssr.output.markers]]), so they give no new observable expectation. The observable behavior of a failed boundary (the parsed output is the failed snippet, `onerror` is called once with the JSON round trip of the value) is tested by `failed-NNN` of [[ref:sec-annex-d-ssr-int-tests]].
+
+### Not proved, and simplifications {#sec-annex-d-ssr-rows1822-spec-not-proved}
+
+- `ssr_hydrate_failed` and `ref_parse_hydrate_failed` still assume that the failed snippet renders the same with the server's value and with the parsed one (`hsame`).
+- `srvBoundaryTx` and `hydrateBoundary` are still not cases of `sRender` and `hydrate`, and the failed boundary is still at the start of the parsed nodes, not inside a page. `ref_ssr_hydrate_all` covers fragments without a failed boundary (`noFailedL`).
+- `refMarkers` gives the reference's texts, and `ref_parse_hydrate_failed_close` the reference's placement of the markers of a failed boundary (the failed marker and the end marker right after the snippet). `ref_parse_hydrate_failed`, like [[ref:sec-annex-d-ssr-int-failed]], keeps the model's empty comment before the end marker. The placement of the other markers (a boundary that renders its content, the other blocks), the separators of `#each` items and the root marker are still the model's.
+- Still not done: the hydratable table of a render of the core language (the core language has no `hydratable` call); `ceHydrate` inside `hydrate`; the client's async work while hydration runs; later updates beyond attributes and `{@html}`; that the client mounts the hoisted program is still assumed.

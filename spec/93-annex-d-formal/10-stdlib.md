@@ -446,3 +446,29 @@ The files `SvelteStdlib/R20*.lean` take the heap machine of [[ref:sec-annex-d-st
 - **Reactivity.** `heap_no_lost_change` is stated for the versions of `FullURL.lean`: which reactions re-run is the condition `Notified` of a recorded dependency list, not runs of the effect machine of `SvelteReactivity`, and the read of [[VersionSource]] by a reading method is the dependency of `FullURL.deps`, not an operation of the heap.
 - **readonly.** The later calls of `set` are actions of the program with values in a given list `A`; when the event loop runs them (a timer, a promise) is not modelled, and neither is the value a start function computes from earlier values (`update`).
 - **toStore.** A `toStore` store started after its parent effect was destroyed is implementation-defined ([[ref:sec-store-tostore]]) and is still not modelled.
+
+## Later calls of set run by the event loop {#sec-annex-d-stdlib-r1920b}
+
+`SvelteStdlib/R1920BLoop.lean` puts the store machine of [[ref:sec-annex-d-stdlib]] (`Store.step`) in an event loop ([HTML event loop processing model](https://html.spec.whatwg.org/multipage/webappapis.html#event-loop-processing-model), an external standard, as far as this model needs it). A state `ESt` has the store machine, the control stack of the task that runs, the tasks of user code not yet run (a program, in order) and the pending later calls of the `set` that the start function of the store `s0` received ([[ref:sec-store-writable]]). A step (`EStep`) is a step of the store machine, or, when the control stack is empty (run to completion), the next user task or any pending later call, or the start function's closure scheduling a later call with a value of `A`. `EReach` is the set of states reached from the initial state. `SvelteStdlib/AxiomsR1920B.lean` has a `#guard_msgs` for each of its 5 theorems, all with the standard axioms only.
+
+### Theorems {#sec-annex-d-stdlib-r1920b-theorems}
+
+- **Every run of the event loop is a run of the store machine** ([[ref:sec-svelte-store]]). `step_append`: a step of the store machine does not read the control stack below its head. `eReach_reachP`: every reached state is a reachable configuration (`ReachP`) of the program made of the tasks the loop ran, in order: user tasks of the program and later calls of `set` on `s0` with values of `A`.
+- **readonly with later calls of set** ([[ref:lib.store.readonly]], [[ref:sec-store-readonly]], [[ref:sec-store-writable]], [[ref:sec-storeset]], [[ref:sec-storesubscribe]], [[ref:sec-store-get]]). For every program of user tasks holding only readonly handles of `s0`, and every run of the event loop in which the start function schedules later calls of its `set` with values in `A`, fired in any order between the user tasks, in every reached state the value of `s0` is its initial value, a value its start function sets synchronously, or a value of `A` (from `readonly_async_mem` of [[ref:sec-annex-d-stdlib-r20]]); `loop_value_nil` is the case without later calls:
+
+  ```lean
+  theorem loop_value_mem (c : Cfg V) (s0 : Nat) {v0 : V} {start : List V} {stop : Bool}
+      (hk : c.kind s0 = .writable v0 start stop) (hcb : ROnly c s0) (A : List V)
+      {prog : List (Act V)} (hp : NoSet s0 prog) {e : ESt V} (h : EReach c s0 A prog e) :
+      (e.σ.store s0).value ∈ v0 :: start ++ A
+  ```
+
+### The executable and the tests {#sec-annex-d-stdlib-r1920b-tests}
+
+The tests use `svelte-model store` on the sequence of tasks of one run of the loop. `node tools/gen-lean-stdlib-r1920b-tests.js` writes `later-NNN` into `tests/suite/90-formal-stdlib-r1920b/` (seed 1, 10 tests, client and server): store 0 is a writable store whose start function sets its `start` values synchronously and, the first time it runs, schedules later calls of its `set` one timer task after the other (`setTimeout` with delay 0); user code holds only `readonly(store 0)` (subscriptions, `get`, and derived stores over it) and sets the other writable stores; the program runs in chunks, one timer task each, so the later calls fire between them, sometimes while the store has no subscribers ([[ref:lib.store.writable.idle-set]]). The generator replays the order of the timer tasks (Node runs timers with the same delay in the order they were scheduled, and the microtasks of each before the next one) to get the `user` and `fire` steps, and the test checks the log against the model, that the readonly object has `subscribe` as its only own property, and `loop_value_mem` for every value of store 0 that a subscriber or `get` sees. All 10 pass against `svelte` 5.59.2 (20 runs), and so do seeds 2 to 5 with `--count 15` (120 runs). It is registered in `tools/check-lean-tests.js` as `stdlib-r1920b`. No defect was found in this area.
+
+### Not proved, and simplifications {#sec-annex-d-stdlib-r1920b-not-proved}
+
+- The event loop is modelled only as far as needed: one task at a time, run to completion, any pending later call may fire. Microtasks, timer delays and the order in which a host runs timers are not modelled; the theorem holds for every order, and the tests rely on Node's order for timers with equal delay.
+- The later values are a given list `A`, not computed by the closure from earlier values (`update`), and the closure may schedule at any time, not only after its start function ran; the theorem therefore over-approximates.
+- **Still not modelled** in chapter 20: which reactions of the heap re-run as runs of the effect machine of `SvelteReactivity` (it is still the condition `Notified` of [[ref:sec-annex-d-stdlib-r20-not-proved]]), the URL Standard (an oracle), the Web IDL iterators (transcribed), and a `toStore` store started after its parent effect was destroyed (implementation-defined, [[ref:sec-store-tostore]]).

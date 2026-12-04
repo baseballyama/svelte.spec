@@ -353,3 +353,71 @@ theorem cyc_exceeds (limit : Nat) (st : LState Bool Nat) (h : CycInv st) :
 - The listener maps of the non-root instances are fixed by the directives (no `{#if}` around a component element, no spread of `$$events`), and the root is the only instance whose map changes at run time. `createBubbler` (whose `bubble` passes [[Exports]] too, [[ref:legacy.api.create-bubbler]]) and the `events` option of `mount` are not separate cases: they are a dispatch with `ex` and a raw function of the root.
 - The events, their `defaultPrevented` and the `once` modifier on component elements are those of [[ref:sec-annex-d-legacy]]; here only the functions called and their this values are modelled.
 - **Still not modelled** in Annex B: `run` (client and server), `asClassComponent` and its `render`, `passive` and `nonpassive`, the server build of `svelte/legacy`, the server lifecycle beyond [[ref:sec-annex-d-legacy-el-int]] (that only `onDestroy` runs is still the definition `odOf`), hydration markers, `svelte:head`, styles and async rendering of `svelte:self`, slot props and `let:`, blocks between legacy instances, and cycles of more than two callbacks.
+
+## Cycles of afterUpdate callbacks, and run of svelte/legacy {#sec-annex-d-legacy-r1920b}
+
+Two models on the effect machine of [[ref:sec-annex-d-legacy-full]] (`LegacyFullLifecycle.lean`: `runEff`, `batch`, `flushL`, `creation`, `external`). Every definition cites the clauses it transcribes. `SvelteLegacy/AxiomsR1920B.lean` has a `#guard_msgs` for each of their 40 theorems, all with the standard axioms only.
+
+| File | Content |
+|---|---|
+| `SvelteLegacy/R1920BRing.lean` | a cycle of `n ≥ 2` legacy instances whose `afterUpdate` callbacks each write the store of the next instance (`ring`, `ringBody`), its invariant `RingInv` and the round limit of `ExtDepth.lean` (`flushD`) |
+| `SvelteLegacy/R1920BRun.lean` | `run` entries in runes mode: MarkReactions without step 1.a, the edges of the previous run while the entry runs, ScheduleSelfInvalidation and the warning of [[ref:legacy.api.run-recursive]] (`write1Run`, `runRun`, `runRunes`, `runX`, `batchX`, `creationX`, `flushX`) |
+| `SvelteLegacy/R1920BCommand.lean` | the subcommand `legacy-r1920b` (`kind: "ring"` and `kind: "run"`) |
+| `tools/gen-lean-legacy-r1920b-tests.js`, `tests/suite/90-formal-legacy-r1920b/` | the test generator and its tests |
+
+### Theorems {#sec-annex-d-legacy-r1920b-theorems}
+
+- **Cycles of any length** ([[ref:batch.depth-exceeded]], [[ref:batch.depth-limit]], [[ref:sec-flushbatch]], [[ref:legacy.lifecycle.after-update]]). `ExtDepth.lean` proves `cyc_exceeds` for two hand-built effects. Here, for every `n ≥ 2`, the callback of instance `i` reads its store and writes the store of instance `(i + 1) % n` with that value plus one. `RingInv` (exactly one callback dirty, the values of the stores bounded by the value of its store) holds after the first batch from `mount` for every initial value of the stores (`ring_first`), is kept by every batch (`ringInv_batch`) and keeps the flush pending (`ringInv_pending`), so every flush from such a state reaches the round limit, whatever the limit:
+
+  ```lean
+  theorem ring_exceeds (hn : 2 ≤ n) (limit : Nat) (st : LState Nat Nat) (h : RingInv n st) :
+      Ext.flushD (ring n) (ringBody n none) limit st = .error "effect_update_depth_exceeded"
+
+  theorem ring_mount (hn : 2 ≤ n) (x0 : Nat → Nat) (env : Nat → Option Nat)
+      (he : ∀ j, j < n → env j = some (x0 j)) (limit : Nat) :
+      Ext.flushD (ring n) (ringBody n none) limit
+        (creation (ring n) (ringBody n none) (start env)) = .error "effect_update_depth_exceeded"
+  ```
+
+- **`run` and its warning** ([[ref:legacy.api.run]], [[ref:legacy.api.run-recursive]], [[ref:reactivity.set.self-invalidation]], [[ref:sec-legacy-run]]). While an entry runs, the edges from sources to it are those of its previous run ([[ref:sec-reactivity-self-invalidation]]), so a write marks the entry itself only through a source it read in the previous run. `runRun_warns_iff`: a run of a `run` entry emits `legacy_recursive_reactive_block` exactly when it changes a source of its previous run; then it is not scheduled again (`run_recursive_clean`). `run_first_self`: a first run (no edges yet) that changes a source it reads emits no warning and is scheduled again by ScheduleSelfInvalidation. `runRun_eq_legacy`: when the previous edges are the current reads, the run is that of the legacy machine.
+
+  ```lean
+  theorem runRun_warns_iff (ph : Phase) (i : Nat) (st : LState S V) :
+      (runRun effs body ph i st).2 = true ↔ ∃ s ∈ effSigs st.env (body i st.env), s ∈ st.deps i
+
+  theorem run_recursive_clean (ph : Phase) (i : Nat) (st : LState S V)
+      (hw : (runRun effs body ph i st).2 = true) :
+      (runRun effs body ph i st).1.stale i = false ∧ (runRun effs body ph i st).1.next i = false
+
+  theorem run_first_self (ph : Phase) (i : Nat) (st : LState S V) (hd : st.deps i = [])
+      (hx : ∃ s ∈ effSigs st.env (body i st.env), s ∈ readsAt effs i ∧ (st.env s).isSome) :
+      (runRun effs body ph i st).2 = false ∧
+        (runRun effs body ph i st).1.stale i = markNow effs ph i i ∧
+        (runRun effs body ph i st).1.next i = markNext ph
+  ```
+
+- **Batches after mount are those of the legacy machine** ([[ref:sec-flushbatch]], [[ref:sec-traverseeffecttree]]). `RanInv` (every source exists, every `run` entry recorded its reads, every entry recorded only sources it reads) is kept by every batch with `run` entries, and the batch is `batch` of the legacy machine, when the other entries write no source they read (`NoSelf`); hence every later flush is `flushL` (`flushX_eq`), and `run_before_template` gives the order of the entries in a batch, a `run` entry before the template entries after it:
+
+  ```lean
+  theorem batchX_eq (hns : NoSelf effs body isRun) (p : LState S V × List Nat)
+      (h : RanInv effs isRun p.1) :
+      (batchX effs body isRun p).1 = batch effs body p.1 ∧ RanInv effs isRun (batchX effs body isRun p).1
+
+  theorem flushX_eq (hns : NoSelf effs body isRun) :
+      ∀ (f : Nat) (p : LState S V × List Nat), RanInv effs isRun p.1 →
+        (flushX effs body isRun f p).1 = flushL effs body f p.1
+  ```
+
+### The executable and the tests {#sec-annex-d-legacy-r1920b-tests}
+
+`svelte-model legacy-r1920b` reads `{ kind: "ring", n, x0, cap, limit }` (the flush of `ring` after `creation`, with an optional cap of the written value so that the cycle settles) or `{ kind: "run", init, entries, handlers, clicks, fuel }` (`creationX`, `flushX` and `external` with a small language of writes) and writes the error or the values, and for `run` the runs, warnings and values after mount and after each click. `node tools/gen-lean-legacy-r1920b-tests.js` writes into `tests/suite/90-formal-legacy-r1920b/` (seed 1, 24 tests, client only): `ring-NNN` (8 tests, three to five legacy instances with `afterUpdate` callbacks writing the next instance's store; 4 of them without a cap expect `effect_update_depth_exceeded`) and `run-NNN` (16 tests, a runes-mode component with one to three `run` blocks that read and write sources, sometimes sources they read, a template showing every source, and buttons; in dev mode, the logs of the runs, the count of `legacy_recursive_reactive_block` warnings and the values in an `output` element after mount and after each click). All 24 pass against `svelte` 5.59.2, and so do seeds 2 to 5 with `--count 15` (180 tests). It is registered in `tools/check-lean-tests.js` as `legacy-r1920b`.
+
+### Findings {#sec-annex-d-legacy-r1920b-findings}
+
+**Clarification: the first run of `run`.** [[ref:legacy.api.run-recursive]] says a write that "marks the effect itself dirty again" warns. In its first run the effect has no edges yet, so a write to a source it reads does not mark it through an edge, and [[ref:sec-reactivity-self-invalidation]] schedules it again without a warning (`run_first_self`). The reference implementation (`svelte` 5.59.2) does this: `run(() => { console.log(count); if (count < 3) count += 1; })` logs 0 and 1 at mount and emits one warning (in the second run), and `count` ends at 2; with `count < 1`, it logs 0 and 1 and emits none. This is consistent with this document, but differs from a legacy `$:` statement, which runs once at mount; a NOTE after [[ref:legacy.api.run-recursive]] could say so. No defect of the reference implementation was found in this area.
+
+### Not proved, and simplifications {#sec-annex-d-legacy-r1920b-not-proved}
+
+- **Ring.** The cycle is the list of effects `ring n` built directly, not taken from the instance tree of `effsOf`; the values are natural numbers and each callback writes one store. `ring_mount` needs no hypothesis on the round limit. The capped variant of the executable is not covered by a theorem (it is tested only).
+- **run.** The values are natural numbers and the writes of an entry are a small language over the values it read (the executable); sources are created before mount (`RanInv` assumes every source exists). The check of MAYBE_DIRTY and versions after the warning is abstracted as dropping the mark of the entry. The batch theorems assume `NoSelf` for entries other than `run` entries; for them `runRunes` models ScheduleSelfInvalidation, but no theorem covers its interaction with whole flushes. `run` on the server (`fn` called once) is not modelled.
+- **Still not modelled** in Annex B: `asClassComponent` and its `render`, `passive` and `nonpassive`, the server build of `svelte/legacy` (the stubs of [[ref:legacy.api.server-stubs]]), that only `onDestroy` runs on the server beyond the definition `odOf`, slot props and `let:`, and blocks between legacy instances.
