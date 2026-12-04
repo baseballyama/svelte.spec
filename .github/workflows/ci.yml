@@ -154,3 +154,9 @@ jobs:
       - name: Lean static semantics differential (Annex D.5)
         if: ${{ !cancelled() && steps.detect.outputs.found == 'true' }}
         run: node tools/lean-check-diff.js --strict
+
+      # Every requirement is classified in formal/reqmap/*.json (Annex D, requirement map), and
+      # every Lean name the map cites exists.
+      - name: Requirement map of the formal models (Annex D)
+        if: ${{ !cancelled() && steps.detect.outputs.found == 'true' }}
+        run: node tools/check-formal-reqs.js --lean
