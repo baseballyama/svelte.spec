@@ -232,6 +232,26 @@ Minimal reproduction (test `02-markup/void-command`):
 - Evidence: The name has been in `VOID_ELEMENT_NAMES` (`src/utils.js`) since the start of Svelte 5 (commit fe8a9ce31; deduplicated by sveltejs/svelte#12690, commit a45ad5df7), a leftover of earlier drafts of HTML; Svelte 4 created elements one at a time and did not meet the parser's restructuring. The reference's own tests contain no `command` element. The server output (no end tag) conforms; where the nodes end up in the DOM is implementation-defined (Annex E). Only the crash is a defect; an upstream fix may as well remove the name from the list.
 - Upstream: no issue found.
 
+#### Line feed after a comment at the start of `pre` is lost {#sec-annex-f-pre-newline-comment}
+
+Violates [[ref:markup.whitespace.pre-newline]], [[ref:markup.whitespace.server]]. When the content of a `pre` element starts with a line feed, a comment and a second line feed, the second line feed is part of the content. The reference removes the first line feed and the comment and then writes the second line feed as the first character of the element, in the template of the client and in the server output, so the HTML parser drops it too. On the client the nodes of the template no longer match the compiled code, and mounting or hydrating a dynamic part of the content throws a `TypeError`; the server output parses without the line feed.
+
+Minimal reproduction (test `02-markup/ws-pre-newline-after-comment`):
+
+```svelte
+<script>
+	let x = $state(1);
+</script>
+
+<pre>
+<!---->
+<i>{x}</i></pre>
+```
+
+- Expected failures: `02-markup/ws-pre-newline-after-comment [client]`, `[server]`, `[hydrate]`, and the generated tests `90-formal-render-options/pw-009 [client]` and `[hydrate]` ([[ref:sec-annex-d-render-rows-options-command]]).
+- Evidence: sveltejs/svelte#14922 ("fix: remove leading newline from `<pre>` contents", commit 77378688b) drops a first text node that is a single line feed, after the comments are removed, so the text node that follows becomes the first one; without the comment the two line feeds are one text node, which is written with both (test `02-markup/ws-pre-newline`, which passes). That the defect dates from that pull request is a reading of its diff, not a bisection. Found by the Lean model of [[ref:sec-annex-d-render-rows-options-command]].
+- Upstream: no issue found.
+
 ### Scoping {#sec-annex-f-chapter-03-scoping}
 
 #### Assignment checks ignore patterns and `for` heads {#sec-annex-f-assign-patterns}
@@ -755,7 +775,7 @@ export class C {
 
 #### `Object.defineProperty` does not behave like an assignment {#sec-annex-f-define-property}
 
-Violates [[ref:state.proxy.define-value]]. Defining a new property on a state proxy stores the value without a proxy and does not notify readers of the keys, unlike redefining it. Defining an index beyond the length of a state array does not change its `length` either ([[ref:state.array.length]]; step 8 of [[ref:sec-stateproxydefineownproperty]] performs step 10.a of [[ref:sec-stateproxyset]]), so an effect that read the length does not run again.
+Violates [[ref:state.proxy.define-value]]. Defining a new property on a state proxy stores the value without a proxy and does not notify readers of the keys, unlike redefining it. Defining a key again after it was deleted does not notify readers of the keys either: the existing source of the key is written without incrementing the version ([[ref:state.proxy.ownkeys]], steps 6 and 8 of [[ref:sec-stateproxydefineownproperty]]). Defining an index beyond the length of a state array does not change its `length` either ([[ref:state.array.length]]; step 8 of [[ref:sec-stateproxydefineownproperty]] performs step 10.a of [[ref:sec-stateproxyset]]), so an effect that read the length does not run again.
 
 Minimal reproduction (test `04-state/proxy-define-property-as-set`):
 
@@ -779,9 +799,9 @@ export function run() {
 }
 ```
 
-- Expected failures: `04-state/proxy-define-property-as-set`, the generated tests `90-formal-reactivity-state-ext/define-000` to `define-005`, `frozen-001` and `frozen-002` ([[ref:sec-annex-d-lean-state-ext]]), `90-formal-reactivity-rows-04-06/define-new-key-own-keys [client]` and `[hydrate]` (an effect that read `Reflect.ownKeys` does not run again, [[ref:sec-annex-d-lean-rows-04-06]]), and `90-formal-reactivity-rows-04-06-gaps/define-index-beyond-length [client]` and `[hydrate]` (`Object.defineProperty(a, 3, { value: 9 })` on `$state([1])` does not re-run an effect that read `a.length`, [[ref:sec-annex-d-lean-rows-04-06-gaps]]).
-- Evidence: sveltejs/svelte#12916 introduced the write path for existing keys.
-- Upstream: sveltejs/svelte#19065 (open).
+- Expected failures: `04-state/proxy-define-property-as-set`, the generated tests `90-formal-reactivity-state-ext/define-000` to `define-005`, `frozen-001` and `frozen-002` ([[ref:sec-annex-d-lean-state-ext]]), `90-formal-reactivity-rows-04-06/define-new-key-own-keys [client]` and `[hydrate]` (an effect that read `Reflect.ownKeys` does not run again, [[ref:sec-annex-d-lean-rows-04-06]]), `90-formal-reactivity-rows-04-06-gaps/define-index-beyond-length [client]` and `[hydrate]` (`Object.defineProperty(a, 3, { value: 9 })` on `$state([1])` does not re-run an effect that read `a.length`, [[ref:sec-annex-d-lean-rows-04-06-gaps]]), and `90-formal-reactivity-rows-04-06-fin/define-deleted-key-own-keys [client]` and `[hydrate]` (after `delete o.b`, defining `b` again does not re-run an effect that read `Reflect.ownKeys(o)`, [[ref:sec-annex-d-lean-rows-04-06-fin]]).
+- Evidence: sveltejs/svelte#12916 introduced the write path for existing keys. For a deleted key, the `else` branch of the `defineProperty` trap (`proxy.js`, line 147 at commit b3d8f3e68) only calls `unchecked_set` on the existing source, which holds the deleted marker, and does not call `unchecked_increment(version)`, which the `deleteProperty` trap calls.
+- Upstream: sveltejs/svelte#19065 (open), whose diff also increments the version when the source held the deleted marker, with a test of this case.
 
 #### Assigning an inherited key is ignored {#sec-annex-f-inherited-key}
 
@@ -2345,6 +2365,22 @@ The element has no `color` and no `width`; the expected values are `green` and `
 - Evidence: `to_style` (`internal/shared/attributes.js`, from sveltejs/svelte#15418) parses the attribute as a declaration list, with strings, comments and parentheses, so that `url(...)` with a semicolon is kept (test `14-element-directives/style-precedence-declaration-list`, which passes); blocks and escapes of CSS Syntax are not handled. Without `style:` directives the attribute is set as it is, and the host parses it correctly. Found by the Lean model of [[ref:sec-annex-d-render-integration-style]].
 - Upstream: no issue found.
 
+#### Comment delimiters in strings and URLs change the `style` attribute {#sec-annex-f-style-comment}
+
+Violates [[ref:style.precedence]], [[ref:style.set]]. On an element with `style:` directives, the reference removes every text from `/*` to the next `*/` from the `style` attribute before it splits it into declarations, also inside strings and `url(...)` tokens, where CSS Syntax starts no comment. The value of such a declaration changes (`--x: "/* a */"` becomes `--x: ""`, `url(a/*b*/c)` becomes `url(ac)`), and when the two delimiters are in two strings the declarations between them are lost.
+
+Minimal reproduction (test `14-element-directives/style-precedence-comment-in-string`):
+
+```svelte
+<div style={'--x: "/* a */"; width: 1px'} style:color={'green'}></div>
+```
+
+The custom property `--x` is `""`; the expected value is `"/* a */"`.
+
+- Expected failures: `14-element-directives/style-precedence-comment-in-string [client]`, `[server]`, `[hydrate]`, and the generated tests `90-formal-render-rows-1016w/style-comment-in-string`, `style-comment-across-strings`, `style-comment-across-strings-important` and `style-comment-in-url`, each in client, server and hydrate mode ([[ref:sec-annex-d-render-rows-1016-quiet]]).
+- Evidence: `to_style` (`internal/shared/attributes.js`) strips comments with a regular expression over the whole value; sveltejs/svelte#15418 (commit 30562b878) introduced it as `/\s*\/\*.*?\*\/\s*/g`, and sveltejs/svelte#18553 (commit 950e2a837) only dropped the `\s*` around it. The scan that follows tracks strings and parentheses, and its own comment handling would treat these cases correctly. Without `style:` directives the attribute is set as it is, and the host parses it correctly. The reference's own test `style-directive-mutations` has a comment outside strings only. Found by the Lean model of [[ref:sec-annex-d-render-rows-1016-quiet]].
+- Upstream: no issue found.
+
 ### Components {#sec-annex-f-chapter-15-components}
 
 #### Omitted component context leaks lifecycle and context {#sec-annex-f-context-omitted}
@@ -2462,7 +2498,7 @@ Minimal reproduction (test `16-special-elements/element-ns-mathml`):
 <math><svelte:element this={tag}>x</svelte:element></math>
 ```
 
-- Expected failures: `16-special-elements/element-ns-mathml`, `16-special-elements/element-ns-xmlns-mathml`.
+- Expected failures: `16-special-elements/element-ns-mathml`, `16-special-elements/element-ns-xmlns-mathml`, and the generated tests `90-formal-render-options/ns-005 [client]` and `ns-008 [client]` (a `svelte:element` in a component placed in a `math` element and compiled with `namespace: 'mathml'`, [[ref:sec-annex-d-render-rows-options-command]]).
 - Evidence: MathML support (sveltejs/svelte#11387); server rendering is correct.
 - Upstream: sveltejs/svelte#19295 (open).
 

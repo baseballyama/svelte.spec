@@ -107,6 +107,27 @@ import SvelteRender.Rows091321TimingReach
 import SvelteRender.AxiomsRows091321
 import SvelteRender.Rows091321Frame
 import SvelteRender.Rows091321Command
+import SvelteRender.Rows1112Throw
+import SvelteRender.AxiomsRows1112Thr
+import SvelteRender.Rows1112Covers
+import SvelteRender.AxiomsRows1112Covers
+import SvelteRender.Rows1112SpreadStop
+import SvelteRender.AxiomsRows1112SpreadStop
+import SvelteRender.Rows1016Quiet
+import SvelteRender.Rows1016Step
+import SvelteRender.Rows1016Head
+import SvelteRender.AxiomsRows1016W
+import SvelteRender.Rows1016Deps
+import SvelteRender.Rows1016HeadAll
+import SvelteRender.RowsOptionsCommand
+import SvelteRender.AxiomsRowsOptionsCommand
+import SvelteRender.Rows091321DocEnv
+import SvelteRender.Rows091321Doc
+import SvelteRender.Rows091321DocRender
+import SvelteRender.Rows091321FReach
+import SvelteRender.AxiomsRows091321Doc
+import SvelteRender.Rows091321DocReuse
+import SvelteRender.Rows091321DocCommand
 
 namespace SvelteRender
 
@@ -122,6 +143,8 @@ def commands : List SvelteCore.Command := [Cmd.renderCommand] ++ [Motion.Cmd.mot
   [BindEventsInt.Cmd.bindEventsIntCommand] ++
   [Link.Cmd.linkCommand] ++
   [Upd.Cmd.updateCommand] ++
-  [MotionU.Rows091321.Cmd.framesCommand]
+  [MotionU.Rows091321.Cmd.framesCommand] ++
+  [Rows.Cmd.renderOptionsCommand] ++
+  [MotionU.Rows091321.DocCmd.idsCommand]
 
 end SvelteRender

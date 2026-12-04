@@ -7,7 +7,7 @@ Deriveds are **pull-based**: writes only mark them, and a derived is evaluated w
 
 - [[req:reactivity.derived.lazy]] A derived MUST NOT be evaluated when it is created. It is first evaluated when it is first read.
 - [[req:reactivity.derived.unread-not-evaluated]] Writing a dependency of a derived MUST NOT evaluate the derived. A derived that nothing reads is never re-evaluated.
-- [[req:reactivity.derived.memo]] While none of its dependencies has changed, a derived MUST NOT be evaluated again: every read returns the value that the last evaluation stored (SetDerivedValue, [[ref:sec-setderivedvalue]]): its result, or the previous value when the result is equal to it by the derived's [[Equals]] ([[ref:reactivity.equality.signed-zero-derived]]). This holds for reads outside any reaction too.
+- [[req:reactivity.derived.memo]] While none of its dependencies has changed, a derived MUST NOT be evaluated again: every read returns the value that the last evaluation stored (SetDerivedValue, [[ref:sec-setderivedvalue]]): its result, or the previous value when the result is equal to it by the derived's [[Equals]] ([[ref:reactivity.equality.signed-zero-derived]]). This holds for reads outside any reaction too. It does not cover the evaluations of a teardown that reads the derived through the teardown view (step 3.c of [[ref:sec-teardownvalue]]), which store nothing, nor the evaluation that follows a disconnection that aborted the signal of a run of the derived ([[ref:reactivity.abort.disconnect]], step 2.b of [[ref:sec-removereaction]]).
 - [[req:reactivity.derived.pull]] A read of a derived MUST return the value computed from the current values of its dependencies (or the previous value, when the computed one is equal to it by the derived's [[Equals]]), even right after a write and before any flush.
 - [[req:reactivity.derived.evaluated-by-dependents]] A connected derived whose dependency changed is re-evaluated during the flush, when a reaction that depends on it is checked ([[ref:sec-isdirty]]), in the order in which reactions are checked ([[ref:sec-reactivity-scheduling]]); not when the dependency is written.
 
@@ -35,7 +35,7 @@ IsDirty(reaction)
 
 > NOTE: The check order is what lets `visible ? name : ''` be safe when the value read by `name` becomes invalid at the same time as `visible` becomes false: the reaction re-runs without evaluating `name`.
 
-- [[req:reactivity.derived.glitch-free]] Reactions MUST NOT observe inconsistent values: when an effect runs, every derived it reads has been brought up to date with the current values of the sources, and each affected derived is evaluated at most once per change, regardless of the number of paths from the changed source to it (for example in a diamond `a → b, a → c, (b, c) → d`).
+- [[req:reactivity.derived.glitch-free]] Reactions MUST NOT observe inconsistent values: when an effect runs, every derived it reads has been brought up to date with the current values of the sources, and each affected derived is evaluated at most once per change, regardless of the number of paths from the changed source to it (for example in a diamond `a → b, a → c, (b, c) → d`). As for [[ref:reactivity.derived.memo]], this counts the evaluations that store a value, and a derived that is disconnected and aborted in between ([[ref:reactivity.abort.disconnect]]) is evaluated again when it is next read.
 
 ### UpdateDerived ( signal ) {#sec-updatederived}
 

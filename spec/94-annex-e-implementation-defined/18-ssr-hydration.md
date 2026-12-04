@@ -5,6 +5,7 @@ title: Server rendering, hydration and the imperative API
 
 ## Implementation-defined aspects of server rendering, hydration and the imperative API {#sec-annex-e-ssr-hydration-list}
 
+- Whether hydration claims the Text node of the content of an element whose content is only text and expression tags, or replaces it with a new Text node holding the same text ([[ref:sec-hydration-repairs]]). The reference implementation replaces it when the content has no state, `await` or blocker that makes it update (`use_text_content` in the client transform of `RegularElement`), for example in `<em>{"p"}</em>`.
 - The text, number and position of hydration markers in the server output, and whether hydration removes them later ([[ref:sec-hydration-markers]], [[ref:ssr.output.markers]]).
 - Whether rendering is performed when `render` is called or when its result is first read or awaited, and whether reading the result synchronously and also awaiting it renders the component once or twice ([[ref:sec-render-result]]).
 - How many times the template of a component with component bindings is rendered on the server, and therefore how many times its expressions and the instance scripts of its children run ([[ref:sec-server-bind-rerender]]).

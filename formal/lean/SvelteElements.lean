@@ -42,6 +42,8 @@ import SvelteElements.AxiomsRendererBlocks
 import SvelteElements.R1920BTrace
 import SvelteElements.AxiomsR1920B
 import SvelteElements.AxiomsRendererBlocksKeep
+import SvelteElements.R1920BOptsCommand
+import SvelteElements.AxiomsR1920BOpts
 
 namespace SvelteElements
 
@@ -49,6 +51,6 @@ namespace SvelteElements
     `elements` (sec-annex-d-elements-executable), `elements-full`
     (sec-annex-d-elements-full-executable), `elements-ext` (sec-annex-d-elements-ext) and
     `elements-ce-int` (sec-annex-d-elements-ce-int). -/
-def commands : List SvelteCore.Command := [Cmd.elements, Full.Cmd.elementsFull] ++ [Ext.Cmd.elementsExt] ++ [CEInt.Cmd.elementsCeInt] ++ [R19.Cmd.elementsR19]
+def commands : List SvelteCore.Command := [Cmd.elements, Full.Cmd.elementsFull] ++ [Ext.Cmd.elementsExt] ++ [CEInt.Cmd.elementsCeInt] ++ [R19.Cmd.elementsR19] ++ [R1920BOpts.Cmd.elementsOpts]
 
 end SvelteElements

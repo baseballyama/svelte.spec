@@ -110,4 +110,6 @@ While a batch has pending work, `$state.eager(expression)` reflects its changes 
 - [[req:async.settled.merged]] When a batch is merged into an earlier batch ([[ref:sec-mergebatch]]), the promises returned by `settled()` for the merged batch MUST resolve when the earlier batch is committed.
 - [[req:async.settled.idle]] If no state has been changed and no work is pending, the promise returned by `settled()` MUST still resolve.
 
+Whether a promise returned by `settled()` resolves when its batch is discarded without being committed (a fork that is discarded, [[ref:sec-async-fork]]) is implementation-defined (Annex E).
+
 > NOTE: On the server, `settled()` returns a promise that resolves immediately. To make a change visible before others, separate the changes with `await tick()`: changes made in the same task otherwise belong to the same batch.

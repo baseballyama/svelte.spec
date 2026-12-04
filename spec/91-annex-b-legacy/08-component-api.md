@@ -73,6 +73,8 @@ The `svelte/legacy` module exports `preventDefault`, `stopPropagation`, `stopImm
 - [[req:legacy.api.modifiers]] Each of `preventDefault(fn)`, `stopPropagation(fn)`, `stopImmediatePropagation(fn)`, `self(fn)`, `trusted(fn)` and `once(fn)` MUST return a handler that behaves like `fn` wrapped by the step of OnDirectiveHandler for the modifier of the same name ([[ref:sec-ondirectivehandler]]); `once` keeps its state per returned handler.
 - [[req:legacy.api.passive]] `passive` and `nonpassive`, used as actions with the parameter `[type, getHandler]`, MUST add to the node a listener for `type` that calls the function returned by `getHandler()`, with the `passive` option true (for `passive`) or false (for `nonpassive`), and remove it when the action is destroyed.
 
+When `getHandler` is called, whether it is called again (with the listener removed and added again) when state that it read changes, and so the position of the action's listener among the listeners of the node after that, and what the listener does when `getHandler()` returns `null` or `undefined`, are implementation-defined (Annex E).
+
 - [[req:legacy.api.server-stubs]] In the server build of `svelte/legacy`, each of `handlers`, `createBubbler`, `preventDefault`, `stopPropagation`, `stopImmediatePropagation`, `self`, `trusted`, `once`, `passive` and `nonpassive` MUST be a function that, whatever its arguments, does nothing, does not throw (also when there is no current component context) and returns undefined. In particular, on the server `createBubbler()` and `handlers(...)` return undefined, not a function.
 
 ## Static semantics: warnings {#sec-legacy-component-api-warnings}

@@ -85,7 +85,8 @@ def resolveRun (co : CompileRun) (fragment : List Node) : RunOptions :=
     ns.option, markup.whitespace.preserve-option). -/
 def rootCtxCo (co : CompileRun) (fragment : List Node) : FCtx :=
   let o := resolveRun co fragment
-  { inh := o.ns, seNs := o.ns, optNs := o.ns, preserve := o.preserveWhitespace }
+  { inh := o.ns, cls := { seCls := clsOfNs o.ns }, seNs := o.ns, optNs := o.ns,
+    preserve := o.preserveWhitespace }
 
 /-- The lowering of the template of a component compiled with the compile options `co`
     (sec-instantiatefragment, sec-resolvecomponentoptions). -/

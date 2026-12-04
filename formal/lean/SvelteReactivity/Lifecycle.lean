@@ -233,9 +233,11 @@ def userList : List Nat := (List.range g.nEff).filter (fun e => decide (g.kind e
 
 /-- The user effects that RunUserEffects of a batch runs (sec-runusereffects), given the state
   when the traversal ends: those that exist, are not inert and are not clean then, in tree order.
-  A user effect that the writes of these user effects invalidate, or that they create, runs in the
-  next batch (reactivity.effect.invalidated-during-user-effects,
-  reactivity.effect.nested-user-order). -/
+  A user effect that the writes of these user effects invalidate runs in the next batch
+  (reactivity.effect.invalidated-during-user-effects). A user effect that they destroy and create
+  again is not deferred: the list is taken from the static tree, so the model runs it in the same
+  batch, whereas reactivity.effect.nested-user-order runs it in the next batch (a simplification,
+  sec-annex-d-lean-rows-05-07-once). -/
 def userRun (st : St V) : List Nat :=
   (userList g).filter (fun e => st.live e && decide (st.effStatus e ≠ .clean))
 

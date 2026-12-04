@@ -39,6 +39,8 @@ The client does not compare the static parts of the template (element names, sta
 
 Whether hydration merges consecutive Text nodes whose first node is shorter than 65536 code units, and what happens when static text that contains no expression tag is split, are implementation-defined (Annex E).
 
+Step 2.b claims Text nodes too, but whether hydration claims the Text node of the content of an element whose content is only text and expression tags (without blocks, components, `await` or other nodes), or replaces it with a new Text node that holds the same text, is implementation-defined (Annex E); it is observable only through the identity of the node. The reference implementation sets the text content of such an element ([[ref:sec-annex-d-ssr-rows1822-store]]).
+
 Whether hydration sets an attribute again when its client value equals the value that the server rendered, which is observable only through mutation records, is implementation-defined (Annex E).
 
 An attribute that the server rendered on an element but that the client does not render at all, such as a key that exists in the spread object of the server but not in that of the client, is not covered by [[ref:hydrate.attribute.repair]]: whether hydration removes it is implementation-defined (Annex E). The reference keeps it.

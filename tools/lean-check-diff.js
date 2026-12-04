@@ -39,6 +39,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parse } from 'svelte/compiler';
 import { convert, metaPlaceholderSource, Unsupported } from './lean-check/convert.js';
 import { astItem, runAst, astCommand } from './lean-syntax/front.js';
+import { declarations } from './lean-check/unified.js';
 import { a11yPass, hasA11y } from './lean-check/a11y.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -274,6 +275,8 @@ async function main() {
 	let astHow = '';
 	if (front === 'lean') {
 		const items = rows.map((r) => astItem(r.source, { fragments: r.input?.syntax.fragments ?? [] }));
+		// the answers of the declaration oracle for the classifier of `ast` (sec-annex-d-syntax-rows-failures)
+		for (const [i, it] of items.entries()) it.declarations = declarations(rows[i].source, it);
 		const cmd = astCommand();
 		astHow = cmd.how;
 		const outs = await runAst(items, { command: cmd });

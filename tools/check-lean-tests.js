@@ -93,7 +93,19 @@ const GENERATORS = {
 	'reactivity-rows-05-07': [['tools/gen-lean-rows0507-tests.js'], '90-formal-reactivity-rows-05-07'],
 	'style-root': [['tools/gen-lean-style-root-tests.js', '--check'], null],
 	'elements-blocks': [['tools/gen-lean-elements-blocks-tests.js'], '90-formal-elements-blocks'],
-	'stdlib-r1920b': [['tools/gen-lean-stdlib-r1920b-tests.js', '--check'], null]
+	'stdlib-r1920b': [['tools/gen-lean-stdlib-r1920b-tests.js', '--check'], null],
+	'reactivity-rows-04-06-fin': [['tools/gen-lean-rows46-fin-tests.js'], '90-formal-reactivity-rows-04-06-fin'],
+	'render-rows-11-12-thr': [['tools/gen-lean-render-rows-11-12-thr-tests.js'], '90-formal-render-rows-11-12-thr'],
+	'reactivity-rows-05-07-once': [['tools/gen-lean-rows0507-once-tests.js'], '90-formal-reactivity-rows-05-07-once'],
+	'async-row08-handle': [['tools/gen-lean-async-row08-handle-tests.js'], '90-formal-async-row08-handle'],
+	'style-row17': [['tools/gen-lean-style-row17-tests.js', '--check'], null],
+	'render-rows-1016w': [['tools/gen-lean-render-rows-1016w-tests.js'], '90-formal-render-rows-1016w'],
+	'ssr-rows-18-22': [['tools/gen-lean-ssr-rows1822-tests.js'], '90-formal-ssr-rows-18-22'],
+	'elements-opts': [['tools/gen-lean-elements-opts-tests.js', '--check'], null],
+	'render-options': [['tools/gen-lean-render-options-tests.js', '--check'], null],
+	'render-rows-09-13-21': [['tools/gen-lean-render-rows-09-13-21-tests.js', '--check'], null],
+	'stdlib-react': [['tools/gen-lean-stdlib-react-tests.js', '--check'], null],
+	'runtime-catalogue': [['tools/check-runtime-catalogue.js', '--check'], null]
 };
 
 /** @param {string} dir @returns {string[]} */

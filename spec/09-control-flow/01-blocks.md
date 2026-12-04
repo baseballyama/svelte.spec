@@ -62,12 +62,12 @@ CreateBranchSlot(anchor)
 1. Return the Record { [[Anchor]]: anchor, [[Branches]]: « » }.
 ```
 
-### UpdateBranchSlot ( slot, key, render ) {#sec-updatebranchslot}
+### UpdateBranchSlot ( slot, key, render [ , immediate ] ) {#sec-updatebranchslot}
 
-*render* is either empty or an abstract closure with one parameter, an anchor node, that instantiates a clause fragment ([[ref:sec-instantiatefragment]]) before that node.
+*render* is either empty or an abstract closure with one parameter, an anchor node, that instantiates a clause fragment ([[ref:sec-instantiatefragment]]) before that node. *immediate* is a Boolean, false if it is not given; only `<svelte:element>` passes true ([[ref:sec-createsvelteelement]]).
 
 ```algorithm
-UpdateBranchSlot(slot, key, render)
+UpdateBranchSlot(slot, key, render, immediate)
 1. Let selected be the element b of slot.[[Branches]] such that SameValueZero(b.[[Key]], key) is true, or empty if there is no such element.
 2. If selected is not empty and selected.[[Outroing]] is true, then
    a. Set selected.[[Outroing]] to false.
@@ -77,8 +77,10 @@ UpdateBranchSlot(slot, key, render)
    b. Set selected to the Record { [[Key]]: key, [[Effect]]: effect, [[Outroing]]: false }.
    c. Append selected to slot.[[Branches]].
 4. For each element b of slot.[[Branches]] such that b is not selected and b.[[Outroing]] is false, do
-   a. Set b.[[Outroing]] to true.
-   b. Perform PauseEffect(b.[[Effect]]). When the outro transitions started by PauseEffect have finished (immediately if there are none), remove b from slot.[[Branches]] and perform DestroyEffect(b.[[Effect]]), which removes its DOM nodes.
+   a. If immediate is true, remove b from slot.[[Branches]] and perform DestroyEffect(b.[[Effect]]), which removes its DOM nodes without playing outros.
+   b. Else,
+      i. Set b.[[Outroing]] to true.
+      ii. Perform PauseEffect(b.[[Effect]]). When the outro transitions started by PauseEffect have finished (immediately if there are none), remove b from slot.[[Branches]] and perform DestroyEffect(b.[[Effect]]), which removes its DOM nodes.
 5. Return unused.
 ```
 

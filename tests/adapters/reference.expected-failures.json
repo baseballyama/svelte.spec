@@ -116,6 +116,18 @@
 		"reason": "markup.void.command: command is a void element name of the reference, but the HTML parser nests the following nodes in it, and the client walks them as siblings, so mounting or hydrating dynamic content after <command> throws a TypeError in only_child. BUG: A runtime crash on a source the compiler accepts; the name is a leftover in VOID_ELEMENT_NAMES (commit fe8a9ce31, sveltejs/svelte#12690). Upstream: no issue found. See sec-annex-f-void-command."
 	},
 	{
+		"test": "02-markup/ws-pre-newline-after-comment",
+		"reason": "markup.whitespace.pre-newline, markup.whitespace.server: In a pre element whose content starts with a line feed, a comment and another line feed, the second line feed is written as the first character of the element in the client template and in the server output, where the HTML parser drops it: the client throws while mounting or hydrating the dynamic content, and the server output loses the line feed. BUG: sveltejs/svelte#14922 drops a first text node that is a single line feed after comments are removed, so the next text node becomes the first one and is written without the line feed that protects it. Upstream: no issue found. See sec-annex-f-pre-newline-comment."
+	},
+	{
+		"test": "90-formal-render-options/pw-009 [client]",
+		"reason": "markup.whitespace.pre-newline, markup.whitespace.server: In a pre element whose content starts with a line feed, a comment and another line feed, the second line feed is written as the first character of the element in the client template and in the server output, where the HTML parser drops it: the client throws while mounting or hydrating the dynamic content, and the server output loses the line feed. BUG: sveltejs/svelte#14922 drops a first text node that is a single line feed after comments are removed, so the next text node becomes the first one and is written without the line feed that protects it. Upstream: no issue found. See sec-annex-f-pre-newline-comment. (Generated from the Lean model, sec-annex-d-render-rows-options-command.)"
+	},
+	{
+		"test": "90-formal-render-options/pw-009 [hydrate]",
+		"reason": "markup.whitespace.pre-newline, markup.whitespace.server: In a pre element whose content starts with a line feed, a comment and another line feed, the second line feed is written as the first character of the element in the client template and in the server output, where the HTML parser drops it: the client throws while mounting or hydrating the dynamic content, and the server output loses the line feed. BUG: sveltejs/svelte#14922 drops a first text node that is a single line feed after comments are removed, so the next text node becomes the first one and is written without the line feed that protects it. Upstream: no issue found. See sec-annex-f-pre-newline-comment. (Generated from the Lean model, sec-annex-d-render-rows-options-command.)"
+	},
+	{
 		"test": "03-scoping/assign-each-item-for-of",
 		"reason": "scope.assign.each-item, scope.assign.props-id, scope.assign.snippet-param, scope.assign.patterns: Assigning to an each item (runes mode), a snippet parameter or the result of $props.id() through a destructuring pattern or the head of a for-in or for-of statement is accepted; the generated code either has no effect or fails to load. BUG: The checks (sveltejs/svelte#10428 and sveltejs/svelte#13592 for each items, sveltejs/svelte#11168 for snippet parameters, sveltejs/svelte#15185 for $props.id()) are documented for assignments without restriction to one form, and constants are checked in patterns. Upstream: no issue found. See sec-annex-f-assign-patterns."
 	},
@@ -848,6 +860,14 @@
 		"reason": "svelte-element.ns.mathml: On the client a svelte:element with xmlns set to the MathML namespace is created in the SVG namespace. BUG: Same cause as element-ns-mathml: the client transform passes metadata.mathml as the SVG flag and no namespace (sveltejs/svelte#11387). Upstream: sveltejs/svelte#19295 (open) fixes both. See sec-annex-f-element-mathml."
 	},
 	{
+		"test": "90-formal-render-options/ns-005 [client]",
+		"reason": "svelte-element.ns.mathml, ns.option: On the client a svelte:element with the static MathML namespace (here from the namespace of the enclosing math element across a component) is created in the SVG namespace. BUG: Generated from the Lean model (sec-annex-d-render-rows-options-command); same cause as 16-special-elements/element-ns-mathml: the runtime receives a single foreign-namespace flag. Upstream: sveltejs/svelte#19295 (open). See sec-annex-f-element-mathml."
+	},
+	{
+		"test": "90-formal-render-options/ns-008 [client]",
+		"reason": "svelte-element.ns.mathml, ns.option: On the client a svelte:element with the static MathML namespace (here from the namespace of the enclosing math element across a component) is created in the SVG namespace. BUG: Generated from the Lean model (sec-annex-d-render-rows-options-command); same cause as 16-special-elements/element-ns-mathml: the runtime receives a single foreign-namespace flag. Upstream: sveltejs/svelte#19295 (open). See sec-annex-f-element-mathml."
+	},
+	{
 		"test": "16-special-elements/head-hydrate-each-headonly [hydrate]",
 		"reason": "svelte-head.hydrate: Items of an each block that render only head content are taken for missing items, so hydration stops and duplicates the head content. BUG: Head content is claimed without duplication by design (sveltejs/svelte#12335, sveltejs/svelte#12475). Upstream: no issue found. See sec-annex-f-head-each."
 	},
@@ -1516,6 +1536,26 @@
 		"reason": "style.precedence, style.set: with style: directives, a semicolon inside a [] or {} block or after an escaped quote in the style attribute ends the declaration early, and color and width are lost. BUG: to_style (internal/shared/attributes.js, from sveltejs/svelte#15418) splits the attribute with a scan that tracks quotes, comments and parentheses but not [] and {} blocks or escaped quotes; without style: directives the attribute is set as it is and parsed correctly by the host. Upstream: no issue found. See sec-annex-f-style-split."
 	},
 	{
+		"test": "14-element-directives/style-precedence-comment-in-string",
+		"reason": "style.precedence, style.set: On an element with style: directives, the text from /* to the next */ is removed from the style attribute also inside strings and url tokens, where CSS Syntax starts no comment, so the value of a declaration changes, and a pair spanning two strings removes the declarations between them. BUG: to_style (internal/shared/attributes.js) strips comments with a regular expression over the whole value (sveltejs/svelte#15418, changed by sveltejs/svelte#18553); without style: directives the attribute is set as it is and parsed correctly by the host. Upstream: no issue found. See sec-annex-f-style-comment."
+	},
+	{
+		"test": "90-formal-render-rows-1016w/style-comment-in-string",
+		"reason": "style.precedence, style.set: On an element with style: directives, the text from /* to the next */ is removed from the style attribute also inside strings and url tokens, where CSS Syntax starts no comment, so the value of a declaration changes, and a pair spanning two strings removes the declarations between them. BUG: to_style (internal/shared/attributes.js) strips comments with a regular expression over the whole value (sveltejs/svelte#15418, changed by sveltejs/svelte#18553); without style: directives the attribute is set as it is and parsed correctly by the host. Upstream: no issue found. See sec-annex-f-style-comment. (Generated from the Lean model styleDecls, sec-annex-d-render-rows-1016-quiet.)"
+	},
+	{
+		"test": "90-formal-render-rows-1016w/style-comment-across-strings",
+		"reason": "style.precedence, style.set: On an element with style: directives, the text from /* to the next */ is removed from the style attribute also inside strings and url tokens, where CSS Syntax starts no comment, so the value of a declaration changes, and a pair spanning two strings removes the declarations between them. BUG: to_style (internal/shared/attributes.js) strips comments with a regular expression over the whole value (sveltejs/svelte#15418, changed by sveltejs/svelte#18553); without style: directives the attribute is set as it is and parsed correctly by the host. Upstream: no issue found. See sec-annex-f-style-comment. (Generated from the Lean model styleDecls, sec-annex-d-render-rows-1016-quiet.)"
+	},
+	{
+		"test": "90-formal-render-rows-1016w/style-comment-across-strings-important",
+		"reason": "style.precedence, style.set: On an element with style: directives, the text from /* to the next */ is removed from the style attribute also inside strings and url tokens, where CSS Syntax starts no comment, so the value of a declaration changes, and a pair spanning two strings removes the declarations between them. BUG: to_style (internal/shared/attributes.js) strips comments with a regular expression over the whole value (sveltejs/svelte#15418, changed by sveltejs/svelte#18553); without style: directives the attribute is set as it is and parsed correctly by the host. Upstream: no issue found. See sec-annex-f-style-comment. (Generated from the Lean model styleDecls, sec-annex-d-render-rows-1016-quiet.)"
+	},
+	{
+		"test": "90-formal-render-rows-1016w/style-comment-in-url",
+		"reason": "style.precedence, style.set: On an element with style: directives, the text from /* to the next */ is removed from the style attribute also inside strings and url tokens, where CSS Syntax starts no comment, so the value of a declaration changes, and a pair spanning two strings removes the declarations between them. BUG: to_style (internal/shared/attributes.js) strips comments with a regular expression over the whole value (sveltejs/svelte#15418, changed by sveltejs/svelte#18553); without style: directives the attribute is set as it is and parsed correctly by the host. Upstream: no issue found. See sec-annex-f-style-comment. (Generated from the Lean model styleDecls, sec-annex-d-render-rows-1016-quiet.)"
+	},
+	{
 		"test": "22-custom-renderers/hydrate-sole-custom-child-nested [hydrate]",
 		"reason": "renderer.server.hydrate: a custom renderer component reached through a component whose only content it is behaves like the sole child of the hydrated root: its node is inserted before the start marker and stays after unmount. BUG: The custom renderer tests of sveltejs/svelte#19309 assert after every test that a component leaves nothing behind after unmount. Upstream: no issue found. See sec-annex-f-renderer-hydrate."
 	},
@@ -1690,6 +1730,14 @@
 	{
 		"test": "90-formal-reactivity-rows-04-06-gaps/define-index-beyond-length [hydrate]",
 		"reason": "state.proxy.define-value, state.array.length: Object.defineProperty of an index beyond the length of a state array with a value does not update its length, so an effect that read the length does not run again (generated from the Lean model of Annex D.1, Rows46GapDefine.lean, treach_define_index_reruns). BUG: step 8 of StateProxyDefineOwnProperty performs step 10.a of StateProxySet, as an assignment of the index does; the defineProperty trap of proxy.js creates a source for a new key and never updates length or the version. sveltejs/svelte#12916 introduced the write path for existing keys. Upstream: sveltejs/svelte#19065 (open). See sec-annex-f-define-property."
+	},
+	{
+		"test": "90-formal-reactivity-rows-04-06-fin/define-deleted-key-own-keys [client]",
+		"reason": "state.proxy.define-value, state.proxy.ownkeys: After delete o.b, Object.defineProperty(o, 'b', ...) with a data descriptor does not notify readers of the keys, so an effect that read Reflect.ownKeys does not run again. BUG: Generated from the Lean model (treach_define_missing_reruns, sec-annex-d-lean-rows-04-06-fin); the defineProperty trap writes the existing source of the deleted key without incrementing the version, which the deleteProperty trap increments. Upstream: sveltejs/svelte#19065 (open) increments it. See sec-annex-f-define-property."
+	},
+	{
+		"test": "90-formal-reactivity-rows-04-06-fin/define-deleted-key-own-keys [hydrate]",
+		"reason": "state.proxy.define-value, state.proxy.ownkeys: After delete o.b, Object.defineProperty(o, 'b', ...) with a data descriptor does not notify readers of the keys, so an effect that read Reflect.ownKeys does not run again. BUG: Generated from the Lean model (treach_define_missing_reruns, sec-annex-d-lean-rows-04-06-fin); the defineProperty trap writes the existing source of the deleted key without incrementing the version, which the deleteProperty trap increments. Upstream: sveltejs/svelte#19065 (open) increments it. See sec-annex-f-define-property."
 	},
 	{
 		"test": "90-formal-reactivity-rows-04-06/ownership-renamed-unbound [client]",

@@ -63,6 +63,16 @@ import SvelteStyle.AxiomsR17Slots
 import SvelteStyle.R17Root
 import SvelteStyle.AxiomsR17Root
 import SvelteStyle.R17RootExamples
+import SvelteStyle.R17RootLead
+import SvelteStyle.R17RootLeadExamples
+import SvelteStyle.AxiomsR17RootLead
+import SvelteStyle.R17Nest
+import SvelteStyle.R17NestExamples
+import SvelteStyle.AxiomsR17Nest
+import SvelteStyle.R17Sheet
+import SvelteStyle.R17NestLead
+import SvelteStyle.R17LeadExamples
+import SvelteStyle.AxiomsR17Lead
 
 namespace SvelteStyle
 

@@ -21,6 +21,7 @@ import SvelteSSR.AxiomsSsrExt
 import SvelteSSR.AxiomsSsrInt
 import SvelteSSR.AxiomsHydSer
 import SvelteSSR.AxiomsRows1822
+import SvelteSSR.AxiomsRows1822Store
 
 namespace SvelteSSR
 

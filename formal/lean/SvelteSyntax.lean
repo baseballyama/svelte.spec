@@ -30,6 +30,9 @@ import SvelteSyntax.SyntaxFullExamples
 import SvelteSyntax.AxiomsSyntaxFull
 import SvelteSyntax.SyntaxIntCommand
 import SvelteSyntax.AxiomsSyntaxInt
+import SvelteSyntax.RowsFailures
+import SvelteSyntax.RowsAst
+import SvelteSyntax.AxiomsRowsFailures
 
 namespace SvelteSyntax
 
@@ -37,8 +40,9 @@ namespace SvelteSyntax
     (sec-annex-d-core-executable): `parse` (sec-grammar-notation-goal) and `ast`
     (sec-preprocesscomponentsource, sec-grammar-notation-abstract-syntax,
     sec-grammar-notation-syntax-errors), and `ast-full` (the same with the style sheets,
-    sec-style-sheet-abstract-syntax, and the complete classifier of syntax errors). -/
-def commands : List SvelteCore.Command := [parseCommand, astCommand, Full.astFullCommand,
+    sec-style-sheet-abstract-syntax, and the complete classifier of syntax errors). `ast` gives the
+    code of `Int.syntaxErrorInt` (`RowsAst.astCommand`, sec-annex-d-syntax-rows-failures). -/
+def commands : List SvelteCore.Command := [parseCommand, RowsAst.astCommand, Full.astFullCommand,
   Int.astIntCommand]
 
 end SvelteSyntax

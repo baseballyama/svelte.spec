@@ -21,6 +21,9 @@ import SvelteAsync.Row08Dom
 import SvelteAsync.AxiomsRow08
 import SvelteAsync.Row08bExe
 import SvelteAsync.AxiomsRow08b
+import SvelteAsync.Row08HandleExe
+import SvelteAsync.Row08Discard
+import SvelteAsync.AxiomsRow08Handle
 
 /-!
   Annex D.9 (sec-annex-d-async): the library SvelteAsync of the Lean models of the language, for
@@ -43,8 +46,9 @@ namespace SvelteAsync
     `async` (sec-annex-d-async-executable), `async-full` (sec-annex-d-async-full-executable), and
     `async-ext` and `async-eager` (sec-annex-d-async-ext-executable), `async-int`
     (sec-annex-d-async-int-executable), `async-row08` (sec-annex-d-async-row08) and `async-row08b`
-    (sec-annex-d-async-row08-nest, sec-annex-d-async-row08-destroy). -/
+    (sec-annex-d-async-row08-nest, sec-annex-d-async-row08-destroy), and `async-row08-handle`
+    (sec-annex-d-async-row08-handle). -/
 def commands : List SvelteCore.Command := asyncCommands ++ Full.fullCommands ++ extCommands ++ Full.Conn.intCommands ++
-  Full.Row08.row08Commands ++ Full.Row08.row08bCommands
+  Full.Row08.row08Commands ++ Full.Row08.row08bCommands ++ Full.Row08.row08HandleCommands
 
 end SvelteAsync

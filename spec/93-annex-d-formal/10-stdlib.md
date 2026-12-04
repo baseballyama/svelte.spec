@@ -472,3 +472,78 @@ The tests use `svelte-model store` on the sequence of tasks of one run of the lo
 - The event loop is modelled only as far as needed: one task at a time, run to completion, any pending later call may fire. Microtasks, timer delays and the order in which a host runs timers are not modelled; the theorem holds for every order, and the tests rely on Node's order for timers with equal delay.
 - The later values are a given list `A`, not computed by the closure from earlier values (`update`), and the closure may schedule at any time, not only after its start function ran; the theorem therefore over-approximates.
 - **Still not modelled** in chapter 20: which reactions of the heap re-run as runs of the effect machine of `SvelteReactivity` (it is still the condition `Notified` of [[ref:sec-annex-d-stdlib-r20-not-proved]]), the URL Standard (an oracle), the Web IDL iterators (transcribed), and a `toStore` store started after its parent effect was destroyed (implementation-defined, [[ref:sec-store-tostore]]).
+
+## Reactions that read URL objects, and flushes {#sec-annex-d-stdlib-r1920b-react}
+
+`SvelteStdlib/R1920BReact.lean` adds reactions to the heap of URL objects of [[ref:sec-annex-d-stdlib-el-int]]. A state `RSt` has the heap, the reactions of the program and its heap operations so far. A reaction (`Rx`) is a list of reads (`RRead`: a getter of the `SvelteURL` at an index, [[ref:sec-svelteurl-getters]], or a reading method of a `searchParams` list, [[ref:sec-svelteurlsearchparams-reading]] step 3); when it runs (`runRx`), each read of an object that has the sources (`holder`) records the state it read, whose versions are the dependencies that [[ref:sec-get]] records (`FullURL.deps`), and a read of another object throws (the brand checks) and records nothing. An operation (`ROp`) is a heap operation (`hstep`: constructors, setters and writing methods of every kind of object), the first run of a new reaction, or a flush ([[ref:sec-flush]]) that runs again every reaction that is notified (`dirty`: a version that one of its reads recorded changed, `FullURL.Notified`).
+
+`SvelteStdlib/R1920BReactMachine.lean` runs the same reactions as effects of the effect machine of Annex D.1 (`SvelteReactivity`), so that which reactions re-run is decided by that machine, not by `dirty`. Each component source of a `SvelteURL` and the [[VersionSource]] of its `searchParams`, read through the object at index `k` (`holder`), is the machine source `enc k s`, whose value is the value of the source (`cellVal`: the string of a component, the counter of [[VersionSource]] together with the list it versions). The graph `graphOf rxs` has one top-level `user` effect per reaction, whose function reads with Get ([[ref:sec-get]]) the sources of each of its reads (the table of [[ref:sec-svelteurl-getters]], [[ref:sec-svelteurlsearchparams-reading]] step 3), and no derived and no teardown. A run (`mrun`, operations `MOp`) starts from the empty heap and `init` of the machine (every effect created and scheduled, [[ref:sec-createeffect]]); a heap operation is `hstep` followed by Set ([[ref:sec-set]], [[ref:sec-internalset]]) of every source of every object of the heap to its value (`ups`, `setAll`), so that by InternalSet step 1 exactly the sources that the operation changed get a new version and mark their effects ([[ref:sec-markreactions]]); a flush is the flush of the machine with any round limit, whatever its outcome.
+
+### Theorems {#sec-annex-d-stdlib-r1920b-react-theorems}
+
+**On the effect machine** (`R1920BReactMachine.lean`; [[ref:lib.reactivity.url.component]], [[ref:lib.reactivity.params.read]], [[ref:sec-flush]], [[ref:reactivity.inv.no-lost-updates]]). For every list of reactions `rxs` and every program of heap operations and flushes:
+
+```lean
+theorem machine_react_current (prog : List MOp) :
+    let s := mrun O P u0 rxs (MS.init rxs) prog
+    ∀ e < rxs.length, s.m.dead e = false → (s.m.susp e = false ∨ s.m.effDeps e ≠ []) →
+      e ∉ s.m.failed →
+      (s.m.effStatus e = .clean ∧ ∀ x ∈ rxs.getD e [], ∀ σ, holder s.h x.k = some σ →
+        ∀ src ∈ FullURL.srcs x.r,
+          SvelteReactivity.lookup (s.m.effDeps e) (.src (enc x.k src)) = some (cellVal σ src)) ∨
+      (s.m.effStatus e ≠ .clean ∧ (s.m.inert e = false → e ∈ s.m.sched ∨ e ∈ s.m.held))
+
+theorem machine_flush_fresh (prog : List MOp) (n : Nat) :
+    let s := mrun O P u0 rxs (MS.init rxs) prog
+    ∀ st', SvelteReactivity.flush (graphOf rxs) n s.m = .ok st' →
+    ∀ e < rxs.length, st'.live e = true → e ∉ st'.held → (st'.susp e = false ∨ st'.effDeps e ≠ []) →
+      e ∉ st'.failed → st'.effStatus e = .clean ∧ st'.effRan e = true ∧
+      ∀ x ∈ rxs.getD e [], ∀ σ, holder s.h x.k = some σ → ∀ src ∈ FullURL.srcs x.r,
+        SvelteReactivity.lookup (st'.effDeps e) (.src (enc x.k src)) = some (cellVal σ src)
+```
+
+- `machine_react_current`: in every reached state, every reaction that exists and whose last run did not throw is either clean, and then its last run read, for every source of every read of an object of the heap, the current value of that source, or not clean, and then it is scheduled for the next flush unless it is inert (or was dropped by an earlier flush that hit the round limit, `held`). This is Theorems G and H of Annex D.1 (`dirty_scheduled`, `clean_effects_current`) transported to the heap through the invariant `MInv` (`mrun_inv`: the machine state is reachable and every machine source holds the value of its heap source, `Mirror`), which needs `flush_ostep` of [[ref:sec-annex-d-lean]] (a flush whose effects never write keeps the sources).
+- `machine_flush_fresh`: after a flush that completes, every such reaction that is not inert and was not dropped is clean, has run, and read the current value of every source of every read (Theorem H', `no_lost_updates`). `machine_flush_seen` restates it for the reads of a component or of a `searchParams` list as the result of the read (`FullURL.result`).
+- No hypothesis on the URL Standard is needed for these three theorems; the exclusions (`held`, `failed`, a suspended effect) are those of Theorem H', which no operation of these programs causes but which the theorems do not prove absent.
+
+**On the flush of the model** (`R1920BReact.lean`). For every program of heap operations, runs of new reactions and flushes, from the empty heap ([[ref:lib.reactivity.url.component]], [[ref:lib.reactivity.params.read]]):
+
+```lean
+theorem react_inv (hl : Laws O) (hrp : Reparse O P) (prog : List ROp) :
+    let s := rrun O P u0 RSt.empty prog
+    ∀ ρ ∈ s.rx, ∀ e ∈ ρ.recs, e.x.ok →
+      ∃ σ', holder s.h e.x.k = some σ' ∧
+        (¬ FullURL.Notified σ' (FullURL.deps e.σ e.x.r) → FullURL.result O σ' e.x.r = FullURL.result O e.σ e.x.r)
+
+theorem changed_notified (hl : Laws O) (hrp : Reparse O P) (prog : List ROp) :
+    let s := rrun O P u0 RSt.empty prog
+    ∀ ρ ∈ s.rx, ∀ e ∈ ρ.recs, e.x.ok → ∀ σ', holder s.h e.x.k = some σ' →
+      FullURL.result O σ' e.x.r ≠ FullURL.result O e.σ e.x.r → dirty s.h ρ = true
+
+theorem flush_clean (prog : List ROp) :
+    let s := rrun O P u0 RSt.empty (prog ++ [.flush])
+    ∀ ρ ∈ s.rx, dirty s.h ρ = false
+
+theorem flush_fresh (hl : Laws O) (hrp : Reparse O P) (prog : List ROp) :
+    let s := rrun O P u0 RSt.empty (prog ++ [.flush])
+    ∀ ρ ∈ s.rx, ∀ e ∈ ρ.recs, e.x.ok →
+      ∃ σ', holder s.h e.x.k = some σ' ∧ FullURL.result O σ' e.x.r = FullURL.result O e.σ e.x.r
+```
+
+- `react_inv`: every read of a component or of the list that a reaction recorded is of an object that still has its sources, and gives the value the reaction saw unless one of the versions it recorded changed. It rests on the invariant `RInv` (every record was made in a reachable heap of which the current heap is a continuation, `rrun_inv`) and on `heap_no_lost_change` of [[ref:sec-annex-d-stdlib-r20]].
+- `changed_notified`: a reaction that saw a value that is no longer the current one is notified, so the next flush runs it again.
+- `flush_clean` and `flush_fresh`: after a flush of the model no reaction is notified, and every reaction has seen the current value of every read it made. `flush_clean` follows from the definition of that flush (a reaction run on the current heap is not notified, for every state, reachable or not), and `react_inv` is `heap_no_lost_change` of [[ref:sec-annex-d-stdlib-r20]] with the invariant `RInv`; they are not counted as formalizing which reactions re-run, which the theorems on the effect machine above do.
+
+### The executable and the tests {#sec-annex-d-stdlib-r1920b-react-tests}
+
+`svelte-model stdlib-react` ([[ref:sec-annex-d-core-executable]], `SvelteStdlib/R1920BReactCommand.lean`) runs `mrun` with the concrete oracle of [[ref:sec-annex-d-stdlib-r20-tests]] (URLs `https://a.test/?<query>` with ASCII letters and digits): it creates the objects, flushes, runs the operations, and writes for each flush the effects that ran, in order, with the value each run read for each of its reads. `node tools/gen-lean-stdlib-react-tests.js` writes `tests/suite/90-formal-stdlib-react/` (seed 1, 12 tests `react-NNN`, client only), registered in `tools/check-lean-tests.js` as `stdlib-react`: a `.svelte.js` module creates one or two `SvelteURL` objects and maybe a `SvelteURLSearchParams`, and effects (in `$effect.root`) that read `search`, `hostname` or `pathname` of a `SvelteURL` and `toString()` of a `searchParams` list; the test calls the setter `search` and `append`, `set` and `delete` of the lists, with `flushSync()` between them, and compares the log of each flush with the model.
+
+All 12 pass against `svelte` 5.59.2 (`node tests/harness/run.js tests/suite/90-formal-stdlib-react`), and so do seeds 2 to 6 with `--count 20` (100 tests); a negative control (a wrong effect number in the expected log of `react-000`) fails.
+
+### Not proved, and simplifications {#sec-annex-d-stdlib-r1920b-react-not-proved}
+
+- A reaction is a fixed list of reads, run again with the same reads; reads that depend on values, reactions that write and nested reactions are not modelled. On the machine (`R1920BReactMachine.lean`) the reactions are effects that all exist from the start (`init`), not effects created by a later operation, and the reads of an object that is not a `SvelteURL` or a `searchParams` object read a source that holds `none` instead of throwing (the brand checks of [[ref:sec-svelteurl-getters]] step 2 are in the heap model only); the theorems are about the reads of objects of the heap. On the model's own flush (`R1920BReact.lean`), the flush is a `List.map` over the notified reactions.
+- The Sets after a heap operation are of every source of every object (`ups`): InternalSet step 1 makes those of unchanged values do nothing, but the model does not prove that this is the set of sources that the operation's own algorithm writes; `flush_ostep` comes from [[ref:sec-annex-d-lean]] (`SvelteReactivity/Rows0507OnceFlush.lean`).
+- Reads of `host`, `origin` and `href` are recorded and can make a reaction notified, but `react_inv`, `changed_notified` and `flush_fresh` are stated only for reads of a component or of the list (`RRead.ok`, the hypothesis of `heap_no_lost_change`); `toString` and `toJSON` are not reads of this model.
+- `flush_fresh` is about values, not about a minimal set of re-runs: a reaction may be notified although the value it read is unchanged (a version changed, [[ref:sec-annex-d-stdlib-r20-not-proved]]).
+- The URL Standard stays an oracle (`Laws`, `Reparse`).

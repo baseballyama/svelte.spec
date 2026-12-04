@@ -25,6 +25,9 @@ import SvelteReactivity.MachineCommand
 import SvelteReactivity.MachineUnifyCommand
 import SvelteReactivity.MachineSimCommand
 import SvelteReactivity.Rows0507ViewCommand
+import SvelteReactivity.Rows0507OnceCommand
+import SvelteStatic.AxiomsRowsRuntime
+import SvelteStatic.RowsRuntimeLink
 
 open SvelteCore
 
@@ -37,7 +40,9 @@ def commands : List Command :=
     SvelteReactivity.StateExt.Cmd.commands ++ SvelteReactivity.XM.Cmd.commands ++
     SvelteReactivity.XM.UnifyCmd.commands ++
     SvelteReactivity.XSim.Cmd.commands ++
-    SvelteReactivity.TView.Cmd.commands
+    SvelteReactivity.TView.Cmd.commands ++
+    SvelteReactivity.Once.Cmd.commands ++
+    [SvelteStatic.RowsRuntime.runtimeCatalogueCommand]
 
 /-- The JSON error object of the front end (sec-annex-d-core-executable). -/
 def errorJson (msg : String) : Lean.Json :=

@@ -39,6 +39,8 @@ import SvelteStatic.RowsCommand
 import SvelteStatic.AxiomsRows
 import SvelteStatic.UnifiedCommand
 import SvelteStatic.AxiomsUnified
+import SvelteStatic.RowsEarly
+import SvelteStatic.AxiomsRowsEarly
 
 namespace SvelteStatic
 

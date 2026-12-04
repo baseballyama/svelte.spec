@@ -55,9 +55,9 @@ InferFragmentNamespace(inherited, parent, nodes)
 1. If parent is a regular element (or `svelte:element`), return ChildNamespace(parent).
 2. If parent is the component root, a component, `svelte:component`, `svelte:fragment`, a snippet block or a slot element, then
    a. Let ns be keep.
-   b. For each node n of nodes, walk n and its descendants in document order, descending into `if`, `each`, `await` and `key` blocks but not into elements:
+   b. For each node n of nodes, walk n and its descendants in document order, descending into `if`, `each`, `await` and `key` blocks but not into elements. In this walk a `svelte:element` counts as an SVG element if its static namespace ([[ref:sec-svelteelementnamespace]]) is SVG, as a MathML element if it is MathML, and as neither otherwise:
       i. If the walk reaches a regular element or `svelte:element` that is neither an SVG nor a MathML element, set ns to HTML and stop the walk.
-      ii. If it reaches an SVG (MathML) element and ns is keep, set ns to SVG (MathML).
+      ii. If it reaches an SVG (MathML) element or `svelte:element` and ns is keep, set ns to SVG (MathML).
       iii. If it reaches a text node whose value contains a non-white-space code point, set ns to maybe-HTML.
       iv. If ns is HTML, stop.
    c. If ns is SVG, MathML or HTML, return ns.
@@ -88,7 +88,7 @@ Inside the content of an SVG or MathML element, an `svg` or `math` element takes
 - [[req:ns.foreign-object]] The children of a `foreignObject` element MUST be in the HTML namespace.
 - [[req:ns.children-mathml]] The children of a MathML element MUST be in the MathML namespace, except elements outside foreign content ([[ref:sec-namespace-foreign-breakout]]).
 - [[req:ns.children-html]] The children of an element that is neither an SVG nor a MathML element MUST be in the HTML namespace (for example a `rect` written directly inside a `div` is an HTML element).
-- [[req:ns.root-inferred]] A component root fragment (or block branch, component children or snippet body) whose regular elements are all SVG elements MUST be in the SVG namespace, even without a namespace option; a fragment that contains any element that is neither SVG nor MathML is in the HTML namespace.
+- [[req:ns.root-inferred]] A component root fragment (or block branch, component children or snippet body) whose regular elements are all SVG elements MUST be in the SVG namespace, even without a namespace option; a fragment that contains any element that is neither SVG nor MathML is in the HTML namespace. For a component root fragment, component children or snippet body, a `svelte:element` counts by its static namespace: with the compile option `namespace: 'svg'`, a `svelte:element` without an `xmlns` attribute next to SVG elements keeps the fragment in the SVG namespace.
 - [[req:ns.option]] The compile option `namespace` (or `<svelte:options namespace>`) MUST be used as the namespace of the root fragment when InferFragmentNamespace finds no element to decide it.
 - [[req:ns.svg-root-element]] An `svg` element MUST be in the SVG namespace and a `math` element in the MathML namespace when the namespace of its fragment is HTML or it has no enclosing regular element in its component, whatever namespace InferFragmentNamespace gives its fragment.
 - [[req:ns.nested-foreign]] An `svg` or `math` element inside the content of an SVG or MathML element (other than `foreignObject`) MUST be created in the namespace of its fragment: `math` inside `svg` is an SVG element, and `svg` inside `math` is a MathML element.

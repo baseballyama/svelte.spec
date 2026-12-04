@@ -91,13 +91,23 @@ CreateSvelteElement(element, anchor)
 
    The number of times the tag expression is evaluated by step 1 is implementation-defined (Annex E): the reference evaluates it once for step 1b and, when element has content, once more for step 1c.
 2. Let slot be CreateBranchSlot(anchor) ([[ref:sec-blocks]]).
-3. Perform CreateEffect(block, a closure that performs the following steps when run):
+3. Let previous be null.
+4. Perform CreateEffect(block, a closure that performs the following steps when run):
    a. Let tag be ? Evaluate(the tag expression of element).
-   b. If ToBoolean(tag) is false, set tag to null.
-   c. Perform UpdateBranchSlot(slot, tag, a closure that, given an anchor a, performs CreateDynamicElement(element, tag, a)).
-   d. Return unused.
-4. Return unused.
+   b. If ToBoolean(tag) is false, then
+      i. Set previous to null.
+      ii. Perform UpdateBranchSlot(slot, null, empty).
+      iii. Return unused.
+   c. Let replacing be true if previous is not null, and false otherwise.
+   d. Set previous to tag.
+   e. If replacing is true, save IntrosEnabled and set it to false.
+   f. Let result be Completion(UpdateBranchSlot(slot, tag, a closure that, given an anchor a, performs CreateDynamicElement(element, tag, a), true)).
+   g. If replacing is true, restore IntrosEnabled.
+   h. Return ? result.
+5. Return unused.
 ```
+
+A falsy tag selects no branch (step 4.b): the element that was shown is paused and removed after its outros ([[ref:transition.svelte-element.toggle]]). A String tag selects the branch of that tag, and the other branches that are not being removed are destroyed at once, without outros, and the new element is created while IntrosEnabled is false if an element was selected by the run before ([[ref:transition.svelte-element.replace]]); an element of the same tag that is being removed is selected again ([[ref:transition.svelte-element.reselect]]), and one of another tag keeps playing its outros.
 
 ### CreateDynamicElement ( element, tag, anchor ) {#sec-createdynamicelement}
 

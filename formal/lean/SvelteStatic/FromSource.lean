@@ -41,8 +41,10 @@ def buildCtx (input : List Nat) (ts : Bool) (refs : NamedRefs) (syn : JsSyntax) 
     (sec-typescript-parameter, not computed by the model), `X` gives the answers of the
     external nonterminals of the grammar on [[Source]], `XTs` those for [TS] true (for the code of
     a syntax error, notation.syntax-error.ts-retry), and `syn`, `st` the answers of the
-    JavaScript oracles on the fragments of the abstract syntax. This is the composition of the
-    commands `ast` and `check` of `svelte-model`. -/
+    JavaScript oracles on the fragments of the abstract syntax. The composition of the commands
+    `ast` and `check` of `svelte-model` is `earlyInt` (`SvelteStatic/RowsEarly.lean`), which gives
+    the code of a syntax error with `Int.syntaxErrorInt` and agrees with `early` on every source
+    text it accepts (`earlyInt_checked_iff`, sec-annex-d-static-rows-early). -/
 def early (input : List Nat) (ts : Bool) (refs : NamedRefs) (X XTs : Ext) (syn : JsSyntax)
     (st : JsStatic) (o : CheckOptions) : Early :=
   let C := buildCtx input ts refs syn

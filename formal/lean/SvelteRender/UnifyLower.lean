@@ -50,10 +50,15 @@ def toM : Ns → Markup.Ns
     `none` without one; found through blocks, snippet blocks, components and special elements),
     and whether the element has a nearest enclosing regular element in the sense of
     sec-content-restrictions (`crParent`; that walk stops at components, `svelte:element`,
-    `svelte:fragment` and snippet blocks). -/
+    `svelte:fragment` and snippet blocks), and the classification that step 2.b.i of
+    InferFragmentNamespace gives a `svelte:element` without a text `xmlns` attribute (`seCls`): its
+    static namespace (sec-svelteelementnamespace), which for a `svelte:element` that the walk of step
+    2.b reaches is the namespace of the `namespace` option (step 2.a or 3), since the walk descends
+    into blocks only. -/
 structure ClsCtx where
   anc : Option Bool := none
   crParent : Bool := false
+  seCls : Markup.Cls := .html
   deriving Repr, DecidableEq
 
 /-- IsSvgElementByAncestry (sec-issvgelement): an SVG element name, or `a` or `title` whose
@@ -82,7 +87,28 @@ def clsU (c : ClsCtx) (name : String) (children : List Node) : Markup.Cls :=
 
 /-- The context of the elements of the content of a regular element (sec-namespace-classification). -/
 def ClsCtx.inside (c : ClsCtx) (name : String) : ClsCtx :=
-  { anc := some (svgByAnc c.anc name), crParent := true }
+  { anc := some (svgByAnc c.anc name), crParent := true, seCls := c.seCls }
+
+/-- The classification of a namespace (sec-svelteelementnamespace): SVG as an SVG element, MathML as
+    a MathML element, HTML as neither. -/
+def clsOfNs : Ns → Markup.Cls
+  | .html => .html
+  | .svg => .svg
+  | .mathml => .mathml
+
+/-- A `svelte:element` as step 2.b.i of InferFragmentNamespace classifies it
+    (sec-inferfragmentnamespace): by its static namespace (sec-svelteelementnamespace), from a text
+    `xmlns` attribute (step 1) or else from `seCls` (steps 2.a and 3; an `xmlns` attribute whose value
+    is not text does not count, as in step 1). -/
+def seClsOf (c : ClsCtx) (e : Element) : Markup.Cls :=
+  match e.attributes.findSome? (fun a => match a with
+      | .attribute a => if a.name == "xmlns" then some a.value else none
+      | _ => none) with
+  | some v => match Lower.avalOf v with
+    | .text t => if t == "http://www.w3.org/2000/svg" then .svg
+        else if t == "http://www.w3.org/1998/Math/MathML" then .mathml else .html
+    | _ => c.seCls
+  | none => c.seCls
 
 /-- The context of the content of a component, `svelte:element` or a snippet block: the ancestry
     goes through them, the content restrictions stop at them (sec-namespace-classification). -/
@@ -91,14 +117,13 @@ def ClsCtx.reset (c : ClsCtx) : ClsCtx := { c with crParent := false }
 mutual
 /-- The leaves that the walk of step 2.b of InferFragmentNamespace (sec-inferfragmentnamespace)
     reaches in a node: it descends into `if`, `each`, `await` and `key` blocks, not into elements;
-    `svelte:element` is always classified as an HTML element (neither SVG nor MathML) in the walk,
-    whatever its static namespace (a simplification, sec-annex-d-render-unify-simplifications). -/
+    a `svelte:element` is classified by its static namespace (step 2.b.i, `seClsOf`). -/
 def leavesN (c : ClsCtx) : Nat → Node → List Markup.Leaf
   | 0, _ => []
   | _ + 1, .text t => [.text t.data.toList]
   | _ + 1, .element e => match e.form with
     | .regular => [.elem (clsU c e.name e.children)]
-    | .special .element => [.elem .html]
+    | .special .element => [.elem (seClsOf c e)]
     | _ => [.other]
   | n + 1, .ifBlock b =>
     (b.branches.flatMap fun br => leavesNL c n br.body) ++ leavesNL c n (b.alternate.getD [])
@@ -122,7 +147,7 @@ def nnodeOf (c : ClsCtx) (fuel : Nat) : Node → Markup.NNode
   | .text t => .text t.data.toList
   | .element e => match e.form with
     | .regular => .elem e.name (clsU c e.name e.children)
-    | .special .element => .block [.elem .html]
+    | .special .element => .block [.elem (seClsOf c e)]
     | _ => .other
   | n@(.ifBlock _) | n@(.eachBlock _) | n@(.awaitBlock _) | n@(.keyBlock _) => .block (leavesN c fuel n)
   | _ => .other
@@ -356,7 +381,8 @@ def lowerSpecialsU : Nat → FCtx → List Node → LM (List RNode)
       | .special .head => do
         -- SvelteElementNamespace step 2 does not stop at `svelte:head`, which is at the root of
         -- the component, so step 3 gives the `namespace` option (sec-svelteelementnamespace)
-        let hf : FCtx := { optNs := f.optNs, seNs := f.optNs, preserve := f.preserve }
+        let hc : ClsCtx := { seCls := clsOfNs f.optNs }
+        let hf : FCtx := { cls := hc, optNs := f.optNs, seNs := f.optNs, preserve := f.preserve }
         let kids ← lowerFragU n hf (.fixed .html) (e.children.filter (fun c => !isTitleNode c))
         let titles ← lowerRunsU n hf .html (e.children.filter isTitleNode)
         pure (.element .html "svelte:head" [] (kids ++ titles) :: tail)
@@ -569,7 +595,8 @@ def lowerComponent (comps : List String) (renderCall : Js → Option (String × 
     (fragment : List Node) : Lower.LM (List RNode) :=
   let o := runOptions fragment
   lowerFragU comps renderCall 100000
-    { inh := o.ns, seNs := o.ns, optNs := o.ns, preserve := o.preserveWhitespace }
+    { inh := o.ns, cls := { seCls := clsOfNs o.ns }, seNs := o.ns, optNs := o.ns,
+      preserve := o.preserveWhitespace }
     .rootLike fragment
 
 end SvelteRender.Unify
