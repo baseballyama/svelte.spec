@@ -83,13 +83,13 @@ export function textTable(component) {
 }
 
 /** The `RendererOption` of compile options (sec-componentrenderermodule steps 1-6). */
-export function rendererOption(co = {}) {
+export function rendererOption(co = {}, filename = co.filename ?? 'main.svelte') {
 	const o = co.experimental?.customRenderer;
 	if (o === undefined) return 'unset';
 	if (o === true) return 'true_';
 	if (typeof o === 'string') return { module: { s: o } };
 	if (typeof o === 'function') {
-		const r = o({ filename: co.filename });
+		const r = o({ filename });
 		return { function: { result: typeof r === 'string' ? r : null } };
 	}
 	return 'unset';

@@ -164,9 +164,9 @@ def contContext (S : Array Nat) (p : Nat) (x : Failure) : Option (Nat × Nat × 
     clause is the last part of the block, so the tag follows it exactly when an `IfBlockElse` or
     `EachBlockElse` frame lies between the tag and the block; when none does, the code is that of
     `ifContinuationCode` or `eachContinuationCode`. No other code is changed (`fixCont_other`);
-    `block_duplicate_clause` comes only from `Errors.tagCode` in `Errors.specificCode`. The same
-    shortcut of `Errors.tagCode` for `then` and `catch` in an await block (await.clause-duplicate)
-    is not corrected: a then or catch clause that has ended leaves no frame. -/
+    `block_duplicate_clause` comes only from `Errors.tagCode` in `Errors.specificCode`. `Errors.tagCode`
+    needs no correction for `then` and `catch` in an await block (await.clause-duplicate): where
+    the grammar allows the clause, its nonterminal begins at the tag. -/
 def fixCont (S : Array Nat) (p : Nat) (x : Failure) (c : Option String) : Option String :=
   match contContext S p x with
   | some (u, k, fr) =>
@@ -756,7 +756,7 @@ theorem extCode_pattern_bracket (S : Array Nat) (X : Ext) (ts : Bool) (i : Nat) 
   · rename_i h'; simp at h'; omega
   · simp [hs]
 
-/-- **notation.external.pattern.error-reserved** (sec-externalpattern step 1.b): an identifier
+/-- **notation.identifier.error-reserved** (sec-externalpattern step 1.b): an identifier
     pattern that is a template reserved word (`IdentifierReservedWord` matches exactly the name)
     fails with `unexpected_reserved_word`. -/
 theorem extCode_pattern_reserved (S : Array Nat) (X : Ext) (ts : Bool) (i e : Nat) (Γ : Env)

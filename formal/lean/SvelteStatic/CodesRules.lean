@@ -299,7 +299,7 @@ def readCustomElement (a : Attribute) : Except XCode (Option (List JsProperty)) 
       | some c => .error c
       | none => .ok none
     | some (.expression e _) =>
-      match y.x.syn.shape e with
+      match y.x.syn.bareShape e with
       | .literal .null => .ok none
       | .object ps =>
         if !ps.all plainProp then .error .svelte_options_invalid_customelement else
@@ -339,8 +339,14 @@ def ceConfig : Option (List JsProperty) :=
   | none => none
 
 /-- isCustomElement of step 7 of ResolveComponentOptions (sec-resolvecomponentoptions): the
-    customElement options are present or ceOption is true. -/
-def isCustomElement : Bool := y.ceConfig.isSome || y.ceOption == some true
+    customElement options are present (a valid `customElement` attribute whose value is not `null`,
+    a tag name or an object, ce.compile.null) or ceOption is true. -/
+def isCustomElement : Bool :=
+  (match y.optionsAttr "customElement" with
+    | some a => match a.value.chunkList.head? with
+      | some (.expression e _) => y.x.syn.bareShape e != .literal .null
+      | _ => true
+    | none => false) || y.ceOption == some true
 
 /-- Whether the component is a custom renderer component: ComponentRendererModule
     (sec-componentrenderermodule) returns a String. -/
@@ -422,7 +428,7 @@ def enclosingRegulars : List Anc → Bool → List (String × Bool)
     match a with
     | .element .regular n _ =>
       -- a slot element (ClassifyElement step 4, sec-classifyelement) is not a regular element
-      if n == "slot" && !rest.any (fun | .element .regular _ as => as.contains "shadowrootmode" | _ => false)
+      if n == "slot" && !(Ctx.enclosing rest).1
       then enclosingRegulars rest b
       else (n, b) :: enclosingRegulars rest b
     | .block _ => enclosingRegulars rest true
@@ -705,12 +711,13 @@ def stripParens (e : Js) : Js :=
 termination_by e.text.length
 
 /-- Whether a callee is a member expression whose property is an identifier named `call`, `apply`
-    or `bind`, computed or not (render.call-apply-bind). -/
+    or `bind`, computed or not (render.call-apply-bind). Parentheses and TypeScript-only wrappers
+    around the callee and a computed property are removed (sec-typescript-erasure). -/
 def isCallApplyBind (callee : Js) : Bool :=
   let names := ["call", "apply", "bind"]
-  match y.x.syn.shape callee with
+  match y.x.syn.shape (Ctx.bareExpr y.x.syn callee) with
   | .member _ (.name n) _ => names.contains n
-  | .member _ (.computed k) _ => match y.x.syn.shape k with
+  | .member _ (.computed k) _ => match y.x.syn.shape (Ctx.bareExpr y.x.syn k) with
     | .identifier n => names.contains n
     | _ => false
   | _ => false
@@ -735,9 +742,7 @@ def renderDiags (t : RenderTag) : List XDiagnostic :=
 /-- debug.invalid-arguments: the arguments of a debug tag (sec-debug-tag-syntax: the operands of
     X if X is a sequence expression, else X) must be identifiers, after redundant parentheses are
     removed. X is read with its redundant parentheses removed too, so `{@debug (a, b)}` has the
-    arguments `a` and `b` (sec-debug-tag-syntax does not say whether X is the parenthesized
-    expression; this is the reading of the reference implementation, see
-    sec-annex-d-static-codes-simplifications). -/
+    arguments `a` and `b` (sec-debug-tag-syntax). -/
 def debugDiags (t : DebugTag) : List XDiagnostic :=
   match t.expr with
   | none => []
@@ -1011,7 +1016,9 @@ def CheckOptions.ofCompile (co : OptValue) : CheckOptions :=
     customElement := match co.get "customElement" with
       | .bool true | .function (.bool true) => true
       | _ => false,
-    experimentalAsync := (co.get "experimental").get "async" == .bool true }
+    experimentalAsync := match (co.get "experimental").get "async" with
+      | .bool b => b
+      | _ => false }
 
 /-- The diagnostics of the extended model (sec-annex-d-static-codes): those of `check` and of the
     rules of `checkCodes`, without the codes that a custom renderer component is exempt from,

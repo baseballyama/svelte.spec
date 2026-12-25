@@ -1,0 +1,737 @@
+{
+	"lib.easing.linear": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion01.linear_req",
+			"SvelteStdlib.Pkg21StdlibMotion01.exact_linear"
+		],
+		"note": "The reference functions and the tables are data (Pkg21StdlibMotion01Tables.lean), which the generator compares with the parsed files, evaluated by one evaluator in IEEE 754 double arithmetic with NaN, infinities, signed zeros and subnormals. Meets: for every double t the result of the reference is a conforming result of the table (Conforms: the tolerance of sec-stdlib-motion-conventions, NaN and infinities exactly). linear(t) is t itself. Generated tests: 90-formal-pkg-21-stdlib-motion-01/easing-linear."
+	},
+	"lib.easing.quad": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion01.quad_req"
+		],
+		"note": "The reference functions and the tables are data (Pkg21StdlibMotion01Tables.lean), which the generator compares with the parsed files, evaluated by one evaluator in IEEE 754 double arithmetic with NaN, infinities, signed zeros and subnormals. Meets: for every double t the result of the reference is a conforming result of the table (Conforms: the tolerance of sec-stdlib-motion-conventions, NaN and infinities exactly). ExactConforms: for |t| <= 2 ** 188 the exact value of Motion.lean is a conforming result too, with an explicit bound for the rounding errors (PE.close); PowAccurate assumes x ** 3 and x ** 4 accurate to 2 ** -45 and is needed for this part only where the formula has **. The reference divides by 0.5 where the table multiplies by 2 (Dbl.div_half). Generated tests: 90-formal-pkg-21-stdlib-motion-01/easing-quad-*."
+	},
+	"lib.easing.cubic": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion01.cubic_req"
+		],
+		"note": "The reference functions and the tables are data (Pkg21StdlibMotion01Tables.lean), which the generator compares with the parsed files, evaluated by one evaluator in IEEE 754 double arithmetic with NaN, infinities, signed zeros and subnormals. Meets: for every double t the result of the reference is a conforming result of the table (Conforms: the tolerance of sec-stdlib-motion-conventions, NaN and infinities exactly). ExactConforms: for |t| <= 2 ** 188 the exact value of Motion.lean is a conforming result too, with an explicit bound for the rounding errors (PE.close); PowAccurate assumes x ** 3 and x ** 4 accurate to 2 ** -45 and is needed for this part only where the formula has **. Generated tests: 90-formal-pkg-21-stdlib-motion-01/easing-cubic-*."
+	},
+	"lib.easing.quart": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion01.quart_req"
+		],
+		"note": "The reference functions and the tables are data (Pkg21StdlibMotion01Tables.lean), which the generator compares with the parsed files, evaluated by one evaluator in IEEE 754 double arithmetic with NaN, infinities, signed zeros and subnormals. Meets: for every double t the result of the reference is a conforming result of the table (Conforms: the tolerance of sec-stdlib-motion-conventions, NaN and infinities exactly). ExactConforms: for |t| <= 2 ** 188 the exact value of Motion.lean is a conforming result too, with an explicit bound for the rounding errors (PE.close); PowAccurate assumes x ** 3 and x ** 4 accurate to 2 ** -45 and is needed for this part only where the formula has **. Generated tests: 90-formal-pkg-21-stdlib-motion-01/easing-quart-*."
+	},
+	"lib.easing.quint": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion01.quint_req"
+		],
+		"note": "The reference functions and the tables are data (Pkg21StdlibMotion01Tables.lean), which the generator compares with the parsed files, evaluated by one evaluator in IEEE 754 double arithmetic with NaN, infinities, signed zeros and subnormals. Meets: for every double t the result of the reference is a conforming result of the table (Conforms: the tolerance of sec-stdlib-motion-conventions, NaN and infinities exactly). ExactConforms: for |t| <= 2 ** 188 the exact value of Motion.lean is a conforming result too, with an explicit bound for the rounding errors (PE.close); PowAccurate assumes x ** 3 and x ** 4 accurate to 2 ** -45 and is needed for this part only where the formula has **. Generated tests: 90-formal-pkg-21-stdlib-motion-01/easing-quint-*."
+	},
+	"lib.easing.sine": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion01.sine_req",
+			"SvelteStdlib.Pkg21StdlibMotion01.sine_exact"
+		],
+		"note": "The reference functions and the tables are data (Pkg21StdlibMotion01Tables.lean), which the generator compares with the parsed files, evaluated by one evaluator in IEEE 754 double arithmetic with NaN, infinities, signed zeros and subnormals. Meets: for every double t the result of the reference is a conforming result of the table (Conforms: the tolerance of sec-stdlib-motion-conventions, NaN and infinities exactly). This part holds whatever Math returns. sineIn(0) is exactly 0 and sineIn(1) exactly 1 under CosValues: Math.cos of a zero is 1 (ECMA-262) and Math.cos(Math.PI * 0.5) is below 9e-15 in magnitude (6.1e-17 in IEEE 754). sine_exact: for times from 0 to 1 the values of Motion.lean over a MathOracle that the host approximates (MathClose) conform. Generated tests: 90-formal-pkg-21-stdlib-motion-01/easing-sine-*, exact-sine. MathClose is a hypothesis about the host: it is proved satisfiable only by constant functions (mathClose_satisfiable), not for execHost; the requirement itself does not depend on this part, which only relates it to Motion.lean."
+	},
+	"lib.easing.expo": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion01.expo_req",
+			"SvelteStdlib.Pkg21StdlibMotion01.expo_exact_values"
+		],
+		"note": "The reference functions and the tables are data (Pkg21StdlibMotion01Tables.lean), which the generator compares with the parsed files, evaluated by one evaluator in IEEE 754 double arithmetic with NaN, infinities, signed zeros and subnormals. Meets: for every double t the result of the reference is a conforming result of the table (Conforms: the tolerance of sec-stdlib-motion-conventions, NaN and infinities exactly). This part and the four exact results hold whatever ** returns. expo_exact_values: for times from 0 to 1 the values of Motion.lean over a MathOracle that the host approximates (MathClose) conform. Generated tests: 90-formal-pkg-21-stdlib-motion-01/easing-expo-*, exact-expo. MathClose is a hypothesis about the host: it is proved satisfiable only by constant functions (mathClose_satisfiable), not for execHost; the requirement itself does not depend on this part, which only relates it to Motion.lean."
+	},
+	"lib.easing.back": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion01.back_req"
+		],
+		"note": "The reference functions and the tables are data (Pkg21StdlibMotion01Tables.lean), which the generator compares with the parsed files, evaluated by one evaluator in IEEE 754 double arithmetic with NaN, infinities, signed zeros and subnormals. Meets: for every double t the result of the reference is a conforming result of the table (Conforms: the tolerance of sec-stdlib-motion-conventions, NaN and infinities exactly). ExactConforms: for |t| <= 2 ** 188 the exact value of Motion.lean is a conforming result too, with an explicit bound for the rounding errors (PE.close); PowAccurate assumes x ** 3 and x ** 4 accurate to 2 ** -45 and is needed for this part only where the formula has **. Generated tests: 90-formal-pkg-21-stdlib-motion-01/easing-back-*."
+	},
+	"lib.easing.elastic": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion01.elastic_req",
+			"SvelteStdlib.Pkg21StdlibMotion01.elastic_exact"
+		],
+		"note": "The reference functions and the tables are data (Pkg21StdlibMotion01Tables.lean), which the generator compares with the parsed files, evaluated by one evaluator in IEEE 754 double arithmetic with NaN, infinities, signed zeros and subnormals. Meets: for every double t the result of the reference is a conforming result of the table (Conforms: the tolerance of sec-stdlib-motion-conventions, NaN and infinities exactly). The reference has 2 * t - 1 + 1 where the table has 2 * t: the same double except for 2 * t between 2 ** 53 and 2 ** 54, where the power of 2 makes the sine irrelevant. Hypotheses on the host: SinRange (Math.sin of a finite Number is finite and in [-1, 1]) and PowSmall (2 ** q is at most 1e-10 for q <= -100). elastic_exact: for times from 0 to 1 the values of Motion.lean over a MathOracle that the host approximates (MathClose) conform. Generated tests: 90-formal-pkg-21-stdlib-motion-01/easing-elastic-*. MathClose is a hypothesis about the host: it is proved satisfiable only by constant functions (mathClose_satisfiable), not for execHost; the requirement itself does not depend on this part, which only relates it to Motion.lean."
+	},
+	"lib.easing.bounce": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion01.bounce_req",
+			"SvelteStdlib.Pkg21StdlibMotion01.bounce_conforms"
+		],
+		"note": "The reference functions and the tables are data (Pkg21StdlibMotion01Tables.lean), which the generator compares with the parsed files, evaluated by one evaluator in IEEE 754 double arithmetic with NaN, infinities, signed zeros and subnormals. Meets: for every double t the result of the reference is a conforming result of the table (Conforms: the tolerance of sec-stdlib-motion-conventions, NaN and infinities exactly). ExactConforms: for |t| <= 2 ** 188 the exact value of Motion.lean is a conforming result too, with an explicit bound for the rounding errors (PE.close); PowAccurate assumes x ** 3 and x ** 4 accurate to 2 ** -45 and is needed for this part only where the formula has **. The reference computes 10.8 * t * t where the table has 10.8 * t2: the doubles differ (example at 0.93), the results conform for every double, and both overflow for the same doubles (bounce_products). The exact part covers the doubles at the switches 4/11, 8/11, 9/10 (bounce_select) and the rounded argument of bounceIn and bounceInOut (bounceOut_lip). Generated tests: 90-formal-pkg-21-stdlib-motion-01/easing-bounce-*."
+	},
+	"lib.transition.fade.css": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion03.fade_css",
+			"SvelteRender.Pkg21StdlibMotion03.spells_text"
+		],
+		"note": "For every style, parameters object and Numbers t and u, and whatever the styles are when css is called: the text is a CSS text (Spells) of the declarations opacity: t * o (fadeDecls). Spells leaves only the white space and the final semicolon of sec-stdlib-motion-conventions open (spells_text). The functions of src/transition/index.js are data (reference), evaluated by one evaluator in IEEE 754 double arithmetic; the generator compares the terms with the parsed file. Host answers, Number::toString, StringToNumber and the user's functions are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-03/css-fade, 90-formal-pkg-21-stdlib-motion-03/defaults-fade."
+	},
+	"lib.animate.flip.translate": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Motion.flipDx",
+			"SvelteRender.Motion.flipDy",
+			"SvelteRender.Motion.flipTx"
+		],
+		"tests": [
+			"90-formal-render-motion/lib-000",
+			"90-formal-render-motion/lib-002",
+			"90-formal-render-motion/lib-009",
+			"90-formal-render-motion/lib-013",
+			"90-formal-render-motion/lib-014",
+			"90-formal-render-motion/lib-017"
+		],
+		"note": "The two translations of steps 3 to 9. `flip_first` proves for the horizontal axis and a zoom of 1 that the transform puts the element on its old box, and `flip_same` that equal rectangles give no translation. The tests have progress 0 (u = 1) on both axes and a zoom of 1."
+	},
+	"lib.animate.flip.scale": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Motion.flipDsx",
+			"SvelteRender.Motion.flipDsy",
+			"SvelteRender.Motion.flipTx"
+		],
+		"tests": [
+			"90-formal-render-motion/lib-000",
+			"90-formal-render-motion/lib-002",
+			"90-formal-render-motion/lib-009",
+			"90-formal-render-motion/lib-013",
+			"90-formal-render-motion/lib-014",
+			"90-formal-render-motion/lib-017"
+		],
+		"note": "`flip_first` uses the horizontal scale at u = 1 and `flip_last` gives the identity at progress 1. The vertical scale at a progress t is written in the command (`libCmd`), not in a definition of its own."
+	},
+	"lib.motion.spring.step": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.FullSpring.frame",
+			"SvelteStdlib.FullSpring.set",
+			"SvelteStdlib.Motion.springStep",
+			"SvelteStdlib.Motion.springD"
+		],
+		"tests": [
+			"90-formal-stdlib-full/spring-000",
+			"90-formal-stdlib-full/spring-001",
+			"90-formal-stdlib-full/spring-002",
+			"90-formal-stdlib-full/spring-003",
+			"90-formal-stdlib-full/spring-004",
+			"90-formal-stdlib-full/spring-005",
+			"90-formal-stdlib-full/spring-006",
+			"90-formal-stdlib-full/spring-007",
+			"90-formal-stdlib-full/spring-008",
+			"90-formal-stdlib-full/spring-009",
+			"90-formal-stdlib-full/spring-010",
+			"90-formal-stdlib-full/spring-011",
+			"90-formal-stdlib/spring-000",
+			"90-formal-stdlib/spring-001",
+			"90-formal-stdlib/spring-002",
+			"90-formal-stdlib/spring-003",
+			"90-formal-stdlib/spring-004",
+			"90-formal-stdlib/spring-005",
+			"90-formal-stdlib/spring-006",
+			"90-formal-stdlib/spring-007",
+			"90-formal-stdlib/spring-008",
+			"90-formal-stdlib/spring-009",
+			"90-formal-stdlib/spring-010",
+			"90-formal-stdlib/spring-011",
+			"90-formal-stdlib/spring-012",
+			"90-formal-stdlib/spring-013",
+			"90-formal-stdlib/spring-014",
+			"90-formal-stdlib/spring-015",
+			"90-formal-stdlib/spring-016",
+			"90-formal-stdlib/spring-017",
+			"90-formal-stdlib/spring-018",
+			"90-formal-stdlib/spring-019",
+			"90-formal-stdlib/spring-020",
+			"90-formal-stdlib/spring-021",
+			"90-formal-stdlib/spring-022",
+			"90-formal-stdlib/spring-023",
+			"90-formal-stdlib/spring-024",
+			"90-formal-stdlib/spring-025",
+			"90-formal-stdlib/spring-026",
+			"90-formal-stdlib/spring-027",
+			"90-formal-stdlib/spring-028",
+			"90-formal-stdlib/spring-029"
+		],
+		"note": "Numbers only. The tests of 90-formal-stdlib have frames at a fixed interval, those of 90-formal-stdlib-full varying ones, a second set and changes of the parameters. `springD_general` gives the closed form of the step for inverse mass 1."
+	},
+	"lib.motion.spring.dt-clamp": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.FullSpring.frame"
+		],
+		"tests": [
+			"90-formal-stdlib-full/spring-000",
+			"90-formal-stdlib-full/spring-001",
+			"90-formal-stdlib-full/spring-002",
+			"90-formal-stdlib-full/spring-003",
+			"90-formal-stdlib-full/spring-004",
+			"90-formal-stdlib-full/spring-005",
+			"90-formal-stdlib-full/spring-006",
+			"90-formal-stdlib-full/spring-007",
+			"90-formal-stdlib-full/spring-008",
+			"90-formal-stdlib-full/spring-010",
+			"90-formal-stdlib/spring-000",
+			"90-formal-stdlib/spring-004",
+			"90-formal-stdlib/spring-010",
+			"90-formal-stdlib/spring-014",
+			"90-formal-stdlib/spring-015",
+			"90-formal-stdlib/spring-018",
+			"90-formal-stdlib/spring-021",
+			"90-formal-stdlib/spring-023",
+			"90-formal-stdlib/spring-024"
+		],
+		"note": "Step 2 of SpringFrame. The tests listed have frames more than 1000/30 ms apart while the spring moves (in spring-009 and spring-011 of 90-formal-stdlib-full, which cite the requirement, such frames come only after it has stopped)."
+	},
+	"lib.motion.spring.settle": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.Motion.springStep",
+			"SvelteStdlib.FullSpring.frame"
+		],
+		"tests": [
+			"90-formal-stdlib/spring-000",
+			"90-formal-stdlib/spring-001",
+			"90-formal-stdlib/spring-002",
+			"90-formal-stdlib/spring-003",
+			"90-formal-stdlib/spring-004",
+			"90-formal-stdlib/spring-005",
+			"90-formal-stdlib/spring-006",
+			"90-formal-stdlib/spring-007",
+			"90-formal-stdlib/spring-008",
+			"90-formal-stdlib/spring-009",
+			"90-formal-stdlib/spring-010",
+			"90-formal-stdlib/spring-011",
+			"90-formal-stdlib/spring-012",
+			"90-formal-stdlib/spring-013",
+			"90-formal-stdlib/spring-014",
+			"90-formal-stdlib/spring-015",
+			"90-formal-stdlib/spring-016",
+			"90-formal-stdlib/spring-017",
+			"90-formal-stdlib/spring-018",
+			"90-formal-stdlib/spring-019",
+			"90-formal-stdlib/spring-020",
+			"90-formal-stdlib/spring-021",
+			"90-formal-stdlib/spring-022",
+			"90-formal-stdlib/spring-023",
+			"90-formal-stdlib/spring-024",
+			"90-formal-stdlib/spring-025",
+			"90-formal-stdlib/spring-026",
+			"90-formal-stdlib/spring-027",
+			"90-formal-stdlib/spring-028",
+			"90-formal-stdlib/spring-029"
+		],
+		"note": "For a Number: `spring_settle` proves that a step that settles returns the target; `spring_converges` and `spring_converges_underdamped` that a spring settles after finitely many frames. The tests check that the value is the target itself and that a later frame does not move it. Date objects, arrays and objects (the last part of the requirement) are not modelled. FullShape.vframe_settle and stepV_settle prove that the value of `current` is that of the target when the animation stops, for values of any shape; that an array or object is a new one, and not the target itself, is not modelled."
+	},
+	"lib.motion.spring.continue": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.FullSpring.set",
+			"SvelteStdlib.FullSpring.frame"
+		],
+		"tests": [
+			"90-formal-stdlib-full/spring-000",
+			"90-formal-stdlib-full/spring-001",
+			"90-formal-stdlib-full/spring-002",
+			"90-formal-stdlib-full/spring-004",
+			"90-formal-stdlib-full/spring-005",
+			"90-formal-stdlib-full/spring-006",
+			"90-formal-stdlib-full/spring-007",
+			"90-formal-stdlib-full/spring-008"
+		],
+		"note": "`set` with a running task changes only the target, by definition; the tests have a second plain set, or one with preserveMomentum, while the spring moves. The value of the next frame shows the velocity from the last value. In spring-009, which cites the requirement, the second set comes after the spring has settled."
+	},
+	"lib.motion.spring.live-params": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.FullSpring.step",
+			"SvelteStdlib.FullSpring.frame"
+		],
+		"tests": [
+			"90-formal-stdlib-full/spring-002",
+			"90-formal-stdlib-full/spring-003",
+			"90-formal-stdlib-full/spring-006"
+		],
+		"note": "The event `params` between two frames of a moving spring. The three parameters change together, with values in range. spring-010 and spring-011 cite the requirement, but change the parameters of a spring that never moves again."
+	},
+	"lib.motion.tween.frames": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.FullTween.runTask",
+			"SvelteStdlib.FullTween.frame",
+			"SvelteStdlib.FullTween.set",
+			"SvelteStdlib.Motion.tweenFrame",
+			"SvelteStdlib.Motion.lerp"
+		],
+		"tests": [
+			"90-formal-stdlib-full/tween-000",
+			"90-formal-stdlib-full/tween-001",
+			"90-formal-stdlib-full/tween-002",
+			"90-formal-stdlib-full/tween-003",
+			"90-formal-stdlib-full/tween-004",
+			"90-formal-stdlib-full/tween-005",
+			"90-formal-stdlib-full/tween-006",
+			"90-formal-stdlib-full/tween-007",
+			"90-formal-stdlib-full/tween-008",
+			"90-formal-stdlib-full/tween-009",
+			"90-formal-stdlib-full/tween-010",
+			"90-formal-stdlib-full/tween-011",
+			"90-formal-stdlib/tween-000",
+			"90-formal-stdlib/tween-001",
+			"90-formal-stdlib/tween-002",
+			"90-formal-stdlib/tween-003",
+			"90-formal-stdlib/tween-004",
+			"90-formal-stdlib/tween-005",
+			"90-formal-stdlib/tween-006",
+			"90-formal-stdlib/tween-007",
+			"90-formal-stdlib/tween-008",
+			"90-formal-stdlib/tween-009",
+			"90-formal-stdlib/tween-010",
+			"90-formal-stdlib/tween-011",
+			"90-formal-stdlib/tween-012",
+			"90-formal-stdlib/tween-013",
+			"90-formal-stdlib/tween-014",
+			"90-formal-stdlib/tween-015",
+			"90-formal-stdlib/tween-016",
+			"90-formal-stdlib/tween-017",
+			"90-formal-stdlib/tween-018",
+			"90-formal-stdlib/tween-019",
+			"90-formal-stdlib/tween-020",
+			"90-formal-stdlib/tween-021",
+			"90-formal-stdlib/tween-022",
+			"90-formal-stdlib/tween-023",
+			"90-formal-stdlib/tween-024",
+			"90-formal-stdlib/tween-025",
+			"90-formal-stdlib/tween-026",
+			"90-formal-stdlib/tween-027",
+			"90-formal-stdlib/tween-028",
+			"90-formal-stdlib/tween-029"
+		],
+		"note": "Numbers, with easings of the rational families. `tween_start_end` and `tween_between` give the ends of a movement and its bounds."
+	},
+	"lib.motion.tween.delay": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.FullTween.set",
+			"SvelteStdlib.FullTween.runTask",
+			"SvelteStdlib.FullTween.frame"
+		],
+		"tests": [
+			"90-formal-stdlib-full/tween-001",
+			"90-formal-stdlib-full/tween-002",
+			"90-formal-stdlib-full/tween-003",
+			"90-formal-stdlib-full/tween-006",
+			"90-formal-stdlib-full/tween-008",
+			"90-formal-stdlib-full/tween-011"
+		],
+		"note": "The tests listed have a set with a delay while the movement of an earlier set has not ended; only programs on which the reference agrees with this document are generated."
+	},
+	"lib.motion.interpolate.number": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.FullInterp.interp",
+			"SvelteStdlib.Motion.lerp"
+		],
+		"tests": [
+			"90-formal-stdlib-full/interp-000",
+			"90-formal-stdlib-full/interp-002",
+			"90-formal-stdlib-full/interp-003",
+			"90-formal-stdlib-full/interp-004",
+			"90-formal-stdlib-full/interp-005",
+			"90-formal-stdlib-full/interp-008"
+		],
+		"note": "`interp_number` and `lerp_same` restate step 5 for finite numbers. Infinities are not values of the model; two equal ones are now excluded by the requirement (lib.motion.interpolate.same)."
+	},
+	"lib.motion.interpolate.same": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.FullInterp.interp",
+			"SvelteStdlib.FullInterp.JV.seq",
+			"SvelteStdlib.FullInterp.JV.isNaN"
+		],
+		"tests": [
+			"90-formal-stdlib-full/interp-004",
+			"90-formal-stdlib-full/interp-007",
+			"90-formal-stdlib-full/interp-009",
+			"90-formal-stdlib-full/interp-010"
+		],
+		"note": "`interp_same` restates step 1. The tests have NaN as first value (interp-004) and equal strings and Booleans. Only the NaN case tells step 1 from step 6: for equal strings and Booleans both give the same value. Not modelled: the same object or array passed twice (for which the model gives a copy, not the first value) and equal infinities."
+	},
+	"lib.motion.interpolate.snap": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.FullInterp.interp"
+		],
+		"tests": [
+			"90-formal-stdlib-full/interp-000",
+			"90-formal-stdlib-full/interp-001",
+			"90-formal-stdlib-full/interp-006",
+			"90-formal-stdlib-full/interp-011"
+		],
+		"note": "Strings and Booleans. `interp_snap` restates step 6 for them; Symbols, BigInts and functions are not values of the model."
+	},
+	"lib.events.on.order": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.FullEvents.onListener",
+			"SvelteStdlib.FullEvents.dispatchDelegated",
+			"SvelteStdlib.FullEvents.dispatch",
+			"SvelteRender.BindEvents.managedPre",
+			"SvelteRender.BindEvents.ddel"
+		],
+		"tests": [
+			"90-formal-stdlib-full/on-000",
+			"90-formal-stdlib-full/on-001",
+			"90-formal-stdlib-full/on-002",
+			"90-formal-stdlib-full/on-005",
+			"90-formal-stdlib-full/on-007",
+			"90-formal-stdlib-full/on-011"
+		],
+		"note": "The tests listed have a delegated handler of a node inside the ancestor that has the listener added with `on`. Proved up to the first call that stops propagation, on every path: full_log_thr (under NoGlobalSkip), stop_managed_boundary, nostop_managed_boundary and bnd_le of SvelteRender. Missing: the branch in which a native listener of the ancestor stopped propagation before the listener added with `on` runs (at most the innermost delegated handler runs first, event.delegate.managed-boundary). `on_order_bounded` is an exhaustive check up to three nodes."
+	},
+	"lib.events.on.stop": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.FullEvents.onListener",
+			"SvelteStdlib.FullEvents.dispatchDelegated",
+			"SvelteStdlib.FullEvents.dispatch",
+			"SvelteRender.BindEvents.managedCall",
+			"SvelteRender.BindEvents.ddel"
+		],
+		"tests": [
+			"90-formal-stdlib-full/on-000",
+			"90-formal-stdlib-full/on-008",
+			"90-formal-stdlib-full/on-009"
+		],
+		"note": "The tests listed have a delegated handler that stops propagation and a listener added with `on` further out. When the first call that stops is that of a delegated handler, stop_managed_skipped and stop_confines of SvelteRender prove that no bubble-phase managed listener of its boundary is called and that nothing further out runs. The requirement now has that condition: when an earlier listener of the ancestor stopped first, the managed listener is called, and `domDispatch` gives native, delegated (stops), managed (evaluated in Lean, not a theorem; the reference does the same, test 21-stdlib-motion/events-on-stop-after-native-stop)."
+	},
+	"lib.events.on.capture": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEvents.capture_first",
+			"SvelteRender.Rows1112Thr.full_log_thr"
+		],
+		"note": "On every path and with any stops, the calls of the capture phase, none of which is a delegated handler, precede all others (capture_first, without hypotheses); `rlogT` has the call of every capture listener of the type, managed ones included, up to the first call that stops propagation (full_log_thr, under NoGlobalSkip). Restriction: the phase is the flag of the managed listener, which stands for the option `capture`; that `on` passes the options object on, and the conversion of a truthy value, are not modelled. Generated tests call `on` with { capture: true } (90-formal-render-rows-11-12/log-006, 90-formal-render-rows-11-12-thr/thr-009 and thr-010), but in none of them does a delegated handler of an element run in the same dispatch."
+	},
+	"lib.attachments.from-action.no-update": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.FullEvents.aStep",
+			"SvelteStdlib.FullEvents.aRun"
+		],
+		"tests": [
+			"90-formal-stdlib-full/from-action-000",
+			"90-formal-stdlib-full/from-action-001",
+			"90-formal-stdlib-full/from-action-003",
+			"90-formal-stdlib-full/from-action-011"
+		],
+		"note": "`fromAction_counts` gives no call of fn after the application when the result has no update. The tests have actions that return an object without update and check that the first fn is the last one."
+	},
+	"lib.attachments.from-action.update-after-blocks": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.ActionOrder.update_sees_blocks"
+		],
+		"note": "As use.update.after-blocks: the effect of fromAction is an action update effect."
+	},
+	"lib.motion.interpolate.array": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullInterp.interp_arr"
+		],
+		"note": "As stated, for the values of the model (JV: Numbers, Strings, Booleans, null, undefined, Date objects, arrays and plain objects)."
+	},
+	"lib.motion.interpolate.object": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullInterp.interp_obj"
+		],
+		"note": "Object identity and integer-index keys are not modelled."
+	},
+	"lib.motion.interpolate.new-entries": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullInterp.interp_nullish",
+			"SvelteStdlib.FullInterp.interp_arr",
+			"SvelteStdlib.FullInterp.interp_obj"
+		],
+		"note": "As stated, for the values of the model (JV: Numbers, Strings, Booleans, null, undefined, Date objects, arrays and plain objects)."
+	},
+	"lib.motion.interpolate.null": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullInterp.interp_null"
+		],
+		"note": "As stated, for the values of the model (JV: Numbers, Strings, Booleans, null, undefined, Date objects, arrays and plain objects)."
+	},
+	"lib.motion.spring.momentum": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullSpring.momentum_recovers",
+			"SvelteStdlib.FullSpring.spring_inertial"
+		],
+		"note": "Numbers only, m > 0; that the first frames keep the velocity is spring_inertial."
+	},
+	"lib.motion.spring.momentum-persist": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullSpring.momentum_persists"
+		],
+		"note": "As stated, for the values of the model (JV: Numbers, Strings, Booleans, null, undefined, Date objects, arrays and plain objects)."
+	},
+	"lib.motion.spring.shape": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullShape.vframe_arr",
+			"SvelteStdlib.FullShape.vframe_obj",
+			"SvelteStdlib.FullShape.stepArr_get",
+			"SvelteStdlib.FullShape.stepObj_get"
+		],
+		"note": "As stated, for the values of the model (JV: Numbers, Strings, Booleans, null, undefined, Date objects, arrays and plain objects)."
+	},
+	"lib.motion.spring.compound": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullShape.stepArr_get",
+			"SvelteStdlib.FullShape.stepObj_get",
+			"SvelteStdlib.FullShape.stepV_settle"
+		],
+		"note": "As stated, for the values of the model (JV: Numbers, Strings, Booleans, null, undefined, Date objects, arrays and plain objects)."
+	},
+	"lib.motion.spring.undefined-current": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullShape.vset_undefined"
+		],
+		"note": "As stated, for the values of the model (JV: Numbers, Strings, Booleans, null, undefined, Date objects, arrays and plain objects)."
+	},
+	"lib.motion.tween.nullish-current": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullShape.tset_nullish",
+			"SvelteStdlib.FullShape.tset_custom"
+		],
+		"note": "tset_custom is about a new Tween."
+	},
+	"lib.motion.tween.set-target": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullShape.tset_target",
+			"SvelteStdlib.FullShape.tset_nullish"
+		],
+		"note": "As stated, for the values of the model (JV: Numbers, Strings, Booleans, null, undefined, Date objects, arrays and plain objects)."
+	},
+	"lib.easing.circ": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion01.circ_req"
+		],
+		"note": "The reference functions and the tables are data (Pkg21StdlibMotion01Tables.lean), which the generator compares with the parsed files, evaluated by one evaluator in IEEE 754 double arithmetic with NaN, infinities, signed zeros and subnormals. Meets: for every double t the result of the reference is a conforming result of the table (Conforms: the tolerance of sec-stdlib-motion-conventions, NaN and infinities exactly). This part holds whatever Math.sqrt returns. With a square root that is NaN exactly for NaN and numbers below 0 (SqrtNaN, ECMA-262): circIn(t) is NaN exactly for t < -1 or t > 1, circOut(t) for t < -2 ** -53 or t > 2, circInOut(t) for t < -0.5 or t > 1.5, and for NaN. circOut_exact_not_conforming: near 0 the exact value of circOut is not a conforming result, so there is no exact part. Generated tests: 90-formal-pkg-21-stdlib-motion-01/easing-circ-*, nan-circ."
+	},
+	"lib.easing.exports": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion02.easing_exports",
+			"SvelteStdlib.Pkg21StdlibMotion02.depth_suffices"
+		],
+		"note": "The export names are exactly the 31 of the clause, each once, each a function, every other name is undefined; and a name is exported exactly when sec-svelte-easing has a table for it and the reference a body (table, reference of Pkg21StdlibMotion01). The namespace is computed from the export declarations of the source modules (graph) by GetExportedNames and ResolveExport of ECMA-262; the generator parses the reference with acorn and fails if the graph differs. Both variants. Generated test: 90-formal-pkg-21-stdlib-motion-02/exports (client and server). The test compares Object.keys too. The generator also compares the module of each specifier (entry) with the exports of the package."
+	},
+	"lib.transition.exports": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion02.transition_exports",
+			"SvelteStdlib.Pkg21StdlibMotion02.depth_suffices"
+		],
+		"note": "The seven names are exported and denote functions. The namespace is computed from the export declarations of the source modules (graph) by GetExportedNames and ResolveExport of ECMA-262; the generator parses the reference with acorn and fails if the graph differs. Both variants. Generated test: 90-formal-pkg-21-stdlib-motion-02/exports (client and server). The clause does not exclude further exports, and the test does not. The generator also compares the module of each specifier (entry) with the exports of the package."
+	},
+	"lib.animate.exports": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion02.animate_exports",
+			"SvelteStdlib.Pkg21StdlibMotion02.depth_suffices"
+		],
+		"note": "flip is exported and denotes a function. The namespace is computed from the export declarations of the source modules (graph) by GetExportedNames and ResolveExport of ECMA-262; the generator parses the reference with acorn and fails if the graph differs. Both variants. Generated test: 90-formal-pkg-21-stdlib-motion-02/exports (client and server). The generator also compares the module of each specifier (entry) with the exports of the package."
+	},
+	"lib.motion.exports": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion02.motion_exports",
+			"SvelteStdlib.Pkg21StdlibMotion02.depth_suffices"
+		],
+		"note": "Spring and Tween are classes, spring and tweened functions (all four through export *, none ambiguous), prefersReducedMotion the object that the module constructs with the imported MediaQuery. The namespace is computed from the export declarations of the source modules (graph) by GetExportedNames and ResolveExport of ECMA-262; the generator parses the reference with acorn and fails if the graph differs. Both variants. Generated test: 90-formal-pkg-21-stdlib-motion-02/exports (client and server). The generator also compares the module of each specifier (entry) with the exports of the package."
+	},
+	"lib.events.exports": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion02.events_exports",
+			"SvelteStdlib.Pkg21StdlibMotion02.depth_suffices"
+		],
+		"note": "on is exported and denotes the function that the re-exported module declares; the further exports of that module are not visible. The namespace is computed from the export declarations of the source modules (graph) by GetExportedNames and ResolveExport of ECMA-262; the generator parses the reference with acorn and fails if the graph differs. Both variants. Generated test: 90-formal-pkg-21-stdlib-motion-02/exports (client and server). The generator also compares the module of each specifier (entry) with the exports of the package."
+	},
+	"lib.attachments.exports": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion02.attachments_exports",
+			"SvelteStdlib.Pkg21StdlibMotion02.depth_suffices"
+		],
+		"note": "The two names are exported and denote functions. The namespace is computed from the export declarations of the source modules (graph) by GetExportedNames and ResolveExport of ECMA-262; the generator parses the reference with acorn and fails if the graph differs. Both variants. Generated test: 90-formal-pkg-21-stdlib-motion-02/exports (client and server). The generator also compares the module of each specifier (entry) with the exports of the package."
+	},
+	"lib.motion.reduced.instance": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion02.reduced_instance",
+			"SvelteStdlib.Pkg21StdlibMotion02.reduced_object",
+			"SvelteStdlib.Pkg21StdlibMotion02.init_client",
+			"SvelteStdlib.Pkg21StdlibMotion02.init_server"
+		],
+		"note": "The class is the binding that the import of svelte/motion resolves to in the variant, and instanceof follows the chain of superclasses of the module graph. In both variants and after any program, prefersReducedMotion instanceof MediaQuery (the export of svelte/reactivity) is true and it is always the same object. Generated test: 90-formal-pkg-21-stdlib-motion-02/current (client). The harness loads the server build of svelte/reactivity twice, so the server half is no test of the suite: the generator evaluates both variants of the reference in a plain process and fails if instanceof is not the value of the model."
+	},
+	"lib.motion.reduced.current": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion02.reduced_current",
+			"SvelteStdlib.Pkg21StdlibMotion02.reduced_object",
+			"SvelteStdlib.Pkg21StdlibMotion02.after_obj",
+			"SvelteStdlib.Pkg21StdlibMotion02.normalize_reduce"
+		],
+		"note": "After any program, the list is the one that the first call of matchMedia, with the query, returned to the module; a read outside a reaction gives its matches value at that moment (the last one that the host gave it, with or without an event), and so does every read in any run of an effect or evaluation of a derived, tracked or in untrack. Generated tests: 90-formal-pkg-21-stdlib-motion-02/current, reactive, derived, random-*."
+	},
+	"lib.motion.reduced.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion02.reduced_server",
+			"SvelteStdlib.Pkg21StdlibMotion02.reduced_object",
+			"SvelteStdlib.Pkg21StdlibMotion02.init_server"
+		],
+		"note": "In the server variant, for every answer of the host to matchMedia and every program, current is false, matchMedia is not called, and every read in a function gives false. Generated test: 90-formal-pkg-21-stdlib-motion-02/server, on a host whose media queries match."
+	},
+	"lib.motion.reduced.reactive": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.Pkg21StdlibMotion02.construct",
+			"SvelteStdlib.Pkg21StdlibMotion02.dispatch",
+			"SvelteStdlib.Pkg21StdlibMotion02.refresh",
+			"SvelteStdlib.Pkg21StdlibMotion02.flush",
+			"SvelteStdlib.Pkg21StdlibMotion02.run"
+		],
+		"tests": [
+			"90-formal-pkg-21-stdlib-motion-02/reactive",
+			"90-formal-pkg-21-stdlib-motion-02/derived",
+			"90-formal-pkg-21-stdlib-motion-02/random-0",
+			"90-formal-pkg-21-stdlib-motion-02/random-1",
+			"90-formal-pkg-21-stdlib-motion-02/random-2",
+			"90-formal-pkg-21-stdlib-motion-02/random-3",
+			"90-formal-pkg-21-stdlib-motion-02/random-4"
+		],
+		"note": "Proved for events that are dispatched while no function runs (Pkg21StdlibMotion02): reduced_reactive, reduced_reactive_now, change_reruns, change_stale for effects, reduced_reactive_derived and reduced_reactive_through for deriveds, reduced_reactive_observed and reduced_reactive_derived_observed on the program and its log, and effect_reads for their hypothesis. Not covered: an event that a running effect dispatches after it read `current`, deriveds that read deriveds, nested effects, and effects that write state."
+	},
+	"lib.transition.params-default": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion03.params_default",
+			"SvelteRender.Pkg21StdlibMotion03.params_default_crossfade",
+			"SvelteRender.Pkg21StdlibMotion03.bind_eff",
+			"SvelteRender.Pkg21StdlibMotion03.crossfade_returns"
+		],
+		"note": "For every function of the module (crossfade: the configuration of a counterpart, after the merge): undefined as the parameters object is {}; a parameter that is undefined gives the call with its default (specDefaults) given explicitly, css included; and the result depends only on the values after the defaults, so null is used as given. The functions of src/transition/index.js are data (reference), evaluated by one evaluator in IEEE 754 double arithmetic; the generator compares the terms with the parsed file. Host answers, Number::toString, StringToNumber and the user's functions are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-03/defaults-fade, 90-formal-pkg-21-stdlib-motion-03/defaults-blur, 90-formal-pkg-21-stdlib-motion-03/defaults-fly, 90-formal-pkg-21-stdlib-motion-03/defaults-slide, 90-formal-pkg-21-stdlib-motion-03/defaults-scale, 90-formal-pkg-21-stdlib-motion-03/defaults-draw, 90-formal-pkg-21-stdlib-motion-03/defaults-crossfade."
+	},
+	"lib.transition.config-shape": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion03.config_shape"
+		],
+		"note": "For the six functions and every parameters argument but null (for which the call throws; Annex E): the own properties are exactly delay, duration, easing and css in this order, css is a function, there is no tick. The functions of src/transition/index.js are data (reference), evaluated by one evaluator in IEEE 754 double arithmetic; the generator compares the terms with the parsed file. Host answers, Number::toString, StringToNumber and the user's functions are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-03/defaults-fade, 90-formal-pkg-21-stdlib-motion-03/defaults-blur, 90-formal-pkg-21-stdlib-motion-03/defaults-fly, 90-formal-pkg-21-stdlib-motion-03/defaults-slide, 90-formal-pkg-21-stdlib-motion-03/defaults-scale, 90-formal-pkg-21-stdlib-motion-03/defaults-draw."
+	},
+	"lib.transition.computed-at-call": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion03.computed_at_call",
+			"SvelteRender.Pkg21StdlibMotion03.computed_at_call_crossfade",
+			"SvelteRender.Pkg21StdlibMotion03.crossfade_returns",
+			"SvelteRender.Pkg21StdlibMotion03.config_shape"
+		],
+		"note": "For the six functions and the counterpart configuration of crossfade: css called in any later world of styles, rectangles and lengths returns the text that it returns with those of the call. config_shape and crossfade_returns: such a css exists for all parameters. Computed style declarations are live in the model, so it fails for a css that reads them (late_read in the Examples module); that the strings are those of the styles of the call is in fade_css, blur_css, fly_css and scale_css. The functions of src/transition/index.js are data (reference), evaluated by one evaluator in IEEE 754 double arithmetic; the generator compares the terms with the parsed file. Host answers, Number::toString, StringToNumber and the user's functions are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-03/computed-at-call."
+	},
+	"lib.transition.css-unit": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion03.css_unit",
+			"SvelteRender.Pkg21StdlibMotion03.Length.eff",
+			"SvelteRender.Pkg21StdlibMotion03.split_unit",
+			"SvelteRender.Pkg21StdlibMotion03.match_unit",
+			"SvelteRender.Pkg21StdlibMotion03.parseFloat_numeral"
+		],
+		"note": "For every Number, and every String of white space, a decimal numeral, a unit without white space (or none), and white space (Length): fly and blur write the number of the length times 1 - t or u, with its unit or px. The lengths are those after the defaults, so x or y may be left out; Length.eff: a given length is the one used. The regular expression is evaluated with the backtracking of ECMA-262. A numeral has no exponent and no plus sign, as in the regular expression. The functions of src/transition/index.js are data (reference), evaluated by one evaluator in IEEE 754 double arithmetic; the generator compares the terms with the parsed file. Host answers, Number::toString, StringToNumber and the user's functions are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-03/unit-fly, 90-formal-pkg-21-stdlib-motion-03/unit-blur."
+	},
+	"lib.transition.fade.config": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion03.fade_config",
+			"SvelteRender.Pkg21StdlibMotion03.params_default"
+		],
+		"note": "For every parameters object: delay and duration are the properties as given, or 0 and 400 if undefined, and easing is the property or a function of the module that returns its argument for every Number; params_default gives the call without parameters. The functions of src/transition/index.js are data (reference), evaluated by one evaluator in IEEE 754 double arithmetic; the generator compares the terms with the parsed file. Host answers, Number::toString, StringToNumber and the user's functions are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-03/defaults-fade."
+	},
+	"lib.transition.blur.config": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion03.blur_config",
+			"SvelteRender.Pkg21StdlibMotion03.params_default"
+		],
+		"note": "For every parameters object: delay and duration are the properties as given, or 0 and 400 if undefined, and easing is the property or a function of the module that returns cubicInOut of the table of sec-easing-polynomial for every Number; params_default gives the call without parameters. The functions of src/transition/index.js are data (reference), evaluated by one evaluator in IEEE 754 double arithmetic; the generator compares the terms with the parsed file. Host answers, Number::toString, StringToNumber and the user's functions are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-03/defaults-blur."
+	},
+	"lib.transition.fly.config": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion03.fly_config",
+			"SvelteRender.Pkg21StdlibMotion03.params_default"
+		],
+		"note": "For every parameters object: delay and duration are the properties as given, or 0 and 400 if undefined, and easing is the property or a function of the module that returns cubicOut of the table of sec-easing-polynomial for every Number; params_default gives the call without parameters. The functions of src/transition/index.js are data (reference), evaluated by one evaluator in IEEE 754 double arithmetic; the generator compares the terms with the parsed file. Host answers, Number::toString, StringToNumber and the user's functions are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-03/defaults-fly."
+	},
+	"lib.transition.scale.config": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion03.scale_config",
+			"SvelteRender.Pkg21StdlibMotion03.params_default"
+		],
+		"note": "For every parameters object: delay and duration are the properties as given, or 0 and 400 if undefined, and easing is the property or a function of the module that returns cubicOut of the table of sec-easing-polynomial for every Number; params_default gives the call without parameters. The functions of src/transition/index.js are data (reference), evaluated by one evaluator in IEEE 754 double arithmetic; the generator compares the terms with the parsed file. Host answers, Number::toString, StringToNumber and the user's functions are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-03/defaults-scale."
+	},
+	"lib.transition.blur.css": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion03.blur_css",
+			"SvelteRender.Pkg21StdlibMotion03.spells_text"
+		],
+		"note": "For every style, parameters object and Numbers t and u, and whatever the styles are when css is called: the text is a CSS text (Spells) of the declarations opacity: o - od * u and filter: base filter, blur(u * value unit) (blurDecls), with the defaults 5 and 0 of amount and opacity (eff). Spells leaves only the white space and the final semicolon of sec-stdlib-motion-conventions open (spells_text). The functions of src/transition/index.js are data (reference), evaluated by one evaluator in IEEE 754 double arithmetic; the generator compares the terms with the parsed file. Host answers, Number::toString, StringToNumber and the user's functions are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-03/css-blur, 90-formal-pkg-21-stdlib-motion-03/defaults-blur."
+	},
+	"lib.transition.fly.css": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion03.fly_css",
+			"SvelteRender.Pkg21StdlibMotion03.spells_text"
+		],
+		"note": "For every style, parameters object and Numbers t and u, and whatever the styles are when css is called: the text is a CSS text (Spells) of the declarations transform: base transform, translate((1 - t) * xv xu, (1 - t) * yv yu) and opacity: o - od * u (flyDecls). Spells leaves only the white space and the final semicolon of sec-stdlib-motion-conventions open (spells_text). The functions of src/transition/index.js are data (reference), evaluated by one evaluator in IEEE 754 double arithmetic; the generator compares the terms with the parsed file. Host answers, Number::toString, StringToNumber and the user's functions are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-03/css-fly, 90-formal-pkg-21-stdlib-motion-03/defaults-fly."
+	},
+	"lib.transition.scale.css": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion03.scale_css",
+			"SvelteRender.Pkg21StdlibMotion03.spells_text"
+		],
+		"note": "For every style, parameters object and Numbers t and u, and whatever the styles are when css is called: the text is a CSS text (Spells) of the declarations transform: base transform, scale(1 - sd * u) and opacity: o - od * u (scaleDecls). Spells leaves only the white space and the final semicolon of sec-stdlib-motion-conventions open (spells_text). The functions of src/transition/index.js are data (reference), evaluated by one evaluator in IEEE 754 double arithmetic; the generator compares the terms with the parsed file. Host answers, Number::toString, StringToNumber and the user's functions are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-03/css-scale, 90-formal-pkg-21-stdlib-motion-03/defaults-scale."
+	}
+}

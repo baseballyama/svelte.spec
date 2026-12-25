@@ -30,7 +30,7 @@ Mode conventions used below:
 - (3) near miss, function not called when the attribute is present: option-function-invalid-overridden-by-attribute
 
 ### renderer.select.attribute / renderer.select.attribute-null
-- (1) string attribute with a function option: select-function; with a string option: select-string-default
+- (1) string attribute with a function option: select-function; with a string option: select-string-default; with the option true: select-attribute-true
 - (1) null attribute: select-string-default, option-function-invalid-overridden-by-attribute
 - (3) attribute value syntax errors (01-source requirement `options.element.custom-renderer-value`): attribute-boolean-rejected, attribute-concatenation-rejected, attribute-expression-rejected, attribute-template-literal-rejected, attribute-number-rejected, attribute-true-rejected, attribute-false-rejected, attribute-call-rejected, attribute-undefined-rejected, attribute-object-rejected; accepted string-literal expression: attribute-string-literal-expression
 - (3) attribute without the option (`options.element.custom-renderer-disabled`): attribute-without-option, attribute-null-without-option
@@ -154,7 +154,7 @@ Mode conventions used below:
 - (1) attribute-name-case; (2) DOM property names: attribute-dom-names-as-is; defaultValue, defaultChecked, selected, direct and spread: attribute-default-names-as-written (kills the mutant at `operations.js:612`); spread keys: attribute-spread, attribute-spread-skipped-keys
 
 ### renderer.attr.value-as-is / renderer.attr.text-value / renderer.attr.boolean
-- (1) attribute-values-as-is, attribute-static-and-boolean; (2) function values in a spread: attribute-spread-function-value (fixed upstream after the pinned version); boolean attribute value '' or true: attribute-static-and-boolean
+- (1) attribute-values-as-is, attribute-static-and-boolean; (2) function values in a spread: attribute-spread-function-value (fixed upstream after the pinned version); value, checked, selected, defaultValue, defaultChecked: attribute-form-values-direct (expected failure, fixed upstream after the pinned version), attribute-form-values-spread; boolean attribute value '' or true: attribute-static-and-boolean
 
 ### renderer.attr.nullish / renderer.attr.update
 - (1) attribute-nullish-initial, attribute-nullish-removed; (6) class removed and set again: attribute-class-directive-only; style: attribute-style-directive-updates

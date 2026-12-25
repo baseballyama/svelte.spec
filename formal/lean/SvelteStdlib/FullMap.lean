@@ -30,6 +30,56 @@ def getOrInsertComputed (seq : V → V → Bool) (m : St K V) (k : K) (f : K →
   if k ∈ akeys m.data then (read m (.get k), 0)
   else (read (write seq m (.set k (f k) bump)) (.get k), 1)
 
+/-- `getOrInsertComputed(key, callbackfn)` with any second argument
+    (sec-sveltemap-getorinsertcomputed step 2): `f` is `none` when the argument is not callable, and
+    the call then throws a TypeError before it reads or changes anything. Returns the result (`none`
+    when it throws), the recorded dependencies and the state. -/
+def getOrInsertComputedArg (seq : V → V → Bool) (m : St K V) (k : K) (f : Option (K → V)) (bump : Bool) :
+    Option (Res K V) × List Dep × St K V :=
+  match f with
+  | none => (none, [], m)
+  | some f =>
+    let r := (getOrInsertComputed seq m k f bump).1
+    (some r.1, r.2.1, r.2.2)
+
+/-! ### Eager effects (lib.reactivity.map.write-one-change) -/
+
+/-- The run of an `$inspect` callback (sec-inspect) whose expressions are the given reads: the
+    results, the recorded dependencies and the state after them. -/
+def readAll (m : St K V) : List (Read K) → List (Res K V) × List Dep × St K V
+  | [] => ([], [], m)
+  | r :: rs =>
+    let x := read m r
+    let y := readAll x.2.2 rs
+    (x.1 :: y.1, x.2.1 ++ y.2.1, y.2.2)
+
+/-- An eager effect over a map: the dependencies of its last run and the calls of its callback,
+    each with the values it was given. (sec-inspect) -/
+structure Eager (K V : Type) where
+  map : St K V
+  deps : List Dep
+  calls : List (List (Res K V))
+
+/-- One call of `set`, `delete` or `clear`, with an eager effect that depends on the reads `rs`:
+    the writes that the call makes to the sources are one change, so the eager effect runs after
+    all of them, if a version that it recorded has changed (lib.reactivity.map.write-one-change). -/
+def eagerWrite (seq : V → V → Bool) (rs : List (Read K)) (σ : Eager K V) (w : Write K V) : Eager K V :=
+  let m := write seq σ.map w
+  if (σ.deps.all (fun d => decide (m.heap.ver d.src = d.ver))) then { σ with map := m }
+  else
+    let r := readAll m rs
+    ⟨r.2.2, r.2.1, σ.calls ++ [r.1]⟩
+
+/-- The effect after its first run (sec-inspect), which is not counted among the calls. -/
+def eagerInit (m : St K V) (rs : List (Read K)) : Eager K V :=
+  let r := readAll m rs
+  ⟨r.2.2, r.2.1, []⟩
+
+/-- A sequence of calls of the writing methods. (lib.reactivity.map.write-one-change) -/
+def eagerRun (seq : V → V → Bool) (rs : List (Read K)) (σ : Eager K V) : List (Write K V) → Eager K V
+  | [] => σ
+  | w :: ws => eagerRun seq rs (eagerWrite seq rs σ w) ws
+
 /-- The built-in `Map.prototype` writing methods on [[MapData]]: the server variant, in which
     `SvelteMap` behaves as `Map` (lib.reactivity.variants.server-builtins). -/
 def builtinWrite : List (K × V) → Write K V → List (K × V)

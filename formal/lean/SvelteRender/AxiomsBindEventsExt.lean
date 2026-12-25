@@ -582,3 +582,16 @@ import SvelteRender.BindEventsExtCommand
 
 /-- info: 'SvelteRender.BindEventsExt.Markup.seh_ref_twice' depends on axioms: [propext] -/
 #guard_msgs in #print axioms SvelteRender.BindEventsExt.Markup.seh_ref_twice
+
+/-! ### SvelteRender.BindEventsExtBindings -/
+
+/-- info: 'SvelteRender.BindEventsExt.focused_merged' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.BindEventsExt.focused_merged
+
+/-- info: 'SvelteRender.BindEventsExt.reset_any_listener' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteRender.BindEventsExt.reset_any_listener
+
+/-! ### SvelteRender.BindEventsExtServer -/
+
+/-- info: 'SvelteRender.BindEventsExt.server_input_default' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteRender.BindEventsExt.server_input_default

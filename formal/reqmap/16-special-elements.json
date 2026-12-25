@@ -1,0 +1,1558 @@
+{
+	"svelte-body.event": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.targetData",
+			"SvelteRender.targetDataI",
+			"SvelteRender.eventPath",
+			"SvelteRender.dispatch"
+		],
+		"tests": [
+			"90-formal-render/events-001",
+			"90-formal-render/events-020"
+		],
+		"note": "The generated tests click elements of the component and check that the handler on document.body runs after those of the elements. dispatch_eventPath, targetDataI_perm and delegation_eq_dispatch' prove this order. Missing: an event dispatched on the target itself, and the event object as the argument."
+	},
+	"svelte-boundary.able": {
+		"kind": "executable",
+		"defs": [
+			"SvelteAsync.Full.Row08.HP.able",
+			"SvelteAsync.Full.Row08.bfail",
+			"SvelteAsync.Full.Row08.heb"
+		],
+		"tests": [
+			"90-formal-async-row08-handle/handle-01-010",
+			"90-formal-async-row08-handle/handle-01-011",
+			"90-formal-async-row08-handle/handle-01-018",
+			"90-formal-async-row08-handle/handle-01-019",
+			"90-formal-async-row08-handle/handle-01-028",
+			"90-formal-async-row08-handle/handle-01-034",
+			"90-formal-async-row08-handle/handle-01-044",
+			"90-formal-async-row08-handle/handle-01-045",
+			"90-formal-async-row08-handle/handle-01-064",
+			"90-formal-async-row08-handle/handle-01-072",
+			"90-formal-async-row08-handle/handle-01-084",
+			"90-formal-async-row08-handle/handle-01-099",
+			"90-formal-async-row08-handle/handle-01-121",
+			"90-formal-async-row08-handle/handle-01-128",
+			"90-formal-async-row08-handle/handle-01-160",
+			"90-formal-async-row08-handle/handle-01-164",
+			"90-formal-async-row08b/nest-01-012"
+		],
+		"note": "The theorems of SvelteAsync (Row08) prove it for the rejection of an await expression in async mode, with constant property values, not for an exception thrown synchronously by the content or by an effect. (row08_handle_called, row08_handle_uncaught, row08_nest_failed)"
+	},
+	"svelte-boundary.catch.render": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rNode",
+			"SvelteRender.mNode"
+		],
+		"tests": [
+			"90-formal-render/boundary-004",
+			"90-formal-render/boundary-009",
+			"90-formal-render/boundary-012",
+			"90-formal-render/boundary-022",
+			"90-formal-render/boundary-023",
+			"90-formal-render/boundary-024",
+			"90-formal-render/boundary-027"
+		],
+		"note": "A boundary with a `failed` snippet only; the exceptions of the tests come from template expressions. No theorem states that the nearest such boundary handles the exception."
+	},
+	"svelte-boundary.catch.update": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.uNode"
+		],
+		"tests": [
+			"90-formal-render/boundary-003",
+			"90-formal-render/boundary-011",
+			"90-formal-render/boundary-021",
+			"90-formal-render/boundary-025"
+		],
+		"note": "boundary_catch_new proves it for a boundary with a `failed` snippet: it is failed with the exception and shows new nodes; update_view gives its DOM. Boundaries with only `onerror` are not in the core language, and the exception for deriveds owned outside is not modelled."
+	},
+	"svelte-boundary.content": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rNode",
+			"SvelteRender.uNode"
+		],
+		"tests": [
+			"90-formal-render/boundary-005",
+			"90-formal-render/boundary-006",
+			"90-formal-render/boundary-007",
+			"90-formal-render/boundary-008",
+			"90-formal-render/boundary-010",
+			"90-formal-render/boundary-014",
+			"90-formal-render/boundary-015",
+			"90-formal-render/boundary-017",
+			"90-formal-render/boundary-018",
+			"90-formal-render/boundary-026",
+			"90-formal-render/boundary-028",
+			"90-formal-render/boundary-029"
+		],
+		"note": "The content is the value of rNode by definition when it does not throw; update_view covers the updates. No theorem compares it with the fragment without the boundary."
+	},
+	"svelte-boundary.failed": {
+		"kind": "executable",
+		"defs": [
+			"SvelteAsync.Full.Row08.bfail",
+			"SvelteAsync.Full.Row08.domH",
+			"SvelteRender.rNode",
+			"SvelteRender.uNode"
+		],
+		"tests": [
+			"90-formal-async-row08-handle/handle-01-010",
+			"90-formal-async-row08-handle/handle-01-011",
+			"90-formal-async-row08-handle/handle-01-018",
+			"90-formal-async-row08-handle/handle-01-045",
+			"90-formal-async-row08-handle/handle-01-064",
+			"90-formal-async-row08-handle/handle-01-084",
+			"90-formal-async-row08-handle/handle-01-160",
+			"90-formal-async-row08-handle/handle-01-164",
+			"90-formal-async-row08b/destroy-01-003",
+			"90-formal-async-row08b/destroy-01-025",
+			"90-formal-async-row08b/destroy-01-045",
+			"90-formal-async-row08b/destroy-01-046",
+			"90-formal-async-row08b/destroy-01-054",
+			"90-formal-async-row08b/destroy-01-099",
+			"90-formal-async-row08b/destroy-01-109",
+			"90-formal-async-row08b/destroy-01-118",
+			"90-formal-async-row08b/destroy-01-135",
+			"90-formal-async-row08b/nest-01-010",
+			"90-formal-async-row08b/nest-01-012",
+			"90-formal-async-row08b/nest-01-033",
+			"90-formal-async-row08b/nest-01-038",
+			"90-formal-async-row08b/nest-01-058",
+			"90-formal-async-row08b/nest-01-064",
+			"90-formal-async-row08b/nest-01-075",
+			"90-formal-async-row08b/nest-01-086",
+			"90-formal-async-row08b/nest-01-098",
+			"90-formal-render/boundary-000",
+			"90-formal-render/boundary-001",
+			"90-formal-render/boundary-002",
+			"90-formal-render/boundary-013",
+			"90-formal-render/boundary-016",
+			"90-formal-render/boundary-019",
+			"90-formal-render/boundary-020"
+		],
+		"note": "The theorems of SvelteAsync (Row08) prove it for the rejection of an await expression in async mode, with constant property values, not for an exception thrown synchronously by the content or by an effect. (row08_handle_render, row08_handle_dom.) For synchronous exceptions, boundary_catch_new and boundary_failed_view give the snippet and its arguments after an update, without onerror."
+	},
+	"svelte-boundary.failed-falsy": {
+		"kind": "executable",
+		"defs": [
+			"SvelteAsync.Full.Row08.HP.able",
+			"SvelteAsync.Full.Row08.bfail",
+			"SvelteAsync.Full.Row08.heb"
+		],
+		"tests": [
+			"90-formal-async-row08-handle/handle-01-019",
+			"90-formal-async-row08-handle/handle-01-072",
+			"90-formal-async-row08-handle/handle-01-121",
+			"90-formal-async-row08-handle/handle-01-128"
+		],
+		"note": "The theorems of SvelteAsync (Row08) prove it for the rejection of an await expression in async mode, with constant property values, not for an exception thrown synchronously by the content or by an effect. (row08_handle_called, row08_handle_dom.) The tests have `failed={false}` and `failed={0}`."
+	},
+	"svelte-boundary.hydrate.failed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.SpecIntRef.ref_parse_hydrate_failed_close",
+			"SvelteSSR.hydrateBoundary_failed_as_client",
+			"SvelteSSR.hydrateBoundary_ignores_content"
+		],
+		"note": "For every boundary whose content threw on the server: hydrating the parsed output claims every node of the failed snippet with attribute repairs only, the instance is the snippet with the transmitted value and the reset function, and the result does not depend on the content. Restrictions: the snippet renders the same with the arguments of the server and those of the client; the theorem is about the boundary and its nodes, not the whole hydrate operation; the reset function is a value without behavior. hydrateBoundary_ignores_content only reads the definition; the statement about the content is carried by the other two, whose content on the client is arbitrary."
+	},
+	"svelte-boundary.hydrate.failed-onerror": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.hydrateBoundary",
+			"SvelteSSR.BTask"
+		],
+		"tests": [
+			"90-formal-ssr-int/failed-000",
+			"90-formal-ssr-int/failed-001",
+			"90-formal-ssr-int/failed-002",
+			"90-formal-ssr-int/failed-003",
+			"90-formal-ssr-int/failed-004",
+			"90-formal-ssr-int/failed-005"
+		],
+		"note": "hydrateBoundary_value proves that exactly one task is queued, the call of onerror with the value and the reset function that the snippet receives. That the task runs in a microtask and not before hydrate returns is only the reading of BTask; the tests check it."
+	},
+	"svelte-boundary.hydrate.pending": {
+		"kind": "executable",
+		"defs": [
+			"SvelteAsync.Full.HReach",
+			"SvelteAsync.Full.Conn.hdocH",
+			"SvelteAsync.Full.Conn.hrev"
+		],
+		"tests": [
+			"90-formal-async-ext/hydrate-01-000",
+			"90-formal-async-ext/hydrate-01-001",
+			"90-formal-async-ext/hydrate-01-002",
+			"90-formal-async-ext/hydrate-01-003",
+			"90-formal-async-ext/hydrate-01-004",
+			"90-formal-async-ext/hydrate-01-005",
+			"90-formal-async-ext/hydrate-01-006",
+			"90-formal-async-ext/hydrate-01-007",
+			"90-formal-async-ext/hydrate-01-008",
+			"90-formal-async-ext/hydrate-01-009",
+			"90-formal-async-ext/hydrate-01-010",
+			"90-formal-async-ext/hydrate-01-011",
+			"90-formal-async-ext/hydrate-01-012",
+			"90-formal-async-ext/hydrate-01-013",
+			"90-formal-async-ext/hydrate-01-014",
+			"90-formal-async-ext/hydrate-01-015",
+			"90-formal-async-ext/hydrate-01-016",
+			"90-formal-async-ext/hydrate-01-017",
+			"90-formal-async-ext/hydrate-01-018",
+			"90-formal-async-ext/hydrate-01-019",
+			"90-formal-async-full/gen-01-000-ssr",
+			"90-formal-async-full/gen-01-001-ssr",
+			"90-formal-async-full/gen-01-002-ssr",
+			"90-formal-async-full/gen-01-003-ssr",
+			"90-formal-async-full/gen-01-004-ssr",
+			"90-formal-async-full/gen-01-005-ssr",
+			"90-formal-async-full/gen-01-007-ssr",
+			"90-formal-async-full/gen-01-008-ssr",
+			"90-formal-async-full/gen-01-009-ssr",
+			"90-formal-async-full/gen-01-010-ssr",
+			"90-formal-async-full/gen-01-011-ssr",
+			"90-formal-async-full/gen-01-012-ssr",
+			"90-formal-async-full/gen-01-013-ssr",
+			"90-formal-async-full/gen-01-014-ssr",
+			"90-formal-async-full/gen-01-015-ssr",
+			"90-formal-async-full/gen-01-016-ssr",
+			"90-formal-async-full/gen-01-017-ssr",
+			"90-formal-async-full/gen-01-018-ssr",
+			"90-formal-async-full/gen-01-019-ssr",
+			"90-formal-async-full/gen-01-020-ssr",
+			"90-formal-async-full/gen-01-021-ssr",
+			"90-formal-async-full/gen-01-022-ssr",
+			"90-formal-async-full/gen-01-023-ssr",
+			"90-formal-async-full/gen-01-024-ssr",
+			"90-formal-async-full/gen-01-025-ssr",
+			"90-formal-async-full/gen-01-027-ssr",
+			"90-formal-async-full/gen-01-028-ssr",
+			"90-formal-async-full/gen-01-029-ssr",
+			"90-formal-async-full/gen-01-030-ssr",
+			"90-formal-async-full/gen-01-031-ssr",
+			"90-formal-async-full/gen-01-032-ssr",
+			"90-formal-async-full/gen-01-035-ssr",
+			"90-formal-async-full/gen-01-036-ssr",
+			"90-formal-async-full/gen-01-037-ssr",
+			"90-formal-async-full/gen-01-038-ssr",
+			"90-formal-async-full/gen-01-039-ssr",
+			"90-formal-async-full/scenario-nested-ssr",
+			"90-formal-async-full/scenario-update-while-boundary-pending-ssr",
+			"90-formal-async-int/hydrate-01-000",
+			"90-formal-async-int/hydrate-01-001",
+			"90-formal-async-int/hydrate-01-002",
+			"90-formal-async-int/hydrate-01-003",
+			"90-formal-async-int/hydrate-01-004",
+			"90-formal-async-int/hydrate-01-005",
+			"90-formal-async-int/hydrate-01-006",
+			"90-formal-async-int/hydrate-01-007",
+			"90-formal-async-int/hydrate-01-008",
+			"90-formal-async-int/hydrate-01-009",
+			"90-formal-async-int/hydrate-01-010",
+			"90-formal-async-int/hydrate-01-011",
+			"90-formal-async-int/hydrate-01-012",
+			"90-formal-async-int/hydrate-01-013",
+			"90-formal-async-int/hydrate-01-014",
+			"90-formal-async-int/hydrate-01-015",
+			"90-formal-async-int/hydrate-01-016",
+			"90-formal-async-int/hydrate-01-017",
+			"90-formal-async-int/hydrate-01-018",
+			"90-formal-async-int/hydrate-01-019"
+		],
+		"note": "As async.hydrate.pending. full_hydrate, ext_hydrate_dom and int_hydrate_doc prove the document after each settlement as tokens. That the snippet is replaced before the next flushSync() returns or in a microtask is not a step of the model, and hydration outside async mode is not covered."
+	},
+	"svelte-boundary.nested": {
+		"kind": "executable",
+		"defs": [
+			"SvelteAsync.Full.Row08.heb",
+			"SvelteAsync.Full.Row08.HP.able"
+		],
+		"tests": [
+			"90-formal-async-row08-handle/handle-01-010",
+			"90-formal-async-row08b/nest-01-012"
+		],
+		"note": "The theorems of SvelteAsync (Row08) prove it for the rejection of an await expression in async mode, with constant property values, not for an exception thrown synchronously by the content or by an effect. (heb_spec, row08_nest_failed, row08_nest_commit.)"
+	},
+	"svelte-boundary.no-handler": {
+		"kind": "executable",
+		"defs": [
+			"SvelteAsync.Full.Row08.heb",
+			"SvelteAsync.Full.Row08.HP.able"
+		],
+		"tests": [
+			"90-formal-async-row08-handle/handle-01-010",
+			"90-formal-async-row08b/nest-01-012"
+		],
+		"note": "The theorems of SvelteAsync (Row08) prove it for the rejection of an await expression in async mode, with constant property values, not for an exception thrown synchronously by the content or by an effect. (heb_spec, row08_nest_commit, row08_handle_uncaught.) The tests cover the propagation to an enclosing boundary; the exception that leaves mount or flushSync is not tested."
+	},
+	"svelte-boundary.onerror": {
+		"kind": "executable",
+		"defs": [
+			"SvelteAsync.Full.Row08.HP.able",
+			"SvelteAsync.Full.Row08.bfail",
+			"SvelteAsync.Full.Row08.heb"
+		],
+		"tests": [
+			"90-formal-async-row08-handle/handle-01-011",
+			"90-formal-async-row08-handle/handle-01-019",
+			"90-formal-async-row08-handle/handle-01-028",
+			"90-formal-async-row08-handle/handle-01-064",
+			"90-formal-async-row08-handle/handle-01-072",
+			"90-formal-async-row08-handle/handle-01-099",
+			"90-formal-async-row08-handle/handle-01-121",
+			"90-formal-async-row08-handle/handle-01-128",
+			"90-formal-async-row08-handle/handle-01-160"
+		],
+		"note": "The theorems of SvelteAsync (Row08) prove it for the rejection of an await expression in async mode, with constant property values, not for an exception thrown synchronously by the content or by an effect. (row08_handle_onerror, row08_handle_called, row08_handle_once.) The reset function is not an argument in the log of the model; the tests check its type."
+	},
+	"svelte-boundary.onerror-only": {
+		"kind": "executable",
+		"defs": [
+			"SvelteAsync.Full.Row08.HP.able",
+			"SvelteAsync.Full.Row08.bfail",
+			"SvelteAsync.Full.Row08.heb"
+		],
+		"tests": [
+			"90-formal-async-row08-handle/handle-01-019",
+			"90-formal-async-row08-handle/handle-01-028",
+			"90-formal-async-row08-handle/handle-01-099",
+			"90-formal-async-row08-handle/handle-01-121",
+			"90-formal-async-row08b/destroy-01-024",
+			"90-formal-async-row08b/destroy-01-039",
+			"90-formal-async-row08b/destroy-01-118",
+			"90-formal-async-row08b/destroy-01-130",
+			"90-formal-async-row08b/nest-01-038",
+			"90-formal-async-row08b/nest-01-053",
+			"90-formal-async-row08b/nest-01-063",
+			"90-formal-async-row08b/nest-01-102"
+		],
+		"note": "The theorems of SvelteAsync (Row08) prove it for the rejection of an await expression in async mode, with constant property values, not for an exception thrown synchronously by the content or by an effect. (row08_handle_called, row08_handle_dom.)"
+	},
+	"svelte-boundary.onerror-throws": {
+		"kind": "executable",
+		"defs": [
+			"SvelteAsync.Full.Row08.bfail",
+			"SvelteAsync.Full.Row08.heb"
+		],
+		"tests": [
+			"90-formal-async-row08-handle/handle-01-034",
+			"90-formal-async-row08-handle/handle-01-044"
+		],
+		"note": "The model and the tests cover an `onerror` that is not callable (row08_handle_throw: the TypeError goes to the innermost enclosing boundary able to handle errors and the snippet is not rendered). An onerror function that throws is only in the small model of ComponentsMisc.lean (handle_onerror_throws, by definition) and is not tested."
+	},
+	"svelte-boundary.remove-content": {
+		"kind": "executable",
+		"defs": [
+			"SvelteAsync.Full.Row08.bfail",
+			"SvelteAsync.Full.Row08.HEv",
+			"SvelteRender.uNode"
+		],
+		"tests": [
+			"90-formal-async-row08-handle/handle-01-010",
+			"90-formal-async-row08-handle/handle-01-011",
+			"90-formal-async-row08-handle/handle-01-018",
+			"90-formal-async-row08-handle/handle-01-019",
+			"90-formal-async-row08-handle/handle-01-028",
+			"90-formal-async-row08-handle/handle-01-034",
+			"90-formal-async-row08-handle/handle-01-044",
+			"90-formal-async-row08-handle/handle-01-045",
+			"90-formal-async-row08-handle/handle-01-064",
+			"90-formal-async-row08-handle/handle-01-072",
+			"90-formal-async-row08-handle/handle-01-084",
+			"90-formal-async-row08-handle/handle-01-099",
+			"90-formal-async-row08-handle/handle-01-121",
+			"90-formal-async-row08-handle/handle-01-128",
+			"90-formal-async-row08-handle/handle-01-160",
+			"90-formal-async-row08-handle/handle-01-164",
+			"90-formal-async-row08b/destroy-01-003",
+			"90-formal-async-row08b/destroy-01-024",
+			"90-formal-async-row08b/destroy-01-025",
+			"90-formal-async-row08b/destroy-01-039",
+			"90-formal-async-row08b/destroy-01-045",
+			"90-formal-async-row08b/destroy-01-046",
+			"90-formal-async-row08b/destroy-01-054",
+			"90-formal-async-row08b/destroy-01-099",
+			"90-formal-async-row08b/destroy-01-109",
+			"90-formal-async-row08b/destroy-01-118",
+			"90-formal-async-row08b/destroy-01-130",
+			"90-formal-async-row08b/destroy-01-135",
+			"90-formal-async-row08b/nest-01-010",
+			"90-formal-async-row08b/nest-01-012",
+			"90-formal-async-row08b/nest-01-033",
+			"90-formal-async-row08b/nest-01-038",
+			"90-formal-async-row08b/nest-01-053",
+			"90-formal-async-row08b/nest-01-058",
+			"90-formal-async-row08b/nest-01-063",
+			"90-formal-async-row08b/nest-01-064",
+			"90-formal-async-row08b/nest-01-075",
+			"90-formal-async-row08b/nest-01-086",
+			"90-formal-async-row08b/nest-01-098",
+			"90-formal-async-row08b/nest-01-102"
+		],
+		"note": "The tests check that the content is not in the DOM when onerror is called, and the destroy-* tests the abort of its signals. row08_handle_order holds by the construction of the log. Teardown functions of the effects of the content are not modelled together with onerror."
+	},
+	"svelte-boundary.server.content": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.sNode",
+			"SvelteSSR.sRender"
+		],
+		"tests": [
+			"90-formal-ssr/boundary-000",
+			"90-formal-ssr/boundary-001",
+			"90-formal-ssr/boundary-002",
+			"90-formal-ssr/boundary-003",
+			"90-formal-ssr/boundary-004",
+			"90-formal-ssr/boundary-005",
+			"90-formal-ssr/boundary-006",
+			"90-formal-ssr/boundary-007"
+		],
+		"note": "ssr_render and ssr_parse prove that the server output of a fragment without failed boundaries parses to the DOM of render; that this DOM is the content of the boundary is in the definition of rNode. The tests have no boundary that throws."
+	},
+	"svelte-boundary.server.failed": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.sNode",
+			"SvelteSSR.SpecIntRef.srvBoundaryRef",
+			"SvelteSSR.SCtx"
+		],
+		"tests": [
+			"90-formal-ssr-int/failed-000",
+			"90-formal-ssr-int/failed-001",
+			"90-formal-ssr-int/failed-002",
+			"90-formal-ssr-int/failed-003",
+			"90-formal-ssr-int/failed-004",
+			"90-formal-ssr-int/failed-005"
+		],
+		"note": "ref_parse_hydrate_failed_close and srvBoundaryTx_failed prove, for a `failed` snippet, that the output is the marker and the snippet rendered with the value of transformError and the function that does nothing, and none of the content. A truthy `failed` attribute is not in the model, and `onerror` is not an input of the server model, so that it is never called is an assumption."
+	},
+	"svelte-boundary.server.failed-serialization": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.SpecInt.ssr_parse_hydrate_failed",
+			"SvelteSSR.SpecInt.failedMarker_clean",
+			"SvelteSSR.SpecIntRef.ref_parse_hydrate_failed_close"
+		],
+		"note": "For every value that JSON.stringify turns into a String: the marker contains no `>`, so parsing the server output gives it back as one comment followed by exactly the nodes of the snippet and the nodes after the boundary, and hydration reads JSON.parse(JSON.stringify(v)) from it. Restrictions: JSON.stringify and JSON.parse are an oracle with the laws Tx.Lawful; the output of the snippet and the following nodes are serializable. The theorem is about the output of one boundary followed by its next siblings, computed by srvBoundaryTx and srvBoundaryRef and not by sNode."
+	},
+	"svelte-boundary.server.pending": {
+		"kind": "executable",
+		"defs": [
+			"SvelteAsync.Full.ssrAwait"
+		],
+		"tests": [
+			"90-formal-async-full/gen-01-000-ssr",
+			"90-formal-async-full/gen-01-001-ssr",
+			"90-formal-async-full/gen-01-002-ssr",
+			"90-formal-async-full/gen-01-003-ssr",
+			"90-formal-async-full/gen-01-004-ssr",
+			"90-formal-async-full/gen-01-005-ssr",
+			"90-formal-async-full/gen-01-007-ssr",
+			"90-formal-async-full/gen-01-008-ssr",
+			"90-formal-async-full/gen-01-009-ssr",
+			"90-formal-async-full/gen-01-010-ssr",
+			"90-formal-async-full/gen-01-011-ssr",
+			"90-formal-async-full/gen-01-012-ssr",
+			"90-formal-async-full/gen-01-013-ssr",
+			"90-formal-async-full/gen-01-014-ssr",
+			"90-formal-async-full/gen-01-015-ssr",
+			"90-formal-async-full/gen-01-016-ssr",
+			"90-formal-async-full/gen-01-017-ssr",
+			"90-formal-async-full/gen-01-018-ssr",
+			"90-formal-async-full/gen-01-019-ssr",
+			"90-formal-async-full/gen-01-020-ssr",
+			"90-formal-async-full/gen-01-021-ssr",
+			"90-formal-async-full/gen-01-022-ssr",
+			"90-formal-async-full/gen-01-023-ssr",
+			"90-formal-async-full/gen-01-024-ssr",
+			"90-formal-async-full/gen-01-025-ssr",
+			"90-formal-async-full/gen-01-027-ssr",
+			"90-formal-async-full/gen-01-028-ssr",
+			"90-formal-async-full/gen-01-029-ssr",
+			"90-formal-async-full/gen-01-030-ssr",
+			"90-formal-async-full/gen-01-031-ssr",
+			"90-formal-async-full/gen-01-032-ssr",
+			"90-formal-async-full/gen-01-035-ssr",
+			"90-formal-async-full/gen-01-036-ssr",
+			"90-formal-async-full/gen-01-037-ssr",
+			"90-formal-async-full/gen-01-038-ssr",
+			"90-formal-async-full/gen-01-039-ssr",
+			"90-formal-async-full/scenario-nested-ssr",
+			"90-formal-async-full/scenario-update-while-boundary-pending-ssr"
+		],
+		"note": "full_ssr_concurrent, full_ssr_order and full_ssr_progress prove it for asynchronous rendering in async mode (async.ssr.pending). Outside async mode the pending snippet is not in the model of the server (SvelteSSR), and no generated test covers it."
+	},
+	"svelte-boundary.snippet-props": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Lower.lowerNode",
+			"SvelteRender.rNode"
+		],
+		"tests": [
+			"90-formal-render/boundary-003",
+			"90-formal-render/boundary-004",
+			"90-formal-render/boundary-005"
+		],
+		"note": "The tests have a `failed` snippet that is not shown with the content and is shown after an exception. The lowering drops `pending`; that snippet is used in the tests of SvelteAsync (90-formal-async-full), whose templates are not made by this lowering. No theorem."
+	},
+	"svelte-document.bind.active-element": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.roByName",
+			"SvelteRender.BindEventsExt.roEvents",
+			"SvelteRender.BindEventsExt.roRun"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/ro-017"
+		],
+		"note": "ro_sets gives the assignments at setup and at the events of the table for the small step system of one binding; it follows the definition of the step. On the reactivity machine there is a theorem only for the bindings whose events cover every change of the property. activeElement_removal_uncovered proves that the removal of the focused element is not reported, as the NOTE says. The generated test has focusin and a focusout with a null relatedTarget, not one with a relatedTarget that is not null."
+	},
+	"svelte-document.bind.fullscreen-element": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEventsExt.ro_sets",
+			"SvelteRender.BindEventsExt.ro_tracks",
+			"SvelteRender.Rows1112.ro_machine_quiescent",
+			"SvelteRender.Rows1112.fullscreen_covers"
+		],
+		"note": "With the binding `roByName \"fullscreenElement\"`: ro_sets says that in every run the values assigned are the property at setup and the property at each listened event while the binding is alive, and no others; ro_machine_quiescent with fullscreen_covers says that on the reactivity machine the bound value agrees with the property in every reachable state with no such event queued. Restrictions: the event table is a definition; the host model (fullscreenchange for every change) is a reading of the external standard; no effect of the program writes the bound value in the machine theorem. Also restricted: in the machine theorem the program never assigns the bound value and no effect has a teardown, agreement is up to the equality of the bound state, and the value assigned at setup is a hypothesis of the initial state (ro_sets states it); the property is an abstract value, so that the binding reads the property of this name is only in the generated tests (ro-*)."
+	},
+	"svelte-document.bind.pointer-lock-element": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEventsExt.ro_sets",
+			"SvelteRender.BindEventsExt.ro_tracks",
+			"SvelteRender.Rows1112.ro_machine_quiescent",
+			"SvelteRender.Rows1112.pointerLock_covers"
+		],
+		"note": "With the binding `roByName \"pointerLockElement\"`: ro_sets says that in every run the values assigned are the property at setup and the property at each listened event while the binding is alive, and no others; ro_machine_quiescent with pointerLock_covers says that on the reactivity machine the bound value agrees with the property in every reachable state with no such event queued. Restrictions: the event table is a definition; the host model (pointerlockchange for every change) is a reading of the external standard; no effect of the program writes the bound value in the machine theorem. Also restricted: in the machine theorem the program never assigns the bound value and no effect has a teardown, agreement is up to the equality of the bound state, and the value assigned at setup is a hypothesis of the initial state (ro_sets states it); the property is an abstract value, so that the binding reads the property of this name is only in the generated tests (ro-*)."
+	},
+	"svelte-document.bind.readonly": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.roByName",
+			"SvelteRender.BindEventsExt.roEvents",
+			"SvelteRender.BindEventsExt.roRun"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/ro-015",
+			"90-formal-render-bindings-events-ext/ro-016",
+			"90-formal-render-bindings-events-ext/ro-017"
+		],
+		"note": "As svelte-window.bind.readonly. The tests assign the value of fullscreenElement, pointerLockElement and activeElement; ro-014 (visibilityState) has no assignment."
+	},
+	"svelte-document.bind.teardown": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.roByName",
+			"SvelteRender.BindEventsExt.roEvents",
+			"SvelteRender.BindEventsExt.roRun"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/ro-014",
+			"90-formal-render-bindings-events-ext/ro-015",
+			"90-formal-render-bindings-events-ext/ro-016",
+			"90-formal-render-bindings-events-ext/ro-017"
+		],
+		"note": "ro_destroy holds by the definition of the step `destroy`, which clears the flag `alive`."
+	},
+	"svelte-document.bind.visibility-state": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEventsExt.ro_sets",
+			"SvelteRender.BindEventsExt.ro_tracks",
+			"SvelteRender.Rows1112.ro_machine_quiescent",
+			"SvelteRender.Rows1112.visibility_covers"
+		],
+		"note": "With the binding `roByName \"visibilityState\"`: ro_sets says that in every run the values assigned are the property at setup and the property at each listened event while the binding is alive, and no others; ro_machine_quiescent with visibility_covers says that on the reactivity machine the bound value agrees with the property in every reachable state with no such event queued. Restrictions: the event table is a definition; the host model (visibilitychange for every change) is a reading of the external standard; no effect of the program writes the bound value in the machine theorem. Also restricted: in the machine theorem the program never assigns the bound value and no effect has a teardown, agreement is up to the equality of the bound state, and the value assigned at setup is a hypothesis of the initial state (ro_sets states it); the property is an abstract value, so that the binding reads the property of this name is only in the generated tests (ro-*)."
+	},
+	"svelte-document.event": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.targetData",
+			"SvelteRender.targetDataI",
+			"SvelteRender.eventPath",
+			"SvelteRender.dispatch"
+		],
+		"tests": [
+			"90-formal-render/events-003",
+			"90-formal-render/events-014"
+		],
+		"note": "The generated tests click elements of the component and check that the handler on document runs after those of the elements. dispatch_eventPath, targetDataI_perm and delegation_eq_dispatch' prove this order. Missing: an event dispatched on the target itself, and the event object as the argument."
+	},
+	"svelte-element.attributes": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.attrsOf",
+			"SvelteRender.rNode",
+			"SvelteRender.uNode"
+		],
+		"tests": [
+			"90-formal-render/dynamic-000",
+			"90-formal-render/dynamic-002",
+			"90-formal-render/dynamic-006",
+			"90-formal-render/dynamic-013",
+			"90-formal-render/dynamic-015",
+			"90-formal-render/dynamic-016",
+			"90-formal-render/dynamic-024",
+			"90-formal-render/dynamic-029"
+		],
+		"note": "The generated tests of `render` have a data attribute and a class: directive. Order of actions and attachments and bind:this on svelte:element are in 90-formal-render-integration/intro-*. style: directives have no such test here. No theorem compares the result with a regular element."
+	},
+	"svelte-element.bind-this-ok": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements02.bind_this_adds_nothing",
+			"SvelteStatic.Pkg16SpecialElements02.bind_this_no_duplicate",
+			"SvelteStatic.Pkg16SpecialElements02.bind_this_accepted",
+			"SvelteStatic.Pkg16SpecialElements02.this_accepted",
+			"SvelteStatic.Pkg16SpecialElements02.bind_this_next_to_this"
+		],
+		"note": "bind_this_adds_nothing: in any component, a bind:this directive at any place of the start tag of a svelte:element adds no error of the rules of the element. bind_this_no_duplicate: bind:this and the attribute this are not duplicates. bind_this_accepted: if the element without bind:this is accepted, then so is the element with it (at the top level or in an if block, in every mode). bind_this_next_to_this: this and bind:this, in both orders, give no compile error. Generated tests: tests/suite/90-formal-pkg-16-special-elements-02."
+	},
+	"svelte-element.create": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rNode",
+			"SvelteRender.normTag",
+			"SvelteRender.creationNs",
+			"SvelteRender.attrsOf"
+		],
+		"tests": [
+			"90-formal-render/dynamic-007",
+			"90-formal-render/dynamic-014",
+			"90-formal-render/dynamic-018",
+			"90-formal-render/dynamic-020",
+			"90-formal-render/dynamic-025",
+			"90-formal-render/dynamic-028",
+			"90-formal-render-rows-09-13-21/doc-004",
+			"90-formal-render-rows-09-13-21/doc-007",
+			"90-formal-render-rows-09-13-21/doc-008",
+			"90-formal-render-rows-09-13-21/doc-013"
+		],
+		"note": "kreach_doc proves that a truthy tag shows exactly one element with the current tag and the content of the template in every reachable state. That the name is lowercased and that attributes, directives and content are applied as for a regular element is in the definition of rNode; no generated tag has an uppercase letter."
+	},
+	"svelte-element.expression-no-warning": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements02.expression_no_warning"
+		],
+		"note": "For every component (elements with different spans), a svelte:element whose this attribute is `{expression}` or `\"{expression}\"` gets neither the warning nor svelte_element_missing_this. Generated tests: tests/suite/90-formal-pkg-16-special-elements-02."
+	},
+	"svelte-element.falsy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.MotionU.Doc.kreach_doc",
+			"SvelteRender.reach_view"
+		],
+		"note": "kreach_doc: in every reachable state of the machine of blocks and transitions, a svelte:element whose value is falsy shows no unit, so neither the element nor its content. reach_view: after every update the DOM is that of render in the new scope, which is empty for a falsy tag, without evaluating the attributes. Restrictions: ToBoolean is the oracle C.truthy (in kreach_doc the only falsy value is the empty list); an element being removed stays until its outros end. kreach_doc also excludes templates with asynchronous content and each blocks whose body is not made of elements only (DocT)."
+	},
+	"svelte-element.hydrate": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.hydrate",
+			"SvelteSSR.claimNode"
+		],
+		"tests": [
+			"90-formal-ssr/element-000",
+			"90-formal-ssr/element-001",
+			"90-formal-ssr/element-006"
+		],
+		"note": "SpecM.ssr_hydrate_all and SpecM.hydrate_ssr_all prove, for every fragment that the client instantiates in the server context, that the hydration adopts every node, repairs only attributes and gives the DOM of render with its listeners. Not proved: that the directives use: and bind:this and the attachments, which the requirement includes, are applied to the claimed element; they are not in these models. The tests have a data attribute and content, and check that the elements are those of the server."
+	},
+	"svelte-element.intro": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.updL",
+			"SvelteRender.MotionU.intros"
+		],
+		"tests": [
+			"90-formal-render-motion-units/units-000",
+			"90-formal-render-motion-units/units-011"
+		],
+		"note": "updL creates the new element with IntrosEnabled false when it replaces an element. The logs of the tests cover a change of the tag with an intro (units-011) and a change between a falsy value and a String (units-000). No theorem."
+	},
+	"svelte-element.invalid-this-warning": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements02.mem_fragVisits_iff",
+			"SvelteStatic.Pkg16SpecialElements02.mem_check_iff",
+			"SvelteStatic.Pkg16SpecialElements02.thisAttribute_exists",
+			"SvelteStatic.Pkg16SpecialElements02.invalid_this_iff",
+			"SvelteStatic.Pkg16SpecialElements02.invalid_this_at_iff",
+			"SvelteStatic.Pkg16SpecialElements02.invalid_this_forms",
+			"SvelteStatic.Pkg16SpecialElements02.suppressed_watched",
+			"SvelteStatic.Pkg16SpecialElements02.severity_of_watched"
+		],
+		"note": "For every component, all options and all oracle answers: the warnings of `check` contain svelte_element_invalid_this exactly if the this attribute of some svelte:element has a value that is not a single expression. The _at_iff form is the statement for one given element, in components whose elements have different spans (DistinctPlaces, true of every parsed component; the generator checks it). invalid_this_forms: a text and a value with more than one chunk are such values. suppressed_watched: svelte-ignore does not suppress it. Generated tests: tests/suite/90-formal-pkg-16-special-elements-02."
+	},
+	"svelte-element.missing-this": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements02.mem_fragVisits_iff",
+			"SvelteStatic.Pkg16SpecialElements02.mem_check_iff",
+			"SvelteStatic.Pkg16SpecialElements02.missing_this_iff",
+			"SvelteStatic.Pkg16SpecialElements02.missing_this_at_iff"
+		],
+		"note": "For every component, all options and all oracle answers: `check` reports svelte_element_missing_this exactly if some svelte:element has no attribute named this (a directive or a spread attribute does not count), or one without a value. The _at_iff form is the statement for one given element, in components whose elements have different spans (DistinctPlaces, true of every parsed component; the generator checks it). Generated tests: tests/suite/90-formal-pkg-16-special-elements-02."
+	},
+	"svelte-element.ns.mathml": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.creationNs",
+			"SvelteRender.Unify.seClsOf",
+			"SvelteRender.Unify.lowerNodeU"
+		],
+		"tests": [
+			"90-formal-render-options/ns-005",
+			"90-formal-render-options/ns-008"
+		],
+		"note": "The tests reach the MathML namespace through the compile option; in client mode they are listed as expected failures of the reference (defect of the NOTE of sec-elementcreationnamespace). A MathML parent element and a text xmlns attribute are not tested."
+	},
+	"svelte-element.ns.option": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Rows.lowerCo_namespace",
+			"SvelteRender.Rows.lowerCo_namespace_compile"
+		],
+		"note": "Every svelte:element that the lowering creates outside the content of an element, at the root, in blocks and boundaries, and in every snippet body and component content, has the resolved namespace as its static namespace, unless it has an xmlns attribute; creationNs gives that namespace for a tag other than svg (svelte-element.ns.svg-tag). Restriction: the attribute of svelte:options, when present, wins over the compile option (options.combine.element-wins). Also restricted: the exception for xmlns is by tag expression, so the theorems say nothing about an element whose tag expression is also that of another svelte:element of the template with an xmlns attribute."
+	},
+	"svelte-element.ns.svg-tag": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.creationNs",
+			"SvelteRender.rNode"
+		],
+		"tests": [
+			"90-formal-render/dynamic-017",
+			"90-formal-render/dynamic-021",
+			"90-formal-render/dynamic-023"
+		],
+		"note": "The tests give the tag svg in an HTML context. creationNs has the rule as a case; the static namespace MathML is not tested."
+	},
+	"svelte-element.server": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.sNode",
+			"SvelteSSR.srvData",
+			"SvelteSSR.serNode"
+		],
+		"tests": [
+			"90-formal-ssr/element-002",
+			"90-formal-ssr/element-003",
+			"90-formal-ssr/element-004",
+			"90-formal-ssr/element-005",
+			"90-formal-ssr/element-007"
+		],
+		"note": "ssr_render and ssr_parse prove that the server output of a fragment parses to the DOM of render, so a truthy tag gives the element and a falsy one nothing. The case of a void tag with content is excluded by their hypotheses and is not tested."
+	},
+	"svelte-element.tag-change": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.uNode",
+			"SvelteRender.mNode"
+		],
+		"tests": [
+			"90-formal-render/dynamic-011",
+			"90-formal-render/dynamic-012",
+			"90-formal-render/dynamic-026",
+			"90-formal-render-rows-09-13-21/doc-004",
+			"90-formal-render-rows-09-13-21/doc-007",
+			"90-formal-render-rows-09-13-21/doc-008",
+			"90-formal-render-rows-09-13-21/doc-013"
+		],
+		"note": "dyn_change_new and reach_fresh prove that every node after a change of the tag is new, and update_view that the old ones are gone. The second sentence, that bind:this is updated to the new element, is not modelled for svelte:element, and no generated test covers it."
+	},
+	"svelte-element.tag-same": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Ext.uNode_dynamic_same",
+			"SvelteRender.BlkKeep.reach_update_match"
+		],
+		"note": "When the tag expression gives the same String, the update keeps the element with its identity and only its attributes and content are updated, for every scope and instance; reach_update_match states for runs that the kept nodes stay among the same siblings."
+	},
+	"svelte-element.tag-toggle": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.reach_view",
+			"SvelteRender.MotionU.Doc.kreach_doc"
+		],
+		"note": "After every update of every run the DOM is that of render in the new scope, which has the element for a truthy String and nothing for a falsy value; kreach_doc states the same for the shown units of the machine with transitions. Restrictions: no boundary shows its failed snippet; an element with outros is removed when they end. kreach_doc has the template restrictions DocT."
+	},
+	"svelte-head.client.insert": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.headL",
+			"SvelteRender.Tree.stripL",
+			"SvelteRender.Comp.headAfter"
+		],
+		"tests": [
+			"90-formal-render/head-000",
+			"90-formal-render/head-001",
+			"90-formal-render/head-002",
+			"90-formal-render/head-006",
+			"90-formal-render/head-007",
+			"90-formal-render/head-009",
+			"90-formal-render/head-010",
+			"90-formal-render/head-014",
+			"90-formal-render/head-017",
+			"90-formal-render/head-018",
+			"90-formal-render/head-019",
+			"90-formal-render/head-020",
+			"90-formal-render/head-021",
+			"90-formal-render/head-023",
+			"90-formal-render/head-024",
+			"90-formal-render/head-025"
+		],
+		"note": "render_lowered_heads gives the content, and `stripL` removes it from the target by definition. That it comes after the nodes that document.head contains holds by the definition of headAfter (head_after_mount). The tests compare the generated elements of the head, not their position after other nodes."
+	},
+	"svelte-head.client.order": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Comp.instHeads",
+			"SvelteRender.Comp.headAfter",
+			"SvelteRender.headL"
+		],
+		"tests": [
+			"90-formal-render-components/head-000",
+			"90-formal-render-components/head-001",
+			"90-formal-render-components/head-002",
+			"90-formal-render-components/head-003",
+			"90-formal-render-components/head-004",
+			"90-formal-render-components/head-005",
+			"90-formal-render-components/head-006",
+			"90-formal-render-components/head-007",
+			"90-formal-render-components/head-008",
+			"90-formal-render-components/head-009",
+			"90-formal-render-components/head-010",
+			"90-formal-render-components/head-011",
+			"90-formal-render-components/head-012",
+			"90-formal-render-components/head-013",
+			"90-formal-render-components/head-014",
+			"90-formal-render-components/head-015",
+			"90-formal-render-components/head-016",
+			"90-formal-render-components/head-017",
+			"90-formal-render-components/head-018",
+			"90-formal-render-components/head-019",
+			"90-formal-render-link/head-000",
+			"90-formal-render-link/head-001",
+			"90-formal-render-link/head-002",
+			"90-formal-render-link/head-004",
+			"90-formal-render-link/head-005",
+			"90-formal-render-link/head-006",
+			"90-formal-render-link/head-007",
+			"90-formal-render-link/head-008",
+			"90-formal-render-link/head-009",
+			"90-formal-render-link/head-010",
+			"90-formal-ssr-int/hoist-000",
+			"90-formal-ssr-int/hoist-001",
+			"90-formal-ssr-int/hoist-002",
+			"90-formal-ssr-int/hoist-003",
+			"90-formal-ssr-int/hoist-004",
+			"90-formal-ssr-int/hoist-005"
+		],
+		"note": "render_head and head_after_mount prove the order after the mount for components without blocks, with a hand-written translation. The second part (the content stays in place when updated) has no theorem: `update` gives the document order of the svelte:head elements, which differs from the order of instantiation when a component with svelte:head is created by a later update. The tests are about the mount."
+	},
+	"svelte-head.client.reactive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.update_view",
+			"SvelteRender.reach_view"
+		],
+		"note": "The content of svelte:head is the content of a pseudo-element of the fragment, so after every update of every run the head content is the one that render gives in the new scope: attributes, texts and blocks. Restrictions: no boundary shows its failed snippet; the position of new content relative to that of other components is not covered (svelte-head.client.order)."
+	},
+	"svelte-head.hoisted": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Unify.render_lowered_heads",
+			"SvelteRender.Unify.render_lowered_hoist",
+			"SvelteSSR.ssr_render",
+			"SvelteSSR.comp_hoisted"
+		],
+		"note": "Client: for every fragment that the lowering accepts and every evaluation in which render succeeds, the head content is that of the svelte:head elements of the fragment, wherever they are in the source, followed by that of the nodes in place, which include every component of the fragment. Server: ssr_render says that the head of the output is the head content of render for the same lowered fragment; comp_hoisted states it for each instance of a program in hoisted form. Restrictions: ssr_render has its hypotheses (admissible fragment, no failed boundary); the position in document.head relative to other nodes is not in these theorems."
+	},
+	"svelte-head.hydrate": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.claimHeads",
+			"SvelteSSR.findHead",
+			"SvelteSSR.hydrate"
+		],
+		"tests": [
+			"90-formal-ssr/head-000",
+			"90-formal-ssr/head-001",
+			"90-formal-ssr/head-002",
+			"90-formal-ssr/head-006",
+			"90-formal-ssr/head-007",
+			"90-formal-ssr-int/hoist-000",
+			"90-formal-ssr-int/hoist-001",
+			"90-formal-ssr-int/hoist-002",
+			"90-formal-ssr-int/hoist-003",
+			"90-formal-ssr-int/hoist-004",
+			"90-formal-ssr-int/hoist-005"
+		],
+		"note": "Proved: hydrating the server output of any fragment adopts its head nodes and leaves the head content once (SpecM.ssr_hydrate_all, SpecM.hydrate_ssr_all, SpecInt.ssr_hydrate_hoisted). Not proved: that later updates apply to those nodes, since hydrate_then_updates is about the body; the tests 90-formal-ssr/head-* check it by one update."
+	},
+	"svelte-head.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.ssr_render",
+			"SvelteSSR.sList_heads",
+			"SvelteSSR.sList_others"
+		],
+		"note": "For an admissible fragment, the head nodes of the server output are, without markers, the DOM of the content of its svelte:head elements, and the body nodes are the DOM without the special elements; sList_heads and sList_others say that a svelte:head element adds nothing to the body. Restrictions: no boundary shows its failed snippet; the head is stated as nodes, serialized by serList; title elements are in svelte-head.title.server."
+	},
+	"svelte-head.server.order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.sList_hoist",
+			"SvelteSSR.comp_hoisted",
+			"SvelteSSR.head_before_components",
+			"SvelteSSR.Head.render_head"
+		],
+		"note": "For every template that renders, the head is the content of its own svelte:head elements, then that of its other nodes; for every instance of a program, its own head content comes before that of the components it renders; Head.render_head adds the last title after the other content. Restriction: the program is given in hoisted form (hoistP), which is the form of the lowering by Unify.render_lowered_heads."
+	},
+	"svelte-head.title.client": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Cmd.titlesOf",
+			"SvelteRender.Cmd.nextTitle"
+		],
+		"tests": [
+			"90-formal-render/head-003",
+			"90-formal-render/head-004",
+			"90-formal-render/head-012",
+			"90-formal-render/head-016",
+			"90-formal-render/head-026",
+			"90-formal-render/head-027"
+		],
+		"note": "`nextTitle` is defined on the instances; the tests compare document.title after the mount and after each step. render_title is about the mount and a hand-written translation of head templates."
+	},
+	"svelte-head.title.client-several": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Cmd.titlesOf",
+			"SvelteRender.Cmd.nextTitle",
+			"SvelteRender.Comp.lastTitle",
+			"SvelteRender.Comp.instHeads"
+		],
+		"tests": [
+			"90-formal-render/head-008",
+			"90-formal-render/head-013",
+			"90-formal-render-components/head-001",
+			"90-formal-render-components/head-003",
+			"90-formal-render-components/head-004",
+			"90-formal-render-components/head-008",
+			"90-formal-render-components/head-010",
+			"90-formal-render-components/head-011",
+			"90-formal-render-components/head-015",
+			"90-formal-render-components/head-018",
+			"90-formal-render-link/head-000",
+			"90-formal-render-link/head-002",
+			"90-formal-render-link/head-006",
+			"90-formal-render-link/head-008",
+			"90-formal-render-link/head-010"
+		],
+		"note": "render_title proves, for components without blocks, that the last title of the DOM of render is that of the title element instantiated last. Not proved: titles in blocks, that this is the title that server rendering outputs, and the part about later runs of the effects."
+	},
+	"svelte-head.title.server": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.Head.partsOf",
+			"SvelteSSR.Head.titleOut",
+			"SvelteSSR.Head.headOf"
+		],
+		"tests": [
+			"90-formal-ssr-full/head-000",
+			"90-formal-ssr-full/head-001",
+			"90-formal-ssr-full/head-002",
+			"90-formal-ssr-full/head-003",
+			"90-formal-ssr-full/head-004",
+			"90-formal-ssr-full/head-005",
+			"90-formal-ssr-full/head-006",
+			"90-formal-ssr-full/head-007",
+			"90-formal-ssr-full/head-008",
+			"90-formal-ssr-full/head-009",
+			"90-formal-ssr-full/head-010",
+			"90-formal-ssr-full/head-011"
+		],
+		"note": "title_last_wins, title_none and render_head prove, for a tree of instances with their head parts, that only the last title is output, after the other head content. The parts are given: the model does not derive them from a template, and it takes the title text as already escaped."
+	},
+	"svelte-window.bind.device-pixel-ratio": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.roByName",
+			"SvelteRender.BindEventsExt.roEvents",
+			"SvelteRender.BindEventsExt.roRun"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/ro-012"
+		],
+		"note": "ro_sets gives the assignments at setup and at the events of the table for the small step system of one binding; it follows the definition of the step. On the reactivity machine there is a theorem only for the bindings whose events cover every change of the property. dpr_not_covers and dpr_stale_reachable prove that a change without resize leaves the value stale, as the NOTE of the requirement says."
+	},
+	"svelte-window.bind.inner-height": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEventsExt.ro_sets",
+			"SvelteRender.BindEventsExt.ro_tracks",
+			"SvelteRender.Rows1112.ro_machine_quiescent",
+			"SvelteRender.Rows1112.windowSize_covers"
+		],
+		"note": "With the binding `roByName \"innerHeight\"`: ro_sets says that in every run the values assigned are the property at setup and the property at each listened event while the binding is alive, and no others; ro_machine_quiescent with windowSize_covers says that on the reactivity machine the bound value agrees with the property in every reachable state with no such event queued. Restrictions: the event table is a definition; the host model (resize for every change) is a reading of the external standard; no effect of the program writes the bound value in the machine theorem. Also restricted: in the machine theorem the program never assigns the bound value and no effect has a teardown, agreement is up to the equality of the bound state, and the value assigned at setup is a hypothesis of the initial state (ro_sets states it); the property is an abstract value, so that the binding reads the property of this name is only in the generated tests (ro-*)."
+	},
+	"svelte-window.bind.inner-width": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEventsExt.ro_sets",
+			"SvelteRender.BindEventsExt.ro_tracks",
+			"SvelteRender.Rows1112.ro_machine_quiescent",
+			"SvelteRender.Rows1112.windowSize_covers"
+		],
+		"note": "With the binding `roByName \"innerWidth\"`: ro_sets says that in every run the values assigned are the property at setup and the property at each listened event while the binding is alive, and no others; ro_machine_quiescent with windowSize_covers says that on the reactivity machine the bound value agrees with the property in every reachable state with no such event queued. Restrictions: the event table is a definition; the host model (resize for every change) is a reading of the external standard; no effect of the program writes the bound value in the machine theorem. Also restricted: in the machine theorem the program never assigns the bound value and no effect has a teardown, agreement is up to the equality of the bound state, and the value assigned at setup is a hypothesis of the initial state (ro_sets states it); the property is an abstract value, so that the binding reads the property of this name is only in the generated tests (ro-*)."
+	},
+	"svelte-window.bind.online": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEventsExt.ro_sets",
+			"SvelteRender.BindEventsExt.ro_tracks",
+			"SvelteRender.Rows1112.ro_machine_quiescent",
+			"SvelteRender.Rows1112.online_covers"
+		],
+		"note": "With the binding `roByName \"online\"`: ro_sets says that in every run the values assigned are the property at setup and the property at each listened event while the binding is alive, and no others; ro_machine_quiescent with online_covers says that on the reactivity machine the bound value agrees with the property in every reachable state with no such event queued. Restrictions: the event table is a definition; the host model (online or offline for every change) is a reading of the external standard; no effect of the program writes the bound value in the machine theorem. Also restricted: in the machine theorem the program never assigns the bound value and no effect has a teardown, agreement is up to the equality of the bound state, and the value assigned at setup is a hypothesis of the initial state (ro_sets states it); the property is an abstract value, so that the binding reads the property of this name is only in the generated tests (ro-*)."
+	},
+	"svelte-window.bind.outer-height": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.roByName",
+			"SvelteRender.BindEventsExt.roEvents",
+			"SvelteRender.BindEventsExt.roRun"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/ro-011"
+		],
+		"note": "ro_sets gives the assignments at setup and at the events of the table for the small step system of one binding; it follows the definition of the step. On the reactivity machine there is a theorem only for the bindings whose events cover every change of the property. No covering theorem for outerHeight."
+	},
+	"svelte-window.bind.outer-width": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.roByName",
+			"SvelteRender.BindEventsExt.roEvents",
+			"SvelteRender.BindEventsExt.roRun"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/ro-010"
+		],
+		"note": "ro_sets gives the assignments at setup and at the events of the table for the small step system of one binding; it follows the definition of the step. On the reactivity machine there is a theorem only for the bindings whose events cover every change of the property. No covering theorem for outerWidth."
+	},
+	"svelte-window.bind.readonly": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.roByName",
+			"SvelteRender.BindEventsExt.roEvents",
+			"SvelteRender.BindEventsExt.roRun"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/ro-008",
+			"90-formal-render-bindings-events-ext/ro-009",
+			"90-formal-render-bindings-events-ext/ro-010",
+			"90-formal-render-bindings-events-ext/ro-011",
+			"90-formal-render-bindings-events-ext/ro-013"
+		],
+		"note": "ro_not_written holds by the definition of the step (an assignment changes only the bound value). That an assignment does not throw is only checked by the tests, which assign the bound value while the property is a getter."
+	},
+	"svelte-window.bind.scroll-event": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.scrollSetup",
+			"SvelteRender.BindEventsExt.scrollStep",
+			"SvelteRender.BindEventsInt.sSetup",
+			"SvelteRender.BindEventsInt.sStep"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/scroll-000",
+			"90-formal-render-bindings-events-ext/scroll-001",
+			"90-formal-render-bindings-events-ext/scroll-002",
+			"90-formal-render-bindings-events-ext/scroll-003",
+			"90-formal-render-bindings-events-ext/scroll-004",
+			"90-formal-render-bindings-events-ext/scroll-005"
+		],
+		"note": "scroll_event_reads_now is a one-step lemma that unfolds the listener. The tests bind scrollY only."
+	},
+	"svelte-window.bind.scroll-initial": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.scrollSetup",
+			"SvelteRender.BindEventsExt.scrollStep",
+			"SvelteRender.BindEventsInt.sSetup",
+			"SvelteRender.BindEventsInt.sStep"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/scroll-000",
+			"90-formal-render-bindings-events-ext/scroll-001",
+			"90-formal-render-bindings-events-ext/scroll-002",
+			"90-formal-render-bindings-events-ext/scroll-003",
+			"90-formal-render-bindings-events-ext/scroll-004",
+			"90-formal-render-bindings-events-ext/scroll-005"
+		],
+		"note": "scroll_setup_none (the setup assigns the position and does not scroll) unfolds the definition of the setup, which merges the instantiation and the first run of the effects. The tests bind scrollY only."
+	},
+	"svelte-window.bind.scroll-write": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.scrollSetup",
+			"SvelteRender.BindEventsExt.scrollStep",
+			"SvelteRender.BindEventsInt.sSetup",
+			"SvelteRender.BindEventsInt.sStep"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/scroll-000",
+			"90-formal-render-bindings-events-ext/scroll-001",
+			"90-formal-render-bindings-events-ext/scroll-002",
+			"90-formal-render-bindings-events-ext/scroll-003",
+			"90-formal-render-bindings-events-ext/scroll-004",
+			"90-formal-render-bindings-events-ext/scroll-005"
+		],
+		"note": "scroll_quiet_write, scroll_nullish and scroll_write_quiet prove the timing for one axis: an assignment of a new number at least 500 ms after the last activity scrolls to it, and one of undefined or null never scrolls. Not proved: the other argument of scrollTo (the current position of the other axis), which the model does not have, so a scrollTo(0, v) would satisfy the theorems; and the assignment and the flush that runs the effect are one step. The tests compare both arguments, for bind:scrollY only."
+	},
+	"svelte-window.bind.teardown": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.roByName",
+			"SvelteRender.BindEventsExt.roEvents",
+			"SvelteRender.BindEventsExt.roRun"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/ro-008",
+			"90-formal-render-bindings-events-ext/ro-009",
+			"90-formal-render-bindings-events-ext/ro-010",
+			"90-formal-render-bindings-events-ext/ro-011",
+			"90-formal-render-bindings-events-ext/ro-012",
+			"90-formal-render-bindings-events-ext/ro-013"
+		],
+		"note": "ro_destroy holds by the definition of the step `destroy`, which clears the flag `alive`. It is about the read-only bindings; the scroll bindings have no destruction in ScrollSt and SSt, and no test destroys one."
+	},
+	"svelte-window.event": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.targetData",
+			"SvelteRender.targetDataI",
+			"SvelteRender.eventPath",
+			"SvelteRender.dispatch"
+		],
+		"tests": [
+			"90-formal-render/events-013",
+			"90-formal-render/events-016",
+			"90-formal-render/events-018",
+			"90-formal-render/events-022"
+		],
+		"note": "The generated tests click elements of the component and check that the handler on window runs after those of the elements. dispatch_eventPath, targetDataI_perm and delegation_eq_dispatch' prove this order. Missing: an event dispatched on the target itself, and the event object as the argument."
+	},
+	"svelte-window.event.capture": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.domDispatch",
+			"SvelteRender.BindEvents.capturePhase",
+			"SvelteRender.BindEvents.specialNode"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/dispatch-000"
+		],
+		"note": "The test dispatches bubbling and non-bubbling clicks with onclickcapture on svelte:window, svelte:document and an element. capture_first proves only that the capture phase comes before the bubble phase, not that the listeners of window come before the capture listeners of its descendants."
+	},
+	"svelte-window.duplicate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements01.duplicate",
+			"SvelteStatic.Pkg16SpecialElements01.duplicate_iff",
+			"SvelteStatic.Pkg16SpecialElements01.duplicate_source",
+			"SvelteStatic.Pkg16SpecialElements01.duplicate_at_iff",
+			"SvelteStatic.Pkg16SpecialElements01.rep_fragVisits",
+			"SvelteStatic.Pkg16SpecialElements01.validate_some",
+			"SvelteStatic.Pkg16SpecialElements01.validate_duplicate",
+			"SvelteStatic.Pkg16SpecialElements01.special_form"
+		],
+		"note": "With k = .window, for every component, all options and all oracle answers: if two different positions of the template hold svelte:window, wherever they are, `check` reports svelte_meta_duplicate at one of the two; and it reports the code only if some root-only form occurs more than once (duplicate_iff). Positions are paths defined on the abstract syntax, not on the walk; rep_fragVisits proves that the walk meets each exactly once. duplicate_at_iff is the statement for the one form, for components whose elements have different spans. validate_some: which error is thrown when a component also has a misplaced one. validate_duplicate: the error that ValidateRootOnlySpecialElement throws is svelte_meta_duplicate if no root-only element is misplaced. special_form: the construction gives this form exactly to the special elements that the source text writes with this tag name. Generated tests: tests/suite/90-formal-pkg-16-special-elements-01."
+	},
+	"svelte-window.placement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements01.placement",
+			"SvelteStatic.Pkg16SpecialElements01.placement_iff",
+			"SvelteStatic.Pkg16SpecialElements01.placement_source",
+			"SvelteStatic.Pkg16SpecialElements01.placement_at_iff",
+			"SvelteStatic.Pkg16SpecialElements01.nested_inside",
+			"SvelteStatic.Pkg16SpecialElements01.validate_some",
+			"SvelteStatic.Pkg16SpecialElements01.validate_placement",
+			"SvelteStatic.Pkg16SpecialElements01.special_form"
+		],
+		"note": "With k = .window, for every component, all options and all oracle answers: `check` reports svelte_meta_invalid_placement at every svelte:window whose position is below a node of the root fragment, at any depth, and at no root-only element of the root fragment (placement_at_iff for one element, with different spans). nested_inside: such an element is inside an element of any form (so also a component or svelte:boundary) or a block, including a snippet block. validate_placement: the error that ValidateRootOnlySpecialElement throws is svelte_meta_invalid_placement if no form occurs twice. special_form: the construction gives this form exactly to the special elements that the source text writes with this tag name. Generated tests: tests/suite/90-formal-pkg-16-special-elements-01."
+	},
+	"svelte-window.no-content": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements01.no_content",
+			"SvelteStatic.Pkg16SpecialElements01.no_content_iff",
+			"SvelteStatic.Pkg16SpecialElements01.no_content_source",
+			"SvelteStatic.Pkg16SpecialElements01.no_content_at_iff",
+			"SvelteStatic.Pkg16SpecialElements01.special_content",
+			"SvelteStatic.Pkg16SpecialElements01.text_is_node",
+			"SvelteStatic.Pkg16SpecialElements01.comment_is_node",
+			"SvelteStatic.Pkg16SpecialElements01.node_mem",
+			"SvelteStatic.Pkg16SpecialElements01.nodes_eq_nil",
+			"SvelteStatic.Pkg16SpecialElements01.contentOf_unique",
+			"SvelteStatic.Pkg16SpecialElements01.special_form"
+		],
+		"note": "With k = .window, for every component, all options and all oracle answers: `check` reports svelte_meta_invalid_content at every svelte:window whose content has a node of any kind, and only for non-empty contents. special_content: for the abstract syntax constructed from a match of the grammar, the content is empty exactly when the element is written with `/>` or the end tag follows the `>` of the start tag immediately; text_is_node, comment_is_node, node_mem: each text, also only white space, and each comment is a node. contentOf_unique: that condition (ContentOf) is about the parts of this element and determines whether its content is empty. special_form: the construction gives this form exactly to the special elements that the source text writes with this tag name. Generated tests: tests/suite/90-formal-pkg-16-special-elements-01."
+	},
+	"svelte-document.duplicate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements01.duplicate",
+			"SvelteStatic.Pkg16SpecialElements01.duplicate_iff",
+			"SvelteStatic.Pkg16SpecialElements01.duplicate_source",
+			"SvelteStatic.Pkg16SpecialElements01.duplicate_at_iff",
+			"SvelteStatic.Pkg16SpecialElements01.rep_fragVisits",
+			"SvelteStatic.Pkg16SpecialElements01.validate_some",
+			"SvelteStatic.Pkg16SpecialElements01.validate_duplicate",
+			"SvelteStatic.Pkg16SpecialElements01.special_form"
+		],
+		"note": "With k = .document, for every component, all options and all oracle answers: if two different positions of the template hold svelte:document, wherever they are, `check` reports svelte_meta_duplicate at one of the two; and it reports the code only if some root-only form occurs more than once (duplicate_iff). Positions are paths defined on the abstract syntax, not on the walk; rep_fragVisits proves that the walk meets each exactly once. duplicate_at_iff is the statement for the one form, for components whose elements have different spans. validate_some: which error is thrown when a component also has a misplaced one. validate_duplicate: the error that ValidateRootOnlySpecialElement throws is svelte_meta_duplicate if no root-only element is misplaced. special_form: the construction gives this form exactly to the special elements that the source text writes with this tag name. Generated tests: tests/suite/90-formal-pkg-16-special-elements-01."
+	},
+	"svelte-document.placement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements01.placement",
+			"SvelteStatic.Pkg16SpecialElements01.placement_iff",
+			"SvelteStatic.Pkg16SpecialElements01.placement_source",
+			"SvelteStatic.Pkg16SpecialElements01.placement_at_iff",
+			"SvelteStatic.Pkg16SpecialElements01.nested_inside",
+			"SvelteStatic.Pkg16SpecialElements01.validate_some",
+			"SvelteStatic.Pkg16SpecialElements01.validate_placement",
+			"SvelteStatic.Pkg16SpecialElements01.special_form"
+		],
+		"note": "With k = .document, for every component, all options and all oracle answers: `check` reports svelte_meta_invalid_placement at every svelte:document whose position is below a node of the root fragment, at any depth, and at no root-only element of the root fragment (placement_at_iff for one element, with different spans). nested_inside: such an element is inside an element of any form (so also a component or svelte:boundary) or a block, including a snippet block. validate_placement: the error that ValidateRootOnlySpecialElement throws is svelte_meta_invalid_placement if no form occurs twice. special_form: the construction gives this form exactly to the special elements that the source text writes with this tag name. Generated tests: tests/suite/90-formal-pkg-16-special-elements-01."
+	},
+	"svelte-document.no-content": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements01.no_content",
+			"SvelteStatic.Pkg16SpecialElements01.no_content_iff",
+			"SvelteStatic.Pkg16SpecialElements01.no_content_source",
+			"SvelteStatic.Pkg16SpecialElements01.no_content_at_iff",
+			"SvelteStatic.Pkg16SpecialElements01.special_content",
+			"SvelteStatic.Pkg16SpecialElements01.text_is_node",
+			"SvelteStatic.Pkg16SpecialElements01.comment_is_node",
+			"SvelteStatic.Pkg16SpecialElements01.node_mem",
+			"SvelteStatic.Pkg16SpecialElements01.nodes_eq_nil",
+			"SvelteStatic.Pkg16SpecialElements01.contentOf_unique",
+			"SvelteStatic.Pkg16SpecialElements01.special_form"
+		],
+		"note": "With k = .document, for every component, all options and all oracle answers: `check` reports svelte_meta_invalid_content at every svelte:document whose content has a node of any kind, and only for non-empty contents. special_content: for the abstract syntax constructed from a match of the grammar, the content is empty exactly when the element is written with `/>` or the end tag follows the `>` of the start tag immediately; text_is_node, comment_is_node, node_mem: each text, also only white space, and each comment is a node. contentOf_unique: that condition (ContentOf) is about the parts of this element and determines whether its content is empty. special_form: the construction gives this form exactly to the special elements that the source text writes with this tag name. Generated tests: tests/suite/90-formal-pkg-16-special-elements-01."
+	},
+	"svelte-body.duplicate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements01.duplicate",
+			"SvelteStatic.Pkg16SpecialElements01.duplicate_iff",
+			"SvelteStatic.Pkg16SpecialElements01.duplicate_source",
+			"SvelteStatic.Pkg16SpecialElements01.duplicate_at_iff",
+			"SvelteStatic.Pkg16SpecialElements01.rep_fragVisits",
+			"SvelteStatic.Pkg16SpecialElements01.validate_some",
+			"SvelteStatic.Pkg16SpecialElements01.validate_duplicate",
+			"SvelteStatic.Pkg16SpecialElements01.special_form"
+		],
+		"note": "With k = .body, for every component, all options and all oracle answers: if two different positions of the template hold svelte:body, wherever they are, `check` reports svelte_meta_duplicate at one of the two; and it reports the code only if some root-only form occurs more than once (duplicate_iff). Positions are paths defined on the abstract syntax, not on the walk; rep_fragVisits proves that the walk meets each exactly once. duplicate_at_iff is the statement for the one form, for components whose elements have different spans. validate_some: which error is thrown when a component also has a misplaced one. validate_duplicate: the error that ValidateRootOnlySpecialElement throws is svelte_meta_duplicate if no root-only element is misplaced. special_form: the construction gives this form exactly to the special elements that the source text writes with this tag name. Generated tests: tests/suite/90-formal-pkg-16-special-elements-01."
+	},
+	"svelte-body.placement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements01.placement",
+			"SvelteStatic.Pkg16SpecialElements01.placement_iff",
+			"SvelteStatic.Pkg16SpecialElements01.placement_source",
+			"SvelteStatic.Pkg16SpecialElements01.placement_at_iff",
+			"SvelteStatic.Pkg16SpecialElements01.nested_inside",
+			"SvelteStatic.Pkg16SpecialElements01.validate_some",
+			"SvelteStatic.Pkg16SpecialElements01.validate_placement",
+			"SvelteStatic.Pkg16SpecialElements01.special_form"
+		],
+		"note": "With k = .body, for every component, all options and all oracle answers: `check` reports svelte_meta_invalid_placement at every svelte:body whose position is below a node of the root fragment, at any depth, and at no root-only element of the root fragment (placement_at_iff for one element, with different spans). nested_inside: such an element is inside an element of any form (so also a component or svelte:boundary) or a block, including a snippet block. validate_placement: the error that ValidateRootOnlySpecialElement throws is svelte_meta_invalid_placement if no form occurs twice. special_form: the construction gives this form exactly to the special elements that the source text writes with this tag name. Generated tests: tests/suite/90-formal-pkg-16-special-elements-01."
+	},
+	"svelte-body.no-content": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements01.no_content",
+			"SvelteStatic.Pkg16SpecialElements01.no_content_iff",
+			"SvelteStatic.Pkg16SpecialElements01.no_content_source",
+			"SvelteStatic.Pkg16SpecialElements01.no_content_at_iff",
+			"SvelteStatic.Pkg16SpecialElements01.special_content",
+			"SvelteStatic.Pkg16SpecialElements01.text_is_node",
+			"SvelteStatic.Pkg16SpecialElements01.comment_is_node",
+			"SvelteStatic.Pkg16SpecialElements01.node_mem",
+			"SvelteStatic.Pkg16SpecialElements01.nodes_eq_nil",
+			"SvelteStatic.Pkg16SpecialElements01.contentOf_unique",
+			"SvelteStatic.Pkg16SpecialElements01.special_form"
+		],
+		"note": "With k = .body, for every component, all options and all oracle answers: `check` reports svelte_meta_invalid_content at every svelte:body whose content has a node of any kind, and only for non-empty contents. special_content: for the abstract syntax constructed from a match of the grammar, the content is empty exactly when the element is written with `/>` or the end tag follows the `>` of the start tag immediately; text_is_node, comment_is_node, node_mem: each text, also only white space, and each comment is a node. contentOf_unique: that condition (ContentOf) is about the parts of this element and determines whether its content is empty. special_form: the construction gives this form exactly to the special elements that the source text writes with this tag name. Generated tests: tests/suite/90-formal-pkg-16-special-elements-01."
+	},
+	"svelte-head.duplicate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements01.duplicate",
+			"SvelteStatic.Pkg16SpecialElements01.duplicate_iff",
+			"SvelteStatic.Pkg16SpecialElements01.duplicate_source",
+			"SvelteStatic.Pkg16SpecialElements01.duplicate_at_iff",
+			"SvelteStatic.Pkg16SpecialElements01.rep_fragVisits",
+			"SvelteStatic.Pkg16SpecialElements01.validate_some",
+			"SvelteStatic.Pkg16SpecialElements01.validate_duplicate",
+			"SvelteStatic.Pkg16SpecialElements01.special_form"
+		],
+		"note": "With k = .head, for every component, all options and all oracle answers: if two different positions of the template hold svelte:head, wherever they are, `check` reports svelte_meta_duplicate at one of the two; and it reports the code only if some root-only form occurs more than once (duplicate_iff). Positions are paths defined on the abstract syntax, not on the walk; rep_fragVisits proves that the walk meets each exactly once. duplicate_at_iff is the statement for the one form, for components whose elements have different spans. A svelte:head nested in the content of another is one of the positions. validate_some: which error is thrown when a component also has a misplaced one. validate_duplicate: the error that ValidateRootOnlySpecialElement throws is svelte_meta_duplicate if no root-only element is misplaced. special_form: the construction gives this form exactly to the special elements that the source text writes with this tag name. Generated tests: tests/suite/90-formal-pkg-16-special-elements-01."
+	},
+	"svelte-head.placement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements01.placement",
+			"SvelteStatic.Pkg16SpecialElements01.placement_iff",
+			"SvelteStatic.Pkg16SpecialElements01.placement_source",
+			"SvelteStatic.Pkg16SpecialElements01.placement_at_iff",
+			"SvelteStatic.Pkg16SpecialElements01.nested_inside",
+			"SvelteStatic.Pkg16SpecialElements01.validate_some",
+			"SvelteStatic.Pkg16SpecialElements01.validate_placement",
+			"SvelteStatic.Pkg16SpecialElements01.special_form"
+		],
+		"note": "With k = .head, for every component, all options and all oracle answers: `check` reports svelte_meta_invalid_placement at every svelte:head whose position is below a node of the root fragment, at any depth, and at no root-only element of the root fragment (placement_at_iff for one element, with different spans). nested_inside: such an element is inside an element of any form (so also a component or svelte:boundary) or a block, including a snippet block. validate_placement: the error that ValidateRootOnlySpecialElement throws is svelte_meta_invalid_placement if no form occurs twice. special_form: the construction gives this form exactly to the special elements that the source text writes with this tag name. Generated tests: tests/suite/90-formal-pkg-16-special-elements-01."
+	},
+	"svelte-window.top-level-ok": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements01.top_level_ok",
+			"SvelteStatic.Pkg16SpecialElements01.top_level_element_ok",
+			"SvelteStatic.Pkg16SpecialElements01.validate_none_iff",
+			"SvelteStatic.Pkg16SpecialElements01.special_form"
+		],
+		"note": "If every root-only special element is in the root fragment and each form occurs at most once, `check` reports neither svelte_meta_duplicate nor svelte_meta_invalid_placement, for every order, every other node, every script and style sheet; and the rules of elements give nothing at all for such an element without attributes (and without content, except svelte:head). ValidateRootOnlySpecialElement accepts exactly the same components. special_form: the construction gives this form exactly to the special elements that the source text writes with this tag name. Generated tests: tests/suite/90-formal-pkg-16-special-elements-01."
+	},
+	"svelte-window.attributes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements02.mem_fragVisits_iff",
+			"SvelteStatic.Pkg16SpecialElements02.mem_check_iff",
+			"SvelteStatic.Pkg16SpecialElements02.isEventAttribute_iff",
+			"SvelteStatic.Pkg16SpecialElements02.notSingle_forms",
+			"SvelteStatic.Pkg16SpecialElements02.window_document_attributes_iff",
+			"SvelteStatic.Pkg16SpecialElements02.window_document_attributes_at_iff"
+		],
+		"note": "For every component, all options and all oracle answers: `check` reports illegal_element_attribute exactly if some svelte:window or svelte:document at any place of the template has a spread attribute or an attribute that is not an event attribute (name starts with on, value a single expression). The _at_iff form is the statement for one given element, in components whose elements have different spans (DistinctPlaces, true of every parsed component; the generator checks it). notSingle_forms: the other values are no value, a text, and several chunks. Generated tests: tests/suite/90-formal-pkg-16-special-elements-02."
+	},
+	"svelte-document.attributes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements02.mem_fragVisits_iff",
+			"SvelteStatic.Pkg16SpecialElements02.mem_check_iff",
+			"SvelteStatic.Pkg16SpecialElements02.isEventAttribute_iff",
+			"SvelteStatic.Pkg16SpecialElements02.notSingle_forms",
+			"SvelteStatic.Pkg16SpecialElements02.window_document_attributes_iff",
+			"SvelteStatic.Pkg16SpecialElements02.window_document_attributes_at_iff"
+		],
+		"note": "The case svelte:document of the theorems of svelte-window.attributes. Generated tests: tests/suite/90-formal-pkg-16-special-elements-02."
+	},
+	"svelte-body.attributes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements02.mem_fragVisits_iff",
+			"SvelteStatic.Pkg16SpecialElements02.mem_check_iff",
+			"SvelteStatic.Pkg16SpecialElements02.isEventAttribute_iff",
+			"SvelteStatic.Pkg16SpecialElements02.notSingle_forms",
+			"SvelteStatic.Pkg16SpecialElements02.body_attributes_iff",
+			"SvelteStatic.Pkg16SpecialElements02.body_attributes_at_iff"
+		],
+		"note": "For every component, all options and all oracle answers: `check` reports svelte_body_illegal_attribute exactly if some svelte:body has a spread attribute or an attribute that is not an event attribute. The _at_iff form is the statement for one given element, in components whose elements have different spans (DistinctPlaces, true of every parsed component; the generator checks it). Generated tests: tests/suite/90-formal-pkg-16-special-elements-02."
+	},
+	"svelte-window.event-attributes-allowed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements02.event_attribute_accepted",
+			"SvelteStatic.Pkg16SpecialElements02.host_accepted",
+			"SvelteStatic.Pkg16SpecialElements02.special_errors",
+			"SvelteStatic.Pkg16SpecialElements02.window_document_attributes_at_iff"
+		],
+		"note": "event_attribute_accepted: every attribute whose name is `on` followed by any characters (also none, or a name with the suffix capture), with an expression value (shorthand or not) or one quoted expression, is a HostItem. host_accepted: `check` has no error at all, in every mode, for a component whose template is this element with any list of such items (HostItem), in any order and number, without content; its hypotheses (PlainTag, TargetOk) only exclude the errors of other clauses: expressions with errors of their own, duplicate attributes, invalid binding targets. special_errors: in any component, the rules of the element report an error only for the listed other reasons, none of which is an event attribute, use:, on:, bind: or attachment with a permitted value. Generated tests: tests/suite/90-formal-pkg-16-special-elements-02."
+	},
+	"svelte-window.directives-allowed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements02.host_accepted",
+			"SvelteStatic.Pkg16SpecialElements02.special_errors",
+			"SvelteStatic.Pkg16SpecialElements02.window_binding_names",
+			"SvelteStatic.Pkg16SpecialElements02.host_binding_codes",
+			"SvelteStatic.Pkg16SpecialElements02.host_bindings_accepted"
+		],
+		"note": "With svelte:window as the HostElement. host_accepted: `check` has no error at all, in every mode, for a component whose template is this element with any list of such items (HostItem), in any order and number, without content; its hypotheses (PlainTag, TargetOk) only exclude the errors of other clauses: expressions with errors of their own, duplicate attributes, invalid binding targets. special_errors: in any component, the rules of the element report an error only for the listed other reasons, none of which is an event attribute, use:, on:, bind: or attachment with a permitted value. window_binding_names: ValidateBindTarget rejects none of the binding names of the clause (run by `check-codes`). host_binding_codes, host_bindings_accepted: for every component, all options and all oracle answers, `checkAll` (run by `check-codes`) reports bind_invalid_name or bind_invalid_target at a place only for a bind: directive there that is not one of the bindings of the clause on its element. Generated tests: tests/suite/90-formal-pkg-16-special-elements-02."
+	},
+	"svelte-document.directives-allowed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements02.event_attribute_accepted",
+			"SvelteStatic.Pkg16SpecialElements02.host_accepted",
+			"SvelteStatic.Pkg16SpecialElements02.special_errors",
+			"SvelteStatic.Pkg16SpecialElements02.document_binding_names",
+			"SvelteStatic.Pkg16SpecialElements02.host_binding_codes",
+			"SvelteStatic.Pkg16SpecialElements02.host_bindings_accepted"
+		],
+		"note": "With svelte:document as the HostElement. host_accepted: `check` has no error at all, in every mode, for a component whose template is this element with any list of such items (HostItem), in any order and number, without content; its hypotheses (PlainTag, TargetOk) only exclude the errors of other clauses: expressions with errors of their own, duplicate attributes, invalid binding targets. special_errors: in any component, the rules of the element report an error only for the listed other reasons, none of which is an event attribute, use:, on:, bind: or attachment with a permitted value. document_binding_names: ValidateBindTarget rejects none of the binding names of the clause (run by `check-codes`). host_binding_codes, host_bindings_accepted: for every component, all options and all oracle answers, `checkAll` (run by `check-codes`) reports bind_invalid_name or bind_invalid_target at a place only for a bind: directive there that is not one of the bindings of the clause on its element. Generated tests: tests/suite/90-formal-pkg-16-special-elements-02."
+	},
+	"svelte-body.directives-allowed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements02.event_attribute_accepted",
+			"SvelteStatic.Pkg16SpecialElements02.host_accepted",
+			"SvelteStatic.Pkg16SpecialElements02.special_errors",
+			"SvelteStatic.validateBindTarget_this",
+			"SvelteStatic.Pkg16SpecialElements02.host_binding_codes",
+			"SvelteStatic.Pkg16SpecialElements02.host_bindings_accepted"
+		],
+		"note": "With svelte:body as the HostElement. host_accepted: `check` has no error at all, in every mode, for a component whose template is this element with any list of such items (HostItem), in any order and number, without content; its hypotheses (PlainTag, TargetOk) only exclude the errors of other clauses: expressions with errors of their own, duplicate attributes, invalid binding targets. special_errors: in any component, the rules of the element report an error only for the listed other reasons, none of which is an event attribute, use:, on:, bind: or attachment with a permitted value. That ValidateBindTarget accepts bind:this is SvelteStatic.validateBindTarget_this. host_binding_codes, host_bindings_accepted: for every component, all options and all oracle answers, `checkAll` (run by `check-codes`) reports bind_invalid_name or bind_invalid_target at a place only for a bind: directive there that is not one of the bindings of the clause on its element. Generated tests: tests/suite/90-formal-pkg-16-special-elements-02."
+	},
+	"svelte-head.attributes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements02.mem_fragVisits_iff",
+			"SvelteStatic.Pkg16SpecialElements02.mem_check_iff",
+			"SvelteStatic.Pkg16SpecialElements02.head_attributes_iff",
+			"SvelteStatic.Pkg16SpecialElements02.head_attributes_at_iff"
+		],
+		"note": "For every component, all options and all oracle answers: `check` reports svelte_head_illegal_attribute exactly if some svelte:head has an attribute, spread attribute, directive or attachment. The _at_iff form is the statement for one given element, in components whose elements have different spans (DistinctPlaces, true of every parsed component; the generator checks it). Generated tests: tests/suite/90-formal-pkg-16-special-elements-02."
+	},
+	"svelte-head.title.attributes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements02.mem_fragVisits_iff",
+			"SvelteStatic.Pkg16SpecialElements02.mem_check_iff",
+			"SvelteStatic.Pkg16SpecialElements02.isTitleElement_iff",
+			"SvelteStatic.Pkg16SpecialElements02.title_attributes_iff",
+			"SvelteStatic.Pkg16SpecialElements02.title_attributes_at_iff",
+			"SvelteStatic.Pkg16SpecialElements02.regular_classifies",
+			"SvelteStatic.Pkg16SpecialElements02.regular_unique"
+		],
+		"note": "For every component, all options and all oracle answers: `check` reports title_illegal_attribute exactly if some title element has an item in its start tag. The _at_iff form is the statement for one given element, in components whose elements have different spans (DistinctPlaces, true of every parsed component; the generator checks it). TitleElement is the definition of the clause (the nearest ancestor that is a regular element, a component or svelte:head is svelte:head), stated on the list of ancestors; slot elements and title elements are not regular elements (regular_classifies: the relation Regular satisfies ClassifyElement; regular_unique: it is the only one); isTitleElement_iff proves that the function of the model decides it. Generated tests: tests/suite/90-formal-pkg-16-special-elements-02."
+	},
+	"svelte-head.title.content": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements02.mem_fragVisits_iff",
+			"SvelteStatic.Pkg16SpecialElements02.mem_check_iff",
+			"SvelteStatic.Pkg16SpecialElements02.isTitleElement_iff",
+			"SvelteStatic.Pkg16SpecialElements02.not_titleNode_iff",
+			"SvelteStatic.Pkg16SpecialElements02.title_content_iff",
+			"SvelteStatic.Pkg16SpecialElements02.title_content_at_iff",
+			"SvelteStatic.Pkg16SpecialElements02.regular_classifies",
+			"SvelteStatic.Pkg16SpecialElements02.regular_unique"
+		],
+		"note": "For every component, all options and all oracle answers: `check` reports title_invalid_content exactly if the content of some title element has a node that is neither text nor an expression tag. not_titleNode_iff: such a node is an element, a comment, a block or a special tag. The _at_iff form is the statement for one given element, in components whose elements have different spans (DistinctPlaces, true of every parsed component; the generator checks it). Generated tests: tests/suite/90-formal-pkg-16-special-elements-02."
+	},
+	"svelte-head.title.regular-elsewhere": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements02.title_elsewhere",
+			"SvelteStatic.Pkg16SpecialElements02.not_titleElement_iff",
+			"SvelteStatic.Pkg16SpecialElements02.title_elsewhere_regular",
+			"SvelteStatic.Pkg16SpecialElements02.regular_classifies",
+			"SvelteStatic.Pkg16SpecialElements02.regular_unique",
+			"SvelteStatic.Pkg16SpecialElements02.isTitleElement_iff"
+		],
+		"note": "title_elsewhere: neither code is reported at an element that is not a title element, whatever it contains. not_titleElement_iff: these are the title elements outside svelte:head and those whose nearest decisive ancestor is a regular element (as ClassifyElement classifies it, regular_classifies) or a component. title_elsewhere_regular: the rules of the element give it the same diagnostics as with any other name, except `slot` and `textarea`, which have rules of their own. Generated tests: tests/suite/90-formal-pkg-16-special-elements-02."
+	},
+	"svelte-boundary.invalid-attribute": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements02.mem_fragVisits_iff",
+			"SvelteStatic.Pkg16SpecialElements02.mem_check_iff",
+			"SvelteStatic.Pkg16SpecialElements02.boundaryName_iff",
+			"SvelteStatic.Pkg16SpecialElements02.boundary_attribute_iff",
+			"SvelteStatic.Pkg16SpecialElements02.boundary_attribute_at_iff"
+		],
+		"note": "For every component, all options and all oracle answers: `check` reports svelte_boundary_invalid_attribute exactly if some svelte:boundary has a spread attribute, a directive, an attachment, or an attribute whose name is not exactly onerror, failed or pending. The _at_iff form is the statement for one given element, in components whose elements have different spans (DistinctPlaces, true of every parsed component; the generator checks it). Generated tests: tests/suite/90-formal-pkg-16-special-elements-02."
+	},
+	"svelte-boundary.invalid-attribute-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements02.mem_fragVisits_iff",
+			"SvelteStatic.Pkg16SpecialElements02.mem_check_iff",
+			"SvelteStatic.Pkg16SpecialElements02.notSingle_forms",
+			"SvelteStatic.Pkg16SpecialElements02.singleExpression_forms",
+			"SvelteStatic.Pkg16SpecialElements02.boundary_value_iff",
+			"SvelteStatic.Pkg16SpecialElements02.boundary_value_at_iff"
+		],
+		"note": "For every component, all options and all oracle answers: `check` reports svelte_boundary_invalid_attribute_value exactly if some svelte:boundary has an attribute whose value is not a single expression. notSingle_forms and singleExpression_forms: the values that are and are not allowed. The _at_iff form is the statement for one given element, in components whose elements have different spans (DistinctPlaces, true of every parsed component; the generator checks it). Generated tests: tests/suite/90-formal-pkg-16-special-elements-02."
+	},
+	"svelte-boundary.attributes-ok": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements02.boundary_accepted",
+			"SvelteStatic.Pkg16SpecialElements02.boundary_attribute_at_iff",
+			"SvelteStatic.Pkg16SpecialElements02.boundary_value_at_iff",
+			"SvelteStatic.Pkg16SpecialElements02.special_errors"
+		],
+		"note": "boundary_accepted: `check` has no error, in every mode, for a component whose template is a svelte:boundary (at the top level or in an if block, without content) with any attributes named onerror, failed or pending with single expressions, also none; PlainTag only excludes errors of other clauses (duplicate attributes, expressions with errors of their own). The _at_iff theorems: in any component, such a boundary gets neither of the two codes. Generated tests: tests/suite/90-formal-pkg-16-special-elements-02."
+	},
+	"svelte-head.syntax": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg16SpecialElements03.nt_iff",
+			"SvelteSyntax.Pkg16SpecialElements03.node_some",
+			"SvelteSyntax.Pkg16SpecialElements03.node_none",
+			"SvelteSyntax.Pkg16SpecialElements03.settled",
+			"SvelteSyntax.Pkg16SpecialElements03.accepts",
+			"SvelteSyntax.Pkg16SpecialElements03.rejects",
+			"SvelteSyntax.Pkg16SpecialElements03.special_syntax",
+			"SvelteSyntax.Pkg16SpecialElements03.head_syntax"
+		],
+		"note": "For every source text and all answers of the external nonterminals that respect their conventions (`Answers`), at every place where a fragment is being read (`Inside`: the root, every element, every block): `/>` after the start tag, and `>`, a fragment and an end tag with the same name and any white space before its `>`, are accepted (read as one node; the source text then has no syntax error exactly when the rest completes the open constructs); an end tag whose name differs in any code point, no end tag, a malformed one, and every other text that begins with the tag make `syntaxErrorCmp` (command `ast-component`) give an error. The requirement names no code for the rejection; the code element_invalid_closing_tag is only in the generated tests. `settled`: the places of `Inside` right after an element that a start tag closed are never those of a special element, so no place is left out. Generated tests: tests/suite/90-formal-pkg-16-special-elements-03."
+	},
+	"svelte-element.syntax": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg16SpecialElements03.nt_iff",
+			"SvelteSyntax.Pkg16SpecialElements03.node_some",
+			"SvelteSyntax.Pkg16SpecialElements03.node_none",
+			"SvelteSyntax.Pkg16SpecialElements03.settled",
+			"SvelteSyntax.Pkg16SpecialElements03.accepts",
+			"SvelteSyntax.Pkg16SpecialElements03.rejects",
+			"SvelteSyntax.Pkg16SpecialElements03.special_syntax",
+			"SvelteSyntax.Pkg16SpecialElements03.element_syntax"
+		],
+		"note": "The same theorem (`special_syntax`) for svelte:element, svelte:window, svelte:document, svelte:body and svelte:boundary. Acceptance is that of the grammar; the early errors are the requirements of the clauses of the elements. For every source text and all answers of the external nonterminals that respect their conventions (`Answers`), at every place where a fragment is being read (`Inside`: the root, every element, every block): `/>` after the start tag, and `>`, a fragment and an end tag with the same name and any white space before its `>`, are accepted (read as one node; the source text then has no syntax error exactly when the rest completes the open constructs); an end tag whose name differs in any code point, no end tag, a malformed one, and every other text that begins with the tag make `syntaxErrorCmp` (command `ast-component`) give an error. `settled`: the places of `Inside` right after an element that a start tag closed are never those of a special element, so no place is left out. Generated tests: tests/suite/90-formal-pkg-16-special-elements-03."
+	},
+	"svelte-boundary.syntax-self-closing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg16SpecialElements03.settled",
+			"SvelteSyntax.Pkg16SpecialElements03.accepts",
+			"SvelteSyntax.Pkg16SpecialElements03.node_shape",
+			"SvelteSyntax.Pkg16SpecialElements03.self_closing",
+			"SvelteSyntax.Pkg16SpecialElements03.occurs_special",
+			"SvelteSyntax.Pkg16SpecialElements03.boundary_self_closing"
+		],
+		"note": "A start tag of svelte:boundary that ends in `/>` is accepted at every place where a fragment is being read, and the node that `Build.construct` builds for it has no children, the end selfClosing and the text up to the `/>`. In the abstract syntax of every accepted source text (`construct`, command `ast`), every boundary at any depth whose start tag ends in `/` is empty. `settled`: the places of `Inside` right after an element that a start tag closed are never those of a special element, so no place is left out. Generated tests: tests/suite/90-formal-pkg-16-special-elements-03."
+	},
+	"svelte-element.legacy-syntax": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg16SpecialElements03.nt_iff",
+			"SvelteSyntax.Pkg16SpecialElements03.node_some",
+			"SvelteSyntax.Pkg16SpecialElements03.node_none",
+			"SvelteSyntax.Pkg16SpecialElements03.settled",
+			"SvelteSyntax.Pkg16SpecialElements03.accepts",
+			"SvelteSyntax.Pkg16SpecialElements03.rejects",
+			"SvelteSyntax.Pkg16SpecialElements03.special_syntax",
+			"SvelteSyntax.Pkg16SpecialElements03.legacy_syntax"
+		],
+		"note": "The same theorem (`special_syntax`) for svelte:component, svelte:self and svelte:fragment; the early errors are those of Annex B. For every source text and all answers of the external nonterminals that respect their conventions (`Answers`), at every place where a fragment is being read (`Inside`: the root, every element, every block): `/>` after the start tag, and `>`, a fragment and an end tag with the same name and any white space before its `>`, are accepted (read as one node; the source text then has no syntax error exactly when the rest completes the open constructs); an end tag whose name differs in any code point, no end tag, a malformed one, and every other text that begins with the tag make `syntaxErrorCmp` (command `ast-component`) give an error. `settled`: the places of `Inside` right after an element that a start tag closed are never those of a special element, so no place is left out. Generated tests: tests/suite/90-formal-pkg-16-special-elements-03."
+	}
+}

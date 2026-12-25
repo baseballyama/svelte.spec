@@ -1,0 +1,3 @@
+<script>
+	$bindable();
+</script>

@@ -30,7 +30,9 @@ In a custom renderer component:
 - [[req:renderer.static.no-placement]] the HTML content model is not enforced: the compiler MUST NOT throw `node_invalid_placement` for an element, a text node or an expression tag because of its parent element (for example `<a>` inside `<a>`, or text directly inside `<table>`), and MUST NOT emit the warning `node_invalid_placement_ssr` for an element whose placement is invalid through a block (for example `<div>` inside an `{#if}` block inside `<p>`);
 - [[req:renderer.static.no-self-closing-warning]] the compiler MUST NOT emit `element_invalid_self_closing_tag` for a self-closing element;
 - [[req:renderer.static.no-attribute-name-warnings]] the compiler MUST NOT emit `attribute_avoid_is` for an `is` attribute, nor `attribute_invalid_property_name` for attribute names such as `className` or `htmlFor`;
-- [[req:renderer.static.textarea]] a `textarea` element is an ordinary element: it MUST NOT be an error (`textarea_invalid_content`) for it to have both a `value` attribute and children, and its children are rendered as its children.
+- [[req:renderer.static.textarea]] a `textarea` element is an ordinary element: it MUST NOT be an error (`textarea_invalid_content`) for it to have both a `value` attribute and children, and its children are rendered as its children, without the line feed that starts its content as written ([[ref:markup.whitespace.pre-newline]]).
+
+> NOTE: The reference implementation keeps the leading line feed when an expression tag follows it, directly or after more text: `clean_nodes` (`3-transform/utils.js`) removes a first text node that is exactly one line feed only for `pre`, and for other text it relies on the HTML parser or on the template of the renderer, which do not see text next to an expression tag. This is a defect (Annex F); the test `22-custom-renderers/textarea-leading-line-feed` is an expected failure.
 
 The restrictions of the markup that are part of parsing, such as the automatic closing of a `p` element by a following block-level start tag ([[ref:sec-elements]]), still apply: parsing does not depend on the renderer.
 

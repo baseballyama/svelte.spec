@@ -8,6 +8,7 @@
 import SvelteStatic.Theorems
 import SvelteStatic.RuleTheorems
 import SvelteStatic.FromSource
+import SvelteStatic.LocalConst
 
 open SvelteCore SvelteStatic
 
@@ -264,6 +265,9 @@ open SvelteCore SvelteStatic
 /-- info: 'SvelteStatic.check_bind_arrow_await' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms check_bind_arrow_await
 
+/-- info: 'SvelteStatic.check_bind_arrow_legacy' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms check_bind_arrow_legacy
+
 /-- info: 'SvelteStatic.isIdentifierName_ascii' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms isIdentifierName_ascii
 
@@ -277,3 +281,9 @@ open SvelteCore SvelteStatic
 
 /-- info: 'SvelteStatic.early_rejects_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms early_rejects_iff
+
+/-- info: 'SvelteStatic.mem_localConstDiags' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStatic.mem_localConstDiags
+
+/-- info: 'SvelteStatic.Es.mem_localConstSpans' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStatic.Es.mem_localConstSpans

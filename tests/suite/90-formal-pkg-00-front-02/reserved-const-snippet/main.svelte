@@ -1,0 +1,1 @@
+{#snippet const()}a{/snippet}

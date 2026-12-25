@@ -1,0 +1,1 @@
+{#snippet instanceof()}a{/snippet}

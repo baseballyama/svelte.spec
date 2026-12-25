@@ -261,12 +261,22 @@ export let is_destroying_effect = false;`
 		variants: ['reset-rounds-in-nested-flush']
 	},
 	{
-		id: 'first-run-threw',
-		status: 'open',
-		// An effect whose first run threw is checked against the dependencies that the run committed. Only the model
-		// changes: step 4.a of IsDirty differs from the reference here.
+		id: 'collect-twice',
+		status: 'defect',
+		annex: 'sec-annex-f-effect-collected-twice',
+		// A user effect that the traversal creates is collected when it is created and again when the traversal reaches it,
+		// so it runs twice in a round if its first run invalidates it (`#traverse` in batch.js).
 		patches: [],
-		variants: ['first-run-threw']
+		variants: ['collect-twice']
+	},
+	{
+		id: 'mark-running-effect',
+		status: 'defect',
+		annex: 'sec-annex-f-self-invalidation-dropped',
+		// A write marks the running effect through the edges of its previous run, so an effect that writes a source that
+		// only its previous run read runs once more (`mark_reactions` in batch.js).
+		patches: [],
+		variants: ['mark-running-effect']
 	},
 	{
 		id: 'reentered-deps',

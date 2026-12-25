@@ -157,6 +157,16 @@ theorem srv_same_key (t : Table V S) (key : String) (ent : Entry V S) (hf : t.fi
       · cases h; exact ⟨rfl, rfl⟩
   · cases h; exact ⟨rfl, rfl⟩
 
+/-- **A failing later call** (api.hydratable.server.same-key-throws): in development mode, a call with
+    a key that has an entry throws the exception of `fn`, or throws when the value of `fn` is not
+    serializable; in production mode it returns the value of the entry. An exception
+    carries no table: the entry is not changed. -/
+theorem srv_same_key_throws (t : Table V S) (key : String) (ent : Entry V S) (hf : t.find key = some ent) :
+    (∀ e, hydratableSrv Z true (some t) key (.error e : Except E V) = .threw e) ∧
+      (∀ v, Z.ser v = none → hydratableSrv (E := E) Z true (some t) key (.ok v) = .unserializable) ∧
+      ∀ fn : Except E V, hydratableSrv Z false (some t) key fn = .ok ent.value t false := by
+  refine ⟨fun e => ?_, fun v hv => ?_, fun fn => ?_⟩ <;> simp_all [hydratableSrv]
+
 /-- **Clobbering** (api.hydratable.server.clobbering, api.hydratable.server.clobbering-equal): in
     development mode, a later call with the same key makes the render fail with
     `hydratable_clobbering` exactly when its value does not serialize as the first one. -/

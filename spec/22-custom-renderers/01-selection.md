@@ -29,7 +29,7 @@ Values other than these, and Strings that are relative paths, are rejected with 
 
 The attribute is valid only when the option is set ([[ref:options.element.custom-renderer-disabled]]); its value is a single text or a single expression tag whose expression is a string literal or `null` ([[ref:options.element.custom-renderer-value]]).
 
-- [[req:renderer.select.attribute]] A `customRenderer` attribute whose value is a String MUST make that String the renderer module of the component, whatever the compile option is (a String or a function).
+- [[req:renderer.select.attribute]] A `customRenderer` attribute whose value is a String MUST make that String the renderer module of the component, whatever the value of the compile option is (`true`, a String or a function).
 - [[req:renderer.select.attribute-null]] A `customRenderer` attribute whose value is null MUST make the component a DOM component, whatever the compile option is.
 
 ### ComponentRendererModule ( component, options ) {#sec-componentrenderermodule}

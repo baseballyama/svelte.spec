@@ -1,0 +1,1 @@
+{#each a as b}{#await b}c{:catch d, e}f{/await}{/each}

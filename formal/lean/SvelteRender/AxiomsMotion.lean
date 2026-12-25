@@ -9,6 +9,7 @@ import SvelteRender.MotionRun
 import SvelteRender.MotionProofs
 import SvelteRender.MotionLib
 import SvelteRender.MotionInvariants
+import SvelteRender.MotionFix
 
 /-- info: 'SvelteRender.Motion.fabs_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteRender.Motion.fabs_nonneg
@@ -34,7 +35,7 @@ import SvelteRender.MotionInvariants
 /-- info: 'SvelteRender.Motion.reverse_intro_to_outro_dur' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteRender.Motion.reverse_intro_to_outro_dur
 
-/-- info: 'SvelteRender.Motion.reverse_outro_to_intro_dur' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'SvelteRender.Motion.reverse_outro_to_intro_dur' depends on axioms: [propext] -/
 #guard_msgs in #print axioms SvelteRender.Motion.reverse_outro_to_intro_dur
 
 /-- info: 'SvelteRender.Motion.linear_intro_speed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -246,3 +247,20 @@ import SvelteRender.MotionInvariants
 
 /-- info: 'SvelteRender.Motion.mount_top_level_intro' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteRender.Motion.mount_top_level_intro
+
+/-! ### SvelteRender.MotionFix -/
+
+/-- info: 'SvelteRender.Motion.fix_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.Motion.fix_size
+
+/-- info: 'SvelteRender.Motion.fix_other' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.Motion.fix_other
+
+/-- info: 'SvelteRender.Motion.fix_place' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.Motion.fix_place
+
+/-- info: 'SvelteRender.Motion.fixSeq_single' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.Motion.fixSeq_single
+
+/-- info: 'SvelteRender.Motion.fix_order_matters' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.Motion.fix_order_matters

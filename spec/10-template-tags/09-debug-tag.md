@@ -17,6 +17,8 @@ The **arguments** of a debug tag are empty if the first alternative matches. Oth
 
 ## Static semantics: early errors {#sec-debug-tag-early-errors}
 
+The early error applies to the arguments after TypeScript erasure ([[ref:sec-typescript-erasure]]), so when [TS] is true `{@debug x as any}` and `{@debug x!}` are accepted like `{@debug x}`; the reference implementation rejects them ([[ref:sec-annex-f-tag-typescript-wrapper]]).
+
 - [[req:debug.invalid-arguments]] It is a compile error with code `debug_tag_invalid_arguments` if an argument is not an identifier (with redundant parentheses removed), for example a member expression, a literal, a call or a unary expression.
 - In runes mode, the opening tag is subject to [[ref:render.special.opening-whitespace]].
 

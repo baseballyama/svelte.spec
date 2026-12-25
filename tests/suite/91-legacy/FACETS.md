@@ -292,6 +292,7 @@ Conventions used below:
 
 ### legacy.props.default-not-restored
 - basic: props-default-undefined-later
+- the value was never read by the child: props-default-not-restored-unread (expected failure of the reference); near miss, a value replaced before the flush: props-default-kept-undelivered
 
 ### legacy.props.update
 - basic: props-export-let, props-reactive-statement
@@ -645,7 +646,7 @@ Conventions used below:
 - basic: let-syntax
 - boundary: let-value-patterns
 
-### legacy.let.early.missing-name / value / placement / snippet-conflict
+### legacy.let.early.missing-name / value / placement, snippet.props.let-conflict
 - negative: let-early-missing-name, let-early-text-value, let-early-placement, let-early-snippet-conflict (the other cases are in 10-template-tags)
 
 ### legacy.let.constant

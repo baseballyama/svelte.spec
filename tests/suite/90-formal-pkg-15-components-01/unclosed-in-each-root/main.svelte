@@ -1,0 +1,1 @@
+<Foo>{#each a as b}x

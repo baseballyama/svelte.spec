@@ -1,0 +1,8 @@
+<script>
+	import Child from './Child.svelte';
+	const c = true;
+	const list = [1];
+	const promise = null;
+</script>
+
+{#if c}a{:else}<svelte:body />{/if}

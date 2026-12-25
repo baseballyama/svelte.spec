@@ -94,16 +94,15 @@ SpringUpdate(S, value)
 2. If S.[[LastValue]] is undefined or null, set S.[[LastValue]] to S.[[Current]].[[Value]].
 3. If S.[[Task]] is empty, then
    a. Set S.[[LastTime]] to the current time.
-   b. Let rate be 1000 / (S.[[Momentum]] * 60).
-   c. Set S.[[Task]] to CreateFrameTask(a new function of now that performs SpringFrame(S, rate, now)).
+   b. Set S.[[Task]] to CreateFrameTask(a new function of now that performs SpringFrame(S, now)).
 4. Return S.[[Task]].[[Promise]].
 ```
 
-### SpringFrame ( S, rate, now ) {#sec-springframe}
+### SpringFrame ( S, now ) {#sec-springframe}
 
 ```algorithm
-SpringFrame(S, rate, now)
-1. Set S.[[InverseMass]] to Math.min(S.[[InverseMass]] + rate, 1).
+SpringFrame(S, now)
+1. Let rate be 1000 / (S.[[Momentum]] * 60). Set S.[[InverseMass]] to Math.min(S.[[InverseMass]] + rate, 1).
 2. Let elapsed be Math.min(now - S.[[LastTime]], 1000 / 30).
 3. Let ctx be a Record { [[InverseMass]]: S.[[InverseMass]], [[Stiffness]]: S.[[Stiffness]].[[Value]], [[Damping]]: S.[[Damping]].[[Value]], [[Precision]]: S.[[Precision]].[[Value]], [[Settled]]: true, [[Dt]]: elapsed * 60 / 1000 }.
 4. Let next be ? SpringStep(ctx, S.[[LastValue]], S.[[Current]].[[Value]], S.[[Target]].[[Value]]).
@@ -114,7 +113,7 @@ SpringFrame(S, rate, now)
 9. Return true.
 ```
 
-The time step ctx.[[Dt]] is measured in frames of 1/60 second: a frame 16 ms after the previous one has a time step of 0.96. The rate of step 1 is computed when the frame task is created; with the default momentum of 0 it is +∞, so the inverse mass is 1 in every frame.
+The time step ctx.[[Dt]] is measured in frames of 1/60 second: a frame 16 ms after the previous one has a time step of 0.96. The rate of step 1 is computed in every frame; with the default momentum of 0 it is +∞, so the inverse mass is 1 in every frame.
 
 ### SpringStep ( ctx, last, current, target ) {#sec-springstep}
 
@@ -132,10 +131,10 @@ SpringStep(ctx, last, current, target)
    i. Set ctx.[[Settled]] to false.
    j. If current is a Date object, return a new Date object whose time value is current.getTime() + d.
    k. Return current + d.
-2. If IsArray(current) is true, return a new Array with, for each index i of current (as by Array.prototype.map), ? SpringStep(ctx, last[i], current[i], target[i]).
+2. If IsArray(current) is true, return a new Array with, for each index i of target (as by Array.prototype.map), target[i] if current has no property i, and otherwise ? SpringStep(ctx, last[i], current[i], target[i]), where last[i] is current[i] if last has no property i.
 3. If typeof current is "object" (current is null, or an Object that has no [[Call]] internal method), then
    a. Let next be a new ordinary object.
-   b. For each enumerable property key k of current, in for-in order, set next[k] to ? SpringStep(ctx, last[k], current[k], target[k]).
+   b. For each enumerable property key k of target, in for-in order, set next[k] to target[k] if current has no property k, and otherwise to ? SpringStep(ctx, last[k], current[k], target[k]), where last[k] is current[k] if last has no property k.
    c. Return next.
 4. Throw a new Error object.
 ```
@@ -152,14 +151,15 @@ SpringStep(ctx, last, current, target)
 - [[req:lib.motion.spring.continue]] Calling `set` while the spring is moving MUST NOT restart the animation: the next frame continues from the current value with the current velocity (computed from the value before the last frame) towards the new target.
 - [[req:lib.motion.spring.live-params]] Changes to `stiffness`, `damping` and `precision` while the spring is moving MUST apply from the next frame.
 - [[req:lib.motion.spring.compound]] Arrays MUST be animated element by element and objects property by property (recursively), with the same time step for all components; the spring settles when every component has settled, and a settled component takes the target component's value.
+- [[req:lib.motion.spring.shape]] The shape of the target decides the shape of `current`: in the first frame, an array element or object property that the current value does not have MUST get the value of the target, and one that the target does not have MUST be dropped, while the others are animated.
 - [[req:lib.motion.spring.date]] A Date value MUST be animated by its time value, and every frame that does not settle MUST produce a new Date object.
 - [[req:lib.motion.spring.invalid-type]] When the current value (or a component of it) is not a Number, a Date object, an Array or an object (in particular when it is a String, a Boolean or a function), the frame MUST throw an `Error`.
 - [[req:lib.motion.spring.promise]] The promise returned by a `set` that starts or continues an animation MUST be resolved after the frame in which the spring settles, provided no other `set` has been called in the meantime.
 - [[req:lib.motion.spring.promise-reject]] When `set` is called again, the promise returned by the previous `set` (if it is not settled yet) MUST be rejected with an `Error`.
-- [[req:lib.motion.spring.momentum]] When `set` is called with a truthy `preserveMomentum` option *m* and no animation is running, the inverse mass MUST be 0 and MUST then increase by `1000 / (m * 60)` before each frame (up to 1), so that during the first frames the spring keeps its velocity and is not accelerated towards the target.
+- [[req:lib.motion.spring.momentum]] When `set` is called with a truthy `preserveMomentum` option *m*, whether or not an animation is running, the inverse mass MUST be 0 and MUST then increase by `1000 / (m * 60)` before each frame (up to 1), so that during the first frames the spring keeps its velocity and is not accelerated towards the target.
 - [[req:lib.motion.spring.momentum-persist]] The momentum given by the last `set` with a truthy `preserveMomentum` option, and the inverse mass reached so far, MUST be kept by the `Spring` for later calls: an instant `set` resets neither, and a later `set` without `preserveMomentum` that starts an animation MUST recover the inverse mass by `1000 / (m * 60)` per frame from its current value, where *m* is that momentum.
 
-> NOTE: The rate of step 3.b of SpringUpdate is computed only when a frame task is created. When `set` is called with `preserveMomentum` while a frame task is running, the inverse mass is set to 0 but recovers at the rate of the running task (by default immediately, in the next frame).
+> NOTE: The reference implementation computes the rate only when a frame task is created, so `preserveMomentum` has no effect when `set` is called while the spring moves: the inverse mass is set to 0 but recovers at the rate of the running task, by default in the next frame. This document had transcribed that behavior ([[ref:sec-annex-f-spring-momentum]]).
 
 > NOTE: The time value of a Date object is an integer: `new Date(t)` truncates *t* towards zero ([ECMA-262 TimeClip](https://tc39.es/ecma262/#sec-timeclip)). For a positive time value this rounds down, so a step *d* with 0 < *d* < 1 leaves the value unchanged, while a step with -1 < *d* < 0 still decreases it by 1. A Date spring can therefore stop at a time value that differs from the target (before it, or past it: from 1003 to 1000 it stops at 998), and it settles only if both *d* and the remaining distance are then below `precision`. With the default `precision` of `0.01`, a Date spring generally never settles: its frame task keeps running and the promise of `set` is not resolved. This follows from SpringStep and is the behavior of the reference implementation.
 

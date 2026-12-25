@@ -91,5 +91,63 @@ theorem getOrInsertComputed_spec (seq : V → V → Bool) (m : St K V) (hi : Inv
     simp [hk, hx]
   · simp [hk, alookup_aset_self, alookup_eq_none.mpr hk]
 
+/-- lib.reactivity.map.getorinsertcomputed-callable: `getOrInsertComputed(k, f)` throws exactly when
+    `f` is not callable, whether or not `k` is a key, and then leaves the map as it was. -/
+theorem getOrInsertComputed_callable (seq : V → V → Bool) (m : St K V) (k : K) (f : Option (K → V)) (b : Bool) :
+    ((getOrInsertComputedArg seq m k f b).1 = none ↔ f = none) ∧
+      (f = none → (getOrInsertComputedArg seq m k f b).2.2 = m) := by
+  cases f <;> simp [getOrInsertComputedArg]
+
+theorem readAll_builtin (m : St K V) (hi : Inv m) (rs : List (Read K)) :
+    (readAll m rs).1 = rs.map (fun r => builtin r m.data) ∧ (readAll m rs).2.2.data = m.data ∧
+      Inv (readAll m rs).2.2 := by
+  induction rs generalizing m with
+  | nil => exact ⟨rfl, rfl, hi⟩
+  | cons r rs ih =>
+    obtain ⟨h1, h2, h3⟩ := ih (read m r).2.2 (read_inv m hi r)
+    simp only [readAll, List.map_cons, h1, h2, read_builtin m hi r, read_data, h3, and_self]
+
+/-- One call of a writing method: the callback runs at most once, exactly when a version that it
+    recorded has changed, and then sees the map after the whole call. -/
+theorem eagerWrite_one (seq : V → V → Bool) (rs : List (Read K)) (σ : Eager K V) (hi : Inv σ.map) (w : Write K V) :
+    Inv (eagerWrite seq rs σ w).map ∧ (eagerWrite seq rs σ w).map.data = builtinWrite σ.map.data w ∧
+      (Valid (write seq σ.map w).heap σ.deps → (eagerWrite seq rs σ w).calls = σ.calls) ∧
+      (Notified (write seq σ.map w).heap σ.deps →
+        (eagerWrite seq rs σ w).calls = σ.calls ++ [rs.map (fun r => builtin r (builtinWrite σ.map.data w))]) := by
+  have hi' := write_inv seq σ.map hi w
+  obtain ⟨h1, h2, h3⟩ := readAll_builtin _ hi' rs
+  have hv : (σ.deps.all (fun d => decide ((write seq σ.map w).heap.ver d.src = d.ver))) = true ↔
+      Valid (write seq σ.map w).heap σ.deps := by simp [Valid]
+  by_cases h : Valid (write seq σ.map w).heap σ.deps
+  · have e : eagerWrite seq rs σ w = { σ with map := write seq σ.map w } := by
+      simp only [eagerWrite, hv.mpr h, ite_true]
+    rw [e]
+    exact ⟨hi', write_data .., fun _ => rfl, fun hn => absurd h hn⟩
+  · have e : eagerWrite seq rs σ w = ⟨(readAll (write seq σ.map w) rs).2.2, (readAll (write seq σ.map w) rs).2.1,
+        σ.calls ++ [(readAll (write seq σ.map w) rs).1]⟩ := by
+      simp only [eagerWrite, mt hv.mp h, Bool.false_eq_true, ite_false]
+    rw [e]
+    refine ⟨h3, h2.trans (write_data ..), fun hv => absurd hv h, fun _ => ?_⟩
+    simp only [h1, write_data]
+
+/-- lib.reactivity.map.write-one-change: after any calls of `set`, `delete` and `clear`, the next
+    call calls an `$inspect` callback that depends on any reads of the map at most once, and the
+    callback then sees the results that the built-in `Map` gives after the whole call. -/
+theorem write_one_change (seq : V → V → Bool) (m : St K V) (hi : Inv m) (rs : List (Read K))
+    (ws : List (Write K V)) (w : Write K V) :
+    let σ := eagerRun seq rs (eagerInit m rs) ws
+    (eagerWrite seq rs σ w).calls = σ.calls ∨
+      (eagerWrite seq rs σ w).calls = σ.calls ++ [rs.map (fun r => builtin r (builtinWrite σ.map.data w))] := by
+  have h0 : Inv (eagerInit m rs).map := (readAll_builtin m hi rs).2.2
+  have hr : ∀ (σ : Eager K V), Inv σ.map → Inv (eagerRun seq rs σ ws).map := by
+    induction ws with
+    | nil => exact fun σ h => h
+    | cons w ws ih => exact fun σ h => ih _ (eagerWrite_one seq rs σ h w).1
+  intro σ
+  have := eagerWrite_one seq rs σ (hr _ h0) w
+  by_cases h : Valid (write seq σ.map w).heap σ.deps
+  · exact Or.inl (this.2.2.1 h)
+  · exact Or.inr (this.2.2.2 h)
+
 end SMap
 end SvelteStdlib

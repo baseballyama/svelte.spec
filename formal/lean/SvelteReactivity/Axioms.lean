@@ -97,3 +97,9 @@ open SvelteReactivity
 
 /-- info: 'SvelteReactivity.Examples.strictEq_eq' depends on axioms: [propext] -/
 #guard_msgs in #print axioms Examples.strictEq_eq
+
+/-- info: 'SvelteReactivity.setBy_status' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteReactivity.setBy_status
+
+/-- info: 'SvelteReactivity.mem_setBy_sched' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteReactivity.mem_setBy_sched

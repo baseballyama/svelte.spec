@@ -1,0 +1,1 @@
+<script lang="ts"></script>{#if a as any}b{:then}c{/if}

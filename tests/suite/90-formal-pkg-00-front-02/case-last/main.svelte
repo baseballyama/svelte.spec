@@ -1,0 +1,52 @@
+<script>
+	let xs = ['a', 'b'];
+</script>
+
+{#each xs as x, argumentS}<i>{x + argumentS}</i>{/each}{#each xs as argumentS}<u>{argumentS}</u>{/each}
+{#each xs as x, awaiT}<i>{x + awaiT}</i>{/each}{#each xs as awaiT}<u>{awaiT}</u>{/each}
+{#each xs as x, breaK}<i>{x + breaK}</i>{/each}{#each xs as breaK}<u>{breaK}</u>{/each}
+{#each xs as x, casE}<i>{x + casE}</i>{/each}{#each xs as casE}<u>{casE}</u>{/each}
+{#each xs as x, catcH}<i>{x + catcH}</i>{/each}{#each xs as catcH}<u>{catcH}</u>{/each}
+{#each xs as x, clasS}<i>{x + clasS}</i>{/each}{#each xs as clasS}<u>{clasS}</u>{/each}
+{#each xs as x, consT}<i>{x + consT}</i>{/each}{#each xs as consT}<u>{consT}</u>{/each}
+{#each xs as x, continuE}<i>{x + continuE}</i>{/each}{#each xs as continuE}<u>{continuE}</u>{/each}
+{#each xs as x, debuggeR}<i>{x + debuggeR}</i>{/each}{#each xs as debuggeR}<u>{debuggeR}</u>{/each}
+{#each xs as x, defaulT}<i>{x + defaulT}</i>{/each}{#each xs as defaulT}<u>{defaulT}</u>{/each}
+{#each xs as x, deletE}<i>{x + deletE}</i>{/each}{#each xs as deletE}<u>{deletE}</u>{/each}
+{#each xs as x, dO}<i>{x + dO}</i>{/each}{#each xs as dO}<u>{dO}</u>{/each}
+{#each xs as x, elsE}<i>{x + elsE}</i>{/each}{#each xs as elsE}<u>{elsE}</u>{/each}
+{#each xs as x, enuM}<i>{x + enuM}</i>{/each}{#each xs as enuM}<u>{enuM}</u>{/each}
+{#each xs as x, evaL}<i>{x + evaL}</i>{/each}{#each xs as evaL}<u>{evaL}</u>{/each}
+{#each xs as x, exporT}<i>{x + exporT}</i>{/each}{#each xs as exporT}<u>{exporT}</u>{/each}
+{#each xs as x, extendS}<i>{x + extendS}</i>{/each}{#each xs as extendS}<u>{extendS}</u>{/each}
+{#each xs as x, falsE}<i>{x + falsE}</i>{/each}{#each xs as falsE}<u>{falsE}</u>{/each}
+{#each xs as x, finallY}<i>{x + finallY}</i>{/each}{#each xs as finallY}<u>{finallY}</u>{/each}
+{#each xs as x, foR}<i>{x + foR}</i>{/each}{#each xs as foR}<u>{foR}</u>{/each}
+{#each xs as x, functioN}<i>{x + functioN}</i>{/each}{#each xs as functioN}<u>{functioN}</u>{/each}
+{#each xs as x, iF}<i>{x + iF}</i>{/each}{#each xs as iF}<u>{iF}</u>{/each}
+{#each xs as x, implementS}<i>{x + implementS}</i>{/each}{#each xs as implementS}<u>{implementS}</u>{/each}
+{#each xs as x, imporT}<i>{x + imporT}</i>{/each}{#each xs as imporT}<u>{imporT}</u>{/each}
+{#each xs as x, instanceoF}<i>{x + instanceoF}</i>{/each}{#each xs as instanceoF}<u>{instanceoF}</u>{/each}
+{#each xs as x, interfacE}<i>{x + interfacE}</i>{/each}{#each xs as interfacE}<u>{interfacE}</u>{/each}
+{#each xs as x, iN}<i>{x + iN}</i>{/each}{#each xs as iN}<u>{iN}</u>{/each}
+{#each xs as x, leT}<i>{x + leT}</i>{/each}{#each xs as leT}<u>{leT}</u>{/each}
+{#each xs as x, neW}<i>{x + neW}</i>{/each}{#each xs as neW}<u>{neW}</u>{/each}
+{#each xs as x, nulL}<i>{x + nulL}</i>{/each}{#each xs as nulL}<u>{nulL}</u>{/each}
+{#each xs as x, packagE}<i>{x + packagE}</i>{/each}{#each xs as packagE}<u>{packagE}</u>{/each}
+{#each xs as x, privatE}<i>{x + privatE}</i>{/each}{#each xs as privatE}<u>{privatE}</u>{/each}
+{#each xs as x, protecteD}<i>{x + protecteD}</i>{/each}{#each xs as protecteD}<u>{protecteD}</u>{/each}
+{#each xs as x, publiC}<i>{x + publiC}</i>{/each}{#each xs as publiC}<u>{publiC}</u>{/each}
+{#each xs as x, returN}<i>{x + returN}</i>{/each}{#each xs as returN}<u>{returN}</u>{/each}
+{#each xs as x, statiC}<i>{x + statiC}</i>{/each}{#each xs as statiC}<u>{statiC}</u>{/each}
+{#each xs as x, supeR}<i>{x + supeR}</i>{/each}{#each xs as supeR}<u>{supeR}</u>{/each}
+{#each xs as x, switcH}<i>{x + switcH}</i>{/each}{#each xs as switcH}<u>{switcH}</u>{/each}
+{#each xs as x, thiS}<i>{x + thiS}</i>{/each}{#each xs as thiS}<u>{thiS}</u>{/each}
+{#each xs as x, throW}<i>{x + throW}</i>{/each}{#each xs as throW}<u>{throW}</u>{/each}
+{#each xs as x, truE}<i>{x + truE}</i>{/each}{#each xs as truE}<u>{truE}</u>{/each}
+{#each xs as x, trY}<i>{x + trY}</i>{/each}{#each xs as trY}<u>{trY}</u>{/each}
+{#each xs as x, typeoF}<i>{x + typeoF}</i>{/each}{#each xs as typeoF}<u>{typeoF}</u>{/each}
+{#each xs as x, vaR}<i>{x + vaR}</i>{/each}{#each xs as vaR}<u>{vaR}</u>{/each}
+{#each xs as x, voiD}<i>{x + voiD}</i>{/each}{#each xs as voiD}<u>{voiD}</u>{/each}
+{#each xs as x, whilE}<i>{x + whilE}</i>{/each}{#each xs as whilE}<u>{whilE}</u>{/each}
+{#each xs as x, witH}<i>{x + witH}</i>{/each}{#each xs as witH}<u>{witH}</u>{/each}
+{#each xs as x, yielD}<i>{x + yielD}</i>{/each}{#each xs as yielD}<u>{yielD}</u>{/each}

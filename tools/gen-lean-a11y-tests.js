@@ -240,8 +240,10 @@ const HANDLERS = ['keypress', 'keydown', 'keyup', 'click', 'contextmenu', 'dblcl
 // ---- alt texts (a11y.img-redundant-alt) ---------------------------------------------------------
 {
 	const alts = ['image', 'Picture of me', 'photograph', 'a photo.', 'PHOTO', 'my_photo', 'photo1', '-photo-', 'images', 'ímage', 'photoé', '', ' '];
-	const lines = [...alts.map((a) => el('img', `src="s" alt=${q(a)}`)), el('img', 'src="s" alt="photo" aria-hidden'), el('img', 'src="s" alt="photo" aria-hidden=""'), el('img', 'src="s" alt="photo" aria-hidden="false"'), el('img', 'src="s" alt="photo" aria-hidden={x}'), el('img', 'src="s" alt={x}'), el('img', 'src="s" alt="photo" {...x}')];
+	const lines = [...alts.map((a) => el('img', `src="s" alt=${q(a)}`)), el('img', 'src="s" alt="photo" aria-hidden'), el('img', 'src="s" alt="photo" aria-hidden=""'), el('img', 'src="s" alt="photo" aria-hidden="true"'), el('img', 'src="s" alt="photo" aria-hidden={x}'), el('img', 'src="s" alt={x}'), el('img', 'src="s" alt="photo" {...x}')];
 	add('img-alt', { source: component(lines), spec: ['a11y.img-redundant-alt'], description: 'img elements with alt texts' });
+	// `aria-hidden="false"` does not hide the element (sec-annex-f-img-alt-aria-hidden-false)
+	add('img-alt', { source: component([el('img', 'src="s" alt="photo" aria-hidden="false"')]), spec: ['a11y.img-redundant-alt'], description: 'an img element with a redundant alt text and aria-hidden="false"' });
 }
 
 // ---- tabindex values (a11y.positive-tabindex, a11y.noninteractive-tabindex) ----------------------

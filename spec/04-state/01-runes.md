@@ -63,11 +63,14 @@ The following rules apply to every rune reference in a component in runes mode o
 
 - While the parent of `current` is a `MemberExpression` whose object is `current`:
   - [[req:state.rune.computed-property]] It is a compile error with code `rune_invalid_computed_property` if the member expression is computed (for example `$state['raw'](0)`).
-  - Otherwise `name` becomes `name` + `.` + the property name and `current` becomes the member expression. If `name` is not a rune name, then:
+  - Otherwise `name` becomes `name` + `.` + the property name (for a private name, with its `#`: `$state.#raw` is not `$state.raw`) and `current` becomes the member expression. If `name` is not a rune name, then:
     - [[req:state.rune.renamed-state-frozen]] if `name` is `$state.frozen`, it is a compile error with code `rune_renamed`;
     - [[req:state.rune.renamed-effect-active]] if `name` is `$effect.active`, it is a compile error with code `rune_renamed`;
     - [[req:state.rune.removed-state-is]] if `name` is `$state.is`, it is a compile error with code `rune_removed`;
-    - [[req:state.rune.invalid-name]] otherwise it is a compile error with code `rune_invalid_name` (for example `$state.foo`, `$props.foo`, `$state.raw.foo`).
+    - [[req:state.rune.invalid-name]] otherwise it is a compile error with code `rune_invalid_name` (for example `$state.foo`, `$props.foo`, `$state.raw.foo`, `$state.#raw`).
+
+> NOTE: The reference implementation drops the `#` when it checks the name, so it accepts `$state.#raw(0)` in a class with a private name `#raw`, and leaves the expression in its output. This is a defect (Annex F).
+
 - [[req:state.rune.missing-parentheses]] It is a compile error with code `rune_missing_parentheses` if `current` is not the callee of a `CallExpression`: for example `let x = $state;`, `typeof $state`, `new $state(0)` and `` $state`text` ``.
 - [[req:state.rune.missing-parentheses-argument]] In particular, it is a compile error with code `rune_missing_parentheses` if `current` is an argument of a `CallExpression` (for example `console.log($state)`).
 
@@ -101,8 +104,10 @@ In a component in legacy mode, an identifier whose name starts with `$` and that
 
 The compiler nevertheless rejects the declaration forms of three runes in a legacy-mode component where no store subscription can exist:
 
-- [[req:state.rune.invalid-usage]] In a component in legacy mode, it is a compile error with code `rune_invalid_usage` if a `VariableDeclarator` has an init that is a `CallExpression` whose callee is the `Identifier` `$state`, `$derived` or `$props`, and that identifier does not resolve to a store subscription binding ([[ref:sec-store-subscriptions]]). Because store subscriptions are only created in the instance script, this applies to such declarations in the module script (`<script module>`), for example `let count = $state(0);` there.
+- [[req:state.rune.invalid-usage]] In a component in legacy mode, it is a compile error with code `rune_invalid_usage` if a `VariableDeclarator` has an init that is a `CallExpression` whose callee is the `Identifier` `$state`, `$derived` or `$props`, and that identifier resolves neither to a binding ([[ref:state.rune.shadowed]]) nor to a store subscription binding ([[ref:sec-store-subscriptions]]). Because store subscriptions are only created in the instance script, this applies to such declarations in the module script (`<script module>`), for example `let count = $state(0);` there.
 - [[req:state.rune.invalid-usage-instance]] The same declaration in the instance script of a component in legacy mode (`let count = $state(0);`) declares a variable initialized with a call of the store subscription `$state` and MUST NOT cause `rune_invalid_usage`.
+
+> NOTE: The reference implementation also rejects a declaration whose callee resolves to a parameter named `$state`, `$derived` or `$props` (`function f($state) { let x = $state(0); }`), because it tests only whether the binding is a store subscription. This is a defect (Annex F).
 
 > NOTE: The rule looks only at a callee that is an identifier. In the module script of a legacy-mode component, `let x = $state.raw(0);` and other references to `$`-prefixed names are rejected with `store_invalid_subscription` instead ([[ref:sec-store-subscriptions]]).
 

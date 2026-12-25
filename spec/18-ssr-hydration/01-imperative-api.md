@@ -19,7 +19,7 @@ The options of `mount` and `hydrate` are:
 
 | Option | `mount` | `hydrate` | Meaning | Clause |
 |---|---|---|---|---|
-| `target` | required | required | the element, document or shadow root to render into | [[ref:sec-mount]] |
+| `target` | required | required | the element, shadow root or other document fragment to render into; for `hydrate` also a document | [[ref:sec-mount]] |
 | `anchor` | optional | not used | a child of `target` before which the content is inserted | [[ref:sec-mount]] |
 | `props` | optional | optional | the props object of the root instance; default a new empty object | [[ref:sec-mount]] |
 | `context` | optional | optional | a `Map` of context entries visible to the root instance | [[ref:sec-mount]], [[ref:sec-context]] |
@@ -56,7 +56,7 @@ The basic behavior of `mount` and `unmount` is specified by [[ref:sec-component-
 Components of Svelte 5 are functions, not classes, and their exports objects have no methods other than the exports of the component ([[ref:sec-component-instance-exports]]). In development mode, the implementation detects code written for the class component API of earlier versions of Svelte:
 
 - [[req:api.misuse.new]] In development mode, calling a component compiled without `compatibility.componentApi: 4` ([[ref:sec-compile-options]]) as a constructor (with `new`) MUST throw a runtime error with code `component_api_invalid_new`.
-- [[req:api.misuse.legacy-methods]] In development mode, the instance exports object ([[ref:sec-component-instance-exports]]) of every instance of a component compiled without `compatibility.componentApi: 4`, whether it is returned by `mount` or `hydrate` or obtained with `bind:this`, MUST have the properties `$set`, `$on` and `$destroy`, and calling any of them MUST throw a runtime error with code `component_api_changed`.
+- [[req:api.misuse.legacy-methods]] In development mode, the instance exports object ([[ref:sec-component-instance-exports]]) of every instance of a component compiled without `compatibility.componentApi: 4`, whether it is returned by `mount` or `hydrate` or obtained with `bind:this`, MUST have the properties `$set`, `$on` and `$destroy`, and calling any of them MUST throw a runtime error with code `component_api_changed`. If the component exports a binding under one of these names, the property is that export.
 
 In production mode, calling a component with `new` and the presence of these three properties on instance exports objects are implementation-defined (Annex E). The behavior with `compatibility.componentApi: 4` is specified in Annex B ([[ref:sec-annex-b-legacy]]).
 

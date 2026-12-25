@@ -1,0 +1,63 @@
+<script>
+	let { x, tag, rest, onclick } = $props();
+	function f() {}
+</script>
+
+<span role="command" onmousedown={f}></span>
+<span role="composite" onmousedown={f}></span>
+<span role="input" onmousedown={f}></span>
+<span role="landmark" onmousedown={f}></span>
+<span role="range" onmousedown={f}></span>
+<span role="roletype" onmousedown={f}></span>
+<span role="section" onmousedown={f}></span>
+<span role="sectionhead" onmousedown={f}></span>
+<span role="select" onmousedown={f}></span>
+<span role="structure" onmousedown={f}></span>
+<span role="widget" onmousedown={f}></span>
+<span role="window" onmousedown={f}></span>
+<span role="alertdialog" onmousedown={f}></span>
+<span role="button" onmousedown={f}></span>
+<span role="cell" onmousedown={f}></span>
+<span role="checkbox" onmousedown={f}></span>
+<span role="columnheader" onmousedown={f}></span>
+<span role="combobox" onmousedown={f}></span>
+<span role="dialog" onmousedown={f}></span>
+<span role="doc-backlink" onmousedown={f}></span>
+<span role="doc-biblioref" onmousedown={f}></span>
+<span role="doc-glossref" onmousedown={f}></span>
+<span role="doc-noteref" onmousedown={f}></span>
+<span role="grid" onmousedown={f}></span>
+<span role="gridcell" onmousedown={f}></span>
+<span role="link" onmousedown={f}></span>
+<span role="listbox" onmousedown={f}></span>
+<span role="menu" onmousedown={f}></span>
+<span role="menubar" onmousedown={f}></span>
+<span role="menuitem" onmousedown={f}></span>
+<span role="menuitemcheckbox" onmousedown={f}></span>
+<span role="menuitemradio" onmousedown={f}></span>
+<span role="option" onmousedown={f}></span>
+<span role="radio" onmousedown={f}></span>
+<span role="radiogroup" onmousedown={f}></span>
+<span role="row" onmousedown={f}></span>
+<span role="rowheader" onmousedown={f}></span>
+<span role="scrollbar" onmousedown={f}></span>
+<span role="searchbox" onmousedown={f}></span>
+<span role="slider" onmousedown={f}></span>
+<span role="spinbutton" onmousedown={f}></span>
+<span role="switch" onmousedown={f}></span>
+<span role="tab" onmousedown={f}></span>
+<span role="tablist" onmousedown={f}></span>
+<span role="tabpanel" onmousedown={f}></span>
+<span role="textbox" onmousedown={f}></span>
+<span role="toolbar" onmousedown={f}></span>
+<span role="tree" onmousedown={f}></span>
+<span role="treegrid" onmousedown={f}></span>
+<span role="treeitem" onmousedown={f}></span>
+<span role="none" onmousedown={f}></span>
+<span role="presentation" onmousedown={f}></span>
+<span role="generic" onmousedown={f}></span>
+<button role="none" onmousedown={f}>x</button>
+<button role="article" onmousedown={f}>x</button>
+<button role="link" onmousedown={f}>x</button>
+<button role="window" onmousedown={f}>x</button>
+<button role="generic" onmousedown={f}>x</button>

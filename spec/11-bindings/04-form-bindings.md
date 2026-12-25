@@ -9,9 +9,11 @@ Two values are **the same** if SameValue holds for them after replacing each sta
 
 ## Form reset {#sec-bind-form-reset}
 
-The bindings of this clause and of [[ref:sec-bind-select]] register a **reset handler** on their element. When a `reset` event is dispatched to a form (the runtime listens on the document in the capture phase), the runtime waits for a microtask, so that the browser has reset the controls, and then, if the event was not canceled, runs the reset handlers of every element of the form's `elements` collection, in that order. An element with several such bindings (for example `bind:checked` and `bind:group`) runs their reset handlers in the order the bindings were set up.
+The bindings of this clause and of [[ref:sec-bind-select]] register a **reset handler** on their element. When a `reset` event is dispatched to a form (the runtime listens on the document in the capture phase), the runtime waits until the dispatch of the event has finished and the browser has reset the controls (at least for a microtask), and then, if the event was not canceled, runs the reset handlers of every element of the form's `elements` collection, in that order. An element with several such bindings (for example `bind:checked` and `bind:group`) runs their reset handlers in the order the bindings were set up.
 
-- [[req:bind.form-reset.canceled]] If the default action of the `reset` event was prevented (its `defaultPrevented` attribute is true when the microtask runs), the runtime MUST NOT run the reset handlers, so the bound values stay unchanged.
+- [[req:bind.form-reset.canceled]] If any listener prevented the default action of the `reset` event (its `defaultPrevented` attribute is true when its dispatch has finished), the runtime MUST NOT run the reset handlers, so the bound values stay unchanged.
+
+> NOTE: The reference implementation reads `defaultPrevented` in a microtask. In an event that the browser dispatches (a click on a reset button), microtasks run between the listeners, so this is before the listeners of the form are called ([[ref:sec-annex-f-native-reset-cancel]]).
 
 ## bind:value on input and textarea {#sec-bind-value}
 
@@ -61,8 +63,10 @@ Setting the value property converts the value to a String (DOM), and the element
 
 In addition, the binding effect of BindValue does not write the value property in the following case:
 
-- [[req:bind.value.focused-deferred]] If the input is the focused element of its document when the binding effect runs, and the batch whose state the binding effect observes ([[ref:sec-async-batches]]) is one in which the `input` listener of this binding (or step 4) assigned the bound value, the binding effect MUST NOT write the value property. So when updates started by typing are deferred by asynchronous work, committing an earlier batch does not replace what the user typed since.
-- [[req:bind.value.focused-programmatic]] A focused input MUST otherwise be written as usual: when its bound value is changed by other code (for example an event handler), in a batch that the binding did not start, the binding effect writes the value property.
+- [[req:bind.value.focused-deferred]] If the input is the focused element of its document when the binding effect runs, and the batch whose state the binding effect observes ([[ref:sec-async-batches]]) is one in which the `input` listener of this binding (or step 4) assigned the bound value, and no other code has written the bound value after that assignment, the binding effect MUST NOT write the value property. So when updates started by typing are deferred by asynchronous work, committing an earlier batch does not replace what the user typed since.
+- [[req:bind.value.focused-programmatic]] A focused input MUST otherwise be written as usual: when its bound value is changed by other code (for example an event handler), in a batch that the binding did not start, or in one that merges into the batch of the binding after the `input` listener assigned the value, the binding effect writes the value property.
+
+> NOTE: The reference implementation compares only the batch, so when an event handler clears the bound value while the batch started by typing is still pending, the focused input keeps the old text ([[ref:sec-annex-f-focused-merged]]).
 
 > NOTE: A `$effect` that changes the bound value in response to the value the binding assigned (for example to clamp it) runs while the batch of the binding is committed; its write goes to a new batch ([[ref:sec-flushbatch]]), which the binding did not start, so the focused input is written.
 
@@ -121,7 +125,7 @@ BindGroup(group, input, accessors)
 7. Return unused.
 ```
 
-- [[req:bind.group.radio]] For a radio button (a group member whose type is not `checkbox`), the checked property MUST be true exactly when its group value and the bound value are the same, and a `change` event MUST assign its group value.
+- [[req:bind.group.radio]] For a radio button (a group member whose type is not `checkbox`), the binding MUST set the checked property to true if its group value and the bound value are the same and to false otherwise, when the binding is set up and whenever the bound value changes, except for a member that hydration keeps as the user changed it until the bound value changes ([[ref:bind.hydrate.group]]); and a `change` event MUST assign its group value.
 - [[req:bind.group.checkbox]] For a checkbox, the checked property MUST be true exactly when the bound array includes its group value (an `undefined` or `null` bound value counts as an empty array), and a `change` event MUST assign a new array of the group values of the checked members of the binding group.
 - [[req:bind.group.order]] The array assigned by a checkbox group MUST list the group values in the document order of the members. Members are put in document order at the microtask after a member is added; when members are moved in the document without a member being added (for example by a keyed each block), the order of the array is implementation-defined.
 - [[req:bind.group.value-identity]] Group values MUST NOT be converted: an object given as the `value` attribute is assigned and compared by identity (same value).

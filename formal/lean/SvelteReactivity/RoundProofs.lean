@@ -60,9 +60,7 @@ theorem isDirtyEff_again (st : St V) (e : Nat) : (isDirtyEff g st e).2.again = s
   · rfl
   · rfl
   · dsimp only
-    split
-    · rfl
-    · split <;> rfl
+    split <;> rfl
 
 theorem isDirtyEff_exc (st : St V) (e : Nat) : (isDirtyEff g st e).2.exc = st.exc := by
   unfold isDirtyEff
@@ -70,9 +68,7 @@ theorem isDirtyEff_exc (st : St V) (e : Nat) : (isDirtyEff g st e).2.exc = st.ex
   · rfl
   · rfl
   · dsimp only
-    split
-    · rfl
-    · split <;> rfl
+    split <;> rfl
 
 /-- Visiting an effect in a flat forest runs it at most once, and, if no effect and no
   teardown writes or throws, schedules nothing. -/

@@ -1,0 +1,1 @@
+<textarea {@attach(f)}></textarea>

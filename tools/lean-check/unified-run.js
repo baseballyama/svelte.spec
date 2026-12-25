@@ -4,7 +4,8 @@
  * tools/gen-lean-static-unified-tests.js.
  *
  * `unifiedComponents(rows, { warnings, a11y })`: for each `{ source, co, filename }`, the Lean
- * front end with the classifier of sec-annex-d-syntax-errors-int (`ast-int`), then the facts of
+ * front end (`ast-int`), with the codes of `syntax-code` and `css-code` for the source texts that it
+ * rejects, then the facts of
  * convert.js, codes.js, es.js, a11y.js and unified.js re-keyed to the Lean abstract syntax, then
  * `check-unified`. Sets on each row `syntax` (the syntax error of `ast-int`) or `out` (the output
  * of `check-unified`), and `facts`.
@@ -16,6 +17,7 @@
  * `acornRejects` or `out`.
  */
 import path from 'node:path';
+import { parseExpressionAt } from 'acorn';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { convert } from './convert.js';
@@ -37,8 +39,14 @@ function jsFragments(v, out = []) {
 	return out;
 }
 
-/** The re-keying of tools/lean-check-diff.js (the answers of convert.js to the Lean fragments). */
-function rekey(component, syntax, stat) {
+/**
+ * Re-key the answers of the JavaScript oracles, computed by convert.js for the fragments of its
+ * abstract syntax, to the fragments of the Lean abstract syntax: a Lean fragment without an entry
+ * of its kind and span takes the entry of the same kind whose span is the largest one inside it,
+ * when what is outside is only white space and parentheses (the parameter list of a snippet
+ * includes its parentheses, sec-snippet-block-syntax; convert.js leaves them out).
+ */
+export function rekey(component, syntax, stat) {
 	const key = (k, sp) => `${k}:${sp.start}:${sp.stop}`;
 	const frags = new Map(syntax.fragments.map((e) => [key(e.kind, e.span), e]));
 	const bound = new Map(stat.bound.map((e) => [key(e.kind, e.span), e]));
@@ -52,19 +60,27 @@ function rekey(component, syntax, stat) {
 			const pre = a.slice(0, e.span.start - f.span.start).join('');
 			const post = a.slice(e.span.stop - f.span.start).join('');
 			const bare = (t) => t.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ');
+			// the Lean pattern contains its type annotation, that of convert.js does not
+			if (f.kind === 'pattern' && /^\s*:/.test(bare(post))) return /^\s*$/.test(bare(pre));
 			return /^[\s(]*$/.test(bare(pre)) && /^[\s)]*$/.test(bare(post));
 		};
 		const best = (m) => [...m.values()].filter((e) => inside(e) && trivial(e)).sort((x, y) => y.span.stop - y.span.start - (x.span.stop - x.span.start))[0];
 		if (!frags.has(k)) {
 			const e = best(frags);
-			if (e) extraF.push({ ...e, span: f.span });
+			if (e) extraF.push({ ...e, span: f.span, from: e.span });
 		}
 		if (!bound.has(k)) {
 			const e = best(bound);
 			if (e) extraB.push({ ...e, span: f.span });
 		}
 	}
-	return { syntax: { ...syntax, fragments: [...syntax.fragments, ...extraF] }, static: { ...stat, bound: [...stat.bound, ...extraB] } };
+	// the labels of a parameter list are those of its text without the parentheses (`JsStatic.dollarLabels`)
+	const labels = [...(stat.labels ?? [])];
+	for (const e of extraF) {
+		const l = (stat.labels ?? []).find((x) => x.kind === e.kind && x.span.start === e.from.start && x.span.stop === e.from.stop);
+		if (l) labels.push({ ...l, span: e.span });
+	}
+	return { syntax: { ...syntax, fragments: [...syntax.fragments, ...extraF.map(({ from, ...e }) => e)] }, static: { ...stat, bound: [...stat.bound, ...extraB], labels } };
 }
 
 export function run(cmd, inputs) {
@@ -86,6 +102,42 @@ export function filteredBy(co, warnings, filename) {
 	});
 }
 
+/**
+ * The positions of the expressions whose parse fails at the `/>` of a self-closing tag, or directly
+ * after its `/`, or in a regular expression literal that begins with it
+ * (markup.error.expression-runs-on): what the ECMAScript parser answers to `syntax-code`.
+ * @param {string} source
+ */
+export function selfClosing(source) {
+	const out = [];
+	for (const m of source.matchAll(/\{\s*(?:\.\.\.)?/g)) {
+		const a = m.index + m[0].length;
+		try {
+			parseExpressionAt(source, a, { ecmaVersion: 'latest', sourceType: 'module', allowAwaitOutsideFunction: true });
+		} catch (e) {
+			const pos = /** @type {any} */ (e).pos;
+			if (source.startsWith('/>', pos) || (pos > a && source.startsWith('/>', pos - 1))) out.push([...source.slice(0, a)].length);
+		}
+	}
+	return out;
+}
+
+/**
+ * The input of `css-code` when the farthest failure `pos` (in code points) is in the content of a
+ * `style` element, or null.
+ * @param {string} source
+ * @param {number} pos
+ */
+function styleContent(source, pos) {
+	const at = [...source].slice(0, pos).join('').length;
+	for (const m of source.matchAll(/<style(?:\s[^>]*)?>/g)) {
+		const a = m.index + m[0].length;
+		const end = source.indexOf('</style', a);
+		if (a <= at && (end < 0 || at <= end)) return { before: source.slice(0, a), content: source.slice(a) };
+	}
+	return null;
+}
+
 /** `ast-int`, then `check-unified`, for components (see the file comment). */
 export async function unifiedComponents(comps, { warnings, a11y }) {
 	const items = comps.map((r) => {
@@ -98,12 +150,20 @@ export async function unifiedComponents(comps, { warnings, a11y }) {
 		return { ...it, declarations: declarations(r.source, it) };
 	});
 	const asts = items.length ? await runAst(items, { command: { cmd: BIN, args: ['ast-int'], cwd: ROOT } }) : [];
+	// the codes of the syntax errors: `syntax-code`, and `css-code` for the content of a style element,
+	// the functions of the theorems about the codes (sec-annex-d-syntax-errors-int)
+	const rejected = comps.map((_, i) => i).filter((i) => !asts[i].ok);
+	const codes = rejected.length ? run('syntax-code', { items: rejected.map((i) => ({ ...items[i], selfClosing: selfClosing(comps[i].source) })) }) : [];
+	const syntaxCode = new Map(rejected.map((i, k) => [i, codes[k]]));
+	const sheets = rejected.filter((i) => asts[i].error.stack?.includes('StyleElement') && styleContent(comps[i].source, asts[i].error.pos));
+	const css = sheets.length ? run('css-code', sheets.map((i) => styleContent(comps[i].source, asts[i].error.pos))) : [];
+	sheets.forEach((i, k) => css[k].code && syntaxCode.set(i, css[k].code));
 	const inputs = [];
 	const idx = [];
 	comps.forEach((r, i) => {
 		const o = asts[i];
 		if (!o.ok) {
-			r.syntax = o.error;
+			r.syntax = { ...o.error, code: syntaxCode.get(i) ?? o.error.code };
 			return;
 		}
 		const base = r.conv ?? { syntax: { externals: [], fragments: [] }, static: { bound: [], sites: [] }, options: { runes: null, customElement: false, experimentalAsync: false } };

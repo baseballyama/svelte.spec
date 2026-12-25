@@ -1,0 +1,6 @@
+<script>
+	let xs = ['a', 'b'];
+</script>
+
+{#snippet a‌()}<b>s</b>{/snippet}{@render a‌()}{#each xs as x, a‌}<i>{x + a‌}</i>{/each}{#each xs as a‌}<u>{a‌}</u>{/each}
+{#snippet a‌b()}<b>s</b>{/snippet}{@render a‌b()}{#each xs as x, a‌b}<i>{x + a‌b}</i>{/each}{#each xs as a‌b}<u>{a‌b}</u>{/each}

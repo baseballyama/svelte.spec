@@ -1,0 +1,3 @@
+<script>
+	L: $effect(() => {});
+</script>

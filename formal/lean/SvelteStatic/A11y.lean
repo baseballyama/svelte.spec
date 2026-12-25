@@ -822,7 +822,7 @@ def elementHolds (orc : JsText) (E : Elem) (r : Rule) : Bool :=
       !isValidAutocomplete orc (E.sv "autocomplete")
   -- a11y.img-redundant-alt
   | .imgRedundantAlt =>
-    E.tag == "img" && (E.sv "aria-hidden" == .null || E.sv "aria-hidden" == .str "") &&
+    E.tag == "img" && E.sv "aria-hidden" != .true_ && E.sv "aria-hidden" != .str "true" &&
       !E.hasSpread &&
       (match E.stv "alt" with
        | .str s => !s.isEmpty && orc.redundantAltWord s

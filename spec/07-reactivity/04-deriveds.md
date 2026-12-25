@@ -22,15 +22,14 @@ IsDirty(reaction)
    a. If a dependency of the run that produced the derived's previous value was written after the assignment, return true.
 3. Else, if reaction.[[Status]] is dirty, return true.
 4. Else,
-   a. If reaction has never completed a run, return true.
-   b. For each (dep, version) of reaction.[[Deps]], in order, do
+   a. For each (dep, version) of reaction.[[Deps]], in order, do
       i. Perform ? UpdateDerived(dep) (nothing happens if dep is a source).
       ii. If dep.[[Version]] is not version, return true.
 5. If reaction is connected, set reaction.[[Status]] to clean.
 6. Return false.
 ```
 
-- [[req:reactivity.derived.maybe-dirty-check]] A reaction whose only changed dependencies are deriveds MUST be re-run only if one of those deriveds, once brought up to date, has a version different from the one the reaction recorded.
+- [[req:reactivity.derived.maybe-dirty-check]] A reaction whose only changed dependencies are deriveds MUST be re-run only if one of those deriveds, once brought up to date, has a version different from the one the reaction recorded. This includes an effect whose first run threw: it is not run again while the versions that the run recorded hold.
 - [[req:reactivity.derived.check-order]] The dependencies of a `maybe-dirty` reaction MUST be checked in the order in which the reaction first read them in its last run, and the check MUST stop at the first dependency whose version changed. Deriveds that come after it are not evaluated by the check.
 
 > NOTE: The check order is what lets `visible ? name : ''` be safe when the value read by `name` becomes invalid at the same time as `visible` becomes false: the reaction re-runs without evaluating `name`.
@@ -58,7 +57,7 @@ ExecuteDerived(derived)
    c. Return derived.[[Value]].
 3. If development mode is on and derived is already being evaluated (it is on the stack of deriveds being evaluated), throw a runtime error with code `derived_references_self`.
 4. Let previousEffect be ActiveEffect. Set ActiveEffect to owner.
-5. For each effect e of derived.[[OwnedEffects]], perform DestroyEffect(e). Set derived.[[OwnedEffects]] to a new empty List.
+5. Repeat, while derived.[[OwnedEffects]] is not empty: let e be its first element, perform DestroyEffect(e), and remove e from derived.[[OwnedEffects]].
 6. Let result be UpdateReaction(derived) ([[ref:sec-updatereaction]]).
 7. Set ActiveEffect to previousEffect.
 8. Return result.
@@ -86,7 +85,7 @@ SetDerivedValue(derived, value, isError)
 
 > NOTE: In production mode the reference implementation does not detect the cycle, which typically ends with a `RangeError` from stack exhaustion (Annex E).
 
-- [[req:reactivity.derived.inert]] When a derived whose owner effect has been destroyed, or is inert ([[ref:sec-pauseeffect]], for example because its branch is playing an outro transition), needs re-evaluation outside a teardown, it MUST NOT be evaluated: the read returns its last value, and the runtime emits a warning with code `derived_inert` (in development and in production mode).
+- [[req:reactivity.derived.inert]] When a derived whose owner effect has been destroyed, or is inert ([[ref:sec-pauseeffect]], for example because its branch is playing an outro transition), needs re-evaluation outside a teardown, it MUST NOT be evaluated: the read returns its last value, and the runtime emits a warning with code `derived_inert` (in development and in production mode). A connected derived emits it once per change, not at every read, because step 2.b of [[ref:sec-executederived]] marks it clean ([[ref:derived.inert]]).
 - [[req:reactivity.derived.owned-effects]] Effects created while a derived is evaluated are owned by the derived (as well as being children of ActiveEffect, which is the derived's owner). They MUST be destroyed, running their teardowns, before the derived is evaluated again.
 
 ## Owned effects of disconnected deriveds {#sec-reactivity-derived-owned-effects}
@@ -99,9 +98,9 @@ When a derived disconnects ([[ref:sec-removereaction]]), the owned effects that 
 SuspendOwnedEffects(derived)
 1. For each effect e of derived.[[OwnedEffects]], in order, do
    a. If e.[[Teardown]] is null and no run of e requested an abort signal, continue.
-   b. If e.[[Teardown]] is not null, perform ? Call(e.[[Teardown]], undefined). (InTeardown is not set; reads made by the call record no dependency.)
+   b. If e.[[Teardown]] is not null, let teardown be e.[[Teardown]], set e.[[Teardown]] to null, and perform ? Call(teardown, undefined). (InTeardown is not set; reads made by the call record no dependency.)
    c. If a run of e requested an abort signal, abort it ([[ref:sec-reactivity-abort-signal]]).
-   d. If e.[[Fn]] is not null, set e.[[Teardown]] to a function that does nothing, and mark e as suspended.
+   d. If e.[[Fn]] is not null, set e.[[Teardown]] to a function that does nothing, set e.[[Status]] to clean, and mark e as suspended.
    e. For each (s, v) of e.[[Deps]], perform RemoveReaction(s, e) ([[ref:sec-removereaction]]). Then set e.[[Deps]] to a new empty List.
    f. Perform DestroyEffectChildren(e) ([[ref:sec-destroyeffectchildren]]).
 2. Return unused.

@@ -1,0 +1,589 @@
+{
+	"renderer.select.true": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers01.select_true",
+			"SvelteElements.Pkg22CustomRenderers01.checkAll_true",
+			"SvelteElements.Pkg22CustomRenderers01.mount_true",
+			"SvelteElements.Pkg22CustomRenderers01.compile_true",
+			"SvelteElements.Pkg22CustomRenderers01.project_true"
+		],
+		"note": "For every component without the attribute: the renderer module is null; checkAll gives exactly the errors and warnings of the compilation without the option (so constructs rejected in custom renderer components stay accepted); its content is rendered by the DOM. project_true: a project without customRenderer attributes mounts the same tree, or fails with the same compile errors, with the option true and without it. The mount covers texts, {@html} with a String literal, elements without attributes and components without props. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-01/compile-true-*, project-true-dom, project-absent-dom, project-random-*."
+	},
+	"renderer.select.string": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers01.select_string",
+			"SvelteElements.Pkg22CustomRenderers01.mount_string",
+			"SvelteElements.Pkg22CustomRenderers01.client_imports",
+			"SvelteElements.Pkg22CustomRenderers01.checkAll_same_module"
+		],
+		"note": "For every String option that is not a relative path and every component without the attribute: the renderer module is that String, the client module imports it unchanged, and the component is rendered by the default export of the module it denotes there. The empty String is implementation-defined (Annex E). Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-01/project-string-option, project-random-* (option a String), compile-string-*, server-string-option."
+	},
+	"renderer.select.function": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers01.select_function",
+			"SvelteElements.Pkg22CustomRenderers01.mount_function",
+			"SvelteElements.Pkg22CustomRenderers01.mount_function_null"
+		],
+		"note": "For every function and component without the attribute: the function is called once, with an object whose filename is the filename option; a String result is the renderer module and null makes a DOM component. The number of calls is in the model and not in the tests. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-01/project-function-option, project-random-* (option a function), compile-result-*."
+	},
+	"renderer.select.function-invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers01.checkAll_function_invalid",
+			"SvelteElements.Pkg22CustomRenderers01.compile_function_invalid",
+			"SvelteElements.Pkg22CustomRenderers01.compile_function_invalid_only",
+			"SvelteElements.Pkg22CustomRenderers01.compileClient_iff"
+		],
+		"note": "For every function that returns neither a String nor null for the filename of a component without the attribute. compile_function_invalid_only: a component that compiles with the option true (that is, without another error condition) fails to compile, and every error is options_invalid_value. compile_function_invalid: with other errors in the component too (and valid other compile options), compilation fails and options_invalid_value is among the errors; which one is reported is implementation-defined (sec-conformance). Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-01/compile-result-*."
+	},
+	"renderer.select.attribute": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers01.select_attribute",
+			"SvelteElements.Pkg22CustomRenderers01.attrModule_static",
+			"SvelteElements.Pkg22CustomRenderers01.checkAll_attribute",
+			"SvelteElements.Pkg22CustomRenderers01.mount_attribute"
+		],
+		"note": "For every accepted option (true, a String, a function whatever it returns): the String attribute is the renderer module and a function option is not called; the diagnostics do not depend on the option; the component is rendered by the default export of the module that the String denotes. checkAll_attribute excludes the empty String as the option (Annex E). Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-01/project-*, compile-attribute-*, compile-result-overridden-string."
+	},
+	"renderer.select.attribute-null": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers01.select_attribute",
+			"SvelteElements.Pkg22CustomRenderers01.checkAll_attribute",
+			"SvelteElements.Pkg22CustomRenderers01.mount_attribute_null"
+		],
+		"note": "For every accepted option, a null attribute makes the component a DOM component: its content is rendered by the DOM wherever it is used, and the diagnostics do not depend on the option. checkAll_attribute excludes the empty String as the option (Annex E). Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-01/project-string-option, project-function-option, project-random-*, compile-null-*, compile-result-overridden-null."
+	},
+	"renderer.restrict.special-elements": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers02.incompatible_iff",
+			"SvelteElements.Pkg22CustomRenderers02.restrict_special_elements",
+			"SvelteElements.Pkg22CustomRenderers02.occurs_iff_visits"
+		],
+		"note": "For every component, mode, compile options and syntax oracle, on checkUnifiedFull (the function of the command check-unified), when ComponentRendererModule gives a String. incompatible_iff: the error is at a span if and only if a restricted construct is there. Here: svelte:head, svelte:window, svelte:document and svelte:body. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-02/error-head, error-window-legacy, error-document, error-body, dom-restricted-*."
+	},
+	"renderer.restrict.css-injected": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers02.incompatible_iff",
+			"SvelteElements.Pkg22CustomRenderers02.restrict_css_attribute",
+			"SvelteElements.Pkg22CustomRenderers02.css_option_checked",
+			"SvelteElements.Pkg22CustomRenderers02.css_option_unified",
+			"SvelteElements.Pkg22CustomRenderers02.css_custom"
+		],
+		"note": "For every component, mode, compile options and syntax oracle, on checkUnifiedFull (the function of the command check-unified), when ComponentRendererModule gives a String. incompatible_iff: the error is at a span if and only if a restricted construct is there. Here: a css attribute with any value. The compile option: any two accepted values of css (absent, a value, or a function) give the same diagnostics, and css_custom says that the option has no effect on the styles. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-02/error-css-attribute, error-css-attribute-string, css-option, css-option-custom-element."
+	},
+	"renderer.restrict.dom-components": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers02.restrict_dom_components",
+			"SvelteElements.Pkg22CustomRenderers02.incompatible_iff"
+		],
+		"note": "For every component whose renderer module is unset or null, no diagnostic of checkUnifiedFull has the code, whatever the component contains. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-02/dom-restricted-*, dom-relaxed-*."
+	},
+	"renderer.restrict.allowed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers02.allowed_not_restricted",
+			"SvelteElements.Pkg22CustomRenderers02.accepted",
+			"SvelteElements.Pkg22CustomRenderers02.rejected_iff",
+			"SvelteElements.Pkg22CustomRenderers02.custom_iff",
+			"SvelteElements.Pkg22CustomRenderers02.same_mode"
+		],
+		"note": "AllowedComponent is a positive list of the constructs, at any depth, in either mode. accepted: a component of these constructs that is accepted as a DOM component (relaxed codes aside) has no error as a custom renderer component. rejected_iff: a component that is accepted as a DOM component is rejected exactly when it has a restricted construct. Hypotheses: at most one svelte:options (options.element.duplicate), and an option that is not the empty String when the attribute is used (Annex E). allowed-all-* have every construct of the list. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-02/allowed-*."
+	},
+	"renderer.static.no-a11y": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers02.no_a11y",
+			"SvelteElements.Pkg22CustomRenderers02.custom_iff"
+		],
+		"note": "For every component, text oracle, filter, and every way to select the renderer (String or function option, attribute): no a11y_* code. custom_iff: nothing other than the relaxed codes is removed. Hypothesis: at most one svelte:options (options.element.duplicate). Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-02/relaxed-a11y-*, dom-relaxed-a11y-*, allowed-*."
+	},
+	"renderer.static.no-placement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers02.no_placement",
+			"SvelteElements.Pkg22CustomRenderers02.custom_iff"
+		],
+		"note": "For every component: neither node_invalid_placement nor node_invalid_placement_ssr; custom_iff: nothing other than the relaxed codes is removed. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-02/relaxed-placement-*, dom-relaxed-placement-*, allowed-*."
+	},
+	"renderer.static.no-self-closing-warning": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers02.no_self_closing_warning",
+			"SvelteElements.Pkg22CustomRenderers02.custom_iff"
+		],
+		"note": "For every component: the code does not occur; custom_iff: nothing other than the relaxed codes is removed. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-02/relaxed-self-closing, dom-relaxed-self-closing, allowed-*."
+	},
+	"renderer.static.no-attribute-name-warnings": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers02.no_attribute_name_warnings",
+			"SvelteElements.Pkg22CustomRenderers02.custom_iff"
+		],
+		"note": "For every component: neither code occurs; custom_iff: nothing other than the relaxed codes is removed. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-02/relaxed-attribute-names, dom-relaxed-attribute-names."
+	},
+	"renderer.static.textarea": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers02.textarea_no_error",
+			"SvelteElements.Pkg22CustomRenderers02.custom_iff",
+			"SvelteElements.Pkg22CustomRenderers02.Textarea.lower_textarea",
+			"SvelteElements.Pkg22CustomRenderers02.Textarea.contentParts_lf",
+			"SvelteElements.Pkg22CustomRenderers02.Textarea.contentParts_other",
+			"SvelteElements.Pkg22CustomRenderers02.Textarea.mount_textarea",
+			"SvelteElements.Pkg22CustomRenderers02.Textarea.update_textarea",
+			"SvelteElements.Pkg22CustomRenderers02.Textarea.textarea_store"
+		],
+		"note": "The error does not occur for any component. The content (texts and expression tags) is lowered to one text child next to all attributes, at any place, without the line feed that starts the content as written (contentParts, markup.whitespace.pre-newline); every mount and update gives the element that child with the data of the current scope, and textarea_store shows it on the node store of a custom renderer after every run of a component whose template is the textarea. The attributes there are without class and style (renderer.attr.class). Known defect of the reference: a content such as LF + `b {w}` keeps the line feed (sec-annex-f-pre-newline-expression), so no generated test has it. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-02/relaxed-textarea, dom-relaxed-textarea, textarea-*, allowed-*."
+	},
+	"renderer.mount.target": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Ext.Blk.run_client_store",
+			"SvelteElements.Ext.mount_store_render",
+			"SvelteElements.Ext.x_exec_corr"
+		],
+		"note": "Into any element or fragment, the mount program leaves the old children followed by the top-level nodes of the content, still so after every later update, on the reference store; x_exec_corr carries it to every renderer that satisfies the contract. The program of renderer calls is the one that the model derives from the instances of the client model, not the one of the reference; marker comments are not in the store. The listener calls of the renderer are assumed not to throw."
+	},
+	"renderer.mount.anchor": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.Ext.mountList",
+			"SvelteElements.Store.insertX"
+		],
+		"tests": [
+			"90-formal-elements-renderer-ext/events-000",
+			"90-formal-elements-renderer-ext/events-001",
+			"90-formal-elements-renderer-ext/events-002",
+			"90-formal-elements-renderer-ext/events-003",
+			"90-formal-elements-renderer-ext/events-004",
+			"90-formal-elements-renderer-ext/events-005",
+			"90-formal-elements-renderer-ext/events-006",
+			"90-formal-elements-renderer-ext/events-007"
+		],
+		"note": "The tests compare a mount before an anchor with the program that mounts into a fragment and inserts it with the anchor. mountList_ref and run_client_store are for the end of the target only; insert_cross is about one node."
+	},
+	"renderer.mount.unmount": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Ext.Blk.run_store",
+			"SvelteElements.Ext.Blk.run_client_store",
+			"SvelteElements.Ext.walk_spec",
+			"SvelteElements.Ext.x_exec_corr"
+		],
+		"note": "After the mount and any updates the target has its old children followed by the top-level nodes of the instance, distinct, with the target as parent (the invariant Inv in run_store); from such a store the walk of sec-unmount, run as a second program from the first to the last of these nodes, leaves exactly the old children and changes no other node (walk_spec); x_exec_corr carries both runs to every renderer that satisfies the contract. The audit checked with Lean, outside the project, that the two compose (hypothesis: the target is the parent of its old children and not one of them). Restrictions: the composition is not a theorem of the project; the walk is modelled on sec-unmount, not derived from the client model; the store has no marker comments, and an instance without nodes leaves nothing to walk; crossings are not in the instances."
+	},
+	"renderer.tree.elements": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers03.ev_exact",
+			"SvelteElements.Pkg22CustomRenderers03.rfrag_det",
+			"SvelteElements.Pkg22CustomRenderers03.clean_keeps",
+			"SvelteElements.Pkg22CustomRenderers03.mount_exact",
+			"SvelteElements.Pkg22CustomRenderers03.update_exact",
+			"SvelteElements.Pkg22CustomRenderers03.run_exact",
+			"SvelteElements.Pkg22CustomRenderers03.run_shows",
+			"SvelteElements.Pkg22CustomRenderers03.any_renderer",
+			"SvelteElements.Pkg22CustomRenderers03.created_markup"
+		],
+		"note": "For every component, scope, number of updates and configuration (values, evaluation, components), on evRoot and updL, the functions of the command elements-pkg-22-custom-renderers-03. RFrag is the exact content of the template in a scope (nesting, order, texts, and the items of each start tag in the scope of its position); it determines the content (rfrag_det). mount_exact: a mount creates exactly the nodes of this content, each element under its name as written; update_exact: an update creates a part of them; run_exact, run_shows, any_renderer: after any run the store, and every lawful renderer, holds this content in the last scope; clean_keeps: white space processing drops no element. The noscript defect (Annex F) is tested by 22-custom-renderers/element-noscript. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-03/element-names, svelte-element, random-*."
+	},
+	"renderer.tree.template": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Ext.mountList_ref",
+			"SvelteElements.Ext.Blk.run_client_store"
+		],
+		"note": "The theorems are for every element name: the children of an element of the template are the children of the node that createElement gave for it, so also for the name template, which the lowering treats as a regular element. The program of renderer calls is the one that the model derives from the instances of the client model, not the one of the reference; marker comments are not in the store. No generated test uses the name template. The model has no rule that depends on the name of an element at this point, so the theorem holds for template as an instance; nothing generated compares that name with the reference."
+	},
+	"renderer.tree.text": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Ext.mount_store_render",
+			"SvelteElements.Ext.Blk.run_update_store_render"
+		],
+		"note": "Each text run of the core language is one node created with createText, and its text is the one that render gives in the DOM model for the same fragment. White space handling and the merging of runs are done before, by the lowering that both share, so the equality with the DOM holds from the core language on. The program of renderer calls is the one that the model derives from the instances of the client model, not the one of the reference; marker comments are not in the store. That adjacent text and expression tags give one run is the definition SvelteRender lowerRuns, without a theorem."
+	},
+	"renderer.tree.text-update": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Ext.mount_update_store_render",
+			"SvelteElements.Ext.Blk.run_update_store_render",
+			"SvelteElements.Ext.Blk.run_update_keeps"
+		],
+		"note": "After any run of the client model followed by an update, a kept text run keeps its store node and shows the new text of the whole run; the update program reaches it with setText on that node (patchP). The program of renderer calls is the one that the model derives from the instances of the client model, not the one of the reference; marker comments are not in the store. The program also calls setText when the text did not change, which the requirement does not exclude."
+	},
+	"renderer.attr.name-case": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers03.attr_names",
+			"SvelteElements.Pkg22CustomRenderers03.attr_value_as_is",
+			"SvelteElements.Pkg22CustomRenderers03.attr_text",
+			"SvelteElements.Pkg22CustomRenderers03.attr_concat",
+			"SvelteElements.Pkg22CustomRenderers03.attr_bare",
+			"SvelteElements.Pkg22CustomRenderers03.attr_spread",
+			"SvelteElements.Pkg22CustomRenderers03.set_iff",
+			"SvelteElements.Pkg22CustomRenderers03.set_from_markup"
+		],
+		"note": "For every component, scope, number of updates and configuration (values, evaluation, components), on evRoot and updL, the functions of the command elements-pkg-22-custom-renderers-03. Every name passed to setAttribute is the name of an attribute as written, a key of a spread object, or class or style when the element has such a directive; each attribute and property gives an item under that name. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-03/attribute-names, random-*."
+	},
+	"renderer.attr.value-as-is": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers03.attr_value_as_is",
+			"SvelteElements.Pkg22CustomRenderers03.attr_spread",
+			"SvelteElements.Pkg22CustomRenderers03.attr_auto",
+			"SvelteElements.Pkg22CustomRenderers03.changed_set",
+			"SvelteElements.Pkg22CustomRenderers03.set_iff",
+			"SvelteElements.Pkg22CustomRenderers03.ev_exact",
+			"SvelteElements.Pkg22CustomRenderers03.run_exact"
+		],
+		"note": "For every component, scope, number of updates and configuration (values, evaluation, components), on evRoot and updL, the functions of the command elements-pkg-22-custom-renderers-03. The item is the value of the expression or of the property, of any type, in the scope of the position of the element (ev_exact), and setAttribute gets the item. attr_auto: with the exception for autofocus (autofocusRm), a truthy autofocus and an autofocus without a spread are still passed as they are. The defects of Annex F (functions in spreads, form values) are tested by 22-custom-renderers/attribute-spread-function-value and attribute-form-values-direct. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-03/values (functions and objects by identity), values-spread, values-literal, autofocus, random-*."
+	},
+	"renderer.attr.text-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers03.attr_value_as_is",
+			"SvelteElements.Pkg22CustomRenderers03.attr_text",
+			"SvelteElements.Pkg22CustomRenderers03.attr_concat",
+			"SvelteElements.Pkg22CustomRenderers03.set_iff"
+		],
+		"note": "For every component, scope, number of updates and configuration (values, evaluation, components), on evRoot and updL, the functions of the command elements-pkg-22-custom-renderers-03. One theorem for each of the three forms: a single expression tag, quoted or not; a text; and a mixed value. The class attribute, and a style attribute that is not only text, are the subject of renderer.attr.class and renderer.attr.style. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-03/text-values, values, values-literal, random-*."
+	},
+	"renderer.attr.nullish": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers03.nullish_never_set",
+			"SvelteElements.Pkg22CustomRenderers03.nullish_removed",
+			"SvelteElements.Pkg22CustomRenderers03.false_set",
+			"SvelteElements.Pkg22CustomRenderers03.changed_set",
+			"SvelteElements.Pkg22CustomRenderers03.ops_once",
+			"SvelteElements.Pkg22CustomRenderers03.Cmd.tiny_nullish"
+		],
+		"note": "For every component, scope, number of updates and configuration (values, evaluation, components), on evRoot and updL, the functions of the command elements-pkg-22-custom-renderers-03. No setAttribute call of a mount or an update has a nullish value; an attribute that becomes nullish, or whose spread property is gone, is removed and not set; false_set: a value that is neither null nor undefined, such as false, is set (tiny_nullish: the command has these two nullish values). Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-03/nullish, values, values-spread, spread-order, random-*."
+	},
+	"renderer.attr.update": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers03.set_iff",
+			"SvelteElements.Pkg22CustomRenderers03.changed_set",
+			"SvelteElements.Pkg22CustomRenderers03.nullish_removed",
+			"SvelteElements.Pkg22CustomRenderers03.calls_of_element",
+			"SvelteElements.Pkg22CustomRenderers03.run_exact",
+			"SvelteElements.Pkg22CustomRenderers03.run_shows"
+		],
+		"note": "For every component, scope, number of updates and configuration (values, evaluation, components), on evRoot and updL, the functions of the command elements-pkg-22-custom-renderers-03. set_iff says exactly when setAttribute is called; run_exact and run_shows: after any run the attributes of every element are the values in the last scope. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-03/nullish, spread-order, values, random-*."
+	},
+	"renderer.event.listener": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.Full.eventOf",
+			"SvelteElements.Full.attrCreate",
+			"SvelteElements.Full.attrUpdate",
+			"SvelteElements.Full.invoke",
+			"SvelteElements.Ext.evsProg"
+		],
+		"tests": [
+			"90-formal-elements-full/revents-001",
+			"90-formal-elements-full/revents-004",
+			"90-formal-elements-full/revents-007",
+			"90-formal-elements-renderer-ext/events-000",
+			"90-formal-elements-renderer-ext/events-001",
+			"90-formal-elements-renderer-ext/events-002",
+			"90-formal-elements-renderer-ext/events-003",
+			"90-formal-elements-renderer-ext/events-004",
+			"90-formal-elements-renderer-ext/events-005",
+			"90-formal-elements-renderer-ext/events-006",
+			"90-formal-elements-renderer-ext/events-007"
+		],
+		"note": "attr_listener_once restates the definitions: attrCreate adds one call, attrUpdate adds none and stores the handler, and invoke reads the stored handler. listenerCalls_mountList says that a mount makes the calls that evsProg writes for the listeners given in the template; it says nothing of the handler. The template derived from the client model drops a nullish initial handler and gives every listener capture false (lisOf), which contradicts this requirement, so run_client_store does not help. The tests check the calls, that the listener is a function, and the handler that it runs."
+	},
+	"renderer.event.capture": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.Full.eventOf"
+		],
+		"tests": [
+			"90-formal-elements-full/revents-000",
+			"90-formal-elements-full/revents-002",
+			"90-formal-elements-full/revents-003",
+			"90-formal-elements-full/revents-004",
+			"90-formal-elements-full/revents-005",
+			"90-formal-elements-full/revents-006",
+			"90-formal-elements-full/revents-007",
+			"90-formal-elements-renderer-ext/events-000",
+			"90-formal-elements-renderer-ext/events-001",
+			"90-formal-elements-renderer-ext/events-002",
+			"90-formal-elements-renderer-ext/events-003",
+			"90-formal-elements-renderer-ext/events-005",
+			"90-formal-elements-renderer-ext/events-007"
+		],
+		"note": "The rule is the definition eventOf, checked by five #guard examples; attr_listener_once and spread_balanced only pass its result on."
+	},
+	"renderer.event.handler-update": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.Full.attrUpdate",
+			"SvelteElements.Full.invoke"
+		],
+		"tests": [
+			"90-formal-elements-full/revents-001",
+			"90-formal-elements-full/revents-004",
+			"90-formal-elements-full/revents-007"
+		],
+		"note": "attr_listener_once restates the definition: attrUpdate is written to change the stored handler and to make no call. One attribute of one element; not derived from the client model. The three tests have elements without a spread."
+	},
+	"renderer.event.spread": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.Full.spreadSet",
+			"SvelteElements.Full.spreadRun",
+			"SvelteElements.Full.invoke"
+		],
+		"tests": [
+			"90-formal-elements-full/revents-000",
+			"90-formal-elements-full/revents-002",
+			"90-formal-elements-full/revents-003",
+			"90-formal-elements-full/revents-005",
+			"90-formal-elements-full/revents-006"
+		],
+		"note": "spread_balanced proves, for the values of one property, that additions and removals alternate with the same type, option and listener, and that a listener is attached exactly when the last value is not nullish. Missing: the merge of the event attributes of the element with the spread objects (the requirement is also about these attributes; the merged value is the input of the model), and that the listener calls the current handler of a spread property (proved inside the proof only, not stated). The tests check both on elements with event attributes and a spread."
+	},
+	"renderer.event.no-remove-on-destroy": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.Ext.unmountProg",
+			"SvelteElements.Ext.Blk.removeAll",
+			"SvelteElements.Ext.Blk.updL"
+		],
+		"tests": [
+			"90-formal-elements-full/revents-000",
+			"90-formal-elements-full/revents-001",
+			"90-formal-elements-full/revents-002",
+			"90-formal-elements-full/revents-003",
+			"90-formal-elements-full/revents-004",
+			"90-formal-elements-full/revents-005",
+			"90-formal-elements-full/revents-006",
+			"90-formal-elements-full/revents-007",
+			"90-formal-elements-renderer-ext/events-000",
+			"90-formal-elements-renderer-ext/events-001",
+			"90-formal-elements-renderer-ext/events-002",
+			"90-formal-elements-renderer-ext/events-003",
+			"90-formal-elements-renderer-ext/events-004",
+			"90-formal-elements-renderer-ext/events-005",
+			"90-formal-elements-renderer-ext/events-006",
+			"90-formal-elements-renderer-ext/events-007"
+		],
+		"note": "unmount_keeps_listeners, compiled_mount_destroy and compiled_destroy_keeps_listeners hold because the destruction program of the model has no listener call by definition; they show that the requirement is consistent with the contract. The tests check it on unmount, not for the content of a block that is removed."
+	},
+	"renderer.construct.blocks": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Ext.Blk.run_client_store",
+			"SvelteElements.Ext.Blk.run_update_store_render",
+			"SvelteElements.Ext.Blk.upd_new_nodes_new"
+		],
+		"note": "For every run of the client model over #if, #each, #key and #await (with nested content), the store shows after each update the DOM that render gives in that state; new nodes are created through the renderer. Restrictions: no boundary shows its failed snippet; #await is taken in its settled state in each scope, and no generated test has an #await. The program of renderer calls is the one that the model derives from the instances of the client model, not the one of the reference; marker comments are not in the store. Hypothesis of the second theorem: the instances before the update have no failed boundary (healthyL). An attribute data-* or aria-* with a value that is not a String is shown as its String, as in the DOM model, which is not what a custom renderer gets (renderer.attr.value-as-is)."
+	},
+	"renderer.construct.keyed-each": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Ext.Blk.run_update_keeps",
+			"SvelteElements.Ext.Blk.run_update_store_render",
+			"SvelteRender.BlkKeep.reach_update_match",
+			"SvelteRender.each_keyed_reuse"
+		],
+		"note": "An item whose key is SameValueZero to the key of an old item is that item, updated in place, with the identities of the nodes that its content owns directly (each_keyed_reuse); each node that the client model keeps is the same store node after the update, at its new position (run_update_keeps, run_update_store_render), and only insert changes a position in the store. Hypothesis: SameValueZero of the oracle is symmetric and transitive. Nodes in nested blocks of an item are kept when that block keeps them. The update program inserts every kept node again, the reference only those that move. The program of renderer calls is the one that the model derives from the instances of the client model, not the one of the reference; marker comments are not in the store."
+	},
+	"renderer.server.renders-nothing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers01.Srv.customNames_iff",
+			"SvelteElements.Pkg22CustomRenderers01.Srv.custom_node",
+			"SvelteElements.Pkg22CustomRenderers01.Srv.render_prune",
+			"SvelteElements.Pkg22CustomRenderers01.Srv.render_prune_ssr",
+			"SvelteElements.Pkg22CustomRenderers01.Srv.compile_irrelevant"
+		],
+		"note": "For every program and every set of custom renderer components: a use of one gives exactly the comments of any component; the page has the body and the head, without comments, that it has when these components are deleted from the program; with SvelteSSR.ssrTree the same (render_prune_ssr, for instance scripts that do not throw). Hypothesis of render_prune: no parent threw in this render while it evaluated the props for a custom renderer component (event Ev.threw; such an error belongs to the DOM content); the props may be any expressions. Every generated server program satisfies it (checked by the generator). Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-01/server-*."
+	},
+	"renderer.server.hydrate": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.Ext.Hyd.hydL",
+			"SvelteElements.Ext.Hyd.hydrateRoot",
+			"SvelteElements.Ext.crossAll",
+			"SvelteElements.Ext.walkRemove"
+		],
+		"tests": [
+			"90-formal-elements-renderer-ext/hydrate-000",
+			"90-formal-elements-renderer-ext/hydrate-001",
+			"90-formal-elements-renderer-ext/hydrate-002",
+			"90-formal-elements-renderer-ext/hydrate-003",
+			"90-formal-elements-renderer-ext/hydrate-004",
+			"90-formal-elements-renderer-ext/hydrate-005",
+			"90-formal-elements-renderer-ext/hydrate-006",
+			"90-formal-elements-renderer-ext/hydrate-007"
+		],
+		"note": "hydrate_custom_renderer proves that every server node is claimed and that the result is the client mount, for text, elements and components without attributes or blocks; hydrate_root_unmount and hydrate_cross_unmount_any prove that the nodes of the crossings at the top level of the root are removed with it. Missing: the content of a custom renderer component (the model has a crossing node with a number instead of content, created by the definition of hydN), so that it is created as if it were mounted is not stated; teardown_removes_content assumes the content between the markers and is not linked to the unmount of the root. The tests check the content, the adoption of the server nodes and the unmount."
+	},
+	"renderer.select.resolution": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers01.client_imports",
+			"SvelteElements.Pkg22CustomRenderers01.link_renderer",
+			"SvelteElements.Pkg22CustomRenderers01.renderer_like_import",
+			"SvelteElements.Pkg22CustomRenderers01.resolve_moved",
+			"SvelteElements.Pkg22CustomRenderers01.resolve_relative_file",
+			"SvelteElements.Pkg22CustomRenderers01.resolve_bare"
+		],
+		"note": "For every project and host: the client module of a custom renderer component has an import declaration with the renderer module as its specifier, and it gives the value that an import of the same specifier in a script of a component at that path gives. A relative specifier is resolved from the directory of the component, any other one by the host for that component, as for its other imports. Resolution of bare specifiers is a parameter (ECMA-262 HostLoadImportedModule). Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-01/project-relative-directories, project-bare-attribute, project-string-option, project-random-*."
+	},
+	"renderer.select.default-export": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers01.link_renderer",
+			"SvelteElements.Pkg22CustomRenderers01.mount_custom",
+			"SvelteElements.Pkg22CustomRenderers01.mount_no_default",
+			"SvelteElements.Pkg22CustomRenderers01.mountComp_makers"
+		],
+		"note": "For every custom renderer component whose module has a renderer as its default export, the content is rendered with it, in place or across a crossing, and the elements are created by it; if the default export is no renderer, no other export is used and the mount fails. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-01/project-default-export, project-random-* (modules with other renderers under other names). mount_no_default has no generated test: the harness cannot expect a linking error."
+	},
+	"renderer.module.create-renderer": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers01.createRenderer_client",
+			"SvelteElements.Pkg22CustomRenderers01.exportValue_created"
+		],
+		"note": "Where svelte resolves to its client implementation, createRenderer returns its first argument, for every type of values and any further arguments; a renderer module that uses it gives the same renderer. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-01/create-client, project-default-export, project-random-*."
+	},
+	"renderer.server.module-stub": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers01.createRenderer_server"
+		],
+		"note": "For all export conditions without browser and svelte-custom-renderer and all arguments, the call throws custom_renderer_unavailable_on_server. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-01/create-server-*."
+	},
+	"renderer.server.no-script": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers01.Srv.customNames_iff",
+			"SvelteElements.Pkg22CustomRenderers01.Srv.events_not_custom",
+			"SvelteElements.Pkg22CustomRenderers01.Srv.compile_irrelevant",
+			"SvelteElements.Pkg22CustomRenderers01.Srv.render_prune"
+		],
+		"note": "For every program, also when the render throws: every log and style sheet comes from a component that is not a custom renderer component, and replacing the scripts and templates of the custom renderer components, also by ones that throw, changes nothing; none of their descendants is rendered (render_prune). A script is modelled by the values that it logs or by the exception that it throws. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-01/server-*."
+	},
+	"renderer.restrict.bind-element": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers02.incompatible_iff",
+			"SvelteElements.Pkg22CustomRenderers02.restrict_bind_element",
+			"SvelteElements.Pkg22CustomRenderers02.occurs_iff_visits"
+		],
+		"note": "For every component, mode, compile options and syntax oracle, on checkUnifiedFull (the function of the command check-unified), when ComponentRendererModule gives a String. incompatible_iff: the error is at a span if and only if a restricted construct is there. Here: a bind: directive with any name on a regular element or svelte:element at any depth. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-02/error-bind-*, dom-restricted-*."
+	},
+	"renderer.restrict.transition": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers02.incompatible_iff",
+			"SvelteElements.Pkg22CustomRenderers02.restrict_transition",
+			"SvelteElements.Pkg22CustomRenderers02.occurs_iff_visits"
+		],
+		"note": "For every component, mode, compile options and syntax oracle, on checkUnifiedFull (the function of the command check-unified), when ComponentRendererModule gives a String. incompatible_iff: the error is at a span if and only if a restricted construct is there. Here: transition:, in: and out: on any element. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-02/error-transition-key, error-in-await, error-out-svelte-element, dom-restricted-*."
+	},
+	"renderer.restrict.animate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers02.incompatible_iff",
+			"SvelteElements.Pkg22CustomRenderers02.restrict_animate",
+			"SvelteElements.Pkg22CustomRenderers02.occurs_iff_visits"
+		],
+		"note": "For every component, mode, compile options and syntax oracle, on checkUnifiedFull (the function of the command check-unified), when ComponentRendererModule gives a String. incompatible_iff: the error is at a span if and only if a restricted construct is there. Here: animate: on any element. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-02/error-animate, error-animate-legacy, dom-restricted-*."
+	},
+	"renderer.restrict.on-directive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers02.incompatible_iff",
+			"SvelteElements.Pkg22CustomRenderers02.restrict_on_directive",
+			"SvelteElements.Pkg22CustomRenderers02.occurs_iff_visits"
+		],
+		"note": "For every component, mode, compile options and syntax oracle, on checkUnifiedFull (the function of the command check-unified), when ComponentRendererModule gives a String. incompatible_iff: the error is at a span if and only if a restricted construct is there. Here: on: on any element or component; the mode is not a hypothesis. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-02/error-on-* (both modes), dom-restricted-*."
+	},
+	"renderer.css.not-injected": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers02.css_custom",
+			"SvelteElements.Pkg22CustomRenderers02.css_returned",
+			"SvelteElements.Pkg22CustomRenderers02.mountCompL_fst",
+			"SvelteElements.Pkg22CustomRenderers02.mem_stylesAfter",
+			"SvelteElements.Pkg22CustomRenderers02.instances_not_injected",
+			"SvelteElements.Pkg22CustomRenderers02.mount_not_injected",
+			"SvelteElements.Pkg22CustomRenderers02.mount_injected",
+			"SvelteElements.Pkg22CustomRenderers02.custom_element_not_injected"
+		],
+		"note": "For every value of css and customElement the compiler returns the style sheet of a custom renderer component, as with css external, and the component injects none. instances_not_injected: no list of instances, whatever templates create them and whatever their roots are, adds a style element for it; mount_not_injected is the case of the mount of a project; custom_element_not_injected: in any run of a document with custom elements, no root node gets its style sheet, given that a class adds styles exactly when its compiled component injects them. mount_injected and css_dom are the contrast for DOM components. The mount covers the template nodes of Project.mountComp (package 22-custom-renderers-01). The custom element case is a known defect of the reference (sec-annex-f-renderer-style, the test 22-custom-renderers/custom-element-style-not-injected), so it has no generated runtime test. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-02/css-mount-*, css-option, css-option-custom-element."
+	},
+	"renderer.tree.comments": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers03.ev_exact",
+			"SvelteElements.Pkg22CustomRenderers03.rfrag_det",
+			"SvelteElements.Pkg22CustomRenderers03.clean_keeps",
+			"SvelteElements.Pkg22CustomRenderers03.mount_exact",
+			"SvelteElements.Pkg22CustomRenderers03.update_exact",
+			"SvelteElements.Pkg22CustomRenderers03.shows_comment",
+			"SvelteElements.Pkg22CustomRenderers03.created_markup"
+		],
+		"note": "For every component, scope, number of updates and configuration (values, evaluation, components), on evRoot and updL, the functions of the command elements-pkg-22-custom-renderers-03. RFrag is the exact content of the template in a scope (nesting, order, texts, and the items of each start tag in the scope of its position); it determines the content (rfrag_det). With preserveComments each comment that is rendered gives one comment with its data (clean_keeps, RNodes.comment); without it none does (shows_comment). Where Annex E leaves a choice the model takes one: a fragment that is one comment gives that comment, and a component element that contains only comments passes no children. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-03/comments-preserved, comments-removed, random-*."
+	},
+	"renderer.tree.markers": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers03.mount_exact",
+			"SvelteElements.Pkg22CustomRenderers03.update_exact",
+			"SvelteElements.Pkg22CustomRenderers03.marks_updL",
+			"SvelteElements.Pkg22CustomRenderers03.ev_exact",
+			"SvelteElements.Pkg22CustomRenderers03.rfrag_det",
+			"SvelteElements.Pkg22CustomRenderers03.text_of_run"
+		],
+		"note": "For every component, scope, number of updates and configuration (values, evaluation, components), on evRoot and updL, the functions of the command elements-pkg-22-custom-renderers-03. RFrag is the exact content of the template in a scope (nesting, order, texts, and the items of each start tag in the scope of its position); it determines the content (rfrag_det). Every created node is a marker, which is a comment, or a node of this content; the content has one text for each longest run of texts and expression tags and no other text or element, so none marks a position. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-03/markers-empty, markers-texts, random-*."
+	},
+	"renderer.attr.boolean": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers03.attr_bare",
+			"SvelteElements.Pkg22CustomRenderers03.set_iff"
+		],
+		"note": "For every component, scope, number of updates and configuration (values, evaluation, components), on evRoot and updL, the functions of the command elements-pkg-22-custom-renderers-03. The configuration only chooses between the two values, for each name and kind of element, as Annex E allows; the command runs with both. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-03/boolean, autofocus, random-*."
+	},
+	"renderer.attr.style-static": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers03.attr_style_static",
+			"SvelteElements.Pkg22CustomRenderers03.changed_set"
+		],
+		"note": "For every component, scope, number of updates and configuration (values, evaluation, components), on evRoot and updL, the functions of the command elements-pkg-22-custom-renderers-03. Without a style: directive a style attribute that is text gives exactly that text, also when it is empty, with or without a spread, and changed_set passes it to setAttribute. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-03/style-static, random-*."
+	},
+	"renderer.construct.svelte-element": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers03.dyn_fragment",
+			"SvelteElements.Pkg22CustomRenderers03.dyn_replaced",
+			"SvelteElements.Pkg22CustomRenderers03.dyn_kept",
+			"SvelteElements.Pkg22CustomRenderers03.dyn_gone",
+			"SvelteElements.Pkg22CustomRenderers03.dyn_place",
+			"SvelteElements.Pkg22CustomRenderers03.dynTag_expr",
+			"SvelteElements.Pkg22CustomRenderers03.dynTag_text",
+			"SvelteElements.Pkg22CustomRenderers03.ev_exact",
+			"SvelteElements.Pkg22CustomRenderers03.Cmd.tiny_key"
+		],
+		"note": "For every component, scope, number of updates and configuration (values, evaluation, components), on evRoot and updL, the functions of the command elements-pkg-22-custom-renderers-03. dyn_fragment: for a svelte:element of the template or of the content of an element at any depth, in an update from any scope to any other: another String as the value of this gives createElement with it, a new node with the items of the new scope, and the removal of the old one; the same String keeps the node; a falsy value removes it. dyn_replaced, dyn_kept and dyn_gone state the same for any place, blocks and components included; ev_exact: the name is the value of this. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-03/svelte-element, svelte-element-nested, svelte-element-literal, random-*."
+	}
+}

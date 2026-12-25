@@ -1,0 +1,1 @@
+<div>{#snippetfoo()}{/snippet}</div>

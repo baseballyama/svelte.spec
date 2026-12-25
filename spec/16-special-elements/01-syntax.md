@@ -51,7 +51,7 @@ ValidateRootOnlySpecialElement(element, seen)
 5. Return unused.
 ```
 
-The **parent** of an element is the innermost element, block or snippet block whose content contains it. A root-only special element inside a regular element, a component, another special element (including `svelte:head` and `svelte:boundary`), a block or a snippet block is therefore misplaced. The duplicate check comes first: a second `<svelte:window>` is rejected with `svelte_meta_duplicate` even if it is also misplaced.
+The **parent** of an element is the innermost element, block or snippet block whose content contains it. A root-only special element inside a regular element, a component, another special element (including `svelte:head` and `svelte:boundary`), a block or a snippet block is therefore misplaced. The duplicate check comes first: a second `<svelte:window>` is rejected with `svelte_meta_duplicate` even if it is also misplaced. Because the elements are checked in source order, a misplaced element that comes first is reported before any duplicate of it: `<div><svelte:window /></div><svelte:window />` is rejected with `svelte_meta_invalid_placement`. This order also determines the code when the requirements below give more than one.
 
 - [[req:svelte-window.duplicate]] It is a compile error with code `svelte_meta_duplicate` if a component contains more than one `svelte:window` element, wherever they are.
 - [[req:svelte-window.placement]] It is a compile error with code `svelte_meta_invalid_placement` if a `svelte:window` element is not at the top level of the component's template (for example inside an element, a component, a block, a snippet block or a `svelte:boundary`).

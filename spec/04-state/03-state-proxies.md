@@ -75,7 +75,7 @@ IsTrackedOwnProperty(P, key)
 2. Return true if desc is not undefined and desc.[[Writable]] is true, and false otherwise.
 ```
 
-A property of the target that is inherited, an accessor property, or a non-writable data property is not tracked: it has no source, reads are forwarded to the target, and writes do not create a source.
+A property of the target that is inherited, an accessor property, or a non-writable data property is not tracked: it has no source, reads are forwarded to the target, and writes do not create a source. The two exceptions concern an inherited property: assigning it creates an own property of the proxy ([[ref:state.proxy.set-inherited-key]]), and deleting it hides it ([[ref:state.proxy.delete-inherited-key]]); both create a source.
 
 ## Proxy internal methods {#sec-state-proxy-internal-methods}
 
@@ -263,7 +263,11 @@ StateProxyDelete(P, key)
 5. Return true.
 ```
 
-- [[req:state.proxy.delete]] Deleting a property that is not a non-configurable property of the target makes it absent (`in` is false, it is not enumerated, reading it returns `undefined`) and re-runs the reactions that read it, tested it with `in`, or enumerated the keys of the proxy. The target is unchanged.
+- [[req:state.proxy.delete]] Deleting an own property of the proxy that is not a non-configurable property of the target makes it absent (`in` is false, it is not enumerated, reading it returns `undefined`) and re-runs the reactions that read it, tested it with `in`, or enumerated the keys of the proxy. The target is unchanged.
+- [[req:state.proxy.delete-inherited-key]] Deleting a property that the target only inherits (for example `toString` of an object or `at` of an array) MUST hide it: `in` is false and reading it returns `undefined` until the property is assigned. The prototype is unchanged, and `delete` evaluates to `true`.
+
+> NOTE: This differs from an ordinary object, on which deleting an inherited property has no effect, and therefore from the server, where the object is an ordinary one: step 3.a uses HasProperty, not `[[GetOwnProperty]]`. In the same way, deleting an own property that shadows an inherited one leaves `undefined`, not the inherited value. A reaction that read the inherited property before is not re-run by the deletion, because the property was not tracked. Whether the reference implementation intends this is not known: the check `prop in target` of its `deleteProperty` trap was last changed by sveltejs/svelte#13008 (cb4f82f81), which only makes the deletion of a missing property succeed; this document specifies the behavior of the reference.
+
 - [[req:state.proxy.delete-non-configurable]] Deleting a property that is a non-configurable own property of the target (for example a property of a frozen object) throws a `TypeError`: the `true` returned by step 5 violates an invariant of the `[[Delete]]` internal method of Proxy objects ([ECMA-262](https://tc39.es/ecma262/#sec-proxy-object-internal-methods-and-internal-slots-delete-p)). The effects of steps 3 and 4 have already happened when the error is thrown; how the proxy behaves for that key afterwards is implementation-defined ([[ref:sec-annex-e-04-state]]).
 
 ### StateProxyOwnKeys ( P ) {#sec-stateproxyownkeys}

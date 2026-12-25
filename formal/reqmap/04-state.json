@@ -1,0 +1,1385 @@
+{
+	"state.rune.shadowed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State01.shadowed_module",
+			"SvelteStatic.Pkg04State01.shadowed_getRuneName",
+			"SvelteStatic.Pkg04State01.shadowed_component",
+			"SvelteStatic.Pkg04State01.shadowed_check",
+			"SvelteStatic.Pkg04State01.shadowed_getRuneName_component",
+			"SvelteStatic.Pkg04State01.shadowed_ident",
+			"SvelteStatic.Pkg04State01.shadowed_eval"
+		],
+		"note": "A reference that resolves to a binding is no rune reference: no diagnostic of the runes is at it in a module or in a component, GetRuneName is null for a call rooted at it, and it neither selects runes mode nor is a store subscription. At run time an identifier evaluates to the value of its binding, and an expression in which every $-prefixed name resolves evaluates in both modes as in plain ECMAScript (`eval`, the command `pkg-04-state-01`). Generated tests: tests/suite/90-formal-pkg-04-state-01. In legacy mode the reference rejects `let x = $state(0)` where $state is a parameter (sec-annex-f-invalid-usage-shadowed)."
+	},
+	"state.rune.computed-property": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State01.computedProperty_iff",
+			"SvelteStatic.Pkg04State01.check_iff"
+		],
+		"note": "For every Svelte module, as a syntax tree, `moduleRuneDiags` (the command `check-module-runes`) reports rune_invalid_computed_property at a span exactly when the module contains a computed member access whose object is a rune keypath starting there. For components (`check_iff`), `check` reports the code at a span exactly when a rune reference there, in runes mode, satisfies the same condition (`RuneErr`) on its member accesses and calls, which are the answer of the oracle `JsStatic.site`. Generated tests: tests/suite/90-formal-pkg-04-state-01."
+	},
+	"state.rune.renamed-state-frozen": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State01.renamed_iff",
+			"SvelteStatic.Pkg04State01.check_iff"
+		],
+		"note": "For every Svelte module, as a syntax tree, `moduleRuneDiags` (the command `check-module-runes`) reports rune_renamed at a span exactly when the module contains a member access with the keypath `$state.frozen` or `$effect.active` (`$state.frozen` here) starting there, called or not. For components (`check_iff`), `check` reports the code at a span exactly when a rune reference there, in runes mode, satisfies the same condition (`RuneErr`) on its member accesses and calls, which are the answer of the oracle `JsStatic.site`. Generated tests: tests/suite/90-formal-pkg-04-state-01."
+	},
+	"state.rune.renamed-effect-active": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State01.renamed_iff",
+			"SvelteStatic.Pkg04State01.check_iff"
+		],
+		"note": "For every Svelte module, as a syntax tree, `moduleRuneDiags` (the command `check-module-runes`) reports rune_renamed at a span exactly when the module contains a member access with the keypath `$state.frozen` or `$effect.active` (`$effect.active` here) starting there, called or not. For components (`check_iff`), `check` reports the code at a span exactly when a rune reference there, in runes mode, satisfies the same condition (`RuneErr`) on its member accesses and calls, which are the answer of the oracle `JsStatic.site`. Generated tests: tests/suite/90-formal-pkg-04-state-01."
+	},
+	"state.rune.removed-state-is": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State01.removedStateIs_iff",
+			"SvelteStatic.Pkg04State01.check_iff"
+		],
+		"note": "For every Svelte module, as a syntax tree, `moduleRuneDiags` (the command `check-module-runes`) reports rune_removed at a span exactly when the module contains a member access with the keypath `$state.is` starting there. For components (`check_iff`), `check` reports the code at a span exactly when a rune reference there, in runes mode, satisfies the same condition (`RuneErr`) on its member accesses and calls, which are the answer of the oracle `JsStatic.site`. Generated tests: tests/suite/90-formal-pkg-04-state-01."
+	},
+	"state.rune.invalid-name": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State01.invalidName_iff",
+			"SvelteStatic.Pkg04State01.check_iff"
+		],
+		"note": "For every Svelte module, as a syntax tree, `moduleRuneDiags` (the command `check-module-runes`) reports rune_invalid_name at a span exactly when the module contains a non-computed member access of a rune keypath whose own keypath is no rune name and none of the three renamed or removed names. A private name is spelled with its `#` in modules. For components (`check_iff`), `check` reports the code at a span exactly when a rune reference there, in runes mode, satisfies the same condition (`RuneErr`) on its member accesses and calls, which are the answer of the oracle `JsStatic.site`. Generated tests: tests/suite/90-formal-pkg-04-state-01."
+	},
+	"state.rune.missing-parentheses": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State01.missingParentheses_iff",
+			"SvelteStatic.Pkg04State01.check_iff"
+		],
+		"note": "For every Svelte module, as a syntax tree, `moduleRuneDiags` (the command `check-module-runes`) reports rune_missing_parentheses at a span exactly when the module contains a rune keypath starting there that is neither the object of a member access nor a callee. For components (`check_iff`), `check` reports the code at a span exactly when a rune reference there, in runes mode, satisfies the same condition (`RuneErr`) on its member accesses and calls, which are the answer of the oracle `JsStatic.site`. Generated tests: tests/suite/90-formal-pkg-04-state-01."
+	},
+	"state.rune.missing-parentheses-argument": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State01.missingParentheses_argument",
+			"SvelteStatic.Pkg04State01.missingParentheses_iff",
+			"SvelteStatic.Pkg04State01.check_iff"
+		],
+		"note": "A rune keypath that is an argument of a call of a module is rejected with rune_missing_parentheses, whatever the callee; in components it is the case of `check_iff` in which the steps end at the keypath. The reference deviates (sec-annex-f-rune-argument), so the test is the expected failure 90-formal-static-int/other--bare-argument."
+	},
+	"state.rune.spread": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State01.spread_iff",
+			"SvelteStatic.Pkg04State01.runeCall_iff",
+			"SvelteStatic.Pkg04State01.check_iff"
+		],
+		"note": "For every Svelte module, as a syntax tree, `moduleRuneDiags` (the command `check-module-runes`) reports rune_invalid_spread at a span exactly when the module contains a rune call (GetRuneName, `getRuneNameEs`) of any rune except $inspect, with the rune reference there and a spread element among its arguments, optional or not. For components (`check_iff`), `check` reports the code at a span exactly when a rune reference there, in runes mode, satisfies the same condition (`RuneErr`) on its member accesses and calls, which are the answer of the oracle `JsStatic.site`. Generated tests: tests/suite/90-formal-pkg-04-state-01."
+	},
+	"state.rune.no-arguments": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State01.noArguments_iff",
+			"SvelteStatic.Pkg04State01.noArguments_rejected",
+			"SvelteStatic.Pkg04State01.runeCall_iff",
+			"SvelteStatic.Pkg04State01.check_iff"
+		],
+		"note": "For every Svelte module, a call of `$props`, `$props.id`, `$host` or `$effect.tracking` with an argument is rejected, and rune_invalid_arguments is reported exactly for these calls, except that a spread argument of the first three gives rune_invalid_spread alone (props.early.spread-precedence). For components (`check_iff`), `check` reports the code at a span exactly when a rune reference there, in runes mode, satisfies the same condition (`RuneErr`) on its member accesses and calls, which are the answer of the oracle `JsStatic.site`. Generated tests: tests/suite/90-formal-pkg-04-state-01. They include `$props(x)` and `$props.id(x)` in an instance script."
+	},
+	"state.rune.arguments-state": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State01.argumentsState",
+			"SvelteStatic.Pkg04State01.argumentsLength_iff",
+			"SvelteStatic.Pkg04State01.arguments_accepted",
+			"SvelteStatic.Pkg04State01.argsAllowed_iff",
+			"SvelteStatic.Pkg04State01.check_iff"
+		],
+		"note": "Every call of `$state` or `$state.raw` with two or more arguments in a module gives rune_invalid_arguments_length; zero or one argument does not. `argumentsLength_iff` states the whole table of the numbers of arguments for every module: the code is reported at a span exactly when a rune call there has a number of arguments that its rune does not allow. For components (`check_iff`), `check` reports the code at a span exactly when a rune reference there, in runes mode, satisfies the same condition (`RuneErr`) on its member accesses and calls, which are the answer of the oracle `JsStatic.site`. Generated tests: tests/suite/90-formal-pkg-04-state-01."
+	},
+	"state.rune.arguments-snapshot": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State01.argumentsSnapshotEager",
+			"SvelteStatic.Pkg04State01.argumentsLength_iff",
+			"SvelteStatic.Pkg04State01.arguments_accepted",
+			"SvelteStatic.Pkg04State01.argsAllowed_iff",
+			"SvelteStatic.Pkg04State01.check_iff"
+		],
+		"note": "Every call of `$state.snapshot` with zero or with two or more arguments in a module gives rune_invalid_arguments_length; one argument does not. `argumentsLength_iff` states the whole table of the numbers of arguments for every module: the code is reported at a span exactly when a rune call there has a number of arguments that its rune does not allow. For components (`check_iff`), `check` reports the code at a span exactly when a rune reference there, in runes mode, satisfies the same condition (`RuneErr`) on its member accesses and calls, which are the answer of the oracle `JsStatic.site`. Generated tests: tests/suite/90-formal-pkg-04-state-01."
+	},
+	"state.rune.invalid-usage": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State01.invalidUsage_iff",
+			"SvelteStatic.Pkg04State01.invalidUsage_runes"
+		],
+		"note": "For every component and all options, `checkAll` (the command `check-codes`) reports rune_invalid_usage at a span exactly when the component is in legacy mode and the module script has there the callee `$state`, `$derived` or `$props`, unresolved, of a call that is the init of a declarator. The callee and the declarator are the answer of the oracle `JsStatic.site`. A callee that resolves to another binding (a parameter) is not reported, as state.rune.shadowed requires; the reference rejects it (sec-annex-f-invalid-usage-shadowed). Generated tests: tests/suite/90-formal-pkg-04-state-01."
+	},
+	"state.rune.invalid-usage-instance": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State01.invalidUsage_instance",
+			"SvelteStatic.Pkg04State01.legacy_isStoreSubscription"
+		],
+		"note": "`checkAll` never reports rune_invalid_usage for a reference outside the module script, for every component and all options; in legacy mode an unresolved `$state`, `$derived` or `$props` is a store subscription (IsStoreSubscription). The meaning of the call is `legacy_state_call`. Generated tests: tests/suite/90-formal-pkg-04-state-01."
+	},
+	"state.placement.valid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State02.placement_valid",
+			"SvelteStatic.Pkg04State02.placement_declaration",
+			"SvelteStatic.Pkg04State02.placement_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags",
+			"SvelteStatic.Pkg04State02.stateCall_of_free"
+		],
+		"note": "Nothing is reported at a call of $state or $state.raw for which IsValidStateRunePlacement, read on the ancestors in the syntax tree (Es.ValidStatePlacement), is true and that has at most one argument, not a spread. placement_declaration: every declarator, whatever its kind, pattern and place. For every occurrence in every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component (script_frag, node_frags; checked after TypeScript erasure, checkTs). stateCall_of_free: in a program in runes mode that declares neither $state nor a store of that name, every call of this form is a rune call, so that the theorems need hypotheses on the syntax trees and the declared names only. Generated tests: tests/suite/90-formal-pkg-04-state-02."
+	},
+	"state.placement.invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State02.placement_iff",
+			"SvelteStatic.Pkg04State02.placement_ts_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags",
+			"SvelteStatic.Pkg04State02.stateCall_of_free"
+		],
+		"note": "state_invalid_placement is reported at the call if and only if IsValidStateRunePlacement (Es.ValidStatePlacement) is false. placement_ts_iff reads it on the ancestors that are not TypeScript wrappers. For every occurrence in every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component (script_frag, node_frags; checked after TypeScript erasure, checkTs). stateCall_of_free: in a program in runes mode that declares neither $state nor a store of that name, every call of this form is a rune call, so that the theorems need hypotheses on the syntax trees and the declared names only. Generated tests: tests/suite/90-formal-pkg-04-state-02."
+	},
+	"state.placement.optional-call": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State02.optional_invalid",
+			"SvelteStatic.Pkg04State02.optional_parent",
+			"SvelteStatic.Pkg04State02.const_tag_optional_invalid",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags",
+			"SvelteStatic.Pkg04State02.stateCall_of_free"
+		],
+		"note": "state_invalid_placement is reported at every optional call, whatever its position and arguments. optional_parent: its parent is a ChainExpression or a node of the same chain; `check` tests this property of parsed trees (okChains) and gives an input error otherwise. For every occurrence in every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component (script_frag, node_frags; checked after TypeScript erasure, checkTs). stateCall_of_free: in a program in runes mode that declares neither $state nor a store of that name, every call of this form is a rune call, so that the theorems need hypotheses on the syntax trees and the declared names only. Generated tests: tests/suite/90-formal-pkg-04-state-02."
+	},
+	"state.placement.constructor-return": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State02.constructor_iff",
+			"SvelteStatic.Pkg04State02.constructor_operand",
+			"SvelteStatic.Pkg04State02.placement_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags",
+			"SvelteStatic.Pkg04State02.stateCall_of_free"
+		],
+		"note": "constructor_iff: an assignment `=` to a member of this is accepted if and only if it is the expression of an expression statement of a constructor body. constructor_operand: rejected for every other parent of the assignment. The reference accepts a direct `return this.x = $state(0);` (NOTE of sec-state-placement, test 04-state/placement-constructor-return); the generator leaves that form out. For every occurrence in every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component (script_frag, node_frags; checked after TypeScript erasure, checkTs). stateCall_of_free: in a program in runes mode that declares neither $state nor a store of that name, every call of this form is a rune call, so that the theorems need hypotheses on the syntax trees and the declared names only. Generated tests: tests/suite/90-formal-pkg-04-state-02."
+	},
+	"state.warn.referenced-locally": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State03.referenced_locally_iff",
+			"SvelteStatic.Pkg04State03.referenced_locally_once",
+			"SvelteStatic.Pkg04State03.referenced_only_state",
+			"SvelteStatic.Pkg04State03.declaration_no_warning",
+			"SvelteStatic.Pkg04State03.specifier_no_warning",
+			"SvelteStatic.Pkg04State03.reassigned_iff",
+			"SvelteStatic.Pkg04State03.referenceable_iff",
+			"SvelteStatic.Pkg04State03.nonProxyable_iff",
+			"SvelteStatic.Pkg04State03.nonProxyable_variable"
+		],
+		"note": "The exact condition for every reference that denotes a state variable, destructured or not, and at most one warning per reference; no warning is at a declaration or at an export specifier, and every warning of the rule is at a reference to a state variable. referenceable_iff and nonProxyable_iff give locally referenceable and IsStaticallyNonProxyable as relations on the syntax tree. For every source that `check` accepts as input: a Svelte module, or the scripts and the template of a component (componentSource, mem_template). The model also warns for a read before the declaration, which is implementation-defined and not tested. Generated tests: tests/suite/90-formal-pkg-04-state-03."
+	},
+	"state.warn.referenced-locally-closure": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State03.closure_no_warning",
+			"SvelteStatic.Pkg04State03.template_no_warning",
+			"SvelteStatic.Pkg04State03.referenced_locally_iff"
+		],
+		"note": "No warning when the closest function around the reference does not contain the declaration, and none in the template outside every function, except in the tags of decl.warn.referenced-locally. For every source that `check` accepts as input: a Svelte module, or the scripts and the template of a component (componentSource, mem_template). Generated tests: tests/suite/90-formal-pkg-04-state-03."
+	},
+	"state.warn.referenced-locally-object": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State03.object_no_warning",
+			"SvelteStatic.Pkg04State03.not_nonProxyable",
+			"SvelteStatic.Pkg04State03.nonProxyable_iff"
+		],
+		"note": "No warning for a variable of $state that is never reassigned and has no argument or one that is not statically non-proxyable; not_nonProxyable: object and array literals, calls, new expressions and member accesses are such arguments. For every source that `check` accepts as input: a Svelte module, or the scripts and the template of a component (componentSource, mem_template). Generated tests: tests/suite/90-formal-pkg-04-state-03."
+	},
+	"state.warn.referenced-locally-inspect": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State03.inspect_no_warning"
+		],
+		"note": "No warning at any depth inside an argument of a rune call $inspect(...), that of $inspect(...).with(fn) included. For every source that `check` accepts as input: a Svelte module, or the scripts and the template of a component (componentSource, mem_template). Generated tests: tests/suite/90-formal-pkg-04-state-03."
+	},
+	"state.warn.non-reactive-update": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State03.non_reactive_iff",
+			"SvelteStatic.Pkg04State03.non_reactive_variable",
+			"SvelteStatic.Pkg04State03.non_reactive_once",
+			"SvelteStatic.Pkg04State03.runes_iff",
+			"SvelteStatic.Pkg04State03.component_topVar",
+			"SvelteStatic.Pkg04State03.mem_template"
+		],
+		"note": "The exact condition at every span, for plain variables of both scripts (also a var in a block, which declares in the scope of the script); at most one warning per variable. For every source that `check` accepts as input: a Svelte module, or the scripts and the template of a component (componentSource, mem_template). A reassigned snippet, constant, import, function or class (implementation-defined) causes none in the model. Generated tests: tests/suite/90-formal-pkg-04-state-03."
+	},
+	"state.decl.read": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.StateExt.Rows46.getVar_tracks",
+			"SvelteReactivity.StateExt.Rows46.react_reads_dep",
+			"SvelteReactivity.StateExt.Rows46.TD.treach_reads_dep",
+			"SvelteReactivity.StateExt.derived_reads_proxy"
+		],
+		"note": "A read of a tracked source is a Get that returns its value, and a run of an effect of any kind that reads it records it as a dependency; a derived whose body only reads returns, in every reachable state, what its body computes on the current values. Restricted to a source that existed when the run started, to reads outside untrack, and to operations before the read that complete. That the compiler turns a reference into getVar is not modelled."
+	},
+	"state.equality.strict": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.set",
+			"SvelteReactivity.Graph.srcEquals",
+			"SvelteReactivity.Values.valEq",
+			"SvelteReactivity.StateExt.svEq"
+		],
+		"tests": [
+			"90-formal-reactivity/equality-nan-source",
+			"90-formal-reactivity/equality-signed-zero-source"
+		],
+		"note": "The tests cite reactivity.equality.*; they write NaN over NaN and -0 over +0 to a $state variable, not to a property of a proxy. set_equal, propagation_effects and propagation_exact hold for every equality given as the parameter srcEquals, so they would also hold with Object.is; valEq_cases gives one direction only, and NaN is evaluated only by a #guard of Examples.lean. StateExt.M.setS compares the first write to a source structurally with its initial value, so there NaN over an initial NaN is not a change, against the requirement."
+	},
+	"state.raw.no-proxy": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.setVar",
+			"SvelteReactivity.StateExt.stateVar",
+			"SvelteReactivity.StateExt.getVar"
+		],
+		"tests": [
+			"90-formal-reactivity-rows-04-06-gaps/identity-same-raw"
+		],
+		"note": "Only one test cites it."
+	},
+	"state.unsafe-mutation.derived": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.StateExt.unsafe_var",
+			"SvelteReactivity.StateExt.startRun_guarded",
+			"SvelteReactivity.StateExt.Rows46.tracks_startRun",
+			"SvelteReactivity.StateExt.guarded_same",
+			"SvelteReactivity.StateExt.Rows46.Tracks.same"
+		],
+		"note": "A run of a derived starts guarded with no owned source, operations of the same run keep it guarded and a source older than the run unowned, and assigning such a source ($state or $state.raw, any value) throws. The composition over one run is not a single theorem. Outside untrack, as the requirement says. Legacy mode, which the clause excepts, is not modelled."
+	},
+	"state.unsafe-mutation.proxy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.StateExt.unsafe_set",
+			"SvelteReactivity.StateExt.unsafe_delete",
+			"SvelteReactivity.StateExt.unsafe_after",
+			"SvelteReactivity.StateExt.startRun_guarded",
+			"SvelteReactivity.StateExt.react_unsafe_run",
+			"SvelteReactivity.StateExt.derived_unsafe_value",
+			"SvelteReactivity.StateExt.guarded_same",
+			"SvelteReactivity.StateExt.Rows46.Tracks.same"
+		],
+		"note": "Assignment and deletion throw for a proxy that existed when the run started. unsafe_after states it for assignment after any operations that keep the run; for deletion it follows from unsafe_delete, guarded_same and Tracks.same, without a single theorem. A nested proxy that the run itself creates by the first read of a property of an older proxy is not covered. Outside untrack only (see state.unsafe-mutation.untrack); legacy mode is not modelled."
+	},
+	"state.unsafe-mutation.template": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.checkMutation",
+			"SvelteReactivity.StateExt.react"
+		],
+		"tests": [
+			"90-formal-reactivity-rows-04-06/template-method-copy-within",
+			"90-formal-reactivity-rows-04-06/template-method-push",
+			"90-formal-reactivity-rows-04-06/template-method-reverse"
+		],
+		"note": "react_unsafe_run covers a block reaction that starts by assigning a proxy; assigning a variable and the link from template expressions to block reactions are not proved."
+	},
+	"state.unsafe-mutation.local": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.checkMutation",
+			"SvelteReactivity.StateExt.stateVar",
+			"SvelteReactivity.StateExt.proxify",
+			"SvelteReactivity.StateExt.proxifyO",
+			"SvelteReactivity.StateExt.ownAs"
+		],
+		"tests": [
+			"90-formal-reactivity-state-int/derived-mutation-local-proxy",
+			"90-formal-reactivity-state-int/derived-mutation-local-var"
+		],
+		"note": "proxify_owned, local_proxy_ok and local_var_ok prove that CheckMutation passes for a variable and for a proxy that CreateStateProxy creates directly in the run. A proxy for a nested object of the initial value is created by the first read (proxifyO with ownAs) and no theorem says that the run owns it, so q.a.b = 1 after const q = $state({ a: { b: 0 } }) is neither proved nor tested; that the whole write completes is not stated."
+	},
+	"state.unsafe-mutation.untrack": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.untrack",
+			"SvelteReactivity.StateExt.checkMutation"
+		],
+		"tests": [
+			"90-formal-reactivity-state-int/derived-mutation-untrack-proxy",
+			"90-formal-reactivity-state-int/derived-mutation-untrack-var"
+		],
+		"note": "untrack_write covers raw variables only."
+	},
+	"state.unsafe-mutation.eager": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.StateExt.startRun_guarded",
+			"SvelteReactivity.StateExt.guarded_same",
+			"SvelteReactivity.StateExt.Rows46.Tracks.same",
+			"SvelteReactivity.StateExt.unsafe_var",
+			"SvelteReactivity.StateExt.unsafe_set",
+			"SvelteReactivity.StateExt.unsafe_delete",
+			"SvelteReactivity.StateExt.unsafe_after",
+			"SvelteReactivity.StateExt.untrack_eager_unsafe",
+			"SvelteReactivity.StateExt.inspect_unsafe",
+			"SvelteReactivity.StateExt.react_unsafe_run"
+		],
+		"note": "Stated for a run of kind eager, which is how the model represents both the argument of $state.eager in a reaction and the callback of $inspect. Guarded holds for an eager run also with Untracking true, so unsafe_set and unsafe_delete apply inside untrack as well; untrack_eager_unsafe states it for variables. Not covered: $state.eager outside every reaction, where EvaluateEager step 2 creates no eager effect and the write does not throw, although the text has no such exception."
+	},
+	"state.proxy.proxyable": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Values.proxify_plain",
+			"SvelteReactivity.StateExt.Rows46.proxify_isProxy",
+			"SvelteReactivity.StateExt.Rows46Gap.proxify_target"
+		],
+		"note": "Every object of kind plain or array gives a state proxy whose target is the object (proxify_target outside reactions only). That the proxy is new is proved in the model of Values*.lean only (proxify_plain). Whether the target is extensible or frozen is not a hypothesis, so frozen objects are included. The prototype condition is the oracle kind of the model, whose array kind is an Array exotic object: an object that is not an array and has Array.prototype as its prototype is not covered."
+	},
+	"state.proxy.idempotent": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.proxify",
+			"SvelteReactivity.StateExt.isStateProxy"
+		],
+		"tests": [
+			"90-formal-reactivity-rows-04-06-gaps/identity-same-proxy"
+		],
+		"note": "One test: storing a proxy and comparing."
+	},
+	"state.proxy.identity": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.StateExt.Rows46.target_identity"
+		],
+		"note": "In a well-formed memory (an invariant of the reachable states) no proxy is StrictEquals to the target of a proxy. It rests on the representation of proxies and targets as different values and on the invariant that no target is a proxy."
+	},
+	"state.proxy.get-deep": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.pget",
+			"SvelteReactivity.StateExt.proxify"
+		],
+		"tests": [
+			"90-formal-reactivity-values/proxy-000",
+			"90-formal-reactivity-values/proxy-020",
+			"90-formal-reactivity-values/proxy-039"
+		],
+		"note": "That repeated reads return the same proxy is not proved."
+	},
+	"state.proxy.get-tracking": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.pget",
+			"SvelteReactivity.StateExt.pset",
+			"SvelteReactivity.StateExt.react"
+		],
+		"tests": [
+			"90-formal-reactivity-state-ext/accessor-000",
+			"90-formal-reactivity-state-ext/symbols-001",
+			"90-formal-reactivity-values/proxy-015"
+		],
+		"note": "pget_spec, pget_src and react_run_deps prove that a read depends on the source of its key only. xset_exact proves that assigning another key does not re-run the reader only if that key already has a source with a value and the new value is stored as it is: assigning a property that nothing has read, a new property, or an object is not covered (xperform_exact leaves the written sources as a hypothesis)."
+	},
+	"state.proxy.get-missing": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.pget",
+			"SvelteReactivity.StateExt.pset"
+		],
+		"tests": [
+			"90-formal-reactivity-state-ext/symbols-000",
+			"90-formal-reactivity-values/proxy-004",
+			"90-formal-reactivity-values/proxy-015"
+		],
+		"note": "pget_missing_fresh and treact_missing_dep prove the value undefined and the dependency (for an effect whose body is that read). The re-run is proved only when the added value is a primitive and the assignment is at the top level (proxy_write_reruns); adding an object or array is not covered. In the tests an effect reads a missing key that is then added (with an object in proxy-004); the last two do not cite this id."
+	},
+	"state.proxy.get-accessor": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.StateExt.pget_accessor",
+			"SvelteReactivity.StateExt.react_run_deps"
+		],
+		"note": "The read is exactly the call of the getter with the proxy as this, so the dependencies of an effect are those of the getter. For an own accessor with a getter and a key without a source (a key that was deleted or defined through the proxy has one)."
+	},
+	"state.proxy.set-deep": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.pset",
+			"SvelteReactivity.StateExt.proxify"
+		],
+		"tests": [
+			"90-formal-reactivity-values/proxy-000",
+			"90-formal-reactivity-values/proxy-020",
+			"90-formal-reactivity-values/proxy-039"
+		],
+		"note": "The tests assign nested objects and read them in effects."
+	},
+	"state.proxy.set-notify": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.pset",
+			"SvelteReactivity.StateExt.bumpVersion"
+		],
+		"tests": [
+			"90-formal-reactivity-values/proxy-000",
+			"90-formal-reactivity-values/proxy-020",
+			"90-formal-reactivity-values/proxy-039"
+		],
+		"note": "proxy_write_reruns covers readers of an existing key with a primitive; readers of the keys and of in for a new key are not covered for assignment."
+	},
+	"state.proxy.set-accessor": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.pset",
+			"SvelteReactivity.StateExt.proxySet"
+		],
+		"tests": [
+			"90-formal-reactivity-state-ext/accessor-001",
+			"90-formal-reactivity-state-ext/accessor-003",
+			"90-formal-reactivity-state-ext/accessor-004"
+		],
+		"note": "No theorem about setters. In these tests a write to an accessor runs a setter that writes another property through this."
+	},
+	"state.proxy.set-non-writable": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.proxySet",
+			"SvelteReactivity.StateExt.sameValue"
+		],
+		"tests": [
+			"90-formal-reactivity-state-ext/frozen-003"
+		],
+		"note": "One test: a different value assigned to a property of a frozen object throws a TypeError. pset_nonwritable proves that nothing is written; the invariant that throws is an oracle parameter, and the case that does not throw is not tested."
+	},
+	"state.proxy.set-inherited-key": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.pset",
+			"SvelteReactivity.StateExt.inhIgnored"
+		],
+		"tests": [
+			"90-formal-reactivity-state-ext/inherited-000",
+			"90-formal-reactivity-state-ext/inherited-003",
+			"90-formal-reactivity-state-ext/inherited-005"
+		],
+		"note": "The definition follows the requirement. Every generated test that cites it is an expected failure of the reference implementation, which deviates from the requirement."
+	},
+	"state.proxy.has": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.phas"
+		],
+		"tests": [
+			"90-formal-reactivity-state-ext/symbols-000",
+			"90-formal-reactivity-values/proxy-016",
+			"90-formal-reactivity-values/proxy-037"
+		],
+		"note": "An effect tests a key with in; the key is then added (all three) and deleted (symbols-000)."
+	},
+	"state.proxy.descriptor": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.pgop"
+		],
+		"tests": [
+			"90-formal-reactivity-state-ext/define-001",
+			"90-formal-reactivity-state-ext/define-004",
+			"90-formal-reactivity-state-ext/inherited-000"
+		],
+		"note": "An effect reads the descriptor of an added property. Every generated test that adds the property is an expected failure of the reference implementation because of other requirements (define-value, set-inherited-key); the frozen-* tests read only descriptors of the target."
+	},
+	"state.proxy.define-fixed": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.pdefine",
+			"SvelteReactivity.StateExt.DIn"
+		],
+		"tests": [
+			"90-formal-reactivity-state-ext/define-000",
+			"90-formal-reactivity-state-ext/define-002",
+			"90-formal-reactivity-state-ext/define-004"
+		],
+		"note": "pdefine_fixed only unfolds step 1; Object.freeze is not covered. Every generated test that cites it is an expected failure of the reference implementation, which deviates from the requirement."
+	},
+	"state.proxy.define-value": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.pdefine",
+			"SvelteReactivity.StateExt.DIn"
+		],
+		"tests": [
+			"90-formal-reactivity-rows-04-06-gaps/define-object-stored-as-proxy",
+			"90-formal-reactivity-rows-04-06-fin/define-replaces-accessor",
+			"90-formal-reactivity-rows-04-06-fin/define-present-key"
+		],
+		"note": "The theorems of Rows46Define, Rows46GapDefine and Rows46FinDefine cover primitives and existing keys on the machine; an object for a key without a source, and the replacement of an accessor, are not proved."
+	},
+	"state.proxy.delete": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.pdelete",
+			"SvelteReactivity.StateExt.vDelete"
+		],
+		"tests": [
+			"90-formal-reactivity-state-ext/symbols-000",
+			"90-formal-reactivity-values/proxy-035",
+			"90-formal-reactivity-values/proxy-039"
+		],
+		"note": "The theorems about delete are for a single Set of an existing source. The new requirement state.proxy.delete-inherited-key (HasProperty in pdelete) has no entry yet."
+	},
+	"state.proxy.delete-non-configurable": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.pdelete",
+			"SvelteReactivity.StateExt.vDelete"
+		],
+		"tests": [
+			"90-formal-reactivity-state-ext/frozen-000",
+			"90-formal-reactivity-state-ext/frozen-005"
+		],
+		"note": "Tested with frozen objects."
+	},
+	"state.proxy.ownkeys": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.pownKeys"
+		],
+		"tests": [
+			"90-formal-reactivity-state-ext/symbols-000",
+			"90-formal-reactivity-values/proxy-006",
+			"90-formal-reactivity-values/proxy-015"
+		],
+		"note": "pownKeys_tracked shows that the version is read and nothing else; the re-run after adding or deleting is not proved for every operation."
+	},
+	"state.proxy.prototype-fixed": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.psetProto"
+		],
+		"tests": [
+			"90-formal-reactivity-state-ext/define-001",
+			"90-formal-reactivity-state-ext/define-003",
+			"90-formal-reactivity-state-ext/define-005"
+		],
+		"note": "psetProto throws for every argument by definition. Every generated test that cites it is an expected failure of the reference implementation, which deviates from the requirement. The tests call Object.setPrototypeOf with null only."
+	},
+	"state.array.length": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.pset",
+			"SvelteReactivity.StateExt.extendLen"
+		],
+		"tests": [
+			"90-formal-reactivity-values/proxy-004",
+			"90-formal-reactivity-values/proxy-012",
+			"90-formal-reactivity-values/proxy-025"
+		],
+		"note": "The push theorems cover push; pset_index_len_changes covers one assignment of a primitive to an index without a source, outside reactions, without the re-run. Only proxy-004 has an effect that reads the length and re-runs after an index assignment."
+	},
+	"state.array.truncate": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.truncate",
+			"SvelteReactivity.StateExt.truncOne",
+			"SvelteReactivity.StateExt.pset"
+		],
+		"tests": [
+			"90-formal-reactivity-values/proxy-005",
+			"90-formal-reactivity-values/proxy-022",
+			"90-formal-reactivity-state-ext/methods-002"
+		],
+		"note": "No theorem over the machine. The first two assign a smaller length; methods-002 truncates through pop and shift."
+	},
+	"state.array.length-coercion": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.pset",
+			"SvelteReactivity.StateExt.toLen"
+		],
+		"tests": [
+			"90-formal-reactivity-state-int/length-valueof-throws",
+			"90-formal-reactivity-state-ext/length-000"
+		],
+		"note": "The model has theorems for a failed conversion (no other operation, StateIntRunes); the successful conversion is an oracle, and only one test, a conversion that throws, passes with the reference implementation; the other tests are expected failures."
+	},
+	"state.array.methods": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.Rows46.pushA",
+			"SvelteReactivity.StateExt.Rows46.popA",
+			"SvelteReactivity.StateExt.Rows46.spliceA",
+			"SvelteReactivity.StateExt.Rows46.reverseA",
+			"SvelteReactivity.StateExt.Rows46.fillA",
+			"SvelteReactivity.StateExt.Rows46.copyWithinA",
+			"SvelteReactivity.StateExt.Rows46.shiftA",
+			"SvelteReactivity.StateExt.Rows46.unshiftA"
+		],
+		"tests": [
+			"90-formal-reactivity-state-ext/methods-000",
+			"90-formal-reactivity-state-ext/methods-001",
+			"90-formal-reactivity-state-ext/methods-003",
+			"90-formal-reactivity-state-ext/methods-004",
+			"90-formal-reactivity-rows-04-06-fin/push-contents"
+		],
+		"note": "The tests cover the nine methods. push has theorems on contents and on re-runs of the length; the other methods have none, and sort is not a definition of Rows46Array."
+	},
+	"state.proxy.cycle": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.Values.pset",
+			"SvelteReactivity.Values.pget"
+		],
+		"tests": [
+			"90-formal-reactivity-values/proxy-005",
+			"90-formal-reactivity-values/proxy-015",
+			"90-formal-reactivity-values/proxy-039"
+		],
+		"note": "The tests assign references inside the proxy and compare them."
+	},
+	"state.field.constructor-position": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State04.constructor_form",
+			"SvelteStatic.Pkg04State04.single_constructor_field",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags",
+			"SvelteStatic.Pkg04State02.stateCall_of_free"
+		],
+		"note": "The statements before and after the declaration are arbitrary (super(...), declarations, blocks): the call is accepted and the statement is a state field declaration. single_constructor_field: no class error, if the other statements declare no state field and no assignment to the field precedes the declaration. For every occurrence of a call of $state or $state.raw in every program that `check` accepts as input (a Svelte module, or the scripts and the template of a component; after the removal of TypeScript wrappers). stateCall_of_free: when nothing declares $state or a store named state, every call of this form is a rune call. Generated tests: tests/suite/90-formal-pkg-04-state-04. The test forms-reactive checks at run time that each public form declares a reactive member."
+	},
+	"state.field.invalid-static": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State04.invalid_static",
+			"SvelteStatic.Pkg04State04.placement",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags",
+			"SvelteStatic.Pkg04State02.stateCall_of_free"
+		],
+		"note": "state_invalid_placement is reported at the call that is the value of a static field, for every key. For every occurrence of a call of $state or $state.raw in every program that `check` accepts as input (a Svelte module, or the scripts and the template of a component; after the removal of TypeScript wrappers). stateCall_of_free: when nothing declares $state or a store named state, every call of this form is a rune call. Generated tests: tests/suite/90-formal-pkg-04-state-04."
+	},
+	"state.field.invalid-computed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State04.invalid_computed_field",
+			"SvelteStatic.Pkg04State04.invalid_computed_member",
+			"SvelteStatic.Pkg04State04.placement",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags",
+			"SvelteStatic.Pkg04State02.stateCall_of_free"
+		],
+		"note": "invalid_computed_field: every field with a computed key, also a literal one. invalid_computed_member: every assignment to a computed member whose property is not a literal. For every occurrence of a call of $state or $state.raw in every program that `check` accepts as input (a Svelte module, or the scripts and the template of a component; after the removal of TypeScript wrappers). stateCall_of_free: when nothing declares $state or a store named state, every call of this form is a rune call. Generated tests: tests/suite/90-formal-pkg-04-state-04."
+	},
+	"state.field.invalid-nested": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State04.invalid_nested",
+			"SvelteStatic.Pkg04State04.invalid_other_method",
+			"SvelteStatic.Pkg04State04.placement",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags",
+			"SvelteStatic.Pkg04State02.stateCall_of_free"
+		],
+		"note": "invalid_nested: the assignment is inside a block, or inside a function that is not that of a constructor, at any depth, with no constructor in between. invalid_other_method: methods, getters and setters. For every occurrence of a call of $state or $state.raw in every program that `check` accepts as input (a Svelte module, or the scripts and the template of a component; after the removal of TypeScript wrappers). stateCall_of_free: when nothing declares $state or a store named state, every call of this form is a rune call. Generated tests: tests/suite/90-formal-pkg-04-state-04."
+	},
+	"state.field.invalid-operator": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State04.invalid_operator",
+			"SvelteStatic.Pkg04State04.invalid_object",
+			"SvelteStatic.Pkg04State04.invalid_chained",
+			"SvelteStatic.Pkg04State04.placement",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags",
+			"SvelteStatic.Pkg04State02.stateCall_of_free"
+		],
+		"note": "invalid_operator: every operator other than =. invalid_object: every object other than this. invalid_chained: an assignment that is an operand of another assignment. For every occurrence of a call of $state or $state.raw in every program that `check` accepts as input (a Svelte module, or the scripts and the template of a component; after the removal of TypeScript wrappers). stateCall_of_free: when nothing declares $state or a store named state, every call of this form is a rune call. Generated tests: tests/suite/90-formal-pkg-04-state-04."
+	},
+	"state.field.invalid-assignment": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State04.invalid_assignment",
+			"SvelteStatic.Pkg04State04.invalid_assignment_iff",
+			"SvelteStatic.Pkg04State04.mem_outer",
+			"SvelteStatic.Pkg04State04.outer_of_under",
+			"SvelteStatic.Pkg04State04.Outer.under",
+			"SvelteStatic.Pkg04State04.fieldTarget_iff",
+			"SvelteStatic.Pkg04State04.runesClass_of_occ",
+			"SvelteStatic.Pkg04State04.runesMode_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "invalid_assignment: an assignment or update of this.n in the parameters or the body of the constructor, at any depth outside nested functions (Outer), that begins before the declaration. invalid_assignment_iff: nothing else causes the error, so reads do not. A field initializer or static block of a nested class has another `this` and is not such an assignment. For every class (declaration or expression, at any depth) of every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component in runes mode (runesMode_iff, runesClass_of_occ, script_frag, node_frags), checked after the removal of TypeScript wrappers (checkTs). Generated tests: tests/suite/90-formal-pkg-04-state-04."
+	},
+	"state.field.assignment-in-nested-function": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State04.nested_accepted",
+			"SvelteStatic.Pkg04State04.nested_function_outer",
+			"SvelteStatic.Pkg04State04.Outer.under",
+			"SvelteStatic.Pkg04State04.invalid_assignment_iff",
+			"SvelteStatic.Pkg04State04.runesClass_of_occ",
+			"SvelteStatic.Pkg04State04.runesMode_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "nested_accepted: if every earlier assignment of a state field in the constructor has a function among its ancestors, state_field_invalid_assignment is not reported. nested_function_outer: no node inside a function is considered. For every class (declaration or expression, at any depth) of every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component in runes mode (runesMode_iff, runesClass_of_occ, script_frag, node_frags), checked after the removal of TypeScript wrappers (checkTs). Generated tests: tests/suite/90-formal-pkg-04-state-04."
+	},
+	"state.field.duplicate-member": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State04.member_conflict",
+			"SvelteStatic.Pkg04State04.duplicate_class_field_iff",
+			"SvelteStatic.Pkg04State04.entry_occupies",
+			"SvelteStatic.Pkg04State04.runesClass_of_occ",
+			"SvelteStatic.Pkg04State04.runesMode_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "member_conflict: a state field of the body or of the constructor, and a method, getter, setter or initialized field of the same name that is not a state field (Occupies), in either order, wherever they are. duplicate_class_field_iff is the converse. For every class (declaration or expression, at any depth) of every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component in runes mode (runesMode_iff, runesClass_of_occ, script_frag, node_frags), checked after the removal of TypeScript wrappers (checkTs). Generated tests: tests/suite/90-formal-pkg-04-state-04."
+	},
+	"state.field.duplicate-member-plain": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State04.plain_conflict",
+			"SvelteStatic.Pkg04State04.duplicate_class_field_iff",
+			"SvelteStatic.Pkg04State04.excludes_iff",
+			"SvelteStatic.Pkg04State04.scan_ok_iff",
+			"SvelteStatic.Pkg04State04.slot_eq_iff",
+			"SvelteStatic.Pkg04State04.runesClass_of_occ",
+			"SvelteStatic.Pkg04State04.runesMode_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "plain_conflict: two members in one of the combinations of the requirement (the constructors of Excludes), with any elements before, between and after them. duplicate_class_field_iff and excludes_iff: exactly these combinations are rejected by the scan of CheckDuplicateClassMembers (Es.scanMembers; scan_ok_iff). slot_eq_iff: the key of the algorithm is the pair of the staticness and the name of the property, public or private. For every class (declaration or expression, at any depth) of every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component in runes mode (runesMode_iff, runesClass_of_occ, script_frag, node_frags), checked after the removal of TypeScript wrappers (checkTs). Generated tests: tests/suite/90-formal-pkg-04-state-04."
+	},
+	"state.field.duplicate-member-order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State04.accessor_then_method",
+			"SvelteStatic.Pkg04State04.no_conflict",
+			"SvelteStatic.Pkg04State04.methods_only",
+			"SvelteStatic.Pkg04State04.duplicate_class_field_iff",
+			"SvelteStatic.Pkg04State04.runesClass_of_occ",
+			"SvelteStatic.Pkg04State04.runesMode_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "accessor_then_method: a method after a getter or setter is never an excluded pair, and only excluded pairs are rejected. methods_only: a class of these two members has no class error. For every class (declaration or expression, at any depth) of every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component in runes mode (runesMode_iff, runesClass_of_occ, script_frag, node_frags), checked after the removal of TypeScript wrappers (checkTs). Generated tests: tests/suite/90-formal-pkg-04-state-04."
+	},
+	"state.field.duplicate-member-static-fields": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State04.static_fields_irrelevant",
+			"SvelteStatic.Pkg04State04.static_field_irrelevant",
+			"SvelteStatic.Pkg04State04.runesClass_of_occ",
+			"SvelteStatic.Pkg04State04.runesMode_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "A class has the same errors with and without its static fields, whatever their names and the other elements are. For every class (declaration or expression, at any depth) of every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component in runes mode (runesMode_iff, runesClass_of_occ, script_frag, node_frags), checked after the removal of TypeScript wrappers (checkTs). Generated tests: tests/suite/90-formal-pkg-04-state-04."
+	},
+	"state.field.duplicate-member-accessor-pair": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State04.accessor_pair",
+			"SvelteStatic.Pkg04State04.static_and_instance",
+			"SvelteStatic.Pkg04State04.no_conflict",
+			"SvelteStatic.Pkg04State04.methods_only",
+			"SvelteStatic.Pkg04State04.duplicate_class_field_iff",
+			"SvelteStatic.Pkg04State04.runesClass_of_occ",
+			"SvelteStatic.Pkg04State04.runesMode_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "accessor_pair, static_and_instance: these are never excluded pairs, in either order, and only excluded pairs are rejected. methods_only: a class of two such members has no class error. For every class (declaration or expression, at any depth) of every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component in runes mode (runesMode_iff, runesClass_of_occ, script_frag, node_frags), checked after the removal of TypeScript wrappers (checkTs). Generated tests: tests/suite/90-formal-pkg-04-state-04."
+	},
+	"state.field.predeclared": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State04.predeclared",
+			"SvelteStatic.Pkg04State04.predeclared_no_own",
+			"SvelteStatic.Pkg04State04.accepted_reads_state",
+			"SvelteStatic.Pkg04State04.runesClass_of_occ",
+			"SvelteStatic.Pkg04State04.runesMode_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "predeclared: a class has the same errors with and without a field without an initializer whose name no other element of the body has. predeclared_no_own: such a field with the name of a state field of the constructor creates no own property of a new instance on the client (ownKeys, also run by the generated test own-properties). accepted_reads_state: in every accepted class instance.n reads the state field, unless a computed field defines n. For every class (declaration or expression, at any depth) of every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component in runes mode (runesMode_iff, runesClass_of_occ, script_frag, node_frags), checked after the removal of TypeScript wrappers (checkTs). Generated tests: tests/suite/90-formal-pkg-04-state-04."
+	},
+	"state.perf.inline-class": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State03.inline_class_iff",
+			"SvelteStatic.Pkg04State03.inline_class_component",
+			"SvelteStatic.Pkg04State03.walk_perf",
+			"SvelteStatic.Pkg04State03.perfPlace_reactive",
+			"SvelteStatic.Pkg04State03.functionDepth_iff"
+		],
+		"note": "The exact condition at every span, with the function depth defined on the syntax tree (DepthAt); walk_perf: the depths of the analysis are those of the tree. For every source that `check` accepts as input: a Svelte module, or the scripts and the template of a component (componentSource, mem_template). Generated tests: tests/suite/90-formal-pkg-04-state-03. A reactive statement of the instance script counts one level (`Place.reactiveStatement`, perfPlace_reactive, functionDepth_iff)."
+	},
+	"state.perf.nested-class": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State03.nested_class_iff",
+			"SvelteStatic.Pkg04State03.walk_perf",
+			"SvelteStatic.Pkg04State03.perfPlace_reactive",
+			"SvelteStatic.Pkg04State03.functionDepth_iff",
+			"SvelteStatic.Pkg04State03.nested_class_reactive"
+		],
+		"note": "The exact condition at every span; only class declarations cause it. For every source that `check` accepts as input: a Svelte module, or the scripts and the template of a component (componentSource, mem_template). Generated tests: tests/suite/90-formal-pkg-04-state-03. A reactive statement of the instance script counts one level (`Place.reactiveStatement`, perfPlace_reactive, functionDepth_iff); nested_class_reactive: a class declaration in one causes the warning."
+	},
+	"state.snapshot.anywhere": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State02.anywhere",
+			"SvelteStatic.Pkg04State02.anywhere_iff",
+			"SvelteStatic.Pkg04State02.anywhere_template",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags",
+			"SvelteStatic.Pkg04State02.stateCall_of_free"
+		],
+		"note": "Nothing is reported at a call of $state.snapshot with one argument that is not a spread, for arbitrary ancestors, optional or not. anywhere_iff: for any arguments the diagnostics do not depend on the position. anywhere_template: every fragment of every node of the template. For every occurrence in every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component (script_frag, node_frags; checked after TypeScript erasure, checkTs). stateCall_of_free: in a program in runes mode that declares neither $state nor a store of that name, every call of this form is a rune call, so that the theorems need hypotheses on the syntax trees and the declared names only. Generated tests: tests/suite/90-formal-pkg-04-state-02."
+	},
+	"state.snapshot.copy": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.clone",
+			"SvelteReactivity.StateExt.snapshot"
+		],
+		"tests": [
+			"90-formal-reactivity-rows-04-06-fin/snapshot-log-after-assign",
+			"90-formal-reactivity-values/proxy-014",
+			"90-formal-reactivity-values/proxy-035"
+		],
+		"note": "Tests compare snapshots with the values of the model."
+	},
+	"state.snapshot.date": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.clone",
+			"SvelteReactivity.StateExt.dateAddr"
+		],
+		"tests": [
+			"90-formal-reactivity-state-int/snapshot-date",
+			"90-formal-reactivity-state-int/snapshot-date-nested"
+		],
+		"note": "The time value is an oracle; the theorem snapshot_date only unfolds."
+	},
+	"state.snapshot.tojson": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.clone"
+		],
+		"tests": [
+			"90-formal-reactivity-state-ext/snapshot-001",
+			"90-formal-reactivity-state-ext/snapshot-004",
+			"90-formal-reactivity-state-int/snapshot-tojson"
+		],
+		"note": "clone_tojson only unfolds the step."
+	},
+	"state.snapshot.structured-clone": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.clone"
+		],
+		"tests": [
+			"90-formal-reactivity-state-ext/snapshot-002",
+			"90-formal-reactivity-state-int/snapshot-structured"
+		],
+		"note": "The structured clone algorithm is an oracle."
+	},
+	"state.snapshot.event-target": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.clone",
+			"SvelteReactivity.StateExt.isEventTarget"
+		],
+		"tests": [
+			"90-formal-reactivity-state-ext/snapshot-001",
+			"90-formal-reactivity-state-int/snapshot-event-target"
+		],
+		"note": "snapshot_event_target only unfolds the step and has the hypothesis that there is no toJSON, which the requirement states too."
+	},
+	"state.snapshot.uncloneable": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.clone",
+			"SvelteReactivity.StateExt.snapshot"
+		],
+		"tests": [
+			"90-formal-reactivity-state-ext/snapshot-000",
+			"90-formal-reactivity-state-int/snapshot-uncloneable",
+			"90-formal-reactivity-state-int/snapshot-uncloneable-many"
+		],
+		"note": "Tested with a function in the state."
+	},
+	"state.snapshot.warning": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.snapshot",
+			"SvelteReactivity.StateExt.warn"
+		],
+		"tests": [
+			"90-formal-reactivity-state-int/snapshot-uncloneable",
+			"90-formal-reactivity-state-int/snapshot-uncloneable-many"
+		],
+		"note": "snapshot_warn is stated for the warnings of one call; the case of several uncloneable values is tested."
+	},
+	"state.snapshot.tracking": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.clone",
+			"SvelteReactivity.StateExt.react"
+		],
+		"tests": [
+			"90-formal-reactivity-state-ext/snapshot-000",
+			"90-formal-reactivity-values/proxy-020",
+			"90-formal-reactivity-values/proxy-035"
+		],
+		"note": "Tested with effects that take a snapshot."
+	},
+	"state.eager.pending": {
+		"kind": "executable",
+		"defs": [
+			"SvelteAsync.eagerSrc",
+			"SvelteAsync.srcVal"
+		],
+		"tests": [
+			"90-formal-async-ext/eager-scenario-pending",
+			"90-formal-async-ext/eager-scenario-fork"
+		],
+		"note": "ext_eager_latest and ext_eager_update prove that the value read is that of the latest write whether or not its batch is pending, and step_wait that the committed values do not change; the template expression (a reaction that shows the value) is not modelled."
+	},
+	"state.export.reassigned": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State02.module_declaration_iff",
+			"SvelteStatic.Pkg04State02.invalid_export_iff",
+			"SvelteStatic.Pkg04State02.isStateInit_iff",
+			"SvelteStatic.Pkg04State02.isReassigned_iff",
+			"SvelteStatic.Pkg04State02.target_reassigns",
+			"SvelteStatic.Pkg04State02.module_reassigned_iff",
+			"SvelteStatic.Pkg04State02.reports_export_iff"
+		],
+		"note": "state_invalid_export is reported at a name of an exported declaration of a Svelte module if and only if its declarator is a call of $state or $state.raw and the binding is reassigned (Reassigned: a target of an assignment, an update or a bind: directive resolves to it), anywhere in the module. For every occurrence in every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component (script_frag, node_frags; checked after TypeScript erasure, checkTs). target_reassigns: an assignment, an update or a bind: directive with the name of the variable, at any depth of functions, blocks and classes, reassigns it when no other declaration has the name. module_reassigned_iff: in a Svelte module, exactly the targets with its name do. reports_export_iff: no other name of the program gets the error. Generated tests: tests/suite/90-formal-pkg-04-state-02."
+	},
+	"state.export.reassigned-specifier": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State02.module_reference_iff",
+			"SvelteStatic.Pkg04State02.component_specifier_iff",
+			"SvelteStatic.Pkg04State02.invalid_export_iff",
+			"SvelteStatic.Pkg04State02.target_reassigns",
+			"SvelteStatic.Pkg04State02.reports_export_iff"
+		],
+		"note": "The same equivalence for export specifiers, renamed or not, and `export default n` of a Svelte module, and for the specifiers of a module script. In a component script every default export is module_illegal_default_export (05-derived-effects-01, component_default_export). For every occurrence in every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component (script_frag, node_frags; checked after TypeScript erasure, checkTs). target_reassigns: an assignment, an update or a bind: directive with the name of the variable, at any depth of functions, blocks and classes, reassigns it when no other declaration has the name. reports_export_iff: no other name of the program gets the error. Generated tests: tests/suite/90-formal-pkg-04-state-02."
+	},
+	"state.export.not-reassigned": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State02.not_reassigned_accepted",
+			"SvelteStatic.Pkg04State02.invalid_export_iff",
+			"SvelteStatic.Pkg04State02.member_no_target",
+			"SvelteStatic.Pkg04State02.not_reassigned_of_no_target",
+			"SvelteStatic.Pkg04State02.reports_export_iff"
+		],
+		"note": "No error is reported at the exported name when the state variable is never reassigned, for every form of export and every initial value; member_no_target: an assignment to a property is not a reassignment. For every occurrence in every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component (script_frag, node_frags; checked after TypeScript erasure, checkTs). not_reassigned_of_no_target: a variable whose name is no target in the program is not reassigned. reports_export_iff: no other name of the program gets the error. Generated tests: tests/suite/90-formal-pkg-04-state-02."
+	},
+	"state.module.declarations": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.Rows46.modTop",
+			"SvelteReactivity.StateExt.stateVar"
+		],
+		"tests": [
+			"90-formal-reactivity-rows-04-06/module-evaluated-once"
+		],
+		"note": "One test, with a variable at the top level of a module; functions and classes with state fields in a module are not tested."
+	},
+	"state.module.shared": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.StateExt.Rows46.mreach_inv",
+			"SvelteReactivity.StateExt.Rows46.module_dep",
+			"SvelteReactivity.StateExt.Rows46.module_write_reruns",
+			"SvelteReactivity.StateExt.Rows46.module_shared_runs"
+		],
+		"note": "For the exported variables of modules evaluated once by the module map: a run of any effect that reads one depends on it, and any program at the top level that changes its source schedules every dependent live effect, not held by a batch (module_shared_runs: the assignment of a primitive). Dependency and write are separate theorems, and a change made inside a reaction is not stated. The module script of a component is treated as a module: that it is evaluated once for all instances is an assumption of the model."
+	},
+	"state.module.import-reactive": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.Rows46.modTop",
+			"SvelteReactivity.StateExt.pget"
+		],
+		"tests": [
+			"90-formal-reactivity-rows-04-06-gaps/module-first-read-property",
+			"90-formal-reactivity-state-int/module-shared-instances"
+		],
+		"note": "module_first_read_deps covers the first read of a property with a primitive value; the re-run is proved for a write of an existing source."
+	},
+	"state.dev.production": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.Rows46.consoleCall"
+		],
+		"tests": [
+			"90-formal-reactivity-rows-04-06-gaps/console-after-assign-production"
+		],
+		"note": "One test, for console_log_state only."
+	},
+	"state.dev.equality-operator": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.devStrictEq",
+			"SvelteReactivity.StateExt.unwrap"
+		],
+		"tests": [
+			"90-formal-reactivity-state-int/equality-proxy-target"
+		],
+		"note": "One test, comparing a proxy with its target; == and != are not modelled apart."
+	},
+	"state.dev.equality-array-methods": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.Rows46Gap.searchA",
+			"SvelteReactivity.StateExt.Rows46.scanned",
+			"SvelteReactivity.StateExt.Rows46.devSearch"
+		],
+		"tests": [
+			"90-formal-reactivity-rows-04-06/includes-target-element",
+			"90-formal-reactivity-rows-04-06-gaps/search-includes-0-element-0",
+			"90-formal-reactivity-rows-04-06-gaps/search-includes-1-element-0"
+		],
+		"note": "The theorems prove when the warning is emitted for the target of an element with integer fromIndex on array proxies, not for every array and item."
+	},
+	"state.dev.equality-array-methods-range": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.Rows46.scanned",
+			"SvelteReactivity.StateExt.Rows46Gap.fromStart",
+			"SvelteReactivity.StateExt.Rows46Gap.methodRange"
+		],
+		"tests": [
+			"90-formal-reactivity-rows-04-06/includes-target-element",
+			"90-formal-reactivity-rows-04-06-gaps/search-indexOf-4-element-0",
+			"90-formal-reactivity-rows-04-06-gaps/search-lastIndexOf-none-element-2"
+		],
+		"note": "scanned is the definition of the range itself."
+	},
+	"state.dev.console-log": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.Rows46.consoleCall",
+			"SvelteReactivity.StateExt.Rows46.isConsoleCall"
+		],
+		"tests": [
+			"90-formal-reactivity-rows-04-06/console-state-and-snapshot",
+			"90-formal-reactivity-rows-04-06-gaps/console-after-assign",
+			"90-formal-reactivity-rows-04-06-gaps/console-after-assign-production"
+		],
+		"note": "The proved case is one variable that an event handler assigned."
+	},
+	"state.dev.console-log-syntactic": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.Rows46.isConsoleCall",
+			"SvelteReactivity.StateExt.Rows46.Callee"
+		],
+		"tests": [
+			"90-formal-reactivity-rows-04-06/console-state-and-snapshot"
+		],
+		"note": "The theorem on isConsoleCall evaluates the listed forms; one test."
+	},
+	"state.dev.console-log-no-proxy": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.Rows46.consoleCall"
+		],
+		"tests": [
+			"90-formal-reactivity-rows-04-06/console-state-and-snapshot",
+			"90-formal-reactivity-rows-04-06-fin/snapshot-log-after-assign"
+		],
+		"note": "Tests log a snapshot."
+	},
+	"state.dev.ownership-mutation": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.ownWarns",
+			"SvelteReactivity.StateExt.ownMutation",
+			"SvelteReactivity.StateExt.allProxies"
+		],
+		"tests": [
+			"90-formal-reactivity-rows-04-06-gaps/ownership-after-assign",
+			"90-formal-reactivity-state-int/ownership-mutation"
+		],
+		"note": "Theorems cover a child with one prop and a parent that assigned the object; the general path is a definition."
+	},
+	"state.dev.ownership-rest": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.ownWarns",
+			"SvelteReactivity.StateExt.Rows46.propOfLocal"
+		],
+		"tests": [
+			"90-formal-reactivity-state-int/ownership-mutation-rest"
+		],
+		"note": "One test; child_mutation_rest covers one mutation through the rest object."
+	},
+	"state.dev.ownership-mutation-bound": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.ownWarns",
+			"SvelteReactivity.StateExt.ownMutation"
+		],
+		"tests": [
+			"90-formal-reactivity-rows-04-06-gaps/ownership-after-assign-bound",
+			"90-formal-reactivity-state-int/ownership-mutation-bound",
+			"90-formal-reactivity-state-int/ownership-mutation-class"
+		],
+		"note": "Tests with bind: and with a class instance."
+	},
+	"state.rune.optional-call": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State01.optionalCall_eq",
+			"SvelteStatic.Pkg04State01.optionalCall_inside",
+			"SvelteStatic.Pkg04State01.optionalCall_snapshot",
+			"SvelteStatic.Pkg04State01.optionalCall_eager",
+			"SvelteStatic.Pkg04State01.ordinary_optional",
+			"SvelteStatic.Pkg04State01.optionalCall_static",
+			"SvelteStatic.Pkg04State01.codesG_plain",
+			"SvelteStatic.Pkg04State01.optionalCall_component"
+		],
+		"note": "For every rune call in runes mode, `f?.(args)` evaluates as `f(args)`: same value or exception, memory, warnings and reads of sources; for `$state.snapshot` and `$state.eager` the value is Snapshot and EvaluateEager of the argument; other runes are an oracle parameter that does not receive the mark of the optional call. The same holds inside a longer chain (`optionalCall_inside`: `$state.snapshot?.(x).a`). An ordinary optional call differs (`ordinary_optional`). Both forms get the same diagnostics, in modules and in components. The tests evaluate $state.snapshot, $state.eager, $effect.tracking and $effect.pending; $effect.root is only compiled. Generated tests: tests/suite/90-formal-pkg-04-state-01."
+	},
+	"state.rune.arguments-eager": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State01.argumentsSnapshotEager",
+			"SvelteStatic.Pkg04State01.argumentsLength_iff",
+			"SvelteStatic.Pkg04State01.arguments_accepted",
+			"SvelteStatic.Pkg04State01.argsAllowed_iff",
+			"SvelteStatic.Pkg04State01.check_iff"
+		],
+		"note": "Every call of `$state.eager` with zero or with two or more arguments in a module gives rune_invalid_arguments_length; one argument does not. `argumentsLength_iff` states the whole table of the numbers of arguments for every module: the code is reported at a span exactly when a rune call there has a number of arguments that its rune does not allow. For components (`check_iff`), `check` reports the code at a span exactly when a rune reference there, in runes mode, satisfies the same condition (`RuneErr`) on its member accesses and calls, which are the answer of the oracle `JsStatic.site`. Generated tests: tests/suite/90-formal-pkg-04-state-01."
+	},
+	"state.placement.const-tag": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State02.const_tag_invalid",
+			"SvelteStatic.Pkg04State02.const_tag_optional_invalid",
+			"SvelteStatic.Pkg04State02.placement_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags",
+			"SvelteStatic.Pkg04State02.stateCall_of_free"
+		],
+		"note": "For every {@const} tag anywhere in the template whose initializer is, without TypeScript wrappers, a call of $state or $state.raw, optional or not. For every occurrence in every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component (script_frag, node_frags; checked after TypeScript erasure, checkTs). stateCall_of_free: in a program in runes mode that declares neither $state nor a store of that name, every call of this form is a rune call, so that the theorems need hypotheses on the syntax trees and the declared names only. Generated tests: tests/suite/90-formal-pkg-04-state-02."
+	},
+	"state.eager.anywhere": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State02.anywhere",
+			"SvelteStatic.Pkg04State02.anywhere_iff",
+			"SvelteStatic.Pkg04State02.anywhere_template",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags",
+			"SvelteStatic.Pkg04State02.stateCall_of_free"
+		],
+		"note": "As state.snapshot.anywhere, for $state.eager. For every occurrence in every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component (script_frag, node_frags; checked after TypeScript erasure, checkTs). stateCall_of_free: in a program in runes mode that declares neither $state nor a store of that name, every call of this form is a rune call, so that the theorems need hypotheses on the syntax trees and the declared names only. Generated tests: tests/suite/90-formal-pkg-04-state-02."
+	},
+	"state.export.module-script": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State02.component_declaration_iff",
+			"SvelteStatic.Pkg04State02.component_specifier_iff",
+			"SvelteStatic.Pkg04State02.invalid_export_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg04State02.target_reassigns",
+			"SvelteStatic.Pkg04State02.reports_export_iff"
+		],
+		"note": "The same equivalence in the module script; the reassignment can be in either script or in the template. For every occurrence in every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component (script_frag, node_frags; checked after TypeScript erasure, checkTs). target_reassigns: an assignment, an update or a bind: directive with the name of the variable, at any depth of functions, blocks and classes, reassigns it when no other declaration has the name. reports_export_iff: no other name of the program gets the error. Generated tests: tests/suite/90-formal-pkg-04-state-02."
+	},
+	"state.export.instance-script": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State02.component_declaration_iff",
+			"SvelteStatic.Pkg04State02.not_reassigned_accepted",
+			"SvelteStatic.Pkg04State02.instance_specifier_accepted",
+			"SvelteStatic.Pkg04State02.component_instance_specifier",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg04State02.target_reassigns",
+			"SvelteStatic.Pkg04State02.reports_export_iff"
+		],
+		"note": "The same equivalence for exported declarations of the instance script; the reassignment can be in either script, in a function, or in the template, bind: directives included. instance_specifier_accepted: the diagnostics of a component are the same with and without an export specifier of the instance script. legacy_export_invalid for `export let` is another rule and not reported by this command. For every occurrence in every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component (script_frag, node_frags; checked after TypeScript erasure, checkTs). target_reassigns: an assignment, an update or a bind: directive with the name of the variable, at any depth of functions, blocks and classes, reassigns it when no other declaration has the name. reports_export_iff: no other name of the program gets the error. Generated tests: tests/suite/90-formal-pkg-04-state-02."
+	},
+	"state.rune.legacy-store-subscription": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State01.runesFalse_classification",
+			"SvelteStatic.Pkg04State01.runesFalse_no_rune_errors",
+			"SvelteStatic.Pkg04State01.runesFalse_checkRunes",
+			"SvelteStatic.Pkg04State01.runesFalse_store_accepted",
+			"SvelteStatic.Pkg04State01.legacy_no_export_errors",
+			"SvelteStatic.Pkg04State01.legacy_state_call",
+			"SvelteStatic.Pkg04State01.legacy_stateRaw_call"
+		],
+		"note": "With `runes: false` an unresolved `$state` is a store subscription, `check` reports none of the codes of the rune early errors, no placement rule applies, ClassifyDollarReferences accepts `$state` unless `state` is a scoped declaration, and no export is the export of a state or derived variable; `$state(x)` and `$state.raw(x)` evaluate to calls of the store value and of its property `raw` with the store value as `this`. Generated tests: tests/suite/90-formal-pkg-04-state-01."
+	},
+	"state.variable.reassigned-export-specifier": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State03.specifier_referenced",
+			"SvelteStatic.Pkg04State03.specifier_non_reactive",
+			"SvelteStatic.Pkg04State03.reassigned_iff"
+		],
+		"note": "An export specifier of the instance script in runes mode reassigns the variable that it names (reassigned_iff: together with assignments, updates and bindings, nothing else does): a read causes state_referenced_locally whatever the argument of $state is, and a reference in the template causes non_reactive_update. For every source that `check` accepts as input: a Svelte module, or the scripts and the template of a component (componentSource, mem_template). The model reads the specifier wherever it is; whether it counts for a reference that precedes it is implementation-defined and not tested. Generated tests: tests/suite/90-formal-pkg-04-state-03."
+	},
+	"state.warn.referenced-locally-props-fallback": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State03.props_fallback_no_warning",
+			"SvelteStatic.Pkg04State03.referenced_locally_iff"
+		],
+		"note": "No warning inside a fallback of the pattern of a $props() declaration; by the exact condition, a fallback of any other pattern is a read like any other. For every source that `check` accepts as input: a Svelte module, or the scripts and the template of a component (componentSource, mem_template). Generated tests: tests/suite/90-formal-pkg-04-state-03."
+	},
+	"state.warn.non-reactive-update-bind-this": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State03.bind_this_no_warning",
+			"SvelteStatic.Pkg04State03.template_read_iff",
+			"SvelteStatic.Pkg04State03.bind_this_block",
+			"SvelteStatic.Pkg04State03.bind_this_marked",
+			"SvelteStatic.Pkg04State03.bindThis_iff",
+			"SvelteStatic.Pkg04State03.mem_visits"
+		],
+		"note": "NodeAt says from the structure of the template whether a node is inside an if, each, await or key block, at any depth; mem_visits: the executable visits exactly these occurrences. template_read_iff gives the references that count from the structure of the template only (Counts). Outside every block the references in a bind:this directive do not count; inside a block the target causes the warning. Generated tests: tests/suite/90-formal-pkg-04-state-03."
+	},
+	"state.warn.non-reactive-update-handler": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State03.handler_no_warning"
+		],
+		"note": "No warning when every reference in the template that denotes the variable is inside a function. For every source that `check` accepts as input: a Svelte module, or the scripts and the template of a component (componentSource, mem_template). Generated tests: tests/suite/90-formal-pkg-04-state-03. This is stronger than the requirement, which leaves the functions of a `bind:this` directive inside a block implementation-defined."
+	},
+	"state.dev.assignment-value-stale-statement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State03.exempt_never_warns",
+			"SvelteStatic.Pkg04State03.event_attribute_exempt",
+			"SvelteStatic.Pkg04State03.bind_exempt",
+			"SvelteStatic.Pkg04State03.binding_never_warns",
+			"SvelteStatic.Pkg04State03.stale_iff",
+			"SvelteStatic.Pkg04State03.stale_when"
+		],
+		"note": "For every run (every sequence of evaluations, with every value of the property and of the operand), an assignment that is the expression of an expression statement, the body of an arrow function that is the value of an event attribute, or the body of an arrow function that is the getter or the setter of a bind: directive never warns (exempt_never_warns), and neither does the assignment that a bind: directive itself performs (binding_never_warns); stale_iff: every other assignment to a property warns exactly when the property then holds a state proxy other than the value. Generated tests: tests/suite/90-formal-pkg-04-state-03."
+	},
+	"state.field.forms": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State04.field_form",
+			"SvelteStatic.Pkg04State04.constructor_form",
+			"SvelteStatic.Pkg04State04.forms_names",
+			"SvelteStatic.Pkg04State04.single_field",
+			"SvelteStatic.Pkg04State04.single_constructor_field",
+			"SvelteStatic.Pkg04State04.classErrors_nil",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags",
+			"SvelteStatic.Pkg04State02.stateCall_of_free"
+		],
+		"note": "field_form: for every key that is not computed (identifier, private name, string or numeric literal; forms_names), nothing is reported at the call and the field is a state field declaration of its class. constructor_form: the same for this.x, this.#x and this[literal] in a constructor. single_field and single_constructor_field: a class with only that declaration (and the declaration #x; of the private name) has no class error. For every occurrence of a call of $state or $state.raw in every program that `check` accepts as input (a Svelte module, or the scripts and the template of a component; after the removal of TypeScript wrappers). stateCall_of_free: when nothing declares $state or a store named state, every call of this form is a rune call. Generated tests: tests/suite/90-formal-pkg-04-state-04. The test forms-reactive checks at run time that each public form declares a reactive member."
+	},
+	"state.field.duplicate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State04.duplicate",
+			"SvelteStatic.Pkg04State04.duplicate_iff",
+			"SvelteStatic.Pkg04State04.two_fields",
+			"SvelteStatic.Pkg04State04.duplicate_class_field_iff",
+			"SvelteStatic.Pkg04State04.mem_stateDecls",
+			"SvelteStatic.Pkg04State04.isCreation_iff",
+			"SvelteStatic.Pkg04State04.runesClass_of_occ",
+			"SvelteStatic.Pkg04State04.runesMode_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "duplicate: two state field declarations with the same name (Declares: in the body, in the constructor or one in each) give state_field_duplicate, and the class does not get state_field_invalid_assignment. duplicate_iff: nothing else gives it. duplicate_class_field_iff: a pair of state fields does not cause duplicate_class_field; two_fields: a class of two such fields has exactly the error state_field_duplicate. When other members of the class conflict too, both codes are in the model's output. For every class (declaration or expression, at any depth) of every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component in runes mode (runesMode_iff, runesClass_of_occ, script_frag, node_frags), checked after the removal of TypeScript wrappers (checkTs). Generated tests: tests/suite/90-formal-pkg-04-state-04."
+	},
+	"state.field.invalid-assignment-field": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State04.invalid_field",
+			"SvelteStatic.Pkg04State04.invalid_assignment_iff",
+			"SvelteStatic.Pkg04State04.no_initializer_accepted",
+			"SvelteStatic.Pkg04State04.runesClass_of_occ",
+			"SvelteStatic.Pkg04State04.runesMode_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "invalid_field: a non-static computed field whose key is a literal of any type (the syntax tree has its String value) and an initializer before a declaration in the body or in the constructor. no_initializer_accepted: without an initializer the class has the same errors with and without the field. For every class (declaration or expression, at any depth) of every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component in runes mode (runesMode_iff, runesClass_of_occ, script_frag, node_frags), checked after the removal of TypeScript wrappers (checkTs). Generated tests: tests/suite/90-formal-pkg-04-state-04."
+	},
+	"state.field.invalid-assignment-field-after": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State04.field_after_accepted",
+			"SvelteStatic.Pkg04State04.invalid_assignment_iff",
+			"SvelteStatic.Pkg04State04.runesClass_of_occ",
+			"SvelteStatic.Pkg04State04.runesMode_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "The class has the same errors with and without a computed literal field that follows every declaration of its name, whatever its other elements are. For every class (declaration or expression, at any depth) of every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component in runes mode (runesMode_iff, runesClass_of_occ, script_frag, node_frags), checked after the removal of TypeScript wrappers (checkTs). Generated tests: tests/suite/90-formal-pkg-04-state-04."
+	},
+	"state.field.invalid-assignment-field-identifier-key": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State04.identifier_key_accepted",
+			"SvelteStatic.Pkg04State04.invalid_assignment_iff",
+			"SvelteStatic.Pkg04State04.runesClass_of_occ",
+			"SvelteStatic.Pkg04State04.runesMode_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "The class has the same errors with and without a computed field whose key is not a literal, before or after the state field. The reference rejects an identifier key before the state field (test 04-state/field-computed-identifier-key-ok); the generator leaves that form out and has the others. For every class (declaration or expression, at any depth) of every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component in runes mode (runesMode_iff, runesClass_of_occ, script_frag, node_frags), checked after the removal of TypeScript wrappers (checkTs). Generated tests: tests/suite/90-formal-pkg-04-state-04."
+	},
+	"state.field.static-same-name": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State04.static_field_irrelevant",
+			"SvelteStatic.Pkg04State04.static_fields_irrelevant",
+			"SvelteStatic.Pkg04State04.runesClass_of_occ",
+			"SvelteStatic.Pkg04State04.runesMode_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "A class has the same errors with and without a static field, before or after the state field, in the body or in the constructor. The reference rejects a static field before the state field (test 04-state/field-static-same-name); the generated test has it after the state field. For every class (declaration or expression, at any depth) of every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component in runes mode (runesMode_iff, runesClass_of_occ, script_frag, node_frags), checked after the removal of TypeScript wrappers (checkTs). Generated tests: tests/suite/90-formal-pkg-04-state-04."
+	},
+	"state.field.duplicate-member-distinct-names": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg04State04.fieldName_eq_iff",
+			"SvelteStatic.Pkg04State04.slot_eq_iff",
+			"SvelteStatic.Pkg04State04.excludes_same",
+			"SvelteStatic.Pkg04State04.duplicate_class_field_iff",
+			"SvelteStatic.Pkg04State04.duplicate_iff",
+			"SvelteStatic.Pkg04State04.invalid_assignment_iff"
+		],
+		"note": "fieldName_eq_iff: two keys have the same field name exactly when they name the same property, the same public name (an identifier or a literal) or the same private name, so `#x` and `'#x'` differ; slot_eq_iff: a static and an instance member, such as a static method `x` and an instance member `'@x'`, never have the same key. excludes_same: two members that exclude each other name the same property and are both static or both not. duplicate_class_field_iff, duplicate_iff and invalid_assignment_iff: the three errors are reported only for members, declarations and assignments with the same field name. The reference violates it (sec-annex-f-state-field-key-text). Generated tests: 90-formal-pkg-04-state-04/distinct-names (an expected failure)."
+	}
+}

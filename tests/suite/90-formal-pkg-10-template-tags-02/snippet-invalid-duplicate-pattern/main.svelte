@@ -1,0 +1,1 @@
+<p>{#snippet foo(a = (1, 2), { b: [a] })}{/snippet}</p>

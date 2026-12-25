@@ -1,0 +1,880 @@
+{
+	"notation.grammar.whole-input": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Unified.earlyUnified_syntaxError_iff",
+			"SvelteStatic.earlyInt_syntaxError"
+		],
+		"note": "For the raw code points of a component, the early phase (preprocessing, grammar, checks) gives a syntax error if and only if Match(Component, 0, empty) does not end at the end of [[Source]], so a prefix match is an error. Match is the inductive relation of sec-grammar-notation-semantics on the generated grammar, not the interpreter that the early phase runs. earlyInt_syntaxError adds that the error has a code. Restrictions: the answers of the external nonterminals are an oracle parameter X that respects ExtSound (sec-external-nonterminals-conventions, and only @Program and @StyleSheet may match the empty sequence), and [TS] is a parameter. X is not required to answer as sec-external-nonterminals says."
+	},
+	"notation.syntax-error.expected-token": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front04.absent_literal",
+			"SvelteSyntax.Pkg00Front04.unfinished_tag",
+			"SvelteSyntax.Pkg00Front04.comment_code",
+			"SvelteSyntax.Pkg00Front04.token_condition",
+			"SvelteSyntax.Pkg00Front04.expected_token_default",
+			"SvelteSyntax.Pkg00Front04.code_condition",
+			"SvelteSyntax.Pkg02Markup01.brace_missing",
+			"SvelteSyntax.Pkg02Markup01.shorthand_brace",
+			"SvelteSyntax.Pkg02Markup01.startTag_end_missing",
+			"SvelteSyntax.Pkg02Markup01.slash_space",
+			"SvelteSyntax.Pkg02Markup01.quote_without_equals",
+			"SvelteSyntax.Pkg02Markup01.endTag_unfinished",
+			"SvelteSyntax.Pkg02Markup01.comment_unterminated",
+			"SvelteSyntax.Pkg02Markup01.raw_unterminated",
+			"SvelteSyntax.Pkg00Front04.command_code",
+			"SvelteSyntax.Pkg00Front04.note_setting"
+		],
+		"note": "In every open construct, whatever follows, also at the end of the source text: the `}` of expression tags, special tags and declaration tags, the `=` of `{@const`, the `)` of an each key, and the literals of block, continuation, snippet and closing tags (`Absent`, `unfinished_tag`). For the `-->` of a comment, start tags, attributes, end tags and raw text: `comment_code`, `expected_token_default` and the theorems of `Pkg02Markup01`, over `syntaxCode`. These need that Match reaches the place, that the source text stops being matchable there and that no other clause gives another code (`StopsAt`, `OneError` or `TagCondition`), because sec-grammar-notation-syntax-errors leaves open which of several error conditions is reported. `command_code` and `note_setting` carry it over to the output of `svelte-model syntax-note`, and discharge the conditions on the parsers. Generated tests: 90-formal-pkg-00-front-04."
+	},
+	"notation.syntax-error.js-parse-error": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front04.bad_expression",
+			"SvelteSyntax.Pkg00Front04.bad_parameters",
+			"SvelteSyntax.Pkg00Front04.pattern_brackets",
+			"SvelteSyntax.Pkg00Front04.declaration_code",
+			"SvelteSyntax.Pkg00Front04.external_condition",
+			"SvelteSyntax.Pkg00Front04.js_parse_error_default",
+			"SvelteSyntax.Pkg02Markup01.expression_error",
+			"SvelteSyntax.Pkg00Front04.command_code",
+			"SvelteSyntax.Pkg00Front04.note_setting"
+		],
+		"note": "In every open construct, whatever the text is: @Expression and @EachBlockExpression in block tags and special tags, @SnippetParameters, @Pattern and @LexicalDeclaration. @Program, and @Expression in expression tags, attributes, spread attributes and attach tags: `js_parse_error_default` and `Pkg02Markup01.expression_error`. These need that Match reaches the place, that the source text stops being matchable there and that no other clause gives another code (`StopsAt`, `OneError` or `TagCondition`), because sec-grammar-notation-syntax-errors leaves open which of several error conditions is reported. `command_code` and `note_setting` carry it over to the output of `svelte-model syntax-note`, and discharge the conditions on the parsers. Generated tests: 90-formal-pkg-00-front-04."
+	},
+	"notation.syntax-error.expected-whitespace": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front04.missing_whitespace",
+			"SvelteSyntax.Pkg00Front04.whitespace_condition",
+			"SvelteSyntax.Pkg00Front04.code_only",
+			"SvelteSyntax.Pkg00Front04.command_code",
+			"SvelteSyntax.Pkg00Front04.note_setting"
+		],
+		"note": "`__` in block, continuation and special tags in every open construct (`SpacePlace`), whatever follows, also at the end of the source text. `__` after `@attach` in a start tag: `whitespace_condition` with `code_only`. These need that Match reaches the place, that the source text stops being matchable there and that no other clause gives another code (`StopsAt`, `OneError` or `TagCondition`), because sec-grammar-notation-syntax-errors leaves open which of several error conditions is reported. `command_code` and `note_setting` carry it over to the output of `svelte-model syntax-note`, and discharge the conditions on the parsers. Generated tests: 90-formal-pkg-00-front-04."
+	},
+	"conformance.diag.compile-error": {
+		"kind": "impl-defined",
+		"ref": "sec-annex-e-00-front-list",
+		"note": "The text only asks that the code can be determined; how a compile error is represented is implementation-defined (Annex E names this requirement). The models give a diagnostic as a value with a code field. What remains required is that the code can be determined; in the models every diagnostic carries its code."
+	},
+	"conformance.diag.compile-warning": {
+		"kind": "impl-defined",
+		"ref": "sec-annex-e-00-front-list",
+		"note": "The text only asks that the code can be determined; how a compile warning is represented is implementation-defined (Annex E names this requirement). What remains required is that the code can be determined; in the models every diagnostic carries its code."
+	},
+	"notation.identifier.reserved": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front02.identifier_reserved",
+			"SvelteSyntax.Pkg00Front02.words_eq",
+			"SvelteSyntax.Pkg00Front02.words_order",
+			"SvelteSyntax.Pkg00Front02.reserved_sites",
+			"SvelteSyntax.Pkg00Front02.pattern_reserved",
+			"SvelteSyntax.Pkg00Front02.identifier_iff",
+			"SvelteSyntax.Pkg00Front02.identifier_rules",
+			"SvelteSyntax.Pkg00Front02.accepted_iff",
+			"SvelteSyntax.Pkg00Front02.accepted_sites",
+			"SvelteSyntax.Pkg00Front02.pattern_site",
+			"SvelteSyntax.Pkg00Front02.identifier_uses",
+			"SvelteSyntax.Pkg00Front02.interp_identifier"
+		],
+		"note": "None of the 48 words (written from the prose, words_eq: the production lists the same) is accepted, and every other IdentifierName is. reserved_sites: the index of an each block, the shorthand attribute and the snippet block with such a name do not match. pattern_site: an identifier pattern with such a name fails, also with a type annotation; pattern_reserved: the code of a failure at a name is unexpected_reserved_word exactly if the whole name is reserved. The tests have all 48 words at each of the four uses. `Accepted U w` quantifies over every source text, position, environment and all answers of the external nonterminals that give the Unicode properties U one code point at a time; U is a parameter of which only the ASCII values are assumed. It follows from identifier_iff, which gives every result of Match on Identifier of the generated grammar. accepted_sites carries it to the three productions that use Identifier (identifier_uses), pattern_site to an identifier pattern without a type annotation, for answers of @Pattern that follow steps 1 and 4 of ExternalPattern (PatternAnswers; the tests check that the reference does), interp_identifier to the interpreter of the commands. Generated tests: 90-formal-pkg-00-front-02."
+	},
+	"notation.identifier.error-expected": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front04.identifier_codes",
+			"SvelteSyntax.Pkg00Front04.identifier_condition",
+			"SvelteSyntax.Pkg00Front04.code_only",
+			"SvelteSyntax.Pkg00Front04.command_code",
+			"SvelteSyntax.Pkg00Front04.note_setting"
+		],
+		"note": "The index of an each block and the name of a snippet block in every open construct, whatever follows (`NamePlace`). `Identifier` elsewhere: `identifier_condition` with `code_only`; in a shorthand attribute, attr.syntax.shorthand-invalid gives the code instead. These need that Match reaches the place, that the source text stops being matchable there and that no other clause gives another code (`StopsAt`, `OneError` or `TagCondition`), because sec-grammar-notation-syntax-errors leaves open which of several error conditions is reported. `command_code` and `note_setting` carry it over to the output of `svelte-model syntax-note`, and discharge the conditions on the parsers. Generated tests: 90-formal-pkg-00-front-04."
+	},
+	"notation.identifier.error-reserved": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front04.identifier_codes",
+			"SvelteSyntax.Pkg00Front04.identifier_condition",
+			"SvelteSyntax.Pkg00Front04.bad_pattern",
+			"SvelteSyntax.Pkg02Markup01.reserved_shorthand",
+			"SvelteSyntax.Pkg00Front04.command_code",
+			"SvelteSyntax.Pkg00Front04.note_setting"
+		],
+		"note": "Every template reserved word that is not followed by an IdentifierPart, at the places of notation.identifier.error-expected in every open construct; `bad_pattern` for @Pattern, also in `{@const`. A shorthand attribute: `Pkg02Markup01.reserved_shorthand`. These need that Match reaches the place, that the source text stops being matchable there and that no other clause gives another code (`StopsAt`, `OneError` or `TagCondition`), because sec-grammar-notation-syntax-errors leaves open which of several error conditions is reported. `command_code` and `note_setting` carry it over to the output of `svelte-model syntax-note`, and discharge the conditions on the parsers. Generated tests: 90-formal-pkg-00-front-04."
+	},
+	"notation.external.bracket-matching.unterminated-string": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front04.pattern_brackets",
+			"SvelteSyntax.Pkg00Front04.type_parameters_literal",
+			"SvelteSyntax.Pkg00Front04.command_code",
+			"SvelteSyntax.Pkg00Front04.note_setting"
+		],
+		"note": "The two uses of bracket matching: @Pattern, and the type parameters of a snippet block with [TS] true. In every open construct, when bracket matching reaches the end of the source text inside a string or template literal. The places are those of `PatternPlace`, with `{@const`. `command_code` and `note_setting` carry it over to the output of `svelte-model syntax-note`, and discharge the conditions on the parsers. Generated tests: 90-formal-pkg-00-front-04."
+	},
+	"notation.external.pattern.error-expected": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front04.pattern_expected",
+			"SvelteSyntax.Pkg00Front04.command_code",
+			"SvelteSyntax.Pkg00Front04.note_setting"
+		],
+		"note": "The context of an each block, the values of an await block, a then clause and a catch clause, and the pattern of `{@const` (there not at the end of the source text) (`PatternPlace`), in every open construct. `PatternBegins` says that the parser reads no pattern at such a code point; the command checks it. `command_code` and `note_setting` carry it over to the output of `svelte-model syntax-note`, and discharge the conditions on the parsers. Generated tests: 90-formal-pkg-00-front-04."
+	},
+	"notation.external.pattern.error-bracket": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front04.pattern_brackets",
+			"SvelteSyntax.Pkg00Front04.command_code",
+			"SvelteSyntax.Pkg00Front04.note_setting"
+		],
+		"note": "In every open construct, when bracket matching from the `{` or `[` meets a closing bracket that is not the partner of the open one. The places are those of `PatternPlace`, with `{@const`. `command_code` and `note_setting` carry it over to the output of `svelte-model syntax-note`, and discharge the conditions on the parsers. Generated tests: 90-formal-pkg-00-front-04."
+	},
+	"notation.external.pattern.error-unterminated": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front04.pattern_brackets",
+			"SvelteSyntax.Pkg00Front04.command_code",
+			"SvelteSyntax.Pkg00Front04.note_setting"
+		],
+		"note": "In every open construct, when bracket matching from the `{` or `[` reaches the end of the source text outside a literal. The places are those of `PatternPlace`, with `{@const`. `command_code` and `note_setting` carry it over to the output of `svelte-model syntax-note`, and discharge the conditions on the parsers. Generated tests: 90-formal-pkg-00-front-04."
+	},
+	"notation.external.snippet-parameters.no-strings": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front04.parameters_not_counted",
+			"SvelteSyntax.Pkg00Front04.rejected_parameters_counted",
+			"SvelteSyntax.Pkg00Front04.command_code",
+			"SvelteSyntax.Pkg00Front04.note_setting"
+		],
+		"note": "The extent of the parameter list is the one that the ECMAScript parser reads, with no condition on the parentheses in the text; they are counted only for the code of a list that the parser rejects. The reference counts them always (sec-annex-f-pattern-comments), so that two generated tests are expected failures. `command_code` and `note_setting` carry it over to the output of `svelte-model syntax-note`. Generated tests: 90-formal-pkg-00-front-04."
+	},
+	"notation.external.lexical-declaration.eof": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front04.declaration_code",
+			"SvelteSyntax.Pkg00Front04.command_code",
+			"SvelteSyntax.Pkg00Front04.note_setting"
+		],
+		"note": "In every open construct: the parser fails at the end of the source text. `Reads` is a consistency condition on the parser, which the command checks. `command_code` and `note_setting` carry it over to the output of `svelte-model syntax-note`. Generated tests: 90-formal-pkg-00-front-04."
+	},
+	"notation.external.lexical-declaration.error": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front04.declaration_code",
+			"SvelteSyntax.Pkg00Front04.command_code",
+			"SvelteSyntax.Pkg00Front04.note_setting"
+		],
+		"note": "In every open construct: the parser fails before the end of the source text. `Reads` is a consistency condition on the parser, which the command checks. `command_code` and `note_setting` carry it over to the output of `svelte-model syntax-note`. Generated tests: 90-formal-pkg-00-front-04."
+	},
+	"conformance.compiler.accept": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Unified.earlyUnified",
+			"SvelteStatic.check",
+			"SvelteStatic.checkAll",
+			"SvelteStatic.Unified.checkUnifiedFull"
+		],
+		"tests": [
+			"90-formal-static",
+			"90-formal-static-codes",
+			"90-formal-static-unified"
+		],
+		"note": "Accepted means: the early phase gives an abstract syntax and no diagnostic of severity error. The generated tests of kind compile and compile-warning exercise it. Undecided or decided outside the unified check: css_unused_selector (SvelteStyle), and [TS] is an input. Many rules are transcriptions of the clauses, checked by tests and the differential test."
+	},
+	"conformance.compiler.reject": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Unified.earlyUnified",
+			"SvelteSyntax.Int.syntaxErrorInt",
+			"SvelteStatic.check",
+			"SvelteStatic.checkAll",
+			"SvelteStatic.Unified.checkUnifiedFull"
+		],
+		"tests": [
+			"90-formal-syntax",
+			"90-formal-syntax-full",
+			"90-formal-static",
+			"90-formal-static-codes",
+			"90-formal-static-unified"
+		],
+		"note": "The syntax half is proved (notation.grammar.whole-input). The early errors are decided by the checker and exercised by the compile-error tests. Undecided or decided outside the unified check: css_unused_selector (SvelteStyle), and [TS] is an input. Many rules are transcriptions of the clauses, checked by tests and the differential test."
+	},
+	"conformance.compiler.error-code": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Unified.earlyUnified",
+			"SvelteSyntax.Int.syntaxErrorInt",
+			"SvelteStatic.check",
+			"SvelteStatic.checkAll",
+			"SvelteStatic.Unified.checkUnifiedFull"
+		],
+		"tests": [
+			"90-formal-syntax",
+			"90-formal-syntax-full",
+			"90-formal-syntax-int",
+			"90-formal-static",
+			"90-formal-static-codes",
+			"90-formal-static-unified"
+		],
+		"note": "Every compile-error test checks the code that the model gives. With several errors the model reports a list, since which one is reported is implementation-defined. Undecided or decided outside the unified check: css_unused_selector (SvelteStyle), and [TS] is an input. Many rules are transcriptions of the clauses, checked by tests and the differential test."
+	},
+	"conformance.compiler.warnings": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.checkAll",
+			"SvelteStatic.Unified.checkUnifiedFull",
+			"SvelteStatic.A11y.a11yCheck"
+		],
+		"tests": [
+			"90-formal-static",
+			"90-formal-static-codes",
+			"90-formal-static-a11y",
+			"90-formal-static-es",
+			"90-formal-static-unified"
+		],
+		"note": "The model gives a list of diagnostics, so also the multiplicity. A test compares the warnings only when it has a warnings field, and then as the exact multiset (apart from the once per compiler instance warnings): all of 90-formal-static-a11y, 813 of 90-formal-static-codes, 134 of 90-formal-static-es, 42 of 90-formal-static-unified, but only 42 of the 330 tests of 90-formal-static. Undecided or decided outside the unified check: css_unused_selector (SvelteStyle), and [TS] is an input. Many rules are transcriptions of the clauses, checked by tests and the differential test."
+	},
+	"conformance.compiler.no-other-warnings": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.checkAll",
+			"SvelteStatic.Unified.checkUnifiedFull",
+			"SvelteStatic.A11y.a11yCheck"
+		],
+		"tests": [
+			"90-formal-static",
+			"90-formal-static-codes",
+			"90-formal-static-a11y",
+			"90-formal-static-es",
+			"90-formal-static-unified"
+		],
+		"note": "The same tests; many expect the empty list. A test compares the warnings only when it has a warnings field, and then as the exact multiset (apart from the once per compiler instance warnings): all of 90-formal-static-a11y, 813 of 90-formal-static-codes, 134 of 90-formal-static-es, 42 of 90-formal-static-unified, but only 42 of the 330 tests of 90-formal-static. Undecided or decided outside the unified check: css_unused_selector (SvelteStyle), and [TS] is an input. Many rules are transcriptions of the clauses, checked by tests and the differential test."
+	},
+	"conformance.compiler.no-implementation-warnings": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Unified.checkUnifiedFull",
+			"SvelteStatic.warningCodes"
+		],
+		"tests": [
+			"90-formal-static",
+			"90-formal-static-codes",
+			"90-formal-static-a11y",
+			"90-formal-static-unified"
+		],
+		"note": "The model can only report the codes of UCode, and the tests with a warnings field compare the whole multiset at the reference level (at the diagnostic level the harness ignores codes that the document does not define). In 90-formal-static only 42 of 330 tests have the field."
+	},
+	"conformance.compiler.module": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Unified.checkModuleFull",
+			"SvelteStatic.Unified.checkModuleU"
+		],
+		"tests": [
+			"90-formal-static-es",
+			"90-formal-static-int",
+			"90-formal-static-unified",
+			"90-formal-reactivity-machine",
+			"90-formal-reactivity-values"
+		],
+		"note": "Acceptance: the compile tests of main.svelte.js in 90-formal-static-es, -int and -unified. Semantics: module tests of the reactivity machine. The models take the syntax tree of the module as input. Not covered: .svelte.ts and the removal of erasable TypeScript syntax."
+	},
+	"conformance.runtime.client": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.mount",
+			"SvelteRender.render",
+			"SvelteRender.update"
+		],
+		"tests": [
+			"90-formal-render",
+			"90-formal-render-components",
+			"90-formal-render-bindings-events",
+			"90-formal-render-link",
+			"90-formal-reactivity-machine"
+		],
+		"note": "A summary of all client semantics. DOM: mount_view, update_view and dom_after_flush for the core language of SvelteRender; order of side effects: the instance tree and the reactivity machine. These are separate models."
+	},
+	"conformance.extensions.no-extra-syntax": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Unified.earlyUnified",
+			"SvelteSyntax.Int.syntaxErrorInt",
+			"SvelteStatic.check",
+			"SvelteStatic.checkAll",
+			"SvelteStatic.Unified.checkUnifiedFull"
+		],
+		"tests": [
+			"90-formal-syntax",
+			"90-formal-syntax-full",
+			"90-formal-static",
+			"90-formal-static-codes"
+		],
+		"note": "The same content as conformance.compiler.reject. Test of an unknown block keyword: 90-formal-syntax/block-unknown-type. The syntax half is notation.grammar.whole-input."
+	},
+	"conformance.profile.experimental-async.gated": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Ctx.checkAwait",
+			"SvelteStatic.Unified.checkModuleFull"
+		],
+		"tests": [
+			"90-formal-static",
+			"90-formal-static-unified"
+		],
+		"note": "await without experimental.async gives experimental_async: at the top level of the instance script (90-formal-static/for-await-001), in bind: (bind-await-003) and in $derived in a module (90-formal-static-unified/module--derived-await--top). No generated test has a plain await in a template expression, the example of the requirement; checkAwait has the rule (tmplTla)."
+	},
+	"conformance.profile.custom-renderers.gated": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.checkOptionsAttributes",
+			"SvelteElements.Full.componentRendererModule"
+		],
+		"tests": [
+			"90-formal-static-codes",
+			"90-formal-elements-full"
+		],
+		"note": "Tests: 90-formal-static-codes/renderer-000, 90-formal-elements-full/select-025 and select-026."
+	},
+	"conformance.profile.custom-elements.gated": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.checkOptionsAttributes"
+		],
+		"tests": [
+			"90-formal-static-codes"
+		],
+		"note": "Test: 90-formal-static-codes/ce-option-000 (option not set) and ce-option-004 (option false). A value that is not valid is an error whatever the option is: checkOptionsAttributes reports the error of the value before it looks at the option."
+	},
+	"conformance.profile.ssr": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.ssr",
+			"SvelteSSR.ssrTree"
+		],
+		"tests": [
+			"90-formal-ssr",
+			"90-formal-ssr-full"
+		],
+		"note": "The tests parse the body and the head of render and compare them with the model (90-formal-ssr/head-*). ssr_parse gives the body for the core template language: parsed as HTML it is the DOM of render on the client; ssr_render gives the head as nodes."
+	},
+	"conformance.profile.hydration": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.hydrate",
+			"SvelteSSR.ssr"
+		],
+		"tests": [
+			"90-formal-ssr",
+			"90-formal-ssr-full"
+		],
+		"note": "The tests hydrate the server output, compare the adopted DOM and then update. ssr_hydrate, hydrate_mount and hydrate_update state it for the template part: hydration of the parsed body gives the instance that mount creates in the server context, and its updates have the view of render."
+	},
+	"conformance.profile.legacy": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.determineMode",
+			"SvelteStatic.effectiveRunes"
+		],
+		"tests": [
+			"90-formal-static",
+			"90-formal-legacy",
+			"90-formal-legacy-full"
+		],
+		"note": "The choice of the mode is determineMode; the semantics of Annex B are the models of SvelteLegacy, whose tests are components without runes. 90-formal-static/for-await-* and legacy-* check the mode through its early errors."
+	},
+	"conformance.profile.custom-elements": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.checkOptionsAttributes",
+			"SvelteStatic.XCtx.readCustomElement"
+		],
+		"tests": [
+			"90-formal-static-codes",
+			"90-formal-elements"
+		],
+		"note": "Accepted with customElement: true: 90-formal-static-codes/ce-tag-000 and ce-value-001; 90-formal-elements/host-* run such components."
+	},
+	"conformance.profile.custom-renderers": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.Full.componentRendererModule",
+			"SvelteStatic.XCtx.checkOptionsAttributes"
+		],
+		"tests": [
+			"90-formal-static-codes",
+			"90-formal-elements-full"
+		],
+		"note": "Accepted with the option: 90-formal-static-codes/renderer-001. select_attribute says that the selection succeeds for every valid option and attribute, by cases on its definition."
+	},
+	"notation.external.pattern.comments": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front05.pattern_comments",
+			"SvelteSyntax.Pkg00Front05.bind_comment",
+			"SvelteSyntax.Pkg00Front05.tok_comment",
+			"SvelteSyntax.Pkg00Front05.ecma_note"
+		],
+		"note": "A comment is skipped wherever a token of a pattern can begin, whatever is in it. Listed defect of the reference: sec-annex-f-pattern-comments. `ecma_note` carries it over to the output of `svelte-model ecma-note`. Generated tests: 90-formal-pkg-00-front-05."
+	},
+	"notation.external.pattern.binding": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front05.pattern_binding",
+			"SvelteSyntax.Pkg00Front05.Target.none",
+			"SvelteSyntax.Pkg00Front05.NotBinding.member",
+			"SvelteSyntax.Pkg00Front05.ecma_note"
+		],
+		"note": "A target at any depth that is not a binding identifier alone, as a member expression or a name in parentheses. Listed defect of the reference: sec-annex-f-pattern-comments. `ecma_note` carries it over to the output of `svelte-model ecma-note`. Generated tests: 90-formal-pkg-00-front-05."
+	},
+	"notation.ws.ascii": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front01.ws_ascii",
+			"SvelteSyntax.Pkg00Front01.interp_required",
+			"SvelteSyntax.Pkg00Front01.interp_optional",
+			"SvelteSyntax.Pkg00Front01.white_space_names",
+			"SvelteSyntax.Pkg00Front01.optional_rule",
+			"SvelteSyntax.Pkg00Front01.required_rule",
+			"SvelteSyntax.Pkg00Front01.optional_in_production",
+			"SvelteSyntax.Pkg00Front01.accepted_in_production"
+		],
+		"note": "For every source text, all answers of the external nonterminals and every environment, on the generated grammar: where the code point stands, `__` matches a range that contains it, `_` matches the same range, and a match of `_` or `__` that began earlier does not end before it (Accepted). In a production, a sequence with `__` (accepted_in_production) or `_` (optional_in_production) at the code point has exactly the results of its rest at the end of the run. The indices of the two nonterminals are those named `_` and `__` in the specification (white_space_names). interp_required and interp_optional carry it to the interpreter of the commands. Generated tests: 90-formal-pkg-00-front-01."
+	},
+	"notation.ws.nbsp": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front01.ws_nbsp",
+			"SvelteSyntax.Pkg00Front01.interp_required",
+			"SvelteSyntax.Pkg00Front01.interp_optional",
+			"SvelteSyntax.Pkg00Front01.white_space_names",
+			"SvelteSyntax.Pkg00Front01.optional_rule",
+			"SvelteSyntax.Pkg00Front01.required_rule",
+			"SvelteSyntax.Pkg00Front01.optional_in_production",
+			"SvelteSyntax.Pkg00Front01.accepted_in_production"
+		],
+		"note": "For every source text, all answers of the external nonterminals and every environment, on the generated grammar: where the code point stands, `__` matches a range that contains it, `_` matches the same range, and a match of `_` or `__` that began earlier does not end before it (Accepted). In a production, a sequence with `__` (accepted_in_production) or `_` (optional_in_production) at the code point has exactly the results of its rest at the end of the run. The indices of the two nonterminals are those named `_` and `__` in the specification (white_space_names). interp_required and interp_optional carry it to the interpreter of the commands. Generated tests: 90-formal-pkg-00-front-01."
+	},
+	"notation.ws.ogham": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front01.ws_ogham",
+			"SvelteSyntax.Pkg00Front01.interp_required",
+			"SvelteSyntax.Pkg00Front01.interp_optional",
+			"SvelteSyntax.Pkg00Front01.white_space_names",
+			"SvelteSyntax.Pkg00Front01.optional_rule",
+			"SvelteSyntax.Pkg00Front01.required_rule",
+			"SvelteSyntax.Pkg00Front01.optional_in_production",
+			"SvelteSyntax.Pkg00Front01.accepted_in_production"
+		],
+		"note": "For every source text, all answers of the external nonterminals and every environment, on the generated grammar: where the code point stands, `__` matches a range that contains it, `_` matches the same range, and a match of `_` or `__` that began earlier does not end before it (Accepted). In a production, a sequence with `__` (accepted_in_production) or `_` (optional_in_production) at the code point has exactly the results of its rest at the end of the run. The indices of the two nonterminals are those named `_` and `__` in the specification (white_space_names). interp_required and interp_optional carry it to the interpreter of the commands. Generated tests: 90-formal-pkg-00-front-01."
+	},
+	"notation.ws.general-punctuation-spaces": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front01.ws_general_punctuation_spaces",
+			"SvelteSyntax.Pkg00Front01.interp_required",
+			"SvelteSyntax.Pkg00Front01.interp_optional",
+			"SvelteSyntax.Pkg00Front01.white_space_names",
+			"SvelteSyntax.Pkg00Front01.optional_rule",
+			"SvelteSyntax.Pkg00Front01.required_rule",
+			"SvelteSyntax.Pkg00Front01.optional_in_production",
+			"SvelteSyntax.Pkg00Front01.accepted_in_production"
+		],
+		"note": "For every source text, all answers of the external nonterminals and every environment, on the generated grammar: where the code point stands, `__` matches a range that contains it, `_` matches the same range, and a match of `_` or `__` that began earlier does not end before it (Accepted). In a production, a sequence with `__` (accepted_in_production) or `_` (optional_in_production) at the code point has exactly the results of its rest at the end of the run. The indices of the two nonterminals are those named `_` and `__` in the specification (white_space_names). interp_required and interp_optional carry it to the interpreter of the commands. Generated tests: 90-formal-pkg-00-front-01."
+	},
+	"notation.ws.line-separators": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front01.ws_line_separators",
+			"SvelteSyntax.Pkg00Front01.interp_required",
+			"SvelteSyntax.Pkg00Front01.interp_optional",
+			"SvelteSyntax.Pkg00Front01.white_space_names",
+			"SvelteSyntax.Pkg00Front01.optional_rule",
+			"SvelteSyntax.Pkg00Front01.required_rule",
+			"SvelteSyntax.Pkg00Front01.optional_in_production",
+			"SvelteSyntax.Pkg00Front01.accepted_in_production"
+		],
+		"note": "For every source text, all answers of the external nonterminals and every environment, on the generated grammar: where the code point stands, `__` matches a range that contains it, `_` matches the same range, and a match of `_` or `__` that began earlier does not end before it (Accepted). In a production, a sequence with `__` (accepted_in_production) or `_` (optional_in_production) at the code point has exactly the results of its rest at the end of the run. The indices of the two nonterminals are those named `_` and `__` in the specification (white_space_names). interp_required and interp_optional carry it to the interpreter of the commands. Generated tests: 90-formal-pkg-00-front-01."
+	},
+	"notation.ws.narrow-nbsp": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front01.ws_narrow_nbsp",
+			"SvelteSyntax.Pkg00Front01.interp_required",
+			"SvelteSyntax.Pkg00Front01.interp_optional",
+			"SvelteSyntax.Pkg00Front01.white_space_names",
+			"SvelteSyntax.Pkg00Front01.optional_rule",
+			"SvelteSyntax.Pkg00Front01.required_rule",
+			"SvelteSyntax.Pkg00Front01.optional_in_production",
+			"SvelteSyntax.Pkg00Front01.accepted_in_production"
+		],
+		"note": "For every source text, all answers of the external nonterminals and every environment, on the generated grammar: where the code point stands, `__` matches a range that contains it, `_` matches the same range, and a match of `_` or `__` that began earlier does not end before it (Accepted). In a production, a sequence with `__` (accepted_in_production) or `_` (optional_in_production) at the code point has exactly the results of its rest at the end of the run. The indices of the two nonterminals are those named `_` and `__` in the specification (white_space_names). interp_required and interp_optional carry it to the interpreter of the commands. Generated tests: 90-formal-pkg-00-front-01."
+	},
+	"notation.ws.math-space": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front01.ws_math_space",
+			"SvelteSyntax.Pkg00Front01.interp_required",
+			"SvelteSyntax.Pkg00Front01.interp_optional",
+			"SvelteSyntax.Pkg00Front01.white_space_names",
+			"SvelteSyntax.Pkg00Front01.optional_rule",
+			"SvelteSyntax.Pkg00Front01.required_rule",
+			"SvelteSyntax.Pkg00Front01.optional_in_production",
+			"SvelteSyntax.Pkg00Front01.accepted_in_production"
+		],
+		"note": "For every source text, all answers of the external nonterminals and every environment, on the generated grammar: where the code point stands, `__` matches a range that contains it, `_` matches the same range, and a match of `_` or `__` that began earlier does not end before it (Accepted). In a production, a sequence with `__` (accepted_in_production) or `_` (optional_in_production) at the code point has exactly the results of its rest at the end of the run. The indices of the two nonterminals are those named `_` and `__` in the specification (white_space_names). interp_required and interp_optional carry it to the interpreter of the commands. Generated tests: 90-formal-pkg-00-front-01."
+	},
+	"notation.ws.ideographic-space": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front01.ws_ideographic_space",
+			"SvelteSyntax.Pkg00Front01.interp_required",
+			"SvelteSyntax.Pkg00Front01.interp_optional",
+			"SvelteSyntax.Pkg00Front01.white_space_names",
+			"SvelteSyntax.Pkg00Front01.optional_rule",
+			"SvelteSyntax.Pkg00Front01.required_rule",
+			"SvelteSyntax.Pkg00Front01.optional_in_production",
+			"SvelteSyntax.Pkg00Front01.accepted_in_production"
+		],
+		"note": "For every source text, all answers of the external nonterminals and every environment, on the generated grammar: where the code point stands, `__` matches a range that contains it, `_` matches the same range, and a match of `_` or `__` that began earlier does not end before it (Accepted). In a production, a sequence with `__` (accepted_in_production) or `_` (optional_in_production) at the code point has exactly the results of its rest at the end of the run. The indices of the two nonterminals are those named `_` and `__` in the specification (white_space_names). interp_required and interp_optional carry it to the interpreter of the commands. Generated tests: 90-formal-pkg-00-front-01."
+	},
+	"notation.ws.bom": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front01.ws_bom",
+			"SvelteSyntax.Pkg00Front01.interp_required",
+			"SvelteSyntax.Pkg00Front01.interp_optional",
+			"SvelteSyntax.Pkg00Front01.white_space_names",
+			"SvelteSyntax.Pkg00Front01.optional_rule",
+			"SvelteSyntax.Pkg00Front01.required_rule",
+			"SvelteSyntax.Pkg00Front01.optional_in_production",
+			"SvelteSyntax.Pkg00Front01.accepted_in_production"
+		],
+		"note": "For every source text, all answers of the external nonterminals and every environment, on the generated grammar: where the code point stands, `__` matches a range that contains it, `_` matches the same range, and a match of `_` or `__` that began earlier does not end before it (Accepted). In a production, a sequence with `__` (accepted_in_production) or `_` (optional_in_production) at the code point has exactly the results of its rest at the end of the run. The indices of the two nonterminals are those named `_` and `__` in the specification (white_space_names). interp_required and interp_optional carry it to the interpreter of the commands. The statement is about [[Source]], from which PreprocessComponentSource has removed a U+FEFF at the start of the file. Generated tests: 90-formal-pkg-00-front-01."
+	},
+	"notation.ws.not-other": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front01.ws_not_other",
+			"SvelteSyntax.Pkg00Front01.ws_not_other_named",
+			"SvelteSyntax.Pkg00Front01.accepted_iff",
+			"SvelteSyntax.Pkg00Front01.ws_end_of_input",
+			"SvelteSyntax.Pkg00Front01.required_in_production",
+			"SvelteSyntax.Pkg00Front01.interp_required",
+			"SvelteSyntax.Pkg00Front01.interp_optional",
+			"SvelteSyntax.Pkg00Front01.white_space_names",
+			"SvelteSyntax.Pkg00Front01.optional_rule",
+			"SvelteSyntax.Pkg00Front01.required_rule",
+			"SvelteSyntax.Pkg00Front01.optional_in_production"
+		],
+		"note": "For every code point that none of the other notation.ws requirements names (the hypotheses are their lists): `__` fails there in every source text, `_` matches only the empty sequence, and no match of `_` or `__` contains it (Rejected); a sequence that requires `__` there is not matched, whatever follows, and one with `_` there continues at the same position (optional_in_production). U+200B, U+0085 and U+180E are instances. The end of the input is treated in the same way. That the resulting syntax error is expected_whitespace is notation.syntax-error.expected-whitespace, not claimed here. Generated tests: 90-formal-pkg-00-front-01."
+	},
+	"notation.identifier.start": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front02.identifier_start",
+			"SvelteSyntax.Pkg00Front02.identifier_start_single",
+			"SvelteSyntax.Pkg00Front02.match_start",
+			"SvelteSyntax.Pkg00Front02.identifier_iff",
+			"SvelteSyntax.Pkg00Front02.identifier_rules",
+			"SvelteSyntax.Pkg00Front02.accepted_iff",
+			"SvelteSyntax.Pkg00Front02.accepted_sites",
+			"SvelteSyntax.Pkg00Front02.pattern_site",
+			"SvelteSyntax.Pkg00Front02.identifier_uses",
+			"SvelteSyntax.Pkg00Front02.interp_identifier"
+		],
+		"note": "Among the sequences whose later code points can continue an identifier and that are not reserved, exactly those are accepted whose first code point is ID_Start, $ or _; a single code point is accepted exactly if it is one of these. `Accepted U w` quantifies over every source text, position, environment and all answers of the external nonterminals that give the Unicode properties U one code point at a time; U is a parameter of which only the ASCII values are assumed. It follows from identifier_iff, which gives every result of Match on Identifier of the generated grammar. accepted_sites carries it to the three productions that use Identifier (identifier_uses), pattern_site to an identifier pattern without a type annotation, for answers of @Pattern that follow steps 1 and 4 of ExternalPattern (PatternAnswers; the tests check that the reference does), interp_identifier to the interpreter of the commands. Generated tests: 90-formal-pkg-00-front-02."
+	},
+	"notation.identifier.part": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front02.identifier_part",
+			"SvelteSyntax.Pkg00Front02.identifier_longest",
+			"SvelteSyntax.Pkg00Front02.match_part",
+			"SvelteSyntax.Pkg00Front02.identifier_iff",
+			"SvelteSyntax.Pkg00Front02.identifier_rules",
+			"SvelteSyntax.Pkg00Front02.accepted_iff",
+			"SvelteSyntax.Pkg00Front02.accepted_sites",
+			"SvelteSyntax.Pkg00Front02.pattern_site",
+			"SvelteSyntax.Pkg00Front02.identifier_uses",
+			"SvelteSyntax.Pkg00Front02.interp_identifier"
+		],
+		"note": "Among the sequences with a valid first code point that are not reserved, exactly those are accepted of which each later code point is ID_Continue, $, U+200C or U+200D; a match never ends before such a code point. `Accepted U w` quantifies over every source text, position, environment and all answers of the external nonterminals that give the Unicode properties U one code point at a time; U is a parameter of which only the ASCII values are assumed. It follows from identifier_iff, which gives every result of Match on Identifier of the generated grammar. accepted_sites carries it to the three productions that use Identifier (identifier_uses), pattern_site to an identifier pattern without a type annotation, for answers of @Pattern that follow steps 1 and 4 of ExternalPattern (PatternAnswers; the tests check that the reference does), interp_identifier to the interpreter of the commands. Generated tests: 90-formal-pkg-00-front-02."
+	},
+	"notation.identifier.supplementary": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front02.identifier_supplementary",
+			"SvelteSyntax.Pkg00Front02.identifier_supplementary_single",
+			"SvelteSyntax.Pkg00Front02.utf16ToCps_utf16",
+			"SvelteSyntax.Pkg00Front02.identifier_iff",
+			"SvelteSyntax.Pkg00Front02.identifier_rules",
+			"SvelteSyntax.Pkg00Front02.accepted_iff",
+			"SvelteSyntax.Pkg00Front02.accepted_sites",
+			"SvelteSyntax.Pkg00Front02.pattern_site",
+			"SvelteSyntax.Pkg00Front02.identifier_uses",
+			"SvelteSyntax.Pkg00Front02.interp_identifier"
+		],
+		"note": "For the source text given by the UTF-16 code units of any text around the name: a name with a code point outside the BMP and with the required properties is matched as a whole, a surrogate pair counting as one code point (utf16ToCps, the decoder of the commands). `Accepted U w` quantifies over every source text, position, environment and all answers of the external nonterminals that give the Unicode properties U one code point at a time; U is a parameter of which only the ASCII values are assumed. It follows from identifier_iff, which gives every result of Match on Identifier of the generated grammar. accepted_sites carries it to the three productions that use Identifier (identifier_uses), pattern_site to an identifier pattern without a type annotation, for answers of @Pattern that follow steps 1 and 4 of ExternalPattern (PatternAnswers; the tests check that the reference does), interp_identifier to the interpreter of the commands. Generated tests: 90-formal-pkg-00-front-02."
+	},
+	"notation.identifier.no-escapes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front02.identifier_no_escapes",
+			"SvelteSyntax.Pkg00Front02.identifier_iff",
+			"SvelteSyntax.Pkg00Front02.identifier_rules",
+			"SvelteSyntax.Pkg00Front02.accepted_iff",
+			"SvelteSyntax.Pkg00Front02.accepted_sites",
+			"SvelteSyntax.Pkg00Front02.pattern_site",
+			"SvelteSyntax.Pkg00Front02.identifier_uses",
+			"SvelteSyntax.Pkg00Front02.interp_identifier"
+		],
+		"note": "Identifier fails at every backslash, no match contains one, and a name before a backslash ends there, whatever follows. `Accepted U w` quantifies over every source text, position, environment and all answers of the external nonterminals that give the Unicode properties U one code point at a time; U is a parameter of which only the ASCII values are assumed. It follows from identifier_iff, which gives every result of Match on Identifier of the generated grammar. accepted_sites carries it to the three productions that use Identifier (identifier_uses), pattern_site to an identifier pattern without a type annotation, for answers of @Pattern that follow steps 1 and 4 of ExternalPattern (PatternAnswers; the tests check that the reference does), interp_identifier to the interpreter of the commands. Generated tests: 90-formal-pkg-00-front-02."
+	},
+	"notation.identifier.reserved-prefix": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front02.identifier_reserved_prefix",
+			"SvelteSyntax.Pkg00Front02.identifier_reserved_prefix_named",
+			"SvelteSyntax.Pkg00Front02.reserved_extension",
+			"SvelteSyntax.Pkg00Front02.identifier_iff",
+			"SvelteSyntax.Pkg00Front02.identifier_rules",
+			"SvelteSyntax.Pkg00Front02.accepted_iff",
+			"SvelteSyntax.Pkg00Front02.accepted_sites",
+			"SvelteSyntax.Pkg00Front02.pattern_site",
+			"SvelteSyntax.Pkg00Front02.identifier_uses",
+			"SvelteSyntax.Pkg00Front02.interp_identifier"
+		],
+		"note": "Every name that continues a reserved word is accepted, except instanceof and interface, which continue `in` and are reserved themselves (reserved_extension: the only two). `Accepted U w` quantifies over every source text, position, environment and all answers of the external nonterminals that give the Unicode properties U one code point at a time; U is a parameter of which only the ASCII values are assumed. It follows from identifier_iff, which gives every result of Match on Identifier of the generated grammar. accepted_sites carries it to the three productions that use Identifier (identifier_uses), pattern_site to an identifier pattern without a type annotation, for answers of @Pattern that follow steps 1 and 4 of ExternalPattern (PatternAnswers; the tests check that the reference does), interp_identifier to the interpreter of the commands. Generated tests: 90-formal-pkg-00-front-02."
+	},
+	"notation.identifier.contextual": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front02.identifier_contextual",
+			"SvelteSyntax.Pkg00Front02.identifier_iff",
+			"SvelteSyntax.Pkg00Front02.identifier_rules",
+			"SvelteSyntax.Pkg00Front02.accepted_iff",
+			"SvelteSyntax.Pkg00Front02.accepted_sites",
+			"SvelteSyntax.Pkg00Front02.pattern_site",
+			"SvelteSyntax.Pkg00Front02.identifier_uses",
+			"SvelteSyntax.Pkg00Front02.interp_identifier"
+		],
+		"note": "The nine names are accepted, for all Unicode properties U. `Accepted U w` quantifies over every source text, position, environment and all answers of the external nonterminals that give the Unicode properties U one code point at a time; U is a parameter of which only the ASCII values are assumed. It follows from identifier_iff, which gives every result of Match on Identifier of the generated grammar. accepted_sites carries it to the three productions that use Identifier (identifier_uses), pattern_site to an identifier pattern without a type annotation, for answers of @Pattern that follow steps 1 and 4 of ExternalPattern (PatternAnswers; the tests check that the reference does), interp_identifier to the interpreter of the commands. Generated tests: 90-formal-pkg-00-front-02."
+	},
+	"notation.identifier.case-sensitive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front02.identifier_case_sensitive",
+			"SvelteSyntax.Pkg00Front02.identifier_case_sensitive_named",
+			"SvelteSyntax.Pkg00Front02.identifier_iff",
+			"SvelteSyntax.Pkg00Front02.identifier_rules",
+			"SvelteSyntax.Pkg00Front02.accepted_iff",
+			"SvelteSyntax.Pkg00Front02.accepted_sites",
+			"SvelteSyntax.Pkg00Front02.pattern_site",
+			"SvelteSyntax.Pkg00Front02.identifier_uses",
+			"SvelteSyntax.Pkg00Front02.interp_identifier"
+		],
+		"note": "Of the names that differ from a reserved word at most in ASCII case, exactly those with an upper case letter are accepted; If, NULL and True are instances. `Accepted U w` quantifies over every source text, position, environment and all answers of the external nonterminals that give the Unicode properties U one code point at a time; U is a parameter of which only the ASCII values are assumed. It follows from identifier_iff, which gives every result of Match on Identifier of the generated grammar. accepted_sites carries it to the three productions that use Identifier (identifier_uses), pattern_site to an identifier pattern without a type annotation, for answers of @Pattern that follow steps 1 and 4 of ExternalPattern (PatternAnswers; the tests check that the reference does), interp_identifier to the interpreter of the commands. Generated tests: 90-formal-pkg-00-front-02."
+	},
+	"notation.ws.in-tags": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front03.ws_everywhere",
+			"SvelteSyntax.Pkg00Front03.in_tags",
+			"SvelteSyntax.Pkg00Front03.certified_sound",
+			"SvelteSyntax.Pkg00Front03.everywhere_sound",
+			"SvelteSyntax.Pkg00Front03.places_top_level",
+			"SvelteSyntax.Pkg00Front03.places_start_tag",
+			"SvelteSyntax.Pkg00Front03.places_block",
+			"SvelteSyntax.Pkg00Front03.places_tag",
+			"SvelteSyntax.Pkg00Front03.places_not",
+			"SvelteSyntax.Pkg00Front03.ts_quoted",
+			"SvelteSyntax.Pkg00Front03.example_in_tags"
+		],
+		"note": "For every source text that the grammar matches, every match of `_` and `__` in its parse tree, in whatever production, is the longest run of code points of the one table of sec-white-space (ws_everywhere). in_tags: when runs that `_` or `__` match are replaced by other nonempty runs, the grammar matches the new text with the same skeleton, and both texts have the same abstract syntax up to positions. Conditions of in_tags (Swap, ExtRel, Inputs): a run is replaced as a whole; after a `//` comment on its line it has no line feed on either side or one at the start of both; after `<style` in the text only code points below U+00A0 are used, and no backslash stands before (in style sheets the others are identifier code points); the external nonterminals answer the same on the unchanged pieces; [TS] is the same. places_*: for each white space code point, the kernel evaluates the grammar on the places that the requirement names (`script` with a `lang` attribute, `</script>`, `</style>`, tags after a `style` element, start and end tags) and on each production of a tag, against one space at `__` and nothing at `_`; this covers, for these texts, the white space from U+00A0 after `<style` that in_tags leaves out. [TS] is a hypothesis of in_tags; ts_quoted proves, for a model of the regular expression R, that `lang=\"ts\"` and `lang='ts'` set it with any white space around the attributes (the other attributes of the tag without a value; attributes with values are in ts_examples and in the comparison of the generator with the reference). An unquoted `lang=ts` sets [TS] only before `>` or U+0020 (ts_unquoted), so it is not covered with other white space after it. Generated tests: 90-formal-pkg-00-front-03."
+	},
+	"notation.ws.line-terminators-in-tags": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front03.lineTerminator_ws",
+			"SvelteSyntax.Pkg00Front03.ws_everywhere",
+			"SvelteSyntax.Pkg00Front03.optional_parts",
+			"SvelteSyntax.Pkg00Front03.line_terminators",
+			"SvelteSyntax.Pkg00Front03.everyRun_ws",
+			"SvelteSyntax.Pkg00Front03.everywhere_sound",
+			"SvelteSyntax.Pkg00Front03.places_top_level",
+			"SvelteSyntax.Pkg00Front03.places_start_tag",
+			"SvelteSyntax.Pkg00Front03.places_block",
+			"SvelteSyntax.Pkg00Front03.places_tag",
+			"SvelteSyntax.Pkg00Front03.ts_quoted"
+		],
+		"note": "LF, CR, U+2028 and U+2029 are in the table that every `_` and `__` uses (lineTerminator_ws, ws_everywhere), so a production with `_` accepts a run that contains them between its parts (optional_parts). line_terminators: in a text that the grammar matches, runs that `_` or `__` match may be replaced by runs that contain line terminators; the new text is matched with the same abstract syntax up to positions, under the conditions of in_tags. line_terminators replaces runs that are not empty; where `_` matched nothing, optional_parts gives the statement for each production, and places_* evaluate it in whole components for every production of a tag, with each line terminator and CR LF. Generated tests: 90-formal-pkg-00-front-03."
+	},
+	"notation.ws.optional": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front03.optional_match",
+			"SvelteSyntax.Pkg00Front03.optional_parts",
+			"SvelteSyntax.Pkg00Front03.optional_same",
+			"SvelteSyntax.Pkg00Front03.same_meaning",
+			"SvelteSyntax.Pkg00Front03.in_tags",
+			"SvelteSyntax.Pkg00Front03.places_start_tag",
+			"SvelteSyntax.Pkg00Front03.places_block",
+			"SvelteSyntax.Pkg00Front03.places_tag",
+			"SvelteSyntax.Pkg00Front03.ts_after_equals",
+			"SvelteSyntax.Pkg00Front03.example_optional",
+			"SvelteSyntax.Pkg00Front03.example_optional_meaning"
+		],
+		"note": "In any position `_` matches the longest run of white space, which may be empty, and never fails (optional_match); `e1 _ e2` matches exactly when e1, a run of any length and e2 match one after the other (optional_parts), with the same items whatever the length (optional_same). Two source texts that the grammar matches with the same skeleton (the same trees and code points, apart from the ranges of `_` and `__`) have the same abstract syntax up to positions (same_meaning). in_tags gives the same skeleton from the first text alone when runs of one or more code points are replaced. Meaning is the abstract syntax without positions; the early errors are those of the clauses of the constructs. [TS] and the answers of the external nonterminals are parameters. Generated tests: 90-formal-pkg-00-front-03."
+	},
+	"notation.syntax-error.ts-retry": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front04.noteCode_spec",
+			"SvelteSyntax.Pkg00Front04.retry_iff",
+			"SvelteSyntax.Pkg00Front04.typedText_iff",
+			"SvelteSyntax.Pkg00Front04.typeParameters_alone",
+			"SvelteSyntax.Pkg00Front04.command_code",
+			"SvelteSyntax.Pkg00Front04.note_setting"
+		],
+		"note": "For all source texts, all answers with [TS] true and every code: the code becomes js_parse_error exactly when it is expected_token or js_parse_error, [TS] is false, and the match with [TS] true succeeds and some external nonterminal in it contains a node of the TypeScript extension other than the type parameters of a snippet block (`Typed`). Which nodes the parser reads is an input (`TsNodes`). `command_code` and `note_setting` carry it over to the output of `svelte-model syntax-note`. Generated tests: 90-formal-pkg-00-front-04."
+	},
+	"notation.external.snippet-parameters.no-ts-type-parameters": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front04.no_type_parameters",
+			"SvelteSyntax.Pkg00Front04.command_code",
+			"SvelteSyntax.Pkg00Front04.note_setting"
+		],
+		"note": "In every open construct, whatever follows the `<`: expected_token, or js_parse_error exactly when the retry finds TypeScript syntax (`Typed`), where the type parameters alone do not count. `command_code` and `note_setting` carry it over to the output of `svelte-model syntax-note`. Generated tests: 90-formal-pkg-00-front-04."
+	},
+	"notation.external.module-goal": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front05.module_goal",
+			"SvelteSyntax.Pkg00Front05.StrictError.none",
+			"SvelteSyntax.Pkg00Front05.strictError_sound",
+			"SvelteSyntax.Pkg00Front05.ecma_note"
+		],
+		"note": "A text that the parser for *Script* accepts and the parser for *Module* rejects (`StrictError`: an expression, a collection, a pattern, a parameter list, a declaration or a script) is rejected with `js_parse_error` at every place of embedded ECMAScript (`Embedded`); the recognizer never asks the parser for *Script*. Which texts are errors only in strict mode code is ECMA-262, given by the two parsers. At a place outside the tags with a rule of their own, as an attribute value or a script, no other clause may give another code at the same position (sec-grammar-notation-syntax-errors); the examples decide this for an attribute value, a spread attribute, a collection and a script (`Examples.embedded`). In the generated tests the model says that the text at the place is `StrictError` (`strictError`, for all six external nonterminals). `ecma_note` carries it over to the output of `svelte-model ecma-note`. Generated tests: 90-formal-pkg-00-front-05."
+	},
+	"notation.external.expression.comments": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front05.expression_comments",
+			"SvelteSyntax.Pkg00Front05.tok_comment",
+			"SvelteSyntax.Pkg00Front05.Parsed.before",
+			"SvelteSyntax.Pkg00Front05.ecma_note"
+		],
+		"note": "For all white space and ECMAScript comments before and after the tokens of an expression, whatever is in them: the tag is matched and its expression has the range of the tokens. `ecma_note` carries it over to the output of `svelte-model ecma-note`. Generated tests: 90-formal-pkg-00-front-05."
+	},
+	"notation.external.expression.sequence": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front05.expression_sequence",
+			"SvelteSyntax.Pkg00Front05.parse_iff",
+			"SvelteSyntax.Pkg00Front05.ecma_note"
+		],
+		"note": "Two or more operands: the expression tag is matched, and its expression is the sequence of all of them. `ecma_note` carries it over to the output of `svelte-model ecma-note`. Generated tests: 90-formal-pkg-00-front-05."
+	},
+	"notation.external.expression.next-token": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front05.expression_next_token",
+			"SvelteSyntax.Pkg00Front05.BadToken.none",
+			"SvelteSyntax.Pkg00Front05.ecma_note"
+		],
+		"note": "After any tokens of any operand, complete or not: `@Expression` fails for every tag, and the code is `js_parse_error` in expression tags and at every place of `BadExpression`: the opening tags of if, key and await blocks, `{:else if`, the key of an each block and the special tags. For attributes the theorem says that the external nonterminal fails, and the tests check the code. `ecma_note` carries it over to the output of `svelte-model ecma-note`. Generated tests: 90-formal-pkg-00-front-05."
+	},
+	"notation.external.expression.stops": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front05.expression_stops",
+			"SvelteSyntax.Pkg00Front05.ecma_note"
+		],
+		"note": "The expression ends before the first token that does not continue it, and when that token is not `}`, the code is `expected_token` (before the second match with TypeScript syntax, notation.syntax-error.ts-retry). `ecma_note` carries it over to the output of `svelte-model ecma-note`. Generated tests: 90-formal-pkg-00-front-05."
+	},
+	"notation.external.each-expression.no-as": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front05.each_no_as",
+			"SvelteSyntax.Pkg00Front05.each_no_as_operand",
+			"SvelteSyntax.Pkg00Front05.eachExpression_iff",
+			"SvelteSyntax.Pkg00Front05.ecma_note"
+		],
+		"note": "The collection is the first operand alone, and the identifier after the `,` is the index of the opening tag (`EachOpens`); the opening tag is stated for a first operand that is not in parentheses. `each_no_as_operand` is step 4 for every first operand: the match of `(items), i` ends before the `)`, so that the tag is rejected, as the reference does. `ecma_note` carries it over to the output of `svelte-model ecma-note`. Generated tests: 90-formal-pkg-00-front-05."
+	},
+	"notation.external.each-expression.ts-as": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front05.each_ts_as",
+			"SvelteSyntax.Pkg00Front05.DropAs.eq",
+			"SvelteSyntax.Pkg00Front05.eachExpression_iff",
+			"SvelteSyntax.Pkg00Front05.ecma_note"
+		],
+		"note": "The outermost `as` expression that ends the first operand is given back, for any number of assertions before it: the collection is its operand and the context is the text of its type. The hypothesis `hw` leaves out a comment between that `as` and the type, in which the scan of step 5.b would also stop at an `as` (NOTE in sec-externaleachblockexpression). `ecma_note` carries it over to the output of `svelte-model ecma-note`. Generated tests: 90-formal-pkg-00-front-05."
+	},
+	"notation.external.each-expression.hidden-suffix": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front05.each_hidden_suffix",
+			"SvelteSyntax.Pkg00Front05.eachExpression_iff",
+			"SvelteSyntax.Pkg00Front05.ecma_note"
+		],
+		"note": "One step of the loop is stated with the opening tag; `eachExpression_iff` (`EachParsed`) covers every number of steps. `ecma_note` carries it over to the output of `svelte-model ecma-note`. Generated tests: 90-formal-pkg-00-front-05."
+	},
+	"notation.external.pattern.identifier": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front05.pattern_identifier",
+			"SvelteSyntax.Pkg00Front05.patternEnd_name",
+			"SvelteSyntax.Pkg00Front05.ecma_note"
+		],
+		"note": "`@Pattern` without an annotation matches exactly where `Identifier` does, with the same end. `ecma_note` carries it over to the output of `svelte-model ecma-note`. Generated tests: 90-formal-pkg-00-front-05."
+	},
+	"notation.external.pattern.destructuring": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front05.pattern_destructuring",
+			"SvelteSyntax.Pkg00Front05.bindingPattern_iff",
+			"SvelteSyntax.Pkg00Front05.Bind.unique",
+			"SvelteSyntax.Pkg00Front05.ecma_note"
+		],
+		"note": "`@Pattern` without an annotation matches exactly the *BindingPattern*s of ECMA-262 (`Bind`), which read tokens and count no brackets. `ecma_note` carries it over to the output of `svelte-model ecma-note`. Generated tests: 90-formal-pkg-00-front-05."
+	},
+	"notation.external.pattern.error-invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front05.pattern_invalid",
+			"SvelteSyntax.Pkg00Front05.no_binding",
+			"SvelteSyntax.Pkg00Front05.ecma_note"
+		],
+		"note": "At every place of a pattern (each context, await values, `{@const`), a text whose brackets match and that begins no *BindingPattern* is rejected with `js_parse_error`. `ecma_note` carries it over to the output of `svelte-model ecma-note`. Generated tests: 90-formal-pkg-00-front-05."
+	},
+	"notation.external.pattern.type-annotation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front05.pattern_type_annotation",
+			"SvelteSyntax.Pkg00Front05.ecma_note"
+		],
+		"note": "The annotation up to the end of its type (`TypeAt`), also before an initializer; with [TS] false it is not part of the pattern. `ecma_note` carries it over to the output of `svelte-model ecma-note`. Generated tests: 90-formal-pkg-00-front-05."
+	},
+	"notation.external.each-expression.no-as-parentheses": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front05.each_no_as_parentheses",
+			"SvelteSyntax.Pkg00Front05.each_no_as_parentheses_ts",
+			"SvelteSyntax.Pkg00Front05.each_no_as_operand",
+			"SvelteSyntax.Pkg00Front05.each_no_as_whole",
+			"SvelteSyntax.Pkg00Front05.eachExpression_iff",
+			"SvelteSyntax.Pkg00Front05.ecma_note"
+		],
+		"note": "each_no_as_parentheses: when the whole collection expression is an expression x in parentheses and no `as` follows, the match is that of x without its parentheses (the first operand of a comma expression) and ends with it, before the `)`, so that the grammar has no match for the tag. each_no_as_parentheses_ts: with a TypeScript `as` at the end of x, the match ends at that `as`. each_no_as_operand: the same for a first operand in parentheses before a `,`. each_no_as_whole: for every collection expression. `ecma_note` carries it over to the output of `svelte-model ecma-note`. Generated tests: 90-formal-pkg-00-front-05/no-as-parentheses*."
+	}
+}

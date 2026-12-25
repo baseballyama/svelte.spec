@@ -361,7 +361,7 @@ theorem tostore_initial (σ : TS V) (hn : σ.n = 0) :
 
 /-- lib.store.tostore.update: while the store has subscribers, a write of the source read by get
     followed by a flush runs get once and notifies every subscriber once with the new value, if
-    the value changed. -/
+    the value differs from the value of the store (SafeNotEqual, here `≠`). -/
 theorem tostore_update (σ : TS V) (ha : σ.alive = true) (v : V) (hv : σ.value ≠ v) :
     (tflush (twrite σ v)).log = σ.log ++ [TEv.get] ++ List.replicate σ.n (TEv.run v) := by
   simp [tflush, twrite, ha, tset, hv]

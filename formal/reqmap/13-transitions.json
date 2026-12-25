@@ -1,0 +1,1176 @@
+{
+	"transition.direction": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.UDir",
+			"SvelteRender.MotionU.schedulesIntro",
+			"SvelteRender.MotionU.transitionIn",
+			"SvelteRender.MotionU.transitionOut"
+		],
+		"tests": [
+			"90-formal-render-motion-int/group-000",
+			"90-formal-render-motion-int/group-001",
+			"90-formal-render-motion-int/group-002",
+			"90-formal-render-motion-live/live-000",
+			"90-formal-render-motion-live/live-001",
+			"90-formal-render-motion-live/live-002",
+			"90-formal-render-motion-units/anim-006",
+			"90-formal-render-motion-units/anim-009",
+			"90-formal-render-rows-091321/fixed-000",
+			"90-formal-render-rows-091321/fixed-001"
+		],
+		"note": "The kind of the directive is given to the machine as the two flags of `UDir`. `Motion.intro_out_only` proves that an `out:` directive schedules no intro, and `Rows091321.reach_reverse` and `reach_counterpart` that a run with a counterpart continues from its progress."
+	},
+	"transition.name.lazy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions03.name_lazy",
+			"SvelteRender.Pkg13Transitions03.name_reassigned",
+			"SvelteRender.Pkg13Transitions03.request_calls",
+			"SvelteRender.Pkg13Transitions03.var_valOf",
+			"SvelteRender.Pkg13Transitions03.valOf_write"
+		],
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template, configuration table, transition functions, parameters expressions and deriveds; the command `transition-calls` computes these states. A request that obtains a configuration calls the function that the variable of the function reference holds at the request, which is the last value written; `name_reassigned` is the second sentence. Generated tests: tests/suite/90-formal-pkg-13-transitions-03/lazy, tests/suite/90-formal-pkg-13-transitions-03/not-requested, tests/suite/90-formal-pkg-13-transitions-03/random-*. `lazy` also has a function reference that is a member expression."
+	},
+	"transition.params.lazy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions03.params_value",
+			"SvelteRender.Pkg13Transitions03.params_lazy",
+			"SvelteRender.Pkg13Transitions03.params_lazy_root",
+			"SvelteRender.Pkg13Transitions03.request_calls",
+			"SvelteRender.Pkg13Transitions03.reach_valid"
+		],
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template, configuration table, transition functions, parameters expressions and deriveds; the command `transition-calls` computes these states. `params_value` has no exception: every variable and every derived of the root component is read with its value at the request, and a derived of the element's component too, except that an outro reads the last value of one that a transition of the element has read (`locVal`, `lastLoc`; derived.inert.paused). In `params_lazy` the value is the meaning of the expression (`denP`, with `SvelteReactivity.trueVal` for deriveds of the root component) for the values at the request, also for deriveds that nothing has read. The hypothesis `hd` of `params_lazy` is the exception of derived.inert.paused: an outro that reads a derived owned by the content being removed, which an earlier transition of the element evaluated and whose value has changed since. The requirement states the exception. `params_lazy_root` has no exception. Generated tests: tests/suite/90-formal-pkg-13-transitions-03/lazy, tests/suite/90-formal-pkg-13-transitions-03/lazy-derived, tests/suite/90-formal-pkg-13-transitions-03/derived-paused, tests/suite/90-formal-pkg-13-transitions-03/key-each, tests/suite/90-formal-pkg-13-transitions-03/random-*."
+	},
+	"transition.params.bind-this": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions04.bind_this_first",
+			"SvelteRender.Pkg13Transitions04.bind_this_read"
+		],
+		"note": "`Reach C S` is any state after `mount` and any flushes, ends of animations and `addEventListener` calls, for every template, directives, handlers and code; the command `transition-context` computes these states. Whenever GetTransitionConfiguration starts for an element with a `bind:this` (its first intro and every later evaluation), the element was assigned to the variable before and has not been torn down. `bind_this_read`: the function reference, the parameters expression and the function read the element; hypothesis: no other element was assigned to the variable (elements that share one read the last one assigned, test bind-this-shared). The variables are not reactive. Generated tests: tests/suite/90-formal-pkg-13-transitions-04/bind-this, tests/suite/90-formal-pkg-13-transitions-04/bind-this-shared, tests/suite/90-formal-pkg-13-transitions-04/random-*."
+	},
+	"transition.fn.arguments": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions03.fn_arguments",
+			"SvelteRender.Pkg13Transitions03.dirOf_iff",
+			"SvelteRender.Pkg13Transitions03.request_calls",
+			"SvelteRender.Pkg13Transitions03.params_value"
+		],
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template, configuration table, transition functions, parameters expressions and deriveds; the command `transition-calls` computes these states. For every call in the history: the element of the manager, the value of the parameters expression (transition.fn.params-default when it is undefined or null), and the direction by the kind of the directive, in both directions. Generated tests: tests/suite/90-formal-pkg-13-transitions-03/arguments, tests/suite/90-formal-pkg-13-transitions-03/reuse-one-way, tests/suite/90-formal-pkg-13-transitions-03/key-each, tests/suite/90-formal-pkg-13-transitions-03/random-*. The number of arguments is checked by the tests."
+	},
+	"transition.fn.reuse": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions03.fn_reuse",
+			"SvelteRender.Pkg13Transitions03.fn_reuse_all",
+			"SvelteRender.Pkg13Transitions03.cfg_kept",
+			"SvelteRender.Pkg13Transitions03.finishRun_introEnd",
+			"SvelteRender.Pkg13Transitions03.startRun_introEnd"
+		],
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template, configuration table, transition functions, parameters expressions and deriveds; the command `transition-calls` computes these states. Two consecutive runs of a bidirectional manager in opposite directions have the configuration of the same call, with no call between them, unless the first was an intro that finished; `fn_reuse_all` is the statement for any number of reversals. The parameters expression is evaluated only by a call. The two `introEnd` theorems say that the history entry is the end of an intro. A nullish configuration is kept too, one of the two behaviors that Annex E allows; no generated test depends on it. Generated tests: tests/suite/90-formal-pkg-13-transitions-03/reuse, tests/suite/90-formal-pkg-13-transitions-03/group-reuse, tests/suite/90-formal-pkg-13-transitions-03/key-each, tests/suite/90-formal-pkg-13-transitions-03/random-*."
+	},
+	"transition.fn.fresh": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions03.fn_fresh",
+			"SvelteRender.Pkg13Transitions03.finishRun_introEnd",
+			"SvelteRender.Pkg13Transitions03.startRun_introEnd"
+		],
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template, configuration table, transition functions, parameters expressions and deriveds; the command `transition-calls` computes these states. After the end of an intro, the next request of a transition of the manager calls the transition function, with the function reference and the parameters expression evaluated at that request. Generated tests: tests/suite/90-formal-pkg-13-transitions-03/arguments, tests/suite/90-formal-pkg-13-transitions-03/lazy, tests/suite/90-formal-pkg-13-transitions-03/reuse, tests/suite/90-formal-pkg-13-transitions-03/key-each, tests/suite/90-formal-pkg-13-transitions-03/random-*."
+	},
+	"transition.fn.deferred": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions03.fn_deferred",
+			"SvelteRender.Pkg13Transitions03.deferred_each_run",
+			"SvelteRender.Pkg13Transitions03.ndef_count"
+		],
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template, configuration table, transition functions, parameters expressions and deriveds; the command `transition-calls` computes these states. `fn_deferred`: each call of a deferred configuration is in the drain of the microtask queue of the flush that requested the run, after its requests and before its end, with the direction of the run. `deferred_each_run`: after every flush it has been called for each run that was not aborted before the microtask (step 2.b of sec-runtransition), and the run plays the value that it returned. That the argument has only the property `direction` is checked by the tests. Generated tests: tests/suite/90-formal-pkg-13-transitions-03/deferred, tests/suite/90-formal-pkg-13-transitions-03/aborted, tests/suite/90-formal-pkg-13-transitions-03/throws, tests/suite/90-formal-pkg-13-transitions-03/random-*. A deferred configuration that returns another function is not modelled."
+	},
+	"transition.fn.deferred-each-run": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions03.deferred_each_run",
+			"SvelteRender.Pkg13Transitions03.deferred_reversed",
+			"SvelteRender.Pkg13Transitions03.fn_reuse",
+			"SvelteRender.Pkg13Transitions03.ndef_count",
+			"SvelteRender.Pkg13Transitions03.mem_of_ndef"
+		],
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template, configuration table, transition functions, parameters expressions and deriveds; the command `transition-calls` computes these states. Exactly one call for each run, with its direction; on a reversal the transition function is not called again and the deferred configuration is called for the new run with the new direction. The exception is a run that was aborted before its microtask (step 2.b of sec-runtransition), for which it is not called. Generated tests: tests/suite/90-formal-pkg-13-transitions-03/deferred, tests/suite/90-formal-pkg-13-transitions-03/aborted, tests/suite/90-formal-pkg-13-transitions-03/reuse, tests/suite/90-formal-pkg-13-transitions-03/reuse-one-way, tests/suite/90-formal-pkg-13-transitions-03/random-*."
+	},
+	"transition.run.delay": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.runTransition",
+			"SvelteRender.MotionU.nextDue",
+			"SvelteRender.MotionU.Rows091321.settleF",
+			"SvelteRender.MotionU.Rows091321.frameF"
+		],
+		"tests": [
+			"90-formal-render-motion-units/units-002",
+			"90-formal-render-motion-units/units-025",
+			"90-formal-render-motion-units/units-034",
+			"90-formal-render-motion/motion-001",
+			"90-formal-render-motion/motion-002",
+			"90-formal-render-motion/motion-004",
+			"90-formal-render-motion/motion-009",
+			"90-formal-render-motion/motion-024",
+			"90-formal-render-rows-091321/fixed-001",
+			"90-formal-render-rows-091321/fixed-002",
+			"90-formal-render-rows-091321/fixed-003",
+			"90-formal-render-rows-091321/fixed-004"
+		],
+		"note": "The clock times of the start events are compared with the model. `Rows091321.reach_due_ge` proves that no waiting run is due before the clock."
+	},
+	"transition.run.intro-initial-state": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.runTransition",
+			"SvelteRender.Motion.runTransition",
+			"SvelteRender.MotionU.styledEls"
+		],
+		"tests": [
+			"90-formal-render-motion-units/units-002",
+			"90-formal-render-motion-units/units-025",
+			"90-formal-render-motion/motion-002",
+			"90-formal-render-motion/motion-004",
+			"90-formal-render-motion/motion-006",
+			"90-formal-render-motion/motion-007",
+			"90-formal-render-motion/motion-009",
+			"90-formal-render-motion/motion-014",
+			"90-formal-render-motion/motion-016",
+			"90-formal-render-motion/motion-024"
+		],
+		"note": "Found by reading the expected observations: delayed intros with `tick 0` at the request and transition styles during the delay, and delayed outros without styles. Styles are a flag (the tests look whether `opacity` is set, not its value), and the second argument 1 of `tick` is not observed. An intro that replaces a finished outro, for which the requirement excludes the initial tick and styles, is not in these tests (test 13-transitions/run-delay-intro-after-finished-outro)."
+	},
+	"transition.run.easing": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Motion.Timing.progress",
+			"SvelteRender.Motion.startTiming",
+			"SvelteRender.MotionU.Rows091321.tickRuns",
+			"SvelteRender.MotionU.Rows091321.frameF"
+		],
+		"tests": [
+			"90-formal-render-rows-091321/fixed-000",
+			"90-formal-render-rows-091321/fixed-002",
+			"90-formal-render-rows-091321/fixed-003",
+			"90-formal-render-rows-091321/fixed-004",
+			"90-formal-render-rows-091321/fixed-005",
+			"90-formal-render-rows-091321/fixed-007",
+			"90-formal-render-rows-091321/fixed-008",
+			"90-formal-render-rows-091321/fixed-009",
+			"90-formal-render-rows-091321/fixed-010",
+			"90-formal-render-rows-091321/fixed-011"
+		],
+		"note": "The tests compare the progress given to `tick` with exact values for several easing functions. `Rows091321.reach_reverse` proves the start value t1 of every playing run and `reach_progress` that the progress stays in [0, 1] for easings that do. The progress given to `css` is not observed, and the default easing is not exercised."
+	},
+	"transition.run.tick": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.Rows091321.tickRuns",
+			"SvelteRender.MotionU.finishRun",
+			"SvelteRender.Motion.frame",
+			"SvelteRender.Motion.finishRun"
+		],
+		"tests": [
+			"90-formal-render-motion/motion-002",
+			"90-formal-render-motion/motion-013",
+			"90-formal-render-motion/motion-037",
+			"90-formal-render-rows-091321/fixed-000",
+			"90-formal-render-rows-091321/fixed-001",
+			"90-formal-render-rows-091321/fixed-002",
+			"90-formal-render-rows-091321/fixed-003",
+			"90-formal-render-rows-091321/fixed-004",
+			"90-formal-render-rows-091321/fixed-005",
+			"90-formal-render-rows-091321/fixed-006"
+		],
+		"note": "The tests compare the `tick` calls of every frame and the final call. Calls at a clock time at which a run of the element starts are left out, and the entries of one clock time are sorted, so the order of the final `tick` and the end event is not observed."
+	},
+	"transition.run.fill": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.finishRun",
+			"SvelteRender.MotionU.abortRun",
+			"SvelteRender.MotionU.styledEls"
+		],
+		"tests": [
+			"90-formal-render-motion-int/group-000",
+			"90-formal-render-motion-int/group-001",
+			"90-formal-render-motion-units/group-000",
+			"90-formal-render-motion-units/units-025",
+			"90-formal-render-motion-units/units-034",
+			"90-formal-render-motion/motion-000",
+			"90-formal-render-motion/motion-010",
+			"90-formal-render-motion/motion-011",
+			"90-formal-render-motion/motion-028",
+			"90-formal-render-motion/motion-033"
+		],
+		"note": "Found by reading the expected observations: an element keeps transition styles after its `outroend` while it waits for other outros, and has none after `introend`. Styles are a flag; that they are those of the last keyframe is not observed. The overlay theorems of `Transitions.lean` restate its definition."
+	},
+	"transition.run.zero": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Motion.Config.immediate",
+			"SvelteRender.MotionU.runTransition",
+			"SvelteRender.MotionU.startRun",
+			"SvelteRender.MotionU.finishRun"
+		],
+		"tests": [
+			"90-formal-render-motion-units/units-006",
+			"90-formal-render-motion-units/units-008",
+			"90-formal-render-motion-units/units-017",
+			"90-formal-render-motion-units/units-020",
+			"90-formal-render-motion/motion-010",
+			"90-formal-render-motion/motion-012",
+			"90-formal-render-motion/motion-020",
+			"90-formal-render-motion/motion-026",
+			"90-formal-render-motion/motion-032",
+			"90-formal-render-motion/motion-039"
+		],
+		"note": "Found by reading the expected logs: start and end events at the clock time of the flush, and the state right after it. The calls of `css` are not observed."
+	},
+	"transition.events.deactivated": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.runTransition",
+			"SvelteRender.MotionU.finishRun",
+			"SvelteRender.MotionU.abortRun",
+			"SvelteRender.MotionU.nextDue"
+		],
+		"tests": [
+			"90-formal-render-motion-int/nest-002",
+			"90-formal-render-motion-units/group-000",
+			"90-formal-render-motion-units/units-007",
+			"90-formal-render-motion-units/units-039",
+			"90-formal-render-motion/motion-002",
+			"90-formal-render-motion/motion-003",
+			"90-formal-render-motion/motion-011",
+			"90-formal-render-motion/motion-024",
+			"90-formal-render-motion/motion-028",
+			"90-formal-render-motion/motion-029"
+		],
+		"note": "Found by reading the expected logs: reversed intros without `introend` and reversed outros without `outroend`. `Live.nextDue_spec` proves that an aborted run is never due."
+	},
+	"transition.reverse.intro-to-outro": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.transitionOut",
+			"SvelteRender.MotionU.startRun",
+			"SvelteRender.MotionU.progressOf",
+			"SvelteRender.Motion.startTiming"
+		],
+		"tests": [
+			"90-formal-render-motion-int/group-001",
+			"90-formal-render-motion-int/group-002",
+			"90-formal-render-motion-live/live-001",
+			"90-formal-render-motion-live/live-002",
+			"90-formal-render-motion-units/group-000",
+			"90-formal-render-motion-units/group-001",
+			"90-formal-render-motion/motion-003",
+			"90-formal-render-motion/motion-011",
+			"90-formal-render-rows-091321/fixed-003",
+			"90-formal-render-rows-091321/reverse-001"
+		],
+		"note": "Proved parts: `Rows091321.reach_reverse` (a playing run with a counterpart starts from the progress of the counterpart at that time, which is aborted, and lasts duration × |target − progress|), `reach_counterpart`, `Motion.reverse_intro_to_outro_dur` (duration × |p| for every progress)."
+	},
+	"transition.reverse.outro-to-intro": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.transitionIn",
+			"SvelteRender.MotionU.resumeUnit",
+			"SvelteRender.MotionU.startRun",
+			"SvelteRender.Motion.startTiming"
+		],
+		"tests": [
+			"90-formal-render-motion-int/group-000",
+			"90-formal-render-motion-int/group-006",
+			"90-formal-render-motion-live/live-001",
+			"90-formal-render-motion-live/live-002",
+			"90-formal-render-motion-units/group-000",
+			"90-formal-render-motion-units/group-001",
+			"90-formal-render-motion/motion-003",
+			"90-formal-render-motion/motion-011",
+			"90-formal-render-rows-091321/fixed-002",
+			"90-formal-render-rows-091321/fixed-003"
+		],
+		"note": "Proved parts: `Rows091321.reach_reverse`, `Motion.reverse_outro_to_intro_dur` (duration × |1 − p| for every progress), `Motion.resume_never_removes` (the cancelled removal never removes the branch, on the `#if` machine) and `Doc.slotUpd_reuse` (one update keeps the content)."
+	},
+	"transition.reverse.delay": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.runTransition",
+			"SvelteRender.MotionU.startRun",
+			"SvelteRender.MotionU.Rows091321.settleF",
+			"SvelteRender.MotionU.Rows091321.tickRuns"
+		],
+		"tests": [
+			"90-formal-render-motion/motion-002",
+			"90-formal-render-rows-091321/reverse-000",
+			"90-formal-render-rows-091321/reverse-001",
+			"90-formal-render-rows-091321/reverse-008",
+			"90-formal-render-rows-091321/reverse-010"
+		],
+		"note": "Found by reading the expected logs: a reversing run that starts later than its request while the reversed run goes on ticking. `Rows091321.reach_reverse` proves that the reversing run starts from the progress of its counterpart at its own start time."
+	},
+	"transition.inout.continue": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.transitionOut",
+			"SvelteRender.MotionU.finishRun",
+			"SvelteRender.MotionU.tOfL"
+		],
+		"tests": [
+			"90-formal-render-motion/motion-019",
+			"90-formal-render-motion/motion-026",
+			"90-formal-render-motion/motion-032",
+			"90-formal-render-motion-units/units-010",
+			"90-formal-render-motion-units/units-012",
+			"90-formal-render-motion-units/units-026",
+			"90-formal-render-motion-units/units-030",
+			"90-formal-render-rows-091321/reverse-007",
+			"90-formal-render-rows-091321/reverse-009"
+		],
+		"note": "Found by reading the expected logs: elements with `in:` and `out:` whose `introend` comes after an `outrostart` that was dispatched during the intro."
+	},
+	"transition.inout.restart": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.transitionIn",
+			"SvelteRender.MotionU.abortRun",
+			"SvelteRender.MotionU.resumeUnit"
+		],
+		"tests": [
+			"90-formal-render-motion/motion-001",
+			"90-formal-render-motion/motion-011",
+			"90-formal-render-motion/motion-013",
+			"90-formal-render-motion/motion-018",
+			"90-formal-render-motion/motion-023",
+			"90-formal-render-motion-units/units-010",
+			"90-formal-render-motion-units/units-012",
+			"90-formal-render-motion-units/units-030",
+			"90-formal-render-motion-units/units-037",
+			"90-formal-render-rows-091321/reverse-002",
+			"90-formal-render-rows-091321/reverse-009"
+		],
+		"note": "Found by reading the expected logs: outros of `out:` that are aborted (`tick 1`, no `outroend`) and `in:` intros that start again. The styles of elements whose `in:` and `out:` both have `css` are not compared."
+	},
+	"transition.intro.global": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.schedulesIntro",
+			"SvelteRender.MotionU.instL",
+			"SvelteRender.MotionU.intros"
+		],
+		"tests": [
+			"90-formal-render-motion-int/group-000",
+			"90-formal-render-motion-int/group-008",
+			"90-formal-render-motion-int/group-012",
+			"90-formal-render-motion-live/live-001",
+			"90-formal-render-motion-live/live-002",
+			"90-formal-render-motion-live/live-006",
+			"90-formal-render-motion-units/error-000",
+			"90-formal-render-motion-units/error-001",
+			"90-formal-render-rows-091321/fixed-003",
+			"90-formal-render-rows-091321/fixed-005"
+		],
+		"note": "`Motion.intro_global` states the decision for one directive."
+	},
+	"transition.intro.local": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.schedulesIntro",
+			"SvelteRender.MotionU.instL",
+			"SvelteRender.MotionU.updL"
+		],
+		"tests": [
+			"90-formal-render-motion-int/group-001",
+			"90-formal-render-motion-int/group-002",
+			"90-formal-render-motion-int/group-004",
+			"90-formal-render-motion-live/live-000",
+			"90-formal-render-motion-live/live-005",
+			"90-formal-render-motion-live/live-006",
+			"90-formal-render-motion-units/error-000",
+			"90-formal-render-motion-units/error-002",
+			"90-formal-render-rows-091321/fixed-001",
+			"90-formal-render-rows-091321/fixed-002"
+		],
+		"note": "The tests have if, each and key blocks; await blocks (a promise that settles) are not in the machine. `Motion.intro_local` states the decision for one directive, and `Motion.instList_sound` that only such intros are scheduled, for `#if` blocks. The reference violates it for a nested block with a constant condition (sec-annex-f-resume-static-block)."
+	},
+	"transition.intro.hydrate-option": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Motion.mount",
+			"SvelteRender.MotionU.mount"
+		],
+		"tests": [
+			"90-formal-render-motion-units/units-005",
+			"90-formal-render-motion-units/units-007",
+			"90-formal-render-motion-units/units-009",
+			"90-formal-render-motion-units/units-012",
+			"90-formal-render-motion-units/units-014",
+			"90-formal-render-motion/motion-000",
+			"90-formal-render-motion/motion-004",
+			"90-formal-render-motion/motion-006",
+			"90-formal-render-motion/motion-007",
+			"90-formal-render-motion/motion-008"
+		],
+		"note": "The mode `hydrate` of the tests uses the default false, which the model runs as `mount` with the option false; `Motion.mount_no_intro` is the theorem for the `#if` machine. `hydrate` with `intro: true` is not in the tests."
+	},
+	"transition.intro.after-mount": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.flush",
+			"SvelteRender.MotionU.mount",
+			"SvelteRender.Motion.mount",
+			"SvelteRender.Motion.addBranch"
+		],
+		"tests": [
+			"90-formal-render-motion/motion-000",
+			"90-formal-render-motion/motion-004",
+			"90-formal-render-motion/motion-006",
+			"90-formal-render-motion/motion-007",
+			"90-formal-render-motion/motion-008",
+			"90-formal-render-motion/motion-014",
+			"90-formal-render-motion/motion-017",
+			"90-formal-render-motion-units/units-005",
+			"90-formal-render-motion-units/units-007",
+			"90-formal-render-motion-units/units-009"
+		],
+		"note": "Found by reading the expected logs of the mode `hydrate` (option false): content that a later flush creates plays its intros."
+	},
+	"transition.outro.wait": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.pauseUnit",
+			"SvelteRender.MotionU.transitionOut",
+			"SvelteRender.MotionU.finishRun",
+			"SvelteRender.MotionU.decr",
+			"SvelteRender.MotionU.sweepU",
+			"SvelteRender.MotionU.Rows091321.frameF"
+		],
+		"tests": [
+			"90-formal-render-motion/motion-000",
+			"90-formal-render-motion/motion-002",
+			"90-formal-render-motion/motion-003",
+			"90-formal-render-motion-int/group-000",
+			"90-formal-render-motion-int/group-001",
+			"90-formal-render-motion-live/live-000",
+			"90-formal-render-motion-live/live-001",
+			"90-formal-render-motion-units/anim-001",
+			"90-formal-render-motion-units/error-003",
+			"90-formal-render-rows-09-13-21/doc-000",
+			"90-formal-render-rows-09-13-21/doc-001",
+			"90-formal-render-rows-091321/fixed-000",
+			"90-formal-render-rows-091321/fixed-001"
+		],
+		"note": "The tests compare the elements in the document after every step. Proved parts, on every state of `Rows091321.FReach`: `freach_outro_in_tree` (while an outro of a removal that is not cancelled is outstanding, a unit being removed by it is in the tree), `freach_counts` and `freach_finishRun_closure` (`done` is called exactly by the last outro), `freach_branch_gone` and `freach_item_waits` (a finished branch is not in the tree, a finished item only while its outro group waits), `freach_live` (late enough frames finish every outro and leave no unit being removed). Together they do not state the requirement: `freach_outro_in_tree` assumes that the removal is not cancelled (`liveb`), and no theorem says that a removal is cancelled only when its unit is selected again, an enclosing unit is destroyed or the boundary fails. If an unrelated flush destroyed the unit and cancelled its removal, all these theorems would still hold."
+	},
+	"transition.outro.immediate": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.pauseUnit",
+			"SvelteRender.MotionU.sweep",
+			"SvelteRender.Motion.pauseBranch",
+			"SvelteRender.Motion.removeBranch"
+		],
+		"tests": [
+			"90-formal-render-motion/motion-004",
+			"90-formal-render-motion/motion-006",
+			"90-formal-render-motion/motion-007",
+			"90-formal-render-motion/motion-008",
+			"90-formal-render-motion/motion-012",
+			"90-formal-render-motion/motion-014",
+			"90-formal-render-motion/motion-016",
+			"90-formal-render-motion/motion-020",
+			"90-formal-render-motion/motion-021",
+			"90-formal-render-motion/motion-022"
+		],
+		"note": "`Rows091321.freach_pending_runs` and `freach_branch_gone` prove that every branch being removed that is still in the tree after a flush has an outstanding outro."
+	},
+	"transition.outro.local": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.tOfL",
+			"SvelteRender.MotionU.pauseUnit",
+			"SvelteRender.Motion.tOf",
+			"SvelteRender.Motion.pauseBranch"
+		],
+		"tests": [
+			"90-formal-render-motion-int/group-000",
+			"90-formal-render-motion-int/group-001",
+			"90-formal-render-motion-int/group-002",
+			"90-formal-render-motion-live/live-000",
+			"90-formal-render-motion-live/live-001",
+			"90-formal-render-motion-live/live-003",
+			"90-formal-render-motion-units/anim-001",
+			"90-formal-render-motion-units/anim-006",
+			"90-formal-render-rows-091321/fixed-000",
+			"90-formal-render-rows-091321/fixed-001"
+		],
+		"note": "`Motion.tOf_eq_spec` and `Motion.local_in_tOf` prove for `#if` blocks that the set that PauseTransitions uses is the declarative TransitionsOf, so a local manager in it belongs to an element directly in the branch."
+	},
+	"transition.outro.global": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.tOfL",
+			"SvelteRender.MotionU.pauseUnit",
+			"SvelteRender.Motion.tOf",
+			"SvelteRender.Motion.pauseBranch"
+		],
+		"tests": [
+			"90-formal-render-motion-int/group-000",
+			"90-formal-render-motion-int/group-003",
+			"90-formal-render-motion-int/group-006",
+			"90-formal-render-motion-live/live-001",
+			"90-formal-render-motion-live/live-002",
+			"90-formal-render-motion-live/live-006",
+			"90-formal-render-motion-units/error-003",
+			"90-formal-render-motion-units/group-003",
+			"90-formal-render-rows-091321/fixed-001",
+			"90-formal-render-rows-091321/fixed-002"
+		],
+		"note": "`Motion.global_in_tOf` proves for `#if` blocks that a global manager anywhere in the branch, outside content already being removed, is in the set that PauseTransitions uses."
+	},
+	"transition.outro.inert": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.transitionOut",
+			"SvelteRender.MotionU.transitionIn",
+			"SvelteRender.Motion.transitionOut",
+			"SvelteRender.Motion.transitionIn"
+		],
+		"tests": [
+			"90-formal-render-motion-int/group-000",
+			"90-formal-render-motion-int/group-001",
+			"90-formal-render-motion-live/live-000",
+			"90-formal-render-motion-live/live-001",
+			"90-formal-render-motion-units/anim-001",
+			"90-formal-render-motion-units/anim-006",
+			"90-formal-render-motion/motion-000",
+			"90-formal-render-motion/motion-001",
+			"90-formal-render-rows-09-13-21/doc-000",
+			"90-formal-render-rows-091321/fixed-000"
+		],
+		"note": "The tests compare the set of inert elements after every step. [[InitialInert]] is not modelled: elements start not inert."
+	},
+	"transition.outro.in-only": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.transitionOut",
+			"SvelteRender.MotionU.decr",
+			"SvelteRender.Motion.transitionOut"
+		],
+		"tests": [
+			"90-formal-render-motion-int/group-004",
+			"90-formal-render-motion-int/group-009",
+			"90-formal-render-motion-int/group-011",
+			"90-formal-render-motion-live/live-000",
+			"90-formal-render-motion-live/live-005",
+			"90-formal-render-motion-live/live-006",
+			"90-formal-render-motion-units/error-000",
+			"90-formal-render-motion-units/units-005",
+			"90-formal-render-rows-091321/fixed-005",
+			"90-formal-render-rows-091321/fixed-006"
+		],
+		"note": "The closure of PauseTransitions is called at once for a manager without an outro."
+	},
+	"transition.outro.resume": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.resumeUnit",
+			"SvelteRender.MotionU.slotUpd",
+			"SvelteRender.MotionU.eachUpd",
+			"SvelteRender.Motion.resumeBranch"
+		],
+		"tests": [
+			"90-formal-render-motion-live/live-001",
+			"90-formal-render-motion-live/live-002",
+			"90-formal-render-motion-live/live-003",
+			"90-formal-render-motion/motion-001",
+			"90-formal-render-motion/motion-003",
+			"90-formal-render-motion/motion-011",
+			"90-formal-render-rows-09-13-21/doc-000",
+			"90-formal-render-rows-09-13-21/doc-001",
+			"90-formal-render-rows-091321/fixed-002",
+			"90-formal-render-rows-091321/fixed-003"
+		],
+		"note": "Proved parts: `Motion.resumeBranch_spec` (TransitionIn for the declarative TransitionsOf) and `Motion.resume_never_removes` for `#if` blocks; `Doc.slotUpd_reuse` and `Doc.eachUpd_reuse` (one update of a block keeps the content). The reference violates it for a nested block with a constant condition (sec-annex-f-resume-static-block)."
+	},
+	"transition.outro.each-group": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.eachUpd",
+			"SvelteRender.MotionU.pauseUnit",
+			"SvelteRender.MotionU.removable",
+			"SvelteRender.MotionU.sweepU"
+		],
+		"tests": [
+			"90-formal-render-motion-int/group-002",
+			"90-formal-render-motion-int/group-005",
+			"90-formal-render-motion-int/group-008",
+			"90-formal-render-motion-int/group-013",
+			"90-formal-render-motion-live/live-008",
+			"90-formal-render-motion-live/live-015",
+			"90-formal-render-motion-live/rejoin-000",
+			"90-formal-render-motion-units/group-000",
+			"90-formal-render-motion-units/group-001",
+			"90-formal-render-motion-units/group-002"
+		],
+		"note": "`MotionU.sweepU_group` proves for one sweep that no item of a group with an unfinished item is destroyed; `Rows091321.freach_item_waits`, `freach_swept` and `freach_live` that a finished item in the tree waits for an unfinished one of its group and that the group is gone in the end. Keyed each blocks with numeric keys."
+	},
+	"transition.outro.each-group-resume": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.MotionU.Rows091321.freach_shown_no_group",
+			"SvelteRender.MotionU.Rows091321.freach_flush_group_removed",
+			"SvelteRender.MotionU.Doc.eachUpd_reuse",
+			"SvelteRender.MotionU.Doc.kreach_doc"
+		],
+		"note": "First sentence: `eachUpd_reuse` (one update of a block: an item whose key is selected is shown, with its content and without a group) and `freach_shown_no_group` (on every reachable state no shown item has a group). Second sentence: `freach_flush_group_removed` (after any flush from a reachable state, a group none of whose items in the block has an outro running has no item left in the block); that its other items were not shown again instead follows from `kreach_doc` (the shown items are those of the current list). Restrictions: keyed each blocks with numeric keys on the machine of removable units (an unkeyed block is the case of index keys, not stated); `kreach_doc` needs lists without duplicate keys and each bodies without blocks (`DocT`); \"running\" is read in the state after the flush."
+	},
+	"transition.outro.teardown-view": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.seen",
+			"SvelteRender.MotionU.viewOf",
+			"SvelteRender.MotionU.destroyEl",
+			"SvelteRender.MotionU.sweepU"
+		],
+		"tests": [
+			"90-formal-render-motion-units/group-000",
+			"90-formal-render-motion-units/group-001",
+			"90-formal-render-motion-units/group-002",
+			"90-formal-render-motion-units/group-003",
+			"90-formal-render-motion-units/group-004"
+		],
+		"note": "The teardowns are those of attachments that read one source written by the flush that starts the removal. Deriveds, `$effect`, `onDestroy` and later writes of another batch are not in the generated scenarios."
+	},
+	"transition.outro.resume-removed": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.tOfL",
+			"SvelteRender.MotionU.resumeUnit",
+			"SvelteRender.Motion.tOf",
+			"SvelteRender.Motion.resumeBranch"
+		],
+		"tests": [
+			"90-formal-render-motion-live/live-016",
+			"90-formal-render-rows-091321/two-001",
+			"90-formal-render-rows-091321/two-002"
+		],
+		"note": "`Motion.removed_not_in_tOf` with `Motion.resumeBranch_spec` proves for `#if` blocks that no manager of nested content being removed has TransitionIn performed."
+	},
+	"transition.outro.nested-global-resume": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.tOfL",
+			"SvelteRender.MotionU.resumeUnit",
+			"SvelteRender.Motion.tOf",
+			"SvelteRender.Motion.resumeBranch"
+		],
+		"tests": [
+			"90-formal-render-motion/motion-033",
+			"90-formal-render-motion-int/nest-002",
+			"90-formal-render-motion-int/nest-004",
+			"90-formal-render-motion-int/nest-007",
+			"90-formal-render-motion-live/live-002",
+			"90-formal-render-motion-live/live-016",
+			"90-formal-render-motion-live/live-019"
+		],
+		"note": "Found by reading the scenarios: a flush that writes only the variable of the outer block reverses or aborts the outros of nested elements with `|global`. `Motion.global_in_tOf` with `Motion.resumeBranch_spec` proves for `#if` blocks that TransitionIn is performed for them."
+	},
+	"transition.stop": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.destroyEl",
+			"SvelteRender.MotionU.destroyL",
+			"SvelteRender.MotionU.abortRun",
+			"SvelteRender.MotionU.nextDue",
+			"SvelteRender.MotionU.Rows091321.tickRuns"
+		],
+		"tests": [
+			"90-formal-render-motion/motion-008",
+			"90-formal-render-motion/motion-016",
+			"90-formal-render-motion/motion-022",
+			"90-formal-render-motion/motion-037"
+		],
+		"note": "Found by reading the expected logs: elements that leave the document in a flush while a run is in progress and have no later entry. The removal of the styles of an element that is out of the document is not observed."
+	},
+	"transition.svelte-element.replace": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.updL",
+			"SvelteRender.MotionU.slotUpd",
+			"SvelteRender.MotionU.destroyL"
+		],
+		"tests": [
+			"90-formal-render-motion-units/units-011",
+			"90-formal-render-motion-units/units-015",
+			"90-formal-render-motion-units/units-022",
+			"90-formal-render-motion-units/units-023",
+			"90-formal-render-motion-units/units-031",
+			"90-formal-render-rows-09-13-21/doc-007",
+			"90-formal-render-rows-09-13-21/doc-008",
+			"90-formal-render-rows-09-13-21/doc-013"
+		],
+		"note": "`Doc.kreach_doc` proves that after the update the shown unit is the one of the new tag."
+	},
+	"transition.svelte-element.toggle": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.updL",
+			"SvelteRender.MotionU.slotUpd",
+			"SvelteRender.MotionU.instL"
+		],
+		"tests": [
+			"90-formal-render-motion-units/units-000",
+			"90-formal-render-motion-units/units-016",
+			"90-formal-render-motion-units/units-022",
+			"90-formal-render-motion-units/units-023",
+			"90-formal-render-motion-units/units-031"
+		],
+		"note": "Removal: `Rows091321.freach_outro_in_tree`, `freach_branch_gone` and `freach_live` hold for the units of `<svelte:element>`."
+	},
+	"animate.run": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.eachUpd",
+			"SvelteRender.MotionU.applyAnimation",
+			"SvelteRender.MotionU.rowTop"
+		],
+		"tests": [
+			"90-formal-render-motion-units/anim-000",
+			"90-formal-render-motion-units/anim-001",
+			"90-formal-render-motion-units/anim-002",
+			"90-formal-render-motion-units/anim-003",
+			"90-formal-render-motion-units/anim-004",
+			"90-formal-render-motion-units/anim-005",
+			"90-formal-render-motion-units/anim-006",
+			"90-formal-render-motion-units/anim-007",
+			"90-formal-render-motion-units/anim-008"
+		],
+		"note": "The rectangles are rows of height 10 in list order, which the tests install as the layout; `from.top` and `to.top` are compared. `Motion.animate_run` unfolds the selection for one item."
+	},
+	"animate.run.unchanged": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.eachUpd",
+			"SvelteRender.MotionU.applyAnimation"
+		],
+		"tests": [
+			"90-formal-render-motion-units/anim-000",
+			"90-formal-render-motion-units/anim-001",
+			"90-formal-render-motion-units/anim-003",
+			"90-formal-render-motion-units/anim-004",
+			"90-formal-render-motion-units/anim-005",
+			"90-formal-render-motion-units/anim-006",
+			"90-formal-render-motion-units/anim-007",
+			"90-formal-render-motion-units/anim-008",
+			"90-formal-render-motion-units/anim-009"
+		],
+		"note": "The tests compare the calls of the animation function per item, so an extra call fails them. `Motion.animate_unchanged` unfolds the selection."
+	},
+	"animate.play": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.applyAnimation",
+			"SvelteRender.MotionU.runTransition",
+			"SvelteRender.MotionU.finishRun"
+		],
+		"tests": [
+			"90-formal-render-motion-units/anim-000",
+			"90-formal-render-motion-units/anim-001",
+			"90-formal-render-motion-units/anim-002",
+			"90-formal-render-motion-units/anim-003",
+			"90-formal-render-motion-units/anim-004",
+			"90-formal-render-motion-units/anim-005",
+			"90-formal-render-motion-units/anim-006",
+			"90-formal-render-motion-units/anim-007",
+			"90-formal-render-motion-units/anim-008"
+		],
+		"note": "The tests compare the `tick` values, the items with styles during and after the animation, and the clock times, for a delay 0 or 20 and the linear easing. `Motion.animation_full` unfolds `startTiming`; `Rows091321.reach_reverse` proves that a playing run without counterpart starts from 0."
+	},
+	"animate.no-events": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.startRun",
+			"SvelteRender.MotionU.finishRun",
+			"SvelteRender.MotionU.applyAnimation"
+		],
+		"tests": [
+			"90-formal-render-motion-units/anim-001",
+			"90-formal-render-motion-units/anim-002",
+			"90-formal-render-motion-units/anim-004",
+			"90-formal-render-motion-units/anim-006"
+		],
+		"note": "In these tests the animated element also has a transition directive and logs the four transition events, and the animation function is called; an event dispatched by the animation would change the compared log. The animated elements of the other `anim-*` tests have no listeners, so they would not notice one."
+	},
+	"animate.abort": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.applyAnimation",
+			"SvelteRender.MotionU.abortRun"
+		],
+		"tests": [
+			"90-formal-render-motion-units/anim-000",
+			"90-formal-render-motion-units/anim-001",
+			"90-formal-render-motion-units/anim-007",
+			"90-formal-render-motion-units/anim-008"
+		],
+		"note": "Found by reading the scenarios: a reorder while the previous animation runs calls the function again and the old run ends without its final `tick`. That the abort comes before the measurement has no visible effect with the fixed layout of the tests."
+	},
+	"transition.outro.nested-change": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.MotionU.slot_nested",
+			"SvelteRender.MotionU.each_nested"
+		],
+		"note": "For the update functions of the machine of blocks and transitions: a unit that is not selected keeps its content, and the held changes are applied when it is selected again. That no transition of the nested block starts follows from the kept content and is not stated."
+	},
+	"animate.fix": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Motion.fix_size",
+			"SvelteRender.Motion.fix_place",
+			"SvelteRender.Motion.fix_other"
+		],
+		"note": "Over a layout oracle, for the list of removed items of one update; fix_place needs a layout in which a translation moves only its element. Not connected to the transition machine."
+	},
+	"animate.fix.positioned": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Motion.fix_other"
+		],
+		"note": "Over a layout oracle."
+	},
+	"transition.name.missing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg13Transitions01.directive_name_missing_iff",
+			"SvelteStatic.Pkg13Transitions01.name_missing",
+			"SvelteStatic.Pkg13Transitions01.inTemplate_iff_placed"
+		],
+		"note": "For every component, all options (both modes) and all oracle answers, `check` (the command `check`) reports directive_missing_name at a span exactly when a directive of an element of the component, at any depth or on svelte:options, has an empty name there; `name_missing` is the rule for a transition or animate directive. That the name is what the directive's name nonterminal matches comes from the parser of the model (`ast`), which the generated tests run. Generated tests: tests/suite/90-formal-pkg-13-transitions-01/name-{transition,in,out}-*. The part about svelte:options has no generated test, because such a component always has the error svelte_options_invalid_attribute too."
+	},
+	"animate.name.missing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg13Transitions01.directive_name_missing_iff",
+			"SvelteStatic.Pkg13Transitions01.name_missing",
+			"SvelteStatic.Pkg13Transitions01.inTemplate_iff_placed"
+		],
+		"note": "For every component, all options (both modes) and all oracle answers, `check` (the command `check`) reports directive_missing_name at a span exactly when a directive of an element of the component, at any depth or on svelte:options, has an empty name there; `name_missing` is the rule for a transition or animate directive. That the name is what the directive's name nonterminal matches comes from the parser of the model (`ast`), which the generated tests run. Generated tests: tests/suite/90-formal-pkg-13-transitions-01/name-animate-*. The part about svelte:options has no generated test, because such a component always has the error svelte_options_invalid_attribute too."
+	},
+	"transition.value.invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg13Transitions01.value_invalid",
+			"SvelteStatic.Pkg13Transitions01.value_rejected",
+			"SvelteStatic.Pkg13Transitions01.directive_value_invalid_iff",
+			"SvelteStatic.Pkg13Transitions01.invalidValue_iff",
+			"SvelteStatic.Pkg13Transitions01.notSingleChunk_iff",
+			"SvelteStatic.Pkg13Transitions01.notSingleChunk_text"
+		],
+		"note": "`value_invalid`: for every transition or animate directive of the component, `check` reports directive_invalid_value for it exactly when it has a value whose list of chunks is not one expression chunk (`NotSingleChunk`; `notSingleChunk_text`: a value with a text chunk, so also \"\" and /). It needs that two directives do not have the same span (`DistinctDirectives`, checked by the generator); `directive_value_invalid_iff` (by span) and `value_rejected` do not. Generated tests: tests/suite/90-formal-pkg-13-transitions-01/value-{transition,in,out}-*. The part about svelte:options has no generated test, because such a component always has the error svelte_options_invalid_attribute too."
+	},
+	"animate.value.invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg13Transitions01.value_invalid",
+			"SvelteStatic.Pkg13Transitions01.value_rejected",
+			"SvelteStatic.Pkg13Transitions01.directive_value_invalid_iff",
+			"SvelteStatic.Pkg13Transitions01.invalidValue_iff",
+			"SvelteStatic.Pkg13Transitions01.notSingleChunk_iff"
+		],
+		"note": "`value_invalid`: for every transition or animate directive of the component, `check` reports directive_invalid_value for it exactly when it has a value whose list of chunks is not one expression chunk (`NotSingleChunk`; `notSingleChunk_text`: a value with a text chunk, so also \"\" and /). It needs that two directives do not have the same span (`DistinctDirectives`, checked by the generator); `directive_value_invalid_iff` (by span) and `value_rejected` do not. Generated tests: tests/suite/90-formal-pkg-13-transitions-01/value-animate-*. The part about svelte:options has no generated test, because such a component always has the error svelte_options_invalid_attribute too."
+	},
+	"transition.duplicate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg13Transitions01.transition_duplicate_iff",
+			"SvelteStatic.Pkg13Transitions01.first_duplicate_iff",
+			"SvelteStatic.Pkg13Transitions01.first_error_iff",
+			"SvelteStatic.Pkg13Transitions01.first_error_reported",
+			"SvelteStatic.Pkg13Transitions01.first_error_none_iff",
+			"SvelteStatic.Pkg13Transitions01.firstErrors_iff"
+		],
+		"note": "`transition_duplicate_iff`: `check` reports transition_duplicate for an element exactly when it is a regular element or svelte:element, anywhere in the template, with two transition directives of the same kind, whatever their names and modifiers. For an element that also has a conflict, `first_duplicate_iff` states which code comes first in the source order of the clause, for `firstError`, which the command `check-transitions` runs. Generated tests: tests/suite/90-formal-pkg-13-transitions-01/order-* (every list of up to three directives), place-*-duplicate. The order of the rules for the whole component: `firstErrors_iff`. Generated tests that svelte:window, svelte:document and svelte:body are not concerned: special-*."
+	},
+	"transition.conflict": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg13Transitions01.transition_conflict_iff",
+			"SvelteStatic.Pkg13Transitions01.first_conflict_iff",
+			"SvelteStatic.Pkg13Transitions01.first_error_iff",
+			"SvelteStatic.Pkg13Transitions01.first_error_reported",
+			"SvelteStatic.Pkg13Transitions01.first_error_none_iff",
+			"SvelteStatic.Pkg13Transitions01.firstErrors_iff"
+		],
+		"note": "`transition_conflict_iff`: `check` reports transition_conflict for an element exactly when it is a regular element or svelte:element, anywhere in the template, with a transition: directive and an in: or out: directive, in either order; `first_conflict_iff` is the source order of the clause. Generated tests: tests/suite/90-formal-pkg-13-transitions-01/order-*, place-*-conflict. The order of the rules for the whole component: `firstErrors_iff`. Generated tests that svelte:window, svelte:document and svelte:body are not concerned: special-*."
+	},
+	"transition.component": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg13Transitions01.component_transition_iff",
+			"SvelteStatic.Pkg13Transitions01.component_transition_rejected"
+		],
+		"note": "For a transition or animate directive of an element of the template, `check` reports component_invalid_directive for it exactly when the element is a component element, svelte:component or svelte:self, in both modes. Needs that two items of start tags do not have the same span (`DistinctItems`, checked by the generator); `component_transition_rejected` is the error half without it. Generated tests: tests/suite/90-formal-pkg-13-transitions-01/component-*-{transition,in,out}-*, place-*-component."
+	},
+	"animate.component": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg13Transitions01.component_transition_iff",
+			"SvelteStatic.Pkg13Transitions01.component_transition_rejected"
+		],
+		"note": "For a transition or animate directive of an element of the template, `check` reports component_invalid_directive for it exactly when the element is a component element, svelte:component or svelte:self, in both modes. Needs that two items of start tags do not have the same span (`DistinctItems`, checked by the generator); `component_transition_rejected` is the error half without it. Generated tests: tests/suite/90-formal-pkg-13-transitions-01/component-*-animate-*."
+	},
+	"transition.await": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg13Transitions01.params_await_trees",
+			"SvelteStatic.Pkg13Transitions01.topLevelAwait_iff",
+			"SvelteStatic.Pkg13Transitions01.awaitIn_iff",
+			"SvelteStatic.Pkg13Transitions01.function_no_await",
+			"SvelteStatic.Pkg13Transitions01.params_await",
+			"SvelteStatic.Pkg13Transitions01.illegal_await_iff",
+			"SvelteStatic.Pkg13Transitions01.params_await_code",
+			"SvelteStatic.Pkg13Transitions01.params_await_without_option"
+		],
+		"note": "`params_await_trees` states the requirement on the ECMAScript syntax trees of the parameters expressions (`ContainsAwait`, `AwaitIn`: an `await` node with no function node above it in the expression), in both directions, for every component whose directives are only transition and animate directives; `topLevelAwait_iff` is the link to the answer that `check` reads, and the command `check-transitions` runs `check` with it (`treeSyn`). `params_await` and `illegal_await_iff` hold for every component and every syntax oracle, and list all causes of illegal_await_expression. `params_await_code` gives the code for each option and mode: experimental_async without experimental.async, legacy_await_invalid in legacy mode with it (async.enable.runes-only; `check` lists both codes there), illegal_await_expression in runes mode. That the trees are those of the source text comes from the parser of the generator (tools/lean-check/es.js). Generated tests: tests/suite/90-formal-pkg-13-transitions-01/await-{transition,in,out}-* (both modes, with and without the option, and with the mode inferred)."
+	},
+	"animate.await": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg13Transitions01.params_await_trees",
+			"SvelteStatic.Pkg13Transitions01.topLevelAwait_iff",
+			"SvelteStatic.Pkg13Transitions01.awaitIn_iff",
+			"SvelteStatic.Pkg13Transitions01.function_no_await",
+			"SvelteStatic.Pkg13Transitions01.params_await",
+			"SvelteStatic.Pkg13Transitions01.illegal_await_iff",
+			"SvelteStatic.Pkg13Transitions01.params_await_code",
+			"SvelteStatic.Pkg13Transitions01.params_await_without_option"
+		],
+		"note": "`params_await_trees` states the requirement on the ECMAScript syntax trees of the parameters expressions (`ContainsAwait`, `AwaitIn`: an `await` node with no function node above it in the expression), in both directions, for every component whose directives are only transition and animate directives; `topLevelAwait_iff` is the link to the answer that `check` reads, and the command `check-transitions` runs `check` with it (`treeSyn`). `params_await` and `illegal_await_iff` hold for every component and every syntax oracle, and list all causes of illegal_await_expression. `params_await_code` gives the code for each option and mode: experimental_async without experimental.async, legacy_await_invalid in legacy mode with it (async.enable.runes-only; `check` lists both codes there), illegal_await_expression in runes mode. That the trees are those of the source text comes from the parser of the generator (tools/lean-check/es.js). Generated tests: tests/suite/90-formal-pkg-13-transitions-01/await-animate-* (both modes, with and without the option, and with the mode inferred)."
+	},
+	"animate.placement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg13Transitions01.animation_placement_iff",
+			"SvelteStatic.Pkg13Transitions01.moreThanOne_iff",
+			"SvelteStatic.Pkg13Transitions01.significant_iff",
+			"SvelteStatic.Pkg13Transitions01.whiteSpace_iff",
+			"SvelteStatic.Pkg13Transitions01.frag_iff",
+			"SvelteStatic.Pkg13Transitions01.misplaced_before_duplicate",
+			"SvelteStatic.Pkg13Transitions01.first_error_iff",
+			"SvelteStatic.Pkg13Transitions01.firstErrors_iff",
+			"SvelteStatic.Pkg13Transitions01.placeError_iff"
+		],
+		"note": "`check` reports animation_invalid_placement for an element exactly when it is a regular element or svelte:element with an animate directive that is not a node of the body or of the {:else} fragment of an each block (`Placed`, defined on the structure of the template), or is one of a block with a key expression whose body has more than one significant node. A block without a key has animation_missing_key instead, as the order of the clause says. `significant_iff` and `whiteSpace_iff` state the significant nodes, including U+00A0. Generated tests: tests/suite/90-formal-pkg-13-transitions-01/body-*, place-*-animate, order-*animate*. The order of the rules for the whole component: `firstErrors_iff`, with the placement rules stated on the template by `placeError_iff`. Generated tests that svelte:window, svelte:document and svelte:body are not concerned: special-*."
+	},
+	"animate.missing-key": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg13Transitions01.animation_missing_key_iff",
+			"SvelteStatic.Pkg13Transitions01.frag_iff",
+			"SvelteRender.Pkg09ControlFlow05.index_key_unkeyed",
+			"SvelteStatic.Pkg13Transitions01.firstErrors_iff",
+			"SvelteStatic.Pkg13Transitions01.placeError_iff"
+		],
+		"note": "`check` reports animation_missing_key for an element exactly when it is a regular element or svelte:element with an animate directive in the body or the {:else} fragment of an each block without a key expression; an index counts as a key expression. That the block is then not keyed is each.keyed-determination (`index_key_unkeyed`). Generated tests: tests/suite/90-formal-pkg-13-transitions-01/key-*, body-*-missing-key. The order of the rules for the whole component: `firstErrors_iff`, with the placement rules stated on the template by `placeError_iff`."
+	},
+	"animate.duplicate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg13Transitions01.animation_duplicate_iff",
+			"SvelteStatic.Pkg13Transitions01.misplaced_before_duplicate",
+			"SvelteStatic.Pkg13Transitions01.first_error_iff",
+			"SvelteStatic.Pkg13Transitions01.firstErrors_iff",
+			"SvelteStatic.Pkg13Transitions01.placeError_iff"
+		],
+		"note": "`check` reports animation_duplicate for an element exactly when it is a regular element or svelte:element, anywhere in the template, with more than one animate directive; the placement errors come first (`misplaced_before_duplicate`). Generated tests: tests/suite/90-formal-pkg-13-transitions-01/order-*animate-animate*, else-twice-*. The order of the rules for the whole component: `firstErrors_iff`, with the placement rules stated on the template by `placeError_iff`."
+	},
+	"animate.else-fallback": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg13Transitions01.animate_else_accepted",
+			"SvelteStatic.Pkg13Transitions01.animate_else_accepted_placed",
+			"SvelteStatic.Pkg13Transitions01.animate_else_no_diagnostic",
+			"SvelteRender.Pkg13Transitions01.else_animate_no_effect",
+			"SvelteRender.Pkg13Transitions01.run_strip"
+		],
+		"note": "Accepted: for an element in the {:else} fragment of a block with a key expression and at most one significant node in its body, the rules give the same diagnostics with a valid animate directive as without it (`animate_else_accepted`, and `animate_else_accepted_placed` for a fragment of the template; slot elements and the title of svelte:head, which allow no directive, are excluded); a component in which every animate directive is so placed has no animation_* error. No effect: on the machine of removable units with {:else} fragments (command `motion-else`), the whole state (elements, inert, styled and fixed ones, runs and log) after mount and every sequence of flushes, frames and resolutions is the same with and without the animate directives of the elements of {:else} fragments (`else_animate_no_effect`). Generated tests: tests/suite/90-formal-pkg-13-transitions-01/else-*, body-*-else, body-*-in-else, key-*-else-*, else-run-*."
+	},
+	"transition.syntax": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg13Transitions02.dir_accepted",
+			"SvelteSyntax.Pkg13Transitions02.item_none",
+			"SvelteSyntax.Pkg13Transitions02.item_unquoted",
+			"SvelteSyntax.Pkg13Transitions02.item_quoted",
+			"SvelteSyntax.Pkg13Transitions02.forms_agree",
+			"SvelteSyntax.Pkg13Transitions02.itemAt_of",
+			"SvelteSyntax.Pkg13Transitions02.dir_component",
+			"SvelteStatic.Pkg13Transitions02.accepted_everywhere",
+			"SvelteStatic.Pkg13Transitions02.check_asUse",
+			"SvelteStatic.Pkg13Transitions02.motion_strip",
+			"SvelteStatic.Pkg13Transitions02.motion_accepted",
+			"SvelteStatic.Pkg13Transitions02.motion_check",
+			"SvelteStatic.Pkg13Transitions02.motion_accepted_check",
+			"SvelteStatic.Pkg13Transitions02.motion_listed",
+			"SvelteStatic.Pkg13Transitions02.motion_source",
+			"SvelteStatic.Pkg13Transitions02.check_modifiers"
+		],
+		"note": "`dir_accepted`: the grammar matches every directive text (name, `|` modifiers, value) at any position; `item_none`, `item_unquoted`, `item_quoted` and `forms_agree`: with white space around `=`, and a quoted single expression chunk has the abstract syntax of the unquoted value. `accepted_everywhere`: for every component (any scripts, mode, nesting and content, any answers of the syntax oracles), `check` accepts it exactly when no early error of the two sections applies to an element of its template and it is accepted with every transition and animate directive replaced by the action `use:name={value}` with the same name and value and without modifiers; so nothing but the early errors, the name as a reference and the parameters expression can make such a directive an error. `check_asUse`: without these early errors the complete output of `check` is the same list. `motion_strip` gives the same for the rules of one element without the directives, and `motion_accepted_check`, `motion_listed` give acceptance without the comparison for one element without content. Limit: the step from the source text to the abstract syntax holds for a directive at any position of any text; `dir_component` and `motion_source` compose it with the parse of a whole source text only for `<input D />` and `<svelte:element D />` (`check`: `<input D />`). Generated tests: tests/suite/90-formal-pkg-13-transitions-02/syntax-{transition,in,out}-*, syntax-error-*."
+	},
+	"animate.syntax": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg13Transitions02.dir_accepted",
+			"SvelteSyntax.Pkg13Transitions02.item_none",
+			"SvelteSyntax.Pkg13Transitions02.item_unquoted",
+			"SvelteSyntax.Pkg13Transitions02.item_quoted",
+			"SvelteSyntax.Pkg13Transitions02.forms_agree",
+			"SvelteSyntax.Pkg13Transitions02.itemAt_of",
+			"SvelteSyntax.Pkg13Transitions02.dir_component",
+			"SvelteStatic.Pkg13Transitions02.accepted_everywhere",
+			"SvelteStatic.Pkg13Transitions02.check_asUse",
+			"SvelteStatic.Pkg13Transitions02.motion_strip",
+			"SvelteStatic.Pkg13Transitions02.motion_accepted",
+			"SvelteStatic.Pkg13Transitions02.motion_check",
+			"SvelteStatic.Pkg13Transitions02.motion_accepted_check",
+			"SvelteStatic.Pkg13Transitions02.motion_listed",
+			"SvelteStatic.Pkg13Transitions02.motion_source",
+			"SvelteStatic.Pkg13Transitions02.check_modifiers",
+			"SvelteRender.Pkg13Transitions02.template_modifiers"
+		],
+		"note": "The same theorems for `animate:`, whose place is one of the early errors. Modifiers are accepted (`check_modifiers`: for every component the diagnostics do not depend on them) and ignored (`template_modifiers`: the template that the transition machine runs is the same). `accepted_everywhere`: for every component (any scripts, mode, nesting and content, any answers of the syntax oracles), `check` accepts it exactly when no early error of the two sections applies to an element of its template and it is accepted with every transition and animate directive replaced by the action `use:name={value}` with the same name and value and without modifiers; so nothing but the early errors, the name as a reference and the parameters expression can make such a directive an error. `check_asUse`: without these early errors the complete output of `check` is the same list. `motion_strip` gives the same for the rules of one element without the directives, and `motion_accepted_check`, `motion_listed` give acceptance without the comparison for one element without content. Limit: the step from the source text to the abstract syntax holds for a directive at any position of any text; `dir_component` and `motion_source` compose it with the parse of a whole source text only for `<input D />` and `<svelte:element D />` (`check`: `<input D />`). Generated tests: tests/suite/90-formal-pkg-13-transitions-02/syntax-animate-*, syntax-error-animate-*, names-animate."
+	},
+	"transition.name.member": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions02.splitName_iff",
+			"SvelteRender.Pkg13Transitions02.functionRef_parts",
+			"SvelteRender.Pkg13Transitions02.access_dot_iff",
+			"SvelteRender.Pkg13Transitions02.evalRef_functionRef",
+			"SvelteRender.Pkg13Transitions02.request_calls"
+		],
+		"note": "For every name: `splitName_iff` is the split at each `?.` or `.`; `functionRef_parts`: the function reference is the first part as an identifier followed by one access for each part before the first empty one; `access_dot_iff`: the access is `.name` exactly for the ASCII names of the clause, and otherwise computed with the part as a string, optional exactly after `?.`. `evalRef_functionRef`: evaluating that expression, link by link with short-circuiting, is what the model of the runtime does; `request_calls`: a configuration request calls the resulting function. The command `transition-source` runs `functionRef`, `evalRef` and `requestConfig`. Generated tests: tests/suite/90-formal-pkg-13-transitions-02/names-*."
+	},
+	"transition.modifier.global": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions02.isGlobal_iff",
+			"SvelteRender.Pkg13Transitions02.dirOf_spec",
+			"SvelteRender.Pkg13Transitions02.schedules_iff",
+			"SvelteRender.Pkg13Transitions02.transitionsOf_iff",
+			"SvelteRender.Pkg13Transitions02.template_onlyGlobal"
+		],
+		"note": "A directive is global exactly when `global` is among its modifiers (`isGlobal_iff`), and this is what the managers of the transition machine use (`dirOf_spec`): `schedules_iff` for its intro and `transitionsOf_iff` for its outro, for every template and state. Generated tests: tests/suite/90-formal-pkg-13-transitions-02/modifiers-*."
+	},
+	"transition.modifier.local": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg13Transitions02.check_modifiers",
+			"SvelteRender.Pkg13Transitions02.isGlobal_iff",
+			"SvelteRender.Pkg13Transitions02.schedules_iff",
+			"SvelteRender.Pkg13Transitions02.transitionsOf_iff",
+			"SvelteRender.Pkg13Transitions02.template_modifiers",
+			"SvelteRender.Pkg13Transitions02.template_onlyGlobal"
+		],
+		"note": "Without `global` a directive is local and plays only when its own block changes (`schedules_iff`, `transitionsOf_iff`). `template_modifiers`: two lists of modifiers that agree on `global` give the same template for the machine, so `local` and unknown modifiers are ignored; `check_modifiers`: they never cause a diagnostic. Generated tests: tests/suite/90-formal-pkg-13-transitions-02/modifiers-* (`|local`, `|foo`, `|foo|global`, `|local|global`), syntax-*."
+	},
+	"transition.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg13Transitions02.lowerComponent_drop",
+			"SvelteSSR.Pkg13Transitions02.lowerInput_eq",
+			"SvelteSSR.Pkg13Transitions02.lowerIn_drop",
+			"SvelteSSR.Pkg13Transitions02.server_ignores",
+			"SvelteSSR.Pkg13Transitions02.server_any",
+			"SvelteSSR.Pkg13Transitions02.runSsr_any"
+		],
+		"note": "For every input of `ssr`, every scope and every evaluation of the expressions: the program that server rendering evaluates is the same as without the transition and animate directives (`lowerIn_drop`), so the HTML or the exception is the same (`server_ignores`), and inputs that differ only in these directives give the same output of the command (`runSsr_any`). Nothing of the directives is in the program, so nothing of them is evaluated or called. The theorems hold for the whole input language of the model, also where it answers that a construct is unsupported. Generated tests: tests/suite/90-formal-pkg-13-transitions-02/server-*."
+	},
+	"transition.config.defaults": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions03.ofRaw_default",
+			"SvelteRender.Pkg13Transitions03.ofRaw_given",
+			"SvelteRender.Pkg13Transitions03.default_finishes",
+			"SvelteRender.Pkg13Transitions03.run_plays",
+			"SvelteRender.Pkg13Transitions03.start_default",
+			"SvelteRender.Pkg13Transitions03.finish_silent",
+			"SvelteRender.Pkg13Transitions03.default_finishes_deferred"
+		],
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template, configuration table, transition functions, parameters expressions and deriveds; the command `transition-calls` computes these states. `ofRaw_default` gives the values of the defaults. `default_finishes` is about RunTransition on every state, with a configuration of the table that is undefined, null or {}: the new run starts and finishes at the same clock time, with only the start and the end event in the log and no styles. `default_finishes_deferred` is the same for the microtask of a deferred configuration that returns such a value. Generated tests: tests/suite/90-formal-pkg-13-transitions-03/defaults, tests/suite/90-formal-pkg-13-transitions-03/random-*."
+	},
+	"transition.fn.params-default": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions03.params_default",
+			"SvelteRender.Pkg13Transitions03.params_absent",
+			"SvelteRender.Pkg13Transitions03.fn_arguments"
+		],
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template, configuration table, transition functions, parameters expressions and deriveds; the command `transition-calls` computes these states. The second argument is an object that no other call gets, before or after, and that has no own properties at the call (`Call.props`). The objects are in the state (`St.objs`) and a transition function may add properties to the one that it gets (`Ctx.writes`), so an object used twice would not be empty. The tests, whose functions add a property, also check the prototype. Generated tests: tests/suite/90-formal-pkg-13-transitions-03/arguments, tests/suite/90-formal-pkg-13-transitions-03/random-*."
+	},
+	"transition.fn.timing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions03.fn_timing",
+			"SvelteRender.Pkg13Transitions03.fn_same_flush",
+			"SvelteRender.Pkg13Transitions03.fn_not_called",
+			"SvelteRender.Pkg13Transitions03.call_requested"
+		],
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template, configuration table, transition functions, parameters expressions and deriveds; the command `transition-calls` computes these states. `fn_timing`: at each call the element is in the document, and the current flush has inserted its content (or selected it again), for an intro, or is removing it, for an outro. `fn_same_flush`: a flush that ends without an exception from a transition function has requested every intro that it scheduled and every outro of the content that it removes. `fn_not_called`: no call before a request. Generated tests: tests/suite/90-formal-pkg-13-transitions-03/arguments, tests/suite/90-formal-pkg-13-transitions-03/deferred, tests/suite/90-formal-pkg-13-transitions-03/lazy-derived, tests/suite/90-formal-pkg-13-transitions-03/not-requested, tests/suite/90-formal-pkg-13-transitions-03/reuse-one-way, tests/suite/90-formal-pkg-13-transitions-03/throws, tests/suite/90-formal-pkg-13-transitions-03/random-*."
+	},
+	"transition.fn.untracked": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions04.directive_untracked",
+			"SvelteRender.Pkg13Transitions04.getConfig_quiet",
+			"SvelteRender.Pkg13Transitions04.dependencies",
+			"SvelteRender.Pkg13Transitions04.flush_runs"
+		],
+		"note": "`directive_untracked`: every action of the three evaluations has no active reaction and no active effect, `$effect.tracking()` is false, and `$effect` throws (the tests call it: it shows the active effect, which `$effect.tracking()` does not). `getConfig_quiet`: in any context the evaluation adds no dependency. `dependencies`: every dependency is a tracked read by an effect's own code. `flush_runs`: an effect that existed runs in a flush only if it was waiting to run or has itself read a signal whose value the writes change. A derived is a value computed from state variables, not a reaction of the machine. Generated tests: tests/suite/90-formal-pkg-13-transitions-04/untracked-*, tests/suite/90-formal-pkg-13-transitions-04/random-*."
+	},
+	"transition.fn.error": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions04.getConfig_throws",
+			"SvelteRender.Pkg13Transitions04.error_boundary",
+			"SvelteRender.Pkg13Transitions04.error_new_content",
+			"SvelteRender.Pkg13Transitions04.error_outro_construct",
+			"SvelteRender.Pkg13Transitions04.flush_requests",
+			"SvelteRender.Pkg13Transitions04.error_outro",
+			"SvelteRender.Pkg13Transitions04.content_boundaries"
+		],
+		"note": "`getConfig_throws`: GetTransitionConfiguration raises an exception exactly when one of its three evaluations throws. `error_boundary`: a raised exception is followed at once by its handling by the nearest boundary that can handle errors among those around what requested the evaluation, or leaves the flush when there is none. `error_new_content`: for an element that the flush creates, that is the target. `error_outro_construct`: for an outro, it is a block of the content before the flush whose update, with the new values, removes the content with the element (`Requests`), and the boundaries are those around that block. `content_boundaries`: the boundaries in the records of elements and blocks are those that enclose them in the content. What a boundary does after it has received the exception is sec-invokeerrorboundary; the tests compare the failed boundaries. For sync mode; the known defect sec-annex-f-outro-error (async mode, writes of an effect) is outside the model. Where the exception of an intro of content that is selected again goes is not stated by a theorem; the test error-resumed checks it. Generated tests: tests/suite/90-formal-pkg-13-transitions-04/error-*, tests/suite/90-formal-pkg-13-transitions-04/random-*."
+	},
+	"transition.events": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions04.transition_events",
+			"SvelteRender.Pkg13Transitions04.handlers_untracked",
+			"SvelteRender.Pkg13Transitions04.dispatchEv_hist",
+			"SvelteRender.Pkg13Transitions04.startRun_event",
+			"SvelteRender.Pkg13Transitions04.finishRun_event"
+		],
+		"note": "`transition_events`: every dispatch is one of a `CustomEvent` of one of the four types with the attributes of an event created without options (it does not bubble, is not cancelable and not composed, and has no detail), with no active reaction and no active effect; `handlers_untracked`: so the handlers run. `startRun_event` and `finishRun_event`: StartRun and FinishRun of an active run dispatch the event of their direction. Generated tests: tests/suite/90-formal-pkg-13-transitions-04/events, tests/suite/90-formal-pkg-13-transitions-04/untracked-*, tests/suite/90-formal-pkg-13-transitions-04/random-*."
+	},
+	"transition.events.handlers": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions04.event_attributes",
+			"SvelteRender.Pkg13Transitions04.event_listeners",
+			"SvelteRender.Pkg13Transitions04.event_calls",
+			"SvelteRender.Pkg13Transitions04.attrLis_transition",
+			"SvelteRender.Pkg13Transitions04.callsOf_eq",
+			"SvelteRender.Pkg13Transitions04.dispatchEv_hist"
+		],
+		"note": "`event_attributes`: the handler of an `on...` attribute of the target for the type (also with the suffix `capture`) is called; `event_listeners`: so is a listener that user code added to the target, or a capture listener around it. `event_calls` and `callsOf_eq`: these are all calls, for the DOM dispatch `Pkg12Events01.dispatch`. `dispatchEv_hist`: the code of each called handler runs. Handlers do not stop the event. Generated tests: tests/suite/90-formal-pkg-13-transitions-04/events, tests/suite/90-formal-pkg-13-transitions-04/random-*."
+	}
+}

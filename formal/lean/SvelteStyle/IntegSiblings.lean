@@ -62,7 +62,7 @@ theorem scanOneS_comp (adj : Bool) (c : List TFrame) (k : List Node) :
 theorem scanOneS_text (adj : Bool) (c : List TFrame) : scanOneS .bwd adj c .text = ([], false) := by
   rw [scanOneS] <;> simp
 
-theorem scanOneS_html (adj : Bool) (c : List TFrame) : scanOneS .bwd adj c .html = ([], false) := by
+theorem scanOneS_html (adj : Bool) (c : List TFrame) : scanOneS .bwd adj c .html = ([(.comp, false)], false) := by
   rw [scanOneS] <;> simp
 
 theorem scanBwdS_nil (adj : Bool) (o : Node) (fi : Nat) (c : List TFrame) (j : Nat) :
@@ -418,6 +418,7 @@ def sibNodeS (adj : Bool) (c : List TFrame) (n : Node) : List Entry × Bool :=
   | .dyn .. => ([(.el ⟨n, c⟩, false)], false)
   | .comp _ => ((.comp, false) :: nestedS .bwd adj c n, false)
   | .cond .. | .each .. => (nestedS .bwd adj c n, adj && hasDef (nestedS .bwd adj c n))
+  | .html => ([(.comp, false)], false)
   | _ => ([], false)
 
 theorem sibScanS_cons (adj : Bool) (f : TFrame) (rest : List TFrame) (ix : Nat → Nat) (k : Nat)

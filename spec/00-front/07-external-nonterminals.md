@@ -86,8 +86,8 @@ ExternalEachBlockExpression(S, i)
    d. If k ≤ i, fail.
    e. Set T to the prefix of S of length k (the text from k on is hidden).
 3. Let j be the position after skipping white space from end in S. If S[j, j + 2) is "as", match S[i, j).
-4. If E is a sequence expression, set E to its first operand (parentheses removed).
-5. Let A be the outermost TypeScript `as` expression within E (parentheses removed), in pre-order, whose end equals the end of E. If there is such an A, then
+4. Remove the parentheses around E, if any. If E is a sequence expression, set E to its first operand and remove the parentheses around E, if any.
+5. Let A be the outermost TypeScript `as` expression within E, in pre-order, whose end equals the end of E. If there is such an A, then
    a. Let k be the start of A's type annotation minus 2.
    b. While S[k, k + 2) is not "as", set k to k - 1.
    c. Match S[i, k).
@@ -96,9 +96,14 @@ ExternalEachBlockExpression(S, i)
 
 The **expression** of a match of `@EachBlockExpression` is E as it stands when the match is made, except that in step 5 it is E with A replaced by the operand of A (the expression before its `as`). It is not the matched text, which can contain white space and comments at its ends: in `{#each items as item}` step 3 matches `items` followed by a space, and the expression is the identifier `items`.
 
+Parentheses that step 4 removes are not part of E, so the end of E is before the `)`. An expression in parentheses is an operand of its containing expression with its parentheses: in `a + (b)` the end of E is after the `)`.
+
 > NOTE: The grammar of the each block continues with `_ "as" __ @Pattern` (optionally), so the match of steps 3 and 5 ends where `as` (possibly after white space) begins, and in step 6 the remainder `, i` of a sequence expression is left for the index clause.
 
+> NOTE: Steps 2.c and 5.b look at the text only, so they also stop at an `as` in a comment. A comment cannot follow the `as` of an each block, so `{#each list as /* as */ T}` is rejected with `expected_pattern` for both positions; only a line comment that ends with `as`, followed by the pattern on the next line, is accepted in this way.
+
 - [[req:notation.external.each-expression.no-as]] Without an `as` clause, a trailing `, name` is not part of the collection expression: `{#each items, i}` has the collection `items` and the index `i`.
+- [[req:notation.external.each-expression.no-as-parentheses]] Without an `as` clause, the match ends before a `)` that closes parentheses around the whole collection expression, so the each block MUST be rejected with `expected_token`: `{#each (items)}`, `{#each (items), i}` and, when [TS] is true, `{#each (list as T[])}`. With an `as` clause (`{#each (items) as item}`), and for parentheses around a part of the expression (`{#each (a).concat(b)}`), the parentheses are accepted.
 - [[req:notation.external.each-expression.ts-as]] When [TS] is true, the last top-level TypeScript `as` of the collection is the `as` of the each block: in `{#each list as T[] as item}` the collection is `list as T[]` and the context is `item`.
 - [[req:notation.external.each-expression.hidden-suffix]] When the text from position *i* does not parse as an expression, the text from the last `as` before the failure on is hidden and parsing is retried: with [TS] true, `items as { a = 1 }` is not an expression (`{ a = 1 }` is not a type), so in `{#each items as { a = 1 }}` the collection is `items` and the context is the pattern `{ a = 1 }`.
 
@@ -115,8 +120,9 @@ ExternalPattern(S, i)
    b. If the matched name is a template reserved word, fail with the syntax error code `unexpected_reserved_word`.
    c. Go to step 4.
 2. If S[i] is neither "{" nor "[", fail with the syntax error code `expected_pattern`.
-3. Perform bracket matching ([[ref:sec-bracket-matching]]) from i; fail if it fails. Let e be the position after the closing bracket.
-   a. Parse an Expression at i in the text S[0, e) followed by " = 1". Fail with `js_parse_error` if this fails, or if the result (parentheses removed) is not an assignment expression, that is, if S[i, e) is not a valid destructuring assignment target.
+3. Parse an ECMAScript BindingPattern at i in S with the ECMAScript parser (the TypeScript parser if [TS] is true). If this succeeds, let e be the end of the pattern. Otherwise,
+   a. Perform bracket matching ([[ref:sec-bracket-matching]]) from i; if it fails, fail with its syntax error code.
+   b. Fail with the syntax error code `js_parse_error`.
 4. If [TS] is false, or the first code point after the white space following e is not ":", match S[i, e).
 5. Otherwise (a type annotation), let c be the position after that ":".
    a. Let U be S[0, c - 5) followed by "_ as " followed by S[c, |S|), in which every "?" that is followed by optional white space and ":" is replaced by a space.
@@ -127,12 +133,13 @@ ExternalPattern(S, i)
 ```
 
 - [[req:notation.external.pattern.identifier]] An identifier pattern is an `Identifier` ([[ref:sec-identifier]]).
-- [[req:notation.external.pattern.destructuring]] An object or array destructuring pattern, including nested patterns, defaults and rest elements, MUST be accepted; its extent is found by bracket matching, so a bracket inside a string literal (for example a default value `"}"`) does not end the pattern.
-- [[req:notation.external.pattern.comments]] Comments are not recognized while the extent of a destructuring pattern is found: `{#each xs as {a /* } */}}` is rejected (with `js_parse_error`).
+- [[req:notation.external.pattern.destructuring]] An object or array destructuring pattern, including nested patterns, defaults and rest elements, MUST be accepted; a bracket inside a string literal (for example a default value `"}"`) does not end the pattern.
+- [[req:notation.external.pattern.comments]] Comments inside a destructuring pattern MUST be recognized: a bracket in a comment does not end the pattern, so `{#each xs as { a /* } */ }}` is accepted.
 - [[req:notation.external.pattern.error-expected]] A pattern that starts with a code point that cannot start an identifier and is not `{` or `[` is rejected with `expected_pattern`.
 - [[req:notation.external.pattern.error-bracket]] A pattern whose brackets do not match is rejected with `expected_token`.
 - [[req:notation.external.pattern.error-unterminated]] A pattern whose opening bracket is not closed before the end of the source text is rejected with `unexpected_eof`.
-- [[req:notation.external.pattern.error-invalid]] A bracketed pattern that is not a valid destructuring target is rejected with `js_parse_error`.
+- [[req:notation.external.pattern.error-invalid]] A bracketed pattern that is not a valid binding pattern is rejected with `js_parse_error`.
+- [[req:notation.external.pattern.binding]] The targets of a destructuring pattern are binding identifiers and nested patterns: a pattern with a member expression as a target, as in `{#each xs as { a: o.x }}`, MUST be rejected with `js_parse_error`, although it is a valid assignment pattern.
 - [[req:notation.external.pattern.type-annotation]] When [TS] is true, a pattern MAY be followed by a type annotation `: Type`.
 
 ## External nonterminal @SnippetParameters {#sec-external-snippet-parameters}
@@ -146,15 +153,19 @@ ExternalSnippetParameters(S, i)
 1. Let k be i.
 2. If [TS] is true and S[k] is "<", perform bracket matching with the single pair "<>" from k (fail if it fails) and set k to the position after the closing ">".
 3. Skip white space from k. If S[k] is not "(", fail with the syntax error code `expected_token`. Set k to k + 1.
-4. Let depth be 1. While k < |S| and not (S[k] is ")" and depth = 1): if S[k] is "(", set depth to depth + 1; if S[k] is ")", set depth to depth - 1; set k to k + 1.
-5. If k = |S|, fail with the syntax error code `expected_token`. Set k to k + 1.
-6. Parse an Expression at i in the text S[0, k) followed by " => {}". If this fails, fail with `js_parse_error`.
-7. Match S[i, k).
+4. If step 2 found no "<", or the text from i through the closing ">" is a TypeScript type parameter list, parse ECMAScript FormalParameters at k in S with the ECMAScript parser (the TypeScript parser if [TS] is true), as the parameters of an arrow function. If this succeeds and the next token is ")", match S[i, end of that token).
+5. Let depth be 1. While k < |S| and not (S[k] is ")" and depth = 1): if S[k] is "(", set depth to depth + 1; if S[k] is ")", set depth to depth - 1; set k to k + 1.
+6. If k = |S|, fail with the syntax error code `expected_token`. Otherwise fail with the syntax error code `js_parse_error`.
 ```
 
 - [[req:notation.external.snippet-parameters.arrow]] The parameter list is validated as the parameter list of an arrow function: default values and destructuring MUST be accepted.
-- [[req:notation.external.snippet-parameters.no-strings]] Step 4 does not recognize string literals or comments: a parenthesis inside a string literal is counted, so `{#snippet f(a = ")")}` is rejected (with `js_parse_error`) and `{#snippet f(a = "(")}` is rejected (with `expected_token`).
-- [[req:notation.external.snippet-parameters.type-parameters]] When [TS] is true, type parameters MAY precede the parameter list (`{#snippet f<T>(a: T)}`); a `>` preceded by `=` (as in `() => void`) does not close them.
+- [[req:notation.external.snippet-parameters.no-strings]] A parenthesis inside a string, template or regular expression literal or a comment in the parameter list MUST NOT be counted: `{#snippet f(a = ")")}` and `{#snippet f(a = "(")}` are accepted.
+
+> NOTE: This concerns lists that the ECMAScript parser accepts (step 4). For a list that it rejects, step 5 counts every parenthesis, also those in literals, to decide the error code: `{#snippet f(a, a, b = "(")}` is rejected with `expected_token` and not with `js_parse_error`, because the count does not return to zero.
+
+> NOTE: The reference implementation finds the end of a destructuring pattern by bracket matching that does not recognize comments, and the end of a snippet parameter list by counting parentheses without recognizing literals and comments, so it rejects these valid programs; it also accepts the pattern `{ a: o.x }`, because it parses the pattern as an assignment target. This document had transcribed that behavior. Corrected after the pinned version by sveltejs/svelte#19686 (commit a3bf48c1c), which lets the ECMAScript parser read patterns and parameters ([[ref:sec-annex-f-pattern-comments]]). With [TS] true it also rejects a context pattern of an each block that has a comment before a default value ([[ref:sec-annex-f-each-ts-comment]]), and throws an internal error for a type in place of the type parameters of a snippet ([[ref:sec-annex-f-snippet-type-assertion]]).
+
+- [[req:notation.external.snippet-parameters.type-parameters]] When [TS] is true, type parameters MAY precede the parameter list (`{#snippet f<T>(a: T)}`); a `>` preceded by `=` (as in `() => void`) does not close them. The text between the brackets MUST be a TypeScript type parameter list: `{#snippet f<T U>(a: T)}` is rejected with `js_parse_error`.
 - [[req:notation.external.snippet-parameters.no-ts-type-parameters]] When [TS] is false, `<` after the snippet name is not accepted: step 3 fails with `expected_token`, which is the code of the rejection unless the rule of [[ref:notation.syntax-error.ts-retry]] changes it to `js_parse_error`. For example `{#snippet f<T>(a)}` is rejected with `expected_token`, and `{#snippet f<T>(a: T)}`, whose parameters contain a type annotation, with `js_parse_error`.
 
 ## External nonterminal @LexicalDeclaration {#sec-external-lexical-declaration}
@@ -208,11 +219,11 @@ ExternalProgram(S, i)
 ```algorithm
 ExternalStyleSheet(S, i)
 1. For each occurrence position k of "</style" at or after i, in order,
-   a. If S[i, k) is a well-formed style sheet as defined by [[ref:sec-styling]], match S[i, k).
+   a. If `Css` ([[ref:sec-style-sheet-syntax]]) matched in S at i ends at k, match S[i, k).
 2. Fail.
 ```
 
-- [[req:notation.external.style-sheet.first-complete]] The style sheet ends at the first occurrence of `</style` before which the content is a complete style sheet: an occurrence inside a comment, a string or a block does not end it.
+- [[req:notation.external.style-sheet.first-complete]] The style sheet ends at the first occurrence of `</style` at which `Css` ([[ref:sec-style-sheet-syntax]]), matched in S from i, ends; this is the case at the first occurrence before which the content is a complete style sheet. An occurrence inside a comment, a string or a block does not end it.
 
 > NOTE: This is equivalent to the reference reading CSS rules until it finds `</style` between two top-level rules.
 

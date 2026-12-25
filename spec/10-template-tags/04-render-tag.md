@@ -15,10 +15,14 @@ The **expression** of a render tag is the `@Expression`. When the early errors b
 
 ## Static semantics: early errors {#sec-render-tag-early-errors}
 
+The early errors apply to the expression after TypeScript erasure ([[ref:sec-typescript-erasure]]), so when [TS] is true `{@render f() as any}` and `{@render f()!}` are accepted like `{@render f()}`.
+
 - [[req:render.invalid-expression]] It is a compile error with code `render_tag_invalid_expression` if the expression (with redundant parentheses removed) is not a call expression and not an optional chain whose outermost operation is a call. This rejects for example an identifier (`{@render f}`), a member expression, `new f()`, a tagged template, an optional chain that ends with a property access (`{@render f()?.x}`) and a sequence expression (`{@render (f(), g())}`).
 - [[req:render.spread-argument]] It is a compile error with code `render_tag_invalid_spread_argument` if an argument of the call is a spread element.
-- [[req:render.call-apply-bind]] It is a compile error with code `render_tag_invalid_call_expression` if the callee is a member expression whose property is an identifier named `call`, `apply` or `bind`, whether the member access is computed or not (`{@render f.call(this)}`, `{@render f?.apply(null)}`, `{@render o[call]()}` where `call` is a variable). A computed member access whose property is not an identifier (`f['call'](...)`) and a call of the result of `bind` (`{@render f.bind(null)()}`) are not rejected by this rule. The rule is syntactic: the value of a computed property is not considered.
+- [[req:render.call-apply-bind]] It is a compile error with code `render_tag_invalid_call_expression` if the callee is a member expression whose property is an identifier named `call`, `apply` or `bind`, whether the member access is computed or not (`{@render f.call(this)}`, `{@render f?.apply(null)}`, `{@render o[call]()}` where `call` is a variable). A computed member access whose property is not an identifier (`f['call'](...)`) a call of the result of `bind` (`{@render f.bind(null)()}`) and a callee that is an optional chain in parentheses (`{@render (f?.call)()}`), which is not a member expression, are not rejected by this rule. The rule is syntactic: the value of a computed property is not considered.
 - The opening tag of a render tag is subject to [[ref:render.special.opening-whitespace]] in both modes.
+
+> NOTE: The reference implementation checks the expression of a render tag and the arguments of a debug tag while it parses them, before the TypeScript syntax is removed, and rejects them if they are wrapped in a TypeScript-only expression ([[ref:sec-annex-f-tag-typescript-wrapper]]).
 
 ## Runtime semantics: client {#sec-render-tag-runtime}
 

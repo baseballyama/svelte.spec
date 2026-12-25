@@ -1,0 +1,3 @@
+<script>
+	$inspect(...[]).with(...[]);
+</script>

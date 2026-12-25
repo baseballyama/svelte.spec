@@ -76,7 +76,7 @@ structure RenderOpts where
   cspNonce : Bool := false
 deriving Repr, Inhabited
 
-/-- What happens during a render, in order (sec-rendercomponent steps 8-9): an `onDestroy` callback
+/-- What happens during a render, in order (sec-rendercomponent steps 9 and 10): an `onDestroy` callback
     is called (its index), the render's abort signal is aborted. -/
 inductive Event where
   | callback (i : Nat)
@@ -103,13 +103,13 @@ structure Hydr (T : Type) where
   serialize : T → Except String (Option (String × String))
   hash : String → String
 
-/-- The first exception of the `onDestroy` callbacks (sec-rendercomponent step 8.b). -/
+/-- The first exception of the `onDestroy` callbacks (sec-rendercomponent step 9.b). -/
 def firstThrow {E : Type} : List (Option E) → Option E
   | [] => none
   | none :: cs => firstThrow cs
   | some e :: _ => some e
 
-/-- The events of steps 8 and 9 (sec-rendercomponent): every callback in order, then the abort. -/
+/-- The events of steps 9 and 10 (sec-rendercomponent): every callback in order, then the abort. -/
 def destroyEvents {E : Type} (cbs : List (Option E)) : List Event :=
   (List.range cbs.length).map Event.callback ++ [.abort]
 
@@ -143,7 +143,7 @@ def resultOf {T : Type} (H : Hydr T) (o : RenderOpts) (r : RunOut T) (sc : Optio
 
 /-- Steps 8 and 11 of RenderComponent (sec-rendercomponent): after a normal completion, the first
     exception of a callback, if any, is the outcome; after an abrupt one, the outcome is its
-    exception (step 9 ignores those of the callbacks). -/
+    exception (step 10 ignores those of the callbacks). -/
 def finish {E T : Type} (H : Hydr T) (o : RenderOpts) (cbs : List (Option E)) :
     Except (Exc E) (RunOut T × Option (String × String)) → Except (Exc E) RenderResult
   | .ok (r, sc) =>
@@ -153,8 +153,8 @@ def finish {E T : Type} (H : Hydr T) (o : RenderOpts) (cbs : List (Option E)) :
   | .error e => .error e
 
 /-- RenderComponent(component, options, mode) (sec-rendercomponent): the result or the exception,
-    with the events of steps 8 and 9. The failed render calls the callbacks before the abort,
-    one of the orders that step 9.a allows. -/
+    with the events of steps 9 and 10. The failed render calls the callbacks before the abort,
+    one of the orders that step 10.a allows. -/
 def renderComponent {E T : Type} (H : Hydr T) (c : Component E T) (o : RenderOpts) (m : Mode) :
     Except (Exc E) RenderResult × List Event :=
   -- step 1 (api.render.id-prefix-invalid)

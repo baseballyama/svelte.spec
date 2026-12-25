@@ -1,0 +1,672 @@
+{
+	"scope.module-scope": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping01.module_scope_contents",
+			"SvelteStatic.Pkg03Scoping01.script_references",
+			"SvelteStatic.Pkg03Scoping01.module_binding_visible",
+			"SvelteStatic.Pkg03Scoping01.module_snippet_visible",
+			"SvelteStatic.Pkg03Scoping01.template_outer",
+			"SvelteStatic.Pkg03Scoping01.module_scope_declares",
+			"SvelteStatic.Pkg03Scoping01.module_declaration_visible"
+		],
+		"note": "The module scope holds the declarations of the module script, the imports of both scripts and the exportable snippet blocks that it does not declare otherwise. A reference that check reads in the module script, the instance script or the template resolves to such a binding, unless a scope in between declares the name; for a snippet block, the reference of the instance script and of the template gives the binding of the same block there. 'Accepted' (check reports no declaration_duplicate) is assumed where a name could otherwise be declared twice in one scope. ItemDeclares lists the declarations of a statement by its syntax (declarators, functions, classes, import specifiers), so that module_declaration_visible is about the source and not about the function of the model that collects them. Generated tests: tests/suite/90-formal-pkg-03-scoping-01 (scripts-module-visible, scripts-module-form-*, scripts-exportable-snippet, matrix-module-*, matrix-import-*)."
+	},
+	"scope.fragment": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping01.fragment_scopes",
+			"SvelteStatic.Pkg03Scoping01.plain_scope_contents",
+			"SvelteStatic.Pkg03Scoping01.fragment_visible",
+			"SvelteStatic.Pkg03Scoping01.fragment_not_outside",
+			"SvelteStatic.Pkg03Scoping01.sibling_not_visible",
+			"SvelteStatic.Pkg03Scoping01.outer_not_visible",
+			"SvelteStatic.Pkg03Scoping01.template_references",
+			"SvelteStatic.Pkg03Scoping01.fragment_not_in_scripts",
+			"SvelteStatic.Pkg03Scoping01.instance_script_bindings"
+		],
+		"note": "Every fragment has its own scope whose parent is the scope in which it occurs; a binding of it is what a reference in it or in a nested fragment resolves to, unless a scope in between declares the name; a reference that resolves to it stands in the fragment, in a nested one, or in the tag whose construct declares it. 'Accepted' (check reports no declaration_duplicate) is assumed where a name could otherwise be declared twice in one scope. Which declaration a binding is, is identified by its span: DistinctDeclarations, evaluated by the command scopes on every test, is not proved for every parsed source text. fragment_not_in_scripts: a reference of a script never resolves to a declaration of a fragment, other than a snippet block of the root fragment (scope.top-level-snippet, snippet.export.module-visible). Generated tests: tests/suite/90-formal-pkg-03-scoping-01 (matrix-*, element-snippet, component-let). The bindings of `let:` directives of an element that is not a component are in a scope around that of its content."
+	},
+	"scope.each": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping01.each_parts",
+			"SvelteStatic.Pkg03Scoping01.each_scope_contents",
+			"SvelteStatic.Pkg03Scoping01.each_references",
+			"SvelteStatic.Pkg03Scoping01.each_visible",
+			"SvelteStatic.Pkg03Scoping01.each_not_visible"
+		],
+		"note": "The contents of the each scope; the collection in the scope of the block and never resolved to a binding of the each scope; the key, the context pattern and the body in the each scope; the {:else} fragment not. 'Accepted' (check reports no declaration_duplicate) is assumed where a name could otherwise be declared twice in one scope. Which declaration a binding is, is identified by its span: DistinctDeclarations, evaluated by the command scopes on every test, is not proved for every parsed source text. Generated tests: tests/suite/90-formal-pkg-03-scoping-01 (matrix-*-each-*)."
+	},
+	"scope.await": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping01.await_parts",
+			"SvelteStatic.Pkg03Scoping01.await_scope_contents",
+			"SvelteStatic.Pkg03Scoping01.await_branch",
+			"SvelteStatic.Pkg03Scoping01.await_visible",
+			"SvelteStatic.Pkg03Scoping01.await_not_visible",
+			"SvelteStatic.Pkg03Scoping01.fragment_not_outside"
+		],
+		"note": "The value is visible in the then branch and the error in the catch branch, and neither in the awaited expression, the pending branch, the other branch or outside the block. 'Accepted' (check reports no declaration_duplicate) is assumed where a name could otherwise be declared twice in one scope. Which declaration a binding is, is identified by its span: DistinctDeclarations, evaluated by the command scopes on every test, is not proved for every parsed source text. Generated tests: tests/suite/90-formal-pkg-03-scoping-01 (matrix-*-await-*); an outer name read outside the catch branch that declares it is not generated, because of the defect that a note of the chapter describes. The default values and computed keys of the pattern are resolved in a scope with the names of the pattern but without the other declarations of the branch (`HeadOf`)."
+	},
+	"scope.snippet": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping01.snippet_parts",
+			"SvelteStatic.Pkg03Scoping01.snippet_scope_contents",
+			"SvelteStatic.Pkg03Scoping01.snippet_visible",
+			"SvelteStatic.Pkg03Scoping01.snippet_name_visible",
+			"SvelteStatic.Pkg03Scoping01.snippet_parameter_duplicate",
+			"SvelteStatic.Pkg03Scoping01.snippet_nested_redeclared"
+		],
+		"note": "Contents of the snippet scope, evaluation of the parameters and the body in it, visibility of the name in its scope, to siblings and in its own body; a declaration at the top level of the body with the name of a parameter gives declaration_duplicate, one in a nested fragment gives it only for a duplicate in that fragment, and shadows. 'Accepted' (check reports no declaration_duplicate) is assumed where a name could otherwise be declared twice in one scope. Which declaration a binding is, is identified by its span: DistinctDeclarations, evaluated by the command scopes on every test, is not proved for every parsed source text. snippet_nested_redeclared also assumes Apart (no other declaration of a script has the span), evaluated by scopes. Generated tests: tests/suite/90-formal-pkg-03-scoping-01 (matrix-*-snippet-*, duplicate-snippet-*). The default values and computed keys of the pattern are resolved in a scope with the names of the pattern but without the other declarations of the body (`HeadOf`)."
+	},
+	"scope.shadowing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping01.shadows",
+			"SvelteStatic.Pkg03Scoping01.fragment_visible",
+			"SvelteStatic.Pkg03Scoping01.script_scopes",
+			"SvelteStatic.Pkg03Scoping01.enclosing_scope",
+			"SvelteStatic.Pkg03Scoping01.template_references"
+		],
+		"note": "In a template scope that declares the name, and in every scope below it that does not, a reference resolves to the inner binding, whatever the scopes around declare. Generated tests: tests/suite/90-formal-pkg-03-scoping-01 (matrix-*, name-*, component-let)."
+	},
+	"scope.duplicate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping02.duplicate_iff",
+			"SvelteStatic.Pkg03Scoping02.duplicate_reported",
+			"SvelteStatic.Pkg03Scoping02.template_duplicate_iff",
+			"SvelteStatic.Pkg03Scoping02.rows_reported",
+			"SvelteStatic.Pkg03Scoping02.two_bindings_reported",
+			"SvelteStatic.Pkg03Scoping02.es_body_duplicate_iff",
+			"SvelteStatic.Pkg03Scoping02.es_two_functions",
+			"SvelteStatic.Pkg03Scoping02.es_params_body",
+			"SvelteStatic.Pkg03Scoping02.import_duplicate_reported",
+			"SvelteStatic.Pkg03Scoping02.module_duplicate_iff",
+			"SvelteStatic.Pkg03Scoping02.checkModuleU_ofBase"
+		],
+		"note": "duplicate_iff: declaration_duplicate is reported at a position exactly when a scope of the template repeats a name there, an import of the instance script has the name of a declaration of the module script (also by var; the reference accepts that, sec-annex-f-import-var-duplicate) other than a type-only import, the root fragment repeats a name of the instance scope (scope.top-level-namespace), a scope inside a function body repeats a name, neither by var, or a snippet has the name of a store subscription. The declarations of the scripts include the `var` declarations that are hoisted out of nested statements. A `let:` directive on a component declares in the scope of the content, and one on any other element in a scope around it (`Repeated` compares the scopes). rows_reported gives every case that the requirement lists. The part inside function bodies is stated on the syntax trees; es_two_functions gives two functions of one body, es_params_body the different scopes of parameters and body. module_duplicate_iff is the same for a module. Two lexical declarations in one scope of a script outside function bodies are early errors of ECMA-262 (js_parse_error). NoClassNameAt, DistinctSpans, TemplateNamesApart, Covering, Inside and TreesWF say that one token is one occurrence and that the trees belong to the fragments; the subcommand scope-errors evaluates them, and the generator requires them on every case. Generated tests: tests/suite/90-formal-pkg-03-scoping-02 (duplicate-*, duplicate-module-*)."
+	},
+	"scope.arguments": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping02.arguments_iff",
+			"SvelteStatic.Pkg03Scoping02.es_arguments_iff",
+			"SvelteStatic.Pkg03Scoping02.all_arrows_iff",
+			"SvelteStatic.Pkg03Scoping02.template_references",
+			"SvelteStatic.Pkg03Scoping02.module_arguments_tree_iff",
+			"SvelteStatic.Pkg03Scoping02.checkModuleU_ofE"
+		],
+		"note": "In both directions. es_arguments_iff is on the syntax trees: the reference is free in its fragment and no function declaration, function expression or method contains it (InFunction, on the tree). template_references says which expressions of the template are read. module_arguments_tree_iff is the same for a module. The js_parse_error of ECMA-262 for class fields and static blocks is given before the check, by the parser. NoClassNameAt, DistinctSpans, TemplateNamesApart, Covering, Inside and TreesWF say that one token is one occurrence and that the trees belong to the fragments; the subcommand scope-errors evaluates them, and the generator requires them on every case. Generated tests: tests/suite/90-formal-pkg-03-scoping-02 (arguments-*)."
+	},
+	"scope.resolution": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.RefOcc.binding",
+			"SvelteStatic.resolve",
+			"SvelteStatic.refOccs",
+			"SvelteStatic.Rows.constRefSpans"
+		],
+		"tests": [
+			"90-formal-static-rows/const-ref-component-decl-const-direct-async",
+			"90-formal-static-rows/const-ref-component-decl-const-param-async",
+			"90-formal-static-rows/const-ref-component-decl-const-local-async",
+			"90-formal-static-rows/const-ref-component-decl-let-if-async"
+		],
+		"note": "The static half is proved: resolve is ResolveBinding (resolve_iff, Resolves.unique) and the references of the scope analysis are resolved with it (Rows.analysis_refOcc, for the instance script and the template). The run-time half, that a reference denotes the variable of the binding, is not. No listed test has a reference before its declaration."
+	},
+	"scope.dollar.binding": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping02.dollar_binding_iff",
+			"SvelteStatic.Pkg03Scoping02.es_dollar_binding_iff",
+			"SvelteStatic.Pkg03Scoping02.module_dollar_binding_iff",
+			"SvelteStatic.Pkg03Scoping02.checkModuleU_ofE"
+		],
+		"note": "In both directions, for the declarations of the trees to which CheckDeclaredName is applied (EsChecked, ModuleChecked). NoClassNameAt, DistinctSpans, TemplateNamesApart, Covering, Inside and TreesWF say that one token is one occurrence and that the trees belong to the fragments; the subcommand scope-errors evaluates them, and the generator requires them on every case. Generated tests: tests/suite/90-formal-pkg-03-scoping-02 (binding-*)."
+	},
+	"scope.dollar.prefix": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping02.dollar_prefix_iff",
+			"SvelteStatic.Pkg03Scoping02.es_dollar_prefix_iff",
+			"SvelteStatic.Pkg03Scoping02.module_dollar_prefix_iff",
+			"SvelteStatic.Pkg03Scoping02.dollar_name_rejected",
+			"SvelteStatic.Pkg03Scoping02.checkModuleU_ofE"
+		],
+		"note": "In both directions, including names that start with $$. NoClassNameAt, DistinctSpans, TemplateNamesApart, Covering, Inside and TreesWF say that one token is one occurrence and that the trees belong to the fragments; the subcommand scope-errors evaluates them, and the generator requires them on every case. Generated tests: tests/suite/90-formal-pkg-03-scoping-02 (prefix-*)."
+	},
+	"scope.dollar.depth": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping02.es_depth_rejected",
+			"SvelteStatic.Pkg03Scoping02.functionDepth_le_one_iff",
+			"SvelteStatic.Pkg03Scoping02.functionDepthOf_eq",
+			"SvelteStatic.Pkg03Scoping02.es_dollar_binding_iff",
+			"SvelteStatic.Pkg03Scoping02.es_dollar_prefix_iff",
+			"SvelteStatic.Pkg03Scoping02.module_dollar_binding_iff",
+			"SvelteStatic.Pkg03Scoping02.module_dollar_prefix_iff"
+		],
+		"note": "functionDepth transcribes sec-functiondepth on the chain of the scopes of a declaration, with the scopes in which its fragment occurs (placeSorts: module scope, instance scope, reactive statement, template). Every declaration of a script whose declaring scope has FunctionDepth at most 1, other than the exempt forms, is rejected when its name starts with $; the depth that the model computes agrees with functionDepth. NoClassNameAt, DistinctSpans, TemplateNamesApart, Covering, Inside and TreesWF say that one token is one occurrence and that the trees belong to the fragments; the subcommand scope-errors evaluates them, and the generator requires them on every case. Generated tests: tests/suite/90-formal-pkg-03-scoping-02 (binding-*, prefix-*: 22 kinds of declarations in the instance script, the module script and a module)."
+	},
+	"scope.dollar.runes-declarations": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping02.es_runes_rejected",
+			"SvelteStatic.Pkg03Scoping02.es_dollar_binding_iff",
+			"SvelteStatic.Pkg03Scoping02.es_dollar_prefix_iff",
+			"SvelteStatic.Pkg03Scoping02.module_dollar_binding_iff",
+			"SvelteStatic.Pkg03Scoping02.module_dollar_prefix_iff"
+		],
+		"note": "In runes mode, a variable declarator, function or class declaration of any fragment, at any depth, in the scripts and in the template, and in a module. NoClassNameAt, DistinctSpans, TemplateNamesApart, Covering, Inside and TreesWF say that one token is one occurrence and that the trees belong to the fragments; the subcommand scope-errors evaluates them, and the generator requires them on every case. Generated tests: tests/suite/90-formal-pkg-03-scoping-02 (*-instance-runes-*, *-template-*, *-module-*)."
+	},
+	"scope.dollar.class-expression": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping02.mem_classRefOccs_iff",
+			"SvelteStatic.Pkg03Scoping02.class_expression_iff",
+			"SvelteStatic.Pkg03Scoping02.class_expression_rejected",
+			"SvelteStatic.Pkg03Scoping02.class_expression_reported",
+			"SvelteStatic.Pkg03Scoping02.class_otherwise",
+			"SvelteStatic.Pkg03Scoping02.class_global_name",
+			"SvelteStatic.Pkg03Scoping02.class_rune_name",
+			"SvelteStatic.Pkg03Scoping02.withRef_mode_iff",
+			"SvelteStatic.Pkg03Scoping02.module_reference_iff",
+			"SvelteStatic.Pkg03Scoping02.module_class_rune_iff",
+			"SvelteStatic.Pkg03Scoping02.module_bare_rune_reference",
+			"SvelteStatic.Pkg03Scoping02.checkModuleU_ofE",
+			"SvelteStatic.Pkg03Scoping02.checkModuleU_ofBase",
+			"SvelteStatic.Pkg03Scoping02.walk_cls",
+			"SvelteStatic.Pkg03Scoping02.es_classRefOccs_iff",
+			"SvelteStatic.Pkg03Scoping02.es_class_site",
+			"SvelteStatic.Pkg03Scoping02.class_scoped",
+			"SvelteStatic.Pkg03Scoping02.es_class_scoped",
+			"SvelteStatic.Pkg03Scoping02.es_class_rune_name"
+		],
+		"note": "class_expression_iff: the errors at the name are exactly those that the same rules report at that position for the component with the one additional reference (Ctx.withRef, whose mode is determined again: withRef_mode_iff), or dollar_prefix_invalid when they report none (class_otherwise). mem_classRefOccs_iff: exactly the names that start with $ and do not resolve from the scope that contains the class expression. For a module, module_reference_iff has one condition for a reference and for a class name, and module_class_rune_iff with module_bare_rune_reference gives the rune names. On the syntax trees: es_classRefOccs_iff gives the names from the class expressions that the analysis of the trees records (walk_cls: a class expression node records its name in the context that contains it), and es_class_site the context of the additional reference (no member access or call; its store name is local exactly when it resolves inside the trees), so es_class_scoped gives store_invalid_scoped_subscription for function f(C) { return class $C {} }. ClassSpans (names of class expressions at distinct positions) and ClassNamesCovered (the input table names no class expression outside the trees) are hypotheses of these. NoClassNameAt, DistinctSpans, TemplateNamesApart, Covering, Inside, ClassSpans, ClassNamesCovered and TreesWF say that one token is one occurrence and that the trees belong to the fragments; the subcommand scope-errors evaluates them, and the generator requires them on every case. Generated tests: tests/suite/90-formal-pkg-03-scoping-02 (class-*)."
+	},
+	"scope.dollar.params-exempt": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping02.es_exempt_accepted",
+			"SvelteStatic.Pkg03Scoping02.exempt_accepted",
+			"SvelteStatic.Pkg03Scoping02.module_exempt_accepted",
+			"SvelteStatic.Pkg03Scoping02.es_params_body"
+		],
+		"note": "No code of CheckDeclaredName is reported at a parameter, in either mode and at any depth, in components and modules. NoClassNameAt, DistinctSpans, TemplateNamesApart, Covering, Inside and TreesWF say that one token is one occurrence and that the trees belong to the fragments; the subcommand scope-errors evaluates them, and the generator requires them on every case. Generated tests: tests/suite/90-formal-pkg-03-scoping-02 (parameter-*)."
+	},
+	"scope.dollar.unchecked": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping02.template_names_accepted",
+			"SvelteStatic.Pkg03Scoping02.name_accepted",
+			"SvelteStatic.Pkg03Scoping02.es_legacy_accepted",
+			"SvelteStatic.Pkg03Scoping02.legacy_function_accepted",
+			"SvelteStatic.Pkg03Scoping02.each_scope_contents",
+			"SvelteStatic.Pkg03Scoping02.snippet_scope_contents",
+			"SvelteStatic.Pkg03Scoping02.await_scope_contents",
+			"SvelteStatic.Pkg03Scoping02.plain_scope_contents"
+		],
+		"note": "template_names_accepted: every name that a scope of the template declares other than by a declaration tag; the *_scope_contents theorems list these names (each contexts and indexes, snippet names and parameters, {@const}, {:then}, {:catch}, let:). es_legacy_accepted: a declaration of FunctionDepth 2 or more in legacy mode. name_accepted: every position without a declaration that the two rules cover. NoClassNameAt, DistinctSpans, TemplateNamesApart, Covering, Inside and TreesWF say that one token is one occurrence and that the trees belong to the fragments; the subcommand scope-errors evaluates them, and the generator requires them on every case. Generated tests: tests/suite/90-formal-pkg-03-scoping-02 (unchecked-*, *-instance-legacy-body*, *-deep*)."
+	},
+	"scope.dollar.global-reference": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping02.global_reference_iff",
+			"SvelteStatic.Pkg03Scoping02.global_reference_reported",
+			"SvelteStatic.Pkg03Scoping02.module_global_reference_iff",
+			"SvelteStatic.Pkg03Scoping02.checkModuleU_ofE",
+			"SvelteStatic.Pkg03Scoping02.type_import_reference",
+			"SvelteStatic.Pkg03Scoping02.module_scope_contents"
+		],
+		"note": "In both directions: a reference $ or $$name other than $$props, $$restProps, $$slots that resolves to no binding; the other disjunct (StoreGlobal) is the use of the same code by store.sub.global. type_import_reference: a name that only a type-only import declares resolves to no binding (ts.erase.static). NoClassNameAt, DistinctSpans, TemplateNamesApart, Covering, Inside and TreesWF say that one token is one occurrence and that the trees belong to the fragments; the subcommand scope-errors evaluates them, and the generator requires them on every case. Generated tests: tests/suite/90-formal-pkg-03-scoping-02 (global-*)."
+	},
+	"scope.expr.any-expression": {
+		"kind": "external",
+		"standard": "ECMA-262",
+		"note": "Which expressions are allowed is the ECMAScript production Expression, and their value is the one ECMA-262 defines. The models take both as oracles: the external nonterminal @Expression of the grammar and SvelteCore.JsOracle.evaluate."
+	},
+	"scope.expr.tag-start": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSyntax.Generated.grammar",
+			"SvelteSyntax.Int.syntaxErrorInt"
+		],
+		"tests": [
+			"90-formal-syntax/close-at-root",
+			"90-formal-syntax/special-unknown"
+		],
+		"note": "ExpressionTag has the lookahead !ExpressionTagReservedStart in the generated grammar, and the classifier gives block_unexpected_close for a closing tag with no open block. The tests: {/each} with no open block, and {@htm \"a\"}, which is read as a special tag (expected_tag). No generated test starts an expression with a regular expression literal or a comment, or has the parenthesized form."
+	},
+	"scope.expr.scope": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping01.template_references",
+			"SvelteStatic.Pkg03Scoping01.refAt_scope",
+			"SvelteStatic.Pkg03Scoping01.reported",
+			"SvelteStatic.Pkg03Scoping01.nodeFrags_iff",
+			"SvelteStatic.Pkg03Scoping01.attrFrags_iff",
+			"SvelteStatic.Pkg03Scoping01.fragVisits_iff",
+			"SvelteStatic.Pkg03Scoping01.tag_opens",
+			"SvelteStatic.Pkg03Scoping01.fragTargets_complete",
+			"SvelteStatic.Pkg03Scoping01.fragTargets_iff",
+			"SvelteStatic.Pkg03Scoping01.scopes_output"
+		],
+		"note": "The references that check reads in the template are exactly those of RefAt: each expression of a node or start tag, in the scope of the fragment in which it occurs, or for the tags of each, await and snippet blocks the scope of the block that Tag gives; each is resolved by ResolveBinding from that scope. InTemplate, Tag, InItem and RefAt are defined on the structure of the template. fragTargets_complete: the references of a fragment are exactly the identifier references of its syntax trees inside its span, those of nested functions and classes included; scopes_output: what the command scopes prints, and the tests use, is what check resolves, when 'covered' holds, which scopes evaluates on every test. Generated tests: tests/suite/90-formal-pkg-03-scoping-01 (expr-*, name-*, matrix-*)."
+	},
+	"scope.expr.evaluation": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.render",
+			"SvelteRender.mount",
+			"SvelteRender.update",
+			"SvelteRender.Tiny.evaluate",
+			"SvelteRender.Tiny.ctx"
+		],
+		"tests": [
+			"90-formal-render/text-000",
+			"90-formal-render/text-001",
+			"90-formal-render/attrs-019",
+			"90-formal-render/consttag-000",
+			"90-formal-render/ifblock-000",
+			"90-formal-render/component-000"
+		],
+		"note": "The model evaluates each expression with the current values of its scope, through an oracle; the tests use a small evaluator for a subset of ECMAScript and compare the DOM after each change of state. Global references are not covered."
+	},
+	"scope.assign.const": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping03.component_constant",
+			"SvelteStatic.Pkg03Scoping03.module_constant",
+			"SvelteStatic.Pkg03Scoping03.assign_constant",
+			"SvelteStatic.Pkg03Scoping03.Constant.script",
+			"SvelteStatic.Pkg03Scoping03.Constant.declTag",
+			"SvelteStatic.Pkg03Scoping03.TemplateDecl.declAt",
+			"SvelteStatic.Pkg03Scoping03.DeclAt.decl",
+			"SvelteStatic.Pkg03Scoping03.constant_exempt",
+			"SvelteStatic.Pkg03Scoping03.component_sound",
+			"SvelteStatic.Pkg03Scoping03.template_assigns",
+			"SvelteStatic.Pkg03Scoping03.script_assigns",
+			"SvelteStatic.Pkg03Scoping03.module_assigns",
+			"SvelteStatic.Pkg03Scoping03.denotes_innermost",
+			"SvelteStatic.Pkg03Scoping03.denotes_of_innermost"
+		],
+		"note": "The hypothesis `check... = .ok ds` says only that the trees have the shape of parsed trees and that spans identify references and declarations; the command stops otherwise. For every assignment and update expression at any depth of the scripts and the template, in either mode. `Constant` lists the declarations: `const` in a script, a declaration tag or a function, `{@const}`, each index, `{:then}`, `{:catch}` and `let:`. `constant_exempt`: the model accepts the implementation-defined cases. Generated tests: 90-formal-pkg-03-scoping-03/const-*. `template_assigns` and `script_assigns`: an assignment at any depth of any JavaScript fragment (`TagJs`) of any node of the template, or of any statement of the scripts, is one that the check reads. `denotes_innermost` and `denotes_of_innermost`: `Denotes` is ResolveBinding. Tests of the places of the template: 90-formal-pkg-03-scoping-03/place-*."
+	},
+	"scope.assign.import": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping03.component_constant",
+			"SvelteStatic.Pkg03Scoping03.module_constant",
+			"SvelteStatic.Pkg03Scoping03.assign_constant",
+			"SvelteStatic.Pkg03Scoping03.constant_exempt",
+			"SvelteStatic.Pkg03Scoping03.template_assigns",
+			"SvelteStatic.Pkg03Scoping03.script_assigns",
+			"SvelteStatic.Pkg03Scoping03.module_assigns"
+		],
+		"note": "`Constant.import_` and `module_constant` take any specifier of an import declaration (named, default, namespace). Generated tests: 90-formal-pkg-03-scoping-03/import-*. For the places of the assignments see scope.assign.const."
+	},
+	"scope.assign.each-item": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping03.component_eachItem",
+			"SvelteStatic.Pkg03Scoping03.component_eachItem_legacy",
+			"SvelteStatic.Pkg03Scoping03.assign_eachItem",
+			"SvelteStatic.Pkg03Scoping03.assign_eachItem_legacy",
+			"SvelteStatic.Pkg03Scoping03.template_assigns",
+			"SvelteStatic.Pkg03Scoping03.script_assigns",
+			"SvelteStatic.Pkg03Scoping03.eachItem_legacy_not_reported"
+		],
+		"note": "Every kind of assignment and every assigned name, rest elements, defaults and `for` heads included; legacy mode accepts. The defect of sec-annex-f-assign-patterns is not generated (hand-written tests record it). Generated tests: 90-formal-pkg-03-scoping-03/each-*. For the places of the assignments see scope.assign.const. `eachItem_legacy_not_reported`: in legacy mode, no diagnostic of the whole component is at the name."
+	},
+	"scope.assign.patterns": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping03.mem_checkedNames_iff",
+			"SvelteStatic.Pkg03Scoping03.mem_assignedNames_iff",
+			"SvelteStatic.Pkg03Scoping03.names_resolved",
+			"SvelteStatic.Pkg03Scoping03.assign_constant",
+			"SvelteStatic.Pkg03Scoping03.bind_constant",
+			"SvelteStatic.Pkg03Scoping03.assign_eachItem",
+			"SvelteStatic.Pkg03Scoping03.assign_snippetParam",
+			"SvelteStatic.Pkg03Scoping03.constant_exempt"
+		],
+		"note": "`AssignedName` is AssignedNames as an inductive relation whose flag says whether the name is inside a rest element or a default; the constant checks are proved for the names outside, the each item and snippet parameter checks for all names. Generated tests: 90-formal-pkg-03-scoping-03/pattern-*. "
+	},
+	"scope.assign.allowed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping03.assign_allowed",
+			"SvelteStatic.Pkg03Scoping03.assign_member",
+			"SvelteStatic.Pkg03Scoping03.all_allowed",
+			"SvelteStatic.Pkg03Scoping03.allowed_diags",
+			"SvelteStatic.Pkg03Scoping03.component_sound",
+			"SvelteStatic.Pkg03Scoping03.free_not_reported",
+			"SvelteStatic.Pkg03Scoping03.unresolved_not_reported",
+			"SvelteStatic.Pkg03Scoping03.snippetName_not_reported"
+		],
+		"note": "`Allowed`: a global reference, or a binding of `let`, `var`, a function or class declaration, a parameter or a snippet name. The binding forms come from the declaration, so `let x = $props.id()` is not allowed. Generated tests: 90-formal-pkg-03-scoping-03/allowed-*. `free_not_reported`, `unresolved_not_reported`, `snippetName_not_reported`: no diagnostic of the whole program is at such a name, from any assignment."
+	},
+	"store.sub.declared-store": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping04.declared_store",
+			"SvelteStatic.Pkg03Scoping04.declared_store_plain",
+			"SvelteStatic.Pkg03Scoping04.declared_store_accepted",
+			"SvelteStatic.Pkg03Scoping04.top_instance",
+			"SvelteStatic.Pkg03Scoping04.top_module",
+			"SvelteStatic.Pkg03Scoping04.store_reference_accepted",
+			"SvelteStatic.Pkg03Scoping04.declared_name_store",
+			"SvelteStatic.Pkg03Scoping04.nested_var_declared"
+		],
+		"note": "`declared_store`: a dollar reference in any place whose store name resolves from the instance scope to `d` and that is no rune reference denotes the subscription to `d`. `top_instance` and `top_module`: every declaration of the instance script, of the module script and every import is such a `d`. `declared_store_accepted`: in the instance script and in the template none of the four errors is reported at it, by the whole check, unless the name is shadowed there (store.sub.scoped). `Alone` (one token at one position) is evaluated by the command. Generated tests: 90-formal-pkg-03-scoping-04/declared-*, scoped-outside. `declared_name_store`: the same for every declaration at the top level (`TopDeclared`), also when a name is declared more than once and for the implicit declarations of reactive statements; `nested_var_declared`: the `var` declarations in blocks of both scripts are such declarations."
+	},
+	"store.sub.rune-name-undeclared": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping04.undeclared_rune_name",
+			"SvelteStatic.Pkg03Scoping04.meaning_rune_iff",
+			"SvelteStatic.Pkg03Scoping04.topDecl_none_iff"
+		],
+		"note": "The reference is a rune reference and no store subscription, it makes the mode runes mode, the rules of the runes read it, and ClassifyDollarReferences reports nothing for its name. Generated tests: 90-formal-pkg-03-scoping-04/rune-undeclared. `topDecl_none_iff`: the hypothesis \"not declared at the top level\" holds exactly when no statement of the scripts declares the store name. Generated test for the other rune names: rune-undeclared-other."
+	},
+	"store.sub.rune-name-declared": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping04.declared_rune_name",
+			"SvelteStatic.Pkg03Scoping04.declared_rune_name_prop",
+			"SvelteStatic.Pkg03Scoping04.declared_rune_name_forms",
+			"SvelteStatic.Pkg03Scoping04.declared_rune_name_import",
+			"SvelteStatic.Pkg03Scoping04.no_initializer",
+			"SvelteStatic.Pkg03Scoping04.last_var_store"
+		],
+		"note": "For every rune name. `declared_rune_name_forms` and `declared_rune_name_import` list the forms of the requirement (const, let, function, class, import, and a prop of `$props()`); `last_var_store`: the last `var` declarator decides, also inside a block. Generated tests: 90-formal-pkg-03-scoping-04/rune-declared-*."
+	},
+	"store.sub.runes-false": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping04.runes_false",
+			"SvelteStatic.Pkg03Scoping04.global_store_accepted",
+			"SvelteStatic.Pkg03Scoping04.store_reference_accepted",
+			"SvelteStatic.Pkg03Scoping04.check_conflict_iff"
+		],
+		"note": "`runes_false`: every dollar reference is a store subscription, to the declaration or to the global reference. `global_store_accepted`: with an IdentifierName as the store name it has none of the errors. Generated tests: 90-formal-pkg-03-scoping-04/runes-false-*, conflict-runes-false."
+	},
+	"store.sub.global": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping04.global_error",
+			"SvelteStatic.Pkg03Scoping04.check_global_iff",
+			"SvelteStatic.Pkg03Scoping04.global_store",
+			"SvelteStatic.Pkg03Scoping04.global_store_accepted",
+			"SvelteStatic.Pkg03Scoping04.topDecl_none_iff"
+		],
+		"note": "`global_error`: the component is rejected with `global_reference_invalid` at the first reference of the name, unless a reference of the name is an error of store.sub.scoped, which ClassifyDollarReferences reports first; with a store name that is no IdentifierName in either mode. `check_global_iff` is the exact condition. `global_store_accepted`: any other name is accepted and subscribes to the global reference. Generated tests: 90-formal-pkg-03-scoping-04/global-*. `$1foo` is not generated (Annex F). `topDecl_none_iff` is the meaning of \"not declared at the top level\"."
+	},
+	"store.sub.module-script": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping04.module_error",
+			"SvelteStatic.Pkg03Scoping04.check_module_iff",
+			"SvelteStatic.Pkg03Scoping04.module_script_tree_error",
+			"SvelteStatic.Pkg03Scoping04.isCallee_iff"
+		],
+		"note": "With the exemption of step h of ClassifyDollarReferences (a rune name that is the callee of a call). `module_error`: the component is always rejected, with `store_invalid_subscription` when no earlier step applies to the name. Generated tests: 90-formal-pkg-03-scoping-04/module-script-*."
+	},
+	"store.sub.module-file": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping04.module_dollar_reference",
+			"SvelteStatic.Pkg03Scoping04.module_store_error",
+			"SvelteStatic.Pkg03Scoping04.moduleCheck_es",
+			"SvelteStatic.Pkg03Scoping04.onlyNameAt_sound"
+		],
+		"note": "On `checkModuleFull`, for references and names of class expressions: the error exactly when the store name is declared at the top level and the name is no rune name; otherwise neither code is reported at the reference. Generated tests: 90-formal-pkg-03-scoping-04/module-file-*."
+	},
+	"ts.invalid.enum": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.tsInvalid",
+			"SvelteStatic.XCtx.checkTypeScript"
+		],
+		"tests": [
+			"90-formal-static-codes/ts-000",
+			"90-formal-static-codes/ts-001",
+			"90-formal-static-codes/ts-002",
+			"90-formal-static-codes/ts-022"
+		],
+		"note": "enum, const enum and declare enum in a script, and an enum inside a template expression."
+	},
+	"ts.invalid.parameter-property": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.tsInvalid",
+			"SvelteStatic.XCtx.checkTypeScript"
+		],
+		"tests": [
+			"90-formal-static-codes/ts-003",
+			"90-formal-static-codes/ts-004"
+		],
+		"note": "private and readonly; public, protected and override alone are not in a generated test."
+	},
+	"ts.invalid.decorator": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.tsInvalid",
+			"SvelteStatic.XCtx.checkTypeScript"
+		],
+		"tests": [
+			"90-formal-static-codes/ts-006"
+		],
+		"note": "A decorator of a class field; decorators of a class, a method or a parameter are not in a generated test."
+	},
+	"ts.invalid.accessor": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.tsInvalid",
+			"SvelteStatic.XCtx.checkTypeScript"
+		],
+		"tests": [
+			"90-formal-static-codes/ts-005"
+		],
+		"note": "One accessor field."
+	},
+	"ts.invalid.namespace": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.tsInvalid",
+			"SvelteStatic.XCtx.checkTypeScript",
+			"SvelteStatic.XCtx.nsTypesOnly"
+		],
+		"tests": [
+			"90-formal-static-codes/ts-007",
+			"90-formal-static-codes/ts-008",
+			"90-formal-static-codes/ts-009",
+			"90-formal-static-codes/ts-010",
+			"90-formal-static-codes/ts-011",
+			"90-formal-static-codes/ts-019",
+			"90-formal-static-codes/ts-020",
+			"90-formal-static-codes/ts-021"
+		],
+		"note": "tsInvalid_namespace_types, tsInvalid_namespace_other, tsInvalid_namespace_nested and tsInvalid_ambient decide the main cases of the predicate."
+	},
+	"scope.instance-scope": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping01.instance_binding_visible",
+			"SvelteStatic.Pkg03Scoping01.instance_script_bindings",
+			"SvelteStatic.Pkg03Scoping01.instance_binding_not_in_module",
+			"SvelteStatic.Pkg03Scoping01.script_references",
+			"SvelteStatic.Pkg03Scoping01.instance_scope_declares",
+			"SvelteStatic.Pkg03Scoping01.instance_declaration_visible"
+		],
+		"note": "Visible: every reference of the instance script, and every reference of the template that no template scope in between captures. Not visible: a reference of the module script never resolves to a binding of the instance scope, and to nothing when the module scope does not declare the name. 'Accepted' (check reports no declaration_duplicate) is assumed where a name could otherwise be declared twice in one scope. instance_scope_declares: the instance scope holds the declarations of the statements of the instance script other than imports (ItemDeclares, on the syntax of a statement), and the implicit declarations of legacy mode. Generated tests: tests/suite/90-formal-pkg-03-scoping-01 (scripts-instance-* with every declaration form, matrix-instance-*, matrix-state-*)."
+	},
+	"scope.import-hoisting": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping01.import_hoisted",
+			"SvelteStatic.Pkg03Scoping01.module_scope_contents",
+			"SvelteStatic.Pkg03Scoping01.module_binding_visible",
+			"SvelteStatic.Pkg03Scoping01.module_scope_declares",
+			"SvelteStatic.Pkg03Scoping01.module_declaration_visible"
+		],
+		"note": "An import of the instance script is a binding of the module scope and not of the instance scope, and every reference of its name in the module script resolves to it. 'Accepted' (check reports no declaration_duplicate) is assumed where a name could otherwise be declared twice in one scope. Generated tests: tests/suite/90-formal-pkg-03-scoping-01 (scripts-import-*: named, renamed, default and namespace imports)."
+	},
+	"scope.class-expression": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping01.class_name_in_body",
+			"SvelteStatic.Pkg03Scoping01.class_name_sole",
+			"SvelteStatic.Pkg03Scoping01.class_name_nowhere_else",
+			"SvelteStatic.Pkg03Scoping01.class_name_denoted",
+			"SvelteStatic.Pkg03Scoping01.class_name_visible",
+			"SvelteStatic.Pkg03Scoping01.class_name_only_inside",
+			"SvelteStatic.Pkg03Scoping01.analyze_refs",
+			"SvelteStatic.Pkg03Scoping01.walk_refs",
+			"SvelteStatic.Pkg03Scoping01.scopes_output"
+		],
+		"note": "On the ECMAScript trees and componentTargets, which the command scopes runs. class_name_in_body: every identifier reference (Uses, ECMA-262 IdentifierReference, defined on the tree and not on the analysis) of the name that stands in the body or heritage of the class expression, at any depth, is in the analysis and denotes the class name, whatever the enclosing scopes declare, unless a scope inside the class declares the name; class_name_sole has a condition on the tree only. class_name_nowhere_else: a reference that denotes a class name stands in the body or heritage of a class expression with that name. walk_refs: the analysis finds exactly the identifier references. 'Inside' includes the heritage, as in ECMA-262. Assumes DistinctClasses (two named class expressions have different spans), evaluated by scopes on every test. That the class name has the class as its value is ECMA-262's; the tests observe it. Generated tests: tests/suite/90-formal-pkg-03-scoping-01 (class-*)."
+	},
+	"scope.top-level-snippet-dollar": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping01.dollar_snippet_scope",
+			"SvelteStatic.Pkg03Scoping01.dollar_snippet_duplicate",
+			"SvelteStatic.Pkg03Scoping01.template_duplicate_iff"
+		],
+		"note": "In the instance script the name of such a snippet never resolves to a snippet block; it is a dollar reference when no script declares it and it is neither $ nor starts with $$ (these are not dollar references by sec-store-subscription-classification). A script reference classified as a store subscription without an error of its own gives declaration_duplicate at the snippet. In the template the name resolves to the snippet. Generated tests: tests/suite/90-formal-pkg-03-scoping-01 (snippet-dollar-*). No such snippet is a binding of the module scope either."
+	},
+	"scope.top-level-snippet-shadows-module": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping01.snippet_shadows_module",
+			"SvelteStatic.Pkg03Scoping01.shadowing_not_duplicate"
+		],
+		"note": "References of the instance script (for a name that does not start with $, see scope.top-level-snippet-dollar) and of the template resolve to the snippet, those of the module script to the shadowed binding, and the pair is not a duplicate. 'Accepted' (check reports no declaration_duplicate) is assumed where a name could otherwise be declared twice in one scope. The second theorem assumes DistinctDeclarations and Apart, evaluated by scopes. Generated tests: tests/suite/90-formal-pkg-03-scoping-01 (snippet-shadows-*); a snippet that the reference hoists is not generated, because of the defect that a note of the chapter describes."
+	},
+	"scope.instance-shadows-module": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping02.instance_not_duplicate",
+			"SvelteStatic.Pkg03Scoping02.instance_shadows_module",
+			"SvelteStatic.Pkg03Scoping02.import_duplicate_reported",
+			"SvelteStatic.Pkg03Scoping02.module_import_conflict_iff"
+		],
+		"note": "A declaration of the instance script that is not an import is never reported as declaration_duplicate, and is reported as declaration_duplicate_module_import exactly in the case of scope.module-import-conflict. In a component without declaration_duplicate its name resolves to the instance binding in every reference of the instance script, and in every reference of the template that no template scope in between captures. The other exception, an import of the instance script, is import_duplicate_reported. NoClassNameAt, DistinctSpans, TemplateNamesApart, Covering, Inside and TreesWF say that one token is one occurrence and that the trees belong to the fragments; the subcommand scope-errors evaluates them, and the generator requires them on every case. Generated tests: tests/suite/90-formal-pkg-03-scoping-02 (shadows-*)."
+	},
+	"scope.top-level-namespace": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping02.top_level_namespace_iff",
+			"SvelteStatic.Pkg03Scoping02.instance_scope_contents",
+			"SvelteStatic.Pkg03Scoping02.instance_scope_no_import"
+		],
+		"note": "In both directions: a snippet block or declaration tag of the root fragment is reported exactly when a top-level statement of the instance script other than an import declares its name, or a reactive statement declares it implicitly (which is decided without the snippets of the template); the statements include the hoisted `var` declarations of nested statements; the two other disjuncts are scope.duplicate within the root fragment and scope.top-level-snippet-dollar. NoClassNameAt, DistinctSpans, TemplateNamesApart, Covering, Inside and TreesWF say that one token is one occurrence and that the trees belong to the fragments; the subcommand scope-errors evaluates them, and the generator requires them on every case. Generated tests: tests/suite/90-formal-pkg-03-scoping-02 (namespace-*)."
+	},
+	"scope.module-import-conflict": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping02.module_import_conflict_iff",
+			"SvelteStatic.Pkg03Scoping02.instance_not_duplicate"
+		],
+		"note": "In both directions and without a hypothesis: the code is reported at a position exactly when a variable declaration at the top level of the instance script declares there a name that an import declaration of the module script declares. A `var` declaration hoisted out of a nested statement is not at the top level and is not reported. A type-only import declares nothing (ts.erase.imports). Generated tests: tests/suite/90-formal-pkg-03-scoping-02 (import-conflict-*)."
+	},
+	"scope.dollar.type-import-exempt": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping02.es_exempt_accepted",
+			"SvelteStatic.Pkg03Scoping02.exempt_accepted",
+			"SvelteStatic.Pkg03Scoping02.module_exempt_accepted",
+			"SvelteStatic.Pkg03Scoping02.module_scope_contents",
+			"SvelteStatic.Pkg03Scoping02.type_import_not_declared",
+			"SvelteStatic.Pkg03Scoping02.type_import_reference"
+		],
+		"note": "The same theorems for the form typeImport. A type-only import declares no binding (module_scope_contents, type_import_not_declared), so a reference with its name $$x is a global reference (type_import_reference). NoClassNameAt, DistinctSpans, TemplateNamesApart, Covering, Inside and TreesWF say that one token is one occurrence and that the trees belong to the fragments; the subcommand scope-errors evaluates them, and the generator requires them on every case. Generated tests: tests/suite/90-formal-pkg-03-scoping-02 (type-import-*)."
+	},
+	"scope.assign.binding-const": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping03.component_bind_constant",
+			"SvelteStatic.Pkg03Scoping03.bind_constant",
+			"SvelteStatic.Pkg03Scoping03.bind_assigns"
+		],
+		"note": "Every `bind:` directive of the template, `bind:this` and the form without a value included; `bind_constant` also says that no other code is given. Generated tests: 90-formal-pkg-03-scoping-03/bind-*. "
+	},
+	"scope.assign.snippet-param": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping03.component_snippetParam",
+			"SvelteStatic.Pkg03Scoping03.assign_snippetParam",
+			"SvelteStatic.Pkg03Scoping03.template_assigns",
+			"SvelteStatic.Pkg03Scoping03.script_assigns"
+		],
+		"note": "As scope.assign.each-item, in either mode. Generated tests: 90-formal-pkg-03-scoping-03/snippet-*. For the places of the assignments see scope.assign.const."
+	},
+	"scope.assign.props-id": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping03.component_propsId",
+			"SvelteStatic.Pkg03Scoping03.assign_propsId",
+			"SvelteStatic.Pkg03Scoping03.bind_const_propsId",
+			"SvelteStatic.Pkg03Scoping03.component_bind_constant",
+			"SvelteStatic.Pkg03Scoping03.template_assigns",
+			"SvelteStatic.Pkg03Scoping03.script_assigns"
+		],
+		"note": "`let`/`var` in runes mode for every kind of assignment, `bind:` included; `const` by the theorems about constants. Generated tests: 90-formal-pkg-03-scoping-03/id-*. For the places of the assignments see scope.assign.const."
+	},
+	"store.sub.rune-declared-by-rune": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping04.rune_declared_by_rune",
+			"SvelteStatic.Pkg03Scoping04.last_var_rune"
+		],
+		"note": "Every rune call other than `$props()`, and `$props()` for the name `props`; `last_var_rune` gives the declaration for `var`, from the syntax trees. Generated tests: 90-formal-pkg-03-scoping-04/by-rune-*, rune-declared-var-last. The defect sec-annex-f-block-var-initializer is not generated. For a rune call in the module script: by-rune-module."
+	},
+	"store.sub.derived-import": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping04.derived_import"
+		],
+		"note": "Both directions, for every import declaration: a rune reference exactly for the specifier `svelte/store`, otherwise a subscription to the import. Generated tests: 90-formal-pkg-03-scoping-04/derived-import*."
+	},
+	"store.sub.scoped": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping04.scoped_error",
+			"SvelteStatic.Pkg03Scoping04.check_scoped_iff",
+			"SvelteStatic.Pkg03Scoping04.scoped_tree_iff",
+			"SvelteStatic.Pkg03Scoping04.scoped_tree_error",
+			"SvelteStatic.Pkg03Scoping04.scoped_by_frame",
+			"SvelteStatic.Pkg03Scoping04.scoped_by_let",
+			"SvelteStatic.Pkg03Scoping04.slotRefs_complete",
+			"SvelteStatic.Pkg03Scoping04.store_reference_accepted"
+		],
+		"note": "`check_scoped_iff`: exactly the store subscriptions whose store name resolves at their position to a binding of neither script scope. `scoped_tree_iff`: such a binding is a declaration inside the JavaScript fragment, computed from the syntax trees (`LocalAt`: variables, parameters, function and class names, catch parameters), or one of a template scope (`scoped_by_frame`: each items, snippet parameters, `{@const}`, declaration tags, `{:then}`, `{:catch}`, snippet names; `scoped_by_let`). `slotRefs_complete`: no reference is left out. Generated tests: 90-formal-pkg-03-scoping-04/scoped-*. Generated tests scoped-place-*: the places of the template (attributes, directives, tags, blocks)."
+	},
+	"store.sub.rune-conflict": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping04.conflict_warning",
+			"SvelteStatic.Pkg03Scoping04.check_conflict_iff",
+			"SvelteStatic.Pkg03Scoping04.conflict_tree_iff",
+			"SvelteStatic.Pkg03Scoping04.parentIsCall_iff",
+			"SvelteStatic.Pkg03Scoping04.conflict_once"
+		],
+		"note": "`conflict_tree_iff` is the exact condition on the syntax trees (callee or argument of a call), with the effect of `svelte-ignore` and of store.sub.scoped. Generated tests: 90-formal-pkg-03-scoping-04/conflict*. The reference does not honor `svelte-ignore` for this warning (sec-annex-f-store-conflict-ignore), so that case is not generated, nor is a `let:` name directly in slot content (sec-annex-f-store-let). `conflict_once`: each reference gets the warning exactly once. Generated test: conflict-nested-var."
+	},
+	"store.sub.module-script-rune-callee": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Ctx.isCallee",
+			"SvelteStatic.XCtx.checkRuneUsage"
+		],
+		"tests": [
+			"90-formal-pkg-03-scoping-04/module-script-rune-callee"
+		],
+		"note": "The acceptance is proved: `Pkg03Scoping04.isCallee_iff` and `check_module_iff` (such a call causes no store_invalid_subscription in the module script, in either mode). `Pkg04State01.invalidUsage_iff`: in legacy mode the reference is a use of a rune, so `rune_invalid_usage` is reported for `$state` and the other runes that legacy mode does not have. Not covered: that in runes mode the call is the rune (`Prog.isRune` and `RefOcc.isRune` take the name for the store subscription there); the hand-written tests of 03-scoping check it. What another such call means in legacy mode is implementation-defined (Annex E)."
+	}
+}

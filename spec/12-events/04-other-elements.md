@@ -17,7 +17,7 @@ A component communicates events to its parent through **callback props**: props 
 ```
 
 - [[req:event.component.prop]] An attribute of a component whose name starts with `on` MUST be passed to the component as a prop like any other attribute: no listener is added to any element, the value is not restricted to expressions (`onclick="text"` passes the String `"text"`), and it is evaluated as a prop ([[ref:sec-props-reading]]), not as a handler expression.
-- [[req:event.component.no-listener]] An event dispatched on an element rendered by a component MUST NOT call a function passed to the component as an `on`-prefixed prop, unless the component itself uses that prop as an event attribute or spreads it onto the element.
+- [[req:event.component.no-listener]] An event dispatched on an element rendered by a component MUST NOT call a function passed to the component as an `on`-prefixed prop, unless the component itself makes the event call it: by using the prop as an event attribute, by spreading it onto the element, or by calling it (or passing it to other code that calls it) in a handler of its own, as `Stepper` does in the example above.
 - [[req:event.component.forward]] When a component spreads its props (or rest props) onto an element, the `on`-prefixed props become spread event handlers of that element ([[ref:sec-event-spread]]), so the parent's functions are called for the element's events.
 
 The early error `attribute_invalid_event_handler` and the warning `attribute_global_event_reference` do not apply to attributes of components ([[ref:sec-event-attributes-early-errors]]).

@@ -1,0 +1,3 @@
+<script>
+	with ({}) {}
+</script>

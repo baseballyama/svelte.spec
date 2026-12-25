@@ -99,6 +99,9 @@ open SvelteCore SvelteStatic
 /-- info: 'SvelteStatic.ignoreWordCode_legacy' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms ignoreWordCode_legacy
 
+/-- info: 'SvelteStatic.ignoreCodes_legacyTable' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms ignoreCodes_legacyTable
+
 /-- info: 'SvelteStatic.isGlobalRelative_bare' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms isGlobalRelative_bare
 

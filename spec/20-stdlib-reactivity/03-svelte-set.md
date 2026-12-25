@@ -32,7 +32,7 @@ SvelteSet(iterable)
 10. Return set.
 ```
 
-- [[req:lib.reactivity.set.constructor]] `new SvelteSet(iterable)` MUST create a set with the distinct elements of iterable in order of first occurrence; with no argument, `undefined` or `null` it MUST create an empty set; a truthy non-iterable argument MUST throw a `TypeError`, and in development mode any argument for which `new Set(iterable)` throws MUST throw a `TypeError`.
+- [[req:lib.reactivity.set.constructor]] `new SvelteSet(iterable)` MUST create a set with the distinct elements of iterable in order of first occurrence; with no argument, `undefined` or `null` it MUST create an empty set; a truthy non-iterable argument MUST throw a `TypeError`, and in development mode the constructor MUST throw whenever `new Set(iterable)` throws, with the same exception (a `TypeError` for an argument that is not iterable, or the value that the iterator of the argument throws).
 - [[req:lib.reactivity.set.constructor-unvalidated]] In production mode, the client variant MUST create an empty set when iterable is falsy (including `0`, `false`, `NaN` and `0n`).
 
 > NOTE: Step 8 validates the argument with the native constructor, whose exception propagates. The validation is performed only in development mode by design: the reference implementation has the comment "If the value is invalid then the native exception will fire here" on a development-only construction (sveltejs/svelte#10781, commit 3f7fcf9ae; sveltejs/svelte#14103, commit 9883e7078). The server variant is the native `Set` and always validates.

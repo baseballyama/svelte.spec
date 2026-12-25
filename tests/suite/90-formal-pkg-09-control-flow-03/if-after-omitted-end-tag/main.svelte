@@ -1,0 +1,1 @@
+<table><tbody><tr><td>a<td>{#if a}b{:else c}d{/if}</table>

@@ -86,20 +86,22 @@ export function esConverter(cp, leadMap = null, ignores = []) {
 		if (n.value === null) return 'null';
 		return null;
 	};
-	// the String value of a string or numeric literal (a BigInt literal is a numeric literal:
-	// `1n` has the name "1", ECMA-262 PropertyKey), or null
+	// the String value of a literal (sec-state-field-declarations; `1n` has the name "1", `null` the
+	// name "null", and a regular expression literal its source text), or null for another expression
 	const litName = (k) => {
 		if (k.type !== 'Literal') return null;
+		if (k.regex && !k.value) return k.raw;
 		if (k.bigint !== undefined) return String(BigInt(k.bigint));
-		if (typeof k.value === 'string' || typeof k.value === 'number') return String(k.value);
-		return null;
+		return String(k.value);
 	};
 	// the key of a class member or member access (sec-state-field-declarations)
 	const key = (computed, k) => {
+		// the types around a computed key are erased (ts.erase.static)
+		while (computed && TS_WRAPPERS.has(k.type)) k = k.expression;
 		if (computed) return litName(k) !== null ? { literal: { s: litName(k) } } : 'computed';
 		if (k.type === 'PrivateIdentifier') return { privateName: { n: `#${k.name}` } };
 		if (k.type === 'Identifier') return { name: { n: k.name } };
-		if (k.type === 'Literal') return { literal: { s: litName(k) ?? String(k.value) } };
+		if (k.type === 'Literal') return { literal: { s: litName(k) } };
 		return 'computed';
 	};
 	const opt = (n) => (n ? [conv(n)] : []);
@@ -124,6 +126,9 @@ export function esConverter(cp, leadMap = null, ignores = []) {
 		}
 	});
 	const member = (el) => {
+		// a field with `declare`, an abstract member, an overload signature and an index signature are
+		// erased (ts.erase.declarations)
+		if (el.declare || el.abstract || el.type === 'TSAbstractMethodDefinition' || el.type === 'TSAbstractPropertyDefinition' || el.value?.type === 'TSDeclareMethod') return { leaf: { type: 'TSAmbientDeclaration', sp: sp(el) } };
 		const k = el.key ? key(!!el.computed, el.key) : 'computed';
 		const ke = el.computed && el.key ? [conv(el.key)] : [];
 		switch (el.type) {
@@ -139,6 +144,8 @@ export function esConverter(cp, leadMap = null, ignores = []) {
 		}
 	};
 	const varKind = (k) => (k === 'var' ? 'var_' : k === 'let' ? 'let_' : 'const_');
+	/** the top-level statement of the instance script that is converted */
+	let reactive = null;
 	function conv(n) {
 		stack.push(n.start);
 		try {
@@ -155,6 +162,8 @@ export function esConverter(cp, leadMap = null, ignores = []) {
 	function conv0(n) {
 		if (TS_WRAPPERS.has(n.type)) return conv(n.expression);
 		if (LEAVES.has(n.type)) return { leaf: { type: n.type, sp: sp(n) } };
+		// an ambient declaration is erased and declares nothing (ts.erase.declarations)
+		if (n.declare && /^(Variable|Class|Function)Declaration$/.test(n.type)) return { leaf: { type: 'TSAmbientDeclaration', sp: sp(n) } };
 		switch (n.type) {
 			case 'Identifier':
 				return { ident: { name: n.name, sp: sp(n) } };
@@ -215,8 +224,12 @@ export function esConverter(cp, leadMap = null, ignores = []) {
 						sp: sp(n)
 					}
 				};
-			case 'LabeledStatement':
-				return { labeled: { dollar: n.label.name === '$', body: conv(n.body), sp: sp(n) } };
+			case 'LabeledStatement': {
+				// only a statement of the instance script itself is a reactive statement: any other one is
+				// put in a block, which declares nothing (`instanceStatement`)
+				const labeled = { labeled: { dollar: n.label.name === '$', body: conv(n.body), sp: sp(n) } };
+				return n.label.name === '$' && n !== reactive ? { block: { body: [labeled], sp: sp(n) } } : labeled;
+			}
 			case 'ImportDeclaration':
 				return {
 					importDecl: {
@@ -249,7 +262,16 @@ export function esConverter(cp, leadMap = null, ignores = []) {
 			stack.length -= starts.length;
 		}
 	};
-	return { conv, convRoot, sp, ident };
+	/**
+	 * A top-level statement of the instance script. Labelled `$`, it is a reactive statement, and the
+	 * analysis gives it a scope for its `var` declarations (`Es.Ctx.label`). Everywhere else, also in
+	 * a module script and in a Svelte module, `$` is an ordinary label.
+	 */
+	const instanceStatement = (n) => {
+		reactive = n;
+		return conv(n);
+	};
+	return { conv, convRoot, instanceStatement, sp, ident };
 }
 
 /**
@@ -259,7 +281,7 @@ export function esConverter(cp, leadMap = null, ignores = []) {
 export function esGroups(source, { metaPlaceholders = false, ignores = [] } = {}) {
 	const ast = parse(metaPlaceholders ? metaPlaceholderSource(source) : source, { modern: true });
 	const cp = cpMap(source);
-	const { conv, convRoot, sp } = esConverter(cp, leadComments(source, ast.comments), ignores);
+	const { conv, convRoot, instanceStatement, sp } = esConverter(cp, leadComments(source, ast.comments), ignores);
 	// the parentheses around a template expression are part of its fragment: a comment before them
 	// precedes the fragment (markup.ignore.script)
 	const parenStarts = (n) => {
@@ -277,7 +299,7 @@ export function esGroups(source, { metaPlaceholders = false, ignores = [] } = {}
 		if (!s) continue;
 		const program = s.content;
 		const module = s.context === 'module' || s.attributes?.some((a) => a.name === 'module' || (a.name === 'context' && Array.isArray(a.value) && a.value.some((t) => t.data === 'module')));
-		groups.push({ roots: program.body.map(conv), span: sp(program), place: module ? 'module' : 'instance' });
+		groups.push({ roots: program.body.map(module ? conv : instanceStatement), span: sp(program), place: module ? 'module' : 'instance' });
 	}
 	const decl = (kind, p) => ({ varDecl: { kind, decls: [{ declarator: { target: conv(p), init: [], sp: sp(p) } }], sp: sp(p) } });
 	const expr = (e) => e && isNode(e) && groups.push({ roots: [convRoot(e, parenStarts(e))], span: sp(e), place: 'template' });

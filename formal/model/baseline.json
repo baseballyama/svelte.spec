@@ -1,48 +1,44 @@
 {
 	"disagreements": {
 		"154": {
-			"attribution": "merge",
-			"reason": "Equal if batches are not merged. A merge drops a third batch here, as in sec-annex-f-model-lost-effects, but processing that batch does not make the traces equal, and no live effect of it is left out of date. So the order or number of runs after a merge differs. Not reviewed, and the runs were not analyzed seed by seed."
+			"attribution": "mark-running-effect+merge",
+			"reason": "Equal if batches are not merged. A merge drops a third batch here, as in sec-annex-f-model-lost-effects, but processing that batch does not make the traces equal, and no live effect of it is left out of date. So the order or number of runs after a merge differs. Not reviewed, and the runs were not analyzed seed by seed. Since the correction of MarkReactions step 1.a, the confirmed defect mark-running-effect (sec-annex-f-self-invalidation-dropped) is needed as well."
 		},
 		"212": {
-			"attribution": "self-invalidation+merge",
-			"reason": "As 154, after the confirmed crash is patched away."
+			"attribution": "self-invalidation+mark-running-effect+merge",
+			"reason": "As 154, after the confirmed crash is patched away. Since the correction of MarkReactions step 1.a, the confirmed defect mark-running-effect (sec-annex-f-self-invalidation-dropped) is needed as well."
 		},
 		"580": {
-			"attribution": "merge",
-			"reason": "As 154."
+			"attribution": "mark-running-effect+merge",
+			"reason": "As 154. Since the correction of MarkReactions step 1.a, the confirmed defect mark-running-effect (sec-annex-f-self-invalidation-dropped) is needed as well."
 		},
 		"756": {
-			"attribution": "self-invalidation+merge",
-			"reason": "As 154, after the confirmed crash is patched away."
-		},
-		"773": {
-			"attribution": "self-invalidation+clean-before-teardown+merge",
-			"reason": "Once the confirmed crash is patched away, the model runs an effect twice in one commit (it is collected twice) and the reference once, after a merge, which collects effects without duplicates: without duplicates in the model too, the crash alone explains the traces. Not reviewed whether the order and number of runs is to be specified here. Since the correction of RunEffect (sec-reactivity-invariants), the confirmed defect clean-before-teardown is needed as well."
+			"attribution": "self-invalidation+collect-twice+mark-running-effect+merge",
+			"reason": "As 154, after the confirmed crash is patched away. Since the correction of MarkReactions step 1.a, the confirmed defect mark-running-effect (sec-annex-f-self-invalidation-dropped) is needed as well. Since the correction of TraverseEffectTree step 2.d, the confirmed defect collect-twice (sec-annex-f-effect-collected-twice) is needed as well."
 		},
 		"778": {
-			"attribution": "teardown-of-destroyed-run+first-run-threw+merge",
-			"reason": "After a flush that was stopped by the update depth limit (the error is swallowed by a destroyed effect), the model runs an effect whose first run threw although its dependencies have the recorded versions (step 4.a of IsDirty); the reference does not (since 5.58.1), as reactivity.derived.maybe-dirty-check requires. A question to chapter 07. The part that needs the merge was not analyzed; processing the batch that the merge drops does not replace it. Since the correction of RunEffect step 8 (sec-reactivity-invariants), the confirmed defect teardown-of-destroyed-run is needed as well."
+			"attribution": "teardown-of-destroyed-run+merge",
+			"reason": "After a flush that was stopped by the update depth limit (the error is swallowed by a destroyed effect). The part that needs the merge was not analyzed; processing the batch that the merge drops does not replace it. Since the correction of RunEffect step 8 (sec-reactivity-invariants), the confirmed defect teardown-of-destroyed-run is needed as well. Before IsDirty lost its former step 4.a, the open hypothesis first-run-threw was needed, too."
 		},
 		"827": {
-			"attribution": "clean-before-teardown+teardown-of-destroyed-run+merge",
-			"reason": "As 154, besides two confirmed defects that the invariant check found (sec-annex-f-inv-teardown-write, sec-annex-f-inv-destroyed-run-teardown)."
+			"attribution": "clean-before-teardown+teardown-of-destroyed-run+mark-running-effect+merge",
+			"reason": "As 154, besides two confirmed defects that the invariant check found (sec-annex-f-inv-teardown-write, sec-annex-f-inv-destroyed-run-teardown). Since the correction of MarkReactions step 1.a, the confirmed defect mark-running-effect (sec-annex-f-self-invalidation-dropped) is needed as well."
 		},
 		"1197": {
-			"attribution": "teardown-of-destroyed-run+teardown-repeated+merge",
-			"reason": "Equal if batches are not merged. The model runs an effect twice in one commit, the reference once, in the shrunk program; that duplicates as in 773 are the cause is not shown (collecting without duplicates in the model does not make the traces equal). Since the correction of RunEffect step 8, the confirmed defect teardown-of-destroyed-run is needed as well, and since step 3 of RunTeardown, teardown-repeated."
+			"attribution": "teardown-of-destroyed-run+teardown-repeated+collect-twice+merge",
+			"reason": "Equal if batches are not merged. The model runs an effect twice in one commit, the reference once, in the shrunk program; that duplicates are the only cause is not shown (collecting without duplicates in the model does not make the traces equal). Since the correction of RunEffect step 8, the confirmed defect teardown-of-destroyed-run is needed as well, and since step 3 of RunTeardown, teardown-repeated. Since the correction of TraverseEffectTree step 2.d, the confirmed defect collect-twice (sec-annex-f-effect-collected-twice) is needed as well."
 		},
 		"1313": {
-			"attribution": "merge",
-			"reason": "As 154."
+			"attribution": "mark-running-effect+merge",
+			"reason": "As 154. Since the correction of MarkReactions step 1.a, the confirmed defect mark-running-effect (sec-annex-f-self-invalidation-dropped) is needed as well."
 		},
 		"1518": {
-			"attribution": "self-invalidation+kept-run+versions-at-commit+teardown-repeated+merge | self-invalidation+versions-at-commit+teardown-repeated+merge+retention",
-			"reason": "Besides a confirmed defect, the reference merges batches and checks a dirty derived against the previous run that a batch keeps of it, which evaluates deriveds in another order. That batches keep previous runs is deliberate (sveltejs/svelte#19030); reactivity.derived.check-order only covers maybe-dirty reactions. Not reviewed; the part that needs the merge was not analyzed. Since the correction of CommitDependencies step 3, the confirmed defect versions-at-commit is needed as well, and since step 3 of RunTeardown, teardown-repeated."
+			"attribution": "self-invalidation+kept-run+versions-at-commit+teardown-repeated+mark-running-effect+merge | self-invalidation+versions-at-commit+teardown-repeated+mark-running-effect+merge+retention",
+			"reason": "Besides a confirmed defect, the reference merges batches and checks a dirty derived against the previous run that a batch keeps of it, which evaluates deriveds in another order. That batches keep previous runs is deliberate (sveltejs/svelte#19030); reactivity.derived.check-order only covers maybe-dirty reactions. Not reviewed; the part that needs the merge was not analyzed. Since the correction of CommitDependencies step 3, the confirmed defect versions-at-commit is needed as well, and since step 3 of RunTeardown, teardown-repeated. Since the correction of MarkReactions step 1.a, the confirmed defect mark-running-effect (sec-annex-f-self-invalidation-dropped) is needed as well."
 		},
 		"1858": {
-			"attribution": "self-invalidation+reentered+merge",
-			"reason": "Besides two confirmed defects, the mechanism of 154; processing the dropped batch does not make the traces equal. Not reviewed."
+			"attribution": "self-invalidation+reentered+mark-running-effect+merge",
+			"reason": "Besides two confirmed defects, the mechanism of 154; processing the dropped batch does not make the traces equal. Not reviewed. Since the correction of MarkReactions step 1.a, the confirmed defect mark-running-effect (sec-annex-f-self-invalidation-dropped) is needed as well."
 		}
 	},
 	"invariant": {

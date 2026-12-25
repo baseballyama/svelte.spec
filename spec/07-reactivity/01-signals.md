@@ -108,7 +108,7 @@ CreateDerived(fn, equals)
 2. Let derived be a new derived with [[Value]] uninitialized, [[Version]] 0, [[Equals]] equals, [[Reactions]] a new empty List,
    [[IsError]] false, [[Fn]] fn, [[Deps]] a new empty List, [[Status]] `dirty`, [[Connected]] false,
    [[Owner]] ActiveEffect, [[OwnedEffects]] a new empty List, [[HasRun]] false, [[AbortController]] null.
-3. If ActiveReaction is not null and ActiveReaction is a derived, and experimental async mode is off, append derived to the owned sources of the running reaction.
+3. If ActiveReaction is not null, experimental async mode is off, and ActiveReaction is a derived or is running, append derived to the owned sources of the running reaction (see [[ref:sec-reactivity-owned-sources]]).
 4. Return derived.
 ```
 

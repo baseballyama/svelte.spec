@@ -419,6 +419,7 @@ def sibNode (adj : Bool) (c : List TFrame) (n : Node) : List Entry × Bool :=
   | .dyn .. => ([(.el ⟨n, c⟩, false)], false)
   | .comp _ => ((.comp, false) :: nestedFix .bwd adj c n, false)
   | .cond .. | .each .. => (nestedFix .bwd adj c n, adj && hasDef (nestedFix .bwd adj c n))
+  | .html => ([(.comp, false)], false)
   | _ => ([], false)
 
 theorem sibScan_cons (adj : Bool) (f : TFrame) (rest : List TFrame) (ix : Nat → Nat) (k : Nat)

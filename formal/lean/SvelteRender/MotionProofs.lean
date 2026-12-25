@@ -187,7 +187,7 @@ theorem lastEnd_mem (e : F) : ∀ (es : List F), lastEnd e es ∈ e :: es
     `startTiming`, `reverse_intro_to_outro_dur`). -/
 theorem outroEnd_reversed (τ : F) (c : Config F) (p : F) (hp : 0 ≤ p) :
     outroEnd τ (c, p) = τ + c.delay + c.duration * p := by
-  simp only [outroEnd]; rw [reverse_intro_to_outro_dur c p 0 hp]
+  simp only [outroEnd]; rw [reverse_intro_to_outro_dur c p 0, fabs_of_nonneg _ hp]
 
 /-! ## The machine: cancelled removals and finished runs -/
 

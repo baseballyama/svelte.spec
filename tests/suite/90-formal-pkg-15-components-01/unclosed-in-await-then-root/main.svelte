@@ -1,0 +1,1 @@
+<Foo>{#await a then b}x

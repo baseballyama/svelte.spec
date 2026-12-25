@@ -3,7 +3,7 @@ id: sec-svelte-easing
 title: The svelte/easing module
 ---
 
-An **easing function** is a function of one Number argument *t*, the linear time fraction of a transition, animation or tween, that returns the corresponding progress fraction. The functions of this module are defined for every Number *t*; the implementation calls them with values from 0 to 1, for which every function except the `back` and `elastic` families returns values from 0 to 1, and returns approximately 0 for 0 and approximately 1 for 1.
+An **easing function** is a function of one Number argument *t*, the linear time fraction of a transition, animation or tween, that returns the corresponding progress fraction. The functions of this module are defined for every Number *t*; the implementation calls them with values from 0 to 1, for which every function except the `back` and `elastic` families returns values from 0 to 1, up to rounding (`bounceOut(1)` is `1.0000000000000018`), and returns approximately 0 for 0 and approximately 1 for 1.
 
 - [[req:lib.easing.exports]] The module `svelte/easing` MUST export exactly the following 31 functions: `linear`, `backIn`, `backOut`, `backInOut`, `bounceIn`, `bounceOut`, `bounceInOut`, `circIn`, `circOut`, `circInOut`, `cubicIn`, `cubicOut`, `cubicInOut`, `elasticIn`, `elasticOut`, `elasticInOut`, `expoIn`, `expoOut`, `expoInOut`, `quadIn`, `quadOut`, `quadInOut`, `quartIn`, `quartOut`, `quartInOut`, `quintIn`, `quintOut`, `quintInOut`, `sineIn`, `sineOut`, `sineInOut`.
 
@@ -51,7 +51,9 @@ Each function, called with a Number *t*, returns the value of the formula given 
 
 - [[req:lib.easing.sine]] `sineIn`, `sineOut` and `sineInOut` MUST return the values given in the table above. In particular `sineIn(1)` MUST be exactly `1` and `sineIn(0)` exactly `0`.
 - [[req:lib.easing.expo]] `expoIn`, `expoOut` and `expoInOut` MUST return the values given in the table above. In particular `expoIn(0)` and `expoInOut(0)` MUST be exactly `0` and `expoOut(1)`, `expoInOut(1)` MUST be exactly `1`.
-- [[req:lib.easing.circ]] `circIn`, `circOut` and `circInOut` MUST return the values given in the table above. For arguments outside the interval from 0 to 1 the result is NaN where the square root is of a negative number.
+- [[req:lib.easing.circ]] `circIn`, `circOut` and `circInOut` MUST return the values given in the table above. For arguments outside the interval from 0 to 1 the result is NaN where the argument of the square root, as computed in double precision arithmetic, is negative.
+
+> NOTE: `circOut` is sensitive to rounding near 0, where `t - 1` rounds to `-1`: `circOut(1e-17)` and `circOut(-1e-17)` are `0`, although in real arithmetic the first is about 4.5e-9, which is outside the tolerance of [[ref:sec-stdlib-motion-conventions]], and the second is undefined. An implementation that computes the result more accurately than the formula therefore does not conform there.
 
 ## Back, elastic and bounce families {#sec-easing-back-elastic-bounce}
 

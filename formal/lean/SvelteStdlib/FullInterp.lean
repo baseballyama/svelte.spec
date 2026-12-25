@@ -65,6 +65,11 @@ def isNaN : JV F → Bool
   | nan => true
   | _ => false
 
+/-- Whether a value is `undefined` or `null`, for step 1 (sec-getinterpolator step 1). -/
+def isNullish : JV F → Bool
+  | undef | null => true
+  | _ => false
+
 /-- The property `k` of a value (undefined when absent; Date objects have no own enumerable
     properties). (sec-getinterpolator) -/
 def getKey (a : JV F) (k : String) : JV F :=
@@ -88,17 +93,15 @@ mutual
 def interp : JV F → JV F → Option (F → JV F)
   | a, b =>
     if seq a b || isNaN a then some (fun _ => a)
+    else if isNullish a then some (fun _ => b)
     else if typeOf a != typeOf b || isArr a != isArr b then none
     else match b with
       | arr bs => (interpArr a 0 bs).map (fun fs t => arr (fs.map (fun f => f t)))
       | null => none
       | date y => match a with
         | date x => some (fun t => date (x + t * (y - x)))
-        | null => none
         | _ => some (fun _ => obj [])
-      | obj kvs => match a with
-        | null => none
-        | _ => (interpObj a kvs).map (fun fs t => obj (fs.map (fun p => (p.1, p.2 t))))
+      | obj kvs => (interpObj a kvs).map (fun fs t => obj (fs.map (fun p => (p.1, p.2 t))))
       | num y => match a with
         | num x => some (fun t => num (lerp x y t))
         | _ => some (fun _ => b)

@@ -685,20 +685,11 @@ function dynamicFiles(p, run, name) {
 	const body = ['const [bA, bB, bC, bNone, bInc] = target.querySelectorAll(\'button\');', "const [output] = target.querySelectorAll('output');"];
 	body.push("const ids = () => [...target.querySelectorAll('p')].map((p) => Number(p.dataset.id)).sort((a, b) => a - b);");
 	body.push('let before = 0;');
-	// When the outros of a replaced instance finish and the model's bound value is no longer that
-	// instance, whether the teardown of its BindThis reads the bound value through the teardown view
-	// of transition.outro.teardown-view (and assigns null) is implementation-defined (step 2.b of
-	// sec-bindthis, Annex E). From then on the bound value is the model's or null, until the model
-	// assigns a new instance.
-	let either = false;
-	const check = (st, label, prev) => {
+	const check = (st, label) => {
 		body.push(`// ${label}`);
 		body.push(`assert.deepEqual(logs.slice(before), ${J(evLog(st.log))});`);
 		const bound = st.bound === null ? 'null' : String(st.bound);
-		if (prev && st.log.some((e) => e[0] === 'teardown' && e[1] !== prev.bound && prev.bound !== null)) either = true;
-		if (st.log.some((e) => e[0] === 'assign' && e[1] !== null)) either = false;
-		if (either && bound !== 'null') body.push(`assert.ok([${J(bound)}, 'null'].includes(output.textContent), output.textContent);`);
-		else body.push(`assert.equal(output.textContent, ${J(bound)});`);
+		body.push(`assert.equal(output.textContent, ${J(bound)});`);
 		body.push(`assert.deepEqual(ids(), ${J(st.brs.map((b) => b[0]).sort((a, b) => a - b))});`);
 		body.push('before = logs.length;');
 	};
@@ -709,7 +700,7 @@ function dynamicFiles(p, run, name) {
 		const s = p.modelSteps[i];
 		if (s.act === 'tick') body.push('raf.tick(raf.time + 1000);', 'flushSync();');
 		else body.push(`${button[s.act]}.click();`, 'flushSync();');
-		check(run.states[i + 1], s.act === 'tick' ? 'the outros finish' : `step ${s.act}`, run.states[i]);
+		check(run.states[i + 1], s.act === 'tick' ? 'the outros finish' : `step ${s.act}`);
 	}
 	// precise citations: what the steps of this test exercise
 	const spec = ['component.bind.this.dynamic', 'bind.this.component'];
@@ -723,7 +714,7 @@ function dynamicFiles(p, run, name) {
 	if (keys.includes(null)) spec.push('component.dynamic.nullish');
 	if (same) spec.push('component.dynamic.same');
 	const teardowns = run.states.some((st) => st.log.some((e) => e[0] === 'teardown'));
-	if (teardowns) spec.push('lifecycle.ondestroy', 'lifecycle.ondestroy.after-removal');
+	if (teardowns) spec.push('bind.this.destroy', 'lifecycle.ondestroy', 'lifecycle.ondestroy.after-removal');
 	files['test.js'] = testFile({
 		spec,
 		description:

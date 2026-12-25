@@ -809,7 +809,7 @@ theorem react_unsafe_run (E : Env P) (g : Graph (SV P)) (hv : g.variant = .spec)
   · rw [hdeps]; simp [Prg.exec, Prg.Act.tracked, addSigs]
   · intro s hs
     rw [runEff_src, hexec]
-    simp only [finish, execEff, set_src_val_eq]
+    simp only [finish, execEff, setBy_src, set_src_val_eq]
     split
     · rfl
     · rw [fset_ne _ _ hs]; rfl

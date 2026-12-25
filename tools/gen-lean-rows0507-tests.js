@@ -92,9 +92,8 @@ const FAMILIES = [
 	{
 		name: 'teardown-writes',
 		// a teardown also sees the writes of the teardowns that ran before it (TeardownWrite removes
-		// the entry for every teardown), which reactivity.effect.teardown-own-writes does not state
-		// (spec defect reported with sec-annex-d-lean-rows-05-07); the writes of teardowns called
-		// while the user effects run go to the next batch of the same flush
+		// the entry for every teardown), as reactivity.effect.teardown-own-writes states; the writes
+		// of teardowns called while the user effects run go to the next batch of the same flush
 		spec: [
 			'reactivity.effect.teardown-own-writes',
 			'sec-teardownwrite',
@@ -149,10 +148,10 @@ const FAMILIES = [
 	{
 		name: 'torn-view',
 		// The view asserted here is what the algorithm specifies (step 3 of RecordPreviousValue with
-		// steps 9 and 12 of ProcessBatch) and what svelte does; it contradicts
-		// reactivity.inv.teardown-view under either reading of "its batch" (spec defect reported with
-		// sec-annex-d-lean-rows-05-07), which is therefore not cited.
+		// steps 9 and 12 of ProcessBatch) and what svelte does; reactivity.inv.teardown-view
+		// states it since this model found that its earlier text excluded it.
 		spec: [
+			'reactivity.inv.teardown-view',
 			'sec-recordpreviousvalue',
 			'sec-processbatch',
 			'sec-teardownvalue',
@@ -161,7 +160,7 @@ const FAMILIES = [
 			'batch.cascade'
 		],
 		description:
-			'the event writes t, then s (and possibly u); while the user effects of the batch run, an earlier user effect writes s again, into the next batch; the teardown of a later effect sees s as it was after the event and t (and u) as they were before it, a combination of values that the sources never had (RecordPreviousValue step 3, ProcessBatch steps 9 and 12; spec defect reported with sec-annex-d-lean-rows-05-07)',
+			'the event writes t, then s (and possibly u); while the user effects of the batch run, an earlier user effect writes s again, into the next batch; the teardown of a later effect sees s as it was after the event and t (and u) as they were before it, a combination of values that the sources never had (RecordPreviousValue step 3, ProcessBatch steps 9 and 12)',
 		build(pick) {
 			// sources: s (0), t (1), u (2)
 			const c = 1 + pick(3);

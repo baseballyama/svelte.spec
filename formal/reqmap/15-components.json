@@ -1,0 +1,795 @@
+{
+	"component.syntax.end-tag": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg15Components01.component_iff",
+			"SvelteSyntax.Pkg15Components01.component_end_tag",
+			"SvelteSyntax.Pkg15Components01.component_end_tag_other",
+			"SvelteSyntax.Pkg15Components01.component_end_tag_open",
+			"SvelteSyntax.Pkg15Components01.component_end_tag_component",
+			"SvelteSyntax.Pkg15Components01.component_end_tag_far",
+			"SvelteSyntax.Pkg15Components01.end_tag_in_block",
+			"SvelteSyntax.Pkg15Components01.end_tag_in_block_open",
+			"SvelteSyntax.Pkg15Components01.component_end_tag_malformed",
+			"SvelteSyntax.Pkg15Components01.Rejected.end_code"
+		],
+		"note": "The end tag matches exactly when its name is code point by code point that of the start tag. For every open component, at any depth, with any regular elements left open in it, an end tag with another name is rejected, with element_invalid_closing_tag; the only other codes are void_element_invalid_content for the name of a void element (markup.void.end-tag) and element_invalid_closing_tag_autoclosed for the element that a start tag closed last (html.autoclose.end-tag-error-autoclosed). For a name that contains a dot, an uppercase ASCII letter or a code point outside ASCII the code is exactly element_invalid_closing_tag. The autoclosed code is possible only where a start tag with that name is followed by a start tag that closes such an element (`ClosedByStart`, from the invariant `runL_closed` of lastAutoClosed); elsewhere the code is exactly element_invalid_closing_tag, also for p, li and td (`component_end_tag_open`, and `end_tag_in_block_open` with a block open in the component). Generated tests: tests/suite/90-formal-pkg-15-components-01."
+	},
+	"component.attr.duplicate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.check_attribute_duplicate"
+		],
+		"note": "For every element of a visited fragment, so also a component element: a later attribute or bind: directive with the name of an earlier attribute or bind: directive gives the error, whatever is between them (a spread attribute is not compared); a custom property is an attribute with its name. Only this direction is a theorem. The name `this` is not compared, as the requirement says. The attr-duplicate tests of 90-formal-static exercise it."
+	},
+	"component.props.attribute-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg15Components04.attr_boolean",
+			"SvelteReactivity.Pkg15Components04.attr_text",
+			"SvelteReactivity.Pkg15Components04.attr_expression",
+			"SvelteReactivity.Pkg15Components04.attr_concat",
+			"SvelteReactivity.Pkg15Components04.concat_iff",
+			"SvelteReactivity.Pkg15Components04.attribute_prop",
+			"SvelteReactivity.Pkg15Components04.attribute_prop_once"
+		],
+		"note": "The four forms: true, the String of the decoded text, the value of the expression, and for any number of chunks the String that joins the decoded texts, the empty String for null and undefined, and ToString of any other value, evaluated in source order (attr_concat is an equivalence). attribute_prop and attribute_prop_once: the prop has this value. Generated tests: tests/suite/90-formal-pkg-15-components-04 (values-forms, values-chunks)."
+	},
+	"component.props.names": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg15Components04.nameOf_keyOf",
+			"SvelteReactivity.Pkg15Components04.keyOf_injective",
+			"SvelteReactivity.Pkg15Components04.attribute_prop",
+			"SvelteReactivity.Pkg15Components04.attribute_prop_once",
+			"SvelteReactivity.Pkg15Components04.attribute_key"
+		],
+		"note": "For every name that does not start with --, whatever its code points: the attribute gives the prop whose key is that String, and two names give the same prop only if they are the same String (so case is preserved, and no name has a special meaning). Defect of the reference: sec-annex-f-proto-name. Generated tests also cover class, style, data-*, aria-*, on*, and names outside ASCII. Generated tests: tests/suite/90-formal-pkg-15-components-04 (names-*)."
+	},
+	"component.props.live": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg15Components04.attribute_prop",
+			"SvelteReactivity.Pkg15Components04.attribute_live",
+			"SvelteReactivity.Pkg15Components04.reads_are_deps",
+			"SvelteReactivity.Pkg15Components04.spread_live",
+			"SvelteReactivity.Pkg15Components04.update_reaches",
+			"SvelteReactivity.Pkg15Components04.flush_kept",
+			"SvelteReactivity.Pkg15Components04.topRun_kept",
+			"SvelteReactivity.Pkg15Components04.instance_no_deps",
+			"SvelteReactivity.Pkg15Components04.kept_reachable",
+			"SvelteReactivity.Pkg15Components04.attribute_state_live",
+			"SvelteReactivity.Pkg15Components04.spread_state_layer"
+		],
+		"note": "Reading the prop of an attribute that is not evaluated once is the operation of evaluating the attribute (attribute_prop: same value and same reads at every read), so an effect of the child depends on every source that the expression reads then (attribute_live). A change of such a source schedules the effect, and after the flush the effect has seen the current values (update_reaches). The effect of the instance has no dependency (instance_no_deps), and no flush and no assignment creates, runs or destroys an instance whose ancestors have none (flush_kept, topRun_kept). attribute_state_live derives that an attribute whose evaluation reads a source is not evaluated once, from OnceSound: the implementation evaluates once only what reads no source, which is all that sec-attributepropdefinition and Annex E allow (once_unsound: a host that breaks this does not satisfy it). Generated tests: tests/suite/90-formal-pkg-15-components-04 (live-*, names-live, order-live, spread-proxy)."
+	},
+	"component.props.snippets": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Lower.lowerNode",
+			"SvelteRender.propScope"
+		],
+		"tests": [
+			"90-formal-render/component-000",
+			"90-formal-render/component-005",
+			"90-formal-render/component-011",
+			"90-formal-render/component-013",
+			"90-formal-render/component-020"
+		],
+		"note": "The child renders the snippet prop `row`, declared directly in the component element, with an argument. A direct snippet named children and a snippet nested in the content are not generated."
+	},
+	"component.props.children": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Lower.lowerNode",
+			"SvelteRender.propScope"
+		],
+		"tests": [
+			"90-formal-render/component-010",
+			"90-formal-render/component-011",
+			"90-formal-render/component-017",
+			"90-formal-render/component-018",
+			"90-formal-render/component-023"
+		],
+		"note": "The content reads the state of the parent, and the child renders it once in every test. The scope of the content is the scope of the parent (propScope closes over it)."
+	},
+	"component.instance.in-place": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rNode",
+			"SvelteRender.propScope",
+			"SvelteRender.Comp.instPaths"
+		],
+		"tests": [
+			"90-formal-render/component-000",
+			"90-formal-render/component-003",
+			"90-formal-render/component-011",
+			"90-formal-render/component-017",
+			"90-formal-render-components/tree-000",
+			"90-formal-render-components/tree-001"
+		],
+		"note": "The component tests compare the whole DOM of the parent, so an added wrapper or another position would fail. render_marks, instPaths_doc and instPaths_loc prove that the marker elements of the instances are in the DOM in document order."
+	},
+	"component.instance.order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Comp.mount_init_order",
+			"SvelteRender.Comp.inst_pre",
+			"SvelteRender.Upd.machine_updates"
+		],
+		"note": "For every template of component elements and branch slots: the console.log, $effect.pre and context events of the instance scripts are in pre-order (an instance, then the instances of its template, then its next sibling). The evaluation of the template expressions of the child is not an event of the model."
+	},
+	"component.instance.effects-order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Comp.mount_runs_order",
+			"SvelteRender.Link.machine_mount_order",
+			"SvelteRender.Upd.machine_flush_order"
+		],
+		"note": "Callbacks of $effect and onMount in post-order: at the first flush after a mount and at every later flush for the instances that it creates. The callbacks of the model read no signal. The theorems order the callbacks that run; that each statement registers a callback is the definition of the model, not a theorem (see lifecycle.onmount.timing)."
+	},
+	"component.instance.destroy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Comp.slot_switch",
+			"SvelteRender.Comp.reach_users_dom",
+			"SvelteRender.Link.machine_branch",
+			"SvelteRender.Upd.machine_flush_teardowns_d1",
+			"SvelteRender.Upd.machine_flush_render"
+		],
+		"note": "The destruction by a branch slot (an if block or a dynamic component element) without outros: the DOM of the branch is removed, the teardowns of its instances run in post-order, no effect of them is left, and the effects outside the branch keep their state. The removal is an event of the model; other blocks that contain instances are not in the instance tree. machine_branch gives the unaffected effects for the state after the first flush of a mount."
+	},
+	"component.function.wrapper": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Integ.mountW",
+			"SvelteRender.Integ.flushEffs"
+		],
+		"tests": [
+			"90-formal-render-integration/context-000",
+			"90-formal-render-integration/context-001",
+			"90-formal-render-integration/context-002",
+			"90-formal-render-integration/context-004"
+		],
+		"note": "mount_flush_log proves that the context set by the wrapper is visible to the instance, during its initialization and in its effects, under mount. The tests mount a wrapper from an event handler. A wrapper as the component of an element, with hydrate or with render, and the props and exports, are not modelled."
+	},
+	"component.dynamic.reactive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components03.dynamic_follows",
+			"SvelteRender.Pkg15Components03.dynamic_reevaluates",
+			"SvelteRender.Pkg15Components03.dynamic_binding",
+			"SvelteRender.Pkg15Components03.flush_runs",
+			"SvelteRender.Pkg15Components03.rerun",
+			"SvelteRender.Pkg15Components03.output_current",
+			"SvelteRender.Pkg15Components03.Frag.fragment_dynamic",
+			"SvelteRender.Pkg15Components03.flush_completes",
+			"SvelteRender.Pkg15Components03.Frag.render_completes"
+		],
+		"note": "The block effect of a dynamic element runs on the reactivity machine of Annex D.1 with the reads of its component name expression. When a signal that the last evaluation read has another value, the next completed flush evaluates the expression again; after every completed flush the element shows the value of the expression for the current values of all signals. Variables that are no signals keep the value of the last evaluation. fragment_dynamic states it for elements in the fragments of if and key blocks. Flushes complete when no expression can throw (flush_completes, render_completes), in particular for all names without a dot (expr_allOk); the state after a flush in which an evaluation throws is outside the statement. Generated tests: tests/suite/90-formal-pkg-15-components-03 (dynamic-*, instantiated-dynamic*)."
+	},
+	"component.dynamic.switch": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Integ.update",
+			"SvelteRender.Integ.dstep",
+			"SvelteRender.Comp.updE"
+		],
+		"tests": [
+			"90-formal-render-integration/dynamic-000",
+			"90-formal-render-integration/dynamic-001",
+			"90-formal-render-integration/dynamic-003",
+			"90-formal-render-integration/dynamic-005"
+		],
+		"note": "slot_switch and bind_this_no_outro cover the switch without outros; outro_keeps and finish_order the switch with an outro from a state with one branch (new instance created at once with the current props, old branch kept until the outro ends). In the model, whether a branch has outros is one Boolean."
+	},
+	"component.dynamic.nullish": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Comp.slot_switch",
+			"SvelteRender.Comp.instPaths_loc",
+			"SvelteRender.Comp.reach_users_dom",
+			"SvelteRender.Upd.machine_flushed"
+		],
+		"note": "undefined and null are the one key `none` of the model, which selects no alternative: no instance of the slot is in the template, a change to it creates nothing, removes the DOM of the current branch and runs its teardowns, in every state after a flush. Without outros."
+	},
+	"component.dynamic.same": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Upd.flushM",
+			"SvelteRender.Comp.updE",
+			"SvelteRender.Integ.dstep"
+		],
+		"tests": [
+			"90-formal-render-integration/dynamic-000",
+			"90-formal-render-components/tree-007",
+			"90-formal-render-components/tree-008"
+		],
+		"note": "machine_flush_same proves that a flush after which no key has changed logs nothing, so no instance is created or destroyed, and slot_same that a kept branch is updated in place. The instances of these models have no props that the template of the child reads."
+	},
+	"component.bind.this.dynamic": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Integ.bind_this_no_outro",
+			"SvelteRender.Integ.outro_keeps",
+			"SvelteRender.Integ.bind_this_outro"
+		],
+		"note": "Without outros after every step; with outros for every run in which no outroing branch is selected again, also after the outros of older instances have ended. The theorems identify the current instance with the branch that is not outroing; they do not say that its key is the selected component (component.dynamic.switch)."
+	},
+	"context.set": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Comp.mount_read",
+			"SvelteRender.Comp.cget_applySets",
+			"SvelteRender.Integ.xmount_read",
+			"SvelteRender.Upd.machine_flush_reads",
+			"SvelteRender.Integ.mount_flush_log"
+		],
+		"note": "A read in an instance is a read of the map with the setContext calls of all its ancestors and its own earlier calls applied, at a mount, with snippets passed as values, and in the instances that a flush creates. The calls are statements of the instance scripts. The keys are taken modulo SameValueZero. The tree theorems say what a read gives when it logs a result; that every call of an instance returns is mount_flush_log, for one instance."
+	},
+	"context.set.returns": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Integ.callOn",
+			"SvelteRender.Integ.runCalls"
+		],
+		"tests": [
+			"90-formal-render-integration/context-000",
+			"90-formal-render-integration/context-004"
+		],
+		"note": "callOn returns the value that was passed; mount_flush_log carries the results of the calls to the log of a mount."
+	},
+	"context.get": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Comp.mount_read",
+			"SvelteRender.Comp.cget_applySets",
+			"SvelteRender.Comp.inst_read",
+			"SvelteRender.Integ.xmount_read",
+			"SvelteRender.Upd.machine_flush_reads",
+			"SvelteRender.Integ.mount_flush_log"
+		],
+		"note": "Any depth. The value is that of the last call for the key in the list of the calls of the ancestors, outermost first, then the own earlier calls: the nearest setting. The keys are taken modulo SameValueZero. The tree theorems say what a read gives when it logs a result; that every call of an instance returns is mount_flush_log, for one instance."
+	},
+	"context.get.missing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Comp.mount_read",
+			"SvelteRender.Comp.cget_applySets_unset",
+			"SvelteRender.Upd.machine_flush_reads",
+			"SvelteRender.Integ.mount_flush_log"
+		],
+		"note": "When neither the root context nor an ancestor nor an earlier own call set the key, the read gives none, which stands for undefined. The keys are taken modulo SameValueZero. The tree theorems say what a read gives when it logs a result; that every call of an instance returns is mount_flush_log, for one instance."
+	},
+	"context.get.nearest": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Comp.mount_read",
+			"SvelteRender.Comp.cget_nearest",
+			"SvelteRender.Upd.machine_flush_reads"
+		],
+		"note": "cget_nearest: the later calls in the order from the outermost ancestor decide. The keys are taken modulo SameValueZero."
+	},
+	"context.set.own-component": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Comp.runScript_read",
+			"SvelteRender.Comp.mount_read",
+			"SvelteRender.Integ.get_after_set",
+			"SvelteRender.Integ.mount_flush_log"
+		],
+		"note": "Statement j of a script reads the map with the setContext calls of the statements before it; those after it do not count, so an earlier read sees the value of the ancestors. get_after_set extends it to the effects of the instance."
+	},
+	"context.set.no-effect-on-ancestors": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Comp.mount_read",
+			"SvelteRender.Integ.xmount_read",
+			"SvelteRender.Upd.machine_store",
+			"SvelteRender.Upd.machine_flush_reads"
+		],
+		"note": "A read depends only on the calls of the ancestors on its path and its own; machine_store: no operation changes an existing context record. The reads are those of instance scripts."
+	},
+	"context.has": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Comp.mount_read",
+			"SvelteRender.Comp.has_applySets",
+			"SvelteRender.Upd.machine_flush_reads",
+			"SvelteRender.Integ.mount_flush_log"
+		],
+		"note": "True exactly when an ancestor, the root context or an earlier own call set the key, whatever the value (undefined is a value of V). The keys are taken modulo SameValueZero. The tree theorems say what a read gives when it logs a result; that every call of an instance returns is mount_flush_log, for one instance."
+	},
+	"context.all": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Comp.stepStmt",
+			"SvelteRender.Upd.stmtM",
+			"SvelteRender.Integ.callOn"
+		],
+		"tests": [
+			"90-formal-render-components/tree-002",
+			"90-formal-render-components/tree-003",
+			"90-formal-render-components/tree-004",
+			"90-formal-render-integration/context-001",
+			"90-formal-render-integration/context-003"
+		],
+		"note": "The model logs the keys of the returned Map only. mount_read with ckeys_applySets and addKeys_prefix proves these keys: the inherited ones in the order in which they were first set, then the new ones of the instance. The values of the entries are not part of the modelled result, and the tests print the keys only."
+	},
+	"context.parent.render-tree": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Integ.xev_expand",
+			"SvelteRender.Integ.xmount_read",
+			"SvelteRender.Upd.machine_flush_reads"
+		],
+		"note": "xev_expand: the instances of a snippet passed as a value get the contexts of the component whose template has the render tag, for closures of any nesting; xmount_read gives the reads. machine_flush_reads is the case of the instances created by a flush, for templates without snippet values."
+	},
+	"context.in-reaction": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Integ.effStep",
+			"SvelteRender.Integ.flushEffs",
+			"SvelteRender.Integ.doCall"
+		],
+		"tests": [
+			"90-formal-render-integration/context-000",
+			"90-formal-render-integration/context-001",
+			"90-formal-render-integration/context-002"
+		],
+		"note": "mount_flush_log and get_after_set prove it for the first run of the top-level $effects of an instance mounted while no context is current."
+	},
+	"context.outside": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Integ.handlers_throw",
+			"SvelteRender.Integ.mountW_cur"
+		],
+		"note": "After a mount made while no component context is current and its flush, each of the four functions called by an event handler of the instance throws and changes no map; the context is null because mount, InstantiateComponent and the effects restore it. Event handlers are the only modelled caller: timers and code after an await are not. The code of the error is not in the log of the model, which has `none` for a throw; the tests check the code."
+	},
+	"context.create.key": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Comp.createMany_nodup",
+			"SvelteRender.Comp.ctxGet_set_other"
+		],
+		"note": "The key of a call is the number of the call, which models a new object; the keys of any number of calls are pairwise different, and setting one key does not change what get reads for another. There is no generated test. That different numbers stand for different objects is the assumption of the model."
+	},
+	"context.mount-option": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Comp.mount",
+			"SvelteRender.Upd.mountM",
+			"SvelteRender.Integ.mountW"
+		],
+		"tests": [
+			"90-formal-render-components/tree-002",
+			"90-formal-render-components/tree-004",
+			"90-formal-render-integration/context-000"
+		],
+		"note": "For mount, mount_read with mount_option_isolation prove that the entries are those of an ancestor and the only inherited ones, and machine_store that no operation changes the record of the root context. The option of hydrate and of render is not modelled."
+	},
+	"lifecycle.during-init": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Comp.stepStmt",
+			"SvelteRender.Comp.inst",
+			"SvelteRender.Upd.stmtM"
+		],
+		"tests": [
+			"90-formal-render-components/tree-001",
+			"90-formal-render-components/tree-002",
+			"90-formal-render-components/tree-003"
+		],
+		"note": "The effect of a call belongs to the instance whose script runs (reach_users_dom, unmount_spec). Only direct calls in the instance script are modelled; a call through a function of another module is not."
+	},
+	"lifecycle.onmount.timing": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Comp.mount",
+			"SvelteRender.Comp.flushL",
+			"SvelteRender.Upd.mountM",
+			"SvelteRender.Upd.flushM"
+		],
+		"tests": [
+			"90-formal-render-components/tree-001",
+			"90-formal-render-components/tree-002",
+			"90-formal-render-components/tree-003"
+		],
+		"note": "machine_d1_mount and machine_flush_phases prove that the log has the instance scripts first and then the callbacks of the flush, and machine_render_mount that each callback that runs belongs to an instance whose marker is in the DOM of render. Not proved: that a registered callback runs at all, and that the DOM is in the document at that time (the insertion is no event of the model); that the instantiation runs no callback is definitional (inst_no_run). The tests compare the order of the log and the DOM after the flush; no onMount callback looks at the DOM."
+	},
+	"lifecycle.onmount.order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Comp.mount_runs_order",
+			"SvelteRender.Link.machine_mount_order",
+			"SvelteRender.Upd.machine_flush_order"
+		],
+		"note": "Post-order of the instances, at the first flush after a mount and for the instances that a later flush creates. The theorems order the callbacks that run; that each statement registers a callback is the definition of the model, not a theorem (see lifecycle.onmount.timing)."
+	},
+	"lifecycle.onmount.effect": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Comp.mount_runs_order",
+			"SvelteRender.Upd.machine_flush_order"
+		],
+		"note": "The case of one instance in PostOrd: statements in the order in which the script registers them, for onMount, onDestroy and top-level $effect. The theorems order the callbacks that run; that each statement registers a callback is the definition of the model, not a theorem (see lifecycle.onmount.timing)."
+	},
+	"lifecycle.onmount.cleanup": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Comp.UKind.teardown",
+			"SvelteRender.Comp.stepStmt",
+			"SvelteRender.Comp.tdL",
+			"SvelteRender.Upd.destroyL"
+		],
+		"tests": [
+			"90-formal-render-components/tree-001",
+			"90-formal-render-components/tree-002",
+			"90-formal-render-components/tree-004"
+		],
+		"note": "unmount_spec, machine_unmount_spec, machine_ops_lifetime and slot_switch prove that the teardowns that run are those of the user effects that exist and have one, each once. That an onMount statement creates such an effect is the definition of stepStmt, and no theorem relates the statements to the teardowns. Whether the callback returned a function is a Boolean of the statement; an async callback or another return value is not generated."
+	},
+	"lifecycle.ondestroy": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Comp.UKind.teardown",
+			"SvelteRender.Comp.stepStmt",
+			"SvelteRender.Comp.tdL",
+			"SvelteRender.Upd.destroyL"
+		],
+		"tests": [
+			"90-formal-render-components/tree-002",
+			"90-formal-render-components/tree-004",
+			"90-formal-render-integration/dynamic-000",
+			"90-formal-render-integration/dynamic-002"
+		],
+		"note": "unmount_spec, machine_unmount_spec, machine_ops_lifetime and slot_switch prove that each teardown of the user effects that exist runs exactly once, for instances that a flush has seen. That an onDestroy statement creates such an effect is the definition of stepStmt, and no theorem relates the statements to the callbacks. unmount_before_flush proves that an instance destroyed before its first flush calls no callback."
+	},
+	"lifecycle.ondestroy.order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Comp.unmount_order",
+			"SvelteRender.Comp.slot_switch",
+			"SvelteRender.Upd.machine_unmount_spec",
+			"SvelteRender.Upd.machine_flush_teardowns_d1"
+		],
+		"note": "Post-order of the instances with the registration order inside one, for unmount and for the destruction of a branch. The theorems order the teardowns that run (see lifecycle.ondestroy)."
+	},
+	"lifecycle.ondestroy.after-removal": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Comp.unmount",
+			"SvelteRender.Comp.destroyBranch",
+			"SvelteRender.Upd.unmountM",
+			"SvelteRender.Upd.destroyBr",
+			"SvelteRender.Integ.destroyBr"
+		],
+		"tests": [
+			"90-formal-render-components/tree-001",
+			"90-formal-render-components/tree-002",
+			"90-formal-render-components/tree-003",
+			"90-formal-render-integration/dynamic-000",
+			"90-formal-render-integration/dynamic-001"
+		],
+		"note": "The models write the event `removed` before the teardowns: unmount is `.removed [] :: tdL effs`, destroyBranch and destroyBr have the same form, so unmount_spec, machine_unmount_spec, slot_switch and finish_order restate this definition for the order of removal and teardowns. The tests check it: each teardown logs whether the marker of its instance is still in the document, and dynamic-001 does so after an outro."
+	},
+	"lifecycle.onmount.server": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.LegacyFull.ELIntServer.odOf",
+			"SvelteLegacy.LegacyFull.ELIntServer.rTop"
+		],
+		"tests": [
+			"90-formal-legacy-el-int/server-001",
+			"90-formal-legacy-el-int/server-002",
+			"90-formal-legacy-el-int/server-003",
+			"90-formal-legacy-el-int/server-005"
+		],
+		"note": "server_only_ondestroy proves that every callback that runs is an onDestroy callback, but the exclusion of onMount is the definition of odOf. The component of the model is a legacy mode component."
+	},
+	"lifecycle.ondestroy.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.LegacyFull.ELIntServer.visit_post",
+			"SvelteLegacy.LegacyFull.ELIntServer.server_order",
+			"SvelteLegacy.LegacyFull.ELIntServer.server_render"
+		],
+		"note": "visit_post holds for every tree of renderers with callbacks. server_order and server_render tie it to the instance tree and to RenderComponent (the callbacks run after the rendering) for a recursive legacy component; other components are covered only through visit_post. The order and the place after the rendering are proved for the callbacks registered in the renderers; that an onDestroy statement registers one is the definition of odOf."
+	},
+	"component.mount.context": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Comp.mount_read",
+			"SvelteRender.Comp.mount_option_isolation",
+			"SvelteRender.Comp.cget_applySets_unset"
+		],
+		"note": "The map of the root context is the option, and every read of the root instance and its descendants starts from it. For mount."
+	},
+	"component.mount.context-parent": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Comp.mount",
+			"SvelteRender.Comp.inherit",
+			"SvelteRender.Upd.mountM",
+			"SvelteRender.Integ.mountW"
+		],
+		"tests": [
+			"90-formal-render-components/tree-003",
+			"90-formal-render-components/tree-012",
+			"90-formal-render-components/tree-018",
+			"90-formal-render-integration/context-004"
+		],
+		"note": "mount_context_parent proves that a tree mounted without the option reads what a component rendered by the caller would read, for any given chain of caller contexts, and mount_flush_log and mount_read cover the empty chain. Which context is current during an initialization or in an effect, onMount callback, action or attachment is an argument of these theorems, so the cases that the requirement lists are not stated. The tests call mount in an onMount callback and in an event handler."
+	},
+	"component.mount.intro": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Motion.mount",
+			"SvelteRender.Motion.instList"
+		],
+		"tests": [
+			"90-formal-render-motion/motion-000",
+			"90-formal-render-motion/motion-004",
+			"90-formal-render-motion/motion-006",
+			"90-formal-render-motion/motion-007"
+		],
+		"note": "mount_no_intro proves the half with intro false; mount_top_level_intro that the intros of the top-level elements are scheduled with the default. The tests run a mount with the default and a hydration, where the option is false by default; `mount` with intro: false is not generated."
+	},
+	"component.unmount": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Comp.unmount",
+			"SvelteRender.Comp.unmountTarget",
+			"SvelteRender.Upd.unmountM"
+		],
+		"tests": [
+			"90-formal-render-components/tree-001",
+			"90-formal-render-components/tree-002",
+			"90-formal-render-components/tree-003",
+			"90-formal-render-components/tree-004"
+		],
+		"note": "machine_unmount_spec proves that unmountM, one operation, logs the removal and then each teardown of the existing user effects once, in post-order. That the DOM nodes leave the target and others stay is unmount_mount (an unmount directly after the mount) and unmount_keeps_other (nodes of other roots, not the nodes that were in the target before), on a list of tagged nodes that is not connected to the machine. No theorem relates the onDestroy statements to the teardowns. The tests have no other nodes in the target."
+	},
+	"component.directive.invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg15Components02.component_directive_invalid",
+			"SvelteStatic.Pkg15Components02.otherDirective_iff",
+			"SvelteStatic.Pkg15Components02.component_items_allowed",
+			"SvelteStatic.Pkg15Components02.mem_fragVisits_iff"
+		],
+		"note": "For every component, all options (both modes) and all oracle answers, `check` (the command `check`) reports component_invalid_directive at a span exactly when a component element, svelte:component or svelte:self occurring anywhere in the template has there a directive other than bind:, on: and let:; these are the seven kinds listed. Attributes, spread attributes and attach tags never cause it. Generated tests: tests/suite/90-formal-pkg-15-components-02."
+	},
+	"component.on.modifiers": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg15Components02.component_on_modifiers",
+			"SvelteStatic.Pkg15Components02.mem_fragVisits_iff"
+		],
+		"note": "For every component, both modes: event_handler_invalid_component_modifier is reported at a span exactly when an on: directive there, on a component element, svelte:component or svelte:self, has a modifier other than once or more than one modifier. Generated tests: tests/suite/90-formal-pkg-15-components-02."
+	},
+	"component.attr.sequence-expression": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg15Components02.component_sequence_runes",
+			"SvelteStatic.Pkg15Components02.sequenceValue_iff",
+			"SvelteStatic.Pkg15Components02.component_unquoted_runes",
+			"SvelteStatic.Pkg15Components02.not_isThis",
+			"SvelteStatic.Pkg15Components02.component_sequence_rejected",
+			"SvelteStatic.Pkg15Components02.component_unquoted_rejected",
+			"SvelteStatic.Pkg15Components02.sequence_iff_runes",
+			"SvelteStatic.Pkg15Components02.unquoted_iff_runes",
+			"SvelteStatic.Pkg15Components02.attribute_legacy",
+			"SvelteStatic.Pkg15Components02.sequence_iff_legacy"
+		],
+		"note": "Runes mode, for each attribute of a component element, svelte:self or svelte:component (other than the `this` attribute of svelte:component, IsThis): attribute_invalid_sequence_expression exactly when the value is one expression, quoted or not, that is an unparenthesized sequence, and attribute_unquoted_sequence exactly when the value is unquoted with more than one chunk; legacy mode: neither. sequence_iff_runes, unquoted_iff_runes, sequence_iff_legacy and the two error halves do not need distinct spans; the statements about one attribute assume that two items do not share a span (DistinctItems) and, in legacy mode, that no $-prefixed class expression name has the span of the attribute (NoClassNameAt). That these hold for every parsed source text is not proved; the generator checks them on every test. Whether an expression is parenthesized is the answer of the syntax oracle (shape). Generated tests: tests/suite/90-formal-pkg-15-components-02."
+	},
+	"component.attr.sequence-expression.attach": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg15Components02.component_attach_sequence",
+			"SvelteStatic.Pkg15Components02.component_attach_rejected",
+			"SvelteStatic.Pkg15Components02.element_attach_allowed",
+			"SvelteStatic.Pkg15Components02.sequence_iff_legacy"
+		],
+		"note": "Without a hypothesis on the mode: for an attach tag of a component element, svelte:component or svelte:self, attribute_invalid_sequence_expression exactly when its expression is an unparenthesized sequence; for an element that is not a component element, never (the remark). DistinctItems as for component.attr.sequence-expression; the rejection does not need it. In legacy mode sequence_iff_legacy says the same by span without DistinctItems. Generated tests: tests/suite/90-formal-pkg-15-components-02."
+	},
+	"component.syntax": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg15Components01.component_iff",
+			"SvelteSyntax.Pkg15Components01.node_iff",
+			"SvelteSyntax.Pkg15Components01.syntaxErrorCmp_none_iff",
+			"SvelteSyntax.Pkg15Components01.component_rejected",
+			"SvelteSyntax.Pkg15Components01.slash_code",
+			"SvelteSyntax.Pkg15Components01.slash_eof_code",
+			"SvelteSyntax.Pkg15Components01.slash_code_ts",
+			"SvelteSyntax.Pkg15Components01.slash_code_js",
+			"SvelteSyntax.Pkg15Components01.slash_no_match",
+			"SvelteSyntax.Pkg15Components01.start_eof_code"
+		],
+		"note": "For every source text: ComponentElement matches exactly `<`, a component name, a start tag and either `/>` immediately after it or `>`, a fragment and an end tag with the same name; a node at a component name is exactly that; a source text is accepted (`syntaxErrorCmp`, the command `ast-component`) exactly when the grammar matches it. A start tag with a component name at which ComponentElement does not match is rejected, inside any open constructs (`At`). A `/` not immediately followed by `>` gives expected_token (hypothesis `hq`: matching the start tag does not itself fail later than the code point after the `/`; not needed for the rejection or at the end of the source text), and a start tag that ends at the end of the source text gives unexpected_eof. Generated tests: tests/suite/90-formal-pkg-15-components-01."
+	},
+	"component.syntax.no-implicit-close": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg15Components01.component_iff",
+			"SvelteSyntax.Pkg15Components01.component_ends_itself",
+			"SvelteSyntax.Pkg15Components01.component_end_tag",
+			"SvelteSyntax.Pkg15Components01.component_end_tag_other",
+			"SvelteSyntax.Pkg15Components01.component_end_tag_open",
+			"SvelteSyntax.Pkg15Components01.component_end_tag_component",
+			"SvelteSyntax.Pkg15Components01.end_tag_in_block",
+			"SvelteSyntax.Pkg15Components01.end_tag_in_block_open",
+			"SvelteSyntax.Pkg15Components01.component_closes"
+		],
+		"note": "A component element that matches ends in `/>` or in its own end tag. The theorems for end tags do not depend on whether an enclosing element has the name, so they give the code for the end tag of any enclosing element. Conversely (`component_closes`) the end tag of a component closes every regular element left open in its content (`Left`), and the component element matches. The autoclosed code is possible only where a start tag with that name is followed by a start tag that closes such an element (`ClosedByStart`, from the invariant `runL_closed` of lastAutoClosed); elsewhere the code is exactly element_invalid_closing_tag, also for p, li and td (`component_end_tag_open`, and `end_tag_in_block_open` with a block open in the component). Generated tests: tests/suite/90-formal-pkg-15-components-01."
+	},
+	"component.syntax.unclosed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg15Components01.component_unclosed",
+			"SvelteSyntax.Pkg15Components01.component_unclosed_block",
+			"SvelteSyntax.Pkg15Components01.unclosed_code",
+			"SvelteSyntax.Pkg15Components01.unclosed_block_code"
+		],
+		"note": "For every source text that ends in the content of an open component, after any sequence of whole nodes and inside any open constructs, the code is block_unclosed; also when a block is open in the content, so that the component is still the innermost open element (`component_unclosed_block`, and `unclosed_block_code` for any nesting). Hypothesis: the whole nodes and tags before the end do not themselves fail at the end (`Quiet`, `Before`), which is the restriction of the requirement to a source text that ends after complete nodes or text. Generated tests: tests/suite/90-formal-pkg-15-components-01."
+	},
+	"component.name.capitalized": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Unified.componentName_iff",
+			"SvelteStatic.Pkg15Components03.component_innermost",
+			"SvelteStatic.Pkg15Components03.name_plain",
+			"SvelteRender.Pkg15Components03.scopeOf_find",
+			"SvelteRender.Pkg15Components03.capitalized",
+			"SvelteRender.Pkg15Components03.build_scope"
+		],
+		"note": "Every name whose first code point is an uppercase letter, ASCII or not, is a component name, whatever identifier code points follow (componentName_iff). For a component element anywhere in the template (ElementScope), the reference that its name makes denotes a binding exactly when that is the binding of the innermost scope that declares the name (component_innermost); at run time an undotted name evaluates to the value of that binding, for every binding, world and oracle (capitalized). Generated tests: tests/suite/90-formal-pkg-15-components-03 (name-*)."
+	},
+	"component.name.dotted": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg15Components03.name_parts",
+			"SvelteStatic.Pkg15Components03.name_dotted",
+			"SvelteStatic.Pkg15Components03.component_innermost",
+			"SvelteRender.Pkg15Components03.dotted"
+		],
+		"note": "For a name r.p1...pn, every n and every r (lowercase included), the component is v exactly when v is the result of n property reads, each from the result of the one before, starting from the value of r (a binding of the scope or a global). Generated tests: tests/suite/90-formal-pkg-15-components-03 (dotted-*)."
+	},
+	"component.name.evaluation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components03.build_scope",
+			"SvelteRender.Pkg15Components03.static_component",
+			"SvelteRender.Pkg15Components03.Frag.static_at_instantiation",
+			"SvelteRender.Pkg15Components03.Frag.static_reached",
+			"SvelteRender.Pkg15Components03.Frag.fragment_dynamic",
+			"SvelteRender.Pkg15Components03.dynamic_reevaluates",
+			"SvelteRender.Pkg15Components03.expr_allOk"
+		],
+		"note": "The scope of every element that the machine runs is the one of the static semantics (build_scope). A flush that creates an instance of a fragment (an if or key block that is rendered later, or again) evaluates the expressions of its static elements with the values that the variables have then (static_at_instantiation), and in every reachable state a static element shows the value of its expression at the creation of its instance (static_reached). A dynamic one shows, after every completed flush, the value for the current signals (fragment_dynamic, dynamic_reevaluates). Generated tests: tests/suite/90-formal-pkg-15-components-03 (instantiated-*, name-scope-*, dotted-scope-*, dynamic-*, static-tag)."
+	},
+	"component.name.unresolved": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components03.unresolved_global",
+			"SvelteRender.Pkg15Components03.unresolved_throws",
+			"SvelteRender.Pkg15Components03.dotted",
+			"SvelteStatic.Pkg15Components03.unresolved_harmless",
+			"SvelteStatic.Pkg15Components03.check_drop",
+			"SvelteStatic.Pkg15Components03.unresolved_accepted"
+		],
+		"note": "Without a binding of the root, the expression evaluates to the property of the global object, and without one it throws the ReferenceError of the root (dotted names too). Not a compile error: the reference of such a name can be removed, with all others like it, from any component without any change of the diagnostics of `check` (check_drop), and the component `<Name />` has no error. The root is not `arguments` (scope.arguments) and does not start with `$` (never a component name). Generated tests: tests/suite/90-formal-pkg-15-components-03 (unresolved-*)."
+	},
+	"component.dynamic.static": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg15Components03.isDynamic_iff",
+			"SvelteStatic.Pkg15Components03.reactive_iff",
+			"SvelteStatic.Pkg15Components03.let_static",
+			"SvelteStatic.Pkg15Components03.component_non_reactive",
+			"SvelteRender.Pkg15Components03.static_never_switches",
+			"SvelteRender.Pkg15Components03.let_never_switches",
+			"SvelteRender.Pkg15Components03.Frag.static_kept",
+			"SvelteRender.Pkg15Components03.Frag.static_reached"
+		],
+		"note": "An element for which IsDynamicComponentElement is false keeps its component and its instance through every sequence of assignments and flushes, and does not evaluate its expression again; in particular one named by a let or var variable without a rune, for which `check` reports non_reactive_update when it is reassigned (unless a svelte-ignore comment suppresses it). In a fragment of an if or key block this holds as long as the instance of the fragment is kept (static_kept, static_reached). Generated tests: tests/suite/90-formal-pkg-15-components-03 (static-*, static-warning-*, instantiated-*-runes)."
+	},
+	"component.dynamic.legacy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg15Components03.dynamic_legacy",
+			"SvelteRender.Pkg15Components03.legacy_never_switches",
+			"SvelteRender.Pkg15Components03.Frag.static_kept",
+			"SvelteRender.Pkg15Components03.Frag.static_reached"
+		],
+		"note": "In legacy mode IsDynamicComponentElement is false for every element, scope and name, and no element switches in any sequence of assignments and flushes. Generated tests: tests/suite/90-formal-pkg-15-components-03 (legacy-*, instantiated-*-legacy)."
+	},
+	"component.props.order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg15Components04.get_iff",
+			"SvelteReactivity.Pkg15Components04.keys_iff",
+			"SvelteReactivity.Pkg15Components04.addNew_firstOcc",
+			"SvelteReactivity.Pkg15Components04.FirstOcc.unique",
+			"SvelteReactivity.Pkg15Components04.attribute_prop",
+			"SvelteReactivity.Pkg15Components04.attribute_key",
+			"SvelteReactivity.Pkg15Components04.created_layers",
+			"SvelteReactivity.Pkg15Components04.element_split",
+			"SvelteReactivity.Pkg15Components04.prop_key"
+		],
+		"note": "For any list of attributes, spread attributes, bindings and content definitions: a read of a name gives v exactly when the last layer that has the name at that moment gives v, and undefined exactly when no layer has it (get_iff). Object.keys gives exactly the keys of all layers, each once, in the order of the first occurrence, which determines the list (keys_iff, FirstOcc.unique). attribute_prop: an attribute with no later definition of its name gives the value. created_layers and element_split: the layers of an element are those of its attributes and spread attributes in source order, then the bindings and the content. The position of names that are array indices is implementation-defined; the theorems give the order of the first occurrence for them too, one of the allowed behaviors. Generated tests: tests/suite/90-formal-pkg-15-components-04 (order-*)."
+	},
+	"component.props.spread": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg15Components04.spread_iff",
+			"SvelteReactivity.Pkg15Components04.own_property",
+			"SvelteReactivity.Pkg15Components04.spread_nullish",
+			"SvelteReactivity.Pkg15Components04.phas_value",
+			"SvelteReactivity.Pkg15Components04.create_evaluates_only",
+			"SvelteReactivity.Pkg15Components04.create_nothing",
+			"SvelteReactivity.Pkg15Components04.spread_live",
+			"SvelteReactivity.Pkg15Components04.keys_live",
+			"SvelteReactivity.Pkg15Components04.pset_reads",
+			"SvelteReactivity.Pkg15Components04.pdelete_reads",
+			"SvelteReactivity.Pkg15Components04.setVar_reads",
+			"SvelteReactivity.Pkg15Components04.update_reaches",
+			"SvelteReactivity.Pkg15Components04.untracked_property",
+			"SvelteReactivity.Pkg15Components04.spread_layer",
+			"SvelteReactivity.Pkg15Components04.spread_state_layer",
+			"SvelteReactivity.Pkg15Components04.own_keys",
+			"SvelteReactivity.Pkg15Components04.spread_own_keys",
+			"SvelteReactivity.Pkg15Components04.padd_key_version",
+			"SvelteReactivity.Pkg15Components04.pdelete_version"
+		],
+		"note": "What a spread layer contributes is the property of the value of its expression at the read (spread_iff, own_property: for an accessor, the result of the call made by that read), and nothing for null and undefined (spread_nullish). Creating the props object performs the evaluations of the expressions that are evaluated once, and nothing else, so it reads no property (create_evaluates_only). With a state proxy, a read of a name depends on the source of that key, also when the proxy does not have it, and Object.keys on the version (spread_live, keys_live); adding, replacing and deleting the property, and replacing the object, change these sources (pset_reads, pdelete_reads, padd_key_version, pdelete_version, setVar_reads), so the reader is scheduled and runs (update_reaches). A read of a data property of an ordinary object records nothing (untracked_property). Inherited, Symbol-keyed and callable contributions are implementation-defined (Annex E). spread_layer: a spread attribute gives one spread layer at its place. spread_own_keys: for an object that is not reactive, Object.keys lists exactly its own enumerable String-keyed properties. padd_key_version and pdelete_version: adding a key (other than the length of an array) and removing one change the version, also for a key that nothing has read. Generated tests: tests/suite/90-formal-pkg-15-components-04 (spread-*, order-live, order-nullish)."
+	},
+	"component.props.quoted-single-expression": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg15Components04.unquote_create",
+			"SvelteReactivity.Pkg15Components04.unquote_instance",
+			"SvelteReactivity.Pkg15Components04.attr_expression"
+		],
+		"note": "For a start tag with any number of attributes, adding or removing the quotes around single expressions gives the same creation of the same props object, and so the same instance of every child. Generated tests: tests/suite/90-formal-pkg-15-components-04 (values-quoted)."
+	},
+	"component.props.custom-properties": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg15Components04.custom_not_passed",
+			"SvelteReactivity.Pkg15Components04.custom_key",
+			"SvelteReactivity.Pkg15Components04.custom_declared",
+			"SvelteReactivity.Pkg15Components04.customAttrs_eq",
+			"SvelteReactivity.Pkg15Components04.isCustom_iff"
+		],
+		"note": "The props object of an element is that of the element without its -- attributes (custom_not_passed); no prop has such a name unless a spread attribute gives it (custom_key). For each such attribute the declarations of the wrapper element have its name with the String of its value, and none for null, undefined and the empty String (custom_declared, customAttrs_eq). Generated tests: tests/suite/90-formal-pkg-15-components-04 (custom-*)."
+	},
+	"component.bind.export": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg15Components04.bind_export",
+			"SvelteReactivity.Pkg15Components04.bind_export_passed",
+			"SvelteReactivity.Pkg15Components04.bind_export_key"
+		],
+		"note": "For every runes mode child, whatever its script does with the props that it declares, and a bind: directive anywhere in the start tag whose name is not among them: the instantiation is the same operation as without the directive. So it throws nothing, does not call the getter, and does not call the setter: the parent's binding is not assigned. The prop is in the props object, with the value of the getter (bind_export_passed), and Object.keys lists it (bind_export_key). Generated tests: tests/suite/90-formal-pkg-15-components-04 (bind-*)."
+	},
+	"component.mount.props": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg15Components04.mount_given",
+			"SvelteReactivity.Pkg15Components04.mount_empty",
+			"SvelteReactivity.Pkg15Components04.mount_live",
+			"SvelteReactivity.Pkg15Components04.pset_reads",
+			"SvelteReactivity.Pkg15Components04.pdelete_reads",
+			"SvelteReactivity.Pkg15Components04.update_reaches",
+			"SvelteReactivity.Pkg15Components04.flush_kept",
+			"SvelteReactivity.Pkg15Components04.mount_keys_live",
+			"SvelteReactivity.Pkg15Components04.padd_key_version",
+			"SvelteReactivity.Pkg15Components04.pdelete_version"
+		],
+		"note": "The props object of the root instance is the value of the option itself, or a new object without properties. An effect of the instance that reads a property of a state proxy depends on the source of the key, whether the property exists or not (mount_live), so replacing, adding and deleting it updates the effect (pset_reads, pdelete_reads, update_reaches), and the instance is kept (flush_kept). mount_keys_live: an effect that lists the keys of the props is updated by the addition and the removal of a property. Generated tests: tests/suite/90-formal-pkg-15-components-04 (mount-*)."
+	}
+}

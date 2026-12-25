@@ -110,6 +110,10 @@ theorem Path.post {a b c : St V} (p : Path g a b) (h : VSame b c) : Path g a c :
 theorem Path.set (st : St V) (i : Nat) (v : V) : Path g st (set g st i v) :=
   fun W => ⟨_, .tail (.refl _) (.user st W i v)⟩
 
+/-- A write of the running effect `e` changes the statuses and the schedule only as to `e`. -/
+theorem Path.setBy (e : Nat) (st : St V) (i : Nat) (v : V) : Path g st (setBy g e st i v) :=
+  (Path.set g st i v).post g ⟨rfl, rfl, rfl, rfl⟩
+
 theorem Path.tdw (st : St V) (i : Nat) (v : V) : Path g st (tdw g st i v) :=
   fun W => ⟨_, .tail (.refl _) (.td st W i v)⟩
 
@@ -195,7 +199,7 @@ theorem execEff_path (e : Nat) : ∀ (p : Eff V) (acc : List (Dep V)) (ws : List
     exact Path.pre g (execEff_path e _ _ _ _) (by exact ⟨rfl, rfl, rfl, rfl⟩)
   | .write i v next, acc, ws, st => by
     simp only [execEff]
-    exact (Path.set g st i v).trans g (execEff_path e next _ _ _)
+    exact (Path.setBy g e st i v).trans g (execEff_path e next _ _ _)
 
 theorem scheduleEffect_same (st : St V) (e : Nat) (s : Status) :
     VSame st (scheduleEffect st e s) := (by exact ⟨rfl, rfl, rfl, rfl⟩)
@@ -304,12 +308,10 @@ theorem isDirtyEff_same (st : St V) (e : Nat) : VSame st (isDirtyEff g st e).2 :
   split
   · exact VSame.refl st
   · exact VSame.refl st
-  · split
-    · exact VSame.refl st
-    · dsimp only
-      split
-      · exact (by exact ⟨rfl, rfl, rfl, rfl⟩)
-      · exact (by exact ⟨rfl, rfl, rfl, rfl⟩)
+  · dsimp only
+    split
+    · exact (by exact ⟨rfl, rfl, rfl, rfl⟩)
+    · exact (by exact ⟨rfl, rfl, rfl, rfl⟩)
 
 theorem visit_path (st : St V) (e : Nat) : Path g st (visit g st e) := by
   unfold visit

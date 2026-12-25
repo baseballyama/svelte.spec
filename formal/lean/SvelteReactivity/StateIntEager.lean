@@ -245,7 +245,7 @@ theorem inspect_exception_run (E : Env P) (g : Graph (SV P)) (e : Nat) (fuel : N
   rw [hres] at h1'
   have hx' : (execEff g e (g.eff e) [] [] (runStart e st)).1.exc = false := by
     rw [hexec, h1']
-    simp only [finish, execEff, set_exc]
+    simp only [finish, execEff, setBy_exc]
     rw [h4]; exact hexc
   unfold runEff
   simp only [hx', Bool.false_eq_true, ↓reduceIte]
@@ -269,7 +269,7 @@ theorem execEff_log (g : Graph (SV P)) (e : Nat) : ∀ (p : Eff (SV P)) (acc : L
     (ws : List Nat) (st : St (SV P)), (execEff g e p acc ws st).1.log = st.log
   | .done, _, _, _ => rfl
   | .read s k, acc, ws, st => by simp only [execEff]; rw [execEff_log g e (k _)]
-  | .write i v next, acc, ws, st => by simp only [execEff]; rw [execEff_log g e next, set_log]
+  | .write i v next, acc, ws, st => by simp only [execEff]; rw [execEff_log g e next, setBy_log]
   | .readU s k, acc, ws, st => by simp only [execEff]; rw [execEff_log g e (k _)]
   | .throw, _, _, _ => rfl
 

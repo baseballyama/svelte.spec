@@ -43,13 +43,13 @@ import SvelteReactivity.Rows0507OnceExtExamples
 /-- info: 'SvelteReactivity.XM.stepC_same' depends on axioms: [propext] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.stepC_same
 
-/-- info: 'SvelteReactivity.XM.drainD_effs' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.drainD_effs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.drainD_effs
 
-/-- info: 'SvelteReactivity.XM.readE_effs' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.readE_effs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.readE_effs
 
-/-- info: 'SvelteReactivity.XM.isDirtyE_effs' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.isDirtyE_effs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.isDirtyE_effs
 
 /-- info: 'SvelteReactivity.XM.pl_checkDepsE' depends on axioms: [propext] -/
@@ -73,16 +73,16 @@ import SvelteReactivity.Rows0507OnceExtExamples
 /-- info: 'SvelteReactivity.XM.markDead_stepC' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.markDead_stepC
 
-/-- info: 'SvelteReactivity.XM.abortE_stepC' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.abortE_stepC' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.abortE_stepC
 
-/-- info: 'SvelteReactivity.XM.teardownE_stepC' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.teardownE_stepC' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.teardownE_stepC
 
-/-- info: 'SvelteReactivity.XM.readE_stepC' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.readE_stepC' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.readE_stepC
 
-/-- info: 'SvelteReactivity.XM.isDirtyE_stepC' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.isDirtyE_stepC' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.isDirtyE_stepC
 
 /-- info: 'SvelteReactivity.XM.setRq_stepC' depends on axioms: [propext, Quot.sound] -/
@@ -145,13 +145,13 @@ import SvelteReactivity.Rows0507OnceExtExamples
 /-- info: 'SvelteReactivity.XM.setS_lw' does not depend on any axioms -/
 #guard_msgs in #print axioms SvelteReactivity.XM.setS_lw
 
-/-- info: 'SvelteReactivity.XM.wr_lw' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.wr_lw' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.wr_lw
 
-/-- info: 'SvelteReactivity.XM.wrList_lw' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.wrList_lw' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.wrList_lw
 
-/-- info: 'SvelteReactivity.XM.drainD_ric' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.drainD_ric' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.drainD_ric
 
 /-- info: 'SvelteReactivity.XM.ric_settle' depends on axioms: [propext] -/

@@ -1,0 +1,627 @@
+{
+	"event.delegate.bubbles-only": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEvents.nonbubbling_no_delegated"
+		],
+		"note": "On every event path, with any handlers that stop propagation. stopImmediatePropagation and exceptions are not in this theorem."
+	},
+	"event.delegate.path-order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events01.event_path_order"
+		],
+		"note": "Proved for `step` and `dispatch`, which `svelte-model event-document` runs, for every document that operations can produce (`Reach`). The nodes of the delegated calls form a sublist of the event path, whose nodes are distinct, for any listeners, stops and exceptions, open and closed shadow roots, and any slots left by an earlier dispatch. Slot assignment is not modelled (`slot_twice` shows the excepted case). The reference deviates (sec-annex-f-delegate-path). Tests: 90-formal-pkg-12-events-01/path-*, nested-*, random-*."
+	},
+	"event.delegate.after-native": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events02.page_after_native",
+			"SvelteRender.Pkg12Events02.after_native",
+			"SvelteRender.Pkg12Events02.after_native_root"
+		],
+		"note": "Proved for `pstep` and `Page.run`, which `svelte-model event-page` runs, for every page that operations can produce (`PReach`), every event, target and handlers. `page_after_native`: the native listeners called before a delegated handler are those of the capture phase and of the nodes up to the boundary that runs it, those called after it are bubble-phase listeners added later to that node or on nodes further out; the boundary is a delegation listener or a managed listener. `after_native_root`: below the first boundary no native listener is called after a delegated handler. Tests: 90-formal-pkg-12-events-02/native-order, boundary-order, random-*."
+	},
+	"event.delegate.root-listener-order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events01.user_after",
+			"SvelteRender.Pkg12Events01.user_before",
+			"SvelteRender.Pkg12Events01.root_listener_after",
+			"SvelteRender.Pkg12Events01.root_listener_before"
+		],
+		"note": "Proved for `step` and `dispatch`, which `svelte-model event-document` runs, for every document that operations can produce (`Reach`). User code adds a bubble-phase listener to a live mount target, then any operations follow while the node stays one. `user_after`: when the type was registered before, no delegated handler of a node nearer to the target runs after a call of the listener. `user_before`: when it was not, and no managed listener for the type was on the node, every delegated handler that runs before the listener was run by a boundary inside the mount target. Both hold whatever the handlers stop or throw; `user_after` identifies the listener by its handler, which must be new on the node. `root_listener_after` and `root_listener_before` add that the listener and the handlers do run when nothing stops propagation. `Examples.inner_boundary_first` shows the excepted case. Tests: 90-formal-pkg-12-events-01/listener-*, client and hydrate."
+	},
+	"event.delegate.capture-first": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEvents.capture_first"
+		],
+		"note": "On every path, with any stops: the log is a list of capture calls, none delegated, followed by calls outside the capture phase."
+	},
+	"event.delegate.same-node": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEvents.native_before_delegated",
+			"SvelteRender.BindEventsExt.nostop_managed_boundary",
+			"SvelteRender.BindEventsExt.nostop_delegs",
+			"SvelteRender.BindEventsExt.bnd_le",
+			"SvelteRender.BindEventsInt.stop_managed_boundary",
+			"SvelteRender.Rows1112Thr.full_log_thr"
+		],
+		"note": "Listeners of N before its delegated handler: native_before_delegated and nostop_managed_boundary; before the managed listeners of the ancestors: the boundary of N is the nearest one outside it (bnd_le). With stops, up to the first call that stops. full_log_thr assumes NoGlobalSkip: step 7.b of DispatchDelegated leaves out no handler (only an element moved out of its mount target that is itself the mount target of another application violates it)."
+	},
+	"event.delegate.stop": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEvents.stop_confines",
+			"SvelteRender.BindEvents.stop_delegated",
+			"SvelteRender.BindEventsExt.imm_last",
+			"SvelteRender.Rows1112Thr.after_stop_local",
+			"SvelteRender.Rows1112Thr.full_log_thr"
+		],
+		"note": "After the first call that stops, only listeners of the boundary node in its phase run and no delegated handler does; nothing runs after stopImmediatePropagation. stop_delegated is stated for stopPropagation without exceptions; after_stop_local and imm_last hold with exceptions too. A delegated handler that both stops and throws is therefore covered for the nodes outside the boundary (after_stop_local), not for the delegated handlers further out inside it."
+	},
+	"event.delegate.native-stop": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEvents.stop_confines",
+			"SvelteRender.BindEvents.native_before_delegated",
+			"SvelteRender.BindEvents.ddel_ext",
+			"SvelteRender.BindEventsExt.imm_last",
+			"SvelteRender.BindEvents.capture_first",
+			"SvelteRender.Rows1112Thr.after_stop_local"
+		],
+		"note": "After the call that stops at the node j, every call is made by a listener of j in the same phase (stop_confines; after_stop_local with exceptions and stopImmediatePropagation too), and such a listener runs delegated handlers of nodes strictly inside j only (ddel_ext); those of j and of outer nodes cannot have run before it (native_before_delegated). For a stop in the capture phase no delegated handler runs (capture_first). For the first call that stops propagation; native_before_delegated and ddel_ext are stated without exceptions."
+	},
+	"event.delegate.current-target": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEventsExt.current_target"
+		],
+		"note": "event.currentTarget in every call is the node of the call, and the override is removed after the dispatch, with any stops and exceptions. The value that the DOM gives afterwards (null) is external."
+	},
+	"event.delegate.disabled": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEvents.disabled_skipped",
+			"SvelteRender.BindEventsExt.nostop_delegs",
+			"SvelteRender.Rows1112Thr.full_log_thr"
+		],
+		"note": "Skipped as an ancestor: with any stops (disabled_skipped). Run as the target: dcall keeps the index 0, so its handler is in dplan (nostop_delegs) and in rlogT, up to the first stop (full_log_thr, under NoGlobalSkip). The disabled flag of a node is an input."
+	},
+	"event.delegate.errors": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEventsExt.errors_reported",
+			"SvelteRender.BindEventsExt.ddel_errors",
+			"SvelteRender.Rows1112Thr.nostop_log_thr",
+			"SvelteRender.Rows1112Thr.full_log_thr"
+		],
+		"note": "Every thrown value is reported exactly once, whatever it is; the first of a walk by its listener, the others in microtasks, in order; an exception does not end the walk. A handler either throws in every call or in none. The log theorems assume NoGlobalSkip: step 7.b of DispatchDelegated leaves out no handler (only an element moved out of its mount target that is itself the mount target of another application violates it)."
+	},
+	"event.delegate.nested-roots": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events01.nested_roots",
+			"SvelteRender.Pkg12Events01.once_below_root",
+			"SvelteRender.Pkg12Events01.once_or_stopped"
+		],
+		"note": "Proved for `step` and `dispatch`, which `svelte-model event-document` runs, for every document that operations can produce (`Reach`). The elements whose handlers run are exactly those of the path that have one, in its order, each once, across any number of delegation roots and of open or closed shadow roots, when no handler stops propagation and each element lies in a mount target other than the document (`document_target` shows the excepted case). `once_or_stopped` states it for handlers that may stop propagation: each handler runs exactly once unless it was stopped before. Tests: 90-formal-pkg-12-events-01/nested-*, random-*."
+	},
+	"event.spread.delegated": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events03.key_called",
+			"SvelteRender.Pkg12Events03.delegated_once",
+			"SvelteRender.Pkg12Events03.spread_spec"
+		],
+		"note": "Proved for `estep` and `ES.run`, which `svelte-model event-elements` runs, for every page of elements that operations produce (`EReach`), every event, target and handlers. `key_called`: the value of a key whose type is delegated, without the `capture` suffix, is called by event delegation only (`OnlyCalls`); that of any other key by one managed listener on the element. In both cases it is called exactly once, unless a handler that was called earlier stopped propagation or threw (`StoppedAt`, `StoppedUpTo`). Tests: 90-formal-pkg-12-events-03/delegated-spread, direct-spread, direct-capture-spread, spread-values."
+	},
+	"event.spread.update": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Rows1112All.spread_handler_reach",
+			"SvelteRender.Rows1112Thr.spread_calls_current",
+			"SvelteRender.Rows1112All.spread_dispatch",
+			"SvelteRender.Rows1112All.hrun_spec",
+			"SvelteRender.BindEventsExt.Markup.seh_invariant",
+			"SvelteRender.BindEventsExt.Markup.merge_removed",
+			"SvelteRender.Rows1112All.spreadNode_spec",
+			"SvelteRender.Rows1112Thr.log_src_any",
+			"SvelteRender.BindEventsExt.nostop_delegs"
+		],
+		"note": "After any sequence of merged objects the handler is the last value of the key (null when the key disappeared), only it is called, whatever handlers stop, nothing is called while it is nullish, and there is one managed listener exactly while it is not. spread_calls_current and spread_dispatch are for an event whose target is the element; for an event from a descendant, spreadNode_spec with log_src_any gives that no other value is called, and nostop_delegs that a delegated one is. The event type and phase are parameters (event.spread.delegated). Restricted to one key that no other key normalizes to, with no other handler of the type on the element; that the new value is called assumes no stops."
+	},
+	"event.spread.precedence": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEventsExt.Markup.merge_last",
+			"SvelteRender.Rows1112All.spread_handler_reach",
+			"SvelteRender.Rows1112All.forward_handler"
+		],
+		"note": "The merged object has the last value of a name, and the handler of the key on the element is the value of the merged object. forward_handler with no declared prop is the direct statement: the last item named k, with any items before and none of that name after, gives the handler (for a value that is not nullish). spread_handler_reach and forward_handler assume that no other key of the element normalizes to the key."
+	},
+	"event.component.no-listener": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.propScope",
+			"SvelteRender.attrValue",
+			"SvelteRender.render"
+		],
+		"tests": [
+			"90-formal-render-rows-1112/comp-000",
+			"90-formal-render-rows-1112/comp-003"
+		],
+		"note": "comp_unused_prop_no_listener proves that a function received only through props that the template does not use is the listener of no rendered element (hypotheses Local on the evaluation oracle, met by comp_unused_prop_example; no boundary with a failed snippet). The requirement excepts a component whose own handler calls the prop, as the Stepper example of sec-event-callback-props does; the theorem is about props that the template does not use at all."
+	},
+	"event.component.forward": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Rows1112All.forward_handler",
+			"SvelteRender.Rows1112All.forward_called",
+			"SvelteRender.Rows1112Thr.forward_only_current"
+		],
+		"note": "The function passed as an on-prefixed prop is the handler of the element after the spread, it is called, and it is the only one of its type called there apart from native listeners. The rest props are a filter of the parent props (restOf; all props when none is declared), not the component model; the event target is the element; that it is called assumes no stops. The event type and phase are parameters, not computed from the prop name (event.spread.handler), and no other key may normalize to it."
+	},
+	"event.special.after-delegated": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Rows1112.nested_eq_dispatch",
+			"SvelteRender.BindEvents.delegation_eq_dispatch",
+			"SvelteRender.BindEventsInt.stop_managed_skipped",
+			"SvelteRender.Rows1112Thr.full_log_thr"
+		],
+		"note": "nested_eq_dispatch gives the whole log with the managed listeners of body, document and window after the delegated handlers and in this order, and none of them after a stop. It assumes the path of nested applications without capture listeners, other listeners or disabled elements, and at most one handler per element; full_log_thr covers the other paths under NoGlobalSkip: step 7.b of DispatchDelegated leaves out no handler (only an element moved out of its mount target that is itself the mount target of another application violates it)."
+	},
+	"event.replay.dispatch": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEventsInt.replay_most_recent",
+			"SvelteRender.BindEventsInt.replay_disconnected",
+			"SvelteRender.BindEventsInt.replay_calls_listeners"
+		],
+		"note": "In every run, the recorded event is queued at hydration and stays queued until its microtask, which dispatches it when the element is connected and so calls every listener of its type. One element whose replayed types and listeners are inputs; replay_calls_listeners assumes no stops; conflicting load/error elements are excluded, as in the requirement."
+	},
+	"event.replay.most-recent": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEventsInt.replay_most_recent",
+			"SvelteRender.BindEventsInt.replays_last"
+		],
+		"note": "For any steps before and after hydration, the only event dispatched again is the last one of a replayed type fired before hydration."
+	},
+	"event.attr.capture": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events03.attribute_called",
+			"SvelteRender.Pkg12Events03.attribute_capture",
+			"SvelteRender.Pkg12Events03.phases",
+			"SvelteRender.Pkg12Events03.special_called",
+			"SvelteRender.Pkg12Events03.key_called"
+		],
+		"note": "Proved for `estep` and `ES.run`, which `svelte-model event-elements` runs, for every page of elements that operations produce (`EReach`), every event, target and handlers. `OnlyCalls`: with [[Capture]] true every call is made in the capture phase, otherwise in the target and bubble phases, and `phases` shows that all calls of the capture phase precede the others and are those of its listeners. Tests: 90-formal-pkg-12-events-03/phases, phases-spread, direct-capture."
+	},
+	"event.handler.nullish": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events04.handled",
+			"SvelteRender.Pkg12Events04.handler_nullish"
+		],
+		"note": "Proved for `step` and `go`, which `svelte-model event-handlers` runs, for every program, every state reached (`Reach`), every later state including the middle of an operation (`Moves`), every dispatch on the element or a descendant, dev and production mode, and both choices of memoization. No exception, nothing called, and no warning if the expression has no side effects: the state is that after the evaluation. `handled`: every such dispatch runs the handler function once. Tests: 90-formal-pkg-12-events-04/nullish-*."
+	},
+	"event.attach.custom-event": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events03.custom_event",
+			"SvelteRender.Pkg12Events03.target_plain"
+		],
+		"note": "Proved for `estep` and `ES.run`, which `svelte-model event-elements` runs, for every page of elements that operations produce (`EReach`), every event, target and handlers. `custom_event`: for every String t that does not end with `capture` and is not a delegated event type, the attribute `on` + t listens to t; no list of known types is used. Tests: 90-formal-pkg-12-events-03/types, types-spread, custom-element (events made with new Event and new CustomEvent)."
+	},
+	"event.attach.before-actions": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Integ.inst",
+			"SvelteRender.Integ.mountTrace",
+			"SvelteRender.Integ.mountEffs"
+		],
+		"tests": [
+			"90-formal-render-integration/intro-001",
+			"90-formal-render-integration/intro-002",
+			"90-formal-render-integration/intro-005",
+			"90-formal-render-integration/intro-006",
+			"90-formal-render-integration/intro-007",
+			"90-formal-render-integration/intro-008"
+		],
+		"note": "listen_before_dirs proves the order for every element of a mounted template, but mountTrace places the synchronous listeners before the runs of the flush by definition, only the first mount is covered, and the delay of pointer, touch and wheel listeners is not modelled. AddManagedListener permits that delay only until the actions of the element run; the reference delays longer (expected failure 12-events/wheel-dispatched-by-action)."
+	},
+	"event.attach.timing": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.eventPath",
+			"SvelteRender.dispatch",
+			"SvelteRender.mount",
+			"SvelteRender.update"
+		],
+		"tests": [
+			"90-formal-render/events-000",
+			"90-formal-render/events-001",
+			"90-formal-render/events-002",
+			"90-formal-render/events-006",
+			"90-formal-render/events-007",
+			"90-formal-render/events-019"
+		],
+		"note": "After the mount and after each update and flush the tests click every element, new ones included, and compare the handlers. eventPath_update covers the listeners after an update; the type is always click. The tests cite event.special.after-delegated and event.attr.type."
+	},
+	"event.server.omitted": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.srvStep",
+			"SvelteSSR.srvData"
+		],
+		"tests": [
+			"90-formal-ssr-rows-18-22/rep-000",
+			"90-formal-ssr-rows-18-22/rep-001",
+			"90-formal-ssr-rows-18-22/rep-002",
+			"90-formal-ssr-rows-18-22/rep-004",
+			"90-formal-ssr-rows-18-22/rep-005",
+			"90-formal-ssr-rows-18-22/rep-006",
+			"90-formal-ssr-rows-18-22/rep-007",
+			"90-formal-ssr-rows-18-22/rep-008",
+			"90-formal-ssr-rows-18-22/rep-009",
+			"90-formal-ssr-rows-18-22/rep-010",
+			"90-formal-ssr-rows-18-22/rep-011"
+		],
+		"note": "srvStep ignores an event attribute. srvData_eq says that the server gives the attributes of the client without listeners, for admissible attributes whose client evaluation succeeds, so it does not say that the handler expression is not evaluated. The tests compare the server DOM of elements with onx={h}; none has a handler expression whose evaluation could be observed."
+	},
+	"event.delegate.managed-boundary": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events02.page_managed_first",
+			"SvelteRender.Pkg12Events02.page_managed_later",
+			"SvelteRender.Pkg12Events02.managed_first",
+			"SvelteRender.Pkg12Events02.managed_later",
+			"SvelteRender.Pkg12Events02.page_managed_later_done"
+		],
+		"note": "Proved for `pstep` and `Page.run`, which `svelte-model event-page` runs, for every page that operations can produce (`PReach`), every event, target and handlers. `page_managed_first`: the calls that the first bubble-phase managed listener of N adds are the delegated handlers of the entries left, in path order, up to the first that stops, or only that of the innermost one when propagation was already stopped, and then its own handler unless one threw or stopped; the entries left are exactly those that were not handled. `page_managed_later`: later managed listeners of N run no delegated handler. `page_managed_later_done`: when propagation is not stopped and N is not the global document or the Window, the earlier listener has run every delegated handler that N sees and that runs at all. Tests: 90-formal-pkg-12-events-02/boundary-*, stop-earlier, random-*."
+	},
+	"event.delegate.stop-managed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events02.page_stop_managed_none",
+			"SvelteRender.Pkg12Events02.page_stop_managed_others",
+			"SvelteRender.Pkg12Events02.page_managed_later",
+			"SvelteRender.Pkg12Events02.stop_managed_none",
+			"SvelteRender.Pkg12Events02.stop_managed_others"
+		],
+		"note": "Proved for `pstep` and `Page.run`, which `svelte-model event-page` runs, for every page that operations can produce (`PReach`), every event, target and handlers. `page_stop_managed_none`: when the first call that stops propagation is that of a delegated handler, run by a listener of N (a managed one or a delegation listener), no bubble-phase managed listener of N calls its handler. `page_stop_managed_others`: after a managed handler that stops propagation, the calls are exactly those of the listeners of N that were added later, for the type and the phase, up to the first that calls stopImmediatePropagation(). Tests: 90-formal-pkg-12-events-02/stop-*."
+	},
+	"event.spread.handler": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events03.key_called",
+			"SvelteRender.Pkg12Events03.key_value",
+			"SvelteRender.Pkg12Events03.prev_create",
+			"SvelteRender.Pkg12Events03.prev_update",
+			"SvelteRender.Pkg12Events03.key_sets_nothing"
+		],
+		"note": "Proved for `estep` and `ES.run`, which `svelte-model event-elements` runs, for every page of elements that operations produce (`EReach`), every event, target and handlers. `key_called`: the value of a key that starts with `on` is called for the type and phase of EventAttributeTarget(key); `key_value`: that value is the one of the last property or attribute of that name. `key_sets_nothing`: the only operation for such a key is its event handler, and no content attribute or property was set for it. Tests: 90-formal-pkg-12-events-03/types-spread, spread-values, spread-precedence, empty-type."
+	},
+	"event.spread.other-case": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events03.other_case",
+			"SvelteRender.Pkg12Events03.key_sets_nothing",
+			"SvelteRender.Pkg12Events03.two_key",
+			"SvelteRender.Pkg12Events03.step6_other",
+			"SvelteRender.Pkg12Events03.touches_two"
+		],
+		"note": "Proved for `estep` and `ES.run`, which `svelte-model event-elements` runs, for every page of elements that operations produce (`EReach`), every event, target and handlers. `other_case`: no event calls the value of a key that does not start with exactly `on`; `key_sets_nothing`: there is no operation for a key of more than two code points that starts with `On`, `ON` or `oN`. `two_key`: the content attribute of `On`, `ON` or `oN` is the value of the key after every update, and is absent for undefined and null; it assumes that the element has no property setter of that name and that no other of these three keys was applied to it (`On` and `ON` together are one attribute of an HTML element); `touches_two` shows that no other key can change that attribute. A function is not set, as for any key. Tests: 90-formal-pkg-12-events-03/other-case, two-letter-*."
+	},
+	"event.component.prop": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.propScope",
+			"SvelteRender.attrValue",
+			"SvelteRender.render"
+		],
+		"tests": [
+			"90-formal-render-rows-1112/comp-000",
+			"90-formal-render-rows-1112/comp-001",
+			"90-formal-render-rows-1112/comp-002",
+			"90-formal-render-rows-1112/comp-003"
+		],
+		"note": "comp_listeners_from_bodies proves the branch \"no listener is added\". That the value reaches the component as an ordinary prop, a text value included, is in propScope and tested."
+	},
+	"event.special.parent-first": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.targetDataI",
+			"SvelteRender.idLe",
+			"SvelteRender.Lower.lowerSpecials"
+		],
+		"tests": [
+			"90-formal-render/events-019"
+		],
+		"note": "targetDataI sorts the listeners by the creation of their special elements, by definition; targetDataI_perm only says that it is a permutation. One test cites it, with a parent and children in blocks; one object (window) and the type click."
+	},
+	"event.replay.attributes-removed": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsInt.rStep",
+			"SvelteRender.BindEventsInt.rInit"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-int/replay-000",
+			"90-formal-render-bindings-events-int/replay-001",
+			"90-formal-render-bindings-events-int/replay-002",
+			"90-formal-render-bindings-events-int/replay-003",
+			"90-formal-render-bindings-events-int/replay-004",
+			"90-formal-render-bindings-events-int/replay-005",
+			"90-formal-render-bindings-events-int/replay-006",
+			"90-formal-render-bindings-events-int/replay-007"
+		],
+		"note": "no_attrs_after_hydration restates the hydrate step, which empties the list of recording attributes; that the other attributes are those of client rendering is not in this model."
+	},
+	"event.replay.disconnected": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsInt.rStep",
+			"SvelteRender.BindEventsInt.elemCalls"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-int/replay-000",
+			"90-formal-render-bindings-events-int/replay-003",
+			"90-formal-render-bindings-events-int/replay-005",
+			"90-formal-render-bindings-events-int/replay-007"
+		],
+		"note": "replay_disconnected is one step of the machine and restates its test of connected. The tests listed remove the element right after hydration."
+	},
+	"event.delegate.late-registration": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events01.late_listens",
+			"SvelteRender.Pkg12Events01.late_registration_any",
+			"SvelteRender.Pkg12Events01.once_or_stopped",
+			"SvelteRender.Pkg12Events01.once_in_document"
+		],
+		"note": "Proved for `step` and `dispatch`, which `svelte-model event-document` runs, for every document that operations can produce (`Reach`). `late_listens`: whatever the order of mounts, unmounts and registrations, every live root and the document listen for every registered type. `late_registration_any`: a handler set after the root was created runs exactly once for an event dispatched on its element or below it, whatever the handlers do, unless propagation was stopped before; `once_or_stopped` states it for any later state of the document, and `once_in_document` for a component whose mount target is the global document, when no listener nearer to the target runs delegated handlers (event.delegate.nested-roots has the other case). `StoppedBefore` says that the handler did not run and that a listener, or the delegated handler of a node nearer to the target, that was called stopped propagation (event.delegate.stop, event.delegate.native-stop). Tests: 90-formal-pkg-12-events-01/late-*; in late-import-*, late-shadow and late-spread* no root is created after the type was registered."
+	},
+	"event.delegate.shadow-root": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events01.shadow_root",
+			"SvelteRender.Pkg12Events01.shadow_root_any"
+		],
+		"note": "Proved for `step` and `dispatch`, which `svelte-model event-document` runs, for every document that operations can produce (`Reach`). For an event dispatched on an element inside a ShadowRoot that is a mount target, composed or not, open or closed, every delegated handler from the target up to the ShadowRoot runs exactly once, when no handler stops propagation. `shadow_root_any` states it for handlers that may stop propagation. Slot assignment is not modelled. Tests: 90-formal-pkg-12-events-01/shadow-*."
+	},
+	"event.delegate.redispatch": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events01.redispatch",
+			"SvelteRender.Pkg12Events01.reached_clean"
+		],
+		"note": "Proved for `step` and `dispatch`, which `svelte-model event-document` runs, for every document that operations can produce (`Reach`). After a dispatch that reached the document unstopped, from any slots, a second dispatch of the object on any node, in the document as it is by then, runs the handler of every element of its path in a mount target exactly once. `redispatch_unreached` and `redispatch_moved` show the excepted cases. Tests: 90-formal-pkg-12-events-01/redispatch-*."
+	},
+	"event.delegate.outside-root": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events01.outside_root_any",
+			"SvelteRender.Pkg12Events01.outside_root",
+			"SvelteRender.Pkg12Events01.outside_root_moved"
+		],
+		"note": "Proved for `step` and `dispatch`, which `svelte-model event-document` runs, for every document that operations can produce (`Reach`). As long as a component is mounted, the handler of an element anywhere in the tree of the global document runs exactly once for a new bubbling event dispatched on it, unless a native or managed listener that was called stopped propagation (`outside_root_any`); the handler itself and other delegated handlers may stop it. `outside_root_moved` states it for the move. `Examples.redispatch_moved` and `Examples.closed_moved` show the excepted cases. Tests: 90-formal-pkg-12-events-01/outside-*, client and hydrate."
+	},
+	"event.delegate.this": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events02.delegate_this",
+			"SvelteRender.Pkg12Events02.every_call",
+			"SvelteRender.Pkg12Events02.calls_eq",
+			"SvelteRender.Pkg12Events02.delegate_value"
+		],
+		"note": "Proved for `pstep` and `Page.run`, which `svelte-model event-page` runs, for every page that operations can produce (`PReach`), every event, target and handlers. `delegate_this`: the delegated call is that of the handler recorded for the node that is the this value, with « event », also when the handler expression is evaluated at the call. The this value and the arguments are passed along by `xdstep` and `callFn`. `delegate_value`: the function called is the value of an event attribute that was attached to that element, or of a key of its merged object, for the type and without the `capture` suffix. Tests: 90-formal-pkg-12-events-02/this-*."
+	},
+	"event.handler.this-and-arguments": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events02.handler_this",
+			"SvelteRender.Pkg12Events02.every_call",
+			"SvelteRender.Pkg12Events02.calls_eq",
+			"SvelteRender.Pkg12Events02.attribute_value"
+		],
+		"note": "Proved for `pstep` and `Page.run`, which `svelte-model event-page` runs, for every page that operations can produce (`PReach`), every event, target and handlers. `handler_this`: for the event attributes of elements without spread attributes and of `svelte:window`, `svelte:document` and `svelte:body`, delegated or not, in both phases; elements with spread attributes are the case of `spread_this`. `calls_eq`: one call for each call of a handler function whose expression has a function as its value. `attribute_value`: the function called is the value, at the dispatch, of a handler expression with which the attribute was attached to that element. Tests: 90-formal-pkg-12-events-02/this-attributes and all others of the package."
+	},
+	"event.spread.this-and-arguments": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events02.spread_this",
+			"SvelteRender.Pkg12Events02.every_call",
+			"SvelteRender.Pkg12Events02.calls_eq",
+			"SvelteRender.Pkg12Events02.spread_value",
+			"SvelteRender.Pkg12Events02.merged_last"
+		],
+		"note": "Proved for `pstep` and `Page.run`, which `svelte-model event-page` runs, for every page that operations can produce (`PReach`), every event, target and handlers. `spread_this`: for every key of the merged object, delegated or not, with the value that the key has at the dispatch. `spread_value`, `merged_last`: the function called is the value of the last update of the key. Tests: 90-formal-pkg-12-events-02/this-spread, random-*."
+	},
+	"event.attach.passive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events02.attach_passive",
+			"SvelteRender.Pkg12Events02.root_listens",
+			"SvelteRender.Pkg12Events02.touch_not_canceled",
+			"SvelteRender.Pkg12Events02.default_delegated"
+		],
+		"note": "Proved for `pstep` and `Page.run`, which `svelte-model event-page` runs, for every page that operations can produce (`PReach`), every event, target and handlers. `attach_passive`: the option and the resulting passivity of the listener that runs the handler, except when a managed listener added with `on` runs it (`RanByOn`). `root_listens`: the option of the delegation listeners. `touch_not_canceled`: what `preventDefault()` can do. `default_delegated`: for the other delegated types, `passive: false` is the default of the DOM. Tests: 90-formal-pkg-12-events-02/passive-*."
+	},
+	"event.spread.passive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events02.spread_passive",
+			"SvelteRender.Pkg12Events02.spread_touch_delegated",
+			"SvelteRender.Pkg12Events02.touch_not_canceled",
+			"SvelteRender.Pkg12Events02.root_listens"
+		],
+		"note": "Proved for `pstep` and `Page.run`, which `svelte-model event-page` runs, for every page that operations can produce (`PReach`), every event, target and handlers. `spread_passive`: a managed listener of a key has no `passive` option. `spread_touch_delegated`: a key for `touchstart` or `touchmove` without the `capture` suffix has no listener, and every call of it is made by DispatchDelegated. Tests: 90-formal-pkg-12-events-02/passive-touch*, passive-other, passive-on."
+	},
+	"event.attr.type": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events03.target_plain",
+			"SvelteRender.Pkg12Events03.target_capture",
+			"SvelteRender.Pkg12Events03.target_pointer",
+			"SvelteRender.Pkg12Events03.attribute_called",
+			"SvelteRender.Pkg12Events03.special_called",
+			"SvelteRender.Pkg12Events03.key_called"
+		],
+		"note": "Proved for `estep` and `ES.run`, which `svelte-model event-elements` runs, for every page of elements that operations produce (`EReach`), every event, target and handlers. `target_*` give the type for every name: the rest of the name unchanged. `attribute_called`: the handler of an event attribute is called only by an event of exactly that type (`OnlyCalls`, for every event, also one that event delegation does not reach), and by one of that type it is called exactly once, unless a handler that was called earlier stopped propagation or threw (`StoppedAt`, `StoppedUpTo`); `special_called` for svelte:window, svelte:document and svelte:body (at least once), `key_called` for the attributes of an element with a merged object. Tests: 90-formal-pkg-12-events-03/types, types-spread, special."
+	},
+	"event.attr.pointer-capture": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events03.target_pointer",
+			"SvelteRender.Pkg12Events03.pointer_capture",
+			"SvelteRender.Pkg12Events03.special_called",
+			"SvelteRender.Pkg12Events03.key_called"
+		],
+		"note": "Proved for `estep` and `ES.run`, which `svelte-model event-elements` runs, for every page of elements that operations produce (`EReach`), every event, target and handlers. `pointer_capture`: for each of the four names, the type and the phase, with the call called exactly once, unless a handler that was called earlier stopped propagation or threw (`StoppedAt`, `StoppedUpTo`). Tests: 90-formal-pkg-12-events-03/pointer-capture, special."
+	},
+	"event.attr.empty-type": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events03.target_empty",
+			"SvelteRender.Pkg12Events03.empty_type",
+			"SvelteRender.Pkg12Events03.special_called",
+			"SvelteRender.Pkg12Events03.key_called"
+		],
+		"note": "Proved for `estep` and `ES.run`, which `svelte-model event-elements` runs, for every page of elements that operations produce (`EReach`), every event, target and handlers. `on` listens to the type that is the empty String in the target and bubble phases, `oncapture` in the capture phase. Tests: 90-formal-pkg-12-events-03/empty-type, special, two-letter-*."
+	},
+	"event.attach.delegated": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events03.attribute_called",
+			"SvelteRender.Pkg12Events03.key_called",
+			"SvelteRender.Pkg12Events03.delegated_once",
+			"SvelteRender.Pkg12Events03.attach_spec"
+		],
+		"note": "Proved for `estep` and `ES.run`, which `svelte-model event-elements` runs, for every page of elements that operations produce (`EReach`), every event, target and handlers. `attribute_called`: when the type is a delegated event type and there is no `capture` suffix, every call in every dispatch is made by event delegation, in a listener of another node, never by a listener on the element (`OnlyCalls`); for a bubbling event whose path contains the element, in the mount target `r` of a component other than the document, the handler is called exactly once, unless a handler that was called earlier stopped propagation or threw (`StoppedAt`, `StoppedUpTo`). The stop must be a call of the capture phase, of a delegated handler nearer to the target, or of a listener up to `r`. `key_called` is the same for an event attribute of an element with a merged object. Tests: 90-formal-pkg-12-events-03/delegated."
+	},
+	"event.attach.direct": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events03.attribute_called",
+			"SvelteRender.Pkg12Events03.key_called",
+			"SvelteRender.Pkg12Events03.listensTo_of",
+			"SvelteRender.Pkg12Events03.attach_spec"
+		],
+		"note": "Proved for `estep` and `ES.run`, which `svelte-model event-elements` runs, for every page of elements that operations produce (`EReach`), every event, target and handlers. Otherwise every call is made (`OnlyCalls`), and an event of the type makes exactly one, by a managed listener on the element itself, in the phase of the name, whenever the phase includes the element. Tests: 90-formal-pkg-12-events-03/direct, direct-capture, phases."
+	},
+	"event.custom-element": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events03.event_sets_nothing",
+			"SvelteRender.Pkg12Events03.kind_page",
+			"SvelteRender.Pkg12Events03.attribute_called",
+			"SvelteRender.Pkg12Events03.key_called",
+			"SvelteRender.Pkg12Events03.key_sets_nothing"
+		],
+		"note": "Proved for `estep` and `ES.run`, which `svelte-model event-elements` runs, for every page of elements that operations produce (`EReach`), every event, target and handlers. `attribute_called` and `key_called` hold for every element name; `kind_page`: the listeners and delegated handlers that an element adds do not depend on its name, its namespace or its property setters; `event_sets_nothing` and `key_sets_nothing`: no attribute and no property is set for an event attribute, when the element is created and at every later update, also when the element has a setter of that name. Tests: 90-formal-pkg-12-events-03/custom-element, custom-element-spread."
+	},
+	"event.handler.function": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events04.handler_function"
+		],
+		"note": "Proved for `step` and `go`, which `svelte-model event-handlers` runs, for every program, every state reached (`Reach`), every later state including the middle of an operation (`Moves`), every dispatch on the element or a descendant, dev and production mode, and both choices of memoization. The creation of the element creates one function object, which is the same in every later state; every dispatch calls it first thing. Tests: 90-formal-pkg-12-events-04/function-this, random-*."
+	},
+	"event.handler.arrow-lexical": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events04.handler_arrow_lexical",
+			"SvelteRender.Pkg12Events04.handler_nested_arrow",
+			"SvelteRender.Pkg12Events04.svelte_element_arrow"
+		],
+		"note": "Proved for `step` and `go`, which `svelte-model event-handlers` runs, for every program, every state reached (`Reach`), every later state including the middle of an operation (`Moves`), every dispatch on the element or a descendant, dev and production mode, and both choices of memoization. The body of an arrow function runs with this undefined, that of a function expression with the element; also for spread and svelte:element. handler_nested_arrow: the same for a function that the handler expression creates outside any other function and gives as its value (`Ex.made`: through conditional and sequence expressions, spread elements and logging calls), memoized or not. The reference violates it in dev mode for a regular element, and for a nested arrow function in both modes (sec-annex-f-nested-arrow-this), so the generated tests check production mode and, in dev mode, merged objects. Tests: 90-formal-pkg-12-events-04/function-this, spread-this-dev."
+	},
+	"event.handler.reevaluated": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events04.handler_reevaluated",
+			"SvelteRender.Pkg12Events04.reevaluated_state",
+			"SvelteRender.Pkg12Events04.reevaluated_derived",
+			"SvelteRender.Pkg12Events04.assigned_state"
+		],
+		"note": "Proved for `step` and `go`, which `svelte-model event-handlers` runs, for every program, every state reached (`Reach`), every later state including the middle of an operation (`Moves`), every dispatch on the element or a descendant, dev and production mode, and both choices of memoization. Each call of the handler function evaluates the expression in the state of the call; for a state variable the value is the current one, for a derived a value whose recorded reads are all current; an assignment is seen without a flush. The other examples of the text (a store subscription, a prop with or without a default value, a variable in legacy mode, a variable declared after an await) are state or a derived in the model; tests with these forms check that identification. For a derived there are the exceptions of event.handler.memoized. Tests: 90-formal-pkg-12-events-04/reevaluated-*, reevaluated-in-dispatch-*."
+	},
+	"event.handler.imports": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events04.handler_imports",
+			"SvelteRender.Pkg12Events04.assigned_import"
+		],
+		"note": "Proved for `step` and `go`, which `svelte-model event-handlers` runs, for every program, every state reached (`Reach`), every later state including the middle of an operation (`Moves`), every dispatch on the element or a descendant, dev and production mode, and both choices of memoization. An imported binding is a variable that is not a signal (`Ex.cell`); its value at the call is used. Tests: 90-formal-pkg-12-events-04/imports-*."
+	},
+	"event.handler.memoized": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events04.memoized_not_at_creation",
+			"SvelteRender.Pkg12Events04.memoized_first_dispatch",
+			"SvelteRender.Pkg12Events04.memoized_current"
+		],
+		"note": "Proved for `step` and `go`, which `svelte-model event-handlers` runs, for every program, every state reached (`Reach`), every later state including the middle of an operation (`Moves`), every dispatch on the element or a descendant, dev and production mode, and both choices of memoization. The creation evaluates nothing; the memo has no value until the handler function has run (`go_un`, `moves_un`); the value used is that of an evaluation made by this call, or of one whose recorded reads are all up to date (`go_spec`). The evaluation is one of this run (`Past`). The last claim has two conditions: the dispatch does not come from the evaluation of the memo itself, and the evaluation does not, through a nested dispatch, change state or read a derived that is being evaluated (`St.ch`). Its only exception is `SelfRead`, that of the requirement: the memo was evaluated by an event that the evaluation of a derived dispatched, and read that derived, which throws `derived_references_self`; it keeps this exception until the derived has another version, as the reference does. Tests: 90-formal-pkg-12-events-04/memoized-*, memoized-throws-*."
+	},
+	"event.handler.not-callable": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events04.handled",
+			"SvelteRender.Pkg12Events04.handler_not_callable"
+		],
+		"note": "Proved for `step` and `go`, which `svelte-model event-handlers` runs, for every program, every state reached (`Reach`), every later state including the middle of an operation (`Moves`), every dispatch on the element or a descendant, dev and production mode, and both choices of memoization. Every value except undefined, null, functions and objects with a call or apply property gives a reported TypeError. `handled`: every such dispatch runs the handler function once. Tests: 90-formal-pkg-12-events-04/not-callable-*."
+	},
+	"event.handler.dev-warning": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events04.handled",
+			"SvelteRender.Pkg12Events04.handler_dev_warning",
+			"SvelteRender.Pkg12Events04.production_no_warning"
+		],
+		"note": "Proved for `step` and `go`, which `svelte-model event-handlers` runs, for every program, every state reached (`Reach`), every later state including the middle of an operation (`Moves`), every dispatch on the element or a descendant, dev and production mode, and both choices of memoization. The warning is added exactly under the conditions of the text (`BadHandler`), after the evaluation; an exception is rethrown after it; no state of a production run, also in the middle of an operation, has a warning. The reference swallows a falsy exception in dev mode (sec-annex-f-handler-expression-falsy), which the generated tests avoid. `handled`: every such dispatch runs the handler function once. Tests: 90-formal-pkg-12-events-04/warning-*, random-*."
+	},
+	"event.handler.untracked": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events04.handler_untracked",
+			"SvelteRender.Pkg12Events04.dispatch_untracked",
+			"SvelteRender.Pkg12Events04.handler_context"
+		],
+		"note": "Proved for `go`, which `svelte-model event-handlers` runs, for every state (no hypothesis), every listener and every completion. The run of a handler function equals the run from the same state with ActiveReaction and ActiveEffect null; both are restored, and the recorded reads of the running reaction are exactly as before. Tests: 90-formal-pkg-12-events-04/untracked-effect-*, untracked-derived-*, untracked-nested-*."
+	},
+	"event.spread.not-callable": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events04.spread_not_callable",
+			"SvelteRender.Pkg12Events04.spread_called"
+		],
+		"note": "Proved for `step`, `flush` and `go`, which `svelte-model event-handlers` runs, for every program, every element with a merged object (`MadeM`) and every state reached, also in the middle of an operation. The invariant `minv_moves` gives exactly one listener, delegated or managed, for a value that is not nullish; it throws a TypeError that is reported. Tests: 90-formal-pkg-12-events-04/spread-not-callable-*."
+	},
+	"event.spread.evaluation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events04.spread_evaluated_at_creation",
+			"SvelteRender.Pkg12Events04.spread_evaluated_after_flush",
+			"SvelteRender.Pkg12Events04.spread_not_by_dispatch",
+			"SvelteRender.Pkg12Events04.spread_called"
+		],
+		"note": "Proved for `step`, `flush` and `go`, which `svelte-model event-handlers` runs, for every program, every element with a merged object (`MadeM`) and every state reached. The creation evaluates the expression among the other attributes, also when it has a call and is memoized (the evaluation starts and ends within the creation); after every flush that completed, the value used by the listener is that of an evaluation whose recorded reads are all current; a dispatch evaluates nothing. When the last run of the effect threw, the merged object is that of an earlier run, so the value claim is about normal completions. It assumes that no derived was read while it was evaluated (`derived_references_self`) during the flush. Tests: 90-formal-pkg-12-events-04/spread-evaluation-*, random-*."
+	},
+	"event.svelte-element": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events04.svelte_element_merges",
+			"SvelteRender.Pkg12Events04.svelte_element_handlers",
+			"SvelteRender.Pkg12Events04.delegates_iff",
+			"SvelteRender.Pkg12Events04.svelte_element_on",
+			"SvelteRender.Pkg12Events04.svelte_element_evaluation"
+		],
+		"note": "Proved for `step`, `flush` and `go`, which `svelte-model event-handlers` runs, for every program, every element with a merged object (`MadeM`) and every state reached. For a svelte:element: one listener per event key, delegated exactly for a delegated type without the capture suffix, managed otherwise; `on` has the empty type, a managed listener, and no event key is ever set as an attribute. Tests: 90-formal-pkg-12-events-04/svelte-element-kinds, svelte-element-evaluation-*."
+	}
+}

@@ -1,0 +1,3 @@
+<script>
+	$effect.post(() => {});
+</script>

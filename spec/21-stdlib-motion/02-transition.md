@@ -32,7 +32,7 @@ SplitCssUnit(value)
 2. Return « value, "px" ».
 ```
 
-- [[req:lib.transition.css-unit]] A length parameter of `fly` (`x`, `y`) or `blur` (`amount`) that is a Number MUST be used in pixels; a String consisting of a number followed by a unit (optionally surrounded by white space) MUST be used with that unit, and a String consisting of a number alone MUST be used in pixels.
+- [[req:lib.transition.css-unit]] A length parameter of `fly` (`x`, `y`) or `blur` (`amount`) that is a Number MUST be used in pixels; a String consisting of a number followed by a unit (optionally surrounded by white space) MUST be used with that unit, and a String consisting of a number alone MUST be used in pixels. In this requirement, a number in a String is what the first capture of the regular expression of [[ref:sec-splitcssunit]] matches as a decimal numeral: an optional `-` followed by decimal digits with an optional decimal point. An exponent is read as part of the unit, so `"1e3"` is the number 1 with the unit `e3`, and a String with a leading `+` does not match.
 
 The result for a String that does not match the regular expression is implementation-defined (Annex E).
 

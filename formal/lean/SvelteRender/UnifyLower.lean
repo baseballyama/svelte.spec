@@ -184,7 +184,7 @@ def elemNs (name : String) (fns : Ns) (encl : Bool) : Ns := ofM (Markup.elementN
     namespace of the `namespace` option (`optNs`), whether white space is preserved (inside `pre`
     or `textarea`, or `preserveWhitespace`), whether the parent element or an enclosing regular
     element is a `text` element (`inText`, step 4.a of CleanFragmentNodes), whether the parent is a
-    `pre` element (step 7) and whether it is one of the elements of step 4.b. -/
+    `pre` or `textarea` element (step 7) and whether it is one of the elements of step 4.b. -/
 structure FCtx where
   inh : Ns := .html
   cls : ClsCtx := {}
@@ -226,7 +226,7 @@ def FCtx.inside (f : FCtx) (name : String) (ens fns : Ns) : FCtx where
   optNs := f.optNs
   preserve := f.preserve || name == "pre" || name == "textarea"
   inText := f.inText || name == "text"
-  parentPre := name == "pre"
+  parentPre := name == "pre" || name == "textarea"
   removableParent := ["select", "datalist", "table", "tbody", "thead", "tfoot", "tr",
     "colgroup"].contains name
 

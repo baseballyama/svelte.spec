@@ -1,0 +1,10 @@
+{
+	"name": "kit2-package",
+	"type": "module",
+	"imports": {
+		"#gl": "./src/gl.js"
+	},
+	"exports": {
+		"./gl": "./src/gl.js"
+	}
+}

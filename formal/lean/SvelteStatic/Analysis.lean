@@ -18,9 +18,17 @@ open SvelteCore
     sec-store-subscription-classification). -/
 def dropChars (s : String) (k : Nat) : String := String.ofList (s.toList.drop k)
 
-/-- The first segment of a dotted name (`Foo` of `Foo.Bar`, `fade` of `fade.x`; the references of
-    component names and directive names, sec-identifier-resolution). -/
-def firstSegment (s : String) : String := (s.splitOn ".").headD s
+/-- The code points of a name before its first `.` or `?.` (sec-use-directive-static-semantics). -/
+def segmentChars : List Char → List Char
+  | [] => []
+  | '.' :: _ => []
+  | '?' :: '.' :: _ => []
+  | c :: cs => c :: segmentChars cs
+
+/-- The first segment of a dotted name (`Foo` of `Foo.Bar`, `fade` of `fade.x`, `a` of `a?.b`; the
+    references of component names and directive names, sec-identifier-resolution): the text before
+    the first `.` or `?.` (use.name.scope, sec-use-directive-static-semantics). -/
+def firstSegment (s : String) : String := String.ofList (segmentChars s.toList)
 
 /-- Whether `c` is an ASCII lowercase letter (store.sub.global). -/
 def isAsciiLower (c : Char) : Bool := 'a' ≤ c && c ≤ 'z'
@@ -119,11 +127,13 @@ def Binding.isImport (b : Binding) : Bool := b.form == .import_ || b.form == .ty
     and every import declaration of the component (scope.import-hoisting). The snippets that
     snippet.export.module-visible makes module bindings are in `moduleSnippetFrame`, which the
     references of the module script see after this frame (scope.top-level-snippet-shadows-module:
-    a name that this frame declares is not one of them). -/
+    a name that this frame declares is not one of them). A type-only import declares nothing: the
+    static semantics applies to the program without it (ts.erase.imports, ts.erase.static). -/
 def moduleFrame (c : Component) : Frame :=
   { kind := .module,
-    bindings := (itemsOf (moduleScript c)).flatMap (itemBindings .module) ++
-      ((itemsOf (instanceScript c)).flatMap (itemBindings .module)).filter (·.isImport) }
+    bindings := ((itemsOf (moduleScript c)).flatMap (itemBindings .module)).filter
+        (·.form != .typeImport) ++
+      ((itemsOf (instanceScript c)).flatMap (itemBindings .module)).filter (·.form == .import_) }
 
 /-- The top-level declarations of the instance script other than imports, which declare in the
     module scope (sec-scope-tree item 2, scope.import-hoisting). -/
@@ -145,10 +155,11 @@ def topSnippetFrame (c : Component) : Frame :=
     legacy.reactive.implicit-declaration): for each statement labelled `$` at the top level of the
     instance script, the identifiers of the left-hand side of its `=` assignment (`boundNames` of
     its body, sec-annex-d-static-javascript) that do not start with `$` and do not resolve to a
-    binding of the instance script (including the snippets visible in it), of the module script,
-    or of an earlier implicit declaration; each is a `let` binding of the instance scope. -/
+    binding of the instance script, of the module script, or of an earlier implicit declaration;
+    each is a `let` binding of the instance scope. The snippets of the template do not count
+    (scope.top-level-namespace). -/
 def implicitBindings (st : JsStatic) (c : Component) : List Binding :=
-  let declared := declaredInstanceBindings c ++ (topSnippetFrame c).bindings ++ (moduleFrame c).bindings
+  let declared := declaredInstanceBindings c ++ (moduleFrame c).bindings
   let cands := (itemsOf (instanceScript c)).flatMap (fun
     | .labeled "$" body _ => st.boundNames body
     | _ => [])
@@ -191,16 +202,15 @@ def nodeDecls (st : JsStatic) (scope : ScopeKind) : Node → List Binding
 def fragDecls (st : JsStatic) (scope : ScopeKind) (nodes : List Node) : List Binding :=
   nodes.flatMap (nodeDecls st scope)
 
-/-- The bindings of the `let:` directives of an element, declared in the scope of its content
-    (sec-template-declarations, Annex B): the directive name, or the names of its value when it
-    has one. -/
-def letBindings (st : JsStatic) (items : List AttrItem) : List Binding :=
+/-- The bindings of the `let:` directives of an element (sec-template-declarations, Annex B), in the
+    scope `scope`: the directive name, or the names of its value when it has one. -/
+def letBindings (st : JsStatic) (scope : ScopeKind) (items : List AttrItem) : List Binding :=
   items.flatMap (fun
     | .directive d =>
       if d.kind == .let_ then
         match d.value.bind (·.singleExpression?) with
-        | some e => identBindings .letDirective .fragment (st.boundNames e)
-        | none => [{ name := d.name, span := d.nameSpan, form := .letDirective, scope := .fragment }]
+        | some e => identBindings .letDirective scope (st.boundNames e)
+        | none => [{ name := d.name, span := d.nameSpan, form := .letDirective, scope }]
       else []
     | _ => [])
 
@@ -219,6 +229,17 @@ def snippetFrame (st : JsStatic) (b : SnippetBlock) : Frame :=
     bindings := identBindings .snippetParam .snippet (st.boundNames b.parameters) ++
       fragDecls st .snippet b.body }
 
+/-- The scope of the parameters of a snippet block, without the declarations of its body: the scope
+    of the default values and computed keys of its parameters (scope.snippet). -/
+def snippetHead (st : JsStatic) (b : SnippetBlock) : Frame :=
+  { kind := .snippet, bindings := identBindings .snippetParam .snippet (st.boundNames b.parameters) }
+
+/-- The scope of the pattern of a `{:then}` or `{:catch}` clause, without the declarations of its
+    fragment: the scope of the default values and computed keys of the pattern (scope.await). -/
+def awaitHead (st : JsStatic) (form : BindingForm) (cl : AwaitClause) : Frame :=
+  { kind := .awaitBranch,
+    bindings := cl.pattern.elim [] (fun p => identBindings form .awaitBranch (st.boundNames p)) }
+
 /-- The scope of the fragment of a `{:then}` or `{:catch}` clause (scope.await): the names of its
     pattern and the declarations of the top level of its fragment. -/
 def awaitFrame (st : JsStatic) (form : BindingForm) (cl : AwaitClause) : Frame :=
@@ -231,12 +252,27 @@ def plainFrame (st : JsStatic) (kind : ScopeKind) (extra : List Binding) (nodes 
     Frame :=
   { kind, bindings := extra ++ fragDecls st kind nodes }
 
+/-- Whether an element is a component element: `Component`, `svelte:component` or `svelte:self`
+    (sec-iscomponentname, sec-svelte-component, sec-svelte-self). -/
+def isComponentForm (f : ElementForm) : Bool :=
+  f == .component || f == .special .component || f == .special .self
+
+/-- The names that the content of an element sees first (scope.fragment, scope.duplicate): the
+    declarations of the content and the `let:` directives of the element. On a component element both
+    are in the scope of the content. On any other element, `<svelte:fragment>` included, the `let:`
+    directives declare in a scope that encloses that of the content: they have the scope `.lets`
+    and stand after the declarations of the content, which shadow them, so that a lookup gives
+    the same as in two frames. -/
+def contentFrame (st : JsStatic) (form : ElementForm) (attrs : List AttrItem) (nodes : List Node) :
+    Frame :=
+  if isComponentForm form then plainFrame st .fragment (letBindings st .fragment attrs) nodes
+  else { kind := .fragment, bindings := fragDecls st .fragment nodes ++ letBindings st .lets attrs }
 /-! ## Fragments of the template -/
 
 /-- What encloses a fragment: the element (its form and name, and whether it has a `slot`
     attribute, const.placement) whose content it is, or the kind of block clause it is (the clause
-    fragments of sec-blocks-warnings). `eachBody` and `eachElse` record whether the each block is
-    keyed (sec-iskeyedeachblock) and the number of significant nodes of the body
+    fragments of sec-blocks-warnings). `eachBody` and `eachElse` record whether the each block
+    has a key expression, also one that is the index, and the number of significant nodes of the body
     (animate.placement). -/
 inductive FragKind where
   | root
@@ -266,9 +302,24 @@ inductive Anc where
   | block (kind : BlockKind)
 deriving Repr, BEq, Inhabited
 
-/-- The names of the attributes of a start tag (sec-attributes-syntax). -/
+/-- The entry of `attrNames` for `slot="default"`. No attribute has this name: a name does not
+    contain `=` (sec-attributes-syntax). -/
+def defaultSlotMark : String := "slot=default"
+
+/-- Whether the value of an attribute is the text `default`. -/
+def isDefaultText : AttrValue → Bool
+  | .chunks _ [.text _ d _] => d == "default"
+  | _ => false
+
+/-- The names of the attributes of a start tag (sec-attributes-syntax), and `defaultSlotMark` if
+    one of them is `slot="default"`, which passes the element to the default slot
+    (legacy.slot.attribute). -/
 def attrNames (items : List AttrItem) : List String :=
-  items.filterMap (fun | .attribute a => some a.name | _ => none)
+  items.filterMap (fun | .attribute a => some a.name | _ => none) ++
+    items.filterMap (fun
+      | .attribute a => if a.name == "slot" && isDefaultText a.value then some defaultSlotMark
+        else none
+      | _ => none)
 
 /-- A fragment of the template with its context: its kind, its nodes, the scope chain inside it
     (its own scope first), its enclosing constructs, innermost first (the construct whose fragment
@@ -287,17 +338,6 @@ def nodeSignificant : Node → Bool
   | .comment _ | .constTag _ | .declarationTag _ => false
   | .text t => !t.data.toList.all isJsWhitespace
   | _ => true
-
-/-- IsKeyedEachBlock(block) (sec-iskeyedeachblock): the block has a key expression, and the key
-    is not an identifier reference to the index (compared on the text of the key, without
-    enclosing parentheses). -/
-def isKeyedEach (key : Option Js) (index : Option Ident) : Bool :=
-  match key with
-  | none => false
-  | some k =>
-    let t := (trimWs k.text).toList
-    let t := String.ofList ((t.dropWhile (· == '(')).reverse.dropWhile (· == ')')).reverse
-    !(index.any (fun i => trimWs t == i.name))
 
 /-- Whether a comment is a `svelte-ignore` comment (markup.ignore.syntax): its data starts, after
     optional white space, with `svelte-ignore` followed by white space. -/
@@ -343,7 +383,7 @@ def visitNodes (st : JsStatic) (env : Env) (anc : List Anc) (ign pend : List Str
 def visitElement (st : JsStatic) (env : Env) (anc : List Anc) (ign : List String) :
     Element → List FragVisit
   | ⟨form, name, _, attrs, children, _, _⟩ =>
-    let env' := plainFrame st .fragment (letBindings st attrs) children :: env
+    let env' := contentFrame st form attrs children :: env
     let anc' := Anc.element form name (attrNames attrs) :: anc
     { kind := .children form name (hasSlotAttr attrs), nodes := children, env := env',
       ancestors := anc', ignores := ign } ::
@@ -384,7 +424,8 @@ def visitEach (st : JsStatic) (env : Env) (anc : List Anc) (ign : List String) :
     EachBlock → List FragVisit
   | ⟨expr, ctx, idx, key, body, fallback, sp⟩ =>
     let b : EachBlock := ⟨expr, ctx, idx, key, body, fallback, sp⟩
-    let keyed := isKeyedEach key idx
+    -- a key expression that is the index counts too (animate.missing-key)
+    let keyed := key.isSome
     let size := (body.filter nodeSignificant).length
     let envBody := eachFrame st b :: env
     let anc' := Anc.block .each :: anc
@@ -533,11 +574,11 @@ def nodeFrags (st : JsStatic) (env : Env) (anc : List Anc) : Node → List FragO
   | .awaitBlock b =>
     [⟨b.expression, env, .template, .expression, anc⟩] ++
       (b.thenClause.elim [] (fun cl => cl.pattern.toList.map (fun p =>
-        ⟨p, awaitFrame st .thenValue cl :: env, .template, .pattern, anc⟩))) ++
+        ⟨p, awaitHead st .thenValue cl :: env, .template, .pattern, anc⟩))) ++
       (b.catchClause.elim [] (fun cl => cl.pattern.toList.map (fun p =>
-        ⟨p, awaitFrame st .catchError cl :: env, .template, .pattern, anc⟩)))
+        ⟨p, awaitHead st .catchError cl :: env, .template, .pattern, anc⟩)))
   | .keyBlock b => [⟨b.expression, env, .template, .expression, anc⟩]
-  | .snippetBlock b => [⟨b.parameters, snippetFrame st b :: env, .template, .pattern, anc⟩]
+  | .snippetBlock b => [⟨b.parameters, snippetHead st b :: env, .template, .pattern, anc⟩]
   | .htmlTag t => [⟨t.expr, env, .template, .expression, anc⟩]
   | .renderTag t => [⟨t.expr, env, .template, .expression, anc⟩]
   | .constTag t => [⟨t.pattern, env, .template, .pattern, anc⟩, ⟨t.init, env, .template, .constInit, anc⟩]
@@ -641,11 +682,12 @@ def snippetExportable (syn : JsSyntax) (st : JsStatic) (c : Component) (s : Snip
 
 /-- The snippet blocks that are bindings of the module scope (snippet.export.module-visible):
     the exportable snippet blocks whose names the module frame does not declare
-    (scope.top-level-snippet-shadows-module, scope.module-scope). -/
+    (scope.top-level-snippet-shadows-module, scope.module-scope) and do not start with `$`
+    (scope.top-level-snippet-dollar). -/
 def moduleSnippetFrame (syn : JsSyntax) (st : JsStatic) (c : Component) : Frame :=
   { kind := .module,
     bindings := (rootSnippets c).filterMap (fun s =>
-      if ((moduleFrame c).lookup s.name.name).isSome then none
+      if ((moduleFrame c).lookup s.name.name).isSome || s.name.name.startsWith "$" then none
       else if snippetExportable syn st c s then
         some { name := s.name.name, span := s.name.span, form := .snippet, scope := .module }
       else none) }
@@ -662,7 +704,8 @@ def refOccs (syn : JsSyntax) (st : JsStatic) (c : Component) : List RefOcc :=
   (fragVisits st c).flatMap nameRefs
 
 /-- The names of the class expressions of the component that do not resolve inside their
-    fragment (`JsStatic.classNames`) and start with `$`, as references from the scope that
+    fragment (`JsStatic.classNames`) nor in the scopes in which the fragment occurs, and that start
+    with `$`, as references from the scope that
     contains the class expression (scope.dollar.class-expression: "the name of a class expression
     is reserved in the same way as a reference"; "an early error if the name starts with `$` and
     does not resolve to a binding from the scope that contains the class expression"). -/
@@ -670,7 +713,8 @@ def classRefOccs (syn : JsSyntax) (st : JsStatic) (c : Component) : List RefOcc 
   let msf := moduleSnippetFrame syn st c
   (fragOccs st c).flatMap (fun f =>
     let f := if f.place == .moduleScript then { f with env := f.env ++ [msf] } else f
-    ((st.classNames f.js).filter (fun i => i.name.startsWith "$")).map
+    ((st.classNames f.js).filter (fun i =>
+        i.name.startsWith "$" && (resolve f.env i.name).isNone)).map
       (fun i => ⟨⟨i.name, i.span, .read, 0, false⟩, f⟩))
 
 /-! ## Spans and comments of the component -/
@@ -726,6 +770,24 @@ def eraseTs (syn : JsSyntax) (e : Js) : Js :=
   | .tsWrapper e' => if e'.text.length < e.text.length then eraseTs syn e' else e
   | _ => e
 termination_by e.text.length
+
+/-- The name of an expression that is an IdentifierReference, possibly in parentheses or TypeScript
+    wrappers, at any depth (sec-iskeyedeachblock step 2, sec-typescript-erasure). The recursion is on
+    the length of the source text, as for `eraseTs`. -/
+def referenceName (syn : JsSyntax) (e : Js) : Option String :=
+  match syn.shape e with
+  | .identifier n => some n
+  | .paren e' | .tsWrapper e' =>
+    if e'.text.length < e.text.length then referenceName syn e' else none
+  | _ => none
+termination_by e.text.length
+
+/-- IsKeyedEachBlock(block) (sec-iskeyedeachblock, each.keyed-determination): the block has a key
+    expression, and the key is not an IdentifierReference to the index. -/
+def isKeyedEachBlock (syn : JsSyntax) (key : Option Js) (index : Option Ident) : Bool :=
+  match key with
+  | none => false
+  | some k => !(index.any (fun i => referenceName syn k == some i.name))
 
 /-- Steps 2-5 of GetRuneName (sec-getrunename) on a callee: the identifier at the root of the
     member chain (after an optional call of an identifier, step 4) and the keypath, at any depth

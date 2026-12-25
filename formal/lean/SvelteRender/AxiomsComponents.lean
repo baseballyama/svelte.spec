@@ -327,6 +327,9 @@ import SvelteRender.ComponentsDom
 /-- info: 'SvelteRender.Comp.unmount_spec' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteRender.Comp.unmount_spec
 
+/-- info: 'SvelteRender.Comp.unmount_before_flush' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.Comp.unmount_before_flush
+
 /-- info: 'SvelteRender.Comp.unmount_order' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteRender.Comp.unmount_order
 

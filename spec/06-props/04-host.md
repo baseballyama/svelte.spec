@@ -19,7 +19,7 @@ title: The `$host` rune
 
 ## Static semantics: early errors {#sec-host-rune-early-errors}
 
-- [[req:host.early.placement]] It is a compile error with code `host_invalid_placement` if a `$host()` call occurs in a module (a `.svelte.js` or `.svelte.ts` file), in the module script of a component, or in a component that is not compiled as a custom element. A component is compiled as a custom element when the `customElement` compile option is `true` or its `svelte:options` element has a `customElement` attribute ([[ref:sec-svelte-options-custom-element]]). Within such a component, `$host()` MAY appear anywhere in the instance script and in template expressions.
+- [[req:host.early.placement]] It is a compile error with code `host_invalid_placement` if a `$host()` call occurs in a module (a `.svelte.js` or `.svelte.ts` file), in the module script of a component, or in a component that is not compiled as a custom element. A component is compiled as a custom element when the `customElement` compile option is `true` or its `svelte:options` element has a `customElement` attribute whose value is not `null` ([[ref:sec-svelte-options-custom-element]], [[ref:ce.compile.null]]). Within such a component, `$host()` MAY appear anywhere in the instance script and in template expressions.
 - [[req:host.early.arguments]] It is a compile error with code `rune_invalid_arguments` if a `$host` call has an argument (this check precedes the placement check), and with code `rune_invalid_spread` if an argument is a `SpreadElement`.
 
 ## Runtime semantics {#sec-host-rune-runtime}

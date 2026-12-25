@@ -1,0 +1,1 @@
+{#if true}{@const{ c } = { c: 1 }}{/if}

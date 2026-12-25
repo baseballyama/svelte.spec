@@ -1,0 +1,1 @@
+<div class={#if x}b{/if}></div>

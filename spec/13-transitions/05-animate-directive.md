@@ -21,13 +21,13 @@ The **name**, **modifiers**, **value** and **parameters expression** of an anima
 
 The **significant nodes** of a fragment are its nodes other than comments, `{@const}` tags ([[ref:sec-const-tag]]), declaration tags ([[ref:sec-declaration-tag]]), and text nodes whose text consists only of white space (code points that String.prototype.trim removes, including U+00A0 NO-BREAK SPACE, for example written as `&nbsp;`).
 
-- [[req:animate.placement]] It is a compile error with code `animation_invalid_placement` if an element with an animate directive is not a node of the body fragment or of the `{:else}` fragment of an each block, or if the body fragment of that each block has more than one significant node.
-- [[req:animate.missing-key]] It is a compile error with code `animation_missing_key` if an element with an animate directive is a node of the body fragment or of the `{:else}` fragment of an each block that has no key expression ([[ref:sec-each-block]]).
-- [[req:animate.duplicate]] It is a compile error with code `animation_duplicate` if an element has more than one animate directive.
+- [[req:animate.placement]] It is a compile error with code `animation_invalid_placement` if a regular element or a `<svelte:element>` with an animate directive is not a node of the body fragment or of the `{:else}` fragment of an each block, or if the body fragment of that each block has more than one significant node.
+- [[req:animate.missing-key]] It is a compile error with code `animation_missing_key` if a regular element or a `<svelte:element>` with an animate directive is a node of the body fragment or of the `{:else}` fragment of an each block that has no key expression ([[ref:sec-each-block]]). A key expression that is the index of the block counts here, although the block is then not keyed ([[ref:each.keyed-determination]]) and nothing is animated.
+- [[req:animate.duplicate]] It is a compile error with code `animation_duplicate` if a regular element or a `<svelte:element>` has more than one animate directive.
 - [[req:animate.component]] It is a compile error with code `component_invalid_directive` if an animate directive is placed on a component.
 - [[req:animate.name.missing]] It is a compile error with code `directive_missing_name` if the name of an animate directive is empty.
 - [[req:animate.value.invalid]] It is a compile error with code `directive_invalid_value` if an animate directive has a value that is not a single expression chunk.
-- [[req:animate.await]] It is a compile error with code `illegal_await_expression` if the parameters expression of an animate directive contains an `await` expression that is not inside a nested function.
+- [[req:animate.await]] It is a compile error with code `illegal_await_expression` if the parameters expression of an animate directive contains an `await` expression that is not inside a nested function (without the `experimental.async` compile option, or when the component is not in runes mode, the code is another one, as in [[ref:transition.await]]).
 
 The rules are checked for each animate directive in source order, in the order listed: the placement rule first (with `animation_missing_key` checked before the count of significant nodes), then the rule against duplicates. For an element with two animate directives that is not correctly placed, the code is that of the placement error. An element in any position other than directly in a fragment of an each block, including inside another element or block within the body, is reported with `animation_invalid_placement`, whether or not the each block is keyed.
 
@@ -63,7 +63,7 @@ AnimateEachUpdate(block, newItems)
    b. Append i to moving.
 3. For each item i of moving whose removal had started and that is selected again by this update, unfix it ([[ref:animate.unfix]]) and remove i from moving.
 4. Create the new items of block and move the existing items to their new positions.
-5. For each item i that is removed by this update, set the from rectangle of i's animation record to the result of calling getBoundingClientRect() on its element. Then, for each such item i, fix it ([[ref:sec-animate-fix]]).
+5. For each item i that is removed by this update, set the from rectangle of i's animation record to the result of calling getBoundingClientRect() on its element, and read the computed `position`, `width` and `height` of its element. When this has been done for all such items, set the inline position, width and height of each of them, and then apply the translation to each of them ([[ref:sec-animate-fix]]).
 6. Remove the items that are removed by this update (performing PauseTransitions for them, [[ref:sec-outros]]).
 7. In a microtask after the DOM has been updated (which Flush drains, [[ref:sec-flush]]), for each item i of moving, perform ApplyAnimation(i's animation record).
 ```
@@ -95,9 +95,11 @@ ApplyAnimation(record)
 
 While a removed item of an animated each block plays its outro transitions, it is taken out of the layout so that the remaining items can move into their new positions:
 
-- [[req:animate.fix]] When an item of an animated each block is removed and its element has no running Web Animations, and the computed `position` of its element is neither `absolute` nor `fixed`, the element's inline `position` MUST be set to `absolute` and its inline `width` and `height` to the `width` and `height` of its computed style read before the change; then, if the `left` or the `top` of its bounding client rectangle differs from that of its from rectangle, the transform `translate(dx px, dy px)`, where *dx* is from.left − to.left and *dy* is from.top − to.top for its new rectangle *to*, MUST be appended (after a space) to its inline `transform`, or become it when it is empty.
+- [[req:animate.fix]] When an item of an animated each block is removed, `getAnimations()` called on its element ([Web Animations, `getAnimations()`](https://drafts.csswg.org/web-animations-1/#dom-animatable-getanimations)) returns an empty list, and the computed `position` of its element is neither `absolute` nor `fixed`, the element's inline `position` MUST be set to `absolute` and its inline `width` and `height` to the `width` and `height` of its computed style read before any item removed by the same update was changed; then, if the `left` or the `top` of its bounding client rectangle differs from that of its from rectangle, the transform `translate(dx px, dy px)`, where *dx* is from.left − to.left and *dy* is from.top − to.top for its new rectangle *to*, read when every item removed by the update has been taken out of the layout, MUST be appended (after a space) to its inline `transform`, or become it when it is empty.
 - [[req:animate.fix.positioned]] When the computed `position` of the element of a removed item is `absolute` or `fixed`, its inline `position`, `width`, `height` and `transform` MUST be left unchanged.
 - [[req:animate.unfix]] When such an item is selected again while it is being removed, the inline `position`, `width`, `height` and `transform` of its element MUST be restored to their previous values.
+
+> NOTE: `getAnimations()` returns more than the running animations of the transition directives: a finished animation that still applies its styles (`fill: 'forwards'`), an animation started by user code, and a CSS transition or CSS animation of the element are returned too, so [[ref:animate.fix]] does not apply to the item. Whether an item to which it does not apply for this reason is taken out of the layout is implementation-defined (Annex E); the reference leaves it in the layout.
 
 ## Runtime semantics: server {#sec-animate-directive-server}
 

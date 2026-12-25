@@ -51,6 +51,7 @@ deriving FromJson
 /-- The input of `ast-full` (as `AstInput`). -/
 structure AstFullInput where
   namedReferences : Option (List (String × Nat))
+  namedReferencesTwo : Option (List (String × Nat × Nat))
   items : List AstFullItem
 deriving FromJson
 
@@ -89,10 +90,10 @@ def runAstFull (refs : NamedRefs) (it : AstFullItem) : Except String Json := do
 /-- `svelte-model ast-full` (sec-annex-d-core-executable). -/
 def astFullCommand : SvelteCore.Command where
   name := "ast-full"
-  summary := "as ast, with the style sheets constructed and the complete classifier of syntax errors (Annex D.4); input {namedReferences?, items: [{source | units, externals, externalsTs?, ts?, fragments?, declarations?}]}"
+  summary := "as ast, with the style sheets constructed and the complete classifier of syntax errors (Annex D.4); input {namedReferences?, namedReferencesTwo?, items: [{source | units, externals, externalsTs?, ts?, fragments?, declarations?}]}"
   run j := do
     let inp : AstFullInput ← fromJson? j
-    let refs : NamedRefs := (inp.namedReferences.getD []).map fun (n, c) => (stringToCps n, c)
+    let refs := refsOf inp.namedReferences inp.namedReferencesTwo
     return Json.arr (← inp.items.toArray.mapM (runAstFull refs))
 
 end SvelteSyntax.Full

@@ -18,6 +18,14 @@
     running, margin }: `current` after each frame, whether the frame task is still active, and the
     smallest distance between |d| or |delta| and the precision over all frames
     (SvelteStdlib/FullSpring.lean).
+  - `spring-value`: as `spring` with values of any type (written as for `interpolate`), → { values,
+    running, margin } or { error: true } when a frame throws or is not described by the model
+    (SvelteStdlib/FullShape.lean).
+  - `tween-value`: { from, sets: [{ now, value, delay, duration, custom }], frames: [t, ...] } →
+    { afterSet, values }: a `Tween` with linear easing whose `set` calls all precede the frames;
+    with `custom`, the option `interpolate` is `(a, b) => (t) => (t < 1 ? 'moving' : b)`.
+    `current` after each `set` and after each frame (null when the frame throws; the next frames
+    are then not run) (SvelteStdlib/FullShape.lean).
   - `invalidate`: { value, subs: [[act, ...], ...], set } with act "sub" or { unsub: id } → { log }:
     a writable store with the value, one subscriber per element of `subs` (whose invalidate
     callback does the actions), then `set` (SvelteStdlib/FullStore.lean).
@@ -44,6 +52,7 @@ import SvelteStdlib.FullTween
 import SvelteStdlib.FullEasing
 import SvelteStdlib.FullInterp
 import SvelteStdlib.FullSpring
+import SvelteStdlib.FullShape
 import SvelteStdlib.FullStore
 import SvelteStdlib.FullEvents
 import SvelteStdlib.FullWindow
@@ -180,7 +189,7 @@ def springEv (e : Json) : Except String (FullSpring.Ev Rat) := do
 def springMargin (σ : FullSpring.St Rat) (now : Rat) : Option Rat :=
   if !σ.task then none
   else
-    let im := match σ.rate with | none => 1 | some r => FullSpring.min1 (σ.im + r)
+    let im := FullSpring.recover σ.im σ.mom
     let el := if 1000 / 30 < now - σ.lastTime then 1000 / 30 else now - σ.lastTime
     let ctx : SCtx Rat := ⟨im, σ.k, σ.c, σ.p, el * 60 / 1000⟩
     let d := springD ctx (σ.last.getD σ.cur) σ.cur σ.tgt
@@ -203,6 +212,83 @@ def spring (j : Json) : Except String Json := do
   let (vs, rs, m) := springFrames σ 1000000 es
   return Json.mkObj [("values", rats vs), ("running", Json.arr (rs.map Json.bool).toArray),
     ("margin", Json.str (ratStr m))]
+
+/-! ### spring and tween with values of any type -/
+
+/-- A `set` or another event of a spring whose values are written as for `interpolate`. -/
+def springValueStep (σ : FullShape.VSt Rat) (e : Json) : Except String (Except FullShape.Fail (FullShape.VSt Rat) × Bool) := do
+  if let .ok s := e.getObjVal? "set" then
+    let m ← match s.getObjVal? "momentum" with
+      | .ok .null | .error _ => pure none
+      | .ok x => some <$> getRat x
+    return (.ok (FullShape.vset σ (← rnum s "now") (← decJV 64 (← s.getObjVal? "value")) (← bfield s "instant") m), false)
+  else if let .ok p := e.getObjVal? "params" then
+    return (.ok { σ with k := ← rnum p "stiffness", c := ← rnum p "damping", p := ← rnum p "precision" }, false)
+  else return (FullShape.vframe σ (← rnum e "frame"), true)
+
+mutual
+/-- The smallest distance between |d| or |delta| and the precision over the components of a step,
+    as in `springMargin`. -/
+def marginV (ctx : SCtx Rat) (last cur : FullInterp.JV Rat) : FullInterp.JV Rat → Rat
+  | .arr bs => marginArr ctx last cur 0 bs
+  | .obj kvs => marginObj ctx last cur kvs
+  | t => match FullShape.numOf last, FullShape.numOf cur, FullShape.numOf t with
+    | some l, some c, some x =>
+      min (fabs (fabs (springD ctx l c x) - ctx.p)) (fabs (fabs (x - c) - ctx.p))
+    | _, _, _ => 1000000
+termination_by structural t => t
+def marginArr (ctx : SCtx Rat) (last cur : FullInterp.JV Rat) (i : Nat) : List (FullInterp.JV Rat) → Rat
+  | [] => 1000000
+  | b :: bs =>
+    let m := marginArr ctx last cur (i + 1) bs
+    match FullShape.idx? cur i with
+    | none => m
+    | some c => min m (marginV ctx ((FullShape.idx? last i).getD c) c b)
+termination_by structural bs => bs
+def marginObj (ctx : SCtx Rat) (last cur : FullInterp.JV Rat) : List (String × FullInterp.JV Rat) → Rat
+  | [] => 1000000
+  | (k, b) :: kvs =>
+    let m := marginObj ctx last cur kvs
+    match FullShape.key? cur k with
+    | none => m
+    | some c => min m (marginV ctx ((FullShape.key? last k).getD c) c b)
+termination_by structural kvs => kvs
+end
+
+def springValueRun (σ : FullShape.VSt Rat) (m : Rat) (vs : List Json) (rs : List Json) : List Json → Except String Json
+  | [] => return Json.mkObj [("values", Json.arr vs.reverse.toArray), ("running", Json.arr rs.reverse.toArray),
+      ("margin", Json.str (ratStr m))]
+  | e :: es => do
+    match ← springValueStep σ e with
+    | (.error _, _) => return Json.mkObj [("error", Json.bool true)]
+    | (.ok σ', false) => springValueRun σ' m vs rs es
+    | (.ok σ', true) =>
+      let now ← rnum e "frame"
+      let m := if σ.task then min m (marginV (FullShape.vctx σ now) (σ.last.getD σ.cur) σ.cur σ.tgt) else m
+      springValueRun σ' m (encJV σ'.cur :: vs) (Json.bool σ'.task :: rs) es
+
+def springValue (j : Json) : Except String Json := do
+  let σ := FullShape.vinit (← decJV 64 (← j.getObjVal? "value")) (← rnum j "stiffness") (← rnum j "damping") (← rnum j "precision")
+  springValueRun σ 1000000 [] [] (← arr j "events")
+
+/-- The `interpolate` option of the tests: `(a, b) => (t) => (t < 1 ? 'moving' : b)`. -/
+def movingInterp : FullShape.Interp Rat := fun _ b => some (fun t => if t < 1 then .str "moving" else b)
+
+def tweenValueFrames (σ : FullShape.TV Rat) : List Rat → List Json
+  | [] => []
+  | t :: ts =>
+    match FullShape.tframe σ t with
+    | none => [Json.null]
+    | some σ' => encJV σ'.cur :: tweenValueFrames σ' ts
+
+def tweenValue (j : Json) : Except String Json := do
+  let σ := FullShape.tinit (← decJV 64 (← j.getObjVal? "from"))
+  let (σ, vs) ← (← arr j "sets").foldlM (fun (σ, vs) s => do
+    let σ' := FullShape.tset σ (← rnum s "now") (← decJV 64 (← s.getObjVal? "value")) (← rnum s "delay")
+      (← rnum s "duration") linear (if ← bfield s "custom" then some movingInterp else none)
+    return (σ', vs ++ [encJV σ'.cur])) (σ, ([] : List Json))
+  let ts ← (← arr j "frames").mapM getRat
+  return Json.mkObj [("afterSet", Json.arr vs.toArray), ("values", Json.arr (tweenValueFrames σ ts).toArray)]
 
 /-! ### invalidate -/
 
@@ -323,6 +409,8 @@ def fullCmd (j : Json) : Except String Json := do
   | "easing" => easing j
   | "interpolate" => interpolate j
   | "spring" => spring j
+  | "spring-value" => springValue j
+  | "tween-value" => tweenValue j
   | "invalidate" => invalidate j
   | "derived" => derived j
   | "tostore" => tostore j

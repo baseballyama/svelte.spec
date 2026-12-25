@@ -1,0 +1,1502 @@
+{
+	"css.scope.unused": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.effective",
+			"SvelteStyle.applied",
+			"SvelteStyle.prune"
+		],
+		"tests": [
+			"90-formal-style-int/wrap-000",
+			"90-formal-style/compound-001",
+			"90-formal-style/pseudo-002",
+			"90-formal-style/nesting-000"
+		],
+		"note": "wrap-000: the unused `p ~ span` matches an element of the document (the `span` of the child) as written and does not apply. In the others no element matches the unused selectors. No test changes the attributes of an element after mounting (\"even if an element later acquires\")."
+	},
+	"css.scope.unused-removal": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.effective",
+			"SvelteStyle.applied"
+		],
+		"tests": [
+			"90-formal-style/global-005",
+			"90-formal-style/global-009",
+			"90-formal-style/global-014",
+			"90-formal-style/compound-001"
+		],
+		"note": "global-005, -009 and -014 are expected failures of the reference (the comment of a removed selector with :global(...))."
+	},
+	"css.scope.only-own-elements": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.scopeCxFix",
+			"SvelteStyle.Integ.documentI",
+			"SvelteStyle.applied"
+		],
+		"tests": [
+			"90-formal-style-int/wrap-000",
+			"90-formal-style-int/wrap-008",
+			"90-formal-style-int/markup-009"
+		],
+		"note": "Elements of the markup of the child that match the selector as written (`p ~ span`, `.a + div`) do not get the property. Elements created by {@html} appear in other tests, but no selector there matches them; elements of a parent component are not modelled."
+	},
+	"css.scope.descendant": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.scopeCxFix",
+			"SvelteStyle.needsScopeFix",
+			"SvelteStyle.matchesWith",
+			"SvelteStyle.applied"
+		],
+		"tests": [
+			"90-formal-style-int/wrap-000",
+			"90-formal-style-int/markup-009"
+		],
+		"note": "wrap-000: the `span` of the child before an own `p` does not make `span + p` apply; markup-009 checks the subject. Only the sibling combinators are tested, not `div p` with a foreign `div`. scope_matches_fix proves the requirement for rules without a parent rule and selectors without :is, :where, :has or :not with arguments (Rel.scopeFrag); nested rules and those pseudo-classes, which the requirement covers, are outside the theorem."
+	},
+	"css.global.fn": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.scopeCx",
+			"SvelteStyle.scopeGlobalRel",
+			"SvelteStyle.applied"
+		],
+		"tests": [
+			"90-formal-style-named/lead-001",
+			"90-formal-style-named/lead-002",
+			"90-formal-style/global-005",
+			"90-formal-style/global-010",
+			"90-formal-style/global-012"
+		],
+		"note": "lead-001 and -002: `:global(main) ...` matches the `main` element outside the component. global_matches, scope_global_eq and scope_matches prove it for :global(...) around one compound selector in a rule without a parent rule. An argument with combinators (`:global(.a .b)`) is another branch of step 2.a, without theorem or behavior test. global-005 is an expected failure of the reference."
+	},
+	"css.global.fn-compound": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.scopeCxFix",
+			"SvelteStyle.unwrapGlobals",
+			"SvelteStyle.needsScopeFix"
+		],
+		"tests": [
+			"90-formal-style/global-005",
+			"90-formal-style/global-009",
+			"90-formal-style-full/scope-root-global"
+		],
+		"note": "`*:global(.b)`, `.a:global(.a)` and `:root:global(.x):has(p)`. scope_matches_fix proves it for compounds without :is, :where, :has or :not with arguments and rules without a parent rule. A compound such as `:global(.x):has(.y)`, which the requirement covers, is outside the theorem. global-005 and -009 are expected failures of the reference (because of another selector of the sheet)."
+	},
+	"css.global.root": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.rootHostOnly",
+			"SvelteStyle.scopeCxFix",
+			"SvelteStyle.Env.globalLike",
+			"SvelteStyle.effectiveFix"
+		],
+		"tests": [
+			"90-formal-style-full/scope-root-global",
+			"90-formal-style-named/lead-003",
+			"90-formal-style-root/lead-000",
+			"90-formal-style-root/trail-000",
+			"90-formal-style-row17/pair-000"
+		],
+		"note": "`:root` with every combinator and `:root:global(.x):has(p)`. `:host` and the view-transition pseudo-elements are not tested, and \"gains no specificity\" is not modelled (the model gives `:where(.S)` inside :has)."
+	},
+	"css.nesting.scope": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.Rel.getsScope",
+			"SvelteStyle.scopeCx",
+			"SvelteStyle.desugar"
+		],
+		"tests": [
+			"90-formal-style/nesting-003",
+			"90-formal-style/nesting-007",
+			"90-formal-style/nesting-009",
+			"90-formal-style/nesting-013",
+			"90-formal-style/nesting-014"
+		],
+		"note": "`& { }`, `&.b`, `&.c` and `& + *`, each applied to at least one element. `&` with a pseudo-class is not tested."
+	},
+	"css.nesting.implicit": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.desugar",
+			"SvelteStyle.effective",
+			"SvelteStyle.applied"
+		],
+		"tests": [
+			"90-formal-style/nesting-002",
+			"90-formal-style/nesting-011",
+			"90-formal-style-row17/nest-003",
+			"90-formal-style-row17/nest-006",
+			"90-formal-style-row17/nest-007",
+			"90-formal-style-row17/lead-000"
+		],
+		"note": "Nested selectors without `&` that apply to at least one element. The prune_sound_nest theorems prove that the analysis keeps such selectors, not that the effective rule matches as the clause says."
+	},
+	"css.custom-property.nullish": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.customProps_last"
+		],
+		"note": "After any sequence of runs of the render effect, a custom property whose value in the last run is null, undefined or the empty string has no value on the wrapper, whatever the earlier runs set (the last attribute of a name decides). That the effect runs again when a value changes is assumed. No generated test covers it."
+	},
+	"css.syntax.accept": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg17Styling01.wellFormed_iff",
+			"SvelteSyntax.Pkg17Styling01.component_at_style",
+			"SvelteSyntax.Pkg17Styling01.component_accept",
+			"SvelteSyntax.Pkg17Styling01.component_reject",
+			"SvelteSyntax.Pkg17Styling01.accept_in_source",
+			"SvelteSyntax.Pkg17Styling01.only_well_formed",
+			"SvelteSyntax.Pkg17Styling01.style_content_accept",
+			"SvelteSyntax.Pkg17Styling01.component_end",
+			"SvelteStatic.Pkg17Styling01.style_syntaxError_iff",
+			"SvelteStatic.Pkg17Styling01.style_checked"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-01/accept-00",
+			"90-formal-pkg-17-styling-01/accept-01",
+			"90-formal-pkg-17-styling-01/accept-02",
+			"90-formal-pkg-17-styling-01/accept-03",
+			"90-formal-pkg-17-styling-01/accept-04",
+			"90-formal-pkg-17-styling-01/accept-05",
+			"90-formal-pkg-17-styling-01/accept-06",
+			"90-formal-pkg-17-styling-01/accept-07",
+			"90-formal-pkg-17-styling-01/accept-08",
+			"90-formal-pkg-17-styling-01/accept-09",
+			"90-formal-pkg-17-styling-01/accept-10",
+			"90-formal-pkg-17-styling-01/accept-11",
+			"90-formal-pkg-17-styling-01/accept-12",
+			"90-formal-pkg-17-styling-01/accept-13",
+			"90-formal-pkg-17-styling-01/accept-14",
+			"90-formal-pkg-17-styling-01/accept-15",
+			"90-formal-pkg-17-styling-01/accept-16",
+			"90-formal-pkg-17-styling-01/accept-17",
+			"90-formal-pkg-17-styling-01/accept-18",
+			"90-formal-pkg-17-styling-01/random-error-00",
+			"90-formal-pkg-17-styling-01/random-error-01",
+			"90-formal-pkg-17-styling-01/random-error-02",
+			"90-formal-pkg-17-styling-01/random-error-03",
+			"90-formal-pkg-17-styling-01/random-error-04",
+			"90-formal-pkg-17-styling-01/random-error-05",
+			"90-formal-pkg-17-styling-01/random-error-06",
+			"90-formal-pkg-17-styling-01/random-error-07",
+			"90-formal-pkg-17-styling-01/random-error-08",
+			"90-formal-pkg-17-styling-01/random-error-09",
+			"90-formal-pkg-17-styling-01/random-error-10",
+			"90-formal-pkg-17-styling-01/random-error-11",
+			"90-formal-pkg-17-styling-01/random-error-12",
+			"90-formal-pkg-17-styling-01/random-error-13",
+			"90-formal-pkg-17-styling-01/random-error-14",
+			"90-formal-pkg-17-styling-01/random-error-15",
+			"90-formal-pkg-17-styling-01/random-error-16",
+			"90-formal-pkg-17-styling-01/random-error-17",
+			"90-formal-pkg-17-styling-01/random-error-18",
+			"90-formal-pkg-17-styling-01/random-error-19",
+			"90-formal-pkg-17-styling-01/random-error-20",
+			"90-formal-pkg-17-styling-01/random-error-21",
+			"90-formal-pkg-17-styling-01/random-error-22",
+			"90-formal-pkg-17-styling-01/random-error-23",
+			"90-formal-pkg-17-styling-01/random-error-24",
+			"90-formal-pkg-17-styling-01/random-error-25",
+			"90-formal-pkg-17-styling-01/random-error-26",
+			"90-formal-pkg-17-styling-01/random-error-27",
+			"90-formal-pkg-17-styling-01/random-error-28",
+			"90-formal-pkg-17-styling-01/random-error-29",
+			"90-formal-pkg-17-styling-01/random-error-30",
+			"90-formal-pkg-17-styling-01/random-error-31",
+			"90-formal-pkg-17-styling-01/random-error-32",
+			"90-formal-pkg-17-styling-01/random-error-33",
+			"90-formal-pkg-17-styling-01/random-error-34",
+			"90-formal-pkg-17-styling-01/random-error-35",
+			"90-formal-pkg-17-styling-01/random-error-36",
+			"90-formal-pkg-17-styling-01/random-error-37",
+			"90-formal-pkg-17-styling-01/random-error-38",
+			"90-formal-pkg-17-styling-01/random-error-39",
+			"90-formal-pkg-17-styling-01/random-error-40",
+			"90-formal-pkg-17-styling-01/random-error-41",
+			"90-formal-pkg-17-styling-01/random-error-42",
+			"90-formal-pkg-17-styling-01/random-error-43",
+			"90-formal-pkg-17-styling-01/random-error-44",
+			"90-formal-pkg-17-styling-01/random-error-45",
+			"90-formal-pkg-17-styling-01/random-error-46",
+			"90-formal-pkg-17-styling-01/random-error-47",
+			"90-formal-pkg-17-styling-01/random-error-48",
+			"90-formal-pkg-17-styling-01/random-error-49",
+			"90-formal-pkg-17-styling-01/random-ok-00",
+			"90-formal-pkg-17-styling-01/random-ok-01",
+			"90-formal-pkg-17-styling-01/random-ok-02",
+			"90-formal-pkg-17-styling-01/random-ok-03",
+			"90-formal-pkg-17-styling-01/random-ok-04",
+			"90-formal-pkg-17-styling-01/random-ok-05",
+			"90-formal-pkg-17-styling-01/random-ok-06",
+			"90-formal-pkg-17-styling-01/random-ok-07",
+			"90-formal-pkg-17-styling-01/random-ok-08",
+			"90-formal-pkg-17-styling-01/random-ok-09",
+			"90-formal-pkg-17-styling-01/random-ok-10",
+			"90-formal-pkg-17-styling-01/random-ok-11",
+			"90-formal-pkg-17-styling-01/random-ok-12",
+			"90-formal-pkg-17-styling-01/random-ok-13",
+			"90-formal-pkg-17-styling-01/random-ok-14",
+			"90-formal-pkg-17-styling-01/random-ok-15",
+			"90-formal-pkg-17-styling-01/random-ok-16",
+			"90-formal-pkg-17-styling-01/random-ok-17",
+			"90-formal-pkg-17-styling-01/random-ok-18",
+			"90-formal-pkg-17-styling-01/random-ok-19",
+			"90-formal-pkg-17-styling-01/random-ok-20",
+			"90-formal-pkg-17-styling-01/random-ok-21",
+			"90-formal-pkg-17-styling-01/random-ok-22",
+			"90-formal-pkg-17-styling-01/random-ok-23",
+			"90-formal-pkg-17-styling-01/random-ok-24",
+			"90-formal-pkg-17-styling-01/random-ok-25",
+			"90-formal-pkg-17-styling-01/random-ok-26",
+			"90-formal-pkg-17-styling-01/random-ok-27",
+			"90-formal-pkg-17-styling-01/random-ok-28",
+			"90-formal-pkg-17-styling-01/random-ok-29",
+			"90-formal-pkg-17-styling-01/random-ok-30",
+			"90-formal-pkg-17-styling-01/random-ok-31",
+			"90-formal-pkg-17-styling-01/random-ok-32",
+			"90-formal-pkg-17-styling-01/random-ok-33",
+			"90-formal-pkg-17-styling-01/random-ok-34",
+			"90-formal-pkg-17-styling-01/random-ok-35",
+			"90-formal-pkg-17-styling-01/random-ok-36",
+			"90-formal-pkg-17-styling-01/random-ok-37",
+			"90-formal-pkg-17-styling-01/random-ok-38",
+			"90-formal-pkg-17-styling-01/random-ok-39",
+			"90-formal-pkg-17-styling-01/random-ok-40",
+			"90-formal-pkg-17-styling-01/random-ok-41",
+			"90-formal-pkg-17-styling-01/random-ok-42",
+			"90-formal-pkg-17-styling-01/random-ok-43",
+			"90-formal-pkg-17-styling-01/random-ok-44",
+			"90-formal-pkg-17-styling-01/random-ok-45",
+			"90-formal-pkg-17-styling-01/random-ok-46",
+			"90-formal-pkg-17-styling-01/random-ok-47",
+			"90-formal-pkg-17-styling-01/random-ok-48",
+			"90-formal-pkg-17-styling-01/random-ok-49",
+			"90-formal-syntax-full/css-attribute-quoted",
+			"90-formal-syntax-full/css-selector-list",
+			"90-formal-syntax-full/css-value-comments"
+		],
+		"note": "component_at_style: for every source text and every top-level style element that the component reaches, the component is matched exactly if Css, read from the end of the start tag in the source text, ends at an end tag and the rest is matched. component_end: this is the requirement when the rest is the whole rest of the source text. component_accept: a content that is a well-formed style sheet as a text of its own is always read that way. component_reject: a content that is not is rejected, unless text after the end tag ends a comment, string or URL of the content. For `<style>s</style>`, both are one equivalence without that condition (style_content_accept), and for the diagnostics style_syntaxError_iff; subject to early errors: style_checked."
+	},
+	"css.syntax.cdo-cdc": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg17Styling01.css_iff",
+			"SvelteSyntax.Pkg17Styling01.topSeparator_iff",
+			"SvelteSyntax.Pkg17Styling01.sheetOf_items",
+			"SvelteSyntax.Pkg17Styling01.separator_iff",
+			"SvelteSyntax.Pkg17Styling01.separator_before_cdo",
+			"SvelteSyntax.Pkg17Styling01.block_iff",
+			"SvelteSyntax.Pkg17Styling01.block_cdo"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-01/cdo-00",
+			"90-formal-pkg-17-styling-01/cdo-01",
+			"90-formal-pkg-17-styling-01/cdo-02",
+			"90-formal-pkg-17-styling-01/cdo-03",
+			"90-formal-pkg-17-styling-01/cdo-04",
+			"90-formal-pkg-17-styling-01/cdo-05",
+			"90-formal-pkg-17-styling-01/cdo-06",
+			"90-formal-pkg-17-styling-01/cdo-07",
+			"90-formal-pkg-17-styling-01/cdo-08",
+			"90-formal-pkg-17-styling-01/cdo-09",
+			"90-formal-pkg-17-styling-01/cdo-10",
+			"90-formal-pkg-17-styling-01/cdo-11",
+			"90-formal-pkg-17-styling-01/cdo-12",
+			"90-formal-pkg-17-styling-01/cdo-13",
+			"90-formal-pkg-17-styling-01/cdo-14",
+			"90-formal-pkg-17-styling-01/cdo-15",
+			"90-formal-pkg-17-styling-01/cdo-16",
+			"90-formal-syntax-full/css-cdo-cdc",
+			"90-formal-syntax-full/css-partial-cdc",
+			"90-formal-syntax-full/css-partial-cdo"
+		],
+		"note": "For every text: Css is a sequence of top-level items and of separators, among them `<!--` and `-->` (css_iff, topSeparator_iff), and the style sheet constructed from any parse tree has exactly the items, in order (sheetOf_items), so the tokens are ignored. The separator of a block never reads a code point of either token (separator_iff, separator_before_cdo); in a block an item has to begin at the token (block_cdo)."
+	},
+	"css.syntax.custom-property-empty": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg17Styling01.custom_property_empty",
+			"SvelteSyntax.Pkg17Styling01.empty_only_custom",
+			"SvelteSyntax.Pkg17Styling01.decl_iff",
+			"SvelteSyntax.Pkg17Styling01.declarationOf_empty"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-01/custom-00",
+			"90-formal-pkg-17-styling-01/custom-01",
+			"90-formal-pkg-17-styling-01/custom-02",
+			"90-formal-pkg-17-styling-01/custom-03",
+			"90-formal-pkg-17-styling-01/custom-04",
+			"90-formal-pkg-17-styling-01/custom-05",
+			"90-formal-pkg-17-styling-01/custom-06",
+			"90-formal-pkg-17-styling-01/custom-07",
+			"90-formal-pkg-17-styling-01/custom-08",
+			"90-formal-pkg-17-styling-01/custom-09",
+			"90-formal-pkg-17-styling-01/custom-10",
+			"90-formal-pkg-17-styling-01/custom-11",
+			"90-formal-syntax-full/css-custom-empty"
+		],
+		"note": "For every text: `--name`, an optional `:` and only white space and comments before `;` or `}` are a declaration (custom_property_empty) with the value \"\" (declarationOf_empty); with any other property they are none (empty_only_custom)."
+	},
+	"css.syntax.strings-and-urls": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg17Styling01.inside_iff",
+			"SvelteSyntax.Pkg17Styling01.excursion_iff",
+			"SvelteSyntax.Pkg17Styling01.string_url_value",
+			"SvelteSyntax.Pkg17Styling01.plain_string",
+			"SvelteSyntax.Pkg17Styling01.urlOpen_iff"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-01/value-00",
+			"90-formal-pkg-17-styling-01/value-01",
+			"90-formal-pkg-17-styling-01/value-02",
+			"90-formal-pkg-17-styling-01/value-03",
+			"90-formal-pkg-17-styling-01/value-04",
+			"90-formal-pkg-17-styling-01/value-05",
+			"90-formal-pkg-17-styling-01/value-06",
+			"90-formal-pkg-17-styling-01/value-07",
+			"90-formal-pkg-17-styling-01/value-08",
+			"90-formal-pkg-17-styling-01/value-09",
+			"90-formal-pkg-17-styling-01/value-10",
+			"90-formal-pkg-17-styling-01/value-11",
+			"90-formal-pkg-17-styling-01/value-12",
+			"90-formal-pkg-17-styling-01/value-13",
+			"90-formal-pkg-17-styling-01/value-14",
+			"90-formal-pkg-17-styling-01/value-15",
+			"90-formal-pkg-17-styling-01/value-16",
+			"90-formal-pkg-17-styling-01/value-17",
+			"90-formal-pkg-17-styling-01/value-18",
+			"90-formal-pkg-17-styling-01/value-19",
+			"90-formal-pkg-17-styling-01/value-20",
+			"90-formal-syntax-full/css-string-brace",
+			"90-formal-syntax-full/css-url-semicolon",
+			"90-formal-syntax-full/css-url-upper-case",
+			"90-formal-syntax-full/css-url-escaped-upper-case"
+		],
+		"note": "For every text: a string or URL (StringOrUrl, defined by the closing delimiter, escapes and comments, without a condition on `;`, `{`, `}`) is one item of a value, and the value ends where the value read after it ends (string_url_value); `url(` opens a URL in either case of each letter (urlOpen_iff). Spellings of `url` other than lower case are an Annex F defect of the reference (sec-annex-f-css-url-case); the tests for them are the expected failures css-url-*upper-case."
+	},
+	"css.syntax.nested-rules": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg17Styling01.blockItem_iff",
+			"SvelteSyntax.Pkg17Styling01.block_iff",
+			"SvelteSyntax.Pkg17Styling01.BlockFrom.append",
+			"SvelteSyntax.Pkg17Styling01.blockOf_items",
+			"SvelteSyntax.Pkg17Styling01.rule_iff",
+			"SvelteSyntax.Pkg17Styling01.atRule_iff"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-01/nested-00",
+			"90-formal-pkg-17-styling-01/nested-01",
+			"90-formal-pkg-17-styling-01/nested-02",
+			"90-formal-pkg-17-styling-01/nested-03",
+			"90-formal-pkg-17-styling-01/nested-04",
+			"90-formal-pkg-17-styling-01/nested-05",
+			"90-formal-pkg-17-styling-01/nested-06",
+			"90-formal-pkg-17-styling-01/nested-07",
+			"90-formal-pkg-17-styling-01/nested-08",
+			"90-formal-pkg-17-styling-01/nested-09",
+			"90-formal-pkg-17-styling-01/nested-10",
+			"90-formal-pkg-17-styling-01/nested-11",
+			"90-formal-pkg-17-styling-01/nested-12",
+			"90-formal-pkg-17-styling-01/nested-13",
+			"90-formal-pkg-17-styling-01/nested-14",
+			"90-formal-pkg-17-styling-01/nested-15",
+			"90-formal-pkg-17-styling-01/nested-16",
+			"90-formal-pkg-17-styling-01/nested-17",
+			"90-formal-pkg-17-styling-01/nested-18",
+			"90-formal-pkg-17-styling-01/nested-19",
+			"90-formal-pkg-17-styling-01/nested-20",
+			"90-formal-pkg-17-styling-01/nested-21",
+			"90-formal-pkg-17-styling-01/nested-22",
+			"90-formal-pkg-17-styling-01/nested-23",
+			"90-formal-pkg-17-styling-01/nested-24",
+			"90-formal-style-row17/nest-000",
+			"90-formal-style-row17/nest-001"
+		],
+		"note": "For every text: a block is `{`, any sequence of declarations, nested rules, at-rules and separators in any order, `}` (block_iff, blockItem_iff, BlockFrom.append), and the block constructed from any parse tree has these items with their kinds, in order (blockOf_items). The block of a rule and the block of an at-rule are both this block (rule_iff, atRule_iff)."
+	},
+	"css.syntax.expected-identifier": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg17Styling02.expected_identifier",
+			"SvelteSyntax.Pkg17Styling02.identifier_place_iff",
+			"SvelteSyntax.Pkg17Styling02.identifier_digit",
+			"SvelteSyntax.Pkg17Styling02.empty_selector",
+			"SvelteSyntax.Pkg17Styling02.compound_inside",
+			"SvelteSyntax.Pkg17Styling02.identifier_at_end",
+			"SvelteSyntax.Pkg17Styling02.backslash_last",
+			"SvelteSyntax.Pkg17Styling02.cssStop_iff"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-02/identifier-any-namespace",
+			"90-formal-pkg-17-styling-02/identifier-arguments-empty",
+			"90-formal-pkg-17-styling-02/identifier-arguments-not-closed",
+			"90-formal-pkg-17-styling-02/identifier-arguments-trailing-comma",
+			"90-formal-pkg-17-styling-02/identifier-at",
+			"90-formal-pkg-17-styling-02/identifier-at-nested",
+			"90-formal-pkg-17-styling-02/identifier-at-the-end",
+			"90-formal-pkg-17-styling-02/identifier-attribute",
+			"90-formal-pkg-17-styling-02/identifier-attribute-at-the-end",
+			"90-formal-pkg-17-styling-02/identifier-class",
+			"90-formal-pkg-17-styling-02/identifier-class-at-the-end",
+			"90-formal-pkg-17-styling-02/identifier-class-minus-digit",
+			"90-formal-pkg-17-styling-02/identifier-closed-twice",
+			"90-formal-pkg-17-styling-02/identifier-comment-after-compound",
+			"90-formal-pkg-17-styling-02/identifier-comment-at-the-end",
+			"90-formal-pkg-17-styling-02/identifier-double-comma",
+			"90-formal-pkg-17-styling-02/identifier-empty-list",
+			"90-formal-pkg-17-styling-02/identifier-hash-at-the-end",
+			"90-formal-pkg-17-styling-02/identifier-hash-digit",
+			"90-formal-pkg-17-styling-02/identifier-namespace",
+			"90-formal-pkg-17-styling-02/identifier-namespace-at-the-end",
+			"90-formal-pkg-17-styling-02/identifier-nth-outside-arguments",
+			"90-formal-pkg-17-styling-02/identifier-percentage-without-sign",
+			"90-formal-pkg-17-styling-02/identifier-pseudo",
+			"90-formal-pkg-17-styling-02/identifier-pseudo-at-the-end",
+			"90-formal-pkg-17-styling-02/identifier-pseudo-element",
+			"90-formal-pkg-17-styling-02/identifier-pseudo-element-at-the-end",
+			"90-formal-pkg-17-styling-02/identifier-semicolon",
+			"90-formal-pkg-17-styling-02/identifier-start-digit",
+			"90-formal-pkg-17-styling-02/identifier-trailing-comma"
+		],
+		"note": "For every text: the code is css_expected_identifier if and only if the reader comes to a position at which an identifier is required and no CssIdentifier matches there, apart from a `\\` with which the text ends (expected_identifier, backslash_last). identifier_place_iff lists those positions: after `@`, `#`, `.`, `:`, `::`, `[` and `|`, and at the start of a compound selector that begins with nothing else. identifier_digit and empty_selector are the two cases that the requirement adds. At the end of the content the code is css_expected_identifier after one of these code points (identifier_at_end), and a compound selector never starts there (compound_inside)."
+	},
+	"css.syntax.trailing-combinator": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg17Styling02.trailing_combinator",
+			"SvelteSyntax.Pkg17Styling02.lead_place",
+			"SvelteSyntax.Pkg17Styling02.cssStop_iff"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-02/combinator-after-arguments",
+			"90-formal-pkg-17-styling-02/combinator-child-block",
+			"90-formal-pkg-17-styling-02/combinator-column-block",
+			"90-formal-pkg-17-styling-02/combinator-leading",
+			"90-formal-pkg-17-styling-02/combinator-leading-comma",
+			"90-formal-pkg-17-styling-02/combinator-nested-rule",
+			"90-formal-pkg-17-styling-02/combinator-plus-comma",
+			"90-formal-pkg-17-styling-02/combinator-second-selector",
+			"90-formal-pkg-17-styling-02/combinator-tilde-parenthesis",
+			"90-formal-pkg-17-styling-02/combinator-two-combinators"
+		],
+		"note": "For every text: the code is css_selector_invalid if and only if a combinator, leading or after a simple selector, is followed after optional white space by `,` or by the end of the list: `{`, or `)` in arguments."
+	},
+	"css.syntax.empty-declaration": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg17Styling02.empty_declaration",
+			"SvelteSyntax.Pkg17Styling02.cssStop_iff"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-02/empty-at-rule-block",
+			"90-formal-pkg-17-styling-02/empty-before-brace",
+			"90-formal-pkg-17-styling-02/empty-comments",
+			"90-formal-pkg-17-styling-02/empty-end-of-block",
+			"90-formal-pkg-17-styling-02/empty-semicolon",
+			"90-formal-pkg-17-styling-02/empty-single-hyphen",
+			"90-formal-pkg-17-styling-02/empty-without-colon"
+		],
+		"note": "For every text: the code is css_empty_declaration if and only if the reader comes to a declaration whose property does not begin with `--` and from the start of whose value white space and comments reach the `;`, `{` or `}` that ends it."
+	},
+	"css.syntax.expected-token-eof": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg17Styling02.expected_token_eof",
+			"SvelteSyntax.Pkg17Styling02.expected_token",
+			"SvelteSyntax.Pkg17Styling02.flags_place",
+			"SvelteSyntax.Pkg17Styling02.commentOpen_forever",
+			"SvelteSyntax.Pkg17Styling02.cssStop_iff"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-02/token-eof-at-rule-block",
+			"90-formal-pkg-17-styling-02/token-eof-attribute-flags",
+			"90-formal-pkg-17-styling-02/token-eof-attribute-name",
+			"90-formal-pkg-17-styling-02/token-eof-attribute-quoted",
+			"90-formal-pkg-17-styling-02/token-eof-block",
+			"90-formal-pkg-17-styling-02/token-eof-block-after-declaration",
+			"90-formal-pkg-17-styling-02/token-eof-block-after-rule",
+			"90-formal-pkg-17-styling-02/token-eof-comment-arguments",
+			"90-formal-pkg-17-styling-02/token-eof-comment-block",
+			"90-formal-pkg-17-styling-02/token-eof-comment-list",
+			"90-formal-pkg-17-styling-02/token-eof-comment-prelude",
+			"90-formal-pkg-17-styling-02/token-eof-comment-selector",
+			"90-formal-pkg-17-styling-02/token-eof-comment-top",
+			"90-formal-pkg-17-styling-02/token-eof-comment-value"
+		],
+		"note": "For every text: at the end of the content inside a comment, where the `}` of a block is expected, or where the `]` of an attribute selector is expected (flags_place: after its name, its value or a flag), the code is expected_token; with css.syntax.expected-token these are the only positions with this code (expected_token)."
+	},
+	"css.syntax.unexpected-eof": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg17Styling02.unexpected_eof",
+			"SvelteSyntax.Pkg17Styling02.compound_at_end",
+			"SvelteSyntax.Pkg17Styling02.value_place",
+			"SvelteSyntax.Pkg17Styling02.valueItem_none",
+			"SvelteSyntax.Pkg17Styling02.stringOpen_iff",
+			"SvelteSyntax.Pkg17Styling02.urlOpen_iff_never",
+			"SvelteSyntax.Pkg17Styling02.backslash_last",
+			"SvelteSyntax.Pkg17Styling02.name_backslash",
+			"SvelteSyntax.Pkg17Styling02.cssStop_iff"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-02/eof-arguments",
+			"90-formal-pkg-17-styling-02/eof-arguments-closed",
+			"90-formal-pkg-17-styling-02/eof-arguments-start",
+			"90-formal-pkg-17-styling-02/eof-attribute-closed",
+			"90-formal-pkg-17-styling-02/eof-attribute-value",
+			"90-formal-pkg-17-styling-02/eof-attribute-value-quote",
+			"90-formal-pkg-17-styling-02/eof-attribute-value-start",
+			"90-formal-pkg-17-styling-02/eof-backslash-at",
+			"90-formal-pkg-17-styling-02/eof-backslash-class",
+			"90-formal-pkg-17-styling-02/eof-backslash-name",
+			"90-formal-pkg-17-styling-02/eof-backslash-value",
+			"90-formal-pkg-17-styling-02/eof-combinator",
+			"90-formal-pkg-17-styling-02/eof-end-tag",
+			"90-formal-pkg-17-styling-02/eof-leading-combinator",
+			"90-formal-pkg-17-styling-02/eof-list",
+			"90-formal-pkg-17-styling-02/eof-prelude",
+			"90-formal-pkg-17-styling-02/eof-property",
+			"90-formal-pkg-17-styling-02/eof-property-colon",
+			"90-formal-pkg-17-styling-02/eof-selector",
+			"90-formal-pkg-17-styling-02/eof-string",
+			"90-formal-pkg-17-styling-02/eof-string-in-prelude",
+			"90-formal-pkg-17-styling-02/eof-url",
+			"90-formal-pkg-17-styling-02/eof-value"
+		],
+		"note": "For every text: the code is unexpected_eof if and only if the end of the content is reached inside a selector or selector list, a value (value_place: a prelude, an item of a block, the value of a declaration; also in a string or URL), the value of an attribute selector, or immediately after a `\\`."
+	},
+	"css.global-block.modifier-start": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling03.modifier_start",
+			"SvelteStyle.Pkg17Styling03.reports_modifier_start",
+			"SvelteStyle.Pkg17Styling03.no_error_iff",
+			"SvelteStyle.Pkg17Styling03.checkAll_reports",
+			"SvelteStyle.Pkg17Styling03.source_rejected"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-03/global-block-modifier-start-alone",
+			"90-formal-pkg-17-styling-03/global-block-modifier-start-ok",
+			"90-formal-pkg-17-styling-03/global-block-modifier-start-second-selector-in-at-rule"
+		],
+		"note": "For every style sheet: the code is given if and only if the condition of the requirement holds for some rule at any depth (InSheet: through at-rules and nested rules, with its parent rule). The code is shared with css.global-block.nested-modifier-start, so one theorem states both as a disjunction (ModifierStart, NestedStart). reports_modifier_start states the same for SvelteStatic.Css.sheetDiags (check-codes), through ofSheet. source_rejected: a component read from a source text whose style sheet satisfies the condition has a compile error with the code in checkAll, for every script, template and compile options."
+	},
+	"css.global-block.modifier": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling03.modifier",
+			"SvelteStyle.Pkg17Styling03.reports_modifier",
+			"SvelteStyle.Pkg17Styling03.checkAll_reports",
+			"SvelteStyle.Pkg17Styling03.source_rejected"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-03/global-block-modifier-alone",
+			"90-formal-pkg-17-styling-03/global-block-modifier-later-relative",
+			"90-formal-pkg-17-styling-03/global-block-modifier-nested",
+			"90-formal-pkg-17-styling-03/global-block-modifier-ok",
+			"90-formal-pkg-17-styling-03/global-block-modifier-repeated"
+		],
+		"note": "For every style sheet: the code is given if and only if the condition of the requirement holds for some rule at any depth (InSheet: through at-rules and nested rules, with its parent rule). Only the first bare :global of a relative selector counts. reports_modifier states the same for SvelteStatic.Css.sheetDiags (check-codes), through ofSheet. source_rejected: a component read from a source text whose style sheet satisfies the condition has a compile error with the code in checkAll, for every script, template and compile options."
+	},
+	"css.global-block.combinator": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling03.block_combinator",
+			"SvelteStyle.Pkg17Styling03.reports_combinator",
+			"SvelteStyle.Pkg17Styling03.checkAll_reports",
+			"SvelteStyle.Pkg17Styling03.source_rejected"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-03/global-block-combinator-child",
+			"90-formal-pkg-17-styling-03/global-block-combinator-column-compound",
+			"90-formal-pkg-17-styling-03/global-block-combinator-next-nested-leading",
+			"90-formal-pkg-17-styling-03/global-block-combinator-ok",
+			"90-formal-pkg-17-styling-03/global-block-combinator-subsequent-after-global"
+		],
+		"note": "For every style sheet: the code is given if and only if the condition of the requirement holds for some rule at any depth (InSheet: through at-rules and nested rules, with its parent rule). reports_combinator states the same for SvelteStatic.Css.sheetDiags (check-codes), through ofSheet. source_rejected: a component read from a source text whose style sheet satisfies the condition has a compile error with the code in checkAll, for every script, template and compile options."
+	},
+	"css.global-block.list": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling03.block_list",
+			"SvelteStyle.Pkg17Styling03.reports_list",
+			"SvelteStyle.Pkg17Styling03.checkAll_reports",
+			"SvelteStyle.Pkg17Styling03.source_rejected"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-03/global-block-list-first",
+			"90-formal-pkg-17-styling-03/global-block-list-middle-nested",
+			"90-formal-pkg-17-styling-03/global-block-list-ok"
+		],
+		"note": "For every style sheet: the code is given if and only if the condition of the requirement holds for some rule at any depth (InSheet: through at-rules and nested rules, with its parent rule). The code is shared with css.global-block.list-mixed (disjunction LoneInList or MixedList). reports_list states the same for SvelteStatic.Css.sheetDiags (check-codes), through ofSheet. source_rejected: a component read from a source text whose style sheet satisfies the condition has a compile error with the code in checkAll, for every script, template and compile options."
+	},
+	"css.global-block.list-mixed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling03.block_list",
+			"SvelteStyle.Pkg17Styling03.reports_list",
+			"SvelteStyle.ruleErrs_perm",
+			"SvelteStyle.Pkg17Styling03.checkAll_reports",
+			"SvelteStyle.Pkg17Styling03.source_rejected"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-03/global-block-list-mixed-function-does-not-count",
+			"90-formal-pkg-17-styling-03/global-block-list-mixed-ok",
+			"90-formal-pkg-17-styling-03/global-block-list-mixed-second",
+			"90-formal-pkg-17-styling-03/global-block-list-mixed-third-nested",
+			"90-formal-style-full/errors-073",
+			"90-formal-style-full/errors-075",
+			"90-formal-style-full/errors-077",
+			"90-formal-style-full/errors-079"
+		],
+		"note": "For every style sheet: the code is given if and only if the condition of the requirement holds for some rule at any depth (InSheet: through at-rules and nested rules, with its parent rule). The code is shared with css.global-block.list (disjunction). MixedList does not depend on the order of the list. The order that the reference wrongly accepts (sec-annex-f-css-global-order) is covered by 90-formal-style-full/errors-073, -075, -077 and -079, expected failures of the reference. reports_list states the same for SvelteStatic.Css.sheetDiags (check-codes), through ofSheet. source_rejected: a component read from a source text whose style sheet satisfies the condition has a compile error with the code in checkAll, for every script, template and compile options."
+	},
+	"css.global-block.declaration": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling03.lone_declaration",
+			"SvelteStyle.Pkg17Styling03.reports_declaration",
+			"SvelteStyle.Pkg17Styling03.no_error_iff",
+			"SvelteStyle.Pkg17Styling03.checkAll_reports",
+			"SvelteStyle.Pkg17Styling03.source_rejected"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-03/global-block-declaration-alone",
+			"90-formal-pkg-17-styling-03/global-block-declaration-custom-property-in-at-rule",
+			"90-formal-pkg-17-styling-03/global-block-declaration-nested-after-rule",
+			"90-formal-pkg-17-styling-03/global-block-declaration-ok"
+		],
+		"note": "For every style sheet: the code is given if and only if the condition of the requirement holds for some rule at any depth (InSheet: through at-rules and nested rules, with its parent rule). The declaration is an item of the block itself, not one inside an at-rule of the block. reports_declaration states the same for SvelteStatic.Css.sheetDiags (check-codes), through ofSheet. source_rejected: a component read from a source text whose style sheet satisfies the condition has a compile error with the code in checkAll, for every script, template and compile options."
+	},
+	"css.global-block.nested-modifier-start": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling03.modifier_start",
+			"SvelteStyle.Pkg17Styling03.reports_modifier_start",
+			"SvelteStyle.Pkg17Styling03.no_error_iff",
+			"SvelteStyle.Pkg17Styling03.checkAll_reports",
+			"SvelteStyle.Pkg17Styling03.source_rejected"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-03/global-block-nested-modifier-start-alone",
+			"90-formal-pkg-17-styling-03/global-block-nested-modifier-start-in-at-rule-and-arguments",
+			"90-formal-pkg-17-styling-03/global-block-nested-modifier-start-ok"
+		],
+		"note": "For every style sheet: the code is given if and only if the condition of the requirement holds for some rule at any depth (InSheet: through at-rules and nested rules, with its parent rule). The code is shared with css.global-block.modifier-start (disjunction). NestedStart needs a parent rule that is a lone global block and that has no parent rule; no_error_iff gives the allowed cases. reports_modifier_start states the same for SvelteStatic.Css.sheetDiags (check-codes), through ofSheet. source_rejected: a component read from a source text whose style sheet satisfies the condition has a compile error with the code in checkAll, for every script, template and compile options."
+	},
+	"css.global.placement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling03.global_placement",
+			"SvelteStyle.Pkg17Styling03.reports_global_placement",
+			"SvelteStyle.Pkg17Styling03.isGlobal_iff",
+			"SvelteStyle.Pkg17Styling03.unscoped_iff",
+			"SvelteStyle.Pkg17Styling03.no_error_iff",
+			"SvelteStyle.Pkg17Styling03.checkAll_reports",
+			"SvelteStyle.Pkg17Styling03.source_rejected"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-03/global-placement-after-a-sequence",
+			"90-formal-pkg-17-styling-03/global-placement-in-arguments-with-pseudo",
+			"90-formal-pkg-17-styling-03/global-placement-middle",
+			"90-formal-pkg-17-styling-03/global-placement-ok"
+		],
+		"note": "For every style sheet: the code is given if and only if the condition of the requirement holds for some rule at any depth (InSheet: through at-rules and nested rules, with its parent rule). At the top level and in pseudo-class arguments (Examined). reports_global_placement states the same for SvelteStatic.Css.sheetDiags (check-codes), through ofSheet. source_rejected: a component read from a source text whose style sheet satisfies the condition has a compile error with the code in checkAll, for every script, template and compile options."
+	},
+	"css.global.selector-list": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling03.global_selector_list",
+			"SvelteStyle.Pkg17Styling03.reports_selector_list",
+			"SvelteStyle.Pkg17Styling03.checkAll_reports",
+			"SvelteStyle.Pkg17Styling03.source_rejected"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-03/global-selector-list-ok",
+			"90-formal-pkg-17-styling-03/global-selector-list-type",
+			"90-formal-pkg-17-styling-03/global-selector-list-type-with-more",
+			"90-formal-pkg-17-styling-03/global-selector-list-universal-in-arguments"
+		],
+		"note": "For every style sheet: the code is given if and only if the condition of the requirement holds for some rule at any depth (InSheet: through at-rules and nested rules, with its parent rule). At the top level and in pseudo-class arguments (Examined). reports_selector_list states the same for SvelteStatic.Css.sheetDiags (check-codes), through ofSheet. source_rejected: a component read from a source text whose style sheet satisfies the condition has a compile error with the code in checkAll, for every script, template and compile options."
+	},
+	"css.global.type-after": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling03.type_after",
+			"SvelteStyle.Pkg17Styling03.reports_type_after",
+			"SvelteStyle.Pkg17Styling03.checkAll_reports",
+			"SvelteStyle.Pkg17Styling03.source_rejected"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-03/global-type-after-after-bare",
+			"90-formal-pkg-17-styling-03/global-type-after-in-arguments",
+			"90-formal-pkg-17-styling-03/global-type-after-ok",
+			"90-formal-pkg-17-styling-03/global-type-after-type",
+			"90-formal-pkg-17-styling-03/global-type-after-universal"
+		],
+		"note": "For every style sheet: the code is given if and only if the condition of the requirement holds for some rule at any depth (InSheet: through at-rules and nested rules, with its parent rule). With and without arguments of :global, at the top level and in pseudo-class arguments. reports_type_after states the same for SvelteStatic.Css.sheetDiags (check-codes), through ofSheet. source_rejected: a component read from a source text whose style sheet satisfies the condition has a compile error with the code in checkAll, for every script, template and compile options."
+	},
+	"css.global.selector": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling03.global_selector",
+			"SvelteStyle.Pkg17Styling03.reports_selector",
+			"SvelteStyle.Pkg17Styling03.no_error_iff",
+			"SvelteStyle.Pkg17Styling03.checkAll_reports",
+			"SvelteStyle.Pkg17Styling03.source_rejected"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-03/global-selector-in-arguments",
+			"90-formal-pkg-17-styling-03/global-selector-ok",
+			"90-formal-pkg-17-styling-03/global-selector-relative-before",
+			"90-formal-pkg-17-styling-03/global-selector-simple-after"
+		],
+		"note": "For every style sheet: the code is given if and only if the condition of the requirement holds for some rule at any depth (InSheet: through at-rules and nested rules, with its parent rule). At the top level and in pseudo-class arguments (Examined). reports_selector states the same for SvelteStatic.Css.sheetDiags (check-codes), through ofSheet. source_rejected: a component read from a source text whose style sheet satisfies the condition has a compile error with the code in checkAll, for every script, template and compile options."
+	},
+	"css.nesting.placement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling03.nesting_placement",
+			"SvelteStyle.Pkg17Styling03.reports_nesting",
+			"SvelteStyle.Pkg17Styling03.constructFull_distinct",
+			"SvelteStyle.Pkg17Styling03.reports_nesting_source",
+			"SvelteStyle.Pkg17Styling03.no_error_iff",
+			"SvelteStyle.Pkg17Styling03.checkAll_reports",
+			"SvelteStyle.Pkg17Styling03.source_rejected"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-03/nesting-placement-after-the-function",
+			"90-formal-pkg-17-styling-03/nesting-placement-alone",
+			"90-formal-pkg-17-styling-03/nesting-placement-arguments-in-at-rule",
+			"90-formal-pkg-17-styling-03/nesting-placement-function-in-a-compound",
+			"90-formal-pkg-17-styling-03/nesting-placement-function-in-a-list",
+			"90-formal-pkg-17-styling-03/nesting-placement-function-not-first",
+			"90-formal-pkg-17-styling-03/nesting-placement-ok",
+			"90-formal-pkg-17-styling-03/nesting-placement-second-argument",
+			"90-formal-pkg-17-styling-03/nesting-placement-second-in-the-function"
+		],
+		"note": "For every style sheet: the code is given if and only if the condition of the requirement holds for some rule at any depth (InSheet: through at-rules and nested rules, with its parent rule). NestAt gives each occurrence of & a position, and Allowed is the one position that the requirement excepts. sheetDiags identifies nesting selectors by their spans: reports_nesting assumes that they are different, constructFull_distinct proves it for every style sheet read from a source text, and reports_nesting_source is the statement without the hypothesis. source_rejected: a component read from a source text whose style sheet satisfies the condition has a compile error with the code in checkAll, for every script, template and compile options."
+	},
+	"css.selector.leading-combinator": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling03.leading_combinator",
+			"SvelteStyle.Pkg17Styling03.reports_leading",
+			"SvelteStyle.Pkg17Styling03.no_error_iff",
+			"SvelteStyle.Pkg17Styling03.checkAll_reports",
+			"SvelteStyle.Pkg17Styling03.source_rejected"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-03/selector-leading-combinator-child",
+			"90-formal-pkg-17-styling-03/selector-leading-combinator-in-at-rule",
+			"90-formal-pkg-17-styling-03/selector-leading-combinator-in-keyframes",
+			"90-formal-pkg-17-styling-03/selector-leading-combinator-ok",
+			"90-formal-pkg-17-styling-03/selector-leading-combinator-second-selector"
+		],
+		"note": "For every style sheet: the code is given if and only if the condition of the requirement holds for some rule at any depth (InSheet: through at-rules and nested rules, with its parent rule). Only complex selectors of the selector list of a rule without a parent rule; no_error_iff gives the allowed cases (nested rules, pseudo-class arguments). reports_leading states the same for SvelteStatic.Css.sheetDiags (check-codes), through ofSheet. source_rejected: a component read from a source text whose style sheet satisfies the condition has a compile error with the code in checkAll, for every script, template and compile options."
+	},
+	"css.keyframes.scoped": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.kfSheet_rules",
+			"SvelteStyle.kfSheet_renamed",
+			"SvelteStyle.kfEffName_scoped",
+			"SvelteStyle.kfScopedName_ne"
+		],
+		"note": "Every keyframes at-rule outside global blocks whose name does not begin with -global- (the exceptions of sec-css-keyframes-static) is renamed in the effective style sheet to the scoped name, which differs from the written one for the scoped names of the reference (`kfScopedName`). Tests: 90-formal-style-full/keyframes-*. Which at-rules are keyframes at-rules is the definition isKeyframes (css.keyframes.vendor). kfSheet is separate from effectiveFix, which drops keyframes at-rules."
+	},
+	"css.keyframes.global-prefix": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.kfSheet_rules",
+			"SvelteStyle.kfEffName_global"
+		],
+		"note": "Every at-rule `-global-k` of the sheet, at any depth, has the name `k` in the effective style sheet, whatever the scoped names. That animations in the whole document can use it is CSS. Tests: 90-formal-style-full/keyframes-*."
+	},
+	"css.analysis.child-component": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.elements",
+			"SvelteStyle.prune",
+			"SvelteStyle.Integ.documentI",
+			"SvelteStyle.Integ.pruneSlot"
+		],
+		"tests": [
+			"90-formal-style-int/wrap-000",
+			"90-formal-style-int/markup-009"
+		],
+		"note": "wrap-000: `p ~ span`, which only the `span` of the child could match, is reported as unused; markup-009: the `div` of the child does not bear the scope although `.a + div` matches it. The model analyzes one template, in which a component is a node with children; the markup of the child is added only in the document. No theorem states the requirement."
+	},
+	"css.analysis.type": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.TRef.tagIs",
+			"SvelteStyle.simplesApply"
+		],
+		"tests": [
+			"90-formal-style/compound-002",
+			"90-formal-style/compound-005",
+			"90-formal-style/compound-009",
+			"90-formal-style/compound-011",
+			"90-formal-style/descendant-004",
+			"90-formal-style-ext/dyn-004"
+		],
+		"note": "Used and unused type selectors on elements; in descendant-004 and dyn-004 a type selector is kept only because of a svelte:element. Names that differ in letter case are not tested."
+	},
+	"css.analysis.class-static": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.attributeMightMatch",
+			"SvelteStyle.attributeMightMatchList"
+		],
+		"tests": [
+			"90-formal-style/components-007",
+			"90-formal-style/compound-006",
+			"90-formal-style/compound-013",
+			"90-formal-style/compound-015",
+			"90-formal-style/mixed-005"
+		],
+		"note": "These tests have an unused class selector (alone or with a type selector) for a class that no element has; the ids of the requirement are not cited by the tests."
+	},
+	"css.analysis.escapes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg17Styling01.identValue_spells",
+			"SvelteSyntax.Pkg17Styling01.Spells.unique",
+			"SvelteSyntax.Pkg17Styling01.spells_identValue",
+			"SvelteSyntax.Pkg17Styling01.hexEscapeValue_cases",
+			"SvelteSyntax.Pkg17Styling01.class_name",
+			"SvelteSyntax.Pkg17Styling01.id_name",
+			"SvelteSyntax.Pkg17Styling01.type_name",
+			"SvelteSyntax.Pkg17Styling01.type_name_ns",
+			"SvelteSyntax.Pkg17Styling01.any_ns_name",
+			"SvelteSyntax.Pkg17Styling01.attribute_name",
+			"SvelteStyle.Pkg17Styling01.class_by_value",
+			"SvelteStyle.Pkg17Styling01.id_by_value",
+			"SvelteStyle.Pkg17Styling01.type_by_value",
+			"SvelteStyle.Pkg17Styling01.type_ns_by_value",
+			"SvelteStyle.Pkg17Styling01.any_ns_by_value",
+			"SvelteStyle.Pkg17Styling01.attribute_by_value",
+			"SvelteStyle.Pkg17Styling01.class_spelling",
+			"SvelteStyle.Pkg17Styling01.static_class",
+			"SvelteStyle.Pkg17Styling01.static_id",
+			"SvelteStyle.Pkg17Styling01.static_attribute"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-01/escape-00",
+			"90-formal-pkg-17-styling-01/escape-01",
+			"90-formal-pkg-17-styling-01/escape-02",
+			"90-formal-pkg-17-styling-01/escape-03",
+			"90-formal-pkg-17-styling-01/escape-04",
+			"90-formal-pkg-17-styling-01/escape-05",
+			"90-formal-pkg-17-styling-01/escape-06",
+			"90-formal-pkg-17-styling-01/escape-07",
+			"90-formal-pkg-17-styling-01/escape-08",
+			"90-formal-pkg-17-styling-01/escape-09",
+			"90-formal-pkg-17-styling-01/escape-10",
+			"90-formal-pkg-17-styling-01/escape-11",
+			"90-formal-pkg-17-styling-01/escape-12",
+			"90-formal-pkg-17-styling-01/escape-13",
+			"90-formal-pkg-17-styling-01/escape-14",
+			"90-formal-pkg-17-styling-01/escape-15",
+			"90-formal-pkg-17-styling-01/escape-16",
+			"90-formal-pkg-17-styling-01/escape-17",
+			"90-formal-pkg-17-styling-01/escape-18",
+			"90-formal-pkg-17-styling-01/escape-19",
+			"90-formal-pkg-17-styling-01/escape-20",
+			"90-formal-syntax-full/css-ident-hex-escape",
+			"90-formal-syntax-full/css-ident-simple-escape"
+		],
+		"note": "Spells is the relation between a spelling and its value, by the rules of CSS Syntax and independent of identValue. For every text and parse tree, the name in the abstract syntax of a class, id, type and attribute selector is the value of its identifier (class_name and so on), and the analysis compares that value (the *_by_value theorems, on simplesApplyP): two spellings of one value give the same result in every state (class_spelling), and a static class, id or attribute might match exactly if it has the value. A type selector whose value is `*` (`\\2a `) is treated as the universal selector, by the model and the reference. Type selectors with a namespace prefix are covered by type_ns_by_value and any_ns_by_value."
+	},
+	"css.analysis.class-dynamic": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.attributeMightMatch",
+			"SvelteStyle.possibleValues",
+			"SvelteStyle.gather"
+		],
+		"tests": [
+			"90-formal-style/dynamic-001",
+			"90-formal-style/dynamic-003",
+			"90-formal-style/dynamic-005"
+		],
+		"note": "`.c`, `.b` and `.a` with conditional class values: the scope, the applied rules and the number of warnings. Unknown possible values (a variable) are not tested."
+	},
+	"css.analysis.class-directive": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.attributeMightMatchList"
+		],
+		"tests": [
+			"90-formal-style/dynamic-001"
+		],
+		"note": "The element `<b class=\"a\" class:c={off}>` bears the scope of `.c` only because of its directive. No test has a selector that is kept only because of a directive."
+	},
+	"css.analysis.attribute-values-falsy": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.gatherJ",
+			"SvelteStyle.gatherStr",
+			"SvelteStyle.gatherFixWith",
+			"SvelteStyle.possibleValuesFixWith"
+		],
+		"tests": [
+			"90-formal-style-full/corrections-005",
+			"90-formal-style-full/corrections-009",
+			"90-formal-style-full/corrections-013",
+			"90-formal-style-full/corrections-014",
+			"90-formal-style-full/corrections-015",
+			"90-formal-style-full/corrections-016"
+		],
+		"note": "gatherJ_sound and gatherStr_sound prove that every value the expression can evaluate to and that is not nullish is a possible value, for attributes other than `class`; the requirement also covers a `class` value outside an array. corrections-013 to -015 are expected failures of the reference."
+	},
+	"css.analysis.id": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.attributeMightMatch",
+			"SvelteStyle.simplesApply"
+		],
+		"tests": [
+			"90-formal-style/compound-007",
+			"90-formal-style/compound-009",
+			"90-formal-style/descendant-011",
+			"90-formal-style/mixed-015",
+			"90-formal-style/nesting-009"
+		],
+		"note": "Unused (compound-007, -009) and used (the others) id selectors with static ids. Dynamic ids are not tested."
+	},
+	"css.analysis.attribute": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.attributeMightMatch",
+			"SvelteStyle.testAttribute"
+		],
+		"tests": [
+			"90-formal-style/compound-000",
+			"90-formal-style/compound-001",
+			"90-formal-style/compound-003",
+			"90-formal-style/compound-007",
+			"90-formal-style/compound-011",
+			"90-formal-style-full/corrections-005",
+			"90-formal-style-full/corrections-013"
+		],
+		"note": "Boolean attributes, static values and matchers."
+	},
+	"css.analysis.has": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.mightApply",
+			"SvelteStyle.simplesApply",
+			"SvelteStyle.descendantElements"
+		],
+		"tests": [
+			"90-formal-style/pseudo-000",
+			"90-formal-style/pseudo-001",
+			"90-formal-style/pseudo-003",
+			"90-formal-style/pseudo-005",
+			"90-formal-style-full/scope-root-global"
+		],
+		"note": "Descendant arguments, relative arguments (pseudo-000, pseudo-001) and `:root:global(.x):has(p)`. `:global(...):has(...)` is not tested."
+	},
+	"css.analysis.is-where": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.simplesApply",
+			"SvelteStyle.truncate"
+		],
+		"tests": [
+			"90-formal-style/pseudo-002",
+			"90-formal-style/pseudo-003",
+			"90-formal-style/pseudo-010"
+		],
+		"note": "Used and unused selectors; the only applied one is `section:where(p.c #y, .b)` (pseudo-010)."
+	},
+	"css.analysis.not": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.simplesApply",
+			"SvelteStyle.usedDeep"
+		],
+		"tests": [
+			"90-formal-style/pseudo-001",
+			"90-formal-style/pseudo-003",
+			"90-formal-style/pseudo-007",
+			"90-formal-style/pseudo-008",
+			"90-formal-style/pseudo-010"
+		],
+		"note": "The tests observe the scope, the applied rules and the number of warnings."
+	},
+	"css.analysis.nesting": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.matchingSelectors",
+			"SvelteStyle.simplesApply",
+			"SvelteStyle.desugar"
+		],
+		"tests": [
+			"90-formal-style/nesting-002",
+			"90-formal-style/nesting-003",
+			"90-formal-style/nesting-008",
+			"90-formal-style/nesting-011",
+			"90-formal-style/nesting-014",
+			"90-formal-style-row17/nest-007",
+			"90-formal-style-row17/lead-000"
+		],
+		"note": "Explicit `&`, and selectors without it."
+	},
+	"css.scope.mark": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.prune",
+			"SvelteStyle.documentOf",
+			"SvelteStyle.Integ.documentI",
+			"SvelteStyle.Integ.pruneSlot"
+		],
+		"tests": [
+			"90-formal-style/compound-000",
+			"90-formal-style/components-000",
+			"90-formal-style/dynamic-000",
+			"90-formal-style/siblings-000",
+			"90-formal-style-ext/blocks-000",
+			"90-formal-style-int/ce-000",
+			"90-formal-style-row17/pair-000"
+		],
+		"note": "Every test checks which element instances bear the scope."
+	},
+	"css.unused.warning": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.warnItems",
+			"SvelteStyle.warnCxs",
+			"SvelteStyle.prune"
+		],
+		"tests": [
+			"90-formal-style/components-001",
+			"90-formal-style/pseudo-002",
+			"90-formal-style/nesting-000",
+			"90-formal-style/compound-001",
+			"90-formal-style-ext/blocks-002",
+			"90-formal-style-int/ce-000",
+			"90-formal-style-row17/lead-000"
+		],
+		"note": "The number of warnings is compared; their positions are not."
+	},
+	"css.unused.list-entry": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.warnItems",
+			"SvelteStyle.warnCxs",
+			"SvelteStyle.prune"
+		],
+		"tests": [
+			"90-formal-style/compound-001",
+			"90-formal-style/compound-003",
+			"90-formal-style/compound-013",
+			"90-formal-style/descendant-002"
+		],
+		"note": "Rules whose selector list has used and unused entries, counted by the model."
+	},
+	"css.unused.in-is": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.warnSels",
+			"SvelteStyle.warnRels",
+			"SvelteStyle.prune"
+		],
+		"tests": [
+			"90-formal-style/pseudo-003"
+		],
+		"note": "`em.b` in `.a:where(em.b, #y em)` is reported although the selector is used; the arguments of the unused `b:is(* > *.b, div.a)` are not reported by themselves."
+	},
+	"css.output.external": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.Head.headOf",
+			"SvelteSSR.Head.stylesOf",
+			"SvelteStyle.effective",
+			"SvelteStyle.cssStep"
+		],
+		"tests": [
+			"90-formal-ssr-full/head-001",
+			"90-formal-ssr-full/head-004",
+			"90-formal-ssr-full/head-010",
+			"90-formal-style/compound-001",
+			"90-formal-style/descendant-000"
+		],
+		"note": "The head tests have components without css: \"injected\" and check that the server head has no style element for them; the style tests put the returned CSS into the document and check the computed styles. That the client adds no style element is only in cssStep."
+	},
+	"css.injected.client": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.CE.CEInt.drun",
+			"SvelteElements.CE.CEInt.dstep",
+			"SvelteElements.CE.CEInt.styleSeq",
+			"SvelteElements.CE.CEInt.rootOf",
+			"SvelteStyle.appendStyles"
+		],
+		"tests": [
+			"90-formal-elements-ce-int/doc-001",
+			"90-formal-elements-ce-int/doc-003",
+			"90-formal-elements-ce-int/doc-005"
+		],
+		"note": "Custom elements without a shadow root: the number and the order of the style elements in the head and, through computed styles, that their rules apply. Components mounted with mount() are not tested. injected_present says that a (head, component) pair is in a set after a mount; the style element and its text are not modelled, so it cannot tell a wrong style sheet."
+	},
+	"css.injected.once": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.cssRunOps_nodup",
+			"SvelteStyle.injected_present",
+			"SvelteElements.CE.CEInt.doc_style_once"
+		],
+		"note": "At most one style element per target and component after any sequence of mounts and destroys, starting from targets without duplicates; exactly one after a mount. doc_style_once is the same for custom elements over programs of element operations, tested by 90-formal-elements-ce-int. \"The same component\" is the same number (class index) in both models: how the implementation recognizes its style element is assumed."
+	},
+	"css.injected.per-component": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.CE.CEInt.drun",
+			"SvelteElements.CE.CEInt.dstep",
+			"SvelteElements.CE.CEInt.styleSeq",
+			"SvelteElements.CE.CEInt.rootOf",
+			"SvelteStyle.appendStyles"
+		],
+		"tests": [
+			"90-formal-elements-ce-int/doc-000",
+			"90-formal-elements-ce-int/doc-001",
+			"90-formal-elements-ce-int/doc-002",
+			"90-formal-elements-ce-int/doc-004"
+		],
+		"note": "Custom elements of several classes in the same head or shadow root: each class has its own style element (told apart by a color). In the models a component is its own identifier, so that two components are not taken for the same one is assumed (see css.scope.per-component)."
+	},
+	"css.injected.persist": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.CE.CEInt.drun",
+			"SvelteElements.CE.CEInt.dstep",
+			"SvelteElements.CE.CEInt.styleSeq"
+		],
+		"tests": [
+			"90-formal-elements-ce-int/doc-000",
+			"90-formal-elements-ce-int/doc-001",
+			"90-formal-elements-ce-int/doc-002",
+			"90-formal-elements-ce-int/doc-003",
+			"90-formal-elements-ce-int/doc-004",
+			"90-formal-elements-ce-int/doc-005"
+		],
+		"note": "Custom elements only: elements are disconnected, their instances destroyed, and the style elements of the head and of the shadow roots are observed afterwards. Components mounted with mount() are not tested."
+	},
+	"css.injected.shadow-root": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.CE.CEInt.drun",
+			"SvelteElements.CE.CEInt.dstep",
+			"SvelteElements.CE.CEInt.styleSeq",
+			"SvelteElements.CE.CEInt.rootOf"
+		],
+		"tests": [
+			"90-formal-elements-ce-int/doc-000",
+			"90-formal-elements-ce-int/doc-001",
+			"90-formal-elements-ce-int/doc-002",
+			"90-formal-elements-ce-int/doc-003",
+			"90-formal-elements-ce-int/doc-004",
+			"90-formal-elements-ce-int/doc-005"
+		],
+		"note": "Custom elements, with and without a shadow root of their own, inserted in the shadow root of another element. Mounting an ordinary component into a shadow root is not tested."
+	},
+	"css.injected.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Head.render_head",
+			"SvelteSSR.Head.styles_once",
+			"SvelteSSR.Head.styles_complete",
+			"SvelteSSR.Head.styles_no_ce"
+		],
+		"note": "The head is the content, the last title, then the styles: one for each component with css: \"injected\" that is not a custom element and is rendered at least once, and no other. The CSS text is an input of the model. Tested by 90-formal-ssr-full/head-*."
+	},
+	"css.syntax.nth": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg17Styling01.nth_iff",
+			"SvelteSyntax.Pkg17Styling01.nth_arg",
+			"SvelteSyntax.Pkg17Styling01.nth_of_arg",
+			"SvelteSyntax.Pkg17Styling01.args_iff",
+			"SvelteSyntax.Pkg17Styling01.nth_accepted"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-01/nth-00",
+			"90-formal-pkg-17-styling-01/nth-01",
+			"90-formal-pkg-17-styling-01/nth-02",
+			"90-formal-pkg-17-styling-01/nth-03",
+			"90-formal-pkg-17-styling-01/nth-04",
+			"90-formal-pkg-17-styling-01/nth-05",
+			"90-formal-pkg-17-styling-01/nth-06",
+			"90-formal-pkg-17-styling-01/nth-07",
+			"90-formal-pkg-17-styling-01/nth-08",
+			"90-formal-pkg-17-styling-01/nth-09",
+			"90-formal-pkg-17-styling-01/nth-10",
+			"90-formal-pkg-17-styling-01/nth-11",
+			"90-formal-pkg-17-styling-01/nth-12",
+			"90-formal-pkg-17-styling-01/nth-13",
+			"90-formal-pkg-17-styling-01/nth-14",
+			"90-formal-pkg-17-styling-01/nth-15",
+			"90-formal-pkg-17-styling-01/nth-16",
+			"90-formal-pkg-17-styling-01/nth-17",
+			"90-formal-pkg-17-styling-01/nth-18",
+			"90-formal-pkg-17-styling-01/nth-19",
+			"90-formal-pkg-17-styling-01/nth-20",
+			"90-formal-pkg-17-styling-01/nth-21",
+			"90-formal-pkg-17-styling-01/nth-22",
+			"90-formal-pkg-17-styling-01/nth-23",
+			"90-formal-pkg-17-styling-01/nth-24",
+			"90-formal-pkg-17-styling-01/nth-25",
+			"90-formal-pkg-17-styling-01/nth-26",
+			"90-formal-pkg-17-styling-01/nth-27",
+			"90-formal-pkg-17-styling-01/nth-28",
+			"90-formal-pkg-17-styling-01/nth-29",
+			"90-formal-pkg-17-styling-01/nth-30",
+			"90-formal-pkg-17-styling-01/nth-31",
+			"90-formal-pkg-17-styling-01/nth-32",
+			"90-formal-pkg-17-styling-01/nth-33",
+			"90-formal-pkg-17-styling-01/nth-34",
+			"90-formal-pkg-17-styling-01/nth-35",
+			"90-formal-pkg-17-styling-01/nth-36",
+			"90-formal-pkg-17-styling-01/nth-37",
+			"90-formal-pkg-17-styling-01/nth-38",
+			"90-formal-pkg-17-styling-01/nth-39",
+			"90-formal-pkg-17-styling-01/nth-40",
+			"90-formal-pkg-17-styling-01/nth-41",
+			"90-formal-pkg-17-styling-01/nth-42",
+			"90-formal-pkg-17-styling-01/nth-43",
+			"90-formal-pkg-17-styling-01/nth-44",
+			"90-formal-pkg-17-styling-01/nth-45",
+			"90-formal-pkg-17-styling-01/nth-46",
+			"90-formal-pkg-17-styling-01/nth-47",
+			"90-formal-pkg-17-styling-01/nth-48",
+			"90-formal-pkg-17-styling-01/nth-49",
+			"90-formal-pkg-17-styling-01/nth-50",
+			"90-formal-pkg-17-styling-01/nth-51",
+			"90-formal-pkg-17-styling-01/nth-52",
+			"90-formal-pkg-17-styling-01/nth-53",
+			"90-formal-pkg-17-styling-01/nth-54",
+			"90-formal-syntax-full/css-nth-signed",
+			"90-formal-syntax-full/css-nth-signed-of",
+			"90-formal-syntax-full/css-nth-upper-case",
+			"17-styling/syntax-nth-negative-and-uppercase"
+		],
+		"note": "For every text: CssNth matches exactly an An+B expression (AnB: optional sign, digits, `n` or `N`, optional signed integer; or a signed integer; or even/odd) with an NthEnd (nth_iff). Such an expression is a whole argument (nth_arg); with an `of` clause, it is an argument if the text after `of` is any complex selector that begins with a compound selector (nth_of_arg); CssPseudoArguments is any list of such arguments and selectors (args_iff), and a pseudo-class with such a list is accepted (nth_accepted). `-2n`, `-2n-1`, `-1` and `2N+1` are rejected by the reference (sec-annex-f-css-nth-sign), so their tests are expected failures; the tests of the package have the forms that it reads."
+	},
+	"css.analysis.sibling-html": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Integ.html_mem_before",
+			"SvelteStyle.Integ.html_sibling_used",
+			"SvelteStyle.Integ.htmlEntry_not_global"
+		],
+		"note": "html_sibling_used is about selectors `G + X` and `G ~ X` of rules at the top level, G global and X in the extended fragment. Tests: 90-formal-style-int/html-*."
+	},
+	"css.analysis.sibling-boundary": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Integ.boundary_renders",
+			"SvelteStyle.Integ.boundary_nested",
+			"SvelteStyle.Integ.boundary_inside_siblings",
+			"SvelteStyle.BoundaryExamples.tB_kept"
+		],
+		"note": "The boundary is a node with alternative fragments. tB_kept is the example of the requirement. Tests: 90-formal-style-int/boundary-*."
+	},
+	"css.analysis.boundary-snippet": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Integ.boundary_renders",
+			"SvelteStyle.Integ.boundary_ancestors",
+			"SvelteStyle.Integ.boundary_inside_siblings",
+			"SvelteStyle.BoundaryExamples.tF_kept"
+		],
+		"note": "For the snippets declared directly in the boundary; those passed as attributes are not represented. No generated test renders a `pending` snippet. Tests: 90-formal-style-int/boundary-*."
+	},
+	"css.analysis.attribute-value-escapes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.cssUnescape_writes",
+			"SvelteStyle.decode_attr"
+		],
+		"note": "For every way of writing a value that `Writes` describes. Tests: 90-formal-style-full/escapes-*."
+	},
+	"css.keyframes.reference": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.kfValue_tokens",
+			"SvelteStyle.kfTok_ref",
+			"SvelteStyle.kfTokens_adjacent",
+			"SvelteStyle.kfName_comment"
+		],
+		"note": "When each scoped name is a single token (KfWord), as those of the reference are. Which declarations are animation declarations is a definition. Tests: 90-formal-style-full/keyframes-*."
+	},
+	"css.keyframes.unknown": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.kfValue_tokens",
+			"SvelteStyle.kfTok_unknown"
+		],
+		"note": "When each scoped name is a single token (KfWord). Tests: 90-formal-style-full/keyframes-*."
+	},
+	"css.keyframes.global-block": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.kfEffName_inGlobal",
+			"SvelteStyle.kfRules_kfItems",
+			"SvelteStyle.kfTok_unknown"
+		],
+		"note": "A name that is not also a local keyframes name is not rewritten (kfTok_unknown). Tests: 90-formal-style-full/keyframes-012 to -014."
+	},
+	"css.keyframes.vendor": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.isKeyframes",
+			"SvelteStyle.kfSheet"
+		],
+		"tests": [
+			"90-formal-style-full/keyframes-015"
+		],
+		"note": "Only the letter case is tested; no generated test has a vendor-prefixed at-rule."
+	},
+	"css.scope.specificity-nested": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling08.scope_specificity_nested",
+			"SvelteStyle.Pkg17Styling08.nested_specificity",
+			"SvelteStyle.Pkg17Styling08.local_rule_specificity",
+			"SvelteStyle.Pkg17Styling08.desugar_specificity",
+			"SvelteStyle.Pkg17Styling08.wf_of_sheetErrors"
+		],
+		"note": "`effCx` is the effective selector with nesting resolved and unused arguments removed, as `effItemsU` (command `css-specificity`) computes it from `scopeCxFix`; `effSpc` is its Selectors Level 4 specificity; `written` is the specificity of the selector as written under CSS nesting. With an ancestor rule that has local selectors, scoping adds nothing, for every selector, marks and parent rule (scope_specificity_nested); for a whole style sheet, all rules at every depth in the block of a rule with local selectors, also in at-rules, have the specificities that `nestedSpcs` computes from the written selectors and the effective selectors of the outer rule, without the state or the marks (nested_specificity, local_rule_specificity). Hypotheses: `wfCx` and `headOk`, which hold for every style sheet that the syntax gives with unique ids (`synItems`) and that has no early error (`sheetErrors`), by wf_of_sheetErrors; `css-specificity` checks `synItems` and `wfItems`. Generated tests: 90-formal-pkg-17-styling-08/nested-*, random-*."
+	},
+	"css.scope.where": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling08.scope_where_shape",
+			"SvelteStyle.Pkg17Styling08.where_args_scoped",
+			"SvelteStyle.Pkg17Styling08.scope_receives",
+			"SvelteStyle.Pkg17Styling08.scope_where_matches",
+			"SvelteStyle.Pkg17Styling08.scope_where_specificity",
+			"SvelteStyle.Pkg17Styling08.scope_specificity_unscoped",
+			"SvelteStyle.Pkg17Styling08.scope_gain",
+			"SvelteStyle.Pkg17Styling08.wf_of_sheetErrors"
+		],
+		"note": "In every complex selector, a relative selector that is only `:where(a)` stays `:where(a')` with a' the scoped arguments and no scope requirement beside it (scope_where_shape). where_args_scoped: for a rule at any depth outside of global block rules whose complex selector is `:where(a)`, with the marks that PruneStyleSheet itself computes, every ordinary relative selector (not global in any sense of the analysis, without `:root`) of every argument for whose sake the analysis treats the `:where(...)` as matching receives `.S` or `:where(.S)`; the step for a `:where(...)` anywhere else in a selector is where_args_marked (marks) with scope_receives (every marked relative selector, for every set of marks). In the arguments of `:not(...)` the analysis marks only argument selectors with more than one relative selector, as sec-scopecomplexselector says. The effective selector matches exactly the elements that some argument matches with that requirement (scope_where_matches, for arguments in the fragment `scopeFrag`). Its specificity is that of the selector as written: (0,0,0), or that of the implied `&` in a nested rule (scope_where_specificity); beside other relative selectors, scope_gain. Hypotheses: `wfCx` and `headOk`, which hold for every style sheet that the syntax gives with unique ids (`synItems`) and that has no early error (`sheetErrors`), by wf_of_sheetErrors; `css-specificity` checks `synItems` and `wfItems`. Generated tests: 90-formal-pkg-17-styling-08/where-*, which also check that the rule does not apply to elements created by {@html ...}."
+	},
+	"css.scope.specificity": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling08.scope_specificity",
+			"SvelteStyle.Pkg17Styling08.scope_specificity_kept",
+			"SvelteStyle.Pkg17Styling08.scope_specificity_unscoped",
+			"SvelteStyle.Pkg17Styling08.scope_gain",
+			"SvelteStyle.Pkg17Styling08.wf_of_sheetErrors"
+		],
+		"note": "`effCx` is the effective selector with nesting resolved and unused arguments removed, as `effItemsU` (command `css-specificity`) computes it from `scopeCxFix`; `effSpc` is its Selectors Level 4 specificity; `written` is the specificity of the selector as written under CSS nesting. For every selector, marks and parent rule, with no ancestor rule with local selectors: if the first scoped relative selector is not a `:root`/`:host` compound, the specificity is the written one plus (0,1,0), whatever is in the arguments (scope_specificity); if `.S` counts nowhere outside `:where(...)`, it is the written one (scope_specificity_kept, scope_specificity_unscoped). Hypotheses: `wfCx` and `headOk`, which hold for every style sheet that the syntax gives with unique ids (`synItems`) and that has no early error (`sheetErrors`), by wf_of_sheetErrors; `css-specificity` checks `synItems` and `wfItems`. Generated tests: 90-formal-pkg-17-styling-08/plain-*, random-*."
+	},
+	"css.scope.specificity-is": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling08.scope_specificity",
+			"SvelteStyle.Pkg17Styling08.scope_specificity_is",
+			"SvelteStyle.Pkg17Styling08.scoped_arguments_specificity",
+			"SvelteStyle.Pkg17Styling08.scope_gain",
+			"SvelteStyle.Pkg17Styling08.wf_of_sheetErrors"
+		],
+		"note": "scope_specificity: with (0,1,0) outside, the arguments add nothing. scope_specificity_is: a complex selector whose only place of scope requirements is one `:is`, `:has` or `:not`, with each argument scoped, gains exactly (0,1,0). scoped_arguments_specificity: each scoped argument gets (0,1,0) once and the pseudo-class counts as its most specific argument. scope_gain: for all selectors, the gain is at most k times (0,1,0), k the number of counting `.S`, and exactly that if `.S` counts equally often in all arguments; `Examples.twice_gains_two` is the case k = 2. Hypotheses: `wfCx` and `headOk`, which hold for every style sheet that the syntax gives with unique ids (`synItems`) and that has no early error (`sheetErrors`), by wf_of_sheetErrors; `css-specificity` checks `synItems` and `wfItems`. Generated tests: 90-formal-pkg-17-styling-08/is-*, random-*."
+	},
+	"css.global.nested-rules": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling08.global_nested_scoped",
+			"SvelteStyle.Pkg17Styling08.matching_marks",
+			"SvelteStyle.Pkg17Styling08.global_nested_specificity",
+			"SvelteStyle.Pkg17Styling08.mem_effItemsU",
+			"SvelteStyle.Pkg17Styling08.scope_specificity",
+			"SvelteStyle.Pkg17Styling08.scope_specificity_is",
+			"SvelteStyle.Pkg17Styling08.scope_receives",
+			"SvelteStyle.Pkg17Styling08.scope_specificity_unscoped",
+			"SvelteStyle.Pkg17Styling08.wf_of_sheetErrors"
+		],
+		"note": "global_nested_scoped: in a style sheet without early errors, for a rule at any depth whose ancestor rules all have global selector lists and are not global block rules, with the marks that PruneStyleSheet itself computes: if ApplySelector is true for a complex selector and some element of the template, the selector is used and in the effective style sheet, every ordinary relative selector of it (not global in any sense of the analysis, without `:root`; ordinary_named: one with a type, universal, class, id or attribute selector) receives the scope requirement unless it has `&`, is a single `:is`/`:where` or a `:host` compound, and the specificity is that of CSS nesting plus (0,1,0). Fuel is bounded by the length of the selector (the executable uses 400). For every set of marks: global_nested_specificity (also: nothing scoped, no gain) and scope_specificity_is (`:is(p)`). If another ancestor rule has local selectors, css.scope.specificity-nested applies; a selector used only through IsNestedInGlobalParent (`:global(.x) { & em {} }` without an `em` in the component) has nothing scoped, as sec-prunestylesheet says (Examples.sheetUnmatched, test global-17). Hypotheses: `wfCx` and `headOk`, which hold for every style sheet that the syntax gives with unique ids (`synItems`) and that has no early error (`sheetErrors`), by wf_of_sheetErrors; `css-specificity` checks `synItems` and `wfItems`. Generated tests: 90-formal-pkg-17-styling-08/global-*, random-*."
+	},
+	"css.syntax.lenient-declaration": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg17Styling01.lenient_declaration",
+			"SvelteSyntax.Pkg17Styling01.declaration_item",
+			"SvelteSyntax.Pkg17Styling01.decl_iff",
+			"SvelteSyntax.Pkg17Styling01.property_iff",
+			"SvelteSyntax.Pkg17Styling01.declarationOf_property"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-01/colon-00",
+			"90-formal-pkg-17-styling-01/colon-01",
+			"90-formal-pkg-17-styling-01/colon-02",
+			"90-formal-pkg-17-styling-01/colon-03",
+			"90-formal-pkg-17-styling-01/colon-04",
+			"90-formal-pkg-17-styling-01/colon-05",
+			"90-formal-pkg-17-styling-01/colon-06",
+			"90-formal-pkg-17-styling-01/colon-07",
+			"90-formal-pkg-17-styling-01/colon-08",
+			"90-formal-pkg-17-styling-01/colon-09",
+			"90-formal-pkg-17-styling-01/colon-10",
+			"90-formal-pkg-17-styling-01/colon-11",
+			"90-formal-pkg-17-styling-01/colon-12",
+			"90-formal-pkg-17-styling-01/colon-13",
+			"90-formal-pkg-17-styling-01/colon-14",
+			"90-formal-pkg-17-styling-01/colon-15",
+			"90-formal-pkg-17-styling-01/colon-16",
+			"90-formal-pkg-17-styling-01/colon-17"
+		],
+		"note": "For every text: what CssDeclaration matches, with the `:` optional (decl_iff); which items of a block are declarations, for every property, also one with escapes, quotes or `;` (declaration_item); where an item of a block may begin, a property written as a name, white space, an optional `:` and a non-empty value before `;` or `}` are read as a declaration, without a condition on the value read from the start of the item (lenient_declaration); the property is the text up to the first white space or `:` (declarationOf_property)."
+	},
+	"css.syntax.expected-token": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg17Styling02.expected_token_missing",
+			"SvelteSyntax.Pkg17Styling02.expected_token",
+			"SvelteSyntax.Pkg17Styling02.closing_only_at_end",
+			"SvelteSyntax.Pkg17Styling02.flags_place",
+			"SvelteSyntax.Pkg17Styling02.cssStop_iff"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-02/token-at-rule",
+			"90-formal-pkg-17-styling-02/token-at-rule-nested",
+			"90-formal-pkg-17-styling-02/token-attribute-flags",
+			"90-formal-pkg-17-styling-02/token-attribute-name",
+			"90-formal-pkg-17-styling-02/token-attribute-value",
+			"90-formal-pkg-17-styling-02/token-declaration"
+		],
+		"note": "For every text: a prelude followed by `}`, a missing `]` before the end of the content, and the value of a declaration followed by `{` give expected_token, and with css.syntax.expected-token-eof these are the only positions with this code; a missing `}` is reported only at the end of the text, and a missing `*/` only if none follows (closing_only_at_end)."
+	},
+	"css.global-block.placement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling03.block_placement",
+			"SvelteStyle.Pkg17Styling03.reports_block_placement",
+			"SvelteStyle.Pkg17Styling03.isGlobal_iff",
+			"SvelteStyle.Pkg17Styling03.unscoped_iff",
+			"SvelteStyle.Pkg17Styling03.no_error_iff",
+			"SvelteStyle.Pkg17Styling03.checkAll_reports",
+			"SvelteStyle.Pkg17Styling03.source_rejected"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-03/global-block-placement-has-not-first",
+			"90-formal-pkg-17-styling-03/global-block-placement-is",
+			"90-formal-pkg-17-styling-03/global-block-placement-ok",
+			"90-formal-pkg-17-styling-03/global-block-placement-second-argument-deep"
+		],
+		"note": "For every style sheet: the code is given if and only if the condition of the requirement holds for some rule at any depth (InSheet: through at-rules and nested rules, with its parent rule). ArgOf: pseudo-class arguments at any depth, not those of pseudo-elements. isGlobal_iff and unscoped_iff show that Rel.isGlobal is IsGlobalRelativeSelector as its algorithm states it. reports_block_placement states the same for SvelteStatic.Css.sheetDiags (check-codes), through ofSheet. source_rejected: a component read from a source text whose style sheet satisfies the condition has a compile error with the code in checkAll, for every script, template and compile options."
+	}
+}

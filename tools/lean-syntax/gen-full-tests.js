@@ -7,6 +7,9 @@
  * - `error` cases: the expected code of a syntax error is the code that `syntaxErrorFull` gives
  *   (html.autoclose.end-tag-error-autoclosed, decl.invalid-type, the codes of
  *   `@LexicalDeclaration`, `@Pattern` and `@SnippetParameters`, if.continuation-precedence);
+ * - `accepted` cases: source texts that the grammar matches and the model constructs
+ *   (notation.external.pattern.comments, notation.external.snippet-parameters.no-strings,
+ *   css.syntax.nth);
  * - `style` cases: the model constructs the style sheet of `<style>css</style>`
  *   (sec-style-sheet-abstract-syntax); the generator writes, for each complex selector of the
  *   first rule, an element that the selector names (its type, the values of its class and id
@@ -35,6 +38,7 @@ const check = process.argv.includes('--check');
 /** How to run `ast-full`: the executable when it provides the command, and otherwise the runner
  *  tools/lean-syntax/run-full.lean through `lake env lean --run` (same input and output). */
 function astFullCommand() {
+	if (process.env.SVELTE_MODEL_BIN) return { cmd: BIN, args: ['ast-full'], cwd: ROOT };
 	const srcDir = path.join(ROOT, 'formal/lean/SvelteSyntax');
 	const newest = Math.max(...fs.readdirSync(srcDir).map((f) => fs.statSync(path.join(srcDir, f)).mtimeMs));
 	if (fs.existsSync(BIN) && fs.statSync(BIN).mtimeMs > newest) {
@@ -127,6 +131,8 @@ const ERRORS = [
 	{ name: 'pattern-eof', spec: ['notation.external.pattern.error-unterminated'], description: 'an array pattern that is not closed before the end of the source text', source: '{#each xs as [a' },
 	{ name: 'pattern-object-mismatch', spec: ['notation.external.pattern.error-bracket'], description: 'an object pattern closed by )', source: '{#each [] as {a)}{/each}' },
 	{ name: 'pattern-reserved', spec: ['notation.identifier.error-reserved'], description: 'a template reserved word as the context of an each block', source: '{#each [] as default}{/each}' },
+	{ name: 'pattern-member-target', spec: ['notation.external.pattern.binding'], description: 'a member expression as the target of an object pattern: its brackets match, and it is not a binding pattern', source: '{#each [{ a: 1 }] as { a: o.x }}{/each}' },
+	{ name: 'snippet-parameters-member-target', spec: ['notation.external.snippet-parameters.arrow'], description: 'a member expression as the target of a pattern in a parameter list', source: '{#snippet f({ a: o.x })}{/snippet}' },
 	{ name: 'snippet-no-parameters', spec: ['snippet.syntax.parameters-required'], description: 'a snippet name not followed by a parameter list', source: '{#snippet f}{/snippet}' },
 	// sec-style-sheet-syntax-errors: inside a top-level style element, a literal is a token that
 	// fails where it begins (`inStyle`)
@@ -142,6 +148,29 @@ const ERRORS = [
 ];
 
 /**
+ * Source texts that the grammar matches: the test checks that they compile without a warning.
+ * @type {{ name: string, spec: string[], description: string, source: string }[]}
+ */
+const ACCEPTED = [
+	{ name: 'pattern-comment-block', spec: ['notation.external.pattern.comments'], description: 'brackets in a block comment of an object pattern do not end it', source: '{#each [{ a: 1 }] as { a /* } ] ) */ }}{a}{/each}' },
+	{ name: 'pattern-comment-line', spec: ['notation.external.pattern.comments'], description: 'a bracket in a line comment of an array pattern does not end it', source: '{#each [[1, 2]] as [a, // ]\n b]}{a}{b}{/each}' },
+	{ name: 'pattern-comment-quote', spec: ['notation.external.pattern.comments'], description: 'a quote in a comment of an array pattern does not begin a string literal', source: '{#each [[1]] as [a /* it\'s */]}{a}{/each}' },
+	{ name: 'snippet-parameters-literals', spec: ['notation.external.snippet-parameters.no-strings'], description: 'parentheses in string, template and regular expression literals of a parameter list are not counted', source: '{#snippet f(a = ")", b = `(`, c = /[)]/)}{a}{b}{c}{/snippet}' },
+	{ name: 'snippet-parameters-comments', spec: ['notation.external.snippet-parameters.no-strings'], description: 'parentheses in comments of a parameter list are not counted', source: '{#snippet f(a /* ( */, b // (\n)}{a}{b}{/snippet}' },
+	{ name: 'css-nth-signed', spec: ['css.syntax.nth'], description: 'An+B expressions with a negative coefficient or integer', source: nth(['-1', '-2n', '-2n-1', '-2n - 1', '-2n+3']) },
+	{ name: 'css-nth-upper-case', spec: ['css.syntax.nth'], description: 'An+B expressions with an upper-case N', source: nth(['2N', '2N+1', '+3N - 1', '-N+3']) },
+	{ name: 'css-nth-signed-of', spec: ['css.syntax.nth'], description: 'An+B expressions with a sign or an upper-case N and an of clause', source: nth(['-1 of .x', '-2n-1 of .x', '2N of .x']) }
+];
+
+/**
+ * A component whose style sheet has one rule for each An+B expression.
+ * @param {string[]} exprs
+ */
+function nth(exprs) {
+	return `<ul><li class="x">a</li></ul>\n\n<style>\n${exprs.map((e) => `\tli:nth-child(${e}) { color: red; }\n`).join('')}</style>\n`;
+}
+
+/**
  * @type {{ name: string, spec: string[], description: string, css: string }[]}
  */
 const STYLES = [
@@ -151,6 +180,8 @@ const STYLES = [
 	{ name: 'css-selector-list', spec: ['css.syntax.accept'], description: 'a selector list of two complex selectors', css: 'p, span.x { color: red; }' },
 	{ name: 'css-attribute-quoted', spec: ['css.syntax.accept'], description: 'the value of an attribute selector is the text between the quotes', css: 'p[title="a b"] { color: blue; }' },
 	{ name: 'css-url-semicolon', spec: ['css.syntax.strings-and-urls'], description: 'a ; inside url(...) does not end the value, so the next declaration is the color', css: 'p { background: url(a;b); color: red; }' },
+	{ name: 'css-url-upper-case', spec: ['css.syntax.strings-and-urls'], description: 'the name of URL(...) is matched ASCII case-insensitively: ; { and } inside it do not end the value', css: 'p { background: URL(a;{b}); color: red; }' },
+	{ name: 'css-url-escaped-upper-case', spec: ['css.syntax.strings-and-urls'], description: 'Url( with an escape before the first letter also opens a URL', css: 'p { background: \\Url({;b}); color: blue; }' },
 	{ name: 'css-string-brace', spec: ['css.syntax.strings-and-urls'], description: 'a } inside a string does not end the block', css: 'p { content: "}"; color: blue; }' },
 	{ name: 'css-custom-empty', spec: ['css.syntax.custom-property-empty'], description: 'a custom property with an empty value, followed by the color', css: 'p { --x: ; color: green; }' },
 	{ name: 'css-cdo-cdc', spec: ['css.syntax.cdo-cdc'], description: '<!-- and --> between top-level rules are separators', css: '<!-- p { color: red; } -->' }
@@ -190,6 +221,7 @@ import { defineTest } from '#harness';
 
 const command = astFullCommand();
 const errorOuts = await runAst(ERRORS.map((c) => item(c.source)), { command });
+const acceptedOuts = await runAst(ACCEPTED.map((c) => item(c.source)), { command });
 const styleOuts = await runAst(STYLES.map((c) => item(`<style>\n\t${c.css}\n</style>`)), { command });
 
 /** @type {Array<{ name: string, files: Record<string, string> }>} */
@@ -207,6 +239,24 @@ export default defineTest({
 	description: ${JSON.stringify(c.description + ' (generated from the Lean model)')},
 	kind: 'compile-error',
 	error: { code: ${JSON.stringify(o.error.code)} }
+});
+`
+		}
+	});
+}
+for (const [i, c] of ACCEPTED.entries()) {
+	const o = acceptedOuts[i];
+	if (!o.ok) throw new Error(`${c.name}: the model rejects the source text with ${o.error.code}`);
+	tests.push({
+		name: c.name,
+		files: {
+			'main.svelte': c.source,
+			'test.js': `${header}
+export default defineTest({
+	spec: ${JSON.stringify(c.spec)},
+	description: ${JSON.stringify(c.description + ' (generated from the Lean model)')},
+	kind: 'compile',
+	warnings: []
 });
 `
 		}

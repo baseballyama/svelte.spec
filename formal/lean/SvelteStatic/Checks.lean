@@ -53,12 +53,14 @@ def modItems : List TopLevelItem := itemsOf (moduleScript x.c)
 /-! ## Scopes (sec-scopes-early-errors) -/
 
 /-- The bindings of a frame that repeat the name of an earlier binding of the same frame, unless
-    one of the two is a `var` (scope.duplicate). -/
+    one of the two is a `var` (scope.duplicate); the `let:` directives of an element that is not a
+    component are in a scope of their own (`contentFrame`). -/
 def frameDuplicates (fr : Frame) : List Binding :=
   let rec go : List Binding → List Binding → List Binding
     | _, [] => []
     | seen, b :: bs =>
-      (if seen.any (fun a => a.name == b.name && a.form != .var_ && b.form != .var_) then [b]
+      (if seen.any (fun a => a.name == b.name && a.scope == b.scope && a.form != .var_ &&
+          b.form != .var_) then [b]
        else []) ++ go (seen ++ [b]) bs
   go [] fr.bindings
 
@@ -74,9 +76,11 @@ def scopeDuplicates (scope : Span → Nat) (bs : List JsBinding) : List JsBindin
   laterDups (fun a b => a.name == b.name && scope a.span == scope b.span) [] bs
 
 /-- scope.duplicate (every scope of the template, and an import of the instance script whose name
-    is declared at the top level of the module script), scope.top-level-namespace (a snippet or
+    the module script declares in the module scope, also by a `var` declaration; a type-only
+    import declares nothing here, because ts.erase.imports removes it), scope.top-level-namespace (a snippet or
     declaration tag of the root fragment whose name the instance script declares at its top
-    level), and scope.module-import-conflict (`declaration_duplicate_module_import`). Inside a
+    level), and scope.module-import-conflict (`declaration_duplicate_module_import`; a hoisted `var` declaration,
+    whose names are not in the text of its item, is not at the top level). Inside a
     function body of a fragment (depth at least 1), two bindings of one scope (`JsStatic.declScope`)
     with the same name, neither declared by `var`, are a duplicate (scope.duplicate: "two
     function declarations with the same name at the top level of one function body, although
@@ -86,22 +90,22 @@ def checkDuplicates : List Diagnostic :=
   let tmpl := x.visits.flatMap (fun v => (v.env.head?.elim [] frameDuplicates).map
     (fun b => diag .declaration_duplicate b.span))
   let modDecls := x.modItems.flatMap (itemBindings .module)
-  let instImports := (x.instItems.flatMap (itemBindings .module)).filter (·.isImport)
+  let instImports := (x.instItems.flatMap (itemBindings .module)).filter (·.form == .import_)
   let importDup := instImports.filterMap (fun b =>
-    if modDecls.any (·.name == b.name) then some (diag .declaration_duplicate b.span) else none)
+    if modDecls.any (fun a => a.name == b.name && a.form != .typeImport) then
+      some (diag .declaration_duplicate b.span) else none)
   let inst := (instanceFrame x.st x.c).bindings
   let rootDecls := (fragDecls x.st .template x.c.fragment).filter
     (fun b => b.form == .snippet || b.form == .declLet || b.form == .declConst)
   let ns := rootDecls.filterMap (fun b =>
     if inst.any (·.name == b.name) then some (diag .declaration_duplicate b.span) else none)
-  let modImports := modDecls.filter (·.isImport)
+  let modImports := modDecls.filter (·.form == .import_)
   let modImport := x.instItems.flatMap (fun
-    | .variableDecl k ds _ _ => (itemBindings .instance (.variableDecl k ds false ⟨.statement, ⟨0, 0⟩, ""⟩)).filterMap
-        (fun b => if modImports.any (·.name == b.name) then
+    | .variableDecl k ds _ code => (itemBindings .instance (.variableDecl k ds false ⟨.statement, ⟨0, 0⟩, ""⟩)).filterMap
+        (fun b => if code.span.contains b.span && modImports.any (·.name == b.name) then
           some (diag .declaration_duplicate_module_import b.span) else none)
     | _ => [])
   let fnBody := x.frags.flatMap (fun f =>
-    if f.role == .pattern then [] else
     (scopeDuplicates x.st.declScope ((x.syn.declarations f.js).filter
       (fun b => b.depth > 0 && b.form != .var_))).map (fun b => diag .declaration_duplicate b.span))
   tmpl ++ importDup ++ ns ++ modImport ++ fnBody
@@ -113,23 +117,37 @@ def checkDeclaredName (form : DeclForm) (name : String) : Option Code :=
   else if name.startsWith "$" then some .dollar_prefix_invalid
   else none
 
+/-- Whether the fragment `js` is a reactive statement: a statement labelled `$` at the top level of
+    the instance script (sec-legacy-reactive-declarations). Its scope is one of those that increase
+    FunctionDepth (sec-functiondepth step 5). -/
+def isReactiveStatement (js : Js) : Bool :=
+  x.instItems.any (fun | .labeled "$" _ code => decide (code = js) | _ => false)
+
+/-- FunctionDepth of the scope in which the declarations of a fragment outside its function bodies
+    are (sec-functiondepth): 0 in the module script, 1 in the instance script, 2 in a reactive
+    statement, and (at least) 2 in the template. -/
+def baseDepth (f : FragOcc) : Nat :=
+  match f.place with
+  | .moduleScript => 0
+  | .instanceScript => if x.isReactiveStatement f.js then 2 else 1
+  | .template => 2
+
 /-- scope.dollar.depth, scope.dollar.runes-declarations: CheckDeclaredName is applied to every
-    binding of a script whose declaring scope has FunctionDepth at most 1 (sec-functiondepth: the
-    module scope 0, the instance scope 1, plus the function bodies of the fragment), and in runes
+    binding of a script whose declaring scope has FunctionDepth at most 1 (sec-functiondepth:
+    `baseDepth`, plus the function bodies of the fragment), and in runes
     mode to every binding declared by a variable declarator, a function or a class declaration at
     any depth, in the scripts and in the template. Template bindings of
-    sec-template-declarations other than declaration tags are not checked (scope.dollar.unchecked).
+    sec-template-declarations other than declaration tags are not checked (scope.dollar.unchecked):
+    those are the declarations of a pattern outside the functions that it contains (depth 0).
     The names of class expressions are not bindings of the fragment's scope for this rule; they
     are checked as references by `checkClassNames` (scope.dollar.class-expression). -/
 def checkDollarNames : List Diagnostic :=
   x.frags.flatMap (fun f =>
-    if f.role == .pattern then [] else
     (x.syn.declarations f.js).filterMap (fun b =>
-      let base := match f.place with | .moduleScript => 0 | .instanceScript => 1 | .template => 2
       let declForm := b.form == .var_ || b.form == .let_ || b.form == .const_ ||
         b.form == .function_ || b.form == .class_
-      let applies := b.form != .className &&
-        ((base + b.depth ≤ 1) || (x.runes && declForm))
+      let applies := b.form != .className && (f.role != .pattern || b.depth > 0) &&
+        ((x.baseDepth f + b.depth ≤ 1) || (x.runes && declForm))
       if applies then (checkDeclaredName b.form b.name).map (fun c => diag c b.span) else none))
 
 /-- scope.dollar.global-reference: an unresolved reference named `$` or starting with `$$`, other
@@ -142,10 +160,11 @@ def checkGlobalRefs : List Diagnostic :=
     then some (diag .global_reference_invalid r.ref.span) else none)
 
 /-- scope.arguments: a reference `arguments` that is not inside a function declaration or a
-    function expression (arrow functions do not count). -/
+    function expression (arrow functions do not count), whatever declares the name (a `let:`
+    directive can). -/
 def checkArguments : List Diagnostic :=
   x.refs.filterMap (fun r =>
-    if r.name == "arguments" && r.binding.isNone && !r.ref.inNonArrowFunction then
+    if r.name == "arguments" && !r.ref.inNonArrowFunction then
       some (diag .invalid_arguments_usage r.ref.span) else none)
 
 /-! ## Store subscriptions (sec-classifydollarreferences) -/
@@ -278,14 +297,24 @@ def memberRoot (e : Js) : Option (String × Span) :=
   | _ => none
 termination_by e.text.length
 
+/-- An expression without the parentheses and the TypeScript wrappers around it, at any depth
+    (bind.early.expression: "parentheses around an identifier ... are allowed", bind.early.parens;
+    recursion on the length of the source text, as for `eraseTs`). -/
+def bareExpr (syn : JsSyntax) (e : Js) : Js :=
+  match syn.shape e with
+  | .tsWrapper e' | .paren e' => if e'.text.length < e.text.length then bareExpr syn e' else e
+  | _ => e
+termination_by e.text.length
+
 /-- What a binding expression is, after TypeScript erasure (sec-typescript-erasure): an identifier
     (with its span), a member expression (with the root identifier of its chain), a function
-    binding (`get, set`: a sequence), a parenthesized sequence, or something else. -/
+    binding (`get, set`: a sequence, with the number of its operands), a parenthesized sequence
+    (with the number of its operands), or something else. -/
 inductive BindTarget where
   | ident (n : String) (sp : Span)
   | member (root : Option (String × Span))
   | sequence (operands : Nat)
-  | parenSequence
+  | parenSequence (operands : Nat)
   | text
   | invalid
 
@@ -295,25 +324,25 @@ def valueHasText : AttrValue → Bool
   | _ => false
 
 /-- The binding target of a `bind:` directive; a directive without a value binds its name
-    (sec-bind-directive-syntax); a value with text is `text` (bind.early.text-value, reported as
+    (sec-bind-directive-syntax), and `this` is not an identifier (bind.early.expression); a value with text is `text` (bind.early.text-value, reported as
     `directive_invalid_value` by `directiveDiags`). -/
 def bindTarget (d : Directive) : BindTarget :=
   match d.value.bind (·.singleExpression?) with
   | none =>
     match d.value with
-    | none => .ident d.name d.nameSpan
-    | some v => if valueHasText v then .text else .invalid
+    | none => if d.name == "this" then .invalid else .ident d.name d.nameSpan
+    | some _ => .text
   | some e =>
     let e := eraseTs x.syn e
     match x.syn.shape e with
     | .identifier n => .ident n e.span
     | .member _ _ _ => .member (x.memberRoot e)
     | .sequence ops => .sequence ops.length
-    | .paren inner =>
-      match x.syn.shape (eraseTs x.syn inner) with
-      | .sequence _ => .parenSequence
-      | .identifier n => .ident n inner.span
-      | .member _ _ _ => .member (x.memberRoot inner)
+    | .paren _ =>
+      match x.syn.shape (bareExpr x.syn e) with
+      | .sequence ops => .parenSequence ops.length
+      | .identifier n => .ident n (bareExpr x.syn e).span
+      | .member _ _ _ => .member (x.memberRoot e)
       | _ => .invalid
     | _ => .invalid
 
@@ -327,7 +356,10 @@ def checkBinds : List Diagnostic :=
     match x.bindTarget b.d with
     | .invalid => [diag .bind_invalid_expression sp]
     | .text => []
-    | .parenSequence => [diag .bind_invalid_parens sp]
+    | .parenSequence n =>
+      [diag .bind_invalid_parens sp] ++
+      (if n != 2 then [diag .bind_invalid_expression sp] else []) ++
+      (if b.d.name == "group" then [diag .bind_group_invalid_expression sp] else [])
     | .sequence n =>
       (if n != 2 then [diag .bind_invalid_expression sp] else []) ++
       (if b.d.name == "group" then [diag .bind_group_invalid_expression sp] else [])
@@ -339,7 +371,8 @@ def checkBinds : List Diagnostic :=
       match resolve b.env n with
       | some bd => (x.assignCode true bd).toList.map (fun c => diag c isp)
       | none =>
-        let store := n.startsWith "$" && isStoreSubscription x.syn x.st x.opts x.c n
+        let store := n.startsWith "$" && n != "$" && !n.startsWith "$$" &&
+          isStoreSubscription x.syn x.st x.opts x.c n
         if b.d.name != "this" && !store then [diag .bind_invalid_value sp] else [])
 
 /-! ## Mode (sec-mode-early-errors, sec-unmarked-legacy) -/
@@ -373,35 +406,52 @@ def reassigned (b : Binding) : Bool :=
     | .ident n _ => (resolve bo.env n).any (sameBinding b)
     | _ => false)
 
+/-- Whether an import specifier is marked `type` (ts.erase.imports). -/
+def isTypeSpecifier : ImportSpecifier → Bool
+  | .named _ _ t => t
+  | _ => false
+
+/-- Whether ts.erase.imports removes an import declaration entirely: `import type`, or named
+    specifiers that are all marked `type`. -/
+def isErasedImport (typeOnly : Bool) (specs : List ImportSpecifier) : Bool :=
+  typeOnly || (!specs.isEmpty && specs.all isTypeSpecifier)
+
 /-- source.export.default-declaration, source.export.default-specifier,
     source.export.star-as-default, source.import.internal-forbidden,
     source.import.before-after-update, source.export.derived,
     source.export.derived-module-specifier, source.export.state-reassigned,
     source.export.state-module-specifier, source.export.undefined, and source.export.snippet with
     snippet.export.invalid (`snippet_invalid_export`: a snippet block that is not module-visible,
-    snippet.export.module-visible). -/
+    snippet.export.module-visible). The rules are about the program without its type-only imports,
+    exports and specifiers (ts.erase.imports). An export specifier of the module script names a
+    binding of the module scope (`moduleFrame`), which holds the imports of both scripts
+    (scope.import-hoisting). -/
 def checkImportsExports : List Diagnostic :=
   let items := x.modItems ++ x.instItems
-  let modBindings := x.modItems.flatMap (itemBindings .module)
+  let modBindings := (moduleFrame x.c).bindings
   let allSnippets := x.visits.flatMap (fun v => v.nodes.filterMap (fun
     | .snippetBlock b => some b.name | _ => none))
   let moduleSnippets := (moduleSnippetFrame x.syn x.st x.c).bindings
   let runeOf (b : Binding) := bindingRune x.syn x.c b
-  let isDerived (b : Binding) := runeOf b == some .derived || runeOf b == some .derivedBy
-  let isState (b : Binding) := runeOf b == some .state || runeOf b == some .stateRaw
+  -- in legacy mode `$derived(...)` and `$state(...)` are calls of store subscriptions
+  -- (state.rune.legacy-store-subscription), so nothing is a derived or a state variable
+  let isDerived (b : Binding) := x.runes && (runeOf b == some .derived || runeOf b == some .derivedBy)
+  let isState (b : Binding) := x.runes && (runeOf b == some .state || runeOf b == some .stateRaw)
   let defaults := items.filterMap (fun
     | .exportDefault _ code => some (diag .module_illegal_default_export code.span)
     | .exportNamed specs _ code =>
-      if specs.any (·.exported == "default") then some (diag .module_illegal_default_export code.span)
+      if specs.any (fun s => s.exported == "default" && !s.typeOnly) then
+        some (diag .module_illegal_default_export code.span)
       else none
     | .exportAll _ (some "default") code => some (diag .module_illegal_default_export code.span)
     | _ => none)
   let imports := if x.runes then items.flatMap (fun
-      | .importDecl src specs _ code =>
+      | .importDecl src specs typeOnly code =>
+        if isErasedImport typeOnly specs then [] else
         (if src.startsWith "svelte/internal" then
           [diag .import_svelte_internal_forbidden code.span] else []) ++
         (if src == "svelte" && specs.any (fun
-            | .named imp _ _ => imp == "beforeUpdate" || imp == "afterUpdate"
+            | .named imp _ t => !t && (imp == "beforeUpdate" || imp == "afterUpdate")
             | _ => false) then [diag .runes_mode_invalid_import code.span] else [])
       | _ => []) else []
   let exportedDecls := ((x.modItems.flatMap (itemBindings .module)) ++
@@ -411,14 +461,14 @@ def checkImportsExports : List Diagnostic :=
     else if isState b && x.reassigned b then some (diag .state_invalid_export b.span)
     else none)
   let specExports := x.modItems.flatMap (fun
-    | .exportNamed specs none _ => specs.filterMap (fun sp =>
+    | .exportNamed specs none _ => (specs.filter (!·.typeOnly)).filterMap (fun sp =>
       match modBindings.find? (·.name == sp.localName) with
       | some b =>
         if isDerived b then some (diag .derived_invalid_export sp.span)
         else if isState b && x.reassigned b then some (diag .state_invalid_export sp.span)
         else none
       | none =>
-        if moduleSnippets.any (·.name == sp.localName) || sp.typeOnly then none
+        if moduleSnippets.any (·.name == sp.localName) then none
         else if allSnippets.any (·.name == sp.localName) then
           some (diag .snippet_invalid_export sp.span)
         else some (diag .export_undefined sp.span))
@@ -436,7 +486,8 @@ def arrowOperand (o : Js) : Js :=
   | _ => o
 
 /-- async.enable.required-tla, async.enable.required-template (`experimental_async`),
-    async.enable.runes-only (`legacy_await_invalid`) and async.enable.illegal-directive
+    async.enable.runes-only (`legacy_await_invalid`, once, for any suspending await, including one
+    directly in an arrow-function getter or setter of a function binding) and async.enable.illegal-directive
     (`illegal_await_expression`, use.await, transition.await, animate.await, attach.await,
     bind.early.await: an `await` in a `bind:` expression outside functions, or directly in the
     body of an arrow-function getter or setter, `JsStatic.arrowBodyAwait`). A top-level
@@ -447,7 +498,8 @@ def checkAwait : List Diagnostic :=
   let instTla := x.instItems.filterMap (fun it =>
     let code := fragOccs.itemCode it
     if x.syn.topLevelAwait code || x.st.forAwait code then some code.span else none)
-  let tmplTla := x.frags.filter (fun f => f.place == .template && x.syn.topLevelAwait f.js)
+  let tmplTla := x.frags.filter (fun f =>
+    f.place == .template && f.role != .pattern && x.syn.topLevelAwait f.js)
   let bindArrow := x.binds.filterMap (fun b =>
     (b.d.value.bind (·.singleExpression?)).bind (fun e =>
       match x.syn.shape (eraseTs x.syn e) with
@@ -458,7 +510,8 @@ def checkAwait : List Diagnostic :=
     (instTla ++ tmplTla.map (·.js.span) ++ bindArrow).map (diag .experimental_async)
   else
     (if x.mode == .legacy then
-      (instTla ++ tmplTla.map (·.js.span)).take 1 |>.map (diag .legacy_await_invalid) else []) ++
+      (instTla ++ tmplTla.map (·.js.span) ++ bindArrow).take 1 |>.map
+        (diag .legacy_await_invalid) else []) ++
     tmplTla.filterMap (fun f => match f.role with
       | .directive .use _ | .directive .transition _ | .directive .in_ _ | .directive .out _
       | .directive .animate _ | .directive .bind _ | .attach =>
@@ -528,11 +581,18 @@ def placementCode (f : FragOcc) (r : Rune) (p : RefParent) : Option Code :=
   | .bindable =>
     match p with
     | .bindableDefault (some init) =>
-      if getRuneName x.syn f.env init == some .props then none else some .bindable_invalid_location
+      -- `$props` must also not be declared inside the fragment (a parameter named `$props`): it is one
+      -- of the references that the fragment leaves free (sec-rune-references)
+      if getRuneName x.syn f.env init == some .props && (x.syn.references f.js).any (fun r =>
+          r.name == "$props" && init.span.start ≤ r.span.start && r.span.stop ≤ init.span.stop)
+      then none else some .bindable_invalid_location
     | _ => some .bindable_invalid_location
   | .host =>
     let ce := x.opts.customElement || x.c.options.any (fun e => e.attributes.any (fun
-      | .attribute a => a.name == "customElement" | _ => false))
+      | .attribute a => a.name == "customElement" && (match a.value.chunkList.head? with
+        | some (.expression v _) => x.syn.bareShape v != .literal .null
+        | _ => true)
+      | _ => false))
     if f.place == .moduleScript || !ce then some .host_invalid_placement else none
   | .inspectTrace =>
     match p with
@@ -614,16 +674,37 @@ def callsRune (rune : Rune) (r : RefOcc) : Bool :=
       (match steps with | .member "id" :: .callee .. :: _ => true | _ => false)
   | _ => false
 
+/-- Whether the call of `$props` or `$props.id` that a reference makes has a `SpreadElement`
+    argument (props.early.spread-precedence). -/
+def spreadCall (r : RefOcc) : Bool :=
+  match (x.st.site r.ref.span).steps with
+  | .callee spread .. :: _ | .member _ :: .callee spread .. :: _ => spread.any id
+  | _ => false
+
+/-- The calls of the rune `rune` (`$props` or `$props.id`) among the references `rr` that follow
+    another one in the source text. One with a `SpreadElement` argument is not among them: only
+    `rune_invalid_spread` is reported for it (props.early.duplicate, props.id.early.duplicate,
+    props.early.spread-precedence). -/
+def laterCalls (rr : List RefOcc) (rune : Rune) : List RefOcc :=
+  let calls := rr.filter (x.callsRune rune)
+  calls.filter (fun r => !x.spreadCall r && calls.any (fun q => q.ref.span.start < r.ref.span.start))
+
+/-- Whether a binding pattern is an identifier, with or without a type annotation: every other
+    binding pattern starts with `{` or `[` (each.context-rune-name, sec-each-block-syntax). -/
+def identifierPattern (p : Js) : Bool :=
+  match p.text.toList.dropWhile isJsWhitespace with
+  | '{' :: _ | '[' :: _ => false
+  | _ => true
+
 /-- The early errors of the rune references (sec-runes-early-errors), props.early.duplicate and
     props.id.early.duplicate (`props_duplicate`), and each.context-rune-name. -/
 def checkRunes : List Diagnostic :=
   let rr := x.runeRefs
-  let dup (rune : Rune) := (rr.filter (x.callsRune rune)).drop 1 |>.map
-    (fun r => diag .props_duplicate r.ref.span)
+  let dup (rune : Rune) := (x.laterCalls rr rune).map (fun r => diag .props_duplicate r.ref.span)
   let eachCtx := x.visits.flatMap (fun v => v.nodes.flatMap (fun
       | .eachBlock b => match b.context with
         | some p => match x.st.boundNames p with
-          | [i] => if (i.name == "$state" || i.name == "$derived") && (trimWs p.text) == i.name then
+          | [i] => if (i.name == "$state" || i.name == "$derived") && identifierPattern p then
               [diag .state_invalid_placement p.span] else []
           | _ => []
         | none => []
@@ -682,7 +763,7 @@ def checkProps : List Diagnostic :=
 /-- The table *legacyCodes* of sec-svelteignorecodes. -/
 def legacyCodes : List (String × String) :=
   [("non-top-level-reactive-declaration", "reactive_declaration_invalid_placement"),
-   ("module-script-reactive-declaration", "reactive_declaration_module_script"),
+   ("module-script-reactive-declaration", "reactive_declaration_module_script_dependency"),
    ("empty-block", "block_empty"), ("avoid-is", "attribute_avoid_is"),
    ("invalid-html-attribute", "attribute_invalid_property_name"),
    ("a11y-structure", "a11y_figcaption_parent"),
@@ -742,23 +823,41 @@ def isRegularLike (e : Element) : Bool := e.form == .regular || e.form == .speci
 def isComponentLike (e : Element) : Bool :=
   e.form == .component || e.form == .special .component || e.form == .special .self
 
+/-- What ClassifyElement (sec-classifyelement) reads of the ancestors, nearest first: whether some
+    ancestor is a regular element with an attribute named `shadowrootmode` (step 4), and whether the
+    nearest ancestor that is a regular element, a component or `svelte:head` is `svelte:head`
+    (step 3). An ancestor named `slot` or `title` is itself classified by what encloses it: a legacy
+    slot element and a title element are not regular elements. -/
+def enclosing : List Anc → Bool × Bool
+  | [] => (false, false)
+  | .element f n attrs :: rest =>
+    let r := enclosing rest
+    if f == .regular then
+      if n == "slot" && !r.1 || n == "title" && r.2 then r
+      else (attrs.contains "shadowrootmode" || r.1, false)
+    else if f == .component then (r.1, false)
+    else if f == .special .head then (r.1, true)
+    else r
+  | .block _ :: rest => enclosing rest
+
 /-- Whether a title element (sec-svelte-head-title): an element named `title` whose nearest
-    ancestor that is a regular element, a component or `svelte:head` is `svelte:head`. -/
+    ancestor that is a regular element, a component or `svelte:head` is `svelte:head`
+    (ClassifyElement step 3, sec-classifyelement). -/
 def isTitleElement (anc : List Anc) (e : Element) : Bool :=
-  e.form == .regular && e.name == "title" &&
-  match anc.find? (fun | .element f _ _ => f == .regular || f == .component || f == .special .head
-                       | _ => false) with
-  | some (.element (.special .head) _ _) => true
-  | _ => false
+  e.form == .regular && e.name == "title" && (enclosing anc).2
 
 /-! ## Directives and Annex B (sec-annex-b-legacy) -/
 
 /-- Whether the component is a custom element: the `customElement` compile option, or a
-    `customElement` attribute of `<svelte:options>` (sec-custom-elements; host.early.placement,
+    `customElement` attribute of `<svelte:options>` whose value is not `null` (ce.compile.null)
+    (sec-custom-elements; host.early.placement,
     legacy.slot.deprecated, legacy.slot.early.snippet-conflict). -/
 def isCustomElement : Bool :=
   x.opts.customElement || x.c.options.any (fun e => e.attributes.any (fun
-    | .attribute a => a.name == "customElement" | _ => false))
+    | .attribute a => a.name == "customElement" && (match a.value.chunkList.head? with
+      | some (.expression v _) => x.syn.bareShape v != .literal .null
+      | _ => true)
+    | _ => false))
 
 /-- The text of a value that consists of text chunks only (none for a boolean attribute or a value
     with an expression): the concatenation of their data (sec-attributes-syntax). -/
@@ -777,8 +876,7 @@ def attrValueOf (items : List AttrItem) (n : String) : Option AttrValue :=
     element that is not inside a regular element with an attribute named `shadowrootmode`
     (legacy.slot.shadowroot). -/
 def isSlotElement (anc : List Anc) (e : Element) : Bool :=
-  e.form == .regular && e.name == "slot" &&
-  !anc.any (fun | .element .regular _ attrs => attrs.contains "shadowrootmode" | _ => false)
+  e.form == .regular && e.name == "slot" && !(enclosing anc).1
 
 /-- Whether an element is a component element: a component, `svelte:component` or `svelte:self`
     (sec-slot-attribute). -/
@@ -791,8 +889,8 @@ def eventModifiers : List String :=
    "nonpassive", "self", "trusted"]
 
 /-- Whether the value of a directive is invalid (`directive_invalid_value`): for `bind:`, `on:`
-    and `let:`, a value that contains text, or a quoted value that is not exactly one expression
-    chunk (bind.early.text-value, legacy.on.early.value, legacy.let.early.value); for `class:`,
+    and `let:`, a value that contains text or that is not exactly one expression chunk, quoted
+    or not (bind.early.text-value, legacy.on.early.value, legacy.let.early.value); for `class:`,
     `use:`, `transition:`, `in:`, `out:` and `animate:`, a value that is not a single expression
     (class.value.invalid, use.value.invalid, transition.value.invalid, animate.value.invalid).
     A `style:` value may be text (sec-style-directive-syntax). -/
@@ -803,7 +901,7 @@ def invalidDirectiveValue (d : Directive) : Bool :=
     match d.kind with
     | .style => false
     | .bind | .on | .let_ =>
-      valueHasText v || (match v with | .chunks q cs => q != .unquoted && cs.length != 1 | _ => false)
+      valueHasText v || (match v with | .chunks _ cs => cs.length != 1 | _ => false)
     | _ => v.singleExpression?.isNone
 
 /-- The early errors of the directives of an element: `directive_missing_name` for a directive
@@ -923,6 +1021,14 @@ def legacyElementDiags (v : FragVisit) (ign : List String) (e : Element) : List 
   slotElement ++ slotAttr ++ children ++ fragment ++ letPlacement ++ letSnippet ++
     svelteComponent ++ svelteSelf
 
+/-- The `this` attribute of `svelte:element` and `svelte:component`: the first attribute named
+    `this`. It is the tag or component expression and not one of the attributes to which the rules
+    for attribute values apply (sec-svelte-element-static-semantics, sec-legacy-svelte-component). -/
+def thisAttribute? (e : Element) : Option Attribute :=
+  if e.form == .special .element || e.form == .special .component then
+    (e.attributes.filterMap (fun | .attribute a => some a | _ => none)).find? (·.name == "this")
+  else none
+
 /-- The early errors and warnings of one element (sec-special-elements, sec-attributes,
     sec-event-attributes, sec-component-elements, sec-transition-directive, sec-animate-directive,
     sec-style-directive, sec-snippets-children-early-errors, sec-svelte-boundary, sec-svelte-element,
@@ -996,15 +1102,16 @@ def elementDiags (v : FragVisit) (ign : List String) (e : Element) : List Diagno
       (if count .animate > 1 then [diag .animation_duplicate sp] else [])
     else []
   let attrRules := attrs.flatMap (fun a =>
+    let isThis := (thisAttribute? e).any (fun t => decide (t.span = a.span))
     let unquotedSeq := match a.value with
       | .chunks .unquoted cs => cs.length > 1
       | _ => false
     let seqExpr := match a.value.singleExpression? with
       | some ex => match x.syn.shape ex with | .sequence _ => true | _ => false
       | none => false
-    (if x.runes && unquotedSeq && (isRegularLike e || e.form == .component) then
+    (if x.runes && unquotedSeq && !isThis && (isRegularLike e || isComponentLike e) then
       [diag .attribute_unquoted_sequence a.span] else []) ++
-    (if x.runes && seqExpr && (isRegularLike e || isComponentLike e) then
+    (if x.runes && seqExpr && !isThis && (isRegularLike e || isComponentLike e) then
       [diag .attribute_invalid_sequence_expression a.span] else []) ++
     (if isRegularLike e && a.name.startsWith "on" && a.name.length > 2 &&
         a.value.singleExpression?.isNone && !(x.runes && unquotedSeq) then
@@ -1057,6 +1164,14 @@ def constAllowed : FragKind → Bool
       form == .special .fragment || form == .special .boundary || (slot && (form == .regular || form == .special .element))
   | _ => true
 
+/-- Whether the nearest ancestor of a fragment is a slot element or a title element, which are not
+    regular elements (ClassifyElement, sec-classifyelement): a const tag is not allowed there, also
+    with a `slot` attribute (const.placement). -/
+def inSlotOrTitle : List Anc → Bool
+  | .element .regular n _ :: outer =>
+    n == "slot" && !(enclosing outer).1 || n == "title" && (enclosing outer).2
+  | _ => false
+
 /-- The early errors and warnings of the nodes of one fragment: elements (`elementDiags`), the
     white space after `{` (if.opening-whitespace, each.opening-whitespace,
     key.opening-whitespace, await.opening-whitespace, snippet.opening-whitespace,
@@ -1072,7 +1187,7 @@ def fragmentDiags (v : FragVisit) : List Diagnostic :=
         [diag .block_unexpected_character b.span] else [])
     | .eachBlock b =>
       (if x.spaceAfterBrace b.span then [diag .block_unexpected_character b.span] else []) ++
-      (if isKeyedEach b.key b.index && b.context.isNone then [diag .each_key_without_as b.span] else [])
+      (if isKeyedEachBlock x.syn b.key b.index && b.context.isNone then [diag .each_key_without_as b.span] else [])
     | .awaitBlock b =>
       if x.runes && (x.spaceAfterBrace b.span || [b.thenClause, b.catchClause].any (fun
           | some cl => cl.pattern.isSome && !cl.inOpeningTag && x.spaceAfterBrace cl.span
@@ -1084,7 +1199,8 @@ def fragmentDiags (v : FragVisit) : List Diagnostic :=
     | .debugTag t => if x.runes && x.spaceAfterBrace t.span then [diag .block_unexpected_character t.span] else []
     | .constTag t =>
       (if x.runes && x.spaceAfterBrace t.span then [diag .block_unexpected_character t.span] else []) ++
-      (if constAllowed v.kind then [] else [diag .const_tag_invalid_placement t.span])
+      (if constAllowed v.kind && !inSlotOrTitle v.ancestors then []
+        else [diag .const_tag_invalid_placement t.span])
     | _ => [])
   let empty := match v.kind.isClause, v.nodes with
     | true, [.text t] => if t.raw.toList.all isJsWhitespace then
@@ -1204,7 +1320,10 @@ def invalidOptionValue (a : Attribute) : Bool :=
     options.element.unknown-attribute, options.element.tag and the rules for the values
     (`invalidOptionValue`), for the `<svelte:options>` elements of the component. The value of a
     `customElement` attribute (sec-svelte-options-custom-element) and the `customRenderer` compile
-    option (options.element.custom-renderer-disabled) are not modelled. -/
+    option (options.element.custom-renderer-disabled) are not modelled. A directive of such an
+    element also has the errors of the directives themselves, which do not depend on the element:
+    a missing name and an invalid value (`directiveDiags`; transition.name.missing,
+    transition.value.invalid, animate.name.missing, animate.value.invalid). -/
 def checkOptionsElement : List Diagnostic :=
   x.c.options.flatMap (fun e => e.attributes.flatMap (fun
     | .attribute a =>
@@ -1215,7 +1334,10 @@ def checkOptionsElement : List Diagnostic :=
       else if x.invalidOptionValue a then [diag .svelte_options_invalid_attribute_value a.span]
       else []
     | .spread _ sp | .attach _ sp => [diag .svelte_options_invalid_attribute sp]
-    | .directive d => [diag .svelte_options_invalid_attribute d.span]))
+    | .directive d =>
+      (if d.name.isEmpty then [diag .directive_missing_name d.span] else []) ++
+      (if invalidDirectiveValue d then [diag .directive_invalid_value d.span] else []) ++
+      [diag .svelte_options_invalid_attribute d.span]))
 
 /-! ## Warnings of the scripts and of `<svelte:options>` -/
 
@@ -1237,17 +1359,25 @@ def checkScriptWarnings : List Diagnostic :=
       | _ => none))
    else [])
 
+/-- Whether a declarator that is initialized by a call of the rune declares a state, derived or
+    props variable; a variable that any other rune initializes is a plain variable
+    (sec-state-variables, state.warn.non-reactive-update). `$props.id()` is counted here: an
+    assignment to its variable is an error (scope.assign.props-id). -/
+def declaresReactive : Rune → Bool
+  | .state | .stateRaw | .derived | .derivedBy | .props | .propsId => true
+  | _ => false
+
 /-- state.warn.non-reactive-update (with state.warn.non-reactive-update-bind-this,
     state.warn.non-reactive-update-handler and state.variable.reassigned-export-specifier): in
-    runes mode, a variable declared with `let` or `var` at the top level of a script without a
-    rune, reassigned somewhere, and referenced in the template outside any function. -/
+    runes mode, a plain variable declared with `let` or `var` at the top level of a script
+    (`declaresReactive`), reassigned somewhere, and referenced in the template outside any function. -/
 def checkNonReactive : List Diagnostic :=
   if !x.runes then [] else
   let exportedNames := x.instItems.flatMap (fun
     | .exportNamed specs none _ => specs.map (·.localName) | _ => [])
   let cands := ((instanceFrame x.st x.c).bindings ++
       (x.modItems.flatMap (itemBindings .module))).filter (fun b =>
-    (b.form == .let_ || b.form == .var_) && (bindingRune x.syn x.c b).isNone)
+    (b.form == .let_ || b.form == .var_) && !(bindingRune x.syn x.c b).any declaresReactive)
   cands.filterMap (fun b =>
     let reassigned := x.reassigned b || (b.scope == .instance && exportedNames.contains b.name)
     let inTemplate := x.refs.any (fun r =>

@@ -119,6 +119,54 @@ theorem prop_default_not_restored (c : V) (pre post : List V) (v : V)
   rw [h]
   simp [propReads, propGet, hv, propReads_undef_cell]
 
+/-- One flush of a component with a prop that has a default (sec-createlegacyprop steps 4 and 5): the
+    parent passes `v`, and the component reads the prop in the flush or not. -/
+structure PFlush (V : Type) where
+  passed : V
+  read : Bool
+
+/-- The values that the component reads, one entry per flush (`none` when it does not read the prop):
+    a read is step 4; at the end of the flush, a value other than undefined clears `fallbackValue`
+    whether or not the prop was read (step 5). -/
+def propFlushes : V → List (PFlush V) → List (Option V)
+  | _, [] => []
+  | c, f :: fs =>
+    let (r, c1) := if f.read then ((some (propGet O c f.passed).1), (propGet O c f.passed).2) else (none, c)
+    let c2 := if isUndefined O f.passed then c1 else O.undefined
+    r :: propFlushes c2 fs
+
+theorem propFlushes_undef : ∀ (fs : List (PFlush V)), ∀ r ∈ propFlushes O O.undefined fs, ∀ x,
+    r = some x → x = O.undefined ∨ ∃ f ∈ fs, x = f.passed ∧ isUndefined O x = false := by
+  intro fs
+  induction fs with
+  | nil => intro r hr; cases hr
+  | cons f fs ih =>
+    intro r hr x hx
+    cases hu : isUndefined O f.passed <;> cases hrd : f.read <;>
+      simp only [propFlushes, propGet, hu, hrd, ite_true, ite_false, Bool.false_eq_true,
+        List.mem_cons] at hr <;>
+      rcases hr with rfl | hr <;>
+      first
+        | (cases hx; done)
+        | (cases hx; exact .inr ⟨f, List.mem_cons_self, rfl, hu⟩)
+        | (cases hx; exact .inl rfl)
+        | (rcases ih r hr x hx with h | ⟨g, hg, h⟩
+           · exact .inl h
+           · exact .inr ⟨g, List.mem_cons_of_mem _ hg, h⟩)
+
+/-- **Defaults are not restored for a prop that was not read** (legacy.props.default-not-restored,
+    sec-createlegacyprop step 5): once a flush has ended in which the parent passed a value other than
+    undefined, every later read gives a value that the parent passes or undefined, never the
+    default value `c`, also when the component did not read the prop in that flush. Svelte 5.59.2
+    clears the default only when the prop is read. -/
+theorem prop_default_not_restored_unread (c : V) (f : PFlush V) (fs : List (PFlush V))
+    (hv : isUndefined O f.passed = false) :
+    ∃ r, propFlushes O c (f :: fs) = r :: propFlushes O O.undefined fs ∧
+      ∀ r' ∈ propFlushes O O.undefined fs, ∀ x, r' = some x →
+        x = O.undefined ∨ ∃ g ∈ fs, x = g.passed ∧ isUndefined O x = false := by
+  refine ⟨if f.read then some f.passed else none, ?_, propFlushes_undef O fs⟩
+  cases hr : f.read <;> simp [propFlushes, propGet, hv, hr]
+
 /-! ## $$props and $$restProps -/
 
 /-- The state of one view (`$$props` or `$$restProps`, sec-legacy-dollar-props): the local

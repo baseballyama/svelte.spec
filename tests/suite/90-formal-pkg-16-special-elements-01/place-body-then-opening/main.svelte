@@ -1,0 +1,8 @@
+<script>
+	import Child from './Child.svelte';
+	const c = true;
+	const list = [1];
+	const promise = null;
+</script>
+
+{#await promise then v}<svelte:body />{v}{/await}

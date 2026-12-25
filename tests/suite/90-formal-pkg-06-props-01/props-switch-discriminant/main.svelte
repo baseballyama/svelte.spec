@@ -1,0 +1,4 @@
+<script>
+	switch ($props()) {
+	}
+</script>

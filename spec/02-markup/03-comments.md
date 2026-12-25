@@ -12,7 +12,7 @@ Comment ::= "<!--" (!"-->" .)* "-->"
 The **data** of a comment is the text between `<!--` and the first following `-->`. It is not decoded ([[ref:text.charref.no-other-decoding]]).
 
 - [[req:markup.comment.syntax]] A comment MUST end at the first `-->` after its `<!--`. The data may contain `--` and any other code points; `<!---->` is a comment with empty data.
-- [[req:markup.comment.unterminated]] A comment without a closing `-->` is a syntax error (compile error `expected_token`; `unexpected_eof` when the source text ends immediately after `<!--`). In particular `<!-->` is not a complete comment.
+- [[req:markup.comment.unterminated]] A comment without a closing `-->` is a syntax error (compile error `expected_token`; `unexpected_eof` when the source text ends immediately after `<!--`). In particular `<!-->` is not a complete comment. `<!--` always begins a comment, never the name of an element: `<!--a></!--a>` is a syntax error.
 
 ## Runtime semantics {#sec-comments-runtime}
 
@@ -32,7 +32,7 @@ Let *warningCodes* be the set of all compile warning codes (Annex C, [[ref:sec-d
 | legacy code | code |
 |---|---|
 | `non-top-level-reactive-declaration` | `reactive_declaration_invalid_placement` |
-| `module-script-reactive-declaration` | `reactive_declaration_module_script` |
+| `module-script-reactive-declaration` | `reactive_declaration_module_script_dependency` |
 | `empty-block` | `block_empty` |
 | `avoid-is` | `attribute_avoid_is` |
 | `invalid-html-attribute` | `attribute_invalid_property_name` |
@@ -67,9 +67,11 @@ SvelteIgnoreCodes(text, runes)
 - [[req:markup.ignore.legacy-code]] In runes mode, when SvelteIgnoreCodes is evaluated for a comment, the compiler MUST emit the warning `legacy_code` for each listed word that is not a warning code but whose replacement is; the word does not suppress anything.
 - [[req:markup.ignore.legacy-table]] A word of the *legacyCodes* table is replaced by the code the table gives, not by the `-` to `_` replacement: in legacy mode, `avoid-is` suppresses `attribute_avoid_is`; in runes mode it is reported with `legacy_code`.
 
+> NOTE: The table of the reference implementation maps `module-script-reactive-declaration` to `reactive_declaration_module_script`, the name of the warning before sveltejs/svelte#12824, so the word suppresses nothing ([[ref:sec-annex-f-ignore-legacy-name]]).
+
 ### Scope of a `svelte-ignore` comment {#sec-svelte-ignore-scope}
 
-A `svelte-ignore` comment *c* **applies to** a node *n* of a fragment if *n* is neither a comment nor a text node, *c* precedes *n* in the same fragment, and only comments and text nodes lie between *c* and *n*. A comment applies to at most one node.
+A `svelte-ignore` comment *c* **applies to** a node *n* of a fragment if *n* is neither a comment nor a text node, *c* precedes *n* in the same fragment, and only comments and text nodes lie between *c* and *n*. A comment applies to at most one node. The `svelte:options` element, like the top-level `script` and `style` elements, is not a node of the root fragment: no comment applies to it, so its own warnings, such as `options_deprecated_accessors`, cannot be suppressed by a `svelte-ignore` comment before it.
 
 For a node *n* of a fragment that is neither a comment nor a text node, the **ignored codes** of *n* are the union of SvelteIgnoreCodes(c, runes) for each `svelte-ignore` comment *c* that precedes *n* in the same fragment with only comments and text nodes between *c* and *n*. For any other node, the ignored codes are those of the JavaScript `svelte-ignore` comments immediately preceding it. A node **inherits** the ignored codes of every enclosing node.
 

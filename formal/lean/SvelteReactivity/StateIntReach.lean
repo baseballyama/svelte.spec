@@ -398,11 +398,11 @@ theorem cellOk_runEff (E : Env P) (n0 : Nat) (g : Graph (SV P)) (hg : TGraph E n
   cases res with
   | ok a h' =>
     simp only [finish, execEff]
-    rw [set_src_val_eq, hs]
+    rw [setBy_src, set_src_val_eq, hs]
     exact cellOk_finish E n0 g hg.cell σ1 h' hw1 hf1 hn'
   | err x h' =>
     simp only [finish, execEff]
-    rw [set_src_val_eq, hs]
+    rw [setBy_src, set_src_val_eq, hs]
     exact cellOk_finish E n0 g hg.cell σ1 h' hw1 hf1 hn'
 
 /-- **A call of a teardown keeps the memory cell well formed and fresh** (sec-runteardown): it

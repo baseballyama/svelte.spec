@@ -1,0 +1,3 @@
+<script>
+	let { a, b: [c = 1, ...r] } = $state?.({ n: 1 });
+</script>

@@ -31,10 +31,18 @@ structure AstItem where
   fragments : Option (List FragmentEntry)
 deriving FromJson
 
-/-- The input of `ast`: the named character reference table as pairs (name, code point)
-    (sec-decodecharacterreferences) and the items. -/
+/-- The named character reference table (sec-decodecharacterreferences) from the input of the
+    commands: the names whose replacement has one code point, and those whose replacement has two. -/
+def refsOf (one : Option (List (String × Nat))) (two : Option (List (String × Nat × Nat))) :
+    NamedRefs :=
+  (one.getD []).map (fun (n, c) => (stringToCps n, [c])) ++
+    (two.getD []).map fun (n, a, b) => (stringToCps n, [a, b])
+
+/-- The input of `ast`: the named character reference table as pairs (name, code point) and
+    triples (name, first and second code point) (sec-decodecharacterreferences), and the items. -/
 structure AstInput where
   namedReferences : Option (List (String × Nat))
+  namedReferencesTwo : Option (List (String × Nat × Nat))
   items : List AstItem
 deriving FromJson
 
@@ -73,10 +81,10 @@ def runAst (refs : NamedRefs) (it : AstItem) : Except String Json := do
 /-- `svelte-model ast` (sec-annex-d-core-executable). -/
 def astCommand : SvelteCore.Command where
   name := "ast"
-  summary := "preprocess, match the grammar and construct the abstract syntax (Annex D.4); input {namedReferences?, items: [{source | units, externals, externalsTs?, ts?, fragments?}]}"
+  summary := "preprocess, match the grammar and construct the abstract syntax (Annex D.4); input {namedReferences?, namedReferencesTwo?, items: [{source | units, externals, externalsTs?, ts?, fragments?}]}"
   run j := do
     let inp : AstInput ← fromJson? j
-    let refs : NamedRefs := (inp.namedReferences.getD []).map fun (n, c) => (stringToCps n, c)
+    let refs := refsOf inp.namedReferences inp.namedReferencesTwo
     return Json.arr (← inp.items.toArray.mapM (runAst refs))
 
 end SvelteSyntax

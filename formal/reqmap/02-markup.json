@@ -1,0 +1,2071 @@
+{
+	"markup.error.unexpected-eof": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup01.ends_in_start_tag",
+			"SvelteSyntax.Pkg02Markup01.startTag_ends",
+			"SvelteSyntax.Pkg02Markup01.value_eof",
+			"SvelteSyntax.Pkg02Markup01.ends_in_textarea",
+			"SvelteSyntax.Pkg02Markup01.ends_after_lt",
+			"SvelteSyntax.Pkg02Markup01.comment_at_end",
+			"SvelteSyntax.Pkg02Markup01.code_is_error",
+			"SvelteSyntax.Pkg02Markup01.code_unique",
+			"SvelteSyntax.Pkg02Markup01.rejected_of_stops",
+			"SvelteSyntax.Pkg02Markup01.endTag_eof",
+			"SvelteSyntax.Pkg02Markup01.startTagEnd_eof"
+		],
+		"note": "The positions: in a start tag, in an attribute value, in the content of a textarea, after `<`, after `<!--`, and after the `</` of an end tag. Where the text ends after a complete expression or shorthand identifier whose `}` is missing, markup.error.expected-token applies instead (brace_missing, shorthand_brace). The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01. Which code is reported when an attribute before the end has an error of its own is implementation-defined; OneError excludes it."
+	},
+	"markup.error.expected-token": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup01.startTag_end_missing",
+			"SvelteSyntax.Pkg02Markup01.startTag_shape",
+			"SvelteSyntax.Pkg02Markup01.endTag_unfinished",
+			"SvelteSyntax.Pkg02Markup01.comment_unterminated",
+			"SvelteSyntax.Pkg02Markup01.brace_missing",
+			"SvelteSyntax.Pkg02Markup01.brace_shape",
+			"SvelteSyntax.Pkg02Markup01.shorthand_brace",
+			"SvelteSyntax.Pkg02Markup01.raw_unterminated",
+			"SvelteSyntax.Pkg02Markup01.quote_without_equals",
+			"SvelteSyntax.Pkg02Markup01.slash_space",
+			"SvelteSyntax.Pkg02Markup01.code_is_error",
+			"SvelteSyntax.Pkg02Markup01.code_unique",
+			"SvelteSyntax.Pkg02Markup01.rejected_of_stops",
+			"SvelteSyntax.Pkg02Markup01.withRetry_none",
+			"SvelteSyntax.Pkg02Markup01.withRetry_rejected"
+		],
+		"note": "withRetry_none and withRetry_rejected: the conclusion `withRetry ... \"expected_token\"` is `expected_token` itself with lang=\"ts\", and whenever the text does not match with [TS] true either. One theorem for each missing token: `>` or `/>` of a start tag, `>` of an end tag, `-->`, `}` after an expression (in an expression tag, a value, a textarea, a spread attribute and an attach tag) and after a shorthand, the end tag of raw text, `=` before a quote. The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
+	},
+	"markup.error.element-unclosed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup01.element_unclosed",
+			"SvelteSyntax.Pkg02Markup01.block_unclosed",
+			"SvelteSyntax.Pkg02Markup01.closes_at",
+			"SvelteSyntax.Pkg02Markup01.code_is_error",
+			"SvelteSyntax.Pkg02Markup01.code_unique",
+			"SvelteSyntax.Pkg02Markup01.rejected_of_stops"
+		],
+		"note": "openAt is the innermost open construct around the end of the source text. The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
+	},
+	"markup.error.block-close-in-element": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup01.block_tag_in_element",
+			"SvelteSyntax.Pkg02Markup01.closes_at",
+			"SvelteSyntax.Pkg02Markup01.code_is_error",
+			"SvelteSyntax.Pkg02Markup01.code_unique",
+			"SvelteSyntax.Pkg02Markup01.rejected_of_stops"
+		],
+		"note": "closes_at: nothing that ends a regular element matches at a `{`, so a block tag never closes one. The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
+	},
+	"markup.fragment.order": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rList",
+			"SvelteRender.render",
+			"SvelteRender.mount"
+		],
+		"tests": [
+			"90-formal-render/mixed-000",
+			"90-formal-render/mixed-001",
+			"90-formal-render/mixed-002",
+			"90-formal-render/mixed-003",
+			"90-formal-render/mixed-004",
+			"90-formal-render/mixed-005"
+		],
+		"note": "The whole DOM is compared after mounting and after each step."
+	},
+	"text.warning.bidi": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.bidiRuns",
+			"SvelteStatic.XCtx.checkBidi"
+		],
+		"tests": [
+			"90-formal-static-codes/bidi-000",
+			"90-formal-static-codes/bidi-001",
+			"90-formal-static-codes/bidi-004",
+			"90-formal-static-codes/bidi-006",
+			"90-formal-static-codes/bidi-007"
+		],
+		"note": "Runs in text nodes and in text parts of attribute values."
+	},
+	"text.warning.bidi-js": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.bidiLiteralSpans",
+			"SvelteStatic.XCtx.checkBidi"
+		],
+		"tests": [
+			"90-formal-static-codes/bidi-002",
+			"90-formal-static-codes/bidi-003",
+			"90-formal-static-codes/bidi-008",
+			"90-formal-static-codes/bidi-009",
+			"90-formal-static-codes/ignore-js-003"
+		],
+		"note": "String literals and template elements of scripts and markup."
+	},
+	"text.warning.bidi-ignore": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.commentsBefore",
+			"SvelteStatic.XCtx.checkBidi"
+		],
+		"tests": [
+			"90-formal-static-codes/bidi-005"
+		],
+		"note": "A preceding comment that is not adjacent."
+	},
+	"html.text-placement": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.textPlacement",
+			"SvelteStatic.XCtx.significantText",
+			"SvelteStatic.XCtx.textParents"
+		],
+		"tests": [
+			"90-formal-static-codes/placement-tree-016",
+			"90-formal-static-codes/placement-tree-017",
+			"90-formal-static-codes/placement-tree-019",
+			"90-formal-static-codes/placement-tree-020",
+			"90-formal-static-codes/placement-tree-021",
+			"90-formal-static-codes/placement-tree-022",
+			"90-formal-static-codes/placement-tree-023",
+			"90-formal-static-codes/placement-tree-024",
+			"90-formal-static-codes/placement-tree-025",
+			"90-formal-static-codes/placement-tree-026",
+			"90-formal-static-codes/placement-tree-027"
+		],
+		"note": "Text and an expression tag, also below a block, with white space and accepted parents as negative cases."
+	},
+	"text.server.escape": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.tokens_escText",
+			"SvelteSSR.parse_element_text",
+			"SvelteSSR.parse_serialize",
+			"SvelteSSR.ssr_parse_values"
+		],
+		"note": "For every text without U+0000 the escaped text is read back as the same characters by the modelled HTML tokenizer and tree builder; parse_serialize extends it to serializable node lists (wfList), and ssr_parse_values applies it to the body that ssr returns. The parser is the model of SvelteSSR, not a browser. The model also writes U+000D as a character reference."
+	},
+	"markup.comment.unterminated": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup01.comment_iff",
+			"SvelteSyntax.Pkg02Markup01.comment_unterminated",
+			"SvelteSyntax.Pkg02Markup01.comment_at_end",
+			"SvelteSyntax.Pkg02Markup01.code_is_error",
+			"SvelteSyntax.Pkg02Markup01.code_unique",
+			"SvelteSyntax.Pkg02Markup01.rejected_of_stops"
+		],
+		"note": "comment_iff characterizes Match of `Comment`: `<!--` and the first `-->` at or after i + 4, so `<!-->` is not complete. comment_unterminated needs no hypothesis that the grammar rejects the text; the grammar rejects `<!--a></!--a>` because `!--` begins no element name (`RegularElementExcludedName`). The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
+	},
+	"markup.ignore.syntax": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Ctx.ignoreCodes"
+		],
+		"tests": [
+			"90-formal-static/script-ignore-000",
+			"90-formal-static/script-ignore-003",
+			"90-formal-static/script-ignore-004",
+			"90-formal-static/script-ignore-007"
+		],
+		"note": "`svelte-ignore` against `svelte-ignore-next` in JavaScript and HTML comments."
+	},
+	"markup.ignore.runes-list": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Ctx.ignoreCodes",
+			"SvelteStatic.XCtx.wordDiags"
+		],
+		"tests": [
+			"90-formal-static-codes/ignore-011",
+			"90-formal-static-codes/ignore-012",
+			"90-formal-static-a11y/ignore-001",
+			"90-formal-static-a11y/ignore-002"
+		],
+		"note": "The list ends at the first code without a comma (one unknown_code for `foo bar`, two for `foo, bar`), and the word after it suppresses nothing."
+	},
+	"markup.ignore.legacy-list": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Ctx.ignoreCodes",
+			"SvelteStatic.ignoreWords",
+			"SvelteStatic.ignoreReplacement"
+		],
+		"tests": [
+			"90-formal-static-a11y/ignore-009",
+			"90-formal-static-a11y/ignore-010",
+			"90-formal-static-a11y/ignore-011",
+			"90-formal-static-a11y/ignore-017"
+		],
+		"note": "Suppression in legacy mode with a hyphenated word, two words without and with a comma, and a word of the legacyCodes table."
+	},
+	"markup.ignore.unknown-code": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.wordDiags",
+			"SvelteStatic.XCtx.checkIgnoreWords",
+			"SvelteStatic.ignoreWordCode"
+		],
+		"tests": [
+			"90-formal-static-codes/ignore-000",
+			"90-formal-static-codes/ignore-001",
+			"90-formal-static-codes/ignore-003",
+			"90-formal-static-codes/ignore-004",
+			"90-formal-static-codes/ignore-009",
+			"90-formal-static-codes/ignore-011",
+			"90-formal-static-codes/ignore-012"
+		],
+		"note": "Runes mode, HTML and JavaScript comments."
+	},
+	"markup.ignore.legacy-code": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.wordDiags",
+			"SvelteStatic.XCtx.checkIgnoreWords",
+			"SvelteStatic.ignoreWordCode"
+		],
+		"tests": [
+			"90-formal-static-codes/ignore-002",
+			"90-formal-static-codes/ignore-005",
+			"90-formal-static-codes/ignore-006",
+			"90-formal-static-codes/ignore-007",
+			"90-formal-static-codes/ignore-008",
+			"90-formal-static-codes/ignore-010",
+			"90-formal-static-codes/ignore-016"
+		],
+		"note": "Runes mode only. ignoreWordCode_legacy proves it for the words of the table."
+	},
+	"markup.ignore.legacy-table": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.ignoreWordCode_legacy",
+			"SvelteStatic.ignoreCodes_legacyTable"
+		],
+		"note": "For every row of the table, in both modes (evaluated by the kernel). Tests: 90-formal-static-codes/ignore-005 to -008, -010 and -016, and 90-formal-static-a11y/ignore-017."
+	},
+	"markup.ignore.suppress": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Ctx.nodeIgnores",
+			"SvelteStatic.Ctx.ignoreCodes",
+			"SvelteStatic.Ctx.suppressed"
+		],
+		"tests": [
+			"90-formal-static-codes/bidi-004",
+			"90-formal-static-codes/ignore-js-004",
+			"90-formal-static-a11y/ignore-000",
+			"90-formal-static-a11y/ignore-001",
+			"90-formal-static-a11y/ignore-007",
+			"90-formal-static-a11y/ignore-016"
+		],
+		"note": "The node itself, nested nodes and expressions, with bidi and a11y codes."
+	},
+	"markup.ignore.text-between": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Ctx.nodeIgnores"
+		],
+		"tests": [
+			"90-formal-static-a11y/ignore-005",
+			"90-formal-static-a11y/ignore-014"
+		],
+		"note": "Non-white-space text between the comment and the element, in both modes."
+	},
+	"markup.ignore.not-siblings": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Ctx.nodeIgnores"
+		],
+		"tests": [
+			"90-formal-static-a11y/ignore-006",
+			"90-formal-static-a11y/ignore-015"
+		],
+		"note": "An element between the comment and the reported element."
+	},
+	"markup.ignore.script": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Ctx.scriptIgnoreCodes",
+			"SvelteStatic.Ctx.suppressed",
+			"SvelteStatic.XCtx.ignoreCommentsOf"
+		],
+		"tests": [
+			"90-formal-static/script-ignore-000",
+			"90-formal-static/script-ignore-001",
+			"90-formal-static/script-ignore-002",
+			"90-formal-static/script-ignore-008",
+			"90-formal-static/script-ignore-012",
+			"90-formal-static-codes/ignore-js-003",
+			"90-formal-static-codes/ignore-js-011"
+		],
+		"note": "Declarations, functions and expressions. The attachment of a comment to a node comes from the JavaScript tables."
+	},
+	"markup.ignore.script-element": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Ctx.suppressed",
+			"SvelteStatic.Ctx.ignoreCodes"
+		],
+		"tests": [
+			"90-formal-static/script-ignore-004",
+			"90-formal-static/script-ignore-005",
+			"90-formal-static/script-ignore-006",
+			"90-formal-static/script-ignore-007"
+		],
+		"note": "A comment directly before the instance script; text or another node between, and several comments, are not tested."
+	},
+	"markup.ignore.no-node": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.htmlIgnoreDiags",
+			"SvelteStatic.XCtx.checkIgnoreWords"
+		],
+		"tests": [
+			"90-formal-static-codes/ignore-js-001",
+			"90-formal-static-codes/ignore-js-005"
+		],
+		"note": "JavaScript comments without a following node; HTML comments at the end of a fragment have no generated test."
+	},
+	"markup.expression-tag.reserved-start": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup01.reserved_not_expression",
+			"SvelteSyntax.Pkg02Markup01.reserved_node",
+			"SvelteSyntax.Pkg02Markup01.reservedStart_match",
+			"SvelteSyntax.Pkg02Markup01.block_tag_in_element",
+			"SvelteSyntax.Pkg02Markup01.code_is_error",
+			"SvelteSyntax.Pkg02Markup01.code_unique",
+			"SvelteSyntax.Pkg02Markup01.rejected_of_stops"
+		],
+		"note": "The tag is never an ExpressionTag; as a node it is exactly what Block, else SpecialTag, matches, and otherwise no node. The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
+	},
+	"markup.expression-tag.stringify": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.textRun",
+			"SvelteRender.rNode"
+		],
+		"tests": [
+			"90-formal-render/text-000",
+			"90-formal-render/text-001",
+			"90-formal-render/text-005",
+			"90-formal-render/text-011"
+		],
+		"note": "Strings, numbers and Booleans in runs with text."
+	},
+	"markup.expression-tag.nullish": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.textRun",
+			"SvelteRender.ctxOf"
+		],
+		"tests": [
+			"90-formal-render/text-002",
+			"90-formal-render/text-007",
+			"90-formal-render/text-015",
+			"90-formal-ssr/text-001"
+		],
+		"note": "null values, on the client and the server."
+	},
+	"markup.expression-tag.no-html": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rNode",
+			"SvelteSSR.sNode",
+			"SvelteSSR.serNode"
+		],
+		"tests": [
+			"90-formal-ssr/text-001"
+		],
+		"note": "The value `a<b` in server output and after hydration."
+	},
+	"markup.expression-tag.update": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.uNode",
+			"SvelteRender.uList",
+			"SvelteRender.textRun"
+		],
+		"tests": [
+			"90-formal-render/text-000",
+			"90-formal-render/text-001",
+			"90-formal-render/text-002",
+			"90-formal-render/text-005",
+			"90-formal-render/text-007",
+			"90-formal-render/text-011",
+			"90-formal-render/text-015"
+		],
+		"note": "The text after each step, and the identity of the Text node of each element whose only content is a text run. SvelteRender.dom_after_flush and dom_after_flush_current prove the new text (the DOM after a flush is the render of the current state)."
+	},
+	"markup.expression-tag.throws": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.mNode",
+			"SvelteRender.uNode"
+		],
+		"tests": [
+			"90-formal-render/boundary-000",
+			"90-formal-render/boundary-001",
+			"90-formal-render/boundary-002"
+		],
+		"note": "Expression `{o.t}` with o null, caught by a boundary."
+	},
+	"markup.expression-tag.server": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.sNode",
+			"SvelteSSR.serNode"
+		],
+		"tests": [
+			"90-formal-ssr/text-000",
+			"90-formal-ssr/text-001",
+			"90-formal-ssr/text-003",
+			"90-formal-ssr/text-004"
+		],
+		"note": "Text runs of server output, checked through hydration."
+	},
+	"markup.classify.special": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.checkElements",
+			"SvelteStatic.Ctx.elementDiags"
+		],
+		"tests": [
+			"90-formal-static-codes/markup-029",
+			"90-formal-static-codes/markup-030",
+			"90-formal-static-codes/markup-031"
+		],
+		"note": "Two unknown names and one known name."
+	},
+	"markup.name.invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup01.empty_name",
+			"SvelteStatic.Unified.checkUnifiedFull_tagInvalid",
+			"SvelteStatic.Unified.tagInvalid_iff",
+			"SvelteSyntax.Pkg02Markup01.code_is_error",
+			"SvelteSyntax.Pkg02Markup01.code_unique",
+			"SvelteSyntax.Pkg02Markup01.rejected_of_stops"
+		],
+		"note": "The empty name is a syntax error (empty_name: `<` followed by white space or `>`); the other names are checked on the abstract syntax (checkUnifiedFull_tagInvalid, tagInvalid_iff). `<` followed by `/` begins an end tag. Tests of non-empty names: 90-formal-static-unified/component--name--*. The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
+	},
+	"markup.name.valid-forms": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Unified.checkUnifiedFull_tagInvalid",
+			"SvelteStatic.Unified.earlyUnified_tagInvalid",
+			"SvelteStatic.Unified.validName_iff",
+			"SvelteStatic.Unified.componentName_iff"
+		],
+		"note": "tag_invalid_name is reported at an element exactly when its name has neither form, and ValidName lists the forms of the clause (ASCII, one prefix, custom element, `!`), so such a name gets no such error; earlyUnified_tagInvalid starts from a source text that the grammar matches. Unicode identifier classes are an oracle."
+	},
+	"markup.warning.component-name-lowercase": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.checkElements",
+			"SvelteStatic.checkAll"
+		],
+		"tests": [
+			"90-formal-static-codes/markup-035",
+			"90-formal-static-codes/markup-036",
+			"90-formal-static-codes/markup-037"
+		],
+		"note": "An unreferenced import, and a function as a negative case."
+	},
+	"markup.void.end-tag": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup01.endTag_void",
+			"SvelteSyntax.Pkg02Markup01.endTag_at_node",
+			"SvelteSyntax.Pkg02Markup01.endTag_at_element",
+			"SvelteSyntax.Pkg02Markup01.endTag_step",
+			"SvelteSyntax.Pkg02Markup01.code_is_error",
+			"SvelteSyntax.Pkg02Markup01.code_unique",
+			"SvelteSyntax.Pkg02Markup01.rejected_of_stops",
+			"SvelteSyntax.Pkg02Markup01.endTag_name_not_void"
+		],
+		"note": "endTag_name_not_void: Match never reads the end tag of a regular element whose name is a void element name (or !doctype in any case), so such an end tag closes nothing; endTag_void: its code, whatever lastAutoClosed is. For the end tag at which the source text stops (StopsInEndTag). The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
+	},
+	"markup.warning.self-closing": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.elementDiags",
+			"SvelteStatic.XCtx.stripPrefixes",
+			"SvelteStatic.isVoidName"
+		],
+		"tests": [
+			"90-formal-static-codes/markup-020",
+			"90-formal-static-codes/markup-021",
+			"90-formal-static-codes/markup-022",
+			"90-formal-static-codes/markup-023",
+			"90-formal-static-codes/markup-024",
+			"90-formal-static-codes/markup-025",
+			"90-formal-static-codes/markup-026",
+			"90-formal-static-codes/markup-027",
+			"90-formal-static-codes/markup-028",
+			"90-formal-static-codes/markup-033"
+		],
+		"note": "Positive and negative cases; no name with a prefix."
+	},
+	"markup.raw-text.unterminated": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup01.raw_unterminated",
+			"SvelteSyntax.Pkg02Markup01.raw_shape",
+			"SvelteSyntax.Pkg02Markup01.until_match",
+			"SvelteSyntax.Pkg02Markup01.code_is_error",
+			"SvelteSyntax.Pkg02Markup01.code_unique",
+			"SvelteSyntax.Pkg02Markup01.rejected_of_stops"
+		],
+		"note": "raw_unterminated states both that the raw text with its end tag does not match and the code. The end tag is `</`, the tag name and `>`, compared exactly. The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
+	},
+	"markup.textarea.block": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup01.textarea_block",
+			"SvelteSyntax.Pkg02Markup01.chunk_placement",
+			"SvelteSyntax.Pkg02Markup01.code_is_error",
+			"SvelteSyntax.Pkg02Markup01.code_unique",
+			"SvelteSyntax.Pkg02Markup01.rejected_of_stops"
+		],
+		"note": "The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
+	},
+	"markup.element.create": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.mNode",
+			"SvelteRender.uNode",
+			"SvelteRender.rNode"
+		],
+		"tests": [
+			"90-formal-render/mixed-000",
+			"90-formal-render/mixed-001",
+			"90-formal-ssr/ns-002",
+			"90-formal-render-bindings-events-ext/ns-004"
+		],
+		"note": "Tag, namespace and content; all generated tags are lowercase or SVG names, so the lowercase clause is not exercised."
+	},
+	"markup.element.destroy": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.uNode",
+			"SvelteRender.update"
+		],
+		"tests": [
+			"90-formal-render/ifblock-000",
+			"90-formal-render/ifblock-001",
+			"90-formal-render/each-000"
+		],
+		"note": "Elements of a branch or an item that goes away."
+	},
+	"markup.element.server": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.sNode",
+			"SvelteSSR.serNode"
+		],
+		"tests": [
+			"90-formal-ssr/custom-000",
+			"90-formal-ssr/custom-001",
+			"90-formal-ssr/custom-002",
+			"90-formal-ssr/ns-001"
+		],
+		"note": "Start tag, attributes, content and end tag. Uppercase tag names, void elements and noscript are not exercised by these tests."
+	},
+	"html.autoclose.start-tag": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup03.closed_by_start_tag",
+			"SvelteSyntax.Pkg02Markup03.no_closing_child",
+			"SvelteSyntax.Pkg02Markup03.closedBy_iff",
+			"SvelteSyntax.Pkg02Markup03.element_accepted",
+			"SvelteSyntax.Pkg02Markup03.elementAt_accepted",
+			"SvelteSyntax.Pkg02Markup03.component_accepted"
+		],
+		"note": "`closedBy_iff` relates the lookaheads `RegularElementClosedBy...` to ClosesByStartTag. `no_closing_child`: no child of an element begins with a start tag that closes the element, except one that directly follows a child that the same start tag closes (html.autoclose.direct-only). `closed_by_start_tag`: a closed element ends in front of the start tag, whose element is the next node of the same list. `elementAt_accepted` and `component_accepted` (for every answer of the external nonterminals that respects sec-external-nonterminals-conventions): an element with its content, and a source text of such nodes, described by the text down to the leaves (`ElementAt`, `NodesAt`, `TopAt`), are read so and have an abstract syntax; no match of a content is assumed. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text, every regular element or node at any depth of a component and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-03 (DOM trees); the generator also compares the spans (or the error codes) of 3093 trees with `parse` of the reference."
+	},
+	"html.autoclose.direct-only": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup03.nested_whole",
+			"SvelteSyntax.Pkg02Markup03.no_closing_child",
+			"SvelteSyntax.Pkg02Markup03.elementAt_accepted",
+			"SvelteSyntax.Pkg02Markup03.component_accepted"
+		],
+		"note": "`nested_whole`: a node (element, block, component) inside an element is read as a whole: the element does not end in it, whatever start tags are in it. `no_closing_child`: a start tag that closes a child does not also close its parent. `elementAt_accepted` and `component_accepted` (for every answer of the external nonterminals that respects sec-external-nonterminals-conventions): an element with its content, and a source text of such nodes, described by the text down to the leaves (`ElementAt`, `NodesAt`, `TopAt`), are read so and have an abstract syntax; no match of a content is assumed. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text, every regular element or node at any depth of a component and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-03 (DOM trees); the generator also compares the spans (or the error codes) of 3093 trees with `parse` of the reference."
+	},
+	"html.autoclose.warning-start": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.autoClosed",
+			"SvelteStatic.XCtx.checkAutoClosed",
+			"SvelteStatic.closesByStartTag"
+		],
+		"tests": [
+			"90-formal-static-codes/autoclose-000",
+			"90-formal-static-codes/autoclose-001",
+			"90-formal-static-codes/autoclose-002",
+			"90-formal-static-codes/autoclose-003",
+			"90-formal-static-codes/autoclose-004",
+			"90-formal-static-codes/autoclose-005",
+			"90-formal-static-codes/autoclose-006",
+			"90-formal-static-codes/autoclose-007"
+		],
+		"note": "As for html.autoclose.start-tag."
+	},
+	"html.autoclose.end-tag": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup03.closed_by_end_tag",
+			"SvelteSyntax.Pkg02Markup03.end_tag_names",
+			"SvelteSyntax.Pkg02Markup03.element_accepted",
+			"SvelteSyntax.Pkg02Markup03.elementAt_accepted",
+			"SvelteSyntax.Pkg02Markup03.component_accepted"
+		],
+		"note": "`closed_by_end_tag`: an element that ends in front of an end tag has another name and is the last child of its parent, to which the end tag applies next, up to an element with that name, which it closes (`ClosedAround`). `end_tag_names` states the choice at each step. `elementAt_accepted` and `component_accepted` (for every answer of the external nonterminals that respects sec-external-nonterminals-conventions): an element with its content, and a source text of such nodes, described by the text down to the leaves (`ElementAt`, `NodesAt`, `TopAt`), are read so and have an abstract syntax; no match of a content is assumed. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text, every regular element or node at any depth of a component and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-03 (DOM trees); the generator also compares the spans (or the error codes) of 3093 trees with `parse` of the reference."
+	},
+	"html.autoclose.end-tag-error": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup01.endTag_error",
+			"SvelteSyntax.Pkg02Markup01.endTag_step",
+			"SvelteSyntax.Pkg02Markup01.endTag_at_node",
+			"SvelteSyntax.Pkg02Markup01.endTag_at_element",
+			"SvelteSyntax.Pkg02Markup01.code_is_error",
+			"SvelteSyntax.Pkg02Markup01.code_unique",
+			"SvelteSyntax.Pkg02Markup01.rejected_of_stops"
+		],
+		"note": "endTag_step is one step of the process on an open regular element, endTag_at_node its end at a node that is not a regular element, and endTag_error the code there. StopsInEndTag names the end tag that the failing paths read; that all of them read the same one with the same lastAutoClosed is a hypothesis. The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
+	},
+	"html.autoclose.end-tag-error-autoclosed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup01.endTag_autoclosed",
+			"SvelteSyntax.Pkg02Markup01.lastOf_iff",
+			"SvelteSyntax.Pkg02Markup01.code_is_error",
+			"SvelteSyntax.Pkg02Markup01.code_unique",
+			"SvelteSyntax.Pkg02Markup01.rejected_of_stops"
+		],
+		"note": "The path to the end tag has read a start tag that closed the element, and since then no end tag that closed its parent (events of the path); the end of a block is no event. The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
+	},
+	"html.autoclose.warning-end": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.autoClosed",
+			"SvelteStatic.XCtx.checkAutoClosed"
+		],
+		"tests": [
+			"90-formal-static-codes/autoclose-009",
+			"90-formal-static-codes/autoclose-014",
+			"90-formal-static-codes/autoclose-015",
+			"90-formal-static-codes/autoclose-016",
+			"90-formal-static-codes/autoclose-017",
+			"90-formal-static-codes/autoclose-018",
+			"90-formal-static-codes/autoclose-019",
+			"90-formal-static-codes/autoclose-051"
+		],
+		"note": "Elements closed by an end tag of another name."
+	},
+	"html.autoclose.unclosed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup01.element_unclosed",
+			"SvelteSyntax.Pkg02Markup01.closes_at",
+			"SvelteSyntax.Pkg02Markup01.code_is_error",
+			"SvelteSyntax.Pkg02Markup01.code_unique",
+			"SvelteSyntax.Pkg02Markup01.rejected_of_stops",
+			"SvelteSyntax.Pkg02Markup01.before_end"
+		],
+		"note": "closes_at: at the end of the source text nothing that ends a regular element matches, for every element name. The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
+	},
+	"html.placement.parent": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.checkPlacement_parent",
+			"SvelteStatic.elementPlacement_blocked"
+		],
+		"note": "The error for an invalid parent without a block between, and no error when every enclosing element is behind a block. Stated on XCtx.checkPlacement and XCtx.elementPlacement (checkPlacement is one of the rule lists of checkAll), with IsValidChild as the function isValidChild; legacy slot elements are excluded, as they are not regular elements."
+	},
+	"html.placement.ancestor": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.isValidDescendant",
+			"SvelteStatic.XCtx.elementPlacement",
+			"SvelteStatic.XCtx.enclosingRegulars"
+		],
+		"tests": [
+			"90-formal-static-codes/placement-tree-005",
+			"90-formal-static-codes/placement-tree-007",
+			"90-formal-static-codes/placement-tree-008",
+			"90-formal-static-codes/placement-tree-009",
+			"90-formal-static-codes/placement-tree-011",
+			"90-formal-static-codes/placement-tree-012",
+			"90-formal-static-codes/placement-tree-013",
+			"90-formal-static-codes/placement-tree-015"
+		],
+		"note": "Ancestor pairs with and without reset elements."
+	},
+	"html.placement.block-warning": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.placementDiag",
+			"SvelteStatic.XCtx.elementPlacement"
+		],
+		"tests": [
+			"90-formal-static-codes/placement-tree-000",
+			"90-formal-static-codes/placement-tree-001",
+			"90-formal-static-codes/placement-tree-003",
+			"90-formal-static-codes/placement-tree-006"
+		],
+		"note": "if, each and await blocks."
+	},
+	"html.placement.custom-elements": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.isValidChild",
+			"SvelteStatic.isValidDescendant"
+		],
+		"tests": [
+			"90-formal-static-codes/placement-020",
+			"90-formal-static-codes/placement-045",
+			"90-formal-static-codes/placement-069",
+			"90-formal-static-codes/placement-093",
+			"90-formal-static-codes/placement-119",
+			"90-formal-static-codes/placement-145",
+			"90-formal-static-codes/placement-171",
+			"90-formal-static-codes/placement-195",
+			"90-formal-static-codes/placement-tree-014"
+		],
+		"note": "Pairs with a custom element name and the reset for dt and dd."
+	},
+	"html.placement.template": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.isValidChild"
+		],
+		"tests": [
+			"90-formal-static-codes/placement-624",
+			"90-formal-static-codes/placement-625",
+			"90-formal-static-codes/placement-626",
+			"90-formal-static-codes/placement-627",
+			"90-formal-static-codes/placement-628",
+			"90-formal-static-codes/placement-629",
+			"90-formal-static-codes/placement-630",
+			"90-formal-static-codes/placement-631"
+		],
+		"note": "Every restricted child name with the parent template."
+	},
+	"html.placement.top-level": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.enclosingRegulars",
+			"SvelteStatic.XCtx.checkPlacement"
+		],
+		"tests": [
+			"90-formal-static-codes/placement-tree-014",
+			"90-formal-static-codes/placement-tree-019"
+		],
+		"note": "A root dt and thead without a diagnostic."
+	},
+	"html.placement.boundary": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.endsWalk",
+			"SvelteStatic.XCtx.enclosingRegulars"
+		],
+		"tests": [
+			"90-formal-static-codes/placement-tree-004",
+			"90-formal-static-codes/placement-tree-029",
+			"90-formal-static-codes/placement-tree-030"
+		],
+		"note": "Snippet block, svelte:element and component; svelte:fragment is not tested."
+	},
+	"attr.syntax.shorthand-invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup01.empty_shorthand_none",
+			"SvelteSyntax.Pkg02Markup01.empty_shorthand",
+			"SvelteSyntax.Pkg02Markup01.reserved_shorthand",
+			"SvelteSyntax.Pkg02Markup01.shorthand_brace",
+			"SvelteSyntax.Pkg02Markup01.code_is_error",
+			"SvelteSyntax.Pkg02Markup01.code_unique",
+			"SvelteSyntax.Pkg02Markup01.rejected_of_stops"
+		],
+		"note": "The three codes, and for each that the production does not match. The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
+	},
+	"attr.value.empty-unquoted": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup01.empty_value",
+			"SvelteSyntax.Pkg02Markup01.code_is_error",
+			"SvelteSyntax.Pkg02Markup01.code_unique",
+			"SvelteSyntax.Pkg02Markup01.rejected_of_stops"
+		],
+		"note": "At `>`, `<`, `=` and a backtick. The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
+	},
+	"attr.value.block": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup01.chunk_placement",
+			"SvelteSyntax.Pkg02Markup01.value_chunk",
+			"SvelteSyntax.Pkg02Markup01.value_chunk_unquoted",
+			"SvelteSyntax.Pkg02Markup01.code_is_error",
+			"SvelteSyntax.Pkg02Markup01.code_unique",
+			"SvelteSyntax.Pkg02Markup01.rejected_of_stops"
+		],
+		"note": "The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
+	},
+	"attr.value.eof": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup01.value_eof",
+			"SvelteSyntax.Pkg02Markup01.ends_in_start_tag",
+			"SvelteSyntax.Pkg02Markup01.code_is_error",
+			"SvelteSyntax.Pkg02Markup01.code_unique",
+			"SvelteSyntax.Pkg02Markup01.rejected_of_stops",
+			"SvelteSyntax.Pkg02Markup01.quoted_eof",
+			"SvelteSyntax.Pkg02Markup01.startTagEnd_eof"
+		],
+		"note": "quoted_eof: a quoted value that reaches the end does not match; startTagEnd_eof: after an unquoted one nothing ends the start tag. Quoted and unquoted values. Where the text ends after a complete expression in a value (`<div a={x`), markup.error.expected-token applies (brace_missing), as in the reference. The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
+	},
+	"attr.duplicate": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Ctx.attrKey",
+			"SvelteStatic.Ctx.laterDups",
+			"SvelteStatic.Ctx.checkAttributeDuplicates"
+		],
+		"tests": [
+			"90-formal-static/attr-duplicate-000",
+			"90-formal-static/attr-duplicate-001",
+			"90-formal-static/attr-duplicate-002",
+			"90-formal-static/attr-duplicate-003",
+			"90-formal-static/attr-duplicate-005",
+			"90-formal-static/attr-duplicate-006",
+			"90-formal-static/attr-duplicate-007",
+			"90-formal-static/attr-duplicate-011",
+			"90-formal-static/attr-duplicate-014",
+			"90-formal-static/attr-duplicate-017"
+		],
+		"note": "Two attributes, bind: with an attribute, class: and style: against the other kinds, and spread attributes. SvelteStatic.check_attribute_duplicate proves one direction (the later duplicate is rejected); that names in another case, other kinds, spread attributes and `this` are not reported is only in the definition of attrKey, and the tests have no name in another case."
+	},
+	"attr.name.invalid": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.invalidAttrName",
+			"SvelteStatic.XCtx.elementDiags"
+		],
+		"tests": [
+			"90-formal-static-codes/markup-003",
+			"90-formal-static-codes/markup-004",
+			"90-formal-static-codes/markup-005",
+			"90-formal-static-codes/markup-006"
+		],
+		"note": "A digit and `-` at the start, and two accepted names; the listed characters inside a name are not tested."
+	},
+	"attr.warning.illegal-colon": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.elementDiags"
+		],
+		"tests": [
+			"90-formal-static-codes/markup-007",
+			"90-formal-static-codes/markup-008",
+			"90-formal-static-codes/markup-009",
+			"90-formal-static-codes/markup-010"
+		],
+		"note": "With xlink: as the negative case."
+	},
+	"attr.warning.property-name": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.elementDiags"
+		],
+		"tests": [
+			"90-formal-static-codes/markup-011",
+			"90-formal-static-codes/markup-012",
+			"90-formal-static-codes/markup-013",
+			"90-formal-static-codes/markup-014",
+			"90-formal-static-codes/markup-034"
+		],
+		"note": "Both names, another case and a custom element."
+	},
+	"attr.warning.quoted": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.elementDiags",
+			"SvelteStatic.XCtx.isCustomElementTag"
+		],
+		"tests": [
+			"90-formal-static-codes/markup-015",
+			"90-formal-static-codes/markup-016",
+			"90-formal-static-codes/markup-017",
+			"90-formal-static-codes/markup-018",
+			"90-formal-static-codes/markup-019",
+			"90-formal-static-codes/markup-032"
+		],
+		"note": "Component, custom element, regular element and legacy mode."
+	},
+	"attr.eval.single-expression": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.attrValue",
+			"SvelteRender.attrString"
+		],
+		"tests": [
+			"90-formal-render/attrs-000",
+			"90-formal-render/attrs-001",
+			"90-formal-render/attrs-010",
+			"90-formal-render/attrs-011",
+			"90-formal-render/klass-024",
+			"90-formal-render/klass-027"
+		],
+		"note": "`{e}` with null values, and arrays and objects for class."
+	},
+	"attr.eval.concatenation": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.textRun",
+			"SvelteRender.attrValue"
+		],
+		"tests": [
+			"90-formal-render/attrs-005",
+			"90-formal-render/attrs-013",
+			"90-formal-render/attrs-018",
+			"90-formal-render/attrs-020",
+			"90-formal-render/attrs-021"
+		],
+		"note": "Text and expression chunks with strings and numbers; no null chunk."
+	},
+	"attr.runtime.static": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.attrStep",
+			"SvelteRender.attrsOf"
+		],
+		"tests": [
+			"90-formal-render/attrs-001",
+			"90-formal-render/attrs-006",
+			"90-formal-render/attrs-007",
+			"90-formal-render/attrs-008",
+			"90-formal-render/attrs-009",
+			"90-formal-render/attrs-023"
+		],
+		"note": "`id=\"k\"` and `hidden` without a value; no character reference in the value."
+	},
+	"attr.runtime.nullish-removed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.attrsBy_nullish",
+			"SvelteSSR.cliFold_at",
+			"SvelteElements.Ext.attrPatch_update"
+		],
+		"note": "The computed content attribute is absent for an undefined or null value (attrsBy_nullish for every name that does not start with bind:, on an element without a spread; cliFold_at when it is the last attribute of its name), and the update leaves the element with exactly the newly computed attributes (attrPatch_update), so it is removed. The model has no DOM properties, so a name applied through a property is treated as its content attribute. `class` and `style` are the requirements attr.class.nullish and attr.style.nullish, and spreads attr.spread.removed."
+	},
+	"attr.runtime.stringified": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.attrStringV",
+			"SvelteRender.attrString"
+		],
+		"tests": [
+			"90-formal-render/attrs-000",
+			"90-formal-render/attrs-002",
+			"90-formal-render/attrs-006",
+			"90-formal-render/attrs-007",
+			"90-formal-render/attrs-008",
+			"90-formal-ssr/custom-000"
+		],
+		"note": "Numbers in `data-n={...}` and Booleans in `data-v={f}` (90-formal-ssr/custom-000)."
+	},
+	"attr.runtime.update": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.attrsOf",
+			"SvelteRender.uNode",
+			"SvelteSSR.patchAttrs"
+		],
+		"tests": [
+			"90-formal-render/attrs-000",
+			"90-formal-render/attrs-001",
+			"90-formal-render/attrs-002",
+			"90-formal-render/attrs-003",
+			"90-formal-render/attrs-016",
+			"90-formal-render/attrs-027"
+		],
+		"note": "Content attributes after each step. That an unchanged value (SameValue) is not re-applied, and DOM properties, are not observed."
+	},
+	"attr.runtime.hydration-src": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.repairAttrs_lookup",
+			"SvelteSSR.repairAttrs_keep",
+			"SvelteSSR.hydrated_attr_value"
+		],
+		"note": "For every element and attribute list with distinct names, the server value is kept exactly for keepsServerValue (src, srcset, href of link) until the client value changes. An attribute that the server did not write stays absent. The absence of a new request is not modelled; the model keeps the attribute untouched."
+	},
+	"attr.spread.merge": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.Markup.merge",
+			"SvelteRender.Unify.Spread.apply",
+			"SvelteRender.Unify.Spread.runs"
+		],
+		"tests": [
+			"90-formal-render-unify/spread-000",
+			"90-formal-render-unify/spread-001",
+			"90-formal-render-unify/spread-002",
+			"90-formal-render-unify/spread-003",
+			"90-formal-render-unify/spread-004",
+			"90-formal-render-unify/spread-005"
+		],
+		"note": "data-* keys after a static attribute, with undefined, null, function and other values. SvelteRender.BindEventsExt.Markup.merge_last proves the last-wins rule of the merged object for every key; SvelteRender.Unify.Spread.spread_attr_reach proves the application only for keys of Plain."
+	},
+	"attr.spread.removed": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.Markup.withRemoved",
+			"SvelteRender.Unify.Spread.apply",
+			"SvelteRender.Unify.Spread.runs"
+		],
+		"tests": [
+			"90-formal-render-unify/spread-000",
+			"90-formal-render-unify/spread-001",
+			"90-formal-render-unify/spread-002",
+			"90-formal-render-unify/spread-003",
+			"90-formal-render-unify/spread-004",
+			"90-formal-render-unify/spread-005"
+		],
+		"note": "data-* keys that disappear from the spread object. SvelteRender.BindEventsExt.Markup.merge_removed proves that a missing key gets null; SvelteRender.Unify.Spread.spread_attr_reach proves the removal only for keys of Plain."
+	},
+	"attr.spread.input-type-first": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Unify.Spread.spread_type_first"
+		],
+		"note": "For every application to an input whose merged object has both keys, all operations for `type` precede all others. The theorem gives the order only: it does not say that an operation for `type` occurs (there is none when the type is unchanged), and the value sanitization of the DOM is not modelled."
+	},
+	"attr.spread.update": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Unify.Spread.runs",
+			"SvelteRender.Unify.Spread.apply"
+		],
+		"tests": [
+			"90-formal-render-unify/spread-000",
+			"90-formal-render-unify/spread-001",
+			"90-formal-render-unify/spread-002",
+			"90-formal-render-unify/spread-003",
+			"90-formal-render-unify/spread-004",
+			"90-formal-render-unify/spread-005",
+			"90-formal-render-unify/spread-006",
+			"90-formal-render-unify/spread-007"
+		],
+		"note": "A reactive spread object with several steps."
+	},
+	"attr.spread.skipped": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Unify.Spread.apply",
+			"SvelteRender.Unify.Spread.step6",
+			"SvelteRender.Unify.Spread.stepKM"
+		],
+		"tests": [
+			"90-formal-render-unify/spread-000",
+			"90-formal-render-unify/spread-001",
+			"90-formal-render-unify/spread-002",
+			"90-formal-render-unify/spread-003",
+			"90-formal-render-unify/spread-004",
+			"90-formal-render-unify/spread-005"
+		],
+		"note": "Functions and `$$x` as values and keys of data-* spreads. SvelteRender.Unify.Spread.spread_setAttr_reach proves that setAttribute is never called for them. Keys with a property setter are not tested."
+	},
+	"attr.server.serialize": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.serializeAttr",
+			"SvelteSSR.srvAttrVal",
+			"SvelteSSR.srvStep"
+		],
+		"tests": [
+			"90-formal-ssr-full/attrs-000",
+			"90-formal-ssr-full/attrs-003",
+			"90-formal-ssr-full/attrs-004",
+			"90-formal-ssr-full/attrs-011",
+			"90-formal-ssr/attrs-005"
+		],
+		"note": "Names (with `Title` on an HTML element) and values of the server output. SvelteSSR.srvStep_name proves the lowercased name, and SvelteSSR.srvFold_at the value of the last attribute of a server name."
+	},
+	"attr.server.boolean": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.serializeAttr",
+			"SvelteSSR.isBooleanAttr",
+			"SvelteSSR.srvStep"
+		],
+		"tests": [
+			"90-formal-ssr-full/attrs-001",
+			"90-formal-ssr-full/attrs-002",
+			"90-formal-ssr-full/attrs-003",
+			"90-formal-ssr-full/attrs-008"
+		],
+		"note": "disabled, required, readonly and open with String and null values."
+	},
+	"attr.server.nullish": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.serializeAttr_nullish",
+			"SvelteSSR.attrsBy_nullish",
+			"SvelteSSR.srvFold_at"
+		],
+		"note": "SerializeAttribute omits the attribute for an undefined or null value (serializeAttr_nullish, any element), and attrsBy_nullish and srvFold_at carry this to the attribute list, for the last attribute of a server name and `name={e}` whose name does not start with bind:."
+	},
+	"attr.server.escape": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.tokens_startTag",
+			"SvelteSSR.parse_element_text",
+			"SvelteSSR.parse_serialize"
+		],
+		"note": "For all attribute values without U+0000 a serialized start tag is read back as one start tag with exactly these attributes; tokens_startTag excludes raw text elements, which parse_serialize covers."
+	},
+	"attr.server.hidden": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.serializeAttr_hidden_until_found",
+			"SvelteSSR.serializeAttr_hidden_boolean",
+			"SvelteSSR.srvFold_at"
+		],
+		"note": "Both branches of step 1 of SerializeAttribute, carried to the attribute list by srvFold_at."
+	},
+	"attr.server.translate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.serializeAttr_translate_true",
+			"SvelteSSR.serializeAttr_translate_false",
+			"SvelteSSR.srvFold_at"
+		],
+		"note": "Both Boolean values, for a lawful value interface."
+	},
+	"attr.class.string": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.classBase",
+			"SvelteRender.classState",
+			"SvelteRender.attrsOf"
+		],
+		"tests": [
+			"90-formal-render/klass-002",
+			"90-formal-render/klass-007",
+			"90-formal-render/klass-015",
+			"90-formal-render/klass-018",
+			"90-formal-render/klass-023"
+		],
+		"note": "A quoted value with an expression. The tests compare the set of tokens, not the exact String."
+	},
+	"attr.class.static-empty": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.classBase",
+			"SvelteRender.classState",
+			"SvelteRender.attrsOf"
+		],
+		"tests": [
+			"90-formal-render/klass-006",
+			"90-formal-render/klass-000"
+		],
+		"note": "`class=\"\"` without directives; `class` without a value only together with a class directive."
+	},
+	"attr.class.nullish": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.classBase",
+			"SvelteRender.classState",
+			"SvelteRender.attrsOf"
+		],
+		"tests": [
+			"90-formal-render/klass-020"
+		],
+		"note": "A value that switches between null and a String."
+	},
+	"attr.class.object": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.classBase",
+			"SvelteRender.classState",
+			"SvelteRender.attrsOf",
+			"SvelteRender.clsx"
+		],
+		"tests": [
+			"90-formal-render/klass-027",
+			"90-formal-render/klass-024"
+		],
+		"note": "An object, alone and in an array."
+	},
+	"attr.class.array": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.classBase",
+			"SvelteRender.classState",
+			"SvelteRender.attrsOf",
+			"SvelteRender.clsx"
+		],
+		"tests": [
+			"90-formal-render/klass-024",
+			"90-formal-render/klass-001",
+			"90-formal-render/klass-021"
+		],
+		"note": "An array with a String, a falsy element and an object."
+	},
+	"attr.class.update": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.classBase",
+			"SvelteRender.classState",
+			"SvelteRender.attrsOf"
+		],
+		"tests": [
+			"90-formal-render/klass-020",
+			"90-formal-render/klass-024",
+			"90-formal-render/klass-027",
+			"90-formal-render/klass-018"
+		],
+		"note": "Several steps."
+	},
+	"attr.style.string": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.styleBase",
+			"SvelteRender.styleState"
+		],
+		"tests": [
+			"90-formal-ssr/attrs-001",
+			"90-formal-ssr/attrs-003",
+			"90-formal-ssr/attrs-005",
+			"90-formal-render/style-008"
+		],
+		"note": "A style with an expression chunk, with and without style directives; declarations are compared after parsing."
+	},
+	"attr.style.update": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.styleBase",
+			"SvelteRender.styleState",
+			"SvelteRender.uNode"
+		],
+		"tests": [
+			"90-formal-ssr/attrs-001",
+			"90-formal-ssr/attrs-003",
+			"90-formal-ssr/attrs-005",
+			"90-formal-render/style-008"
+		],
+		"note": "The new declarations replace the old ones."
+	},
+	"markup.whitespace.trim-edges": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Unify.cleanN",
+			"SvelteRender.BindEventsExt.Markup.clean"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/ws-000",
+			"90-formal-render-bindings-events-ext/ws-004",
+			"90-formal-render-unify/ws-000",
+			"90-formal-render-unify/ws-004",
+			"90-formal-render-unify/ws-005",
+			"90-formal-render-options/pw-001",
+			"90-formal-render-options/pw-002",
+			"90-formal-render-options/pw-007"
+		],
+		"note": "Element content and component roots; blocks are not tested."
+	},
+	"markup.whitespace.collapse-between": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Unify.cleanN",
+			"SvelteRender.BindEventsExt.Markup.clean"
+		],
+		"tests": [
+			"90-formal-render-unify/ws-008",
+			"90-formal-render-unify/wsgap-002",
+			"90-formal-render-unify/wsgap-003",
+			"90-formal-render-bindings-events-ext/ws-002",
+			"90-formal-render-unify/ws-004"
+		],
+		"note": "A line feed after an element, spaces before an element, and white space around comments. No white-space-only text between two elements."
+	},
+	"markup.whitespace.interior": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Unify.cleanN",
+			"SvelteRender.BindEventsExt.Markup.clean"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/ws-001",
+			"90-formal-render-unify/ws-000",
+			"90-formal-render-unify/ws-002",
+			"90-formal-render-unify/ws-005",
+			"90-formal-render-unify/wsgap-005"
+		],
+		"note": "Inner white space and white space next to expression tags. The exception (a single U+0020 between two expression tags in a removable parent) is step 5.c of cleanN; no generated test has it (02-markup/ws-removable-between-expression-tags is hand-written)."
+	},
+	"markup.whitespace.nbsp": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Unify.cleanN_sig",
+			"SvelteRender.BindEventsExt.Markup.clean_sig"
+		],
+		"note": "White space processing leaves the sequence of all code points that are not white space unchanged, for every context and node list."
+	},
+	"markup.whitespace.removable": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Unify.cleanN",
+			"SvelteRender.BindEventsExt.Markup.clean",
+			"SvelteRender.BindEventsExt.Markup.keepText"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/ws-005"
+		],
+		"note": "Only a white-space-only text between comments inside `svg`. No generated test has white space between two elements, or a select or table parent; ws-002 of 90-formal-render-unify keeps a longer run of white space between two expression tags in SVG, as the requirement says."
+	},
+	"markup.whitespace.svg-text": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Unify.cleanN",
+			"SvelteRender.BindEventsExt.Markup.clean",
+			"SvelteRender.BindEventsExt.Markup.keepText"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/ws-002",
+			"90-formal-render-bindings-events-ext/ws-006",
+			"90-formal-render-bindings-events-ext/ws-010",
+			"90-formal-render-unify/wsgap-000"
+		],
+		"note": "White space inside an SVG text element."
+	},
+	"markup.whitespace.pre": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Unify.cleanN",
+			"SvelteRender.BindEventsExt.Markup.clean",
+			"SvelteRender.Unify.FCtx.inside"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/ws-003",
+			"90-formal-render-bindings-events-ext/ws-007",
+			"90-formal-render-bindings-events-ext/ws-011",
+			"90-formal-render-unify/ws-007",
+			"90-formal-render-unify/ws-009"
+		],
+		"note": "White space directly in pre; no generated test nests an element with white space inside pre except inline ones."
+	},
+	"markup.whitespace.pre-newline": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Unify.cleanN",
+			"SvelteRender.BindEventsExt.Markup.clean"
+		],
+		"tests": [
+			"90-formal-render-unify/ws-007",
+			"90-formal-render-unify/ws-009"
+		],
+		"note": "A line feed at the start of pre."
+	},
+	"markup.whitespace.preserve-option": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Unify.cleanN",
+			"SvelteRender.Rows.resolveRun",
+			"SvelteRender.Rows.lowerComponentCo"
+		],
+		"tests": [
+			"90-formal-render-options/pw-000",
+			"90-formal-render-options/pw-005",
+			"90-formal-render-options/pw-006",
+			"90-formal-render-options/pw-008",
+			"90-formal-render-unify/opts-001",
+			"90-formal-render-unify/opts-004"
+		],
+		"note": "The compile option and `<svelte:options preserveWhitespace>`, on element content and fragment edges, client and hydrate modes. SvelteRender.Rows.lowerCo_preserve proves that every created text is a text of the template; SvelteRender.Unify.cleanN_pre_kept proves for one fragment with preserved = true that no text is lost."
+	},
+	"markup.whitespace.server": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Unify.cleanN",
+			"SvelteRender.BindEventsExt.Markup.clean",
+			"SvelteSSR.sNode"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/ws-000",
+			"90-formal-render-bindings-events-ext/ws-001",
+			"90-formal-render-bindings-events-ext/ws-003",
+			"90-formal-render-bindings-events-ext/ws-008",
+			"90-formal-render-unify/ws-000",
+			"90-formal-render-unify/ws-007",
+			"90-formal-render-unify/wsgap-000"
+		],
+		"note": "Server output and hydration of the same templates."
+	},
+	"ns.svg-names": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Unify.clsU",
+			"SvelteStatic.svgElementNames"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/ns-000",
+			"90-formal-render-bindings-events-ext/ns-006",
+			"90-formal-render-unify/ns-002"
+		],
+		"note": "g, rect, text, foreignObject and circle; no name in another case."
+	},
+	"ns.svg-a-title": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Unify.svgByAnc",
+			"SvelteRender.Unify.clsU"
+		],
+		"tests": [
+			"90-formal-render-unify/ns-000",
+			"90-formal-render-unify/ns-001",
+			"90-formal-render-unify/ns-002",
+			"90-formal-render-unify/ns-006",
+			"90-formal-render-unify/ns-007"
+		],
+		"note": "a and title directly and below blocks."
+	},
+	"ns.svg-a-children": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Unify.clsU"
+		],
+		"tests": [
+			"90-formal-render-unify/ns-005",
+			"90-formal-render-unify/ns-008",
+			"90-formal-render-unify/ns-009"
+		],
+		"note": "A root `a` of a component with SVG and HTML children."
+	},
+	"ns.mathml-names": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Unify.clsU",
+			"SvelteStatic.mathmlElementNames"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/ns-005",
+			"90-formal-render-bindings-events-ext/ns-008",
+			"90-formal-render-bindings-events-ext/ns-009",
+			"90-formal-ssr/ns-000"
+		],
+		"note": "mrow, mfrac, msup, mi and mn."
+	},
+	"ns.element": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.Markup.inferNs",
+			"SvelteRender.BindEventsExt.Markup.elementNs",
+			"SvelteRender.BindEventsExt.Markup.childNs"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/ns-000",
+			"90-formal-render-bindings-events-ext/ns-004",
+			"90-formal-render-bindings-events-ext/ns-006",
+			"90-formal-render-bindings-events-ext/ns-007",
+			"90-formal-render-bindings-events-ext/ns-009"
+		],
+		"note": "The namespaces of all elements of a template."
+	},
+	"ns.children-svg": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.Markup.inferNs",
+			"SvelteRender.BindEventsExt.Markup.elementNs",
+			"SvelteRender.BindEventsExt.Markup.childNs"
+		],
+		"tests": [
+			"90-formal-ssr/ns-001",
+			"90-formal-ssr/ns-006",
+			"90-formal-ssr/ns-007",
+			"90-formal-render-unify/ns-002"
+		],
+		"note": "Children of svg and g, without elements outside foreign content."
+	},
+	"ns.foreign-object": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.Markup.inferNs",
+			"SvelteRender.BindEventsExt.Markup.elementNs",
+			"SvelteRender.BindEventsExt.Markup.childNs"
+		],
+		"tests": [
+			"90-formal-ssr/ns-002",
+			"90-formal-ssr/ns-003",
+			"90-formal-ssr/ns-005"
+		],
+		"note": "A div in foreignObject. The exception for svg and math is elementNs."
+	},
+	"ns.children-mathml": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.Markup.inferNs",
+			"SvelteRender.BindEventsExt.Markup.elementNs",
+			"SvelteRender.BindEventsExt.Markup.childNs"
+		],
+		"tests": [
+			"90-formal-ssr/ns-000",
+			"90-formal-ssr/ns-004",
+			"90-formal-render-bindings-events-ext/ns-008"
+		],
+		"note": "Children of math."
+	},
+	"ns.children-html": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.Markup.inferNs",
+			"SvelteRender.BindEventsExt.Markup.elementNs",
+			"SvelteRender.BindEventsExt.Markup.childNs"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/ns-004",
+			"90-formal-render-bindings-events-ext/ns-010"
+		],
+		"note": "A rect inside a span is an HTML element. The exception for svg and math is elementNs."
+	},
+	"ns.root-inferred": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.Markup.inferNs",
+			"SvelteRender.BindEventsExt.Markup.walk",
+			"SvelteRender.BindEventsExt.Markup.inferTop"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/ns-001",
+			"90-formal-render-bindings-events-ext/ns-003",
+			"90-formal-render-bindings-events-ext/ns-007",
+			"90-formal-render-bindings-events-ext/ns-011",
+			"90-formal-render-unify/opts-003",
+			"90-formal-render-options/ns-000",
+			"90-formal-render-options/ns-002"
+		],
+		"note": "Roots with SVG, HTML and mixed elements, block branches and svelte:element."
+	},
+	"ns.option": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.Markup.inferNs",
+			"SvelteRender.BindEventsExt.Markup.inferTop",
+			"SvelteRender.Rows.resolveRun"
+		],
+		"tests": [
+			"90-formal-render-options/ns-005",
+			"90-formal-render-options/ns-006",
+			"90-formal-render-options/ns-007",
+			"90-formal-render-options/ns-008",
+			"90-formal-render-options/ns-009",
+			"90-formal-render-unify/opts-003",
+			"90-formal-render-unify/opts-006"
+		],
+		"note": "The compile option and the namespace attribute with svelte:element at the root and in blocks. SvelteRender.BindEventsExt.Markup.infer_inherited proves the case without any regular element, also below blocks; SvelteRender.Rows.lowerCo_namespace proves the namespace of svelte:element nodes outside element content."
+	},
+	"ns.svg-root-element": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.Markup.inferNs",
+			"SvelteRender.BindEventsExt.Markup.elementNs",
+			"SvelteRender.BindEventsExt.Markup.childNs"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/ns-001",
+			"90-formal-render-bindings-events-ext/ns-004",
+			"90-formal-render-bindings-events-ext/ns-008",
+			"90-formal-render-bindings-events-ext/ns-009"
+		],
+		"note": "svg inside a div and math at the root."
+	},
+	"ns.nested-foreign": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.Markup.inferNs",
+			"SvelteRender.BindEventsExt.Markup.elementNs",
+			"SvelteRender.BindEventsExt.Markup.childNs"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/ns-006",
+			"90-formal-render-bindings-events-ext/ns-008",
+			"90-formal-render-bindings-events-ext/ns-009"
+		],
+		"note": "svg inside msup is a MathML element (ns-009). In ns-006 and ns-008 the result does not depend on the rule; math inside svg is not tested."
+	},
+	"ns.server-case": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.serNode",
+			"SvelteSSR.srvStep",
+			"SvelteRender.normTag"
+		],
+		"tests": [
+			"90-formal-ssr/ns-002",
+			"90-formal-ssr/ns-003",
+			"90-formal-ssr/ns-005",
+			"90-formal-ssr-full/attrs-000",
+			"90-formal-ssr-full/attrs-003"
+		],
+		"note": "foreignObject, and `Title` on an HTML element. No attribute with uppercase letters on an SVG element and no uppercase HTML tag name."
+	},
+	"html.template.no-placement-check": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.isValidChild"
+		],
+		"tests": [
+			"90-formal-static-codes/placement-624",
+			"90-formal-static-codes/placement-625",
+			"90-formal-static-codes/placement-626",
+			"90-formal-static-codes/placement-627"
+		],
+		"note": "The same rule as html.placement.template."
+	},
+	"markup.error.expression-runs-on": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup01.expression_runs_on",
+			"SvelteSyntax.Pkg02Markup01.value_self_closing",
+			"SvelteSyntax.Pkg02Markup01.markupSyntaxCode_other",
+			"SvelteSyntax.Pkg02Markup01.markupSyntaxCode_no_slash",
+			"SvelteSyntax.Pkg02Markup01.expression_error",
+			"SvelteSyntax.Pkg02Markup01.atExpression_tag",
+			"SvelteSyntax.Pkg02Markup01.atExpression_value",
+			"SvelteSyntax.Pkg02Markup01.atExpression_spread",
+			"SvelteSyntax.Pkg02Markup01.withRetry_js",
+			"SvelteSyntax.Pkg02Markup01.code_is_error",
+			"SvelteSyntax.Pkg02Markup01.code_unique",
+			"SvelteSyntax.Pkg02Markup01.rejected_of_stops"
+		],
+		"note": "expression_runs_on is the rule and value_self_closing the exception, on `markupSyntaxCode`, which `svelte-model syntax-code` runs. Whether the parse of the expression fails at the `/>` of the tag, as the exception describes, is an answer of the ECMAScript parser (`SlashOracle`); markupSyntaxCode_other and markupSyntaxCode_no_slash carry the other theorems from `syntaxCode` to it. Where `@Expression` has no match, whatever the reason, the code is js_parse_error; that the following markup makes the expression unparsable is the answer of the ECMAScript parser. The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
+	},
+	"markup.expression-tag.empty": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup01.empty_tag",
+			"SvelteSyntax.Pkg02Markup01.empty_tag_node",
+			"SvelteSyntax.Pkg02Markup01.expression_error",
+			"SvelteSyntax.Pkg02Markup01.expressionTag_none",
+			"SvelteSyntax.Pkg02Markup01.code_is_error",
+			"SvelteSyntax.Pkg02Markup01.code_unique",
+			"SvelteSyntax.Pkg02Markup01.rejected_of_stops"
+		],
+		"note": "No expression begins with `}` (an assumption on the answers of `@Expression`, a fact of ECMA-262). The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
+	},
+	"markup.self-closing.space": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup01.slash_ends_nothing",
+			"SvelteSyntax.Pkg02Markup01.slash_space",
+			"SvelteSyntax.Pkg02Markup01.code_is_error",
+			"SvelteSyntax.Pkg02Markup01.code_unique",
+			"SvelteSyntax.Pkg02Markup01.rejected_of_stops"
+		],
+		"note": "slash_ends_nothing: at such a `/` neither an item of the start tag nor its end matches. The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
+	},
+	"markup.textarea.eof": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup01.ends_in_textarea",
+			"SvelteSyntax.Pkg02Markup01.textarea_ends",
+			"SvelteSyntax.Pkg02Markup01.code_is_error",
+			"SvelteSyntax.Pkg02Markup01.code_unique",
+			"SvelteSyntax.Pkg02Markup01.rejected_of_stops",
+			"SvelteSyntax.Pkg02Markup01.textareaEnd_eof"
+		],
+		"note": "textarea_ends: the content ends only at the end tag, at a `{` that begins no complete expression tag, or at the end of the source text; ends_in_textarea gives the code of the last case. The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
+	},
+	"attr.syntax.quote-without-equals": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup01.quote_not_attribute",
+			"SvelteSyntax.Pkg02Markup01.quote_without_equals",
+			"SvelteSyntax.Pkg02Markup01.code_is_error",
+			"SvelteSyntax.Pkg02Markup01.code_unique",
+			"SvelteSyntax.Pkg02Markup01.rejected_of_stops"
+		],
+		"note": "The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
+	},
+	"text.charref.named": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup02.decode_named",
+			"SvelteSyntax.Pkg02Markup02.decode_legacy",
+			"SvelteSyntax.Pkg02Markup02.text_decoded",
+			"SvelteSyntax.Pkg02Markup02.semicolon_longest"
+		],
+		"note": "For every name of the table, every text after it and both contexts. In text a named reference to U+000A (`&NewLine;`) gives U+0020, as ValidateCharacterReference step 1 says (`namedText`). The table of names is a parameter; `tableOk` (names are ASCII alphanumerics with an optional final `;`, one replacement for a name: two code points, or one that is not 0 and that ValidateCharacterReference keeps) is a decidable property that the command `charref` evaluates on the table it receives, and the generator checks it on the table of the HTML standard. The theorems are on `decodeCharRefs`, which `Build.construct` (run by `svelte-model ast`, `ast-full` and `charref`) uses; `text_decoded` says that it gives the value of every text node of a component. `text_decoded` also says that the span of a text node is a longest run without `<` and `{` (TextPlace). Generated tests: 90-formal-pkg-02-markup-02."
+	},
+	"text.charref.named-without-semicolon": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup02.decode_legacy",
+			"SvelteSyntax.Pkg02Markup02.decode_legacy_always",
+			"SvelteSyntax.Pkg02Markup02.text_decoded"
+		],
+		"note": "decode_legacy: the longest name of the table at the `&` is decoded whatever follows; decode_legacy_always: without that hypothesis, some name at least as long is decoded, so the `&` is never kept. The table of names is a parameter; `tableOk` (names are ASCII alphanumerics with an optional final `;`, one replacement for a name: two code points, or one that is not 0 and that ValidateCharacterReference keeps) is a decidable property that the command `charref` evaluates on the table it receives, and the generator checks it on the table of the HTML standard. The theorems are on `decodeCharRefs`, which `Build.construct` (run by `svelte-model ast`, `ast-full` and `charref`) uses; `text_decoded` says that it gives the value of every text node of a component. `text_decoded` also says that the span of a text node is a longest run without `<` and `{` (TextPlace). Generated tests: 90-formal-pkg-02-markup-02."
+	},
+	"text.charref.attribute-without-semicolon": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup02.decode_attr_always",
+			"SvelteSyntax.Pkg02Markup02.decode_attr_kept",
+			"SvelteSyntax.Pkg02Markup02.decode_attr_equals",
+			"SvelteSyntax.Pkg02Markup02.attr_reference_end",
+			"SvelteSyntax.Pkg02Markup02.attribute_decoded",
+			"SvelteSyntax.Pkg02Markup02.attribute_place_ok"
+		],
+		"note": "decode_attr_always, without a hypothesis on longer names: the `&` and the name are copied, or a longer name that is itself not in the forbidden position is decoded (for example `&notin;` for `&not`). decode_attr_kept: in the first case the `&` and the name are copied (when no longer name can be read there, for example `&notin;` for `&not`); attr_reference_end, without a hypothesis: no decoded reference is a name without `;` followed by `=`, an ASCII alphanumeric or `_`. The table of names is a parameter; `tableOk` (names are ASCII alphanumerics with an optional final `;`, one replacement for a name: two code points, or one that is not 0 and that ValidateCharacterReference keeps) is a decidable property that the command `charref` evaluates on the table it receives, and the generator checks it on the table of the HTML standard. The theorems are on `decodeCharRefs`, which `Build.construct` (run by `svelte-model ast`, `ast-full` and `charref`) uses; `attribute_decoded` says that it gives every text chunk of every attribute and directive value of a component. `attribute_place_ok` says that the chunks of an attribute divide exactly the text written after its name and `=`, without the quotes (AttrPlace). Generated tests: 90-formal-pkg-02-markup-02."
+	},
+	"text.charref.decimal": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup02.decode_decimal",
+			"SvelteSyntax.Pkg02Markup02.decode_number",
+			"SvelteSyntax.Pkg02Markup02.validate_scalar",
+			"SvelteSyntax.Pkg02Markup02.text_decoded",
+			"SvelteSyntax.Pkg02Markup02.attribute_decoded",
+			"SvelteSyntax.Pkg02Markup02.digitsValue_concat",
+			"SvelteSyntax.Pkg02Markup02.digit_values",
+			"SvelteSyntax.Pkg02Markup02.attribute_place_ok"
+		],
+		"note": "digit_values and digitsValue_concat characterize the value of the digits, in both cases. For every digit run, with and without `;`. The value 0 is excluded (implementation-defined, Annex E). The theorems are on `decodeCharRefs`, which `Build.construct` (run by `svelte-model ast`, `ast-full` and `charref`) uses; `text_decoded` and `attribute_decoded` say that it gives the value of every text node and of every text chunk of an attribute or directive value of a component. `text_decoded` also says that the span of a text node is a longest run without `<` and `{` (TextPlace). `attribute_place_ok` says that the chunks of an attribute divide exactly the text written after its name and `=`, without the quotes (AttrPlace). Generated tests: 90-formal-pkg-02-markup-02."
+	},
+	"text.charref.hex": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup02.decode_hex",
+			"SvelteSyntax.Pkg02Markup02.decode_number",
+			"SvelteSyntax.Pkg02Markup02.validate_scalar",
+			"SvelteSyntax.Pkg02Markup02.text_decoded",
+			"SvelteSyntax.Pkg02Markup02.attribute_decoded",
+			"SvelteSyntax.Pkg02Markup02.digitsValue_concat",
+			"SvelteSyntax.Pkg02Markup02.digit_values",
+			"SvelteSyntax.Pkg02Markup02.attribute_place_ok"
+		],
+		"note": "digit_values and digitsValue_concat characterize the value of the digits, in both cases. For every hex digit run in both cases, `x` and `X`, with and without `;`. The value 0 is excluded (implementation-defined, Annex E). The theorems are on `decodeCharRefs`, which `Build.construct` (run by `svelte-model ast`, `ast-full` and `charref`) uses; `text_decoded` and `attribute_decoded` say that it gives the value of every text node and of every text chunk of an attribute or directive value of a component. `text_decoded` also says that the span of a text node is a longest run without `<` and `{` (TextPlace). `attribute_place_ok` says that the chunks of an attribute divide exactly the text written after its name and `=`, without the quotes (AttrPlace). Generated tests: 90-formal-pkg-02-markup-02."
+	},
+	"text.charref.unknown": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup02.decode_unknown_name",
+			"SvelteSyntax.Pkg02Markup02.decode_unknown_numeric",
+			"SvelteSyntax.Pkg02Markup02.decode_unknown_hex",
+			"SvelteSyntax.Pkg02Markup02.text_decoded",
+			"SvelteSyntax.Pkg02Markup02.attribute_decoded",
+			"SvelteSyntax.Pkg02Markup02.attribute_place_ok"
+		],
+		"note": "An unknown name, `&#` and `&#x` without digits. The theorems are on `decodeCharRefs`, which `Build.construct` (run by `svelte-model ast`, `ast-full` and `charref`) uses; `text_decoded` and `attribute_decoded` say that it gives the value of every text node and of every text chunk of an attribute or directive value of a component. `text_decoded` also says that the span of a text node is a longest run without `<` and `{` (TextPlace). `attribute_place_ok` says that the chunks of an attribute divide exactly the text written after its name and `=`, without the quotes (AttrPlace). Generated tests: 90-formal-pkg-02-markup-02."
+	},
+	"text.charref.attribute-line-feed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup02.decode_attr_line_feed",
+			"SvelteSyntax.Pkg02Markup02.attribute_decoded",
+			"SvelteSyntax.Pkg02Markup02.attribute_place_ok"
+		],
+		"note": "Decimal, hexadecimal and named (`&NewLine;`) references. The table of names is a parameter; `tableOk` (names are ASCII alphanumerics with an optional final `;`, one replacement for a name: two code points, or one that is not 0 and that ValidateCharacterReference keeps) is a decidable property that the command `charref` evaluates on the table it receives, and the generator checks it on the table of the HTML standard. The theorems are on `decodeCharRefs`, which `Build.construct` (run by `svelte-model ast`, `ast-full` and `charref`) uses; `attribute_decoded` says that it gives every text chunk of every attribute and directive value of a component. `attribute_place_ok` says that the chunks of an attribute divide exactly the text written after its name and `=`, without the quotes (AttrPlace). Generated tests: 90-formal-pkg-02-markup-02."
+	},
+	"text.charref.windows-1252": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup02.decode_1252",
+			"SvelteSyntax.Pkg02Markup02.validate_1252",
+			"SvelteSyntax.Pkg02Markup02.text_decoded",
+			"SvelteSyntax.Pkg02Markup02.attribute_decoded",
+			"SvelteSyntax.Pkg02Markup02.attribute_place_ok"
+		],
+		"note": "Every value from 128 to 159, decimal and hexadecimal. `index1252` is written out from the standard index; the generator compares the 32 values of the model with the windows-1252 decoder of the host. The theorems are on `decodeCharRefs`, which `Build.construct` (run by `svelte-model ast`, `ast-full` and `charref`) uses; `text_decoded` and `attribute_decoded` say that it gives the value of every text node and of every text chunk of an attribute or directive value of a component. `text_decoded` also says that the span of a text node is a longest run without `<` and `{` (TextPlace). `attribute_place_ok` says that the chunks of an attribute divide exactly the text written after its name and `=`, without the quotes (AttrPlace). Generated tests: 90-formal-pkg-02-markup-02."
+	},
+	"text.charref.no-other-decoding": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup02.no_other_decoding"
+		],
+		"note": "On the abstract syntax, which the render models take verbatim. For every component that `Build.construct` accepts: the JavaScript of every node and script, the data of every comment and the texts of every nested `script` and `style` are slices of the source text, whatever they contain. The generated test `raw-text` has no such element in SVG or MathML, where the reference decodes (sec-annex-f-raw-text-foreign). Generated tests: 90-formal-pkg-02-markup-02."
+	},
+	"markup.textarea.decoding": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup02.textarea_decoded"
+		],
+		"note": "For every textarea at any depth of a component whose content has an expression tag: the content is the source text from the `>` of the start tag to the `</textarea` end tag (AreaPlace), divided at the expression tags, and each text is DecodeCharacterReferences(raw, true) of its source text; the theorems with `inAttribute` true give that value. The hypotheses are satisfied by `sample` (a `#guard` in Pkg02Markup02Examples.lean). Generated tests: 90-formal-pkg-02-markup-02."
+	},
+	"attr.eval.text": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup02.text_value_at",
+			"SvelteRender.Pkg02Markup02.text_value",
+			"SvelteRender.Pkg02Markup02.text_attribute",
+			"SvelteSyntax.Pkg02Markup02.attribute_decoded",
+			"SvelteSyntax.Pkg02Markup02.attribute_place_ok"
+		],
+		"note": "On `attrValue`, the EvaluateAttributeValue of the client and of the server models. text_value_at: for every text-only attribute of every element, component or special element, in every scope, the result is the String of the decoding of the text that the source has after the name and `=` of the attribute, without its quotes, up to the end of the attribute; an implementation that evaluates to another part of the source, or to the empty String, does not satisfy it. text_value: the same for the values of directives, without the place. text_attribute: the content attribute (class and style are lowered separately and covered by text_value_at and the test static-class-style). A static value next to a spread attribute has a known reference defect on the server (sec-annex-f-server-double-escape) and is in no generated test. Generated tests: 90-formal-pkg-02-markup-02."
+	},
+	"text.syntax.delimiters": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup03.delimiters",
+			"SvelteSyntax.Pkg02Markup03.text_accepted",
+			"SvelteSyntax.Pkg02Markup03.delimiter_reference",
+			"SvelteSyntax.Pkg02Markup03.delimiter_named",
+			"SvelteSyntax.Pkg02Markup03.expressionTag_accepted",
+			"SvelteSyntax.Pkg02Markup03.component_accepted"
+		],
+		"note": "`delimiters`: a node of a fragment that begins with `<` is a comment or an element, one that begins with `{` is a block, a special tag or an expression tag, and a text is a longest run without `<` and `{`. `text_accepted`: every such run is a text, also with `>` and `}`. `delimiter_reference` and `delimiter_named`: `&#60;`, `&#123;` and `&lt;` give `<` and `{` in the value of a text; `expressionTag_accepted`: expression tags such as `{'{'}` are read, for every answer of `@Expression`. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text, every regular element or node at any depth of a component and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-03 (DOM trees); the generator also compares the spans (or the error codes) of 3093 trees with `parse` of the reference."
+	},
+	"markup.comment.syntax": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup03.comment_node",
+			"SvelteSyntax.Pkg02Markup03.comment_accepted"
+		],
+		"note": "`comment_node`: a comment ends with the first `-->` at or after the code point that follows `<!--`, and its data is the text between them. `comment_accepted`: `<!--` and any text up to the first `-->` match `Node` (`<!---->` is an example). The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text, every regular element or node at any depth of a component and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-03 (DOM trees); the generator also compares the spans (or the error codes) of 3093 trees with `parse` of the reference."
+	},
+	"markup.expression-tag.syntax": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup03.expressionTag_accepted",
+			"SvelteSyntax.Pkg02Markup03.expressionTag_node"
+		],
+		"note": "`expressionTag_accepted`: `{`, white space, any answer of `@Expression`, white space and `}` match `Node` as an expression tag, unless the text is one of ReservedStart (markup.expression-tag.reserved-start) or a declaration tag. `expressionTag_node`: every expression tag of a fragment has this form. That the ECMAScript goal symbol of `@Expression` includes sequence expressions and leading comments is its definition in the grammar notation, an oracle of the model; the generated test `expressions` checks it. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text, every regular element or node at any depth of a component and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-03 (DOM trees); the generator also compares the spans (or the error codes) of 3093 trees with `parse` of the reference."
+	},
+	"markup.element.syntax": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup03.regular_element",
+			"SvelteSyntax.Pkg02Markup03.element_accepted",
+			"SvelteSyntax.Pkg02Markup03.elementAt_accepted",
+			"SvelteSyntax.Pkg02Markup03.component_accepted"
+		],
+		"note": "`regular_element`: `<`, the tag name, the attributes of the start tag (`StartAt`), and then exactly one of the forms of `AfterTag`: self-closing, void, raw text, textarea, or content that is tiled by the children and ends with the end tag, or in front of an end tag or start tag that closes the element. `element_accepted` is the converse: wherever a node is read, such a start tag and what `Reads` describes after it match `Node` up to that end. `elementAt_accepted` and `component_accepted` (for every answer of the external nonterminals that respects sec-external-nonterminals-conventions): an element with its content, and a source text of such nodes, described by the text down to the leaves (`ElementAt`, `NodesAt`, `TopAt`), are read so and have an abstract syntax; no match of a content is assumed. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text, every regular element or node at any depth of a component and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-03 (DOM trees); the generator also compares the spans (or the error codes) of 3093 trees with `parse` of the reference."
+	},
+	"markup.element.end-tag-whitespace": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup03.end_tag",
+			"SvelteSyntax.Pkg02Markup03.own_end_tag",
+			"SvelteSyntax.Pkg02Markup03.element_accepted",
+			"SvelteSyntax.Pkg15Components01.ref24_iff",
+			"SvelteSyntax.Pkg02Markup03.elementAt_accepted",
+			"SvelteSyntax.Pkg02Markup03.component_accepted"
+		],
+		"note": "`own_end_tag`: where the content ends at `</` and the name of the element, a whole end tag with only white space up to `>` is there, so that `</p b>` and `</p/>` are not accepted. `end_tag`: between the name of the end tag and its `>` there is only white space, so neither attributes nor `/`. `element_accepted` with `Reads.content` and `EndAt.endTag`: any white space is accepted there. `ref24_iff` states both directions for the production `EndTag`. The end tag of `textarea` may contain text after white space by markup.textarea.content, and that of `script` and `style` may not contain white space by markup.raw-text.content; the requirement and the theorem except these three names. `elementAt_accepted` and `component_accepted` (for every answer of the external nonterminals that respects sec-external-nonterminals-conventions): an element with its content, and a source text of such nodes, described by the text down to the leaves (`ElementAt`, `NodesAt`, `TopAt`), are read so and have an abstract syntax; no match of a content is assumed. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text, every regular element or node at any depth of a component and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-03 (DOM trees); the generator also compares the spans (or the error codes) of 3093 trees with `parse` of the reference."
+	},
+	"markup.element.end-tag-case": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup03.end_tag",
+			"SvelteSyntax.Pkg02Markup03.end_tag_names"
+		],
+		"note": "`end_tag_names`: where the content of an element ends at an end tag, the end tag closes the element if its name is that of the start tag, code point by code point, and otherwise the element ends in front of it. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text, every regular element or node at any depth of a component and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-03 (DOM trees); the generator also compares the spans (or the error codes) of 3093 trees with `parse` of the reference."
+	},
+	"markup.void.no-content": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup03.void_element",
+			"SvelteSyntax.Pkg02Markup03.element_accepted",
+			"SvelteSyntax.Pkg02Markup03.elementAt_accepted",
+			"SvelteSyntax.Pkg02Markup03.component_accepted"
+		],
+		"note": "`void_element`: an element with a void element name has no children and ends with its start tag, at `>` or `/>`; no other element ends that way without `/>`. `element_accepted` is the converse: wherever a node is read, such a start tag and what `Reads` describes after it match `Node` up to that end. `elementAt_accepted` and `component_accepted` (for every answer of the external nonterminals that respects sec-external-nonterminals-conventions): an element with its content, and a source text of such nodes, described by the text down to the leaves (`ElementAt`, `NodesAt`, `TopAt`), are read so and have an abstract syntax; no match of a content is assumed. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text, every regular element or node at any depth of a component and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-03 (DOM trees); the generator also compares the spans (or the error codes) of 3093 trees with `parse` of the reference."
+	},
+	"markup.void.case-sensitive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup03.void_name_iff",
+			"SvelteSyntax.Pkg02Markup03.void_element",
+			"SvelteSyntax.Pkg02Markup03.element_accepted",
+			"SvelteSyntax.Pkg02Markup03.elementAt_accepted",
+			"SvelteSyntax.Pkg02Markup03.component_accepted"
+		],
+		"note": "`void_name_iff`: the void element names are the sixteen names as written, and `!doctype` in any case. `void_element`: with `>`, an element with any other name, such as `bR`, has an end tag or is closed implicitly. `element_accepted` is the converse: wherever a node is read, such a start tag and what `Reads` describes after it match `Node` up to that end. `elementAt_accepted` and `component_accepted` (for every answer of the external nonterminals that respects sec-external-nonterminals-conventions): an element with its content, and a source text of such nodes, described by the text down to the leaves (`ElementAt`, `NodesAt`, `TopAt`), are read so and have an abstract syntax; no match of a content is assumed. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text, every regular element or node at any depth of a component and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-03 (DOM trees); the generator also compares the spans (or the error codes) of 3093 trees with `parse` of the reference."
+	},
+	"markup.self-closing.empty": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup03.self_closing_element",
+			"SvelteSyntax.Pkg02Markup03.element_accepted",
+			"SvelteSyntax.Pkg02Markup03.elementAt_accepted",
+			"SvelteSyntax.Pkg02Markup03.component_accepted"
+		],
+		"note": "`self_closing_element`: a start tag that ends with `/>` ends the element, without children, whatever its name. `element_accepted` is the converse: wherever a node is read, such a start tag and what `Reads` describes after it match `Node` up to that end. `elementAt_accepted` and `component_accepted` (for every answer of the external nonterminals that respects sec-external-nonterminals-conventions): an element with its content, and a source text of such nodes, described by the text down to the leaves (`ElementAt`, `NodesAt`, `TopAt`), are read so and have an abstract syntax; no match of a content is assumed. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text, every regular element or node at any depth of a component and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-03 (DOM trees); the generator also compares the spans (or the error codes) of 3093 trees with `parse` of the reference."
+	},
+	"markup.raw-text.content": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup03.raw_text_element",
+			"SvelteSyntax.Pkg02Markup03.element_accepted",
+			"SvelteSyntax.Pkg02Markup03.elementAt_accepted",
+			"SvelteSyntax.Pkg02Markup03.component_accepted"
+		],
+		"note": "`raw_text_element`: one text node with the source text from the `>` of the start tag up to the first `</script>` or `</style>`, as raw text and as value. `element_accepted` is the converse: wherever a node is read, such a start tag and what `Reads` describes after it match `Node` up to that end. `elementAt_accepted` and `component_accepted` (for every answer of the external nonterminals that respects sec-external-nonterminals-conventions): an element with its content, and a source text of such nodes, described by the text down to the leaves (`ElementAt`, `NodesAt`, `TopAt`), are read so and have an abstract syntax; no match of a content is assumed. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text, every regular element or node at any depth of a component and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-03 (DOM trees); the generator also compares the spans (or the error codes) of 3093 trees with `parse` of the reference."
+	},
+	"markup.textarea.content": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup03.textarea_element",
+			"SvelteSyntax.Pkg02Markup03.element_accepted",
+			"SvelteSyntax.Pkg02Markup03.elementAt_accepted",
+			"SvelteSyntax.Pkg02Markup03.component_accepted",
+			"SvelteSyntax.Pkg02Markup03.area_accepted"
+		],
+		"note": "`textarea_element`: the children are texts and expression tags that divide the text between the start tag and a match of the regular expression (`AreaEndAt`); neither `{` nor such a match begins in a text, so that the end tag is the first match outside the expression tags. A match inside an expression tag, as in `{'</textarea>'}`, does not end the content. `element_accepted` is the converse: wherever a node is read, such a start tag and what `Reads` describes after it match `Node` up to that end. `elementAt_accepted` and `component_accepted` (for every answer of the external nonterminals that respects sec-external-nonterminals-conventions): an element with its content, and a source text of such nodes, described by the text down to the leaves (`ElementAt`, `NodesAt`, `TopAt`), are read so and have an abstract syntax; no match of a content is assumed. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text, every regular element or node at any depth of a component and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-03 (DOM trees); the generator also compares the spans (or the error codes) of 3093 trees with `parse` of the reference."
+	},
+	"markup.classify.component-capitalized": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup04.capitalized",
+			"SvelteSyntax.Pkg02Markup04.element_class",
+			"SvelteSyntax.Pkg02Markup04.componentName_iff"
+		],
+		"note": "`capitalized`: an element at any depth of a component whose tag name begins with an uppercase letter and otherwise has only identifier code points and `.` has the form `component`. `componentName_iff`: the lookahead of the grammar matches exactly the names of `IsComponentName`. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-04 (DOM trees and error codes); the generator also compares the attributes and the classes of the elements of 7445 source texts, with their spans, with `parse` of the reference."
+	},
+	"markup.classify.component-dotted": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup04.dotted",
+			"SvelteSyntax.Pkg02Markup04.element_class",
+			"SvelteSyntax.Pkg02Markup04.componentName_iff"
+		],
+		"note": "`dotted`: an element whose tag name is a path of identifiers separated by `.` has the form `component`, whatever the case of its first letter. The first code point has the property `ID_Start`, as in IsComponentName: `_a.b` and `$a.b` are no component names. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-04 (DOM trees and error codes); the generator also compares the attributes and the classes of the elements of 7445 source texts, with their spans, with `parse` of the reference."
+	},
+	"markup.classify.custom-element": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup04.custom_element"
+		],
+		"note": "An element whose tag name begins with an uppercase letter and has a code point that is neither an identifier code point nor `.` has the form `regular`. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-04 (DOM trees and error codes); the generator also compares the attributes and the classes of the elements of 7445 source texts, with their spans, with `parse` of the reference."
+	},
+	"markup.classify.regular": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup04.regular",
+			"SvelteSyntax.Pkg02Markup04.class_of_name"
+		],
+		"note": "`regular`: every element whose name has neither form and does not begin with `svelte:` has the form `regular`. `class_of_name`: two elements with the same tag name, in any two components, have the same class, so that the declarations in scope have no influence. The form `regular` of the syntax includes the title and slot elements of ClassifyElement steps 3 and 4, which depend on the ancestors and are classified later (markup.classify.slot-shadowroot). The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-04 (DOM trees and error codes); the generator also compares the attributes and the classes of the elements of 7445 source texts, with their spans, with `parse` of the reference."
+	},
+	"attr.syntax.separator": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup04.separator",
+			"SvelteSyntax.Pkg02Markup04.closed_items",
+			"SvelteSyntax.Pkg02Markup04.element_items",
+			"SvelteSyntax.Pkg02Markup04.tag_component",
+			"SvelteSyntax.Pkg02Markup04.opens_of",
+			"SvelteSyntax.Pkg02Markup04.closed_braces",
+			"SvelteSyntax.Pkg02Markup04.directive_value_accepted"
+		],
+		"note": "`separator`: where an item that ends with a quote or `}` is directly followed by another item, the source text is accepted and the element has both. `closed_items`: an attribute with a quoted value and a shorthand end there whatever follows (an unquoted value does not end at the `}` of its last expression). `tag_component` accepts every text of `TagItems` in a component; `opens_of` puts such a start tag into any element that `component_accepted` of 02-markup-03 describes. `closed_braces`: so do a spread attribute and an attachment; `directive_value_accepted`: and a directive with a quoted value. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-04 (DOM trees and error codes); the generator also compares the attributes and the classes of the elements of 7445 source texts, with their spans, with `parse` of the reference."
+	},
+	"attr.syntax.comments": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup04.comments",
+			"SvelteSyntax.Pkg02Markup04.comment_component",
+			"SvelteSyntax.Pkg02Markup04.element_items",
+			"SvelteSyntax.Pkg02Markup04.tag_component"
+		],
+		"note": "`comments`: a comment at any place between the items, with any white space around it, changes nothing about the items of the start tag. `comment_component`: such a source text is accepted. `CommentText` has the line comment up to the line feed and the block comment up to the first `*/`. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-04 (DOM trees and error codes); the generator also compares the attributes and the classes of the elements of 7445 source texts, with their spans, with `parse` of the reference."
+	},
+	"attr.syntax.name": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup04.attribute_name",
+			"SvelteSyntax.Pkg02Markup04.name_accepted",
+			"SvelteSyntax.Pkg02Markup04.name_chars",
+			"SvelteSyntax.Pkg02Markup04.element_directive"
+		],
+		"note": "`attribute_name`: the name of every attribute that is not a shorthand is the text from its beginning up to the first white space, `/`, `>`, `\"`, `'` or `=`. `name_accepted`: every such text that is no directive and does not begin with `{` is read as a name. `name_chars`: `<`, the grave accent and `,` are part of a name. `element_directive`: the name of a directive ends in the same way. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-04 (DOM trees and error codes); the generator also compares the attributes and the classes of the elements of 7445 source texts, with their spans, with `parse` of the reference."
+	},
+	"attr.syntax.equals-whitespace": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup04.equals_whitespace",
+			"SvelteSyntax.Pkg02Markup04.attribute_value",
+			"SvelteSyntax.Pkg02Markup04.directive_value_accepted",
+			"SvelteSyntax.Pkg02Markup04.element_directive_value"
+		],
+		"note": "`equals_whitespace`: with any white space, or none, on both sides of `=`, the source text is accepted and the attribute has the name and the value. `attribute_value`: the value of every attribute is what follows the `=` and the white space. `directive_value_accepted` and `element_directive_value`: the same for the value of a directive. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-04 (DOM trees and error codes); the generator also compares the attributes and the classes of the elements of 7445 source texts, with their spans, with `parse` of the reference."
+	},
+	"attr.syntax.directive-precedence": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup04.directive_iff",
+			"SvelteSyntax.Pkg02Markup04.element_directives",
+			"SvelteSyntax.Pkg02Markup04.directive_accepted",
+			"SvelteSyntax.Pkg02Markup04.dirTable_text",
+			"SvelteSyntax.Pkg02Markup04.element_directive",
+			"SvelteSyntax.Pkg02Markup04.attribute_not_directive"
+		],
+		"note": "`directive_iff` and `element_directives`: an item of a start tag is a directive exactly when it begins with one of the ten prefixes and `:`, and of the kind of this prefix. `directive_accepted`: such a name is read as a directive whatever follows the prefix. `element_directive`: for every directive of a component, at its position: the prefix of its kind, its name, modifiers and value. `attribute_not_directive`: no attribute begins with a directive prefix. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-04 (DOM trees and error codes); the generator also compares the attributes and the classes of the elements of 7445 source texts, with their spans, with `parse` of the reference."
+	},
+	"attr.syntax.shorthand": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup04.shorthand",
+			"SvelteSyntax.Pkg02Markup04.braces_accepted",
+			"SvelteSyntax.Pkg02Markup04.unmark_reads"
+		],
+		"note": "`shorthand`: `{name}` and `name={name}`, with any white space in the braces and around `=`, in any two source texts, are attributes with the same name and the same expression value; only the positions and the mark of the shorthand differ. `braces_accepted`: `{name}` is accepted. `unmark_reads`: the functions `chunkList` and `singleExpression?`, through which the models read a value, give the same with and without the mark. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-04 (DOM trees and error codes); the generator also compares the attributes and the classes of the elements of 7445 source texts, with their spans, with `parse` of the reference."
+	},
+	"attr.syntax.spread": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup04.spread_iff",
+			"SvelteSyntax.Pkg02Markup04.spread_only",
+			"SvelteSyntax.Pkg02Markup04.braces_accepted"
+		],
+		"note": "`spread_iff`: the spread attributes of a start tag are exactly the texts `{...expression}`; `spread_only`: such a text is nothing else; `braces_accepted`: it is accepted. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-04 (DOM trees and error codes); the generator also compares the attributes and the classes of the elements of 7445 source texts, with their spans, with `parse` of the reference."
+	},
+	"attr.value.quoted": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup04.quoted_value",
+			"SvelteSyntax.Pkg02Markup04.quoted_text",
+			"SvelteSyntax.Pkg02Markup04.element_value",
+			"SvelteSyntax.Pkg02Markup04.element_directive_value"
+		],
+		"note": "`quoted_value`: a value that begins with a quote ends with the next occurrence of the same quote outside an expression chunk. `quoted_text`: every text without this quote and `{` can stand between the quotes and is the value. `element_value`: the values of all attributes of a component are such values. `element_directive_value`: so are the values of all directives. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-04 (DOM trees and error codes); the generator also compares the attributes and the classes of the elements of 7445 source texts, with their spans, with `parse` of the reference."
+	},
+	"attr.value.unquoted": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup04.unquoted_value",
+			"SvelteSyntax.Pkg02Markup04.unquoted_text",
+			"SvelteSyntax.Pkg02Markup04.element_value",
+			"SvelteSyntax.Pkg02Markup04.element_directive_value"
+		],
+		"note": "`unquoted_value`: the value ends in front of the first of the listed code points or `/>` outside an expression chunk. `unquoted_text`: every other text without `{` is accepted as the value. `element_directive_value`: so are the values of all directives. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-04 (DOM trees and error codes); the generator also compares the attributes and the classes of the elements of 7445 source texts, with their spans, with `parse` of the reference."
+	},
+	"attr.value.slash": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup04.slash_value",
+			"SvelteSyntax.Pkg02Markup04.slash_element",
+			"SvelteSyntax.Pkg02Markup04.slash_accepted",
+			"SvelteSyntax.Pkg02Markup04.slash_directive"
+		],
+		"note": "`slash_element`: for an attribute `name=/>` of any element of a component, the value is the text `/`, the start tag ends at this `>` and the element is not self-closing. `slash_accepted`: such a start tag opens an element. `slash_directive`: the same for a directive. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-04 (DOM trees and error codes); the generator also compares the attributes and the classes of the elements of 7445 source texts, with their spans, with `parse` of the reference."
+	},
+	"attr.value.expression": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg02Markup04.brace_value",
+			"SvelteSyntax.Pkg02Markup04.element_value",
+			"SvelteSyntax.Pkg02Markup04.element_directive_value"
+		],
+		"note": "`brace_value`: every `{` of a value is the first code point of an expression chunk or inside the braces of one; the chunk has the match of `@Expression` after the `{` and ends with the `}` after it. `element_directive_value`: so are the values of all directives. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-04 (DOM trees and error codes); the generator also compares the attributes and the classes of the elements of 7445 source texts, with their spans, with `parse` of the reference."
+	}
+}

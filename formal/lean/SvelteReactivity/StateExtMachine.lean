@@ -262,17 +262,17 @@ theorem execEff_toEff {α : Type} (g : Graph (SV P)) (e : Nat) (fin : α → Eff
       exact h1
     · rw [h2]; simp [Prg.exec, Prg.Act.tracked]
   | .set s v k, acc, ws, st => by
-    have hv := set_src_val_eq g st s v
+    have hv : (setBy g e st s v).src.val = _ := set_src_val_eq g st s v
     obtain ⟨acc', ws', st', h1, h2, h3, h4⟩ := execEff_toEff g e fin k acc
-      (if ¬ g.srcEquals s v (st.src.val s) = true ∧ (set g st s v).effStatus e = .clean then ws ++ [s] else ws)
-      (set g st s v)
+      (if ¬ g.srcEquals s v (st.src.val s) = true ∧ (setBy g e st s v).effStatus e = .clean then ws ++ [s] else ws)
+      (setBy g e st s v)
     rw [hv] at h1 h2 h3
     refine ⟨acc', ws', st', ?_, ?_, ?_, ?_⟩
     · simp only [Prg.toEff, execEff]
       rw [h1]; simp only [Prg.exec]
     · rw [h2]; simp [Prg.exec, Prg.Act.tracked]
     · rw [h3]; simp only [Prg.exec]
-    · rw [h4, set_exc]
+    · rw [h4, setBy_exc]
 
 theorem execEff_finish (g : Graph (SV P)) (e : Nat) (r : Res P Unit) (acc : List (Dep (SV P)))
     (ws : List Nat) (st : St (SV P)) : (execEff g e (finish r) acc ws st).2.1 = acc := by

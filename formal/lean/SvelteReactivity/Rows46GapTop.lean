@@ -324,11 +324,11 @@ theorem idle_runEff {E : Env P} {n0 : Nat} {g : Graph (SV P)} (hg : TGraph E n0 
   cases res with
   | ok a h' =>
     simp only [finish, execEff]
-    rw [set_src_val_eq]
+    rw [setBy_src, set_src_val_eq]
     exact idle_finish g hg.cell _ h'
   | err x h' =>
     simp only [finish, execEff]
-    rw [set_src_val_eq]
+    rw [setBy_src, set_src_val_eq]
     exact idle_finish g hg.cell _ h'
 
 /-- **A call of a teardown keeps the memory idle** (sec-runteardown): it writes only sources of the

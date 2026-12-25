@@ -17,7 +17,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import module from 'node:module';
 
-const HARNESS_COMPILE_VERSION = '1';
+const HARNESS_COMPILE_VERSION = '2';
 
 /**
  * Compile-option warnings whose repetition is implementation-defined (Annex E, 01-source-text), and their options.
@@ -92,10 +92,7 @@ export async function compileFile(adapter, abs, source, generate, dev, compileOp
 	if (kind === 'component') {
 		return adapter.compile(source, { ...compileOptions, filename: abs, generate, dev });
 	}
-	/** @type {Record<string, any>} */
-	const module_options = { filename: abs, generate, dev };
-	if (compileOptions.experimental) module_options.experimental = compileOptions.experimental;
-	if (compileOptions.rootDir) module_options.rootDir = compileOptions.rootDir;
+	const module_options = { ...compileOptions, filename: abs, generate, dev };
 	const code = kind === 'module-ts' ? stripTypes(source, abs) : source;
 	return adapter.compileModule(code, module_options);
 }

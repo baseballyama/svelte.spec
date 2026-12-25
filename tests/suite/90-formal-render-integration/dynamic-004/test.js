@@ -4,7 +4,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ["component.bind.this.dynamic","bind.this.component","component.dynamic.nullish","component.dynamic.same","lifecycle.ondestroy","lifecycle.ondestroy.after-removal"],
+	spec: ["component.bind.this.dynamic","bind.this.component","component.dynamic.nullish","component.dynamic.same","bind.this.destroy","lifecycle.ondestroy","lifecycle.ondestroy.after-removal"],
 	description: "A dynamic component element with bind:this: a switch creates the new instance with the same props and destroys the current one, after removing its DOM; a nullish value renders nothing; bind:this holds the current instance or null (generated from the Lean model UpdateBranchSlot, drun, seed 1/dynamic/4)",
 	kind: 'runtime',
 	modes: ['client'],

@@ -216,7 +216,7 @@ structure UState (F : Type) where
       function is called again is implementation-defined, Annex E; for the generator of tests). -/
   reuses : List (Nat × F)
   /-- The elements of removed items of animated each blocks that were not fixed because they had
-      a running Web Animation (animate.fix; for the generator of tests). -/
+      an animation that `getAnimations()` returns (animate.fix; for the generator of tests). -/
   unfixed : List Nat
   /-- The element and clock time of each StartRun (sec-startrun; for the generator of tests). -/
   starts : List (Nat × F)
@@ -666,8 +666,9 @@ def slotUpd (S : UState F) (want : Option Val)
     modelled otherwise, and AnimateEachUpdate (sec-animateeachupdate) compares these rows. -/
 def rowTop (keys : List Nat) (k : Nat) : Nat := 10 * keys.idxOf k
 
-/-- Whether element `iid` has a running Web Animation (animate.fix): a run that is not aborted
-    and plays or applies styles. -/
+/-- Whether `getAnimations()` of element `iid` returns an animation (animate.fix): a run that is not
+    aborted and plays or applies styles. Animations that the model does not create, such as CSS
+    animations and those of user code, are not covered. -/
 def hasAnimation (S : UState F) (iid : Nat) : Bool :=
   S.runs.any (fun x => x.el == iid && !x.aborted && (x.styled || match x.phase with
     | .play _ => true

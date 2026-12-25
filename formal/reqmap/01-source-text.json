@@ -1,0 +1,1274 @@
+{
+	"mode.default-legacy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText01.default_legacy",
+			"SvelteStatic.Pkg01SourceText01.names_legacy",
+			"SvelteStatic.Pkg01SourceText01.mode_iff",
+			"SvelteStatic.Pkg01SourceText01.component_mode_iff"
+		],
+		"note": "For every component whose syntax trees describe its JavaScript fragments (Ready, decided by modeInputOk and evaluated by check-mode on every input, for the component of scopeComponent), with no effective runes option. No await outside functions in the trees of the instance script and the template and no free rune reference: legacy mode. mode_iff is the converse. Generated tests: tests/suite/90-formal-pkg-01-source-text-01 (default-*)."
+	},
+	"mode.option-false": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText01.element_wins",
+			"SvelteStatic.Pkg01SourceText01.value_decides",
+			"SvelteStatic.Pkg01SourceText01.function_called",
+			"SvelteStatic.Pkg01SourceText01.option_false_no_runes"
+		],
+		"note": "As option-true, with legacy mode; no reference is then a rune reference and every unresolved `$s` is a store subscription. Generated tests: tests/suite/90-formal-pkg-01-source-text-01 (option-false-*, element-false-*)."
+	},
+	"mode.option-true": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText01.element_wins",
+			"SvelteStatic.Pkg01SourceText01.value_decides",
+			"SvelteStatic.Pkg01SourceText01.function_called",
+			"SvelteStatic.Pkg01SourceText01.option_true_checks"
+		],
+		"note": "For every component and all oracle answers: the result is runes mode when the effective option is true, from the element, a Boolean or the result of a function; and check then reports legacy_reactive_statement_invalid for a top-level `$:`. Generated tests: tests/suite/90-formal-pkg-01-source-text-01 (option-true-*, element-true-*, element-boolean-*)."
+	},
+	"mode.rune-reference": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText01.rune_reference",
+			"SvelteStatic.Pkg01SourceText01.freeRune_iff",
+			"SvelteStatic.Pkg01SourceText01.mode_iff",
+			"SvelteStatic.Pkg01SourceText01.component_mode_iff"
+		],
+		"note": "For every component whose syntax trees describe its JavaScript fragments (Ready, decided by modeInputOk and evaluated by check-mode on every input, for the component of scopeComponent), with no effective runes option. An occurrence of one of the seven names in an evaluated position at any depth of a syntax tree of any of the three parts (Occ), declared by no scope and no store candidate, gives runes mode. Generated tests: tests/suite/90-formal-pkg-01-source-text-01 (rune-*)."
+	},
+	"mode.shadowed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText01.shadowed_kept",
+			"SvelteStatic.Pkg01SourceText01.param_shadows",
+			"SvelteStatic.Pkg01SourceText01.names_legacy"
+		],
+		"note": "The mode is the one that the references without the resolved ones determine; an occurrence inside a function with a parameter of that name is not free in its fragment; and a component whose rune names are all shadowed, candidates or absent is in legacy mode. Generated tests: tests/suite/90-formal-pkg-01-source-text-01 (shadowed-*)."
+	},
+	"options.ce.empty-tag": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.readCustomElement",
+			"SvelteStatic.XCtx.validateTagName",
+			"SvelteStatic.XCtx.checkOptionsAttributes"
+		],
+		"tests": [
+			"90-formal-static-codes/ce-tag-021"
+		],
+		"note": "Only customElement=\"\" is generated; the object form with tag: \"\" is only in the definition. The lemma validateTagName_empty is one step of the definition and is not counted."
+	},
+	"options.ce.non-object": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.readCustomElement",
+			"SvelteStatic.XCtx.validateTagName",
+			"SvelteStatic.XCtx.checkOptionsAttributes"
+		],
+		"tests": [
+			"90-formal-static-codes/ce-value-022",
+			"90-formal-static-codes/ce-value-023",
+			"90-formal-static-codes/ce-value-024",
+			"90-formal-static-codes/ce-value-025",
+			"90-formal-static-codes/ce-value-026"
+		],
+		"note": "The rule is part of readCustomElement and validateTagName. The lemmas validateTagName_* are single steps of the definition and are not counted."
+	},
+	"options.ce.null": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.readCustomElement",
+			"SvelteStatic.XCtx.validateTagName",
+			"SvelteStatic.XCtx.checkOptionsAttributes"
+		],
+		"tests": [
+			"90-formal-static-codes/ce-value-000"
+		],
+		"note": "The rule is part of readCustomElement and validateTagName. The lemmas validateTagName_* are single steps of the definition and are not counted."
+	},
+	"options.ce.object-shape": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.readCustomElement",
+			"SvelteStatic.XCtx.validateTagName",
+			"SvelteStatic.XCtx.checkOptionsAttributes"
+		],
+		"tests": [
+			"90-formal-static-codes/ce-value-027"
+		],
+		"note": "Only the spread element is generated; a computed key is only in the definition. The lemmas validateTagName_* are single steps of the definition and are not counted."
+	},
+	"options.ce.props": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.readCustomElement",
+			"SvelteStatic.XCtx.validateTagName",
+			"SvelteStatic.XCtx.checkOptionsAttributes"
+		],
+		"tests": [
+			"90-formal-static-codes/ce-value-016",
+			"90-formal-static-codes/ce-value-017",
+			"90-formal-static-codes/ce-value-018"
+		],
+		"note": "Generated: a props value that is not an object literal and a property whose value is not an object literal. Invalid type, reflect and attribute values, unknown keys and computed keys are only in the definition (validPropOption)."
+	},
+	"options.ce.reserved": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.readCustomElement",
+			"SvelteStatic.XCtx.validateTagName",
+			"SvelteStatic.XCtx.checkOptionsAttributes"
+		],
+		"tests": [
+			"90-formal-static-codes/ce-tag-015",
+			"90-formal-static-codes/ce-tag-016",
+			"90-formal-static-codes/ce-tag-017",
+			"90-formal-static-codes/ce-tag-018",
+			"90-formal-static-codes/ce-tag-019"
+		],
+		"note": "The rule is part of readCustomElement and validateTagName. The lemmas validateTagName_* are single steps of the definition and are not counted."
+	},
+	"options.ce.shadow": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.readCustomElement",
+			"SvelteStatic.XCtx.validateTagName",
+			"SvelteStatic.XCtx.checkOptionsAttributes"
+		],
+		"tests": [
+			"90-formal-static-codes/ce-value-007",
+			"90-formal-static-codes/ce-value-008",
+			"90-formal-static-codes/ce-value-009",
+			"90-formal-static-codes/ce-value-010",
+			"90-formal-static-codes/ce-value-011",
+			"90-formal-static-codes/ce-value-012"
+		],
+		"note": "The rule is part of readCustomElement and validateTagName. The lemmas validateTagName_* are single steps of the definition and are not counted."
+	},
+	"options.ce.tagname": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.readCustomElement",
+			"SvelteStatic.XCtx.validateTagName",
+			"SvelteStatic.XCtx.checkOptionsAttributes"
+		],
+		"tests": [
+			"90-formal-static-codes/ce-tag-000",
+			"90-formal-static-codes/ce-tag-001",
+			"90-formal-static-codes/ce-tag-002",
+			"90-formal-static-codes/ce-tag-003",
+			"90-formal-static-codes/ce-tag-004",
+			"90-formal-static-codes/ce-tag-005",
+			"90-formal-static-codes/ce-tag-006",
+			"90-formal-static-codes/ce-tag-007",
+			"90-formal-static-codes/ce-tag-008",
+			"90-formal-static-codes/ce-tag-009",
+			"90-formal-static-codes/ce-tag-010",
+			"90-formal-static-codes/ce-tag-011",
+			"90-formal-static-codes/ce-tag-012",
+			"90-formal-static-codes/ce-tag-013",
+			"90-formal-static-codes/ce-tag-014",
+			"90-formal-static-codes/ce-tag-020",
+			"90-formal-static-codes/ce-value-004",
+			"90-formal-static-codes/ce-value-005",
+			"90-formal-static-codes/ce-value-006"
+		],
+		"note": "Tag names in the attribute (ce-tag) and tag properties that are not string literals (ce-value-004 to -006). The lemmas validateTagName_* are single steps of the definition and are not counted."
+	},
+	"options.ce.valid-object": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.readCustomElement",
+			"SvelteStatic.XCtx.validateTagName",
+			"SvelteStatic.XCtx.checkOptionsAttributes"
+		],
+		"tests": [
+			"90-formal-static-codes/ce-value-001",
+			"90-formal-static-codes/ce-value-013",
+			"90-formal-static-codes/ce-value-014",
+			"90-formal-static-codes/ce-value-015",
+			"90-formal-static-codes/ce-value-019",
+			"90-formal-static-codes/ce-value-002",
+			"90-formal-static-codes/ce-value-028"
+		],
+		"note": "Each known property alone and all four together (ce-value-028). A property with another identifier key is not generated."
+	},
+	"options.combine.element-wins": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Rows.resolveRun",
+			"SvelteRender.Rows.lowerComponentCo",
+			"SvelteStatic.effectiveRunes"
+		],
+		"tests": [
+			"90-formal-render-options/ns-001",
+			"90-formal-render-options/ns-003",
+			"90-formal-render-options/ns-004",
+			"90-formal-render-options/pw-001",
+			"90-formal-render-options/pw-003"
+		],
+		"note": "resolveRun_ns_record and resolveRun_pw_record give the precedence for namespace and preserveWhitespace; effectiveRunes defines it for runes. Only these two options are generated in both places."
+	},
+	"options.compile.css-value": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Options.validate",
+			"SvelteStatic.XCtx.checkCompileOptions"
+		],
+		"tests": [
+			"90-formal-static-codes/options-028",
+			"90-formal-static-codes/options-029",
+			"90-formal-static-codes/options-030"
+		],
+		"note": "The values injected, external and none."
+	},
+	"options.compile.custom-renderer-function": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.Full.componentRendererModule"
+		],
+		"tests": [
+			"90-formal-elements-full/select-015",
+			"90-formal-elements-full/select-016",
+			"90-formal-elements-full/select-017",
+			"90-formal-elements-full/select-019",
+			"90-formal-elements-full/select-020",
+			"90-formal-elements-full/select-022",
+			"90-formal-elements-full/select-018",
+			"90-formal-elements-full/select-021",
+			"90-formal-elements-full/select-023"
+		],
+		"note": "Functions with string, null and undefined results, with and without the attribute; select-021 is the rejection of an undefined result and select-022, -023 show that the result is not validated when the attribute is present. That the function gets { filename }, or is not called, is not observed. select_function and select_attribute only unfold the definition."
+	},
+	"options.compile.custom-renderer-value": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.Full.validOption",
+			"SvelteElements.Full.isRelative"
+		],
+		"tests": [
+			"90-formal-elements-full/select-006",
+			"90-formal-elements-full/select-014",
+			"90-formal-static-unified/module--options--custom-renderer-dot",
+			"90-formal-static-unified/module--options--custom-renderer-number"
+		],
+		"note": "select_relative_rejected covers the relative strings through the definition."
+	},
+	"options.compile.deprecated-warning": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Options.validate",
+			"SvelteStatic.XCtx.checkCompileOptions",
+			"SvelteStatic.Options.otherWarnings"
+		],
+		"tests": [
+			"90-formal-static-codes/options-021",
+			"90-formal-static-codes/options-022",
+			"90-formal-static-codes/options-023"
+		],
+		"note": "The compile options accessors and immutable, true and false, in the default mode of the test component."
+	},
+	"options.compile.invalid-value": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Options.validate",
+			"SvelteStatic.XCtx.checkCompileOptions",
+			"SvelteStatic.Options.accepts"
+		],
+		"tests": [
+			"90-formal-static-codes/options-026",
+			"90-formal-static-codes/options-027",
+			"90-formal-static-codes/options-033",
+			"90-formal-static-codes/options-036",
+			"90-formal-static-codes/options-038",
+			"90-formal-static-codes/options-039",
+			"90-formal-static-codes/options-040",
+			"90-formal-static-codes/options-044",
+			"90-formal-static-codes/options-045",
+			"90-formal-static-codes/options-047",
+			"90-formal-static-codes/options-051",
+			"90-formal-static-codes/options-053",
+			"90-formal-static-codes/options-054",
+			"90-formal-static-codes/options-056",
+			"90-formal-static-codes/options-058",
+			"90-formal-static-codes/options-060",
+			"90-formal-static-codes/options-061",
+			"90-formal-static-codes/options-063",
+			"90-formal-static-codes/options-066",
+			"90-formal-static-codes/options-068",
+			"90-formal-static-codes/options-069",
+			"90-formal-static-unified/module--options--experimental-async-number",
+			"90-formal-static-unified/module--options--root-dir"
+		],
+		"note": "accepts is the table of accepted values; each listed test has one rejected value or one accepted module value."
+	},
+	"options.compile.removed": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Options.validate",
+			"SvelteStatic.XCtx.checkCompileOptions",
+			"SvelteStatic.Options.removedErrors"
+		],
+		"tests": [
+			"90-formal-static-codes/options-008",
+			"90-formal-static-codes/options-009",
+			"90-formal-static-codes/options-010",
+			"90-formal-static-codes/options-011",
+			"90-formal-static-codes/options-012",
+			"90-formal-static-codes/options-013"
+		],
+		"note": "validate_removed is for an options object with one property."
+	},
+	"options.compile.removed-warning": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Options.validate",
+			"SvelteStatic.XCtx.checkCompileOptions",
+			"SvelteStatic.Options.removedWarnings"
+		],
+		"tests": [
+			"90-formal-static-codes/options-014",
+			"90-formal-static-codes/options-015",
+			"90-formal-static-codes/options-016",
+			"90-formal-static-codes/options-017"
+		],
+		"note": "One warning per option that is present, also for false."
+	},
+	"options.compile.unrecognised": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Options.validate",
+			"SvelteStatic.XCtx.checkCompileOptions",
+			"SvelteStatic.Options.validateFlat"
+		],
+		"tests": [
+			"90-formal-static-codes/options-004",
+			"90-formal-static-codes/options-005",
+			"90-formal-static-codes/options-006",
+			"90-formal-static-codes/options-007",
+			"90-formal-static-codes/options-018",
+			"90-formal-static-codes/options-037",
+			"90-formal-static-codes/options-046",
+			"90-formal-static-unified/module--options--unrecognised-experimental"
+		],
+		"note": "validate_unrecognised (component, top level) and validateModule_unrecognised are partial theorems."
+	},
+	"options.compile.warning-filter": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.A11y.a11yReported",
+			"SvelteStatic.checkAll",
+			"SvelteStatic.Unified.checkModuleFull"
+		],
+		"tests": [
+			"90-formal-static-a11y/filter-000",
+			"90-formal-static-a11y/filter-001",
+			"90-formal-static-a11y/filter-002",
+			"90-formal-static-a11y/filter-003"
+		],
+		"note": "All three checks filter their warnings: a11yReported by the function, checkAll (also the warnings of the options) and checkModuleFull by the list of filtered codes that an oracle gives. The generated tests with a warningFilter have accessibility warnings only."
+	},
+	"options.css.external": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.cssRunOps",
+			"SvelteStyle.serverHead",
+			"SvelteSSR.Head.stylesOf"
+		],
+		"tests": [
+			"90-formal-ssr-full/head-001",
+			"90-formal-ssr-full/head-002",
+			"90-formal-ssr-full/head-004"
+		],
+		"note": "The cited tests check the server head only: components without css injected have no style in it. The client half has the theorem external_none, but no cited test. That the compiler returns the style sheet is not modelled."
+	},
+	"options.css.injected": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.cssRunOps",
+			"SvelteStyle.serverHead",
+			"SvelteSSR.Head.stylesOf"
+		],
+		"tests": [
+			"90-formal-ssr-full/head-000",
+			"90-formal-ssr-full/head-001",
+			"90-formal-ssr-full/head-002"
+		],
+		"note": "The cited tests check the server head only. The runtime half has theorems: injected_present (client), serverHead_spec and styles_complete (server). That the result of the compiler has no separate CSS is not modelled."
+	},
+	"options.element.attribute-kind": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Ctx.checkOptionsElement",
+			"SvelteStatic.Ctx.staticOptionValue",
+			"SvelteStatic.Ctx.invalidOptionValue"
+		],
+		"tests": [
+			"90-formal-static/options-028",
+			"90-formal-static/options-029",
+			"90-formal-static/options-030"
+		],
+		"note": "The rule is part of checkOptionsElement and the generated components cover the listed values."
+	},
+	"options.element.boolean": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Ctx.checkOptionsElement",
+			"SvelteStatic.Ctx.staticOptionValue",
+			"SvelteStatic.Ctx.invalidOptionValue"
+		],
+		"tests": [
+			"90-formal-static/options-000",
+			"90-formal-static/options-001",
+			"90-formal-static/options-002",
+			"90-formal-static/options-003",
+			"90-formal-static/options-004",
+			"90-formal-static/options-005",
+			"90-formal-static/options-006",
+			"90-formal-static/options-007",
+			"90-formal-static/options-008",
+			"90-formal-static/options-009",
+			"90-formal-static/options-010",
+			"90-formal-static/options-011",
+			"90-formal-static/options-012"
+		],
+		"note": "The rule is part of checkOptionsElement and the generated components cover the listed values."
+	},
+	"options.element.css-value": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Ctx.checkOptionsElement",
+			"SvelteStatic.Ctx.staticOptionValue",
+			"SvelteStatic.Ctx.invalidOptionValue"
+		],
+		"tests": [
+			"90-formal-static/options-021",
+			"90-formal-static/options-022",
+			"90-formal-static/options-023",
+			"90-formal-static/options-024"
+		],
+		"note": "The rule is part of checkOptionsElement and the generated components cover the listed values."
+	},
+	"options.element.custom-renderer-disabled": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.checkOptionsAttributes",
+			"SvelteElements.Full.componentRendererModule"
+		],
+		"tests": [
+			"90-formal-elements-full/select-025",
+			"90-formal-elements-full/select-026",
+			"90-formal-static-codes/renderer-000"
+		],
+		"note": "The option is absent in the tests. The empty string, which also counts as not set, is not generated; checkOptionsAttributes treats it as not set (truthy), but componentRendererModule returns the module of the attribute for it, against the requirement (its doc comment says that the empty string is not modelled)."
+	},
+	"options.element.missing-custom-element": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.checkOptionsAttributes",
+			"SvelteStatic.XCtx.ceOption"
+		],
+		"tests": [
+			"90-formal-static-codes/ce-option-000",
+			"90-formal-static-codes/ce-option-003",
+			"90-formal-static-codes/ce-option-004",
+			"90-formal-static-codes/ce-tag-000"
+		],
+		"note": "The attribute with the compile option absent and false (warning), the attribute with the option true (ce-tag-000, no warning), and no attribute with the option true. The attribute with the value null and the option false is not generated."
+	},
+	"options.element.namespace-uri": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Rows.nsOfValue",
+			"SvelteRender.Rows.resolveRun"
+		],
+		"tests": [
+			"90-formal-render-unify/opts-009",
+			"90-formal-static/options-016"
+		],
+		"note": "nsOfValue maps the URIs to the same namespace as the short names, by definition."
+	},
+	"options.element.namespace-value": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Ctx.checkOptionsElement",
+			"SvelteStatic.Ctx.staticOptionValue",
+			"SvelteStatic.Ctx.invalidOptionValue"
+		],
+		"tests": [
+			"90-formal-static/options-013",
+			"90-formal-static/options-014",
+			"90-formal-static/options-015",
+			"90-formal-static/options-016",
+			"90-formal-static/options-017",
+			"90-formal-static/options-018",
+			"90-formal-static/options-019",
+			"90-formal-static/options-020"
+		],
+		"note": "The rule is part of checkOptionsElement and the generated components cover the listed values."
+	},
+	"options.element.no-output": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Rows.lowerComponentCo"
+		],
+		"tests": [
+			"90-formal-render-options/ns-001"
+		],
+		"note": "The component with svelte:options is compared with the DOM of the model, in which the element has no node."
+	},
+	"options.element.tag": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Ctx.checkOptionsElement",
+			"SvelteStatic.Ctx.staticOptionValue",
+			"SvelteStatic.Ctx.invalidOptionValue"
+		],
+		"tests": [
+			"90-formal-static/options-025"
+		],
+		"note": "The rule is part of checkOptionsElement and the generated components cover the listed values."
+	},
+	"options.element.unknown-attribute": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Ctx.checkOptionsElement",
+			"SvelteStatic.Ctx.staticOptionValue",
+			"SvelteStatic.Ctx.invalidOptionValue"
+		],
+		"tests": [
+			"90-formal-static/options-026",
+			"90-formal-static/options-027"
+		],
+		"note": "The rule is part of checkOptionsElement and the generated components cover the listed values."
+	},
+	"options.namespace": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Rows.nsOfValue",
+			"SvelteRender.Rows.resolveRun",
+			"SvelteRender.Rows.lowerComponentCo"
+		],
+		"tests": [
+			"90-formal-render-options/ns-000",
+			"90-formal-render-options/ns-001",
+			"90-formal-render-options/ns-002",
+			"90-formal-render-options/ns-003",
+			"90-formal-render-options/ns-004",
+			"90-formal-render-options/ns-005",
+			"90-formal-render-options/ns-006",
+			"90-formal-render-options/ns-007",
+			"90-formal-render-options/ns-008"
+		],
+		"note": "lowerCo_namespace and lowerCo_namespace_compile cover only svelte:element at the root."
+	},
+	"options.preserve-whitespace": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Rows.resolveRun",
+			"SvelteRender.Rows.lowerComponentCo"
+		],
+		"tests": [
+			"90-formal-render-options/pw-000",
+			"90-formal-render-options/pw-001",
+			"90-formal-render-options/pw-003",
+			"90-formal-render-options/pw-005",
+			"90-formal-render-options/pw-006",
+			"90-formal-render-options/pw-008"
+		],
+		"note": "lowerCo_preserve and lowerCo_preserve_compile say that the text nodes of the result come from the source, not that none is dropped; the client only."
+	},
+	"options.runes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText01.value_decides",
+			"SvelteStatic.Pkg01SourceText01.function_called",
+			"SvelteStatic.Pkg01SourceText01.element_wins"
+		],
+		"note": "The value true or false decides the mode of every component without a runes attribute, the attribute wins, and a function is called with { filename } for each component. Generated tests: tests/suite/90-formal-pkg-01-source-text-01 (option-*, function-*, function-files-*)."
+	},
+	"source.bom.leading": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSyntax.preprocess"
+		],
+		"tests": [
+			"90-formal-syntax/bom-leading",
+			"90-formal-syntax/bom-twice"
+		],
+		"note": "preprocess removes one leading U+FEFF before the grammar is applied. preprocess_text only restates that definition, so it is not counted."
+	},
+	"source.bom.not-elsewhere": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSyntax.preprocess"
+		],
+		"tests": [
+			"90-formal-syntax/bom-inside-text",
+			"90-formal-syntax/bom-twice"
+		],
+		"note": "preprocess_not_elsewhere gives the [[Text]] half (nothing but the first code point is removed). The character data half is only tested. The exception for the white space that ends the source text is step 3 (source.trailing-whitespace)."
+	},
+	"source.export.snippet": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText03.snippet_iff",
+			"SvelteStatic.Pkg01SourceText03.isExportable_iff",
+			"SvelteStatic.Pkg01SourceText03.snippet_named_export"
+		],
+		"note": "For every component: snippet_invalid_export is reported iff the specifier names a snippet of the template that starts with $ or is not SnippetOk (Exportable: every reference reaches only module bindings and globals, transitively through other snippets); otherwise the snippet's module binding is among the named exports of the module (componentExports). Snippet names in the fragment are unique (hypothesis; a duplicate is an error of its own). Tests: tests/suite/90-formal-pkg-01-source-text-03."
+	},
+	"source.import.before-after-update": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText03.hooks_iff",
+			"SvelteStatic.Pkg01SourceText03.string_import_allowed",
+			"SvelteStatic.Pkg01SourceText03.module_hooks_iff"
+		],
+		"note": "For every component in runes mode, on checkUnifiedFull: runes_mode_invalid_import is reported iff a script imports the identifier name beforeUpdate or afterUpdate from svelte (not type-only); string names are not. The same for a Svelte module. Tests: tests/suite/90-formal-pkg-01-source-text-03."
+	},
+	"source.module.derived-invalid-export": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText04.derived_export_iff"
+		],
+		"note": "For every parser oracle, source text and accepted options object, on earlyModule: derived_invalid_export is reported at sp iff one of the three forms of export exports at sp a name whose top-level binding has a call of $derived or $derived.by as its initializer. An export with a from clause is none of the forms. Tests: tests/suite/90-formal-pkg-01-source-text-04."
+	},
+	"source.module.dollar-dollar": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText04.global_reference_iff"
+		],
+		"note": "For every parser oracle, source text and accepted options object, on earlyModule: global_reference_invalid is reported at sp iff an unresolved reference at sp is named $, or begins with $$ and is none of $$props, $$restProps and $$slots. Tests: tests/suite/90-formal-pkg-01-source-text-04."
+	},
+	"source.module.dollar-global": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText04.dollar_global",
+			"SvelteStatic.Pkg01SourceText04.store_iff"
+		],
+		"note": "For every parser oracle, source text and accepted options object, on earlyModule: an unresolved reference $s that is no rune name and no name of source.module.dollar-dollar, with s not declared at the top level, gets neither error about $ names, no rune diagnostic and no constant_assignment. Hypothesis RefsApart (references have different spans), evaluated by the command. The value of the global variable is a runtime test. Tests: tests/suite/90-formal-pkg-01-source-text-04."
+	},
+	"source.module.internal-import": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText04.internal_iff",
+			"SvelteStatic.Pkg01SourceText04.hooks_iff"
+		],
+		"note": "For every parser oracle, source text and accepted options object, on earlyModule: import_svelte_internal_forbidden is reported exactly at the imports whose specifier begins with svelte/internal, and runes_mode_invalid_import exactly at the imports of beforeUpdate or afterUpdate from svelte. Tests: tests/suite/90-formal-pkg-01-source-text-04."
+	},
+	"source.module.runes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText04.runes_option",
+			"SvelteStatic.Pkg01SourceText04.component_options",
+			"SvelteStatic.Pkg01SourceText04.rune_names"
+		],
+		"note": "The result is the same with any value of the option runes, and the same with only the module options kept (for objects without an unrecognised name); every reference with the name of a rune that no declaration binds is checked as a rune and is no store subscription. The harness does not pass runes: false to compileModule, so the generator compares these cases with the reference itself. Tests: tests/suite/90-formal-pkg-01-source-text-04."
+	},
+	"source.module.state-export-ok": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText04.state_export_ok",
+			"SvelteStatic.Pkg01SourceText04.export_neutral",
+			"SvelteStatic.Pkg01SourceText04.property_not_reassigned",
+			"SvelteStatic.Pkg01SourceText04.state_export_iff"
+		],
+		"note": "For every options object, the export of a state that is never reassigned leaves the diagnostics of the module unchanged; an assignment to or an update of a property is no reassignment. Tests: tests/suite/90-formal-pkg-01-source-text-04."
+	},
+	"source.module.state-invalid-export": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText04.state_export_iff"
+		],
+		"note": "For every parser oracle, source text and accepted options object, on earlyModule: state_invalid_export is reported at sp iff one of the three forms of export exports at sp a name whose top-level binding has a call of $state or $state.raw as its initializer and is a target of an assignment or update in the trees. Hypotheses RefsApart and DeclsApart, evaluated by the command. That a for head counts is a choice of the model (implementation-defined, sec-annex-e-04-state). Tests: tests/suite/90-formal-pkg-01-source-text-04."
+	},
+	"source.module.state-sharing": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.Rows46.importM",
+			"SvelteReactivity.StateExt.Rows46.MReach"
+		],
+		"tests": [
+			"90-formal-reactivity-rows-04-06/module-evaluated-once",
+			"90-formal-reactivity-rows-04-06/module-later-instance",
+			"90-formal-reactivity-rows-04-06-gaps/module-first-read-property",
+			"90-formal-reactivity-state-int/module-shared-instances"
+		],
+		"note": "Partial theorems: module_dep, module_write_reruns, module_shared_runs, module_first_read_deps and module_shared. The single source is proved; the read by one importer and the write by another are not composed."
+	},
+	"source.module.store-subscription": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText04.store_iff",
+			"SvelteStatic.Pkg01SourceText04.rune_names"
+		],
+		"note": "For every parser oracle, source text and accepted options object, on earlyModule: store_invalid_subscription_module is reported at sp iff an unresolved reference $s at sp is no rune name and no name of source.module.dollar-dollar and s is declared at the top level; so not for a nested s, and not for a rune name. Tests: tests/suite/90-formal-pkg-01-source-text-04."
+	},
+	"source.script.context-value": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.checkStructure"
+		],
+		"tests": [
+			"90-formal-static-codes/structure-004",
+			"90-formal-static-codes/structure-005",
+			"90-formal-static-codes/structure-006",
+			"90-formal-static-codes/structure-009",
+			"90-formal-static-codes/structure-003"
+		],
+		"note": "Three invalid values, an absent value, and the accepted context=\"module\" (structure-003). A value with a character reference is not generated."
+	},
+	"source.script.duplicate": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.checkStructure"
+		],
+		"tests": [
+			"90-formal-static-codes/structure-000",
+			"90-formal-static-codes/structure-001",
+			"90-formal-static-codes/structure-002"
+		],
+		"note": "The rule is part of checkStructure; the generated components cover the listed cases."
+	},
+	"source.script.eof": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSyntax.Int.syntaxErrorInt"
+		],
+		"tests": [
+			"90-formal-syntax/trailing-whitespace-script-eof"
+		],
+		"note": "Only the case in which [[Source]] ends right after the > of the start tag is generated."
+	},
+	"source.script.generics": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.checkStructure",
+			"SvelteStatic.Ctx.checkScriptWarnings"
+		],
+		"tests": [
+			"90-formal-static-codes/structure-015"
+		],
+		"note": "No rule reads the value and checkScriptWarnings knows the name. Only one value (T), without [TS], is generated."
+	},
+	"source.script.module-goal": {
+		"kind": "external",
+		"standard": "ECMA-262",
+		"note": "The requirement fixes the goal symbol (Module) and takes import.meta and strict mode code from ECMA-262. The script parser is an oracle of the models; the code js_parse_error of a rejection is the subject of source.script.js-parse-error."
+	},
+	"source.script.module-value": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.checkStructure"
+		],
+		"tests": [
+			"90-formal-static-codes/structure-007",
+			"90-formal-static-codes/structure-008"
+		],
+		"note": "The rule is part of checkStructure; the generated components cover the listed cases."
+	},
+	"source.script.reserved-attribute": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.checkStructure"
+		],
+		"tests": [
+			"90-formal-static-codes/structure-011",
+			"90-formal-static-codes/structure-012",
+			"90-formal-static-codes/structure-013"
+		],
+		"note": "server, default and test (with a value) are generated; client and worker are only in the definition."
+	},
+	"source.script.static-attributes": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.checkStructure",
+			"SvelteStatic.Ctx.checkScriptWarnings"
+		],
+		"tests": [
+			"90-formal-static-codes/structure-006",
+			"90-formal-static-codes/structure-010",
+			"90-formal-static-codes/structure-008"
+		],
+		"note": "structure-008 is the decisive case: module={true} is rejected as an attribute with a value, so the braces are text. structure-006 has context={x}, whose text is not the value module; structure-010 has a quoted value. checkStructure takes the static text as given."
+	},
+	"source.script.svelte-ignore": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.scriptIgnoreComment",
+			"SvelteStatic.Ctx.scriptIgnoreCodes",
+			"SvelteStatic.Ctx.suppressed"
+		],
+		"tests": [
+			"90-formal-static/script-ignore-004",
+			"90-formal-static/script-ignore-005",
+			"90-formal-static/script-ignore-006",
+			"90-formal-static/script-ignore-007"
+		],
+		"note": "The comment found by scriptIgnoreComment suppresses the listed codes for the script."
+	},
+	"source.script.unclosed": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSyntax.Int.syntaxErrorInt"
+		],
+		"tests": [
+			"90-formal-syntax/script-unclosed"
+		],
+		"note": "One source text."
+	},
+	"source.script.unknown-attribute": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Ctx.checkScriptWarnings"
+		],
+		"tests": [
+			"90-formal-static-codes/structure-010"
+		],
+		"note": "The rule is part of checkScriptWarnings. One generated component (type=\"module\"); a component with several unknown attributes, and a reserved name (an error, no warning), are only in the definition."
+	},
+	"source.static-attribute.duplicate": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Ctx.checkAttributeDuplicates"
+		],
+		"tests": [
+			"90-formal-static/attr-duplicate-058",
+			"90-formal-static/attr-duplicate-059",
+			"90-formal-static/attr-duplicate-060",
+			"90-formal-static/attr-duplicate-061"
+		],
+		"note": "The generated tests have duplicate attributes on script and style elements. check_attribute_duplicate covers only elements of the template."
+	},
+	"source.static-attribute.missing-value": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSyntax.Int.syntaxErrorInt"
+		],
+		"tests": [
+			"90-formal-syntax/static-attribute-value-missing"
+		],
+		"note": "One source text."
+	},
+	"source.structure.nested-style": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.checkStructure"
+		],
+		"tests": [
+			"90-formal-static-codes/structure-017"
+		],
+		"note": "One generated component has a nested style element beside a top level one and is accepted, so the nested one does not count. That it is rendered as an element of the template is not checked."
+	},
+	"source.style.duplicate": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.XCtx.checkStructure"
+		],
+		"tests": [
+			"90-formal-static-codes/structure-016"
+		],
+		"note": "The rule is part of checkStructure; the generated components cover the listed cases."
+	},
+	"source.tla.for-await": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText02.instance_experimental",
+			"SvelteStatic.Pkg01SourceText02.instance_legacy",
+			"SvelteStatic.Pkg01SourceText02.experimental_only",
+			"SvelteStatic.Pkg01SourceText02.legacy_await_iff",
+			"SvelteStatic.Pkg01SourceText02.module_script_accepted",
+			"SvelteStatic.Pkg01SourceText02.instance_script_accepted",
+			"SvelteStatic.Pkg01SourceText02.forAwaitIn_func",
+			"SvelteStatic.Pkg01SourceText02.awaitIn_func",
+			"SvelteStatic.Pkg01SourceText02.module_await_accepted"
+		],
+		"note": "TopAwait counts await expressions and for await statements, so both rules hold for for await at the top level of the instance script. A for await in a function is not one of the tree (forAwaitIn_func), so experimental_only and legacy_await_iff give no code for it; removing the for await statements of the module script changes no diagnostic of checkAll (module_script_accepted with k = .forAwait). Hypotheses Ready and ForReady (the syntax trees fit the component, decidable) are evaluated on every generated input. Tests: tests/suite/90-formal-pkg-01-source-text-02 (for-await-*, module-for-await-*); the rejected cases deviate in the reference (sec-annex-f-for-await) and are the expected failures tests/suite/01-source/tla-for-await-*."
+	},
+	"source.trailing-whitespace": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.preprocess_text",
+			"SvelteSyntax.preprocess_suffix",
+			"SvelteSyntax.preprocess_last"
+		],
+		"note": "preprocess_text gives [[Text]] from the input; the other two say that [[Text]] is [[Source]] followed by code points that are all WhiteSpace or LineTerminator (isWs, which contains U+00A0, U+3000 and U+FEFF) and that [[Source]] does not end in one. Together they determine [[Source]]: exactly the maximal trailing run is removed. All three are needed (without preprocess_text an empty result would satisfy the others). That the run is ignored follows because the construction context of the early phase (SvelteStatic.buildCtx) contains only [[Source]]; [TS], which the specification computes from [[Text]], is a parameter of the model."
+	},
+	"mode.option-function": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText01.function_called"
+		],
+		"note": "Without a runes attribute, the function is called exactly once with { filename }; an exception is the outcome of the compilation; true and false give runes and legacy mode; undefined gives the outcome without the option. That the argument has only the property filename is the type CallArg; the generated functions check it. Generated tests: tests/suite/90-formal-pkg-01-source-text-01 (function-*)."
+	},
+	"mode.option-function-element": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText01.function_not_called",
+			"SvelteStatic.Pkg01SourceText01.element_wins"
+		],
+		"note": "With a runes attribute on svelte:options, whatever its value, the list of calls is empty and the outcome is the same for every value of the option, a function that throws included. Generated tests: tests/suite/90-formal-pkg-01-source-text-01 (element-*-function, element-*-throws)."
+	},
+	"options.combine.runes-false-wins": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText01.element_wins"
+		],
+		"note": "For both values of the attribute and every value of the compile option. Generated tests: tests/suite/90-formal-pkg-01-source-text-01 (element-*)."
+	},
+	"mode.await-instance": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText01.await_instance",
+			"SvelteStatic.Pkg01SourceText01.topLevelAwait_iff",
+			"SvelteStatic.Pkg01SourceText01.mode_iff",
+			"SvelteStatic.Pkg01SourceText01.component_mode_iff"
+		],
+		"note": "For every component whose syntax trees describe its JavaScript fragments (Ready, decided by modeInputOk and evaluated by check-mode on every input, for the component of scopeComponent), with no effective runes option. An await expression at any depth of a syntax tree of the instance script that no function node contains (AwaitIn) gives runes mode. Generated tests: tests/suite/90-formal-pkg-01-source-text-01 (await-instance-*)."
+	},
+	"mode.await-template": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText01.await_template",
+			"SvelteStatic.Pkg01SourceText01.topLevelAwait_iff",
+			"SvelteStatic.Pkg01SourceText01.mode_iff",
+			"SvelteStatic.Pkg01SourceText01.component_mode_iff"
+		],
+		"note": "For every component whose syntax trees describe its JavaScript fragments (Ready, decided by modeInputOk and evaluated by check-mode on every input, for the component of scopeComponent), with no effective runes option. The same for every JavaScript fragment of the template (fragOccs). Generated tests: tests/suite/90-formal-pkg-01-source-text-01 (await-template-*)."
+	},
+	"mode.await-in-function": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText01.function_await_kept",
+			"SvelteStatic.Pkg01SourceText01.default_legacy"
+		],
+		"note": "For every component that satisfies Ready and every option: replacing each await expression inside a function by its operand, in all scripts and the template, leaves mode and calls unchanged. Generated tests: tests/suite/90-formal-pkg-01-source-text-01 (await-function-*)."
+	},
+	"mode.await-module-script": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText01.module_await_kept",
+			"SvelteStatic.Pkg01SourceText01.moduleApart_iff"
+		],
+		"note": "For every option: replacing each await expression of the module script by its operand leaves mode and calls unchanged, when the trees of the module script are not those of the instance script or the template (ModuleApart, evaluated by check-mode on every input, for the component of scopeComponent). Generated tests: tests/suite/90-formal-pkg-01-source-text-01 (await-module-*)."
+	},
+	"mode.for-await": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText01.for_await_kept",
+			"SvelteStatic.Pkg01SourceText01.awaitIn_forInOf",
+			"SvelteStatic.Pkg01SourceText01.default_legacy",
+			"SvelteStatic.Pkg01SourceText01.for_await_rejected"
+		],
+		"note": "For every input and every option, without hypotheses: turning each for await statement into the statement without await leaves mode and calls unchanged. The last sentence is for_await_rejected: a component with a for await statement at the top level of the instance script and without an effective option, an await expression outside functions and a free rune reference is in legacy mode, and check reports experimental_async, or legacy_await_invalid with experimental.async. Generated tests: tests/suite/90-formal-pkg-01-source-text-01 (for-await-*); the rejection is not generated because the reference accepts the component (sec-annex-f-for-await; test 01-source/tla-for-await-instance)."
+	},
+	"mode.store-candidate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText01.store_candidate_kept",
+			"SvelteStatic.Pkg01SourceText01.isStoreCandidate_iff",
+			"SvelteStatic.Pkg01SourceText01.candidate_of_binding",
+			"SvelteStatic.Pkg01SourceText01.names_legacy",
+			"SvelteStatic.Pkg01SourceText01.nested_var_instance",
+			"SvelteStatic.Pkg01SourceText01.nested_var_module",
+			"SvelteStatic.Pkg01SourceText01.nested_var_candidate",
+			"SvelteStatic.Pkg01SourceText01.type_import_erased",
+			"SvelteStatic.Pkg01SourceText01.no_candidate",
+			"SvelteStatic.Pkg01SourceText01.last_var_resolves"
+		],
+		"note": "The mode is the one that the references without the store subscription candidates determine; a top-level binding that no rune call initializes is a candidate (except derived from svelte/store). The scripts declare what scopeComponent says, which check-mode runs: `var` declarations inside blocks declare at the top level (nested_var_instance, nested_var_module), but not those in a reactive statement, which has its own scope; the last `var` declarator of a name in source order gives the initializer (last_var_resolves); type-only imports declare nothing. Generated tests: tests/suite/90-formal-pkg-01-source-text-01 (store-*)."
+	},
+	"mode.derived-store-import": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText01.derived_store_import"
+		],
+		"note": "For every component whose syntax trees describe its JavaScript fragments (Ready, decided by modeInputOk and evaluated by check-mode on every input, for the component of scopeComponent), with no effective runes option. When derived resolves to an import from svelte/store, an unresolved reference to $derived gives runes mode. Generated tests: tests/suite/90-formal-pkg-01-source-text-01 (derived-*)."
+	},
+	"mode.other-dollar-names": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText01.other_names_kept",
+			"SvelteStatic.Pkg01SourceText01.names_legacy"
+		],
+		"note": "The mode is the one that the references to the seven rune names determine, for every component and option. Generated tests: tests/suite/90-formal-pkg-01-source-text-01 (other-*)."
+	},
+	"mode.runes.props-invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText02.props_invalid_iff",
+			"SvelteStatic.Pkg01SourceText02.runes_codes_legacy"
+		],
+		"note": "For every component: in runes mode checkUnifiedFull reports legacy_props_invalid iff there is a free reference to $$props in a script or the template (FreeRef, on the syntax trees); never in legacy mode. Hypothesis Ready, evaluated on every generated input. Tests: tests/suite/90-formal-pkg-01-source-text-02 (props-*)."
+	},
+	"mode.runes.rest-props-invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText02.rest_props_invalid_iff",
+			"SvelteStatic.Pkg01SourceText02.runes_codes_legacy"
+		],
+		"note": "As mode.runes.props-invalid, for $$restProps and legacy_rest_props_invalid. Tests: tests/suite/90-formal-pkg-01-source-text-02 (rest-props-*)."
+	},
+	"mode.runes.reactive-statement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText02.reactive_iff",
+			"SvelteStatic.Pkg01SourceText02.reactive_tree_iff",
+			"SvelteStatic.Pkg01SourceText02.runes_codes_legacy"
+		],
+		"note": "In runes mode the code is reported iff a top-level statement of the instance script has the label $, on the recorded statements and (hypothesis LabelsAgree, evaluated on every input) on the syntax trees; never in legacy mode. Tests: tests/suite/90-formal-pkg-01-source-text-02 (reactive-*)."
+	},
+	"mode.runes.other-labels": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText02.full_plain",
+			"SvelteStatic.Pkg01SourceText02.reactive_iff",
+			"SvelteReactivity.Pkg01SourceText02.mount_evaluates",
+			"SvelteReactivity.Pkg01SourceText02.labels_once",
+			"SvelteReactivity.Pkg01SourceText02.script_runs_once"
+		],
+		"note": "Accepted: in runes mode the full check gives the same diagnostics when the labels other than $ are removed. Evaluated once, as ECMAScript specifies: on the extended machine, for every script of the statement language of Pkg01SourceText02Labels.lean and every sequence of writes and flushes after the mount, the console holds exactly the output of one evaluation by ECMA-262 (ev); in any program and any reachable state, the effect that evaluates the instance script starts at most one run. Simplification: the statement language has blocks, output, assignment, if, break and labels over numbers, and the script is the function of a root effect. Tests: tests/suite/90-formal-pkg-01-source-text-02 (label-*, run-*)."
+	},
+	"mode.runes.nested-dollar-label": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText02.nested_label_kept",
+			"SvelteStatic.Pkg01SourceText02.reactive_tree_iff",
+			"SvelteReactivity.Pkg01SourceText02.label_is_body",
+			"SvelteReactivity.Pkg01SourceText02.labels_once"
+		],
+		"note": "In runes mode checkAll gives the same diagnostics when every nested label $ is replaced by another label, and only a label of a top-level tree of the instance script gives the error. The label has no other meaning: in the evaluation it is its body, and the compiled script, nested $ labels included, computes that evaluation once. The rules over syntax trees (componentDiags) are outside nested_label_kept; the generator compares the full output for every input. Tests: tests/suite/90-formal-pkg-01-source-text-02 (nested-*, label-dollar-inside, run-nested-dollar, run-dollar-in-label, run-random-*)."
+	},
+	"mode.unmarked.declaration-tag": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText02.declaration_tag_iff",
+			"SvelteStatic.Pkg01SourceText02.marked_iff",
+			"SvelteStatic.Pkg01SourceText02.declaration_tag_runes"
+		],
+		"note": "In legacy mode declaration_tag_no_legacy_mode is reported iff the component is Marked (an inductive relation with one constructor for each condition of sec-unmarked-legacy) and the template has a declaration tag at any depth; never in runes mode. Tests: tests/suite/90-formal-pkg-01-source-text-02 (tag-*, marked-without-tag)."
+	},
+	"source.tla.instance-experimental": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText02.instance_experimental",
+			"SvelteStatic.Pkg01SourceText02.experimental_only",
+			"SvelteStatic.Pkg01SourceText02.asyncOn_iff"
+		],
+		"note": "Without the option, every statement of the instance script with an await outside functions gives experimental_async at its span, in either mode; the code is reported only without the option and for an await in one of the places of sec-async-enabling-early-errors. Hypotheses Ready and ForReady (the syntax trees fit the component, decidable) are evaluated on every generated input. asyncOn_iff: the option is on exactly when experimental.async is true in the compile options. Tests: tests/suite/90-formal-pkg-01-source-text-02 (instance-*-sync*)."
+	},
+	"source.tla.instance-legacy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText02.instance_legacy",
+			"SvelteStatic.Pkg01SourceText02.legacy_await_iff",
+			"SvelteStatic.Pkg01SourceText02.asyncOn_iff",
+			"SvelteStatic.Pkg01SourceText01.mode_iff",
+			"SvelteStatic.Pkg01SourceText01.for_await_kept"
+		],
+		"note": "With the option, legacy_await_invalid is reported iff the component is in legacy mode and has an await in one of the places; mode_iff and for_await_kept give the rest of the requirement: without a runes option an await expression selects runes mode, and a for await statement does not. Hypotheses Ready and ForReady (the syntax trees fit the component, decidable) are evaluated on every generated input. Tests: tests/suite/90-formal-pkg-01-source-text-02 (instance-*-async-legacy, instance-element-legacy)."
+	},
+	"source.tla.instance-allowed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText02.tla_allowed",
+			"SvelteStatic.Pkg01SourceText02.instance_script_accepted",
+			"SvelteStatic.Pkg01SourceText02.asyncOn_iff"
+		],
+		"note": "tla_allowed: with the option and in runes mode neither code of await is reported, whatever awaits the component has. instance_script_accepted: no other code is a reaction to them either: checkAll gives the diagnostics that its rules give in runes mode for the component without the await expressions, or without the for await statements, of the instance script. The rules over syntax trees (componentDiags) are outside instance_script_accepted. Hypotheses Ready and ForReady (the syntax trees fit the component, decidable) are evaluated on every generated input. So are Apart and OperandsApart (the trees of the script are not those of the template). Tests: tests/suite/90-formal-pkg-01-source-text-02 (instance-*-async, instance-*-async-runes)."
+	},
+	"source.tla.module-script": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText02.module_script_accepted",
+			"SvelteStatic.Pkg01SourceText02.module_await_accepted",
+			"SvelteStatic.Pkg01SourceText01.module_await_kept"
+		],
+		"note": "Accepted: checkAll gives the same diagnostics, with any code, when the await expressions (or the for await statements) of the module script are removed from the syntax trees, in either mode and for every value of the option (module_script_accepted); the mode is the same (module_await_kept). The context of a rune call is an oracle answer that the rewriting keeps, so an await in the argument of $derived stays subject to async.enable.required-derived. The rules over syntax trees (componentDiags) are outside the theorem; the generator compares the full output for every input. Hypotheses Apart and OperandsApart (the trees of the module script are not those of the instance script or the template) are evaluated on every generated input. That module evaluation waits is delegated to ECMA-262 (the compiled module is an ECMAScript module) and is not modelled; tests/suite/01-source/tla-module-script-runtime and tla-for-await-module-script check it. Tests: tests/suite/90-formal-pkg-01-source-text-02 (module-*)."
+	},
+	"source.export.default-declaration": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText03.default_declaration",
+			"SvelteStatic.Pkg01SourceText03.default_export_iff"
+		],
+		"note": "For every component, on checkUnifiedFull: module_illegal_default_export is reported at sp iff a statement of either script is a DefaultExport at sp; `export default` in either script is one, in both modes. Tests: tests/suite/90-formal-pkg-01-source-text-03."
+	},
+	"source.export.default-specifier": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText03.default_specifier",
+			"SvelteStatic.Pkg01SourceText03.default_export_iff"
+		],
+		"note": "For every component, on checkUnifiedFull: module_illegal_default_export is reported at sp iff a statement of either script is a DefaultExport at sp; an export with a specifier exported as `default` that is not type-only is one, with or without a from clause. Tests: tests/suite/90-formal-pkg-01-source-text-03."
+	},
+	"source.export.star-as-default": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText03.star_as_default",
+			"SvelteStatic.Pkg01SourceText03.default_export_iff"
+		],
+		"note": "For every component, on checkUnifiedFull: module_illegal_default_export is reported at sp iff a statement of either script is a DefaultExport at sp; `export * as default from` is one. 5.59.2 accepts it (sec-annex-f-star-as-default), so the generated tests cover only the statements around it; tests/suite/01-source/export-star-as-default is the expected failure. Tests: tests/suite/90-formal-pkg-01-source-text-03."
+	},
+	"source.export.derived": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText03.derived_iff",
+			"SvelteStatic.Pkg01SourceText03.created_iff",
+			"SvelteStatic.Pkg01SourceText03.legacy_not_reported"
+		],
+		"note": "For every component in runes mode, on checkUnifiedFull: derived_invalid_export is reported iff an exported variable declaration of either script declares a binding created by $derived or $derived.by, or a module export specifier without a from clause names one. Never in legacy mode. Tests: tests/suite/90-formal-pkg-01-source-text-03."
+	},
+	"source.export.derived-module-specifier": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText03.derived_iff",
+			"SvelteStatic.Pkg01SourceText03.created_iff"
+		],
+		"note": "For every component in runes mode, on checkUnifiedFull: the second disjunct of derived_iff, at the span of the specifier. Tests: tests/suite/90-formal-pkg-01-source-text-03."
+	},
+	"source.export.state-reassigned": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText03.state_iff",
+			"SvelteStatic.Pkg01SourceText03.created_iff",
+			"SvelteStatic.Pkg01SourceText03.reassigned_iff",
+			"SvelteStatic.Pkg01SourceText03.reassigned_trees",
+			"SvelteStatic.Pkg01SourceText03.state_trees_iff",
+			"SvelteStatic.Pkg01SourceText03.walk_written"
+		],
+		"note": "For every component in runes mode, on checkUnifiedFull: state_invalid_export is reported iff an exported variable declaration declares a binding created by $state or $state.raw that is reassigned anywhere in the component, or a module export specifier names one. reassigned_trees says on the syntax trees what reassigned is: a node at any depth of a script or of the template assigns an identifier that resolves to the binding (=, a pattern, a compound assignment, an update, the head of a for statement), or a bind: directive binds it. Hypothesis TreesOk: every fragment with references has its syntax tree and no two references have the same position; the generator checks it for every case. Tests: tests/suite/90-formal-pkg-01-source-text-03."
+	},
+	"source.export.state-module-specifier": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText03.state_iff",
+			"SvelteStatic.Pkg01SourceText03.created_iff",
+			"SvelteStatic.Pkg01SourceText03.reassigned_iff",
+			"SvelteStatic.Pkg01SourceText03.reassigned_trees",
+			"SvelteStatic.Pkg01SourceText03.state_trees_iff",
+			"SvelteStatic.Pkg01SourceText03.walk_written"
+		],
+		"note": "For every component in runes mode, on checkUnifiedFull: the second disjunct of state_iff and state_trees_iff, at the span of the specifier. reassigned_trees says on the syntax trees what reassigned is: a node at any depth of a script or of the template assigns an identifier that resolves to the binding (=, a pattern, a compound assignment, an update, the head of a for statement), or a bind: directive binds it. Hypothesis TreesOk: every fragment with references has its syntax tree and no two references have the same position; the generator checks it for every case. Tests: tests/suite/90-formal-pkg-01-source-text-03."
+	},
+	"source.export.state-not-reassigned": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText03.state_not_reassigned",
+			"SvelteStatic.Pkg01SourceText03.reassigned_iff",
+			"SvelteStatic.Pkg01SourceText03.mutated_accepted",
+			"SvelteStatic.Pkg01SourceText03.writes_member",
+			"SvelteStatic.Pkg01SourceText03.member_no_element",
+			"SvelteStatic.Pkg01SourceText03.reassigned_trees"
+		],
+		"note": "For every component in runes mode, on checkUnifiedFull: if no node of the syntax trees assigns an exported state variable and no bind: directive binds it, state_invalid_export is not reported. writes_member: an assignment or an update of a member expression assigns only what its object, key and value assign by themselves, so s.a = 1 does not assign s; member_no_element: nor does a member expression in a pattern. Hypothesis TreesOk, which the generator checks for every case. Tests: tests/suite/90-formal-pkg-01-source-text-03."
+	},
+	"source.export.let-runes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText03.let_runes_iff",
+			"SvelteStatic.Pkg01SourceText03.legacy_not_reported"
+		],
+		"note": "For every component in runes mode, on checkUnifiedFull: legacy_export_invalid is reported iff the instance script has an `export let` statement (ExportLet). Never in legacy mode. Tests: tests/suite/90-formal-pkg-01-source-text-03."
+	},
+	"source.export.undefined": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText03.undefined_iff"
+		],
+		"note": "For every component, on checkUnifiedFull: export_undefined is reported iff a module export specifier without a from clause names no declaration of the module script, no import of the instance script (scope.import-hoisting) and no snippet of the template. Tests: tests/suite/90-formal-pkg-01-source-text-03."
+	},
+	"source.export.reexport-not-local": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText03.reexport_accepted",
+			"SvelteStatic.Pkg01SourceText03.reexport_not_local",
+			"SvelteStatic.Pkg01SourceText03.module_reexport"
+		],
+		"note": "For every component: a declaration with a from clause that does not export `default` changes no diagnostic (strip replaces it by an ordinary statement), and none of the four codes is reported at its specifiers; the same for a Svelte module. 5.59.2 deviates (sec-annex-f-reexport). Tests: tests/suite/90-formal-pkg-01-source-text-03."
+	},
+	"source.export.instance-reexport": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText03.reexport_accepted"
+		],
+		"note": "For every component, in both modes: replacing the re-exports of the scripts that do not export `default` (an error by other requirements) by ordinary statements leaves the diagnostics of checkUnifiedFull unchanged, so a re-export is accepted. Tests: tests/suite/90-formal-pkg-01-source-text-03."
+	},
+	"source.export.instance-var": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText03.export_var_accepted"
+		],
+		"note": "For every component in runes mode, on checkUnifiedFull: `export var` has the diagnostics of `var` if it exports no derived and no reassigned state. Tests: tests/suite/90-formal-pkg-01-source-text-03."
+	},
+	"source.import.internal-forbidden": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText03.internal_iff",
+			"SvelteStatic.Pkg01SourceText03.module_internal_iff"
+		],
+		"note": "For every component in runes mode, on checkUnifiedFull: import_svelte_internal_forbidden is reported iff a script has an import declaration, not erased by ts.erase.imports, whose source starts with svelte/internal. For a Svelte module: iff a root statement is such an import. Tests: tests/suite/90-formal-pkg-01-source-text-03."
+	},
+	"source.import.internal-legacy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText03.internal_legacy"
+		],
+		"note": "For every component in legacy mode (componentMode, sec-mode-determination): import_svelte_internal_forbidden is not reported. Tests: tests/suite/90-formal-pkg-01-source-text-03."
+	},
+	"source.module-script.scope": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText03.module_script_scope"
+		],
+		"note": "For every component: a reference in the module script, the instance script or the template to the name of a top-level declaration of the module script resolves to a binding of the module scope with that name (to that declaration if the scope declares the name once; a var can be declared twice) if nothing nearer shadows it; a reference in the module script never resolves to a declaration of the instance script, only to module bindings, imports of either script and exportable snippets; and the names of the imports of the instance script resolve in the module script. Tests: tests/suite/90-formal-pkg-01-source-text-03."
+	},
+	"source.module.javascript": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText04.parse_iff",
+			"SvelteStatic.Pkg01SourceText04.exportsDeclared_iff",
+			"SvelteStatic.Pkg01SourceText04.undeclared_export"
+		],
+		"note": "For every parser oracle, source text and accepted options object, on earlyModule: the result is js_parse_error iff the text without a leading U+FEFF is no well-formed Module, and every other text is checked. Whether a text is a Module is an answer of the ECMAScript parser (oracle); the early error for the export of an undeclared name is decided by the model (exportsDeclared). Tests: tests/suite/90-formal-pkg-01-source-text-04."
+	},
+	"source.module.no-typescript": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText04.ts_never",
+			"SvelteStatic.Pkg01SourceText04.parse_iff"
+		],
+		"note": "The early phase never asks the parser oracle with [TS] true, so its answers with [TS] true do not matter, and a text that is a Module only with TypeScript syntax gives js_parse_error. Tests: tests/suite/90-formal-pkg-01-source-text-04."
+	},
+	"source.module.top-level-await": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText04.await_accepted",
+			"SvelteStatic.Pkg01SourceText04.await_error_iff",
+			"SvelteReactivity.Pkg01SourceText04.await_order",
+			"SvelteReactivity.Pkg01SourceText04.await_pending"
+		],
+		"note": "For every module and every options object: replacing every await by an ordinary operator, or every for await by for-of, changes no diagnostic, unless a $derived call has a suspending await in its argument and experimental.async is off; experimental_async is reported exactly for these calls. Evaluation, on a host with promises and a microtask queue, for statements built from outputs, assignments, throw, await of values and of promises, if, for await over an array of values, and try/catch in any nesting: in every turn before the last the output is a beginning of the one of ECMA-262 and the importer is not evaluated; after the number of turns of ECMA-262 the output is exactly that one, and then the importer is evaluated, or, after an exception or a rejection, never. for await over an async iterator, and loops other than for await, are not evaluated by the model. The run-await* tests compare the output and its length in every microtask turn. Tests: tests/suite/90-formal-pkg-01-source-text-04."
+	},
+	"source.module.default-export": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText04.default_export_neutral",
+			"SvelteStatic.Pkg01SourceText04.export_neutral"
+		],
+		"note": "For every options object, export default of an expression or declaration that is no identifier has the diagnostics of the plain statement; of an identifier, too, unless its binding is a derived or a reassigned state. The run-await* tests import a default export at run time. Tests: tests/suite/90-formal-pkg-01-source-text-04."
+	},
+	"source.module.labeled-dollar": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText04.label_ordinary",
+			"SvelteReactivity.Pkg01SourceText04.module_evaluates",
+			"SvelteReactivity.Pkg01SourceText04.module_once",
+			"SvelteReactivity.Pkg01SourceText04.label_in_order"
+		],
+		"note": "Static: another label in the place of every $ changes no diagnostic, and the scope analysis records of $: body what it records of body. Runtime: a module evaluates its statements once and in order on the machine, creates no effect, and later changes of state evaluate nothing again. Tests: tests/suite/90-formal-pkg-01-source-text-04."
+	}
+}

@@ -734,6 +734,20 @@ theorem unmount_spec {σ : Nat → Option Nat} {effs : List (Eff K V)} (h : Reac
   rw [tdL_users, reach_users h, List.filterMap_map]
   congr 1
 
+/-- **`unmount` before the first flush runs no callback** (lifecycle.ondestroy,
+    lifecycle.onmount.timing, lifecycle.onmount.untracked): directly after `mount`, no user effect
+    has run, so `unmount` removes the DOM and calls no `onDestroy` callback and no teardown. -/
+theorem unmount_before_flush (σ : Nat → Option Nat) :
+    unmount (mount σ caller opt t).2 = [.removed []] := by
+  have hX : usersL (mount σ caller opt t).2 = (usersL (mount σ caller opt t).2).map (setRan false) := by
+    rw [← eraseL_users]; simp only [mount]; rw [inst_erase]
+  simp only [unmount]
+  rw [tdL_users, hX, List.filterMap_map]
+  have : (tdEv ∘ setRan false : Path × Nat × UKind × Bool → Option (Ev K V)) = fun _ => none := by
+    funext u; simp [tdEv, setRan]
+  rw [this]
+  simp
+
 /-- lifecycle.ondestroy.order: the teardowns that `unmount` runs are in post-order of the
     instances, and all of them follow the removal of the DOM (lifecycle.ondestroy.after-removal). -/
 theorem unmount_order {σ : Nat → Option Nat} {effs : List (Eff K V)} (h : Reach caller opt t σ effs) :

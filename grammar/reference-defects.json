@@ -1,5 +1,5 @@
 {
-	"$comment": "Corpus files on which the reference parser is defective, so that a difference between the grammar and the reference is the reference's fault. Keys are corpus paths relative to the repository root. Each entry names the clause that specifies the intended behavior; the conformance test, if any, is a proposed expected failure of the reference. The differential test reports a mismatch on such a file as allowed (category `reference-defect ...`), and reports an entry whose file no longer mismatches as stale.",
+	"$comment": "Corpus files on which the reference parser (the pinned version) is defective, so that a difference between the grammar and the reference is the reference's fault. Keys are corpus paths relative to the repository root. A key that begins with ../svelte/ is a sample that sveltejs/svelte added with a fix after the pinned version; it is in the corpus only when the checkout of the reference is a later one. Each entry names the clause that specifies the intended behavior; the conformance test, if any, is an expected failure of the reference. The differential test reports a mismatch on such a file as allowed (category `reference-defect ...`), and reports an entry whose file no longer mismatches as stale.",
 	"files": {
 		"tests/suite/17-styling/syntax-escape-out-of-range/main.svelte": {
 			"clause": "sec-style-sheet-syntax-identifiers",
@@ -8,6 +8,150 @@
 		"tests/suite/17-styling/syntax-escape-out-of-range-runtime/main.svelte": {
 			"clause": "sec-style-sheet-syntax-identifiers",
 			"reason": "Runtime twin of syntax-escape-out-of-range (sec-annex-f-css-escape): the reference throws a RangeError (no error code) for the CSS escape `\\110000`; the spec replaces it with U+FFFD and accepts the style sheet."
+		},
+		"tests/suite/00-front/external-pattern-comments/main.svelte": {
+			"clause": "sec-external-pattern",
+			"reason": "The reference finds the end of a destructuring pattern by bracket matching that does not recognize comments, and rejects the pattern (sec-annex-f-pattern-comments)."
+		},
+		"tests/suite/00-front/external-pattern-member-target/main.svelte": {
+			"clause": "sec-external-pattern",
+			"reason": "The reference parses a pattern as an assignment target and accepts a member expression as a target (sec-annex-f-pattern-comments)."
+		},
+		"tests/suite/00-front/external-snippet-parameters-string-open/main.svelte": {
+			"clause": "sec-external-snippet-parameters",
+			"reason": "The reference counts the parentheses of a snippet parameter list without recognizing literals and comments, and rejects the list (sec-annex-f-pattern-comments)."
+		},
+		"tests/suite/00-front/external-snippet-parameters-string-close/main.svelte": {
+			"clause": "sec-external-snippet-parameters",
+			"reason": "The reference counts the parentheses of a snippet parameter list without recognizing literals and comments, and rejects the list (sec-annex-f-pattern-comments)."
+		},
+		"tests/suite/17-styling/syntax-nth-negative-and-uppercase/main.svelte": {
+			"clause": "sec-style-sheet-syntax-selectors",
+			"reason": "The reference rejects An+B expressions with a negative coefficient or integer, or with an upper-case `N` (sec-annex-f-css-nth-sign)."
+		},
+		"tests/suite/17-styling/syntax-url-case-insensitive/main.svelte": {
+			"clause": "sec-style-sheet-syntax-values",
+			"reason": "The reference recognizes `url(` only in lower case, so `;`, `{` and `}` in `URL(...)` end the value (sec-annex-f-css-url-case)."
+		},
+		"tests/suite/90-formal-syntax-full/pattern-comment-block/main.svelte": {
+			"clause": "sec-external-pattern",
+			"reason": "The reference finds the end of a destructuring pattern by bracket matching that does not recognize comments, and rejects the pattern (sec-annex-f-pattern-comments)."
+		},
+		"tests/suite/90-formal-syntax-full/pattern-comment-line/main.svelte": {
+			"clause": "sec-external-pattern",
+			"reason": "The reference finds the end of a destructuring pattern by bracket matching that does not recognize comments, and rejects the pattern (sec-annex-f-pattern-comments)."
+		},
+		"tests/suite/90-formal-syntax-full/pattern-comment-quote/main.svelte": {
+			"clause": "sec-external-pattern",
+			"reason": "The reference finds the end of a destructuring pattern by bracket matching that does not recognize comments, and rejects the pattern (sec-annex-f-pattern-comments)."
+		},
+		"tests/suite/90-formal-syntax-full/pattern-member-target/main.svelte": {
+			"clause": "sec-external-pattern",
+			"reason": "The reference parses a pattern as an assignment target and accepts a member expression as a target (sec-annex-f-pattern-comments)."
+		},
+		"tests/suite/90-formal-syntax-full/snippet-parameters-literals/main.svelte": {
+			"clause": "sec-external-snippet-parameters",
+			"reason": "The reference counts the parentheses of a snippet parameter list without recognizing literals and comments, and rejects the list (sec-annex-f-pattern-comments)."
+		},
+		"tests/suite/90-formal-syntax-full/snippet-parameters-comments/main.svelte": {
+			"clause": "sec-external-snippet-parameters",
+			"reason": "The reference counts the parentheses of a snippet parameter list without recognizing literals and comments, and rejects the list (sec-annex-f-pattern-comments)."
+		},
+		"tests/suite/90-formal-syntax-full/css-nth-signed/main.svelte": {
+			"clause": "sec-style-sheet-syntax-selectors",
+			"reason": "The reference rejects An+B expressions with a negative coefficient or integer, or with an upper-case `N` (sec-annex-f-css-nth-sign)."
+		},
+		"tests/suite/90-formal-syntax-full/css-nth-upper-case/main.svelte": {
+			"clause": "sec-style-sheet-syntax-selectors",
+			"reason": "The reference rejects An+B expressions with a negative coefficient or integer, or with an upper-case `N` (sec-annex-f-css-nth-sign)."
+		},
+		"tests/suite/90-formal-syntax-full/css-nth-signed-of/main.svelte": {
+			"clause": "sec-style-sheet-syntax-selectors",
+			"reason": "The reference rejects An+B expressions with a negative coefficient or integer, or with an upper-case `N` (sec-annex-f-css-nth-sign)."
+		},
+		"tests/suite/90-formal-syntax-full/css-url-upper-case/main.svelte": {
+			"clause": "sec-style-sheet-syntax-values",
+			"reason": "The reference recognizes `url(` only in lower case, so `;`, `{` and `}` in `URL(...)` end the value (sec-annex-f-css-url-case)."
+		},
+		"tests/suite/90-formal-syntax-full/css-url-escaped-upper-case/main.svelte": {
+			"clause": "sec-style-sheet-syntax-values",
+			"reason": "The reference recognizes `url(` only in lower case, so `;`, `{` and `}` in `URL(...)` end the value (sec-annex-f-css-url-case)."
+		},
+		"../svelte/packages/svelte/tests/css/samples/nth-child-signed-an-plus-b/input.svelte": {
+			"clause": "sec-style-sheet-syntax-selectors",
+			"reason": "The reference rejects An+B expressions with a negative coefficient or integer, or with an upper-case `N` (sec-annex-f-css-nth-sign). Sample of a later version, added by sveltejs/svelte#18772."
+		},
+		"../svelte/packages/svelte/tests/css/samples/url-case-insensitive/input.svelte": {
+			"clause": "sec-style-sheet-syntax-values",
+			"reason": "The reference recognizes `url(` only in lower case, so `;`, `{` and `}` in `URL(...)` end the value (sec-annex-f-css-url-case). Sample of a later version, added by sveltejs/svelte#19195."
+		},
+		"tests/suite/09-control-flow/each-pattern-ts-comment-default/main.svelte": {
+			"clause": "sec-externaleachblockexpression",
+			"reason": "With [TS] true, the reference keeps the comments of the failed first parse of the collection expression, and resumes after the last of them (sec-annex-f-each-ts-comment)."
+		},
+		"tests/suite/10-template-tags/snippet-type-parameters-invalid-array-type/main.svelte": {
+			"clause": "sec-externalsnippetparameters",
+			"reason": "The reference reads the signature as a TypeScript type assertion and throws an internal TypeError (sec-annex-f-snippet-type-assertion)."
+		},
+		"tests/suite/10-template-tags/snippet-type-parameters-invalid-literal/main.svelte": {
+			"clause": "sec-externalsnippetparameters",
+			"reason": "The reference reads the signature as a TypeScript type assertion and throws an internal TypeError (sec-annex-f-snippet-type-assertion)."
+		},
+		"tests/suite/10-template-tags/snippet-type-parameters-invalid-union/main.svelte": {
+			"clause": "sec-externalsnippetparameters",
+			"reason": "The reference reads the signature as a TypeScript type assertion and throws an internal TypeError (sec-annex-f-snippet-type-assertion)."
+		},
+		"tests/suite/90-formal-pkg-00-front-04/count-literals/main.svelte": {
+			"clause": "sec-externalsnippetparameters",
+			"reason": "The reference counts the parentheses of a snippet parameter list without recognizing literals and comments, and rejects the list (sec-annex-f-pattern-comments)."
+		},
+		"tests/suite/90-formal-pkg-00-front-04/count-comments/main.svelte": {
+			"clause": "sec-externalsnippetparameters",
+			"reason": "The reference counts the parentheses of a snippet parameter list without recognizing literals and comments, and rejects the list (sec-annex-f-pattern-comments)."
+		},
+		"tests/suite/10-template-tags/snippet-type-parameters-invalid-list-duplicate/main.svelte": {
+			"clause": "sec-externalsnippetparameters",
+			"reason": "With type parameters, the reference reads the signature as a TypeScript type assertion of a parenthesized expression, and does not reject an invalid parameter list (sec-annex-f-snippet-type-assertion)."
+		},
+		"tests/suite/10-template-tags/snippet-type-parameters-invalid-list-missing-comma/main.svelte": {
+			"clause": "sec-externalsnippetparameters",
+			"reason": "With type parameters, the reference reads the signature as a TypeScript type assertion of a parenthesized expression, and does not reject an invalid parameter list (sec-annex-f-snippet-type-assertion)."
+		},
+		"tests/suite/10-template-tags/snippet-type-parameters-invalid-list-rest/main.svelte": {
+			"clause": "sec-externalsnippetparameters",
+			"reason": "With type parameters, the reference reads the signature as a TypeScript type assertion of a parenthesized expression, and does not reject an invalid parameter list (sec-annex-f-snippet-type-assertion)."
+		},
+		"tests/suite/90-formal-pkg-10-template-tags-02/snippet-invalid-type-parameters/main.svelte": {
+			"clause": "sec-externalsnippetparameters",
+			"reason": "With type parameters, the reference reads the signature as a TypeScript type assertion of a parenthesized expression, and does not reject an invalid parameter list (sec-annex-f-snippet-type-assertion)."
+		},
+		"tests/suite/90-formal-pkg-10-template-tags-02/snippet-invalid-type-parameters-comma/main.svelte": {
+			"clause": "sec-externalsnippetparameters",
+			"reason": "With type parameters, the reference reads the signature as a TypeScript type assertion of a parenthesized expression, and does not reject an invalid parameter list (sec-annex-f-snippet-type-assertion)."
+		},
+		"tests/suite/90-formal-pkg-00-front-05/binding-member/main.svelte": {
+			"clause": "sec-external-pattern",
+			"reason": "The reference parses the pattern as an assignment target, and accepts a member expression as a target (sec-annex-f-pattern-comments)."
+		},
+		"tests/suite/90-formal-pkg-00-front-05/binding-element/main.svelte": {
+			"clause": "sec-external-pattern",
+			"reason": "The reference parses the pattern as an assignment target, and accepts a member expression as an element (sec-annex-f-pattern-comments)."
+		},
+		"tests/suite/90-formal-pkg-00-front-05/pattern-comment-bracket/main.svelte": {
+			"clause": "sec-external-pattern",
+			"reason": "The reference finds the end of the pattern by bracket matching without recognizing comments, and rejects the pattern (sec-annex-f-pattern-comments)."
+		},
+		"tests/suite/90-formal-pkg-00-front-05/object-regexp/main.svelte": {
+			"clause": "sec-external-pattern",
+			"reason": "The reference finds the end of the pattern by bracket matching without recognizing regular expression literals, and rejects the pattern (sec-annex-f-pattern-comments)."
+		},
+		"tests/suite/90-formal-pkg-00-front-05/binding-parentheses/main.svelte": {
+			"clause": "sec-external-pattern",
+			"reason": "The reference parses the pattern as an assignment target, and accepts a name in parentheses as an element (sec-annex-f-pattern-comments)."
+		},
+		"tests/suite/92-diagnostics/prototype-names-child-element/main.svelte": {
+			"clause": "sec-closesbystarttag",
+			"reason": "The reference looks up the name of the element in a plain object, finds an inherited function, and throws an internal TypeError for an element named like a property of Object.prototype that contains another element (sec-annex-f-autoclose-prototype)."
 		}
 	}
 }

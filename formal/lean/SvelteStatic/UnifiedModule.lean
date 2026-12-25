@@ -23,6 +23,7 @@
 import SvelteStatic.UnifiedTree
 import SvelteStatic.UnifiedCodes
 import SvelteStatic.ModRunes
+import SvelteStatic.Pkg03Scoping02ModuleDefs
 import SvelteStatic.RowsEsAgree
 import SvelteStatic.EsTheorems
 
@@ -188,16 +189,22 @@ theorem mem_susp_iff (e : Es) (s : Span) : s ∈ susp e ↔ AwaitIn e s := by
         | child _ hc hs =>
           exact Or.inr ⟨⟨_, hc⟩, List.mem_attach _ _, (ih _ (sizeOf_lt_of_mem_children hc)).mpr hs⟩
 
+/-- Whether the identifier `$derived` at a span is the rune: a reference of the scope analysis with
+    the items `A` that resolves to no declaration of the module (sec-rune-references). A parameter
+    may be named `$derived` (scope.dollar.params-exempt). -/
+def derivedFree (A : List Item) (isp : Span) : Bool :=
+  (refs A).any (fun x => x.name == "$derived" && x.sp == isp && (x.resolved (decls A)).isNone)
+
 /-- The span of a `$derived(...)` call whose arguments contain a suspending `await`
-    (async.enable.required-derived). A name that starts with `$` cannot be declared in a Svelte
-    module (scope.dollar.runes-declarations), so the callee `$derived` is the rune. -/
-def derivedAwaitOf : Es → Option Span
-  | .call (.ident "$derived" _) args _ sp => if (args.flatMap susp).isEmpty then none else some sp
+    (async.enable.required-derived); `free` decides whether the callee is the rune. -/
+def derivedAwaitOf (free : Span → Bool) : Es → Option Span
+  | .call (.ident "$derived" isp) args _ sp =>
+    if (args.flatMap susp).isEmpty || !free isp then none else some sp
   | _ => none
 
-theorem derivedAwaitOf_some {e : Es} {s : Span} :
-    derivedAwaitOf e = some s ↔ ∃ isp args o, e = .call (.ident "$derived" isp) args o s ∧
-      ∃ a ∈ args, ∃ w, AwaitIn a w := by
+theorem derivedAwaitOf_some {free : Span → Bool} {e : Es} {s : Span} :
+    derivedAwaitOf free e = some s ↔ ∃ isp args o, e = .call (.ident "$derived" isp) args o s ∧
+      free isp = true ∧ ∃ a ∈ args, ∃ w, AwaitIn a w := by
   constructor
   · intro h
     unfold derivedAwaitOf at h
@@ -207,31 +214,32 @@ theorem derivedAwaitOf_some {e : Es} {s : Span} :
       · cases h
       · rename_i hne
         cases h
-        refine ⟨isp, args, o, rfl, ?_⟩
-        obtain ⟨a, ha, hne'⟩ : ∃ a ∈ args, ¬susp a = [] := by simpa using hne
+        rw [Bool.not_eq_true, Bool.or_eq_false_iff, Bool.not_eq_false'] at hne
+        refine ⟨isp, args, o, rfl, hne.2, ?_⟩
+        obtain ⟨a, ha, hne'⟩ : ∃ a ∈ args, ¬susp a = [] := by simpa using hne.1
         obtain ⟨w, hw⟩ := List.exists_mem_of_ne_nil _ hne'
         exact ⟨a, ha, w, (mem_susp_iff a w).mp hw⟩
     · cases h
-  · rintro ⟨isp, args, o, rfl, a, ha, w, hw⟩
+  · rintro ⟨isp, args, o, rfl, hfree, a, ha, w, hw⟩
     have hne : (args.flatMap susp).isEmpty = false := by
       rw [List.isEmpty_eq_false_iff]
       intro h
       have : w ∈ args.flatMap susp := List.mem_flatMap.mpr ⟨a, ha, (mem_susp_iff a w).mpr hw⟩
       rw [h] at this; cases this
-    simp [derivedAwaitOf, hne]
+    simp [derivedAwaitOf, hne, hfree]
 
 /-- The `$derived(...)` calls whose arguments contain a suspending `await`
     (async.enable.required-derived). -/
 def derivedAwaitSpans (roots : List Es) : List Span :=
-  (nodesL roots).filterMap derivedAwaitOf
+  (nodesL roots).filterMap (derivedAwaitOf (derivedFree (analyze roots)))
 
 /-- **`experimental_async` for `$derived` on the tree** (async.enable.required-derived): a call is
-    reported exactly when it is a `$derived(...)` call of the module and one of its arguments has
-    a suspending `await`. -/
+    reported exactly when it is a call of the rune `$derived` in the module and one of its
+    arguments has a suspending `await`. -/
 theorem derivedAwait_iff (roots : List Es) (s : Span) :
     s ∈ derivedAwaitSpans roots ↔
       ∃ r ∈ roots, ∃ isp args o, Sub (.call (.ident "$derived" isp) args o s) r ∧
-        ∃ a ∈ args, ∃ w, AwaitIn a w := by
+        derivedFree (analyze roots) isp = true ∧ ∃ a ∈ args, ∃ w, AwaitIn a w := by
   unfold derivedAwaitSpans
   rw [List.mem_filterMap]
   constructor
@@ -376,10 +384,12 @@ theorem moduleCreation_innermost (roots : List Es) (x : Ref) (d : Decl)
 
 /-- **The unified check of a Svelte module** (sec-svelte-modules-early-errors,
     sec-runes-early-errors, sec-annex-d-static-unified): the diagnostics of `check-module`, of the
-    runes of the module, and of the three rules above; `asyncOpt` is the `experimental.async`
+    runes of the module, of scope.duplicate and scope.dollar.class-expression in a module
+    (`moduleScopeDiags`), and of the three rules above; `asyncOpt` is the `experimental.async`
     compile option. -/
 def checkModuleU (m : ModuleInput) (asyncOpt : Bool) (side : SideTable) : List UDiag :=
-  (moduleDiags m).map UDiag.ofE ++ (moduleRuneDiags m.roots).map UDiag.ofBase ++
+  (moduleDiags m).map UDiag.ofE ++
+    (moduleRuneDiags m.roots ++ Pkg03Scoping02.moduleScopeDiags m).map UDiag.ofBase ++
     (traceGenSpans side.generators m.roots).map (fun s => ⟨.new .inspect_trace_generator, s⟩) ++
     (if asyncOpt then [] else
       (derivedAwaitSpans m.roots).map (fun s => ⟨.new .experimental_async, s⟩)) ++
@@ -392,7 +402,7 @@ theorem checkModuleU_keeps (m : ModuleInput) (a : Bool) (side : SideTable) :
   unfold checkModuleU
   constructor
   · intro d hd; simp only [List.mem_append, List.mem_map]; left; left; left; left; exact ⟨d, hd, rfl⟩
-  · intro d hd; simp only [List.mem_append, List.mem_map]; left; left; left; right; exact ⟨d, hd, rfl⟩
+  · intro d hd; simp only [List.mem_append, List.mem_map]; left; left; left; right; exact ⟨d, .inl hd, rfl⟩
 
 /-- **`inspect_trace_generator` in the unified check of a module** (inspect.trace.early.generator). -/
 theorem checkModuleU_traceGen (m : ModuleInput) (a : Bool) (side : SideTable) (s : Span) :
@@ -411,7 +421,7 @@ theorem checkModuleU_traceGen (m : ModuleInput) (a : Bool) (side : SideTable) (s
 theorem checkModuleU_derivedAwait (m : ModuleInput) (a : Bool) (side : SideTable) (s : Span) :
     (⟨.new .experimental_async, s⟩ : UDiag) ∈ checkModuleU m a side ↔
       a = false ∧ ∃ r ∈ m.roots, ∃ isp args o, Sub (.call (.ident "$derived" isp) args o s) r ∧
-        ∃ x ∈ args, ∃ w, AwaitIn x w := by
+        derivedFree (analyze m.roots) isp = true ∧ ∃ x ∈ args, ∃ w, AwaitIn x w := by
   rw [← derivedAwait_iff]
   unfold checkModuleU
   simp only [List.mem_append, List.mem_map, UDiag.ofE, UDiag.ofBase, UDiag.mk.injEq,

@@ -1,0 +1,2112 @@
+{
+	"legacy.state.assignment": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.handler_flush_runs",
+			"SvelteLegacy.external_dirty_iff",
+			"SvelteLegacy.LegacyFull.external_stale_iff",
+			"SvelteLegacy.LegacyFull.batch_runs_stale"
+		],
+		"note": "Statements: after a handler and a flush, exactly the statements that depend on a changed binding, directly or through other statements, run. Under Hyp: no binding is assigned by two statements and a body writes only the bindings it assigns. Template: one entry per component that records its reads as given data; every entry with a stale read runs in the next batch. Which bindings are legacy state is not modelled."
+	},
+	"legacy.state.mutation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.mutate_invalidates_iff",
+			"SvelteLegacy.LegacyFull.jsSet_object_changes",
+			"SvelteLegacy.LegacyFull.mutable_props_run",
+			"SvelteLegacy.LegacyFull.batch_runs_stale"
+		],
+		"note": "A mutation is a write of the same object. The write changes the version of the source, so every entry that recorded the source is stale (the template entry included) and runs. Which member expressions are rooted at the binding is an answer of the syntax oracle."
+	},
+	"legacy.state.equality": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.assign_same_primitive",
+			"SvelteLegacy.assign_nan",
+			"SvelteLegacy.assign_object",
+			"SvelteLegacy.write_of_equal"
+		],
+		"note": "Values are primitives with NaN and both zeros, and objects by identity."
+	},
+	"legacy.state.self-assignment": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.assign_object",
+			"SvelteLegacy.LegacyFull.mutable_props_run",
+			"SvelteLegacy.LegacyFull.batch_runs_stale"
+		],
+		"note": "The self-assignment is the write of the current object."
+	},
+	"legacy.immutable.equality": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.immutable_same_object",
+			"SvelteLegacy.write_of_equal"
+		],
+		"note": "For a source with StrictEquals. That the compiler gives this equality to every source of an immutable component is the definition of the model."
+	},
+	"legacy.immutable.props": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.LegacyFull.immutableChanged",
+			"SvelteLegacy.LegacyFull.jsSet",
+			"SvelteLegacy.LegacyFull.verWrite"
+		],
+		"tests": [
+			"90-formal-legacy-full/props-000",
+			"90-formal-legacy-full/props-001",
+			"90-formal-legacy-full/props-002",
+			"90-formal-legacy-full/props-003",
+			"90-formal-legacy-full/props-004",
+			"90-formal-legacy-full/props-005",
+			"90-formal-legacy-full/props-006",
+			"90-formal-legacy-full/props-007"
+		],
+		"note": "The tests observe the prop through the update callbacks of the child, with and without `immutable`."
+	},
+	"legacy.reactive.cycle": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.checkLegacy_cycle_iff",
+			"SvelteStatic.check_reactive_cycle",
+			"SvelteStatic.mem_reactiveEdges",
+			"SvelteLegacy.order_error_iff"
+		],
+		"note": "The dependencies and assignments of a statement come from the references that the syntax oracle gives. A statement that reads what it assigns is excluded from the edges."
+	},
+	"legacy.reactive.invalid-placement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy03.placement_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy03.dollar_iff",
+			"SvelteReactivity.Pkg01SourceText02.labels_once",
+			"SvelteReactivity.Pkg01SourceText02.label_is_body",
+			"SvelteReactivity.Pkg01SourceText02.script_runs_once"
+		],
+		"note": "`placement_iff`: for every component, the warning is reported at a span exactly in legacy mode, when a statement with the label `$` that is not a statement of the instance script (`Misplaced`: nested in a statement of either script or in an expression of the template, read from the syntax trees, or at the top level of the module script) has that span, and neither a svelte-ignore comment of a script, nor one of the template (`Covered`, markup.ignore.suppress), nor warningFilter drops it. It says where, not how often: the number of warnings is compared by the tests only. Hypothesis `Fit` (the syntax trees describe the fragments), evaluated by the generator on every test, with an example. Runs once: `labels_once` and `label_is_body` hold for every script without a top-level reactive statement, legacy mode included (`Script.Ordinary`); `script_runs_once` holds in any program. The reference warns twice in some cases (sec-annex-f-reactive-placement-twice). Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-03."
+	},
+	"legacy.reactive.module-dependency": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy03.moduleDependency_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy03.never_reassigned_quiet",
+			"SvelteStatic.Pkg91AnnexBLegacy03.reassignedByExpr_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy03.mem_headSpans",
+			"SvelteStatic.Pkg91AnnexBLegacy03.head_only"
+		],
+		"note": "The warning is reported at a span exactly in legacy mode, when a reference that stands there in the syntax tree of a reactive statement, at any depth (`ReactiveRead`), resolves to a binding of the module scope that an assignment expression, an update expression (`AssignedByExpr`) or a bind: directive of the component reassigns. The head of a `for`-`in` or `for`-`of` statement is no reassignment (the definition in sec-annex-b-legacy). Second sentence: `never_reassigned_quiet`, for the binding of the one reference. Hypothesis `TreesOk`, evaluated by the generator, with an example. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-03."
+	},
+	"legacy.reactive.dependencies": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.stmtOf",
+			"SvelteLegacy.flush",
+			"SvelteStatic.Ctx.dependencies"
+		],
+		"tests": [
+			"90-formal-legacy/reactive-000",
+			"90-formal-legacy/reactive-001",
+			"90-formal-legacy/reactive-002",
+			"90-formal-legacy/reactive-003",
+			"90-formal-legacy/reactive-005",
+			"90-formal-legacy/reactive-006",
+			"90-formal-legacy/reactive-007",
+			"90-formal-legacy/reactive-008",
+			"90-formal-legacy/reactive-009",
+			"90-formal-legacy/reactive-010",
+			"90-formal-legacy/reactive-011",
+			"90-formal-legacy/reactive-013",
+			"90-formal-legacy/reactive-014",
+			"90-formal-legacy/reactive-015",
+			"90-formal-legacy/reactive-016",
+			"90-formal-legacy/reactive-017",
+			"90-formal-legacy/reactive-018",
+			"90-formal-legacy/reactive-019",
+			"90-formal-legacy/reactive-020",
+			"90-formal-legacy/reactive-021",
+			"90-formal-legacy/reactive-022",
+			"90-formal-legacy/reactive-023",
+			"90-formal-legacy/reactive-024",
+			"90-formal-legacy/reactive-025",
+			"90-formal-legacy/reactive-026",
+			"90-formal-legacy/reactive-027",
+			"90-formal-legacy/reactive-029",
+			"90-formal-legacy/reactive-030",
+			"90-formal-legacy/reactive-031",
+			"90-formal-legacy/reactive-032",
+			"90-formal-legacy/reactive-033",
+			"90-formal-legacy/reactive-034",
+			"90-formal-legacy/reactive-036",
+			"90-formal-legacy/reactive-037",
+			"90-formal-legacy/reactive-038",
+			"90-formal-legacy/reactive-039",
+			"90-formal-legacy/reactive-040",
+			"90-formal-legacy/reactive-041",
+			"90-formal-legacy/reactive-042",
+			"90-formal-legacy/reactive-043",
+			"90-formal-legacy/reactive-044",
+			"90-formal-legacy/reactive-045",
+			"90-formal-legacy/reactive-047",
+			"90-formal-legacy/reactive-048",
+			"90-formal-legacy/reactive-049",
+			"90-formal-legacy/reactive-050",
+			"90-formal-legacy/reactive-051",
+			"90-formal-legacy/reactive-052",
+			"90-formal-legacy/reactive-053",
+			"90-formal-legacy/reactive-054",
+			"90-formal-legacy/reactive-055",
+			"90-formal-legacy/reactive-057",
+			"90-formal-legacy/reactive-058",
+			"90-formal-legacy/reactive-059",
+			"90-formal-legacy/reactive-060",
+			"90-formal-legacy/reactive-061"
+		],
+		"note": "handler_flush_runs and flush_runs_only_if give \"runs again when a dependency changes, and only then\" for a given set of dependencies."
+	},
+	"legacy.reactive.topological": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.order_topological",
+			"SvelteLegacy.order_topological_above",
+			"SvelteLegacy.order_source",
+			"SvelteLegacy.flush_in_order",
+			"SvelteLegacy.LegacyFull.batch_trace"
+		],
+		"note": "order_*: for every list of statements for which OrderReactiveStatements succeeds. That the runs of a flush follow the order is flush_in_order (Hyp: no binding is assigned by two statements and a body writes only the bindings it assigns); batch_trace gives tree order for the entries of a batch without that hypothesis."
+	},
+	"legacy.reactive.dependency-order": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.prereqs",
+			"SvelteLegacy.visit",
+			"SvelteLegacy.orderReactiveStatements"
+		],
+		"tests": [
+			"90-formal-legacy/reactive-001",
+			"90-formal-legacy/reactive-025",
+			"90-formal-legacy/reactive-039"
+		],
+		"note": "The tests have a statement with two dependencies assigned by later statements."
+	},
+	"legacy.reactive.initial-run": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.initial_run",
+			"SvelteLegacy.order_perm",
+			"SvelteLegacy.handler_flush_runs",
+			"SvelteLegacy.LegacyFull.tree_init",
+			"SvelteLegacy.LegacyFull.creation_trace"
+		],
+		"note": "Each statement once, in the computed order, after the script entry and before beforeUpdate and the template (the statements are one entry in tree_init). Under Hyp: no binding is assigned by two statements and a body writes only the bindings it assigns. creation_trace has no such hypothesis: every entry that is not a user effect runs once, in tree order, at creation. After it, a statement without dependencies is never invalidated (handler_flush_runs)."
+	},
+	"legacy.reactive.rerun": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.handler_flush_runs",
+			"SvelteLegacy.flush_propagates",
+			"SvelteLegacy.flush_runs_dirty",
+			"SvelteLegacy.LegacyFull.external_stale_iff",
+			"SvelteLegacy.LegacyFull.batch_runs_stale"
+		],
+		"note": "external_stale_iff and batch_runs_stale: for any list of entries, so with one render entry per statement, an entry that recorded a changed source runs in the next batch, without a hypothesis on the bodies. The other three are about the machine of the statements alone and add the changes made by earlier statements. Under Hyp: no binding is assigned by two statements and a body writes only the bindings it assigns."
+	},
+	"legacy.reactive.timing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.LegacyFull.tree_batch",
+			"SvelteLegacy.LegacyFull.writes_trace"
+		],
+		"note": "The writes of a handler run no entry; in the batch, the statements of a component run before its template entry. The DOM is represented by that entry."
+	},
+	"legacy.reactive.once-per-flush": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.flush",
+			"SvelteLegacy.LegacyFull.batch"
+		],
+		"tests": [
+			"90-formal-legacy/reactive-000",
+			"90-formal-legacy/reactive-001",
+			"90-formal-legacy/reactive-002",
+			"90-formal-legacy/reactive-003",
+			"90-formal-legacy/reactive-005",
+			"90-formal-legacy/reactive-006",
+			"90-formal-legacy/reactive-007",
+			"90-formal-legacy/reactive-008",
+			"90-formal-legacy/reactive-009",
+			"90-formal-legacy/reactive-010",
+			"90-formal-legacy/reactive-011",
+			"90-formal-legacy/reactive-013",
+			"90-formal-legacy/reactive-014",
+			"90-formal-legacy/reactive-015",
+			"90-formal-legacy/reactive-016",
+			"90-formal-legacy/reactive-017",
+			"90-formal-legacy/reactive-018",
+			"90-formal-legacy/reactive-019",
+			"90-formal-legacy/reactive-020",
+			"90-formal-legacy/reactive-021",
+			"90-formal-legacy/reactive-022",
+			"90-formal-legacy/reactive-023",
+			"90-formal-legacy/reactive-024",
+			"90-formal-legacy/reactive-025",
+			"90-formal-legacy/reactive-026",
+			"90-formal-legacy/reactive-027",
+			"90-formal-legacy/reactive-029",
+			"90-formal-legacy/reactive-030",
+			"90-formal-legacy/reactive-031",
+			"90-formal-legacy/reactive-032",
+			"90-formal-legacy/reactive-033",
+			"90-formal-legacy/reactive-034",
+			"90-formal-legacy/reactive-036",
+			"90-formal-legacy/reactive-037",
+			"90-formal-legacy/reactive-038",
+			"90-formal-legacy/reactive-039",
+			"90-formal-legacy/reactive-040",
+			"90-formal-legacy/reactive-041",
+			"90-formal-legacy/reactive-042",
+			"90-formal-legacy/reactive-043",
+			"90-formal-legacy/reactive-044",
+			"90-formal-legacy/reactive-045",
+			"90-formal-legacy/reactive-047",
+			"90-formal-legacy/reactive-048",
+			"90-formal-legacy/reactive-049",
+			"90-formal-legacy/reactive-050",
+			"90-formal-legacy/reactive-051",
+			"90-formal-legacy/reactive-052",
+			"90-formal-legacy/reactive-053",
+			"90-formal-legacy/reactive-054",
+			"90-formal-legacy/reactive-055",
+			"90-formal-legacy/reactive-057",
+			"90-formal-legacy/reactive-058",
+			"90-formal-legacy/reactive-059",
+			"90-formal-legacy/reactive-060",
+			"90-formal-legacy/reactive-061"
+		],
+		"note": "flush_once proves the first sentence. The second run in the same flush is proved for writes of user effects only (LegacyFull.user_write_reruns, after_update_write_reruns)."
+	},
+	"legacy.reactive.self-invalidation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.flush_once",
+			"SvelteLegacy.flush_clean",
+			"SvelteLegacy.flush_fresh",
+			"SvelteLegacy.LegacyFull.tree_batch",
+			"SvelteLegacy.flush_propagates"
+		],
+		"note": "flush_once, for every program: no statement runs twice in the traversal. Under Hyp (no binding is assigned by two statements and a body writes only the bindings it assigns): the statement is clean afterwards, the later statements that depend on the binding run, and they read its final value. The template entry runs after the statements (tree_batch); that it is made dirty by a write of a statement is not a separate theorem."
+	},
+	"legacy.reactive.server": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.orderReactiveStatements",
+			"SvelteLegacy.LegacyFull.effsOf"
+		],
+		"tests": [
+			"90-formal-legacy/reactive-000",
+			"90-formal-legacy/reactive-001",
+			"90-formal-legacy/reactive-002",
+			"90-formal-legacy/reactive-003",
+			"90-formal-legacy/reactive-005",
+			"90-formal-legacy/reactive-006",
+			"90-formal-legacy/reactive-007",
+			"90-formal-legacy/reactive-008",
+			"90-formal-legacy/reactive-009",
+			"90-formal-legacy/reactive-010",
+			"90-formal-legacy/reactive-011",
+			"90-formal-legacy/reactive-013",
+			"90-formal-legacy/reactive-014",
+			"90-formal-legacy/reactive-015",
+			"90-formal-legacy/reactive-016",
+			"90-formal-legacy/reactive-017",
+			"90-formal-legacy/reactive-018",
+			"90-formal-legacy/reactive-019",
+			"90-formal-legacy/reactive-020",
+			"90-formal-legacy/reactive-021",
+			"90-formal-legacy/reactive-022",
+			"90-formal-legacy/reactive-023",
+			"90-formal-legacy/reactive-024",
+			"90-formal-legacy/reactive-025",
+			"90-formal-legacy/reactive-026",
+			"90-formal-legacy/reactive-027",
+			"90-formal-legacy/reactive-029",
+			"90-formal-legacy/reactive-030",
+			"90-formal-legacy/reactive-031",
+			"90-formal-legacy/reactive-032",
+			"90-formal-legacy/reactive-033",
+			"90-formal-legacy/reactive-034",
+			"90-formal-legacy/reactive-036",
+			"90-formal-legacy/reactive-037",
+			"90-formal-legacy/reactive-038",
+			"90-formal-legacy/reactive-039",
+			"90-formal-legacy/reactive-040",
+			"90-formal-legacy/reactive-041",
+			"90-formal-legacy/reactive-042",
+			"90-formal-legacy/reactive-043",
+			"90-formal-legacy/reactive-044",
+			"90-formal-legacy/reactive-045",
+			"90-formal-legacy/reactive-047",
+			"90-formal-legacy/reactive-048",
+			"90-formal-legacy/reactive-049",
+			"90-formal-legacy/reactive-050",
+			"90-formal-legacy/reactive-051",
+			"90-formal-legacy/reactive-052",
+			"90-formal-legacy/reactive-053",
+			"90-formal-legacy/reactive-054",
+			"90-formal-legacy/reactive-055",
+			"90-formal-legacy/reactive-057",
+			"90-formal-legacy/reactive-058",
+			"90-formal-legacy/reactive-059",
+			"90-formal-legacy/reactive-060",
+			"90-formal-legacy/reactive-061",
+			"90-formal-legacy-full/lifecycle-000",
+			"90-formal-legacy-full/lifecycle-001",
+			"90-formal-legacy-full/lifecycle-002",
+			"90-formal-legacy-full/lifecycle-004",
+			"90-formal-legacy-full/lifecycle-005",
+			"90-formal-legacy-full/lifecycle-006",
+			"90-formal-legacy-full/lifecycle-007",
+			"90-formal-legacy-full/lifecycle-008",
+			"90-formal-legacy-full/lifecycle-009",
+			"90-formal-legacy-full/lifecycle-010",
+			"90-formal-legacy-full/lifecycle-011",
+			"90-formal-legacy-full/lifecycle-012",
+			"90-formal-legacy-full/lifecycle-013",
+			"90-formal-legacy-full/lifecycle-015",
+			"90-formal-legacy-full/lifecycle-016",
+			"90-formal-legacy-full/lifecycle-017",
+			"90-formal-legacy-full/lifecycle-018",
+			"90-formal-legacy-full/lifecycle-020",
+			"90-formal-legacy-full/lifecycle-021",
+			"90-formal-legacy-full/lifecycle-022",
+			"90-formal-legacy-full/lifecycle-023",
+			"90-formal-legacy-full/lifecycle-024",
+			"90-formal-legacy-full/lifecycle-025",
+			"90-formal-legacy-full/lifecycle-026",
+			"90-formal-legacy-full/lifecycle-027",
+			"90-formal-legacy-full/lifecycle-028"
+		],
+		"note": "The tests compare the server log of every generated component with the initial run of the model."
+	},
+	"legacy.props.unused": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy03.unused_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy03.usesProp_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy03.unused_once",
+			"SvelteStatic.Pkg91AnnexBLegacy03.export_not_warned"
+		],
+		"note": "`export_let_unused` is reported at a span, once, exactly in legacy mode for a declared prop (`export let`/`export var` with patterns, or a let or var with an export specifier) to which no reference outside the export specifier lists resolves and whose store subscription `$name` is not referenced. Stated on `checkReported`, which computes this warning by `unusedProps` and is otherwise the full check (`checkReported_other`) up to the two other corrected codes of the package. A binding that a reactive statement declares implicitly and an export specifier names is implementation-defined; the model treats it as an export. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-03."
+	},
+	"legacy.props.default": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.prop_default"
+		],
+		"note": "For a prop whose parent value is undefined at initialization. The value of the initializer is given data."
+	},
+	"legacy.props.update": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.LegacyFull.effsOf",
+			"SvelteLegacy.LegacyFull.batch",
+			"SvelteLegacy.LegacyFull.external"
+		],
+		"tests": [
+			"90-formal-legacy-full/lifecycle-000",
+			"90-formal-legacy-full/lifecycle-001",
+			"90-formal-legacy-full/lifecycle-002",
+			"90-formal-legacy-full/lifecycle-004",
+			"90-formal-legacy-full/lifecycle-005",
+			"90-formal-legacy-full/lifecycle-006",
+			"90-formal-legacy-full/lifecycle-007",
+			"90-formal-legacy-full/lifecycle-008",
+			"90-formal-legacy-full/lifecycle-009",
+			"90-formal-legacy-full/lifecycle-010",
+			"90-formal-legacy-full/lifecycle-011",
+			"90-formal-legacy-full/lifecycle-012",
+			"90-formal-legacy-full/lifecycle-013",
+			"90-formal-legacy-full/lifecycle-015",
+			"90-formal-legacy-full/lifecycle-016",
+			"90-formal-legacy-full/lifecycle-017",
+			"90-formal-legacy-full/lifecycle-018",
+			"90-formal-legacy-full/lifecycle-020",
+			"90-formal-legacy-full/lifecycle-021",
+			"90-formal-legacy-full/lifecycle-022",
+			"90-formal-legacy-full/lifecycle-023",
+			"90-formal-legacy-full/lifecycle-024",
+			"90-formal-legacy-full/lifecycle-025",
+			"90-formal-legacy-full/lifecycle-026",
+			"90-formal-legacy-full/lifecycle-027",
+			"90-formal-legacy-full/lifecycle-028"
+		],
+		"note": "The children show and log primitive props that the parent passes from its state."
+	},
+	"legacy.props.object-change": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.LegacyFull.jsSet",
+			"SvelteLegacy.LegacyFull.external"
+		],
+		"tests": [
+			"90-formal-legacy-full/props-003",
+			"90-formal-legacy-full/props-005",
+			"90-formal-legacy-full/props-007"
+		],
+		"note": "The tests in which the parent mutates the passed object and the child is not immutable; the change is observed through the update callbacks of the child."
+	},
+	"legacy.accessors.option": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.LegacyFull.apiAssign",
+			"SvelteLegacy.LegacyFull.apiFlush"
+		],
+		"tests": [
+			"90-formal-legacy-full/api-002",
+			"90-formal-legacy-full/api-005",
+			"90-formal-legacy-full/api-009",
+			"90-formal-legacy-full/api-011",
+			"90-formal-legacy-full/api-013"
+		],
+		"note": "accessor_sync proves that the DOM is current after a setter, by unfolding the definitions. The tests assign the props with and without accessors; none reads a prop through the getter."
+	},
+	"legacy.on.modifier.prevent-default": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.innerHandler_shape"
+		],
+		"note": "The handler calls the event methods in the order of OnDirectiveHandler before the user handler. The event is a record of the calls."
+	},
+	"legacy.on.modifier.stop-propagation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.innerHandler_shape"
+		],
+		"note": "The handler calls the event methods in the order of OnDirectiveHandler before the user handler. The event is a record of the calls. The effect of the call on the propagation is that of the DOM."
+	},
+	"legacy.on.modifier.stop-immediate-propagation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.innerHandler_shape",
+			"SvelteRender.BindEventsExt.imm_last"
+		],
+		"note": "The handler calls the event methods in the order of OnDirectiveHandler before the user handler. The event is a record of the calls. imm_last proves, for the host dispatch model, that after a handler that calls stopImmediatePropagation no listener runs, if no handler called before it stopped the propagation; the case of an earlier listener that called stopPropagation is not covered. The two models are not one: the link between the call and the flag of the dispatch model is by reading."
+	},
+	"legacy.on.modifier.once": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.once_at_most"
+		],
+		"note": "For any sequence of events on one listener."
+	},
+	"legacy.on.modifier.self": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.self_rejects",
+			"SvelteLegacy.innerHandler_shape"
+		],
+		"note": "target is currentTarget is a flag of the event."
+	},
+	"legacy.on.modifier.trusted": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.innerHandler",
+			"SvelteLegacy.handlerRuns"
+		],
+		"tests": [
+			"90-formal-legacy/on-000",
+			"90-formal-legacy/on-010",
+			"90-formal-legacy/on-014",
+			"90-formal-legacy/on-015"
+		],
+		"note": "Every event of the tests is untrusted, so only the rejection is exercised."
+	},
+	"legacy.on.modifier.order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.handlerRuns_congr",
+			"SvelteLegacy.once_consumed_by_rejected",
+			"SvelteLegacy.innerHandler_shape"
+		],
+		"note": "For the modifiers of the handler: two directives with the same set of modifiers have the same runs in any source order. capture, passive and nonpassive are options of the listener and are not in the model."
+	},
+	"legacy.on.modifier.duplicate": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.innerHandler",
+			"SvelteLegacy.handlerRuns"
+		],
+		"tests": [
+			"90-formal-legacy/on-000",
+			"90-formal-legacy/on-001",
+			"90-formal-legacy/on-010",
+			"90-formal-legacy/on-011",
+			"90-formal-legacy/on-013",
+			"90-formal-legacy/on-016",
+			"90-formal-legacy/on-017",
+			"90-formal-legacy/on-018",
+			"90-formal-legacy/on-020",
+			"90-formal-legacy/on-023",
+			"90-formal-legacy/on-024",
+			"90-formal-legacy/on-025",
+			"90-formal-legacy/on-027"
+		],
+		"note": "handlerRuns_congr proves it for the modifiers of the handler, because only membership counts."
+	},
+	"legacy.on.component": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.RBThis.dce",
+			"SvelteLegacy.RBThis.fire",
+			"SvelteLegacy.dispatch",
+			"SvelteLegacy.listenersOf"
+		],
+		"tests": [
+			"90-formal-legacy-rb/this-000",
+			"90-formal-legacy-rb/this-001",
+			"90-formal-legacy-rb/this-002",
+			"90-formal-legacy-rb/this-003",
+			"90-formal-legacy-rb/this-004",
+			"90-formal-legacy-rb/this-005",
+			"90-formal-legacy-rb/this-006",
+			"90-formal-legacy-rb/this-007",
+			"90-formal-legacy-rb/this-008",
+			"90-formal-legacy-rb/this-009"
+		],
+		"note": "listenersOf_add, listenersOf_add_other and dispatch_spec prove the listener map and the dispatch for one instance. Two of the tests (this-000, this-003) log no call."
+	},
+	"legacy.on.forward-component": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.RBThis.dce",
+			"SvelteLegacy.RBThis.callsOf"
+		],
+		"tests": [
+			"90-formal-legacy-rb/this-000",
+			"90-formal-legacy-rb/this-001",
+			"90-formal-legacy-rb/this-002",
+			"90-formal-legacy-rb/this-003",
+			"90-formal-legacy-rb/this-004",
+			"90-formal-legacy-rb/this-005",
+			"90-formal-legacy-rb/this-006",
+			"90-formal-legacy-rb/this-007",
+			"90-formal-legacy-rb/this-008",
+			"90-formal-legacy-rb/this-009"
+		],
+		"note": "Chains of components with forwards, several per element."
+	},
+	"legacy.dispatcher.dispatch": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.dispatch",
+			"SvelteLegacy.RBThis.fire"
+		],
+		"tests": [
+			"90-formal-elements-r19/once-000",
+			"90-formal-elements-r19/once-001",
+			"90-formal-elements-r19/once-002",
+			"90-formal-elements-r19/once-003",
+			"90-formal-elements-r19/once-004",
+			"90-formal-elements-r19/once-005",
+			"90-formal-elements-r19/once-006",
+			"90-formal-elements-r19/once-007",
+			"90-formal-elements-r19/once-008",
+			"90-formal-elements-r19/once-009",
+			"90-formal-legacy-rb/this-000",
+			"90-formal-legacy-rb/this-001",
+			"90-formal-legacy-rb/this-002",
+			"90-formal-legacy-rb/this-003",
+			"90-formal-legacy-rb/this-004",
+			"90-formal-legacy-rb/this-005",
+			"90-formal-legacy-rb/this-006",
+			"90-formal-legacy-rb/this-007",
+			"90-formal-legacy-rb/this-008",
+			"90-formal-legacy-rb/this-009"
+		],
+		"note": "dispatch_spec proves that each listener of the type is called in order. The tests check the listeners called, their order and their this value; the type, detail, bubbles and cancelable of the event are neither modelled nor checked."
+	},
+	"legacy.dispatcher.result": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.dispatch_spec"
+		],
+		"note": "Listeners are given by whether they call preventDefault; no exception is modelled."
+	},
+	"legacy.slot.early.name": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy02.slot_name_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy02.slot_name_valid",
+			"SvelteStatic.Pkg91AnnexBLegacy02.checkSlots_other"
+		],
+		"note": "For every component, all options (both modes) and all answers of the oracles: `check` reports slot_element_invalid_name exactly at the slot elements, at any depth, whose `name` attribute has no value or a value that is not text. `slot_name_valid`: neither name error at a slot element without a name or with another text. `checkSlots_other` carries the statement over to `checkSlots`, the function of the subcommand check-slots. Hypothesis `DistinctElements` (no two elements of the template have the same span; checked by the generator on every test, satisfiability in Pkg91AnnexBLegacy02Examples.lean) only for the statements that name one element. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-02."
+	},
+	"legacy.slot.early.name-default": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy02.slot_name_default_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy02.slot_name_valid",
+			"SvelteStatic.Pkg91AnnexBLegacy02.checkSlots_other"
+		],
+		"note": "For every component, all options (both modes) and all answers of the oracles: slot_element_invalid_name_default is reported exactly at the slot elements whose `name` attribute is the text `default`; `slot_name_valid`: any other text is valid. `checkSlots_other` carries the statement over to `checkSlots`, the function of the subcommand check-slots. Hypothesis `DistinctElements` (no two elements of the template have the same span; checked by the generator on every test, satisfiability in Pkg91AnnexBLegacy02Examples.lean) only for the statements that name one element. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-02."
+	},
+	"legacy.slot.early.attribute": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy02.slot_item_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy02.badSlotItem_cases",
+			"SvelteStatic.Pkg91AnnexBLegacy02.checkSlots_other"
+		],
+		"note": "For every component, all options (both modes) and all answers of the oracles: slot_element_invalid_attribute is reported exactly at the slot elements that have an item other than an attribute, a spread attribute or a `let:` directive; `badSlotItem_cases` lists these items (nine kinds of directives, and attach tags). `checkSlots_other` carries the statement over to `checkSlots`, the function of the subcommand check-slots. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-02."
+	},
+	"legacy.slot.default": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.Integ.renderN",
+			"SvelteStyle.Integ.layItems",
+			"SvelteStyle.Integ.slotName",
+			"SvelteStyle.Integ.namedOf",
+			"SvelteLegacy.renderSlot"
+		],
+		"tests": [
+			"90-formal-style-named/after-000",
+			"90-formal-style-named/after-001",
+			"90-formal-style-named/after-002",
+			"90-formal-style-named/after-003",
+			"90-formal-style-named/after-004",
+			"90-formal-style-named/after-005",
+			"90-formal-style-named/after-006",
+			"90-formal-style-named/after-007",
+			"90-formal-style-named/after-008",
+			"90-formal-style-named/after-009",
+			"90-formal-style-named/after-010",
+			"90-formal-style-named/after-011",
+			"90-formal-style-named/before-000",
+			"90-formal-style-named/before-001",
+			"90-formal-style-named/before-002",
+			"90-formal-style-named/before-003",
+			"90-formal-style-named/before-004",
+			"90-formal-style-named/before-005",
+			"90-formal-style-named/before-006",
+			"90-formal-style-named/before-007",
+			"90-formal-style-named/before-008",
+			"90-formal-style-named/before-009",
+			"90-formal-style-named/before-010",
+			"90-formal-style-named/before-011",
+			"90-formal-style-named/lead-000",
+			"90-formal-style-named/lead-001",
+			"90-formal-style-named/lead-002",
+			"90-formal-style-named/lead-003",
+			"90-formal-style-named/lead-004",
+			"90-formal-style-named/lead-005",
+			"90-formal-style-named/lead-006",
+			"90-formal-style-named/lead-007",
+			"90-formal-style-named/lead-008",
+			"90-formal-style-named/lead-009",
+			"90-formal-style-named/lead-010",
+			"90-formal-style-named/lead-011",
+			"90-formal-style-named/wrap-000",
+			"90-formal-style-named/wrap-001",
+			"90-formal-style-named/wrap-002",
+			"90-formal-style-named/wrap-003",
+			"90-formal-style-named/wrap-004",
+			"90-formal-style-named/wrap-005",
+			"90-formal-style-named/wrap-006",
+			"90-formal-style-named/wrap-007",
+			"90-formal-style-named/wrap-008",
+			"90-formal-style-named/wrap-009",
+			"90-formal-style-named/wrap-010",
+			"90-formal-style-named/wrap-011",
+			"90-formal-style-root/lead-000",
+			"90-formal-style-root/lead-002",
+			"90-formal-style-root/lead-003",
+			"90-formal-style-root/lead-005",
+			"90-formal-style-root/lead-006",
+			"90-formal-style-root/lead-007",
+			"90-formal-style-root/lead-008",
+			"90-formal-style-root/lead-009",
+			"90-formal-style-root/trail-001",
+			"90-formal-style-root/trail-002",
+			"90-formal-style-root/trail-003",
+			"90-formal-style-root/trail-005",
+			"90-formal-style-root/trail-006",
+			"90-formal-style-root/trail-007",
+			"90-formal-style-root/trail-010",
+			"90-formal-style-row17/lead-000",
+			"90-formal-style-row17/lead-002",
+			"90-formal-style-row17/lead-005",
+			"90-formal-style-row17/lead-010",
+			"90-formal-style-row17/nest-000",
+			"90-formal-style-row17/nest-004",
+			"90-formal-style-row17/nest-006",
+			"90-formal-style-row17/nest-007",
+			"90-formal-style-row17/nest-008",
+			"90-formal-style-row17/nest-009",
+			"90-formal-style-row17/nest-010",
+			"90-formal-style-row17/nest-011",
+			"90-formal-style-row17/pair-000",
+			"90-formal-style-row17/pair-001",
+			"90-formal-style-row17/pair-004",
+			"90-formal-style-row17/pair-005",
+			"90-formal-style-row17/pair-006",
+			"90-formal-style-row17/pair-007",
+			"90-formal-style-row17/pair-010",
+			"90-formal-style-row17/trail-001",
+			"90-formal-style-row17/trail-003",
+			"90-formal-style-row17/trail-004",
+			"90-formal-style-row17/trail-008",
+			"90-formal-style-slots/after-000",
+			"90-formal-style-slots/after-001",
+			"90-formal-style-slots/after-002",
+			"90-formal-style-slots/after-003",
+			"90-formal-style-slots/after-004",
+			"90-formal-style-slots/after-005",
+			"90-formal-style-slots/after-006",
+			"90-formal-style-slots/after-007",
+			"90-formal-style-slots/after-008",
+			"90-formal-style-slots/after-009",
+			"90-formal-style-slots/after-010",
+			"90-formal-style-slots/after-011",
+			"90-formal-style-slots/before-000",
+			"90-formal-style-slots/before-001",
+			"90-formal-style-slots/before-002",
+			"90-formal-style-slots/before-003",
+			"90-formal-style-slots/before-004",
+			"90-formal-style-slots/before-005",
+			"90-formal-style-slots/before-006",
+			"90-formal-style-slots/before-007",
+			"90-formal-style-slots/before-008",
+			"90-formal-style-slots/before-009",
+			"90-formal-style-slots/before-010",
+			"90-formal-style-slots/before-011",
+			"90-formal-style-slots/wrap-000",
+			"90-formal-style-slots/wrap-001",
+			"90-formal-style-slots/wrap-002",
+			"90-formal-style-slots/wrap-003",
+			"90-formal-style-slots/wrap-004",
+			"90-formal-style-slots/wrap-005",
+			"90-formal-style-slots/wrap-006",
+			"90-formal-style-slots/wrap-007",
+			"90-formal-style-slots/wrap-008",
+			"90-formal-style-slots/wrap-009",
+			"90-formal-style-slots/wrap-010",
+			"90-formal-style-slots/wrap-011"
+		],
+		"note": "The tests check which style rules match the rendered document, so the slot content must be at the place of the slot element."
+	},
+	"legacy.slot.named": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.Integ.renderN",
+			"SvelteStyle.Integ.layItems",
+			"SvelteStyle.Integ.slotName",
+			"SvelteStyle.Integ.namedOf",
+			"SvelteLegacy.renderSlot"
+		],
+		"tests": [
+			"90-formal-style-named/after-000",
+			"90-formal-style-named/after-001",
+			"90-formal-style-named/after-002",
+			"90-formal-style-named/after-003",
+			"90-formal-style-named/after-004",
+			"90-formal-style-named/after-005",
+			"90-formal-style-named/after-006",
+			"90-formal-style-named/after-007",
+			"90-formal-style-named/after-008",
+			"90-formal-style-named/after-009",
+			"90-formal-style-named/after-010",
+			"90-formal-style-named/after-011",
+			"90-formal-style-named/before-000",
+			"90-formal-style-named/before-001",
+			"90-formal-style-named/before-002",
+			"90-formal-style-named/before-003",
+			"90-formal-style-named/before-004",
+			"90-formal-style-named/before-005",
+			"90-formal-style-named/before-006",
+			"90-formal-style-named/before-007",
+			"90-formal-style-named/before-008",
+			"90-formal-style-named/before-009",
+			"90-formal-style-named/before-010",
+			"90-formal-style-named/before-011",
+			"90-formal-style-named/top-000",
+			"90-formal-style-named/top-001",
+			"90-formal-style-named/top-002",
+			"90-formal-style-named/top-003",
+			"90-formal-style-named/top-004",
+			"90-formal-style-named/top-005",
+			"90-formal-style-named/top-006",
+			"90-formal-style-named/top-007",
+			"90-formal-style-named/top-008",
+			"90-formal-style-named/top-009",
+			"90-formal-style-named/top-010",
+			"90-formal-style-named/top-011",
+			"90-formal-style-named/wrap-000",
+			"90-formal-style-named/wrap-001",
+			"90-formal-style-named/wrap-002",
+			"90-formal-style-named/wrap-003",
+			"90-formal-style-named/wrap-004",
+			"90-formal-style-named/wrap-005",
+			"90-formal-style-named/wrap-006",
+			"90-formal-style-named/wrap-007",
+			"90-formal-style-named/wrap-008",
+			"90-formal-style-named/wrap-009",
+			"90-formal-style-named/wrap-010",
+			"90-formal-style-named/wrap-011",
+			"90-formal-style-root/lead-000",
+			"90-formal-style-root/lead-001",
+			"90-formal-style-root/lead-002",
+			"90-formal-style-root/lead-003",
+			"90-formal-style-root/lead-004",
+			"90-formal-style-root/lead-005",
+			"90-formal-style-root/lead-006",
+			"90-formal-style-root/lead-007",
+			"90-formal-style-root/lead-008",
+			"90-formal-style-root/lead-009",
+			"90-formal-style-root/lead-011",
+			"90-formal-style-root/trail-000",
+			"90-formal-style-root/trail-001",
+			"90-formal-style-root/trail-002",
+			"90-formal-style-root/trail-003",
+			"90-formal-style-root/trail-005",
+			"90-formal-style-root/trail-006",
+			"90-formal-style-root/trail-007",
+			"90-formal-style-root/trail-008",
+			"90-formal-style-root/trail-009",
+			"90-formal-style-root/trail-010",
+			"90-formal-style-root/trail-011",
+			"90-formal-style-row17/lead-000",
+			"90-formal-style-row17/lead-001",
+			"90-formal-style-row17/lead-002",
+			"90-formal-style-row17/lead-004",
+			"90-formal-style-row17/lead-005",
+			"90-formal-style-row17/lead-006",
+			"90-formal-style-row17/lead-008",
+			"90-formal-style-row17/lead-010",
+			"90-formal-style-row17/lead-011",
+			"90-formal-style-row17/nest-000",
+			"90-formal-style-row17/nest-001",
+			"90-formal-style-row17/nest-003",
+			"90-formal-style-row17/nest-004",
+			"90-formal-style-row17/nest-006",
+			"90-formal-style-row17/nest-007",
+			"90-formal-style-row17/nest-008",
+			"90-formal-style-row17/nest-009",
+			"90-formal-style-row17/nest-010",
+			"90-formal-style-row17/nest-011",
+			"90-formal-style-row17/pair-000",
+			"90-formal-style-row17/pair-001",
+			"90-formal-style-row17/pair-004",
+			"90-formal-style-row17/pair-005",
+			"90-formal-style-row17/pair-006",
+			"90-formal-style-row17/pair-007",
+			"90-formal-style-row17/pair-010",
+			"90-formal-style-row17/trail-000",
+			"90-formal-style-row17/trail-001",
+			"90-formal-style-row17/trail-003",
+			"90-formal-style-row17/trail-004",
+			"90-formal-style-row17/trail-008",
+			"90-formal-style-row17/trail-009",
+			"90-formal-style-row17/trail-010",
+			"90-formal-style-slots/after-000",
+			"90-formal-style-slots/after-001",
+			"90-formal-style-slots/after-002",
+			"90-formal-style-slots/after-003",
+			"90-formal-style-slots/after-004",
+			"90-formal-style-slots/after-005",
+			"90-formal-style-slots/after-006",
+			"90-formal-style-slots/after-007",
+			"90-formal-style-slots/after-008",
+			"90-formal-style-slots/after-009",
+			"90-formal-style-slots/after-010",
+			"90-formal-style-slots/after-011",
+			"90-formal-style-slots/before-000",
+			"90-formal-style-slots/before-001",
+			"90-formal-style-slots/before-002",
+			"90-formal-style-slots/before-003",
+			"90-formal-style-slots/before-004",
+			"90-formal-style-slots/before-005",
+			"90-formal-style-slots/before-006",
+			"90-formal-style-slots/before-007",
+			"90-formal-style-slots/before-008",
+			"90-formal-style-slots/before-009",
+			"90-formal-style-slots/before-010",
+			"90-formal-style-slots/before-011",
+			"90-formal-style-slots/top-000",
+			"90-formal-style-slots/top-001",
+			"90-formal-style-slots/top-002",
+			"90-formal-style-slots/top-003",
+			"90-formal-style-slots/top-004",
+			"90-formal-style-slots/top-005",
+			"90-formal-style-slots/top-006",
+			"90-formal-style-slots/top-007",
+			"90-formal-style-slots/top-008",
+			"90-formal-style-slots/top-009",
+			"90-formal-style-slots/top-010",
+			"90-formal-style-slots/top-011",
+			"90-formal-style-slots/wrap-000",
+			"90-formal-style-slots/wrap-001",
+			"90-formal-style-slots/wrap-002",
+			"90-formal-style-slots/wrap-003",
+			"90-formal-style-slots/wrap-004",
+			"90-formal-style-slots/wrap-005",
+			"90-formal-style-slots/wrap-006",
+			"90-formal-style-slots/wrap-007",
+			"90-formal-style-slots/wrap-008",
+			"90-formal-style-slots/wrap-009",
+			"90-formal-style-slots/wrap-010",
+			"90-formal-style-slots/wrap-011"
+		],
+		"note": "As legacy.slot.default, for named slots."
+	},
+	"legacy.slot.attribute": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.Integ.renderN",
+			"SvelteStyle.Integ.layItems",
+			"SvelteStyle.Integ.slotName",
+			"SvelteStyle.Integ.namedOf",
+			"SvelteLegacy.renderSlot"
+		],
+		"tests": [
+			"90-formal-style-named/after-000",
+			"90-formal-style-named/after-001",
+			"90-formal-style-named/after-002",
+			"90-formal-style-named/after-003",
+			"90-formal-style-named/after-004",
+			"90-formal-style-named/after-005",
+			"90-formal-style-named/after-006",
+			"90-formal-style-named/after-007",
+			"90-formal-style-named/after-008",
+			"90-formal-style-named/after-009",
+			"90-formal-style-named/after-010",
+			"90-formal-style-named/after-011",
+			"90-formal-style-named/before-000",
+			"90-formal-style-named/before-001",
+			"90-formal-style-named/before-002",
+			"90-formal-style-named/before-003",
+			"90-formal-style-named/before-004",
+			"90-formal-style-named/before-005",
+			"90-formal-style-named/before-006",
+			"90-formal-style-named/before-007",
+			"90-formal-style-named/before-008",
+			"90-formal-style-named/before-009",
+			"90-formal-style-named/before-010",
+			"90-formal-style-named/before-011",
+			"90-formal-style-named/top-000",
+			"90-formal-style-named/top-001",
+			"90-formal-style-named/top-002",
+			"90-formal-style-named/top-003",
+			"90-formal-style-named/top-004",
+			"90-formal-style-named/top-005",
+			"90-formal-style-named/top-006",
+			"90-formal-style-named/top-007",
+			"90-formal-style-named/top-008",
+			"90-formal-style-named/top-009",
+			"90-formal-style-named/top-010",
+			"90-formal-style-named/top-011",
+			"90-formal-style-named/wrap-000",
+			"90-formal-style-named/wrap-001",
+			"90-formal-style-named/wrap-002",
+			"90-formal-style-named/wrap-003",
+			"90-formal-style-named/wrap-004",
+			"90-formal-style-named/wrap-005",
+			"90-formal-style-named/wrap-006",
+			"90-formal-style-named/wrap-007",
+			"90-formal-style-named/wrap-008",
+			"90-formal-style-named/wrap-009",
+			"90-formal-style-named/wrap-010",
+			"90-formal-style-named/wrap-011",
+			"90-formal-style-root/lead-000",
+			"90-formal-style-root/lead-001",
+			"90-formal-style-root/lead-002",
+			"90-formal-style-root/lead-003",
+			"90-formal-style-root/lead-004",
+			"90-formal-style-root/lead-005",
+			"90-formal-style-root/lead-006",
+			"90-formal-style-root/lead-007",
+			"90-formal-style-root/lead-008",
+			"90-formal-style-root/lead-009",
+			"90-formal-style-root/lead-011",
+			"90-formal-style-root/trail-000",
+			"90-formal-style-root/trail-001",
+			"90-formal-style-root/trail-002",
+			"90-formal-style-root/trail-003",
+			"90-formal-style-root/trail-005",
+			"90-formal-style-root/trail-006",
+			"90-formal-style-root/trail-007",
+			"90-formal-style-root/trail-008",
+			"90-formal-style-root/trail-009",
+			"90-formal-style-root/trail-010",
+			"90-formal-style-root/trail-011",
+			"90-formal-style-row17/lead-000",
+			"90-formal-style-row17/lead-001",
+			"90-formal-style-row17/lead-002",
+			"90-formal-style-row17/lead-004",
+			"90-formal-style-row17/lead-005",
+			"90-formal-style-row17/lead-006",
+			"90-formal-style-row17/lead-008",
+			"90-formal-style-row17/lead-010",
+			"90-formal-style-row17/lead-011",
+			"90-formal-style-row17/nest-000",
+			"90-formal-style-row17/nest-001",
+			"90-formal-style-row17/nest-003",
+			"90-formal-style-row17/nest-004",
+			"90-formal-style-row17/nest-006",
+			"90-formal-style-row17/nest-007",
+			"90-formal-style-row17/nest-008",
+			"90-formal-style-row17/nest-009",
+			"90-formal-style-row17/nest-010",
+			"90-formal-style-row17/nest-011",
+			"90-formal-style-row17/pair-000",
+			"90-formal-style-row17/pair-001",
+			"90-formal-style-row17/pair-004",
+			"90-formal-style-row17/pair-005",
+			"90-formal-style-row17/pair-006",
+			"90-formal-style-row17/pair-007",
+			"90-formal-style-row17/pair-010",
+			"90-formal-style-row17/trail-000",
+			"90-formal-style-row17/trail-001",
+			"90-formal-style-row17/trail-003",
+			"90-formal-style-row17/trail-004",
+			"90-formal-style-row17/trail-008",
+			"90-formal-style-row17/trail-009",
+			"90-formal-style-row17/trail-010",
+			"90-formal-style-slots/after-000",
+			"90-formal-style-slots/after-001",
+			"90-formal-style-slots/after-002",
+			"90-formal-style-slots/after-003",
+			"90-formal-style-slots/after-004",
+			"90-formal-style-slots/after-005",
+			"90-formal-style-slots/after-006",
+			"90-formal-style-slots/after-007",
+			"90-formal-style-slots/after-008",
+			"90-formal-style-slots/after-009",
+			"90-formal-style-slots/after-010",
+			"90-formal-style-slots/after-011",
+			"90-formal-style-slots/before-000",
+			"90-formal-style-slots/before-001",
+			"90-formal-style-slots/before-002",
+			"90-formal-style-slots/before-003",
+			"90-formal-style-slots/before-004",
+			"90-formal-style-slots/before-005",
+			"90-formal-style-slots/before-006",
+			"90-formal-style-slots/before-007",
+			"90-formal-style-slots/before-008",
+			"90-formal-style-slots/before-009",
+			"90-formal-style-slots/before-010",
+			"90-formal-style-slots/before-011",
+			"90-formal-style-slots/top-000",
+			"90-formal-style-slots/top-001",
+			"90-formal-style-slots/top-002",
+			"90-formal-style-slots/top-003",
+			"90-formal-style-slots/top-004",
+			"90-formal-style-slots/top-005",
+			"90-formal-style-slots/top-006",
+			"90-formal-style-slots/top-007",
+			"90-formal-style-slots/top-008",
+			"90-formal-style-slots/top-009",
+			"90-formal-style-slots/top-010",
+			"90-formal-style-slots/top-011",
+			"90-formal-style-slots/wrap-000",
+			"90-formal-style-slots/wrap-001",
+			"90-formal-style-slots/wrap-002",
+			"90-formal-style-slots/wrap-003",
+			"90-formal-style-slots/wrap-004",
+			"90-formal-style-slots/wrap-005",
+			"90-formal-style-slots/wrap-006",
+			"90-formal-style-slots/wrap-007",
+			"90-formal-style-slots/wrap-008",
+			"90-formal-style-slots/wrap-009",
+			"90-formal-style-slots/wrap-010",
+			"90-formal-style-slots/wrap-011"
+		],
+		"note": "The children with a `slot` attribute are rendered at the slot of that name. No test has slot=\"default\"."
+	},
+	"legacy.slot-attr.early.static": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy02.slot_static_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy02.checkSlots_other"
+		],
+		"note": "For every component, all options (both modes) and all answers of the oracles: slot_attribute_invalid is reported exactly at the elements that the clause lists whose parent is a component element or snippet block and whose `slot` attribute has no value or a value that is not text. `checkSlots_other` carries the statement over to `checkSlots`, the function of the subcommand check-slots. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-02."
+	},
+	"legacy.slot-attr.early.placement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy02.slot_placement_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy02.not_misplaced",
+			"SvelteStatic.Pkg91AnnexBLegacy02.owner_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy02.owner_unique"
+		],
+		"note": "On `checkSlots` (subcommand check-slots): for every component, all options (both modes) and all answers of the oracles, slot_attribute_invalid_placement is reported exactly at the regular elements, svelte:element and svelte:fragment elements (no slot elements, no component elements) whose parent is not a snippet block and whose owner does not exist or is a component element that is not the parent. `Owner` is the nearest ancestor that the clause names; `owner_unique` and `not_misplaced` give the cases in which the attribute is an ordinary one. svelte:component and svelte:self are excepted like components (tests attr-placement-component-elements*). `check` follows the old wording (`check_placement_iff`). Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-02."
+	},
+	"legacy.slot-attr.early.duplicate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy02.slot_duplicate_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy02.checkSlots_other"
+		],
+		"note": "For every component, all options (both modes) and all answers of the oracles: slot_attribute_duplicate is reported exactly when two direct children of the same component element have `slot` attributes with the same text (slot elements left out), at the later one. `checkSlots_other` carries the statement over to `checkSlots`, the function of the subcommand check-slots. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-02."
+	},
+	"legacy.slot-attr.early.default-duplicate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy02.slot_default_duplicate_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy02.isDefaultContent_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy02.defaultContent_forms"
+		],
+		"note": "On `checkSlots` (subcommand check-slots), not on `check`: For every component, all options (both modes) and all answers of the oracles: slot_default_duplicate is reported exactly at the component elements that have a direct child with `slot=\"default\"` and ANOTHER direct child that is neither white space text nor a regular element or svelte:fragment with a `slot` attribute. `defaultContent_forms`: components, svelte:element, slot elements and comments count; preserveComments is not read. `check` copies the reference and counts the child itself (a component or svelte:element with `slot=\"default\"` alone; sec-annex-f-slot-default-self), and takes every ECMAScript white space for white space. White space here is U+0009, U+000A, U+000C, U+000D and U+0020. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-02."
+	},
+	"legacy.fragment.early.placement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy02.fragment_placement_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy02.checkSlots_other"
+		],
+		"note": "For every component, all options (both modes) and all answers of the oracles: svelte_fragment_invalid_placement is reported exactly at the svelte:fragment elements whose parent is not a component or svelte:component (so also below svelte:self). `checkSlots_other` carries the statement over to `checkSlots`, the function of the subcommand check-slots. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-02."
+	},
+	"legacy.fragment.early.attribute": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy02.fragment_item_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy02.badFragmentItem_cases",
+			"SvelteStatic.Pkg91AnnexBLegacy02.checkSlots_other"
+		],
+		"note": "For every component, all options (both modes) and all answers of the oracles: svelte_fragment_invalid_attribute is reported exactly at the svelte:fragment elements with an item other than an attribute or a `let:` directive. `checkSlots_other` carries the statement over to `checkSlots`, the function of the subcommand check-slots. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-02."
+	},
+	"legacy.let.early.placement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy01.let_placement_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy01.let_placement_forms",
+			"SvelteStatic.Pkg91AnnexBLegacy01.let_placement_own_codes",
+			"SvelteStatic.Pkg91AnnexBLegacy01.options_directive_rejected",
+			"SvelteStatic.Pkg91AnnexBLegacy01.let_placement_title"
+		],
+		"note": "let_directive_invalid_placement is reported at an element exactly when it has a `let:` directive and is svelte:window, svelte:document or svelte:body, the elements that are neither in the list of the requirement nor report their own code; svelte:head, svelte:boundary, svelte:options (`OwnCode`, `let_placement_own_codes`, `options_directive_rejected`) and a title element of svelte:head (`let_placement_title`) report their own codes. `let:` on svelte:element is not in the generated tests: the reference crashes (sec-annex-f-let-svelte-element). Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-01."
+	},
+	"legacy.slots-object": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.dollarSlots_iff",
+			"SvelteLegacy.fillOf_none_iff"
+		],
+		"note": "For a component element without a `children` attribute. Whether a node renders something (white space, comments) is an input flag."
+	},
+	"legacy.svelte-component.static-elements": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.LegacyFull.staticRun"
+		],
+		"tests": [
+			"90-formal-legacy-full/dynamic-001",
+			"90-formal-legacy-full/dynamic-008",
+			"90-formal-legacy-full/dynamic-010",
+			"90-formal-legacy-full/dynamic-011"
+		],
+		"note": "The tests reassign the variable of a component element."
+	},
+	"legacy.svelte-component.early.missing-this": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy02.missing_this_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy02.checkSlots_other"
+		],
+		"note": "For every component, all options (both modes) and all answers of the oracles: svelte_component_missing_this is reported exactly at the svelte:component elements without an attribute named `this`. `checkSlots_other` carries the statement over to `checkSlots`, the function of the subcommand check-slots. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-02."
+	},
+	"legacy.svelte-component.early.invalid-this": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy02.invalid_this_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy02.not_oneExpression_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy02.checkSlots_other"
+		],
+		"note": "For every component, all options (both modes) and all answers of the oracles: svelte_component_invalid_this is reported exactly at the svelte:component elements whose `this` attribute is not a single expression; `not_oneExpression_iff` lists the rejected values, and a quoted single expression is not among them. `checkSlots_other` carries the statement over to `checkSlots`, the function of the subcommand check-slots. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-02."
+	},
+	"legacy.svelte-component.render": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.LegacyFull.dynRun",
+			"SvelteLegacy.LegacyFull.dynStep"
+		],
+		"tests": [
+			"90-formal-legacy-full/dynamic-000",
+			"90-formal-legacy-full/dynamic-001",
+			"90-formal-legacy-full/dynamic-002",
+			"90-formal-legacy-full/dynamic-003",
+			"90-formal-legacy-full/dynamic-004",
+			"90-formal-legacy-full/dynamic-005",
+			"90-formal-legacy-full/dynamic-006",
+			"90-formal-legacy-full/dynamic-007",
+			"90-formal-legacy-full/dynamic-008",
+			"90-formal-legacy-full/dynamic-009",
+			"90-formal-legacy-full/dynamic-010",
+			"90-formal-legacy-full/dynamic-011"
+		],
+		"note": "The rendered instance follows the value of the expression."
+	},
+	"legacy.svelte-component.switch": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.LegacyFull.dyn_same",
+			"SvelteLegacy.LegacyFull.dyn_switch",
+			"SvelteLegacy.LegacyFull.dyn_invariant"
+		],
+		"note": "Creation before destruction of the previous instance. Outro transitions, which delay the destruction, are not modelled."
+	},
+	"legacy.svelte-component.falsy": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.LegacyFull.dynStep",
+			"SvelteLegacy.LegacyFull.dynServer"
+		],
+		"tests": [
+			"90-formal-legacy-full/dynamic-000",
+			"90-formal-legacy-full/dynamic-001",
+			"90-formal-legacy-full/dynamic-002",
+			"90-formal-legacy-full/dynamic-003",
+			"90-formal-legacy-full/dynamic-004",
+			"90-formal-legacy-full/dynamic-005",
+			"90-formal-legacy-full/dynamic-006",
+			"90-formal-legacy-full/dynamic-007",
+			"90-formal-legacy-full/dynamic-008",
+			"90-formal-legacy-full/dynamic-009",
+			"90-formal-legacy-full/dynamic-010",
+			"90-formal-legacy-full/dynamic-011"
+		],
+		"note": "dyn_falsy and dyn_invariant prove the client part; the server part is the definition of dynServer and the server half of the tests."
+	},
+	"legacy.svelte-self.early.placement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy02.self_placement_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy02.self_placement_other",
+			"SvelteStatic.Pkg91AnnexBLegacy02.checkSlots_other"
+		],
+		"note": "For every component, all options (both modes) and all answers of the oracles: svelte_self_invalid_placement is reported exactly at the svelte:self elements without an ancestor that is an if block, an each block, a snippet block or a component element; `self_placement_other`: key blocks, await blocks, svelte:boundary and regular elements do not count. The reference does not accept svelte:component as this ancestor (sec-annex-f-self-in-svelte-component); the generated tests leave that case out. `checkSlots_other` carries the statement over to `checkSlots`, the function of the subcommand check-slots. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-02."
+	},
+	"legacy.svelte-self.render": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.LegacyFull.renderSelf",
+			"SvelteLegacy.LegacyFull.ELIntServer.rTop"
+		],
+		"tests": [
+			"90-formal-legacy-el-int/server-000",
+			"90-formal-legacy-el-int/server-001",
+			"90-formal-legacy-el-int/server-002",
+			"90-formal-legacy-el-int/server-003",
+			"90-formal-legacy-el-int/server-004",
+			"90-formal-legacy-el-int/server-005",
+			"90-formal-legacy-el-int/server-006",
+			"90-formal-legacy-el-int/server-007",
+			"90-formal-legacy-el-int/server-008",
+			"90-formal-legacy-el-int/server-009",
+			"90-formal-legacy-el-int/server-010",
+			"90-formal-legacy-el-int/server-011",
+			"90-formal-legacy-full/self-001",
+			"90-formal-legacy-full/self-002",
+			"90-formal-legacy-full/self-003",
+			"90-formal-legacy-full/self-004",
+			"90-formal-legacy-full/self-005",
+			"90-formal-legacy-full/self-006",
+			"90-formal-legacy-full/self-007",
+			"90-formal-legacy-full/self-008",
+			"90-formal-legacy-full/self-009",
+			"90-formal-legacy-full/self-010",
+			"90-formal-legacy-full/self-011",
+			"90-formal-legacy-full/self-012",
+			"90-formal-legacy-full/self-014",
+			"90-formal-legacy-full/self-015"
+		],
+		"note": "self_unfold and server_self are partial: components with one numeric prop."
+	},
+	"legacy.lifecycle.before-update": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.LegacyFull.creation_trace",
+			"SvelteLegacy.LegacyFull.tree_init",
+			"SvelteLegacy.LegacyFull.external_stale_iff",
+			"SvelteLegacy.LegacyFull.runEff_records",
+			"SvelteLegacy.LegacyFull.batch_runs_stale",
+			"SvelteLegacy.LegacyFull.tree_batch"
+		],
+		"note": "The callbacks of a component are one entry; the reads of the entry are the update signals, given as data. The change of a signal is a write outside the traversal."
+	},
+	"legacy.lifecycle.after-update": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.LegacyFull.init_trace",
+			"SvelteLegacy.LegacyFull.tree_init",
+			"SvelteLegacy.LegacyFull.external_stale_iff",
+			"SvelteLegacy.LegacyFull.runEff_records",
+			"SvelteLegacy.LegacyFull.batch_runs_stale",
+			"SvelteLegacy.LegacyFull.tree_batch"
+		],
+		"note": "As legacy.lifecycle.before-update; user entries run after the traversal that contains the template entries."
+	},
+	"legacy.lifecycle.order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.LegacyFull.tree_init"
+		],
+		"note": "For every tree of components without blocks between them."
+	},
+	"legacy.lifecycle.reactive-before": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.LegacyFull.tree_batch",
+			"SvelteLegacy.LegacyFull.batch_trace"
+		],
+		"note": "In each batch the statement entries of a component are before its beforeUpdate entry."
+	},
+	"legacy.lifecycle.nesting": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.LegacyFull.tree_init",
+			"SvelteLegacy.LegacyFull.nesting_child",
+			"SvelteLegacy.LegacyFull.nesting_parent_child",
+			"SvelteLegacy.LegacyFull.tree_batch"
+		],
+		"note": "For component elements outside blocks; the reads of each entry are given."
+	},
+	"legacy.lifecycle.triggers": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.LegacyFull.batch",
+			"SvelteLegacy.LegacyFull.external",
+			"SvelteLegacy.LegacyFull.effsOf"
+		],
+		"tests": [
+			"90-formal-legacy-full/lifecycle-000",
+			"90-formal-legacy-full/lifecycle-001",
+			"90-formal-legacy-full/lifecycle-002",
+			"90-formal-legacy-full/lifecycle-004",
+			"90-formal-legacy-full/lifecycle-005",
+			"90-formal-legacy-full/lifecycle-006",
+			"90-formal-legacy-full/lifecycle-007",
+			"90-formal-legacy-full/lifecycle-008",
+			"90-formal-legacy-full/lifecycle-009",
+			"90-formal-legacy-full/lifecycle-010",
+			"90-formal-legacy-full/lifecycle-011",
+			"90-formal-legacy-full/lifecycle-012",
+			"90-formal-legacy-full/lifecycle-013",
+			"90-formal-legacy-full/lifecycle-015",
+			"90-formal-legacy-full/lifecycle-016",
+			"90-formal-legacy-full/lifecycle-017",
+			"90-formal-legacy-full/lifecycle-018",
+			"90-formal-legacy-full/lifecycle-020",
+			"90-formal-legacy-full/lifecycle-021",
+			"90-formal-legacy-full/lifecycle-022",
+			"90-formal-legacy-full/lifecycle-023",
+			"90-formal-legacy-full/lifecycle-024",
+			"90-formal-legacy-full/lifecycle-025",
+			"90-formal-legacy-full/lifecycle-026",
+			"90-formal-legacy-full/lifecycle-027",
+			"90-formal-legacy-full/lifecycle-028",
+			"90-formal-legacy-full/props-000",
+			"90-formal-legacy-full/props-001",
+			"90-formal-legacy-full/props-002",
+			"90-formal-legacy-full/props-003",
+			"90-formal-legacy-full/props-004",
+			"90-formal-legacy-full/props-005",
+			"90-formal-legacy-full/props-006",
+			"90-formal-legacy-full/props-007"
+		],
+		"note": "external_stale_iff and batch_runs_stale prove the positive part. Variables that are not legacy state are not in the components of the model."
+	},
+	"legacy.lifecycle.store": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.LegacyFull.batch",
+			"SvelteLegacy.LegacyFull.effsOf"
+		],
+		"tests": [
+			"90-formal-legacy-full/store-000",
+			"90-formal-legacy-full/store-001",
+			"90-formal-legacy-full/store-002",
+			"90-formal-legacy-full/store-003"
+		],
+		"note": "A subscription first read by the template or by the script."
+	},
+	"legacy.lifecycle.update-signals": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.LegacyFull.effsOf"
+		],
+		"tests": [
+			"90-formal-legacy-full/store-000",
+			"90-formal-legacy-full/store-001",
+			"90-formal-legacy-full/store-002",
+			"90-formal-legacy-full/store-003"
+		],
+		"note": "The tests have stores that exist or do not exist when the callbacks run."
+	},
+	"legacy.lifecycle.immutable-props": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.LegacyFull.immutableChanged",
+			"SvelteLegacy.LegacyFull.jsSet"
+		],
+		"tests": [
+			"90-formal-legacy-full/props-000",
+			"90-formal-legacy-full/props-001",
+			"90-formal-legacy-full/props-002",
+			"90-formal-legacy-full/props-003",
+			"90-formal-legacy-full/props-004",
+			"90-formal-legacy-full/props-005",
+			"90-formal-legacy-full/props-006",
+			"90-formal-legacy-full/props-007"
+		],
+		"note": "mutable_props_run (not immutable), immutable_mutation_no_run and immutable_new_object_runs (immutable) state which entries are dirty after the writes of the parent. What the callbacks read (the props recursively, or only a version that changes with the props) is a hypothesis of these theorems, and it is what distinguishes the two cases."
+	},
+	"legacy.lifecycle.self-write": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.LegacyFull.batch",
+			"SvelteLegacy.LegacyFull.runEff"
+		],
+		"tests": [
+			"90-formal-legacy-full/lifecycle-000",
+			"90-formal-legacy-full/lifecycle-002",
+			"90-formal-legacy-full/lifecycle-004",
+			"90-formal-legacy-full/lifecycle-005",
+			"90-formal-legacy-full/lifecycle-007",
+			"90-formal-legacy-full/lifecycle-008",
+			"90-formal-legacy-full/lifecycle-009",
+			"90-formal-legacy-full/lifecycle-010",
+			"90-formal-legacy-full/lifecycle-012",
+			"90-formal-legacy-full/lifecycle-013",
+			"90-formal-legacy-full/lifecycle-015",
+			"90-formal-legacy-full/lifecycle-016",
+			"90-formal-legacy-full/lifecycle-017",
+			"90-formal-legacy-full/lifecycle-020",
+			"90-formal-legacy-full/lifecycle-021",
+			"90-formal-legacy-full/lifecycle-022",
+			"90-formal-legacy-full/lifecycle-023",
+			"90-formal-legacy-full/lifecycle-025",
+			"90-formal-legacy-full/lifecycle-026",
+			"90-formal-legacy-full/lifecycle-027",
+			"90-formal-legacy-full/lifecycle-028"
+		],
+		"note": "after_update_write_reruns covers the extra run of beforeUpdate after a write of an afterUpdate callback."
+	},
+	"legacy.lifecycle.server": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.LegacyFull.ELIntServer.odOf",
+			"SvelteLegacy.LegacyFull.ELIntServer.rTop"
+		],
+		"tests": [
+			"90-formal-legacy-el-int/server-000",
+			"90-formal-legacy-el-int/server-001",
+			"90-formal-legacy-el-int/server-002",
+			"90-formal-legacy-el-int/server-003",
+			"90-formal-legacy-el-int/server-004",
+			"90-formal-legacy-el-int/server-005",
+			"90-formal-legacy-el-int/server-006",
+			"90-formal-legacy-el-int/server-008",
+			"90-formal-legacy-el-int/server-009",
+			"90-formal-legacy-el-int/server-011",
+			"90-formal-legacy-full/lifecycle-000",
+			"90-formal-legacy-full/lifecycle-001",
+			"90-formal-legacy-full/lifecycle-002",
+			"90-formal-legacy-full/lifecycle-004",
+			"90-formal-legacy-full/lifecycle-005",
+			"90-formal-legacy-full/lifecycle-006",
+			"90-formal-legacy-full/lifecycle-007",
+			"90-formal-legacy-full/lifecycle-008",
+			"90-formal-legacy-full/lifecycle-009",
+			"90-formal-legacy-full/lifecycle-010",
+			"90-formal-legacy-full/lifecycle-011",
+			"90-formal-legacy-full/lifecycle-012",
+			"90-formal-legacy-full/lifecycle-013",
+			"90-formal-legacy-full/lifecycle-015",
+			"90-formal-legacy-full/lifecycle-016",
+			"90-formal-legacy-full/lifecycle-017",
+			"90-formal-legacy-full/lifecycle-018",
+			"90-formal-legacy-full/lifecycle-020",
+			"90-formal-legacy-full/lifecycle-021",
+			"90-formal-legacy-full/lifecycle-022",
+			"90-formal-legacy-full/lifecycle-023",
+			"90-formal-legacy-full/lifecycle-024",
+			"90-formal-legacy-full/lifecycle-025",
+			"90-formal-legacy-full/lifecycle-026",
+			"90-formal-legacy-full/lifecycle-027",
+			"90-formal-legacy-full/lifecycle-028"
+		],
+		"note": "The logs of the server tests contain no line of a beforeUpdate or afterUpdate callback."
+	},
+	"legacy.api.v4.new": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.LegacyFull.createInst"
+		],
+		"tests": [
+			"90-formal-legacy-full/api-004",
+			"90-formal-legacy-full/api-007",
+			"90-formal-legacy-full/api-008"
+		],
+		"note": "Only target and props are generated; anchor, context, intro, hydrate and recover are not."
+	},
+	"legacy.api.v4.accessors": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.LegacyFull.apiAssign",
+			"SvelteLegacy.LegacyFull.apiFlush"
+		],
+		"tests": [
+			"90-formal-legacy-full/api-000",
+			"90-formal-legacy-full/api-001",
+			"90-formal-legacy-full/api-003",
+			"90-formal-legacy-full/api-004",
+			"90-formal-legacy-full/api-006",
+			"90-formal-legacy-full/api-007",
+			"90-formal-legacy-full/api-008",
+			"90-formal-legacy-full/api-010",
+			"90-formal-legacy-full/api-012",
+			"90-formal-legacy-full/export-000",
+			"90-formal-legacy-full/export-001",
+			"90-formal-legacy-full/export-002",
+			"90-formal-legacy-full/export-003",
+			"90-formal-legacy-full/export-004",
+			"90-formal-legacy-full/export-005",
+			"90-formal-legacy-full/export-006",
+			"90-formal-legacy-full/export-007"
+		],
+		"note": "accessor_sync proves the synchronous update by the setter, by unfolding apiAssign and apiFlush. The tests observe the setter through assignments and $set; the getter is exercised by none of them."
+	},
+	"legacy.api.v4.mount": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.LegacyFull.mountSet",
+			"SvelteLegacy.LegacyFull.mountSet1"
+		],
+		"tests": [
+			"90-formal-legacy-full/api-000",
+			"90-formal-legacy-full/api-001",
+			"90-formal-legacy-full/api-003",
+			"90-formal-legacy-full/api-006",
+			"90-formal-legacy-full/api-010",
+			"90-formal-legacy-full/api-012",
+			"90-formal-legacy-full/export-000",
+			"90-formal-legacy-full/export-001",
+			"90-formal-legacy-full/export-002",
+			"90-formal-legacy-full/export-003",
+			"90-formal-legacy-full/export-004",
+			"90-formal-legacy-full/export-005",
+			"90-formal-legacy-full/export-006",
+			"90-formal-legacy-full/export-007"
+		],
+		"note": "mountSet_sync proves the synchronous update for one declared prop, and mountSet_export the value of an export for a list of keys. The generated keys include some that are not on the object."
+	},
+	"legacy.api.create-class-component": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.LegacyFull.createInst",
+			"SvelteLegacy.LegacyFull.apiSet",
+			"SvelteLegacy.LegacyFull.apiDestroy"
+		],
+		"tests": [
+			"90-formal-legacy-full/api-002",
+			"90-formal-legacy-full/api-005",
+			"90-formal-legacy-full/api-009",
+			"90-formal-legacy-full/api-011",
+			"90-formal-legacy-full/api-013"
+		],
+		"note": "set_then_flush proves the part of $set."
+	},
+	"legacy.api.v4.set": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.LegacyFull.apiSet",
+			"SvelteLegacy.LegacyFull.apiFlush"
+		],
+		"tests": [
+			"90-formal-legacy-full/api-002",
+			"90-formal-legacy-full/api-004",
+			"90-formal-legacy-full/api-005",
+			"90-formal-legacy-full/api-007",
+			"90-formal-legacy-full/api-008",
+			"90-formal-legacy-full/api-009",
+			"90-formal-legacy-full/api-011",
+			"90-formal-legacy-full/api-013"
+		],
+		"note": "set_then_flush holds by unfolding apiSet and apiFlush: the model defines the DOM as a copy of the props that the flush makes. The tests show the old values after $set and the new ones after a flush."
+	},
+	"legacy.api.v4.on": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.RBThis.run",
+			"SvelteLegacy.RBThis.Op",
+			"SvelteLegacy.RBThis.fire"
+		],
+		"tests": [
+			"90-formal-legacy-rb/this-000",
+			"90-formal-legacy-rb/this-001",
+			"90-formal-legacy-rb/this-002",
+			"90-formal-legacy-rb/this-003",
+			"90-formal-legacy-rb/this-004",
+			"90-formal-legacy-rb/this-005",
+			"90-formal-legacy-rb/this-006",
+			"90-formal-legacy-rb/this-007",
+			"90-formal-legacy-rb/this-008",
+			"90-formal-legacy-rb/this-009"
+		],
+		"note": "Listeners added and removed between dispatches, with the instance as this value."
+	},
+	"legacy.api.v4.destroy": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.LegacyFull.apiDestroy"
+		],
+		"tests": [
+			"90-formal-legacy-full/api-002",
+			"90-formal-legacy-full/api-004",
+			"90-formal-legacy-full/api-005",
+			"90-formal-legacy-full/api-007",
+			"90-formal-legacy-full/api-008",
+			"90-formal-legacy-full/api-009",
+			"90-formal-legacy-full/api-011",
+			"90-formal-legacy-full/api-013"
+		],
+		"note": "destroy_final proves that nothing happens to the instance afterwards."
+	},
+	"legacy.api.run": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.LegacyFull.R1920B.creationX",
+			"SvelteLegacy.LegacyFull.R1920B.flushX",
+			"SvelteLegacy.LegacyFull.R1920B.runRun"
+		],
+		"tests": [
+			"90-formal-legacy-r1920b/run-000",
+			"90-formal-legacy-r1920b/run-001",
+			"90-formal-legacy-r1920b/run-002",
+			"90-formal-legacy-r1920b/run-003",
+			"90-formal-legacy-r1920b/run-004",
+			"90-formal-legacy-r1920b/run-005",
+			"90-formal-legacy-r1920b/run-006",
+			"90-formal-legacy-r1920b/run-007",
+			"90-formal-legacy-r1920b/run-008",
+			"90-formal-legacy-r1920b/run-009",
+			"90-formal-legacy-r1920b/run-010",
+			"90-formal-legacy-r1920b/run-011",
+			"90-formal-legacy-r1920b/run-012",
+			"90-formal-legacy-r1920b/run-013",
+			"90-formal-legacy-r1920b/run-014",
+			"90-formal-legacy-r1920b/run-015"
+		],
+		"note": "Components with run and writes, on the client. The server half (fn is called once, immediately) is neither modelled nor in a generated test."
+	},
+	"legacy.api.run-recursive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.LegacyFull.R1920B.runRun_warns_iff",
+			"SvelteLegacy.LegacyFull.R1920B.run_recursive_clean"
+		],
+		"note": "The body of run is a list of reads and writes. The warning is given exactly when a run writes, with a changed value, a source that its previous run recorded as a dependency (the edge that marks the effect while it runs), and then the effect is neither dirty nor marked for the next batch. The first run has no such edge: it gives no warning and is scheduled once more (run_first_self), as the generated tests show for the reference."
+	},
+	"legacy.api.handlers": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.LegacyFull.handlersCall"
+		],
+		"tests": [
+			"90-formal-legacy-full/handlers-000",
+			"90-formal-legacy-full/handlers-001",
+			"90-formal-legacy-full/handlers-002",
+			"90-formal-legacy-full/handlers-003",
+			"90-formal-legacy-full/handlers-004",
+			"90-formal-legacy-full/handlers-005",
+			"90-formal-legacy-full/handlers-006",
+			"90-formal-legacy-full/handlers-007"
+		],
+		"note": "handlers_all and handlers_stop prove which functions are called, in order, the end at stopImmediatePropagation, and that a function that throws does not prevent the others. The this value, the event argument and the microtasks of the rethrown exceptions are not modelled, and no generated test has a function that throws or that reads this."
+	},
+	"legacy.api.create-bubbler": {
+		"kind": "executable",
+		"defs": [
+			"SvelteLegacy.LegacyFull.bubbleResult"
+		],
+		"tests": [
+			"90-formal-legacy-full/bubble-000",
+			"90-formal-legacy-full/bubble-001",
+			"90-formal-legacy-full/bubble-002",
+			"90-formal-legacy-full/bubble-003",
+			"90-formal-legacy-full/bubble-004",
+			"90-formal-legacy-full/bubble-005",
+			"90-formal-legacy-full/bubble-006",
+			"90-formal-legacy-full/bubble-007"
+		],
+		"note": "bubble_spec proves the returned value. The tests check the returned value with and without listeners. The error without a component context and the this value of the listeners are neither modelled nor tested."
+	},
+	"legacy.api.modifiers": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.LegacyFull.single_modifier",
+			"SvelteLegacy.LegacyFull.directive_as_chain"
+		],
+		"note": "Each wrapper is the step of OnDirectiveHandler, and the state of once is that of the returned handler."
+	},
+	"legacy.api.passive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.CE.R1920BOpts.action_listener_present",
+			"SvelteElements.CE.R1920BOpts.action_listener_called",
+			"SvelteElements.CE.R1920BOpts.destroyed_not_called",
+			"SvelteElements.CE.R1920BOpts.passive_action_cannot_cancel",
+			"SvelteElements.CE.R1920BOpts.nonpassive_action_cancels"
+		],
+		"note": "In the host dispatch model of SvelteElements. The passive option is stated by its effect on preventDefault."
+	},
+	"legacy.api.creation-warning": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Unified.checkUnified_creation_iff",
+			"SvelteStatic.Unified.componentCreation_iff",
+			"SvelteStatic.Unified.checkModuleU_creation",
+			"SvelteStatic.Unified.moduleCreation_iff"
+		],
+		"note": "Both directions, for components and modules, without svelte-ignore and warningFilter. The keys of the object literals and the spans of the default import specifiers are answers of the syntax oracle (side table); that the key `[target]` counts and a string key does not is in the oracle and in the 90-formal-static-unified tests, not in the theorems."
+	},
+	"legacy.props.default-not-restored": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.prop_default_not_restored",
+			"SvelteLegacy.prop_default_not_restored_unread"
+		],
+		"note": "One entry per flush."
+	},
+	"legacy.state.each-item-assign": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy05.each_item_writes",
+			"SvelteLegacy.Pkg91AnnexBLegacy05.each_item_writes_element",
+			"SvelteLegacy.Pkg91AnnexBLegacy05.each_item_assign",
+			"SvelteLegacy.Pkg91AnnexBLegacy05.execOp_item",
+			"SvelteLegacy.Pkg91AnnexBLegacy05.mem_eachCollectionBindings_iff",
+			"SvelteLegacy.Pkg91AnnexBLegacy05.each_item_assign_context",
+			"SvelteLegacy.Pkg91AnnexBLegacy05.item_event_only"
+		],
+		"note": "Stated on `Cfg.step` with `specCfg`, which the command `legacy-each-item` runs, for every component of the model language, every reachable state and every assignment of a handler or bind:value during which nothing throws (`ItemEvent`; satisfiable: `Examples.nested_event`, `Examples.flat_event`, `Examples.prim_event`). `Updated`: the source is invalidated, every statement that references the binding runs in the flush, and every text or input that depends on it, directly or through each items that are objects, shows the current value. A binding that holds a primitive is not invalidated (SafeEquals, legacy.state.equality). The value is written to the element, or to the property that a destructured binding or a member stands for, and to no other property. Every element of EachCollectionBindings that is held in a source is updated, and `execOp_item` shows that no other source than those of the block and its enclosing blocks is invalidated. bind: is the control `input`. A context binding of an enclosing block (`g` in `g.items`) is an element too: `each_item_assign_context` shows that every text that references the item of its current iteration shows the current value (`ItemUpdated`). Patterns have default values (numbers), and blocks have keys, so that the element is that of the current index after a reorder (`Examples.keyed_shows`). A binding of a rest element has no place in the item (bind_invalid_each_rest) and is not modelled. Generated tests: 90-formal-pkg-91-annex-b-legacy-05/assign-*, bind-*, default-*, keyed-*, context-*."
+	},
+	"legacy.state.each-item": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy05.each_item_mutate",
+			"SvelteLegacy.Pkg91AnnexBLegacy05.item_target_reactive",
+			"SvelteLegacy.Pkg91AnnexBLegacy05.mem_eachCollectionBindings_iff"
+		],
+		"note": "Stated on `Cfg.step` with `specCfg`, which the command `legacy-each-item` runs, for every component of the model language, every reachable state and every assignment of a handler or bind:value during which nothing throws (`ItemEvent`; satisfiable: `Examples.nested_event`, `Examples.flat_event`, `Examples.prim_event`). `Updated`: the source is invalidated, every statement that references the binding runs in the flush, and every text or input that depends on it, directly or through each items that are objects, shows the current value. A binding that holds a primitive is not invalidated (SafeEquals, legacy.state.equality). That the variables of the collection expression are legacy state is derived from the computed IsLegacyState, not assumed. Generated tests: 90-formal-pkg-91-annex-b-legacy-05/mutate-*, plain-*, shadow-*, keyed-*."
+	},
+	"legacy.state.each-item-transitive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy05.each_item_transitive",
+			"SvelteLegacy.Pkg91AnnexBLegacy05.follows_dep",
+			"SvelteLegacy.Pkg91AnnexBLegacy05.mem_eachCollectionBindings_iff",
+			"SvelteLegacy.Pkg91AnnexBLegacy05.each_item_let_not_followed",
+			"SvelteLegacy.Pkg91AnnexBLegacy05.follows_declared",
+			"SvelteLegacy.Pkg91AnnexBLegacy05.each_item_let_event"
+		],
+		"note": "Stated on `Cfg.step` with `specCfg`, which the command `legacy-each-item` runs, for every component of the model language, every reachable state and every assignment of a handler or bind:value during which nothing throws (`ItemEvent`; satisfiable: `Examples.nested_event`, `Examples.flat_event`, `Examples.prim_event`). `Updated`: the source is invalidated, every statement that references the binding runs in the flush, and every text or input that depends on it, directly or through each items that are objects, shows the current value. A binding that holds a primitive is not invalidated (SafeEquals, legacy.state.equality). EachCollectionBindings is proved to be exactly the closure through the last statement that assigns each implicitly declared binding. For a collection rooted at a binding declared with let, the assignment changes no other source and makes dirty only statements that depend on that binding (`each_item_let_not_followed`); after the flush no other binding has changed, except those that a statement assigns, and only statements that depend on one of these ran (`each_item_let_event`). Generated tests: 90-formal-pkg-91-annex-b-legacy-05/transitive-*, explicit-*."
+	},
+	"legacy.state.each-item-enclosing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy05.each_item_enclosing",
+			"SvelteLegacy.Pkg91AnnexBLegacy05.mem_itemBindings_iff",
+			"SvelteLegacy.Pkg91AnnexBLegacy05.execOp_item",
+			"SvelteLegacy.Pkg91AnnexBLegacy05.each_item_enclosing_context",
+			"SvelteLegacy.Pkg91AnnexBLegacy05.item_event_context"
+		],
+		"note": "Stated on `Cfg.step` with `specCfg`, which the command `legacy-each-item` runs, for every component of the model language, every reachable state and every assignment of a handler or bind:value during which nothing throws (`ItemEvent`; satisfiable: `Examples.nested_event`, `Examples.flat_event`, `Examples.prim_event`). `Updated`: the source is invalidated, every statement that references the binding runs in the flush, and every text or input that depends on it, directly or through each items that are objects, shows the current value. A binding that holds a primitive is not invalidated (SafeEquals, legacy.state.equality). For every enclosing block at any depth. The bindings are those held in a source, as step 3 of LegacyEachItemAssign says: a const collection of an outer block is not legacy state when only items of the inner block are changed. For the elements that are context bindings of a block further out, `each_item_enclosing_context` shows that the texts that reference the item of that iteration are updated. Generated tests: 90-formal-pkg-91-annex-b-legacy-05/enclosing-*, shadow-*, context-*."
+	},
+	"legacy.state.each-item-class": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy05.class_instantiates",
+			"SvelteLegacy.Pkg91AnnexBLegacy05.class_mount_shows",
+			"SvelteLegacy.Pkg91AnnexBLegacy05.class_excluded_instantiates",
+			"SvelteLegacy.Pkg91AnnexBLegacy05.class_state",
+			"SvelteLegacy.Pkg91AnnexBLegacy05.class_as_state_throws"
+		],
+		"note": "For every component, also one whose class is itself updated: with the classification and the sources of the specification, the mount and every later event are those of the component in which every binding is read as the value of its declaration (`class_instantiates`), and after the mount a class that no reactive statement assigns has the value of its declaration and every text shows the value of its expression (`class_mount_shows`). Because sec-legacy-state-runtime gives every binding of legacy state a source, `class_instantiates` does not depend on step 4 of IsLegacyState; `class_excluded_instantiates` shows that excluding classes there is enough for an implementation in which a class declaration creates no source (for components in which no class is itself updated), and `class_as_state_throws` that such an implementation throws with the classification of the reference. Whether the update re-renders the dependents of the class is implementation-defined (Annex E). Generated tests: 90-formal-pkg-91-annex-b-legacy-05/class-* (server only when the item of the block over the class is updated: the client of the reference throws, expected failure 91-legacy/state-each-class-collection)."
+	},
+	"legacy.props.each-item": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy05.each_item_prop",
+			"SvelteLegacy.Pkg91AnnexBLegacy05.each_item_enclosing",
+			"SvelteLegacy.Pkg91AnnexBLegacy05.execOp_item"
+		],
+		"note": "Stated on `Cfg.step` with `specCfg`, which the command `legacy-each-item` runs, for every component of the model language, every reachable state and every assignment of a handler or bind:value during which nothing throws (`ItemEvent`; satisfiable: `Examples.nested_event`, `Examples.flat_event`, `Examples.prim_event`). `Updated`: the source is invalidated, every statement that references the binding runs in the flush, and every text or input that depends on it, directly or through each items that are objects, shows the current value. A binding that holds a primitive is not invalidated (SafeEquals, legacy.state.equality). The prop needs no condition on its classification. The parent is not modelled in Lean: that its bindings are not invalidated belongs to legacy.props.mutation-unbound; the generated tests check it with an expression of the parent that must keep its value. Generated tests: 90-formal-pkg-91-annex-b-legacy-05/prop-*."
+	},
+	"legacy.on.syntax": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg91AnnexBLegacy01.dir_accepted",
+			"SvelteSyntax.Pkg91AnnexBLegacy01.item_unquoted",
+			"SvelteSyntax.Pkg91AnnexBLegacy01.item_quoted",
+			"SvelteSyntax.Pkg91AnnexBLegacy01.item_shorthand",
+			"SvelteSyntax.Pkg91AnnexBLegacy01.quoted_same",
+			"SvelteSyntax.Pkg91AnnexBLegacy01.dir_component",
+			"SvelteStatic.Pkg91AnnexBLegacy01.on_adds",
+			"SvelteStatic.Pkg91AnnexBLegacy01.on_check",
+			"SvelteStatic.Pkg91AnnexBLegacy01.on_accepted",
+			"SvelteStatic.Pkg91AnnexBLegacy01.on_listed",
+			"SvelteStatic.Pkg91AnnexBLegacy01.on_source",
+			"SvelteStatic.Pkg91AnnexBLegacy01.ons_accepted"
+		],
+		"note": "Syntax: every match of `OnDirective` (any name, modifiers, white space and value) has a directive in the abstract syntax, and a quoted single expression tag has the same expression as the unquoted one. Whole source texts are of the form `<tag D />` for nine tags (input, C, svelte:window, document, body, element, component, self, fragment). Static semantics: for every component, context and mode, writing the directive anywhere in the start tag of a listed element changes the diagnostics of the rules of the element only by its early errors and event_directive_deprecated (`on_adds`); a component whose template is one such element has no error exactly when none of the early errors applies (`on_listed`). The answers of the syntax oracle about the handler are those of a plain expression. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-01. `ons_accepted` states the acceptance also for `checkLets` (see legacy.let.constant)."
+	},
+	"legacy.let.syntax": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg91AnnexBLegacy01.dir_accepted",
+			"SvelteSyntax.Pkg91AnnexBLegacy01.item_unquoted",
+			"SvelteSyntax.Pkg91AnnexBLegacy01.item_quoted",
+			"SvelteSyntax.Pkg91AnnexBLegacy01.item_shorthand",
+			"SvelteSyntax.Pkg91AnnexBLegacy01.quoted_same",
+			"SvelteSyntax.Pkg91AnnexBLegacy01.dir_component",
+			"SvelteStatic.Pkg91AnnexBLegacy01.let_adds",
+			"SvelteStatic.Pkg91AnnexBLegacy01.let_check",
+			"SvelteStatic.Pkg91AnnexBLegacy01.let_accepted",
+			"SvelteStatic.Pkg91AnnexBLegacy01.let_listed",
+			"SvelteStatic.Pkg91AnnexBLegacy01.let_source",
+			"SvelteStatic.Pkg91AnnexBLegacy01.lets_accepted"
+		],
+		"note": "As for legacy.on.syntax, with `LetDirective`. `let_adds` covers every element on which legacy.let.early.placement allows the directive, svelte:fragment and slot elements included; besides the two early errors, only snippet.props.let-conflict can be added. The whole-component forms take one childless element and exclude svelte:fragment, which needs a component as its parent, and slot elements. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-01. `lets_accepted` states the acceptance also for `checkLets`, when no item of the start tag assigns a name that the directive declares there (such an assignment is legacy.let.constant)."
+	},
+	"legacy.on.early.missing-name": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy01.missing_name_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy01.missing_name_rejected",
+			"SvelteSyntax.Pkg91AnnexBLegacy01.unnamed"
+		],
+		"note": "For every component and both modes, `check` reports directive_missing_name at an `on:` directive of any element of the template exactly when its event type is empty; an empty name in the source text gives an empty event type (`unnamed`). Hypothesis of the iff: the items of the start tags have pairwise distinct spans (`DistinctItems`; checked by the generator on every test, with satisfiability examples in Pkg91AnnexBLegacy01Examples.lean). Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-01."
+	},
+	"legacy.on.early.value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy01.invalid_value_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy01.invalid_value_rejected",
+			"SvelteStatic.Pkg91AnnexBLegacy01.contains_text_iff"
+		],
+		"note": "`check` reports directive_invalid_value at the directive exactly when its value contains text (`ContainsText`, in the words of the requirement). The value also contains text in this sense when it consists of several expression tags without text between them (`{a}{b}`). Hypothesis of the iff: the items of the start tags have pairwise distinct spans (`DistinctItems`; checked by the generator on every test, with satisfiability examples in Pkg91AnnexBLegacy01Examples.lean). Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-01."
+	},
+	"legacy.on.early.modifier": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy01.on_modifier_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy01.on_modifier_host"
+		],
+		"note": "event_handler_invalid_modifier is reported at an `on:` directive exactly when it is on a regular element or svelte:element and has a modifier outside the nine listed; on svelte:window, svelte:document and svelte:body no modifier code is ever reported (`on_modifier_host`). Hypothesis of the iff: the items of the start tags have pairwise distinct spans (`DistinctItems`; checked by the generator on every test, with satisfiability examples in Pkg91AnnexBLegacy01Examples.lean). Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-01."
+	},
+	"legacy.on.early.passive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy01.on_passive_iff"
+		],
+		"note": "event_handler_invalid_modifier_combination is reported exactly for `passive` with `preventDefault` or `nonpassive`, in any order and with any other modifiers, on a regular element or svelte:element. Hypothesis of the iff: the items of the start tags have pairwise distinct spans (`DistinctItems`; checked by the generator on every test, with satisfiability examples in Pkg91AnnexBLegacy01Examples.lean). Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-01."
+	},
+	"legacy.on.early.component-modifier": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy01.on_component_modifier_iff"
+		],
+		"note": "event_handler_invalid_component_modifier is reported exactly when the modifiers of an `on:` directive on a component, svelte:component or svelte:self are neither none nor the single `once`. Hypothesis of the iff: the items of the start tags have pairwise distinct spans (`DistinctItems`; checked by the generator on every test, with satisfiability examples in Pkg91AnnexBLegacy01Examples.lean). Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-01."
+	},
+	"legacy.on.deprecated": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy01.on_deprecated_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy01.on_deprecated_each",
+			"SvelteStatic.Pkg91AnnexBLegacy01.on_deprecated_never"
+		],
+		"note": "The warning is reported exactly in runes mode, at every `on:` directive of every regular element and svelte:element of the template (unless svelte-ignore suppresses it), and never for the other elements or in legacy mode. `on_deprecated_iff` excludes the spans of items of `<svelte:options>`. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-01."
+	},
+	"legacy.let.early.missing-name": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy01.missing_name_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy01.missing_name_rejected",
+			"SvelteSyntax.Pkg91AnnexBLegacy01.unnamed"
+		],
+		"note": "The same theorems as legacy.on.early.missing-name; they are about `on:` and `let:` directives. Hypothesis of the iff: the items of the start tags have pairwise distinct spans (`DistinctItems`; checked by the generator on every test, with satisfiability examples in Pkg91AnnexBLegacy01Examples.lean). Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-01."
+	},
+	"legacy.let.early.value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy01.invalid_value_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy01.invalid_value_rejected",
+			"SvelteStatic.Pkg91AnnexBLegacy01.contains_text_iff"
+		],
+		"note": "The same theorems as legacy.on.early.value; they are about `on:` and `let:` directives. Hypothesis of the iff: the items of the start tags have pairwise distinct spans (`DistinctItems`; checked by the generator on every test, with satisfiability examples in Pkg91AnnexBLegacy01Examples.lean). Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-01."
+	},
+	"legacy.let.constant": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy01.let_assign_rejected",
+			"SvelteStatic.Pkg91AnnexBLegacy01.let_assign_content",
+			"SvelteStatic.Pkg91AnnexBLegacy01.let_assign_tag",
+			"SvelteStatic.Pkg91AnnexBLegacy01.let_bind_rejected",
+			"SvelteStatic.Pkg91AnnexBLegacy01.let_bind_content",
+			"SvelteStatic.Pkg91AnnexBLegacy01.let_bind_tag",
+			"SvelteStatic.Pkg91AnnexBLegacy01.let_resolves_content",
+			"SvelteStatic.Pkg91AnnexBLegacy01.let_resolves_tag",
+			"SvelteStatic.Pkg91AnnexBLegacy01.let_hidden",
+			"SvelteStatic.Pkg91AnnexBLegacy01.let_not_in_tag",
+			"SvelteStatic.Pkg91AnnexBLegacy01.mem_assignDiags",
+			"SvelteStatic.Pkg91AnnexBLegacy01.checkLets_other"
+		],
+		"note": "In both modes, stated for `checkLets` (subcommand `check-lets`), not for `check`. `check` has the scopes of sec-let-directive-scoping wrong: it does not see the `let:` bindings in the start tag of an element with a `slot` attribute (it accepts `<Child><button slot=\"s\" let:x onclick={() => (x = 1)}>`), and it sees those of a component in its named slots (it rejects `<Child let:v><p slot=\"s\"><button onclick={() => (v = 1)}>`). `checkLets` computes the codes of assignments and of `bind:` expressions again in the right scopes and keeps every other diagnostic (`checkLets_other`). Every assignment or update of a name that denotes a `let:` binding, at any depth, is constant_assignment, and every `bind:` of it is constant_binding (`let_assign_rejected`, `let_bind_rejected`). The names of the directives denote these bindings in the content of the element (`let_resolves_content`), in its start tag unless it is a component without a `slot` attribute (`let_resolves_tag`, `let_not_in_tag`), and not in the named slots of such a component other than `slot=\"default\"` (`let_hidden`; in a child with `slot=\"default\"` they are visible, `namedSlot_iff`, where the reference deviates, sec-annex-f-let-default-slot); the _content and _tag theorems combine the two. On an element that is not a component, a declaration of the content shadows them (`LetsVisible` is the hypothesis). Deeper fragments of the content need the resolution as a hypothesis. Which names a pattern declares and which references an expression has are answers of the syntax oracle. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-01."
+	},
+	"legacy.svelte-component.early.directive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy01.svelte_component_directive_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy01.on_component_modifier_iff",
+			"SvelteStatic.Pkg15Components02.component_directive_invalid"
+		],
+		"note": "component_invalid_directive is reported at a directive of svelte:component exactly when it is not `bind:`, `on:` or `let:`, by the same condition as on a component element; `on_component_modifier_iff` states the modifiers for svelte:component and component elements together. Hypothesis of the iff: the items of the start tags have pairwise distinct spans (`DistinctItems`; checked by the generator on every test, with satisfiability examples in Pkg91AnnexBLegacy01Examples.lean). Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-01."
+	},
+	"legacy.let.runes-mode": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Pkg91AnnexBLegacy01.runLets",
+			"SvelteStatic.Pkg91AnnexBLegacy01.destructure",
+			"SvelteStatic.Pkg91AnnexBLegacy01.bindLet",
+			"SvelteStatic.Pkg91AnnexBLegacy01.contentText"
+		],
+		"tests": [
+			"90-formal-pkg-91-annex-b-legacy-01"
+		],
+		"note": "\"Without a warning\" is proved for every element, context and mode: SvelteStatic.Pkg91AnnexBLegacy01.let_adds, SvelteStatic.Pkg91AnnexBLegacy01.LetError.severity, SvelteStatic.Pkg91AnnexBLegacy01.let_no_warning. \"MUST work\" is only modelled for the text and the `{name}` tags of the content of the first element of the template, with object patterns without default values, rest elements and arrays (SvelteStatic.Pkg91AnnexBLegacy01.lets_work, SvelteStatic.Pkg91AnnexBLegacy01.lets_modes_agree); that both modes agree there holds because the renderer of the model does not take the mode."
+	},
+	"legacy.slot.early.snippet-conflict": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy02.conflict_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy02.conflict_rejected",
+			"SvelteStatic.Pkg91AnnexBLegacy02.refersToSlots_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy02.isCustomElement_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy02.checkSlots_other",
+			"SvelteStatic.Pkg91AnnexBLegacy02.conflict_at_render"
+		],
+		"note": "For every component, all options (both modes) and all answers of the oracles: slot_snippet_conflict is reported exactly when the component contains a render tag and either a reference to `$$slots` or, unless it is a custom element, a slot element; snippet blocks do not occur in the condition. `refersToSlots_iff` says where the reference can stand (both scripts, the template at any depth). The reference is one that is not shadowed; 5.59.2 also counts references to a parameter named `$$slots` (sec-annex-f-slots-shadowed), and no generated test has that next to a render tag. Hypothesis of `conflict_iff`: `ClassNamesApart` (no render tag has the span of the name of a class expression; satisfiability example); `conflict_rejected` (the error direction) and `conflict_at_render` (an error is always at a render tag, so none without render tags) need none. Which references an expression has is an answer of the syntax oracle. `checkSlots_other` carries the statement over to `checkSlots`, the function of the subcommand check-slots. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-02."
+	},
+	"legacy.slot.deprecated": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy02.slot_deprecated_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy02.isCustomElement_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy02.checkSlots_other",
+			"SvelteStatic.Pkg91AnnexBLegacy02.deprecated_each",
+			"SvelteStatic.Pkg91AnnexBLegacy02.ignored_cause"
+		],
+		"note": "For every component, all options and all answers of the oracles: slot_element_deprecated is reported exactly in runes mode, in a component that is not a custom element, at each slot element. \"Exactly\" includes suppression by svelte-ignore comments (`Ignored`); `ignored_cause` says what can suppress, and `deprecated_each` that without such a comment every one gets the warning. That each gets it only once is not a theorem; the tests compare the warnings as a multiset. `checkSlots_other` carries the statement over to `checkSlots`, the function of the subcommand check-slots. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-02."
+	},
+	"legacy.slot-attr.slot-element": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy02.slot_element_free",
+			"SvelteStatic.Pkg91AnnexBLegacy02.slot_attr_cause"
+		],
+		"note": "On `checkSlots`. `slot_element_free`: a slot element has none of the four errors of the clause, wherever it stands and whatever its `slot` attribute is. `slot_attr_cause` (no hypothesis): each error of the clause has as its cause the `slot` attribute of an element that is not a slot element. A slot element with a `slot` attribute still counts as another child for slot_default_duplicate, as legacy.slot-attr.early.default-duplicate says. Hypothesis `DistinctElements` (no two elements of the template have the same span; checked by the generator on every test, satisfiability in Pkg91AnnexBLegacy02Examples.lean) only for the statements that name one element. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-02."
+	},
+	"legacy.svelte-component.deprecated": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy02.component_deprecated_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy02.checkSlots_other",
+			"SvelteStatic.Pkg91AnnexBLegacy02.deprecated_each",
+			"SvelteStatic.Pkg91AnnexBLegacy02.ignored_cause"
+		],
+		"note": "svelte_component_deprecated is reported exactly in runes mode at each svelte:component element. \"Exactly\" includes suppression by svelte-ignore comments (`Ignored`); `ignored_cause` says what can suppress, and `deprecated_each` that without such a comment every one gets the warning. That each gets it only once is not a theorem; the tests compare the warnings as a multiset. `checkSlots_other` carries the statement over to `checkSlots`, the function of the subcommand check-slots. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-02."
+	},
+	"legacy.svelte-self.deprecated": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy02.self_deprecated_iff",
+			"SvelteStatic.Pkg91AnnexBLegacy02.checkSlots_other",
+			"SvelteStatic.Pkg91AnnexBLegacy02.deprecated_each",
+			"SvelteStatic.Pkg91AnnexBLegacy02.ignored_cause"
+		],
+		"note": "svelte_self_deprecated is reported exactly in runes mode at each svelte:self element. \"Exactly\" includes suppression by svelte-ignore comments (`Ignored`); `ignored_cause` says what can suppress, and `deprecated_each` that without such a comment every one gets the warning. That each gets it only once is not a theorem; the tests compare the warnings as a multiset. `checkSlots_other` carries the statement over to `checkSlots`, the function of the subcommand check-slots. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-02."
+	},
+	"legacy.reactive.runes-invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy03.label_no_error",
+			"SvelteStatic.Pkg91AnnexBLegacy03.nested_label_no_error",
+			"SvelteStatic.Pkg91AnnexBLegacy03.componentErrors_relabel",
+			"SvelteStatic.Pkg91AnnexBLegacy03.reactive_only_instance",
+			"SvelteStatic.Pkg91AnnexBLegacy03.no_legacy_warning",
+			"SvelteReactivity.Pkg01SourceText02.label_is_body",
+			"SvelteReactivity.Pkg01SourceText02.labels_once"
+		],
+		"note": "In runes mode: replacing the labelled statements at the top level of the module script by ordinary statements changes no error (`label_no_error`); renaming every nested label `$` changes no error of any rule, those of the class rules included, and no warning outside the rules that read the syntax trees themselves (`nested_label_no_error`; the generator compares these warnings too); legacy_reactive_statement_invalid needs a `$:` at the top level of the instance script; the placement warning does not exist. An ordinary labelled statement: `label_is_body`, `labels_once`. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-03."
+	},
+	"legacy.props.runes-invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy03.specifier_no_error",
+			"SvelteStatic.Pkg91AnnexBLegacy03.no_legacy_warning",
+			"SvelteStatic.Pkg91AnnexBLegacy03.runes_specifier_is_export",
+			"SvelteStatic.Pkg91AnnexBLegacy03.runes_no_props"
+		],
+		"note": "No error: in runes mode the errors do not change when the export specifier lists of the instance script (that do not export `default`, source.export.default-specifier) are ordinary statements, and legacy_export_invalid is reported only at `export let` declarations. It is an export: the instance exports object has the property, a value that the parent passes under the name has no effect, and the property reads the current value after every sequence of operations. Hypothesis: distinct exported names (ECMA-262), with an example. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-03."
+	},
+	"legacy.props.dollar-props-scope": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy03.dollar_props_resolves",
+			"SvelteStatic.Pkg91AnnexBLegacy03.dollar_props_shadowed",
+			"SvelteStatic.Pkg91AnnexBLegacy03.dollar_props_module",
+			"SvelteStatic.Pkg91AnnexBLegacy03.other_names_kept",
+			"SvelteStatic.Pkg91AnnexBLegacy03.exportable_agrees",
+			"SvelteStatic.Pkg91AnnexBLegacy03.dollar_props_not_exportable",
+			"SvelteStatic.Pkg91AnnexBLegacy03.dollar_props_snippet_rejected"
+		],
+		"note": "`withProps` adds the two bindings to the instance scope; every reference in the instance script or the template that no scope up to the instance scope shadows resolves to them (`Resolves`), and every other reference resolves as before. `exportable_agrees`: IsExportableSnippet over these scope chains, without a special case for the names, is the function that the check uses. `dollar_props_snippet_rejected`: snippet_invalid_export for a snippet that references one of the names directly or through other snippets. Hypothesis `NoDollarProps` (the module scope declares neither name, scope.dollar.prefix), evaluated by the generator, with an example. Defect of the reference: sec-annex-f-dollar-props-shadowed. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-03."
+	},
+	"legacy.immutable.deprecated": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy03.immutable_deprecated_iff"
+		],
+		"note": "`options_deprecated_immutable` is reported at a place of the source exactly in runes mode at the attribute `immutable` of <svelte:options>, whatever its value, unless a svelte-ignore comment of a script or warningFilter drops it. The warning about the compile option has no place in the source (`sp ≠ noSpan`, options.compile.deprecated-warning). Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-03."
+	},
+	"legacy.accessors.deprecated": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy03.accessors_deprecated_iff"
+		],
+		"note": "`options_deprecated_accessors` is reported at a place of the source exactly in runes mode at the attribute `accessors` of <svelte:options>, whatever its value, unless a svelte-ignore comment of a script or warningFilter drops it. The warning about the compile option has no place in the source (`sp ≠ noSpan`, options.compile.deprecated-warning). Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-03."
+	},
+	"legacy.immutable.svelte-options": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy03.view_attribute",
+			"SvelteStatic.Pkg91AnnexBLegacy03.attribute_as_option",
+			"SvelteStatic.Pkg91AnnexBLegacy03.legacy_attribute",
+			"SvelteStatic.Pkg91AnnexBLegacy03.same_object_immutable",
+			"SvelteStatic.Pkg91AnnexBLegacy03.same_object_mutable"
+		],
+		"note": "For all components, initial values, props and sequences of operations, the attribute with the value b behaves as the compile option b without the attribute, whatever the compile option was (`attribute_as_option`); in legacy mode the component is immutable exactly when b is true (`legacy_attribute`); assigning the same object then does or does not invalidate the variable. In the runtime of this module each variable has its own text effect: whether an unrelated change shows a mutated field of an immutable component is implementation-defined and not tested. The effect on props is checked by the tests child-*, whose expected callback runs come from `legacy-props` for the value of `view`. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-03."
+	},
+	"legacy.accessors.svelte-options": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg91AnnexBLegacy03.view_attribute",
+			"SvelteStatic.Pkg91AnnexBLegacy03.attribute_as_option",
+			"SvelteStatic.Pkg91AnnexBLegacy03.legacy_attribute",
+			"SvelteStatic.Pkg91AnnexBLegacy03.accessor_write",
+			"SvelteStatic.Pkg91AnnexBLegacy03.no_accessor_key"
+		],
+		"note": "As legacy.immutable.svelte-options; with accessors a prop is a property of the instance exports object that writes the variable and updates the DOM, and without them it is no property and assigning it changes nothing in the component. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-03."
+	}
+}

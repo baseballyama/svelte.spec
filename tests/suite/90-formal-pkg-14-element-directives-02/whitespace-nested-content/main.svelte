@@ -1,0 +1,1 @@
+<div use:a>b{#if c}<i {@attach d}>e</i>{:else}<p {@attach(f)}>a</p>{/if}</div>

@@ -46,12 +46,10 @@ theorem isDirtyEff_dfr (hgr : g.Acyclic) (hrm : g.Std) (st : St V) (e : Nat)
   split
   · exact DFr.refl _ _
   · exact DFr.refl _ _
-  · split
-    · exact DFr.refl _ _
-    · dsimp only
-      split
-      · exact checkDepsTop_dfr g hgr hrm st.src _ st.ds hg hc
-      · exact checkDepsTop_dfr g hgr hrm st.src _ st.ds hg hc
+  · dsimp only
+    split
+    · exact checkDepsTop_dfr g hgr hrm st.src _ st.ds hg hc
+    · exact checkDepsTop_dfr g hgr hrm st.src _ st.ds hg hc
 
 /-- CreateEffect (step 2 of sec-createeffect): a new effect, which has not run. -/
 theorem fresh_ostep (st : St V) (c : Nat) : OStep st (fresh c st) := by

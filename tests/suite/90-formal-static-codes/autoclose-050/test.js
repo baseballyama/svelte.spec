@@ -3,7 +3,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ["html.placement.parent"],
+	spec: ["html.autoclose.start-tag"],
 	description: "the start tag tr closes an open th (generated from the Lean model)",
 	kind: 'compile-error',
 	error: { code: "node_invalid_placement" }

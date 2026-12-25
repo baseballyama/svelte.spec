@@ -1,0 +1,1 @@
+{#snippet void()}a{/snippet}

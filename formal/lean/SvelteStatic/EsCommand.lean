@@ -62,8 +62,21 @@ def deriveSyntax (gs : List (Group × List Item)) (t : SyntaxTable) : SyntaxTabl
       | some (_, A) => fragmentEntry A e
       | none => e) }
 
+/-- Whether the store name of `n` (`n` without its `$`) resolves from the context `c` to a binding
+    declared inside the fragments (`RefSite.storeNameLocal`, store.sub.scoped). -/
+def storeLocal (A : List Item) (n : String) (c : Ctx) : Bool :=
+  (resolveIn (decls A) c.chain (dropChars n 1)).any (fun d => d.scope.tag != .outer)
+
+/-- The syntactic context of the name of a class expression as a reference
+    (scope.dollar.class-expression: "a reference with that name at that position"): no member
+    access or call is around it, and `storeLocal` says whether its store name is a local binding. -/
+def classSites (A : List Item) : List SiteEntry :=
+  A.filterMap fun
+    | .classExpr n sp c => some ⟨sp, ⟨[], .other, storeLocal A n c, false⟩⟩
+    | _ => none
+
 /-- The static table with the answers of the analysis for the covered fragments
-    (sec-annex-d-static-es): the scope of every declaration of a group (numbered apart for each
+    (sec-annex-d-static-es): the contexts of the names of class expressions, the scope of every declaration of a group (numbered apart for each
     group), the names of class expressions, `for await` statements, assignment targets and `$`
     labels of each covered fragment, and the arrow functions of the groups whose body has an
     `await`. -/
@@ -79,6 +92,7 @@ def deriveStatic (gs : List (Group × List Item)) (t : SyntaxTable) (s : StaticT
   let perFrag {α : Type} (f : List Item → Span → α) : List (FragmentEntry × α) :=
     covered.filterMap (fun e => (groupFor gs e.span).map (fun (_, A) => (e, f A e.span)))
   { s with
+    sites := gs.flatMap (fun (_, A) => classSites A) ++ s.sites
     scopes := s.scopes.filter (fun e => !inGroups e.span) ++ scopes
     classNames := s.classNames.filter (fun e => !inGroups e.span) ++
       (perFrag fragClassNames).filterMap (fun (e, ns) =>
@@ -101,8 +115,9 @@ def checkEs (gs : List Group) (t : SyntaxTable) (s : StaticTable) (o : CheckOpti
   let an := gs.map (fun g => (g, analyze g.roots))
   check (deriveSyntax an t).toJsSyntax (deriveStatic an t s).toJsStatic o c
 
-/-- The output of `check-es` for one input. (sec-annex-d-static-es) -/
-def runEsOne (j : Lean.Json) : Except String Lean.Json := do
+/-- The output of `check-es` for one input, with the diagnostics of `diags` (`checkScoped`,
+    ScopedCommand.lean, or `check`). (sec-annex-d-static-es) -/
+def runEsOne (diags : JsSyntax → JsStatic → CheckOptions → Component → List Diagnostic) (j : Lean.Json) : Except String Lean.Json := do
   let i : CheckInput ← Lean.fromJson? j
   let gs : List Group ← match j.getObjVal? "es" with
     | .ok Lean.Json.null | .error _ => pure []
@@ -112,7 +127,8 @@ def runEsOne (j : Lean.Json) : Except String Lean.Json := do
   let s := deriveStatic an i.«syntax» i.«static»
   let syn := t.toJsSyntax
   let st := s.toJsStatic
-  let ds := check syn st i.options i.component
+  let ds := diags syn st i.options i.component ++
+    localConstDiags (an.flatMap fun (_, A) => localConstSpans A)
   let covered := i.«syntax».fragments.filter (fun e => (groupFor an e.span).isSome)
   return Lean.Json.mkObj
     [("mode", Lean.toJson (determineMode syn st i.options i.component)),
@@ -122,20 +138,6 @@ def runEsOne (j : Lean.Json) : Except String Lean.Json := do
      ("syntaxConvert", Lean.toJson (i.«syntax».fragments.filterMap (fun e =>
         (groupFor an e.span).map (fun (_, A) => fragmentEntryConvert A e)))),
      ("static", Lean.toJson s)]
-
-/-- The subcommand `check-es` (sec-annex-d-core-executable, sec-annex-d-static-es). -/
-def checkEsCommand : Command where
-  name := "check-es"
-  summary := "static semantics with the scope analysis of JavaScript fragments computed from " ++
-    "their ECMAScript syntax trees (input: {component, syntax, static, options, es} or an " ++
-    "array of them)"
-  run j := match j with
-    | .arr xs => do
-      let outs ← xs.toList.mapM (fun x => match runEsOne x with
-        | .ok o => pure o
-        | .error e => pure (Lean.Json.mkObj [("error", Lean.Json.str e)]))
-      return Lean.Json.arr outs.toArray
-    | _ => runEsOne j
 
 end Es
 

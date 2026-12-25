@@ -1,0 +1,1 @@
+{#snippet enum()}a{/snippet}

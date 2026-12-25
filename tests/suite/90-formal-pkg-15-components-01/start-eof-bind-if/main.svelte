@@ -1,0 +1,1 @@
+{#if a}<Foo bind:a

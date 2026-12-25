@@ -206,7 +206,7 @@ def sw (m : SMode) (st : List RefStep) (par : SParent) (c : Ctx) : Es → List S
     | .decl => []
     | _ =>
       sw .expr (.callee (args.map isSpreadArg) opt false :: st) par c callee ++
-        swList .expr .argument (if isTrackedRuneCallee callee then { c with runeArg := true } else c) args
+        swList .expr .argument (if isTrackedRuneCallee callee then Es.Ctx.tracked c callee else c) args
   | .new callee args _ =>
     match m with
     | .decl => []
@@ -297,10 +297,10 @@ def sw (m : SMode) (st : List RefStep) (par : SParent) (c : Ctx) : Es → List S
     match m with
     | .decl => []
     | _ => sw .expr [] .other c d ++ swList .expr .other (c.push ⟨sp, .switchScope⟩) cs
-  | .labeled _ body _ =>
+  | .labeled dollar body sp =>
     match m with
     | .decl => []
-    | _ => sw .expr [] .other c body
+    | _ => sw .expr [] .other (c.label dollar sp) body
   | .importDecl .. => []
   | .exportNamed .. => []
 

@@ -292,10 +292,10 @@ theorem runEff_bind (M : MB V E) (hw : M.WF) (st : St V) (hx : Saned M (st.src.v
       refine ⟨by simp, (set_src_other M.g _ M.el M.src _ hw.ne).2,
         (set_src_other M.g _ M.el M.src _ hw.ne).1, (set_src_other M.g _ M.el M.fc _ hw.neFE).1,
         by intro h; first | exact h.elim | exact absurd h hf, fun _ => ⟨?_, ?_⟩⟩
-      · rw [set_el_val M hw]
+      · refine (congrArg (Shows M (st.src.val M.src)) (set_el_val M hw _ _)).mpr ?_
         obtain ⟨e0, he0, hx0⟩ := hx
         unfold Shows MB.write; rw [hw.dec_enc, hx0, hw.dec_enc, hw.idem _ _ he0]
-      · rw [set_el_val M hw]; exact .inr rfl
+      · exact .inr (set_el_val M hw _ _)
 
 /-- A run of the binding effect while the focus cell is on (bind.value.focused-deferred): it keeps
     the focus cell and the element. -/
@@ -401,11 +401,17 @@ def userSt (M : MB V E) (st : St V) (e : E) (foc : Bool) : St V :=
   if foc && M.resync then SvelteReactivity.set M.g st2 M.fc M.fOn else st2
 
 /-- One step of the composed system. An assignment of the element cell or of the focus cell by the
-    program is not a step (the program does not write the element). A dispatch needs a queued
+    program is not a step (the program does not write the element). An assignment of the bound state
+    by the program turns the focus cell off: the bound value was written by other code after the
+    listener's assignment, so the binding effect writes the element as usual
+    (bind.value.focused-deferred, bind.value.focused-programmatic). A dispatch needs a queued
     event, and Resync runs after the flush of the batch of its input (not while the focus cell is
     on). A flush ends the batch: the focus cell is off after it. -/
 def bStep (M : MB V E) (s : BSt V) : BStep V E → BSt V
-  | .prog i v => if i = M.el ∨ i = M.fc then s else { s with st := SvelteReactivity.set M.g s.st i v }
+  | .prog i v => if i = M.el ∨ i = M.fc then s else
+    { s with st := if i = M.src then
+        SvelteReactivity.set M.g (SvelteReactivity.set M.g s.st i v) M.fc M.fOff
+      else SvelteReactivity.set M.g s.st i v }
   | .user e foc =>
     ⟨userSt M s.st e foc, s.hq, if M.resync then s.rs ++ [M.B.read (M.san e)] else s.rs⟩
   | .host e => ⟨SvelteReactivity.set M.g s.st M.el (M.enc (M.san e)), s.hq + 1, s.rs⟩
@@ -467,7 +473,9 @@ theorem breach_reachable (M : MB V E) {s : BSt V} (h : BReach M s) : Reachable M
     cases x with
     | prog i v => simp only [bStep]; split
                   · exact ih
-                  · exact .set _ _ ih
+                  · split
+                    · exact .set _ _ (.set _ _ ih)
+                    · exact .set _ _ ih
     | user e foc => exact userSt_reach M ih e foc
     | host e => exact .set _ _ ih
     | dispatch =>
@@ -647,23 +655,36 @@ theorem binv_reach (M : MB V E) (hw : M.WF) (hL : M.Laws) (hg : M.g.Acyclic) (hr
       · rename_i hi
         have hie : i ≠ M.el := fun h => hi (.inl h)
         have hif : i ≠ M.fc := fun h => hi (.inr h)
-        refine ⟨?_, fun e => by rw [set_td]; exact htd e⟩
-        show PB M _ (SvelteReactivity.set M.g s.st i v).src ((SvelteReactivity.set M.g s.st i v).effDeps M.eff)
-        rw [set_effDeps]
-        have hel := (set_src_other M.g s.st i M.el v (Ne.symm hie)).1
-        have hfc := (set_src_other M.g s.st i M.fc v (Ne.symm hif)).1
-        refine ⟨by rw [hel]; exact hsan, ?_, by rw [hfc, hel]; exact hfo⟩
-        by_cases his : i = M.src
-        · subst his
-          by_cases hc : M.g.srcEquals M.src v (s.st.src.val M.src) = true
-          · rw [set_eq_self M.g s.st M.src v hc]; exact hkr
-          · have := K_after_new M hw hg hrm hr v hc
-            rw [set_effDeps] at this
-            exact .inl this
-        · have hver := (set_src_other M.g s.st i M.src v (Ne.symm his)).2
-          rcases hkr with hk | hk
-          · left; intro d hd hs hv; rw [hel]; exact hk d hd hs (by rw [← hver]; exact hv)
-          · right; rw [hel]; exact hk
+        have hmain : BInv M { s with st := SvelteReactivity.set M.g s.st i v } := by
+          refine ⟨?_, fun e => by rw [set_td]; exact htd e⟩
+          show PB M _ (SvelteReactivity.set M.g s.st i v).src ((SvelteReactivity.set M.g s.st i v).effDeps M.eff)
+          rw [set_effDeps]
+          have hel := (set_src_other M.g s.st i M.el v (Ne.symm hie)).1
+          have hfc := (set_src_other M.g s.st i M.fc v (Ne.symm hif)).1
+          refine ⟨by rw [hel]; exact hsan, ?_, by rw [hfc, hel]; exact hfo⟩
+          by_cases his : i = M.src
+          · subst his
+            by_cases hc : M.g.srcEquals M.src v (s.st.src.val M.src) = true
+            · rw [set_eq_self M.g s.st M.src v hc]; exact hkr
+            · have := K_after_new M hw hg hrm hr v hc
+              rw [set_effDeps] at this
+              exact .inl this
+          · have hver := (set_src_other M.g s.st i M.src v (Ne.symm his)).2
+            rcases hkr with hk | hk
+            · left; intro d hd hs hv; rw [hel]; exact hk d hd hs (by rw [← hver]; exact hv)
+            · right; rw [hel]; exact hk
+        split
+        · -- the focus cell is turned off after the write
+          obtain ⟨⟨a, b, _⟩, t⟩ := hmain
+          have hel := (set_src_other M.g (SvelteReactivity.set M.g s.st i v) M.fc M.el M.fOff hw.neFE.symm).1
+          have hver := (set_src_other M.g (SvelteReactivity.set M.g s.st i v) M.fc M.src M.fOff hw.neF.symm).2
+          refine ⟨⟨by rw [hel]; exact a, ?_, fun h => ?_⟩, fun y => by rw [set_td]; exact t y⟩
+          · rw [set_effDeps]
+            rcases b with hk | hk
+            · left; intro d hd hs hv; rw [hel]; exact hk d hd hs (by rw [← hver]; exact hv)
+            · right; rw [hel]; exact hk
+          · rw [set_id_val M.g M.fc hw.fcEq] at h; exact absurd h hw.onOff
+        · exact hmain
     | user e foc => exact user_PB M hw hL hg hrm hr ih e foc
     | host e =>
       simp only [bStep]
@@ -1151,5 +1172,17 @@ theorem user_focused_on {E : Type} (M : MB V E) (hw : M.WF) (hrs : M.resync = tr
     (e : E) : (bStep M s (.user e true)).st.src.val M.fc = M.fOn := by
   simp only [bStep, userSt, hrs, Bool.and_self, ite_true]
   exact set_id_val M.g M.fc hw.fcEq _ _
+
+/-- **A write by other code ends the exemption of a focused input** (bind.value.focused-programmatic,
+    bind.value.focused-deferred): after the program assigns the bound state, also in the batch in
+    which the listener assigned it, the focus cell is off, so the binding effect writes the element
+    in the next flush as it does for an input that is not focused. Svelte 5.59.2 keeps the typed text
+    while that batch is pending (sec-annex-f-focused-merged). -/
+theorem prog_focused_off {E : Type} (M : MB V E) (hw : M.WF) (s : BSt V) (v : V) :
+    (bStep M s (.prog M.src v)).st.src.val M.fc = M.fOff ∧
+      (bStep M s (.prog M.src v)).rs = s.rs := by
+  have h : ¬(M.src = M.el ∨ M.src = M.fc) := fun h => h.elim (fun h => hw.ne h) (fun h => hw.neF h.symm)
+  simp only [bStep, h, ite_false, ite_true]
+  exact ⟨set_id_val M.g M.fc hw.fcEq _ _, trivial⟩
 
 end SvelteRender.Rows1112

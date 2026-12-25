@@ -1,0 +1,1 @@
+{#each a as b}c{:then}d{/each}

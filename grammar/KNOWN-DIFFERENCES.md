@@ -45,35 +45,36 @@ closing, end tag matching, raw text, block branches).
 
 ## Current numbers
 
-Run on 2026-12-01 against svelte@5.59.2 (`node grammar/check.js`). The corpus
-grows with the conformance suite, so the totals change; the allowed rows are
-what each deviation below accounts for.
+Run on 2026-12-22 against svelte@5.59.2 (`node grammar/check.js`), with the
+samples of svelte 5.61.1 (`../svelte`). The corpus grows with the conformance
+suite, so the totals change; the allowed rows are what each deviation below
+accounts for.
 
 | result | files |
 |---|---|
-| corpus | 9942 |
-| both accept, same top level and same template tree | 9318 |
-| both reject | 437 |
-| allowed: reference early error, grammar accepts (`early-error-codes.json`) | 186 |
-| allowed: reference defect (`reference-defects.json`, KD-14) | 1 |
+| corpus | 23754 |
+| both accept, same top level and same template tree | 22725 |
+| both reject | 620 |
+| allowed: reference early error, grammar accepts (`early-error-codes.json`) | 388 |
+| allowed: reference defect (`reference-defects.json`, KD-14) | 21 |
 | mismatches | 0 |
 
-Allowed early errors by code: `attribute_duplicate` 24,
-`directive_invalid_value` 19, `svelte_meta_invalid_placement` 17,
-`svelte_options_invalid_attribute_value` 17, `directive_missing_name` 16,
-`tag_invalid_name` 8, `svelte_meta_duplicate` 8,
-`svelte_options_invalid_tagname` 6,
-`svelte_options_invalid_customelement_props` 6, `svelte_meta_invalid_tag` 5,
-`svelte_element_missing_this` 5, `script_duplicate` 5,
-`svelte_options_invalid_customelement` 5, `script_reserved_attribute` 5,
-`render_tag_invalid_expression` 5, `svelte_meta_invalid_content` 4,
-`debug_tag_invalid_arguments` 4, `script_invalid_context` 3,
-`svelte_options_reserved_tagname` 3, `svelte_options_invalid_attribute` 3,
-`const_tag_invalid_expression` 2, `style_duplicate` 2,
-`svelte_options_unknown_attribute` 2, `script_invalid_attribute_value` 2,
-`declaration_tag_invalid_type` 2, `svelte_component_invalid_this` 2,
-`element_invalid_closing_tag` 2 (KD-4), `svelte_options_invalid_customelement_shadow` 1,
-`svelte_options_deprecated_tag` 1, `svelte_component_missing_this` 1,
+Allowed early errors by code: `attribute_duplicate` 50,
+`svelte_options_invalid_attribute_value` 43, `directive_invalid_value` 33,
+`svelte_meta_invalid_placement` 29, `tag_invalid_name` 25,
+`svelte_options_invalid_tagname` 21, `directive_missing_name` 20,
+`svelte_options_invalid_customelement_props` 20,
+`svelte_options_reserved_tagname` 15, `svelte_options_invalid_customelement` 14,
+`svelte_meta_duplicate` 11, `debug_tag_invalid_arguments` 9,
+`svelte_element_missing_this` 9, `script_invalid_context` 9,
+`script_reserved_attribute` 9, `render_tag_invalid_expression` 9,
+`svelte_meta_invalid_tag` 7, `script_duplicate` 7,
+`svelte_options_invalid_attribute` 7, `svelte_options_unknown_attribute` 6,
+`script_invalid_attribute_value` 5, `declaration_tag_invalid_type` 5,
+`svelte_meta_invalid_content` 4, `svelte_options_invalid_customelement_shadow`
+4, `svelte_component_invalid_this` 4, `const_tag_invalid_expression` 3,
+`style_duplicate` 3, `svelte_options_deprecated_tag` 2,
+`svelte_component_missing_this` 2, `element_invalid_closing_tag` 2 (KD-4),
 `element_invalid_closing_tag_autoclosed` 1 (KD-4).
 
 Each of these is a static semantic rule over an otherwise well-formed text: a
@@ -216,8 +217,8 @@ the reference stops. The external `@StyleSheet` (defined in 00-front and still
 checked by `test-externals.js`) ends at the first `</style` before which the
 text is a complete style sheet; the two agree because no `Css` production looks
 past the end of a complete top-level rule. The differential test agrees on
-every corpus file with a top-level `style` element. The one corpus file where
-the reference fails while reading CSS is a reference defect (KD-14).
+every corpus file with a top-level `style` element. The corpus files where
+only the reference fails while reading CSS are reference defects (KD-14).
 
 ## KD-9 Unicode tables
 
@@ -257,13 +258,26 @@ language.
 
 ## KD-14 Reference defects
 
-`reference-defects.json` lists corpus files on which the reference parser is
-defective. There is one:
+`reference-defects.json` lists corpus files on which the reference parser (the
+pinned version) is defective. Each entry gives the clause that specifies the
+intended behavior and the reason. The conformance tests among them are expected
+failures of the reference. The defects are, with their entry in Annex F:
 
-- `tests/suite/17-styling/syntax-escape-out-of-range/main.svelte`: the CSS
-  identifier escape `\110000` denotes a code point above U+10FFFF. The
-  reference throws a `RangeError` (no error code); the styling chapter
-  (`sec-style-sheet-syntax-identifiers`) replaces the escape with U+FFFD and
-  accepts the style sheet, and the grammar accepts it. The conformance test is
-  a proposed expected failure of the reference.
+- a CSS escape above U+10FFFF (`\110000`) throws a `RangeError` without an error
+  code (`sec-annex-f-css-escape`); the grammar accepts it;
+- comments in destructuring patterns, and literals and comments in snippet
+  parameters, are not recognized when the end is searched, and a member
+  expression is accepted as the target of a pattern
+  (`sec-annex-f-pattern-comments`); `@Pattern` and `@SnippetParameters` follow
+  the clauses instead (EXTERNALS.md);
+- An+B expressions with a negative coefficient or integer or an upper-case `N`
+  are rejected (`sec-annex-f-css-nth-sign`);
+- `url(` is recognized only in lower case (`sec-annex-f-css-url-case`).
 
+The last three were fixed in later versions of svelte. When the corpus comes from
+a checkout of a later version (`../svelte` on its main branch), it contains the
+samples that those fixes added. The two on which the pinned reference and the
+grammar differ (`css/samples/nth-child-signed-an-plus-b` and
+`css/samples/url-case-insensitive`) are listed with their `../svelte/` path.
+With a checkout of the pinned version, as in CI, they are not in the corpus and
+the entries have no effect.

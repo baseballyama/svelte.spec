@@ -40,22 +40,22 @@ import SvelteReactivity.MachineUnifyOnceRoots
 /-- info: 'SvelteReactivity.XM.ksub_oset'' depends on axioms: [propext] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.ksub_oset'
 
-/-- info: 'SvelteReactivity.XM.wr_next' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.wr_next' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.wr_next
 
-/-- info: 'SvelteReactivity.XM.wrList_next' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.wrList_next' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.wrList_next
 
-/-- info: 'SvelteReactivity.XM.wrList_ksub' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.wrList_ksub' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.wrList_ksub
 
-/-- info: 'SvelteReactivity.XM.ksub_wrList' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.ksub_wrList' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.ksub_wrList
 
-/-- info: 'SvelteReactivity.XM.abortE_ksub' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.abortE_ksub' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.abortE_ksub
 
-/-- info: 'SvelteReactivity.XM.teardownE_ksub' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.teardownE_ksub' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.teardownE_ksub
 
 /-- info: 'SvelteReactivity.XM.clearKids_ksub' depends on axioms: [propext] -/
@@ -76,7 +76,7 @@ import SvelteReactivity.MachineUnifyOnceRoots
 /-- info: 'SvelteReactivity.XM.markDead_ksub' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.markDead_ksub
 
-/-- info: 'SvelteReactivity.XM.destroy_ksub' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.destroy_ksub' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.destroy_ksub
 
 /-- info: 'SvelteReactivity.XM.gi_all' depends on axioms: [propext] -/
@@ -148,22 +148,22 @@ import SvelteReactivity.MachineUnifyOnceRoots
 /-- info: 'SvelteReactivity.XM.addWrite_rk' depends on axioms: [propext] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.addWrite_rk
 
-/-- info: 'SvelteReactivity.XM.wr_rk' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.wr_rk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.wr_rk
 
-/-- info: 'SvelteReactivity.XM.wrList_rk' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.wrList_rk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.wrList_rk
 
-/-- info: 'SvelteReactivity.XM.drainD_rk' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.drainD_rk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.drainD_rk
 
-/-- info: 'SvelteReactivity.XM.asgE_rk' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.asgE_rk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.asgE_rk
 
-/-- info: 'SvelteReactivity.XM.abortE_rk' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.abortE_rk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.abortE_rk
 
-/-- info: 'SvelteReactivity.XM.teardownE_rk' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.teardownE_rk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.teardownE_rk
 
 /-- info: 'SvelteReactivity.XM.clearKids_rk' depends on axioms: [Quot.sound] -/
@@ -187,7 +187,7 @@ import SvelteReactivity.MachineUnifyOnceRoots
 /-- info: 'SvelteReactivity.XM.setRq_rk' depends on axioms: [propext] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.setRq_rk
 
-/-- info: 'SvelteReactivity.XM.isDirtyE_rk' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.isDirtyE_rk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.isDirtyE_rk
 
 /-- info: 'SvelteReactivity.XM.drop_rk' depends on axioms: [propext] -/
@@ -196,10 +196,10 @@ import SvelteReactivity.MachineUnifyOnceRoots
 /-- info: 'SvelteReactivity.XM.tracksTop_true' depends on axioms: [propext] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.tracksTop_true
 
-/-- info: 'SvelteReactivity.XM.readE_root' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.readE_root' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.readE_root
 
-/-- info: 'SvelteReactivity.XM.startRun_root' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.startRun_root' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.startRun_root
 
 /-- info: 'SvelteReactivity.XM.passW_acc' depends on axioms: [propext] -/
@@ -208,7 +208,7 @@ import SvelteReactivity.MachineUnifyOnceRoots
 /-- info: 'SvelteReactivity.XM.root_pop' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.root_pop
 
-/-- info: 'SvelteReactivity.XM.commitRun_root' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.commitRun_root' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.commitRun_root
 
 /-- info: 'SvelteReactivity.XM.abruptRun_root' depends on axioms: [propext, Quot.sound] -/
@@ -433,13 +433,13 @@ import SvelteReactivity.MachineUnifyOnceRoots
 /-- info: 'SvelteReactivity.XM.RK.frs' does not depend on any axioms -/
 #guard_msgs in #print axioms SvelteReactivity.XM.RK.frs
 
-/-- info: 'SvelteReactivity.XM.startRun_frs' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.startRun_frs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.startRun_frs
 
-/-- info: 'SvelteReactivity.XM.commitRun_frs' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.commitRun_frs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.commitRun_frs
 
-/-- info: 'SvelteReactivity.XM.readE_frs' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.readE_frs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.readE_frs
 
 /-- info: 'SvelteReactivity.XM.create_frs' does not depend on any axioms -/
@@ -505,7 +505,7 @@ import SvelteReactivity.MachineUnifyOnceRoots
 /-- info: 'SvelteReactivity.XM.top_keep' depends on axioms: [propext] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.top_keep
 
-/-- info: 'SvelteReactivity.XM.startRun_top' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.startRun_top' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.startRun_top
 
 /-- info: 'SvelteReactivity.XM.go_tc' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -535,16 +535,16 @@ import SvelteReactivity.MachineUnifyOnceRoots
 /-- info: 'SvelteReactivity.XM.nrs_markAll' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.nrs_markAll
 
-/-- info: 'SvelteReactivity.XM.nrs_wr' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.nrs_wr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.nrs_wr
 
-/-- info: 'SvelteReactivity.XM.nrs_wrList' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.nrs_wrList' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.nrs_wrList
 
-/-- info: 'SvelteReactivity.XM.nrs_drainD' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.nrs_drainD' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.nrs_drainD
 
-/-- info: 'SvelteReactivity.XM.nrs_readE' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.nrs_readE' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.nrs_readE
 
 /-- info: 'SvelteReactivity.XM.rd_effs' does not depend on any axioms -/
@@ -568,7 +568,7 @@ import SvelteReactivity.MachineUnifyOnceRoots
 /-- info: 'SvelteReactivity.XM.abruptRun_ev' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.abruptRun_ev
 
-/-- info: 'SvelteReactivity.XM.nrs_asgE' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.nrs_asgE' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.nrs_asgE
 
 /-- info: 'SvelteReactivity.XM.rd_rk' depends on axioms: [propext, Quot.sound] -/
@@ -583,7 +583,7 @@ import SvelteReactivity.MachineUnifyOnceRoots
 /-- info: 'SvelteReactivity.XM.startRun_rs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.startRun_rs
 
-/-- info: 'SvelteReactivity.XM.nrs_commitRun' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.nrs_commitRun' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.nrs_commitRun
 
 /-- info: 'SvelteReactivity.XM.nrs_abruptRun' depends on axioms: [propext] -/

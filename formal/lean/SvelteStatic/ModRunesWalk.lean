@@ -64,10 +64,13 @@ theorem enter_chain {c c' : Ctx} (h : c.chain = c'.chain) (s : ScopeId) (a e : B
 theorem enterFn_chain {c c' : Ctx} (h : c.chain = c'.chain) (sp : Span) (a : Bool) :
     (c.enterFn sp a).chain = (c'.enterFn sp a).chain := by simp [Ctx.enterFn, h]
 
-theorem runeArg_chain {c c' : Ctx} (h : c.chain = c'.chain) (b : Bool) :
-    (if b then { c with runeArg := true } else c).chain =
-      (if b then { c' with runeArg := true } else c').chain := by
-  cases b <;> simp [h]
+theorem runeArg_chain {c c' : Ctx} (h : c.chain = c'.chain) (b : Bool) (e : Es) :
+    (if b then c.tracked e else c).chain = (if b then c'.tracked e else c').chain := by
+  cases b <;> simp [Ctx.tracked, h]
+
+theorem label_chain {c c' : Ctx} (h : c.chain = c'.chain) (d : Bool) (sp : Span) :
+    (c.label d sp).chain = (c'.label d sp).chain := by
+  unfold Ctx.label; rw [h]; split <;> simp [Ctx.push, h]
 
 theorem pushIf_chain {c c' : Ctx} (h : c.chain = c'.chain) (b : Bool) (s : ScopeId) :
     (if b = true then c.push s else c).chain = (if b = true then c'.push s else c').chain := by
@@ -101,7 +104,7 @@ theorem sw_walk : ∀ (e : Es) (sm : SMode) (st : List RefStep) (par : SParent) 
       | rcases List.mem_append.mp hr with hr | hr
         · exact (sw_walk f .expr _ par c .expr c' rfl hc r hr).left _
         · exact (swList_sim args .expr .argument _ .expr _ rfl
-            (runeArg_chain hc (isTrackedRuneCallee f)) r hr).right _
+            (runeArg_chain hc (isTrackedRuneCallee f) f) r hr).right _
   | .new f args _, sm, st, par, c, wm, c', hm, hc => by
     intro r hr
     cases sm <;> cases wm <;> simp only [sw, walk, Mode.isDecl, SMode.isDecl] at hr hm ⊢ <;>
@@ -303,13 +306,13 @@ theorem sw_walk : ∀ (e : Es) (sm : SMode) (st : List RefStep) (par : SParent) 
         · exact (sw_walk d .expr [] .other c .expr c' rfl hc r hr).left _
         · exact (swList_sim cs .expr .other _ .expr _ rfl (push_chain hc ⟨sp, .switchScope⟩) r
             hr).right _
-  | .labeled _ body _, sm, st, par, c, wm, c', hm, hc => by
+  | .labeled dollar body sp, sm, st, par, c, wm, c', hm, hc => by
     intro r hr
     cases sm <;> cases wm <;> simp only [sw, walk, Mode.isDecl, SMode.isDecl] at hr hm ⊢ <;>
       first
       | (simp at hr; done)
       | (simp at hm; done)
-      | exact (sw_walk body .expr [] .other c .expr c' rfl hc r hr).right _
+      | exact (sw_walk body .expr [] .other _ .expr _ rfl (label_chain hc dollar sp) r hr).right _
   | .importDecl .., sm, _, _, _, _, _, _, _ => by simp [sw]
   | .exportNamed .., sm, _, _, _, _, _, _, _ => by simp [sw]
 

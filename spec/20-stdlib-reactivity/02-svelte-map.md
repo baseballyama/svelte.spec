@@ -214,6 +214,7 @@ Step 7 also applies when key was already a key of the map but had no key source 
 10. Return undefined.
 ```
 
+- [[req:lib.reactivity.map.write-one-change]] The writes that one call of `set`, `delete` or `clear` makes to the sources of the map MUST be one change for eager effects: an `$inspect` callback that depends on several of these sources is called once per call, after all of them have changed.
 - [[req:lib.reactivity.map.clear-empty]] `clear()` on an empty map MUST NOT re-run any reaction.
 
 ### SvelteMap.prototype.getOrInsert ( key, value ) {#sec-sveltemap-getorinsert}
@@ -228,18 +229,20 @@ Step 7 also applies when key was already a key of the map but had no key source 
 
 ```algorithm
 1. Let map be the this value.
-2. If ? Call(%Map.prototype.has%, map, « key ») is false, then
+2. If IsCallable(callbackfn) is false, throw a TypeError exception.
+3. If ? Call(%Map.prototype.has%, map, « key ») is false, then
    a. Perform ? RequireInternalSlot(map, [[KeySources]]).
    b. Perform ? CheckMutation(map.[[VersionSource]]).
    c. Let value be ? Call(callbackfn, undefined, « key »).
    d. Perform ? Invoke(map, "set", « key, value »).
-3. Return ? Invoke(map, "get", « key »).
+4. Return ? Invoke(map, "get", « key »).
 ```
 
 Like `getOrInsert`, the method performs no brand check when key is already a key of map: called with a `Map` that is not a `SvelteMap` as the this value, it returns the value of the key, and it throws a `TypeError` only when it would insert.
 
 - [[req:lib.reactivity.map.getorinsert]] `getOrInsert(k, v)` MUST insert `v` when `k` is not a key, notifying like `set`, and MUST return the value of `k` after that; when `k` is a key it MUST NOT change the map.
 - [[req:lib.reactivity.map.getorinsertcomputed]] `getOrInsertComputed(k, f)` MUST call `f(k)` once and insert its result when `k` is not a key, and MUST NOT call `f` when `k` is a key. When `k` is not a key and the call is not allowed to write ([[ref:sec-checkmutation]]), it MUST throw `state_unsafe_mutation` before calling `f`.
+- [[req:lib.reactivity.map.getorinsertcomputed-callable]] `getOrInsertComputed(k, f)` MUST throw a `TypeError`, without changing the map, if `f` is not callable, also when `k` is a key.
 - [[req:lib.reactivity.map.getorinsert-tracks]] `getOrInsert` and `getOrInsertComputed` MUST read the key like `get`: a reaction that called them re-runs when the value of the key changes.
 
 The methods `getOrInsert` and `getOrInsertComputed` exist on `SvelteMap.prototype` whether or not the host's `Map.prototype` has them; on the server they exist only if the host's `Map.prototype` has them.

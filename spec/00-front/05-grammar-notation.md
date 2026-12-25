@@ -167,7 +167,7 @@ A **syntax error** is the rejection of a source text that is not matched by the 
 
 - [[req:notation.syntax-error.expected-token]] When a literal terminal that is required after the start of a tag, comment or bracket has been reached and is absent (for example the `}` that ends an expression tag, the `)` that ends the key of an each block, or the `-->` that ends a comment), the code is `expected_token`, subject to [[ref:notation.syntax-error.ts-retry]].
 - [[req:notation.syntax-error.js-parse-error]] When an external nonterminal fails because the ECMAScript parser ([[ref:sec-external-nonterminals-ecmascript-parser]]) rejects the text it is given, the code is `js_parse_error`.
-- [[req:notation.syntax-error.expected-whitespace]] When `__` is required and the next code point is not white space, the code is `expected_whitespace` ([[ref:sec-white-space]]).
+- [[req:notation.syntax-error.expected-whitespace]] When `__` is required and the next code point is not white space, or the end of the input has been reached, the code is `expected_whitespace` ([[ref:sec-white-space]]).
 - When `Identifier` is required, the codes of [[ref:sec-identifier-syntax-errors]] apply.
 - When the end of the source text is reached inside a construct, the clause defining the construct specifies whether the code is `unexpected_eof` or `expected_token`.
 

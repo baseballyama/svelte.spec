@@ -421,7 +421,7 @@ def interactiveRoleExceptions : List (String × List String) :=
    ("li", ["menuitem", "option", "row", "tab", "treeitem"]),
    ("table", ["grid"]),
    ("td", ["gridcell"]),
-   ("fieldset", ["radiogroup", "presentation"])]
+   ("fieldset", ["radiogroup"])]
 
 /-! ## Autofill tokens (sec-a11y-autofill-tokens) -/
 

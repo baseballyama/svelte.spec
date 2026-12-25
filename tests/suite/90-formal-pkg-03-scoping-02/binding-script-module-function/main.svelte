@@ -1,0 +1,3 @@
+<script module>
+	function $() {}
+</script>

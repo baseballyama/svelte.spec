@@ -1,0 +1,64 @@
+<script>
+	let { x, tag, rest, Child } = $props();
+	function f() {}
+</script>
+
+<abbr role="tabpanel">x</abbr>
+<address role="tabpanel">x</address>
+<article role="tabpanel">x</article>
+<aside role="tabpanel">x</aside>
+<blockquote role="tabpanel">x</blockquote>
+<br role="tabpanel">
+<caption role="tabpanel">x</caption>
+<code role="tabpanel">x</code>
+<dd role="tabpanel">x</dd>
+<del role="tabpanel">x</del>
+<details role="tabpanel">x</details>
+<dfn role="tabpanel">x</dfn>
+<dir role="tabpanel">x</dir>
+<dl role="tabpanel">x</dl>
+<dt role="tabpanel">x</dt>
+<em role="tabpanel">x</em>
+<fieldset role="tabpanel">x</fieldset>
+<figcaption role="tabpanel">x</figcaption>
+<figure role="tabpanel">x</figure>
+<footer role="tabpanel">x</footer>
+<form role="tabpanel">x</form>
+<h1 role="tabpanel">x</h1>
+<h2 role="tabpanel">x</h2>
+<h3 role="tabpanel">x</h3>
+<h4 role="tabpanel">x</h4>
+<h5 role="tabpanel">x</h5>
+<h6 role="tabpanel">x</h6>
+<hr role="tabpanel">
+<html role="tabpanel"></html>
+<img role="tabpanel">
+<ins role="tabpanel">x</ins>
+<label role="tabpanel">x</label>
+<legend role="tabpanel">x</legend>
+<li role="tabpanel">x</li>
+<main role="tabpanel">x</main>
+<mark role="tabpanel">x</mark>
+<marquee role="tabpanel">x</marquee>
+<math role="tabpanel">x</math>
+<menu role="tabpanel">x</menu>
+<meter role="tabpanel">x</meter>
+<nav role="tabpanel">x</nav>
+<ol role="tabpanel">x</ol>
+<optgroup role="tabpanel">x</optgroup>
+<output role="tabpanel">x</output>
+<p role="tabpanel">x</p>
+<pre role="tabpanel">x</pre>
+<progress role="tabpanel">x</progress>
+<ruby role="tabpanel">x</ruby>
+<strong role="tabpanel">x</strong>
+<sub role="tabpanel">x</sub>
+<sup role="tabpanel">x</sup>
+<table role="tabpanel"></table>
+<tbody role="tabpanel"></tbody>
+<tfoot role="tabpanel"></tfoot>
+<thead role="tabpanel"></thead>
+<time role="tabpanel">x</time>
+<ul role="tabpanel">x</ul>
+<section aria-label="l" role="tabpanel">x</section>
+<section aria-labelledby role="tabpanel">x</section>

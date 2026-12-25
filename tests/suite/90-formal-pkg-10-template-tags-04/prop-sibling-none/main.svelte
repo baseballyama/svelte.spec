@@ -1,0 +1,9 @@
+<script module>
+	const show = (v) => (typeof v === 'string' ? v : typeof v);
+</script>
+
+<script>
+	import Child from './Child.svelte';
+</script>
+
+<Child t="1">{#snippet b()}<b>s</b>{/snippet}</Child><Child t="2">{show(typeof b === 'undefined' ? undefined : b)}</Child>

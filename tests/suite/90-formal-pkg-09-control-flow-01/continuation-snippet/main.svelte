@@ -1,0 +1,1 @@
+{#if x}{#snippet s()}a{:else}b{/snippet}{/if}

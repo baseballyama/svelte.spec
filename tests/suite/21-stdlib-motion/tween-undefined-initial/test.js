@@ -1,22 +1,36 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ["lib.motion.tween.duration-zero","lib.motion.interpolate.type-mismatch"],
-	description: "A Tween whose current value is undefined has no immediate case: with duration 0 it is set synchronously, otherwise the first frame throws (client only: frame tasks run in animation frames, which only exist in the browser)",
-	kind: "runtime",
-	modes: ["client"],
-	test({ module, assert, raf }) {
-		const a = new module.Tween(undefined, { duration: 0 });
-		a.set(10);
-		assert.equal(a.current, 10);
-		const b = new module.Tween(undefined);
-		b.set(10);
-		assert.equal(b.current, undefined);
-		assert.equal(b.target, 10);
-		assert.throws(() => raf.tick(16), Error);
-		assert.equal(b.current, undefined);
-		// stop the throwing movement
-		b.set(10, { duration: 0 });
-		assert.equal(b.current, 10);
-	},
+	spec: ['lib.motion.tween.nullish-current', 'lib.motion.tween.duration-zero'],
+	description:
+		'A Tween whose current value is undefined or null is set at once, but an interpolate option is called with that value (expected failure: the first frame of the reference throws; client only: animation frames)',
+	kind: 'runtime',
+	isolate: true,
+	modes: ['client'],
+
+	async test({ module, assert, raf }) {
+		for (const initial of [undefined, null]) {
+			const tween = new module.Tween(initial);
+			const done = tween.set(10);
+			assert.equal(tween.current, 10);
+			assert.equal(tween.target, 10);
+			await done;
+			raf.tick(16);
+			assert.equal(tween.current, 10);
+		}
+
+		const calls = [];
+		const custom = new module.Tween(undefined, {
+			duration: 100,
+			interpolate: (a, b) => {
+				calls.push([a, b]);
+				return (t) => (t < 1 ? 'moving' : b);
+			}
+		});
+		custom.set(10);
+		assert.equal(custom.current, undefined);
+		raf.tick(32);
+		assert.equal(custom.current, 'moving');
+		assert.deepEqual(calls, [[undefined, 10]]);
+	}
 });

@@ -83,7 +83,7 @@ const CASES = [
 	{ name: 'pattern-expected', kind: 'error', spec: ['notation.external.pattern.error-expected'], description: 'an each block context that starts with a digit', source: '{#each [] as 1}{/each}' },
 	{ name: 'pattern-bracket-mismatch', kind: 'error', spec: ['notation.external.pattern.error-bracket'], description: 'an array pattern closed by }', source: '{#each [] as [a}{/each}' },
 	{ name: 'pattern-unterminated-string', kind: 'error', spec: ['notation.external.bracket-matching.unterminated-string'], description: 'a string literal in a pattern that is not closed', source: '{#each [] as {a = "x}{/each}' },
-	{ name: 'snippet-parameters-unclosed', kind: 'error', spec: ['notation.external.snippet-parameters.no-strings'], description: 'a ( inside a string literal of the parameters is counted, so the list is not closed', source: '{#snippet f(a = "(")}{/snippet}' },
+	{ name: 'snippet-parameters-unclosed', kind: 'error', spec: ['notation.syntax-error.expected-token'], description: 'the ) of a parameter list is missing (sec-externalsnippetparameters step 6)', source: '{#snippet f(a = (1)}{/snippet}' },
 	// top-level script and style
 	{ name: 'script-unclosed', kind: 'error', spec: ['source.script.unclosed'], description: 'a top-level script element without an end tag', source: '<p>a</p>\n<script>\n\tlet a = 1;\n' },
 	{ name: 'css-expected-identifier', kind: 'error', spec: ['css.syntax.expected-identifier'], description: 'a class selector without a name', source: '<p>a</p>\n<style>\n\t. { color: red; }\n</style>' },

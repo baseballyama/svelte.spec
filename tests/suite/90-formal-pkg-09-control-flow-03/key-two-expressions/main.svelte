@@ -1,0 +1,1 @@
+<ul><li>{#key a as b}c{/key}</ul>

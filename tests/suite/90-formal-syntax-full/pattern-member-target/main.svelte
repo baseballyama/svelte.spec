@@ -1,0 +1,1 @@
+{#each [{ a: 1 }] as { a: o.x }}{/each}

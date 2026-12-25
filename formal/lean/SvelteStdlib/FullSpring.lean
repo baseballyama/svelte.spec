@@ -22,8 +22,7 @@ variable {F : Type} [Field F] [LE F] [LT F] [Std.LawfulOrderLT F] [Std.IsLinearO
 
 /-- A `Spring` whose values are numbers (sec-spring): [[Current]], [[Target]], [[Stiffness]],
     [[Damping]], [[Precision]], [[LastValue]] (`none` for undefined), [[LastTime]],
-    [[InverseMass]], [[Momentum]], whether [[Task]] is not empty, and the rate of the running
-    task (step 3.b of SpringUpdate, `none` for +∞, the rate with a momentum of 0). -/
+    [[InverseMass]], [[Momentum]] and whether [[Task]] is not empty. -/
 structure St (F : Type) where
   cur : F
   tgt : F
@@ -35,21 +34,24 @@ structure St (F : Type) where
   im : F
   mom : F
   task : Bool
-  rate : Option F
 
 /-- `new Spring(value, { stiffness, damping, precision })` (sec-spring-constructor), with the
     options already clamped (steps 6 to 8). -/
-def init (v k c p : F) : St F := ⟨v, v, k, c, p, none, 0, 1, 0, false, none⟩
+def init (v k c p : F) : St F := ⟨v, v, k, c, p, none, 0, 1, 0, false⟩
 
 /-- Math.min(x, 1). (sec-springframe) -/
 def min1 (x : F) : F := if 1 < x then 1 else x
 
-/-- SpringFrame(S, rate, now) (sec-springframe) for numbers: step 1 (the inverse mass), step 2
+/-- Step 1 of SpringFrame (sec-springframe): the inverse mass `im` after the recovery of one frame,
+    min(im + 1000 / (momentum * 60), 1). With a momentum of 0 the rate is +∞, so the result is 1. -/
+def recover (im mom : F) : F := if mom = 0 then 1 else min1 (im + 1000 / (mom * 60))
+
+/-- SpringFrame(S, now) (sec-springframe) for numbers: step 1 (the inverse mass), step 2
     (the elapsed time, at most 1000/30), and the step of SpringStep (sec-springstep). -/
 def frame (σ : St F) (now : F) : St F :=
   if !σ.task then σ
   else
-    let im := match σ.rate with | none => 1 | some r => min1 (σ.im + r)
+    let im := recover σ.im σ.mom
     let el := if 1000 / 30 < now - σ.lastTime then 1000 / 30 else now - σ.lastTime
     let ctx : SCtx F := ⟨im, σ.k, σ.c, σ.p, el * 60 / 1000⟩
     let lastV := σ.last.getD σ.cur
@@ -66,7 +68,7 @@ def set (σ : St F) (now value : F) (instant : Bool) (mom : Option F) : St F :=
       | none => σ
     let σ := { σ with tgt := value }
     if σ.task then σ
-    else { σ with lastTime := now, task := true, rate := if σ.mom = 0 then none else some (1000 / (σ.mom * 60)) }
+    else { σ with lastTime := now, task := true }
 
 /-- The events: `set`, an animation frame, and the setters of `stiffness`, `damping` and
     `precision` (sec-spring-accessors, with the value already clamped). -/

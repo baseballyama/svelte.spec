@@ -1,0 +1,1 @@
+{#await 1}{:catch a b}{/await}

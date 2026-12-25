@@ -1,0 +1,1 @@
+<script lang="ts"></script>{#await p as any}a{:else}b{/await}

@@ -1,0 +1,28 @@
+<script>
+	let s1 = $state(1);
+	let { a = evaluate(0, () => s1), b = evaluate(1, () => s1), c = $bindable(evaluate(2, () => s1)), d = evaluate(3, () => s1) } = $props();
+	$effect(() => { const v0 = a; console.log({ effect: 0, value: v0 }); });
+	$effect(() => { const v0 = b; console.log({ effect: 1, value: v0 }); });
+	$effect(() => { const v0 = c; console.log({ effect: 2, value: v0 }); });
+	$effect(() => { const v0 = d; console.log({ effect: 3, value: v0 }); });
+
+	function evaluate(k, f) {
+		console.log({ fallback: k });
+		return f();
+	}
+
+	export const ops = {
+		c0: () => { s1 = 1; },
+		c5: () => { s1 = undefined; },
+		c9: () => { b = 6; },
+		c10: () => { b = 5; },
+		c11: () => d,
+		c13: () => { s1 = 1; },
+		c14: () => { c = 5; },
+		c16: () => { c = 5; },
+		c17: () => { b = 5; },
+		c22: () => { b = 6; },
+		c23: () => { b = 6; },
+		c32: () => { s1 = 3; },
+	};
+</script>

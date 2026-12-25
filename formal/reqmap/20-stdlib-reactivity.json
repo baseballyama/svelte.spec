@@ -1,0 +1,891 @@
+{
+	"lib.reactivity.map.get-present": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.SMap.get_present_notified",
+			"SvelteStdlib.SMap.no_lost_change"
+		],
+		"note": "[[MapData]] and the versions of the sources. The notifying writes are stated one at a time, made right after the read, in every state that satisfies Inv; no_lost_change covers every later sequence of reads and writes when the result changed. \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1."
+	},
+	"lib.reactivity.map.get-present-isolated": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.SMap.get_present_isolated",
+			"SvelteStdlib.SMap.set_frame",
+			"SvelteStdlib.SMap.delete_frame"
+		],
+		"note": "Adding, changing or deleting one other key right after the read, in every state that satisfies Inv; set_frame and delete_frame say which sources a write leaves alone in any state. \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1."
+	},
+	"lib.reactivity.map.get-absent": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.SMap.get_absent_notified"
+		],
+		"note": "The key added is any absent key, not only the one that was read; the write is made right after the read. \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1."
+	},
+	"lib.reactivity.map.keys": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.SMap.whole_notified",
+			"SvelteStdlib.SMap.no_lost_change"
+		],
+		"note": "One write made right after the read; no_lost_change for later histories. \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1."
+	},
+	"lib.reactivity.map.values": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.SMap.whole_notified",
+			"SvelteStdlib.SMap.no_lost_change"
+		],
+		"note": "values(), entries(), forEach and iteration are one read of the model (they read the same sources). One write made right after the read; no_lost_change for later histories. A changed value is one that is not IsStrictlyEqual to the previous one. \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1."
+	},
+	"lib.reactivity.map.size": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.SMap.whole_notified",
+			"SvelteStdlib.SMap.size_value_change"
+		],
+		"note": "One write made right after the read. \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1."
+	},
+	"lib.reactivity.map.set-same": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.SMap.set_same",
+			"SvelteStdlib.SMap.write_data"
+		],
+		"note": "set_same: no notification, for both resolutions of the implementation-defined increment. write_data: the entry takes the value given, whether or not it is IsStrictlyEqual to the old one. values() and entries() are one read. IsStrictlyEqual is a parameter."
+	},
+	"lib.reactivity.map.set-nan": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.SMap.get_present_notified"
+		],
+		"note": "The first conjunct, for a value v with seq v v = false: IsStrictlyEqual is a parameter that is not assumed to be reflexive, and NaN is such a value. \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1. The generated tests use integers only."
+	},
+	"lib.reactivity.map.clear-empty": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.SMap.delete_absent_clear_empty"
+		],
+		"note": "clear() of an empty map leaves the whole state unchanged, so no recorded version changes."
+	},
+	"lib.reactivity.set.has-present": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.SSet.has_present"
+		],
+		"note": "One write made right after the read, in every state that satisfies Inv. A SvelteSet is modelled as a map to undefined. \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1."
+	},
+	"lib.reactivity.set.has-absent": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.SSet.has_absent"
+		],
+		"note": "One element added right after the read. \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1."
+	},
+	"lib.reactivity.set.iterate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.SSet.whole_notified",
+			"SvelteStdlib.SSet.Ext.values_iterator"
+		],
+		"note": "values(), keys(), entries(), forEach and iteration are one read of the model (they read [[VersionSource]]). One write made right after the read; values_iterator: the iterator drained yields the elements of that read. \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1."
+	},
+	"lib.reactivity.set.size": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.SSet.whole_notified"
+		],
+		"note": "The case of size: one element added or deleted, or a non-empty set cleared, right after the read. \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1."
+	},
+	"lib.reactivity.date.getter": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.SDate.getter_exact",
+			"SvelteStdlib.SDate.no_lost_change_host",
+			"SvelteStdlib.SDate.refresh_some",
+			"SvelteStdlib.SDate.hist_run",
+			"SvelteStdlib.Pkg20StdlibReactivity05.notified_exact",
+			"SvelteStdlib.Pkg20StdlibReactivity05.rerun_exact"
+		],
+		"note": "getter_exact: writes made right after the call. no_lost_change_host: all histories, when the current result differs (IsStrictlyEqual on time values is assumed to imply identity, and the date to satisfy Good). refresh_some and hist_run: an evaluation with another result gives the shared derived a new version, and versions never go back. The host's Date is an oracle. \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1. notified_exact and rerun_exact: the exact condition, with any calls between the writes, for a history and for a whole program with its flushes."
+	},
+	"lib.reactivity.date.getter-isolated": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.SDate.getter_exact",
+			"SvelteStdlib.SDate.refresh_other",
+			"SvelteStdlib.SDate.refresh_tver",
+			"SvelteStdlib.SDate.refresh_time",
+			"SvelteStdlib.SDate.refresh_some",
+			"SvelteStdlib.Pkg20StdlibReactivity05.notified_exact",
+			"SvelteStdlib.Pkg20StdlibReactivity05.rerun_exact"
+		],
+		"note": "getter_exact: any sequence of writes made right after the call. Calls of other methods in between, those of the reaction itself included, do not change the derived of the method, the time value or the version of its source (refresh_other, refresh_tver, refresh_time), and a call of the same method that gives an IsStrictlyEqual result keeps the version of the derived (refresh_some). notified_exact and rerun_exact: the exact condition over all such histories and programs. \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1."
+	},
+	"lib.reactivity.date.getter-args": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.SDate.getter_args",
+			"SvelteStdlib.SDate.write_tver",
+			"SvelteStdlib.SDate.tver_le_writes",
+			"SvelteStdlib.SDate.refresh_tver",
+			"SvelteStdlib.SDate.inv_step",
+			"SvelteStdlib.Pkg20StdlibReactivity05.rerun_exact"
+		],
+		"note": "The reaction depends on the version of [[TimeSource]] (getter_args, which only unfolds step 4.a); write_tver: a write gives it a new version exactly when the time value is not IsStrictlyEqual to the one in the source, which is [[DateValue]] in every state of a program (inv_step, when IsStrictlyEqual implies identity); tver_le_writes and refresh_tver: later writes and reads never take the version back. Tested by 90-formal-stdlib/date-000, date-002 and date-003 (getTime(0)). \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1. rerun_exact: the same for a whole program with its flushes."
+	},
+	"lib.reactivity.date.setter-same": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.SDate.setter_same"
+		],
+		"note": "Under the hypothesis that IsStrictlyEqual on time values implies identity (time values are integral numbers or NaN, never -0): the state is unchanged, so no reaction is notified."
+	},
+	"lib.reactivity.date.invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.SDate.getter_exact",
+			"SvelteStdlib.SDate.write_tver",
+			"SvelteStdlib.SDate.tver_le_writes"
+		],
+		"note": "write_tver: a write of NaN over NaN (not IsStrictlyEqual) gives [[TimeSource]] a new version. getter_exact: then exactly the reactions whose result is not IsStrictlyEqual to the new one are notified (NaN is not, \"Invalid Date\" is). The host's Date and IsStrictlyEqual are an oracle. \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1."
+	},
+	"lib.reactivity.params.read": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullURL.no_lost_change",
+			"SvelteStdlib.FullURL.set_collapse",
+			"SvelteStdlib.R1920BReactM.machine_flush_seen"
+		],
+		"note": "no_lost_change: after any setters and writing methods a reaction that is not notified would read the same list, so every change of the list notifies; all the reading methods are functions of the list. machine_flush_seen: on the effect machine of Annex D.1, after a completed flush every live reaction has read the current list (fixed lists of reads, reactions that exist from the start; exclusions of Theorem H')."
+	},
+	"lib.reactivity.params.no-change": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullURL.params_no_change"
+		],
+		"note": "The whole state is unchanged, so no recorded version changes."
+	},
+	"lib.reactivity.params.set-collapse": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullURL.set_collapse"
+		],
+		"note": "Whenever the list of values of the name is not exactly the one value; lists are compared element by element. \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1."
+	},
+	"lib.reactivity.url.constructor": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity02.url_constructor",
+			"SvelteStdlib.Pkg20StdlibReactivity02.url_object_arg",
+			"SvelteStdlib.Pkg20StdlibReactivity02.url_copy"
+		],
+		"note": "url_constructor: in every state that a program reaches, for all arguments (any values, and URL, SvelteURL and other objects of the program, as url and as base): an exception of ToString of an argument is the same as for new URL(url, base); otherwise a TypeError exactly when the parser rejects the converted arguments; otherwise every getter (components, host, origin, href) and the list of searchParams equal those of new URL(url, base). url_object_arg and url_copy: a URL or a SvelteURL as an argument stands for its href, and the copy has the same getters. Hypothesis Roundtrip on the URL Standard: the serialization of a record that the parser returned parses to a record with the same getters; satisfiable (Examples), decided by the command for the table of every generated test (Cmd.roundB_sound), and found true for 11.8 million random URLs in Node.js and 1.3 million in whatwg-url (jsdom). A missing url is the value undefined. Generated tests: 90-formal-pkg-20-stdlib-reactivity-02/url-arguments-*."
+	},
+	"lib.reactivity.url.component": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullURL.component_notified",
+			"SvelteStdlib.FullURL.component_isolated",
+			"SvelteStdlib.FullURL.no_lost_change",
+			"SvelteStdlib.FullURL.params_to_url",
+			"SvelteStdlib.R1920BReactM.machine_flush_seen",
+			"SvelteStdlib.FullURL.updateURL_linked"
+		],
+		"note": "component_notified: a setter that writes the component gives its source a new version iff the built-in getter changed; component_isolated: a setter writes no other component source; params_to_url: the same for search through searchParams, whose writing methods write no other component source (updateURL_linked). The URL Standard is an oracle; Sync is an invariant of every program (sync_run, under Laws)."
+	},
+	"lib.reactivity.url.composite": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullURL.Ext.composite_rerun",
+			"SvelteStdlib.FullURL.Ext.composite_no_lost_change_x",
+			"SvelteStdlib.FullURL.Ext.composite_first_kept",
+			"SvelteStdlib.FullURL.Ext.xnotified_base",
+			"SvelteStdlib.FullURL.component_notified",
+			"SvelteStdlib.FullURL.params_to_url"
+		],
+		"note": "href (toString() and toJSON() are the same read) and origin: composite_rerun and composite_no_lost_change_x for a changed value, composite_first_kept with component_notified (setters) and params_to_url (writes of searchParams) for a changed component. host reads the hostname and port sources (xnotified_base). The URL Standard is an oracle. \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1."
+	},
+	"lib.reactivity.url.search-params-identity": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.ELIntURL.heap_inv",
+			"SvelteStdlib.R20URL.same_run"
+		],
+		"note": "heap_inv: in every heap that a program reaches, the searchParams object of the SvelteURL at index j is the SvelteURLSearchParams at index j + 1, created with it and linked to it alone; same_run: it stays the same object in every continuation. Under Laws and Reparse (oracle of the URL Standard). The getter searchParams is not an operation of the model: its result is identified with the one linked object."
+	},
+	"lib.reactivity.url.set-same": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullURL.component_notified"
+		],
+		"note": "The equivalence read from right to left, for a component that the setter writes: the built-in getter is unchanged after the normalization, so the version of the component source is unchanged. The URL Standard is an oracle."
+	},
+	"lib.reactivity.url.protocol-port": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullURL.protocol_port"
+		],
+		"note": "When the built-in protocol setter changes the port getter, the port source gets a new version. That the built-in setter clears a port equal to the new default port is the URL Standard (an oracle). \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1."
+	},
+	"lib.reactivity.url.url-to-params": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullURL.url_to_params"
+		],
+		"note": "For the search and href setters, under Laws and Sync: the list becomes that of the new query, and [[VersionSource]] changes iff the serialization changes. \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1."
+	},
+	"lib.reactivity.url.params-to-url": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullURL.params_to_url",
+			"SvelteStdlib.FullURL.updateURL_linked",
+			"SvelteStdlib.FullURL.Ext.composite_rerun"
+		],
+		"note": "params_to_url: the query of the URL parses to the list, and the readers of search are notified iff the search getter changed; updateURL_linked: the value given to the search setter (the empty string for an empty serialization, searchStr); composite_rerun: the readers of href, toString() and toJSON() are notified when href changes. The URL Standard is an oracle (Laws). \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1."
+	},
+	"lib.reactivity.subscriber.shared": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Subscriber.sub_start",
+			"SvelteStdlib.Subscriber.held_iff_active"
+		],
+		"note": "sub_start: a call in a reaction calls start only when [[Count]] is 0; held_iff_active: in every execution a subscription is held exactly while [[Count]] is positive. One state record; reactions are counted, not identified. No generated test calls createSubscriber itself."
+	},
+	"lib.reactivity.subscriber.update": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.Subscriber.step",
+			"SvelteStdlib.FullWindow.dispatch"
+		],
+		"tests": [
+			"90-formal-stdlib-full/window-000",
+			"90-formal-stdlib-full/window-004",
+			"90-formal-stdlib-full/window-006"
+		],
+		"note": "Tested through svelte/reactivity/window: the listener added by start calls update and the effect that read current runs again. One effect per test; createSubscriber is not called directly."
+	},
+	"lib.reactivity.subscriber.stop": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Subscriber.start_stop_alternate",
+			"SvelteStdlib.Subscriber.stop_last",
+			"SvelteStdlib.Subscriber.no_stop_while_alive",
+			"SvelteStdlib.Subscriber.held_iff_active",
+			"SvelteStdlib.Subscriber.sub_start"
+		],
+		"note": "stop_last: once no render effect is alive, the queued tasks call stop, once; no_stop_while_alive: not before; sub_start: a later call starts again; start_stop_alternate: over every execution. The queued tasks are one operation (flush), so the time is \"at the next microtask flush\"; that start returned a function is assumed. No generated test calls createSubscriber itself."
+	},
+	"lib.reactivity.subscriber.rerun": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Subscriber.rerun_keeps"
+		],
+		"note": "The render effect is destroyed, subscribe is called again, and then the queued tasks run: the log of start and stop and the count of live effects are unchanged, in every state that satisfies Inv. No generated test calls createSubscriber itself."
+	},
+	"lib.window.scroll": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullWindow.event_notifies",
+			"SvelteStdlib.FullWindow.listening_iff",
+			"SvelteStdlib.Subscriber.stop_last",
+			"SvelteStdlib.Subscriber.held_iff_active"
+		],
+		"note": "In every state reached from a new export by reads, effect destructions, flushes, events and changes of the property, an event gives a new version iff a reaction depends on current and the event is one of the export's types. listening_iff, held_iff_active and stop_last: the listener is removed when the queued teardown tasks of the last reaction have run. The listener is not a field of the state: it is held, by definition, from a call of start to the next call of the function that start returned. \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1."
+	},
+	"lib.window.resize": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullWindow.event_notifies"
+		],
+		"note": "In every state reached from a new export by reads, effect destructions, flushes, events and changes of the property, an event gives a new version iff a reaction depends on current and the event is one of the export's types. The equivalence gives both sentences. \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1."
+	},
+	"lib.window.online": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullWindow.event_notifies"
+		],
+		"note": "In every state reached from a new export by reads, effect destructions, flushes, events and changes of the property, an event gives a new version iff a reaction depends on current and the event is one of the export's types. The types are online and offline. \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1."
+	},
+	"lib.window.screen": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullWindow.frame_notifies"
+		],
+		"note": "In every reachable state a frame notifies iff a reaction depends on the value and it differs from the one recorded at the previous frame, records it, and does nothing when no reaction depends on it. One check per frame is the shape of the model; the requests of animation frames are not modelled. No generated test covers it. \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1."
+	},
+	"lib.window.dpr": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullWindow.dpr_follows"
+		],
+		"note": "After any sequence of ratios, the source holds the ratio, the query of the current ratio is watched, and the source got one new version per change. The change event is fired when the match state of the watched list changes (CSSOM View). No generated test covers it. \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1."
+	},
+	"lib.store.queue.reentrant": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.Store.storeSet",
+			"SvelteStdlib.Store.step",
+			"SvelteStdlib.Store.execAct"
+		],
+		"tests": [
+			"90-formal-stdlib/store-005",
+			"90-formal-stdlib/store-011",
+			"90-formal-stdlib/store-021",
+			"90-formal-stdlib/store-027"
+		],
+		"note": "reach_queue_fifo and reach_quiescent_delivered prove the order and that every notification is delivered when the machine stops."
+	},
+	"lib.store.writable.initial": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.Store.subscribe",
+			"SvelteStdlib.Store.callRun",
+			"SvelteStdlib.Store.execAct"
+		],
+		"tests": [
+			"90-formal-stdlib/store-000",
+			"90-formal-stdlib/store-006"
+		],
+		"note": "The run callback is called by the action subscribe before its unsubscriber is bound."
+	},
+	"lib.store.writable.set": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.Store.storeSet",
+			"SvelteStdlib.Store.step",
+			"SvelteStdlib.FullStore.storeSet"
+		],
+		"tests": [
+			"90-formal-stdlib/store-005",
+			"90-formal-stdlib/store-006",
+			"90-formal-stdlib-full/invalidate-000"
+		],
+		"note": "The delivery loop."
+	},
+	"lib.store.writable.order": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.Store.storeSet",
+			"SvelteStdlib.FullStore.visit"
+		],
+		"tests": [
+			"90-formal-stdlib/store-003",
+			"90-formal-stdlib/store-005",
+			"90-formal-stdlib-full/invalidate-000",
+			"90-formal-stdlib-full/invalidate-001"
+		],
+		"note": "One subscriber record per subscription, in a list in subscription order. Every subscription of the generated tests passes a new function, so that a function subscribed several times is called once per subscription is not tested."
+	},
+	"lib.store.writable.invalidate": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.FullStore.visit",
+			"SvelteStdlib.FullStore.storeSet"
+		],
+		"tests": [
+			"90-formal-stdlib-full/invalidate-000",
+			"90-formal-stdlib-full/invalidate-002"
+		],
+		"note": "Invalidate callbacks that log, subscribe and unsubscribe; none sets the store (lib.store.writable.invalidate-set)."
+	},
+	"lib.store.writable.idle-set": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.Store.storeSet",
+			"SvelteStdlib.Store.execAct"
+		],
+		"tests": [
+			"90-formal-stdlib/store-003",
+			"90-formal-stdlib/store-012",
+			"90-formal-stdlib-full/derived-006"
+		],
+		"note": "Programs that set a store without subscribers and subscribe later. update on such a store is a set of a computed value in the model and is not generated."
+	},
+	"lib.store.writable.start-set": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.Store.startWritable",
+			"SvelteStdlib.Store.startValue",
+			"SvelteStdlib.Store.subscribe"
+		],
+		"tests": [
+			"90-formal-stdlib/store-004",
+			"90-formal-stdlib/store-018",
+			"90-formal-stdlib-r1920b/later-000"
+		],
+		"note": "Start functions that call set synchronously with several values."
+	},
+	"lib.store.writable.stop": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Store.unsubscribe_writable_stop",
+			"SvelteStdlib.Store.subscribe_writable_start",
+			"SvelteStdlib.Store.reach_started_iff_subscribers"
+		],
+		"note": "unsubscribe_writable_stop: the call of the unsubscriber logs one stop exactly when it removes the last subscriber of a store whose start returned a function; subscribe_writable_start: the next subscription calls start again; reach_started_iff_subscribers gives the hypothesis Live in every reachable state. The stop function only logs."
+	},
+	"lib.store.writable.invalidate-unsubscribe": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.FullStore.visit",
+			"SvelteStdlib.FullStore.unsubscribe"
+		],
+		"tests": [
+			"90-formal-stdlib-full/invalidate-000",
+			"90-formal-stdlib-full/invalidate-009"
+		],
+		"note": "Invalidate callbacks that unsubscribe a subscriber that was not visited yet. (In invalidate-002 and invalidate-008 the subscriber was already visited, or did not exist yet.)"
+	},
+	"lib.store.writable.invalidate-subscribe": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.FullStore.visit",
+			"SvelteStdlib.FullStore.subscribe",
+			"SvelteStdlib.FullStore.doActs"
+		],
+		"tests": [
+			"90-formal-stdlib-full/invalidate-000",
+			"90-formal-stdlib-full/invalidate-002",
+			"90-formal-stdlib-full/invalidate-009"
+		],
+		"note": "Invalidate callbacks that subscribe new subscribers."
+	},
+	"lib.store.derived.single": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.Store.args",
+			"SvelteStdlib.Store.sync",
+			"SvelteStdlib.Store.startDerived"
+		],
+		"tests": [
+			"90-formal-stdlib/store-006",
+			"90-formal-stdlib/store-007"
+		],
+		"note": "A single store is a list of one value in the model; the generated callback gets the value itself."
+	},
+	"lib.store.derived.array": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.Store.args",
+			"SvelteStdlib.Store.sync",
+			"SvelteStdlib.Store.startDerived"
+		],
+		"tests": [
+			"90-formal-stdlib/store-005",
+			"90-formal-stdlib/store-012"
+		],
+		"note": "Arrays of one or more stores. An empty array is a list of the model but no generated program has one."
+	},
+	"lib.store.derived.cleanup": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullStore.cleanup_count",
+			"SvelteStdlib.FullStore.sync_log",
+			"SvelteStdlib.FullStore.cinv_step"
+		],
+		"note": "sync_log: a pending cleanup is called just before fn. cinv_step (CInv holds at the start and is kept by every operation): when the store is not started no cleanup is pending and the number of cleanup calls is the number of calls of fn, so the stop called the last one (cleanup_count alone does not say so); none is called when fn returns no function. One writable dependency, and a callback that returns a function on every call or on none: a callback that does so on some calls only is not modelled."
+	},
+	"lib.store.derived.lazy": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.Store.startDerived",
+			"SvelteStdlib.Store.stopDerived",
+			"SvelteStdlib.Store.derivedLoop"
+		],
+		"tests": [
+			"90-formal-stdlib/store-005",
+			"90-formal-stdlib/store-006",
+			"90-formal-stdlib-full/derived-000",
+			"90-formal-stdlib-full/derived-001"
+		],
+		"note": "The events of the start and stop functions of the dependencies show when they are subscribed."
+	},
+	"lib.store.derived.glitch-free": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.Store.sync",
+			"SvelteStdlib.Store.notify",
+			"SvelteStdlib.Store.depRun"
+		],
+		"tests": [
+			"90-formal-stdlib/store-005",
+			"90-formal-stdlib/store-011",
+			"90-formal-stdlib/store-021"
+		],
+		"note": "The generated programs with a dependency listed twice or two derived dependencies fail when the pending check is removed."
+	},
+	"lib.store.derived.unequal-paths": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.Store.notify",
+			"SvelteStdlib.Store.sync",
+			"SvelteStdlib.Store.storeSet"
+		],
+		"tests": [
+			"90-formal-stdlib/store-021"
+		],
+		"note": "store-021 has the example of the requirement (store 1 derived from store 0, store 2 derived from both) and a longer chain: one set of store 0 calls fn first with the old value of the derived dependency and then with the new one."
+	},
+	"lib.store.readonly": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.ELIntReadonly.Handle",
+			"SvelteStdlib.ELIntReadonly.lower",
+			"SvelteStdlib.Store.subscribe"
+		],
+		"tests": [
+			"90-formal-stdlib-r1920b/later-000",
+			"90-formal-stdlib-r1920b/later-001"
+		],
+		"note": "The tests check that subscribe is the only own property and that subscriptions, get and derived stores through the readonly object give the log of the store."
+	},
+	"lib.store.tostore.initial": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullStore.tostore_initial"
+		],
+		"note": "In every state without subscribers, so for each start: the first subscriber receives the value of get at that time. get reads one source; values are primitives other than NaN."
+	},
+	"lib.store.tostore.outlives-parent": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullStore.Ext.tostore_outlives_parent"
+		],
+		"note": "For every program in which the store is started while the parent effect is not destroyed, the calls of get and the values delivered are those of the same program without the destructions and re-runs of that effect. That a store without such an effect delivers each change at the next flush is lib.store.tostore.update, which is executable only. One parent effect, one source."
+	},
+	"lib.store.tostore.update": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStdlib.FullStore.twrite",
+			"SvelteStdlib.FullStore.tflush",
+			"SvelteStdlib.FullStore.tset",
+			"SvelteStdlib.FullStore.tunsub"
+		],
+		"tests": [
+			"90-formal-stdlib-full/tostore-001",
+			"90-formal-stdlib-full/tostore-006",
+			"90-formal-stdlib-full/tostore-011",
+			"90-formal-stdlib-ext/tostore-000"
+		],
+		"note": "Subscriptions, writes (several before one flush too) and flushes; tostore-000 of ext also writes and flushes after the last unsubscription. tostore_update proves the step under the hypothesis that the root effect is alive, which no theorem derives from the store having subscribers. The requirement now says that a value equal to that of the store notifies nobody."
+	},
+	"lib.store.tostore.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.FullStore.tostore_server"
+		],
+		"note": "Over all programs of subscriptions, set, update and changes of get: every value delivered is the one get returned at the call of toStore, and the number of calls of the set argument is the number of calls of set and update. The arguments of these calls, and that each subscription delivers a value, are only the definition. No generated test covers the server variant."
+	},
+	"lib.reactivity.map.getorinsertcomputed-callable": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.SMap.getOrInsertComputed_callable"
+		],
+		"note": "The callable test is the first step of the model of the method, as in the requirement."
+	},
+	"lib.reactivity.map.write-one-change": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.SMap.write_one_change"
+		],
+		"note": "The notification after all writes of the call is the definition of eagerWrite."
+	},
+	"lib.reactivity.date.constructor": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity05.constructor_reads"
+		],
+		"note": "For every argument list: the exception of new Date(...values) if that throws, and otherwise a date with the same time value, on which every read (method with or without arguments, conversion), made first in any reaction or outside, gives the host's result; TypeError without new. The Date constructor of ECMA-262 is the oracle dateOf. The proof holds under both rules for the owner of the method deriveds. Generated tests: 90-formal-pkg-20-stdlib-reactivity-05/constructor-* (20 argument lists, among them the empty one, 4 that throw, 1 without new)."
+	},
+	"lib.reactivity.date.coercion": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity05.shared_observed",
+			"SvelteStdlib.Pkg20StdlibReactivity05.coercion_result",
+			"SvelteStdlib.Pkg20StdlibReactivity05.coercion_rerun",
+			"SvelteStdlib.Pkg20StdlibReactivity05.rerun_exact",
+			"SvelteStdlib.Pkg20StdlibReactivity05.shared_fresh"
+		],
+		"note": "shared_observed: after a flush every live reaction has seen, for each conversion, the host's result of valueOf or toString on the current time value, or one IsStrictlyEqual to it. It is stated on the program and its observations only: dateAfter is the time value of a plain Date after the same writing methods, lastRun what a reaction saw last. coercion_result: at any moment of any program, a conversion calls valueOf (number) or toString (string, default), gives the host's result on the current time value or one IsStrictlyEqual to it, and in a reaction records exactly the derived of that method. coercion_rerun: a reaction with one conversion runs again in the next flush exactly when the result of that method changed (Changed over evals), in particular when it now differs. rerun_exact and shared_fresh cover reactions with several reads. Programs are those of WOp: writing methods, reads outside reactions, creation and destruction of effects and deriveds, flushes, run by runW (command date-world). HLaws (IsStrictlyEqual on time values implies identity; on results it is symmetric and transitive; toString and valueOf return no Object) holds for every host of the command (tableHost_laws). Generated tests: 90-formal-pkg-20-stdlib-reactivity-05/coercion-*, between-number-*, between-template-*."
+	},
+	"lib.reactivity.date.getter-read-between": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity05.read_between_observed",
+			"SvelteStdlib.Pkg20StdlibReactivity05.notified_read_between",
+			"SvelteStdlib.Pkg20StdlibReactivity05.rerun_read_between",
+			"SvelteStdlib.Pkg20StdlibReactivity05.rerun_exact",
+			"SvelteStdlib.Pkg20StdlibReactivity05.notified_exact"
+		],
+		"note": "read_between_observed: after a flush, any operations but a flush follow whose writes leave the results of a live reaction as it saw them; the next flush runs it if one of its methods was called in between while its result differed, and otherwise does not run it; the converse also admits a call made by the built-in toJSON. Other reactions call a method only during a flush, which checks this reaction too; notified_read_between covers calls by any code at any moment. It is stated on the program and its observations only: dateAfter is the time value of a plain Date after the same writing methods, lastRun what a reaction saw last. rerun_read_between: in every program, when the results that a reaction saw are those of now, the next flush runs it exactly when the history since the read splits at a call of its method, by any code, made while the result differed. The calls include those of the checks of other reactions and those that the built-in toJSON makes. notified_read_between and notified_exact say it for one read on the model of Date.lean (command date); notified_exact and rerun_exact give the exact condition for all histories, net change or not. Programs are those of WOp: writing methods, reads outside reactions, creation and destruction of effects and deriveds, flushes, run by runW (command date-world). HLaws (IsStrictlyEqual on time values implies identity; on results it is symmetric and transitive; toString and valueOf return no Object) holds for every host of the command (tableHost_laws). Satisfiable, with both outcomes: read_between_example. Generated tests: 90-formal-pkg-20-stdlib-reactivity-05/between-*, random-*."
+	},
+	"lib.reactivity.date.shared": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity05.shared_observed",
+			"SvelteStdlib.Pkg20StdlibReactivity05.call_observed",
+			"SvelteStdlib.Pkg20StdlibReactivity05.shared_fresh",
+			"SvelteStdlib.Pkg20StdlibReactivity05.shared_call",
+			"SvelteStdlib.Pkg20StdlibReactivity05.shared_not_inert",
+			"SvelteStdlib.Pkg20StdlibReactivity05.rerun_exact"
+		],
+		"note": "shared_observed, call_observed: the statement below, for the last run of each live reaction and for each read outside. It is stated on the program and its observations only: dateAfter is the time value of a plain Date after the same writing methods, lastRun what a reaction saw last. For every program, whichever reaction, effect or derived, calls the method first, also when it is destroyed, and wherever the date was created: after a flush every live reaction has seen, for each of its reads, the host's result on the current time value or one IsStrictlyEqual to it; so has every read outside reactions at any time; no method derived goes inert. PROVED FOR Rule.fixed, the algorithm of sec-sveltedate-reading WITH THE CORRECTION OF PATCH 1 (the entry must not be used without it): written_destroyed and written_created_in_derived prove that the algorithm as printed breaks the requirement, and the reference does too. The run that created the date does not depend on it (sec-createinstancesource); patch 1 says so in the requirement. Its reads change the date as reads outside reactions do, so the other readers are covered. Programs are those of WOp: writing methods, reads outside reactions, creation and destruction of effects and deriveds, flushes, run by runW (command date-world). HLaws (IsStrictlyEqual on time values implies identity; on results it is symmetric and transitive; toString and valueOf return no Object) holds for every host of the command (tableHost_laws). Generated tests: 90-formal-pkg-20-stdlib-reactivity-05/shared-* (four of them are expected failures of the reference), random-*."
+	},
+	"lib.reactivity.date.setter-returns": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity05.setter_observed",
+			"SvelteStdlib.Pkg20StdlibReactivity05.setter_returns"
+		],
+		"note": "setter_observed: the observation of a writing method after any program is the return value or the exception of the built-in method on a plain Date after the same writing methods. setter_returns: At any moment of any program and for any arguments: the return value is that of the built-in method on a Date with the same time value, the date has the time value that the built-in method leaves, and getTime() called next gives that return value or one IsStrictlyEqual to it; if the built-in method throws, the same exception and an unchanged date. The hypothesis hret is the law of ECMA-262 that a writing method returns the value it stores in [[DateValue]]; exHost_laws satisfies it, and date-world reports whether the tables of a program do (the generator requires it). Generated tests: 90-formal-pkg-20-stdlib-reactivity-05/setter-*, random-*."
+	},
+	"lib.reactivity.exports": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity01.reactivity_exports",
+			"SvelteStdlib.Pkg20StdlibReactivity01.reactivity_classes"
+		],
+		"note": "In both variants and after any program: the export names are the seven, without repetition, and a name denotes a function exactly when it is one of them. reactivity_classes: in each variant the five class names denote the classes that they name. The module environment (moduleEnv) is a table transcribed from sec-svelte-reactivity, so the tie to the implementation is the generated test. Generated tests: 90-formal-pkg-20-stdlib-reactivity-01/exports (both modes). The test does not fail when there are more exports, which the clause does not exclude."
+	},
+	"lib.window.exports": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity01.window_exports"
+		],
+		"note": "In both environments and after any program: the export names are exactly the ten; a name denotes an object with a property current exactly when it is one of them. The module environment is a table transcribed from the clause. Generated tests: 90-formal-pkg-20-stdlib-reactivity-01/exports (both modes)."
+	},
+	"lib.store.exports": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity01.store_exports"
+		],
+		"note": "In both variants and after any program: the export names are the seven, and each denotes a function. The module environment is a table transcribed from the clause. Generated tests: 90-formal-pkg-20-stdlib-reactivity-01/exports (both modes). The test does not fail when there are more exports."
+	},
+	"lib.reactivity.builtins.subclass": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity01.subclass_instanceof",
+			"SvelteStdlib.Pkg20StdlibReactivity01.subclass_instanceof_searchParams",
+			"SvelteStdlib.Pkg20StdlibReactivity01.subclass_program",
+			"SvelteStdlib.Pkg20StdlibReactivity01.native_same_as_builtin",
+			"SvelteStdlib.Pkg20StdlibReactivity01.url_contents",
+			"SvelteStdlib.Pkg20StdlibReactivity01.params_contents",
+			"SvelteStdlib.Pkg20StdlibReactivity01.new_contents",
+			"SvelteStdlib.Pkg20StdlibReactivity01.new_url_contents",
+			"SvelteStdlib.Pkg20StdlibReactivity01.reads_keep",
+			"SvelteStdlib.Pkg20StdlibReactivity01.getOrInsert_contents",
+			"SvelteStdlib.Pkg20StdlibReactivity01.own_through_chain",
+			"SvelteStdlib.Pkg20StdlibReactivity01.native_query"
+		],
+		"note": "subclass_instanceof: an instance is, at every later moment of any program, instanceof exactly its built-in constructor and its class. native_same_as_builtin, for all five classes: a built-in method called on an instance gives the result, and leaves the contents, that it gives on any object with the same contents, for example a built-in one (Date.prototype[@@toPrimitive], which calls methods by name, is excluded). subclass_program: in a whole program over SvelteMap, SvelteSet and SvelteDate with overriding and built-in calls in any order, every built-in call sees exactly what it sees in the program that uses Map, Set and Date; the keys of the seven set methods with an argument, getOrInsert, getOrInsertComputed and @@toPrimitive are excluded there. url_contents and params_contents: the overriding writes of URLs and search params leave the contents that the built-in ones leave. new_contents and new_url_contents: a new instance has the contents of the built-in object made with the same arguments (for URLs under the hypothesis that the parser gives, for the serialization of a record, a record that no getter tells from it; satisfiable: Examples.strHost). reads_keep, for all five classes: an overriding method that is no writing method, among them the seven set methods with an argument, leaves the contents of every object. getOrInsert_contents: getOrInsert and getOrInsertComputed leave the [[MapData]] that the built-in methods leave. own_through_chain: o[k](...) is the call of the own method. native_query: the built-in searchParams of a SvelteURL works on the query of its URL record (its identity is not modelled; the getter URL.prototype.searchParams itself has no value in native_same_as_builtin). Std (the host has the methods of ECMA-262) is decided by stdB, which the command reports and the generator requires for every test. Programs are those of Op (construction with either class, methods and accessors through the prototype chain, methods taken from a prototype with any object as the this value, methods of the built-in searchParams, next, instanceof, Object.prototype.toString), run by run (command reactive-objects). Generated tests: 90-formal-pkg-20-stdlib-reactivity-01/subclass-*, random-*."
+	},
+	"lib.reactivity.builtins.iterators": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity01.iterators"
+		],
+		"note": "In both variants, at any moment of any program, for a map or a set made with either class: keys, values, entries and @@iterator return a new object that is the one that the built-in method creates when it is called with the same this value (prototype, iterated object, kind), and it converts to [object Map Iterator] or [object Set Iterator]. IterStd (the host's iterator methods are those of ECMA-262) follows from Std, which the command decides (Std.iter); satisfiable: Examples.esHost_iter. Generated tests: 90-formal-pkg-20-stdlib-reactivity-01/iterators-*, random-*."
+	},
+	"lib.reactivity.builtins.brand": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity01.brand",
+			"SvelteStdlib.Pkg20StdlibReactivity01.brand_call",
+			"SvelteStdlib.Pkg20StdlibReactivity01.brand_setter",
+			"SvelteStdlib.Pkg20StdlibReactivity01.brand_computed",
+			"SvelteStdlib.Pkg20StdlibReactivity01.overrides_own"
+		],
+		"note": "brand: after any program of the client variant, each own method, getter and setter of the five classes whose algorithm performs RequireInternalSlot (checks) throws a TypeError and changes nothing when the this value was made by a built-in constructor. overrides_own: these methods exist, at any moment for those of the class bodies (set_methods_installed and date_methods_installed for the installed ones), so brand is not vacuous. brand_call and brand_setter: the same for every this value without the slots of the class. brand_computed: getOrInsertComputed throws when the key is absent. checks leaves out the methods that only invoke other methods of the this value (@@iterator, SvelteSet keys, SvelteURL toString and toJSON, getOrInsert), as sec-reactive-builtins-brand says. Generated tests: 90-formal-pkg-20-stdlib-reactivity-01/brand-*, random-*."
+	},
+	"lib.reactivity.variants.server-builtins": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity01.server_program",
+			"SvelteStdlib.Pkg20StdlibReactivity01.server_builtins"
+		],
+		"note": "server_program: in the server variant every program gives the results and the state of the program that uses the built-in classes. server_builtins: an object made with an exported class is instanceof exactly its built-in constructor, and each of its methods, getters and setters is the call of the built-in one; other keys have no value. The built-in searchParams of a URL is modelled by the operation query, a call of one of its methods; its identity is not. The generated tests accept classes that are the built-in ones and subclasses that define nothing. Generated tests: 90-formal-pkg-20-stdlib-reactivity-01/server-*, random-server-*, iterators-*."
+	},
+	"lib.reactivity.set.methods-installed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity01.set_methods_installed"
+		],
+		"note": "For every host, whatever the own properties of its Set.prototype are, and at any moment after a construction of a SvelteSet: the eight own properties exist, and their values are functions that no property of Set.prototype has. Before the first construction the model has none (Examples), so the theorem is about the installation. Generated tests: 90-formal-pkg-20-stdlib-reactivity-01/installed-set, installed-set-host-lacks (Set.prototype without union and isSubsetOf)."
+	},
+	"lib.reactivity.date.methods-installed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity01.date_methods_installed"
+		],
+		"note": "For every host and each own property of its Date.prototype whose name is that of a reading or a writing method, at any moment after a construction of a SvelteDate: SvelteDate.prototype has the own property, and its value is a function that no property of Date.prototype has. Generated tests: 90-formal-pkg-20-stdlib-reactivity-01/installed-date, installed-date-host-extra (more names on Date.prototype)."
+	},
+	"lib.reactivity.date.other-properties": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity01.date_other_properties",
+			"SvelteStdlib.Pkg20StdlibReactivity01.date_other_properties_server",
+			"SvelteStdlib.Pkg20StdlibReactivity01.date_sown"
+		],
+		"note": "Client variant, at any moment of any program: SvelteDate.prototype.constructor is SvelteDate, date.constructor is SvelteDate, and @@toPrimitive is found on Date.prototype, for any other properties of the host's Date.prototype. Server variant: the constructor of an instance is the exported class, and @@toPrimitive is that of Date.prototype. Hypotheses: Date.prototype has the constructor and the @@toPrimitive of ECMA-262; satisfiable (Examples). Whether there are other own properties is implementation-defined. Generated tests: 90-formal-pkg-20-stdlib-reactivity-01/date-properties."
+	},
+	"lib.reactivity.map.constructor": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity02.map_constructor",
+			"SvelteStdlib.Pkg20StdlibReactivity02.map_constructor_empty",
+			"SvelteStdlib.Pkg20StdlibReactivity02.map_of_arrays",
+			"SvelteStdlib.Pkg20StdlibReactivity02.contents_keys",
+			"SvelteStdlib.Pkg20StdlibReactivity02.contents_lookup",
+			"SvelteStdlib.Pkg20StdlibReactivity02.firstOcc_order",
+			"SvelteStdlib.Pkg20StdlibReactivity02.firstOcc_nodup"
+		],
+		"note": "map_constructor: when the argument gives the entries L (MapGives: the iteration protocol step by step), in both variants and both modes a map is created of which every read gives what a built-in map with contents L gives, and a map is created only so; contents L has the distinct keys (SameValueZero) in order of first occurrence (contents_keys, firstOcc_order, firstOcc_nodup), each with its last value (contents_lookup). map_constructor_empty: no argument, undefined and null. map_of_arrays: the case new SvelteMap([[k, v], ...]) for all lists of pairs on the table host, the same in all modes. In production mode an entry is the first two values of the iteration of an element, which lib.reactivity.map.constructor-unvalidated requires; development mode and the server read the properties 0 and 1. A client instance satisfies SMap.Inv, the hypothesis of the theorems about later reads and writes. Satisfiable: Examples. For every host (Host: GetIterator, IteratorStepValue, IteratorClose, Get and ToString of user code, as functions of any program state) and for every number of iteration steps that suffices; an iteration that does not end has no result. Generated tests: 90-formal-pkg-20-stdlib-reactivity-02/map-entries-*."
+	},
+	"lib.reactivity.map.constructor-invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity02.map_not_iterable",
+			"SvelteStdlib.Pkg20StdlibReactivity02.map_bad_element",
+			"SvelteStdlib.Pkg20StdlibReactivity02.map_dev_throws",
+			"SvelteStdlib.Pkg20StdlibReactivity02.nativeMap_throws"
+		],
+		"note": "map_not_iterable and map_bad_element: a truthy argument that is not iterable, and an element that is no Object and not iterable (after any elements that gave entries), are a TypeError in both variants and both modes; the iterator is closed. map_dev_throws: in development mode the constructor throws exactly when new Map(iterable) throws, with the same exception and the same effects; nativeMap is the constructor of ECMA-262, transcribed, and nativeMap_throws says when it throws in terms of the program. Satisfiable: Examples. For every host (Host: GetIterator, IteratorStepValue, IteratorClose, Get and ToString of user code, as functions of any program state) and for every number of iteration steps that suffices; an iteration that does not end has no result. Generated tests: 90-formal-pkg-20-stdlib-reactivity-02/map-invalid-*, map-elements-dev; the generator also compares nativeMap with the host's Map."
+	},
+	"lib.reactivity.map.constructor-unvalidated": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity02.map_prod_falsy",
+			"SvelteStdlib.Pkg20StdlibReactivity02.falsy_iff",
+			"SvelteStdlib.Pkg20StdlibReactivity02.element_first_two",
+			"SvelteStdlib.Pkg20StdlibReactivity02.map_prod_gives",
+			"SvelteStdlib.Pkg20StdlibReactivity02.map_constructor",
+			"SvelteStdlib.Pkg20StdlibReactivity02.string_element",
+			"SvelteStdlib.Pkg20StdlibReactivity02.map_prod_of_strings",
+			"SvelteStdlib.Pkg20StdlibReactivity02.map_prod_bad_element"
+		],
+		"note": "map_prod_falsy with falsy_iff: every falsy argument gives an empty map and runs no user code. map_prod_gives with map_constructor and element_first_two: the key and the value of an element are the first two values of its iteration, undefined for a missing one. string_element: a String element gives its first two code points, for every String of at least two (on the table host, whose Strings iterate by code points). map_prod_of_strings: the map that new SvelteMap(['ab', ...]) creates, for all arrays of such Strings. map_prod_bad_element: an element that is not iterable is a TypeError, also an array-like object. document.all (a falsy Object) is not a value of the model. For every host (Host: GetIterator, IteratorStepValue, IteratorClose, Get and ToString of user code, as functions of any program state) and for every number of iteration steps that suffices; an iteration that does not end has no result. Generated tests: 90-formal-pkg-20-stdlib-reactivity-02/map-elements-prod, map-invalid-prod."
+	},
+	"lib.reactivity.set.constructor-unvalidated": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity02.set_prod_falsy",
+			"SvelteStdlib.Pkg20StdlibReactivity02.falsy_iff"
+		],
+		"note": "Every falsy argument, for every host and state: an empty set, whose reads are those of an empty built-in set, and no user code runs. document.all (a falsy Object) is not a value of the model. Generated tests: 90-formal-pkg-20-stdlib-reactivity-02/set-falsy-prod."
+	},
+	"lib.reactivity.params.constructor": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity02.params_constructor",
+			"SvelteStdlib.Pkg20StdlibReactivity02.params_forms",
+			"SvelteStdlib.Pkg20StdlibReactivity02.params_creates",
+			"SvelteStdlib.Pkg20StdlibReactivity02.init_string",
+			"SvelteStdlib.Pkg20StdlibReactivity02.init_nothing",
+			"SvelteStdlib.Pkg20StdlibReactivity02.init_sequence",
+			"SvelteStdlib.Pkg20StdlibReactivity02.init_record"
+		],
+		"note": "params_constructor: in every state that a program reaches, for every init (any value, or an object of the program such as a URLSearchParams) and every built-in constructor (Env.initList), new SvelteURLSearchParams(init) and new URLSearchParams(init) both do not end, or throw the same exception, or create the same list; the new instance is linked to no URL and its reads are the built-in ones on that list. params_creates: that list is the one that Env.initList gives, and its exception is propagated. params_forms: after every program, with Env.initList = stdInit, the instance that new SvelteURLSearchParams(init) creates for a String with or without a leading ?, no argument, undefined, a sequence of pairs, a record, and a URLSearchParams or SvelteURLSearchParams. init_string, init_nothing, init_sequence and init_record: the lists of the listed forms, on stdInit, the constructor transcribed from Web IDL and the URL Standard, with the parser of application/x-www-form-urlencoded as an oracle (init_nothing assumes that it gives no pair for the empty String). Strings have no lone surrogates. Satisfiable: Examples. Generated tests: 90-formal-pkg-20-stdlib-reactivity-02/params-init-*; the generator also compares stdInit with the host's URLSearchParams."
+	},
+	"lib.reactivity.set.constructor": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity02.set_constructor",
+			"SvelteStdlib.Pkg20StdlibReactivity02.set_of_array",
+			"SvelteStdlib.Pkg20StdlibReactivity02.set_constructor_empty",
+			"SvelteStdlib.Pkg20StdlibReactivity02.set_not_iterable",
+			"SvelteStdlib.Pkg20StdlibReactivity02.set_dev_throws",
+			"SvelteStdlib.Pkg20StdlibReactivity02.nativeSet_throws",
+			"SvelteStdlib.Pkg20StdlibReactivity02.firstOcc_order",
+			"SvelteStdlib.Pkg20StdlibReactivity02.firstOcc_nodup",
+			"SvelteStdlib.Pkg20StdlibReactivity02.mem_firstOcc"
+		],
+		"note": "set_constructor: when the argument gives the values l, in both variants and both modes a set is created whose values are the distinct values of l (SameValueZero) in order of first occurrence, with has and size, and a set is created only so. set_of_array: new SvelteSet([v1, v2, ...]) for all arrays of any values on the table host. set_constructor_empty: no argument, undefined and null. set_not_iterable: a truthy argument that is not iterable is a TypeError in every mode. set_dev_throws: in development mode the constructor throws exactly when new Set(iterable) throws, with the same exception. nativeSet_throws: when new Set(iterable) throws, in terms of the program. For every host (Host: GetIterator, IteratorStepValue, IteratorClose, Get and ToString of user code, as functions of any program state) and for every number of iteration steps that suffices; an iteration that does not end has no result. Generated tests: 90-formal-pkg-20-stdlib-reactivity-02/set-elements-*, set-falsy-dev."
+	},
+	"lib.reactivity.map.set-returns": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity03.map_set_returns"
+		],
+		"note": "For every map and every list of calls map.set(k1, v1).set(k2, v2)..., each made on the result of the one before it: every call returns the map itself, and the map then has the entries that the calls set in order. New keys, changed values, equal values and both choices of the optional increment are covered. Generated tests: 90-formal-pkg-20-stdlib-reactivity-03/map-set-returns, random-*. Contexts in which CheckMutation throws are not modelled (lib.reactivity.unsafe-mutation)."
+	},
+	"lib.reactivity.map.delete-absent": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity03.map_delete_absent",
+			"SvelteStdlib.Pkg20StdlibReactivity03.map_delete_absent_anywhere"
+		],
+		"note": "The statement returns false, its flush runs no reaction, and the whole state is unchanged, whatever the reactions have called. For every state that a program over any objects and reactions reaches (after_inv); Sys.stable says that no reaction was left to run before the statement. map_delete_absent_anywhere: the same for a call at any point of any list of calls, also in the body of a reaction, without the hypothesis Sys.stable: it returns false, leaves the world as it is, records no dependency, and the statement runs the reactions that it runs without the call. Contexts in which CheckMutation throws are not modelled (lib.reactivity.unsafe-mutation). Satisfiable: Examples. Generated tests: 90-formal-pkg-20-stdlib-reactivity-03/map-delete-absent, map-delete-absent-in-effect."
+	},
+	"lib.reactivity.map.getorinsert": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity03.getOrInsert_like_set",
+			"SvelteStdlib.Pkg20StdlibReactivity03.isMap_set"
+		],
+		"note": "For an absent key the state after getOrInsert(k, v), the reactions that run and what they see are those of set(k, v), and v is returned; for a key that is there the value is returned, no reaction runs and the entries are unchanged; in both cases the result is that of get(k) after it. isMap_set: set(k, v) inserts v. Contexts in which CheckMutation throws are not modelled (lib.reactivity.unsafe-mutation). For every state that a program over any objects and reactions reaches (after_inv); Sys.stable says that no reaction was left to run before the statement. Satisfiable: Examples. Generated tests: 90-formal-pkg-20-stdlib-reactivity-03/map-getorinsert, map-getorinsert-like-set, random-*."
+	},
+	"lib.reactivity.map.getorinsert-tracks": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity03.getOrInsert_tracks",
+			"SvelteStdlib.Pkg20StdlibReactivity03.inserts_reads",
+			"SvelteStdlib.Pkg20StdlibReactivity03.own_untracked"
+		],
+		"note": "getOrInsert_tracks: a reaction of any program that called getOrInsert(k, ...) or getOrInsertComputed(k, ...) in its last run, among other calls and whether or not k was a key, runs again when, after any later statements, any list of calls contains one that sets k to a value that is not IsStrictlyEqual, deletes k or clears the map. The map or set is one that the last run of the reaction did not create itself (i < R.own): a run owns the sources of the objects that it creates and does not depend on them (own_untracked), as sec-reactive-builtins says for all requirements about dependencies. inserts_reads: the result, the state and the dependencies of both methods are those of get(k), called after set(k, v) with the value to insert if k was not a key. The callback is a function that touches no source. Satisfiable: Examples. Generated tests: 90-formal-pkg-20-stdlib-reactivity-03/map-getorinsert-tracks, map-getorinsert-tracks-derived."
+	},
+	"lib.reactivity.set.add-present": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity03.set_add_present",
+			"SvelteStdlib.Pkg20StdlibReactivity03.set_add_returns",
+			"SvelteStdlib.Pkg20StdlibReactivity03.set_add_present_anywhere"
+		],
+		"note": "set_add_present: add of an element returns the set, the flush runs no reaction, and the elements stay the same. set_add_present_anywhere: the same for a call at any point of any list of calls, also in the body of a reaction: it records no dependency and notifies no reaction. set_add_returns: every call of set.add(v1).add(v2)... returns the set. For every state that a program over any objects and reactions reaches (after_inv); Sys.stable says that no reaction was left to run before the statement. Contexts in which CheckMutation throws are not modelled (lib.reactivity.unsafe-mutation). Satisfiable: Examples. Generated tests: 90-formal-pkg-20-stdlib-reactivity-03/set-add-present, set-no-change-in-effect, random-*."
+	},
+	"lib.reactivity.set.delete-absent": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity03.set_delete_absent",
+			"SvelteStdlib.Pkg20StdlibReactivity03.set_delete_absent_anywhere"
+		],
+		"note": "delete of a value that is not an element returns false, clear() of an empty set returns undefined; for both the flush runs no reaction and the whole state is unchanged. For every state that a program over any objects and reactions reaches (after_inv); Sys.stable says that no reaction was left to run before the statement. set_delete_absent_anywhere: the same for a call at any point of any list of calls, also in the body of a reaction, without the hypothesis Sys.stable. Contexts in which CheckMutation throws are not modelled (lib.reactivity.unsafe-mutation). Satisfiable: Examples. Generated tests: 90-formal-pkg-20-stdlib-reactivity-03/set-delete-absent, set-no-change-in-effect."
+	},
+	"lib.reactivity.set.set-methods": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity03.set_op_reruns",
+			"SvelteStdlib.Pkg20StdlibReactivity03.set_op_result",
+			"SvelteStdlib.Pkg20StdlibReactivity03.runOp_native",
+			"SvelteStdlib.Pkg20StdlibReactivity03.native_facts",
+			"SvelteStdlib.Pkg20StdlibReactivity03.own_untracked"
+		],
+		"note": "set_op_reruns: a reaction of any program that called one of the methods in its last run, with any argument and among other calls, runs again when, after any later statements, any list of calls contains one that adds an element to the receiver or deletes one (delete, or clear of a set that is not empty). The map or set is one that the last run of the reaction did not create itself (i < R.own): a run owns the sources of the objects that it creates and does not depend on them (own_untracked), as sec-reactive-builtins says for all requirements about dependencies. set_op_result with runOp_native and native_facts: the method returns the Boolean of the built-in one; runOp transcribes the steps of ECMA-262 with every reactive read of the argument. Satisfiable: Examples. Generated tests: 90-formal-pkg-20-stdlib-reactivity-03/algebra-*, random-*."
+	},
+	"lib.reactivity.set.set-like-result": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity03.set_like_result",
+			"SvelteStdlib.Pkg20StdlibReactivity03.runOp_native",
+			"SvelteStdlib.Pkg20StdlibReactivity03.native_nodup",
+			"SvelteStdlib.Pkg20StdlibReactivity03.native_facts",
+			"SvelteStdlib.Pkg20StdlibReactivity03.set_op_reruns",
+			"SvelteStdlib.Pkg20StdlibReactivity03.own_untracked"
+		],
+		"note": "set_like_result: the result is an object that did not exist, a SvelteSet with exactly the elements of the built-in result in order, and the receiver keeps its elements; the built-in result is that of the steps of ECMA-262 (runOp_native), whose elements native_facts gives as sets. set_op_reruns: the second part, as for lib.reactivity.set.set-methods, with the same condition i < R.own. Satisfiable: Examples. Generated tests: 90-formal-pkg-20-stdlib-reactivity-03/algebra-*, random-*."
+	},
+	"lib.reactivity.builtins.shallow": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity03.shallow",
+			"SvelteStdlib.Pkg20StdlibReactivity03.shallow_through_get",
+			"SvelteStdlib.Pkg20StdlibReactivity03.ordinary_later",
+			"SvelteStdlib.Pkg20StdlibReactivity03.stores_argument",
+			"SvelteStdlib.Pkg20StdlibReactivity03.stored_as_given",
+			"SvelteStdlib.Pkg20StdlibReactivity03.shallow_any",
+			"SvelteStdlib.Pkg20StdlibReactivity03.read_deps"
+		],
+		"note": "ordinary_later: no program turns an ordinary object into a $state proxy, whatever maps and sets store it. stores_argument and stored_as_given: the constructors, set and add store the value given, and get, has and iteration give the same value. shallow: a write of any property of an object that is not a $state proxy runs no reaction, whatever the reactions have called. shallow_through_get: the case map.get(k).n = v, which writes the property of the stored object. shallow_any with read_deps: for a stored object of any kind, a write of its property runs a reaction only if one read a source of the object itself; get, has and iteration record dependencies on the map or the set only. So storing never makes an object reactive. The requirement is about stored objects that are not themselves reactive. A stored object that the program itself made with $state stays reactive (last examples of Examples), as sec-reactive-builtins says that values are stored as given. Satisfiable: Examples. Generated tests: 90-formal-pkg-20-stdlib-reactivity-03/shallow-*, random-*."
+	}
+}

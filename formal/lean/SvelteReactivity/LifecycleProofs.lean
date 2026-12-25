@@ -235,7 +235,8 @@ theorem destroyTail_ok (hrm : g.Std) {R : List Nat} (e : Nat) (st : St V)
         exact ⟨(hdead x hl.1).2, hl.2⟩
       exact hs x hx hl'
     · refine ⟨fun f d hd => ?_, fun f d hd => ?_, fun f hdf d hd => ?_, fun x hx hdx hcl hX => ?_,
-        fun f hdf hsf hran s hs' => ?_, fun f hdf hsf hran hw d hd => ?_⟩
+        fun f hdf hsf hran s hs' => ?_, fun f hdf hsf hran hw d hd => ?_,
+        fun x hx hdx hst hX => hef.ran x hx (hdead x hdx).2 hst hX⟩
       · show d.ver ≤ ds'.wv; rw [w2]; exact hef.ver f d hd
       · show curVer st.src ds' d.sig = d.ver → curVal st.src ds' d.sig = d.val
         rw [cv, cl]; exact hef.ghost f d hd
@@ -390,7 +391,12 @@ theorem fresh_ok {R : List Nat} (c : Nat) (st : St V) (h : InvR g st R) (hc : c 
       obtain ⟨a, b⟩ := hs x hx' hl'
       exact ⟨a, b.imp id (List.mem_cons_of_mem _)⟩
   · refine ⟨fun f d hd => ?_, fun f d hd => ?_, fun f hdf d hd => ?_, fun x hx hdx hcl hX => ?_,
-      fun f hdf hsf hran s hs' => ?_, fun f hdf hsf hran hw d hd => ?_⟩
+      fun f hdf hsf hran s hs' => ?_, fun f hdf hsf hran hw d hd => ?_, fun x hx hdx hst hX => ?_⟩
+    rotate_left 6
+    · by_cases hxc : x = c
+      · subst hxc; simp [fresh] at hst
+      · simp only [fresh, fset_ne _ _ hxc] at hdx hst ⊢
+        exact hef.ran x hx hdx hst (fun hm => hX (by simp [fresh, List.mem_filter, hm, hxc]))
     · by_cases hfc : f = c
       · subst hfc; simp [fresh] at hd
       · simp only [fresh, fset_ne _ _ hfc] at hd; exact hef.ver f d hd
@@ -434,7 +440,7 @@ theorem execEff_recs (e : Nat) : ∀ (p : Eff V) (acc : List (Dep V)) (ws : List
   | .read s k, acc, ws, st => by simp only [execEff]; exact execEff_recs e _ _ _ _
   | .write i v next, acc, ws, st => by
     simp only [execEff]
-    obtain ⟨a, b⟩ := execEff_recs e next acc _ (set g st i v)
+    obtain ⟨a, b⟩ := execEff_recs e next acc _ (setBy g e st i v)
     exact ⟨a.trans (set_life g st i v).2.2.2.2.2.2.2.2, b.trans (set_effRan g st i v)⟩
   | .readU s k, acc, ws, st => by simp only [execEff]; exact execEff_recs e _ _ _ _
   | .throw, _, _, _ => ⟨rfl, rfl⟩
@@ -646,10 +652,8 @@ theorem isDirtyEff_life (st : St V) (e : Nat) : (isDirtyEff g st e).2.life = st.
   split
   · rfl
   · rfl
-  · split
-    · rfl
-    · dsimp only
-      split <;> rfl
+  · dsimp only
+    split <;> rfl
 
 /-- The effects that the schedule must account for besides the scheduled ones: `R`, or, while an
   exception propagates (`exc`), all effects, since the traversal and RunUserEffects have ended
@@ -969,7 +973,12 @@ theorem pause_ok {R : List Nat} (e : Nat) (st : St V) (h : InvR g st R) : InvR g
 
 theorem effGood_scheduleEffect {st : St V} {X : Nat → Prop} (h : EffGoodX g st X) (e : Nat) {s : Status}
     (hs : s ≠ .clean) : EffGoodX g (scheduleEffect st e s) X := by
-  refine ⟨h.ver, h.ghost, h.conn, fun x hx hdx hcl hX => ?_, h.trace, h.exact⟩
+  refine ⟨h.ver, h.ghost, h.conn, fun x hx hdx hcl hX => ?_, h.trace, h.exact, fun x hx hdx hst hX => ?_⟩
+  rotate_left 1
+  · refine h.ran x hx hdx (fun hd => hst ?_) hX
+    by_cases hxe : x = e
+    · subst hxe; simp [scheduleEffect, hd]
+    · simp [scheduleEffect, fset_ne _ _ hxe, hd]
   by_cases hxe : x = e
   · subst hxe; exact absurd hcl (scheduleEffect_not_clean st x hs)
   · have : st.effStatus x = .clean := by simpa [scheduleEffect, fset_ne _ _ hxe] using hcl
@@ -1052,7 +1061,7 @@ theorem detach_ok (hrm : g.Std) {R : List Nat} (e : Nat) (st : St V) (h : InvR g
   have hok : ∀ x, OK st.src st.ds x → OK st.src ds' x := fun x h => OK.keep (fun y _ => k2 y) h
   refine ⟨gd2 _ hg, cp2 hc, fun x hx hl => hs x hx hl, ?_, hout⟩
   refine ⟨fun f d hd => ?_, fun f d hd => ?_, fun f hdf d hd => ?_, fun x hx hdx hcl hX => ?_,
-    fun f hdf hsf hran s hs' => ?_, fun f hdf hsf hran hw d hd => ?_⟩
+    fun f hdf hsf hran s hs' => ?_, fun f hdf hsf hran hw d hd => ?_, hef.ran⟩
   · by_cases hfe : f = e
     · subst hfe; simp at hd
     · simp only [fset_ne _ _ hfe] at hd
@@ -1113,7 +1122,7 @@ theorem unsusp_ok {R : List Nat} (e : Nat) (st : St V) (h : InvR g st R) (ht : T
     InvR g { st with susp := fset st.susp e false } R := by
   obtain ⟨a, b, c, d, f⟩ := h
   refine ⟨a, b, fun x hx hl => c x hx hl, ?_, f⟩
-  refine ⟨d.ver, d.ghost, d.conn, d.clean, fun x hdx hsx hran => ?_, fun x hdx hsx hran => ?_⟩
+  refine ⟨d.ver, d.ghost, d.conn, d.clean, fun x hdx hsx hran => ?_, fun x hdx hsx hran => ?_, d.ran⟩
   · by_cases hxe : x = e
     · subst hxe; exact (ht hdx hran).1
     · simp only [fset_ne _ _ hxe] at hsx; exact d.trace x hdx hsx hran
@@ -1164,7 +1173,8 @@ theorem init_ok (vals : Nat → V) : Inv g (init g vals) := by
     · exact absurd rfl he
   · exact ⟨fun e d hd => by simp [init] at hd, fun e d hd => by simp [init] at hd,
       fun e _ d hd => by simp [init] at hd, fun e he hde hcl _ => by simp [init] at hde hcl; simp_all,
-      fun e _ _ hran => by simp [init] at hran, fun e _ _ hran => by simp [init] at hran⟩
+      fun e _ _ hran => by simp [init] at hran, fun e _ _ hran => by simp [init] at hran,
+      fun e he hde hst _ => by simp [init] at hde hst; simp_all⟩
   · intro e he; simp [init]; omega
 
 /-! ### The instrumentation `held` -/

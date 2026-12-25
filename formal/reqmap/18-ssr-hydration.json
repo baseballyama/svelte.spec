@@ -1,0 +1,624 @@
+{
+	"api.mount.context-copy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Upd.machine_store",
+			"SvelteRender.Comp.mount_read"
+		],
+		"note": "machine_store: in every reachable state of a mount, the record of the root context, whose map is the `context` option, is the one that mount created (Ext keeps every existing record), so no setContext of the tree writes it. mount_read: the setContext calls of the instance and of its ancestors are what the instance and its descendants read on top of the option. Restrictions: instance trees with slots, setContext called during the initialization; client only."
+	},
+	"api.mount.multiple": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Api.mount_unmount",
+			"SvelteSSR.Api.unmount_independent",
+			"SvelteRender.Comp.unmount_keeps_other",
+			"SvelteElements.Ext.hydrate_cross_unmount"
+		],
+		"note": "Unmounting one root keeps the nodes and the global listeners of the others, in order, and unmounting right after mounting restores the target. In the first three theorems the ownership of nodes is a label and unmount filters by it; hydrate_cross_unmount (with no crossing) derives the removal on a store from the walk between the first and last node of a root, with any other children around it. Independence is about nodes and global listeners, not about the state of the instances."
+	},
+	"api.unmount.hydrated": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Ext.hydrate_cross_unmount",
+			"SvelteElements.Ext.hydrate_root_unmount",
+			"SvelteSSR.Api.unmount_hydrated"
+		],
+		"note": "On a store, the unmount of a hydrated root removes the markers and every adopted server node between them and leaves exactly the nodes before and after. The exports object is only the identity of the root, and the teardowns of effects of a hydrated root are not modelled separately (SvelteRender.Comp.unmount_spec is about a mounted one). A teardown or global listener that a hydrated root failed to clean up would not contradict these theorems: they cover the part of the sentence after the colon."
+	},
+	"api.render.id-prefix": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.StateExt.id_prefix",
+			"SvelteReactivity.StateExt.idreach_inv"
+		],
+		"note": "In every state of a server render whose idPrefix is a non-empty string, each value issued starts with it, and the values are pairwise distinct. The render is a sequence of $props.id() calls, not connected to the rendering of a component; the format of the values is that of the reference implementation. Exercised by 90-formal-reactivity-state-int/props-id-prefixes."
+	},
+	"api.render.id-prefix-invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration01.render_id_prefix_invalid",
+			"SvelteSSR.Pkg18SsrHydration01.hasDashDash_iff"
+		],
+		"note": "For every root component of the model (declared props with property names, local names and fallbacks, rest element, script, any template of the core language), options, module state and host: with a prefix a ++ '--' ++ b every read throws invalid_id_prefix and every await is rejected with it, and no instance is created; any other prefix makes no render fail. hasDashDash_iff: the executed check holds exactly of the Strings that contain --. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-01/{id-prefix-invalid,id-prefix-invalid-async,random-*}."
+	},
+	"api.render.hashes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Api.render_hashes_empty",
+			"SvelteSSR.Hydratable.render_hydratable_none"
+		],
+		"note": "For every component and every successful render, read or awaited, hashes is a list of strings, empty without a truthy csp.hash, on a synchronous read, and when the hydratable table is empty. The document requires a list where svelte 5.59.2 gives an empty String on a synchronous read (NOTE of the clause)."
+	},
+	"ssr.output.body": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.ssr_render",
+			"SvelteSSR.ssr_parse",
+			"SvelteSSR.ssr_parse_all",
+			"SvelteSSR.core_render_sync"
+		],
+		"note": "core_render_sync: the body of the result is the serialization of the body nodes of ssrTree. ssr_render and ssr_parse: these nodes, also after parsing, are, without markers and empty texts, the DOM of `render` for the fragment without its special elements, so without svelte:head content. Restrictions: the core language of SvelteRender (no spread attributes, bindings, await expressions), a boundary does not show failed, serializable output; for attributes that are not admissible only the shape is stated (ssr_parse_all)."
+	},
+	"ssr.output.order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration02.head_string",
+			"SvelteSSR.Pkg18SsrHydration02.content_head",
+			"SvelteSSR.Pkg18SsrHydration02.rComp_run",
+			"SvelteSSR.Pkg18SsrHydration02.head_order",
+			"SvelteSSR.Pkg18SsrHydration02.head_parts",
+			"SvelteSSR.Pkg18SsrHydration02.parse_top"
+		],
+		"note": "For every render that succeeds, the head String is, in this order: the script element (exactly when the mode is async and a hydratable value exists), the content of the svelte:head elements in the order in which they were rendered, in whatever blocks, items, snippets, boundaries and components (all of them when no output was discarded, a sublist when a boundary handled an exception or a template was rendered again), the last title of these, and one style element per style sheet of the instantiated components (head_string, without a condition on the nodes). When the nodes can be parsed back (topList), parsing the String gives exactly them in this order (head_order). Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-02/{order-*,random-head}."
+	},
+	"ssr.output.markers": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.ssr_parse",
+			"SvelteSSR.ssr_parse_all",
+			"SvelteSSR.Hydratable.script_parse"
+		],
+		"note": "The browser model parses the body back to the server nodes, and without its comments and empty texts it is the DOM of the client for the same fragment, for any markers that satisfy the conditions of Annex D. script_parse is the script element of hydratable values. Restrictions: the core language, no boundary showing failed, serializable output; exact attributes only for admissible attributes. Exercised by 90-formal-ssr. {@html} content is not serializable in the model, so a template that renders it is outside ssr_parse."
+	},
+	"api.hydrate.adopt": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.SpecM.ssr_hydrate",
+			"SvelteSSR.SpecM.ssr_hydrate_all",
+			"SvelteSSR.SpecInt.ref_ssr_hydrate_all",
+			"SvelteSSR.SpecM.hydrate_ssr",
+			"SvelteSSR.R1822St.hydrate_store",
+			"SvelteSSR.R1822St.hydrate_run_store"
+		],
+		"note": "Server rendering, parsing and hydrate succeed, every action adopts a node or repairs an attribute, and without markers the target is the surrounding nodes around the DOM of the client, once. On the store, the nodes of the result that the server writes are the server's nodes, in place. Restrictions: the core language, the same scope on both sides, no boundary showing failed, separated empty texts (tsepL), serializable output. Exercised by 90-formal-ssr. The theorems hold for all markers of Markers.Spec, among them the texts of the reference (refMarkers). {@html} content is not serializable in the model, so for it only SpecM.hydrate_ssr applies, which starts from the server nodes and not from the parsed HTML."
+	},
+	"api.hydrate.interactive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.R1822St.hydrate_store",
+			"SvelteSSR.R1822St.hydrate_run_store",
+			"SvelteSSR.hydrate_update",
+			"SvelteSSR.hydrate_then_updates"
+		],
+		"note": "After hydration the registered listeners are those of the event attributes at the adopted elements, and every run of updates of the client model ends with its DOM, on the adopted nodes that the client model keeps. Restrictions: event attributes only (their registration, not the dispatch of events), the core language, no {@html} and no markers on the store. Exercised by 90-formal-ssr-rows-18-22."
+	},
+	"api.hydrate.surrounding": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.SpecM.hydrate_ssr_kids",
+			"SvelteSSR.SpecM.hydrate_ssr",
+			"SvelteSSR.R1822St.hydrate_store"
+		],
+		"note": "After a successful hydration of the server output between `before` and `after`, the target is exactly `before`, the root markers around the claimed nodes, and `after`; on the store the nodes before the root keep their place and every other node its record. Restrictions: the core language, `before` contains no root start marker (step 2 of hydrate takes the first one)."
+	},
+	"api.hydrate.no-output": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.hydrate",
+			"SvelteSSR.findStart",
+			"SvelteSSR.recoverOrFail"
+		],
+		"tests": [
+			"90-formal-ssr-full/stripped-each",
+			"90-formal-ssr-full/stripped-head",
+			"90-formal-ssr-full/stripped-if",
+			"90-formal-ssr-full/stripped-text"
+		],
+		"note": "The tests hydrate a server output without its comments, without and then with recover: the old elements are not adopted, the target holds one instance, and it updates. The recovery is in the definition: findStart_noComment shows that a target without a comment child has no start marker, and hydrate_stripped, Api.hydrate_no_output and Api.recover_target then unfold `hydrate`, `recoverWith` and `recoverDoc`, whose results contain only the nodes of the mount. Not exercised: an empty target, a server output inside another element, and HTML with comments that are not start markers."
+	},
+	"api.hydrate.no-output-no-recover": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.hydrate",
+			"SvelteSSR.findStart",
+			"SvelteSSR.recoverOrFail"
+		],
+		"tests": [
+			"90-formal-ssr-full/stripped-each",
+			"90-formal-ssr-full/stripped-head",
+			"90-formal-ssr-full/stripped-if",
+			"90-formal-ssr-full/stripped-text"
+		],
+		"note": "The same tests expect hydration_failed with recover: false. Head.hydrate_stripped_no_recover and Api.hydrate_no_output_no_recover unfold definitions that contain the error. The same kinds of target are not exercised."
+	},
+	"hydrate.text.repair": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.hydrate_text_repair",
+			"SvelteSSR.R1822St.hydrate_store"
+		],
+		"note": "A text claims the server's text node, whose data becomes the client value, without failing; on the store the whole template is claimed so, on the server's nodes, for every server template with the same structure. Restriction: the server text is non-empty (for an empty one there is no text node to claim, and the definition creates one); an empty client value over a server text is only in hydrate_text_repair (one node), not in hydrate_store. Exercised by the rep-* tests of 90-formal-ssr-rows-18-22 that cite it."
+	},
+	"hydrate.html.kept": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.SpecM.hydrate_html_kept",
+			"SvelteSSR.html_updates_keep"
+		],
+		"note": "An {@html} tag with a non-empty client value claims the nodes that the server rendered for any other value, unchanged, and only claims; updates with a strictly equal value keep them. Restriction: the server content is one raw node in the core language. Exercised by 90-formal-ssr-renderer-ext/update-*."
+	},
+	"hydrate.html.update": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.html_update_replaces",
+			"SvelteSSR.uNode_html_replace"
+		],
+		"note": "After hydration kept any nodes for the tag, an update whose value is not strictly equal to the previous client value leaves exactly the client's markup. Hypothesis: the generation of the update is new, as in every run of updates."
+	},
+	"api.hydratable.server.same-key": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.HSer.srvRun_entry",
+			"SvelteSSR.HSer.srvRunR_some"
+		],
+		"note": "In the run of the calls of a render, every call with a key that returns, returns the value of the one entry of that key in the final table, so the same value as the first. It is about calls that return, as the requirement is: the later calls that throw in development mode are api.hydratable.server.same-key-throws. The calls of a render are a list of keys with the completion of fn; they are not produced by rendering a component."
+	},
+	"api.hydratable.server.clobbering-equal": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.HSer.render_fails_iff",
+			"SvelteSSR.HSer.ser_eq_iff",
+			"SvelteSSR.HSer.ser_same_time"
+		],
+		"note": "The same equivalence, and values that differ only in when their promises settle serialize identically. The calls of a render are a list of keys with the completion of fn; they are not produced by rendering a component. Values are trees of primitives, arrays, plain objects, Map, Set, Date, RegExp, URL and promises: typed arrays, ArrayBuffer, URLSearchParams, wrapper objects, shared and cyclic references are not modelled. A render that does not fail is a run different from `none`, not a result of renderComponent."
+	},
+	"api.hydratable.server.script": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Hydratable.render_hydratable_script",
+			"SvelteSSR.Hydratable.render_hydratable_none",
+			"SvelteSSR.Hydratable.script_parse",
+			"SvelteSSR.HSer.transfer_hser",
+			"SvelteSSR.core_render_hydratables"
+		],
+		"note": "An awaited render that succeeds with a table that is not empty has a head that starts with the script element of the table, which the browser model reads back as one script element whose execution transfers every entry; with an empty table the head is only the other parts. Restrictions: the table is given to the render, the execution of the script text is the reader of the model. Exercised by 90-formal-ssr-hydser/value-*."
+	},
+	"api.hydratable.server.promise": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.HSer.transfer_render_ok",
+			"SvelteSSR.HSer.deser_ser",
+			"SvelteSSR.HSer.rejFree_settled"
+		],
+		"note": "When SerializeHydratables succeeds, the client receives the value with each promise, whether or not it had settled when the content was produced, replaced by one fulfilled with the reconstruction of its fulfillment value. That the render waits is only visible in that result: time is not modelled. Values are trees of primitives, arrays, plain objects, Map, Set, Date, RegExp, URL and promises: typed arrays, ArrayBuffer, URLSearchParams, wrapper objects, shared and cyclic references are not modelled. Exercised by 90-formal-ssr-hydser/value-*."
+	},
+	"api.hydratable.server.rejected": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Hydratable.render_hydratable_rejected",
+			"SvelteSSR.Hydratable.serialize_failed"
+		],
+		"note": "An awaited render whose table has an entry with a rejected promise fails with hydratable_serialization_failed. The table is given, not produced by the rendering. Exercised by 90-formal-ssr-hydser/fail-*."
+	},
+	"api.hydratable.server.unserializable": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.HSer.ser_none_iff",
+			"SvelteSSR.Hydratable.srv_unserializable",
+			"SvelteSSR.HSer.srvRun_missing"
+		],
+		"note": "Serialization fails exactly for a value with a symbol, a function or an instance of another class outside the fulfillment values of its promises; the call then throws, and a key none of whose calls returned has no entry. Restrictions: objects with symbol keys or an own __proto__ key are not modelled; the propagation of the exception in the component is only the outcome of the call. Exercised by 90-formal-ssr-hydser/unser-*. srv_unserializable is about a key without an entry; the same outcome for a later call in development mode is only in the definition hydratableSrv."
+	},
+	"api.hydratable.server.unserializable-promise": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.HSer.ser_none_iff",
+			"SvelteSSR.Hydratable.srv_first",
+			"SvelteSSR.Hydratable.render_hydratable_rejected"
+		],
+		"note": "A promise is serializable whatever its fulfillment value, so the call returns; the awaited render then fails with hydratable_serialization_failed. Exercised by 90-formal-ssr-hydser/fail-*."
+	},
+	"api.hydratable.server.escape": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Hydratable.script_no_lt",
+			"SvelteSSR.Hydratable.script_no_end",
+			"SvelteSSR.Hydratable.script_parse",
+			"SvelteSSR.HSer.hser_lawful"
+		],
+		"note": "The text of the script has no < whatever the keys and values, so neither </script in any case nor <!--, and the escape keeps the meaning of the text (hser_lawful). The text is the model's own encoding; that of the implementation is implementation-defined. Exercised by 90-formal-ssr-hydser/value-*."
+	},
+	"api.hydratable.client.transferred": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.HSer.render_hydrate_ref",
+			"SvelteSSR.HSer.render_hydrate_hser",
+			"SvelteSSR.HSer.deser_ser_plain"
+		],
+		"note": "A hydrating client that makes calls with the keys of the render gets, for every server call that returned, the server value with its promises settled (the value itself without promises), without calling fn, through the HTML of the script. The calls of a render are a list of keys with the completion of fn; they are not produced by rendering a component. Values are trees of primitives, arrays, plain objects, Map, Set, Date, RegExp, URL and promises: typed arrays, ArrayBuffer, URLSearchParams, wrapper objects, shared and cyclic references are not modelled. Exercised by 90-formal-ssr-hydser/value-*."
+	},
+	"api.hydratable.client.missing-dev": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.HSer.render_hydrate_missing"
+		],
+		"note": "For a key none of whose server calls returned, a call during hydration in development mode gives hydratable_missing_but_required, for any lawful serialization. The calls of a render are a list of keys with the completion of fn; they are not produced by rendering a component."
+	},
+	"api.hydratable.client.missing-prod": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.HSer.render_hydrate_missing"
+		],
+		"note": "The same theorem in production mode: the warning hydratable_missing_but_expected, and the result of fn (or its exception). The calls of a render are a list of keys with the completion of fn; they are not produced by rendering a component. When fn throws, the outcome of the model has the exception but no longer the warning, so the emission of the warning is stated only for an fn that returns."
+	},
+	"api.hydratable.server.same-key-throws": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Hydratable.srv_same_key_throws"
+		],
+		"note": "The fulfillment values of promises are not modelled."
+	},
+	"api.hydrate.returns": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration06.returns_live",
+			"SvelteSSR.Pkg18SsrHydration06.ret_read",
+			"SvelteSSR.Pkg18SsrHydration06.ret_set",
+			"SvelteSSR.Pkg18SsrHydration06.ret_init"
+		],
+		"note": "For every component, options, target and state: whenever hydrate returns, after a successful hydration or after a recovery, the result is the exports object that the component made for the root instance of the live tree (after a failed attempt, a later instance than the one of that attempt); its exports have the values of their initializers in that instance, reading an export gives the current state of the instance and assigning it changes exactly what reads it. For ret_init, ret_read and ret_set no export of the root is named $set, $on or $destroy. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-06/returns-*, random-*."
+	},
+	"api.hydrate.options": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration06.hydrate_as_mount",
+			"SvelteSSR.Pkg18SsrHydration06.hydrate_error_as_mount",
+			"SvelteSSR.Pkg18SsrHydration06.recover_as_mount",
+			"SvelteSSR.Pkg18SsrHydration06.hydrate_boundary_error",
+			"SvelteSSR.Pkg18SsrHydration06.settle_events",
+			"SvelteSSR.Pkg18SsrHydration06.ret_prop",
+			"SvelteSSR.Pkg18SsrHydration06.ret_ctx",
+			"SvelteSSR.Pkg18SsrHydration06.hydrate_boundary",
+			"SvelteSSR.Pkg18SsrHydration06.hydrate_boundary_steps"
+		],
+		"note": "For every component, props, context and transformError: a successful hydration gives the same instances, exports objects, state, DOM, calls of onerror and failed content as mount with the same options; an exception that stops the hydration is the one mount throws; a recovery is a mount with these options; the values of props and context that the caller gave are what the live root reads (ret_prop, ret_ctx, also after a recovery). An error of the content during the hydration of any boundary with onerror, failed or both, over any server output of its content, is taken by the boundary as with mount, and reaches onerror and failed only as the value or fulfillment value of transformError; when transformError throws or rejects, neither is called. The other options (target, recover, intro) have their own requirements. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-06/options-*, random-*."
+	},
+	"api.misuse.new": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration06.checkTarget_iff",
+			"SvelteSSR.Pkg18SsrHydration06.runScript_new",
+			"SvelteSSR.Pkg18SsrHydration06.new_mount",
+			"SvelteSSR.Pkg18SsrHydration06.new_hydrate",
+			"SvelteSSR.Pkg18SsrHydration06.new_only",
+			"SvelteSSR.Pkg18SsrHydration06.new_only_hydrate",
+			"SvelteSSR.Pkg18SsrHydration06.inst_new",
+			"SvelteSSR.Pkg18SsrHydration06.new_in_boundary",
+			"SvelteSSR.Pkg18SsrHydration06.construct_throws",
+			"SvelteSSR.Pkg18SsrHydration06.construct_v4"
+		],
+		"note": "A component called with new throws component_api_invalid_new exactly when it was compiled in development mode without componentApi 4: in the instance script of any component at any place, during mount and hydrate (hydrate throws it whatever recover is; a boundary around it takes it), and outside any component (construct_throws; construct_v4: with componentApi 4 the call is a mount). An ordinary call never throws it. Generated tests: new-* in tests/suite/90-formal-pkg-18-ssr-hydration-06."
+	},
+	"api.misuse.legacy-methods": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration06.legacy_methods",
+			"SvelteSSR.Pkg18SsrHydration06.legacy_methods_refs",
+			"SvelteSSR.Pkg18SsrHydration06.legacy_methods_iff"
+		],
+		"note": "For every root that mount or hydrate returned (hydration or recovery) and at any later time (boundary tasks, assignments of exports), every component instance of the tree compiled in development mode without componentApi 4 has an exports object with $set, $on and $destroy, and each call throws component_api_changed; the returned object and every bind:this value are such objects. Hypothesis: no component exports a binding under one of these three names (export { x as $set }), for which the spec asks for two properties of the same name. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-06/methods-* (also for components in if, each and key blocks, dynamic components and components in legacy mode, which the model does not distinguish), random-*."
+	},
+	"api.mount.other-document": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg18SsrHydration06Doc.mount_other_document",
+			"SvelteElements.Pkg18SsrHydration06Doc.dispatch_path",
+			"SvelteElements.Pkg18SsrHydration06Doc.exec_docInv",
+			"SvelteElements.Pkg18SsrHydration06Doc.exec_forget",
+			"SvelteElements.Pkg18SsrHydration06Doc.handlers_run"
+		],
+		"note": "For every template of the client model, any mount and any updates, and an element or fragment (shadow root) as target in any document: the run completes and shows the DOM of the last state; every node below the target has the node document of the target, whatever document the implementation creates nodes in; the other nodes keep theirs; an event at an element that is shown runs every handler that the element had when its node was created (handlers_run); and with the target in any other document, the global one included, the nodes, listeners and the handlers that an event runs are the same. {@html} content is outside the model (exec_docInv holds for every program of DOM calls, whatever it inserts). Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-06/document-*, with an element, a shadow root and a fragment of a document made with createHTMLDocument and an element of the global document as targets."
+	},
+	"api.render.props": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration01.render_props",
+			"SvelteSSR.Pkg18SsrHydration01.rootScope_receives",
+			"SvelteSSR.Pkg18SsrHydration01.rootScope_total",
+			"SvelteSSR.Pkg18SsrHydration01.read_output",
+			"SvelteSSR.Pkg18SsrHydration01.await_output",
+			"SvelteSSR.Pkg18SsrHydration01.read_complete",
+			"SvelteSSR.Pkg18SsrHydration01.await_complete"
+		],
+		"note": "For every root component of the model (declared props with property names, local names and fallbacks, rest element, script, any template of the core language), options, module state and host: every String read and every awaited object is the output of a rendering whose root scope received the given props object: given values, fallbacks for undefined (which can read the props before them), the rest element and the whole object. read_complete and await_complete are the converse: when the fallbacks, the script and the template can be evaluated for these props, the render gives that output. The local names of the declared props are distinct. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-01/{props,props-async,props-names,props-names-async,random-*}."
+	},
+	"api.render.props-default": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration01.render_props_default"
+		],
+		"note": "For every root component of the model (declared props with property names, local names and fallbacks, rest element, script, any template of the core language), options, module state and host: a render without props (undefined or null, one case of the model) gives the same outcomes as one with props: {} under every sequence of reads and awaits, and every declared prop has its fallback value or undefined. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-01/{props-default,props-default-async,props-names,props-names-async,random-*}."
+	},
+	"api.render.csp-invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration01.render_csp_invalid"
+		],
+		"note": "For every root component of the model (declared props with property names, local names and fallbacks, rest element, script, any template of the core language), options, module state and host: the call of render throws, with invalid_csp, exactly when hash and nonce are both truthy; otherwise it returns and has created no instance. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-01/{csp-invalid,csp-invalid-async,random-*}."
+	},
+	"api.render.result": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration01.reads_one_result",
+			"SvelteSSR.Pkg18SsrHydration01.reads_ok",
+			"SvelteSSR.Pkg18SsrHydration01.read_output",
+			"SvelteSSR.Pkg18SsrHydration01.read_complete"
+		],
+		"note": "For every root component of the model (declared props with property names, local names and fallbacks, rest element, script, any template of the core language), options, module state and host: in any sequence of reads and awaits all Strings that reads give are those of one result of RenderComponent, although two renders can differ (an instance counter); when it succeeds, any reads together create one instance; the Strings are the HTML of the server output of the root, and read_complete says when a read gives them, also when the script is left at an await expression that the template does not depend on (async.ssr.sync-independent-step). Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-01/{result-reads,result-reads-async,sync-read-*,random-*}."
+	},
+	"api.render.html-alias": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration01.html_alias",
+			"SvelteSSR.Pkg18SsrHydration01.reads_one_result"
+		],
+		"note": "For every root component of the model (declared props with property names, local names and fallbacks, rest element, script, any template of the core language), options, module state and host: in every state of a render result html gives what body gives, and outside async mode the awaited object has html equal to body. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-01/{result-reads,result-reads-async,thenable,random-*}."
+	},
+	"api.render.thenable": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration01.then_settles",
+			"SvelteSSR.Pkg18SsrHydration01.then_await",
+			"SvelteSSR.Pkg18SsrHydration01.await_output",
+			"SvelteSSR.Pkg18SsrHydration01.await_complete"
+		],
+		"note": "For every root component of the model (declared props with property names, local names and fallbacks, rest element, script, any template of the core language), options, module state and host: when rendering succeeds, then calls its first function, once, with an object with the head and body of the server output and the list of hashes; when it fails, then calls the second function, or, outside async mode, may throw the exception itself (5.59.2 does), and await throws it in both cases. await_complete says when an await gives the object; then_await: await and then agree in every state. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-01/{thenable,thenable-async,sync-read-*,random-*}."
+	},
+	"api.render.html-deprecated": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration01.html_deprecated"
+		],
+		"note": "For every root component of the model (declared props with property names, local names and fallbacks, rest element, script, any template of the core language), options, module state and host: in async mode, html of every awaited object throws html_deprecated. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-01/{thenable-async,random-*}."
+	},
+	"api.render.sync-mode-await": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration01.sync_mode_await",
+			"SvelteSSR.Pkg18SsrHydration01.sync_mode_await_any",
+			"SvelteSSR.Pkg18SsrHydration01.sync_mode_await_no_async",
+			"SvelteSSR.Pkg18SsrHydration01.not_suspends"
+		],
+		"note": "For every root component of the model (declared props with property names, local names and fallbacks, rest element, script, any template of the core language), options, module state and host: when a synchronous render starts no asynchronous work (StartsAsync: it does not leave the script at an await expression, reach one in the template or have one in a fallback) and the reads give Strings, awaiting gives the same head and body, in both modes. not_suspends: a script without await expressions is not left. sync_mode_await_no_async: without await expressions and hydratable the two modes agree on every outcome. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-01/{sync-mode-await,sync-mode-await-async,random-*}."
+	},
+	"api.hydratable.csp.nonce": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration01.csp_nonce"
+		],
+		"note": "For every root component of the model (declared props with property names, local names and fallbacks, rest element, script, any template of the core language), options, module state and host: for a component that calls hydratable and a non-empty nonce, the first node of the parsed head of every awaited render is the script element, whose only attribute is nonce with that value, and hashes.script is empty. The nonce has no U+0000. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-01/{hydratable-csp-nonce-*,random-*}."
+	},
+	"api.hydratable.csp.nonce-empty": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration01.csp_nonce_empty"
+		],
+		"note": "For every root component of the model (declared props with property names, local names and fallbacks, rest element, script, any template of the core language), options, module state and host: with an empty nonce render does not throw whatever hash is, the outcomes are those without the nonce, and the script element has no attribute. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-01/{hydratable-csp-nonce-empty-*,csp-invalid}."
+	},
+	"api.hydratable.csp.hash": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration01.csp_hash",
+			"SvelteSSR.Pkg18SsrHydration01.unbase64_base64"
+		],
+		"note": "For a component that calls hydratable and a truthy hash, hashes.script of every awaited render is the list of 'sha256-' followed by the base64 encoding of the digest of the UTF-8 text of the parsed script element, which has no attribute. The digest function is a parameter of the theorem; the executable uses sha256 (FIPS 180-4, checked with test vectors, and by the generator against node:crypto). unbase64_base64: base64 has a left inverse. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-01/{hydratable-csp-hash-*,random-*}."
+	},
+	"api.hydratable.csp.none": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration01.csp_none"
+		],
+		"note": "Without a csp option hashes.script of every awaited render is empty, and the script element of a component that calls hydratable has no attribute. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-01/{hydratable-csp-none-*,random-*}."
+	},
+	"api.render.context": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration02.context_visible",
+			"SvelteSSR.Pkg18SsrHydration02.context_entry",
+			"SvelteSSR.Pkg18SsrHydration02.content_ctx",
+			"SvelteSSR.Pkg18SsrHydration02.ctx_results"
+		],
+		"note": "For every component tree, options and world: every getContext, hasContext and getAllContexts call of every instance (in scripts, templates, svelte:head and snippets) reads the entries of the context option with the setContext calls of the instance and its ancestors so far applied; an entry that none of them replaced is read as given. Inside a component the functions do not throw and return what their events say (ctx_results). Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-02/{context-*,random-context}."
+	},
+	"api.render.context-copy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration02.context_option_unchanged",
+			"SvelteSSR.Pkg18SsrHydration02.context_added",
+			"SvelteSSR.Pkg18SsrHydration02.context_visible"
+		],
+		"note": "The Map of the option has the same entries after every render, whether it succeeds or throws and whatever setContext calls and callbacks run; an entry that an instance (such as the root) adds is what its descendants read until a nearer instance replaces it. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-02/{context-*,random-context}."
+	},
+	"api.render.throw": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration02.content_throws",
+			"SvelteSSR.Pkg18SsrHydration02.read_throws",
+			"SvelteSSR.Pkg18SsrHydration02.await_rejects",
+			"SvelteSSR.Pkg18SsrHydration02.content_ok",
+			"SvelteSSR.Pkg18SsrHydration02.flight_iff"
+		],
+		"note": "The rendering throws v exactly when v was thrown and afterwards no boundary handled an exception and nothing else was thrown; then reading head, body and html throws v, and awaiting rejects with v, whatever the onDestroy callbacks do. Without such an exception the content is produced. Hypothesis: the bound of the model on the renderings of a template (20, sec-server-bind-rerender) is not reached. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-02/{throw-*,callbacks-failed-*,random-evaluation}."
+	},
+	"api.render.independent": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration02.render_independent",
+			"SvelteSSR.Pkg18SsrHydration02.second_render",
+			"SvelteSSR.Pkg18SsrHydration02.rComp_rel"
+		],
+		"note": "A render in a world with the variables of the instances of earlier renders gives the same result or exception, the same changes of module variables and the same events (up to the addresses of its own variables) as a render without them, and it leaves the variables of the earlier instances as they are; so a second render of the same or another component depends on the first only through the variables of modules. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-02/{independent-*,context-*}."
+	},
+	"ssr.render.ondestroy-before-abort": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration02.render_callbacks",
+			"SvelteSSR.Pkg18SsrHydration02.runCbs_spec",
+			"SvelteSSR.Pkg18SsrHydration02.content_cbs",
+			"SvelteSSR.Pkg18SsrHydration02.runCbs_runs",
+			"SvelteSSR.Pkg18SsrHydration02.render_runs_callbacks"
+		],
+		"note": "When the content was produced, every registered callback is called exactly once, each while the signal is not aborted, and the only abort of the signal comes after all of them. The body of every callback is evaluated in a state in which the signal is not aborted (render_runs_callbacks). Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-02/{callbacks-*,random-callbacks}."
+	},
+	"ssr.render.ondestroy-throw": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration02.render_callbacks",
+			"SvelteSSR.Pkg18SsrHydration02.result_callback_throws",
+			"SvelteSSR.Pkg18SsrHydration02.runCbs_spec",
+			"SvelteSSR.Pkg18SsrHydration02.content_cbs",
+			"SvelteSSR.Pkg18SsrHydration02.runCbs_runs",
+			"SvelteSSR.Pkg18SsrHydration02.render_runs_callbacks"
+		],
+		"note": "Whatever the callbacks throw, each registered callback is called exactly once, and the render fails with the first exception that a callback throws: reading a property throws it and awaiting rejects with it. The body of every callback is evaluated, in the scope where it was registered (render_runs_callbacks). Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-02/{callbacks-*,random-callbacks}."
+	},
+	"ssr.render.ondestroy-throw-failed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration02.render_failed_callbacks",
+			"SvelteSSR.Pkg18SsrHydration02.content_cbs",
+			"SvelteSSR.Pkg18SsrHydration02.read_throws",
+			"SvelteSSR.Pkg18SsrHydration02.await_rejects",
+			"SvelteSSR.Pkg18SsrHydration02.runCbs_runs",
+			"SvelteSSR.Pkg18SsrHydration02.render_runs_callbacks"
+		],
+		"note": "For a render whose content or serialization throws, with either order of abort and callbacks: every callback registered before the failure is called exactly once and the render fails with its own exception. The body of every callback is evaluated, in the scope where it was registered (render_runs_callbacks). Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-02/{callbacks-failed-*}. The reference loses callbacks of child components when the template has a component element with a `bind:` directive (sec-annex-f-ondestroy-server-failed-binding)."
+	},
+	"ssr.single-pass": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration02.content_single_pass",
+			"SvelteSSR.Pkg18SsrHydration02.content_counts",
+			"SvelteSSR.Pkg18SsrHydration02.instance_renders",
+			"SvelteSSR.Pkg18SsrHydration02.content_evals_rendered",
+			"SvelteSSR.Pkg18SsrHydration02.occF_sorted",
+			"SvelteSSR.Pkg18SsrHydration02.planF_sorted",
+			"SvelteSSR.Pkg18SsrHydration02.rFrag_pl",
+			"SvelteSSR.Pkg18SsrHydration02.planB_first",
+			"SvelteSSR.Pkg18SsrHydration02.planB_falsy",
+			"SvelteSSR.Pkg18SsrHydration02.rFrag_out",
+			"SvelteSSR.Pkg18SsrHydration02.result_fixed"
+		],
+		"note": "For every rendering of every template of every render (also one that throws), with what is reached recorded per position: the evaluations, the renderings of each items, snippet bodies and failed snippets, and the instances of component elements are in document order, each at most once (so an item, a snippet body or a child is not rendered twice either), and only those that the values of the block expressions select (no condition after the first true one, nothing of a branch that is not rendered). Every template rendering is one of these parts or a rendering of the template of an instance (content_counts), and the latter is repeated only after a binding of the instance was assigned (instance_renders). Reads of a prop, snippet parameter or const tag evaluate nothing. The output of a node is produced from the state at that point and is a fixed part of the result. Document order is the order of the nodes of the model's fragment, that is of the cleaned fragment (const tags and svelte:head first, as sec-evaluateconsttags and svelte-head.hoisted say, title last), which is the server evaluation order that the requirement defines; for `class:` and `style:` directives, whose order within the start tag is implementation-defined, the model has one of the allowed orders. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-02/{single-pass-*,bind-*,random-evaluation,random-bind}."
+	},
+	"ssr.bind.rerender": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration02.rComp_rerender",
+			"SvelteSSR.Pkg18SsrHydration02.settle_spec",
+			"SvelteSSR.Pkg18SsrHydration02.wb_stable",
+			"SvelteSSR.Pkg18SsrHydration02.instance_renders"
+		],
+		"note": "For every instance in every state that returns an output: the output is that of one complete rendering of its template, in the scope that its props and its script created, during which no binding is assigned, and which starts with every binding that a child assigned already holding the assigned value (until an expression writes to the variable). Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-02/{bind-*,random-bind}."
+	},
+	"ssr.output.head-empty": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration02.head_empty",
+			"SvelteSSR.Pkg18SsrHydration02.rComp_head",
+			"SvelteSSR.Pkg18SsrHydration02.content_styles"
+		],
+		"note": "When no svelte:head element is rendered, no rendered component injects its styles and the hydratable table is empty (or the mode is sync), the head of every successful render is the empty String. The style sheets are exactly those of the instantiated components (content_styles). Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-02/{head-empty-*,random-head}."
+	},
+	"api.hydratable.server.value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration03.first_call",
+			"SvelteSSR.Pkg18SsrHydration03.throwing_call",
+			"SvelteSSR.Pkg18SsrHydration03.call_logged",
+			"SvelteSSR.Pkg18SsrHydration03.first_call_table",
+			"SvelteSSR.Pkg18SsrHydration03.entry_iff",
+			"SvelteSSR.Pkg18SsrHydration03.throwing_call_keeps"
+		],
+		"note": "For every program, serialization, mode and state that any interleaving of tasks reaches: a call in a render whose table has no entry for the key (entry_iff: exactly when no earlier call of the render with the key returned a value) calls fn once (the function runs once on the current heap) and returns its value, or throws when fn throws or the value is not serializable; a call that throws leaves the hydratable data of every render as it was. Limit: the model has no fn that itself calls hydratable. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-03/value-*, random-*."
+	},
+	"api.hydratable.server.context": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration03.context_required",
+			"SvelteSSR.Pkg18SsrHydration03.context_throws",
+			"SvelteSSR.Pkg18SsrHydration03.owner_none"
+		],
+		"note": "For every program, serialization, mode and state that any interleaving of tasks reaches: a logged call throws server_context_required exactly when no asynchronous render is among the reasons of the code to run (outside of any render, in a synchronous render, in a function created in a render and called from outside), and then neither fn nor a table is touched. A synchronous render started by code of an asynchronous one has that one as its current render. The last case is the exception of the requirement. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-03/context-*, random-*."
+	},
+	"api.hydratable.server.async-context": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration03.async_context",
+			"SvelteSSR.Pkg18SsrHydration03.await_suspends",
+			"SvelteSSR.Pkg18SsrHydration03.task_waits",
+			"SvelteSSR.Pkg18SsrHydration03.task_call",
+			"SvelteSSR.Pkg18SsrHydration03.awaited_unfinished",
+			"SvelteSSR.Pkg18SsrHydration03.owner_some"
+		],
+		"note": "For every program, serialization, mode and state that any interleaving of tasks reaches: code after an await keeps the owner that it had before, whatever ran in between; a call that returns v, made while the result of its owner is still missing, puts an entry with the key and v in the table of that render, which stays there and in its result; awaited work is never left behind by the completion of its render (awaited_unfinished). Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-03/async-context, random-*."
+	},
+	"api.hydratable.server.isolation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration03.isolation",
+			"SvelteSSR.Pkg18SsrHydration03.isolation_values",
+			"SvelteSSR.Pkg18SsrHydration03.isolation_two"
+		],
+		"note": "For every program, serialization, mode and state that any interleaving of tasks reaches: the table of a render, the outcomes of its calls and its result are functions of its own calls only; every value returned, compared or transferred was made by a call of that render; two renders with the same calls, in any two programs, have equal data and outcomes. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-03/isolation-*, random-*."
+	},
+	"api.hydratable.server.unresolved": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration03.unresolved_warnings",
+			"SvelteSSR.Pkg18SsrHydration03.unresolved_iff",
+			"SvelteSSR.Pkg18SsrHydration03.unsettled_iff",
+			"SvelteSSR.Pkg18SsrHydration03.unresolved_waits",
+			"SvelteSSR.Pkg18SsrHydration03.unresolved_out",
+			"SvelteSSR.Pkg18SsrHydration03.content_produced",
+			"SvelteSSR.Pkg18SsrHydration03.content_table",
+			"SvelteSSR.Pkg18SsrHydration03.content_kept",
+			"SvelteSSR.Pkg18SsrHydration03.content_moment",
+			"SvelteSSR.Pkg18SsrHydration03.content_fixed",
+			"SvelteSSR.Pkg18SsrHydration03.content_error"
+		],
+		"note": "For every program, serialization, mode and state that any interleaving of tasks reaches: when the content of a render was produced (in the step in which the last awaited work ends, content_moment, content_fixed) without an exception (content_error: no uncaught exception ended a piece of work that the content awaits), there is one unresolved_hydratable for each promise contained in an entry of the table at that time that has not settled, and no other; the render settles no earlier than each promise of its table and, when the promises are fulfilled with serializable values and no comparison fails, transfers the entries. A promise in the fulfillment value of a promise that is still pending is not counted. The reference warns in two cases for a promise that has settled or that no entry contains (sec-annex-f-hydratable-unresolved). Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-03/unresolved-*, random-*."
+	},
+	"api.hydratable.server.clobbering": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration03.clobbering",
+			"SvelteSSR.Pkg18SsrHydration03.clobbering_fails",
+			"SvelteSSR.Pkg18SsrHydration03.tser_differ_iff",
+			"SvelteSSR.Pkg18SsrHydration03.clobbering_code",
+			"SvelteSSR.Pkg18SsrHydration03.content_error"
+		],
+		"note": "For every program, serialization, mode and state that any interleaving of tasks reaches: when the content did not throw and all promises of the values are fulfilled with serializable values, the render fails with hydratable_clobbering if and only if the mode is development and some call made a value whose serialization (with the fulfillment values of its promises) differs from that of the first value with its key. The 'if' direction needs only that the promises of the values made up to the clobbering call are fulfilled (clobbering_code). Otherwise the render still fails (clobbering_fails), possibly with the error of another failure that comes first in the order of sec-serializehydratables. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-03/clobbering-*, random-*."
+	},
+	"api.hydratable.client.not-hydrating": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration03.Client.not_hydrating",
+			"SvelteSSR.Pkg18SsrHydration03.Client.mount_calls",
+			"SvelteSSR.Pkg18SsrHydration03.Client.flag_agrees",
+			"SvelteSSR.Pkg18SsrHydration03.Client.hydratingAt_iff"
+		],
+		"note": "For every client program, number of steps and set of transferred values: a call of hydratable that is not made during hydration (its innermost reason among hydrate, mount and recovery is not hydrate) calls fn once and returns or throws what fn does, also when the key was transferred; so does the first statement of an instance that mount creates, wherever mount is called. No awaits in client scripts. A mount in an instance script during hydration is not generated, because the reference fails there (sec-annex-f-hydrate-nested-mount). Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-03/client-*."
+	}
+}

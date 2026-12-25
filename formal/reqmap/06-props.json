@@ -1,0 +1,1608 @@
+{
+	"props.warn.custom-element": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props03.custom_element_iff",
+			"SvelteStatic.Pkg06Props03.hasPropsOption_iff",
+			"SvelteStatic.Pkg06Props01.isCE_iff",
+			"SvelteStatic.Pkg06Props03.component_props_decl",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "custom_element_props_identifier is reported exactly under the conditions CustomElement (the compile option or the customElement attribute), no props property in the attribute (PropsOption), and the identifier form or a rest property. The suppression by svelte-ignore comments and warningFilter is not part of this check. For every input that `check` accepts (okInput: trees with the shape of parsed trees, spans that identify the identifiers, a key for every property), which the command tests. A props declaration is a declarator of the instance script, at any depth; elsewhere props.early.placement applies. A rune call needs a rune reference (runeAt; runeAt_of_free says when).",
+		"tests": [
+			"90-formal-pkg-06-props-03/ce-attribute",
+			"90-formal-pkg-06-props-03/ce-attribute-object",
+			"90-formal-pkg-06-props-03/ce-attribute-props",
+			"90-formal-pkg-06-props-03/ce-identifier",
+			"90-formal-pkg-06-props-03/ce-null",
+			"90-formal-pkg-06-props-03/ce-object",
+			"90-formal-pkg-06-props-03/ce-off",
+			"90-formal-pkg-06-props-03/ce-pattern",
+			"90-formal-pkg-06-props-03/ce-props",
+			"90-formal-pkg-06-props-03/ce-props-rest",
+			"90-formal-pkg-06-props-03/ce-rest",
+			"90-formal-pkg-06-props-03/ce-tag"
+		]
+	},
+	"props.warn.referenced-locally": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props03.props_referenced_locally_iff",
+			"SvelteStatic.Pkg06Props03.inArgument_iff",
+			"SvelteStatic.Pkg06Props03.mem_propsBinds",
+			"SvelteStatic.Pkg05DerivedEffects01.same_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.inPropsFallback_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.written_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags",
+			"SvelteStatic.Pkg06Props03.component_denotes",
+			"SvelteStatic.Pkg06Props03.export_specifier_silent"
+		],
+		"note": "The warning if and only if the binding is not a bindable prop, the reference is a read, no ancestor of it is an argument of $derived or $inspect, it is not in a fallback of a props declaration, and its closest function (or top level) is that of the declaration. A read before the declaration warns in the model; whether it does is implementation-defined (Annex E). For every input that `check` accepts (okInput: trees with the shape of parsed trees, spans that identify the identifiers, a key for every property), which the command tests. A props declaration is a declarator of the instance script, at any depth; elsewhere props.early.placement applies. A rune call needs a rune reference (runeAt; runeAt_of_free says when). The hypothesis Denotes follows from the syntax trees for a name that is declared once, at any depth of the instance script and of the template (component_denotes, frag_instance_scope), when the declaration is a statement of the instance script. The local name of an export specifier, which NotSpec excludes from the iff, is never reported (export_specifier_silent), as state.warn.referenced-locally says.",
+		"tests": [
+			"90-formal-pkg-06-props-03/read-bindable",
+			"90-formal-pkg-06-props-03/read-exempt-identifier",
+			"90-formal-pkg-06-props-03/read-exempt-prop",
+			"90-formal-pkg-06-props-03/read-exempt-rest",
+			"90-formal-pkg-06-props-03/read-fallback",
+			"90-formal-pkg-06-props-03/read-identifier",
+			"90-formal-pkg-06-props-03/read-other-fallback",
+			"90-formal-pkg-06-props-03/read-prop",
+			"90-formal-pkg-06-props-03/read-props-fallback",
+			"90-formal-pkg-06-props-03/read-rest",
+			"90-formal-pkg-06-props-03/read-rune-functions",
+			"90-formal-pkg-06-props-03/read-shadowed",
+			"90-formal-pkg-06-props-03/read-specifier",
+			"90-formal-pkg-06-props-03/read-statements",
+			"90-formal-pkg-06-props-03/read-ts",
+			"90-formal-pkg-06-props-03/read-written"
+		]
+	},
+	"props.fallback.undefined": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props04.fallback_used",
+			"SvelteReactivity.Pkg06Props04.absent_undefined",
+			"SvelteReactivity.Pkg06Props04.get_absent",
+			"SvelteReactivity.Pkg06Props04.read_result",
+			"SvelteReactivity.Pkg06Props04.fallback_evaluated"
+		],
+		"note": "The fallback value is used exactly for undefined, also of an absent property; every other value is used as it is. The model has undefined, objects and opaque primitives; null is a primitive that is not undefined.",
+		"tests": [
+			"90-formal-pkg-06-props-04/fallback-values",
+			"90-formal-pkg-06-props-04/fallback-reapply",
+			"90-formal-pkg-06-props-04/read-spread"
+		]
+	},
+	"props.fallback.reapply": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props04.fallback_again",
+			"SvelteReactivity.Pkg06Props04.read_result",
+			"SvelteReactivity.Pkg06Props04.assigned_kept",
+			"SvelteReactivity.Pkg06Props04.Reach.hinv",
+			"SvelteReactivity.Pkg06Props04.local_reader_fallback"
+		],
+		"note": "For any operations between a state in which the prop had a value and one in which the value is undefined, for every kind of prop without an assigned value; and an assigned value is read while no dependency of [[Local]] changed and nothing assigns the prop again. Attribute getters, fallbacks, effects and handlers are arbitrary programs of the machine; for a prop that the component writes (its [[Local]] is a derived) the getter only reads signals and computes (`Pure`), and the values agree up to IsStrictlyEqual, because a derived keeps an equal value.",
+		"tests": [
+			"90-formal-pkg-06-props-04/fallback-reapply",
+			"90-formal-pkg-06-props-04/fallback-assigned",
+			"90-formal-pkg-06-props-04/read-spread",
+			"90-formal-pkg-06-props-04/random-1",
+			"90-formal-pkg-06-props-04/random-2",
+			"90-formal-pkg-06-props-04/random-3",
+			"90-formal-pkg-06-props-04/random-4"
+		]
+	},
+	"props.reassign.local": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.CE.Full.selfAssign",
+			"SvelteElements.CE.assignProp",
+			"SvelteElements.CE.cur"
+		],
+		"tests": [
+			"90-formal-elements-ext/own-000",
+			"90-formal-elements-ext/own-001",
+			"90-formal-elements-ext/own-005"
+		],
+		"note": "The own assignments of a component to its declared prop, on a custom element host. selfAssign_read and selfAssign_deferred prove there that the prop reads the assigned value (or a StrictEquals-equal one) and that the props record is unchanged. The listed tests read the prop after such an assignment and before another change overrides it (own-002 to own-004 do not). The props object is the record of a host, never the object of a parent component, so \"does not change the state of the parent\" is not exercised."
+	},
+	"props.mutate.proxy": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.proxySet",
+			"SvelteReactivity.StateExt.ownMutation",
+			"SvelteReactivity.StateExt.Rows46.childMutate"
+		],
+		"tests": [
+			"90-formal-reactivity-state-int/ownership-mutation",
+			"90-formal-reactivity-state-int/ownership-mutation-bound",
+			"90-formal-reactivity-state-int/ownership-mutation-rest"
+		],
+		"note": "A child mutates a property of the state proxy of the parent; the parent output shows the new value."
+	},
+	"props.mutate.warning": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.ownWarns",
+			"SvelteReactivity.StateExt.OwnCtx",
+			"SvelteReactivity.StateExt.Rows46.childMutate",
+			"SvelteReactivity.StateExt.Rows46.boundOrUnset",
+			"SvelteReactivity.StateExt.Rows46.propOfLocal"
+		],
+		"tests": [
+			"90-formal-reactivity-state-int/ownership-mutation",
+			"90-formal-reactivity-state-int/ownership-mutation-bound",
+			"90-formal-reactivity-state-int/ownership-mutation-rest",
+			"90-formal-reactivity-state-int/ownership-mutation-class",
+			"90-formal-reactivity-rows-04-06-gaps/ownership-after-assign",
+			"90-formal-reactivity-rows-04-06-gaps/ownership-after-assign-bound"
+		],
+		"note": "child_mutation_warns, child_mutation_bound and ownership_assign_warns prove the warning and its absence for a one-level path obj.key = v. A renamed prop is defined (propOfLocal), but its two tests (ownership-renamed-unbound, ownership-renamed-bound-shadowed) are expected failures of the reference (Annex F) and are not listed. Not generated: longer member chains, a prop absent from the props object, production mode and a component without a parent."
+	},
+	"props.rest.contents": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.restGet",
+			"SvelteReactivity.StateExt.restHas",
+			"SvelteReactivity.StateExt.restKeys"
+		],
+		"tests": [
+			"90-formal-reactivity-state-int/rest-hidden-visible",
+			"90-formal-reactivity-rows-04-06-fin/rest-hidden-key-only",
+			"90-formal-reactivity-rows-04-06-fin/rest-hidden-and-visible-key",
+			"90-formal-reactivity-rows-04-06/rest-bound-reactive"
+		],
+		"note": "rest_hidden, rest_visible and rest_keys give the contents and the order for an arbitrary props object and list of hidden keys, but they evaluate the traps, and Annex D does not count them. The tests cover contents, `in`, order and the absence of a dependency."
+	},
+	"props.rest.reactive": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.PropsObj",
+			"SvelteReactivity.StateExt.restGet",
+			"SvelteReactivity.StateExt.restHas",
+			"SvelteReactivity.StateExt.Rows46.propsOf",
+			"SvelteReactivity.StateExt.Rows46.argGet"
+		],
+		"tests": [
+			"90-formal-reactivity-state-int/rest-hidden-visible",
+			"90-formal-reactivity-rows-04-06/rest-bound-reactive",
+			"90-formal-reactivity-rows-04-06-fin/rest-hidden-and-visible-key"
+		],
+		"note": "rest_visible (the get and has traps of a visible key are those of the props object) unfolds step 2.a of CreateRestProps, and Annex D does not count it. child_rest_dep, parent_write_reruns_child, identity_change_child, treach_child_rest_mixed_quiet and child_rest_visible_reruns prove the dependency and the re-run on the machine, but only for an attribute that is a state variable or a bind: of one, a write of a primitive or of a $state.raw object. The attribute kinds that props.read.reactive includes (other expressions, spread attributes, properties acquired later) are not defined, and the tests read the rest object, not the identifier form."
+	},
+	"props.id.unique": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Values.clientIds_nodup_iff",
+			"SvelteReactivity.Values.client_distinct_one_render",
+			"SvelteReactivity.Values.client_distinct",
+			"SvelteReactivity.Values.two_renders_collide",
+			"SvelteReactivity.StateExt.sid_inj",
+			"SvelteReactivity.StateExt.cid_ne_sid"
+		],
+		"note": "The identifiers of a client runtime are distinct exactly when no two hydrated instances carry the same server identifier: always for one server render, and for several renders when their prefixes are distinct; two renders with the same prefix can collide. These theorems are about records (client number, or prefix and number); sid_inj and cid_ne_sid show that the strings of the reference format separate the same records, when the prefix of a record is the effective one (idPrefix \"\" and no idPrefix give the same strings). No single theorem states the result on strings. Restrictions: the format and the counters are those of the reference implementation, each server identifier is hydrated at most once (hypothesis Nodup), and the instances are a list, not connected to rendering."
+	},
+	"props.id.client-distinct": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.StateExt.cid_ne_sid",
+			"SvelteReactivity.Values.clientIds_nodup_iff",
+			"SvelteReactivity.Values.client_distinct_one_render"
+		],
+		"note": "A client string differs from every server string, for every idPrefix and every number (so also for instances that are not hydrated), and from every other client string; the client counter gives every created instance another number. Restrictions: the format of the strings is that of the reference implementation (implementation-defined), and the instances are a list, not connected to rendering."
+	},
+	"bindable.early.location": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props01.bindable_location",
+			"SvelteStatic.Pkg06Props01.bindable_location_module",
+			"SvelteStatic.Pkg06Props01.bindable_call",
+			"SvelteStatic.Pkg06Props01.bindable_module_rejected",
+			"SvelteStatic.Pkg06Props01.moduleRuneCall_iff",
+			"SvelteStatic.Pkg06Props01.analyze_records",
+			"SvelteStatic.Pkg06Props01.componentRuneCall"
+		],
+		"tests": [
+			"90-formal-pkg-06-props-01/bindable-argument",
+			"90-formal-pkg-06-props-01/bindable-array-in-fallback",
+			"90-formal-pkg-06-props-01/bindable-array-pattern",
+			"90-formal-pkg-06-props-01/bindable-arrow",
+			"90-formal-pkg-06-props-01/bindable-assigned",
+			"90-formal-pkg-06-props-01/bindable-assignment-pattern",
+			"90-formal-pkg-06-props-01/bindable-computed-key",
+			"90-formal-pkg-06-props-01/bindable-conditional",
+			"90-formal-pkg-06-props-01/bindable-declarators",
+			"90-formal-pkg-06-props-01/bindable-exported",
+			"90-formal-pkg-06-props-01/bindable-fallback",
+			"90-formal-pkg-06-props-01/bindable-for-of",
+			"90-formal-pkg-06-props-01/bindable-member",
+			"90-formal-pkg-06-props-01/bindable-module-script-other-pattern",
+			"90-formal-pkg-06-props-01/bindable-module-script-statement",
+			"90-formal-pkg-06-props-01/bindable-module-script-variable",
+			"90-formal-pkg-06-props-01/bindable-nullish",
+			"90-formal-pkg-06-props-01/bindable-number-key",
+			"90-formal-pkg-06-props-01/bindable-optional-call",
+			"90-formal-pkg-06-props-01/bindable-other-pattern",
+			"90-formal-pkg-06-props-01/bindable-parameter",
+			"90-formal-pkg-06-props-01/bindable-parameter-pattern",
+			"90-formal-pkg-06-props-01/bindable-parenthesized",
+			"90-formal-pkg-06-props-01/bindable-props-id-pattern",
+			"90-formal-pkg-06-props-01/bindable-props-member",
+			"90-formal-pkg-06-props-01/bindable-renamed",
+			"90-formal-pkg-06-props-01/bindable-second-pattern",
+			"90-formal-pkg-06-props-01/bindable-sequence",
+			"90-formal-pkg-06-props-01/bindable-shadowed-props",
+			"90-formal-pkg-06-props-01/bindable-shorthand",
+			"90-formal-pkg-06-props-01/bindable-state-pattern",
+			"90-formal-pkg-06-props-01/bindable-statement",
+			"90-formal-pkg-06-props-01/bindable-string-key",
+			"90-formal-pkg-06-props-01/bindable-svelte-module-other-pattern",
+			"90-formal-pkg-06-props-01/bindable-svelte-module-props",
+			"90-formal-pkg-06-props-01/bindable-svelte-module-statement",
+			"90-formal-pkg-06-props-01/bindable-svelte-module-variable",
+			"90-formal-pkg-06-props-01/bindable-template-attach-tag",
+			"90-formal-pkg-06-props-01/bindable-template-attribute",
+			"90-formal-pkg-06-props-01/bindable-template-await-expression",
+			"90-formal-pkg-06-props-01/bindable-template-catch-pattern",
+			"90-formal-pkg-06-props-01/bindable-template-class-directive",
+			"90-formal-pkg-06-props-01/bindable-template-const-tag",
+			"90-formal-pkg-06-props-01/bindable-template-const-tag-pattern",
+			"90-formal-pkg-06-props-01/bindable-template-declaration-tag",
+			"90-formal-pkg-06-props-01/bindable-template-each",
+			"90-formal-pkg-06-props-01/bindable-template-each-key",
+			"90-formal-pkg-06-props-01/bindable-template-each-pattern",
+			"90-formal-pkg-06-props-01/bindable-template-element-this",
+			"90-formal-pkg-06-props-01/bindable-template-expression",
+			"90-formal-pkg-06-props-01/bindable-template-function-binding",
+			"90-formal-pkg-06-props-01/bindable-template-function-body",
+			"90-formal-pkg-06-props-01/bindable-template-handler",
+			"90-formal-pkg-06-props-01/bindable-template-html-tag",
+			"90-formal-pkg-06-props-01/bindable-template-if-test",
+			"90-formal-pkg-06-props-01/bindable-template-key-block",
+			"90-formal-pkg-06-props-01/bindable-template-quoted-attribute",
+			"90-formal-pkg-06-props-01/bindable-template-snippet-argument",
+			"90-formal-pkg-06-props-01/bindable-template-snippet-parameter",
+			"90-formal-pkg-06-props-01/bindable-template-snippet-pattern",
+			"90-formal-pkg-06-props-01/bindable-template-spread-attribute",
+			"90-formal-pkg-06-props-01/bindable-template-style-directive",
+			"90-formal-pkg-06-props-01/bindable-template-then-pattern",
+			"90-formal-pkg-06-props-01/bindable-ts-annotation",
+			"90-formal-pkg-06-props-01/bindable-ts-as",
+			"90-formal-pkg-06-props-01/bindable-two",
+			"90-formal-pkg-06-props-01/bindable-unbraced",
+			"90-formal-pkg-06-props-01/bindable-variable"
+		],
+		"note": "The position is computed over the ECMAScript syntax trees (`placeCode` on the path of the call), not read from the syntax oracle. The code is reported exactly outside the position that the requirement describes precisely. In a Svelte module, a fallback of a $props() pattern is in that position and the module is rejected with props_invalid_placement (bindable_module_rejected). Which calls are rune calls is proved too: the scope analysis records the name of every such call (analyze_records), so in a Svelte module it is a rune call exactly when no scope of its path declares the name (moduleRuneCall_iff), and in a component when it resolves to no binding (componentRuneCall). Hypotheses that the command evaluates on every input: TreesWF, Shaped. External: the trees themselves, and for components the table of the fragments and their scope chains."
+	},
+	"bindable.bound.read": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props04.bound_read",
+			"SvelteReactivity.Pkg06Props04.bound_read_proxy",
+			"SvelteReactivity.Pkg06Props04.read_after_write",
+			"SvelteReactivity.Pkg06Props04.child_reruns",
+			"SvelteReactivity.Pkg06Props04.settled_current",
+			"SvelteReactivity.Pkg06Props04.stale_reader_runs",
+			"SvelteReactivity.Pkg06Props04.bound_read_after"
+		],
+		"note": "InitializeProp leaves no [[Local]] for a bound prop, written or not (bound_read_after), and its read is the getter of the binding, with the same dependencies. The getter is an arbitrary program, which covers the targets of bind: (a variable, a member of a state proxy, a store subscription, the getter of a function binding) and the accessors of an object passed to mount.",
+		"tests": [
+			"90-formal-pkg-06-props-04/bound-targets",
+			"90-formal-pkg-06-props-04/bound-mount-proxy",
+			"90-formal-pkg-06-props-04/bound-mount-accessor",
+			"90-formal-pkg-06-props-04/bind-undefined-allowed"
+		]
+	},
+	"bindable.bound.write": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.propChain",
+			"SvelteRender.BindEvents.propAcc",
+			"SvelteRender.BindEvents.propValue"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/props-000",
+			"90-formal-render-bindings-events/props-001",
+			"90-formal-render-bindings-events/props-002",
+			"90-formal-render-bindings-events/props-003",
+			"90-formal-render-bindings-events/props-004",
+			"90-formal-render-bindings-events/props-005",
+			"90-formal-render-bindings-events/props-006",
+			"90-formal-render-bindings-events/props-007",
+			"90-formal-render-bindings-events/props-008",
+			"90-formal-render-bindings-events/props-009"
+		],
+		"note": "Chains of one to three components assign a bound prop at every level and every level shows the new value. Assignments during the instance script are not generated. A setter of a function binding that transforms or ignores the value is not generated (06-props/bindable-function-binding-setter-transforms is hand-written)."
+	},
+	"bindable.mutation": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.ownWarns",
+			"SvelteReactivity.StateExt.OwnCtx",
+			"SvelteReactivity.StateExt.Rows46.childMutate",
+			"SvelteReactivity.StateExt.Rows46.boundOrUnset",
+			"SvelteReactivity.StateExt.Rows46.propOfLocal"
+		],
+		"tests": [
+			"90-formal-reactivity-state-int/ownership-mutation-bound",
+			"90-formal-reactivity-rows-04-06-gaps/ownership-after-assign-bound"
+		],
+		"note": "child_mutation_bound proves, for one assignment obj.key = v whose StateProxySet completes, that the check adds no warning; ownership_assign_bound gives the same on the machine, only for the state that a parent handler assigning a plain object or an array to the bound variable leaves. For longer member paths there is only own_bound, which restates ownWarns (Annex D does not count it), and the path is an input of OwnCtx, not derived from the mutation. In ownership-after-assign-bound the child does not declare the prop with $bindable. The renamed case (ownership-renamed-bound-shadowed) is an expected failure of the reference and is not listed."
+	},
+	"inspect.early.arguments": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props02.inspect_arguments",
+			"SvelteStatic.Pkg06Props02.inspectWith_arguments",
+			"SvelteStatic.Pkg06Props02.inspect_arguments_module",
+			"SvelteStatic.Pkg06Props02.inspectWith_arguments_module",
+			"SvelteStatic.Pkg06Props02.component_checked",
+			"SvelteStatic.Pkg06Props02.module_checked",
+			"SvelteStatic.Pkg06Props02.moduleCall06_iff",
+			"SvelteStatic.Pkg06Props02.componentCall06"
+		],
+		"tests": [
+			"90-formal-pkg-06-props-02/declared-names",
+			"90-formal-pkg-06-props-02/inspect-accepted",
+			"90-formal-pkg-06-props-02/inspect-accepted-svelte-module",
+			"90-formal-pkg-06-props-02/inspect-accepted-template",
+			"90-formal-pkg-06-props-02/inspect-none",
+			"90-formal-pkg-06-props-02/inspect-none-module-script",
+			"90-formal-pkg-06-props-02/inspect-none-nested",
+			"90-formal-pkg-06-props-02/inspect-none-optional",
+			"90-formal-pkg-06-props-02/inspect-none-other-member",
+			"90-formal-pkg-06-props-02/inspect-none-svelte-module",
+			"90-formal-pkg-06-props-02/inspect-none-template",
+			"90-formal-pkg-06-props-02/inspect-none-with",
+			"90-formal-pkg-06-props-02/inspect-none-with-two",
+			"90-formal-pkg-06-props-02/inspect-other-members",
+			"90-formal-pkg-06-props-02/inspect-store"
+		],
+		"note": "For every call in the syntax trees of a component (checkCalls) or of a Svelte module (the theorems _module, checkModuleCalls), at every position and for every argument list. The hypotheses TreesWF and Shaped are evaluated by the command on every input. Which calls are rune calls is proved for all seven runes: the scope analysis records the name of every such call (analyze_records06), so in a Svelte module it is one exactly when no scope of its path declares the name (moduleCall06_iff), and in a component when it resolves to no binding (componentCall06). A call without an argument is reported also when it is the object of .with(...); with an argument the code can only come from the call of with. No spread code for an argument of $inspect and none of the placement codes of any rune (isPlacementCode, isForeignCode) at any position; rune_invalid_arguments is not reported either."
+	},
+	"inspect.with.init": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.inspectFn",
+			"SvelteReactivity.StateExt.invokeInspector"
+		],
+		"tests": [
+			"90-formal-reactivity-state-int/inspect-update-sync",
+			"90-formal-reactivity-state-int/inspect-update-deep",
+			"90-formal-reactivity-state-int/inspect-no-tojson"
+		],
+		"note": "The first run of the eager effect has initial = true and calls the callback with \"init\" and the values. The tests do not log anything after the $inspect statement, so they do not show that the call comes before the next statement."
+	},
+	"inspect.with.update": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.eagerSet",
+			"SvelteReactivity.StateExt.inspectFn",
+			"SvelteReactivity.StateExt.invokeInspector"
+		],
+		"tests": [
+			"90-formal-reactivity-state-int/inspect-update-sync",
+			"90-formal-reactivity-state-int/inspect-update-deep"
+		],
+		"note": "inspect_update_sync proves that a Set that changes a source on which the eager effect depends runs it once before the Set returns, with the dependencies of the new values; that the callback receives \"update\" and the new values is only in the tests. inspect-mutation-local is an expected failure of the reference (Annex F) and is not listed."
+	},
+	"inspect.deep": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.inspectSnap",
+			"SvelteReactivity.StateExt.cloneI",
+			"SvelteReactivity.StateExt.inspectReads"
+		],
+		"tests": [
+			"90-formal-reactivity-state-int/inspect-update-deep"
+		],
+		"note": "inspect_deps proves that the dependencies of the eager effect are exactly what the inspected expressions and the deep copy read; the test changes state at depth 3."
+	},
+	"inspect.unchanged": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.StateExt.eager_unchanged"
+		],
+		"note": "When [[Equals]] finds the new value equal, the Set with the eager effects is the identity on every state of the machine, whatever the eager effects are, so none runs and no callback is called. It follows from step 1 of sec-internalset. Restriction: eagerSet is one Set at the top level; the Sets of programs, effects and flushes run no eager effect in the model, changed or not. The case is also in the test inspect-update-sync."
+	},
+	"inspect.snapshot.no-tojson": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.cloneI",
+			"SvelteReactivity.StateExt.inspectSnapL",
+			"SvelteReactivity.StateExt.inspectSnap"
+		],
+		"tests": [
+			"90-formal-reactivity-state-int/inspect-no-tojson"
+		],
+		"note": "The test passes an instance of a class with toJSON and the same plain object twice. That another object passed twice gives two copies is defined but not generated."
+	},
+	"inspect.unsafe-mutation": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.checkMutation",
+			"SvelteReactivity.StateExt.untrack",
+			"SvelteReactivity.StateExt.startRun",
+			"SvelteReactivity.StateExt.inspectFn",
+			"SvelteReactivity.StateExt.invokeInspector"
+		],
+		"tests": [
+			"90-formal-reactivity-state-int/inspect-mutation-proxy",
+			"90-formal-reactivity-state-int/inspect-mutation-var",
+			"90-formal-reactivity-state-int/inspect-mutation-untrack-var"
+		],
+		"note": "inspect_unsafe has the hypothesis that the active reaction is an eager effect (h.rx = some .eager), which is the first half of the requirement: no theorem says that the inspected expressions and the callback run in such a memory after the operations before the assignment, so it would still hold if the callback ran outside the effect. Its conclusion covers the assignment of a proxy property and of a state variable. The tests assign in the callback; an assignment in an inspected expression is not generated."
+	},
+	"inspect.no-referenced-locally": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props03.inspect_argument",
+			"SvelteStatic.Pkg06Props03.inspect_with_argument",
+			"SvelteStatic.Pkg06Props03.state_referenced_locally_iff",
+			"SvelteStatic.Pkg06Props03.props_referenced_locally_iff",
+			"SvelteStatic.Pkg06Props03.isReassigned_iff",
+			"SvelteStatic.Pkg06Props03.component_denotes"
+		],
+		"note": "inspect_argument holds for every identifier in the arguments; the two iff theorems say that the same reads warn without the $inspect call, for a prop and for a state variable of the instance script that an assignment or a bind: directive reassigns. For every input that `check` accepts (okInput: trees with the shape of parsed trees, spans that identify the identifiers, a key for every property), which the command tests. A props declaration is a declarator of the instance script, at any depth; elsewhere props.early.placement applies. A rune call needs a rune reference (runeAt; runeAt_of_free says when). The hypothesis Denotes follows from the syntax trees for a name that is declared once, at any depth of the instance script and of the template (component_denotes, frag_instance_scope), when the declaration is a statement of the instance script.",
+		"tests": [
+			"90-formal-pkg-06-props-03/inspect-control",
+			"90-formal-pkg-06-props-03/inspect-prop",
+			"90-formal-pkg-06-props-03/inspect-state"
+		]
+	},
+	"inspect.exception": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.inspectFn",
+			"SvelteReactivity.StateExt.eagerRun"
+		],
+		"tests": [
+			"90-formal-reactivity-state-int/inspect-exception"
+		],
+		"note": "inspect_exception and inspect_exception_run prove that the run completes normally, without calling the inspector, and does not leave the effect failed; inspect_deps gives the dependencies that make a later write run it again."
+	},
+	"inspect.trace.early.placement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props01.trace_placement",
+			"SvelteStatic.Pkg06Props01.trace_placement_module",
+			"SvelteStatic.Pkg06Props01.trace_call",
+			"SvelteStatic.Pkg06Props01.trace_statement",
+			"SvelteStatic.Pkg06Props01.moduleRuneCall_iff",
+			"SvelteStatic.Pkg06Props01.analyze_records",
+			"SvelteStatic.Pkg06Props01.componentRuneCall"
+		],
+		"tests": [
+			"90-formal-pkg-06-props-01/trace-instance-again",
+			"90-formal-pkg-06-props-01/trace-instance-arrow",
+			"90-formal-pkg-06-props-01/trace-instance-arrow-expression",
+			"90-formal-pkg-06-props-01/trace-instance-async",
+			"90-formal-pkg-06-props-01/trace-instance-async-arrow",
+			"90-formal-pkg-06-props-01/trace-instance-await",
+			"90-formal-pkg-06-props-01/trace-instance-block",
+			"90-formal-pkg-06-props-01/trace-instance-class-field",
+			"90-formal-pkg-06-props-01/trace-instance-constructor",
+			"90-formal-pkg-06-props-01/trace-instance-declaration",
+			"90-formal-pkg-06-props-01/trace-instance-declaration-rest",
+			"90-formal-pkg-06-props-01/trace-instance-directive",
+			"90-formal-pkg-06-props-01/trace-instance-empty",
+			"90-formal-pkg-06-props-01/trace-instance-exported",
+			"90-formal-pkg-06-props-01/trace-instance-expression",
+			"90-formal-pkg-06-props-01/trace-instance-generator",
+			"90-formal-pkg-06-props-01/trace-instance-generator-async",
+			"90-formal-pkg-06-props-01/trace-instance-generator-async-dev",
+			"90-formal-pkg-06-props-01/trace-instance-generator-block",
+			"90-formal-pkg-06-props-01/trace-instance-generator-computed",
+			"90-formal-pkg-06-props-01/trace-instance-generator-computed-dev",
+			"90-formal-pkg-06-props-01/trace-instance-generator-dev",
+			"90-formal-pkg-06-props-01/trace-instance-generator-exported",
+			"90-formal-pkg-06-props-01/trace-instance-generator-exported-dev",
+			"90-formal-pkg-06-props-01/trace-instance-generator-expression",
+			"90-formal-pkg-06-props-01/trace-instance-generator-expression-dev",
+			"90-formal-pkg-06-props-01/trace-instance-generator-inner",
+			"90-formal-pkg-06-props-01/trace-instance-generator-inner-dev",
+			"90-formal-pkg-06-props-01/trace-instance-generator-method",
+			"90-formal-pkg-06-props-01/trace-instance-generator-method-dev",
+			"90-formal-pkg-06-props-01/trace-instance-generator-object-method",
+			"90-formal-pkg-06-props-01/trace-instance-generator-object-method-dev",
+			"90-formal-pkg-06-props-01/trace-instance-generator-private",
+			"90-formal-pkg-06-props-01/trace-instance-generator-private-dev",
+			"90-formal-pkg-06-props-01/trace-instance-generator-returned",
+			"90-formal-pkg-06-props-01/trace-instance-generator-returned-dev",
+			"90-formal-pkg-06-props-01/trace-instance-generator-second",
+			"90-formal-pkg-06-props-01/trace-instance-getter",
+			"90-formal-pkg-06-props-01/trace-instance-if",
+			"90-formal-pkg-06-props-01/trace-instance-in-generator-parameter",
+			"90-formal-pkg-06-props-01/trace-instance-initializer",
+			"90-formal-pkg-06-props-01/trace-instance-label",
+			"90-formal-pkg-06-props-01/trace-instance-label-statement",
+			"90-formal-pkg-06-props-01/trace-instance-member",
+			"90-formal-pkg-06-props-01/trace-instance-method",
+			"90-formal-pkg-06-props-01/trace-instance-method-static-block",
+			"90-formal-pkg-06-props-01/trace-instance-named-expression",
+			"90-formal-pkg-06-props-01/trace-instance-nested",
+			"90-formal-pkg-06-props-01/trace-instance-object-method",
+			"90-formal-pkg-06-props-01/trace-instance-parameter",
+			"90-formal-pkg-06-props-01/trace-instance-parenthesized",
+			"90-formal-pkg-06-props-01/trace-instance-private-method",
+			"90-formal-pkg-06-props-01/trace-instance-return",
+			"90-formal-pkg-06-props-01/trace-instance-second",
+			"90-formal-pkg-06-props-01/trace-instance-sequence",
+			"90-formal-pkg-06-props-01/trace-instance-setter",
+			"90-formal-pkg-06-props-01/trace-instance-static-block",
+			"90-formal-pkg-06-props-01/trace-instance-static-method",
+			"90-formal-pkg-06-props-01/trace-instance-switch",
+			"90-formal-pkg-06-props-01/trace-instance-top",
+			"90-formal-pkg-06-props-01/trace-instance-use-strict",
+			"90-formal-pkg-06-props-01/trace-instance-void",
+			"90-formal-pkg-06-props-01/trace-module-script-arrow",
+			"90-formal-pkg-06-props-01/trace-module-script-arrow-expression",
+			"90-formal-pkg-06-props-01/trace-module-script-async",
+			"90-formal-pkg-06-props-01/trace-module-script-declaration",
+			"90-formal-pkg-06-props-01/trace-module-script-generator",
+			"90-formal-pkg-06-props-01/trace-module-script-generator-method",
+			"90-formal-pkg-06-props-01/trace-module-script-method",
+			"90-formal-pkg-06-props-01/trace-module-script-second",
+			"90-formal-pkg-06-props-01/trace-module-script-top",
+			"90-formal-pkg-06-props-01/trace-module-script-use-strict",
+			"90-formal-pkg-06-props-01/trace-svelte-module-arrow",
+			"90-formal-pkg-06-props-01/trace-svelte-module-arrow-expression",
+			"90-formal-pkg-06-props-01/trace-svelte-module-async",
+			"90-formal-pkg-06-props-01/trace-svelte-module-declaration",
+			"90-formal-pkg-06-props-01/trace-svelte-module-generator",
+			"90-formal-pkg-06-props-01/trace-svelte-module-generator-method",
+			"90-formal-pkg-06-props-01/trace-svelte-module-method",
+			"90-formal-pkg-06-props-01/trace-svelte-module-second",
+			"90-formal-pkg-06-props-01/trace-svelte-module-top",
+			"90-formal-pkg-06-props-01/trace-svelte-module-use-strict",
+			"90-formal-pkg-06-props-01/trace-template-attach",
+			"90-formal-pkg-06-props-01/trace-template-const-tag",
+			"90-formal-pkg-06-props-01/trace-template-each-pattern",
+			"90-formal-pkg-06-props-01/trace-template-expression",
+			"90-formal-pkg-06-props-01/trace-template-function",
+			"90-formal-pkg-06-props-01/trace-template-generator",
+			"90-formal-pkg-06-props-01/trace-template-handler",
+			"90-formal-pkg-06-props-01/trace-template-handler-expression",
+			"90-formal-pkg-06-props-01/trace-template-handler-second"
+		],
+		"note": "The position is computed over the ECMAScript syntax trees (`placeCode` on the path of the call), not read from the syntax oracle. For the module script, the instance script, template expressions and Svelte modules. A directive prologue is a statement of the body in the trees; the generated tests cover it. Which calls are rune calls is proved too: the scope analysis records the name of every such call (analyze_records), so in a Svelte module it is a rune call exactly when no scope of its path declares the name (moduleRuneCall_iff), and in a component when it resolves to no binding (componentRuneCall). Hypotheses that the command evaluates on every input: TreesWF, Shaped. External: the trees themselves, and for components the table of the fragments and their scope chains. trace_statement: the call as the statement with index i of a block body is reported exactly when i is not 0, whatever precedes it (a directive prologue included)."
+	},
+	"inspect.trace.early.generator": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props01.trace_generator",
+			"SvelteStatic.Pkg06Props01.trace_generator_module",
+			"SvelteStatic.Pkg06Props01.trace_call_generator",
+			"SvelteStatic.Pkg06Props01.placement_dev",
+			"SvelteStatic.Pkg06Props01.placement_dev_module",
+			"SvelteStatic.Pkg06Props01.compEnv_options",
+			"SvelteStatic.Pkg06Props01.trace_statement"
+		],
+		"tests": [
+			"90-formal-pkg-06-props-01/trace-instance-generator",
+			"90-formal-pkg-06-props-01/trace-instance-generator-async",
+			"90-formal-pkg-06-props-01/trace-instance-generator-async-dev",
+			"90-formal-pkg-06-props-01/trace-instance-generator-block",
+			"90-formal-pkg-06-props-01/trace-instance-generator-computed",
+			"90-formal-pkg-06-props-01/trace-instance-generator-computed-dev",
+			"90-formal-pkg-06-props-01/trace-instance-generator-dev",
+			"90-formal-pkg-06-props-01/trace-instance-generator-exported",
+			"90-formal-pkg-06-props-01/trace-instance-generator-exported-dev",
+			"90-formal-pkg-06-props-01/trace-instance-generator-expression",
+			"90-formal-pkg-06-props-01/trace-instance-generator-expression-dev",
+			"90-formal-pkg-06-props-01/trace-instance-generator-inner-dev",
+			"90-formal-pkg-06-props-01/trace-instance-generator-method",
+			"90-formal-pkg-06-props-01/trace-instance-generator-method-dev",
+			"90-formal-pkg-06-props-01/trace-instance-generator-object-method",
+			"90-formal-pkg-06-props-01/trace-instance-generator-object-method-dev",
+			"90-formal-pkg-06-props-01/trace-instance-generator-private",
+			"90-formal-pkg-06-props-01/trace-instance-generator-private-dev",
+			"90-formal-pkg-06-props-01/trace-instance-generator-returned",
+			"90-formal-pkg-06-props-01/trace-instance-generator-returned-dev",
+			"90-formal-pkg-06-props-01/trace-instance-generator-second",
+			"90-formal-pkg-06-props-01/trace-module-script-generator",
+			"90-formal-pkg-06-props-01/trace-module-script-generator-method",
+			"90-formal-pkg-06-props-01/trace-svelte-module-generator",
+			"90-formal-pkg-06-props-01/trace-svelte-module-generator-dev",
+			"90-formal-pkg-06-props-01/trace-svelte-module-generator-method",
+			"90-formal-pkg-06-props-01/trace-template-generator"
+		],
+		"note": "Reported exactly for a call that is the first statement of the body of a generator function, and the same for every value of `dev` (placement_dev, placement_dev_module). Which functions are generators is ECMAScript syntax, a table of the oracle."
+	},
+	"props.early.placement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props01.props_placement",
+			"SvelteStatic.Pkg06Props01.props_placement_module",
+			"SvelteStatic.Pkg06Props01.props_call",
+			"SvelteStatic.Pkg06Props01.scope_rejected",
+			"SvelteStatic.Pkg06Props01.scopesOf_ne_nil_iff",
+			"SvelteStatic.Pkg06Props01.runeCall_scope",
+			"SvelteStatic.Pkg06Props01.compEnv_rune_iff",
+			"SvelteStatic.Pkg06Props01.compEnv_rune_of_analysis",
+			"SvelteStatic.Pkg06Props01.moduleRuneCall_iff",
+			"SvelteStatic.Pkg06Props01.module_call_rejected",
+			"SvelteStatic.Pkg06Props01.analyze_records",
+			"SvelteStatic.Pkg06Props01.componentRuneCall"
+		],
+		"tests": [
+			"90-formal-pkg-06-props-01/bindable-svelte-module-props",
+			"90-formal-pkg-06-props-01/props-after-declarator",
+			"90-formal-pkg-06-props-01/props-argument",
+			"90-formal-pkg-06-props-01/props-array",
+			"90-formal-pkg-06-props-01/props-arrow",
+			"90-formal-pkg-06-props-01/props-arrow-expression",
+			"90-formal-pkg-06-props-01/props-assignment",
+			"90-formal-pkg-06-props-01/props-before-declarator",
+			"90-formal-pkg-06-props-01/props-between-declarators",
+			"90-formal-pkg-06-props-01/props-block",
+			"90-formal-pkg-06-props-01/props-catch",
+			"90-formal-pkg-06-props-01/props-class-field",
+			"90-formal-pkg-06-props-01/props-computed-key",
+			"90-formal-pkg-06-props-01/props-conditional",
+			"90-formal-pkg-06-props-01/props-const",
+			"90-formal-pkg-06-props-01/props-do-while",
+			"90-formal-pkg-06-props-01/props-else",
+			"90-formal-pkg-06-props-01/props-else-if-label",
+			"90-formal-pkg-06-props-01/props-export-const",
+			"90-formal-pkg-06-props-01/props-export-var",
+			"90-formal-pkg-06-props-01/props-for-body",
+			"90-formal-pkg-06-props-01/props-for-head",
+			"90-formal-pkg-06-props-01/props-for-in-body",
+			"90-formal-pkg-06-props-01/props-for-label",
+			"90-formal-pkg-06-props-01/props-for-of-body",
+			"90-formal-pkg-06-props-01/props-function",
+			"90-formal-pkg-06-props-01/props-if",
+			"90-formal-pkg-06-props-01/props-if-block",
+			"90-formal-pkg-06-props-01/props-if-test",
+			"90-formal-pkg-06-props-01/props-label",
+			"90-formal-pkg-06-props-01/props-label-block",
+			"90-formal-pkg-06-props-01/props-let",
+			"90-formal-pkg-06-props-01/props-logical",
+			"90-formal-pkg-06-props-01/props-member",
+			"90-formal-pkg-06-props-01/props-member-computed",
+			"90-formal-pkg-06-props-01/props-method",
+			"90-formal-pkg-06-props-01/props-module-script-export-const",
+			"90-formal-pkg-06-props-01/props-module-script-if",
+			"90-formal-pkg-06-props-01/props-module-script-let",
+			"90-formal-pkg-06-props-01/props-nested-unbraced",
+			"90-formal-pkg-06-props-01/props-object",
+			"90-formal-pkg-06-props-01/props-object-pattern",
+			"90-formal-pkg-06-props-01/props-optional-call",
+			"90-formal-pkg-06-props-01/props-optional-member",
+			"90-formal-pkg-06-props-01/props-parameter-default",
+			"90-formal-pkg-06-props-01/props-parameter-named-props",
+			"90-formal-pkg-06-props-01/props-parenthesized",
+			"90-formal-pkg-06-props-01/props-pattern-default",
+			"90-formal-pkg-06-props-01/props-pattern-var-declarators",
+			"90-formal-pkg-06-props-01/props-sequence",
+			"90-formal-pkg-06-props-01/props-spread",
+			"90-formal-pkg-06-props-01/props-statement",
+			"90-formal-pkg-06-props-01/props-static-block",
+			"90-formal-pkg-06-props-01/props-superclass",
+			"90-formal-pkg-06-props-01/props-svelte-module-export-const",
+			"90-formal-pkg-06-props-01/props-svelte-module-function",
+			"90-formal-pkg-06-props-01/props-svelte-module-if",
+			"90-formal-pkg-06-props-01/props-svelte-module-let",
+			"90-formal-pkg-06-props-01/props-svelte-module-parameter",
+			"90-formal-pkg-06-props-01/props-svelte-module-statement",
+			"90-formal-pkg-06-props-01/props-switch-case",
+			"90-formal-pkg-06-props-01/props-switch-discriminant",
+			"90-formal-pkg-06-props-01/props-tagged-template",
+			"90-formal-pkg-06-props-01/props-template-attach-tag",
+			"90-formal-pkg-06-props-01/props-template-attribute",
+			"90-formal-pkg-06-props-01/props-template-await-expression",
+			"90-formal-pkg-06-props-01/props-template-catch-pattern",
+			"90-formal-pkg-06-props-01/props-template-class-directive",
+			"90-formal-pkg-06-props-01/props-template-const-tag",
+			"90-formal-pkg-06-props-01/props-template-declaration-tag",
+			"90-formal-pkg-06-props-01/props-template-each",
+			"90-formal-pkg-06-props-01/props-template-each-key",
+			"90-formal-pkg-06-props-01/props-template-each-pattern",
+			"90-formal-pkg-06-props-01/props-template-each-pattern-key",
+			"90-formal-pkg-06-props-01/props-template-element-this",
+			"90-formal-pkg-06-props-01/props-template-expression",
+			"90-formal-pkg-06-props-01/props-template-function-binding",
+			"90-formal-pkg-06-props-01/props-template-function-body",
+			"90-formal-pkg-06-props-01/props-template-handler",
+			"90-formal-pkg-06-props-01/props-template-html-tag",
+			"90-formal-pkg-06-props-01/props-template-if-test",
+			"90-formal-pkg-06-props-01/props-template-key-block",
+			"90-formal-pkg-06-props-01/props-template-literal",
+			"90-formal-pkg-06-props-01/props-template-quoted-attribute",
+			"90-formal-pkg-06-props-01/props-template-snippet-argument",
+			"90-formal-pkg-06-props-01/props-template-snippet-parameter",
+			"90-formal-pkg-06-props-01/props-template-spread-attribute",
+			"90-formal-pkg-06-props-01/props-template-style-directive",
+			"90-formal-pkg-06-props-01/props-template-then-pattern",
+			"90-formal-pkg-06-props-01/props-try",
+			"90-formal-pkg-06-props-01/props-ts-annotation",
+			"90-formal-pkg-06-props-01/props-ts-annotation-const",
+			"90-formal-pkg-06-props-01/props-ts-annotation-function",
+			"90-formal-pkg-06-props-01/props-ts-annotation-pattern",
+			"90-formal-pkg-06-props-01/props-ts-annotation-unbraced",
+			"90-formal-pkg-06-props-01/props-ts-as",
+			"90-formal-pkg-06-props-01/props-ts-non-null",
+			"90-formal-pkg-06-props-01/props-ts-satisfies",
+			"90-formal-pkg-06-props-01/props-var",
+			"90-formal-pkg-06-props-01/props-while"
+		],
+		"note": "The position is computed over the ECMAScript syntax trees (`placeCode` on the path of the call), not read from the syntax oracle. For every component: the code is reported at a $props() call exactly when it is not the initializer of a declarator of the instance script with no scope in between; for every Svelte module at every such call. runeCall_scope identifies \"no scope in between\" with the scope chain of the scope analysis. A call with a spread argument is reported with rune_invalid_spread instead (props.early.spread-precedence).  4 generated tests of each/then/catch patterns fail on the reference (reference defect). Which calls are rune calls is proved too: the scope analysis records the name of every such call (analyze_records), so in a Svelte module it is a rune call exactly when no scope of its path declares the name (moduleRuneCall_iff), and in a component when it resolves to no binding (componentRuneCall). Hypotheses that the command evaluates on every input: TreesWF, Shaped. External: the trees themselves, and for components the table of the fragments and their scope chains."
+	},
+	"props.early.placement-unbraced": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props01.props_declaration_accepted",
+			"SvelteStatic.Pkg06Props01.annotated_props_accepted",
+			"SvelteStatic.Pkg06Props01.Unbraced.spec",
+			"SvelteStatic.Pkg06Props01.unbraced_init"
+		],
+		"tests": [
+			"90-formal-pkg-06-props-01/bindable-exported",
+			"90-formal-pkg-06-props-01/bindable-unbraced",
+			"90-formal-pkg-06-props-01/props-do-while",
+			"90-formal-pkg-06-props-01/props-else",
+			"90-formal-pkg-06-props-01/props-else-if-label",
+			"90-formal-pkg-06-props-01/props-export-const",
+			"90-formal-pkg-06-props-01/props-export-var",
+			"90-formal-pkg-06-props-01/props-if",
+			"90-formal-pkg-06-props-01/props-label",
+			"90-formal-pkg-06-props-01/props-nested-unbraced",
+			"90-formal-pkg-06-props-01/props-ts-annotation-unbraced",
+			"90-formal-pkg-06-props-01/props-while"
+		],
+		"note": "For every nesting depth of if, else, while, do and labelled statements without a block (`Unbraced`; a statement labelled `$` at the top level is a reactive statement, which has a scope, and is not one of them) and of export declarations, every kind and every list of declarators. do and else are not named by the requirement; the reference accepts them too."
+	},
+	"props.decl.kinds": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props01.props_declaration_accepted",
+			"SvelteStatic.Pkg06Props01.annotated_props_accepted",
+			"SvelteStatic.Pkg06Props01.annotation_irrelevant",
+			"SvelteStatic.Pkg06Props01.checkProps_kinds",
+			"SvelteStatic.Pkg06Props01.checkProps_eq"
+		],
+		"tests": [
+			"90-formal-pkg-06-props-01/bindable-declarators",
+			"90-formal-pkg-06-props-01/bindable-ts-annotation",
+			"90-formal-pkg-06-props-01/props-after-declarator",
+			"90-formal-pkg-06-props-01/props-before-declarator",
+			"90-formal-pkg-06-props-01/props-between-declarators",
+			"90-formal-pkg-06-props-01/props-const",
+			"90-formal-pkg-06-props-01/props-export-var",
+			"90-formal-pkg-06-props-01/props-let",
+			"90-formal-pkg-06-props-01/props-pattern-var-declarators",
+			"90-formal-pkg-06-props-01/props-ts-annotation",
+			"90-formal-pkg-06-props-01/props-ts-annotation-const",
+			"90-formal-pkg-06-props-01/props-ts-annotation-pattern",
+			"90-formal-pkg-06-props-01/props-ts-annotation-unbraced",
+			"90-formal-pkg-06-props-01/props-ts-as",
+			"90-formal-pkg-06-props-01/props-ts-non-null",
+			"90-formal-pkg-06-props-01/props-ts-satisfies",
+			"90-formal-pkg-06-props-01/props-var"
+		],
+		"note": "Every kind, every other declarators and an annotated target are accepted by the placement rule; a type annotation changes no diagnostic of the whole check (annotation_irrelevant); the other rules of props declarations do not depend on the kind (checkProps_kinds). That a type annotation is a syntax error outside TypeScript is the external syntax of the script. The generated trees contain the annotation nodes. That a var, let or const declaration with another declarator, annotated or not, gives no diagnostic at all is evaluated on a component (#guard in Pkg06Props01Examples.lean) and by the generated tests; the general theorems are about the placement code and about checkProps."
+	},
+	"props.id.early.placement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props01.propsId_placement",
+			"SvelteStatic.Pkg06Props01.propsId_placement_module",
+			"SvelteStatic.Pkg06Props01.propsId_call",
+			"SvelteStatic.Pkg06Props01.scope_rejected",
+			"SvelteStatic.Pkg06Props01.runeCall_scope",
+			"SvelteStatic.Pkg06Props01.moduleRuneCall_iff",
+			"SvelteStatic.Pkg06Props01.module_call_rejected",
+			"SvelteStatic.Pkg06Props01.analyze_records",
+			"SvelteStatic.Pkg06Props01.componentRuneCall"
+		],
+		"tests": [
+			"90-formal-pkg-06-props-01/props-id-after-declarator",
+			"90-formal-pkg-06-props-01/props-id-argument",
+			"90-formal-pkg-06-props-01/props-id-array",
+			"90-formal-pkg-06-props-01/props-id-array-pattern",
+			"90-formal-pkg-06-props-01/props-id-arrow",
+			"90-formal-pkg-06-props-01/props-id-arrow-expression",
+			"90-formal-pkg-06-props-01/props-id-assignment",
+			"90-formal-pkg-06-props-01/props-id-before-declarator",
+			"90-formal-pkg-06-props-01/props-id-between-declarators",
+			"90-formal-pkg-06-props-01/props-id-block",
+			"90-formal-pkg-06-props-01/props-id-catch",
+			"90-formal-pkg-06-props-01/props-id-class-field",
+			"90-formal-pkg-06-props-01/props-id-computed-key",
+			"90-formal-pkg-06-props-01/props-id-conditional",
+			"90-formal-pkg-06-props-01/props-id-const",
+			"90-formal-pkg-06-props-01/props-id-do-while",
+			"90-formal-pkg-06-props-01/props-id-else",
+			"90-formal-pkg-06-props-01/props-id-else-if-label",
+			"90-formal-pkg-06-props-01/props-id-export-const",
+			"90-formal-pkg-06-props-01/props-id-export-var",
+			"90-formal-pkg-06-props-01/props-id-for-body",
+			"90-formal-pkg-06-props-01/props-id-for-head",
+			"90-formal-pkg-06-props-01/props-id-for-in-body",
+			"90-formal-pkg-06-props-01/props-id-for-label",
+			"90-formal-pkg-06-props-01/props-id-for-of-body",
+			"90-formal-pkg-06-props-01/props-id-function",
+			"90-formal-pkg-06-props-01/props-id-if",
+			"90-formal-pkg-06-props-01/props-id-if-block",
+			"90-formal-pkg-06-props-01/props-id-if-test",
+			"90-formal-pkg-06-props-01/props-id-label",
+			"90-formal-pkg-06-props-01/props-id-label-block",
+			"90-formal-pkg-06-props-01/props-id-let",
+			"90-formal-pkg-06-props-01/props-id-logical",
+			"90-formal-pkg-06-props-01/props-id-member",
+			"90-formal-pkg-06-props-01/props-id-member-computed",
+			"90-formal-pkg-06-props-01/props-id-method",
+			"90-formal-pkg-06-props-01/props-id-module-script-export-const",
+			"90-formal-pkg-06-props-01/props-id-module-script-if",
+			"90-formal-pkg-06-props-01/props-id-module-script-let",
+			"90-formal-pkg-06-props-01/props-id-nested-unbraced",
+			"90-formal-pkg-06-props-01/props-id-object",
+			"90-formal-pkg-06-props-01/props-id-object-pattern",
+			"90-formal-pkg-06-props-01/props-id-optional-call",
+			"90-formal-pkg-06-props-01/props-id-optional-member",
+			"90-formal-pkg-06-props-01/props-id-parameter-default",
+			"90-formal-pkg-06-props-01/props-id-parenthesized",
+			"90-formal-pkg-06-props-01/props-id-pattern-default",
+			"90-formal-pkg-06-props-01/props-id-sequence",
+			"90-formal-pkg-06-props-01/props-id-spread",
+			"90-formal-pkg-06-props-01/props-id-statement",
+			"90-formal-pkg-06-props-01/props-id-static-block",
+			"90-formal-pkg-06-props-01/props-id-superclass",
+			"90-formal-pkg-06-props-01/props-id-svelte-module-export-const",
+			"90-formal-pkg-06-props-01/props-id-svelte-module-function",
+			"90-formal-pkg-06-props-01/props-id-svelte-module-if",
+			"90-formal-pkg-06-props-01/props-id-svelte-module-let",
+			"90-formal-pkg-06-props-01/props-id-svelte-module-statement",
+			"90-formal-pkg-06-props-01/props-id-switch-case",
+			"90-formal-pkg-06-props-01/props-id-switch-discriminant",
+			"90-formal-pkg-06-props-01/props-id-tagged-template",
+			"90-formal-pkg-06-props-01/props-id-template-attach-tag",
+			"90-formal-pkg-06-props-01/props-id-template-attribute",
+			"90-formal-pkg-06-props-01/props-id-template-await-expression",
+			"90-formal-pkg-06-props-01/props-id-template-catch-pattern",
+			"90-formal-pkg-06-props-01/props-id-template-class-directive",
+			"90-formal-pkg-06-props-01/props-id-template-const-tag",
+			"90-formal-pkg-06-props-01/props-id-template-declaration-tag",
+			"90-formal-pkg-06-props-01/props-id-template-each",
+			"90-formal-pkg-06-props-01/props-id-template-each-key",
+			"90-formal-pkg-06-props-01/props-id-template-each-pattern",
+			"90-formal-pkg-06-props-01/props-id-template-element-this",
+			"90-formal-pkg-06-props-01/props-id-template-expression",
+			"90-formal-pkg-06-props-01/props-id-template-function-binding",
+			"90-formal-pkg-06-props-01/props-id-template-function-body",
+			"90-formal-pkg-06-props-01/props-id-template-handler",
+			"90-formal-pkg-06-props-01/props-id-template-html-tag",
+			"90-formal-pkg-06-props-01/props-id-template-if-test",
+			"90-formal-pkg-06-props-01/props-id-template-key-block",
+			"90-formal-pkg-06-props-01/props-id-template-literal",
+			"90-formal-pkg-06-props-01/props-id-template-quoted-attribute",
+			"90-formal-pkg-06-props-01/props-id-template-snippet-argument",
+			"90-formal-pkg-06-props-01/props-id-template-snippet-parameter",
+			"90-formal-pkg-06-props-01/props-id-template-spread-attribute",
+			"90-formal-pkg-06-props-01/props-id-template-style-directive",
+			"90-formal-pkg-06-props-01/props-id-template-then-pattern",
+			"90-formal-pkg-06-props-01/props-id-try",
+			"90-formal-pkg-06-props-01/props-id-ts-annotation",
+			"90-formal-pkg-06-props-01/props-id-ts-annotation-const",
+			"90-formal-pkg-06-props-01/props-id-ts-annotation-function",
+			"90-formal-pkg-06-props-01/props-id-ts-annotation-unbraced",
+			"90-formal-pkg-06-props-01/props-id-ts-as",
+			"90-formal-pkg-06-props-01/props-id-ts-non-null",
+			"90-formal-pkg-06-props-01/props-id-ts-satisfies",
+			"90-formal-pkg-06-props-01/props-id-var",
+			"90-formal-pkg-06-props-01/props-id-while"
+		],
+		"note": "The position is computed over the ECMAScript syntax trees (`placeCode` on the path of the call), not read from the syntax oracle. As props.early.placement, with a BindingIdentifier target. Which calls are rune calls is proved too: the scope analysis records the name of every such call (analyze_records), so in a Svelte module it is a rune call exactly when no scope of its path declares the name (moduleRuneCall_iff), and in a component when it resolves to no binding (componentRuneCall). Hypotheses that the command evaluates on every input: TreesWF, Shaped. External: the trees themselves, and for components the table of the fragments and their scope chains."
+	},
+	"props.id.early.placement-unbraced": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props01.propsId_declaration_accepted",
+			"SvelteStatic.Pkg06Props01.Unbraced.spec",
+			"SvelteStatic.Pkg06Props01.unbraced_init"
+		],
+		"tests": [
+			"90-formal-pkg-06-props-01/props-id-do-while",
+			"90-formal-pkg-06-props-01/props-id-else",
+			"90-formal-pkg-06-props-01/props-id-else-if-label",
+			"90-formal-pkg-06-props-01/props-id-export-const",
+			"90-formal-pkg-06-props-01/props-id-export-var",
+			"90-formal-pkg-06-props-01/props-id-if",
+			"90-formal-pkg-06-props-01/props-id-label",
+			"90-formal-pkg-06-props-01/props-id-nested-unbraced",
+			"90-formal-pkg-06-props-01/props-id-ts-annotation-unbraced",
+			"90-formal-pkg-06-props-01/props-id-while"
+		],
+		"note": "As props.early.placement-unbraced, for a declarator with a BindingIdentifier target among any declarators."
+	},
+	"host.early.placement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props01.host_placement",
+			"SvelteStatic.Pkg06Props01.host_placement_module",
+			"SvelteStatic.Pkg06Props01.host_call",
+			"SvelteStatic.Pkg06Props01.isCE_iff",
+			"SvelteStatic.Pkg06Props01.moduleRuneCall_iff",
+			"SvelteStatic.Pkg06Props01.module_call_rejected",
+			"SvelteStatic.Pkg06Props01.analyze_records",
+			"SvelteStatic.Pkg06Props01.componentRuneCall"
+		],
+		"tests": [
+			"90-formal-pkg-06-props-01/host-anywhere-class",
+			"90-formal-pkg-06-props-01/host-anywhere-generator",
+			"90-formal-pkg-06-props-01/host-anywhere-if-block",
+			"90-formal-pkg-06-props-01/host-anywhere-member",
+			"90-formal-pkg-06-props-01/host-anywhere-optional-call",
+			"90-formal-pkg-06-props-01/host-anywhere-parameter",
+			"90-formal-pkg-06-props-01/host-anywhere-statement",
+			"90-formal-pkg-06-props-01/host-each-pattern-none",
+			"90-formal-pkg-06-props-01/host-function-none",
+			"90-formal-pkg-06-props-01/host-function-option",
+			"90-formal-pkg-06-props-01/host-function-tag",
+			"90-formal-pkg-06-props-01/host-handler-none",
+			"90-formal-pkg-06-props-01/host-handler-option",
+			"90-formal-pkg-06-props-01/host-handler-tag",
+			"90-formal-pkg-06-props-01/host-instance-empty-tag",
+			"90-formal-pkg-06-props-01/host-instance-none",
+			"90-formal-pkg-06-props-01/host-instance-null",
+			"90-formal-pkg-06-props-01/host-instance-null-option",
+			"90-formal-pkg-06-props-01/host-instance-object",
+			"90-formal-pkg-06-props-01/host-instance-option",
+			"90-formal-pkg-06-props-01/host-instance-option-false",
+			"90-formal-pkg-06-props-01/host-instance-quoted-null",
+			"90-formal-pkg-06-props-01/host-instance-tag",
+			"90-formal-pkg-06-props-01/host-instance-tag-option-false",
+			"90-formal-pkg-06-props-01/host-module-script-empty-tag",
+			"90-formal-pkg-06-props-01/host-module-script-none",
+			"90-formal-pkg-06-props-01/host-module-script-null",
+			"90-formal-pkg-06-props-01/host-module-script-null-option",
+			"90-formal-pkg-06-props-01/host-module-script-object",
+			"90-formal-pkg-06-props-01/host-module-script-option",
+			"90-formal-pkg-06-props-01/host-module-script-option-false",
+			"90-formal-pkg-06-props-01/host-module-script-quoted-null",
+			"90-formal-pkg-06-props-01/host-module-script-tag",
+			"90-formal-pkg-06-props-01/host-module-script-tag-option-false",
+			"90-formal-pkg-06-props-01/host-svelte-module",
+			"90-formal-pkg-06-props-01/host-svelte-module-function",
+			"90-formal-pkg-06-props-01/host-template-empty-tag",
+			"90-formal-pkg-06-props-01/host-template-none",
+			"90-formal-pkg-06-props-01/host-template-null",
+			"90-formal-pkg-06-props-01/host-template-null-option",
+			"90-formal-pkg-06-props-01/host-template-object",
+			"90-formal-pkg-06-props-01/host-template-option",
+			"90-formal-pkg-06-props-01/host-template-option-false",
+			"90-formal-pkg-06-props-01/host-template-quoted-null",
+			"90-formal-pkg-06-props-01/host-template-tag",
+			"90-formal-pkg-06-props-01/host-template-tag-option-false"
+		],
+		"note": "For every component and every place of the call: reported exactly in the module script or when the component is not compiled as a custom element; in a Svelte module always. isCE_iff states when it is one: the option is true (or a function that returns true), or the customElement attribute has a value other than null. A $host call with arguments is reported with another code (host.early.arguments). host_placement assumes that no group of a component is a Svelte module, which the input format guarantees. Which calls are rune calls is proved too: the scope analysis records the name of every such call (analyze_records), so in a Svelte module it is a rune call exactly when no scope of its path declares the name (moduleRuneCall_iff), and in a component when it resolves to no binding (componentRuneCall). Hypotheses that the command evaluates on every input: TreesWF, Shaped. External: the trees themselves, and for components the table of the fragments and their scope chains."
+	},
+	"props.early.duplicate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props02.duplicate_iff",
+			"SvelteStatic.Pkg06Props02.duplicate_call",
+			"SvelteStatic.Pkg06Props02.duplicate_reported",
+			"SvelteStatic.Pkg06Props02.duplicate_component",
+			"SvelteStatic.Pkg06Props02.no_duplicate",
+			"SvelteStatic.Pkg06Props02.mem_callsOf",
+			"SvelteStatic.Pkg06Props02.component_checked",
+			"SvelteStatic.Pkg06Props02.componentCall06"
+		],
+		"tests": [
+			"90-formal-pkg-06-props-02/declared-names",
+			"90-formal-pkg-06-props-02/props-and-id",
+			"90-formal-pkg-06-props-02/props-duplicate",
+			"90-formal-pkg-06-props-02/props-duplicate-declarators",
+			"90-formal-pkg-06-props-02/props-duplicate-spread",
+			"90-formal-pkg-06-props-02/props-duplicate-unbraced"
+		],
+		"note": "props_duplicate is reported exactly at the calls of $props() without a spread argument that have another $props() call before them in document order; two calls anywhere in the scripts and the template give the code (duplicate_reported), at most one of each rune does not (no_duplicate), and calls of $props.id() are counted separately. A later call with a spread argument has rune_invalid_spread instead (props.early.spread-precedence). The calls are those of Call06; componentCall06 says when a call in the trees of a component is one."
+	},
+	"props.early.arguments": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props02.props_arguments",
+			"SvelteStatic.Pkg06Props02.props_arguments_module",
+			"SvelteStatic.Pkg06Props02.component_checked",
+			"SvelteStatic.Pkg06Props02.module_checked",
+			"SvelteStatic.Pkg06Props02.moduleCall06_iff",
+			"SvelteStatic.Pkg06Props02.componentCall06"
+		],
+		"tests": [
+			"90-formal-pkg-06-props-02/declared-names",
+			"90-formal-pkg-06-props-02/props-and-id",
+			"90-formal-pkg-06-props-02/props-argument"
+		],
+		"note": "For every call in the syntax trees of a component (checkCalls) or of a Svelte module (the theorems _module, checkModuleCalls), at every position and for every argument list. The hypotheses TreesWF and Shaped are evaluated by the command on every input. Which calls are rune calls is proved for all seven runes: the scope analysis records the name of every such call (analyze_records06), so in a Svelte module it is one exactly when no scope of its path declares the name (moduleCall06_iff), and in a component when it resolves to no binding (componentCall06). With a SpreadElement the code is rune_invalid_spread instead (props.early.spread-precedence)."
+	},
+	"props.early.spread": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props02.props_spread",
+			"SvelteStatic.Pkg06Props02.props_arguments_module",
+			"SvelteStatic.Pkg06Props02.component_checked",
+			"SvelteStatic.Pkg06Props02.module_checked",
+			"SvelteStatic.Pkg06Props02.moduleCall06_iff",
+			"SvelteStatic.Pkg06Props02.componentCall06"
+		],
+		"tests": [
+			"90-formal-pkg-06-props-02/bindable-spread-both",
+			"90-formal-pkg-06-props-02/declared-names",
+			"90-formal-pkg-06-props-02/props-and-id",
+			"90-formal-pkg-06-props-02/props-spread",
+			"90-formal-pkg-06-props-02/props-spread-before-id",
+			"90-formal-pkg-06-props-02/props-spread-misplaced",
+			"90-formal-pkg-06-props-02/props-spread-module-script",
+			"90-formal-pkg-06-props-02/props-spread-optional",
+			"90-formal-pkg-06-props-02/props-spread-second",
+			"90-formal-pkg-06-props-02/props-spread-svelte-module",
+			"90-formal-pkg-06-props-02/props-spread-template"
+		],
+		"note": "For every call in the syntax trees of a component (checkCalls) or of a Svelte module (the theorems _module, checkModuleCalls), at every position and for every argument list. The hypotheses TreesWF and Shaped are evaluated by the command on every input. Which calls are rune calls is proved for all seven runes: the scope analysis records the name of every such call (analyze_records06), so in a Svelte module it is one exactly when no scope of its path declares the name (moduleCall06_iff), and in a component when it resolves to no binding (componentCall06)."
+	},
+	"props.early.spread-precedence": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props02.spread_precedence",
+			"SvelteStatic.Pkg06Props02.spread_precedence_module",
+			"SvelteStatic.Pkg06Props02.component_checked",
+			"SvelteStatic.Pkg06Props02.module_checked",
+			"SvelteStatic.Pkg06Props02.moduleCall06_iff",
+			"SvelteStatic.Pkg06Props02.componentCall06"
+		],
+		"tests": [
+			"90-formal-pkg-06-props-02/bindable-spread",
+			"90-formal-pkg-06-props-02/bindable-spread-both",
+			"90-formal-pkg-06-props-02/bindable-spread-misplaced",
+			"90-formal-pkg-06-props-02/bindable-spread-second",
+			"90-formal-pkg-06-props-02/bindable-spread-svelte-module",
+			"90-formal-pkg-06-props-02/bindable-spread-template",
+			"90-formal-pkg-06-props-02/host-spread",
+			"90-formal-pkg-06-props-02/host-spread-module-script",
+			"90-formal-pkg-06-props-02/host-spread-no-custom-element",
+			"90-formal-pkg-06-props-02/host-spread-svelte-module",
+			"90-formal-pkg-06-props-02/id-duplicate-spread",
+			"90-formal-pkg-06-props-02/id-spread",
+			"90-formal-pkg-06-props-02/id-spread-misplaced",
+			"90-formal-pkg-06-props-02/id-spread-svelte-module",
+			"90-formal-pkg-06-props-02/id-spread-template",
+			"90-formal-pkg-06-props-02/props-and-id",
+			"90-formal-pkg-06-props-02/props-duplicate-spread",
+			"90-formal-pkg-06-props-02/props-spread",
+			"90-formal-pkg-06-props-02/props-spread-before-id",
+			"90-formal-pkg-06-props-02/props-spread-misplaced",
+			"90-formal-pkg-06-props-02/props-spread-module-script",
+			"90-formal-pkg-06-props-02/props-spread-optional",
+			"90-formal-pkg-06-props-02/props-spread-second",
+			"90-formal-pkg-06-props-02/props-spread-svelte-module",
+			"90-formal-pkg-06-props-02/props-spread-template",
+			"90-formal-pkg-06-props-02/trace-spread",
+			"90-formal-pkg-06-props-02/trace-spread-generator",
+			"90-formal-pkg-06-props-02/trace-spread-misplaced",
+			"90-formal-pkg-06-props-02/trace-spread-optional",
+			"90-formal-pkg-06-props-02/trace-spread-second",
+			"90-formal-pkg-06-props-02/trace-spread-svelte-module",
+			"90-formal-pkg-06-props-02/trace-spread-template"
+		],
+		"note": "For the five runes, any position and any component: of all codes of the rules on a rune call (isCallCode: the argument codes, the placement codes of every rune, the keypath codes, props_duplicate), exactly rune_invalid_spread is reported at the call. Errors of the declaration around a $props() call (props_invalid_identifier, props_invalid_pattern, props_illegal_name) are not errors of the call and are not covered. For every call in the syntax trees of a component (checkCalls) or of a Svelte module (the theorems _module, checkModuleCalls), at every position and for every argument list. The hypotheses TreesWF and Shaped are evaluated by the command on every input. Which calls are rune calls is proved for all seven runes: the scope analysis records the name of every such call (analyze_records06), so in a Svelte module it is one exactly when no scope of its path declares the name (moduleCall06_iff), and in a component when it resolves to no binding (componentCall06)."
+	},
+	"props.id.early.duplicate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props02.duplicate_iff",
+			"SvelteStatic.Pkg06Props02.duplicate_call",
+			"SvelteStatic.Pkg06Props02.duplicate_reported",
+			"SvelteStatic.Pkg06Props02.duplicate_component",
+			"SvelteStatic.Pkg06Props02.no_duplicate",
+			"SvelteStatic.Pkg06Props02.mem_callsOf",
+			"SvelteStatic.Pkg06Props02.component_checked",
+			"SvelteStatic.Pkg06Props02.componentCall06"
+		],
+		"tests": [
+			"90-formal-pkg-06-props-02/id-duplicate",
+			"90-formal-pkg-06-props-02/id-duplicate-around-props",
+			"90-formal-pkg-06-props-02/id-duplicate-spread",
+			"90-formal-pkg-06-props-02/props-and-id"
+		],
+		"note": "As props.early.duplicate, for the calls of $props.id(); calls of $props() are not counted."
+	},
+	"props.id.early.arguments": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props02.propsId_arguments",
+			"SvelteStatic.Pkg06Props02.props_arguments_module",
+			"SvelteStatic.Pkg06Props02.component_checked",
+			"SvelteStatic.Pkg06Props02.module_checked",
+			"SvelteStatic.Pkg06Props02.moduleCall06_iff",
+			"SvelteStatic.Pkg06Props02.componentCall06"
+		],
+		"tests": [
+			"90-formal-pkg-06-props-02/id-argument",
+			"90-formal-pkg-06-props-02/id-spread",
+			"90-formal-pkg-06-props-02/id-spread-misplaced",
+			"90-formal-pkg-06-props-02/id-spread-svelte-module",
+			"90-formal-pkg-06-props-02/id-spread-template",
+			"90-formal-pkg-06-props-02/props-and-id"
+		],
+		"note": "For every call in the syntax trees of a component (checkCalls) or of a Svelte module (the theorems _module, checkModuleCalls), at every position and for every argument list. The hypotheses TreesWF and Shaped are evaluated by the command on every input. Which calls are rune calls is proved for all seven runes: the scope analysis records the name of every such call (analyze_records06), so in a Svelte module it is one exactly when no scope of its path declares the name (moduleCall06_iff), and in a component when it resolves to no binding (componentCall06)."
+	},
+	"bindable.early.arguments": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props02.bindable_arguments",
+			"SvelteStatic.Pkg06Props02.atMostOne_module",
+			"SvelteStatic.Pkg06Props02.component_checked",
+			"SvelteStatic.Pkg06Props02.module_checked",
+			"SvelteStatic.Pkg06Props02.moduleCall06_iff",
+			"SvelteStatic.Pkg06Props02.componentCall06"
+		],
+		"tests": [
+			"90-formal-pkg-06-props-02/bindable-accepted",
+			"90-formal-pkg-06-props-02/bindable-arguments",
+			"90-formal-pkg-06-props-02/bindable-spread",
+			"90-formal-pkg-06-props-02/bindable-spread-both",
+			"90-formal-pkg-06-props-02/bindable-spread-misplaced",
+			"90-formal-pkg-06-props-02/bindable-spread-second",
+			"90-formal-pkg-06-props-02/bindable-spread-svelte-module",
+			"90-formal-pkg-06-props-02/bindable-spread-template"
+		],
+		"note": "For every call in the syntax trees of a component (checkCalls) or of a Svelte module (the theorems _module, checkModuleCalls), at every position and for every argument list. The hypotheses TreesWF and Shaped are evaluated by the command on every input. Which calls are rune calls is proved for all seven runes: the scope analysis records the name of every such call (analyze_records06), so in a Svelte module it is one exactly when no scope of its path declares the name (moduleCall06_iff), and in a component when it resolves to no binding (componentCall06). With a SpreadElement only rune_invalid_spread is reported."
+	},
+	"host.early.arguments": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props02.host_arguments",
+			"SvelteStatic.Pkg06Props02.host_arguments_module",
+			"SvelteStatic.Pkg06Props02.component_checked",
+			"SvelteStatic.Pkg06Props02.module_checked",
+			"SvelteStatic.Pkg06Props02.moduleCall06_iff",
+			"SvelteStatic.Pkg06Props02.componentCall06"
+		],
+		"tests": [
+			"90-formal-pkg-06-props-02/declared-names",
+			"90-formal-pkg-06-props-02/host-accepted",
+			"90-formal-pkg-06-props-02/host-argument",
+			"90-formal-pkg-06-props-02/host-argument-module-script",
+			"90-formal-pkg-06-props-02/host-argument-no-custom-element",
+			"90-formal-pkg-06-props-02/host-argument-svelte-module",
+			"90-formal-pkg-06-props-02/host-spread",
+			"90-formal-pkg-06-props-02/host-spread-module-script",
+			"90-formal-pkg-06-props-02/host-spread-no-custom-element",
+			"90-formal-pkg-06-props-02/host-spread-svelte-module"
+		],
+		"note": "For every call in the syntax trees of a component (checkCalls) or of a Svelte module (the theorems _module, checkModuleCalls), at every position and for every argument list. The hypotheses TreesWF and Shaped are evaluated by the command on every input. Which calls are rune calls is proved for all seven runes: the scope analysis records the name of every such call (analyze_records06), so in a Svelte module it is one exactly when no scope of its path declares the name (moduleCall06_iff), and in a component when it resolves to no binding (componentCall06). With any argument host_invalid_placement is not reported, in every place and whether or not the component is a custom element."
+	},
+	"inspect.with.early.arguments": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props02.inspectWith_arguments",
+			"SvelteStatic.Pkg06Props02.inspectWith_arguments_module",
+			"SvelteStatic.Pkg06Props02.with_of_inner",
+			"SvelteStatic.Pkg06Props02.component_checked",
+			"SvelteStatic.Pkg06Props02.module_checked",
+			"SvelteStatic.Pkg06Props02.moduleCall06_iff",
+			"SvelteStatic.Pkg06Props02.componentCall06"
+		],
+		"tests": [
+			"90-formal-pkg-06-props-02/inspect-accepted",
+			"90-formal-pkg-06-props-02/inspect-accepted-svelte-module",
+			"90-formal-pkg-06-props-02/inspect-none-with",
+			"90-formal-pkg-06-props-02/inspect-none-with-two",
+			"90-formal-pkg-06-props-02/inspect-other-members",
+			"90-formal-pkg-06-props-02/with-none",
+			"90-formal-pkg-06-props-02/with-none-template",
+			"90-formal-pkg-06-props-02/with-optional",
+			"90-formal-pkg-06-props-02/with-spread",
+			"90-formal-pkg-06-props-02/with-spread-both",
+			"90-formal-pkg-06-props-02/with-spread-svelte-module",
+			"90-formal-pkg-06-props-02/with-two",
+			"90-formal-pkg-06-props-02/with-two-svelte-module"
+		],
+		"note": "For every call in the syntax trees of a component (checkCalls) or of a Svelte module (the theorems _module, checkModuleCalls), at every position and for every argument list. The hypotheses TreesWF and Shaped are evaluated by the command on every input. Which calls are rune calls is proved for all seven runes: the scope analysis records the name of every such call (analyze_records06), so in a Svelte module it is one exactly when no scope of its path declares the name (moduleCall06_iff), and in a component when it resolves to no binding (componentCall06). For $inspect(as).with(args), for all as and args; both codes hold for a spread argument with another argument (their order is implementation-defined)."
+	},
+	"inspect.trace.early.arguments": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props02.trace_arguments",
+			"SvelteStatic.Pkg06Props02.atMostOne_module",
+			"SvelteStatic.Pkg06Props02.component_checked",
+			"SvelteStatic.Pkg06Props02.module_checked",
+			"SvelteStatic.Pkg06Props02.moduleCall06_iff",
+			"SvelteStatic.Pkg06Props02.componentCall06"
+		],
+		"tests": [
+			"90-formal-pkg-06-props-02/trace-accepted",
+			"90-formal-pkg-06-props-02/trace-spread",
+			"90-formal-pkg-06-props-02/trace-spread-generator",
+			"90-formal-pkg-06-props-02/trace-spread-misplaced",
+			"90-formal-pkg-06-props-02/trace-spread-optional",
+			"90-formal-pkg-06-props-02/trace-spread-second",
+			"90-formal-pkg-06-props-02/trace-spread-svelte-module",
+			"90-formal-pkg-06-props-02/trace-spread-template",
+			"90-formal-pkg-06-props-02/trace-two",
+			"90-formal-pkg-06-props-02/trace-two-svelte-module"
+		],
+		"note": "For every call in the syntax trees of a component (checkCalls) or of a Svelte module (the theorems _module, checkModuleCalls), at every position and for every argument list. The hypotheses TreesWF and Shaped are evaluated by the command on every input. Which calls are rune calls is proved for all seven runes: the scope analysis records the name of every such call (analyze_records06), so in a Svelte module it is one exactly when no scope of its path declares the name (moduleCall06_iff), and in a component when it resolves to no binding (componentCall06). With a SpreadElement only rune_invalid_spread is reported."
+	},
+	"props.early.identifier": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props03.invalid_identifier_iff",
+			"SvelteStatic.Pkg06Props03.component_props_decl",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "props_invalid_identifier is reported exactly at the targets of props declarations that are neither an identifier nor an object pattern. For every input that `check` accepts (okInput: trees with the shape of parsed trees, spans that identify the identifiers, a key for every property), which the command tests. A props declaration is a declarator of the instance script, at any depth; elsewhere props.early.placement applies. A rune call needs a rune reference (runeAt; runeAt_of_free says when).",
+		"tests": [
+			"90-formal-pkg-06-props-03/target-accepted",
+			"90-formal-pkg-06-props-03/target-array",
+			"90-formal-pkg-06-props-03/target-array-declarator",
+			"90-formal-pkg-06-props-03/target-identifier"
+		]
+	},
+	"props.early.computed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props03.invalid_pattern_iff",
+			"SvelteStatic.Pkg06Props03.computed_key",
+			"SvelteStatic.Pkg06Props03.component_props_decl",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "props_invalid_pattern is reported exactly at the properties with a computed key or with an element that is not an identifier; computed_key is the half of this requirement. For every input that `check` accepts (okInput: trees with the shape of parsed trees, spans that identify the identifiers, a key for every property), which the command tests. A props declaration is a declarator of the instance script, at any depth; elsewhere props.early.placement applies. A rune call needs a rune reference (runeAt; runeAt_of_free says when).",
+		"tests": [
+			"90-formal-pkg-06-props-03/target-accepted",
+			"90-formal-pkg-06-props-03/target-computed",
+			"90-formal-pkg-06-props-03/target-computed-literal"
+		]
+	},
+	"props.early.nested": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props03.invalid_pattern_iff",
+			"SvelteStatic.Pkg06Props03.nested_pattern",
+			"SvelteStatic.Pkg06Props03.element_iff",
+			"SvelteStatic.Pkg06Props03.component_props_decl",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "As props.early.computed, for the element of the property after removing one initializer (ElementIsIdent). For every input that `check` accepts (okInput: trees with the shape of parsed trees, spans that identify the identifiers, a key for every property), which the command tests. A props declaration is a declarator of the instance script, at any depth; elsewhere props.early.placement applies. A rune call needs a rune reference (runeAt; runeAt_of_free says when).",
+		"tests": [
+			"90-formal-pkg-06-props-03/target-accepted",
+			"90-formal-pkg-06-props-03/target-nested-array",
+			"90-formal-pkg-06-props-03/target-nested-bindable",
+			"90-formal-pkg-06-props-03/target-nested-default",
+			"90-formal-pkg-06-props-03/target-nested-object",
+			"90-formal-pkg-06-props-03/target-ts"
+		]
+	},
+	"props.early.illegal-name": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props03.illegal_name_iff",
+			"SvelteStatic.Pkg06Props03.key_exists",
+			"SvelteStatic.Pkg06Props03.number_key_legal",
+			"SvelteStatic.Pkg06Props03.component_props_decl",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "For keys that are identifier names, string literals and numeric literals (propNameOf is PropNameOf; ToString of a numeric value is an answer of the parser, and okKeys tests that it starts with a digit or is Infinity). The string key is not generated here: the reference accepts it (Annex F, 06-props/props-illegal-name-string-key). For every input that `check` accepts (okInput: trees with the shape of parsed trees, spans that identify the identifiers, a key for every property), which the command tests. A props declaration is a declarator of the instance script, at any depth; elsewhere props.early.placement applies. A rune call needs a rune reference (runeAt; runeAt_of_free says when).",
+		"tests": [
+			"90-formal-pkg-06-props-03/target-accepted",
+			"90-formal-pkg-06-props-03/target-name",
+			"90-formal-pkg-06-props-03/target-name-only"
+		]
+	},
+	"props.early.illegal-member": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props03.illegal_name_iff",
+			"SvelteStatic.Pkg06Props03.lookup_iff",
+			"SvelteStatic.Pkg06Props03.isObjectBind_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg06Props03.component_denotes",
+			"SvelteStatic.Pkg06Props03.frag_instance_scope"
+		],
+		"note": "The second case of illegal_name_iff: a member access that is not computed, in any fragment of the component, whose object resolves to the rest binding or the identifier-form binding and whose name starts with $$. Because it is an exact condition, computed members, names with one $ and members of a prop are not reported. For every input that `check` accepts (okInput: trees with the shape of parsed trees, spans that identify the identifiers, a key for every property), which the command tests. A props declaration is a declarator of the instance script, at any depth; elsewhere props.early.placement applies. A rune call needs a rune reference (runeAt; runeAt_of_free says when). The hypothesis Denotes follows from the syntax trees for a name that is declared once, at any depth of the instance script and of the template (component_denotes, frag_instance_scope), when the declaration is a statement of the instance script. Two defects of the reference are not generated: a member before the declaration, and `rest[$$slots]` (sec-annex-f-props-before-declaration, sec-annex-f-props-illegal-computed).",
+		"tests": [
+			"90-formal-pkg-06-props-03/member-accepted",
+			"90-formal-pkg-06-props-03/member-at-attach",
+			"90-formal-pkg-06-props-03/member-at-await",
+			"90-formal-pkg-06-props-03/member-at-bind",
+			"90-formal-pkg-06-props-03/member-at-bind-value",
+			"90-formal-pkg-06-props-03/member-at-class",
+			"90-formal-pkg-06-props-03/member-at-component",
+			"90-formal-pkg-06-props-03/member-at-each",
+			"90-formal-pkg-06-props-03/member-at-each-key",
+			"90-formal-pkg-06-props-03/member-at-else-if",
+			"90-formal-pkg-06-props-03/member-at-head",
+			"90-formal-pkg-06-props-03/member-at-html",
+			"90-formal-pkg-06-props-03/member-at-key",
+			"90-formal-pkg-06-props-03/member-at-render",
+			"90-formal-pkg-06-props-03/member-at-snippet-default",
+			"90-formal-pkg-06-props-03/member-at-spread",
+			"90-formal-pkg-06-props-03/member-at-style",
+			"90-formal-pkg-06-props-03/member-at-then",
+			"90-formal-pkg-06-props-03/member-at-this",
+			"90-formal-pkg-06-props-03/member-at-window",
+			"90-formal-pkg-06-props-03/member-chain",
+			"90-formal-pkg-06-props-03/member-class",
+			"90-formal-pkg-06-props-03/member-identifier",
+			"90-formal-pkg-06-props-03/member-pattern",
+			"90-formal-pkg-06-props-03/member-rest",
+			"90-formal-pkg-06-props-03/member-snippet",
+			"90-formal-pkg-06-props-03/member-template",
+			"90-formal-pkg-06-props-03/member-ts"
+		]
+	},
+	"props.id.early.constant": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props03.props_id_constant_iff",
+			"SvelteStatic.Pkg06Props03.propsIdInit_iff",
+			"SvelteStatic.Pkg06Props03.mem_assignedNames",
+			"SvelteStatic.Pkg05DerivedEffects01.DeclaredVar.decl",
+			"SvelteStatic.Pkg06Props03.component_denotes"
+		],
+		"note": "For every reference that denotes the binding: with let or var, every name of AssignedNames, the heads of for-in and for-of statements and bind: directives (scope.assign.props-id); with const, the targets of scope.assign.patterns. A let binding assigned through a pattern is not generated: the reference accepts it (Annex F, 03-scoping/assign-props-id-destructure). For every input that `check` accepts (okInput: trees with the shape of parsed trees, spans that identify the identifiers, a key for every property), which the command tests. A props declaration is a declarator of the instance script, at any depth; elsewhere props.early.placement applies. A rune call needs a rune reference (runeAt; runeAt_of_free says when). The hypothesis Denotes follows from the syntax trees for a name that is declared once, at any depth of the instance script and of the template (component_denotes, frag_instance_scope), when the declaration is a statement of the instance script.",
+		"tests": [
+			"90-formal-pkg-06-props-03/id-accepted",
+			"90-formal-pkg-06-props-03/id-bind-const",
+			"90-formal-pkg-06-props-03/id-bind-let",
+			"90-formal-pkg-06-props-03/id-const",
+			"90-formal-pkg-06-props-03/id-let",
+			"90-formal-pkg-06-props-03/id-pattern",
+			"90-formal-pkg-06-props-03/id-template",
+			"90-formal-pkg-06-props-03/id-update",
+			"90-formal-pkg-06-props-03/id-var"
+		]
+	},
+	"props.warn.referenced-locally-inspect": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg06Props03.inspect_argument",
+			"SvelteStatic.Pkg06Props03.inspect_with_argument",
+			"SvelteStatic.Pkg06Props03.with_callback_not_exempt",
+			"SvelteStatic.Pkg06Props03.with_callback_warns",
+			"SvelteStatic.Pkg06Props03.inArgument_iff",
+			"SvelteStatic.Pkg06Props03.path_unique",
+			"SvelteStatic.Pkg06Props03.props_referenced_locally_iff",
+			"SvelteStatic.Pkg06Props03.component_denotes"
+		],
+		"note": "No identifier in an argument of $inspect warns, with or without .with; the call of .with adds no exemption for its callback expression (with_callback_not_exempt, for a node at any depth of it), and a prop that is the callback does warn (with_callback_warns). For every input that `check` accepts (okInput: trees with the shape of parsed trees, spans that identify the identifiers, a key for every property), which the command tests. A props declaration is a declarator of the instance script, at any depth; elsewhere props.early.placement applies. A rune call needs a rune reference (runeAt; runeAt_of_free says when). The hypothesis Denotes follows from the syntax trees for a name that is declared once, at any depth of the instance script and of the template (component_denotes, frag_instance_scope), when the declaration is a statement of the instance script.",
+		"tests": [
+			"90-formal-pkg-06-props-03/inspect-callback-identifier",
+			"90-formal-pkg-06-props-03/inspect-callback-member",
+			"90-formal-pkg-06-props-03/inspect-callback-nested",
+			"90-formal-pkg-06-props-03/inspect-callback-prop",
+			"90-formal-pkg-06-props-03/inspect-callback-rest",
+			"90-formal-pkg-06-props-03/inspect-callback-state",
+			"90-formal-pkg-06-props-03/inspect-identifier",
+			"90-formal-pkg-06-props-03/inspect-prop",
+			"90-formal-pkg-06-props-03/inspect-rest",
+			"90-formal-pkg-06-props-03/inspect-state"
+		]
+	},
+	"props.read.value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props04.local_binding",
+			"SvelteReactivity.Pkg06Props04.read_value",
+			"SvelteReactivity.Pkg06Props04.read_value_local",
+			"SvelteReactivity.Pkg06Props04.read_result",
+			"SvelteReactivity.Pkg06Props04.Reach.hinv"
+		],
+		"note": "The local binding of `key: name` reads the property PropNameOf(key) of the props object and completes with its value when that is not undefined, for every state, reader and form of the props object (layers with spreads, or a state proxy). The keys are identifier names, strings and numbers (ToString of the number is an answer of the parser). Attribute getters, fallbacks, effects and handlers are arbitrary programs of the machine; for a prop that the component writes (its [[Local]] is a derived) the getter only reads signals and computes (`Pure`), and the values agree up to IsStrictlyEqual, because a derived keeps an equal value.",
+		"tests": [
+			"90-formal-pkg-06-props-04/read-keys",
+			"90-formal-pkg-06-props-04/fallback-values",
+			"90-formal-pkg-06-props-04/random-1",
+			"90-formal-pkg-06-props-04/random-2",
+			"90-formal-pkg-06-props-04/random-3",
+			"90-formal-pkg-06-props-04/random-4"
+		]
+	},
+	"props.decl.rename": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props04.local_binding",
+			"SvelteReactivity.Pkg06Props04.rename_other",
+			"SvelteReactivity.Pkg06Props04.find_name"
+		],
+		"note": "The read of the local name is the read of the prop named by the key, and does not depend on what the props object holds for the local name. The local names of a pattern are distinct, an early error of ECMA-262 otherwise.",
+		"tests": [
+			"90-formal-pkg-06-props-04/read-keys"
+		]
+	},
+	"props.read.current": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props04.read_current",
+			"SvelteReactivity.Pkg06Props04.read_after_write",
+			"SvelteReactivity.Pkg06Props04.read_result",
+			"SvelteReactivity.Pkg06Props04.local_now",
+			"SvelteReactivity.Pkg06Props04.Reach.hinv"
+		],
+		"note": "In every state, a read uses the values of the signals at that time; no effect has run between the write of the parent and the read. read_after_write is the case of an attribute or a binding that is a state variable; its value is not a plain object, which $state converts to a new proxy. Attribute getters, fallbacks, effects and handlers are arbitrary programs of the machine; for a prop that the component writes (its [[Local]] is a derived) the getter only reads signals and computes (`Pure`), and the values agree up to IsStrictlyEqual, because a derived keeps an equal value.",
+		"tests": [
+			"90-formal-pkg-06-props-04/read-current",
+			"90-formal-pkg-06-props-04/read-derived",
+			"90-formal-pkg-06-props-04/random-1",
+			"90-formal-pkg-06-props-04/random-2",
+			"90-formal-pkg-06-props-04/random-3",
+			"90-formal-pkg-06-props-04/random-4"
+		]
+	},
+	"props.read.reactive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props04.child_reruns",
+			"SvelteReactivity.Pkg06Props04.getter_recorded",
+			"SvelteReactivity.Pkg06Props04.local_recorded",
+			"SvelteReactivity.Pkg06Props04.local_deps",
+			"SvelteReactivity.Pkg06Props04.child_derived_reruns",
+			"SvelteReactivity.Pkg06Props04.local_reader_current",
+			"SvelteReactivity.Pkg06Props04.flush_settles",
+			"SvelteReactivity.Pkg06Props04.settled_current",
+			"SvelteReactivity.Pkg06Props04.stale_reader_runs",
+			"SvelteReactivity.Pkg06Props04.spread_reads",
+			"SvelteReactivity.Pkg06Props04.spread_key_added",
+			"SvelteReactivity.Pkg06Props04.Reach.hinv",
+			"SvelteReactivity.Pkg06Props04.local_reader_reruns"
+		],
+		"note": "The reader depends on every signal that the getter reads, also through a spread and for a key that the spread object does not have; after a write that changes a source that the getter read, the next flush runs the effect again, whatever it does otherwise, and a derived is evaluated again by its next read. For a prop with [[Local]], and for a getter that reads deriveds of the parent, the statement is about the state after the flush: every effect has seen the current value, so an effect that saw another value ran (local_reader_reruns, stale_reader_runs). flush_settles needs the flush to end within its bound of rounds (flushDone).",
+		"tests": [
+			"90-formal-pkg-06-props-04/read-current",
+			"90-formal-pkg-06-props-04/read-derived",
+			"90-formal-pkg-06-props-04/read-spread",
+			"90-formal-pkg-06-props-04/bound-targets",
+			"90-formal-pkg-06-props-04/random-1",
+			"90-formal-pkg-06-props-04/random-2",
+			"90-formal-pkg-06-props-04/random-3",
+			"90-formal-pkg-06-props-04/random-4"
+		]
+	},
+	"props.fallback.init": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props04.init_runs_fallback",
+			"SvelteReactivity.Pkg06Props04.init_evaluates",
+			"SvelteReactivity.Pkg06Props04.begins_unread",
+			"SvelteReactivity.Pkg06Props04.Reach.hinv"
+		],
+		"note": "InitializeProp evaluates the fallback expression exactly once if the value is undefined, for any expression, and the statement has no read of the prop. Hypotheses: the FallbackDerived is new, and the code that existed before it (the getters of the parent and the deriveds with a smaller number) does not use it.",
+		"tests": [
+			"90-formal-pkg-06-props-04/fallback-init-lazy"
+		]
+	},
+	"props.fallback.lazy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props04.never_needed",
+			"SvelteReactivity.Pkg06Props04.defined_src",
+			"SvelteReactivity.Pkg06Props04.keeps_src",
+			"SvelteReactivity.Pkg06Props04.fallback_on_demand",
+			"SvelteReactivity.Pkg06Props04.runH_counts",
+			"SvelteReactivity.Pkg06Props04.read_evaluates"
+		],
+		"note": "never_needed: over any history in which the value of the prop is never undefined, the fallback expression is evaluated 0 times; the condition is an invariant of the state variables that exist from the start (defined_src and keeps_src give it for a state variable). fallback_on_demand, for every getter, deriveds of the parent included: a read of a prop with a value leaves the state that the getter left, and a read that needs a fallback that was not evaluated evaluates it once. In the model every fallback is lazy: for a simple fallback the time of the evaluation is implementation-defined and the requirement does not speak about it.",
+		"tests": [
+			"90-formal-pkg-06-props-04/fallback-init-lazy",
+			"90-formal-pkg-06-props-04/fallback-reactive",
+			"90-formal-pkg-06-props-04/random-1",
+			"90-formal-pkg-06-props-04/random-2",
+			"90-formal-pkg-06-props-04/random-3",
+			"90-formal-pkg-06-props-04/random-4"
+		]
+	},
+	"props.fallback.reactive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props04.fallback_evaluated",
+			"SvelteReactivity.Pkg06Props04.fallback_now",
+			"SvelteReactivity.Pkg06Props04.fallback_recorded",
+			"SvelteReactivity.Pkg06Props04.fallback_reruns",
+			"SvelteReactivity.Pkg06Props04.fallback_update",
+			"SvelteReactivity.Pkg06Props04.settled_current",
+			"SvelteReactivity.Pkg06Props04.stale_reader_runs",
+			"SvelteReactivity.Pkg06Props04.Reach.hinv",
+			"SvelteReactivity.Pkg06Props04.local_reader_fallback"
+		],
+		"note": "FallbackDerived is a derived of the machine whose function is the fallback expression (with MaybeProxy for a bindable prop). A changed dependency makes the next read evaluate it again, a reader of the prop depends on it, and after a flush every effect has seen its current value, also through [[Local]] of a written prop (local_reader_fallback). fallback_now (the value is that of the expression now) is for expressions that only read signals.",
+		"tests": [
+			"90-formal-pkg-06-props-04/fallback-reactive",
+			"90-formal-pkg-06-props-04/random-1",
+			"90-formal-pkg-06-props-04/random-2",
+			"90-formal-pkg-06-props-04/random-3",
+			"90-formal-pkg-06-props-04/random-4"
+		]
+	},
+	"props.fallback.memo": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props04.fallback_memo",
+			"SvelteReactivity.Pkg06Props04.fallback_kept",
+			"SvelteReactivity.Pkg06Props04.runH_counts"
+		],
+		"note": "Between two reads that use the fallback, with any operations in between, the expression is not evaluated and the value is the same (the same object) if no signal that it read changed. Its hypotheses that nothing assigns or aborts the derived follow from runH_counts for code that does not name it, which no Svelte code can.",
+		"tests": [
+			"90-formal-pkg-06-props-04/fallback-reapply",
+			"90-formal-pkg-06-props-04/fallback-reactive",
+			"90-formal-pkg-06-props-04/random-1",
+			"90-formal-pkg-06-props-04/random-2",
+			"90-formal-pkg-06-props-04/random-3",
+			"90-formal-pkg-06-props-04/random-4"
+		]
+	},
+	"props.fallback.not-proxied": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props04.fallback_plain",
+			"SvelteReactivity.Pkg06Props04.plain_mutation",
+			"SvelteReactivity.Pkg06Props04.fallback_evaluated",
+			"SvelteReactivity.Pkg06Props04.plain_literal"
+		],
+		"note": "The value is the object that the expression returned, a plain object, and a write of a property of it followed by a flush runs no effect and changes no signal. plain_literal is about nested object and array literals: every object, at any depth, is plain.",
+		"tests": [
+			"90-formal-pkg-06-props-04/fallback-not-proxied",
+			"90-formal-pkg-06-props-04/fallback-array"
+		]
+	},
+	"bindable.fallback.unbound": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props04.unbound_init",
+			"SvelteReactivity.Pkg06Props04.read_result",
+			"SvelteReactivity.Pkg06Props04.fallback_used",
+			"SvelteReactivity.Pkg06Props04.init_outcome",
+			"SvelteReactivity.Pkg06Props04.Reach.hinv",
+			"SvelteReactivity.Pkg06Props04.unbound_after"
+		],
+		"note": "A bindable prop that is not bound is initialized without an error and a setter, and its reads are those of a prop that is not bindable, with the fallback for undefined. Attribute getters, fallbacks, effects and handlers are arbitrary programs of the machine; for a prop that the component writes (its [[Local]] is a derived) the getter only reads signals and computes (`Pure`), and the values agree up to IsStrictlyEqual, because a derived keeps an equal value.",
+		"tests": [
+			"90-formal-pkg-06-props-04/fallback-values",
+			"90-formal-pkg-06-props-04/fallback-reapply",
+			"90-formal-pkg-06-props-04/bind-undefined-allowed"
+		]
+	},
+	"bindable.fallback.proxy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props04.fallback_proxied",
+			"SvelteReactivity.Pkg06Props04.deep_literal",
+			"SvelteReactivity.Pkg06Props04.proxy_mutation",
+			"SvelteReactivity.Pkg06Props04.object_ok",
+			"SvelteReactivity.Pkg06Props04.array_proxied",
+			"SvelteReactivity.Pkg06Props04.array_push"
+		],
+		"note": "A plain object becomes a new state proxy whose sources hold its properties. The operation of the machine converts one object; Lit.convert is CreateStateProxy of a nested value, applied to the plain objects that the literal gave (object_ok), and deep_literal shows that every object, at any depth, is then a state proxy. It converts the nested objects at once, while the reference converts one when it is first read; the literal is the only reference to them, so no program sees the difference. An array is an object with its indices and length as properties, and a number of spare indices whose value is undefined, because the machine creates no source later (array_proxied). A write through such a proxy runs the effects that read the property (proxy_mutation), and push runs the readers of length and of the new element (array_push). Other array methods are programs of such reads and writes and are not stated one by one; enumeration, in and delete are not in this machine (state.proxy.* has them).",
+		"tests": [
+			"90-formal-pkg-06-props-04/fallback-not-proxied",
+			"90-formal-pkg-06-props-04/fallback-array"
+		]
+	},
+	"bindable.bind-undefined": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props04.bind_undefined_iff",
+			"SvelteReactivity.Pkg06Props04.init_outcome",
+			"SvelteReactivity.Pkg06Props04.bound_accessor",
+			"SvelteReactivity.Pkg06Props04.bound_getter",
+			"SvelteReactivity.Pkg06Props04.bound_absent",
+			"SvelteReactivity.Pkg06Props04.bound_proxy"
+		],
+		"note": "InitializeProp throws props_invalid_value exactly if the prop is bound, its value is undefined and it has a fallback. If the fallback expression itself throws, its exception is thrown instead (step 4.a), hence the hypothesis. IsBoundProp is computed from the props object: an own accessor with a setter, or a key of a state proxy. The model has no development mode; the two modes are tested.",
+		"tests": [
+			"90-formal-pkg-06-props-04/bind-undefined-error",
+			"90-formal-pkg-06-props-04/bind-undefined-error-dev",
+			"90-formal-pkg-06-props-04/bind-undefined-allowed",
+			"90-formal-pkg-06-props-04/bind-undefined-mount-accessor"
+		]
+	}
+}

@@ -1,0 +1,1 @@
+{#key a}{#iff b}{/iff}{/key}

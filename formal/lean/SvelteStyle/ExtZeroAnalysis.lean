@@ -88,6 +88,7 @@ def scanOneFix (dir : Dir) (adj : Bool) (c : List TFrame) : Node → List Entry 
       | .fwd => scanFwdFix dir adj n 0 c 0 k
       | .bwd => scanBwdFix dir adj n 0 c 0 k
     ((.comp, false) :: allProbably m, false)
+  | .html => ([(.comp, false)], false)
   | _ => ([], false)
   termination_by structural n => n
 
@@ -125,6 +126,7 @@ def sibScanFix (dir : Dir) (adj : Bool) (f : TFrame) (rest : List TFrame) (ix : 
       | .cond .. | .each .. =>
         let m := nestedFix dir adj c n
         (m, adj && hasDef m)
+      | .html => ([(.comp, false)], false)
       | _ => ([], false)
     if stop then (e, true)
     else let (e2, s2) := sibScanFix dir adj f rest ix (k + 1) ns; (e ++ e2, s2)

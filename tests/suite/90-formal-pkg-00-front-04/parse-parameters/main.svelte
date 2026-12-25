@@ -1,0 +1,1 @@
+<p>{#snippet f(a, (b))}{/snippet}</p>

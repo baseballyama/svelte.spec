@@ -1,0 +1,3 @@
+const f = () => {
+	$inspect.trace();
+};

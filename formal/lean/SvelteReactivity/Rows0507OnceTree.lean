@@ -457,8 +457,12 @@ theorem runEff_ns (hgr : g.Acyclic) (hrm : g.Std) (e : Nat) (R : List Nat) (st :
       simp only [List.mem_cons] at m
       exact m.resolve_left hxe
   have h0 : RunInv g e R [] (runStart e st) [] [] := by
-    refine ⟨hg, hc, hs0, ⟨hef.ver, hef.ghost, hef.conn, ?_, hef.trace, hef.exact⟩, fun d hd => by simp at hd,
+    refine ⟨hg, hc, hs0, ⟨hef.ver, hef.ghost, hef.conn, ?_, hef.trace, hef.exact, ?_⟩, fun d hd => by simp at hd,
       fun _ i hi => by simp at hi⟩
+    rotate_left 1
+    · intro x hx hdx hst hX
+      have hxe : x ≠ e := fun h => hX (Or.inl h)
+      exact hef.ran x hx hdx (by simpa [runStart, fset_ne _ _ hxe] using hst) (fun h => hX (Or.inr h))
     intro x hx hdx hcl hX
     have hxe : x ≠ e := fun h => hX (Or.inl h)
     exact hef.clean x hx hdx (by simpa [runStart, fset_ne _ _ hxe] using hcl) (fun h => hX (Or.inr h))

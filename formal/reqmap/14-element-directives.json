@@ -1,0 +1,1103 @@
+{
+	"use.call": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.actionRun",
+			"SvelteRender.BindEvents.actionUpdates",
+			"SvelteRender.BindEvents.applyOrder"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/action-000",
+			"90-formal-render-bindings-events/action-001",
+			"90-formal-render-bindings-events/action-002",
+			"90-formal-render-bindings-events/action-003",
+			"90-formal-render-bindings-events/action-004",
+			"90-formal-render-bindings-events/action-005",
+			"90-formal-render-bindings-events/action-006",
+			"90-formal-render-bindings-events/action-007",
+			"90-formal-render-bindings-events/action-008",
+			"90-formal-render-bindings-events/action-009",
+			"90-formal-render-bindings-events/order-000",
+			"90-formal-render-bindings-events/order-006"
+		],
+		"note": "`action_called_once`: a run calls the action once, first. The tests of the family action check one call for a directive with a value; the actions of the order tests log their second argument (the value) and use the first as an element at the teardown. The case without a value, the number of arguments, the this value and exceptions are not in the model or in the tests."
+	},
+	"use.untracked": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.actionRun",
+			"SvelteRender.BindEvents.actionUpdates"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/action-000",
+			"90-formal-render-bindings-events/action-001",
+			"90-formal-render-bindings-events/action-002",
+			"90-formal-render-bindings-events/action-003",
+			"90-formal-render-bindings-events/action-004",
+			"90-formal-render-bindings-events/action-005",
+			"90-formal-render-bindings-events/action-006",
+			"90-formal-render-bindings-events/action-007",
+			"90-formal-render-bindings-events/action-008",
+			"90-formal-render-bindings-events/action-009"
+		],
+		"note": "`action_called_once` gives one call whatever the re-evaluations, by construction of `actionRun`. In the tests the parameter expression reads state that changes; state read by the action itself is not in the tests."
+	},
+	"use.multiple": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.DTree.effects",
+			"SvelteRender.BindEvents.applyOrder",
+			"SvelteRender.Integ.inst"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/order-002",
+			"90-formal-render-bindings-events/order-004",
+			"90-formal-render-bindings-events/order-005",
+			"90-formal-render-bindings-events/order-006",
+			"90-formal-render-bindings-events/order-009",
+			"90-formal-render-bindings-events/order-010",
+			"90-formal-render-bindings-events/order-011",
+			"90-formal-render-bindings-events/order-012",
+			"90-formal-render-integration/intro-008"
+		],
+		"note": "The tests have two use:act directives on one element and check that both are applied and destroyed. `children_first` and `svelte_element_first` give one run for each directive. Independent updates are not tested."
+	},
+	"use.update": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.actionRun",
+			"SvelteRender.BindEvents.actionUpdates"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/action-001",
+			"90-formal-render-bindings-events/action-002",
+			"90-formal-render-bindings-events/action-003",
+			"90-formal-render-bindings-events/action-005",
+			"90-formal-render-bindings-events/action-006",
+			"90-formal-render-bindings-events/action-007",
+			"90-formal-render-bindings-events/action-008",
+			"90-formal-render-bindings-events/action-009"
+		],
+		"note": "`action_first_update` and `action_update_iff` decide each re-evaluation. The tests change the state read by the parameter expression and check the values passed to `update`. The method call, the single argument and exceptions of `update` are not modelled."
+	},
+	"use.update.comparison": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.actionRun",
+			"SvelteRender.BindEvents.actionUpdates"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/action-001",
+			"90-formal-render-bindings-events/action-002",
+			"90-formal-render-bindings-events/action-003",
+			"90-formal-render-bindings-events/action-005",
+			"90-formal-render-bindings-events/action-006",
+			"90-formal-render-bindings-events/action-007",
+			"90-formal-render-bindings-events/action-008",
+			"90-formal-render-bindings-events/action-009"
+		],
+		"note": "`action_first_update` and `action_update_iff` unfold one step of `actionUpdates`; SafeEquals is an oracle, so the sentence about objects and functions is only tested (states with new objects). No test re-evaluates to the value of the call before the first `update` call."
+	},
+	"use.update.absent": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.actionRun",
+			"SvelteRender.BindEvents.actionUpdates"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/action-000",
+			"90-formal-render-bindings-events/action-004"
+		],
+		"note": "The case `hasUpdate = false` of `actionUpdates`; the tests have an action that returns only `destroy`. A directive without a value is not in the model."
+	},
+	"use.destroy": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.actionRun",
+			"SvelteRender.BindEvents.actionUpdates"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/action-000",
+			"90-formal-render-bindings-events/action-001",
+			"90-formal-render-bindings-events/action-002",
+			"90-formal-render-bindings-events/action-003",
+			"90-formal-render-bindings-events/action-004",
+			"90-formal-render-bindings-events/action-005",
+			"90-formal-render-bindings-events/action-006",
+			"90-formal-render-bindings-events/action-007",
+			"90-formal-render-bindings-events/action-008",
+			"90-formal-render-bindings-events/action-009"
+		],
+		"note": "`action_destroy_last`: nothing before the last entry of a run is the `destroy` call. The tests check one call at the end; the order tests of use.order.destroy check that the element is no longer connected. Outros, the method call and exceptions are not covered."
+	},
+	"attach.fragment": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg14ElementDirectives02.attach_fragment",
+			"SvelteSyntax.Pkg14ElementDirectives02.frag_code"
+		],
+		"note": "For every source text and every position where a node of a fragment is read (`Open`: the root and the content of blocks, their clauses, elements, components and special elements, in any nesting): if `{`, any white space and `@attach` are there, all three classifiers (`syntax-code`, `ast`, `ast-blocks`) give expected_tag, whatever follows. The one syntax error reported is the first one, so the source text before the tag has none (`Quiet`). Generated tests: tests/suite/90-formal-pkg-14-element-directives-02 (fragment-*)."
+	},
+	"attach.call": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.attachStep",
+			"SvelteRender.BindEvents.attachRun",
+			"SvelteRender.Integ.spreadAtt",
+			"SvelteRender.Integ.compProps"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/attach-000",
+			"90-formal-render-bindings-events/attach-001",
+			"90-formal-render-bindings-events/attach-002",
+			"90-formal-render-bindings-events/attach-003",
+			"90-formal-render-bindings-events/attach-004",
+			"90-formal-render-bindings-events/attach-005",
+			"90-formal-render-bindings-events/attach-006",
+			"90-formal-render-bindings-events/attach-007",
+			"90-formal-render-bindings-events/attach-008",
+			"90-formal-render-bindings-events/attach-009",
+			"90-formal-render-integration/attach-000",
+			"90-formal-render-integration/attach-001",
+			"90-formal-render-integration/attach-002",
+			"90-formal-render-integration/attach-003",
+			"90-formal-render-integration/attach-004",
+			"90-formal-render-integration/attach-005",
+			"90-formal-render-integration/attach-006",
+			"90-formal-render-integration/attach-007",
+			"90-formal-render-integration/attach-008",
+			"90-formal-render-integration/attach-009"
+		],
+		"note": "One call with a truthy value on mount; `component_attach_first` proves it for attachments applied by a spread. Only the tests of 90-formal-render-integration check that the argument is the element (its tag name)."
+	},
+	"attach.cleanup": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.attachStep",
+			"SvelteRender.BindEvents.attachRun"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/attach-000",
+			"90-formal-render-bindings-events/attach-001",
+			"90-formal-render-bindings-events/attach-002",
+			"90-formal-render-bindings-events/attach-003",
+			"90-formal-render-bindings-events/attach-004",
+			"90-formal-render-bindings-events/attach-005",
+			"90-formal-render-bindings-events/attach-006",
+			"90-formal-render-bindings-events/attach-007",
+			"90-formal-render-bindings-events/attach-008",
+			"90-formal-render-bindings-events/attach-009",
+			"90-formal-render-integration/attach-000",
+			"90-formal-render-integration/attach-001",
+			"90-formal-render-integration/attach-002",
+			"90-formal-render-integration/attach-003",
+			"90-formal-render-integration/attach-004",
+			"90-formal-render-integration/attach-005",
+			"90-formal-render-integration/attach-006",
+			"90-formal-render-integration/attach-007",
+			"90-formal-render-integration/attach-008",
+			"90-formal-render-integration/attach-009"
+		],
+		"note": "`attach_alternates` and `attach_balanced` prove that calls and cleanups alternate and that none is left after the destruction, when every attachment returns a function."
+	},
+	"attach.falsy": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.attachStep",
+			"SvelteRender.Integ.applyAtt",
+			"SvelteRender.Integ.spreadAtt"
+		],
+		"tests": [
+			"90-formal-render-integration/attach-000",
+			"90-formal-render-integration/attach-001",
+			"90-formal-render-integration/attach-002",
+			"90-formal-render-integration/attach-003",
+			"90-formal-render-integration/attach-004",
+			"90-formal-render-integration/attach-005",
+			"90-formal-render-integration/attach-007",
+			"90-formal-render-integration/attach-008",
+			"90-formal-render-integration/attach-009"
+		],
+		"note": "`attach_to_falsy` and `attach_same` give no call for a falsy value; ToBoolean is an oracle. The tests pass 0, `false` and `undefined` to attach tags on a component, and falsy or missing values in a spread object."
+	},
+	"attach.change": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.attachStep",
+			"SvelteRender.BindEvents.attachRun"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/attach-000",
+			"90-formal-render-bindings-events/attach-001",
+			"90-formal-render-bindings-events/attach-002",
+			"90-formal-render-bindings-events/attach-003",
+			"90-formal-render-bindings-events/attach-004",
+			"90-formal-render-bindings-events/attach-005",
+			"90-formal-render-bindings-events/attach-006",
+			"90-formal-render-bindings-events/attach-007",
+			"90-formal-render-bindings-events/attach-008",
+			"90-formal-render-bindings-events/attach-009"
+		],
+		"note": "`attach_change` gives the cleanup and then the call for one step. The tests change the value of the expression through state."
+	},
+	"attach.same": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.attachStep",
+			"SvelteRender.BindEvents.attachRun"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/attach-001",
+			"90-formal-render-bindings-events/attach-005",
+			"90-formal-render-bindings-events/attach-009"
+		],
+		"note": "`attach_same`: a value strictly equal to `current` changes nothing. The tests write an index that selects the same function."
+	},
+	"attach.to-falsy": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.attachStep",
+			"SvelteRender.BindEvents.attachRun"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/attach-000",
+			"90-formal-render-bindings-events/attach-002",
+			"90-formal-render-bindings-events/attach-003",
+			"90-formal-render-bindings-events/attach-006",
+			"90-formal-render-bindings-events/attach-007",
+			"90-formal-render-bindings-events/attach-008"
+		],
+		"note": "`attach_to_falsy`: the cleanup runs, nothing is called, no attachment is active."
+	},
+	"attach.tracking": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.attachStep",
+			"SvelteRender.BindEvents.attachRun"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/attach-000",
+			"90-formal-render-bindings-events/attach-001",
+			"90-formal-render-bindings-events/attach-002",
+			"90-formal-render-bindings-events/attach-004",
+			"90-formal-render-bindings-events/attach-005",
+			"90-formal-render-bindings-events/attach-007",
+			"90-formal-render-bindings-events/attach-009"
+		],
+		"note": "The event `rerun`: the cleanup, then the call. In the tests the attachments read a state variable that changes. Two attach tags on one element are not in these tests."
+	},
+	"attach.multiple": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.DTree.effects",
+			"SvelteRender.BindEvents.applyOrder",
+			"SvelteRender.Integ.inst",
+			"SvelteRender.Integ.spreadAtt",
+			"SvelteRender.Integ.compProps"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/order-004",
+			"90-formal-render-bindings-events/order-005",
+			"90-formal-render-bindings-events/order-006",
+			"90-formal-render-bindings-events/order-007",
+			"90-formal-render-bindings-events/order-009",
+			"90-formal-render-bindings-events/order-018",
+			"90-formal-render-integration/attach-000",
+			"90-formal-render-integration/attach-001",
+			"90-formal-render-integration/attach-002",
+			"90-formal-render-integration/attach-003",
+			"90-formal-render-integration/attach-004",
+			"90-formal-render-integration/attach-005",
+			"90-formal-render-integration/attach-006",
+			"90-formal-render-integration/attach-009"
+		],
+		"note": "One run for each attach tag (`children_first`, `component_attach_first`); the tests have several tags on one element or component. No test uses the same function twice."
+	},
+	"attach.key": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Integ.spreadAtt",
+			"SvelteRender.Integ.spreadRun"
+		],
+		"tests": [
+			"90-formal-render-integration/attach-000",
+			"90-formal-render-integration/attach-001",
+			"90-formal-render-integration/attach-002",
+			"90-formal-render-integration/attach-003",
+			"90-formal-render-integration/attach-004",
+			"90-formal-render-integration/attach-005",
+			"90-formal-render-integration/attach-006",
+			"90-formal-render-integration/attach-007",
+			"90-formal-render-integration/attach-008",
+			"90-formal-render-integration/attach-009"
+		],
+		"note": "`component_attach_first` proves the first application for an object that is a props object. The tests spread objects with keys of createAttachmentKey."
+	},
+	"attach.key.update": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Integ.spreadAtt",
+			"SvelteRender.Integ.spreadRun"
+		],
+		"tests": [
+			"90-formal-render-integration/attach-000",
+			"90-formal-render-integration/attach-001",
+			"90-formal-render-integration/attach-002",
+			"90-formal-render-integration/attach-003",
+			"90-formal-render-integration/attach-004",
+			"90-formal-render-integration/attach-005",
+			"90-formal-render-integration/attach-006",
+			"90-formal-render-integration/attach-007",
+			"90-formal-render-integration/attach-008",
+			"90-formal-render-integration/attach-009"
+		],
+		"note": "`spread_stable` proves that unchanged values are not applied again, when no attachment value of the object changes. The tests also change values and make them falsy or missing."
+	},
+	"attach.component.prop": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Integ.compProps"
+		],
+		"tests": [
+			"90-formal-render-integration/attach-000",
+			"90-formal-render-integration/attach-001",
+			"90-formal-render-integration/attach-002",
+			"90-formal-render-integration/attach-003",
+			"90-formal-render-integration/attach-004",
+			"90-formal-render-integration/attach-005",
+			"90-formal-render-integration/attach-006",
+			"90-formal-render-integration/attach-007",
+			"90-formal-render-integration/attach-008",
+			"90-formal-render-integration/attach-009"
+		],
+		"note": "`compProps` adds one attachment key for each tag; `nodup_att_keys` proves that they are distinct. The tests observe it through the spread; that Object.keys does not list the key is not tested."
+	},
+	"attach.component.spread": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Integ.compProps",
+			"SvelteRender.Integ.spreadAtt"
+		],
+		"tests": [
+			"90-formal-render-integration/attach-000",
+			"90-formal-render-integration/attach-001",
+			"90-formal-render-integration/attach-002",
+			"90-formal-render-integration/attach-003",
+			"90-formal-render-integration/attach-004",
+			"90-formal-render-integration/attach-005",
+			"90-formal-render-integration/attach-006",
+			"90-formal-render-integration/attach-007",
+			"90-formal-render-integration/attach-008",
+			"90-formal-render-integration/attach-009"
+		],
+		"note": "`component_attach_first` proves the calls of the first application for a component that spreads its whole props object. The tests spread `$props()` onto an element."
+	},
+	"attach.component.stable": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Integ.compProps",
+			"SvelteRender.Integ.spreadAtt",
+			"SvelteRender.Integ.spreadRun"
+		],
+		"tests": [
+			"90-formal-render-integration/attach-000",
+			"90-formal-render-integration/attach-001",
+			"90-formal-render-integration/attach-002",
+			"90-formal-render-integration/attach-003",
+			"90-formal-render-integration/attach-004",
+			"90-formal-render-integration/attach-005",
+			"90-formal-render-integration/attach-006",
+			"90-formal-render-integration/attach-007",
+			"90-formal-render-integration/attach-008",
+			"90-formal-render-integration/attach-009"
+		],
+		"note": "In each test the prop `x` changes at least once while the attach tags of the component are constants. `component_attach_stable` and `spread_stable` prove that no attachment is run again when the stored values are the same, but that hypothesis is the main step of the requirement: `compProps` takes one list of values for all the props objects, so the theorem would hold for an implementation that evaluates `{@attach () => ...}` again, to a new function, each time a prop changes. No test has an attachment expression that creates a function or reads other state."
+	},
+	"class.css": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStyle.attributeMightMatch",
+			"SvelteStyle.attributeMightMatchList"
+		],
+		"tests": [
+			"90-formal-style/dynamic-003"
+		],
+		"note": "In this test the div with only `class:b` is scoped and gets the rule `.c, .b`. Other tests of the family have class: directives that do not decide the result. No test has a selector of another class name that only the directive could match."
+	},
+	"class.truthy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives03.class_truthy",
+			"SvelteRender.Pkg14ElementDirectives03.lowered_ok"
+		],
+		"note": "The class of a directive is in the class list of the element exactly when ToBoolean of the value of its condition expression in the last scope is true, whatever the base, the scoping class, the other directives and the earlier values are. For every template of elements and svelte:element, all values and every sequence of updates (`run`, which the subcommand class-directives runs), for start tags with different, valid class names (TagOK; from distinct_names and verbatim_name). lowered_ok: no attribute or directive (bind:, on:, let:, ...) takes an element out of the model. Defect of the reference for names of members of Object.prototype: sec-annex-f-proto-name. Generated tests: tests/suite/90-formal-pkg-14-element-directives-03 (truthy, other-items-*)."
+	},
+	"class.precedence": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives03.class_precedence",
+			"SvelteRender.Pkg14ElementDirectives03.class_position"
+		],
+		"note": "A falsy directive removes its name and a truthy one adds it, whether the base (String, array or object value, or merged object) has the name or not; names that no directive has are in the class list exactly when they are in the base or are the scoping class. Moving the class attribute among the other items changes neither the base nor the directives. For every template of elements and svelte:element, all values and every sequence of updates (`run`, which the subcommand class-directives runs), for start tags with different, valid class names (TagOK; from distinct_names and verbatim_name). Generated tests: tests/suite/90-formal-pkg-14-element-directives-03 (precedence-order, precedence-values, precedence-names)."
+	},
+	"class.set": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives03.class_set",
+			"SvelteRender.Pkg14ElementDirectives03.startTag_base",
+			"SvelteRender.Pkg14ElementDirectives03.classState_tokenSet"
+		],
+		"note": "The classes are the tokens of ClassTokenSet(base, directives) with the scoping class (`tokenSet`), where the base is the class String of the class attribute (converted with ToClassValue unless the value is quoted, a literal, a template literal or a binary expression) or, with a spread attribute and on svelte:element, that of ToClassValue of the last class value (`IsBase`, `attrBase`). classState_tokenSet links it to the classes that `render` computes. For every template of elements and svelte:element, all values and every sequence of updates (`run`, which the subcommand class-directives runs), for start tags with different, valid class names (TagOK; from distinct_names and verbatim_name). Generated tests: tests/suite/90-formal-pkg-14-element-directives-03 (set-tokens, scoped)."
+	},
+	"class.update": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives03.class_update",
+			"SvelteRender.Pkg14ElementDirectives03.run_tokens"
+		],
+		"note": "After a step from any reachable instance the class list is that of ClassTokenSet for the new values of the class attribute and of the conditions, although `setClass` only toggles the changed directives when the class value is the same. For every template of elements and svelte:element, all values and every sequence of updates (`run`, which the subcommand class-directives runs), for start tags with different, valid class names (TagOK; from distinct_names and verbatim_name). The mutation in place of an object that is the class value is implementation-defined; the model compares Strings. Generated tests: tests/suite/90-formal-pkg-14-element-directives-03 (update-runes, update-legacy, truthy)."
+	},
+	"class.svelte-element": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives03.class_svelte_element",
+			"SvelteRender.Pkg14ElementDirectives03.class_svelte_element_none",
+			"SvelteRender.Pkg14ElementDirectives03.class_svelte_element_render",
+			"SvelteRender.Pkg14ElementDirectives03.class_svelte_element_run"
+		],
+		"note": "When the tag is a truthy String, the element that a step renders (kept or newly created) has the classes of ClassTokenSet for its start tag; class_svelte_element_run says so after any sequence of steps, without a hypothesis on the state; a falsy tag renders no element. Without spread attribute and scoping class the classes are those that `render` gives (`attrsOf`). Defect of the reference: sec-annex-f-class-quoted-dynamic. Generated tests: tests/suite/90-formal-pkg-14-element-directives-03 (svelte-element, created-later, other-items-*)."
+	},
+	"class.server": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.srvData",
+			"SvelteSSR.dAttrs",
+			"SvelteRender.classState"
+		],
+		"tests": [
+			"90-formal-ssr/attrs-000",
+			"90-formal-ssr/attrs-001",
+			"90-formal-ssr/attrs-002",
+			"90-formal-ssr/attrs-004",
+			"90-formal-ssr/attrs-006"
+		],
+		"note": "`srvData_eq`, `ssr_render` and `ssr_parse` prove that the parsed server HTML has the class attribute of the client DOM, so the escaping is covered. The comparison of the tests ignores an empty class attribute."
+	},
+	"class.hydrate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.SpecM.ssr_hydrate_all",
+			"SvelteSSR.SpecM.hydrate_ssr_all",
+			"SvelteSSR.repairAttrs_lookup",
+			"SvelteSSR.SpecM.hydrate_state",
+			"SvelteSSR.hydrate_then_updates",
+			"SvelteSSR.SpecM.ssr_hydrate"
+		],
+		"note": "Hydration of a target whose elements have any attributes (so also the output of a server that computed another value) leaves on each element the attributes that `repairAttrs` gives, and `repairAttrs_lookup` says that `class` then has the client value, since `keepsServerValue` holds only for src, srcset and the href of link; `hydrate_then_updates` says the same for the classes after any run of updates that keeps the element. `ssr_hydrate` is the case without a mismatch, for the parsed server output. Restrictions: the two sides render the same blocks; no failed boundary; distinct attribute names in the server and client lists; no spread attribute; the client value is the one of `render`, and an update computes the attributes of an element as a whole (class.update and style.update are not proved)."
+	},
+	"style.duplicate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg14ElementDirectives01.style_duplicate_iff",
+			"SvelteStatic.Pkg14ElementDirectives01.style_duplicate",
+			"SvelteStatic.Pkg14ElementDirectives01.style_case",
+			"SvelteStatic.Pkg14ElementDirectives01.style_attribute_no_conflict",
+			"SvelteStatic.Pkg14ElementDirectives01.duplicate_iff"
+		],
+		"note": "`check` reports attribute_duplicate for a style: directive exactly when a style: directive before it in the same start tag has the same name (equality of Strings, so case-sensitive), whatever the values and modifiers of both. A style attribute is not reported for style: directives, nor the reverse. NotAtTopLevelTag: no script, style or svelte:options start tag has an item at the same span. Generated tests: tests/suite/90-formal-pkg-14-element-directives-01 (duplicate-*)."
+	},
+	"style.set": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives04.style_set",
+			"SvelteRender.Pkg14ElementDirectives04.attrStep_styleDir",
+			"SvelteRender.Pkg14ElementDirectives04.style_render"
+		],
+		"note": "A directive whose value in the last scope is not absent (undefined, null or the empty String) has set the property of its CSS name to the String of the value. attrStep_styleDir and style_render relate this to the declarations that `render` computes, which differ only for an object that is converted to the empty String: `render` takes it as absent, and style_render excludes it by hypothesis. For every template of elements and svelte:element, all values and every sequence of updates (`run`, which the subcommand style-directives runs), for start tags whose directives have different CSS names (distinct_css_names; equal ones are implementation-defined) and for directive values that are valid for their property (other values end the run of the model; the specification leaves them implementation-defined). The reference removes the property when the value becomes an object whose String is empty (sec-annex-f-style-empty-object). Generated tests: tests/suite/90-formal-pkg-14-element-directives-04 (values, empty-object, properties, update-runes, update-legacy)."
+	},
+	"style.absent": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives04.style_absent"
+		],
+		"note": "The property of a directive is not set exactly when the value in the last scope is undefined, null or the empty String, whatever the base and the earlier values were, so it is not set on mount and it is removed on update; every other value sets it, 0 and false included, and also an object that is converted to the empty String, such as [], for a property that accepts the empty value (custom properties). For every template of elements and svelte:element, all values and every sequence of updates (`run`, which the subcommand style-directives runs), for start tags whose directives have different CSS names (distinct_css_names; equal ones are implementation-defined) and for directive values that are valid for their property (other values end the run of the model; the specification leaves them implementation-defined). The reference differs for an object whose String is empty (sec-annex-f-style-empty-object). Generated tests: tests/suite/90-formal-pkg-14-element-directives-04 (values, empty-object, properties, update-runes, update-legacy, no-attribute)."
+	},
+	"style.important": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives04.style_important"
+		],
+		"note": "The declaration that a directive sets has the priority exactly when the modifiers of the directive are `important`, for the lists of modifiers that style.modifier.invalid accepts. For every template of elements and svelte:element, all values and every sequence of updates (`run`, which the subcommand style-directives runs), for start tags whose directives have different CSS names (distinct_css_names; equal ones are implementation-defined) and for directive values that are valid for their property (other values end the run of the model; the specification leaves them implementation-defined). Generated tests: tests/suite/90-formal-pkg-14-element-directives-04 (important, name-case, shorthand-runes)."
+	},
+	"style.precedence": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives04.style_precedence",
+			"SvelteRender.Pkg14ElementDirectives04.style_position",
+			"SvelteRender.Pkg14ElementDirectives04.style_order"
+		],
+		"note": "The property of every directive has the declaration of the directive, or none when its value is absent, whatever declarations the base has; every other property has the value and priority that the declarations of the base give it. Moving the style attribute among the other items changes neither the base nor the directives (style_position), so two elements whose start tags differ only in that place have the same properties after any steps that end in the same scope (style_order, for start tags without a spread attribute; with one, the source order decides the base, style.spread). For every template of elements and svelte:element, all values and every sequence of updates (`run`, which the subcommand style-directives runs), for start tags whose directives have different CSS names (distinct_css_names; equal ones are implementation-defined) and for directive values that are valid for their property (other values end the run of the model; the specification leaves them implementation-defined). Generated tests: tests/suite/90-formal-pkg-14-element-directives-04 (precedence-order, precedence-declarations, name-case, important)."
+	},
+	"style.update": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives04.style_update",
+			"SvelteRender.Pkg14ElementDirectives04.setStyle_good"
+		],
+		"note": "After a step from any reachable instance the inline style is that of StyleDeclarations for the new base and the new directive values, although `setStyle` only sets and removes the properties of the changed directives when the base is the same. For every template of elements and svelte:element, all values and every sequence of updates (`run`, which the subcommand style-directives runs), for start tags whose directives have different CSS names (distinct_css_names; equal ones are implementation-defined) and for directive values that are valid for their property (other values end the run of the model; the specification leaves them implementation-defined). The mutation in place of an object in the value is implementation-defined; the model compares Strings. Overlapping shorthand and longhand properties are implementation-defined on update (sec-style-directive-overlap); the model takes the properties as independent. Generated tests: tests/suite/90-formal-pkg-14-element-directives-04 (update-runes, update-legacy, values, precedence-declarations)."
+	},
+	"style.server": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.srvData",
+			"SvelteSSR.serDecls",
+			"SvelteSSR.dAttrs",
+			"SvelteRender.styleState"
+		],
+		"tests": [
+			"90-formal-ssr/attrs-000",
+			"90-formal-ssr/attrs-007"
+		],
+		"note": "`srvData_eq`, `ssr_render` and `ssr_parse` prove that the parsed server HTML has the style text of the client DOM, so the escaping is covered. The comparison of the tests ignores an empty style attribute."
+	},
+	"style.hydrate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.SpecM.ssr_hydrate_all",
+			"SvelteSSR.SpecM.hydrate_ssr_all",
+			"SvelteSSR.repairAttrs_lookup",
+			"SvelteSSR.SpecM.hydrate_state",
+			"SvelteSSR.hydrate_then_updates",
+			"SvelteSSR.SpecM.ssr_hydrate"
+		],
+		"note": "Hydration of a target whose elements have any attributes (so also the output of a server that computed another value) leaves on each element the attributes that `repairAttrs` gives, and `repairAttrs_lookup` says that `style` then has the client value, since `keepsServerValue` holds only for src, srcset and the href of link; `hydrate_then_updates` says the same for the inline style after any run of updates that keeps the element. `ssr_hydrate` is the case without a mismatch, for the parsed server output. Restrictions: the two sides render the same blocks; no failed boundary; distinct attribute names in the server and client lists; no spread attribute; the client value is the one of `render`, and an update computes the attributes of an element as a whole (class.update and style.update are not proved). The value is the text of the declarations; its parsing by CSSOM is not modelled."
+	},
+	"use.order.element": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEvents.children_first",
+			"SvelteRender.BindEvents.svelte_element_first",
+			"SvelteRender.Integ.inst_runs",
+			"SvelteRender.Integ.instL_runs"
+		],
+		"note": "For a regular element and for svelte:element, with any content: the actions and attachments of the element run one after the other in the source order of their directives and tags, interleaved (`dirsOf` keeps both kinds in one list). `inst_runs`, and `instL_runs` for a fragment, derive this order from InstantiateRegularElement, CreateDynamicElement, ApplyAction and ApplyAttachment. Restrictions: the order of a flush is the tree order of the effect tree (taken from chapter 07, not run on the reactivity machine for these trees); both assume no bind:this and no transition directive in the template, so an element that has one besides its actions is outside the theorem; templates have elements and components, no block nodes."
+	},
+	"use.order.tree": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Integ.inst",
+			"SvelteRender.Integ.mountEffs",
+			"SvelteRender.BindEvents.DTree.effects",
+			"SvelteRender.BindEvents.applyOrder"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/order-000",
+			"90-formal-render-bindings-events/order-001",
+			"90-formal-render-bindings-events/order-002",
+			"90-formal-render-bindings-events/order-003",
+			"90-formal-render-bindings-events/order-004",
+			"90-formal-render-bindings-events/order-005",
+			"90-formal-render-bindings-events/order-006",
+			"90-formal-render-bindings-events/order-007",
+			"90-formal-render-bindings-events/order-008",
+			"90-formal-render-bindings-events/order-009",
+			"90-formal-render-bindings-events/order-010",
+			"90-formal-render-bindings-events/order-011",
+			"90-formal-render-bindings-events/order-012",
+			"90-formal-render-bindings-events/order-013",
+			"90-formal-render-bindings-events/order-014",
+			"90-formal-render-bindings-events/order-015",
+			"90-formal-render-bindings-events/order-016",
+			"90-formal-render-bindings-events/order-017",
+			"90-formal-render-bindings-events/order-018",
+			"90-formal-render-bindings-events/order-019",
+			"90-formal-render-integration/intro-001",
+			"90-formal-render-integration/intro-002",
+			"90-formal-render-integration/intro-005",
+			"90-formal-render-integration/intro-007",
+			"90-formal-render-integration/intro-008",
+			"90-formal-render-integration/intro-009"
+		],
+		"note": "`children_first`, `svelte_element_first` and `inst_runs` give the order for the content and the siblings below an element."
+	},
+	"use.order.effects": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Integ.inst",
+			"SvelteRender.Integ.mountTrace",
+			"SvelteRender.BindEvents.DTree.effects",
+			"SvelteRender.BindEvents.applyOrder"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/order-002",
+			"90-formal-render-bindings-events/order-003",
+			"90-formal-render-bindings-events/order-004",
+			"90-formal-render-bindings-events/order-006",
+			"90-formal-render-bindings-events/order-007",
+			"90-formal-render-bindings-events/order-008",
+			"90-formal-render-bindings-events/order-010",
+			"90-formal-render-bindings-events/order-012",
+			"90-formal-render-bindings-events/order-014",
+			"90-formal-render-bindings-events/order-015",
+			"90-formal-render-bindings-events/order-017",
+			"90-formal-render-integration/intro-002",
+			"90-formal-render-integration/intro-003",
+			"90-formal-render-integration/intro-005"
+		],
+		"note": "`pre_before_dirs` proves the part about $effect.pre, and `children_first` with `inst_runs` the part about the effects of components inside the host element."
+	},
+	"use.order.svelte-element": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Integ.inst",
+			"SvelteRender.Integ.mountEffs",
+			"SvelteRender.BindEvents.DTree.effects",
+			"SvelteRender.BindEvents.applyOrder"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/order-006",
+			"90-formal-render-bindings-events/order-007",
+			"90-formal-render-bindings-events/order-015",
+			"90-formal-render-integration/intro-003"
+		],
+		"note": "`svelte_element_first` and `inst_runs` give the order on mount, also before the effects of components in the content. The tests listed have a svelte:element with directives whose content has directives or a component. Its tag does not change in the tests, and they do not check that the content exists when the directives run."
+	},
+	"use.order.destroy": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Integ.inst",
+			"SvelteRender.Integ.mountEffs",
+			"SvelteRender.BindEvents.DTree.effects",
+			"SvelteRender.BindEvents.destroyOrder"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/order-000",
+			"90-formal-render-bindings-events/order-001",
+			"90-formal-render-bindings-events/order-002",
+			"90-formal-render-bindings-events/order-003",
+			"90-formal-render-bindings-events/order-004",
+			"90-formal-render-bindings-events/order-005",
+			"90-formal-render-bindings-events/order-006",
+			"90-formal-render-bindings-events/order-007",
+			"90-formal-render-bindings-events/order-008",
+			"90-formal-render-bindings-events/order-009",
+			"90-formal-render-bindings-events/order-010",
+			"90-formal-render-bindings-events/order-011",
+			"90-formal-render-bindings-events/order-012",
+			"90-formal-render-bindings-events/order-013",
+			"90-formal-render-bindings-events/order-014",
+			"90-formal-render-bindings-events/order-015",
+			"90-formal-render-bindings-events/order-016",
+			"90-formal-render-bindings-events/order-017",
+			"90-formal-render-bindings-events/order-018",
+			"90-formal-render-bindings-events/order-019",
+			"90-formal-render-integration/intro-000",
+			"90-formal-render-integration/intro-001",
+			"90-formal-render-integration/intro-002",
+			"90-formal-render-integration/intro-003",
+			"90-formal-render-integration/intro-004",
+			"90-formal-render-integration/intro-005",
+			"90-formal-render-integration/intro-006",
+			"90-formal-render-integration/intro-007",
+			"90-formal-render-integration/intro-008"
+		],
+		"note": "`destroy_order_derived` and `destroy_order_eq` prove that the teardowns run in the order of application of a first mount, which is the order that the requirement gives, for every template of the model. Elements added later are not covered. The tests also check that the element is no longer connected at each teardown."
+	},
+	"use.update.after-blocks": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.ActionOrder.update_sees_blocks"
+		],
+		"note": "The DOM changes of the blocks are parameters; that updates run after them is step 8 of ProcessBatch, which the definition of the run follows."
+	},
+	"use.name.missing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg14ElementDirectives01.missing_name_iff",
+			"SvelteStatic.Pkg14ElementDirectives01.missing_name",
+			"SvelteStatic.Pkg14ElementDirectives01.mem_check_iff"
+		],
+		"note": "For every component, all options and all oracle answers, `check` reports directive_missing_name for a directive of an element at any depth of the template exactly when its name is empty, whatever its kind (use: included), modifiers and value (DistinctItems; the error half needs no hypothesis). Generated tests: tests/suite/90-formal-pkg-14-element-directives-01 (name-use-*)."
+	},
+	"use.component": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg14ElementDirectives01.on_component_iff",
+			"SvelteStatic.Pkg14ElementDirectives01.on_component",
+			"SvelteStatic.Pkg15Components02.component_directive_invalid"
+		],
+		"note": "`check` reports component_invalid_directive for a use: directive exactly when its host is a component element, svelte:component or svelte:self, in both modes. Generated tests: tests/suite/90-formal-pkg-14-element-directives-01 (host-use-*)."
+	},
+	"class.name.missing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg14ElementDirectives01.missing_name_iff",
+			"SvelteStatic.Pkg14ElementDirectives01.missing_name",
+			"SvelteStatic.Pkg14ElementDirectives01.mem_check_iff"
+		],
+		"note": "For every component, all options and all oracle answers, `check` reports directive_missing_name for a directive of an element at any depth of the template exactly when its name is empty, whatever its kind (class: included), modifiers and value (DistinctItems; the error half needs no hypothesis). Generated tests: tests/suite/90-formal-pkg-14-element-directives-01 (name-class-*)."
+	},
+	"class.component": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg14ElementDirectives01.on_component_iff",
+			"SvelteStatic.Pkg14ElementDirectives01.on_component",
+			"SvelteStatic.Pkg15Components02.component_directive_invalid"
+		],
+		"note": "`check` reports component_invalid_directive for a class: directive exactly when its host is a component element, svelte:component or svelte:self, in both modes. Generated tests: tests/suite/90-formal-pkg-14-element-directives-01 (host-class-*)."
+	},
+	"style.name.missing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg14ElementDirectives01.missing_name_iff",
+			"SvelteStatic.Pkg14ElementDirectives01.missing_name",
+			"SvelteStatic.Pkg14ElementDirectives01.mem_check_iff"
+		],
+		"note": "For every component, all options and all oracle answers, `check` reports directive_missing_name for a directive of an element at any depth of the template exactly when its name is empty, whatever its kind (style: included), modifiers and value (DistinctItems; the error half needs no hypothesis). Generated tests: tests/suite/90-formal-pkg-14-element-directives-01 (name-style-*)."
+	},
+	"style.component": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg14ElementDirectives01.on_component_iff",
+			"SvelteStatic.Pkg14ElementDirectives01.on_component",
+			"SvelteStatic.Pkg15Components02.component_directive_invalid"
+		],
+		"note": "`check` reports component_invalid_directive for a style: directive exactly when its host is a component element, svelte:component or svelte:self, in both modes. Generated tests: tests/suite/90-formal-pkg-14-element-directives-01 (host-style-*)."
+	},
+	"use.value.invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg14ElementDirectives01.invalid_value_iff",
+			"SvelteStatic.Pkg14ElementDirectives01.invalid_value",
+			"SvelteStatic.Pkg14ElementDirectives01.notSingle_iff"
+		],
+		"note": "`check` reports directive_invalid_value for a use: directive exactly when it has a value that is not a single expression value; for a value with a chunk this is a value with a text chunk or with more than one chunk. Generated tests: tests/suite/90-formal-pkg-14-element-directives-01 (value-use-*)."
+	},
+	"class.value.invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg14ElementDirectives01.invalid_value_iff",
+			"SvelteStatic.Pkg14ElementDirectives01.invalid_value",
+			"SvelteStatic.Pkg14ElementDirectives01.notSingle_iff"
+		],
+		"note": "`check` reports directive_invalid_value for a class: directive exactly when it has a value that is not a single expression value; for a value with a chunk this is a value with a text chunk or with more than one chunk. Generated tests: tests/suite/90-formal-pkg-14-element-directives-01 (value-class-*)."
+	},
+	"style.modifier.invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg14ElementDirectives01.style_modifier_iff",
+			"SvelteStatic.Pkg14ElementDirectives01.style_modifier",
+			"SvelteStatic.Pkg14ElementDirectives01.badStyleModifiers_iff"
+		],
+		"note": "`check` reports style_directive_invalid_modifier for a style: directive exactly when it has more than one modifier or a modifier other than `important`, the empty modifier included; that is, when its modifiers are neither none nor the single `important`. Generated tests: tests/suite/90-formal-pkg-14-element-directives-01 (modifiers-*)."
+	},
+	"use.await": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg14ElementDirectives01.use_await",
+			"SvelteStatic.Pkg14ElementDirectives01.illegal_await",
+			"SvelteStatic.Pkg14ElementDirectives01.illegal_await_iff",
+			"SvelteStatic.Pkg14ElementDirectives01.withTrees_await",
+			"SvelteStatic.Pkg14ElementDirectives01.await_disabled"
+		],
+		"note": "With experimental.async, `check`, with the answers about await computed from the syntax trees (`withTrees`, the function of the command `element-directives`), reports illegal_await_expression for the parameter expression of a use: directive exactly when an await expression occurs in its tree and no function node contains it (`AwaitIn`). Without the option such an expression gives experimental_async. Generated tests: tests/suite/90-formal-pkg-14-element-directives-01 (await-use*)."
+	},
+	"attach.await": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg14ElementDirectives01.attach_await",
+			"SvelteStatic.Pkg14ElementDirectives01.illegal_await",
+			"SvelteStatic.Pkg14ElementDirectives01.illegal_await_iff",
+			"SvelteStatic.Pkg14ElementDirectives01.withTrees_await",
+			"SvelteStatic.Pkg14ElementDirectives01.await_disabled"
+		],
+		"note": "As use.await, for the attachment expression of an attach tag; the host is any element of the template, so an element or a component. Without experimental.async such an expression gives experimental_async. Generated tests: tests/suite/90-formal-pkg-14-element-directives-01 (await-attach*)."
+	},
+	"attach.component.sequence": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg14ElementDirectives01.attach_component_sequence",
+			"SvelteStatic.Pkg14ElementDirectives01.attach_component_paren",
+			"SvelteStatic.Pkg15Components02.component_attach_rejected"
+		],
+		"note": "In both modes, `check` reports attribute_invalid_sequence_expression for an attach tag on a component element, svelte:component or svelte:self exactly when the expression is an unparenthesized sequence expression; a parenthesized one is not reported. Generated tests: tests/suite/90-formal-pkg-14-element-directives-01 (attach-*)."
+	},
+	"use.sequence": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg14ElementDirectives01.directive_sequence_accepted",
+			"SvelteStatic.Pkg14ElementDirectives01.value_irrelevant",
+			"SvelteRender.Pkg14ElementDirectives01.use_sequence",
+			"SvelteRender.Pkg14ElementDirectives01.seq_value",
+			"SvelteRender.Pkg14ElementDirectives01.traceLaw"
+		],
+		"note": "`check` never rejects a use: directive with a single expression value for a sequence expression, in both modes; at run time the action is called with the value of the last operand, evaluated after the others. The meaning of the sequence expression is the law SeqLaw (ECMA-262, the comma operator), proved for the oracle of the command `directive-values` (`traceLaw`). Generated tests: tests/suite/90-formal-pkg-14-element-directives-01 (sequence-use*, host-use-sequence-*). Acceptance: `directive_sequence_accepted` excludes the two codes for the whole of `check`; `value_irrelevant` says that every rule for the element, whatever its code, gives the same diagnostics for any other single expression."
+	},
+	"attach.element.sequence": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg14ElementDirectives01.attach_sequence_accepted",
+			"SvelteStatic.Pkg14ElementDirectives01.attach_irrelevant",
+			"SvelteRender.Pkg14ElementDirectives01.attach_sequence",
+			"SvelteRender.Pkg14ElementDirectives01.seq_value",
+			"SvelteRender.Pkg14ElementDirectives01.traceLaw"
+		],
+		"note": "`check` never reports attribute_invalid_sequence_expression for an attach tag on an element that is not a component, in both modes; at run time the attachment is the value of the last operand, evaluated after the others. The meaning of the sequence expression is the law SeqLaw (ECMA-262, the comma operator), proved for the oracle of the command `directive-values` (`traceLaw`). Generated tests: tests/suite/90-formal-pkg-14-element-directives-01 (sequence-attach-*, attach-*element-*). `attach_irrelevant`: every rule for an element that is not a component, whatever its code, gives the same diagnostics for any other attachment expression."
+	},
+	"class.sequence": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg14ElementDirectives01.directive_sequence_accepted",
+			"SvelteStatic.Pkg14ElementDirectives01.value_irrelevant",
+			"SvelteRender.Pkg14ElementDirectives01.class_sequence",
+			"SvelteRender.Pkg14ElementDirectives01.seq_value",
+			"SvelteRender.Pkg14ElementDirectives01.traceLaw"
+		],
+		"note": "`check` never rejects a class: directive with a single expression value for a sequence expression, in both modes; the step of `attrsOf` for the directive, after the lowering that `render` runs, uses the value of the last operand, evaluated after the others. The meaning of the sequence expression is the law SeqLaw (ECMA-262, the comma operator), proved for the oracle of the command `directive-values` (`traceLaw`). Generated tests: tests/suite/90-formal-pkg-14-element-directives-01 (sequence-class*, host-class-sequence-*). Acceptance: `directive_sequence_accepted` excludes the two codes for the whole of `check`; `value_irrelevant` says that every rule for the element, whatever its code, gives the same diagnostics for any other single expression."
+	},
+	"style.sequence": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg14ElementDirectives01.directive_sequence_accepted",
+			"SvelteStatic.Pkg14ElementDirectives01.value_irrelevant",
+			"SvelteRender.Pkg14ElementDirectives01.style_sequence",
+			"SvelteRender.Pkg14ElementDirectives01.seq_value",
+			"SvelteRender.Pkg14ElementDirectives01.traceLaw"
+		],
+		"note": "As class.sequence, for the value of a style: directive. The meaning of the sequence expression is the law SeqLaw (ECMA-262, the comma operator), proved for the oracle of the command `directive-values` (`traceLaw`). Generated tests: tests/suite/90-formal-pkg-14-element-directives-01 (sequence-style*, host-style-sequence-*). Acceptance: `directive_sequence_accepted` excludes the two codes for the whole of `check`; `value_irrelevant` says that every rule for the element, whatever its code, gives the same diagnostics for any other single expression."
+	},
+	"use.name.scope": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg14ElementDirectives01.use_reference",
+			"SvelteStatic.Pkg14ElementDirectives01.use_non_reactive",
+			"SvelteStatic.Pkg14ElementDirectives01.use_not_unused",
+			"SvelteStatic.Pkg14ElementDirectives01.use_innermost",
+			"SvelteStatic.Pkg14ElementDirectives01.elementScope_iff",
+			"SvelteStatic.Pkg14ElementDirectives01.segmentChars_spec",
+			"SvelteStatic.Pkg14ElementDirectives01.nameRef_scope",
+			"SvelteStatic.Pkg14ElementDirectives01.each_context_shadows",
+			"SvelteStatic.Pkg14ElementDirectives01.snippet_parameter_shadows",
+			"SvelteStatic.Pkg14ElementDirectives01.const_shadows",
+			"SvelteRender.Pkg14ElementDirectives01.action_reads",
+			"SvelteRender.Pkg14ElementDirectives01.each_action",
+			"SvelteRender.Pkg14ElementDirectives01.snippet_action",
+			"SvelteRender.Pkg14ElementDirectives01.const_action",
+			"SvelteRender.Pkg14ElementDirectives01.splitName_first"
+		],
+		"note": "Static: the references of the component include the first part of the name (the text before the first `.` or `?.`) in the scope of the host element, defined on the structure of the template (`ElementScope`), and it denotes the binding of the innermost scope that declares it; an each block context, a snippet parameter and a const tag shadow every outer binding. \"Counts as a reference\": a reassigned variable that the first part denotes gets non_reactive_update in runes mode (`use_non_reactive`, on `check`), and a prop that it denotes does not get export_let_unused in legacy mode (`use_not_unused`, on the rule that gives this code). Run time: the action reference starts from the value of the innermost binding in the scopes that `render` builds for each items, snippets and fragments. const_shadows assumes that the frame declares the name once (scope.duplicate). Generated tests: tests/suite/90-formal-pkg-14-element-directives-01 (scope-*, reference-*). Names are resolved after all declarations; the reference resolves some of them too early (sec-annex-f-directive-name-scope)."
+	},
+	"use.syntax": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg14ElementDirectives02.dir_accepted",
+			"SvelteSyntax.Pkg14ElementDirectives02.item_unquoted",
+			"SvelteSyntax.Pkg14ElementDirectives02.item_quoted",
+			"SvelteSyntax.Pkg14ElementDirectives02.item_shorthand",
+			"SvelteSyntax.Pkg14ElementDirectives02.quoted_same",
+			"SvelteSyntax.Pkg14ElementDirectives02.items_component",
+			"SvelteStatic.Pkg14ElementDirectives02.adds",
+			"SvelteStatic.Pkg14ElementDirectives02.items_accepted",
+			"SvelteStatic.Pkg14ElementDirectives02.source_accepted",
+			"SvelteStatic.Pkg14ElementDirectives02.item_reported",
+			"SvelteStatic.Pkg14ElementDirectives02.error_sources",
+			"SvelteStatic.Pkg14ElementDirectives02.nested_accepted",
+			"SvelteStatic.Pkg14ElementDirectives02.quoted_rules",
+			"SvelteStatic.Pkg14ElementDirectives02.quoted_reads",
+			"SvelteStatic.Pkg14ElementDirectives02.quoted_accepted",
+			"SvelteRender.Pkg14ElementDirectives02.quoted_lowered",
+			"SvelteRender.Pkg14ElementDirectives02.quoted_action"
+		],
+		"note": "Syntax: every match of `UseDirective`, with any name, modifiers, white space and value, is an item of its start tag, the directive of the clause (`dir_accepted`); the forms with white space around `=`, quoted, and without a value are given directly, and a quoted value of a single expression has the same kind, name, modifiers and expression text as the unquoted one (`quoted_same`), the same diagnostics of the element's rules, the same fragments, references and duplicate keys for the other rules (`quoted_rules`, `quoted_reads`, `quoted_accepted`), and the same lowering for `render` (`quoted_lowered`, `quoted_action`). Static semantics: in every component, context and mode, writing the directive anywhere in the start tag of an element adds its early errors and nothing else (`adds`); an element of the list (also one in an `{#if}` block) with any number of these items has no error exactly when no early error applies (`items_accepted`), also from the source text `<tag ... />` (`source_accepted`). The expressions of `items_accepted` are plain (no `await` outside functions, no name with `$`). In every component, with scripts and any nesting and content, the early errors of an item are errors of `check` (`item_reported`), and every other error comes from another rule (`error_sources`); a template of elements with content in elements and blocks, without scripts and with plain expressions, is accepted exactly when no early error applies to an item (`nested_accepted`). Generated tests: tests/suite/90-formal-pkg-14-element-directives-02 (forms-use-*, hosts-*)."
+	},
+	"class.syntax": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg14ElementDirectives02.dir_accepted",
+			"SvelteSyntax.Pkg14ElementDirectives02.item_unquoted",
+			"SvelteSyntax.Pkg14ElementDirectives02.item_quoted",
+			"SvelteSyntax.Pkg14ElementDirectives02.item_shorthand",
+			"SvelteSyntax.Pkg14ElementDirectives02.quoted_same",
+			"SvelteSyntax.Pkg14ElementDirectives02.items_component",
+			"SvelteStatic.Pkg14ElementDirectives02.adds",
+			"SvelteStatic.Pkg14ElementDirectives02.items_accepted",
+			"SvelteStatic.Pkg14ElementDirectives02.source_accepted",
+			"SvelteStatic.Pkg14ElementDirectives02.item_reported",
+			"SvelteStatic.Pkg14ElementDirectives02.error_sources",
+			"SvelteStatic.Pkg14ElementDirectives02.nested_accepted",
+			"SvelteStatic.Pkg14ElementDirectives02.quoted_rules",
+			"SvelteStatic.Pkg14ElementDirectives02.quoted_reads",
+			"SvelteStatic.Pkg14ElementDirectives02.quoted_accepted",
+			"SvelteRender.Pkg14ElementDirectives02.quoted_lowered"
+		],
+		"note": "Syntax: every match of `ClassDirective`, with any name, modifiers, white space and value, is an item of its start tag, the directive of the clause (`dir_accepted`); the forms with white space around `=`, quoted, and without a value are given directly, and a quoted value of a single expression has the same kind, name, modifiers and expression text as the unquoted one (`quoted_same`), the same diagnostics of the element's rules, the same fragments, references and duplicate keys for the other rules (`quoted_rules`, `quoted_reads`, `quoted_accepted`), and the same lowering for `render` (`quoted_lowered`). Static semantics: in every component, context and mode, writing the directive anywhere in the start tag of an element adds its early errors and nothing else (`adds`); an element of the list (also one in an `{#if}` block) with any number of these items has no error exactly when no early error applies (`items_accepted`), also from the source text `<tag ... />` (`source_accepted`). The expressions of `items_accepted` are plain (no `await` outside functions, no name with `$`). In every component, with scripts and any nesting and content, the early errors of an item are errors of `check` (`item_reported`), and every other error comes from another rule (`error_sources`); a template of elements with content in elements and blocks, without scripts and with plain expressions, is accepted exactly when no early error applies to an item (`nested_accepted`). Generated tests: tests/suite/90-formal-pkg-14-element-directives-02 (forms-class-*, hosts-*-many, hosts-nested, hosts-comments)."
+	},
+	"style.syntax": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg14ElementDirectives02.dir_accepted",
+			"SvelteSyntax.Pkg14ElementDirectives02.item_unquoted",
+			"SvelteSyntax.Pkg14ElementDirectives02.item_quoted",
+			"SvelteSyntax.Pkg14ElementDirectives02.item_shorthand",
+			"SvelteSyntax.Pkg14ElementDirectives02.quoted_same",
+			"SvelteSyntax.Pkg14ElementDirectives02.items_component",
+			"SvelteStatic.Pkg14ElementDirectives02.adds",
+			"SvelteStatic.Pkg14ElementDirectives02.items_accepted",
+			"SvelteStatic.Pkg14ElementDirectives02.source_accepted",
+			"SvelteStatic.Pkg14ElementDirectives02.item_reported",
+			"SvelteStatic.Pkg14ElementDirectives02.error_sources",
+			"SvelteStatic.Pkg14ElementDirectives02.nested_accepted",
+			"SvelteStatic.Pkg14ElementDirectives02.quoted_rules",
+			"SvelteStatic.Pkg14ElementDirectives02.quoted_reads",
+			"SvelteStatic.Pkg14ElementDirectives02.quoted_accepted",
+			"SvelteRender.Pkg14ElementDirectives02.quoted_lowered"
+		],
+		"note": "Syntax: every match of `StyleDirective`, with any name, modifiers, white space and value, is an item of its start tag, the directive of the clause (`dir_accepted`); the forms with white space around `=`, quoted, and without a value are given directly, and a quoted value of a single expression has the same kind, name, modifiers and expression text as the unquoted one (`quoted_same`), the same diagnostics of the element's rules, the same fragments, references and duplicate keys for the other rules (`quoted_rules`, `quoted_reads`, `quoted_accepted`), and the same lowering for `render` (`quoted_lowered`). Static semantics: in every component, context and mode, writing the directive anywhere in the start tag of an element adds its early errors and nothing else (`adds`); an element of the list (also one in an `{#if}` block) with any number of these items has no error exactly when no early error applies (`items_accepted`), also from the source text `<tag ... />` (`source_accepted`). The expressions of `items_accepted` are plain (no `await` outside functions, no name with `$`). In every component, with scripts and any nesting and content, the early errors of an item are errors of `check` (`item_reported`), and every other error comes from another rule (`error_sources`); a template of elements with content in elements and blocks, without scripts and with plain expressions, is accepted exactly when no early error applies to an item (`nested_accepted`). Generated tests: tests/suite/90-formal-pkg-14-element-directives-02 (forms-style-*, hosts-*-many, hosts-nested, hosts-comments)."
+	},
+	"attach.syntax": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg14ElementDirectives02.attach_accepted",
+			"SvelteSyntax.Pkg14ElementDirectives02.attach_item",
+			"SvelteSyntax.Pkg14ElementDirectives02.items_component",
+			"SvelteStatic.Pkg14ElementDirectives02.adds",
+			"SvelteStatic.Pkg14ElementDirectives02.items_accepted",
+			"SvelteStatic.Pkg14ElementDirectives02.source_accepted",
+			"SvelteStatic.Pkg14ElementDirectives02.item_reported",
+			"SvelteStatic.Pkg14ElementDirectives02.error_sources",
+			"SvelteStatic.Pkg14ElementDirectives02.nested_accepted"
+		],
+		"note": "Every match of `AttachTag` has the shape of the clause (`AttachText`: white space after `{`, around the expression and before `}`) and is an item of its start tag, an attach tag with the matched expression; every text of that shape is one. The static half is that of use.syntax, with components and svelte:component: the only early error of an attach tag there is attach.component.sequence. In every component, with scripts and any nesting and content, the early errors of an item are errors of `check` (`item_reported`), and every other error comes from another rule (`error_sources`); a template of elements with content in elements and blocks, without scripts and with plain expressions, is accepted exactly when no early error applies to an item (`nested_accepted`). Generated tests: tests/suite/90-formal-pkg-14-element-directives-02 (forms-attach-*, hosts-*). Directly after an unquoted attribute value, `{` belongs to that value: the grammar gives no such place in a start tag, so the theorems do not speak about it."
+	},
+	"attach.whitespace": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg14ElementDirectives02.attach_whitespace",
+			"SvelteSyntax.Pkg14ElementDirectives02.space_code"
+		],
+		"note": "For every source text whose start tag is read without an error up to a `{`, followed by any white space and `@attach` and no white space (any other code point, or the end of the source text): the start tag of any element, component or special element, svelte:options included, at the root or in any nesting of blocks and elements. `syntaxCode` (command `syntax-code`) gives expected_whitespace; `syntaxErrorInt` and `syntaxErrorBlk` (commands `ast`, `ast-blocks`) give it at the position after `@attach` when that is not the end of the source text. Generated tests: tests/suite/90-formal-pkg-14-element-directives-02 (whitespace-*). Directly after an unquoted attribute value, `{` belongs to that value: the grammar gives no such place in a start tag, so the theorems do not speak about it."
+	},
+	"class.no-attribute": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives03.class_no_attribute",
+			"SvelteRender.Pkg14ElementDirectives03.mount_attribute",
+			"SvelteRender.Pkg14ElementDirectives03.class_no_attribute_created"
+		],
+		"note": "After mounting, and when an update creates the element of a svelte:element with its content, an element with class: directives has no class attribute exactly when the token set is empty, for a base without ASCII white space (with white space the specification leaves it implementation-defined). For every template of elements and svelte:element, all values and every sequence of updates (`run`, which the subcommand class-directives runs), for start tags with different, valid class names (TagOK; from distinct_names and verbatim_name). Generated tests: tests/suite/90-formal-pkg-14-element-directives-03 (no-attribute, created-later)."
+	},
+	"class.spread": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives03.class_spread"
+		],
+		"note": "The base is the class of the last `class` in the source order of attributes and spread properties, converted with ToClassValue, on mount and after every update, also when an earlier merged object had a class that is gone (ApplySpreadAttributes of UnifySpread.lean); the directives are applied on top. ClassLaws relates the two oracles and is proved for the oracle of the subcommand (tinyLaws). For every template of elements and svelte:element, all values and every sequence of updates (`run`, which the subcommand class-directives runs), for start tags with different, valid class names (TagOK; from distinct_names and verbatim_name). Defect of the reference: sec-annex-f-class-falsy. Generated tests: tests/suite/90-formal-pkg-14-element-directives-03 (spread-runes, spread-legacy, shorthand-spread)."
+	},
+	"class.svg": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives03.class_svg"
+		],
+		"note": "An element of any namespace, mounted and updated in any sequence of scopes, has the same class content attribute as an HTML element with the same start tag, and the same failures; class_set and the other theorems also hold for every namespace. Generated tests: tests/suite/90-formal-pkg-14-element-directives-03 (svg-mathml)."
+	},
+	"class.name.verbatim": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives03.verbatim_name",
+			"SvelteRender.Pkg14ElementDirectives03.class_name_verbatim"
+		],
+		"note": "Wherever ClassDirective matches in any source text, the name is the text of the source from the end of `class:` to the first code point that is not a ClassDirectiveNamePart, code point by code point, with no decoding or change of case; and that String is the class that the directive toggles in every run. Defect of the reference for names of members of Object.prototype: sec-annex-f-proto-name. Generated tests: tests/suite/90-formal-pkg-14-element-directives-03 (verbatim, precedence-names)."
+	},
+	"class.shorthand": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives03.class_shorthand",
+			"SvelteRender.Pkg14ElementDirectives03.class_shorthand_reads",
+			"SvelteRender.Pkg14ElementDirectives03.class_shorthand_store",
+			"SvelteRender.Pkg14ElementDirectives03.class_shorthand_rules",
+			"SvelteRender.Pkg14ElementDirectives03.class_shorthand_reference",
+			"SvelteRender.Pkg14ElementDirectives03.tinyText",
+			"SvelteRender.Pkg14ElementDirectives03.tinyIdent",
+			"SvelteRender.Pkg14ElementDirectives03.class_shorthand_lowered"
+		],
+		"note": "Writing every class:name as class:name={name} gives the same instance for every template and every sequence of updates; class:$active toggles `$active` by the value of the store; the diagnostics of the element, the key for duplicates and the reference are the same. The lowered start tag, through which alone the client and server models read the directives, is the same (class_shorthand_lowered). TextLaw (a value does not depend on the source position) and IdentLaw are proved for the oracle of the subcommand. Generated tests: tests/suite/90-formal-pkg-14-element-directives-03 (shorthand-runes, shorthand-legacy, shorthand-spread, static-reference, static-duplicate)."
+	},
+	"class.modifiers": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives03.class_modifiers",
+			"SvelteRender.Pkg14ElementDirectives03.class_modifiers_rules",
+			"SvelteRender.Pkg14ElementDirectives03.class_modifiers_lowered"
+		],
+		"note": "Any modifiers on class: directives leave the instance of every template unchanged after mounting and all updates; the diagnostics of the element, the fragments, the references and the key for duplicates are the same for every list of modifiers. The lowered start tag, through which alone the client and server models read the directives, is the same (class_modifiers_lowered). Generated tests: tests/suite/90-formal-pkg-14-element-directives-03 (modifiers, static-reference, static-duplicate)."
+	},
+	"style.text-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives04.style_text_value",
+			"SvelteRender.Pkg14ElementDirectives04.style_text_rules",
+			"SvelteRender.Pkg14ElementDirectives04.tinyString",
+			"SvelteRender.Pkg14ElementDirectives04.style_expression_value"
+		],
+		"note": "The property of a directive with a text, a sequence of chunks or an empty quoted value has the decoded text or the concatenation of EvaluateAttributeValue, and is not set when that is the empty String. A value that is one expression, quoted or not, is the value of the expression, not a text (style_expression_value). No value of a style: directive adds directive_invalid_value to the diagnostics of the rules of its element. For every template of elements and svelte:element, all values and every sequence of updates (`run`, which the subcommand style-directives runs), for start tags whose directives have different CSS names (distinct_css_names; equal ones are implementation-defined) and for directive values that are valid for their property (other values end the run of the model; the specification leaves them implementation-defined). Generated tests: tests/suite/90-formal-pkg-14-element-directives-04 (text-value, values, static-reference)."
+	},
+	"style.shorthand": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives04.style_shorthand",
+			"SvelteRender.Pkg14ElementDirectives04.style_shorthand_reads",
+			"SvelteRender.Pkg14ElementDirectives04.style_shorthand_store",
+			"SvelteRender.Pkg14ElementDirectives04.style_shorthand_rules",
+			"SvelteRender.Pkg14ElementDirectives04.style_shorthand_reference",
+			"SvelteRender.Pkg14ElementDirectives04.tinyText",
+			"SvelteRender.Pkg14ElementDirectives04.tinyIdent",
+			"SvelteRender.Pkg14ElementDirectives04.style_shorthand_step"
+		],
+		"note": "Writing every style:name as style:name={name} gives the same instance for every template and every sequence of updates; style:$color converts the value of the store to a String and sets no property, since $color is not one; style_shorthand_step gives the same result of attrStep, the function with which `render` and the server renderer of SvelteSSR (srvStep) apply a directive, for every oracle; the diagnostics of the element, the key for duplicates and the reference are the same. TextLaw and IdentLaw are proved for the oracle of the subcommand. For every template of elements and svelte:element, all values and every sequence of updates (`run`, which the subcommand style-directives runs), for start tags whose directives have different CSS names (distinct_css_names; equal ones are implementation-defined) and for directive values that are valid for their property (other values end the run of the model; the specification leaves them implementation-defined). Generated tests: tests/suite/90-formal-pkg-14-element-directives-04 (shorthand-runes, shorthand-legacy, shorthand-store, static-reference)."
+	},
+	"style.custom-property": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives04.style_custom_property",
+			"SvelteRender.Pkg14ElementDirectives04.cssName_custom",
+			"SvelteRender.Pkg14ElementDirectives04.cssName_ordinary",
+			"SvelteRender.Pkg14ElementDirectives04.name_noWs"
+		],
+		"note": "A directive whose name starts with -- sets the custom property with that exact name, and only a directive with exactly that name does. name_noWs gives the hypothesis about white space from a match of StyleDirective in any source text. For every template of elements and svelte:element, all values and every sequence of updates (`run`, which the subcommand style-directives runs), for start tags whose directives have different CSS names (distinct_css_names; equal ones are implementation-defined) and for directive values that are valid for their property (other values end the run of the model; the specification leaves them implementation-defined). Generated tests: tests/suite/90-formal-pkg-14-element-directives-04 (custom-property, values)."
+	},
+	"style.name.case": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives04.style_name_case",
+			"SvelteRender.Pkg14ElementDirectives04.style_name_lower",
+			"SvelteRender.Pkg14ElementDirectives04.cssName_case"
+		],
+		"note": "Changing the ASCII case of the names of directives that do not start with -- leaves the instance of every template unchanged after mounting and all updates; the property that is set is the name in lower case. For every template of elements and svelte:element, all values and every sequence of updates (`run`, which the subcommand style-directives runs), for start tags whose directives have different CSS names (distinct_css_names; equal ones are implementation-defined) and for directive values that are valid for their property (other values end the run of the model; the specification leaves them implementation-defined). Generated tests: tests/suite/90-formal-pkg-14-element-directives-04 (name-case, shorthand-runes)."
+	},
+	"style.no-attribute": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives04.style_no_attribute",
+			"SvelteRender.Pkg14ElementDirectives04.mount_attribute"
+		],
+		"note": "After mounting, an element with style: directives has no style attribute exactly when StyleDeclarations(base, directives) is empty, for every base. For every template of elements and svelte:element, all values and every sequence of updates (`run`, which the subcommand style-directives runs), for start tags whose directives have different CSS names (distinct_css_names; equal ones are implementation-defined) and for directive values that are valid for their property (other values end the run of the model; the specification leaves them implementation-defined). Generated tests: tests/suite/90-formal-pkg-14-element-directives-04 (no-attribute, empty-object)."
+	},
+	"style.spread": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives04.style_spread",
+			"SvelteRender.Pkg14ElementDirectives04.apply_style"
+		],
+		"note": "The base is the String of the last `style` in the source order of attributes and spread properties, null when it is nullish or missing, on mount and after every update, also when an earlier merged object had a style that is gone (ApplySpreadAttributes of UnifySpread.lean); the directives are applied on top. For every template of elements and svelte:element, all values and every sequence of updates (`run`, which the subcommand style-directives runs), for start tags whose directives have different CSS names (distinct_css_names; equal ones are implementation-defined) and for directive values that are valid for their property (other values end the run of the model; the specification leaves them implementation-defined). Generated tests: tests/suite/90-formal-pkg-14-element-directives-04 (spread-runes, spread-legacy, no-attribute)."
+	},
+	"style.svelte-element": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives04.style_svelte_element",
+			"SvelteRender.Pkg14ElementDirectives04.style_svelte_element_none",
+			"SvelteRender.Pkg14ElementDirectives04.style_render",
+			"SvelteRender.Pkg14ElementDirectives04.style_svelte_element_run"
+		],
+		"note": "When the tag is a truthy String, the element that a step renders (kept or newly created) has the properties of its directives and those of its base; a falsy tag renders no element. style_svelte_element_run states it after mounting and any sequence of tags. Without a spread attribute, and without an object that is converted to the empty String, the inline style is the one that `render` gives. For every template of elements and svelte:element, all values and every sequence of updates (`run`, which the subcommand style-directives runs), for start tags whose directives have different CSS names (distinct_css_names; equal ones are implementation-defined) and for directive values that are valid for their property (other values end the run of the model; the specification leaves them implementation-defined). Generated tests: tests/suite/90-formal-pkg-14-element-directives-04 (svelte-element, no-attribute, values)."
+	}
+}

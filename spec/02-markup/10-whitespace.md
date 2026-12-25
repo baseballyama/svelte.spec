@@ -22,16 +22,16 @@ CleanFragmentNodes(fragment)
    b. If n is not an expression tag, replace the white space at the end of t's value (if any) by a single U+0020.
    c. If t's value is now empty, or it is a single U+0020 and removable is true, remove t from nodes.
 6. Return nodes.
-7. If the parent of fragment is a `pre` element and the first node of nodes is a text node whose value starts with U+000A or with U+000D U+000A, remove that U+000A (with the U+000D before it, if any) from its value, and remove the node from nodes if its value is then empty.
+7. If the parent of fragment is a `pre` or `textarea` element and the first node of nodes is a text node whose value starts with U+000A or with U+000D U+000A, remove that U+000A (with the U+000D before it, if any) from its value, and remove the node from nodes if its value is then empty.
 8. Return nodes.
 ```
 
 - [[req:markup.whitespace.trim-edges]] White space at the start and at the end of every fragment (the component root, element content, block branches, component children) MUST be removed, unless white space is preserved.
 - [[req:markup.whitespace.collapse-between]] A run of white space at the boundary between a text node and a node that is neither a text node nor an expression tag (an element, block, component or tag) MUST be collapsed to a single space; a white-space-only text node between two such nodes becomes a single space.
-- [[req:markup.whitespace.interior]] White space inside a text node, and white space between a text node and an expression tag, MUST be preserved unchanged.
+- [[req:markup.whitespace.interior]] White space inside a text node, and white space of a text node next to an expression tag, MUST be preserved unchanged, except for a text node that is a single U+0020 between two expression tags and that [[ref:markup.whitespace.removable]] removes.
 - [[req:markup.whitespace.nbsp]] U+00A0 (including `&nbsp;`) and other code points that are not white space as defined above MUST NOT be removed or collapsed.
-- [[req:markup.whitespace.removable]] A white-space-only text node between nodes MUST be removed entirely when its parent is `select`, `datalist`, `table`, `tbody`, `thead`, `tfoot`, `tr` or `colgroup`, or when it is in the SVG namespace outside a `text` element.
-- [[req:markup.whitespace.svg-text]] Inside an SVG `text` element (and its descendants), white-space-only text nodes between nodes MUST be kept as a single space.
+- [[req:markup.whitespace.removable]] A white-space-only text node between two nodes, at least one of which is not an expression tag, MUST be removed entirely when its parent is `select`, `datalist`, `table`, `tbody`, `thead`, `tfoot`, `tr` or `colgroup`, or when it is in the SVG namespace outside a `text` element, unless white space is preserved. Between two expression tags, such a text node MUST be removed if it is a single U+0020, and is kept unchanged otherwise (step 5 of [[ref:sec-cleanfragmentnodes]] collapses no white space there, so it is not a single space after that step).
+- [[req:markup.whitespace.svg-text]] Inside an SVG `text` element (and its descendants), white-space-only text nodes between nodes MUST be kept, as a single space unless both nodes are expression tags ([[ref:markup.whitespace.interior]]).
 - [[req:markup.whitespace.pre]] White space in a `pre` element, and in any element nested inside it, MUST be preserved unchanged.
 - [[req:markup.whitespace.pre-newline]] A single line feed (U+000A, optionally preceded by U+000D) at the start of the content of a `pre` or `textarea` element, as written in the source text, MUST NOT be part of the content, as in the HTML parser.
 - [[req:markup.whitespace.pre-newline-value]] A line feed at the start of the value of an expression tag that starts the content of a `pre` element MUST be part of the content (the HTML parser drops a leading line feed only when it parses markup). For `textarea`, see [[ref:html.textarea.dynamic-content]].
@@ -39,3 +39,5 @@ CleanFragmentNodes(fragment)
 - [[req:markup.whitespace.server]] Server rendering MUST apply the same white space processing as the client, so that hydration finds the same text.
 
 > NOTE: Only the line feed that starts the content as written is removed ([[ref:markup.whitespace.pre-newline]], step 7 of [[ref:sec-cleanfragmentnodes]], after step 1 has removed comments). In `<pre>` followed by a line feed, a comment and another line feed, the second line feed is part of the content. The reference removes the first line feed and the comment, but writes the second line feed as the first character of the `pre` element in its client template and in the server output, where the HTML parser drops it: the client then throws while mounting or hydrating dynamic content of the element, and the server output parses without the line feed. This is a defect ([[ref:sec-annex-f-pre-newline-comment]]); the test `02-markup/ws-pre-newline-after-comment` is an expected failure.
+
+> NOTE: The reference client keeps the leading line feed when the text that starts with it has more characters and is followed by an expression tag, as in `<pre>` followed by a line feed and `a {name}</pre>`; the server output parses without it. This is a defect ([[ref:sec-annex-f-pre-newline-expression]]); the test `02-markup/ws-pre-newline-expression` is an expected failure.

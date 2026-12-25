@@ -37,6 +37,7 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parse } from 'svelte/compiler';
+import { rekey } from './lean-check/unified-run.js';
 import { convert, metaPlaceholderSource, Unsupported } from './lean-check/convert.js';
 import { astItem, runAst, astCommand } from './lean-syntax/front.js';
 import { declarations } from './lean-check/unified.js';
@@ -93,52 +94,6 @@ function modelCommand() {
 		process.env.PATH = `${path.join(elan, 'bin')}:${process.env.PATH}`;
 	}
 	return { cmd: lake, args: ['env', 'lean', '--run', path.join(ROOT, 'tools/lean-check/run.lean')], how: 'lake env lean --run tools/lean-check/run.lean' };
-}
-
-/** The JavaScript fragments (`SvelteCore.Js`) of a JSON value, in document order. */
-function jsFragments(v, out = []) {
-	if (Array.isArray(v)) v.forEach((x) => jsFragments(x, out));
-	else if (v && typeof v === 'object') {
-		if (typeof v.kind === 'string' && v.span && typeof v.text === 'string') out.push(v);
-		else Object.values(v).forEach((x) => jsFragments(x, out));
-	}
-	return out;
-}
-
-/**
- * Re-key the answers of the JavaScript oracles, computed by convert.js for the fragments of its
- * abstract syntax, to the fragments of the Lean abstract syntax: a Lean fragment without an entry
- * of its kind and span takes the entry of the same kind whose span is the largest one inside it,
- * when what is outside is only white space and parentheses (the parameter list of a snippet
- * includes its parentheses, sec-snippet-block-syntax; convert.js leaves them out).
- */
-function rekey(component, syntax, stat) {
-	const key = (k, sp) => `${k}:${sp.start}:${sp.stop}`;
-	const frags = new Map(syntax.fragments.map((e) => [key(e.kind, e.span), e]));
-	const bound = new Map(stat.bound.map((e) => [key(e.kind, e.span), e]));
-	const extraF = [];
-	const extraB = [];
-	for (const f of jsFragments(component)) {
-		const k = key(f.kind, f.span);
-		const inside = (e) => e.kind === f.kind && e.span.start >= f.span.start && e.span.stop <= f.span.stop;
-		const trivial = (e) => {
-			const a = [...f.text];
-			const pre = a.slice(0, e.span.start - f.span.start).join('');
-			const post = a.slice(e.span.stop - f.span.start).join('');
-			const bare = (t) => t.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ');
-			return /^[\s(]*$/.test(bare(pre)) && /^[\s)]*$/.test(bare(post));
-		};
-		const best = (m) => [...m.values()].filter((e) => inside(e) && trivial(e)).sort((x, y) => (y.span.stop - y.span.start) - (x.span.stop - x.span.start))[0];
-		if (!frags.has(k)) {
-			const e = best(frags);
-			if (e) extraF.push({ ...e, span: f.span });
-		}
-		if (!bound.has(k)) {
-			const e = best(bound);
-			if (e) extraB.push({ ...e, span: f.span });
-		}
-	}
-	return { syntax: { ...syntax, fragments: [...syntax.fragments, ...extraF] }, static: { ...stat, bound: [...stat.bound, ...extraB] } };
 }
 
 /**

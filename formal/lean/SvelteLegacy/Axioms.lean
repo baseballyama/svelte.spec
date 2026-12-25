@@ -353,3 +353,11 @@ import SvelteLegacy.Examples
 
 /-- info: 'SvelteLegacy.Examples.order_example' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteLegacy.Examples.order_example
+
+/-! ### SvelteLegacy.Props -/
+
+/-- info: 'SvelteLegacy.propFlushes_undef' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteLegacy.propFlushes_undef
+
+/-- info: 'SvelteLegacy.prop_default_not_restored_unread' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteLegacy.prop_default_not_restored_unread

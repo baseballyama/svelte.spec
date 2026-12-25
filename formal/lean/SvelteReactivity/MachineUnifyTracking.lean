@@ -101,6 +101,9 @@ theorem schedule_rk (st : MS V X R) (e : Nat) : RK st (schedule st e) := by
 theorem markAll_rk (st : MS V X R) (x : Sig) : RK st (markAll st x) := by
   obtain ⟨l, h, _⟩ := markAll_eq st x; rw [h]; exact rk_eq (by rfl) (by rfl)
 
+theorem markRun_rk (st : MS V X R) (x : Sig) : RK st (markRun st x) := by
+  obtain ⟨l, h, _⟩ := markRun_eq st x; rw [h]; exact rk_eq (by rfl) (by rfl)
+
 theorem ensureBatch_rk (st : MS V X R) : RK st (ensureBatch st) := by
   obtain ⟨b, h, _⟩ := ensureBatch_eq st; rw [h]; exact rk_eq (by rfl) (by rfl)
 
@@ -119,7 +122,7 @@ theorem wr_rk (inRun : Bool) (st : MS V X R) (i : Nat) (v : V) : RK st (wr g inR
   · exact rk_eq (by rfl) (by rfl)
   dsimp only
   split
-  · exact (((ensureBatch_rk st).trans (rk_eq (by rfl) (by rfl))).trans (markAll_rk _ _)).trans (addWrite_rk _ i)
+  · exact (((ensureBatch_rk st).trans (rk_eq (by rfl) (by rfl))).trans (markRun_rk _ _)).trans (addWrite_rk _ i)
   · exact ((ensureBatch_rk st).trans (rk_eq (by rfl) (by rfl))).trans (markAll_rk _ _)
 
 theorem wrList_rk (ws : List (Nat × V)) : ∀ (st : MS V X R), RK st (wrList g ws st) := by
@@ -135,7 +138,7 @@ theorem asgE_rk (d : Nat) (w : V) (st : MS V X R) : RK st (asgE g d w st) := by
   refine RK.trans ?_ (drainD_rk g _)
   split
   · exact rk_eq (by rfl) (by rfl)
-  · exact (rk_eq (st := st) (by rfl) (by rfl)).trans ((ensureBatch_rk _).trans (markAll_rk _ _))
+  · exact (rk_eq (st := st) (by rfl) (by rfl)).trans ((ensureBatch_rk _).trans (markRun_rk _ _))
 
 theorem abortE_rk (why : Why) (e : Nat) (st : MS V X R) : RK st (abortE g why e st) := by
   unfold abortE

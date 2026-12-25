@@ -1,0 +1,1 @@
+<div>{#key a}b{/keyed}</div>

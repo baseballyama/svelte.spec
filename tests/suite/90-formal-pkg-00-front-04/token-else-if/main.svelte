@@ -1,0 +1,1 @@
+{#if true}{:else if 1 2}{/if}

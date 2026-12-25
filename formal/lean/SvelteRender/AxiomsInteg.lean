@@ -338,3 +338,32 @@ import SvelteRender.IntegTree
 
 /-- info: 'SvelteRender.Integ.render_tree_example' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteRender.Integ.render_tree_example
+
+/-! ### SvelteRender.IntegLife -/
+
+/-- info: 'SvelteRender.Integ.setOut_ids' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.Integ.setOut_ids
+
+/-- info: 'SvelteRender.Integ.setOut_filter' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.Integ.setOut_filter
+
+/-- info: 'SvelteRender.Integ.mem_setOut' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.Integ.mem_setOut
+
+/-- info: 'SvelteRender.Integ.setOut_lt' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.Integ.setOut_lt
+
+/-- info: 'SvelteRender.Integ.outro_key' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.Integ.outro_key
+
+/-- info: 'SvelteRender.Integ.outro_finish' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.Integ.outro_finish
+
+/-- info: 'SvelteRender.Integ.outro_step' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.Integ.outro_step
+
+/-- info: 'SvelteRender.Integ.bind_this_outro' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.Integ.bind_this_outro
+
+/-- info: 'SvelteRender.Integ.finish_keeps_bound' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.Integ.finish_keeps_bound

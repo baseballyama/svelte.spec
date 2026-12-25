@@ -1,0 +1,1 @@
+{#each a as b (b)}<i></i>{@attach f}{/each}

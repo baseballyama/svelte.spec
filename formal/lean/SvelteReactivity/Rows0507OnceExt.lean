@@ -877,7 +877,7 @@ theorem mreach_ric {st : MS V X R} (h : MReach g st) : RIC st := by
       dsimp only at hr'
       split at hr'
       · exact hr'
-      · rw [markAll_effs, ensureBatch_effs] at hr'; exact hr'
+      · rw [markRun_effs, ensureBatch_effs] at hr'; exact hr'
     | get s =>
       have k := readE_stepC g hC hg ti.1 hnw false s
       exact ⟨k.nw.1, k.nw.2.2⟩

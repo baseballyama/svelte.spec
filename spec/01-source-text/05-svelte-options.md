@@ -118,7 +118,7 @@ ReadCustomElementOption(attribute)
    a. Let tag be StaticOptionValue(attribute).
    b. Perform ValidateCustomElementTagName(tag).
    c. Return the Record { [[Tag]]: tag }.
-4. Let e be the expression of c.
+4. Let e be the expression of c, without any parentheses that enclose it.
 5. If e is the literal null, return empty (no custom element configuration).
 6. If e is not an object literal, throw a compile error with code `svelte_options_invalid_customelement`.
 7. If some property definition of e is not of the form `name: value` or a method or shorthand with a non-computed identifier key (for example a spread element, or a computed key), throw a compile error with code `svelte_options_invalid_customelement`.

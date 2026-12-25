@@ -1,0 +1,1 @@
+{#await $bindable()}a{/await}

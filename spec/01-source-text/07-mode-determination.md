@@ -64,14 +64,18 @@ An identifier reference is an occurrence of an identifier in a position where EC
 ```algorithm
 IsStoreSubscriptionCandidate(n, component)
 1. Let s be n without its leading "$".
-2. Let d be the binding named s that is declared at the top level of the instance script or, if there is none, at the top level of the module script of component. If there is no such binding, return false.
+2. Let d be the binding named s of the instance scope or, if there is none, of the module scope of component ([[ref:sec-scope-tree]]). If there is no such binding, return false.
 3. If n is "$derived", d is an import binding, and the module specifier of its import declaration is "svelte/store", return false.
-4. Let init be the initializer of the declaration of d (the expression after `=` for a variable, or none).
+4. Let init be the initializer of the declaration of d (the expression after `=` for a variable, or none). If several `var` declarators declare d, that is the last of them in source order.
 5. If init is a call of a rune (for example `$state(0)` or `$derived.by(fn)`), then
    a. If that rune is `$props` and s is not "props", return true.
    b. Return false.
 6. Return true.
 ```
+
+A `var` declaration that is nested in a block or in a control-flow statement declares a binding of the instance or module scope like one at the top level: `if (c) { var state = $state(0); }` is a declaration of `state` that is initialized by a rune call. A `var` declaration inside a reactive statement (Annex B) does not: its binding belongs to the scope of that statement ([[ref:sec-scope-tree]]).
+
+> NOTE: The reference implementation loses the initializer of a `var` declaration in a nested block (`Scope.declare` in `scope.js` passes the declaration to the enclosing scope without it), so it takes `state` in the example for a store. This is a defect (Annex F).
 
 When IsStoreSubscriptionCandidate is true, the reference `$s` is a store subscription to the binding `s` ([[ref:sec-store-subscriptions]]) and is not a rune.
 
@@ -88,11 +92,13 @@ A component in legacy mode is **unmarked** if all of the following hold, and **m
 1. its effective `runes` option is undefined (it was not forced into legacy mode);
 2. no identifier reference in the component is a free reference to `$$props` or `$$restProps`;
 3. the top level of the instance script contains no labeled statement (with any label);
-4. the top level of the instance script contains no exported `let` declaration, and no export specifier whose local name is a binding declared with `let` (in the instance script or the module script).
+4. the top level of the instance script contains no exported `let` declaration, and no export specifier, in a declaration without a `from` clause, whose local name is a binding declared with `let` (in the instance script or the module script).
 
 An unmarked legacy component uses no syntax that only legacy mode gives a meaning to. It is compiled in legacy mode, but the constructs that this document permits only in runes mode for that reason are permitted in it:
 
 - [[req:mode.unmarked.declaration-tag]] A declaration tag ([[ref:sec-declaration-tag]]) MUST be accepted in an unmarked legacy component. In a marked legacy component it is a compile error with code `declaration_tag_no_legacy_mode`.
+
+> NOTE: The reference implementation also considers the specifiers of a declaration with a `from` clause (`export { x } from './y.js'`), although they do not refer to local bindings ([[ref:source.export.reexport-not-local]]). This is a defect (Annex F).
 
 The other differences between unmarked and marked legacy components (the reactivity of template expressions) are specified in Annex B.
 

@@ -62,7 +62,7 @@ Tween.prototype.set(value, options)
 2. Perform ? Set(T.[[Target]], value).
 3. Let opts be ? MergeTweenOptions(T.[[Defaults]], options).
 4. Let duration be opts.[[Duration]].
-5. If duration is 0 (the Number 0, by IsStrictlyEqual), then
+5. If duration is 0 (the Number 0, by IsStrictlyEqual), or T.[[Current]].[[Value]] is undefined or null and opts.[[Interpolate]] is GetInterpolator, then
    a. For each element e of T.[[Tasks]], perform AbortFrameTask(e).
    b. Set T.[[Tasks]] to a new empty List.
    c. Perform ? Set(T.[[Current]], value).
@@ -92,11 +92,12 @@ A movement stops every movement of the same `Tween` that was started by an earli
 
 > NOTE: The reference implementation remembers only the frame task of the last `set`, and stops only that task: in step 5 it aborts the task of the last `set`, and in step 8.b.v it aborts the task of the `set` immediately before. A movement that is still running because the `set` after it is in its delay is then not stopped. For example, with `tween.set(100)` running (A), `tween.set(-100, { delay: 5000 })` (B) and then `tween.set(0, { duration: 50 })` (C), C stops B but not A, and A keeps writing `current` after C has ended, so that `current` ends at 100 while `target` is 0; the same happens after a `set` with duration 0. This is a defect of the reference (5.59.2 and main at b3d8f3e68), because it contradicts its stated design. The pull request that introduced the mechanism (sveltejs/svelte#1937, commit b87f93000) defines `delay` as "how long in milliseconds before the value should start changing. Any previous tweens won't be cancelled until the new one starts". The pull request that added the abort for a duration of 0 (sveltejs/svelte#4847, commit ef2a886c8, fixing sveltejs/svelte#4846) states that it "will cancel any tweens that are in-progress so the value doesn't keep changing after snapping to the specified value"; `Tween` took over both (sveltejs/svelte#11519, sveltejs/svelte#14937). The defect also leaves `current` different from `target` after every movement has ended, although the class documentation says that changes to `tween.target` cause `tween.current` to move towards it. The tests `21-stdlib-motion/tween-supersede-all` and `21-stdlib-motion/tween-duration-zero-all` are expected failures of the reference.
 
-> NOTE: Unlike the `tweened` store (step 2 of [[ref:sec-legacy-tweened]]), `set` has no special case for a current value that is `undefined` or `null`: unless the duration is 0, the movement calls GetInterpolator with that value, which throws in the first frame of the movement when the target has another type ([[ref:lib.motion.interpolate.type-mismatch]]).
+> NOTE: The reference implementation has no special case for a current value that is `undefined` or `null`, unlike its `tweened` store (step 2 of [[ref:sec-legacy-tweened]]): the first frame of the movement throws. Its default interpolator also throws when the target has an array element or an object property that the current value does not have. This document had transcribed both; they were corrected after the pinned version by sveltejs/svelte#19801 (commit 6d0a7281a) and sveltejs/svelte#19782 (commit 9fb5f5cdd) ([[ref:sec-annex-f-tween-nullish]], [[ref:sec-annex-f-tween-new-entries]]).
 
 - [[req:lib.motion.tween.defaults]] A new `Tween` MUST have `current` and `target` equal to the constructor's first argument, and its movements MUST use `delay` 0, `duration` 400, the identity easing and GetInterpolator unless options say otherwise.
 - [[req:lib.motion.tween.options-merge]] The options passed to `set` MUST take precedence over the options passed to the constructor, option by option; the constructor's options object MUST be read at each `set`, so later changes to it apply to later calls.
-- [[req:lib.motion.tween.set-target]] `set` MUST set `target` synchronously; unless the duration is 0, `current` MUST NOT change before the next animation frame.
+- [[req:lib.motion.tween.set-target]] `set` MUST set `target` synchronously; unless the duration is 0 or [[ref:lib.motion.tween.nullish-current]] applies, `current` MUST NOT change before the next animation frame.
+- [[req:lib.motion.tween.nullish-current]] When `current` is `null` or `undefined` and no `interpolate` option is in effect, `set` MUST behave as for a duration of 0. With an `interpolate` option the movement runs as usual, and the interpolator is called with the nullish value.
 - [[req:lib.motion.tween.frames]] In each animation frame at time *now* from the start time (the time of `set` plus `delay`) up to the start time plus the duration, `current` MUST be `interpolator(easing((now - start) / duration))`, where the interpolator is obtained from the value of `current` at the first such frame and the target.
 - [[req:lib.motion.tween.end]] In the first animation frame at a time more than the duration after the start time, `current` MUST be set to the target value itself and the promise returned by `set` MUST then be resolved.
 - [[req:lib.motion.tween.duration-zero]] When the duration (after merging options) is 0, `set` MUST set `current` synchronously, stop every movement started by an earlier `set` (running, or waiting for its delay), and return an already resolved promise; the promise returned by a `set` whose movement is stopped this way MUST never be settled.
@@ -128,13 +129,13 @@ GetInterpolator is the default `interpolate` option of `Tween` and `tweened`.
 
 ```algorithm
 GetInterpolator(a, b)
-1. If IsStrictlyEqual(a, b) is true, or a is NaN, return a function that returns a.
+1. If IsStrictlyEqual(a, b) is true, or a is NaN, return a function that returns a. If a is undefined or null, return a function that returns b.
 2. If typeof a is not typeof b, or IsArray(a) is not IsArray(b), throw a new Error object.
 3. If IsArray(a) is true, then
    a. Let fns be a new List with, for each index i of b (as by Array.prototype.map), GetInterpolator(a[i], b[i]).
    b. Return a function of t that returns a new Array whose element i is fns[i](t).
 4. If typeof a is "object", then
-   a. If a is null or b is null, throw a new Error object.
+   a. If b is null, throw a new Error object.
    b. If a and b are both Date objects, then
       i. Let an be a.getTime() and delta be b.getTime() - an.
       ii. Return a function of t that returns a new Date object whose time value is an + t * delta.
@@ -145,11 +146,12 @@ GetInterpolator(a, b)
 6. Return a function that returns b.
 ```
 
-- [[req:lib.motion.interpolate.number]] Numbers MUST be interpolated linearly: `a + t * (b - a)`.
-- [[req:lib.motion.interpolate.same]] When the two values are the same value (IsStrictlyEqual), or the first is NaN, the interpolator MUST return the first value for every *t*.
+- [[req:lib.motion.interpolate.number]] Two Numbers to which [[ref:lib.motion.interpolate.same]] does not apply MUST be interpolated linearly: `a + t * (b - a)`.
+- [[req:lib.motion.interpolate.same]] When the two values are the same value (IsStrictlyEqual), or the first is NaN, the interpolator MUST return the first value for every *t*. This rule takes precedence over the others of this list: NaN and a String do not throw, two equal infinities give that infinity, and null and null do not throw.
 - [[req:lib.motion.interpolate.date]] Two Date objects MUST be interpolated by time value, producing a new Date object for each *t*.
 - [[req:lib.motion.interpolate.array]] Arrays MUST be interpolated element by element over the indices of the second array, producing a new Array for each *t*.
 - [[req:lib.motion.interpolate.object]] Objects MUST be interpolated property by property over the own enumerable string keys of the second object, producing a new object for each *t*.
 - [[req:lib.motion.interpolate.snap]] Values of other types (strings, booleans, ...) that are not the same MUST NOT be interpolated: the interpolator returns the second value for every *t*, so the current value jumps to the target at the first frame of the movement.
-- [[req:lib.motion.interpolate.type-mismatch]] When the types of the two values differ (by `typeof`, or one is an Array and the other is not), GetInterpolator MUST throw an `Error`; for a tween, it is thrown from the first frame of the movement.
-- [[req:lib.motion.interpolate.null]] When the two values are objects and one of them is `null`, GetInterpolator MUST throw an `Error`.
+- [[req:lib.motion.interpolate.type-mismatch]] When the first value is neither `undefined`, `null` nor NaN and the types of the two values differ (by `typeof`, or one is an Array and the other is not), GetInterpolator MUST throw an `Error`; for a tween, it is thrown from the first frame of the movement.
+- [[req:lib.motion.interpolate.null]] When the first value is an object and the second is `null`, GetInterpolator MUST throw an `Error`.
+- [[req:lib.motion.interpolate.new-entries]] An element of the second array, or a property of the second object, that the first value does not have, or whose value there is `undefined` or `null`, MUST have its target value for every *t*, while the other entries are interpolated.

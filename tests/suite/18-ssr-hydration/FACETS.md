@@ -275,6 +275,12 @@ Facets that do not apply to whole groups of requirements:
 
 - tests: `hydratable-server-value` (SH prod A), `hydratable-server-value-dev` (S dev A), `hydratable-server-falsy-values` (SH prod A), `ssr-output-order` (S prod A)
 - boundary: undefined, null, 0, empty string under the empty key, false, NaN (hydratable-server-falsy-values)
+- first call throws, the next one adds the entry: `hydratable-server-first-call-throws` (S prod A)
+- a later fn throws or returns a value that is not serializable: `hydratable-server-same-key-prod` (S prod A, returns the entry)
+
+### api.hydratable.server.same-key-throws
+
+- tests: `hydratable-server-same-key-throws` (S dev A: fn throws, fn returns a function, the entry is kept); production near miss: `hydratable-server-same-key-prod`
 
 ### api.hydratable.server.clobbering / api.hydratable.server.clobbering-equal
 

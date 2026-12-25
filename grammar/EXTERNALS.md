@@ -7,7 +7,8 @@ notational conventions clause (`spec/00-front`) and the source text clause
 (`spec/01-source-text`) can adopt it nearly verbatim. Each definition is
 implemented in `grammar/externals.js` and is checked against the reference
 parser by `node grammar/test-externals.js` (every read site in the reference
-corpus, plus hand-written negative cases).
+corpus, plus hand-written negative cases), except on the files of
+`reference-defects.json`, where the reference does not conform.
 
 An external nonterminal not listed here is an error (`unknown-external`). To
 add one, implement it in `externals.js`, document it here, and add self-test
@@ -107,10 +108,11 @@ position (immediately after the white space that follows `#each`).
       *k* (the text from *k* on is hidden) and repeat.
 3. Let *j* be the position after skipping white space from *end* in *S*. If
    *S*[*j*, *j*+2) is `as`, **match** *S*[*i*, *j*).
-4. If *E* is a sequence expression, let *E* be its first operand (parentheses
-   removed).
+4. Remove the parentheses around *E*, if any. If *E* is a sequence expression,
+   let *E* be its first operand and remove the parentheses around it, if any.
+   The end of *E* is then before a `)` that was removed.
 5. Find, in pre-order, the outermost TypeScript `as` expression *A* within *E*
-   (parentheses removed) whose end equals the end of *E*. If there is one: let
+   whose end equals the end of *E*. If there is one: let
    *k* be the start of *A*'s type annotation minus 2; while *S*[*k*, *k*+2) is
    not `as`, decrease *k* by 1; **match** *S*[*i*, *k*).
 6. Otherwise **match** *S*[*i*, end of *E*).
@@ -130,12 +132,12 @@ and `catch` error of an await block, and the declared pattern of `{@const}`.
    let *e* be its end. If the name is one of the reserved words listed under
    `Identifier` below, **fail**. Otherwise go to step 4.
 2. If *S*[*i*] is neither `{` nor `[`, **fail**.
-3. Let *e* be the position after the bracket that closes *S*[*i*], found by
-   **bracket matching** (below); fail if bracket matching fails. Parse an
-   Expression at *i* in the text *S*[0, *e*) followed by ` = 1`; fail if this
-   fails or if the result (parentheses removed) is not an assignment
-   expression (i.e. *S*[*i*, *e*) is not a valid destructuring assignment
-   target).
+3. Parse an ECMAScript *BindingPattern* at *i* in *S* with the ECMAScript parser.
+   If this succeeds, let *e* be the end of the pattern. Otherwise **fail**, with
+   the syntax error code of **bracket matching** (below) from *i* if bracket
+   matching fails, and `js_parse_error` if it does not. A target that is a member
+   expression (`{ a: o.x }`) or is parenthesized is valid only in an assignment
+   pattern, so the parse fails. The token after the pattern is not examined.
 4. If [TS] is false, or the first code point after white space following *e* is
    not `:`, **match** *S*[*i*, *e*).
 5. Otherwise (a type annotation), let *c* be the position after that `:`. Form
@@ -155,7 +157,16 @@ bracket that does not match the top of the stack fails; the match ends after
 the closing bracket that empties the stack; reaching the end of the text fails.
 Comments and regular expression literals are *not* recognized. With the single
 pair `<>` (used by `@SnippetParameters`), a `>` immediately preceded by `=` is
-not a bracket.
+not a bracket. With the default pairs, bracket matching never decides whether a
+pattern is accepted or where it ends; it only chooses the code of a pattern that
+the ECMAScript parser rejects.
+
+> NOTE: The reference (svelte 5.59.2) finds the end of the pattern by bracket
+> matching and parses the text up to there as an assignment target. It therefore
+> rejects a pattern with a bracket or a quote in a comment and accepts a member
+> expression as a target. This is a defect (Annex F,
+> `sec-annex-f-pattern-comments`), fixed after the pinned version by
+> sveltejs/svelte#19686.
 
 ### @SnippetParameters
 
@@ -163,18 +174,22 @@ The signature of a snippet block after its name (and white space): optional
 type parameters (only when [TS]) and a parenthesized parameter list.
 
 1. Let *k* be *i*. If [TS] is true and *S*[*k*] is `<`, set *k* to the result
-   of bracket matching with the pair `<>` from *k* (fail if it fails).
+   of bracket matching with the pair `<>` from *k* (fail if it fails). The text
+   up to there must be TypeScript type parameters, otherwise **fail** (after
+   steps 2 and 4 have had the chance to give the code `expected_token`).
 2. Skip white space from *k*. If *S*[*k*] is not `(`, **fail**. Increase *k* by 1.
-3. Let *depth* be 1. While *k* is before the end and not (*S*[*k*] is `)` and
-   *depth* = 1): if *S*[*k*] is `(` increase *depth*; if it is `)` decrease
-   *depth*; increase *k* by 1. (Strings and comments are not recognized.)
-4. If *S*[*k*] is not `)`, **fail**. Increase *k* by 1.
-5. Parse an Expression at *i* in the text *S*[0, *k*) followed by ` => {}`;
-   **fail** if this fails. Otherwise **match** *S*[*i*, *k*).
+3. Parse ECMAScript *FormalParameters* at *k* in *S* with the ECMAScript parser,
+   as the parameters of an arrow function (no duplicate names, no `await`
+   expression). If this succeeds and the next token is `)`, **match** *S*[*i*, end
+   of that token). The token after the `)` is not examined.
+4. Otherwise **fail**. The code is `expected_token` if counting parentheses from
+   *k*, without recognizing literals and comments, does not reach the `)` of the
+   list before the end of *S*, and `js_parse_error` if it does.
 
-> NOTE: Step 5 validates the parameter list (and type parameters) as those of
-> an arrow function; default values, destructuring and rest parameters are
-> therefore allowed.
+> NOTE: The reference (svelte 5.59.2) finds the end of the list by counting
+> parentheses, so it rejects lists in which a literal or a comment contains an
+> unbalanced parenthesis (Annex F, `sec-annex-f-pattern-comments`), fixed after
+> the pinned version by sveltejs/svelte#19686.
 
 ### @LexicalDeclaration
 

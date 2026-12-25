@@ -499,8 +499,9 @@ def DS.init (v : Int) : DS := ⟨[], none, 0, v, [], []⟩
     then the teardowns of its descendants run (the instance's `onDestroy`), then the teardown of the
     BindThis effect (sec-bindthis step 2.b, bind.this.destroy-timing), which assigns null when the
     bound value is still that instance; its pending BindThis effect never runs. The teardown reads the
-    current bound value: whether it reads it through the teardown view of
-    transition.outro.teardown-view after outros is implementation-defined (sec-bindthis). -/
+    current bound value, also after outros (bind.this.destroy, component.bind.this.dynamic): the
+    value that an effect wrote since the outros started is not overwritten. Svelte 5.59.2 reads it
+    through the teardown view of transition.outro.teardown-view (sec-annex-f-bind-this-outro). -/
 def destroyBr (s : DS) (id : Nat) : DS :=
   { s with brs := s.brs.filter (fun b => b.id != id), pend := s.pend.filter (· != id),
            log := s.log ++ [.removed id, .teardown id] ++ (if s.bound = some id then [.assign none] else []),
@@ -666,6 +667,271 @@ theorem finish_order (s : DS) (b : Br) (hb : b ∈ s.brs) (ho : b.outroing = tru
   have : s.brs.any (fun x => x.id = b.id && x.outroing) = true :=
     List.any_eq_true.mpr ⟨b, hb, by simp [ho]⟩
   simp [dstep, this, destroyBr]
+
+/-- The branches of a dynamic component element that are not outroing. (sec-updatebranchslot) -/
+def cur (s : DS) : List Br := s.brs.filter (fun b => !b.outroing)
+
+/-- The invariant with outros: the instance numbers are fresh and distinct; either one branch is not
+    outroing and `bind:this` holds its instance, or every branch is outroing and `bind:this` holds
+    null or the instance of one of them. (sec-updatebranchslot, sec-bindthis) -/
+def OutroInv (s : DS) : Prop :=
+  s.pend = [] ∧ (∀ b ∈ s.brs, b.id < s.next) ∧ (s.brs.map Br.id).Nodup ∧
+    ((∃ b, cur s = [b] ∧ s.bound = some b.id) ∨
+      (cur s = [] ∧ ∀ i, s.bound = some i → ∃ b ∈ s.brs, b.id = i))
+
+/-- A step does not resume a branch: a new key does not select a branch that is outroing.
+    (sec-updatebranchslot step 2; component.bind.this.dynamic-resume is about the other steps) -/
+def NoResume (s : DS) : DStep → Prop
+  | .key (some k) => ∀ b ∈ s.brs, b.key = k → b.outroing = false
+  | _ => True
+
+/-- No step of a run resumes a branch. (sec-updatebranchslot) -/
+def NoResumes (outro : Bool) : DS → List DStep → Prop
+  | _, [] => True
+  | s, st :: sts => NoResume s st ∧ NoResumes outro (dstep outro s st) sts
+
+theorem setOut_ids (id : Nat) (o : Bool) (l : List Br) : (setOut id o l).map Br.id = l.map Br.id := by
+  unfold setOut
+  rw [List.map_map]
+  apply List.map_congr_left
+  intro b _
+  simp only [Function.comp]
+  split <;> rfl
+
+theorem setOut_filter (b : Br) (l : List Br)
+    (h : l.filter (fun b => !b.outroing) = [b]) :
+    (setOut b.id true l).filter (fun b => !b.outroing) = [] := by
+  rw [List.filter_eq_nil_iff]
+  intro c hc
+  unfold setOut at hc
+  obtain ⟨d, hd, rfl⟩ := List.mem_map.1 hc
+  by_cases hid : d.id = b.id
+  · simp [hid]
+  · simp only [hid, ite_false]
+    intro ho
+    have : d ∈ l.filter (fun b => !b.outroing) := List.mem_filter.2 ⟨hd, ho⟩
+    rw [h, List.mem_singleton] at this
+    exact hid (by rw [this])
+
+theorem mem_setOut (b : Br) (l : List Br) (h : b ∈ l) : ∃ c ∈ setOut b.id true l, c.id = b.id :=
+  ⟨{ b with outroing := true }, List.mem_map.2 ⟨b, h, by simp⟩, rfl⟩
+
+theorem setOut_lt (id n : Nat) (l : List Br) (h : ∀ b ∈ l, b.id < n) : ∀ b ∈ setOut id true l, b.id < n := by
+  intro c hc
+  unfold setOut at hc
+  obtain ⟨d, hd, rfl⟩ := List.mem_map.1 hc
+  have := h d hd
+  split <;> exact this
+
+theorem outro_key (k : Option Nat) (s : DS) (h : OutroInv s) (hr : NoResume s (.key k)) :
+    OutroInv (dstep true s (.key k)) := by
+  obtain ⟨hp, hlt, hnd, hc⟩ := h
+  cases hsel : (match k with
+    | some k => s.brs.find? (fun (b : Br) => b.key == k)
+    | none => none : Option Br) with
+  | some b =>
+    cases k with
+    | none => simp at hsel
+    | some k =>
+      simp only at hsel
+      have hbm := List.mem_of_find?_eq_some hsel
+      have hbk : b.key = k := by simpa using List.find?_some hsel
+      have ho := hr b hbm hbk
+      have hbc : b ∈ cur s := List.mem_filter.2 ⟨hbm, by simp [ho]⟩
+      have hu : update true (some k) s = s := by
+        simp only [update, hsel, ho]
+        have : s.brs.filter (fun (c : Br) => some c.id != some b.id && !c.outroing) = [] := by
+          rw [List.filter_eq_nil_iff]
+          intro c hcm hcc
+          simp only [Bool.and_eq_true] at hcc
+          have hc' : c ∈ cur s := List.mem_filter.2 ⟨hcm, hcc.2⟩
+          rcases hc with ⟨b', hb', _⟩ | ⟨hnil, _⟩
+          · rw [hb', List.mem_singleton] at hbc hc'
+            rw [hbc, hc'] at hcc
+            simp at hcc
+          · rw [hnil] at hc'; cases hc'
+        simp [this]
+      simp only [dstep, hu, flushD_nil s hp]
+      exact ⟨hp, hlt, hnd, hc⟩
+  | none =>
+    cases k with
+    | none =>
+      have hf : s.brs.filter (fun (c : Br) => some c.id != none && !c.outroing) = cur s := by
+        unfold cur
+        apply List.filter_congr
+        intro c _
+        simp
+      have hu : update true none s = (cur s).foldl (pauseBr true) s := by simp [update, hf]
+      simp only [dstep, hu]
+      rcases hc with ⟨b, hb, hbd⟩ | ⟨hnil, hbd⟩
+      · have hbm : b ∈ s.brs := (List.mem_filter.1 (show b ∈ cur s by rw [hb]; simp)).1
+        simp only [hb, List.foldl_cons, List.foldl_nil, pauseBr, ite_true]
+        have hfl : ∀ t : DS, t.pend = [] → OutroInv t → OutroInv (flushD t) :=
+          fun t h i => by rw [flushD_nil t h]; exact i
+        refine hfl _ hp ⟨hp, setOut_lt _ _ _ hlt, by rw [setOut_ids]; exact hnd, .inr ⟨?_, ?_⟩⟩
+        · exact setOut_filter b s.brs hb
+        · intro i hi
+          have : b.id = i := by simpa [hbd] using hi
+          subst this
+          exact mem_setOut b s.brs hbm
+      · simp only [hnil, List.foldl_nil]
+        rw [flushD_nil s hp]
+        exact ⟨hp, hlt, hnd, .inr ⟨hnil, hbd⟩⟩
+    | some k =>
+      simp only at hsel
+      have hf : (s.brs ++ [Br.mk k s.next false]).filter
+          (fun (c : Br) => some c.id != some s.next && !c.outroing) = cur s := by
+        unfold cur
+        rw [List.filter_append]
+        have h1 : s.brs.filter (fun (c : Br) => some c.id != some s.next && !c.outroing) =
+            s.brs.filter (fun c => !c.outroing) := by
+          apply List.filter_congr
+          intro c hcm
+          have : c.id ≠ s.next := Nat.ne_of_lt (hlt c hcm)
+          simp [this]
+        rw [h1]; simp
+      have hu : update true (some k) s = (cur s).foldl (pauseBr true)
+          { s with brs := s.brs ++ [Br.mk k s.next false], next := s.next + 1, pend := s.pend ++ [s.next],
+                   log := s.log ++ [DEv.create s.next k s.props] } := by
+        simp only [update, hsel]
+        rw [hf]
+      have hnd' : ((s.brs ++ [Br.mk k s.next false]).map Br.id).Nodup := by
+        rw [List.map_append, List.nodup_append]
+        refine ⟨hnd, by simp, ?_⟩
+        intro x hx y hy
+        obtain ⟨c, hcm, rfl⟩ := List.mem_map.1 hx
+        simp at hy
+        subst hy
+        exact Nat.ne_of_lt (hlt c hcm)
+      have hlt' : ∀ b ∈ s.brs ++ [Br.mk k s.next false], b.id < s.next + 1 := by
+        intro b hb
+        rcases List.mem_append.1 hb with hb | hb
+        · exact Nat.lt_succ_of_lt (hlt b hb)
+        · simp at hb; subst hb; exact Nat.lt_succ_self _
+      -- the state after the flush, for the branches after the pauses
+      have key : ∀ (brs' : List Br) (lg : List DEv), (∀ b ∈ brs', b.id < s.next + 1) →
+          (brs'.map Br.id).Nodup →
+          brs'.filter (fun b => !b.outroing) = [Br.mk k s.next false] →
+          OutroInv (flushD { s with brs := brs', next := s.next + 1, pend := [s.next], log := lg }) := by
+        intro brs' lg h1 h2 h3
+        by_cases hbd : s.bound = some s.next
+        · simp only [flushD, List.foldl_cons, List.foldl_nil, hbd, ite_true]
+          exact ⟨rfl, h1, h2, .inl ⟨_, h3, rfl⟩⟩
+        · simp only [flushD, List.foldl_cons, List.foldl_nil, hbd, ite_false]
+          exact ⟨rfl, h1, h2, .inl ⟨_, h3, rfl⟩⟩
+      simp only [dstep, hu]
+      rcases hc with ⟨b, hb, hbd⟩ | ⟨hnil, hbd⟩
+      · have hbm : b ∈ s.brs := (List.mem_filter.1 (show b ∈ cur s by rw [hb]; simp)).1
+        simp only [hb, List.foldl_cons, List.foldl_nil, pauseBr, ite_true, hp, List.nil_append]
+        refine key _ _ (setOut_lt _ _ _ hlt') (by rw [setOut_ids]; exact hnd') ?_
+        have h1 : setOut b.id true (s.brs ++ [Br.mk k s.next false]) =
+            setOut b.id true s.brs ++ [Br.mk k s.next false] := by
+          have : s.next ≠ b.id := fun h => Nat.lt_irrefl _ (h ▸ hlt b hbm)
+          simp [setOut, this]
+        rw [h1, List.filter_append, setOut_filter b s.brs hb]
+        simp
+      · simp only [hnil, List.foldl_nil, hp, List.nil_append]
+        refine key _ _ hlt' hnd' ?_
+        have : s.brs.filter (fun b => !b.outroing) = [] := hnil
+        rw [List.filter_append, this]
+        simp
+
+theorem outro_finish (id : Nat) (s : DS) (h : OutroInv s) : OutroInv (dstep true s (.finish id)) := by
+  simp only [dstep]
+  split
+  · rename_i ha
+    obtain ⟨hp, hlt, hnd, hc⟩ := h
+    obtain ⟨d, hd, hdd⟩ := List.any_eq_true.1 ha
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at hdd
+    obtain ⟨hdi, hdo⟩ := hdd
+    refine ⟨by simp [destroyBr, hp], fun b hb => hlt b (List.mem_filter.1 hb).1,
+      hnd.sublist (List.Sublist.map _ List.filter_sublist), ?_⟩
+    rcases hc with ⟨b, hb, hbd⟩ | ⟨hnil, hbd⟩
+    · have hbm := List.mem_filter.1 (show b ∈ cur s by rw [hb]; simp)
+      -- the current branch is another one: the numbers are distinct
+      have hne : b.id ≠ id := by
+        intro he
+        have : b = d := by
+          have hinj : ∀ (l : List Br), (l.map Br.id).Nodup → ∀ x ∈ l, ∀ y ∈ l, x.id = y.id → x = y := by
+            intro l
+            induction l with
+            | nil => intro _ x hx; cases hx
+            | cons a l ih =>
+              intro hn x hx y hy hxy
+              simp only [List.map_cons, List.nodup_cons] at hn
+              rcases List.mem_cons.1 hx with rfl | hx'
+              · rcases List.mem_cons.1 hy with rfl | hy'
+                · rfl
+                · exact absurd (List.mem_map.2 ⟨y, hy', hxy.symm⟩) hn.1
+              · rcases List.mem_cons.1 hy with rfl | hy'
+                · exact absurd (List.mem_map.2 ⟨x, hx', hxy⟩) hn.1
+                · exact ih hn.2 x hx' y hy' hxy
+          exact hinj _ hnd b hbm.1 d hd (he.trans hdi.symm)
+        rw [this, hdo] at hbm
+        simp at hbm
+      refine .inl ⟨b, ?_, by simp [destroyBr, hbd, hne]⟩
+      show (s.brs.filter (fun b => b.id != id)).filter (fun b => !b.outroing) = [b]
+      rw [List.filter_filter]
+      have : s.brs.filter (fun a => !a.outroing && a.id != id) =
+          (s.brs.filter (fun b => !b.outroing)).filter (fun a => a.id != id) := by
+        rw [List.filter_filter]
+        apply List.filter_congr
+        intro c _
+        exact Bool.and_comm _ _
+      rw [this]
+      have hb' : s.brs.filter (fun b => !b.outroing) = [b] := hb
+      rw [hb']
+      simp [hne]
+    · refine .inr ⟨?_, ?_⟩
+      · show (s.brs.filter (fun b => b.id != id)).filter (fun b => !b.outroing) = []
+        rw [List.filter_eq_nil_iff]
+        intro c hcm
+        have hnil' : s.brs.filter (fun b => !b.outroing) = [] := hnil
+        exact (List.filter_eq_nil_iff.1 hnil') c (List.mem_filter.1 hcm).1
+      · intro i hi
+        by_cases he : s.bound = some id
+        · simp [destroyBr, he] at hi
+        · simp only [destroyBr, he, ite_false] at hi
+          obtain ⟨c, hcm, hci⟩ := hbd i hi
+          refine ⟨c, List.mem_filter.2 ⟨hcm, ?_⟩, hci⟩
+          have : c.id ≠ id := by
+            intro h; apply he; rw [hi, ← hci, h]
+          simp [this]
+  · exact h
+
+theorem outro_step (s : DS) (h : OutroInv s) : ∀ st : DStep, NoResume s st → OutroInv (dstep true s st)
+  | .key k, hr => outro_key k s h hr
+  | .props _, _ => h
+  | .finish id, _ => outro_finish id s h
+
+/-- **`bind:this` of a dynamic component with outros** (component.bind.this.dynamic,
+    bind.this.destroy, component.dynamic.switch): after the mount and after every later step of a
+    run whose components have outros and in which no outroing branch is selected again, `bind:this`
+    holds the instance of the branch that is not outroing, also after the outros of older
+    instances have finished, in any order and with any number of them running; when the key selects
+    no component, it holds null or the instance of a branch that is still outroing. Derived from the
+    teardown of BindThis, which assigns null only when the current bound value is its instance. -/
+theorem bind_this_outro (v : Int) (k0 : Option Nat) (steps : List DStep)
+    (h : NoResumes true (dstep true (DS.init v) (.key k0)) steps) : OutroInv (drun true v k0 steps) := by
+  have h0 : OutroInv (DS.init v) :=
+    ⟨rfl, (fun _ h => nomatch h), List.nodup_nil, .inr ⟨rfl, fun _ h => nomatch h⟩⟩
+  have h1 := outro_key k0 _ h0 (by cases k0 <;> simp [NoResume, DS.init])
+  unfold drun
+  generalize dstep true (DS.init v) (.key k0) = s at h1 h
+  induction steps generalizing s with
+  | nil => exact h1
+  | cons st sts ih => exact ih _ (outro_step s h1 st h.1) h.2
+
+/-- **The end of the outros of a replaced instance keeps the bound value** (bind.this.destroy,
+    component.bind.this.dynamic): when `bind:this` holds another instance, the destruction of the
+    branch assigns nothing. -/
+theorem finish_keeps_bound (s : DS) (id : Nat) (h : s.bound ≠ some id) :
+    (dstep true s (.finish id)).bound = s.bound ∧
+      ∀ v, DEv.assign v ∈ (dstep true s (.finish id)).log → DEv.assign v ∈ s.log := by
+  simp only [dstep]
+  split
+  · simp [destroyBr, h]
+  · exact ⟨rfl, fun _ h => h⟩
 
 /-- **`bind:this` after a resumed branch** (component.bind.this.dynamic-resume; before that
     requirement, the algorithms and component.bind.this.dynamic disagreed here): mount an

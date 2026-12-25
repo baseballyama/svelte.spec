@@ -214,8 +214,11 @@ def tGc : List Node := [.el 1 "div" [.attr "class" (.text "b")] [.el 2 "p" [.att
     cmp 4 (some .child) [.cls "b"]]⟩
 
 -- `{@html ...}` may render siblings: `<div>{@html s}<p></p></div>` with `:global(.x) + p` is
--- unused.
+-- used (css.analysis.sibling-html); with `.x + p` it is unused, because the content of the tag is
+-- not scoped.
 #guard !usedIn [.el 1 "div" [] [.html, .el 2 "p" [] []]]
+  ⟨1, [cmp 1 none [.cls "x"], cmp 4 (some .next) [.type "p" none]]⟩
+#guard usedIn [.el 1 "div" [] [.html, .el 2 "p" [] []]]
   ⟨1, [cmp 1 none [.pc "global" (some [⟨2, [cmp 3 none [.cls "x"]]⟩])],
     cmp 4 (some .next) [.type "p" none]]⟩
 

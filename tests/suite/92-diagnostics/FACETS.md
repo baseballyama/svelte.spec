@@ -241,6 +241,7 @@ Conventions that apply to every `a11y.*` requirement, stated once here:
 ### a11y.noninteractive-to-interactive
 - every non-interactive element (including labelled section): table-noninteractive-to-interactive-every-element
 - every allowed exception: table-noninteractive-to-interactive-exceptions, noninteractive-to-interactive-near-miss
+- fieldset with the non-interactive role presentation: table-noninteractive-to-interactive-exceptions
 - every non-allowed interactive role on each exception element: table-noninteractive-to-interactive-not-excepted (roles without required properties), table-noninteractive-to-interactive-required-props (the 10 roles with required properties, given with them)
 - td exception: n/a as a separate facet: td is interactive, so the rule never applies to it (table-noninteractive-to-interactive-exceptions still lists it)
 - spread: noninteractive-to-interactive-near-miss

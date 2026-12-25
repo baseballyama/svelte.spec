@@ -32,6 +32,8 @@ Whether `subscribe` receives further arguments after *run* is implementation-def
 
 ## Static semantics {#sec-store-subscriptions-static}
 
+In this clause, a name is **declared at the top level** of a script if the script declares it in the instance scope or the module scope ([[ref:sec-scope-tree]]). This includes `var` declarations nested in blocks and control-flow statements.
+
 ### Classification of `$name` references {#sec-store-subscription-classification}
 
 A **dollar reference** is a reference (in either script or in the template) whose name starts with `$`, is not `$` and does not start with `$$` (those are handled by [[ref:scope.dollar.global-reference]]), and that does not resolve to a binding. Its **store name** is its name without the leading `$`.
@@ -65,7 +67,7 @@ IsStoreSubscription(N, D, component)
 2. If the runes option of component is false, return true.
 3. If N is not a rune name, return true.
 4. If D is unresolved, return false.
-5. Let init be the initializer of D: the initializer expression of the variable declarator that declares D, or empty if D is not declared by a variable declarator.
+5. Let init be the initializer of D: the initializer expression of the variable declarator that declares D (the last one in source order if there are several), or empty if D is not declared by a variable declarator or that declarator has no initializer.
 6. If init is a call to a rune (its callee is a rune keypath such as `$state`, `$state.raw`, `$derived.by` or `$props`, whose first identifier does not resolve to a binding), then
    a. If the rune is not `$props`, return false.
    b. If S is `props`, return false.
@@ -78,9 +80,9 @@ IsStoreSubscription(N, D, component)
 - [[req:store.sub.rune-name-declared]] When the runes option is not `false`, a dollar reference whose name is a rune name and whose store name is declared at the top level (other than by a rune call) MUST be treated as a store subscription. In particular, `$state` is a store subscription when `state` is a top-level `const`, `let`, function, class or import binding, or a prop declared by `$props()` destructuring.
 - [[req:store.sub.rune-declared-by-rune]] When the runes option is not `false`, a dollar reference whose name is a rune name and whose store name is declared by a rune call other than `$props()` (for example `let state = $state(0)`), or by `$props()` when the store name is `props`, is a rune reference.
 - [[req:store.sub.derived-import]] When the runes option is not `false`, `$derived` is a rune reference when `derived` is imported from `svelte/store`, and a store subscription when `derived` is imported from any other module.
-- [[req:store.sub.runes-false]] When the runes option is `false`, every dollar reference MUST be treated as a store subscription, including one whose store name is not declared, which then subscribes to a global reference.
+- [[req:store.sub.runes-false]] When the runes option is `false`, every dollar reference whose store name is an *IdentifierName* (see [[ref:store.sub.global]]) MUST be treated as a store subscription, even if its name is a rune name, including one whose store name is not declared, which then subscribes to a global reference.
 - [[req:store.sub.legacy-reassigned-let]] In legacy mode, when the store name *S* of a store subscription resolves to a binding declared by `let` at the top level of the instance script or of the module script (not a prop, [[ref:sec-legacy-props]]) and that binding is assigned anywhere in the component, the binding MUST be legacy state ([[ref:sec-islegacystate]]), even when the template does not reference it and even when it is declared in the module script. Reassigning it therefore re-evaluates the store subscription at the next flush: the previous store is unsubscribed, the new store is subscribed, and everything that reads `$S` is updated. In runes mode no such promotion happens: reassigning a `let` binding that is not declared with a rune does not update anything that reads `$S`.
-- [[req:store.sub.global]] When the runes option is not false and the store name is not declared at the top level, a dollar reference whose store name starts with an ASCII lowercase letter is an early error with code `global_reference_invalid`; any other such dollar reference whose store name is an *IdentifierName* (for example `$Foo` or `$_foo`) MUST be treated as a store subscription to the global reference of the store name. A dollar reference whose store name is not an *IdentifierName* (for example `$1foo`, whose store name `1foo` starts with a digit) cannot denote a store; in either mode, it is an early error with code `global_reference_invalid`.
+- [[req:store.sub.global]] When the runes option is not false and the store name is not declared at the top level, a dollar reference that is not a rune reference ([[ref:store.sub.rune-name-undeclared]]) and whose store name starts with an ASCII lowercase letter is an early error with code `global_reference_invalid`, unless a dollar reference with the same name is an error by [[ref:store.sub.scoped]], which is then the error that is reported (step e precedes step g of ClassifyDollarReferences); any other such dollar reference whose store name is an *IdentifierName* (for example `$Foo` or `$_foo`) MUST be treated as a store subscription to the global reference of the store name. A dollar reference whose store name is not an *IdentifierName* (for example `$1foo`, whose store name `1foo` starts with a digit) cannot denote a store; in either mode, it is an early error with code `global_reference_invalid`.
 
 > NOTE: The reference implementation checks only whether the first character of the store name is an ASCII lowercase letter. It accepts `$1foo` (in either mode) and emits a subscription to `1foo`, which is not valid ECMAScript, so the generated code fails to load; the check has been unchanged since commit fe8a9ce31 (Svelte 4 had the same defect). This is a defect of the reference implementation; the remedy (the error, or a plain global reference) is inferred.
 
@@ -89,16 +91,22 @@ IsStoreSubscription(N, D, component)
 - [[req:store.sub.scoped]] It is an early error with code `store_invalid_scoped_subscription` if a store subscription `$name` occurs at a position where `name` resolves to a binding that is declared neither at the top level of the module script nor at the top level of the instance script (for example a variable of a function, a function parameter, an each item, a snippet parameter, a `{@const}`, a declaration tag, or a `{:then}` value).
 > NOTE: The scope of a reference in the collection expression of an each block is the scope in which the block occurs ([[ref:scope.each]]), so `{#each $items as items}` subscribes to the top-level `items` and is not an error. The reference implementation looks for the scope of a reference by walking up the AST path, finds the each scope for the collection expression, and rejects the reference with `store_invalid_scoped_subscription`. It accepts the same reference in the `{:else}` branch, and `{#await $v then v}`. This is a defect of the reference implementation: `scope.js` resolves the collection expression in the enclosing scope, the check (sveltejs/svelte#11170, commit 9b67ee18e) is meant for a store that a local variable shadows, and Svelte 4 accepted the program. sveltejs/svelte#18803 (commit 6be176df2) fixed the corresponding scope of the `{:else}` branch.
 
-- [[req:store.sub.module-script]] It is an early error with code `store_invalid_subscription` if a store subscription occurs in the module script of a component.
+- [[req:store.sub.module-script]] It is an early error with code `store_invalid_subscription` if a store subscription occurs in the module script of a component, except where its name is a rune name and it is the callee of a call expression (step h of ClassifyDollarReferences).
+- [[req:store.sub.module-script-rune-callee]] A reference in the module script to which this exception applies does not denote the store subscription, which is declared in the instance scope only (step i), and does not resolve to a binding. In runes mode it is a rune reference ([[ref:sec-rune-references]]): with `runes: true`, `import state from './x'; let count = $state(0);` in the module script declares a state variable, and `$state(0)` still gets the warning of [[ref:store.sub.rune-conflict]]. In legacy mode [[ref:state.rune.invalid-usage]] applies to it.
+
+The meaning of such a call in legacy mode where [[ref:state.rune.invalid-usage]] does not reject it (for example `$inspect(1);` in the module script with `runes: false`) is implementation-defined.
+
 - [[req:store.sub.module-file]] It is an early error with code `store_invalid_subscription_module` if a module (`.svelte.js`) contains a dollar reference `$name` whose `name` is declared at the top level of the module and `$name` is not a rune name. A dollar reference in a module whose store name is not declared at the top level of the module is an ordinary global reference.
 
 > NOTE: The reference implementation does not report `store_invalid_subscription` for a store subscription in the module script that is an argument of a rune call (for example `const x = $state($count)`); the generated module then throws a `ReferenceError` when it is evaluated. This is a defect of the reference implementation: the exemption that sveltejs/svelte#10291 (commit 005ff894f) added is for the rune itself ("const state = $state(0) is valid"), but it tests only whether the parent node is a rune call, which an argument also satisfies.
+
+> NOTE: The reference implementation also does not report `store_invalid_subscription` for a store subscription that is the first token of the module script (Annex F), and it does not report `store_invalid_scoped_subscription` for `$C` in the body of a class expression named `C`, because it does not declare that name (Annex F). It also does not report it for `$a` directly in the default slot content of a component with `let:a` (Annex F), and reports it for a store subscription in the discriminant of a `switch` statement when a case declares the name ([[ref:sec-annex-f-switch-discriminant]]). These are defects.
 
 ### Static semantics: warnings {#sec-store-subscriptions-warnings}
 
 - [[req:store.sub.rune-conflict]] The compiler MUST emit a warning with code `store_rune_conflict` for each store subscription whose name is a rune name, whose store name is declared at the top level, whose parent node is a call expression, and where the runes option is not false.
 
-> NOTE: `store_rune_conflict` signals a probable mistake: `$state(0)` when a variable `state` exists is a call of the store value, not the `$state` rune.
+> NOTE: `store_rune_conflict` signals a probable mistake: `$state(0)` when a variable `state` exists is a call of the store value, not the `$state` rune. A `svelte-ignore` comment suppresses it as any other warning ([[ref:sec-svelte-ignore]]); in the reference implementation it does not, because the warning is emitted before the comments are evaluated ([[ref:sec-annex-f-store-conflict-ignore]]).
 
 ## Runtime semantics: client {#sec-store-subscriptions-client}
 
@@ -166,3 +174,5 @@ When the collection expression references more than one store subscription, whic
 ## Runtime semantics: server {#sec-store-subscriptions-server}
 
 - [[req:store.sub.server]] During server rendering, evaluating a store subscription MUST subscribe to the store (once per store value and component instance, as on the client) and return the most recent value passed to the subscriber. When the component has finished rendering, every subscription it created MUST be unsubscribed. Assignments to store subscriptions call `set` as on the client. In development mode, [[ref:store.sub.invalid-shape]] also applies during server rendering.
+
+> NOTE: The reference implementation does not transform the default values in the parameters of a snippet block and in the context pattern of an each block on the server, so a store subscription there throws a `ReferenceError`. This is a defect ([[ref:sec-annex-f-server-pattern-defaults]]).

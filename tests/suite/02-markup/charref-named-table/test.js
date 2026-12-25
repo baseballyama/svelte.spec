@@ -1,11 +1,10 @@
 import { defineTest } from '#harness';
 
 /**
- * Checks every element rendered by main.svelte: the value of `data-v` must be the first code point
- * of the replacement that the host HTML parser (the reference for the named character reference
+ * Checks every element rendered by main.svelte: the value of `data-v` must be the
+ * replacement that the host HTML parser (the reference for the named character reference
  * table of the HTML standard) gives `&` followed by the name. References whose replacement has two
- * code points are skipped: which code points the implementation uses for them is
- * implementation-defined (Annex E).
+ * code points are skipped; `charref-named-two-code-points` checks some of them.
  * @param {ParentNode} root
  * @param {import('node:assert/strict')} assert
  */

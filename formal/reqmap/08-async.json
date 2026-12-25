@@ -1,0 +1,1034 @@
+{
+	"async.enable.required-tla": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg08Async01.required_tla",
+			"SvelteStatic.Pkg08Async01.experimental_iff",
+			"SvelteStatic.Pkg08Async01.mem_suspendingSpans",
+			"SvelteStatic.Pkg08Async01.suspending_cases"
+		],
+		"note": "Proved for `checkAsync`, which `svelte-model pkg-08-async-01` runs: the unified check with the three codes of the rules for await decided by IsSuspendingAwait on the syntax trees (`Suspending`, `suspB_iff`). `TopLevelAwait` covers await expressions and `for await` statements. `experimental_iff` is the exact condition of the code. For a top-level `for await` the reference deviates (sec-annex-f-for-await)."
+	},
+	"async.enable.required-derived": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg08Async01.required_derived",
+			"SvelteStatic.Pkg08Async01.experimental_iff",
+			"SvelteStatic.Pkg08Async01.module_iff",
+			"SvelteStatic.Pkg08Async01.moduleRunes_iff",
+			"SvelteStatic.Pkg08Async01.declared_not_rune"
+		],
+		"note": "Proved for `checkAsync`, which `svelte-model pkg-08-async-01` runs: the unified check with the three codes of the rules for await decided by IsSuspendingAwait on the syntax trees (`Suspending`, `suspB_iff`). Components: any part, also inside a function. `$derived` must be a rune reference of the scope analysis. `module_iff`: the exact condition for a Svelte module with valid options (`checkAsyncModule`), where `$derived` is a free reference of the scope analysis of the module (`moduleRunes_iff`): a parameter named `$derived` (scope.dollar.params-exempt) is not the rune (`declared_not_rune`)."
+	},
+	"async.enable.runes-only": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg08Async01.runes_only_iff",
+			"SvelteStatic.Pkg08Async01.runes_only_first"
+		],
+		"note": "Proved for `checkAsync`, which `svelte-model pkg-08-async-01` runs: the unified check with the three codes of the rules for await decided by IsSuspendingAwait on the syntax trees (`Suspending`, `suspB_iff`). Exact condition, and the code comes before illegal_await_expression."
+	},
+	"async.enable.illegal-directive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg08Async01.illegal_iff",
+			"SvelteStatic.Pkg08Async01.frags_position",
+			"SvelteStatic.Pkg08Async01.accessor_suspending",
+			"SvelteStatic.Pkg08Async01.function_expression_nonsuspending",
+			"SvelteStatic.Pkg08Async01.nested_function_nonsuspending",
+			"SvelteStatic.Pkg08Async01.accessor_derived"
+		],
+		"note": "Proved for `checkAsync`, which `svelte-model pkg-08-async-01` runs: the unified check with the three codes of the rules for await decided by IsSuspendingAwait on the syntax trees (`Suspending`, `suspB_iff`). Exact condition by position. An await that is the whole expression of a bind: directive is excluded (bind_invalid_expression instead, bind.early.expression). The other theorems decide the forms of getters and setters. An await in the argument of a `$derived(...)` call in the body of an accessor is not illegal (accessor_derived), but it is suspending."
+	},
+	"async.expr.concurrent": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.full_held_blocked_waits",
+			"SvelteAsync.Full.full_blocked_waits",
+			"SvelteAsync.Full.reach_inv"
+		],
+		"note": "reach_inv (ValidH, Valid) gives a run for every async expression whose content does not show yet, and for every one that depends on a change of a batch; the two other theorems say that such a run has not started only while an async value it reads, or an earlier script step, is pending. Restrictions: static template without blocks, so instantiation is mounting; runs that read a pending async value are blocked instead of evaluated with the current value. A template expression has as gates only the script steps on which its content depends; that is an assumption about how a component is written as an `App`, which WF does not check."
+	},
+	"async.expr.update": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async02.expr_update",
+			"SvelteAsync.Full.Pkg08Async02.expr_update_source",
+			"SvelteAsync.Full.Pkg08Async02.dom_real"
+		],
+		"note": "Every write of the history is in an open batch, and there every shown expression whose committed evaluation read a value that differs in the batch has a run in that batch, whose start is in the ledger with the request of the batch's view, or which waits for a pending async derived; or the write is applied, and the DOM shows the value of an evaluation that read only current values. `expr_update_source` instantiates it for an update that writes a source which the shown value read. Content that does not show yet is evaluated in the real world (documented simplification of the extended model)."
+	},
+	"async.expr.destroyed": {
+		"kind": "executable",
+		"defs": [
+			"SvelteAsync.Full.Row08.withdraw",
+			"SvelteAsync.Full.Row08.zstep",
+			"SvelteAsync.Full.Row08.domZ"
+		],
+		"tests": [
+			"90-formal-async-row08/fail-01-001",
+			"90-formal-async-row08/fail-01-004",
+			"90-formal-async-row08/fail-01-008",
+			"90-formal-async-row08/fail-01-017",
+			"90-formal-async-row08/fail-01-024",
+			"90-formal-async-row08/fail-01-032",
+			"90-formal-async-row08/fail-01-034",
+			"90-formal-async-row08/fail-01-035",
+			"90-formal-async-row08/fail-01-037",
+			"90-formal-async-row08/fail-01-041",
+			"90-formal-async-row08/fail-01-042",
+			"90-formal-async-row08/fail-01-043",
+			"90-formal-async-row08/fail-01-046",
+			"90-formal-async-row08/fail-01-052",
+			"90-formal-async-row08/fail-01-053",
+			"90-formal-async-row08/fail-01-057",
+			"90-formal-async-row08b/destroy-01-135",
+			"90-formal-async-row08b/nest-01-033",
+			"90-formal-async-row08b/nest-01-038",
+			"90-formal-async-row08b/nest-01-063",
+			"90-formal-async-row08b/nest-01-075",
+			"90-formal-async-row08b/nest-01-086"
+		],
+		"note": "Destruction is modelled only for the content of failed boundaries: row08_fail_withdrawn, row08_fail_obsolete and row08_fail_shown prove that outcomes of withdrawn runs change nothing there. Blocks that destroy content are not modelled."
+	},
+	"async.error.boundary": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Row08.heb_spec",
+			"SvelteAsync.Full.Row08.row08_nest_commit",
+			"SvelteAsync.Full.Row08.row08_nest_failed",
+			"SvelteAsync.Full.Row08.row08_handle_called",
+			"SvelteAsync.Full.Row08.row08_handle_onerror",
+			"SvelteAsync.Full.Row08.row08_handle_render",
+			"SvelteAsync.Full.Row08.hreach_zreach"
+		],
+		"note": "For every program and order of settlement: the committed rejection of an expression that is not destroyed fails exactly the innermost enclosing boundary able to handle errors, whose onerror and failed snippet receive the (transformed) reason. Async deriveds and top-level awaits are async expressions with their nearest boundary as a parameter. Restrictions: onerror returns normally, transformError is a function parameter, no reset; the rejection is handled when its batch is committed or its content is shown, the latest moment that the requirement allows (an earlier one is implementation-defined)."
+	},
+	"async.error.no-boundary": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Row08.row08_handle_uncaught",
+			"SvelteAsync.Full.Row08.heb_spec",
+			"SvelteAsync.Full.Row08.row08_nest_commit",
+			"SvelteAsync.Full.Row08.hreach_zreach"
+		],
+		"note": "The error thrown out of the flush is the event `uncaught v` of the input that processes the settlement; it occurs iff an expression that no boundary able to handle errors encloses commits a rejection, with the rejection reason. Restrictions: that the host reports it as an uncaught exception is not modelled, the state after the error is not that of the specification, and no generated test reaches it. hreach_zreach applies row08_nest_commit to the machine that logs the events, so the error is in the log in the same state in which the rejection is committed."
+	},
+	"async.derived.value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async02.derived_value",
+			"SvelteAsync.Full.Pkg08Async02.expr_value"
+		],
+		"note": "In every reachable state an async derived has the value of its committed run, or, before its content shows, the outcome of its run as soon as it has settled; the value is the fulfillment value (`FulfilledBy`)."
+	},
+	"async.derived.rerun": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async04.derived_rerun",
+			"SvelteAsync.Full.Pkg08Async04.update_starts",
+			"SvelteAsync.Full.Pkg08Async04.async_dependency",
+			"SvelteAsync.Full.Pkg08Async04.open_valid",
+			"SvelteAsync.Full.Pkg08Async04.open_pending",
+			"SvelteAsync.Full.Pkg08Async04.update_committed",
+			"SvelteAsync.Full.Pkg08Async04.shown_current",
+			"SvelteAsync.Full.Pkg08Async04.readers_current"
+		],
+		"note": "For every component, reachable state, update and list of further inputs: if the committed evaluation of the async derived read a source or a derived, before or after an await, whose value the update changes, a new evaluation starts at once, in a view with the change (or the one of an included earlier batch, which has read no replaced value, goes on). `async_dependency`: if it read another async derived, before or after an await, the batch uses another evaluation as soon as that one has another value in it. Once no open batch contains the update, its writes or later ones are committed, the value of the derived is the outcome of an evaluation whose dependencies all have the committed values, and every template expression is computed from these values. `open_pending`: a batch stays open only while an evaluation is unfinished."
+	},
+	"async.derived.equal": {
+		"kind": "executable",
+		"defs": [
+			"SvelteAsync.Full.revalJ",
+			"SvelteAsync.Full.cokJ",
+			"SvelteAsync.Full.dropJ"
+		],
+		"tests": [
+			"90-formal-async-full/scenario-derived-equal"
+		],
+		"note": "One generated scenario checks that the reader is not evaluated again (the calls are compared); `#guard` in FullExamples.lean."
+	},
+	"async.derived.independent": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async02.independent_update",
+			"SvelteAsync.Full.Pkg08Async02.derived_independent",
+			"SvelteAsync.Full.Pkg08Async02.expr_update"
+		],
+		"note": "`independent_update`: after an update, before anything settles, every async derived that reads no async value and shows a value computed from another value of a written source has a started run in the batch of the update. `expr_update` gives the run for any changed dependency, and `derived_independent` states that a run of a created async derived waits only if its own expression reads an async derived that is pending, also before the content shows (the gates of the script never hold it back again, `ungate`)."
+	},
+	"async.script.sequential": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async02.script_sequential",
+			"SvelteAsync.Full.Pkg08Async02.script_progress"
+		],
+		"note": "In the ledger of evaluations of every reachable state, every start of step `j` comes after a settlement of every step declared before `j` (the hypothesis `Script`: the earlier steps are gates of `j`); and once these have settled, the step is not held back by the order. A step is an async derived or a plain top-level await: the generated tests `script-*` have `await e;` and `let a = await e;` steps, given to the model as expressions that read nothing, since a plain await is evaluated once."
+	},
+	"async.batch.view": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async03.batch_view",
+			"SvelteAsync.Full.Pkg08Async03.view_excludes",
+			"SvelteAsync.Full.Pkg08Async03.commit_in_view",
+			"SvelteAsync.Full.Pkg08Async03.view_evaluated"
+		],
+		"note": "For every component, every state between two operations (`FLoop`), every open batch or fork and every evaluation that it has started: the signals that the evaluation read have the values given by source values that are, for each source, the latest write among those of the batch, of the earlier open batches that are not forks and overlap it, and the committed ones (`LastWrite`, `InView`); deriveds are computed from these source values. `view_excludes`: no write of a fork, of a later batch or of a batch that does not overlap is among them. `commit_in_view`: the committed state is this view. `view_evaluated`: every shown expression that depends on a change of the batch does have an evaluation in this view, a started one or a blocked one that holds up the batch."
+	},
+	"async.batch.wait": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async03.batch_wait",
+			"SvelteAsync.Full.Pkg08Async03.wait_until_commit",
+			"SvelteAsync.Full.Pkg08Async03.no_ready_quiet",
+			"SvelteAsync.Full.Pkg08Async03.follow_quiet",
+			"SvelteAsync.Full.Pkg08Async03.wait_inputs"
+		],
+		"note": "For every open batch in every state between two operations: no write of it is committed, no committed value is an outcome of its runs, and the DOM is that of the state from which everything of the batch is erased. `wait_until_commit`: an operation that changes a committed write or a shown value commits a batch without pending runs to which the change belongs. `no_ready_quiet`, `follow_quiet`: an input after which every batch waits commits nothing, and an operation without a commit runs no effect. `wait_inputs`: after any inputs without a commit, the committed writes and values are those from before them, no effect has run, and the DOM is the same unless a boundary has shown its first content."
+	},
+	"async.batch.commit": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async03.last_run",
+			"SvelteAsync.Full.Pkg08Async03.commit_now",
+			"SvelteAsync.Full.Pkg08Async03.open_waits",
+			"SvelteAsync.Full.Pkg08Async03.never_torn"
+		],
+		"note": "`last_run`: for every reachable state, open batch and last pending run, the settlement with any value commits the batch if no earlier open batch overlaps it (`CommitNow`: exactly this commit, the values of all sources and runs, the DOM), and otherwise merges it (`MergeNow`). `commit_now` is the same for every input that ends the work of a batch, also `commit()` of a fork. `open_waits`: no batch without pending work stays open."
+	},
+	"async.batch.atomic": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.no_torn_reads",
+			"SvelteAsync.batch_atomic",
+			"SvelteAsync.Full.full_no_torn_reads",
+			"SvelteAsync.Full.full_dom_coherent",
+			"SvelteAsync.Full.full_step_wait"
+		],
+		"note": "In every reachable state the DOM is the template evaluated in one committed state, and every async value shown was requested from that state; the DOM changes only by a commit or a reveal. Restrictions: the DOM is observed after each input, templates have no blocks or attributes, and effects are not part of the machines."
+	},
+	"async.batch.independent": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async03.commit_now",
+			"SvelteAsync.Full.Pkg08Async03.last_run",
+			"SvelteAsync.Full.Pkg08Async03.open_waits",
+			"SvelteAsync.Full.Pkg08Async03.effects_once"
+		],
+		"note": "`CommitNow`: the batch is committed in the same input although every earlier open batch has pending work; the effects that run are exactly those that read a changed value, with the new values; the earlier batches stay uncommitted, and the evaluations of the batch have replaced none of their runs, also for the same expression (`Examples.independent_example`). Effects read only root content and do not write state. `effects_once`: an operation runs each effect at most once, in the order of the component."
+	},
+	"async.batch.rebase": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async03.batch_rebase",
+			"SvelteAsync.Full.Pkg08Async03.commit_in_view",
+			"SvelteAsync.Full.Pkg08Async03.never_torn",
+			"SvelteAsync.Full.Pkg08Async03.view_evaluated"
+		],
+		"note": "After an operation that commits a batch, for every other open batch or fork and every shown expression that depends on a change of it: its run has the values of the new view; if its former run read another value, or there was none, the run is new and pending, so the batch is not ready. `commit_in_view`, `never_torn`: a committed batch shows only values computed from exactly the committed values. `view_evaluated` gives the evaluation in the new view for every state between two operations."
+	},
+	"async.batch.merge": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async03.merge_now",
+			"SvelteAsync.Full.Pkg08Async03.step3_merge",
+			"SvelteAsync.Full.Pkg08Async03.merged_together",
+			"SvelteAsync.Full.Pkg08Async03.commit_order",
+			"SvelteAsync.Full.Pkg08Async03.merge_order_past",
+			"SvelteAsync.Full.Pkg08Async03.merge_order"
+		],
+		"note": "merge_now: a batch whose work is done, also one without async work, is merged into the latest earlier open batch that it overlaps, and nothing shows; step3_merge: the same for a merge of step 3 of CommitBatch. merged_together: after any inputs the two are open together and hidden, or one commit has committed both. commit_order: no operation commits a batch that overlaps an earlier open batch. merge_order, merge_order_past: if a write of the later batch shows, all writes of the earlier one are committed, except for a merge of step 3 past an open batch (`NotPast`), which the requirement excepts (Examples.jump_past). Generated tests: 90-formal-pkg-08-async-03/{merge,supersede,fork,signal,past}-*."
+	},
+	"async.batch.overlap": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async03.overlap_in_turn",
+			"SvelteAsync.Full.Pkg08Async03.turn_step",
+			"SvelteAsync.Full.Pkg08Async03.unreplaced_of_noSig"
+		],
+		"note": "For every reachable state, any open batches and any list of settlements in which the work of each batch ends before that of the later ones (`InOrderAll`) and no evaluation that requested a signal is replaced by a later batch (`UnreplacedAll`: step 3 of CommitBatch finds nothing): the first n batches are committed, each alone, in their order, the others are open, n is their number once none is open, and for every k <= n there is a moment at which the DOM shows the state with exactly the first k batches. Both hypotheses are those of the requirement and have examples."
+	},
+	"async.batch.supersede": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async03.supersede",
+			"SvelteAsync.Full.Pkg08Async03.supersede_op",
+			"SvelteAsync.Full.Pkg08Async03.dead_ignored",
+			"SvelteAsync.Full.Pkg08Async03.open_waits"
+		],
+		"note": "When the later batch, whose work is done, is merged into the earlier one, its run of the expression is that of the merged batch; in every later state, after any inputs, the replaced run is in no open batch, no shown value is its outcome, and its settlement with any value leaves the whole state unchanged; every batch that is still open waits for another started run (`Superseded.waits`), so the merged batch is committed as soon as it has no other work. `supersede_op` states it for every merge, also those that follow the first one in the same input."
+	},
+	"async.eager.fork": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.ext_eager_fork",
+			"SvelteAsync.ext_eager_latest"
+		],
+		"note": "For every program and every later input that neither commits nor discards the fork, the source values that `$state.eager` reads are those without the fork; once committed, the writes of the fork are in the history that ext_eager_latest reads. Restriction: the theorem is about the source values read by the expression (`eagerSrc`); the content that displays it is not modelled."
+	},
+	"async.settled.resolves": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Conn.int_settled_resolves",
+			"SvelteAsync.Full.Conn.int_settled_waits",
+			"SvelteAsync.Full.full_effect_pending_zero"
+		],
+		"note": "A resolved promise has its batch committed, no open batch carries it, and its writes are committed (the DOM renders them); an unresolved one has its batch open, so with nothing pending every promise has resolved. Restrictions: settled() is called in the task of an update or without a change; no forks, effects or discarded batches."
+	},
+	"async.settled.merged": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Conn.int_settled_merged",
+			"SvelteAsync.Full.Conn.int_settled_waits"
+		],
+		"note": "The input at which the promise of a merged batch resolves logs the commit of the batch it was merged into, with all merged ids; until then that batch is open (int_settled_waits), so the promise resolves at that commit. Same restrictions as async.settled.resolves."
+	},
+	"async.settled.idle": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Conn.int_settled_idle"
+		],
+		"note": "Stronger than required: a call without a change resolves at the same input in every reachable state, even while other batches wait."
+	},
+	"async.initial.root-waits": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.root_waits",
+			"SvelteAsync.Full.full_root_waits",
+			"SvelteAsync.Full.full_no_torn_reads",
+			"SvelteAsync.Full.full_unit_shows",
+			"SvelteAsync.Full.full_dom_coherent"
+		],
+		"note": "No DOM until every async expression of the root unit has a value; the DOM is then the whole rendered template, and it is there as soon as the runs of the root unit have settled. Restriction: an update made before the root content shows is committed at once by the model, so that the root can show earlier than the text allows when that update also starts work inside pending boundaries (sec-annex-d-async-full-simplifications)."
+	},
+	"async.pending.initial": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.full_unit_waits",
+			"SvelteAsync.Full.full_unit_shows",
+			"SvelteAsync.Full.full_no_torn_reads",
+			"SvelteAsync.Full.full_dom_coherent"
+		],
+		"note": "For every boundary with a pending snippet of every well-formed program: the snippet is shown while an async expression of its own is pending, and the content, complete, once they have all settled. Restriction: boundaries exist from mounting (no blocks); script steps count as async expressions. A boundary created by a later update is therefore not covered."
+	},
+	"async.pending.only-if-pending": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.full_only_if_pending",
+			"SvelteAsync.Full.full_unit_shows",
+			"SvelteAsync.Full.full_step_wait"
+		],
+		"note": "A boundary without pending work of its own shows its content in the same state in which the enclosing content shows, and never goes back to the snippet. Restriction: boundaries exist from mounting. A boundary created by a later update is therefore not covered."
+	},
+	"async.pending.not-for-updates": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.full_step_wait",
+			"SvelteAsync.Full.full_dom_coherent"
+		],
+		"note": "A unit that shows its content stays shown after every input, in any state, and the content changes only with a commit or a reveal. Restriction: static templates, no reset of a failed boundary."
+	},
+	"async.pending.nearest": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.full_unit_shows",
+			"SvelteAsync.Full.full_unit_waits",
+			"SvelteAsync.Full.full_pending_or_committed"
+		],
+		"note": "A unit waits for exactly the async expressions whose nearest unit it is; App.TmplOK (part of App.WF) ties that unit to the position in the template. The work of an inner boundary with a snippet delays neither an outer boundary nor a batch."
+	},
+	"async.pending.destroyed-work": {
+		"kind": "executable",
+		"defs": [
+			"SvelteAsync.Full.Row08.withdraw",
+			"SvelteAsync.Full.Row08.rounds",
+			"SvelteAsync.Full.Row08.zstep",
+			"SvelteAsync.Full.pendingIn"
+		],
+		"tests": [
+			"90-formal-async-row08/fail-01-001",
+			"90-formal-async-row08/fail-01-004",
+			"90-formal-async-row08/fail-01-008",
+			"90-formal-async-row08/fail-01-017",
+			"90-formal-async-row08/fail-01-024",
+			"90-formal-async-row08/fail-01-032",
+			"90-formal-async-row08/fail-01-034",
+			"90-formal-async-row08/fail-01-035",
+			"90-formal-async-row08/fail-01-037",
+			"90-formal-async-row08/fail-01-041",
+			"90-formal-async-row08/fail-01-042",
+			"90-formal-async-row08/fail-01-043",
+			"90-formal-async-row08/fail-01-046",
+			"90-formal-async-row08/fail-01-052",
+			"90-formal-async-row08/fail-01-053",
+			"90-formal-async-row08/fail-01-057",
+			"90-formal-async-row08b/nest-01-010",
+			"90-formal-async-row08b/nest-01-012",
+			"90-formal-async-row08b/nest-01-033",
+			"90-formal-async-row08b/nest-01-038",
+			"90-formal-async-row08b/nest-01-053",
+			"90-formal-async-row08b/nest-01-058",
+			"90-formal-async-row08b/nest-01-063",
+			"90-formal-async-row08b/nest-01-064",
+			"90-formal-async-row08b/nest-01-075",
+			"90-formal-async-row08b/nest-01-086",
+			"90-formal-async-row08b/nest-01-098",
+			"90-formal-async-row08b/nest-01-102"
+		],
+		"note": "For the content of failed boundaries row08_fail_withdrawn, row08_fail_pending_live and row08_fail_waits_live prove that destroyed work is withdrawn, not counted and not waited for. Other causes of destruction and deferred effects are not modelled."
+	},
+	"async.effect-pending.count": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async02.effect_pending_count",
+			"SvelteAsync.Full.Pkg08Async02.nb_nearest"
+		],
+		"note": "The counter that the machine increments at a start and decrements at a settlement or withdrawal equals, in every reachable state and for every boundary, the length of a duplicate-free list that is characterised as exactly the started pending evaluations of that boundary, in batches that are not committed or in content that does not show yet; it is 0 iff there are none. `nb_nearest`: the boundary of an await expression is the innermost `svelte:boundary` open at its position in the template, with or without a `pending` snippet; the boundary of a script step is given by the program (that of its component, tests `component-*`). A script step counts once, while its evaluation is pending; steps that have not started do not count. The requirement does not decide this, and no generated test observes it: it is visible only in components created by an update, which are not modelled. The theorem is about the evaluations that the machine starts; where the machine starts one too many (async.derived.equal), it counts it."
+	},
+	"async.effect-pending.root": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async02.effect_pending_root",
+			"SvelteAsync.Full.Pkg08Async02.nb_nearest"
+		],
+		"note": "`$effect.pending()` read at a position inside no boundary is the number of pending evaluations of the root boundary; every pending evaluation of an await expression outside every boundary is one of them, and none of an expression inside a boundary is."
+	},
+	"async.abort.rerun": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async05.rerun_aborts",
+			"SvelteAsync.Full.Pkg08Async05.not_included_kept",
+			"SvelteAsync.Full.Pkg08Async05.included_aborts",
+			"SvelteAsync.Full.Pkg08Async05.aborted_iff",
+			"SvelteAsync.Full.Pkg08Async05.abort_cause",
+			"SvelteAsync.Full.Pkg08Async05.rerun_signal",
+			"SvelteAsync.Full.Pkg08Async05.kept_signal"
+		],
+		"note": "For every component with forks: `rerun_aborts`, after every input, if an open batch has a started evaluation, the signals of all other evaluations of the expression in its view are aborted (the committed one, those of the batch, those of the included earlier batches); `not_included_kept`, between any two operations, the signal of a run that is still the run of an open batch, a fork or content that does not show is not aborted, whatever later batches evaluate. For components in which the expressions that call `getAbortSignal()` read no async derived (`SigSync`), also: aborted exactly when replaced (`aborted_iff`), in the same flush (`included_aborts`), and by nothing else (`abort_cause`). `rerun_signal`, `kept_signal`: the first two for the `AbortSignal` objects of a program, in every reachable world. Synchronous deriveds and effects that request signals are not in this model: async.abort.effect gives them the same conditions and has its own entry. Tests 90-formal-pkg-08-async-05/abort-* compare the signal of every evaluation after a `flushSync()` that follows the calls of a step, before any promise settles, and after every step."
+	},
+	"async.abort.discard-outcome": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.ext_abort_ignored",
+			"SvelteAsync.Full.ext_spec_abort_dead",
+			"SvelteAsync.Full.ext_fail_obsolete",
+			"SvelteAsync.Full.ext_error_aborted",
+			"SvelteAsync.Full.reach_inv",
+			"SvelteAsync.Full.full_pending_or_committed",
+			"SvelteAsync.Full.full_no_conflict",
+			"SvelteAsync.Full.Row08.row08_merge_no_conflict"
+		],
+		"note": "The settlement of an aborted run, fulfilled or rejected, changes neither the state nor the failed boundaries; the batch holds the replacing run and is open while it is pending; and no two open batches, one in the view of the other, both have a started evaluation of an expression that requests a signal (they are merged at once), including evaluations with the current value in the machine stepM. Restrictions: no forks, static template."
+	},
+	"async.abort.fork-discard": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.discard_aborts"
+		],
+		"note": "Every run that the fork holds has its abort event in the log after the input `discard`, for every state. Restrictions: signals are events of the log, for every run whether or not it requested a signal; only async expressions are evaluations of the model (not synchronous deriveds or effects in the view of the fork). The aborts are appended by the definition of `discard`; the theorem adds only that they are in the log at the end of the same input. No generated test compares these aborts."
+	},
+	"async.abort.destroy": {
+		"kind": "executable",
+		"defs": [
+			"SvelteAsync.Full.Row08.destroyedBy",
+			"SvelteAsync.Full.Row08.yAborts",
+			"SvelteAsync.Full.Row08.ystep"
+		],
+		"tests": [
+			"90-formal-async-row08b/destroy-01-003",
+			"90-formal-async-row08b/destroy-01-024",
+			"90-formal-async-row08b/destroy-01-025",
+			"90-formal-async-row08b/destroy-01-039",
+			"90-formal-async-row08b/destroy-01-045",
+			"90-formal-async-row08b/destroy-01-046",
+			"90-formal-async-row08b/destroy-01-054",
+			"90-formal-async-row08b/destroy-01-099",
+			"90-formal-async-row08b/destroy-01-109",
+			"90-formal-async-row08b/destroy-01-118",
+			"90-formal-async-row08b/destroy-01-130",
+			"90-formal-async-row08b/destroy-01-135"
+		],
+		"note": "For the content of failed boundaries row08_destroy_abort, row08_destroy_only and row08_destroy_nest prove it for every order of settlement. For effects destroyed with their parent in the synchronous machine, SvelteReactivity.XM.destroy_aborts."
+	},
+	"async.abort.effect": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.XM.abortE",
+			"SvelteReactivity.XM.startRun",
+			"SvelteReactivity.XM.abortD"
+		],
+		"tests": [
+			"90-formal-reactivity-machine/abort-signal-00",
+			"90-formal-reactivity-machine/abort-signal-01",
+			"90-formal-reactivity-machine/abort-signal-02",
+			"90-formal-reactivity-machine/derived-abort-00",
+			"90-formal-reactivity-machine/derived-abort-01",
+			"90-formal-reactivity-machine/derived-abort-02"
+		],
+		"note": "getAbortSignal() in effects and synchronous deriveds is an operation of the reactivity machine, and the tests compare the aborts. rerun_aborts and destroy_aborts (effects) and disconnect_aborts (deriveds) prove some of the conditions. The machine is that of non-async mode, without batches with pending work."
+	},
+	"async.abort.reason": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async05.abort_reason",
+			"SvelteAsync.Full.Pkg08Async05.abort_reason_destroy"
+		],
+		"note": "The runtime creates the reason with `new Error(message)`; for every ECMAScript in which that gives an `Error` object (`ErrO.Lawful`), the reason of every aborted signal in every reachable world is an `Error`, and `throwIfAborted()` throws it. `abort_reason_destroy`: the same for the machine that destroys content. Tests 90-formal-pkg-08-async-05/abort-* and fork-abort-* check `reason instanceof Error` for every aborted signal."
+	},
+	"async.abort.outside-reaction": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.ext_get_abort_signal_outside"
+		],
+		"note": "For every program of an evaluation that calls getAbortSignal() with no active reaction, by induction over the program. That an event handler has no active reaction is the premise (ctx = none)."
+	},
+	"async.abort.after-await": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async04.abort_after_await",
+			"SvelteAsync.Full.Pkg08Async04.abort_signal_calls",
+			"SvelteAsync.Full.Pkg08Async04.abort_after_await_fails",
+			"SvelteAsync.Full.Pkg08Async04.call_rejects",
+			"SvelteAsync.Full.Pkg08Async04.runs_stopped",
+			"SvelteAsync.Full.Pkg08Async04.error_shown",
+			"SvelteAsync.Full.ext_get_abort_signal_error"
+		],
+		"note": "For every program: every call of getAbortSignal() after an await of the expression (of a promise that fulfilled or rejected, or of the result of a called function), in its own code or in a function that it calls then, gives the error `get_abort_signal_after_await`, and no other call does. If the code does not catch it, the evaluation fails with it (`abort_after_await_fails`, `call_rejects`). `error_shown`, `ext_get_abort_signal_error`: the error of a committed evaluation reaches the boundary like any other error."
+	},
+	"async.fork.speculative": {
+		"kind": "executable",
+		"defs": [
+			"SvelteAsync.newBatch",
+			"SvelteAsync.ready",
+			"SvelteAsync.step"
+		],
+		"tests": [
+			"90-formal-async-ext/eager-scenario-fork",
+			"90-formal-async/gen-01-000",
+			"90-formal-async/gen-01-002",
+			"90-formal-async/gen-01-005",
+			"90-formal-async/gen-01-008",
+			"90-formal-async/gen-01-009",
+			"90-formal-async/gen-01-010",
+			"90-formal-async/gen-01-011",
+			"90-formal-async/gen-01-012",
+			"90-formal-async/gen-01-017",
+			"90-formal-async/gen-01-018",
+			"90-formal-async/gen-01-019",
+			"90-formal-async/gen-01-020",
+			"90-formal-async/gen-01-022",
+			"90-formal-async/gen-01-024",
+			"90-formal-async/gen-01-026",
+			"90-formal-async/gen-01-027",
+			"90-formal-async/gen-01-028",
+			"90-formal-async/gen-01-029",
+			"90-formal-async/gen-01-030",
+			"90-formal-async/gen-01-031",
+			"90-formal-async/gen-01-033",
+			"90-formal-async/gen-01-039",
+			"90-formal-async/gen-01-041",
+			"90-formal-async/gen-01-046",
+			"90-formal-async/gen-01-047",
+			"90-formal-async/gen-01-048",
+			"90-formal-async/gen-01-049",
+			"90-formal-async/gen-01-050",
+			"90-formal-async/gen-01-054",
+			"90-formal-async/scenario-fork-commit-pending",
+			"90-formal-async/scenario-fork-commit-settled",
+			"90-formal-async/scenario-fork-discard",
+			"90-formal-async/scenario-fork-superseded"
+		],
+		"note": "fork_speculative proves the part about the DOM and the committed state for every later input that neither commits nor discards the fork, with or without pending work. Effects are not modelled."
+	},
+	"async.fork.reverted": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.fork_speculative",
+			"SvelteAsync.reach_inv"
+		],
+		"note": "With no later input, fork_speculative gives the same committed writes, hence the same value of every signal outside the fork; reach_inv (Valid, which includes forks) gives a run in the fork for every async expression whose committed value read something the writes of the fork change. Restriction: fn is a list of writes."
+	},
+	"async.fork.commit": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async05.commit_reads",
+			"SvelteAsync.Full.Pkg08Async05.commit_settled",
+			"SvelteAsync.Full.Pkg08Async05.commit_overlap",
+			"SvelteAsync.Full.Pkg08Async05.commit_unsettled",
+			"SvelteAsync.Full.Pkg08Async05.commit_hidden",
+			"SvelteAsync.Full.Pkg08Async05.commit_later"
+		],
+		"note": "For every component, every reachable world and every active fork. `commit_reads`: when `commit()` returns, every source outside batches has the latest of the writes made so far and those of the fork, the latter placed at the creation of the fork. `commit_settled`: if the work has settled and no earlier open batch overlaps, the batch is committed and the DOM rendered in the same call. `commit_overlap`: otherwise it is merged into the latest such batch in the same call. `commit_unsettled`, `commit_later`: with pending work nothing is committed, and the batch is committed when the last run settles. `commit_hidden`: while an open batch carries the fork, none of its writes is committed and the DOM is the one without that batch. Checked by tests 90-formal-pkg-08-async-05/commit-*, overlap-*, fixed-other-writes and fixed-commit-unflushed (`commit()` after changes that are not flushed), which read the DOM and the values before the calls return."
+	},
+	"async.fork.commit-order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.no_lost_updates",
+			"SvelteAsync.reach_inv",
+			"SvelteAsync.latest_spec"
+		],
+		"note": "A write of a committed fork keeps the creation time of the fork in the history of writes. In every reachable state every write of the history is committed, open, or older than another such write to the same source (Base.h2), and the value of a source is that of the committed write of the latest batch (latest_spec); once everything has settled it is the latest write of the history. So a later value is never overwritten and the other writes are applied."
+	},
+	"async.fork.discard": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.fork_discard"
+		],
+		"note": "A simulation over every list of inputs between the creation and the discard: afterwards the committed state, the DOM, the history and the open batches are those of the same inputs without the fork (only the log of aborts and the clock differ), so later inputs behave the same. Restriction: effects are not modelled."
+	},
+	"async.ssr.concurrent": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.full_ssr_concurrent"
+		],
+		"note": "In every state of server rendering, an async expression outside the boundaries with a pending snippet that has not started waits for an earlier script step or an async value that it reads. Restriction: template without blocks."
+	},
+	"async.ssr.order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.full_ssr_order",
+			"SvelteAsync.Full.full_ssr_values",
+			"SvelteSSR.Async.asyncRender_resolved"
+		],
+		"note": "The output is the same for every order of settlement, each value at its position in the template. Restriction: templates of tags, elements and boundaries."
+	},
+	"async.ssr.await-render": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.full_ssr_order",
+			"SvelteAsync.Full.full_ssr_progress",
+			"SvelteAsync.Full.full_ssr_values",
+			"SvelteSSR.Async.awaited_eval",
+			"SvelteSSR.Async.asyncRender_resolved"
+		],
+		"note": "Once every started operation has settled, every await outside boundaries with a snippet has its value and the output is the template with these values, for every program and order. Restriction: templates of tags, elements and boundaries; for the core language with blocks, awaited_eval gives the value of an async expression in the context of the awaited render."
+	},
+	"async.ssr.pending": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.full_ssr_concurrent",
+			"SvelteAsync.Full.full_ssr_order",
+			"SvelteAsync.Full.full_ssr_progress"
+		],
+		"note": "Nothing inside a boundary with a pending snippet is ever started, every such boundary is its snippet in the output, and the render ends once the other operations have settled."
+	},
+	"async.hydrate.resolved": {
+		"kind": "executable",
+		"defs": [
+			"SvelteAsync.Full.HReach",
+			"SvelteAsync.Full.Conn.hdocH",
+			"SvelteAsync.Full.Conn.hval",
+			"SvelteSSR.hydrate"
+		],
+		"tests": [
+			"90-formal-async-ext/hydrate-01-000",
+			"90-formal-async-ext/hydrate-01-001",
+			"90-formal-async-ext/hydrate-01-002",
+			"90-formal-async-ext/hydrate-01-003",
+			"90-formal-async-ext/hydrate-01-004",
+			"90-formal-async-ext/hydrate-01-005",
+			"90-formal-async-ext/hydrate-01-006",
+			"90-formal-async-ext/hydrate-01-007",
+			"90-formal-async-ext/hydrate-01-008",
+			"90-formal-async-ext/hydrate-01-009",
+			"90-formal-async-ext/hydrate-01-010",
+			"90-formal-async-ext/hydrate-01-011",
+			"90-formal-async-ext/hydrate-01-012",
+			"90-formal-async-ext/hydrate-01-013",
+			"90-formal-async-ext/hydrate-01-014",
+			"90-formal-async-ext/hydrate-01-015",
+			"90-formal-async-ext/hydrate-01-016",
+			"90-formal-async-ext/hydrate-01-017",
+			"90-formal-async-ext/hydrate-01-018",
+			"90-formal-async-ext/hydrate-01-019",
+			"90-formal-async-int/hydrate-01-000",
+			"90-formal-async-int/hydrate-01-001",
+			"90-formal-async-int/hydrate-01-002",
+			"90-formal-async-int/hydrate-01-003",
+			"90-formal-async-int/hydrate-01-004",
+			"90-formal-async-int/hydrate-01-005",
+			"90-formal-async-int/hydrate-01-006",
+			"90-formal-async-int/hydrate-01-007",
+			"90-formal-async-int/hydrate-01-008",
+			"90-formal-async-int/hydrate-01-009",
+			"90-formal-async-int/hydrate-01-010",
+			"90-formal-async-int/hydrate-01-011",
+			"90-formal-async-int/hydrate-01-012",
+			"90-formal-async-int/hydrate-01-013",
+			"90-formal-async-int/hydrate-01-014",
+			"90-formal-async-int/hydrate-01-015",
+			"90-formal-async-int/hydrate-01-016",
+			"90-formal-async-int/hydrate-01-017",
+			"90-formal-async-int/hydrate-01-018",
+			"90-formal-async-int/hydrate-01-019"
+		],
+		"note": "The tests hydrate the awaited output, settle the client work in several orders, compare the document after each settlement and check that the root `<p>` of the server is the same node; other nodes and hydration warnings are not checked. Theorems cover the parts only: hydrate_held_val and int_hydrate_doc (the client computes the server values for every order of settlement; no nodes), and async_ssr_hydrate (every node adopted), which is ssr_hydrate in a context where async expressions already evaluate to their settled values. No theorem covers hydration that is suspended and resumed when an async expression settles, so a wrong position after an await would contradict none of them."
+	},
+	"async.hydrate.pending": {
+		"kind": "executable",
+		"defs": [
+			"SvelteAsync.Full.HReach",
+			"SvelteAsync.Full.Conn.hdocH",
+			"SvelteAsync.Full.Conn.hrev"
+		],
+		"tests": [
+			"90-formal-async-ext/hydrate-01-000",
+			"90-formal-async-ext/hydrate-01-001",
+			"90-formal-async-ext/hydrate-01-002",
+			"90-formal-async-ext/hydrate-01-003",
+			"90-formal-async-ext/hydrate-01-004",
+			"90-formal-async-ext/hydrate-01-005",
+			"90-formal-async-ext/hydrate-01-006",
+			"90-formal-async-ext/hydrate-01-007",
+			"90-formal-async-ext/hydrate-01-008",
+			"90-formal-async-ext/hydrate-01-009",
+			"90-formal-async-ext/hydrate-01-010",
+			"90-formal-async-ext/hydrate-01-011",
+			"90-formal-async-ext/hydrate-01-012",
+			"90-formal-async-ext/hydrate-01-013",
+			"90-formal-async-ext/hydrate-01-014",
+			"90-formal-async-ext/hydrate-01-015",
+			"90-formal-async-ext/hydrate-01-016",
+			"90-formal-async-ext/hydrate-01-017",
+			"90-formal-async-ext/hydrate-01-018",
+			"90-formal-async-ext/hydrate-01-019",
+			"90-formal-async-full/gen-01-000-ssr",
+			"90-formal-async-full/gen-01-001-ssr",
+			"90-formal-async-full/gen-01-002-ssr",
+			"90-formal-async-full/gen-01-003-ssr",
+			"90-formal-async-full/gen-01-004-ssr",
+			"90-formal-async-full/gen-01-005-ssr",
+			"90-formal-async-full/gen-01-007-ssr",
+			"90-formal-async-full/gen-01-008-ssr",
+			"90-formal-async-full/gen-01-009-ssr",
+			"90-formal-async-full/gen-01-010-ssr",
+			"90-formal-async-full/gen-01-011-ssr",
+			"90-formal-async-full/gen-01-012-ssr",
+			"90-formal-async-full/gen-01-013-ssr",
+			"90-formal-async-full/gen-01-014-ssr",
+			"90-formal-async-full/gen-01-015-ssr",
+			"90-formal-async-full/gen-01-016-ssr",
+			"90-formal-async-full/gen-01-017-ssr",
+			"90-formal-async-full/gen-01-018-ssr",
+			"90-formal-async-full/gen-01-019-ssr",
+			"90-formal-async-full/gen-01-020-ssr",
+			"90-formal-async-full/gen-01-021-ssr",
+			"90-formal-async-full/gen-01-022-ssr",
+			"90-formal-async-full/gen-01-023-ssr",
+			"90-formal-async-full/gen-01-024-ssr",
+			"90-formal-async-full/gen-01-025-ssr",
+			"90-formal-async-full/gen-01-027-ssr",
+			"90-formal-async-full/gen-01-028-ssr",
+			"90-formal-async-full/gen-01-029-ssr",
+			"90-formal-async-full/gen-01-030-ssr",
+			"90-formal-async-full/gen-01-031-ssr",
+			"90-formal-async-full/gen-01-032-ssr",
+			"90-formal-async-full/gen-01-035-ssr",
+			"90-formal-async-full/gen-01-036-ssr",
+			"90-formal-async-full/gen-01-037-ssr",
+			"90-formal-async-full/gen-01-038-ssr",
+			"90-formal-async-full/gen-01-039-ssr",
+			"90-formal-async-full/scenario-nested-ssr",
+			"90-formal-async-full/scenario-update-while-boundary-pending-ssr",
+			"90-formal-async-int/hydrate-01-000",
+			"90-formal-async-int/hydrate-01-001",
+			"90-formal-async-int/hydrate-01-002",
+			"90-formal-async-int/hydrate-01-003",
+			"90-formal-async-int/hydrate-01-004",
+			"90-formal-async-int/hydrate-01-005",
+			"90-formal-async-int/hydrate-01-006",
+			"90-formal-async-int/hydrate-01-007",
+			"90-formal-async-int/hydrate-01-008",
+			"90-formal-async-int/hydrate-01-009",
+			"90-formal-async-int/hydrate-01-010",
+			"90-formal-async-int/hydrate-01-011",
+			"90-formal-async-int/hydrate-01-012",
+			"90-formal-async-int/hydrate-01-013",
+			"90-formal-async-int/hydrate-01-014",
+			"90-formal-async-int/hydrate-01-015",
+			"90-formal-async-int/hydrate-01-016",
+			"90-formal-async-int/hydrate-01-017",
+			"90-formal-async-int/hydrate-01-018",
+			"90-formal-async-int/hydrate-01-019"
+		],
+		"note": "The tests compare the document after each settlement: the snippet, then the content. full_hydrate, ext_hydrate_dom and int_hydrate_doc prove it for the document as tokens."
+	},
+	"async.expr.value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async02.expr_value",
+			"SvelteAsync.Full.Pkg08Async02.settled_once",
+			"SvelteAsync.Full.Pkg08Async02.dom_real"
+		],
+		"note": "For every program, input sequence and reachable state of the machine that `svelte-model pkg-08-async-02` runs: every value that an expression has (committed, in an open batch, or in content that does not show yet) is the fulfillment value that an input gave to its run, or the operand itself when the operand is not a thenable (`op`, an arbitrary function of the expression and the request). `settled_once`: a second settlement is ignored. `dom_real`: the DOM shows these values. PromiseResolve and the calls of `then` are JavaScript and enter only as the classification `Operand`; the generated tests use native promises, other thenables and plain values."
+	},
+	"async.enable.option": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg08Async01.option_iff",
+			"SvelteStatic.Pkg08Async01.option_default",
+			"SvelteStatic.Pkg08Async01.option_boolean",
+			"SvelteStatic.Pkg08Async01.accepted_iff",
+			"SvelteStatic.Pkg08Async01.module_option_boolean"
+		],
+		"note": "Proved for `checkAsync`, which `svelte-model pkg-08-async-01` runs: the unified check with the three codes of the rules for await decided by IsSuspendingAwait on the syntax trees (`Suspending`, `suspB_iff`). The option is on exactly for the Boolean true, off when missing, and ValidateCompileOptions accepts only a Boolean. With it, a runes-mode component gets none of the three codes exactly when no suspending await is in one of the forbidden positions. `module_option_boolean`: the same for `compileModule`; `module_iff` (async.enable.required-derived) covers the default there."
+	},
+	"async.enable.required-template": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg08Async01.required_template",
+			"SvelteStatic.Pkg08Async01.experimental_iff",
+			"SvelteStatic.Pkg08Async01.frags_position"
+		],
+		"note": "Proved for `checkAsync`, which `svelte-model pkg-08-async-01` runs: the unified check with the three codes of the rules for await decided by IsSuspendingAwait on the syntax trees (`Suspending`, `suspB_iff`). For every position of a template expression (`Position`) in every fragment of the template; `frags_position` proves that the rules see exactly these expressions. The reference deviates for the key of an each block (sec-annex-f-each-key-await)."
+	},
+	"async.enable.order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg08Async01.order_option_first",
+			"SvelteStatic.Pkg08Async01.experimental_iff"
+		],
+		"note": "Proved for `checkAsync`, which `svelte-model pkg-08-async-01` runs: the unified check with the three codes of the rules for await decided by IsSuspendingAwait on the syntax trees (`Suspending`, `suspB_iff`). Without the option, in either mode, no other of the three codes is reported and the first error of these rules is experimental_async."
+	},
+	"async.enable.non-suspending": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg08Async01.listed_accepted",
+			"SvelteStatic.Pkg08Async01.nonsuspending_accepted",
+			"SvelteStatic.Pkg08Async01.experimental_iff",
+			"SvelteStatic.Pkg08Async01.runes_only_iff",
+			"SvelteStatic.Pkg08Async01.illegal_iff",
+			"SvelteStatic.Pkg08Async01.listed_nonsuspending",
+			"SvelteStatic.Pkg08Async01.function_nonsuspending",
+			"SvelteStatic.Pkg08Async01.derived_by_nonsuspending",
+			"SvelteStatic.Pkg08Async01.module_suspending",
+			"SvelteStatic.Pkg08Async01.module_iff"
+		],
+		"note": "Proved for `checkAsync`, which `svelte-model pkg-08-async-01` runs: the unified check with the three codes of the rules for await decided by IsSuspendingAwait on the syntax trees (`Suspending`, `suspB_iff`). For every option value and mode. A function that contains an await in a `$derived(...)` argument nearer to it is not covered, since that await is suspending. The three exact conditions show that, in a component that also has suspending awaits, only those cause an error."
+	},
+	"async.suspending.positions": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.Pkg08Async01.checkAsync",
+			"SvelteStatic.Pkg08Async01.awaitDiags",
+			"SvelteStatic.Pkg08Async01.Position",
+			"SvelteStatic.Pkg08Async01.posKind"
+		],
+		"tests": [
+			"90-formal-pkg-08-async-01/position-attribute--on",
+			"90-formal-pkg-08-async-01/position-attribute-parts--on",
+			"90-formal-pkg-08-async-01/position-await-block--on",
+			"90-formal-pkg-08-async-01/position-await-then--on",
+			"90-formal-pkg-08-async-01/position-body--on",
+			"90-formal-pkg-08-async-01/position-boundary--on",
+			"90-formal-pkg-08-async-01/position-boundary-pending--on",
+			"90-formal-pkg-08-async-01/position-class-directive--on",
+			"90-formal-pkg-08-async-01/position-const--on",
+			"90-formal-pkg-08-async-01/position-document--on",
+			"90-formal-pkg-08-async-01/position-each--on",
+			"90-formal-pkg-08-async-01/position-each-else--on",
+			"90-formal-pkg-08-async-01/position-else-if--on",
+			"90-formal-pkg-08-async-01/position-expression-tag--on",
+			"90-formal-pkg-08-async-01/position-expression-tag-operator--on",
+			"90-formal-pkg-08-async-01/position-expression-tag-sequence--on",
+			"90-formal-pkg-08-async-01/position-head-meta--on",
+			"90-formal-pkg-08-async-01/position-head-title--on",
+			"90-formal-pkg-08-async-01/position-head-title-parts--on",
+			"90-formal-pkg-08-async-01/position-html--on",
+			"90-formal-pkg-08-async-01/position-if--on",
+			"90-formal-pkg-08-async-01/position-key--on",
+			"90-formal-pkg-08-async-01/position-nested--on",
+			"90-formal-pkg-08-async-01/position-prop--on",
+			"90-formal-pkg-08-async-01/position-prop-spread--on",
+			"90-formal-pkg-08-async-01/position-render--on",
+			"90-formal-pkg-08-async-01/position-render-callee--on",
+			"90-formal-pkg-08-async-01/position-snippet--on",
+			"90-formal-pkg-08-async-01/position-spread--on",
+			"90-formal-pkg-08-async-01/position-style-directive--on",
+			"90-formal-pkg-08-async-01/position-style-directive-parts--on",
+			"90-formal-pkg-08-async-01/position-svelte-component--on",
+			"90-formal-pkg-08-async-01/position-svelte-component-prop--on",
+			"90-formal-pkg-08-async-01/position-svelte-element--on",
+			"90-formal-pkg-08-async-01/position-svelte-element-attribute--on",
+			"90-formal-pkg-08-async-01/position-svelte-element-spread--on",
+			"90-formal-pkg-08-async-01/position-textarea--on",
+			"90-formal-pkg-08-async-01/position-ts--on",
+			"90-formal-pkg-08-async-01/position-window--on"
+		],
+		"note": "The acceptance half is proved: `SvelteStatic.Pkg08Async01.accepted_iff` with `frags_position`. The evaluation half (\"evaluated as specified in this chapter\") has no theorem for blocks and attributes."
+	},
+	"async.expr.context-restored": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async04.deps_exact",
+			"SvelteAsync.Full.Pkg08Async04.context_restored",
+			"SvelteAsync.Full.Pkg08Async04.context_restored_rerun",
+			"SvelteAsync.Full.Pkg08Async04.open_valid",
+			"SvelteAsync.Full.Pkg08Async04.runs_walk",
+			"SvelteAsync.Full.Pkg08Async04.runs_stopped"
+		],
+		"note": "For every program with any number of awaits, calls (awaited at once, together, later or never) and caught errors, all values and all orders of resumption: the recorded dependencies are exactly the plain reads that are not made in an async function after one of its awaits, and every read in the code of the expression itself (thread 0), before or after its awaits, is one. `context_restored_rerun`, `open_valid`: such a dependency has the effect of any other one: an update that changes it starts a new evaluation (or an evaluation of an included earlier batch that has read no replaced value goes on), and no open batch keeps an evaluation that read another value."
+	},
+	"async.expr.function-not-restored": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async04.function_not_restored",
+			"SvelteAsync.Full.Pkg08Async04.deps_exact",
+			"SvelteAsync.Full.Pkg08Async04.resume_function",
+			"SvelteAsync.Full.Pkg08Async04.lost_aw",
+			"SvelteAsync.Full.Pkg08Async04.tracked_call",
+			"SvelteAsync.Full.Pkg08Async04.function_not_restored_update"
+		],
+		"note": "State that is read only in async functions after one of their awaits, fulfilled or rejected (at any depth of calls, and in what these functions call then), is no dependency, for every program and every run, also for functions that run concurrently or are never awaited. `function_not_restored_update`: with no open batch, an update that changes only such reads starts no evaluation and leaves every async signal as it is."
+	},
+	"async.script.function-context-lost": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async04.function_context_lost",
+			"SvelteAsync.Full.Pkg08Async04.effect_created",
+			"SvelteAsync.Full.Pkg08Async04.resume_function",
+			"SvelteAsync.Full.Pkg08Async04.lost_aw",
+			"SvelteAsync.Full.Pkg08Async04.tracked_call",
+			"SvelteAsync.Full.Pkg08Async04.call_rejects",
+			"SvelteAsync.Full.Pkg08Async04.runs_stopped"
+		],
+		"note": "The script is a program whose top-level awaits are its own. For every program: every creation of an effect (or use of the component context) by an async function after one of its awaits gives the error `effect_orphan` (`lifecycle_outside_component`) and creates nothing, also when the function runs concurrently with the script; every creation with the context, in the script or in a function before its first await, creates one."
+	},
+	"async.warn.reactivity-loss": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async04.reactivity_loss",
+			"SvelteAsync.Full.Pkg08Async04.no_reactivity_loss",
+			"SvelteAsync.Full.Pkg08Async04.runs_stopped"
+		],
+		"note": "For every program and run: in development mode exactly one warning if and only if the trace has a plain read, inside an async function after a compiled await of the function without a comment, of state that is not yet a dependency of the expression; also for functions that run concurrently and after the evaluation has finished. None outside development mode, for state read with the context, in untrack, or by reactions while a batch is processed (`How.flushing`, which no generated test covers). A read in the body of a `for await` statement, and one after an await that started after a covered one, are implementation-defined and recorded apart (`free`). After a rejected await, and in a function that is called after an earlier suspension of the evaluation, the requirement leaves the warning implementation-defined; there the theorems are stronger."
+	},
+	"async.warn.reactivity-loss-ignore": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async04.reactivity_loss",
+			"SvelteAsync.Full.Pkg08Async04.no_reactivity_loss",
+			"SvelteAsync.Full.Pkg08Async04.ignored_covers",
+			"SvelteAsync.Full.Pkg08Async04.for_await_covered_body"
+		],
+		"note": "ignored_covers: no read after a covered await of the same function, up to its next compiled await, is one that warns, nor is a read of a function that it calls then, up to the next compiled await of that function. A function that was already running is not covered. for_await_covered_body: a covered await in the body of a `for await` statement without a comment does not cover the next call of `next`; the model leaves the warning of that call undecided (`free`), and the test 08-async/warn-reactivity-loss-for-await-ignored-await-in-body checks it."
+	},
+	"async.warn.reactivity-loss-for-await": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async04.forAwait_first",
+			"SvelteAsync.Full.Pkg08Async04.forAwait_later",
+			"SvelteAsync.Full.Pkg08Async04.for_await_warns",
+			"SvelteAsync.Full.Pkg08Async04.for_await_first"
+		],
+		"note": "`forAwait_first`, `forAwait_later`: the calls of `next`, the awaits of their results and the body, in the code of every statement. For every body and iterator: any plain read during the second or a later call of `next` warns (under the conditions of async.warn.reactivity-loss, and if no covered await came before) and is not a dependency; a read of the first call before an await of the iterator is a dependency and does not warn when no await precedes the statement."
+	},
+	"async.warn.reactivity-loss-for-await-ignore": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async04.for_await_ignored",
+			"SvelteAsync.Full.Pkg08Async04.forAwait_first",
+			"SvelteAsync.Full.Pkg08Async04.forAwait_later",
+			"SvelteAsync.Full.Pkg08Async04.for_await_first",
+			"SvelteAsync.Full.Pkg08Async04.reactivity_loss"
+		],
+		"note": "for_await_ignored: a call of `next` that a covered statement makes when it goes back to its iterator (forAwait_later) makes no read that warns before its own first compiled await. The first call follows what the code before the statement follows (forAwait_first): for_await_first when no await precedes it, and otherwise reactivity_loss, as for a read after an await inside `next`; the comment changes nothing there."
+	},
+	"async.warn.waterfall": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async04.waterfall",
+			"SvelteAsync.Full.Pkg08Async04.fresh_iff",
+			"SvelteAsync.Full.Pkg08Async04.waterfall_only_timer",
+			"SvelteAsync.Full.Pkg08Async04.read_when_shown",
+			"SvelteAsync.Full.Pkg08Async04.not_read_while_pending"
+		],
+		"note": "For every component and list of inputs, updates, forks, settlements, reads by other code and timer tasks: a timer task emits exactly one warning for each async derived of an instance script that obtained a new value (`obtains`: its current evaluation finished with a value that it does not have in the view of the batch) which neither the template (`tagRead`: the expressions evaluated by a commit), nor the code of an evaluation (`evReads`), nor other code has read since, unless an earlier timer task has done so; none outside development mode. The reference emits it only in a fork and in a few other cases (sec-annex-f-waterfall); the generated tests check the fork and the near misses, 08-async/warn-await-waterfall the ordinary case."
+	},
+	"async.fork.commit-promise": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async05.promise_fate",
+			"SvelteAsync.Full.Pkg08Async05.promise_resolves",
+			"SvelteAsync.Full.Pkg08Async05.promise_kept",
+			"SvelteAsync.Full.Pkg08Async05.commit_later"
+		],
+		"note": "In every reachable world a promise of `commit()` is pending exactly while an open batch carries the fork and the fork is not committed; a pending promise is resolved in a later world if and only if the batch of the fork has been committed then, alone or merged; a settled promise keeps its state. That the promise resolves in the end needs that the runs of the batch settle (`commit_later` for the last one). Tests 90-formal-pkg-08-async-05/commit-*, overlap-*."
+	},
+	"async.fork.commit-superseded": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async05.commit_superseded",
+			"SvelteAsync.Full.Pkg08Async05.commit_no_effect",
+			"SvelteAsync.Full.Pkg08Async05.superseded_later",
+			"SvelteAsync.Full.Pkg08Async05.promise_fate",
+			"SvelteAsync.Full.Pkg08Async05.covered_gone",
+			"SvelteAsync.Full.Pkg08Async05.commit_superseded_once"
+		],
+		"note": "`commit_superseded_once`: if one later committed batch wrote all sources of the fork, `commit()` changes nothing and its promise is resolved at once, also when the fork had pending work; the condition is on the log of commits and the committed writes. It follows from `covered_gone` (in every reachable world step 9.a of sec-commitbatch has discarded such a fork) and `commit_superseded`. `commit_no_effect`: every write is superseded, by any number of batches, or changes no value: every value read outside is unchanged, the promise is pending or resolved and never rejected, and if no earlier open batch overlaps the fork the committed values are unchanged and an async expression shows an outcome of the same request. With several batches the fork is not discarded and may wait for a run in its new view, also in the reference; the promise then resolves with it (`promise_resolves`). `superseded_later`: a superseded write is never applied later. Tests 90-formal-pkg-08-async-05/superseded-*, fixed-superseded-twice, fixed-superseded-pending, fixed-superseded-discarded, fixed-unchanged."
+	},
+	"async.fork.commit-again": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async05.commit_again",
+			"SvelteAsync.Full.Pkg08Async05.promise_fate",
+			"SvelteAsync.Full.Pkg08Async05.promise_resolves"
+		],
+		"note": "In every reachable world, `commit()` of a committed fork adds a promise and changes nothing else; the promise is resolved if the batch has been committed, and otherwise resolves with it. Tests 90-formal-pkg-08-async-05/again-*, fixed-discard-committed-pending."
+	},
+	"async.fork.discard-after-commit": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async05.discard_after_commit"
+		],
+		"note": "In every reachable world, `discard()` of a committed fork is the identity on the whole world: batches, values, fork objects, promises and signals. Tests 90-formal-pkg-08-async-05/again-* and fixed-discard-committed-pending, in which the batch of the committed fork still waits for its work."
+	},
+	"async.fork.commit-discarded": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async05.commit_discarded",
+			"SvelteAsync.Full.Pkg08Async05.promise_fate",
+			"SvelteAsync.Full.Pkg08Async05.promise_kept"
+		],
+		"note": "In every reachable world, `commit()` of a discarded fork returns a promise rejected with `fork_discarded` and changes nothing else; no promise is rejected otherwise. Tests 90-formal-pkg-08-async-05/again-*, fixed-superseded-discarded."
+	},
+	"async.fork.timing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async05.fork_timing",
+			"SvelteAsync.Full.Pkg08Async05.inner_fork_timing",
+			"SvelteAsync.Full.Pkg08Async05.effect_fork_timing",
+			"SvelteAsync.Full.Pkg08Async05.fork_flushes"
+		],
+		"note": "`fork_timing`: in an effect, for every world and function, the call throws `fork_timing` and does nothing; outside, it does not throw it for a function without `fork()`. `inner_fork_timing`: for every function of a fork, given as a program that may catch, each inner call at any depth behaves as `throw fork_timing`. `effect_fork_timing`: the same for a program that runs in an effect. `fork_flushes`: with pending changes the call succeeds, they are flushed first as an earlier batch, and the function reads them. That an effect is running is a parameter of the call. Tests 90-formal-pkg-08-async-05/calls-*."
+	},
+	"async.fork.throws": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async05.fork_throws"
+		],
+		"note": "For every reachable world and every function that throws, after any writes and with any exception, `fork()` throws the same exception and the world is the one after the flush of the pending changes: no fork, no evaluation and no write of the function. Tests 90-formal-pkg-08-async-05/calls-*."
+	},
+	"async.abort.fork-speculative": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async05.speculative",
+			"SvelteAsync.Full.Pkg08Async05.fork_aborts_nothing",
+			"SvelteAsync.Full.Pkg08Async05.abort_cause",
+			"SvelteAsync.Full.Pkg08Async05.fork_signal"
+		],
+		"note": "`speculative`: for every sequence of updates, settlements, `fork()` and `discard()`, the signal of an evaluation outside forks is aborted if and only if it is when the forks write, and so evaluate, nothing. `fork_aborts_nothing`: the call of `fork()` aborts no signal of another batch. `abort_cause` (for components that satisfy `SigSync`) names what aborts a signal. `fork_signal`: the same for the `AbortSignal` objects of the world of a program. Synchronous deriveds and effects that request signals are not in this model: async.abort.effect gives them the same conditions and has its own entry. Tests 90-formal-pkg-08-async-05/fork-abort-*."
+	},
+	"async.abort.fork-commit": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async05.commit_aborts_committed",
+			"SvelteAsync.Full.Pkg08Async05.commit_aborts_view",
+			"SvelteAsync.Full.Pkg08Async05.commit_aborts",
+			"SvelteAsync.Full.Pkg08Async05.commit_signal",
+			"SvelteAsync.Full.Pkg08Async05.commit_signal_included",
+			"SvelteAsync.Full.Pkg08Async05.rerun_signal"
+		],
+		"note": "For every component and reachable state, when `commit()` returns: `commit_aborts_committed`, the signal of the committed evaluation of every expression that the fork has evaluated is aborted; `commit_aborts_view`, if an open batch has the evaluation of the fork, so are all other evaluations in the view of that batch. `commit_aborts` gives both from the state before the call, for components in which the expressions that call `getAbortSignal()` read no async derived (`SigSync`). `commit_signal`, `rerun_signal`, `commit_signal_included`: these three for the `AbortSignal` objects of a program when the call of `commit()` returns. Synchronous deriveds and effects that request signals are not in this model: async.abort.effect gives them the same conditions and has its own entry. When before the commit of the batch the signals are aborted is implementation-defined (sec-annex-e-async); the model aborts when `commit()` is called, so the tests 90-formal-pkg-08-async-05/fork-abort-*, commit-* and fixed-other-writes accept other times too."
+	}
+}

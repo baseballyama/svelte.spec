@@ -227,7 +227,7 @@ open SvelteCore SvelteStatic SvelteStatic.Es
 /-- info: 'SvelteStatic.Es.enterFn_chain' depends on axioms: [propext] -/
 #guard_msgs in #print axioms enterFn_chain
 
-/-- info: 'SvelteStatic.Es.runeArg_chain' depends on axioms: [propext] -/
+/-- info: 'SvelteStatic.Es.runeArg_chain' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms runeArg_chain
 
 /-- info: 'SvelteStatic.Es.pushIf_chain' depends on axioms: [propext] -/

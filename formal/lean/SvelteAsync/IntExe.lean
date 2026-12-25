@@ -70,10 +70,11 @@ def supStep (pre post : St Int) : Bool :=
 
 /-- A step replaces the committed evaluation of expression `j` while an open batch `b` that has no
   run of `j` keeps a run of an expression gated by `j` (a script step, sec-runscriptsteps): the
-  dependencies of `j` have different values in the new view of `b`. async.batch.rebase read
-  literally evaluates `j` again in that view and makes `b` wait for it; the validation of
-  sec-async-batch-view, which the model follows, does not, since `j` does not depend on a change of
-  `b` (sec-annex-d-async-int-findings). -/
+  dependencies of `j` have different values in the new view of `b`. Since `j` does not depend on a
+  change of `b`, whether it is evaluated again in that view, so that `b` waits for it, is
+  implementation-defined (sec-async-batch-view, async.batch.rebase): the model, which follows the
+  validation of that clause, does not; the reference implementation does in some cases
+  (sec-annex-d-async-int-findings). -/
 def rebaseLit (A : App Int) (pre post : St Int) : Bool :=
   post.bs.any (fun b => pre.bs.any (fun b0 => b0.id == b.id) &&
     (List.range A.nA).any (fun j => decide (A.pb j ∈ post.rev) && (ownRun b.runs j).isNone &&

@@ -1,0 +1,1 @@
+{#await p}{#if x}a{/await}{/if}

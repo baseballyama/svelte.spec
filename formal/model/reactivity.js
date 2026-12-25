@@ -38,8 +38,12 @@ function ThrowRuntimeError(code) {
 // that disappears when a step of the model is replaced is caused by that step, not by the reference.
 
 export const variants = {
-	/** IsDirty step 4.a: "If no run of reaction has committed dependencies" (a run that threw commits them, too) */
-	'first-run-threw': false,
+	/**
+	 * MarkReactions step 1.a as before: "If the runes flag is false and r is ActiveEffect, continue." (a write marks the
+	 * running effect in runes mode, like `mark_reactions` in the reference); and WeakenPreviousMarks does
+	 * nothing (a write by a nested run to a signal that only the previous run read leaves the running effect dirty)
+	 */
+	'mark-running-effect': false,
 	/**
 	 * The steps of the specification before the invariant check (sec-reactivity-invariants) showed that they lose updates,
 	 * as the reference still does. Each restores one former step, so that a disagreement with the reference can be
@@ -69,7 +73,10 @@ export const variants = {
 	'no-schedule-on-attach': false,
 	/** `reset-rounds-in-nested-flush`: FlushBatch step 4 as before: every FlushBatch, also a nested one, sets the flush
 	 * round counter to 0 (like `flush` in batch.js) */
-	'reset-rounds-in-nested-flush': false
+	'reset-rounds-in-nested-flush': false,
+	/** `collect-twice`: TraverseEffectTree step 2.d as before: a user effect that the traversal created, which CreateEffect
+	 * step 4.a has already collected, is collected again (like `#traverse` in batch.js) */
+	'collect-twice': false
 };
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -77,6 +84,9 @@ export const variants = {
 
 /** The round limit of sec-reactivity-update-depth: the reference throws on round 1002 (NOTE of batch.depth-limit). */
 export const ROUND_LIMIT = 1000;
+
+/** The hard limit of ProcessBatch step 5.a.ii, which the reference does not have (sec-annex-f-update-depth-boundary). */
+export const HARD_ROUND_LIMIT = 2 * ROUND_LIMIT;
 
 let id_counter = 0;
 
@@ -267,10 +277,10 @@ export function CreateDerived(fn, equals) {
 		/** the assigned-value mark (sec-derived); never set by this model (no writable deriveds) */
 		Assigned: false
 	};
-	// 3. If ActiveReaction is not null and ActiveReaction is a derived, and experimental async mode is off, append
-	//    derived to the owned sources of the running reaction.
+	// 3. If ActiveReaction is not null, experimental async mode is off, and ActiveReaction is a derived or is running,
+	//    append derived to the owned sources of the running reaction.
 	const ar = agent.ActiveReaction;
-	if (ar !== null && isDerived(ar)) {
+	if (ar !== null && (isDerived(ar) || isRunning(ar))) {
 		const run = runOf(ar);
 		if (run !== null) run.Owned.push(derived);
 	}
@@ -462,8 +472,10 @@ export function InternalSet(source, value, origin) {
 export function MarkReactions(signal, status, origin) {
 	// 1. For each reaction r of signal.[[Reactions]], do
 	for (const r of signal.Reactions.slice()) {
-		// a. If the runes flag is false and r is ActiveEffect, continue. (legacy mode)
-		if (agent.RunesFlag === false && r === agent.ActiveEffect) continue;
+		// a. If r is ActiveEffect, continue (whether the running effect must run again is decided at the end of its
+		//    run, by ScheduleSelfInvalidation).
+		//    (variant `mark-running-effect`: only in legacy mode, as the reference does)
+		if ((agent.RunesFlag === false || !variants['mark-running-effect']) && r === agent.ActiveEffect) continue;
 		// b. If r is an eager effect, then (out of scope)
 		if (isEffect(r) && r.Kind === 'eager') {
 			if (r.Status !== 'dirty') r.Status = status;
@@ -540,9 +552,7 @@ export function IsDirty(reaction) {
 	}
 	// 4. Else,
 	else {
-		// a. If reaction has never completed a run, return true.
-		if (variants['first-run-threw'] ? !reaction.Committed : !reaction.HasRun) return true;
-		// b. For each (dep, version) of reaction.[[Deps]], in order, do
+		// a. For each (dep, version) of reaction.[[Deps]], in order, do
 		for (const { signal: dep, version } of reaction.Deps) {
 			// i. Perform ? UpdateDerived(dep) (nothing happens if dep is a source).
 			UpdateDerived(dep);
@@ -714,7 +724,7 @@ export function CreateEffect(kind, fn) {
 		try {
 			RunEffect(effect);
 		} catch (error) {
-			// c. If result is an abrupt completion, perform DestroyEffect(effect) and return ? result.
+			// c. If result is an abrupt completion, perform ? DestroyEffect(effect) and return ? result.
 			DestroyEffect(effect);
 			throw error;
 		}
@@ -758,8 +768,10 @@ export function RunEffect(effect) {
 		} else {
 			DestroyEffectChildren(effect);
 		}
-		// 4. Perform ? RunTeardown(effect).
+		// 4. Perform ? RunTeardown(effect). Then, if effect.[[Destroyed]] is true (an error boundary that handled an
+		//    exception of step 3 or 4 destroyed it), return unused.
 		RunTeardown(effect);
+		if (effect.Destroyed) return;
 		// 5. Set effect.[[Status]] to clean. (Writes made by the teardowns of steps 3 and 4 are seen by this run; they do
 		//    not make it run again.)
 		if (!variants['clean-before-teardown']) effect.Status = 'clean';
@@ -795,8 +807,9 @@ export function UpdateReaction(reaction) {
 	const savedContext = agent.ComponentContext;
 	const savedRun = agent.CurrentRun;
 	// 2. Let run be a new run record with [[Reaction]] reaction, [[Reads]] a new empty List, [[ReadVersions]] a new
-	//    empty Map, [[Writes]] a new empty List, [[Owned]] a new empty List. Make run the current run record.
-	const run = { Reaction: reaction, Reads: [], ReadVersions: new Map(), Writes: [], Owned: [], Saved: savedRun };
+	//    empty Map, [[Writes]] a new empty List, [[Owned]] a new empty List, [[Start]] WriteVersion. Make run the current run
+	//    record.
+	const run = { Reaction: reaction, Reads: [], ReadVersions: new Map(), Writes: [], Owned: [], Start: agent.WriteVersion, Saved: savedRun };
 	agent.CurrentRun = run;
 	// 3. Set ActiveReaction to null if reaction is a branch or root effect, reaction otherwise.
 	agent.ActiveReaction =
@@ -822,6 +835,8 @@ export function UpdateReaction(reaction) {
 			reaction.HasRun = true;
 			// b. Perform CommitDependencies(reaction, run, completion's value, false).
 			CommitDependencies(reaction, run, value, false);
+			//    If reaction is an effect, perform WeakenPreviousMarks(reaction, run).
+			if (isEffect(reaction)) WeakenPreviousMarks(reaction, run);
 			// c. If reaction is an effect, the runes flag is true, run.[[Reads]] is not empty, run.[[Writes]] is not
 			//    empty, Untracking is false and reaction.[[Status]] is clean, perform
 			//    ScheduleSelfInvalidation(reaction, run.[[Writes]]).
@@ -887,9 +902,26 @@ export function UpdateReaction(reaction) {
 	return completion.value;
 }
 
+/** WeakenPreviousMarks ( effect, run ) (sec-weakenpreviousmarks) */
+export function WeakenPreviousMarks(effect, run) {
+	if (variants['mark-running-effect']) return;
+	// 1. For each s of run.[[Reads]], if s is a source, or a derived with an assigned value, and s.[[Version]] >
+	//    run.[[Start]], return unused.
+	for (const s of run.Reads) if ((isSource(s) || s.Assigned) && s.Version > run.Start) return;
+	// 2. If effect.[[Status]] is dirty, set effect.[[Status]] to maybe-dirty.
+	if (effect.Status === 'dirty') effect.Status = 'maybe-dirty';
+	// 3. If CurrentBatch is not null and CurrentBatch.[[Unprocessed]] has a pair for effect, set the status of the pair to
+	//    maybe-dirty.
+	const pair = agent.CurrentBatch?.Unprocessed.find((p) => p.effect === effect);
+	if (pair !== undefined) pair.status = 'maybe-dirty';
+	// 4. Return unused.
+}
+
 /** CommitDependencies ( reaction, run, value, isError ) (sec-commitdependencies) */
 export function CommitDependencies(reaction, run, value, isError) {
-	// 1. If reaction is an effect that was destroyed during the run, return.
+	// 1. If reaction is an effect that was destroyed during the run, then
+	//    a. If the run requested an abort signal, abort it. (out of scope)
+	//    b. Return unused.
 	if (isEffect(reaction) && reaction.Destroyed) return;
 	// 2. Let old be the signals of reaction.[[Deps]].
 	const old = reaction.Deps.map((d) => d.signal);
@@ -899,7 +931,6 @@ export function CommitDependencies(reaction, run, value, isError) {
 		signal: s,
 		version: variants['versions-at-commit'] ? s.Version : (run.ReadVersions.get(s) ?? s.Version)
 	}));
-	reaction.Committed = true; // (only read by the variant `first-run-threw`)
 	// 4. If reaction is connected, then
 	if (isConnected(reaction)) {
 		// a. For each s of run.[[Reads]] that is not in old, append reaction to s.[[Reactions]].
@@ -1301,13 +1332,20 @@ export function ProcessBatch(batch) {
 		if (before > ROUND_LIMIT) {
 			// i. Let error be a new runtime error with code `effect_update_depth_exceeded`.
 			const error = new SvelteRuntimeError('effect_update_depth_exceeded');
-			// ii. Perform ? InvokeErrorBoundary(error, the effect most recently scheduled).
+			// ii. If the counter before the increment was greater than the implementation's hard limit, throw error.
+			if (before > HARD_ROUND_LIMIT) throw error;
+			// iii. Perform ? InvokeErrorBoundary(error, the effect most recently scheduled).
 			InvokeErrorBoundary(error, agent.LastScheduledEffect);
 		}
-		// b. Let roots be ResolveRoots(batch).
-		const roots = ResolveRoots(batch);
+		// b. Let roots and nested be the two Lists that ResolveRoots(batch) returns.
+		const { roots, nested } = ResolveRoots(batch);
 		// c. For each root of roots, perform ? TraverseEffectTree(root, effects, batch).
 		for (const root of roots) TraverseEffectTree(root, effects, batch);
+		//    Then, for each root effect r of nested, in order, if r has not been destroyed and r.[[Status]] is not clean,
+		//    perform ? TraverseEffectTree(r, effects, batch).
+		for (const r of nested) {
+			if (!r.Destroyed && r.Status !== 'clean') TraverseEffectTree(r, effects, batch);
+		}
 		// d. If batch.[[Scheduled]] is not empty, then set batch.[[Scheduled]] to the concatenation of
 		//    batch.[[Scheduled]] and effects, and empty effects.
 		if (batch.Scheduled.length > 0) {
@@ -1351,8 +1389,9 @@ export function ProcessBatch(batch) {
 
 /** ResolveRoots ( batch ) (sec-resolveroots) */
 export function ResolveRoots(batch) {
-	// 1. Let roots be a new empty List.
+	// 1. Let roots and nested be new empty Lists.
 	const roots = [];
+	const nested = [];
 	// 2. For each effect e of batch.[[Scheduled]], in order, do
 	for (const e of batch.Scheduled) {
 		// a. If e is destroyed or e.[[Status]] is clean, continue.
@@ -1373,6 +1412,8 @@ export function ResolveRoots(batch) {
 				}
 				// 2. Set a.[[Status]] to dirty.
 				a.Status = 'dirty';
+				// 3. If a is a root effect and a.[[Parent]] is not null, append a to nested.
+				if (a.Kind === 'root' && a.Parent !== null) nested.push(a);
 			}
 		}
 		// d. If covered is false, append a to roots.
@@ -1380,8 +1421,8 @@ export function ResolveRoots(batch) {
 	}
 	// 3. Set batch.[[Scheduled]] to a new empty List.
 	batch.Scheduled = [];
-	// 4. Return roots.
-	return roots;
+	// 4. Return roots and nested.
+	return { roots, nested };
 }
 
 /** TraverseEffectTree ( root, effects, batch ) (sec-traverseeffecttree) */
@@ -1410,9 +1451,9 @@ export function TraverseEffectTree(root, effects, batch) {
 		if (e.Kind === 'branch' || e.Kind === 'root') {
 			e.Status = 'clean';
 		}
-		// d. If e is a user effect, append e to effects.
+		// d. If e is a user effect that is not in effects, append e to effects.
 		else if (e.Kind === 'user') {
-			effects.push(e);
+			if (variants['collect-twice'] || !effects.includes(e)) effects.push(e);
 		}
 		// e. Else (a block, render or pre effect), if ? IsDirty(e) is true, perform ? RunEffect(e).
 		else if (IsDirty(e) === true) {
@@ -1548,18 +1589,12 @@ export function CreateEffectRoot(fn) {
 
 /**
  * InitializeDerivedDeclarator ( declarator ) (sec-initializederiveddeclarator), for `const x = $derived.by(fn)`.
- * Step 4.a performs CreateDerived(fn); the model adds the step proposed in the report of Annex D.2: a derived
- * declared while a reaction runs is an owned source of that run, like a source created by CreateSource (step 3).
+ * Step 4.a performs CreateDerived(fn). A derived declared while a reaction runs is an owned source of that run
+ * (step 3 of CreateDerived), like a source created by CreateSource.
  */
 export function InitializeDerivedDeclarator(fn) {
 	// 4.a. Let d be CreateDerived(fn).
-	const d = CreateDerived(fn);
-	// 4.a'. (proposed) If experimental async mode is off, ActiveReaction is not null and ActiveReaction is running
-	//       and is not a derived, append d to the owned sources of the running reaction. (CreateDerived step 3
-	//       already did so when ActiveReaction is a derived.)
-	const ar = agent.ActiveReaction;
-	if (ar !== null && !isDerived(ar) && isRunning(ar)) runOf(ar).Owned.push(d);
-	return d;
+	return CreateDerived(fn);
 }
 
 /** CreateStateDeclaration: `let x = $state(v)` (sec-state) for primitive values: CreateSource(v). */

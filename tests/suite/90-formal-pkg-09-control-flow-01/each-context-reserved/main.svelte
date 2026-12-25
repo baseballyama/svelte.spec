@@ -1,0 +1,1 @@
+{#each a as class}b{/each}

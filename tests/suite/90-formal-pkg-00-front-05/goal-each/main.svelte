@@ -1,0 +1,1 @@
+{#each [010] as n}{n}{/each}

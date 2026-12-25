@@ -34,7 +34,7 @@ onMount(fn)
 5. Return undefined.
 ```
 
-The effect created in step 4 reads no signal (step 4.a is untracked), so it runs once; the function returned by *fn*, if any, is its teardown, called when the instance is destroyed.
+The effect created in step 4 reads no signal (step 4.a is untracked), so it runs once; the function returned by *fn*, if any, is its teardown, called when the instance is destroyed. An instance can be destroyed before the flush that would first run its `user` effects, for example by `unmount` directly after `mount`, or by an exception thrown while a sibling is created. The effect then never runs, so *fn* is not called and there is no teardown; since `onDestroy` is defined through `onMount`, its callback is not called either.
 
 ### onDestroy ( fn ) {#sec-ondestroy}
 
@@ -59,9 +59,9 @@ Importing `beforeUpdate` or `afterUpdate` by an import specifier whose imported 
 - [[req:lifecycle.onmount.timing]] An `onMount` callback MUST run after the instance has been initialized and its DOM nodes have been inserted in the document, in the flush that follows the instantiation (not synchronously during `mount`, [[ref:component.mount.effects-deferred]]).
 - [[req:lifecycle.onmount.order]] The `onMount` callbacks of child instances MUST run before those of their parent; those of sibling instances run in document order.
 - [[req:lifecycle.onmount.effect]] Within an instance, `onMount` callbacks and top-level `$effect` callbacks MUST run in the order in which they were registered.
-- [[req:lifecycle.onmount.untracked]] An `onMount` callback MUST run exactly once per instance: signals read by it are not tracked, so later changes of state do not run it again.
+- [[req:lifecycle.onmount.untracked]] An `onMount` callback MUST run exactly once per instance, or not at all if the instance is destroyed before the flush that would run it ([[ref:lifecycle.onmount.timing]]): signals read by it are not tracked, so later changes of state do not run it again.
 - [[req:lifecycle.onmount.cleanup]] If an `onMount` callback returns a function synchronously, that function MUST be called when the instance is destroyed. Any other return value, including a promise returned by an async function, is ignored.
-- [[req:lifecycle.ondestroy]] An `onDestroy` callback MUST be called once, when the instance is destroyed.
+- [[req:lifecycle.ondestroy]] An `onDestroy` callback MUST be called once, when the instance is destroyed, if the flush that first runs the `onMount` callbacks and `$effect`s of the instance has taken place. If the instance is destroyed before that flush, the `onDestroy` callback MUST NOT be called ([[ref:sec-onmount]]).
 - [[req:lifecycle.ondestroy.order]] When an instance is destroyed, the destruction callbacks of its descendants MUST run before its own; those of sibling instances run in document order; within an instance, `onDestroy` callbacks and functions returned by `onMount` callbacks run in the order in which they were registered.
 - [[req:lifecycle.ondestroy.after-removal]] When an instance is destroyed without an outro (or after its outros have finished), its DOM nodes MUST be removed from the document before its `onMount` cleanups and `onDestroy` callbacks run: destroying an effect removes its DOM nodes before running the teardowns of the effect and its descendants ([[ref:sec-destroyeffect]]).
 - [[req:lifecycle.onmount.server]] During server rendering, `onMount` MUST do nothing: its callback is never called.

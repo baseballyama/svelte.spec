@@ -208,10 +208,8 @@ theorem isDirtyEff_src (st : St V) (e : Nat) : (isDirtyEff g st e).2.src = st.sr
   split
   · rfl
   · rfl
-  · split
-    · rfl
-    · dsimp only
-      split <;> rfl
+  · dsimp only
+    split <;> rfl
 
 omit hT hR in
 theorem isDirtyEff_td (st : St V) (e : Nat) : (isDirtyEff g st e).2.td = st.td :=
@@ -383,11 +381,11 @@ theorem cellFresh_runEff (g : Graph (SV P)) (hg : PGraph g) (e : Nat) (st : St (
   cases res with
   | ok a h' =>
     simp only [finish, execEff]
-    rw [set_src_val_eq, hs]
+    rw [setBy_src, set_src_val_eq, hs]
     exact cellFresh_finish g hg.cell σ1 h' hf'
   | err x h' =>
     simp only [finish, execEff]
-    rw [set_src_val_eq, hs]
+    rw [setBy_src, set_src_val_eq, hs]
     exact cellFresh_finish g hg.cell σ1 h' hf'
 
 /-- A program at the top level, from a state whose sources are `σ`: its reads see the values of

@@ -85,7 +85,7 @@ def scanBwdS (dir : Dir) (adj : Bool) (owner : Node) (fi : Nat) (c : List TFrame
     its slots, or not at all) and does not end the scan**; a `svelte:element` is probably there;
     a block contributes its NestedSiblings (and ends the scan if `adj` and that has a definitely
     entry); a component is probably there and contributes its NestedSiblings with every value
-    probably, without ending the scan. -/
+    probably, without ending the scan; an `{@html ...}` tag is probably there. -/
 def scanOneS (dir : Dir) (adj : Bool) (c : List TFrame) : Node → List Entry × Bool
   | n@(.el _ _ as _) =>
     if slotSkip c as then ([(.el ⟨n, c⟩, false)], false) else ([(.el ⟨n, c⟩, true)], adj)
@@ -106,6 +106,7 @@ def scanOneS (dir : Dir) (adj : Bool) (c : List TFrame) : Node → List Entry ×
       | .fwd => scanFwdS dir adj n 0 c 0 k
       | .bwd => scanBwdS dir adj n 0 c 0 k
     ((.comp, false) :: allProbably m, false)
+  | .html => ([(.comp, false)], false)
   | _ => ([], false)
   termination_by structural n => n
 
@@ -144,6 +145,7 @@ def sibScanG (nest : Dir → Bool → List TFrame → Node → List Entry) (dir 
       | .cond .. | .each .. =>
         let m := nest dir adj c n
         (m, adj && hasDef m)
+      | .html => ([(.comp, false)], false)
       | _ => ([], false)
     if stop then (e, true)
     else let (e2, s2) := sibScanG nest dir adj f rest ix (k + 1) ns; (e ++ e2, s2)

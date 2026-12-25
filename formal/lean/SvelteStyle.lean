@@ -73,6 +73,29 @@ import SvelteStyle.R17Sheet
 import SvelteStyle.R17NestLead
 import SvelteStyle.R17LeadExamples
 import SvelteStyle.AxiomsR17Lead
+import SvelteStyle.FullEscapes
+import SvelteStyle.HtmlSiblings
+import SvelteStyle.Boundary
+import SvelteStyle.AxiomsCorrected
+import SvelteStyle.Pkg17Styling08
+import SvelteStyle.Pkg17Styling08Scope
+import SvelteStyle.Pkg17Styling08Where
+import SvelteStyle.Pkg17Styling08Sheet
+import SvelteStyle.Pkg17Styling08Syntax
+import SvelteStyle.Pkg17Styling08Marks
+import SvelteStyle.Pkg17Styling08Command
+import SvelteStyle.Pkg17Styling08Examples
+import SvelteStyle.Pkg17Styling08Axioms
+import SvelteStyle.Pkg17Styling01
+import SvelteStyle.Pkg17Styling01Command
+import SvelteStyle.Pkg17Styling01Axioms
+import SvelteStyle.Pkg17Styling03
+import SvelteStyle.Pkg17Styling03Iff
+import SvelteStyle.Pkg17Styling03Static
+import SvelteStyle.Pkg17Styling03Source
+import SvelteStyle.Pkg17Styling03Command
+import SvelteStyle.Pkg17Styling03Examples
+import SvelteStyle.Pkg17Styling03Axioms
 
 namespace SvelteStyle
 
@@ -82,5 +105,8 @@ namespace SvelteStyle
     (sec-possibleelementsiblings, legacy.slot.named). -/
 def commands : List SvelteCore.Command := [cssCommand, cssFullCommand, Integ.cssIntCommand,
   Integ.cssNamedCommand] ++ [Integ.cssSlotsCommand] -- `css-slots`: sec-possibleelementsiblings, legacy.slot.named
+  ++ [Pkg17Styling08.spcCommand] -- `css-specificity`: css.scope.specificity
+  ++ [Pkg17Styling01.sourceCommand] -- `css-source`: css.syntax.accept, css.analysis.escapes
+  ++ [Pkg17Styling03.errorsCommand] -- `css-errors`: sec-style-early-errors-list
 
 end SvelteStyle

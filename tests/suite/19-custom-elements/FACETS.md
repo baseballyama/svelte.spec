@@ -221,6 +221,9 @@ Mode conventions used below:
 ### ce.attr.change
 - (1) attr-change-deferred; (2) removal gives null: attr-change-deferred, attr-change-legacy; (4) legacy with reactive statement: attr-change-legacy; dev: lifecycle-dev; async: lifecycle-async-instance
 
+### ce.attr.change-same / ce.prop.record
+- (1) local assignment, then an attribute equal to the record: attr-same-as-record-after-assignment; (2) NaN: attr-same-as-record-after-assignment, attr-same-as-record-bindable; bindable prop with and without a property in the record: attr-same-as-record-bindable; (4) legacy: attr-same-as-record-legacy
+
 ### ce.attr.change-before
 - (1) lifecycle-initial-attributes; (7) later write wins, property then attribute: attr-change-before-property-then-attribute; attribute stored at upgrade beats an own property: lifecycle-upgrade-attribute-wins; (6) between two instances: attr-change-after-destroy
 
@@ -248,6 +251,7 @@ Mode conventions used below:
 
 ### ce.reflect.same-value
 - Boolean "false" over true, Number "007" over 7, a second non-numeric String over NaN (SafeEquals): reflect-same-value-not-rewritten
+- after an assignment by the component: attr-same-as-record-after-assignment, attr-same-as-record-bindable, attr-same-as-record-legacy
 
 ### ce.reflect.attribute-name
 - (1) reflect-attribute-name; (2) `aria-*` configured name: reflect-boolean-configured-attribute; camelCase name: attr-camel-case

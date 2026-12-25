@@ -1,0 +1,52 @@
+<script>
+	let xs = ['a', 'b'];
+</script>
+
+{#snippet argumentsx()}<b>s</b>{/snippet}{@render argumentsx()}{#each xs as x, argumentsx}<i>{x + argumentsx}</i>{/each}{#each xs as argumentsx}<u>{argumentsx}</u>{/each}{#each xs as argumentsx}<p {argumentsx}></p>{/each}
+{#snippet awaitx()}<b>s</b>{/snippet}{@render awaitx()}{#each xs as x, awaitx}<i>{x + awaitx}</i>{/each}{#each xs as awaitx}<u>{awaitx}</u>{/each}{#each xs as awaitx}<p {awaitx}></p>{/each}
+{#snippet breakx()}<b>s</b>{/snippet}{@render breakx()}{#each xs as x, breakx}<i>{x + breakx}</i>{/each}{#each xs as breakx}<u>{breakx}</u>{/each}{#each xs as breakx}<p {breakx}></p>{/each}
+{#snippet casex()}<b>s</b>{/snippet}{@render casex()}{#each xs as x, casex}<i>{x + casex}</i>{/each}{#each xs as casex}<u>{casex}</u>{/each}{#each xs as casex}<p {casex}></p>{/each}
+{#snippet catchx()}<b>s</b>{/snippet}{@render catchx()}{#each xs as x, catchx}<i>{x + catchx}</i>{/each}{#each xs as catchx}<u>{catchx}</u>{/each}{#each xs as catchx}<p {catchx}></p>{/each}
+{#snippet classx()}<b>s</b>{/snippet}{@render classx()}{#each xs as x, classx}<i>{x + classx}</i>{/each}{#each xs as classx}<u>{classx}</u>{/each}{#each xs as classx}<p {classx}></p>{/each}
+{#snippet constx()}<b>s</b>{/snippet}{@render constx()}{#each xs as x, constx}<i>{x + constx}</i>{/each}{#each xs as constx}<u>{constx}</u>{/each}{#each xs as constx}<p {constx}></p>{/each}
+{#snippet continuex()}<b>s</b>{/snippet}{@render continuex()}{#each xs as x, continuex}<i>{x + continuex}</i>{/each}{#each xs as continuex}<u>{continuex}</u>{/each}{#each xs as continuex}<p {continuex}></p>{/each}
+{#snippet debuggerx()}<b>s</b>{/snippet}{@render debuggerx()}{#each xs as x, debuggerx}<i>{x + debuggerx}</i>{/each}{#each xs as debuggerx}<u>{debuggerx}</u>{/each}{#each xs as debuggerx}<p {debuggerx}></p>{/each}
+{#snippet defaultx()}<b>s</b>{/snippet}{@render defaultx()}{#each xs as x, defaultx}<i>{x + defaultx}</i>{/each}{#each xs as defaultx}<u>{defaultx}</u>{/each}{#each xs as defaultx}<p {defaultx}></p>{/each}
+{#snippet deletex()}<b>s</b>{/snippet}{@render deletex()}{#each xs as x, deletex}<i>{x + deletex}</i>{/each}{#each xs as deletex}<u>{deletex}</u>{/each}{#each xs as deletex}<p {deletex}></p>{/each}
+{#snippet dox()}<b>s</b>{/snippet}{@render dox()}{#each xs as x, dox}<i>{x + dox}</i>{/each}{#each xs as dox}<u>{dox}</u>{/each}{#each xs as dox}<p {dox}></p>{/each}
+{#snippet elsex()}<b>s</b>{/snippet}{@render elsex()}{#each xs as x, elsex}<i>{x + elsex}</i>{/each}{#each xs as elsex}<u>{elsex}</u>{/each}{#each xs as elsex}<p {elsex}></p>{/each}
+{#snippet enumx()}<b>s</b>{/snippet}{@render enumx()}{#each xs as x, enumx}<i>{x + enumx}</i>{/each}{#each xs as enumx}<u>{enumx}</u>{/each}{#each xs as enumx}<p {enumx}></p>{/each}
+{#snippet evalx()}<b>s</b>{/snippet}{@render evalx()}{#each xs as x, evalx}<i>{x + evalx}</i>{/each}{#each xs as evalx}<u>{evalx}</u>{/each}{#each xs as evalx}<p {evalx}></p>{/each}
+{#snippet exportx()}<b>s</b>{/snippet}{@render exportx()}{#each xs as x, exportx}<i>{x + exportx}</i>{/each}{#each xs as exportx}<u>{exportx}</u>{/each}{#each xs as exportx}<p {exportx}></p>{/each}
+{#snippet extendsx()}<b>s</b>{/snippet}{@render extendsx()}{#each xs as x, extendsx}<i>{x + extendsx}</i>{/each}{#each xs as extendsx}<u>{extendsx}</u>{/each}{#each xs as extendsx}<p {extendsx}></p>{/each}
+{#snippet falsex()}<b>s</b>{/snippet}{@render falsex()}{#each xs as x, falsex}<i>{x + falsex}</i>{/each}{#each xs as falsex}<u>{falsex}</u>{/each}{#each xs as falsex}<p {falsex}></p>{/each}
+{#snippet finallyx()}<b>s</b>{/snippet}{@render finallyx()}{#each xs as x, finallyx}<i>{x + finallyx}</i>{/each}{#each xs as finallyx}<u>{finallyx}</u>{/each}{#each xs as finallyx}<p {finallyx}></p>{/each}
+{#snippet forx()}<b>s</b>{/snippet}{@render forx()}{#each xs as x, forx}<i>{x + forx}</i>{/each}{#each xs as forx}<u>{forx}</u>{/each}{#each xs as forx}<p {forx}></p>{/each}
+{#snippet functionx()}<b>s</b>{/snippet}{@render functionx()}{#each xs as x, functionx}<i>{x + functionx}</i>{/each}{#each xs as functionx}<u>{functionx}</u>{/each}{#each xs as functionx}<p {functionx}></p>{/each}
+{#snippet ifx()}<b>s</b>{/snippet}{@render ifx()}{#each xs as x, ifx}<i>{x + ifx}</i>{/each}{#each xs as ifx}<u>{ifx}</u>{/each}{#each xs as ifx}<p {ifx}></p>{/each}
+{#snippet implementsx()}<b>s</b>{/snippet}{@render implementsx()}{#each xs as x, implementsx}<i>{x + implementsx}</i>{/each}{#each xs as implementsx}<u>{implementsx}</u>{/each}{#each xs as implementsx}<p {implementsx}></p>{/each}
+{#snippet importx()}<b>s</b>{/snippet}{@render importx()}{#each xs as x, importx}<i>{x + importx}</i>{/each}{#each xs as importx}<u>{importx}</u>{/each}{#each xs as importx}<p {importx}></p>{/each}
+{#snippet instanceofx()}<b>s</b>{/snippet}{@render instanceofx()}{#each xs as x, instanceofx}<i>{x + instanceofx}</i>{/each}{#each xs as instanceofx}<u>{instanceofx}</u>{/each}{#each xs as instanceofx}<p {instanceofx}></p>{/each}
+{#snippet interfacex()}<b>s</b>{/snippet}{@render interfacex()}{#each xs as x, interfacex}<i>{x + interfacex}</i>{/each}{#each xs as interfacex}<u>{interfacex}</u>{/each}{#each xs as interfacex}<p {interfacex}></p>{/each}
+{#snippet inx()}<b>s</b>{/snippet}{@render inx()}{#each xs as x, inx}<i>{x + inx}</i>{/each}{#each xs as inx}<u>{inx}</u>{/each}{#each xs as inx}<p {inx}></p>{/each}
+{#snippet letx()}<b>s</b>{/snippet}{@render letx()}{#each xs as x, letx}<i>{x + letx}</i>{/each}{#each xs as letx}<u>{letx}</u>{/each}{#each xs as letx}<p {letx}></p>{/each}
+{#snippet newx()}<b>s</b>{/snippet}{@render newx()}{#each xs as x, newx}<i>{x + newx}</i>{/each}{#each xs as newx}<u>{newx}</u>{/each}{#each xs as newx}<p {newx}></p>{/each}
+{#snippet nullx()}<b>s</b>{/snippet}{@render nullx()}{#each xs as x, nullx}<i>{x + nullx}</i>{/each}{#each xs as nullx}<u>{nullx}</u>{/each}{#each xs as nullx}<p {nullx}></p>{/each}
+{#snippet packagex()}<b>s</b>{/snippet}{@render packagex()}{#each xs as x, packagex}<i>{x + packagex}</i>{/each}{#each xs as packagex}<u>{packagex}</u>{/each}{#each xs as packagex}<p {packagex}></p>{/each}
+{#snippet privatex()}<b>s</b>{/snippet}{@render privatex()}{#each xs as x, privatex}<i>{x + privatex}</i>{/each}{#each xs as privatex}<u>{privatex}</u>{/each}{#each xs as privatex}<p {privatex}></p>{/each}
+{#snippet protectedx()}<b>s</b>{/snippet}{@render protectedx()}{#each xs as x, protectedx}<i>{x + protectedx}</i>{/each}{#each xs as protectedx}<u>{protectedx}</u>{/each}{#each xs as protectedx}<p {protectedx}></p>{/each}
+{#snippet publicx()}<b>s</b>{/snippet}{@render publicx()}{#each xs as x, publicx}<i>{x + publicx}</i>{/each}{#each xs as publicx}<u>{publicx}</u>{/each}{#each xs as publicx}<p {publicx}></p>{/each}
+{#snippet returnx()}<b>s</b>{/snippet}{@render returnx()}{#each xs as x, returnx}<i>{x + returnx}</i>{/each}{#each xs as returnx}<u>{returnx}</u>{/each}{#each xs as returnx}<p {returnx}></p>{/each}
+{#snippet staticx()}<b>s</b>{/snippet}{@render staticx()}{#each xs as x, staticx}<i>{x + staticx}</i>{/each}{#each xs as staticx}<u>{staticx}</u>{/each}{#each xs as staticx}<p {staticx}></p>{/each}
+{#snippet superx()}<b>s</b>{/snippet}{@render superx()}{#each xs as x, superx}<i>{x + superx}</i>{/each}{#each xs as superx}<u>{superx}</u>{/each}{#each xs as superx}<p {superx}></p>{/each}
+{#snippet switchx()}<b>s</b>{/snippet}{@render switchx()}{#each xs as x, switchx}<i>{x + switchx}</i>{/each}{#each xs as switchx}<u>{switchx}</u>{/each}{#each xs as switchx}<p {switchx}></p>{/each}
+{#snippet thisx()}<b>s</b>{/snippet}{@render thisx()}{#each xs as x, thisx}<i>{x + thisx}</i>{/each}{#each xs as thisx}<u>{thisx}</u>{/each}{#each xs as thisx}<p {thisx}></p>{/each}
+{#snippet throwx()}<b>s</b>{/snippet}{@render throwx()}{#each xs as x, throwx}<i>{x + throwx}</i>{/each}{#each xs as throwx}<u>{throwx}</u>{/each}{#each xs as throwx}<p {throwx}></p>{/each}
+{#snippet truex()}<b>s</b>{/snippet}{@render truex()}{#each xs as x, truex}<i>{x + truex}</i>{/each}{#each xs as truex}<u>{truex}</u>{/each}{#each xs as truex}<p {truex}></p>{/each}
+{#snippet tryx()}<b>s</b>{/snippet}{@render tryx()}{#each xs as x, tryx}<i>{x + tryx}</i>{/each}{#each xs as tryx}<u>{tryx}</u>{/each}{#each xs as tryx}<p {tryx}></p>{/each}
+{#snippet typeofx()}<b>s</b>{/snippet}{@render typeofx()}{#each xs as x, typeofx}<i>{x + typeofx}</i>{/each}{#each xs as typeofx}<u>{typeofx}</u>{/each}{#each xs as typeofx}<p {typeofx}></p>{/each}
+{#snippet varx()}<b>s</b>{/snippet}{@render varx()}{#each xs as x, varx}<i>{x + varx}</i>{/each}{#each xs as varx}<u>{varx}</u>{/each}{#each xs as varx}<p {varx}></p>{/each}
+{#snippet voidx()}<b>s</b>{/snippet}{@render voidx()}{#each xs as x, voidx}<i>{x + voidx}</i>{/each}{#each xs as voidx}<u>{voidx}</u>{/each}{#each xs as voidx}<p {voidx}></p>{/each}
+{#snippet whilex()}<b>s</b>{/snippet}{@render whilex()}{#each xs as x, whilex}<i>{x + whilex}</i>{/each}{#each xs as whilex}<u>{whilex}</u>{/each}{#each xs as whilex}<p {whilex}></p>{/each}
+{#snippet withx()}<b>s</b>{/snippet}{@render withx()}{#each xs as x, withx}<i>{x + withx}</i>{/each}{#each xs as withx}<u>{withx}</u>{/each}{#each xs as withx}<p {withx}></p>{/each}
+{#snippet yieldx()}<b>s</b>{/snippet}{@render yieldx()}{#each xs as x, yieldx}<i>{x + yieldx}</i>{/each}{#each xs as yieldx}<u>{yieldx}</u>{/each}{#each xs as yieldx}<p {yieldx}></p>{/each}

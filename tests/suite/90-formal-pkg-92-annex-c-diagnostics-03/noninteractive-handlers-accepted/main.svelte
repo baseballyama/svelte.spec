@@ -1,0 +1,51 @@
+<script>
+	let { x, tag, rest, onclick } = $props();
+	function f() {}
+</script>
+
+<li oncontextmenu={f}>x</li>
+<li ondblclick={f}>x</li>
+<li ondrag={f}>x</li>
+<li ondragend={f}>x</li>
+<li ondragenter={f}>x</li>
+<li ondragexit={f}>x</li>
+<li ondragleave={f}>x</li>
+<li ondragover={f}>x</li>
+<li ondragstart={f}>x</li>
+<li ondrop={f}>x</li>
+<li onmouseenter={f}>x</li>
+<li onmouseleave={f}>x</li>
+<li onmousemove={f}>x</li>
+<li onmouseout={f}>x</li>
+<li onmouseover={f}>x</li>
+<li onpointerdown={f}>x</li>
+<li onpointerup={f}>x</li>
+<li onpointermove={f}>x</li>
+<li onpointerenter={f}>x</li>
+<li onpointerleave={f}>x</li>
+<li onpointerover={f}>x</li>
+<li onpointerout={f}>x</li>
+<li onpointercancel={f}>x</li>
+<li ontouchstart={f}>x</li>
+<li ontouchend={f}>x</li>
+<li ontouchmove={f}>x</li>
+<li ontouchcancel={f}>x</li>
+<li onauxclick={f}>x</li>
+<li onbeforeinput={f}>x</li>
+<li oncopy={f}>x</li>
+<li onload={f}>x</li>
+<li ongotpointercapture={f}>x</li>
+<li onpaste={f}>x</li>
+<li onselect={f}>x</li>
+<li onsubmit={f}>x</li>
+<li ontoggle={f}>x</li>
+<li onfocus={f}>x</li>
+<li onblur={f}>x</li>
+<li onfocusin={f}>x</li>
+<li onfocusout={f}>x</li>
+<li oninput={f}>x</li>
+<li onchange={f}>x</li>
+<li onwheel={f}>x</li>
+<li onscroll={f}>x</li>
+<li ontouch={f}>x</li>
+<li ondoubleclick={f}>x</li>

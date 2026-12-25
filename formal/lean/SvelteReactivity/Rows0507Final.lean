@@ -9,7 +9,7 @@
   `flush_returns_clean` (when the flush returns normally, every live effect that was not held is
   clean and every signal that its last run read outside `untrack` is up to date with the version
   that run saw; this one does not need `NoWrites`). It adds no case to either: in particular
-  `r.ran = true` says that the effect has completed a run, not that it ran in this flush, and
+  `r.ran = true` says that a run of the effect has recorded its dependencies, not that it ran in this flush, and
   writes made by effects, for which more runs are allowed, are not covered. It is not counted as
   formalizing the "final values" part of the invariant.
 
@@ -27,7 +27,7 @@ variable {V X R : Type} [Inhabited V] [DecidableEq V] (g : MG V X R)
 /-- The conjunction of `flushSync_once` and `flush_returns_clean` (req reactivity.inv.batching,
   a cross-reference, not a new result). From every reachable state, when nothing writes,
   `flushSync()` starts at most one run of each effect; when it returns normally, every live effect
-  that was not held before it has completed a run (in this flush or before it), is clean, and
+  that was not held before it has run (in this flush or before it), is clean, and
   every signal that its last run read is up to date with the version that run saw. -/
 theorem flush_batch_final (hN : NoWrites g) (hg : g.x.Acyclic) {st : MS V X R} (h : MReach g st)
     (fuel : Nat) (hx : (go g fuel .flush st).exc = false) :

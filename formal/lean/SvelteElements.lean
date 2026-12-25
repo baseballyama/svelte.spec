@@ -44,6 +44,27 @@ import SvelteElements.AxiomsR1920B
 import SvelteElements.AxiomsRendererBlocksKeep
 import SvelteElements.R1920BOptsCommand
 import SvelteElements.AxiomsR1920BOpts
+import SvelteElements.Pkg18SsrHydration06DocEvents
+import SvelteElements.Pkg18SsrHydration06DocCommand
+import SvelteElements.Pkg18SsrHydration06DocAxioms
+import SvelteElements.Pkg19CustomElements03Command
+import SvelteElements.Pkg19CustomElements03Axioms
+import SvelteElements.Pkg19CustomElements01Command
+import SvelteElements.Pkg19CustomElements01Axioms
+import SvelteElements.Pkg22CustomRenderers01Command
+import SvelteElements.Pkg22CustomRenderers01Axioms
+import SvelteElements.Pkg19CustomElements02Command
+import SvelteElements.Pkg19CustomElements02Axioms
+import SvelteElements.Pkg22CustomRenderers02Command
+import SvelteElements.Pkg22CustomRenderers02Examples
+import SvelteElements.Pkg22CustomRenderers02Axioms
+import SvelteElements.Pkg10TemplateTags03Html
+import SvelteElements.Pkg10TemplateTags03Axioms
+import SvelteElements.Pkg19CustomElements04Command
+import SvelteElements.Pkg19CustomElements04Axioms
+import SvelteElements.Pkg22CustomRenderers03Command
+import SvelteElements.Pkg22CustomRenderers03Examples
+import SvelteElements.Pkg22CustomRenderers03Axioms
 
 namespace SvelteElements
 
@@ -51,6 +72,9 @@ namespace SvelteElements
     `elements` (sec-annex-d-elements-executable), `elements-full`
     (sec-annex-d-elements-full-executable), `elements-ext` (sec-annex-d-elements-ext) and
     `elements-ce-int` (sec-annex-d-elements-ce-int). -/
-def commands : List SvelteCore.Command := [Cmd.elements, Full.Cmd.elementsFull] ++ [Ext.Cmd.elementsExt] ++ [CEInt.Cmd.elementsCeInt] ++ [R19.Cmd.elementsR19] ++ [R1920BOpts.Cmd.elementsOpts]
+def commands : List SvelteCore.Command := [Cmd.elements, Full.Cmd.elementsFull] ++ [Ext.Cmd.elementsExt] ++ [CEInt.Cmd.elementsCeInt] ++ [R19.Cmd.elementsR19] ++ [R1920BOpts.Cmd.elementsOpts] ++ [Pkg19CustomElements03.command] ++
+  [Pkg19CustomElements01.command, Pkg22CustomRenderers01.Cmd.command,
+    Pkg19CustomElements02.command, Pkg22CustomRenderers02.Cmd.command,
+    Pkg19CustomElements04.command, Pkg22CustomRenderers03.Cmd.command]
 
 end SvelteElements

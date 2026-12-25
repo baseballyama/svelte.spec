@@ -46,7 +46,7 @@ RegularElement ::=
 RegularElementVoidName ::= ("area" / "base" / "br" / "col" / "command" / "embed" / "hr" / "img"
   / "input" / "keygen" / "link" / "meta" / "param" / "source" / "track" / "wbr" / i"!doctype") ElementNameEnd
 RegularElementRawTextName ::= ("script" / "style") ElementNameEnd
-RegularElementExcludedName ::= "svelte:" / RegularElementComponentName
+RegularElementExcludedName ::= "!--" / "svelte:" / RegularElementComponentName
   / RegularElementVoidName / RegularElementRawTextName
   / ("textarea" / "li" / "dt" / "dd" / "p" / "rt" / "rp" / "optgroup" / "option" / "thead"
      / "tbody" / "tfoot" / "tr" / "td" / "th") ElementNameEnd
@@ -101,7 +101,7 @@ The alternatives of `RegularElement` are tried in order. A start tag whose name 
 The production `RegularElement` never matches a start tag whose name starts with `svelte:` or is a component name ([[ref:sec-element-classification]]); those start tags begin a special element or a component.
 
 - [[req:markup.element.syntax]] A regular element MUST consist of a start tag (`<`, the tag name, attributes, then `>` or `/>`), its content, and an end tag `</` tag name `>`, except as specified for void, self-closing, raw text and implicitly closed elements.
-- [[req:markup.element.end-tag-whitespace]] An end tag MAY contain white space between the tag name and `>`; it MUST NOT contain attributes or a `/` before `>`.
+- [[req:markup.element.end-tag-whitespace]] An end tag MAY contain white space between the tag name and `>`; it MUST NOT contain attributes or a `/` before `>`. The end tags of nested raw text elements and of `textarea` elements are defined in [[ref:sec-raw-text-elements]].
 - [[req:markup.element.end-tag-case]] The tag name of an end tag MUST match the tag name of the start tag exactly, including case: `<p>a</P>` does not close the `p` element.
 
 ## Element classification {#sec-element-classification}
@@ -129,11 +129,11 @@ IsComponentName(name) is true if and only if name matches, in its entirety, eith
 - a code point with the property `ID_Start` followed by zero or more code points that are `$`, U+200C, U+200D or `ID_Continue`, followed by one or more groups each consisting of `.` and one or more such code points.
 
 - [[req:markup.classify.component-capitalized]] An element whose tag name starts with an uppercase letter (General_Category `Lu`) and otherwise consists of identifier code points and `.` MUST be a component ([[ref:sec-component-elements]]), not a regular element.
-- [[req:markup.classify.component-dotted]] An element whose tag name is a dotted identifier path (for example `ui.button`) MUST be a component, even if it starts with a lowercase letter.
+- [[req:markup.classify.component-dotted]] An element whose tag name is a dotted identifier path that starts with a code point with the property `ID_Start` (for example `ui.button`, but not `_ui.button` or `$ui.button`, which are invalid tag names) MUST be a component, even if it starts with a lowercase letter.
 - [[req:markup.classify.custom-element]] An element whose tag name starts with an uppercase letter but contains a code point that is not an identifier code point or `.` (for example `A-b`) MUST NOT be a component; it is a regular element.
 - [[req:markup.classify.special]] An element whose tag name starts with `svelte:` MUST be one of the special elements of [[ref:sec-special-elements]]; any other `svelte:` name is the compile error `svelte_meta_invalid_tag`.
 - [[req:markup.classify.slot-shadowroot]] An element named `slot` that has an ancestor regular element with an attribute named `shadowrootmode` (a declarative shadow root) MUST be a regular element, creating a DOM `slot` element; it is not a legacy slot element ([[ref:sec-annex-b-legacy]]) and is not reported as one.
-- [[req:markup.classify.regular]] Every other element MUST be a regular element. In particular, a lowercase tag name that is not a known HTML, SVG or MathML element name is a regular element, never a reference to a component in scope.
+- [[req:markup.classify.regular]] Every other element, except the title and slot elements of [[ref:sec-classifyelement]], MUST be a regular element. In particular, a lowercase tag name that is not a known HTML, SVG or MathML element name is a regular element, never a reference to a component in scope.
 
 ## Static semantics: element names {#sec-element-names}
 
@@ -145,7 +145,7 @@ IsValidElementName(name) is true if and only if name matches, in its entirety, o
 - `^[a-zA-Z][a-zA-Z0-9]*:[a-zA-Z][a-zA-Z0-9-]*[a-zA-Z0-9]$` (a name with a namespace prefix, such as `svelte:head` or `xlink:foo`);
 - `^[a-zA-Z][a-zA-Z0-9]*(-[a-zA-Z0-9.\-_\u00B7\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u037D\u037F-\u1FFF\u200C-\u200D\u203F-\u2040\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD\u{10000}-\u{EFFFF}]*)?$` (an HTML, SVG or MathML element name, or a custom element name).
 
-- [[req:markup.name.invalid]] It is a compile error with code `tag_invalid_name` if the tag name of a start tag is neither a valid element name (IsValidElementName) nor a component name (IsComponentName). This includes an empty name (`<` followed by white space, `/` or `>`).
+- [[req:markup.name.invalid]] It is a compile error with code `tag_invalid_name` if the tag name of a start tag is neither a valid element name (IsValidElementName) nor a component name (IsComponentName). This includes an empty name (`<` followed by white space or `>`; `</` begins an end tag).
 - [[req:markup.name.valid-forms]] Names of the forms above MUST be accepted: ASCII names, names with one namespace prefix, custom element names (which may contain non-ASCII code points after the first `-`), and `!`-prefixed names.
 
 ## Static semantics: warnings {#sec-elements-warnings}
@@ -161,6 +161,8 @@ The **void element names** are `area`, `base`, `br`, `col`, `command`, `embed`, 
 - [[req:markup.void.no-content]] A regular element with a void element name MUST have no content and no end tag; its start tag MAY end with `/>` or `>`.
 - [[req:markup.void.end-tag]] It is a compile error with code `void_element_invalid_content` if an end tag names a void element name.
 - [[req:markup.void.case-sensitive]] Void element names MUST be compared case-sensitively: `<bR>` is not a void element.
+
+> NOTE: The client code of the reference implementation loses the content of an element such as `<bR>a</bR>` in the HTML namespace, because it tests the lowercased name. This is a defect (Annex F).
 
 - [[req:markup.void.command]] `command` is a void element name of the component syntax (it is not a void element of the current HTML standard, whose parser makes the nodes that follow a `command` start tag its children). Where the nodes that follow a `command` element in the same parent are placed in the DOM (as its siblings or as its children), on the client, in the DOM parsed from server output and after hydration, is implementation-defined (Annex E). Server rendering outputs the `command` element without an end tag, as for every void element ([[ref:markup.element.server]]). The implementation MUST still render those nodes in order, and MUST update them when the state they depend on changes, as for nodes that follow any other void element.
 
@@ -187,7 +189,7 @@ A regular element named exactly `script` or `style` that is not a top-level `scr
 
 A regular element named exactly `textarea` has **escapable raw text** content.
 
-- [[req:markup.textarea.content]] The content of a `textarea` element that is not self-closing MUST be the longest sequence of text and expression tags (`{` expression `}`) that ends before the first match of the regular expression `</textarea(\s[^>]*)?>` with flag `i`; that match is the end tag. Element syntax is not recognized in the content.
+- [[req:markup.textarea.content]] The content of a `textarea` element that is not self-closing MUST be the longest sequence of text and expression tags (`{` expression `}`) that ends before the first match of the regular expression `</textarea(\s[^>]*)?>` with flag `i` that does not begin inside an expression tag; that match is the end tag. Element syntax is not recognized in the content.
 - [[req:markup.textarea.decoding]] When the content of a `textarea` contains an expression tag, its text chunks MUST be decoded with DecodeCharacterReferences(raw, true) (as attribute values are). The decoding of content that is a single text node follows the host HTML parser on the client and is otherwise implementation-defined (Annex E).
 - [[req:markup.textarea.block]] It is a compile error with code `block_invalid_placement` if an expression tag in `textarea` content starts with `{#`, and with code `tag_invalid_placement` if it starts with `{@`.
 - [[req:markup.textarea.eof]] If the content is not followed by an end tag, it is a syntax error (compile error `unexpected_eof`).

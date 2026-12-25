@@ -53,3 +53,29 @@ error reported by the command (`{"error": message}`), 2 for an unknown command, 
 command (`SvelteCore.plannedCommands`) that no library provides yet. The JSON form of the
 abstract syntax and of the syntax oracle table (`SvelteCore.SyntaxTable`) is the one derived by
 `Lean.ToJson`/`Lean.FromJson`; `SvelteCore/Examples.lean` checks the round trip.
+
+## Generated tests and work packages
+
+The tests of `tests/suite/90-formal-*` are written by generators that run `svelte-model`.
+`tools/check-lean-tests.js` runs all of them and fails if a test in the suite is not what its
+generator writes today; `--only name,name` runs some of them. Some generators start
+`lake` themselves: without `lake` in `.tools/elan` or on the `PATH` they are reported as out of
+date. It finds the generators in two ways:
+
+- the table `GENERATORS` in the script, for the generators `tools/gen-lean-*-tests.js` and
+  `tools/lean-syntax/gen-*.js`;
+- **`tools/lean-packages/<key>.js`**, without an entry in any list. New generators go here.
+
+A file `tools/lean-packages/<key>.js` is a generator that
+
+- writes its tests to `tests/suite/90-formal-pkg-<key>`, and nothing else in the suite, when it is
+  run without options (`node tools/lean-packages/<key>.js`);
+- accepts `--check`: it then writes nothing, compares what it would write with that directory, and
+  exits with a status other than 0 if a file is missing, extra or different;
+- takes the expected values from the model (`.lake/build/bin/svelte-model`), and gives the same
+  output on every run.
+
+`<key>` consists of lower-case letters, digits and hyphens. The name of the generator for `--only`
+is `pkg-<key>`. A generator whose directory has no tests, and a directory `90-formal-pkg-*` without
+its generator, are errors. Only the files directly in `tools/lean-packages` are generators; code
+that several of them share goes in a subdirectory, such as `tools/lean-packages/lib/`.

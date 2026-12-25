@@ -1,0 +1,1 @@
+{#snippet f()}{/snippet}<p>{@render f() x

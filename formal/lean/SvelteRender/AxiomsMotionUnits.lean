@@ -7,6 +7,7 @@
 -/
 import SvelteRender.MotionUnitsInv
 import SvelteRender.MotionUnitsCommand
+import SvelteRender.MotionNested
 
 /-- info: 'SvelteRender.MotionU.countP_modify' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteRender.MotionU.countP_modify
@@ -229,3 +230,23 @@ import SvelteRender.MotionUnitsCommand
 
 /-- info: 'SvelteRender.MotionU.sweepU_group' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteRender.MotionU.sweepU_group
+
+/-! ### SvelteRender.MotionNested -/
+
+/-- info: 'SvelteRender.MotionU.fold_units' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteRender.MotionU.fold_units
+
+/-- info: 'SvelteRender.MotionU.pauseUnit_same' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.MotionU.pauseUnit_same
+
+/-- info: 'SvelteRender.MotionU.resumeUnit_same' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.MotionU.resumeUnit_same
+
+/-- info: 'SvelteRender.MotionU.slot_nested' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.MotionU.slot_nested
+
+/-- info: 'SvelteRender.MotionU.fold_units_of' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteRender.MotionU.fold_units_of
+
+/-- info: 'SvelteRender.MotionU.each_nested' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.MotionU.each_nested

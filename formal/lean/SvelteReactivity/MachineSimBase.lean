@@ -152,12 +152,10 @@ theorem isDirtyEff_bp (st : St V) (e : Nat) : BP st (isDirtyEff g st e).2 := by
   split
   · exact BP.refl st
   · exact BP.refl st
-  · split
-    · exact BP.refl st
-    · dsimp only
-      split
-      · exact BP.same rfl rfl rfl rfl rfl rfl rfl
-      · exact BP.same rfl rfl rfl rfl rfl rfl rfl
+  · dsimp only
+    split
+    · exact BP.same rfl rfl rfl rfl rfl rfl rfl
+    · exact BP.same rfl rfl rfl rfl rfl rfl rfl
 
 theorem visit_bp (hF : BFrag g) (st : St V) (e : Nat) (h : BOK st) : BP st (visit g st e) := by
   unfold visit

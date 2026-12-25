@@ -38,6 +38,8 @@ In addition to [[ref:sec-blocks-syntax-errors]]:
 - [[req:each.continuation-invalid]] When the `:` of a continuation tag of an each block is not immediately followed by `else`, or `else` is not followed by optional white space and `}` (for example `{:else if x}`), the code is `expected_token`.
 - [[req:each.continuation-precedence]] A continuation tag whose `:` is immediately followed by `else` is a `{:else}` tag for [[ref:each.else-duplicate]], whatever follows `else`. So when both [[ref:each.else-duplicate]] and [[ref:each.continuation-invalid]] apply, the code is `block_duplicate_clause`: after `{:else}`, `{:elsewhere}`, `{:else foo}`, `{:else if c}` and `{:else` at the end of the source text are rejected with `block_duplicate_clause`, while `{:then}` is `expected_token`.
 
+> NOTE: When [TS] is true and the text after `as` can be read as a type only in part (`{#each items as { b /* c */ = 1 }}`), the reference implementation reads the collection expression again after a failed attempt, but keeps the comments of that attempt and continues after the last of them. A comment inside or in place of the context therefore makes it reject valid each blocks with `expected_token`, and report `expected_token` where this clause requires `expected_pattern` (`{#each items as /* c */}`). Without TypeScript it conforms. This is a defect, corrected after the pinned version by sveltejs/svelte#19686 (commit a3bf48c1c). The corresponding tests are expected failures.
+
 The defaults apply otherwise: for example, `as` not followed by white space (`{#each items as}`) is `expected_whitespace`, a missing `)` after the key expression or text after the key is `expected_token`, and an empty key `()` is `js_parse_error`.
 
 ## Static semantics {#sec-each-block-static-semantics}
@@ -51,7 +53,7 @@ IsKeyedEachBlock(block)
 3. Return true.
 ```
 
-- [[req:each.keyed-determination]] An each block is **keyed** if and only if IsKeyedEachBlock(*block*) is true. An each block whose key expression is exactly its index (as in `{#each items as item, i (i)}`) is unkeyed and behaves as if it had no key expression.
+- [[req:each.keyed-determination]] An each block is **keyed** if and only if IsKeyedEachBlock(*block*) is true. An each block whose key expression is exactly its index (as in `{#each items as item, i (i)}`) is unkeyed and behaves as if it had no key expression, except that `animation_missing_key` is not reported for it ([[ref:animate.missing-key]]).
 
 ### Scope {#sec-each-block-scope}
 
@@ -194,6 +196,8 @@ An unkeyed each block uses the index as the key ([[ref:sec-eachitemkey]]). There
 - [[req:each.remove-transition]] The content of a removed item, and of an else fragment that is removed, MUST stay in the DOM until its outro transitions have finished ([[ref:sec-transitions]]).
 
 > NOTE: When an each block is the only child of an element, the reference implementation removes all items at once by emptying that element when every remaining item is removed and none of them has outro transitions. This also removes the content of items that are still outroing from an earlier update. The comment on that fast path (in `pause_effects`) says that it applies when "we are removing all items, _and_ all outros finished synchronously", but items that are already outroing are not among the items it considers. This is a defect of the reference implementation; the conformance test `each-controlled-outro` is an expected failure. The same fast path also runs when the list becomes empty again while the else fragment is outroing: the reference empties the element, which removes the else fragment's nodes, and resumes the else fragment without them, so the element stays empty and the next non-empty list is not rendered either (conformance test `each-fallback-resume-outro-only-child`, also an expected failure). The same block followed by a sibling node behaves as specified.
+
+> NOTE: When the list changes from one non-empty list to another while the content of the else fragment is outroing, the reference implementation removes that content at once: it pauses the else fragment again, finds no transitions because the fragment is already inert, and destroys it. This is a defect of the reference implementation; the conformance test `each-fallback-outro-list-changes` is an expected failure ([[ref:sec-annex-f-each-else-outro-again]]).
 
 ## Runtime semantics: server {#sec-each-block-server}
 

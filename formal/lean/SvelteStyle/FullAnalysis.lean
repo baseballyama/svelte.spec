@@ -62,7 +62,8 @@ def scanBwdFix (dir : Dir) (adj : Bool) (owner : Node) (fi : Nat) (c : List TFra
     definitely there (and ends the scan if `adj`); a `svelte:element` probably; a block
     contributes its NestedSiblings (and ends the scan if `adj` and that has a definitely entry);
     a component is probably there and contributes its NestedSiblings (its children, all probably
-    unless one is definitely there), without ending the scan. The first version of the model
+    unless one is definitely there), without ending the scan; an
+    `{@html ...}` tag is probably there. The first version of the model
     (`scanOne`) gave components nothing, as the reference implementation does
     (sec-annex-f-css-sibling-nested). -/
 def scanOneFix (dir : Dir) (adj : Bool) (c : List TFrame) : Node → List Entry × Bool
@@ -84,6 +85,7 @@ def scanOneFix (dir : Dir) (adj : Bool) (c : List TFrame) : Node → List Entry 
       | .fwd => scanFwdFix dir adj n 0 c 0 k
       | .bwd => scanBwdFix dir adj n 0 c 0 k
     ((.comp, false) :: (if hasDef m then m else allProbably m), false)
+  | .html => ([(.comp, false)], false)
   | _ => ([], false)
   termination_by structural n => n
 
@@ -121,6 +123,7 @@ def sibScanFix (dir : Dir) (adj : Bool) (f : TFrame) (rest : List TFrame) (ix : 
       | .cond .. | .each .. =>
         let m := nestedFix dir adj c n
         (m, adj && hasDef m)
+      | .html => ([(.comp, false)], false)
       | _ => ([], false)
     if stop then (e, true)
     else let (e2, s2) := sibScanFix dir adj f rest ix (k + 1) ns; (e ++ e2, s2)

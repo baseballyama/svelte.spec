@@ -1,0 +1,1 @@
+<ruby>a<rp>(<rt>b<rp>)<rp>c<rt>d<rt>e</ruby>f

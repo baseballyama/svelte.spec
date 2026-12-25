@@ -1,0 +1,52 @@
+<script>
+	let xs = ['a', 'b'];
+</script>
+
+{#each xs as x, argumentscontinue}<i>{x + argumentscontinue}</i>{/each}{#each xs as argumentscontinue}<u>{argumentscontinue}</u>{/each}
+{#each xs as x, awaitdebugger}<i>{x + awaitdebugger}</i>{/each}{#each xs as awaitdebugger}<u>{awaitdebugger}</u>{/each}
+{#each xs as x, breakdefault}<i>{x + breakdefault}</i>{/each}{#each xs as breakdefault}<u>{breakdefault}</u>{/each}
+{#each xs as x, casedelete}<i>{x + casedelete}</i>{/each}{#each xs as casedelete}<u>{casedelete}</u>{/each}
+{#each xs as x, catchdo}<i>{x + catchdo}</i>{/each}{#each xs as catchdo}<u>{catchdo}</u>{/each}
+{#each xs as x, classelse}<i>{x + classelse}</i>{/each}{#each xs as classelse}<u>{classelse}</u>{/each}
+{#each xs as x, constenum}<i>{x + constenum}</i>{/each}{#each xs as constenum}<u>{constenum}</u>{/each}
+{#each xs as x, continueeval}<i>{x + continueeval}</i>{/each}{#each xs as continueeval}<u>{continueeval}</u>{/each}
+{#each xs as x, debuggerexport}<i>{x + debuggerexport}</i>{/each}{#each xs as debuggerexport}<u>{debuggerexport}</u>{/each}
+{#each xs as x, defaultextends}<i>{x + defaultextends}</i>{/each}{#each xs as defaultextends}<u>{defaultextends}</u>{/each}
+{#each xs as x, deletefalse}<i>{x + deletefalse}</i>{/each}{#each xs as deletefalse}<u>{deletefalse}</u>{/each}
+{#each xs as x, dofinally}<i>{x + dofinally}</i>{/each}{#each xs as dofinally}<u>{dofinally}</u>{/each}
+{#each xs as x, elsefor}<i>{x + elsefor}</i>{/each}{#each xs as elsefor}<u>{elsefor}</u>{/each}
+{#each xs as x, enumfunction}<i>{x + enumfunction}</i>{/each}{#each xs as enumfunction}<u>{enumfunction}</u>{/each}
+{#each xs as x, evalif}<i>{x + evalif}</i>{/each}{#each xs as evalif}<u>{evalif}</u>{/each}
+{#each xs as x, exportimplements}<i>{x + exportimplements}</i>{/each}{#each xs as exportimplements}<u>{exportimplements}</u>{/each}
+{#each xs as x, extendsimport}<i>{x + extendsimport}</i>{/each}{#each xs as extendsimport}<u>{extendsimport}</u>{/each}
+{#each xs as x, falseinstanceof}<i>{x + falseinstanceof}</i>{/each}{#each xs as falseinstanceof}<u>{falseinstanceof}</u>{/each}
+{#each xs as x, finallyinterface}<i>{x + finallyinterface}</i>{/each}{#each xs as finallyinterface}<u>{finallyinterface}</u>{/each}
+{#each xs as x, forin}<i>{x + forin}</i>{/each}{#each xs as forin}<u>{forin}</u>{/each}
+{#each xs as x, functionlet}<i>{x + functionlet}</i>{/each}{#each xs as functionlet}<u>{functionlet}</u>{/each}
+{#each xs as x, ifnew}<i>{x + ifnew}</i>{/each}{#each xs as ifnew}<u>{ifnew}</u>{/each}
+{#each xs as x, implementsnull}<i>{x + implementsnull}</i>{/each}{#each xs as implementsnull}<u>{implementsnull}</u>{/each}
+{#each xs as x, importpackage}<i>{x + importpackage}</i>{/each}{#each xs as importpackage}<u>{importpackage}</u>{/each}
+{#each xs as x, instanceofprivate}<i>{x + instanceofprivate}</i>{/each}{#each xs as instanceofprivate}<u>{instanceofprivate}</u>{/each}
+{#each xs as x, interfaceprotected}<i>{x + interfaceprotected}</i>{/each}{#each xs as interfaceprotected}<u>{interfaceprotected}</u>{/each}
+{#each xs as x, inpublic}<i>{x + inpublic}</i>{/each}{#each xs as inpublic}<u>{inpublic}</u>{/each}
+{#each xs as x, letreturn}<i>{x + letreturn}</i>{/each}{#each xs as letreturn}<u>{letreturn}</u>{/each}
+{#each xs as x, newstatic}<i>{x + newstatic}</i>{/each}{#each xs as newstatic}<u>{newstatic}</u>{/each}
+{#each xs as x, nullsuper}<i>{x + nullsuper}</i>{/each}{#each xs as nullsuper}<u>{nullsuper}</u>{/each}
+{#each xs as x, packageswitch}<i>{x + packageswitch}</i>{/each}{#each xs as packageswitch}<u>{packageswitch}</u>{/each}
+{#each xs as x, privatethis}<i>{x + privatethis}</i>{/each}{#each xs as privatethis}<u>{privatethis}</u>{/each}
+{#each xs as x, protectedthrow}<i>{x + protectedthrow}</i>{/each}{#each xs as protectedthrow}<u>{protectedthrow}</u>{/each}
+{#each xs as x, publictrue}<i>{x + publictrue}</i>{/each}{#each xs as publictrue}<u>{publictrue}</u>{/each}
+{#each xs as x, returntry}<i>{x + returntry}</i>{/each}{#each xs as returntry}<u>{returntry}</u>{/each}
+{#each xs as x, statictypeof}<i>{x + statictypeof}</i>{/each}{#each xs as statictypeof}<u>{statictypeof}</u>{/each}
+{#each xs as x, supervar}<i>{x + supervar}</i>{/each}{#each xs as supervar}<u>{supervar}</u>{/each}
+{#each xs as x, switchvoid}<i>{x + switchvoid}</i>{/each}{#each xs as switchvoid}<u>{switchvoid}</u>{/each}
+{#each xs as x, thiswhile}<i>{x + thiswhile}</i>{/each}{#each xs as thiswhile}<u>{thiswhile}</u>{/each}
+{#each xs as x, throwwith}<i>{x + throwwith}</i>{/each}{#each xs as throwwith}<u>{throwwith}</u>{/each}
+{#each xs as x, trueyield}<i>{x + trueyield}</i>{/each}{#each xs as trueyield}<u>{trueyield}</u>{/each}
+{#each xs as x, tryarguments}<i>{x + tryarguments}</i>{/each}{#each xs as tryarguments}<u>{tryarguments}</u>{/each}
+{#each xs as x, typeofawait}<i>{x + typeofawait}</i>{/each}{#each xs as typeofawait}<u>{typeofawait}</u>{/each}
+{#each xs as x, varbreak}<i>{x + varbreak}</i>{/each}{#each xs as varbreak}<u>{varbreak}</u>{/each}
+{#each xs as x, voidcase}<i>{x + voidcase}</i>{/each}{#each xs as voidcase}<u>{voidcase}</u>{/each}
+{#each xs as x, whilecatch}<i>{x + whilecatch}</i>{/each}{#each xs as whilecatch}<u>{whilecatch}</u>{/each}
+{#each xs as x, withclass}<i>{x + withclass}</i>{/each}{#each xs as withclass}<u>{withclass}</u>{/each}
+{#each xs as x, yieldconst}<i>{x + yieldconst}</i>{/each}{#each xs as yieldconst}<u>{yieldconst}</u>{/each}

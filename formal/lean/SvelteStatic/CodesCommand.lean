@@ -1,5 +1,5 @@
 /-
-  Annex D.5 (SvelteStatic): the subcommand `check-codes` of `svelte-model`
+  Annex D.5 (SvelteStatic): the input and the output of the subcommand `check-codes` of `svelte-model`
   (sec-annex-d-core-executable, sec-annex-d-static-executable): `check` with the rules of the
   compile codes that `check` does not decide (`checkAll`, sec-annex-d-static-codes).
 
@@ -22,8 +22,10 @@ def CheckOptions.toCompile (o : CheckOptions) : OptValue :=
     (if o.customElement then [⟨"customElement", .bool true⟩] else []) ++
     (if o.experimentalAsync then [⟨"experimental", .object [⟨"async", .bool true⟩]⟩] else []))
 
-/-- The output of `check-codes` for one input (sec-annex-d-static-executable). -/
-def runCodesOne (j : Lean.Json) : Except String Lean.Json := do
+/-- The output of `check-codes` for one input (sec-annex-d-static-executable), with the diagnostics
+    of `diags` (`checkAllScoped`, ScopedCommand.lean, or `checkAll`). -/
+def runCodesOne (diags : JsSyntax → JsStatic → JsCodes → OptValue → List String → Component →
+    List XDiagnostic) (j : Lean.Json) : Except String Lean.Json := do
   let i : CheckInput ← Lean.fromJson? j
   let codes : CodesTable ← match j.getObjVal? "codes" with
     | .ok Lean.Json.null | .error _ => pure {}
@@ -36,24 +38,10 @@ def runCodesOne (j : Lean.Json) : Except String Lean.Json := do
     | .ok v => Lean.fromJson? v
   let syn := i.«syntax».toJsSyntax
   let st := i.«static».toJsStatic
-  let ds := checkAll syn st codes.toJsCodes co filtered i.component
+  let ds := diags syn st codes.toJsCodes co filtered i.component ++
+    (localConstDiags (i.localConst.getD [])).map XDiagnostic.ofBase
   return Lean.Json.mkObj
     [("mode", Lean.toJson (determineMode syn st (CheckOptions.ofCompile co) i.component)),
      ("diagnostics", Lean.Json.arr (ds.map XDiagnostic.toJson).toArray)]
-
-/-- The subcommand `check-codes` (sec-annex-d-core-executable). -/
-def checkCodesCommand : Command where
-  name := "check-codes"
-  summary := "static semantics with every decided compile code: check and the rules of the " ++
-    "compile options, svelte:options, HTML structure, bindings, template tags, TypeScript and " ++
-    "style sheets (input: {component, syntax, static, options, codes, compileOptions, filtered} " ++
-    "or an array of them)"
-  run j := match j with
-    | .arr xs => do
-      let outs ← xs.toList.mapM (fun x => match runCodesOne x with
-        | .ok o => pure o
-        | .error e => pure (Lean.Json.mkObj [("error", Lean.Json.str e)]))
-      return Lean.Json.arr outs.toArray
-    | _ => runCodesOne j
 
 end SvelteStatic

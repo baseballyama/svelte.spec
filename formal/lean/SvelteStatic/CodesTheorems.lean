@@ -301,15 +301,20 @@ theorem validate_removed (k : String) (hk : k ∈ Options.removedErrors) (v : Op
 theorem ignoreWordCode_warning (w : String) (h : w ∈ warningCodes) : ignoreWordCode w = none := by
   simp [ignoreWordCode, h]
 
-/-- markup.ignore.legacy-code for the table *legacyCodes*: every legacy code whose replacement is a
-    warning code gives `legacy_code`; `module-script-reactive-declaration`, whose replacement
-    `reactive_declaration_module_script` is not a warning code (the warning is
-    `reactive_declaration_module_script_dependency`), gives `unknown_code`. -/
-theorem ignoreWordCode_legacy :
-    (Ctx.legacyCodes.filter (·.1 != "module-script-reactive-declaration")).all
-      (fun (w, _) => ignoreWordCode w == some .legacy_code) = true ∧
-    ignoreWordCode "module-script-reactive-declaration" = some .unknown_code := by
+/-- markup.ignore.legacy-code and markup.ignore.legacy-table: every code of the table
+    *legacyCodes* is not a warning code, its replacement is the code that the table gives, which is
+    a warning code, and in runes mode it gives `legacy_code`. -/
+theorem ignoreWordCode_legacy : ∀ p ∈ Ctx.legacyCodes,
+    p.1 ∉ warningCodes ∧ ignoreReplacement p.1 = p.2 ∧ p.2 ∈ warningCodes ∧
+      ignoreWordCode p.1 = some .legacy_code := by
   decide
+
+/-- markup.ignore.legacy-table in legacy mode: a comment `svelte-ignore w`, for every code `w` of
+    the table, ignores the code that the table gives, so the warning with that code is not emitted
+    (`Ctx.warn`, markup.ignore.suppress). -/
+theorem ignoreCodes_legacyTable : ∀ p ∈ Ctx.legacyCodes,
+    p.2 ∈ Ctx.ignoreCodes false (" svelte-ignore " ++ p.1 ++ " ") := by
+  decide +kernel
 
 /-! ## Style sheets (sec-style-early-errors-list) -/
 

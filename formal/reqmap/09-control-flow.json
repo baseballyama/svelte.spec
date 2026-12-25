@@ -1,0 +1,930 @@
+{
+	"await.clause-duplicate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow02.then_duplicate",
+			"SvelteSyntax.Pkg09ControlFlow02.catch_duplicate",
+			"SvelteSyntax.Pkg09ControlFlow02.Read.clauses"
+		],
+		"note": "The theorems are about `syntaxErrorCont`, which `svelte-model ast-continuations` runs, on every source text, at a continuation tag (`Tag S t u 58`) where the innermost open construct is a block of the kind in question and `ws` lists the clauses that it already has (`BlockAt S X D t kind ws`, defined from Match and the text alone, equivalent to the `Open` of package 09-control-flow-01 by `blockAt_iff_open`). Its side conditions (`Quiet`, `Before`) say that the text before the tag is not itself where the source text stops being matchable (with more than one error condition the code is implementation-defined, Annex E). `Answers` is what the externals must satisfy. `then` and `catch` are in `ws` also where the opening tag gives them (`Opens.awaitThen`, `Opens.awaitCatch`); `Read.clauses` ties the list to the state of the block. Tests await-then-twice, await-then-after-inline, await-catch-after-inline, await-then-after-catch, await-catch-last. Near miss that compiles: await-allowed-*."
+	},
+	"await.continuation-invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow02.await_neither",
+			"SvelteSyntax.Pkg09ControlFlow02.Rejects.code_ts",
+			"SvelteSyntax.Pkg09ControlFlow02.Rejects.code_js",
+			"SvelteSyntax.Pkg09ControlFlow02.await_invalid_code"
+		],
+		"note": "The theorems are about `syntaxErrorCont`, which `svelte-model ast-continuations` runs, on every source text, at a continuation tag (`Tag S t u 58`) where the innermost open construct is a block of the kind in question and `ws` lists the clauses that it already has (`BlockAt S X D t kind ws`, defined from Match and the text alone, equivalent to the `Open` of package 09-control-flow-01 by `blockAt_iff_open`). Its side conditions (`Quiet`, `Before`) say that the text before the tag is not itself where the source text stops being matchable (with more than one error condition the code is implementation-defined, Annex E). `Answers` is what the externals must satisfy. `Rejects c p`: the source text is rejected at p, and the code is c up to the retry with TypeScript syntax, which only concerns `expected_token` and `js_parse_error`; `Rejects.code_ts` and `Rejects.code_js` give the code c itself for a TypeScript source text and where the match with TypeScript syntax fails too. For every list of clauses. Tests await-else*, await-then-prefix, await-catch-prefix, await-space-after-colon. `await_invalid_code` gives `expected_token` itself, for JavaScript and TypeScript source texts. `TsOpen`: for the match with TypeScript syntax, if there is one, the block is open at the tag too. Tests also await-ts-else, await-allowed-catch-first."
+	},
+	"await.continuation-precedence": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow02.await_precedence",
+			"SvelteSyntax.Pkg09ControlFlow02.then_duplicate",
+			"SvelteSyntax.Pkg09ControlFlow02.catch_duplicate",
+			"SvelteSyntax.Pkg09ControlFlow02.word_no_space",
+			"SvelteSyntax.Pkg09ControlFlow02.then_value",
+			"SvelteSyntax.Pkg09ControlFlow02.catch_value",
+			"SvelteSyntax.Pkg09ControlFlow02.Rejects.code_ts",
+			"SvelteSyntax.Pkg09ControlFlow02.Rejects.code_js"
+		],
+		"note": "The theorems are about `syntaxErrorCont`, which `svelte-model ast-continuations` runs, on every source text, at a continuation tag (`Tag S t u 58`) where the innermost open construct is a block of the kind in question and `ws` lists the clauses that it already has (`BlockAt S X D t kind ws`, defined from Match and the text alone, equivalent to the `Open` of package 09-control-flow-01 by `blockAt_iff_open`). Its side conditions (`Quiet`, `Before`) say that the text before the tag is not itself where the source text stops being matchable (with more than one error condition the code is implementation-defined, Annex E). `Answers` is what the externals must satisfy. `Rejects c p`: the source text is rejected at p, and the code is c up to the retry with TypeScript syntax, which only concerns `expected_token` and `js_parse_error`; `Rejects.code_ts` and `Rejects.code_js` give the code c itself for a TypeScript source text and where the match with TypeScript syntax fails too. The duplicate theorems do not ask what follows the word; `word_no_space`: `{:thenx}` and `{:catchx}` are `expected_whitespace` where the block does not have the clause; `then_value`, `catch_value`: there, a value that is not read has the code of `Pkg09ControlFlow01.ClauseBad` (await.pattern). `await_precedence`: no other case is left. Tests await-order-*. Near miss that compiles: await-allowed-no-values."
+	},
+	"await.hydrate.mismatch": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.SpecM.hydrate_await_mismatch"
+		],
+		"note": "For every two different branches of the block, so both directions between the pending fragment and the then clause, for all marker texts that satisfy `Markers.Spec`; hydration does not fail and the result, without markers, is the DOM of the client branch. The statement is about claiming one block (`claimNode`): the nodes after the block are left for the rest of the component; that the whole `hydrate` succeeds with a mismatch inside other content is not stated."
+	},
+	"await.non-thenable": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rNode",
+			"SvelteRender.uNode",
+			"SvelteRender.ctxOf",
+			"SvelteRender.isThenable"
+		],
+		"tests": [
+			"90-formal-render/await-002",
+			"90-formal-render/await-011",
+			"90-formal-render/await-017",
+			"90-formal-render/await-021",
+			"90-formal-render/await-023",
+			"90-formal-render/await-027",
+			"90-formal-render/await-028",
+			"90-formal-render/await-029"
+		],
+		"note": "The tests have non-thenable values with a then clause and check that it is shown after the flush."
+	},
+	"await.pending-kept": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.await_same_state_keeps"
+		],
+		"note": "For the branch 0 (pending) shown and a new value whose state is pending, whatever the value: the content is updated in place and keeps the text nodes and elements that it owns directly. The state of the value is `RCtx.awaitState`. No generated test covers it."
+	},
+	"await.server.value": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.sNode",
+			"SvelteSSR.SCtx.srv"
+		],
+		"tests": [
+			"90-formal-ssr/key-await-000",
+			"90-formal-ssr/key-await-002",
+			"90-formal-ssr/key-await-003",
+			"90-formal-ssr/key-await-004",
+			"90-formal-ssr/key-await-006",
+			"90-formal-ssr/key-await-007"
+		],
+		"note": "The tests have non-thenable values with a then clause; a block without a then clause is not generated."
+	},
+	"await.then-update": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.await_same_state_keeps",
+			"SvelteRender.update_view"
+		],
+		"note": "For the then clause shown and a value in the then state: the content is updated in place and keeps its nodes, and the DOM is that of the clause with the pattern bound to the new value. The moment at which a thenable settles is not in the model. JavaScript evaluation is the oracle `RCtx`. "
+	},
+	"block.close-mismatch": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow01.close_mismatch",
+			"SvelteSyntax.Pkg09ControlFlow01.Rejected.code_ts",
+			"SvelteSyntax.Pkg09ControlFlow01.Rejected.code_js",
+			"SvelteSyntax.Pkg09ControlFlow01.closing_total"
+		],
+		"note": "The theorems are about `syntaxErrorBlk`, which `svelte-model ast-blocks` runs, on every source text. The innermost open construct (`Open`, `OpenAt`) is defined by `At` from Match and the text alone; its side conditions (`Quiet`, `Before`) say that the text before the tag is not itself where the source text stops being matchable (with more than one error condition the code is implementation-defined, Annex E). `Answers` is what the externals must satisfy (they stay in the source text and consume at least one code point). `CloseBad`: another text than `/` and the name of the block, or something other than `}` after the name and white space. `Rejected c p`: the source text is rejected at p, and the code is c up to the retry with TypeScript syntax, which only concerns `expected_token` and `js_parse_error`; `Rejected.code_ts` and `Rejected.code_js` give the code c itself for a TypeScript source text and where the match with TypeScript syntax fails too. `closing_total`: a closing tag is matched whole or is `expected_token`, so `CloseBad` leaves out no case. Tests close-other-name, close-space-after-slash, close-extra, close-longer-name, close-inner."
+	},
+	"block.close-unexpected": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow01.close_unexpected"
+		],
+		"note": "The theorems are about `syntaxErrorBlk`, which `svelte-model ast-blocks` runs, on every source text. The innermost open construct (`Open`, `OpenAt`) is defined by `At` from Match and the text alone; its side conditions (`Quiet`, `Before`) say that the text before the tag is not itself where the source text stops being matchable (with more than one error condition the code is implementation-defined, Annex E). `Answers` is what the externals must satisfy (they stay in the source text and consume at least one code point). For the component root and every kind of element. A `/` before `/` or `*` begins a comment of an expression (`inCommentTag` in the classifier; tests close-comment-*). Tests close-root, close-after-block, close-in-element, close-in-special-element, close-space. The requirement applies where the text is read as a Fragment; `Quiet`, `Before` and `At` say so."
+	},
+	"block.continuation-placement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow01.continuation_placement"
+		],
+		"note": "The theorems are about `syntaxErrorBlk`, which `svelte-model ast-blocks` runs, on every source text. The innermost open construct (`Open`, `OpenAt`) is defined by `At` from Match and the text alone; its side conditions (`Quiet`, `Before`) say that the text before the tag is not itself where the source text stops being matchable (with more than one error condition the code is implementation-defined, Annex E). `Answers` is what the externals must satisfy (they stay in the source text and consume at least one code point). For the kinds root, element (component or special element), regular element, key block and snippet block. Tests continuation-*. The requirement applies where the text is read as a Fragment; `Quiet`, `Before` and `At` say so."
+	},
+	"block.eof-in-tag": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow01.eof_in_tag",
+			"SvelteSyntax.Pkg09ControlFlow01.EofIn.not_eof",
+			"SvelteSyntax.Pkg09ControlFlow01.Rejected.code_ts",
+			"SvelteSyntax.Pkg09ControlFlow01.Rejected.code_js",
+			"SvelteSyntax.Pkg09ControlFlow01.EofIn.eof",
+			"SvelteSyntax.Pkg09ControlFlow01.unknown_type",
+			"SvelteSyntax.Pkg09ControlFlow01.expression_unreadable",
+			"SvelteSyntax.Pkg09ControlFlow01.elseif_expression",
+			"SvelteSyntax.Pkg09ControlFlow01.opening_total",
+			"SvelteSyntax.Pkg09ControlFlow01.clause_total",
+			"SvelteSyntax.Pkg09ControlFlow01.elseif_total",
+			"SvelteSyntax.Pkg09ControlFlow01.closing_total"
+		],
+		"note": "The theorems are about `syntaxErrorBlk`, which `svelte-model ast-blocks` runs, on every source text. The innermost open construct (`Open`, `OpenAt`) is defined by `At` from Match and the text alone; its side conditions (`Quiet`, `Before`) say that the text before the tag is not itself where the source text stops being matchable (with more than one error condition the code is implementation-defined, Annex E). `Answers` is what the externals must satisfy (they stay in the source text and consume at least one code point). `EofIn` lists the places at which the source text can end inside a block tag, with the code of the missing part, including the parts of the clause keywords (`{:el`); its flag marks an unclosed bracket of a pattern, defined by the relation `Brackets` on the text, where the code is `unexpected_eof`, or `unterminated_string_constant` in a literal (`EofIn.eof`), and the unclosed type parameters of a snippet with [TS]. A block name that is cut off is in `unknown_type`, an expression that is cut off in `expression_unreadable` and `elseif_expression`. `not_eof`: elsewhere the code is not `unexpected_eof` or `unterminated_string_constant`. Where the missing part is an identifier, a pattern or an expression, the code is that of the rule for it (`expected_identifier`, `expected_pattern`, `js_parse_error`), not `expected_token`. `Rejected c p`: the source text is rejected at p, and the code is c up to the retry with TypeScript syntax, which only concerns `expected_token` and `js_parse_error`; `Rejected.code_ts` and `Rejected.code_js` give the code c itself for a TypeScript source text and where the match with TypeScript syntax fails too. `opening_total`, `clause_total`, `elseif_total` and `closing_total` show for every tag that is not matched that `unexpected_eof` and `unterminated_string_constant` occur only at such a bracket (`Unclosed`). Tests eof-*. A duplicate clause that the end of the source text cuts off gives block_duplicate_clause first (`clause_total`)."
+	},
+	"block.invalid-placement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow01.invalid_placement"
+		],
+		"note": "The theorems are about `syntaxErrorBlk`, which `svelte-model ast-blocks` runs, on every source text. The innermost open construct (`Open`, `OpenAt`) is defined by `At` from Match and the text alone; its side conditions (`Quiet`, `Before`) say that the text before the tag is not itself where the source text stops being matchable (with more than one error condition the code is implementation-defined, Annex E). `Answers` is what the externals must satisfy (they stay in the source text and consume at least one code point). `InText`: a quoted or unquoted value of an attribute or of any directive, in the start tag of any element with any name (also `svelte:options`), and the content of a `textarea`, in any open construct. `Hash` includes that `@Expression` does not match at `#`, and `Unicode` gives the ASCII code points of the Unicode externals. The static attributes of a top-level `script` or `style` are not attributes of sec-attributes. Tests placement-*."
+	},
+	"block.unclosed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow01.unclosed_block",
+			"SvelteSyntax.Pkg09ControlFlow01.unclosed_regular"
+		],
+		"note": "The theorems are about `syntaxErrorBlk`, which `svelte-model ast-blocks` runs, on every source text. The innermost open construct (`Open`, `OpenAt`) is defined by `At` from Match and the text alone; its side conditions (`Quiet`, `Before`) say that the text before the tag is not itself where the source text stops being matchable (with more than one error condition the code is implementation-defined, Annex E). `Answers` is what the externals must satisfy (they stay in the source text and consume at least one code point). At the end of the source text, for every block (also in its later clauses) and every regular element. Tests unclosed-*. The requirement applies where the text is read as a Fragment; `Quiet`, `Before` and `At` say so."
+	},
+	"block.unknown-type": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow01.unknown_type",
+			"SvelteSyntax.Pkg09ControlFlow01.unknown_type_space",
+			"SvelteSyntax.Pkg09ControlFlow01.opening_total"
+		],
+		"note": "The theorems are about `syntaxErrorBlk`, which `svelte-model ast-blocks` runs, on every source text. The innermost open construct (`Open`, `OpenAt`) is defined by `At` from Match and the text alone; its side conditions (`Quiet`, `Before`) say that the text before the tag is not itself where the source text stops being matchable (with more than one error condition the code is implementation-defined, Annex E). `Answers` is what the externals must satisfy (they stay in the source text and consume at least one code point). In any open construct; `unknown_type_space` is white space after `#`. `opening_total` shows that the cases are exhaustive: a tag with `#` is matched whole or the source text is rejected with one of the listed codes. Tests unknown-*."
+	},
+	"each.bind-rest": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg09ControlFlow04.each_bind_rest",
+			"SvelteStatic.Pkg09ControlFlow04.restIds_iff"
+		],
+		"note": "On `checkBlocks`: exactly when the expression of a `bind:` directive is an identifier (legacy mode) or a member with this innermost object (both modes) that the context pattern of an enclosing each block binds inside a rest element, decided on the syntax tree of the pattern (`RestBound`). Hypotheses: no `declaration_duplicate`, distinct declarations; `check-blocks` evaluates them. Generated tests: tests/suite/90-formal-pkg-09-control-flow-04."
+	},
+	"each.collection.array": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow05.list_isArray",
+			"SvelteRender.Pkg09ControlFlow05.list_array",
+			"SvelteRender.Pkg09ControlFlow05.list_array_own",
+			"SvelteRender.Pkg09ControlFlow05.list_proxy_array",
+			"SvelteRender.Pkg09ControlFlow05.list_mode"
+		],
+		"note": "The list is the field `list` of the operations with which `mount` and `update` run (`ctxOf oracle E`; `list_mode`: the same in development mode), over the concrete values of `Pkg09ControlFlow05Values.lean`; `collection_cases` shows that the five classes cover every value. For an array, and for a state proxy (of a proxy ...) of an array: `length` is a number n and the element at each j < n is the property j. `list_array_own`: the elements are those at the indices also when the `@@iterator` property of the array is replaced or undefined, so the rule for iterables does not apply. Hypothesis: the length is at most 2^32 - 1, the limit of ECMA-262 for arrays. Generated tests: 90-formal-pkg-09-control-flow-05/array-*."
+	},
+	"each.collection.array-like": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow05.list_arrayLike",
+			"SvelteRender.Pkg09ControlFlow05.list_arrayLike_any",
+			"SvelteRender.Pkg09ControlFlow05.list_arrayLike_throw",
+			"SvelteRender.Pkg09ControlFlow05.list_mode"
+		],
+		"note": "The list is the field `list` of the operations with which `mount` and `update` run (`ctxOf oracle E`; `list_mode`: the same in development mode), over the concrete values of `Pkg09ControlFlow05Values.lean`; `collection_cases` shows that the five classes cover every value. For a plain object with a number n as `length`: the properties 0 to n - 1, undefined for missing ones; for any non-iterable value and any `length` that ToLength converts to n the same, and a RangeError above 2^32 - 1, as Array.from does; an exception of ToLength (a BigInt or a Symbol) is the exception of the block. Strings as lengths are converted for decimal integers only. Generated tests: 90-formal-pkg-09-control-flow-05/arraylike-*."
+	},
+	"each.collection.iterable": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow05.list_iterable",
+			"SvelteRender.Pkg09ControlFlow05.list_iterable_throw",
+			"SvelteRender.Pkg09ControlFlow05.list_set",
+			"SvelteRender.Pkg09ControlFlow05.list_map",
+			"SvelteRender.Pkg09ControlFlow05.list_string",
+			"SvelteRender.Pkg09ControlFlow05.codePoints_spec",
+			"SvelteRender.Pkg09ControlFlow05.list_string_chars",
+			"SvelteRender.Pkg09ControlFlow05.list_mode"
+		],
+		"note": "The list is the field `list` of the operations with which `mount` and `update` run (`ctxOf oracle E`; `list_mode`: the same in development mode), over the concrete values of `Pkg09ControlFlow05Values.lean`; `collection_cases` shows that the five classes cover every value. For every value that is not an array and has an iterator, the list is xs exactly when the successive calls of `next` yield xs in order and then end; an exception of `next` is the exception of the block. An iterator is any sequence of results of `next` that ends. Sets: insertion order; Maps: `[key, value]` arrays; strings: one element per code point, over UTF-16 code units, lone surrogates included. Generated tests: 90-formal-pkg-09-control-flow-05/iterable-*."
+	},
+	"each.collection.nullish": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow05.list_nullish",
+			"SvelteRender.Pkg09ControlFlow05.list_mode"
+		],
+		"note": "The list is the field `list` of the operations with which `mount` and `update` run (`ctxOf oracle E`; `list_mode`: the same in development mode), over the concrete values of `Pkg09ControlFlow05Values.lean`; `collection_cases` shows that the five classes cover every value. For null and undefined the list is empty; what the block then shows is each.fallback. Generated tests: 90-formal-pkg-09-control-flow-05/nullish-*."
+	},
+	"each.collection.other": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow05.list_other",
+			"SvelteRender.Pkg09ControlFlow05.collection_cases",
+			"SvelteRender.Pkg09ControlFlow05.list_mode"
+		],
+		"note": "The list is the field `list` of the operations with which `mount` and `update` run (`ctxOf oracle E`; `list_mode`: the same in development mode), over the concrete values of `Pkg09ControlFlow05Values.lean`; `collection_cases` shows that the five classes cover every value. For numbers, booleans, BigInts, Symbols, and objects that are not arrays, have no iterator and an undefined or missing `length`, the list is empty. Generated tests: 90-formal-pkg-09-control-flow-05/other-*."
+	},
+	"each.context-bindings": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg09ControlFlow04.each_item_iff",
+			"SvelteStatic.Pkg09ControlFlow04.bind_member_no_site",
+			"SvelteStatic.Pkg03Scoping03.component_sound",
+			"SvelteStatic.Pkg03Scoping03.assign_member",
+			"SvelteStatic.Pkg03Scoping03.assign_eachItem"
+		],
+		"note": "`each_item_iff`: the code is reported exactly in runes mode, for an assignment, update or `bind:` directive whose target name is an identifier of the context pattern of an enclosing each block. `bind_member_no_site` and `assign_member`: members are allowed. Destructuring assignments to an each item are a known defect and are not generated. Generated tests: tests/suite/90-formal-pkg-09-control-flow-04. Hypotheses: no `declaration_duplicate`, and no unresolved class name that starts with `$` at the span (`noClassName` of `check-blocks`)."
+	},
+	"each.continuation-invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow02.each_not_else",
+			"SvelteSyntax.Pkg09ControlFlow02.each_else_invalid",
+			"SvelteSyntax.Pkg09ControlFlow02.each_precedence",
+			"SvelteSyntax.Pkg09ControlFlow02.Rejects.code_ts",
+			"SvelteSyntax.Pkg09ControlFlow02.Rejects.code_js",
+			"SvelteSyntax.Pkg09ControlFlow02.each_invalid_code"
+		],
+		"note": "The theorems are about `syntaxErrorCont`, which `svelte-model ast-continuations` runs, on every source text, at a continuation tag (`Tag S t u 58`) where the innermost open construct is a block of the kind in question and `ws` lists the clauses that it already has (`BlockAt S X D t kind ws`, defined from Match and the text alone, equivalent to the `Open` of package 09-control-flow-01 by `blockAt_iff_open`). Its side conditions (`Quiet`, `Before`) say that the text before the tag is not itself where the source text stops being matchable (with more than one error condition the code is implementation-defined, Annex E). `Answers` is what the externals must satisfy. `Rejects c p`: the source text is rejected at p, and the code is c up to the retry with TypeScript syntax, which only concerns `expected_token` and `js_parse_error`; `Rejects.code_ts` and `Rejects.code_js` give the code c itself for a TypeScript source text and where the match with TypeScript syntax fails too. `each_not_else`: `else` does not follow `:`; `each_else_invalid`: `else` is not followed by optional white space and `}`; `each_precedence`: a tag that is neither is read whole. Tests each-then, each-else-if, each-elseif. `each_invalid_code` gives `expected_token` itself, for JavaScript and TypeScript source texts. `TsOpen`: for the match with TypeScript syntax, if there is one, the block is open at the tag too. Tests also each-else-letters, each-space-after-colon, each-ts-else-extra, each-allowed-else-space."
+	},
+	"each.continuation-precedence": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow02.each_precedence",
+			"SvelteSyntax.Pkg09ControlFlow02.each_else_duplicate",
+			"SvelteSyntax.Pkg09ControlFlow02.each_not_else",
+			"SvelteSyntax.Pkg09ControlFlow02.Rejects.code_ts",
+			"SvelteSyntax.Pkg09ControlFlow02.Rejects.code_js"
+		],
+		"note": "The theorems are about `syntaxErrorCont`, which `svelte-model ast-continuations` runs, on every source text, at a continuation tag (`Tag S t u 58`) where the innermost open construct is a block of the kind in question and `ws` lists the clauses that it already has (`BlockAt S X D t kind ws`, defined from Match and the text alone, equivalent to the `Open` of package 09-control-flow-01 by `blockAt_iff_open`). Its side conditions (`Quiet`, `Before`) say that the text before the tag is not itself where the source text stops being matchable (with more than one error condition the code is implementation-defined, Annex E). `Answers` is what the externals must satisfy. `Rejects c p`: the source text is rejected at p, and the code is c up to the retry with TypeScript syntax, which only concerns `expected_token` and `js_parse_error`; `Rejects.code_ts` and `Rejects.code_js` give the code c itself for a TypeScript source text and where the match with TypeScript syntax fails too. `each_else_duplicate` does not ask what follows `else`; `each_not_else` holds also after the else clause. Tests each-order-*. Near miss that compiles: each-allowed-else-space."
+	},
+	"each.else-duplicate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow02.each_else_duplicate"
+		],
+		"note": "The theorems are about `syntaxErrorCont`, which `svelte-model ast-continuations` runs, on every source text, at a continuation tag (`Tag S t u 58`) where the innermost open construct is a block of the kind in question and `ws` lists the clauses that it already has (`BlockAt S X D t kind ws`, defined from Match and the text alone, equivalent to the `Open` of package 09-control-flow-01 by `blockAt_iff_open`). Its side conditions (`Quiet`, `Before`) say that the text before the tag is not itself where the source text stops being matchable (with more than one error condition the code is implementation-defined, Annex E). `Answers` is what the externals must satisfy. After the else clause, `:else` whatever follows it. Test each-else-twice. Near miss that compiles: each-allowed-else-nested."
+	},
+	"each.fallback": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rNode",
+			"SvelteRender.uNode"
+		],
+		"tests": [
+			"90-formal-elements-blocks/run-000",
+			"90-formal-elements-blocks/run-002",
+			"90-formal-elements-blocks/run-004",
+			"90-formal-elements-blocks/run-005",
+			"90-formal-elements-blocks/run-010",
+			"90-formal-elements-blocks/run-011",
+			"90-formal-render/each-fallback-004",
+			"90-formal-render/each-fallback-005"
+		],
+		"note": "`mount_view` and `update_view` prove that the else fragment is the content exactly for an empty list and is gone otherwise, without outros."
+	},
+	"each.hydrate.count": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.claimItems",
+			"SvelteSSR.blockWith"
+		],
+		"tests": [
+			"90-formal-ssr/each-001"
+		],
+		"note": "`SvelteSSR.SpecM.hydrate_each_fewer` and `hydrate_each_more` prove it when the common items are identical on the server and the client. The test hydrates one server item with a list of two; fewer client items than server items are not generated."
+	},
+	"each.hydrate.mismatch": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.SpecM.hydrate_each_mismatch_items",
+			"SvelteSSR.SpecM.hydrate_each_mismatch_else"
+		],
+		"note": "Both directions, for all marker texts that satisfy `Markers.Spec`; the result, without markers, is the DOM of the client content and hydration does not fail. A block without an else fragment is the case of an empty one. The statement is about claiming one block (`claimNode`): the nodes after the block are left for the rest of the component; that the whole `hydrate` succeeds with a mismatch inside other content is not stated."
+	},
+	"each.index-identifier": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow01.each_index_identifier",
+			"SvelteSyntax.Pkg09ControlFlow01.each_total"
+		],
+		"note": "The theorems are about `syntaxErrorBlk`, which `svelte-model ast-blocks` runs, on every source text. The innermost open construct (`Open`, `OpenAt`) is defined by `At` from Match and the text alone; its side conditions (`Quiet`, `Before`) say that the text before the tag is not itself where the source text stops being matchable (with more than one error condition the code is implementation-defined, Annex E). `Answers` is what the externals must satisfy (they stay in the source text and consume at least one code point). After the expression or after the context. The code is `unexpected_reserved_word` if a reserved word that no *IdentifierPart* follows is there, otherwise `expected_identifier`. `each_total`: the cases of `EachBad` are exhaustive. Tests index-*."
+	},
+	"each.item.reactive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.update_view",
+			"SvelteRender.dom_after_flush",
+			"SvelteRender.each_unkeyed_reuse"
+		],
+		"note": "After every update the DOM is that of the current list and scope, and after every completed flush of the reactivity machine it is the `render` of the current values of all sources that the expressions read, which includes deep state read through a proxy. `dom_after_flush` assumes that the effects of the graph evaluate the template expressions (`Realizes`)."
+	},
+	"each.key.duplicate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow05.each_key_duplicate",
+			"SvelteRender.Pkg09ControlFlow05.hasDup_iff",
+			"SvelteRender.Pkg09ControlFlow05.each_key_dev",
+			"SvelteRender.Pkg09ControlFlow05.each_unkeyed_no_duplicate",
+			"SvelteRender.Pkg09ControlFlow05.sameValueZero_num",
+			"SvelteRender.Pkg09ControlFlow05.sameValueZero_object"
+		],
+		"note": "For every oracle: when the keys of two elements at different positions are SameValueZero, `mNode` (first render) and `uNode` (update from any state) throw each_key_duplicate, whatever the content; when no two are, the block goes on to its items with these keys. `each_key_duplicate` holds for the operations of production mode and of development mode; `each_key_dev` states it with the two evaluations. Hypotheses: the collection, the scopes and the keys evaluate without an exception (which would be the exception of the block); satisfied in `Examples.elements_ok`, `nan_nan_duplicate`. Generated tests: 90-formal-pkg-09-control-flow-05/duplicate-* and volatile-before-duplicate."
+	},
+	"each.key.equality": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.each_keyed_reuse",
+			"SvelteRender.each_keyed_new",
+			"SvelteRender.mount_gen",
+			"SvelteRender.update_gen"
+		],
+		"note": "An item is reused exactly when its key is SameValueZero to the new key (`lookupKey` with `RCtx.sameValueZero`) and created otherwise. That SameValueZero relates NaN to NaN, +0 to -0 and objects only to themselves is ECMA-262, given by the oracle. The duplicate check uses the same operation by definition. `mount_gen` and `update_gen` discharge the hypotheses of `each_keyed_new` about the instantiation and update of components and snippets."
+	},
+	"each.key.volatile": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow05.each_key_volatile",
+			"SvelteRender.Pkg09ControlFlow05.each_key_dev",
+			"SvelteRender.Pkg09ControlFlow05.devCtx_key",
+			"SvelteRender.Pkg09ControlFlow05.devCtx_other",
+			"SvelteRender.Pkg09ControlFlow05.strictEq_num",
+			"SvelteRender.Pkg09ControlFlow05.strictEq_nonNum",
+			"SvelteRender.Pkg09ControlFlow05.Examples.nan_volatile"
+		],
+		"note": "For every oracle, heap and content: in development mode the key expression is evaluated twice in succession, the second time from the heap that the first evaluation leaves; if for some element the two values are not IsStrictlyEqual (NaN included, `strictEq_num`), mounting and updating throw each_key_volatile, also when keys are duplicates; if all are strictly equal the check throws nothing. Effects of the evaluation for one element on that for the next are not modelled. Generated tests: 90-formal-pkg-09-control-flow-05/volatile-*."
+	},
+	"each.keyed-determination": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow05.isKeyed_ref",
+			"SvelteRender.Pkg09ControlFlow05.isKeyed_iff",
+			"SvelteRender.Pkg09ControlFlow05.shapeName_iff",
+			"SvelteRender.Pkg09ControlFlow05.lower_each",
+			"SvelteRender.Pkg09ControlFlow05.unkeyed_lower",
+			"SvelteRender.Pkg09ControlFlow05.index_key_unkeyed",
+			"SvelteRender.Pkg09ControlFlow05.index_sameValueZero",
+			"SvelteRender.Pkg09ControlFlow05.lookupKey_numbered",
+			"SvelteRender.each_keyed_reuse",
+			"SvelteRender.each_unkeyed_reuse"
+		],
+		"note": "`isKeyed_ref`: for every parser of JavaScript, a block is keyed exactly when it has a key expression that is not an IdentifierReference to its index, in parentheses or TypeScript wrappers. The block of the running program has a key exactly when the block has a key expression that is not an IdentifierReference to its index (in parentheses or TypeScript wrappers); otherwise it is the program of the block without the key expression (`unkeyed_lower`), so everything it does is the same. `index_key_unkeyed`: even with the key kept, mount and update give the same result. The executable takes the shapes of the key from a syntax table where the test gives one (TypeScript wrappers, comments), and otherwise from the parser of the tiny language. The static rule animate.missing-key is not part of this entry. Generated tests: 90-formal-pkg-09-control-flow-05/keyed-*."
+	},
+	"each.keyed.index": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.update_view",
+			"SvelteRender.each_keyed_reuse"
+		],
+		"note": "The DOM after the update is the denotation, in which the item at position j binds the index to j. An index that is read only in event handlers is not observable in the DOM of the model. JavaScript evaluation is the oracle `RCtx`. "
+	},
+	"each.keyed.insert": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.each_keyed_new",
+			"SvelteRender.reach_fresh",
+			"SvelteRender.update_view",
+			"SvelteRender.mount_gen",
+			"SvelteRender.update_gen"
+		],
+		"note": "Every DOM node of the item is new, and the DOM is in list order, so the content is at the position of the element. JavaScript evaluation is the oracle `RCtx`. `mount_gen` and `update_gen` discharge the hypotheses of `each_keyed_new` about the instantiation and update of components and snippets."
+	},
+	"each.keyed.order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.update_view",
+			"SvelteElements.Ext.Blk.run_update_store_render"
+		],
+		"note": "The DOM after an update is the denotation, which has the items in list order; on the store of the renderer model the children of the target are in this order after the moves. The position of items that are still outroing is implementation-defined and not in these models."
+	},
+	"each.keyed.remove": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.uNode",
+			"SvelteRender.MotionU.eachUpd",
+			"SvelteRender.MotionU.pauseUnit"
+		],
+		"tests": [
+			"90-formal-render/each-003",
+			"90-formal-render/each-024",
+			"90-formal-render/each-026",
+			"90-formal-render-motion-int/group-010",
+			"90-formal-render-motion-int/group-016",
+			"90-formal-render-motion-int/group-018",
+			"90-formal-render-motion-int/wait-014"
+		],
+		"note": "Proved without outros: `update_view` (only the items of the new list are in the DOM). For outros that are running, `freach_outro_in_tree`, `freach_item_waits` and `freach_live` prove that the item stays, waits for its outro group and is finally gone. Not proved: that the outros of a removed item are started."
+	},
+	"each.keyed.resume-outro": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.eachUpd",
+			"SvelteRender.MotionU.resumeUnit",
+			"SvelteRender.MotionU.updL"
+		],
+		"tests": [
+			"90-formal-render-motion-live/live-001",
+			"90-formal-render-motion-live/rejoin-000",
+			"90-formal-render-motion-live/rejoin-007",
+			"90-formal-render-motion-live/rejoin-009",
+			"90-formal-render-motion-live/resume-002",
+			"90-formal-render-motion-live/resume-003",
+			"90-formal-render-motion-live/resume-004",
+			"90-formal-render-motion-live/resume-005"
+		],
+		"note": "`SvelteRender.MotionU.Doc.eachUpd_reuse` and `eachUpd_reuse_flat` prove, for one update of the block, that the leaving item is shown again with exactly its old content (bodies of elements only). The tests compare the labels of the elements and the logs of their transitions, not node identities: that the content is kept is visible only in outros that are aborted or reversed from their progress."
+	},
+	"each.keyed.reuse": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.each_keyed_reuse",
+			"SvelteRender.MotionU.Doc.eachUpd_reuse_flat",
+			"SvelteElements.Ext.Blk.run_update_keeps"
+		],
+		"note": "The item keeps the text nodes and elements that it owns directly and its content is updated in place; on the store of the renderer model the kept nodes are the same store nodes, moved. Hypotheses: no duplicate keys (the update succeeds) and, for the store, a symmetric and transitive SameValueZero."
+	},
+	"each.keyed.value-update": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.each_keyed_reuse",
+			"SvelteRender.update_view"
+		],
+		"note": "The reused item is updated in place, and the DOM after the update is that of the body with the context bound to the new element. JavaScript evaluation is the oracle `RCtx`. "
+	},
+	"each.no-context": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.mount_view",
+			"SvelteRender.update_view"
+		],
+		"note": "The theorems hold for a block with `ctx = none`, for which the denotation instantiates the body once per element in a scope that adds only the index (`itemScope`). JavaScript evaluation is the oracle `RCtx`. "
+	},
+	"each.pattern": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow01.each_pattern",
+			"SvelteSyntax.Pkg09ControlFlow01.each_pattern_start",
+			"SvelteSyntax.Pkg09ControlFlow01.Rejected.code_ts",
+			"SvelteSyntax.Pkg09ControlFlow01.Rejected.code_js",
+			"SvelteSyntax.Pkg09ControlFlow01.BracketAt.pattern",
+			"SvelteSyntax.Pkg09ControlFlow01.Brackets.total",
+			"SvelteSyntax.Pkg09ControlFlow01.each_total"
+		],
+		"note": "The theorems are about `syntaxErrorBlk`, which `svelte-model ast-blocks` runs, on every source text. The innermost open construct (`Open`, `OpenAt`) is defined by `At` from Match and the text alone; its side conditions (`Quiet`, `Before`) say that the text before the tag is not itself where the source text stops being matchable (with more than one error condition the code is implementation-defined, Annex E). `Answers` is what the externals must satisfy (they stay in the source text and consume at least one code point). `PatternCode` are the codes of ExternalPattern, from the text: a reserved word, no identifier and no bracket, brackets that do not match (the code of `bracketScan`), a bracketed text that is not a pattern. `each_pattern_start` derives that `@Pattern` does not match from `PatternStart` (steps 1 to 3 of ExternalPattern). `Rejected c p`: the source text is rejected at p, and the code is c up to the retry with TypeScript syntax, which only concerns `expected_token` and `js_parse_error`; `Rejected.code_ts` and `Rejected.code_js` give the code c itself for a TypeScript source text and where the match with TypeScript syntax fails too. `BracketAt.pattern` gives the code from the text through the relation `Brackets` (mismatched: `expected_token`; not closed: `unexpected_eof`, in a literal `unterminated_string_constant`; closed but not a pattern: `js_parse_error`), and `Brackets.total` shows that these are all the ways in which matching ends. Tests each-context-*, eof-each-context-*."
+	},
+	"each.render": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.mount_view",
+			"SvelteRender.update_view",
+			"SvelteRender.MotionU.Doc.kreach_doc"
+		],
+		"note": "`render` is the denotation of the block (its content as a function of the scope); one instance of the body per element of the list, in list order, in the scope that binds the context and the index; mounting and every update give exactly this DOM, and with transitions the shown items are one per key (`kreach_doc`, up to order). JavaScript evaluation is the oracle `RCtx`. The list is `RCtx.list` and destructuring is the oracle `RCtx.bind`."
+	},
+	"each.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.ssr_render"
+		],
+		"note": "The server output, without markers, is the DOM that the client denotation gives, with the same list, scopes and else fragment. Hypotheses: admissible attributes (`tadmList`), no failed boundary, and that the client instantiates the fragment in the server context (so no duplicate keys). EachCollectionToList is the oracle operation `RCtx.list`, the same for both sides. So for a list with duplicate keys, which the server renders because it does not evaluate keys (each.server.key, a gap), the theorem says nothing."
+	},
+	"each.unkeyed.grow": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.each_unkeyed_new",
+			"SvelteRender.each_unkeyed_length",
+			"SvelteRender.reach_fresh",
+			"SvelteRender.update_view",
+			"SvelteRender.mount_gen"
+		],
+		"note": "New positions get items whose DOM nodes are all new, after the existing items since the DOM is in list order. JavaScript evaluation is the oracle `RCtx`. `mount_gen` discharges the hypothesis of `each_unkeyed_new` about the instantiation of components and snippets."
+	},
+	"each.unkeyed.positional": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.each_unkeyed_reuse",
+			"SvelteRender.update_view"
+		],
+		"note": "The item at position j is updated in place in the scope of the new element at j and keeps the text nodes and elements that it owns directly. JavaScript evaluation is the oracle `RCtx`. "
+	},
+	"each.unkeyed.shrink": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.uNode",
+			"SvelteRender.MotionU.eachUpd",
+			"SvelteRender.MotionU.pauseUnit"
+		],
+		"tests": [
+			"90-formal-render/each-009",
+			"90-formal-elements-blocks/run-009",
+			"90-formal-elements-blocks/run-010"
+		],
+		"note": "Proved without outros: `each_unkeyed_length` and `update_view` (exactly one item per element of the new list). With outros nothing is proved or tested for an unkeyed block: the units machine has only keyed each blocks, whose keys would have to be the indices, and no theorem relates the two."
+	},
+	"if.continuation-invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow02.if_not_else",
+			"SvelteSyntax.Pkg09ControlFlow02.else_invalid",
+			"SvelteSyntax.Pkg09ControlFlow02.else_if_no_space",
+			"SvelteSyntax.Pkg09ControlFlow02.else_total",
+			"SvelteSyntax.Pkg09ControlFlow02.Rejects.code_ts",
+			"SvelteSyntax.Pkg09ControlFlow02.Rejects.code_js",
+			"SvelteSyntax.Pkg09ControlFlow02.if_invalid_code"
+		],
+		"note": "The theorems are about `syntaxErrorCont`, which `svelte-model ast-continuations` runs, on every source text, at a continuation tag (`Tag S t u 58`) where the innermost open construct is a block of the kind in question and `ws` lists the clauses that it already has (`BlockAt S X D t kind ws`, defined from Match and the text alone, equivalent to the `Open` of package 09-control-flow-01 by `blockAt_iff_open`). Its side conditions (`Quiet`, `Before`) say that the text before the tag is not itself where the source text stops being matchable (with more than one error condition the code is implementation-defined, Annex E). `Answers` is what the externals must satisfy. `Rejects c p`: the source text is rejected at p, and the code is c up to the retry with TypeScript syntax, which only concerns `expected_token` and `js_parse_error`; `Rejects.code_ts` and `Rejects.code_js` give the code c itself for a TypeScript source text and where the match with TypeScript syntax fails too. `if_not_else`: `else` does not follow `:`. `ElseBad`: after `else`, neither `}` nor `if` (`expected_token`), or `if` that no white space follows (`expected_whitespace`, also at the end of the source text). `else_total`: every `{:else` of an if block without an else clause is read whole as a clause, or is one of these cases, or is `{:else if` with white space whose expression or `}` is missing (block.expression). Tests if-then, if-else-prefix, if-space-after-colon, if-else-letters, if-else-extra, if-else-if-parenthesis, if-else-if-letters. `if_invalid_code` gives `expected_token` itself, for JavaScript and TypeScript source texts. `TsOpen`: for the match with TypeScript syntax, if there is one, the block is open at the tag too. Tests also if-else-eof, if-else-if-eof, if-ts-*, if-allowed-else-if-space."
+	},
+	"if.continuation-precedence": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow02.if_precedence",
+			"SvelteSyntax.Pkg09ControlFlow02.if_not_else",
+			"SvelteSyntax.Pkg09ControlFlow02.elseif_spelling",
+			"SvelteSyntax.Pkg09ControlFlow02.if_else_duplicate",
+			"SvelteSyntax.Pkg09ControlFlow02.else_invalid",
+			"SvelteSyntax.Pkg09ControlFlow02.Rejects.code_ts",
+			"SvelteSyntax.Pkg09ControlFlow02.Rejects.code_js"
+		],
+		"note": "The theorems are about `syntaxErrorCont`, which `svelte-model ast-continuations` runs, on every source text, at a continuation tag (`Tag S t u 58`) where the innermost open construct is a block of the kind in question and `ws` lists the clauses that it already has (`BlockAt S X D t kind ws`, defined from Match and the text alone, equivalent to the `Open` of package 09-control-flow-01 by `blockAt_iff_open`). Its side conditions (`Quiet`, `Before`) say that the text before the tag is not itself where the source text stops being matchable (with more than one error condition the code is implementation-defined, Annex E). `Answers` is what the externals must satisfy. `Rejects c p`: the source text is rejected at p, and the code is c up to the retry with TypeScript syntax, which only concerns `expected_token` and `js_parse_error`; `Rejects.code_ts` and `Rejects.code_js` give the code c itself for a TypeScript source text and where the match with TypeScript syntax fails too. `if_precedence` is the decision in the order of the requirement; its four hypotheses exclude one another and leave out no tag. Tests if-order-*. Near miss that compiles: if-allowed-else-after-else-ifs."
+	},
+	"if.else-duplicate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow02.if_else_duplicate",
+			"SvelteSyntax.Pkg09ControlFlow02.else_invalid"
+		],
+		"note": "The theorems are about `syntaxErrorCont`, which `svelte-model ast-continuations` runs, on every source text, at a continuation tag (`Tag S t u 58`) where the innermost open construct is a block of the kind in question and `ws` lists the clauses that it already has (`BlockAt S X D t kind ws`, defined from Match and the text alone, equivalent to the `Open` of package 09-control-flow-01 by `blockAt_iff_open`). Its side conditions (`Quiet`, `Before`) say that the text before the tag is not itself where the source text stops being matchable (with more than one error condition the code is implementation-defined, Annex E). `Answers` is what the externals must satisfy. After the else clause, `:else` whatever follows it, except `:elseif`, which if.continuation-precedence gives to if.elseif-spelling; `else_invalid`: without an else clause the code is another one. Tests if-else-twice, if-else-if-after-else, if-else-after-nested. Near miss that compiles: if-allowed-else-nested."
+	},
+	"if.elseif-spelling": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow02.elseif_spelling"
+		],
+		"note": "The theorems are about `syntaxErrorCont`, which `svelte-model ast-continuations` runs, on every source text, at a continuation tag (`Tag S t u 58`) where the innermost open construct is a block of the kind in question and `ws` lists the clauses that it already has (`BlockAt S X D t kind ws`, defined from Match and the text alone, equivalent to the `Open` of package 09-control-flow-01 by `blockAt_iff_open`). Its side conditions (`Quiet`, `Before`) say that the text before the tag is not itself where the source text stops being matchable (with more than one error condition the code is implementation-defined, Annex E). `Answers` is what the externals must satisfy. For every list of clauses, whatever follows `elseif`. Tests if-elseif*. Near miss that compiles: if-allowed-else-if-space."
+	},
+	"if.hydrate.mismatch": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.SpecM.hydrate_if_mismatch"
+		],
+		"note": "For the two branches of one `ifb`, for all marker texts that satisfy `Markers.Spec`; the DOM is compared without markers. An `{:else if}` chain is a nested `ifb`: a mismatch at its first test is the theorem itself; a mismatch between two later branches is the theorem for the inner `ifb` inside an adopted outer block, a composition that has no named theorem (checked in a scratch proof by the audit). The statement is about claiming one block (`claimNode`): the nodes after the block are left for the rest of the component; that the whole `hydrate` succeeds with a mismatch inside other content is not stated."
+	},
+	"if.select": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.mount_view",
+			"SvelteRender.update_view",
+			"SvelteRender.MotionU.Doc.kreach_doc"
+		],
+		"note": "`render` is the denotation of the block (its content as a function of the scope); mounting and every update give exactly its DOM, and with transitions the units that are not being removed are the selected ones on every reachable state. JavaScript evaluation is the oracle `RCtx`. An `{:else if}` chain is a nested `ifb` in the alternative; that the lowering of the branches does this is by definition. The update theorem needs an instance whose boundaries have not failed."
+	},
+	"if.server": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.sNode",
+			"SvelteSSR.ssr"
+		],
+		"tests": [
+			"90-formal-ssr/if-000",
+			"90-formal-ssr/if-001",
+			"90-formal-ssr/if-002",
+			"90-formal-ssr/if-004",
+			"90-formal-ssr/if-005",
+			"90-formal-ssr/if-006",
+			"90-formal-ssr/if-007"
+		],
+		"note": "`SvelteSSR.ssr_render` proves the selection part: the server output is the DOM that the client `render` gives in the server context. The evaluation order of the tests is not in the model."
+	},
+	"if.truthiness": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow05.toBool_false_iff",
+			"SvelteRender.Pkg09ControlFlow05.toBool_object",
+			"SvelteRender.Pkg09ControlFlow05.if_truthiness_render",
+			"SvelteRender.Pkg09ControlFlow05.if_truthiness_mount",
+			"SvelteRender.Pkg09ControlFlow05.if_truthiness_update"
+		],
+		"note": "ToBoolean of the oracle that runs is false exactly for the eight values that the requirement lists, and true for every object; for every test value the denotation, the mount and every update show the consequent exactly when the value is not one of them. Holds in both modes. Generated tests: 90-formal-pkg-09-control-flow-05/truth-*."
+	},
+	"if.update.resume-outro": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.slotUpd",
+			"SvelteRender.MotionU.resumeUnit",
+			"SvelteRender.MotionU.updL"
+		],
+		"tests": [
+			"90-formal-render-motion-live/live-002",
+			"90-formal-render-motion-live/live-003",
+			"90-formal-render-motion-live/live-004",
+			"90-formal-render-motion-live/live-012",
+			"90-formal-render-motion-live/live-013",
+			"90-formal-render-motion-live/live-016",
+			"90-formal-render-motion-live/live-019",
+			"90-formal-render-rows-091321/two-002"
+		],
+		"note": "`slotUpd` resumes the unit of the selected key. `SvelteRender.MotionU.Doc.slotUpd_reuse` gives, for one call of `slotUpd`, a shown unit with the updated old content; it is not lifted to the blocks of a reachable state. The tests compare the labels of the elements and the logs of their transitions, not node identities: that the content is kept is visible only in outros that are aborted or reversed from their progress."
+	},
+	"if.update.same-branch": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.uNode",
+			"SvelteRender.uList"
+		],
+		"tests": [
+			"90-formal-render/ifblock-001",
+			"90-formal-render/ifblock-002",
+			"90-formal-render/ifblock-003",
+			"90-formal-render/ifblock-005",
+			"90-formal-render/ifblock-018",
+			"90-formal-render/ifblock-021",
+			"90-formal-render/ifblock-028",
+			"90-formal-render/ifblock-029"
+		],
+		"note": "Proved: `if_same_branch_keeps` (the text nodes and elements that the content owns directly are kept; it applies again to nested blocks) and `update_view` (the DOM is that of the new scope). Not proved: that only the parts that depend on changed state are updated. The tests compare node identities and the DOM, not which parts are written."
+	},
+	"if.update.switch": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.uNode",
+			"SvelteRender.MotionU.slotUpd",
+			"SvelteRender.MotionU.pauseUnit",
+			"SvelteRender.MotionU.updL"
+		],
+		"tests": [
+			"90-formal-render/ifblock-009",
+			"90-formal-render/ifblock-012",
+			"90-formal-render/ifblock-019",
+			"90-formal-render/ifblock-026",
+			"90-formal-render-motion-live/live-003",
+			"90-formal-render-motion-live/live-004",
+			"90-formal-render-rows-091321/two-002"
+		],
+		"note": "Proved without outros: `if_switch_new` with `mount_gen` and `reach_fresh` (all nodes of the new content are new, also when the branch was shown before) and `update_view` (the old content is gone). Not proved: that the outros of the old content are started before it is removed. The `#if` of the units machine has no else branch, so a change from one branch to another with outros is in no theorem and no test."
+	},
+	"key.change": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.uNode",
+			"SvelteRender.MotionU.slotUpd"
+		],
+		"tests": [
+			"90-formal-elements-blocks/run-000",
+			"90-formal-elements-blocks/run-002",
+			"90-formal-elements-blocks/run-004",
+			"90-formal-elements-blocks/run-005",
+			"90-formal-elements-blocks/run-008",
+			"90-formal-elements-blocks/run-011",
+			"90-formal-render/key-019",
+			"90-formal-render/key-027"
+		],
+		"note": "`key_change_new`, `reach_fresh` and `update_view` prove the recreation of the DOM nodes. The generated tests do not observe effects or the order of teardowns (an $effect.pre of the new content before the teardowns of the old content, its $effects after them; test 09-control-flow/key-change-pre-effect-order)."
+	},
+	"key.equality": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.key_same_keeps",
+			"SvelteRender.key_change_new",
+			"SvelteRender.mount_gen",
+			"SvelteRender.update_gen"
+		],
+		"note": "The content is kept exactly when `RCtx.sameValueZero` holds for the old and new key and recreated otherwise, in runes mode. That SameValueZero relates NaN to NaN and +0 to -0 is ECMA-262, given by the oracle; the tiny oracle of the generated tests has neither value. `mount_gen` and `update_gen` discharge the hypotheses of `key_change_new` about the instantiation and update of components and snippets."
+	},
+	"key.initial": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.mount_view",
+			"SvelteRender.MotionU.Doc.kreach_doc"
+		],
+		"note": "`render` is the denotation of the block (its content as a function of the scope); instantiation gives the DOM of the fragment once, and in the units machine the block shows exactly one unit, with the current key. JavaScript evaluation is the oracle `RCtx`. "
+	},
+	"key.no-continuation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow01.key_no_continuation"
+		],
+		"note": "The theorems are about `syntaxErrorBlk`, which `svelte-model ast-blocks` runs, on every source text. The innermost open construct (`Open`, `OpenAt`) is defined by `At` from Match and the text alone; its side conditions (`Quiet`, `Before`) say that the text before the tag is not itself where the source text stops being matchable (with more than one error condition the code is implementation-defined, Annex E). `Answers` is what the externals must satisfy (they stay in the source text and consume at least one code point). The case of a key block of `continuation_placement`; that the grammar has no clause of a key block is in `Level.clauses`. Tests key-*."
+	},
+	"key.resume-outro": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.slotUpd",
+			"SvelteRender.MotionU.updL",
+			"SvelteRender.MotionU.resumeUnit"
+		],
+		"tests": [
+			"90-formal-render-motion-int/wait-004",
+			"90-formal-render-motion-int/wait-005",
+			"90-formal-render-motion-int/wait-009",
+			"90-formal-render-motion-live/live-014"
+		],
+		"note": "The scenarios select an earlier key while its content is outroing. In the wait tests the logs show the outro aborted or reversed from its progress, which recreated content would not give; live-014 has only an `out:` directive and cannot distinguish kept from recreated content. No test compares node identities. `SvelteRender.MotionU.Doc.slotUpd_reuse` and `slotUpd_doc` state the step for one call of `slotUpd`."
+	},
+	"key.same": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.uNode",
+			"SvelteRender.uList"
+		],
+		"tests": [
+			"90-formal-render/key-010",
+			"90-formal-render/key-016",
+			"90-formal-render/key-018",
+			"90-formal-render/key-020",
+			"90-formal-render/key-028",
+			"90-formal-render/mixed-012",
+			"90-formal-render/mixed-017",
+			"90-formal-render/mixed-025"
+		],
+		"note": "Proved: `key_same_keeps` (the text nodes and elements that the content owns directly are kept) and `update_view` (the DOM is that of the new scope), in runes mode. Not proved: that only the parts that depend on changed state are updated. The tests compare node identities and the DOM, not which parts are written."
+	},
+	"key.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.ssr_render"
+		],
+		"note": "The server output, without markers, is the DOM that `render` gives for the content. Hypotheses: admissible attributes (`tadmList`), no failed boundary, and that the client instantiates the fragment in the server context, so the key expression is assumed to evaluate without an exception there. A key expression that throws is therefore not covered (key.server.no-evaluation, a gap)."
+	},
+	"key.transition": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.MotionU.slotUpd",
+			"SvelteRender.MotionU.updL",
+			"SvelteRender.MotionU.instL"
+		],
+		"tests": [
+			"90-formal-render-motion-int/wait-004",
+			"90-formal-render-motion-int/wait-005",
+			"90-formal-render-motion-int/wait-008",
+			"90-formal-render-motion-int/wait-009",
+			"90-formal-render-motion-int/wait-010",
+			"90-formal-render-motion-int/wait-012",
+			"90-formal-render-motion-int/wait-017",
+			"90-formal-render-motion-int/wait-018"
+		],
+		"note": "The tests check which elements are in the document and the logs of the transitions after a key change. `kreach_doc`, `freach_outro_in_tree` and `freach_branch_gone` prove that the new unit is shown at once and that the old one stays until its outros have finished. That the new content is inserted after the old one is neither in the model (units have no DOM order) nor in the tests (they compare sorted labels)."
+	},
+	"block.expression": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow01.expression_unreadable",
+			"SvelteSyntax.Pkg09ControlFlow01.expression_extra",
+			"SvelteSyntax.Pkg09ControlFlow01.await_opening",
+			"SvelteSyntax.Pkg09ControlFlow01.each_opening",
+			"SvelteSyntax.Pkg09ControlFlow01.elseif_expression",
+			"SvelteSyntax.Pkg09ControlFlow01.Rejected.code_ts",
+			"SvelteSyntax.Pkg09ControlFlow01.Rejected.code_js",
+			"SvelteSyntax.Pkg09ControlFlow01.opening_total",
+			"SvelteSyntax.Pkg09ControlFlow01.elseif_total"
+		],
+		"note": "The theorems are about `syntaxErrorBlk`, which `svelte-model ast-blocks` runs, on every source text. The innermost open construct (`Open`, `OpenAt`) is defined by `At` from Match and the text alone; its side conditions (`Quiet`, `Before`) say that the text before the tag is not itself where the source text stops being matchable (with more than one error condition the code is implementation-defined, Annex E). `Answers` is what the externals must satisfy (they stay in the source text and consume at least one code point). `expression_unreadable`: the expression of `{#if`, `{#each`, `{#key` and `{#await` (`ExprBad`); `expression_extra`, `AwaitBad.extra`, `EachBad.extra`: something that the grammar does not allow after it; `EachBad.key`, `keyEnd`, `keyRest`: the key; `elseif_expression`: `{:else if`. `Rejected c p`: the source text is rejected at p, and the code is c up to the retry with TypeScript syntax, which only concerns `expected_token` and `js_parse_error`; `Rejected.code_ts` and `Rejected.code_js` give the code c itself for a TypeScript source text and where the match with TypeScript syntax fails too. `opening_total` shows that the cases are exhaustive: a tag with `#` is matched whole or the source text is rejected with one of the listed codes. Tests expression-*."
+	},
+	"await.pattern": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow01.await_pattern",
+			"SvelteSyntax.Pkg09ControlFlow01.await_pattern_start",
+			"SvelteSyntax.Pkg09ControlFlow01.Rejected.code_ts",
+			"SvelteSyntax.Pkg09ControlFlow01.Rejected.code_js",
+			"SvelteSyntax.Pkg09ControlFlow01.BracketAt.pattern",
+			"SvelteSyntax.Pkg09ControlFlow01.Brackets.total",
+			"SvelteSyntax.Pkg09ControlFlow01.await_total",
+			"SvelteSyntax.Pkg09ControlFlow01.clause_total"
+		],
+		"note": "The theorems are about `syntaxErrorBlk`, which `svelte-model ast-blocks` runs, on every source text. The innermost open construct (`Open`, `OpenAt`) is defined by `At` from Match and the text alone; its side conditions (`Quiet`, `Before`) say that the text before the tag is not itself where the source text stops being matchable (with more than one error condition the code is implementation-defined, Annex E). `Answers` is what the externals must satisfy (they stay in the source text and consume at least one code point). `ValuePlace`: after `then` or `catch` in the opening tag, `{:then` or `{:catch`; in the opening tag a `}` is allowed. The codes are those of `PatternCode`. `Rejected c p`: the source text is rejected at p, and the code is c up to the retry with TypeScript syntax, which only concerns `expected_token` and `js_parse_error`; `Rejected.code_ts` and `Rejected.code_js` give the code c itself for a TypeScript source text and where the match with TypeScript syntax fails too. `BracketAt.pattern` gives the code from the text through the relation `Brackets` (mismatched: `expected_token`; not closed: `unexpected_eof`, in a literal `unterminated_string_constant`; closed but not a pattern: `js_parse_error`), and `Brackets.total` shows that these are all the ways in which matching ends. Tests await-*, eof-await-value-open, eof-catch-tag-open."
+	},
+	"if.syntax": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow03.if_syntax",
+			"SvelteSyntax.Pkg09ControlFlow03.if_iff",
+			"SvelteSyntax.Pkg09ControlFlow03.accepted_iff",
+			"SvelteSyntax.Pkg09ControlFlow03.accepted_blocks",
+			"SvelteSyntax.Pkg09ControlFlow03.Inside.within",
+			"SvelteSyntax.Pkg09ControlFlow03.block_places",
+			"SvelteSyntax.Pkg09ControlFlow03.Starts.node",
+			"SvelteSyntax.Pkg09ControlFlow03.Inside.of_at"
+		],
+		"note": "On the generated grammar and on `syntaxErrorBlk`, which `svelte-model ast-blocks` runs, for every source text and all answers of the external nonterminals (`Answers`: they stay in the source text and consume at least one code point, and a declaration begins with a declaration word). `if_syntax`: at every place where a fragment is being read, in any construct (`Inside`, from Match and the text alone, without the conditions on failures that `At` of package 09-control-flow-01 has), a text of the form `IfText` is read as one node, this block, and the source text is accepted exactly when what stands after the block completes the constructs that are open there (`Accepts.whole`, from `accepted_iff`; `RestOf` speaks only of the text after the block, and every place has such a completion, `Inside.within`); any other text that starts the block makes the source text rejected, whatever stands around it. `if_iff`: the production matches exactly the texts `IfText`, which are written without ordered choice. `accepted_blocks`: in an accepted source text, every text that starts the block is one, with one possible end. `block_places`: the productions of the grammar in which a block can stand are the ones that `Inside` has constructors for. The early errors are other requirements. Tests if-*, places, places-omitted-end-tags."
+	},
+	"each.syntax": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow03.each_syntax",
+			"SvelteSyntax.Pkg09ControlFlow03.each_iff",
+			"SvelteSyntax.Pkg09ControlFlow03.accepted_iff",
+			"SvelteSyntax.Pkg09ControlFlow03.accepted_blocks",
+			"SvelteSyntax.Pkg09ControlFlow03.Inside.within",
+			"SvelteSyntax.Pkg09ControlFlow03.block_places",
+			"SvelteSyntax.Pkg09ControlFlow03.Starts.node",
+			"SvelteSyntax.Pkg09ControlFlow03.Inside.of_at"
+		],
+		"note": "On the generated grammar and on `syntaxErrorBlk`, which `svelte-model ast-blocks` runs, for every source text and all answers of the external nonterminals (`Answers`: they stay in the source text and consume at least one code point, and a declaration begins with a declaration word). `each_syntax`: at every place where a fragment is being read, in any construct (`Inside`, from Match and the text alone, without the conditions on failures that `At` of package 09-control-flow-01 has), a text of the form `EachText` is read as one node, this block, and the source text is accepted exactly when what stands after the block completes the constructs that are open there (`Accepts.whole`, from `accepted_iff`; `RestOf` speaks only of the text after the block, and every place has such a completion, `Inside.within`); any other text that starts the block makes the source text rejected, whatever stands around it. `each_iff`: the production matches exactly the texts `EachText`, which are written without ordered choice. `accepted_blocks`: in an accepted source text, every text that starts the block is one, with one possible end. `block_places`: the productions of the grammar in which a block can stand are the ones that `Inside` has constructors for. The early errors are other requirements. Tests each-*, places, places-omitted-end-tags."
+	},
+	"key.syntax": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow03.key_syntax",
+			"SvelteSyntax.Pkg09ControlFlow03.key_iff",
+			"SvelteSyntax.Pkg09ControlFlow03.accepted_iff",
+			"SvelteSyntax.Pkg09ControlFlow03.accepted_blocks",
+			"SvelteSyntax.Pkg09ControlFlow03.Inside.within",
+			"SvelteSyntax.Pkg09ControlFlow03.block_places",
+			"SvelteSyntax.Pkg09ControlFlow03.Starts.node",
+			"SvelteSyntax.Pkg09ControlFlow03.Inside.of_at"
+		],
+		"note": "On the generated grammar and on `syntaxErrorBlk`, which `svelte-model ast-blocks` runs, for every source text and all answers of the external nonterminals (`Answers`: they stay in the source text and consume at least one code point, and a declaration begins with a declaration word). `key_syntax`: at every place where a fragment is being read, in any construct (`Inside`, from Match and the text alone, without the conditions on failures that `At` of package 09-control-flow-01 has), a text of the form `KeyText` is read as one node, this block, and the source text is accepted exactly when what stands after the block completes the constructs that are open there (`Accepts.whole`, from `accepted_iff`; `RestOf` speaks only of the text after the block, and every place has such a completion, `Inside.within`); any other text that starts the block makes the source text rejected, whatever stands around it. `key_iff`: the production matches exactly the texts `KeyText`, which are written without ordered choice. `accepted_blocks`: in an accepted source text, every text that starts the block is one, with one possible end. `block_places`: the productions of the grammar in which a block can stand are the ones that `Inside` has constructors for. The early errors are other requirements. Tests key-*, places, places-omitted-end-tags."
+	},
+	"await.syntax": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg09ControlFlow03.await_syntax",
+			"SvelteSyntax.Pkg09ControlFlow03.await_iff",
+			"SvelteSyntax.Pkg09ControlFlow03.accepted_iff",
+			"SvelteSyntax.Pkg09ControlFlow03.accepted_blocks",
+			"SvelteSyntax.Pkg09ControlFlow03.Inside.within",
+			"SvelteSyntax.Pkg09ControlFlow03.block_places",
+			"SvelteSyntax.Pkg09ControlFlow03.Starts.node",
+			"SvelteSyntax.Pkg09ControlFlow03.Inside.of_at"
+		],
+		"note": "On the generated grammar and on `syntaxErrorBlk`, which `svelte-model ast-blocks` runs, for every source text and all answers of the external nonterminals (`Answers`: they stay in the source text and consume at least one code point, and a declaration begins with a declaration word). `await_syntax`: at every place where a fragment is being read, in any construct (`Inside`, from Match and the text alone, without the conditions on failures that `At` of package 09-control-flow-01 has), a text of the form `AwaitText` is read as one node, this block, and the source text is accepted exactly when what stands after the block completes the constructs that are open there (`Accepts.whole`, from `accepted_iff`; `RestOf` speaks only of the text after the block, and every place has such a completion, `Inside.within`); any other text that starts the block makes the source text rejected, whatever stands around it. `await_iff`: the production matches exactly the texts `AwaitText`, which are written without ordered choice. `accepted_blocks`: in an accepted source text, every text that starts the block is one, with one possible end. `block_places`: the productions of the grammar in which a block can stand are the ones that `Inside` has constructors for. The early errors are other requirements. Tests await-*, places, places-omitted-end-tags."
+	},
+	"if.opening-whitespace": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg09ControlFlow04.if_opening_whitespace",
+			"SvelteStatic.Pkg09ControlFlow04.spaceAt_iff"
+		],
+		"note": "Exactly when: runes mode and white space in the opening tag or in an `{:else if}` tag. `{:else}`, the closing tag and legacy mode give no error. Hypotheses: `Alone` (no other node at the span of the block gives the code, and no class name stands there) and `Opened` (the characters at the start of the tag), which `check-blocks` evaluates for every block of every generated test; the generator stops when one fails. Generated tests: tests/suite/90-formal-pkg-09-control-flow-04."
+	},
+	"each.opening-whitespace": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg09ControlFlow04.each_opening_whitespace",
+			"SvelteStatic.Pkg09ControlFlow04.spaceAt_iff"
+		],
+		"note": "Exactly when the white space between `{` and `#` is not empty, in both modes; `{:else}` and `{/each}` do not count. Hypotheses: `Alone` (no other node at the span of the block gives the code, and no class name stands there) and `Opened` (the characters at the start of the tag), which `check-blocks` evaluates for every block of every generated test; the generator stops when one fails. Generated tests: tests/suite/90-formal-pkg-09-control-flow-04."
+	},
+	"key.opening-whitespace": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg09ControlFlow04.key_opening_whitespace",
+			"SvelteStatic.Pkg09ControlFlow04.spaceAt_iff"
+		],
+		"note": "Exactly when: runes mode and white space between `{` and `#`. Hypotheses: `Alone` (no other node at the span of the block gives the code, and no class name stands there) and `Opened` (the characters at the start of the tag), which `check-blocks` evaluates for every block of every generated test; the generator stops when one fails. Generated tests: tests/suite/90-formal-pkg-09-control-flow-04."
+	},
+	"await.opening-whitespace": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg09ControlFlow04.await_opening_whitespace",
+			"SvelteStatic.Pkg09ControlFlow04.spaceAt_iff"
+		],
+		"note": "Exactly when: runes mode and white space in the opening tag or in a `{:then}` or `{:catch}` tag that has a pattern (`PatternTag`). The known defect of long white space before `:then` is not generated (hand-written expected failure). Hypotheses: `Alone` (no other node at the span of the block gives the code, and no class name stands there) and `Opened` (the characters at the start of the tag), which `check-blocks` evaluates for every block of every generated test; the generator stops when one fails. Generated tests: tests/suite/90-formal-pkg-09-control-flow-04."
+	},
+	"block.empty": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg09ControlFlow04.block_empty",
+			"SvelteStatic.Pkg09ControlFlow04.white_space_iff"
+		],
+		"note": "For every component and span, without hypotheses: exactly when a clause fragment at any depth has one text node whose raw text is white space, and nothing suppresses the warning. `white_space_iff` lists the code points. Generated tests: tests/suite/90-formal-pkg-09-control-flow-04."
+	},
+	"each.key-without-as": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg09ControlFlow04.key_without_as",
+			"SvelteStatic.Pkg09ControlFlow04.keyed_iff"
+		],
+		"note": "Exactly when an each block at any depth is keyed (IsKeyedEachBlock) and has no context. Hypothesis: no class name at the span of the block. Generated tests: tests/suite/90-formal-pkg-09-control-flow-04. `check-blocks` evaluates it (`alone`, `noClassName`)."
+	},
+	"each.context-rune-name": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg09ControlFlow04.context_rune_name"
+		],
+		"note": "Exactly when the context of an each block is an identifier, with or without a type annotation, named `$state` or `$derived`; in both modes. Hypothesis: no reference and no class name at the span of the context, evaluated by `check-blocks`. Generated tests: tests/suite/90-formal-pkg-09-control-flow-04."
+	},
+	"each.scope": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg09ControlFlow04.each_scope",
+			"SvelteStatic.Pkg09ControlFlow04.each_only_inside",
+			"SvelteStatic.Pkg09ControlFlow04.inside_scope",
+			"SvelteStatic.Pkg03Scoping01.each_references",
+			"SvelteStatic.Pkg03Scoping01.each_visible",
+			"SvelteStatic.Pkg03Scoping01.each_not_visible",
+			"SvelteStatic.Pkg03Scoping01.fragment_not_outside",
+			"SvelteStatic.Pkg03Scoping01.shadows"
+		],
+		"note": "`each_scope`: the scope of each part of the block, the exact declarations of the each scope, shadowing inside it and invisibility outside it: a reference of the template that denotes a declaration of the each scope stands in the body, at any depth, or in the context pattern or the key of the block (`OwnTag`, `each_only_inside`), and no reference of a script denotes one. Hypotheses: the component is accepted and its declarations are distinct. Generated tests: tests/suite/90-formal-pkg-09-control-flow-04."
+	},
+	"each.index-binding": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg09ControlFlow04.each_index_constant"
+		],
+		"note": "Every assignment, update and `bind:` directive whose name is the index, in both modes. Hypothesis: no `declaration_duplicate`. An assignment in a default value of a context pattern is the known defect sec-annex-f-block-pattern-unchecked and is not generated. Generated tests: tests/suite/90-formal-pkg-09-control-flow-04."
+	},
+	"await.value-binding": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg09ControlFlow04.await_value_constant",
+			"SvelteStatic.Pkg09ControlFlow04.await_scope",
+			"SvelteStatic.Pkg03Scoping01.await_parts",
+			"SvelteStatic.Pkg03Scoping01.await_not_visible"
+		],
+		"note": "The identifiers of the `{:then}` and `{:catch}` patterns are constants in the scope of the clause, in both modes. `await_scope`, `await_parts`: the expression is in the enclosing scope; `await_not_visible`: no reference in it denotes a name of a clause. Hypotheses: no `declaration_duplicate`; for `await_not_visible`, distinct declarations. `check-blocks` evaluates them. Generated tests: tests/suite/90-formal-pkg-09-control-flow-04."
+	}
+}

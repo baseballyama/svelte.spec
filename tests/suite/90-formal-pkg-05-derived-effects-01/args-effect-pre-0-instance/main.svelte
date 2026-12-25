@@ -1,0 +1,3 @@
+<script>
+	$effect.pre();
+</script>

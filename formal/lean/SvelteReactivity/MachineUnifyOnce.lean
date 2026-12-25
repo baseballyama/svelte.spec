@@ -717,6 +717,9 @@ omit hN hg in
 theorem ri_markAll {st : MS V X R} (h : RI st) (x : Sig) : RI (markAll st x) := ri_foldl _ h
 
 omit hN hg in
+theorem ri_markRun {st : MS V X R} (h : RI st) (x : Sig) : RI (markRun st x) := ri_foldl _ h
+
+omit hN hg in
 theorem ri_ensureBatch {st : MS V X R} (h : RI st) : RI (ensureBatch st) := by
   obtain ⟨b, hb, _⟩ := ensureBatch_eq st; rw [hb]; exact h
 
@@ -785,7 +788,7 @@ theorem ri_asgE {st : MS V X R} (h : RI st) (d : Nat) (w : V) : RI (asgE g d w s
   refine ri_drainD g hN ?_
   split
   · exact h1
-  · exact ri_markAll (ri_ensureBatch h1) _
+  · exact ri_markRun (ri_ensureBatch h1) _
 
 /-- **The invariant holds in every reachable state** when no effect writes. -/
 theorem mreach_ri {st : MS V X R} (h : MReach g st) : RI st := by

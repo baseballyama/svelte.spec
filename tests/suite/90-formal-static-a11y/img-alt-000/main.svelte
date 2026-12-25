@@ -19,7 +19,7 @@
 <img src="s" alt=" ">
 <img src="s" alt="photo" aria-hidden>
 <img src="s" alt="photo" aria-hidden="">
-<img src="s" alt="photo" aria-hidden="false">
+<img src="s" alt="photo" aria-hidden="true">
 <img src="s" alt="photo" aria-hidden={x}>
 <img src="s" alt={x}>
 <img src="s" alt="photo" {...x}>

@@ -1,0 +1,1 @@
+{#snippet f<T>(a = 1 as number)}{/snippet}

@@ -1,0 +1,1 @@
+<p>{typeof $host()}</p>

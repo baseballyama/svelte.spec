@@ -1,8 +1,8 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ["notation.external.pattern.comments","notation.syntax-error.js-parse-error"],
-	description: "Bracket matching does not recognize comments, so a } inside a comment ends the pattern",
-	kind: 'compile-error',
-	error: { code: "js_parse_error" }
+	spec: ['notation.external.pattern.comments'],
+	description:
+		'A } inside a comment does not end a destructuring pattern (expected failure: the reference matches brackets without recognizing comments)',
+	kind: 'compile'
 });

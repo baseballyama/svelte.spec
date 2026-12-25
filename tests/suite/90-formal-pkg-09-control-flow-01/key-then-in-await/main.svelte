@@ -1,0 +1,1 @@
+{#await p}{#key a}{:then}{/key}{/await}

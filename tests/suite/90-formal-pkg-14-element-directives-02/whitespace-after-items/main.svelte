@@ -1,0 +1,1 @@
+<p a="b" {c} {...d} use:e class:f={g} {@attach h}{@attach(f)}>a</p>

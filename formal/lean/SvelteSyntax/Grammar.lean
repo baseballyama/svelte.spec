@@ -303,14 +303,14 @@ def rule27 : Expr :=
 /-- Nonterminal 28, defined in spec/02-markup/05-elements.md:49 (sec-elements-syntax):
 
 ```
-RegularElementExcludedName ::= "svelte:" / RegularElementComponentName
+RegularElementExcludedName ::= "!--" / "svelte:" / RegularElementComponentName
   / RegularElementVoidName / RegularElementRawTextName
   / ("textarea" / "li" / "dt" / "dd" / "p" / "rt" / "rp" / "optgroup" / "option" / "thead"
      / "tbody" / "tfoot" / "tr" / "td" / "th") ElementNameEnd
 ```
 -/
 def rule28 : Expr :=
-  .choice (.lit [115, 118, 101, 108, 116, 101, 58] false) (.choice (.ref 29) (.choice (.ref 26) (.choice (.ref 27) (.seq (.choice (.lit [116, 101, 120, 116, 97, 114, 101, 97] false) (.choice (.lit [108, 105] false) (.choice (.lit [100, 116] false) (.choice (.lit [100, 100] false) (.choice (.lit [112] false) (.choice (.lit [114, 116] false) (.choice (.lit [114, 112] false) (.choice (.lit [111, 112, 116, 103, 114, 111, 117, 112] false) (.choice (.lit [111, 112, 116, 105, 111, 110] false) (.choice (.lit [116, 104, 101, 97, 100] false) (.choice (.lit [116, 98, 111, 100, 121] false) (.choice (.lit [116, 102, 111, 111, 116] false) (.choice (.lit [116, 114] false) (.choice (.lit [116, 100] false) (.lit [116, 104] false))))))))))))))) (.ref 23)))))
+  .choice (.lit [33, 45, 45] false) (.choice (.lit [115, 118, 101, 108, 116, 101, 58] false) (.choice (.ref 29) (.choice (.ref 26) (.choice (.ref 27) (.seq (.choice (.lit [116, 101, 120, 116, 97, 114, 101, 97] false) (.choice (.lit [108, 105] false) (.choice (.lit [100, 116] false) (.choice (.lit [100, 100] false) (.choice (.lit [112] false) (.choice (.lit [114, 116] false) (.choice (.lit [114, 112] false) (.choice (.lit [111, 112, 116, 103, 114, 111, 117, 112] false) (.choice (.lit [111, 112, 116, 105, 111, 110] false) (.choice (.lit [116, 104, 101, 97, 100] false) (.choice (.lit [116, 98, 111, 100, 121] false) (.choice (.lit [116, 102, 111, 111, 116] false) (.choice (.lit [116, 114] false) (.choice (.lit [116, 100] false) (.lit [116, 104] false))))))))))))))) (.ref 23))))))
 
 /-- Nonterminal 29, defined in spec/02-markup/05-elements.md:53 (sec-elements-syntax):
 
@@ -630,11 +630,11 @@ def rule61 : Expr :=
 AttributeValue ::= "/" &">"
   / "\"" (AttributeValueExpression / [^"{])* "\""
   / "'" (AttributeValueExpression / [^'{])* "'"
-  / (AttributeValueExpression / !AttributeValueUnquotedEnd [^{])+
+  / (AttributeValueExpression / !AttributeValueUnquotedEnd [^{])+ !"{"
 ```
 -/
 def rule62 : Expr :=
-  .choice (.seq (.lit [47] false) (.and (.lit [62] false))) (.choice (.seq (.lit [34] false) (.seq (.star (.choice (.ref 64) (.cls true [(34, 34), (123, 123)]))) (.lit [34] false))) (.choice (.seq (.lit [39] false) (.seq (.star (.choice (.ref 64) (.cls true [(39, 39), (123, 123)]))) (.lit [39] false))) (.plus (.choice (.ref 64) (.seq (.not (.ref 63)) (.cls true [(123, 123)]))))))
+  .choice (.seq (.lit [47] false) (.and (.lit [62] false))) (.choice (.seq (.lit [34] false) (.seq (.star (.choice (.ref 64) (.cls true [(34, 34), (123, 123)]))) (.lit [34] false))) (.choice (.seq (.lit [39] false) (.seq (.star (.choice (.ref 64) (.cls true [(39, 39), (123, 123)]))) (.lit [39] false))) (.seq (.plus (.choice (.ref 64) (.seq (.not (.ref 63)) (.cls true [(123, 123)])))) (.not (.lit [123] false)))))
 
 /-- Nonterminal 63, defined in spec/02-markup/07-attributes.md:46 (sec-attribute-values):
 
@@ -1401,20 +1401,20 @@ def rule146 : Expr :=
 /-- Nonterminal 147, defined in spec/17-styling/01-style-sheet-syntax.md:49 (sec-style-sheet-syntax-values):
 
 ```
-CssValueUrlOpen ::= ("u" / "\\u") CssComment* "r" CssComment* "l" CssComment* "("
+CssValueUrlOpen ::= (i"u" / "\\" i"u") CssComment* i"r" CssComment* i"l" CssComment* "("
 ```
 -/
 def rule147 : Expr :=
-  .seq (.choice (.lit [117] false) (.lit [92, 117] false)) (.seq (.star (.ref 134)) (.seq (.lit [114] false) (.seq (.star (.ref 134)) (.seq (.lit [108] false) (.seq (.star (.ref 134)) (.lit [40] false))))))
+  .seq (.choice (.lit [117] true) (.seq (.lit [92] false) (.lit [117] true))) (.seq (.star (.ref 134)) (.seq (.lit [114] true) (.seq (.star (.ref 134)) (.seq (.lit [108] true) (.seq (.star (.ref 134)) (.lit [40] false))))))
 
 /-- Nonterminal 148, defined in spec/17-styling/01-style-sheet-syntax.md:50 (sec-style-sheet-syntax-values):
 
 ```
-CssValueUrlOpenPlain ::= ("u" / "\\u") "rl("
+CssValueUrlOpenPlain ::= (i"u" / "\\" i"u") i"rl("
 ```
 -/
 def rule148 : Expr :=
-  .seq (.choice (.lit [117] false) (.lit [92, 117] false)) (.lit [114, 108, 40] false)
+  .seq (.choice (.lit [117] true) (.seq (.lit [92] false) (.lit [117] true))) (.lit [114, 108, 40] true)
 
 /-- Nonterminal 149, defined in spec/17-styling/01-style-sheet-syntax.md:51 (sec-style-sheet-syntax-values):
 
@@ -1666,15 +1666,14 @@ def rule175 : Expr :=
 
 ```
 CssNth ::= "even" CssNthEnd / "odd" CssNthEnd
-  / "+"? [0-9]* "n" (_ [+\-] _ [0-9]+)? CssNthEnd
-  / "+"? [0-9]+ CssNthEnd
-  / "-" [0-9]* "n" _ "+" _ [0-9]+ CssNthEnd
+  / [+\-]? [0-9]* i"n" (_ [+\-] _ [0-9]+)? CssNthEnd
+  / [+\-]? [0-9]+ CssNthEnd
 ```
 -/
 def rule176 : Expr :=
-  .choice (.seq (.lit [101, 118, 101, 110] false) (.ref 177)) (.choice (.seq (.lit [111, 100, 100] false) (.ref 177)) (.choice (.seq (.opt (.lit [43] false)) (.seq (.star (.cls false [(48, 57)])) (.seq (.lit [110] false) (.seq (.opt (.seq (.ref 0) (.seq (.cls false [(43, 43), (45, 45)]) (.seq (.ref 0) (.plus (.cls false [(48, 57)])))))) (.ref 177))))) (.choice (.seq (.opt (.lit [43] false)) (.seq (.plus (.cls false [(48, 57)])) (.ref 177))) (.seq (.lit [45] false) (.seq (.star (.cls false [(48, 57)])) (.seq (.lit [110] false) (.seq (.ref 0) (.seq (.lit [43] false) (.seq (.ref 0) (.seq (.plus (.cls false [(48, 57)])) (.ref 177)))))))))))
+  .choice (.seq (.lit [101, 118, 101, 110] false) (.ref 177)) (.choice (.seq (.lit [111, 100, 100] false) (.ref 177)) (.choice (.seq (.opt (.cls false [(43, 43), (45, 45)])) (.seq (.star (.cls false [(48, 57)])) (.seq (.lit [110] true) (.seq (.opt (.seq (.ref 0) (.seq (.cls false [(43, 43), (45, 45)]) (.seq (.ref 0) (.plus (.cls false [(48, 57)])))))) (.ref 177))))) (.seq (.opt (.cls false [(43, 43), (45, 45)])) (.seq (.plus (.cls false [(48, 57)])) (.ref 177)))))
 
-/-- Nonterminal 177, defined in spec/17-styling/01-style-sheet-syntax.md:101 (sec-style-sheet-syntax-selectors):
+/-- Nonterminal 177, defined in spec/17-styling/01-style-sheet-syntax.md:100 (sec-style-sheet-syntax-selectors):
 
 ```
 CssNthEnd ::= &(_ [,)]) / __ "of" (__ / &[.#\[*:&])
@@ -1683,7 +1682,7 @@ CssNthEnd ::= &(_ [,)]) / __ "of" (__ / &[.#\[*:&])
 def rule177 : Expr :=
   .choice (.and (.seq (.ref 0) (.cls false [(41, 41), (44, 44)]))) (.seq (.ref 1) (.seq (.lit [111, 102] false) (.choice (.ref 1) (.and (.cls false [(35, 35), (38, 38), (42, 42), (46, 46), (58, 58), (91, 91)])))))
 
-/-- Nonterminal 178, defined in spec/17-styling/01-style-sheet-syntax.md:109 (sec-style-sheet-syntax-identifiers):
+/-- Nonterminal 178, defined in spec/17-styling/01-style-sheet-syntax.md:108 (sec-style-sheet-syntax-identifiers):
 
 ```
 CssIdentifier ::= !("-"? [0-9]) (CssIdentifierEscape / [a-zA-Z0-9_\-\u{A0}-\u{10FFFF}])+
@@ -1692,7 +1691,7 @@ CssIdentifier ::= !("-"? [0-9]) (CssIdentifierEscape / [a-zA-Z0-9_\-\u{A0}-\u{10
 def rule178 : Expr :=
   .seq (.not (.seq (.opt (.lit [45] false)) (.cls false [(48, 57)]))) (.plus (.choice (.ref 179) (.cls false [(45, 45), (48, 57), (65, 90), (95, 95), (97, 122), (160, 1114111)])))
 
-/-- Nonterminal 179, defined in spec/17-styling/01-style-sheet-syntax.md:110 (sec-style-sheet-syntax-identifiers):
+/-- Nonterminal 179, defined in spec/17-styling/01-style-sheet-syntax.md:109 (sec-style-sheet-syntax-identifiers):
 
 ```
 CssIdentifierEscape ::= "\\" [0-9a-fA-F] [0-9a-fA-F]? [0-9a-fA-F]? [0-9a-fA-F]? [0-9a-fA-F]? [0-9a-fA-F]? ("\r\n" / [\t\n\u{B}\f\r \u{A0}\u{1680}\u{2000}-\u{200A}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}\u{FEFF}])?

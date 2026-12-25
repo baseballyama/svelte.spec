@@ -1,0 +1,56 @@
+<script>
+	let { x, tag, rest, onclick } = $props();
+	function f() {}
+</script>
+
+<area lang={x}>
+<area title={x}>
+<area href={x}>
+<area src={x}>
+<area name={x}>
+<area id={x}>
+<area aria-describedby={x}>
+<area summary={x}>
+<area data={x}>
+<html alt={x}></html>
+<html aria-label={x}></html>
+<html aria-labelledby={x}></html>
+<html title={x}></html>
+<html href={x}></html>
+<html src={x}></html>
+<html name={x}></html>
+<html id={x}></html>
+<html aria-describedby={x}></html>
+<html summary={x}></html>
+<html data={x}></html>
+<iframe alt={x}>x</iframe>
+<iframe aria-label={x}>x</iframe>
+<iframe aria-labelledby={x}>x</iframe>
+<iframe lang={x}>x</iframe>
+<iframe href={x}>x</iframe>
+<iframe src={x}>x</iframe>
+<iframe name={x}>x</iframe>
+<iframe id={x}>x</iframe>
+<iframe aria-describedby={x}>x</iframe>
+<iframe summary={x}>x</iframe>
+<iframe data={x}>x</iframe>
+<img aria-label={x}>
+<img aria-labelledby={x}>
+<img lang={x}>
+<img title={x}>
+<img href={x}>
+<img src={x}>
+<img name={x}>
+<img id={x}>
+<img aria-describedby={x}>
+<img summary={x}>
+<img data={x}>
+<object alt={x}>x</object>
+<object lang={x}>x</object>
+<object href={x}>x</object>
+<object src={x}>x</object>
+<object name={x}>x</object>
+<object id={x}>x</object>
+<object aria-describedby={x}>x</object>
+<object summary={x}>x</object>
+<object data={x}>x</object>

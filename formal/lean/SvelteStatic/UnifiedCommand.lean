@@ -16,6 +16,7 @@
   `experimentalAsync`, `side`, `compileOptions` (an `OptValue`) and `filtered` (the warning codes
   that `warningFilter` filters); output `{"diagnostics": [...]}` (`checkModuleFull`).
 -/
+import SvelteStatic.LateCommand
 import SvelteStatic.UnifiedFull
 import SvelteStatic.UnifiedScopes
 import SvelteStatic.UnifiedWF
@@ -49,7 +50,7 @@ def runUnifiedOne (j : Lean.Json) : Except String Lean.Json := do
     | .ok v => SideTable.ofJson v
   let u : UInput :=
     ⟨gs, i.«syntax», i.«static», codes.toJsCodes, co, filtered, renderer, text, side⟩
-  let ds := checkUnifiedFull u i.component
+  let ds := unifiedLate u i.component
   return Lean.Json.mkObj
     [("mode", Lean.toJson (u.ctx i.component).mode),
      ("diagnostics", Lean.Json.arr (ds.map UDiag.toJson).toArray),
@@ -66,7 +67,7 @@ def runModuleUnifiedOne (j : Lean.Json) : Except String Lean.Json := do
     (.object (if a then [⟨"experimental", .object [⟨"async", .bool true⟩]⟩] else []))
   let filtered : List String ← fieldD j "filtered" []
   return Lean.Json.mkObj
-    [("diagnostics", Lean.Json.arr ((checkModuleFull m side co filtered).map UDiag.toJson).toArray)]
+    [("diagnostics", Lean.Json.arr ((moduleFullLate m side co filtered).map UDiag.toJson).toArray)]
 
 /-- The subcommand `check-unified` (sec-annex-d-static-unified). -/
 def checkUnifiedCommand : Command where

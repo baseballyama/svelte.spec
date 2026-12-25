@@ -1,11 +1,14 @@
 // Implementations of the external nonterminals (see EXTERNALS.md).
 //
 // Each external is a function (ctx, index) -> end | -1 over UTF-16 indices of
-// the (preprocessed) source text. The implementations mirror, step by step, the
-// reading strategies of the reference parser
-// (packages/svelte/src/compiler/phases/1-parse), using the same acorn and
+// the (preprocessed) source text. The implementations follow the clauses of
+// spec/00-front/07-external-nonterminals.md. Where the reference parser
+// (packages/svelte/src/compiler/phases/1-parse) conforms to them, they mirror its
+// reading strategies step by step, and they use the same acorn and
 // @sveltejs/acorn-typescript module instances, so that the grammar can be
-// differentially tested against the reference.
+// differentially tested against the reference. Where the reference is defective
+// (Annex F), the implementation follows the clause; the corpus files on which the
+// two then differ are listed in reference-defects.json.
 
 import { acorn, JSParser, TSParser, compiler } from './reference.js';
 
@@ -296,7 +299,84 @@ function readTypeAnnotation(ctx, template, index) {
 }
 
 /**
- * The reference's read_pattern (read/context.js). Throws ParseFailure.
+ * Run a method of the ECMAScript parser (the TypeScript parser when [TS]) on the tokens from
+ * `index`. acorn reads the token after the construct too; the clauses that use this function look
+ * only at the construct, so when the parser fails, the text before the failure is tried on its own:
+ * that succeeds exactly when the construct is complete there and only the following token is
+ * invalid.
+ * @template {{ end: number }} T
+ * @param {ExternalContext} ctx
+ * @param {string} source
+ * @param {number} index
+ * @param {(p: any) => T} read
+ * @returns {T}
+ */
+function parseAt(ctx, source, index, read) {
+	const Parser = /** @type {any} */ (ctx.ts ? TSParser : JSParser);
+	const attempt = (/** @type {string} */ text) => {
+		const p = new Parser(
+			{ sourceType: 'module', ecmaVersion: 16, locations: true, onComment: () => {} },
+			text,
+			index
+		);
+		p.nextToken();
+		return read(p);
+	};
+	try {
+		return attempt(source);
+	} catch (/** @type {any} */ e) {
+		const pos = typeof e?.pos === 'number' ? e.pos : NaN;
+		if (pos > index && pos < source.length) {
+			try {
+				return attempt(source.slice(0, pos));
+			} catch {}
+		}
+		throw new ParseFailure(e?.message ?? String(e), pos);
+	}
+}
+
+/**
+ * The identifiers that a binding pattern declares.
+ * @param {any} node
+ * @returns {any[]}
+ */
+function boundIdentifiers(node) {
+	switch (node?.type) {
+		case 'Identifier':
+			return [node];
+		case 'ObjectPattern':
+			return node.properties.flatMap((/** @type {any} */ p) => boundIdentifiers(p.type === 'RestElement' ? p : p.value));
+		case 'ArrayPattern':
+			return node.elements.flatMap(boundIdentifiers);
+		case 'RestElement':
+			return boundIdentifiers(node.argument);
+		case 'AssignmentPattern':
+			return boundIdentifiers(node.left);
+		default:
+			return [];
+	}
+}
+
+/**
+ * acorn-typescript accepts `this` and optional names (`a?`) inside destructuring patterns, which
+ * are not binding patterns, and `this` as a parameter, which an arrow function does not allow.
+ * @param {any} p
+ * @param {any[]} patterns
+ */
+function checkBindings(p, patterns) {
+	for (const pattern of patterns) {
+		const binding = pattern.type === 'AssignmentPattern' ? pattern.left : pattern;
+		for (const id of boundIdentifiers(binding)) {
+			if (id.name === 'this') p.raise(id.start, "Unexpected keyword 'this'");
+			if (id.optional && id !== binding) p.raise(id.start, 'A binding element cannot be optional');
+		}
+	}
+}
+
+/**
+ * ExternalPattern (sec-externalpattern). The reference (read_pattern, read/context.js) finds the
+ * end of a destructuring pattern by bracket matching, without recognizing comments, and parses it
+ * as an assignment target; that is a defect (sec-annex-f-pattern-comments). Throws ParseFailure.
  * @param {ExternalContext} ctx
  * @param {string} template
  * @param {number} start
@@ -310,10 +390,18 @@ function readPattern(ctx, template, start) {
 	}
 	const char = template[start];
 	if (char !== '{' && char !== '[') throw new ParseFailure('expected identifier or destructure pattern', start);
-	const i = matchBracket(template, start);
-	const expression = removeParens(parseExpressionAt(ctx, template.slice(0, i) + ' = 1', start).node);
-	if (expression.type !== 'AssignmentExpression') {
-		throw new ParseFailure('not a destructuring pattern', start);
+	/** @type {number} */
+	let i;
+	try {
+		i = parseAt(ctx, template, start, (p) => {
+			const node = p.parseBindingAtom();
+			p.checkLValPattern(node);
+			checkBindings(p, [node]);
+			return node;
+		}).end;
+	} catch (e) {
+		matchBracket(template, start); // step 3.a: the failure of bracket matching goes first
+		throw e;
 	}
 	return readTypeAnnotation(ctx, template, i);
 }
@@ -385,18 +473,45 @@ function readEachExpression(ctx, source, start) {
 }
 
 /**
- * The reference's snippet signature reader (state/tag.js, open(), `snippet`).
+ * ExternalSnippetParameters (sec-externalsnippetparameters). The reference (state/tag.js, open(),
+ * `snippet`) finds the end of the list by counting parentheses, without recognizing literals and
+ * comments; that is a defect (sec-annex-f-pattern-comments).
  * @param {ExternalContext} ctx
  * @param {string} template
  * @param {number} start index right after the snippet name and any white space
  */
 function readSnippetParameters(ctx, template, start) {
 	let index = start;
+	/** @type {ParseFailure | null} */
+	let failure = null;
 	if (ctx.ts && template[index] === '<') {
 		index = matchBracket(template, index, { '<': '>' });
+		// the text between the brackets must be TypeScript type parameters
+		try {
+			const { end } = parseAt(ctx, template, start, (p) => p.tsParseTypeParameters(p.tsParseConstModifier));
+			if (end !== index) failure = new ParseFailure('invalid type parameters', end);
+		} catch (e) {
+			if (!(e instanceof ParseFailure)) throw e;
+			failure = e;
+		}
 	}
 	index = skipWhitespace(template, index);
 	if (template[index] !== '(') throw new ParseFailure("expected '('", index);
+	if (!failure) {
+		try {
+			return parseAt(ctx, template, index, (p) => {
+				const node = p.startNode();
+				p.parseFunctionParams(node); // from `(` to `)`
+				p.checkParams(node, false);
+				checkBindings(p, node.params);
+				return { end: p.lastTokEnd };
+			}).end;
+		} catch (e) {
+			if (!(e instanceof ParseFailure)) throw e;
+			failure = e;
+		}
+	}
+	// steps 5 and 6: only the syntax error code depends on whether the parentheses are closed
 	index += 1;
 	let parentheses = 1;
 	while (index < template.length && (template[index] !== ')' || parentheses !== 1)) {
@@ -405,9 +520,7 @@ function readSnippetParameters(ctx, template, start) {
 		index += 1;
 	}
 	if (template[index] !== ')') throw new ParseFailure("expected ')'", index);
-	index += 1;
-	parseExpressionAt(ctx, template.slice(0, index) + ' => {}', start);
-	return index;
+	throw failure;
 }
 
 /**
@@ -489,6 +602,12 @@ function readProgram(ctx, template, start) {
  * @param {number} start
  */
 function readStyleSheet(template, start) {
+	// The reader may look past the end tag (a comment that text after it closes), so the reference
+	// reads the whole rest first; the search below is for a rest that is not a valid component.
+	try {
+		const css = compiler.parse(`<style>${template.slice(start)}`, { modern: true }).css;
+		if (css) return start + css.content.end - '<style>'.length;
+	} catch {}
 	let from = start;
 	/** @type {string} */
 	let lastError = 'missing </style';

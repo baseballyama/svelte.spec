@@ -46,8 +46,8 @@ CssValueItem ::= CssValueExcursion / !CssValueExcursionStart (CssValueEscape / C
 CssValueEscape ::= "\\" .
 CssValueExcursionStart ::= CssValueUrlOpen / ["']
 CssValueExcursion ::= CssValueUrlOpen CssValueInUrl / "'" CssValueInSingle / "\"" CssValueInDouble
-CssValueUrlOpen ::= ("u" / "\\u") CssComment* "r" CssComment* "l" CssComment* "("
-CssValueUrlOpenPlain ::= ("u" / "\\u") "rl("
+CssValueUrlOpen ::= (i"u" / "\\" i"u") CssComment* i"r" CssComment* i"l" CssComment* "("
+CssValueUrlOpenPlain ::= (i"u" / "\\" i"u") i"rl("
 CssValueInUrl ::= (CssValueEscape / [^)'"\\])* (")" / "'" CssValueInUrlSingle / "\"" CssValueInUrlDouble)
 CssValueInUrlSingle ::= (CssValueEscape / [^)'\\])* ("'" CssValueInUrl / ")" CssValueInSingle)
 CssValueInUrlDouble ::= (CssValueEscape / [^)"\\])* ("\"" CssValueInUrl / ")" CssValueInDouble)
@@ -95,9 +95,8 @@ CssPseudoComplexSelector ::= (!CssNth CssCombinatorSymbol _)* CssPseudoCompoundS
 CssPseudoCombinator ::= _ CssCombinatorSymbol _ (!CssNth CssCombinatorSymbol _)* / __
 CssPseudoCompoundSelector ::= (CssNth / CssSimpleSelector)+
 CssNth ::= "even" CssNthEnd / "odd" CssNthEnd
-  / "+"? [0-9]* "n" (_ [+\-] _ [0-9]+)? CssNthEnd
-  / "+"? [0-9]+ CssNthEnd
-  / "-" [0-9]* "n" _ "+" _ [0-9]+ CssNthEnd
+  / [+\-]? [0-9]* i"n" (_ [+\-] _ [0-9]+)? CssNthEnd
+  / [+\-]? [0-9]+ CssNthEnd
 CssNthEnd ::= &(_ [,)]) / __ "of" (__ / &[.#\[*:&])
 ```
 
@@ -129,22 +128,25 @@ For a `:global(...)` pseudo-class selector, the selector list of its arguments i
 
 ## Syntax errors {#sec-style-sheet-syntax-errors}
 
-- [[req:css.syntax.accept]] An implementation MUST accept the content of a top-level `style` element when it is a well-formed style sheet (subject to the early errors of [[ref:sec-style-early-errors]]), and MUST reject the component with a compile error otherwise.
+- [[req:css.syntax.accept]] An implementation MUST accept the content of a top-level `style` element when `Css`, matched in the component source from the end of the start tag, ends at an end tag `</style` (subject to the early errors of [[ref:sec-style-early-errors]]), which is the case whenever the content is a well-formed style sheet, and MUST reject the component with a compile error otherwise.
 - [[req:css.syntax.cdo-cdc]] `<!--` and `-->` MUST be accepted and ignored between top-level rules; inside a block they are not separators.
 - [[req:css.syntax.lenient-declaration]] A declaration without `:` between its property and its value MUST be accepted.
 - [[req:css.syntax.custom-property-empty]] A custom property declaration (whose property starts with `--`) MAY have an empty value (`--x: ;`).
-- [[req:css.syntax.strings-and-urls]] `;`, `{` and `}` inside a string or inside `url(...)` MUST NOT end a value.
+- [[req:css.syntax.strings-and-urls]] `;`, `{` and `}` inside a string or inside `url(...)` MUST NOT end a value. The function name `url` is matched ASCII case-insensitively.
+- [[req:css.syntax.nth]] In the arguments of a pseudo-class, an An+B expression MUST be accepted with a `+` or `-` sign before its coefficient or integer and with `n` in either case (`-2n`, `-2n-1`, `-1`, `2N+1`), with or without an `of` clause.
 - [[req:css.syntax.nested-rules]] A block MAY contain nested rules and at-rules as well as declarations.
 
 When the content of a top-level `style` element is not a well-formed style sheet, the code of the compile error is determined by the first position, reading from left to right as the productions of this clause do, at which the content cannot be continued:
 
-- [[req:css.syntax.expected-identifier]] If an identifier is required at that position (after `@`, `#`, `.`, `:` or `::`, as the name of an attribute selector, or at the start of a compound selector that does not begin with `&`, `*`, `#`, `.`, `:`, `[`, a combinator, an An+B expression or a percentage, which includes a selector list that is empty or ends with `,`), and no `CssIdentifier` matches there, the code MUST be `css_expected_identifier`. This includes an identifier that begins with a digit or with `-` followed by a digit.
+- [[req:css.syntax.expected-identifier]] If an identifier is required at that position (after `@`, `#`, `.`, `:` or `::`, after the `|` of a namespace prefix when no `*` follows, as the name of an attribute selector, or at the start of a compound selector that does not begin with `&`, `*`, `#`, `.`, `:`, `[`, a combinator, an An+B expression or a percentage, which includes a selector list that is empty or ends with `,`), and no `CssIdentifier` matches there, the code MUST be `css_expected_identifier`. This includes an identifier that begins with a digit or with `-` followed by a digit. It does not include two cases at the end of the content, whose code is given by [[ref:css.syntax.unexpected-eof]]: the content ends where a compound selector starts, as in `p >` and `p,` (whereas `p.` and `p[` are rejected with `css_expected_identifier`), and the content ends with a `\` at that position, as in `p.\`.
 - [[req:css.syntax.trailing-combinator]] If a combinator is followed, after optional white space, by `,` or by the end of the selector list (`{`, or `)` in arguments), the code MUST be `css_selector_invalid`.
 - [[req:css.syntax.empty-declaration]] If the value of a declaration whose property does not begin with `--` contains nothing but white space and comments, the code MUST be `css_empty_declaration`.
 - [[req:css.syntax.expected-token-eof]] If the end of the content is reached inside a comment (outside a string and a URL), where the `}` that closes a block is expected (after the `{` of the block or after a complete item of the block), or where the `]` of an attribute selector is expected (after its name, after a quoted value, or after its flags: `p[x`, `p[x="y"`, `p[x=y i`), the code MUST be `expected_token`.
 - [[req:css.syntax.unexpected-eof]] Otherwise, if the end of the content is reached inside a selector, a selector list (including the arguments of a pseudo-class or pseudo-element selector), an at-rule prelude, the property or value of a declaration (including inside a string or a URL), an attribute selector value, or immediately after a `\`, the code MUST be `unexpected_eof`.
-- [[req:css.syntax.expected-token]] Otherwise, if a required token is missing (the `}` that closes a block, the `*/` that closes a comment, the `;` that ends an at-rule without a block, or the `]` of an attribute selector), the code MUST be `expected_token`.
+- [[req:css.syntax.expected-token]] Otherwise, if a required token is missing (the `;` or the block that ends an at-rule, when its prelude is followed by `}`, as in `@x }`; the `]` of an attribute selector, as in `p[x="y" !]`; or the `;` of a declaration, when its value is followed by `{`, as in `p{a;b c{}}`), the code MUST be `expected_token`. The `}` that closes a block and the `*/` that closes a comment can be missing only at the end of the content ([[ref:css.syntax.expected-token-eof]]).
 
-> NOTE: A missing `,` between two complex selectors, or a missing `)` after the arguments of a pseudo-class, cannot be reported as `expected_token`: a selector is read until white space or comments are followed by `,` or by the end of the selector list, so the text that follows a complete compound selector is read as the start of another compound selector, and the error is `css_expected_identifier` ([[ref:css.syntax.expected-identifier]]) or `css_selector_invalid`. For example, `a ) {}` and `p:is(a {}` are rejected with `css_expected_identifier`.
+> NOTE: The lookahead `&CssValue` of `CssBlockItem` can read past the end tag. A content that is not a well-formed style sheet as a text of its own is therefore also accepted when text after the end tag ends a comment, a string or a URL that the content leaves open, as in `<style>p{a/*b: c;}</style>*/;`.
+
+> NOTE: A missing `,` between two complex selectors, or a missing `)` after the arguments of a pseudo-class, cannot be reported as `expected_token`: a selector is read until white space or comments are followed by `,` or by the end of the selector list, so the text that follows a complete compound selector is read as the start of another compound selector, and the error is `css_expected_identifier` ([[ref:css.syntax.expected-identifier]]) or `css_selector_invalid`. For example, `a ) {}` and `p:is(a {}` are rejected with `css_expected_identifier`, and so is a comment after a compound selector at the end of the content (`p/**/`).
 
 > NOTE: The end of the content of the style element is the first `</style` at which the content before it is a well-formed style sheet ([[ref:notation.external.style-sheet.first-complete]]). The reading that determines the error code does not stop at an occurrence of `</style` that is inside a block, a string or a URL: `<style>a {</style>` is rejected with `unexpected_eof`, because `</style>` is read as part of a value. When the `style` element has no end tag, the end of the content is the end of the component source: a well-formed style sheet without an end tag is specified by [[ref:source.style.unclosed]], and otherwise the code is the one given above ([[ref:source.style.unclosed-invalid-content]]); for example, `<style>p[x` is rejected with `expected_token` and `<style>p` with `unexpected_eof`.

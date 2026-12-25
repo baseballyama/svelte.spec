@@ -1,0 +1,1 @@
+{#snippet extends()}a{/snippet}

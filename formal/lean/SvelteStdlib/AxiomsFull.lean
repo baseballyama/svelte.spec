@@ -22,6 +22,7 @@ import SvelteStdlib.FullWindow
 import SvelteStdlib.FullWindowProofs
 import SvelteStdlib.FullEvents
 import SvelteStdlib.FullEventsProofs
+import SvelteStdlib.FullShapeProofs
 
 /-! ### SvelteStdlib.FullURL -/
 
@@ -500,3 +501,107 @@ import SvelteStdlib.FullEventsProofs
 
 /-- info: 'SvelteStdlib.FullEvents.fromAction_counts' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteStdlib.FullEvents.fromAction_counts
+
+/-! ### SvelteStdlib.FullInterpProofs -/
+
+/-- info: 'SvelteStdlib.FullInterp.interp_nullish' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.FullInterp.interp_nullish
+
+/-- info: 'SvelteStdlib.FullInterp.interpArr_get' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.FullInterp.interpArr_get
+
+/-- info: 'SvelteStdlib.FullInterp.interpArr_none' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.FullInterp.interpArr_none
+
+/-- info: 'SvelteStdlib.FullInterp.interp_arr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.FullInterp.interp_arr
+
+/-- info: 'SvelteStdlib.FullInterp.interpObj_get' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.FullInterp.interpObj_get
+
+/-- info: 'SvelteStdlib.FullInterp.interpObj_none' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.FullInterp.interpObj_none
+
+/-- info: 'SvelteStdlib.FullInterp.interp_obj' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.FullInterp.interp_obj
+
+/-! ### SvelteStdlib.FullSpringProofs -/
+
+/-- info: 'SvelteStdlib.FullSpring.frame_im' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteStdlib.FullSpring.frame_im
+
+/-- info: 'SvelteStdlib.FullSpring.frame_idle' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteStdlib.FullSpring.frame_idle
+
+/-- info: 'SvelteStdlib.FullSpring.frames_idle' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteStdlib.FullSpring.frames_idle
+
+/-- info: 'SvelteStdlib.FullSpring.momentum_recovers' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.FullSpring.momentum_recovers
+
+/-- info: 'SvelteStdlib.FullSpring.momentum_persists' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteStdlib.FullSpring.momentum_persists
+
+/-! ### SvelteStdlib.FullMapProofs -/
+
+/-- info: 'SvelteStdlib.SMap.getOrInsertComputed_callable' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteStdlib.SMap.getOrInsertComputed_callable
+
+/-- info: 'SvelteStdlib.SMap.readAll_builtin' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.SMap.readAll_builtin
+
+/-- info: 'SvelteStdlib.SMap.eagerWrite_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.SMap.eagerWrite_one
+
+/-- info: 'SvelteStdlib.SMap.write_one_change' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.SMap.write_one_change
+
+/-! ### SvelteStdlib.FullShapeProofs -/
+
+/-- info: 'SvelteStdlib.FullShape.map_ok' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteStdlib.FullShape.map_ok
+
+/-- info: 'SvelteStdlib.FullShape.leaf_settle' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteStdlib.FullShape.leaf_settle
+
+/-- info: 'SvelteStdlib.FullShape.stepV_settle' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.FullShape.stepV_settle
+
+/-- info: 'SvelteStdlib.FullShape.stepArr_settle' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.FullShape.stepArr_settle
+
+/-- info: 'SvelteStdlib.FullShape.stepObj_settle' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.FullShape.stepObj_settle
+
+/-- info: 'SvelteStdlib.FullShape.stepArr_get' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.FullShape.stepArr_get
+
+/-- info: 'SvelteStdlib.FullShape.stepObj_get' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.FullShape.stepObj_get
+
+/-- info: 'SvelteStdlib.FullShape.vframe_arr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.FullShape.vframe_arr
+
+/-- info: 'SvelteStdlib.FullShape.vframe_obj' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.FullShape.vframe_obj
+
+/-- info: 'SvelteStdlib.FullShape.vframe_settle' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.FullShape.vframe_settle
+
+/-- info: 'SvelteStdlib.FullShape.vframe_invalid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.FullShape.vframe_invalid
+
+/-- info: 'SvelteStdlib.FullShape.vset_undefined' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteStdlib.FullShape.vset_undefined
+
+/-- info: 'SvelteStdlib.FullShape.embed_step' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.FullShape.embed_step
+
+/-- info: 'SvelteStdlib.FullShape.tset_nullish' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.FullShape.tset_nullish
+
+/-- info: 'SvelteStdlib.FullShape.tset_target' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.FullShape.tset_target
+
+/-- info: 'SvelteStdlib.FullShape.tset_custom' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteStdlib.FullShape.tset_custom

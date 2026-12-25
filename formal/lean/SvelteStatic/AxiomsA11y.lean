@@ -144,6 +144,12 @@ open SvelteCore SvelteStatic.A11y
 /-- info: 'SvelteStatic.A11y.elementHolds_dynamic' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms elementHolds_dynamic
 
+/-- info: 'SvelteStatic.A11y.imgRedundantAlt_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms imgRedundantAlt_iff
+
+/-- info: 'SvelteStatic.A11y.imgRedundantAlt_not_hidden' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms imgRedundantAlt_not_hidden
+
 /-- info: 'SvelteStatic.A11y.attrHolds_lower' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms attrHolds_lower
 

@@ -1,0 +1,951 @@
+{
+	"derived.consistency": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.pull",
+			"SvelteReactivity.getEff_ok",
+			"SvelteReactivity.Once.flush_batch_once_final",
+			"SvelteReactivity.Once.flush_runs_once"
+		],
+		"note": "First sentence: a Get inside the run of an effect returns the value computed from the current sources (getEff_ok, pull), for acyclic graphs whose $equals is standard (Graph.Std). Second sentence: at most one run per effect in a flush, proved under NoSets (no effect or teardown writes); with writes in effects a rerun is required by effect.self-invalidation. Base machine: deriveds are not assigned and own no effects."
+	},
+	"derived.deps.dynamic": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.XM.untracked_not_dep",
+			"SvelteReactivity.XM.dreach_inv",
+			"SvelteReactivity.XM.write_keeps"
+		],
+		"note": "A signal that the last evaluation did not read (tracked) is not in the dependencies, and a write to it leaves the derived as it is. Not stated for a derived whose value was assigned since the evaluation."
+	},
+	"derived.deps.sync": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.XM.consistency",
+			"SvelteReactivity.XM.untracked_not_dep",
+			"SvelteReactivity.XM.dreach_inv"
+		],
+		"note": "XM.Inv (kept in every reachable state) says that the recorded dependencies replay the tracked reads of the last evaluation, and nothing else is a dependency. Function calls made by the derived function are flattened into its program. Not stated for a derived whose value was assigned."
+	},
+	"derived.deps.untrack": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.XM.untracked_not_dep",
+			"SvelteReactivity.XM.write_keeps",
+			"SvelteReactivity.Values.DSys.untrack_read_not_dep"
+		],
+		"note": "Reads in untrack are kept apart from the tracked reads (ureads); they are not dependencies unless the same signal is also read outside untrack."
+	},
+	"derived.equality": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects02.version_iff",
+			"SvelteReactivity.Pkg05DerivedEffects02.effect_reruns_iff",
+			"SvelteReactivity.Pkg05DerivedEffects02.derived_reruns_iff",
+			"SvelteReactivity.Pkg05DerivedEffects02.flush_unchanged",
+			"SvelteReactivity.Pkg05DerivedEffects02.nan_changes",
+			"SvelteReactivity.Pkg05DerivedEffects02.object_changes",
+			"SvelteReactivity.Pkg05DerivedEffects02.literal_is_new",
+			"SvelteReactivity.Pkg05DerivedEffects02.zeros_equal"
+		],
+		"note": "A derived changes exactly when an evaluation gives a completion that is not strictly equal to its value; an effect or a derived that depends only on it runs if and only if it changes, and a flush runs no effect without a changed dependency. NaN, new objects and signed zeros are proved as consequences, with IsStrictlyEqual as a parameter whose laws the executable satisfies (Examples). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-02."
+	},
+	"derived.error": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects02.error_as_thrown",
+			"SvelteReactivity.Pkg05DerivedEffects02.error_thrown",
+			"SvelteReactivity.Pkg05DerivedEffects02.error_for_reader",
+			"SvelteReactivity.Pkg05DerivedEffects02.memo_value",
+			"SvelteReactivity.Pkg05DerivedEffects02.changed_dependency_reruns",
+			"SvelteReactivity.Pkg05DerivedEffects02.deps_are_reads"
+		],
+		"note": "`error_as_thrown`: if the call of the function that a read makes throws `x`, that read throws the same `x`, for every reader. The read that evaluates the derived throws the exception of its function, the same value, for every reader (event handler, effect, another derived), and so does every later read, without an evaluation, until a dependency changes; then the function is called again. The dependencies are the signals read (tracked) before the exception. Error boundaries are not in this machine; the requirement excludes the exceptions that they handle. Generated tests: tests/suite/90-formal-pkg-05-derived-effects-02."
+	},
+	"derived.export": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg05DerivedEffects01.export_declaration_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.export_specifier_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.export_default_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.component_default_export",
+			"SvelteStatic.Pkg05DerivedEffects01.isDerivedInit_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag"
+		],
+		"note": "derived_invalid_export at an exported name if and only if its declarator is a derived one: exported declarations of all scripts, specifiers of Svelte modules and module scripts, `export default` of Svelte modules. component_default_export: every default export of a component script is module_illegal_default_export."
+	},
+	"derived.lazy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects02.declare_lazy",
+			"SvelteReactivity.Pkg05DerivedEffects02.first_read",
+			"SvelteReactivity.Pkg05DerivedEffects02.evaluated_was_read",
+			"SvelteReactivity.Pkg05DerivedEffects02.never_read_never_evaluated"
+		],
+		"note": "A declaration changes no value and calls no function; the first read calls the function once; an evaluated derived was read or assigned; a derived that no code reads or assigns is never evaluated, in any history of writes and flushes. An assignment evaluates a derived that was never read (step 2 of AssignDerived), which the requirement excepts. Generated tests: tests/suite/90-formal-pkg-05-derived-effects-02."
+	},
+	"derived.lazy.recompute": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.set_ds",
+			"SvelteReactivity.XM.dep_change_reruns",
+			"SvelteReactivity.pull",
+			"SvelteReactivity.getEff_ok"
+		],
+		"note": "set_ds: a Set, from any state of the base machine, leaves the value, the version, the dependencies and the run counter of every derived as they were (Keep), so no derived is evaluated by the write. dep_change_reruns: the next UpdateDerived after a changed source dependency runs the function exactly once and stores the result on the current values; for a changed derived dependency the value read is the current one (pull, getEff_ok: outside a reaction and inside the run of an effect). Acyclic graphs; Graph.Std for pull and getEff_ok. The run counter is instrumentation. Of the generated tests only 90-formal-reactivity-machine/writable-derived-* tell an evaluation made by the write from one made by the flush."
+	},
+	"derived.memo": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects02.memo",
+			"SvelteReactivity.Pkg05DerivedEffects02.memo_value",
+			"SvelteReactivity.Pkg05DerivedEffects02.derived_reruns_iff",
+			"SvelteReactivity.Pkg05DerivedEffects02.version_iff",
+			"SvelteReactivity.Pkg05DerivedEffects02.readSig_der"
+		],
+		"note": "For every program (deriveds, effects, event handlers), every reachable state and every sequence of operations between two reads: if no dependency has another version at the end, the function was called at most once, by the first read, and a later read completes with the same value or exception. A dependency that is a derived may have been evaluated again to a strictly equal value. The hypothesis on `cuts` is the exception of the requirement for a disconnection that aborted a signal; since `memo` starts from any state, it also says that the first read after such a disconnection calls the function at most once. The machine has no teardown view, the other exception. Generated tests: tests/suite/90-formal-pkg-05-derived-effects-02."
+	},
+	"derived.module": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects03.create_lazy",
+			"SvelteReactivity.Pkg05DerivedEffects03.write_lazy",
+			"SvelteReactivity.Pkg05DerivedEffects03.recompute",
+			"SvelteReactivity.Pkg05DerivedEffects03.open_needs",
+			"SvelteReactivity.Pkg05DerivedEffects03.unowned_needs",
+			"SvelteReactivity.Pkg05DerivedEffects03.read_unchanged",
+			"SvelteReactivity.Pkg05DerivedEffects03.memo",
+			"SvelteReactivity.Pkg05DerivedEffects03.unowned_never_warns",
+			"SvelteReactivity.Pkg05DerivedEffects03.error_unowned"
+		],
+		"note": "create_lazy also states the owner. read_unchanged: when no dependency has changed, a read returns the value without an evaluation, with no hypothesis on the owner. open_needs: after a change the derived is evaluated, whatever its owner, unless the owner is inert or bringing a dependency up to date throws. memo adds that no code evaluates it; its first part has the hypothesis that the events of the read are clean (Cl). The equality of values is covered by derived.equality."
+	},
+	"derived.override": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.XM.assign_get_strict",
+			"SvelteReactivity.XM.assign_notifies",
+			"SvelteReactivity.XM.asgE_keep",
+			"SvelteReactivity.XM.assign_cases"
+		],
+		"note": "assign_get_strict: a read after the assignment returns the assigned value, or the up-to-date value strictly equal to it. assign_cases: if the assigned value is strictly equal to the up-to-date value the state is that of the evaluation alone, so no version changes; otherwise there is a new version. The second alternative of assign_notifies has no such condition, so that theorem alone would allow a notification for an equal value. asgE_keep: a live effect that becomes dirty is scheduled. A derived field is the same signal; the class syntax is not modelled."
+	},
+	"derived.override.reset": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects02.override_reset",
+			"SvelteReactivity.Pkg05DerivedEffects02.override_holds",
+			"SvelteReactivity.Pkg05DerivedEffects02.assign_first",
+			"SvelteReactivity.Pkg05DerivedEffects02.assign_ok",
+			"SvelteReactivity.Pkg05DerivedEffects02.write_changes",
+			"SvelteReactivity.Pkg05DerivedEffects02.deps_are_reads"
+		],
+		"note": "After an assignment in any state, also to a derived that was never evaluated (`assign_first`: it is evaluated once, and its dependencies are what that evaluation read), a read after a dependency changed has called the function again and does not return the assigned value; without a changed dependency it returns the assigned value. `write_changes`: a write of a value that is not strictly equal changes a dependency on a source. The tests defect-override-dependencies and defect-override-reassigned fail on a defect of the reference (sec-annex-f-override-old-dependencies; expected failures). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-02."
+	},
+	"derived.override.stale": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.XM.assign_get_strict",
+			"SvelteReactivity.XM.assign_get"
+		],
+		"note": "The assignment first brings the derived up to date, so the comparison is with the current value. This is the specified algorithm; svelte 5.59.2 is recorded as differing (tests 90-formal-reactivity-machine/override-stale-*). If the comparison were with the stale value, the read would give the new evaluation, which assign_get_strict excludes. Those three tests are expected failures of the reference."
+	},
+	"derived.placement.invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg05DerivedEffects01.derived_placement_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.const_tag_invalid",
+			"SvelteStatic.Pkg05DerivedEffects01.runeCall_of_free",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "state_invalid_placement is reported at the call if and only if IsValidStateRunePlacement, read on the ancestors in the syntax tree (ValidStatePlacement), is false; const_tag_invalid is step 2.a. For every occurrence in every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component (script_frag, node_frags; checked after TypeScript erasure, checkTs). The hypothesis RuneCall follows from the syntax tree and the declared names (runeCall_of_free)."
+	},
+	"derived.placement.valid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg05DerivedEffects01.derived_placement_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.derived_placement_valid",
+			"SvelteStatic.Pkg05DerivedEffects01.runeCall_of_free",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "A valid call with one argument that is not a spread has no diagnostic of the model at it. For every occurrence in every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component (script_frag, node_frags; checked after TypeScript erasure, checkTs). The hypothesis RuneCall follows from the syntax tree and the declared names (runeCall_of_free)."
+	},
+	"derived.read.current": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.pull",
+			"SvelteReactivity.XM.upd_ok",
+			"SvelteReactivity.XM.consistency",
+			"SvelteReactivity.Values.DSys.update_keeps_equal",
+			"SvelteReactivity.Pkg05DerivedEffects03.check_cases"
+		],
+		"note": "Get after any sequence of writes, with no flush needed, returns the function of the current values. The signed zero clause (the previous value is kept when Equals relates the two) is proved on the model of one derived (DSys). check_cases: the exception for a dependency with an owner that throws while it is checked."
+	},
+	"derived.referenced-locally": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg05DerivedEffects01.referenced_locally_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.same_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "The warning if and only if the reference is a read, is not in an argument of $derived or $inspect nor in a fallback of $props(), has the closest enclosing function of the declaration, and is not in the template outside every function, except for the tags of decl.warn.referenced-locally (TagRead). For a read before the declaration in source order, the answer of the model is one that the requirement permits (implementation-defined, Annex E). For every occurrence in every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component (script_frag, node_frags; checked after TypeScript erasure, checkTs)."
+	},
+	"derived.unsafe-mutation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects02.unsafe_read",
+			"SvelteReactivity.Pkg05DerivedEffects02.write_rejected",
+			"SvelteReactivity.Pkg05DerivedEffects02.update_rejected",
+			"SvelteReactivity.Pkg05DerivedEffects02.evaluation_writes_nothing",
+			"SvelteReactivity.Pkg05DerivedEffects02.unsafe_completion",
+			"SvelteReactivity.Pkg05DerivedEffects02.error_for_reader",
+			"SvelteReactivity.Pkg05DerivedEffects02.exec_ok",
+			"SvelteReactivity.StateExt.unsafe_set",
+			"SvelteReactivity.StateExt.unsafe_delete",
+			"SvelteReactivity.StateExt.unsafe_define"
+		],
+		"note": "`unsafe_read`: a derived whose function writes a state variable, state proxy or derived that existed before the read throws state_unsafe_mutation at every reader that evaluates it (unless its earlier code threw). At every point of the evaluation of a derived (`Pre`, kept by `exec_ok`), a Set, an assignment to a derived, or a write to a state proxy whose sources existed when the evaluation started throws a new error with code state_unsafe_mutation and writes nothing; the code of called functions is part of the code of the derived. For any function, also one that catches the exceptions, the evaluation leaves every source that existed as it was and assigns no derived; the same read is performed for every reader. Writes to state created during the evaluation do not throw (Examples, test unsafe-own). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-02. The proxies of this machine have fixed keys and no deletion; `StateExt.unsafe_set`, `unsafe_delete` and `unsafe_define` prove the same for every write of the full model of state proxies (any key, `length`, deletion, definition)."
+	},
+	"derived.unsafe-mutation.exceptions": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects04.untracked_write",
+			"SvelteReactivity.Pkg05DerivedEffects04.effect_write",
+			"SvelteReactivity.Pkg05DerivedEffects04.created_write",
+			"SvelteReactivity.Pkg05DerivedEffects04.write_ok",
+			"SvelteReactivity.Pkg05DerivedEffects04.other_write",
+			"SvelteReactivity.Pkg05DerivedEffects04.created_assign",
+			"SvelteReactivity.Pkg05DerivedEffects04.assign_ok",
+			"SvelteReactivity.Pkg05DerivedEffects04.assign_value"
+		],
+		"note": "untracked_write, effect_write: CheckMutation accepts the write whatever is being evaluated, for sources and for deriveds. created_write, created_assign: a source or a derived created by the running evaluation can be written after any code that ran since. write_ok, assign_ok, assign_value: an accepted write assigns; it does not throw, but for what the evaluation of the assigned derived throws (step 2 of sec-assignderived). other_write: every other write in the function of a derived throws. State proxies are not in this machine; their traps perform the same CheckMutation (tests 90-formal-reactivity-state-int/derived-mutation-*)."
+	},
+	"effect.arguments": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg05DerivedEffects01.arguments_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.runeCall_of_free",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "As derived.arguments, for $effect and $effect.pre. For every occurrence in every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component (script_frag, node_frags; checked after TypeScript erasure, checkTs). The hypothesis RuneCall follows from the syntax tree and the declared names (runeCall_of_free)."
+	},
+	"effect.batching": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Once.flush_batch_once_final",
+			"SvelteReactivity.Once.flush_runs_once",
+			"SvelteReactivity.XM.flushSync_once_nested",
+			"SvelteReactivity.no_lost_updates"
+		],
+		"note": "At most one run in the flush, and the run saw the final values. Restricted to flushes in which no effect or teardown writes (NoSets, NoWritesC): with such writes effect.self-invalidation requires more runs."
+	},
+	"effect.deps.dynamic": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.StateExt.react_run_deps",
+			"SvelteReactivity.propagation_exact",
+			"SvelteReactivity.clean_effects_current",
+			"SvelteReactivity.XSim.flush_values"
+		],
+		"note": "After a run the dependencies are exactly the signals that this run read with tracking, and a write to any other source leaves the effect unscheduled."
+	},
+	"effect.deps.granularity": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects06.variable_deps",
+			"SvelteReactivity.Pkg05DerivedEffects06.property_deps",
+			"SvelteReactivity.Pkg05DerivedEffects06.first_read_deps",
+			"SvelteReactivity.Pkg05DerivedEffects06.writes_elsewhere",
+			"SvelteReactivity.Pkg05DerivedEffects06.variable_any_write",
+			"SvelteReactivity.Pkg05DerivedEffects06.variable_any_delete",
+			"SvelteReactivity.Pkg05DerivedEffects06.property_scheduled",
+			"SvelteReactivity.Pkg05DerivedEffects06.value_change_runs",
+			"SvelteReactivity.Pkg05DerivedEffects06.new_object_runs",
+			"SvelteReactivity.StateExt.react_missing_dep",
+			"SvelteReactivity.StateExt.react_run_deps",
+			"SvelteReactivity.StateExt.proxy_write_reruns"
+		],
+		"note": "An effect that reads a variable that holds a state proxy depends on the source of the variable only; one that reads a property depends on that and on the source of the property. No assignment `y[key] = v` from outside reactions, for any key (indices and `length` included) and any value (objects included), and no `delete`, marks or schedules the first, if the setters and ToPrimitive methods that it calls do not assign the variable (EnvAway). For the second, assigning a primitive to another property that has a source does not mark or schedule it (writes_elsewhere covers every program that does not write its two sources), and a change of its property schedules it. A derived that evaluates to another object than the one the effect read runs the effect in the flush, whatever the objects contain. react_missing_dep: a property that does not exist; proxy_write_reruns: the effect runs in the next flush. Generated tests: tests/suite/90-formal-pkg-05-derived-effects-06."
+	},
+	"effect.deps.untrack": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.StateExt.react_run_deps",
+			"SvelteReactivity.StateExt.Quiet.untrack_noGet"
+		],
+		"note": "Code inside untrack performs no tracked Get, and the dependencies are exactly the tracked Gets of the run. Stated for the effects of the state model (StateExt), whose bodies are Quiet operations."
+	},
+	"effect.nested.destroy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.lifecycle",
+			"SvelteReactivity.destroyed_children",
+			"SvelteReactivity.XM.destroyE_dead",
+			"SvelteReactivity.XM.destroyKids_kills",
+			"SvelteReactivity.XM.destroyed_never_runs"
+		],
+		"note": "destroyed_children gives all descendants by induction, on the base machine with a fixed effect tree; on the extended machine destroyKids_kills is for the direct children, with the alternative that the machine stopped with an exception or without fuel. destroyed_never_runs covers a destruction in the same flush. Effect roots among the descendants are excepted (effect.root.independent)."
+	},
+	"effect.nested.rerun": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.XM.rerun_teardown_first",
+			"SvelteReactivity.XM.destroyKids_kills",
+			"SvelteReactivity.XM.create_child",
+			"SvelteReactivity.XM.spawn_last_child",
+			"SvelteReactivity.lifecycle"
+		],
+		"note": "The children are destroyed before the new run, and the effects that the run creates are its children. Effect roots are excepted (effect.root.independent). destroyKids_kills has the alternative that the machine stopped with an exception (a teardown that throws, or no fuel)."
+	},
+	"effect.order.component": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Upd.flushM",
+			"SvelteRender.Upd.MReach"
+		],
+		"tests": [
+			"90-formal-render-rows-10-14-15-16/update-000",
+			"90-formal-render-rows-10-14-15-16/update-001",
+			"90-formal-render-rows-10-14-15-16/update-002",
+			"90-formal-render-rows-10-14-15-16/update-003",
+			"90-formal-render-rows-10-14-15-16/update-004",
+			"90-formal-render-rows-10-14-15-16/update-005",
+			"90-formal-render-rows-10-14-15-16/update-006",
+			"90-formal-render-rows-10-14-15-16/update-007",
+			"90-formal-render-rows-10-14-15-16/update-008",
+			"90-formal-render-rows-10-14-15-16/update-009",
+			"90-formal-render-rows-10-14-15-16/update-010",
+			"90-formal-render-rows-10-14-15-16/update-011",
+			"90-formal-render-rows-10-14-15-16/update-012",
+			"90-formal-render-rows-10-14-15-16/update-013",
+			"90-formal-render-rows-10-14-15-16/update-014",
+			"90-formal-render-rows-10-14-15-16/update-015",
+			"90-formal-render-rows-10-14-15-16/update-016",
+			"90-formal-render-rows-10-14-15-16/update-017",
+			"90-formal-render-rows-10-14-15-16/update-018",
+			"90-formal-render-rows-10-14-15-16/update-019",
+			"90-formal-render-rows-10-14-15-16/update-020",
+			"90-formal-render-rows-10-14-15-16/update-021",
+			"90-formal-render-rows-10-14-15-16/update-022",
+			"90-formal-render-rows-10-14-15-16/update-023",
+			"90-formal-render-rows-10-14-15-16/update-024",
+			"90-formal-render-rows-10-14-15-16/update-025",
+			"90-formal-render-rows-10-14-15-16/update-026",
+			"90-formal-render-rows-10-14-15-16/update-027",
+			"90-formal-render-rows-10-14-15-16/update-028",
+			"90-formal-render-rows-10-14-15-16/update-029",
+			"90-formal-render-rows-10-14-15-16/update-030",
+			"90-formal-render-rows-10-14-15-16/update-031",
+			"90-formal-render-rows-10-14-15-16/update-032",
+			"90-formal-render-rows-10-14-15-16/update-033",
+			"90-formal-render-rows-10-14-15-16/update-034",
+			"90-formal-render-rows-10-14-15-16/update-035",
+			"90-formal-render-rows-10-14-15-16/update-036",
+			"90-formal-render-rows-10-14-15-16/update-037",
+			"90-formal-render-rows-10-14-15-16/update-038",
+			"90-formal-render-rows-10-14-15-16/update-039"
+		],
+		"note": "Component trees with $effect, on mount, on updates and with new branches."
+	},
+	"effect.order.pre-before-user": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects06.order_pre_before_user",
+			"SvelteReactivity.Pkg05DerivedEffects06.order_rounds",
+			"SvelteReactivity.Pkg05DerivedEffects06.set_newer"
+		],
+		"note": "From every state: the events of a round are those of phase 1, then those of phase 2; no user effect runs in phase 1; an effect of another kind that runs in phase 2 was created in phase 2 by a user effect that had started to run. A pre effect that a user effect invalidates does not run in that phase and runs in a later round of a flush that settles, unless it is destroyed (order_rounds, set_newer). The flush is that of the package (`flush`), for every effect tree, every number of rounds, and whichever clean user effects the batch had also collected (`Q`, which `Cmd.queued` computes in the executable). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-06."
+	},
+	"effect.order.rounds": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects06.order_rounds",
+			"SvelteReactivity.Pkg05DerivedEffects06.scheduled_runs_later",
+			"SvelteReactivity.Pkg05DerivedEffects06.set_newer",
+			"SvelteReactivity.Pkg05DerivedEffects06.created_not_run",
+			"SvelteReactivity.Pkg05DerivedEffects06.rounds_inv"
+		],
+		"note": "order_rounds, created_not_run: a user effect created in phase 2, and one that the batch had not collected when phase 1 ended, does not run in the round, whose user effects all run first. scheduled_runs_later, set_newer: an effect that a round leaves dirty, or with a dependency of a newer version, runs or is destroyed before a flush that settles returns. rounds_inv: the hypotheses hold in every round of every flush from a reachable state. The exception for effects that the round has already collected is the example `collected` (test rounds-collected); that an effect invalidated in phase 1 runs in the same round is the order of the traversal (`pass`). The flush is that of the package (`flush`), for every effect tree, every number of rounds, and whichever clean user effects the batch had also collected (`Q`, which `Cmd.queued` computes in the executable). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-06."
+	},
+	"effect.order.rounds.observed-write": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects06.observed_write",
+			"SvelteReactivity.Pkg05DerivedEffects06.rounds_inv"
+		],
+		"note": "For a user effect that runs in phase 2 of any round of a flush (rounds_inv: the hypotheses hold for every round of a flush from a reachable state) and that its visit leaves clean and alive: every value it recorded is the current one in the state after the visit, so also that of an earlier user effect of the round. In the rest of the flush, whatever its outcome, it does not run again unless it is destroyed first, or a later round of this flush (`VisitedAt`) visits it in a state in which one of its dependencies has another version than the recorded one. The flush is that of the package (`flush`), for every effect tree, every number of rounds, and whichever clean user effects the batch had also collected (`Q`, which `Cmd.queued` computes in the executable). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-06."
+	},
+	"effect.order.siblings": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects06.order_siblings",
+			"SvelteReactivity.Pkg05DerivedEffects06.lt_iff_treeBefore",
+			"SvelteReactivity.Pkg05DerivedEffects06.created_not_run",
+			"SvelteReactivity.Pkg05DerivedEffects06.order_rounds"
+		],
+		"note": "From every state, the user effects that run in one round run in strictly increasing tree order, each at most once; the numbers of the machine are the tree order (Preorder); an effect created in phase 2 does not run in that phase, and runs in a later round unless it is destroyed (order_rounds). The model collects an effect once per round, as step 2.d of TraverseEffectTree does; svelte 5.59.2 collects an effect that the traversal creates twice (sec-annex-f-effect-collected-twice). The flush is that of the package (`flush`), for every effect tree, every number of rounds, and whichever clean user effects the batch had also collected (`Q`, which `Cmd.queued` computes in the executable). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-06."
+	},
+	"effect.pending": {
+		"kind": "executable",
+		"defs": [
+			"SvelteAsync.Full.pendingSpecS",
+			"SvelteAsync.Full.pendingIn"
+		],
+		"tests": [
+			"90-formal-async-ext/pending-01-000",
+			"90-formal-async-ext/pending-01-001",
+			"90-formal-async-ext/pending-01-002",
+			"90-formal-async-ext/pending-01-003",
+			"90-formal-async-ext/pending-01-004",
+			"90-formal-async-ext/pending-01-005",
+			"90-formal-async-ext/pending-01-006",
+			"90-formal-async-ext/pending-01-007",
+			"90-formal-async-ext/pending-01-008",
+			"90-formal-async-ext/pending-01-009",
+			"90-formal-async-ext/pending-01-010",
+			"90-formal-async-ext/pending-01-011",
+			"90-formal-async-ext/pending-01-012",
+			"90-formal-async-ext/pending-01-013",
+			"90-formal-async-ext/pending-01-014",
+			"90-formal-async-ext/pending-01-015",
+			"90-formal-async-ext/pending-01-016",
+			"90-formal-async-ext/pending-01-017",
+			"90-formal-async-ext/pending-01-018",
+			"90-formal-async-ext/pending-01-019"
+		],
+		"note": "$effect.pending() in templates, including phases where the count is 0 and content outside boundaries. In a derived, in an effect and in a script it is not exercised; the tests cite async.effect-pending.count."
+	},
+	"effect.placement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg05DerivedEffects01.effect_placement_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.effect_placement_valid",
+			"SvelteStatic.Pkg05DerivedEffects01.runeCall_of_free",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "effect_invalid_placement is reported if and only if the parent in the syntax tree is not an ExpressionStatement; otherwise a call with one non-spread argument has no diagnostic. For every occurrence in every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component (script_frag, node_frags; checked after TypeScript erasure, checkTs). The hypothesis RuneCall follows from the syntax tree and the declared names (runeCall_of_free)."
+	},
+	"effect.pre.immediate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects06.spawn_runs_now",
+			"SvelteReactivity.Pkg05DerivedEffects06.spawn_user_waits",
+			"SvelteReactivity.Pkg05DerivedEffects06.stale_runs_in_phase1",
+			"SvelteReactivity.Pkg05DerivedEffects06.nested_pre_first",
+			"SvelteReactivity.XM.spawn_last_child",
+			"SvelteReactivity.XM.destroyKids_kills"
+		],
+		"note": "spawn_runs_now: in every good state of the extended machine (a function of an effect, a root or an event handler is running, during a flush or not), creating an effect that is not a user effect emits its creation, the start of its run and, if nothing throws, the end of that run before the creation returns, and the running effect is restored. nested_pre_first: a live pre effect with a changed dependency runs in phase 1, before any user effect of the round, and runs again in phase 2 only after a user effect that is running creates it. The nested effect is the last child of its creator (spawn_last_child), and a re-run of the creator destroys it (destroyKids_kills). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-06."
+	},
+	"effect.pre.init": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Upd.flushM",
+			"SvelteRender.Upd.MReach"
+		],
+		"tests": [
+			"90-formal-render-rows-10-14-15-16/update-000",
+			"90-formal-render-rows-10-14-15-16/update-001",
+			"90-formal-render-rows-10-14-15-16/update-002",
+			"90-formal-render-rows-10-14-15-16/update-003",
+			"90-formal-render-rows-10-14-15-16/update-004",
+			"90-formal-render-rows-10-14-15-16/update-005",
+			"90-formal-render-rows-10-14-15-16/update-007",
+			"90-formal-render-rows-10-14-15-16/update-008",
+			"90-formal-render-rows-10-14-15-16/update-009",
+			"90-formal-render-rows-10-14-15-16/update-010",
+			"90-formal-render-rows-10-14-15-16/update-011",
+			"90-formal-render-rows-10-14-15-16/update-012",
+			"90-formal-render-rows-10-14-15-16/update-014",
+			"90-formal-render-rows-10-14-15-16/update-015",
+			"90-formal-render-rows-10-14-15-16/update-016",
+			"90-formal-render-rows-10-14-15-16/update-017",
+			"90-formal-render-rows-10-14-15-16/update-018",
+			"90-formal-render-rows-10-14-15-16/update-019",
+			"90-formal-render-rows-10-14-15-16/update-020",
+			"90-formal-render-rows-10-14-15-16/update-021",
+			"90-formal-render-rows-10-14-15-16/update-022",
+			"90-formal-render-rows-10-14-15-16/update-023",
+			"90-formal-render-rows-10-14-15-16/update-024",
+			"90-formal-render-rows-10-14-15-16/update-026",
+			"90-formal-render-rows-10-14-15-16/update-030",
+			"90-formal-render-rows-10-14-15-16/update-031",
+			"90-formal-render-rows-10-14-15-16/update-032",
+			"90-formal-render-rows-10-14-15-16/update-033",
+			"90-formal-render-rows-10-14-15-16/update-034",
+			"90-formal-render-rows-10-14-15-16/update-035",
+			"90-formal-render-rows-10-14-15-16/update-036",
+			"90-formal-render-rows-10-14-15-16/update-037",
+			"90-formal-render-rows-10-14-15-16/update-038",
+			"90-formal-render-rows-10-14-15-16/update-039"
+		],
+		"note": "Components whose instance scripts call $effect.pre between log statements; the model has no pre effect here, but a statement that logs at once, which the generator writes as $effect.pre; only the directories with such a call are listed."
+	},
+	"effect.pre.like-effect": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.XM.flush_returns_clean",
+			"SvelteReactivity.XM.rerun_teardown_first",
+			"SvelteReactivity.XM.destroy_teardown_last",
+			"SvelteReactivity.XM.spawn_last_child",
+			"SvelteReactivity.no_lost_updates"
+		],
+		"note": "The theorems quantify over effects of every kind that depends on values, so they hold for $effect.pre as for $effect: tracking (flush_returns_clean, no_lost_updates), teardown, and nested effects."
+	},
+	"effect.root": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects06.root_creates",
+			"SvelteReactivity.Pkg05DerivedEffects06.root_user_effects_run",
+			"SvelteReactivity.Pkg05DerivedEffects06.spawn_runs_now",
+			"SvelteReactivity.Pkg05DerivedEffects06.flush_starts",
+			"SvelteReactivity.XM.destroy_teardown_last"
+		],
+		"note": "root_creates: in every reachable state of the extended machine, the call of $effect.root outside a flush emits the creation without a parent, the start and, if nothing throws, the end of the run of its function before it returns; every effect created during the call is below the root and live, and the user effects among them are scheduled and have not started. root_user_effects_run: the next flush, if it ends without an exception, starts the first run of each of these user effects, unless it destroys the effect. The function that $effect.root returns is the operation DestroyEffect of the new root (`TopOp.destroy`; what it does is effect.root.destroy); the tests call it. The statement about the descendants assumes that no function that runs in the call performs flushSync() (NoFlush). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-06."
+	},
+	"effect.root.arguments": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg05DerivedEffects01.arguments_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.runeCall_of_free",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "As derived.arguments, for $effect.root. For every occurrence in every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component (script_frag, node_frags; checked after TypeScript erasure, checkTs). The hypothesis RuneCall follows from the syntax tree and the declared names (runeCall_of_free)."
+	},
+	"effect.root.destroy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.XM.destroy_teardown_last",
+			"SvelteReactivity.XM.destroyKids_kills",
+			"SvelteReactivity.XM.destroyed_never_runs",
+			"SvelteReactivity.Values.Tree.destroy_sub",
+			"SvelteReactivity.Values.Tree.destroy_children_first",
+			"SvelteRender.Link.unmount_machine"
+		],
+		"note": "On the extended machine: the teardown of the root is called after all events of the destruction of its children, the children are destroyed (or the machine stopped with an exception or without fuel), and a destroyed effect starts no run. The cleanup function is DestroyEffect of the root. Order of the descendants: on the small effect tree model (Values.Tree), close to its definition, and on the base machine for the root effect of a mounted component tree (Link.unmount_machine), not for an arbitrary $effect.root."
+	},
+	"effect.root.independent": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects06.root_survives",
+			"SvelteReactivity.Pkg05DerivedEffects06.root_survives_ops"
+		],
+		"note": "In every good state of the extended machine, a live root effect stays live through every task (a run, a flush, the destruction or re-run of any other effect, its creator included), except the destruction of the root itself; and through every list of operations that does not call its destroy function. Generated tests: tests/suite/90-formal-pkg-05-derived-effects-06."
+	},
+	"effect.root.server": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.XM.go"
+		],
+		"tests": [
+			"90-formal-reactivity-machine-unify/server-effects-00",
+			"90-formal-reactivity-machine-unify/server-effects-01",
+			"90-formal-reactivity-machine-unify/server-effects-02"
+		],
+		"note": "The function of $effect.root is not called on the server; the returned function is called in server-effects-00 and does nothing. That it returns undefined, the argument expression and the position of the call are not exercised."
+	},
+	"effect.root.untracked": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.XM.root_untracked",
+			"SvelteReactivity.XM.root_runs_once",
+			"SvelteReactivity.XM.root_never_scheduled",
+			"SvelteReactivity.XM.spawn_keeps_reads",
+			"SvelteReactivity.XM.flush_returns_clean"
+		],
+		"note": "In every reachable state a root effect has no dependencies, is never scheduled, and has at most one started run. spawn_keeps_reads: the reads of its function are not added to the run of an effect that calls $effect.root (when the creation returns normally). That it has run at all is given by flush_returns_clean (ran = true for every live effect after a flush that returns normally); that it runs during the call is effect.root, which has no theorem."
+	},
+	"effect.self-invalidation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects06.self_write_dirty",
+			"SvelteReactivity.Pkg05DerivedEffects06.self_invalidation",
+			"SvelteReactivity.Pkg05DerivedEffects06.self_invalidation_value",
+			"SvelteReactivity.Pkg05DerivedEffects06.pure_writer_clean",
+			"SvelteReactivity.Pkg05DerivedEffects06.pure_writer"
+		],
+		"note": "A run that changes a source that it read (before or after the write) leaves the effect dirty and scheduled, and if the flush settles, the rest of the flush runs it again or destroys it; a dependency whose value differs from the recorded one at the end of the run, also through a derived, is not lost; a run that changes only sources that the effect does not depend on leaves it clean, and it runs again only when a later round of the flush visits it in a state in which a dependency has another version (`Ended`, `VisitedAt`). A change is a new version of the source; a read in untrack records no dependency. The flush is that of the package (`flush`), for every effect tree, every number of rounds, and whichever clean user effects the batch had also collected (`Q`, which `Cmd.queued` computes in the executable). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-06."
+	},
+	"effect.server": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.XM.go"
+		],
+		"tests": [
+			"90-formal-reactivity-machine-unify/server-effects-00",
+			"90-formal-reactivity-machine-unify/server-effects-01",
+			"90-formal-reactivity-machine-unify/server-effects-02"
+		],
+		"note": "The server mode of the machine: no function of $effect, $effect.pre or $effect.root is called. $effect.tracking() on the server is not in the tests."
+	},
+	"effect.teardown.destroy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.XM.destroy_teardown_last",
+			"SvelteReactivity.XM.destroyKids_kills",
+			"SvelteReactivity.lifecycle",
+			"SvelteReactivity.destroyed_no_teardown",
+			"SvelteRender.Link.machine_unmount",
+			"SvelteRender.Link.machine_branch"
+		],
+		"note": "All the listed ways: parent rerun and destruction, effect root (XM), unmount and a branch that is replaced (SvelteRender.Link, component trees whose branches are the only blocks)."
+	},
+	"effect.teardown.order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.XM.destroy_teardown_last",
+			"SvelteReactivity.XM.rerun_teardown_first",
+			"SvelteReactivity.lifecycle",
+			"SvelteReactivity.Values.Tree.destroy_children_first",
+			"SvelteReactivity.Values.Tree.destroy_sub",
+			"SvelteRender.Link.unmount_machine",
+			"SvelteReactivity.XM.spawn_last_child",
+			"SvelteReactivity.XM.create_child"
+		],
+		"note": "Children before their parent: on both machines (lifecycle, XM). Siblings: the list of children is in creation order (spawn_last_child); the order in which they are destroyed is proved for the unmount of a component tree on the base machine (Link.unmount_machine) and on the small effect tree model (Values.Tree), where the statement is close to the definition of destroy. No theorem gives the sibling order for a re-run on a machine; the generated tests random-tree-02, random-tree-03 and user-below-pre-01 of 90-formal-reactivity-rows-05-07-once have siblings with teardowns. Effect roots are excepted (effect.root.independent)."
+	},
+	"effect.teardown.rerun": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.XM.rerun_teardown_first",
+			"SvelteReactivity.lifecycle"
+		],
+		"note": "rerun_teardown_first: the destruction of the children, then the teardown, then every later event of RunEffect. lifecycle: a run is accepted only when the teardown of the previous run has been called. \"Immediately\" is not stated as such: the theorem does not name the start as the next event (the abort of a signal of the previous run can come between, XM.rerun_aborts)."
+	},
+	"effect.teardown.values": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects06.teardown_values",
+			"SvelteReactivity.Pkg05DerivedEffects06.reach_anchor",
+			"SvelteReactivity.Pkg05DerivedEffects06.flushW_val"
+		],
+		"note": "teardown_values: the value of every read of a teardown in a flush, of a source or a derived, from every reachable state (reach_anchor), however the flush ends, with both exceptions of the requirement: writes of teardowns, and sources that a user effect wrote since the user effects of the round started, which show the value from that moment (test teardown-write-then-user-write). flushW_val ties the history of reads and writes to the state of the machine. The flush is that of the package (`flush`), for every effect tree, every number of rounds, and whichever clean user effects the batch had also collected (`Q`, which `Cmd.queued` computes in the executable). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-06."
+	},
+	"effect.teardown.write": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects06.teardown_writes",
+			"SvelteReactivity.Pkg05DerivedEffects06.teardown_write",
+			"SvelteReactivity.Pkg05DerivedEffects06.teardown_values"
+		],
+		"note": "teardown_writes: an assignment in a teardown gives the source the assigned value at once (or changes nothing if the equality function finds the values equal), whatever the teardown read. For every flush from every reachable state, however it ends: if a teardown writes a source and nothing writes it later in the flush, every later read of a teardown in the flush, of the source or of a derived, computes with the written value, and the source has that value after the flush, whatever was written before the flush and whatever the teardown read. (A later write of a user effect of course replaces the value.) The flush is that of the package (`flush`), for every effect tree, every number of rounds, and whichever clean user effects the batch had also collected (`Q`, which `Cmd.queued` computes in the executable). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-06."
+	},
+	"effect.tracking": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.XM.go"
+		],
+		"tests": [
+			"90-formal-reactivity-machine/tracking-00",
+			"90-formal-reactivity-machine/tracking-01",
+			"90-formal-reactivity-machine/tracking-02",
+			"90-formal-reactivity-machine-unify/root-untracked-00",
+			"90-formal-reactivity-machine-unify/root-untracked-01",
+			"90-formal-reactivity-machine-unify/root-untracked-02",
+			"90-formal-reactivity-machine-unify/tracking-after-nested-00",
+			"90-formal-reactivity-machine-unify/tracking-after-nested-01",
+			"90-formal-reactivity-machine-unify/tracking-after-nested-02"
+		],
+		"note": "Effects, pre effects, roots, untrack and calls after a nested run or flush. Templates, deriveds, event handlers of a component and async functions are not exercised."
+	},
+	"effect.update-depth": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects06.depth_thrown",
+			"SvelteReactivity.Pkg05DerivedEffects06.depth_handled",
+			"SvelteReactivity.Pkg05DerivedEffects06.raise_handled",
+			"SvelteReactivity.Pkg05DerivedEffects06.raise_unhandled",
+			"SvelteReactivity.Pkg05DerivedEffects06.hard_limit",
+			"SvelteReactivity.Pkg05DerivedEffects06.flush_outcomes"
+		],
+		"note": "For every round limit `n` and every hard limit `n + k`. flush_outcomes: a flush ends settled, or with effect_update_depth_exceeded, or with the exception of an effect. depth_thrown: at the round limit, without an error boundary for the effect scheduled last, it makes no other round and throws the error. depth_handled, raise_handled: with one, the content of the boundary is destroyed and the flush goes on. hard_limit: a flush that boundaries keep alive for `k` more rounds throws the error itself; svelte 5.59.2 has no such limit (sec-annex-f-update-depth-boundary; example `boundaries`). The flush is that of the package (`flush`), for every effect tree, every number of rounds, and whichever clean user effects the batch had also collected (`Q`, which `Cmd.queued` computes in the executable). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-06."
+	},
+	"derived.arguments": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg05DerivedEffects01.arguments_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.runeCall_of_free",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "rune_invalid_arguments_length is reported at the call if and only if it does not have exactly one argument (a spread argument counts as one and is rejected by the spread rule). For every occurrence in every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component (script_frag, node_frags; checked after TypeScript erasure, checkTs). The hypothesis RuneCall follows from the syntax tree and the declared names (runeCall_of_free)."
+	},
+	"effect.placement.ts": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg05DerivedEffects01.effect_placement_ts_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.effect_placement_ts_valid",
+			"SvelteStatic.Pkg05DerivedEffects01.under_erase"
+		],
+		"note": "Stated on the tree with its TypeScript wrappers: the parent is the innermost ancestor that is not a wrapper. The executable checks the erased tree; under_erase says that the erasure keeps every occurrence."
+	},
+	"derived.export.instance-specifier": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg05DerivedEffects01.instance_specifier_accepted",
+			"SvelteRender.Pkg05DerivedEffects01.export_value",
+			"SvelteRender.Pkg05DerivedEffects01.export_current",
+			"SvelteRender.Pkg05DerivedEffects01.runOps_reach"
+		],
+		"note": "Static: the diagnostics of a component are the same with and without an export specifier of the instance script. Runtime: in every reachable state of the machine a read of the property is Get of the derived (export_value), and gives its meaning for the current sources (export_current, deriveds that are not assigned)."
+	},
+	"derived.override.const": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg05DerivedEffects01.override_const_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.DeclaredVar.decl",
+			"SvelteStatic.Pkg05DerivedEffects01.script_frag",
+			"SvelteStatic.Pkg05DerivedEffects01.node_frags"
+		],
+		"note": "constant_assignment at a reference to a derived variable if and only if it is declared with const and is an assigned name or the operand of an update. Rest and default targets and heads of for-in and for-of are implementation-defined (scope.assign.patterns) and not reported. For every occurrence in every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component (script_frag, node_frags; checked after TypeScript erasure, checkTs)."
+	},
+	"derived.override.const-binding": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg05DerivedEffects01.component_const_binding_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.component_let_binding_accepted",
+			"SvelteStatic.Pkg05DerivedEffects01.const_binding_iff",
+			"SvelteStatic.Pkg05DerivedEffects01.bind_frag"
+		],
+		"note": "For every bind: directive of every element of the template, with a value or shorthand: constant_binding if and only if the derived is declared with const. component_let_binding_accepted: at a binding to any other derived nothing is reported."
+	},
+	"derived.override.update": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects02.update_derived",
+			"SvelteReactivity.Pkg05DerivedEffects02.updateExpr_num",
+			"SvelteReactivity.Pkg05DerivedEffects02.updateExpr_big",
+			"SvelteReactivity.Pkg05DerivedEffects02.assign_ok",
+			"SvelteReactivity.Pkg05DerivedEffects02.Server.server_update"
+		],
+		"note": "The expression reads the derived, throws what the read throws, and otherwise completes with the value of the expression on a variable that holds the value read (`updateExpr`, written from ECMA-262: ToNumeric, then 1 or 1n; prefix the new value, postfix the converted old one) and performs AssignDerived with the new value. ToNumeric and the additions are parameters of the machine, instantiated in the executable for the values of the tests. `server_update` is the server branch (deriveds without tracking): the completions of prefix and postfix expressions for Numbers and BigInts after ToNumeric, the exceptions, and the value of every later read. The two server defects of Annex F contradict it; the test server-update-conversion fails on the first. Fields of classes are not modelled: a derived field is the same derived. Generated tests: tests/suite/90-formal-pkg-05-derived-effects-02."
+	},
+	"derived.not-callable": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects02.declare_lazy",
+			"SvelteReactivity.Pkg05DerivedEffects02.not_callable",
+			"SvelteReactivity.Pkg05DerivedEffects02.not_callable_memo"
+		],
+		"note": "For every initializer the declaration completes normally; for one that is not callable, each evaluation ends with a new TypeError object that the read throws, without dependencies, and later reads throw the same object without an evaluation. Generated tests: tests/suite/90-formal-pkg-05-derived-effects-02."
+	},
+	"derived.no-proxy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects02.value_as_returned",
+			"SvelteReactivity.Pkg05DerivedEffects02.state_proxifies",
+			"SvelteReactivity.Pkg05DerivedEffects02.plain_not_reactive",
+			"SvelteReactivity.Pkg05DerivedEffects02.round_settles",
+			"SvelteReactivity.Pkg05DerivedEffects02.plain_write",
+			"SvelteReactivity.Pkg05DerivedEffects02.plain_read",
+			"SvelteReactivity.Pkg05DerivedEffects02.proxy_read",
+			"SvelteReactivity.Pkg05DerivedEffects02.proxy_reactive"
+		],
+		"note": "The read returns the value that the function returned (the same address) and creates no object. A write to a property of a plain object, followed by a flush, changes only the object: no effect runs and no derived is evaluated, in every settled state (`round_settles`: a flush whose last round runs nothing gives one). A write to a property of a state proxy gives the source of the property a new version; every effect that depends on it runs in the next flush, and every derived that depends on it is evaluated by its next read. The existence of the sources of a proxy is an invariant of the machine (`propSrc_lt`), not a hypothesis. The proxies have the keys of the object at their creation (see the simplifications). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-02."
+	},
+	"derived.inert": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects03.inert_changed",
+			"SvelteReactivity.Pkg05DerivedEffects03.inert_warns_once",
+			"SvelteReactivity.Pkg05DerivedEffects03.inert_silent",
+			"SvelteReactivity.Pkg05DerivedEffects03.muted_steps",
+			"SvelteReactivity.Pkg05DerivedEffects03.write_unmutes",
+			"SvelteReactivity.Pkg05DerivedEffects03.inert_unchanged",
+			"SvelteReactivity.Pkg05DerivedEffects03.read_unchanged",
+			"SvelteReactivity.Pkg05DerivedEffects03.inert_never_evaluated",
+			"SvelteReactivity.Pkg05DerivedEffects03.inert_sources",
+			"SvelteReactivity.Pkg05DerivedEffects03.inert_dep_changed",
+			"SvelteReactivity.Pkg05DerivedEffects03.check_cases",
+			"SvelteReactivity.Pkg05DerivedEffects03.destroy_freezes",
+			"SvelteReactivity.Pkg05DerivedEffects03.steps_good"
+		],
+		"note": "For every program, graph (cyclic or not), call depth and reader (code outside reactions, or a function that runs during other evaluations). destroy_freezes: DestroyEffect puts every evaluated derived of the subtree in the case of the other theorems. inert_warns_once: exactly one derived_inert for the derived in the read. Step 2.b of ExecuteDerived is modelled: a connected derived is silent after the warning (inert_silent), only after a warning (muted_steps), and until a write to a source that it depends on (write_unmutes); whether it is connected is a parameter (Cfg.conn). The requirement excepts this. The third outcome of the check (check_cases): bringing another derived up to date throws, and the read throws it (derived.read.current)."
+	},
+	"derived.inert.paused": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects03.pause_freezes",
+			"SvelteReactivity.Pkg05DerivedEffects03.inert_changed",
+			"SvelteReactivity.Pkg05DerivedEffects03.inert_warns_once",
+			"SvelteReactivity.Pkg05DerivedEffects03.inert_silent",
+			"SvelteReactivity.Pkg05DerivedEffects03.inert_unchanged",
+			"SvelteReactivity.Pkg05DerivedEffects03.read_unchanged",
+			"SvelteReactivity.Pkg05DerivedEffects03.inert_never_evaluated",
+			"SvelteReactivity.Pkg05DerivedEffects03.inert_sources",
+			"SvelteReactivity.Pkg05DerivedEffects03.inert_dep_changed",
+			"SvelteReactivity.Pkg05DerivedEffects03.write_unmutes"
+		],
+		"note": "The theorems of derived.inert hold for an owner that is destroyed or inert (Frozen); pause_freezes: PauseEffect puts every evaluated derived of the subtree in that case without destroying the owner. The end of the outro is an operation of the environment."
+	},
+	"derived.inert.teardown": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects03.td_no_warning",
+			"SvelteReactivity.Pkg05DerivedEffects03.teardown_changed",
+			"SvelteReactivity.Pkg05DerivedEffects03.teardown_unchanged",
+			"SvelteReactivity.Pkg05DerivedEffects03.teardown_check",
+			"SvelteReactivity.Pkg05DerivedEffects03.teardown_again",
+			"SvelteReactivity.Pkg05DerivedEffects03.checkT_sources",
+			"SvelteReactivity.Pkg05DerivedEffects03.updT_ok"
+		],
+		"note": "For every teardown function, every teardown view, every state of the owners, and reads made by the teardown function or by the deriveds that it evaluates. teardown_check states what the check decides without referring to its definition: a dependency has, or none has, another version in the teardown view (sec-teardownvalue) than the recorded one; the third outcome is an exception of bringing a dependency up to date."
+	},
+	"derived.inert.unevaluated": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects03.unevaluated_first",
+			"SvelteReactivity.Pkg05DerivedEffects03.recompute",
+			"SvelteReactivity.Pkg05DerivedEffects03.error_dead_owner",
+			"SvelteReactivity.Pkg05DerivedEffects03.fixed_read",
+			"SvelteReactivity.Pkg05DerivedEffects03.fixed_forever",
+			"SvelteReactivity.Pkg05DerivedEffects03.run_dead"
+		],
+		"note": "recompute and error_dead_owner: the value of the first read (the result of the function, or undefined if it throws). fixed_forever is about every later sequence of operations. The theorems are about a first read outside a teardown: a first read by a teardown function stores nothing, so that the next read evaluates the function again (sec-teardownvalue, test teardown-unevaluated), which the requirement excepts."
+	},
+	"derived.error.boundary": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects03.error_boundary",
+			"SvelteReactivity.Pkg05DerivedEffects03.error_unowned",
+			"SvelteReactivity.Pkg05DerivedEffects03.error_first_run",
+			"SvelteReactivity.Pkg05DerivedEffects03.error_no_boundary",
+			"SvelteReactivity.Pkg05DerivedEffects03.climb_iff",
+			"SvelteReactivity.Pkg05DerivedEffects03.read_eval"
+		],
+		"note": "HandledBy describes the boundary that handles the exception; climb_iff proves that InvokeErrorBoundary finds it. error_first_run excludes an owner that is a user effect: step 3 of sec-handleerror, and the reference, pass its exception to the boundary also in its first run (error_boundary, test boundary-first-run-user-effect), as the requirement says. The hypothesis on IsStrictlyEqual (undefined is equal to undefined only) is a fact of ECMA-262. The teardown functions of the content that the boundary destroys are not run by the machine."
+	},
+	"derived.self-reference": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects03.self_reference",
+			"SvelteReactivity.Pkg05DerivedEffects03.read_on_stack",
+			"SvelteReactivity.Pkg05DerivedEffects03.on_stack_throws",
+			"SvelteReactivity.Pkg05DerivedEffects03.server_self_reference",
+			"SvelteReactivity.Pkg05DerivedEffects03.server_read_on_stack",
+			"SvelteReactivity.Pkg05DerivedEffects03.upd_ok",
+			"SvelteReactivity.Pkg05DerivedEffects03.updT_ok"
+		],
+		"note": "self_reference is about the log of every sequence of operations on the client, server_self_reference on the server (Pkg05DerivedEffects03Server). One case in which a read on the client does not throw is stated by the theorem: the run destroyed the owner of the derived, and step 2 of ExecuteDerived comes before step 3. The exception is a parameter (hostError) outside development mode and on the server. The theorems are stronger than the requirement: outside development mode and on the server, which of the nested reads throws when the function catches exceptions is implementation-defined, and in every mode so are the reads after a caught self-reference."
+	},
+	"derived.deps.created-in-reaction": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects03.created_not_dep",
+			"SvelteReactivity.Pkg05DerivedEffects03.created_dep_async",
+			"SvelteReactivity.Pkg05DerivedEffects03.reaction_deps",
+			"SvelteReactivity.Pkg05DerivedEffects03.own_not_recorded",
+			"SvelteReactivity.Pkg05DerivedEffects03.visit_runs"
+		],
+		"note": "For deriveds and effects. The run that creates a derived is the innermost one; a derived created by a nested evaluation is an ordinary dependency (step 4.b of InitializeDerivedDeclarator). What a module compiled with experimental.async does when no component compiled with it is loaded is implementation-defined."
+	},
+	"effect.owned-derived": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects04.owned_created",
+			"SvelteReactivity.Pkg05DerivedEffects04.owned_gone",
+			"SvelteReactivity.Pkg05DerivedEffects04.stays_owned",
+			"SvelteReactivity.Pkg05DerivedEffects04.made_by_owner",
+			"SvelteReactivity.Pkg05DerivedEffects04.destroyed_why"
+		],
+		"note": "For every program, state and amount of host resources. owned_created: the creation in the function of a derived with a current effect does not throw; the effect has the owner as parent and is in [[OwnedEffects]]. made_by_owner, for every history: that parent is the owner of the derived. owned_gone, for every history: at each call of the function of a derived, every non-root effect of its earlier evaluations is destroyed and no teardown function of it is left to call; and each teardown function is called at most once. destroyed_why, for every history: an effect is destroyed only because it is stopped, its creation throws, its derived is evaluated again, or its parent runs again, is suspended or is destroyed. The reference violates it when destroying the effects evaluates the derived (test defect-nested-evaluation, sec-annex-f-owned-effect-nested-evaluation)."
+	},
+	"effect.owned-derived.disconnect": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects04.disconnect_suspends",
+			"SvelteReactivity.Pkg05DerivedEffects04.suspend_off",
+			"SvelteReactivity.Pkg05DerivedEffects04.suspend_turn",
+			"SvelteReactivity.Pkg05DerivedEffects04.suspended_ops",
+			"SvelteReactivity.Pkg05DerivedEffects04.suspended_steps",
+			"SvelteReactivity.Pkg05DerivedEffects04.stays_owned"
+		],
+		"note": "disconnect_suspends: RemoveReaction of the last reaction calls the teardown function of each owned effect that has one and suspends it, unless the code of a teardown function connects the derived again. suspend_turn: the non-root children are destroyed, in the turn of each effect. suspended_ops: after any later event handlers and flushes, as long as no event connects the derived, the effect does not run, no teardown function of it is called, and the derived stays disconnected. stays_owned: it remains owned. Assumed: the disconnection completes normally (if a teardown function throws, the exception goes to the code that caused the disconnection, and the effects after it in the list are not reached). The reference violates it when the same batch changes what the effect reads (test defect-disconnect-same-flush, sec-annex-f-owned-effect-same-flush), and calls a teardown function that throws twice (test defect-suspended-teardown-throws, sec-annex-f-owned-effect-teardown-repeated)."
+	},
+	"effect.owned-derived.disconnect.no-teardown": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects04.disconnect_keeps",
+			"SvelteReactivity.Pkg05DerivedEffects04.code_keeps",
+			"SvelteReactivity.Pkg05DerivedEffects04.no_teardown_runs",
+			"SvelteReactivity.Pkg05DerivedEffects04.change_runs",
+			"SvelteReactivity.Pkg05DerivedEffects04.settled_or_runs",
+			"SvelteReactivity.Pkg05DerivedEffects04.write_newer",
+			"SvelteReactivity.Pkg05DerivedEffects04.flush_settled",
+			"SvelteReactivity.Pkg05DerivedEffects04.no_teardown_runs_why",
+			"SvelteReactivity.Pkg05DerivedEffects04.change_runs_ops",
+			"SvelteReactivity.Pkg05DerivedEffects04.destroyed_why"
+		],
+		"note": "disconnect_keeps, code_keeps: a disconnection (or any code) changes neither the dependencies nor the state of the effect and does not call it, unless it is destroyed. no_teardown_runs_why: with the derived disconnected, a write of another value to a source that it read runs it in the next flush, unless it is destroyed for a reason of `Blame` (stopped, failed creation, a new evaluation of its derived, its parent), of which the disconnection is none. change_runs_ops is the same for any operations in between; settled_or_runs is the general form, also for dependencies that are deriveds. Assumed: the flush ends normally, and DestroyEffect was not performed on the effect before."
+	},
+	"effect.owned-derived.reconnect": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects04.read_reconnects",
+			"SvelteReactivity.Pkg05DerivedEffects04.read_reconnects_fresh",
+			"SvelteReactivity.Pkg05DerivedEffects04.update_fresh",
+			"SvelteReactivity.Pkg05DerivedEffects04.resume_runs",
+			"SvelteReactivity.Pkg05DerivedEffects04.reconn_runs",
+			"SvelteReactivity.Pkg05DerivedEffects04.run_tracks",
+			"SvelteReactivity.Pkg05DerivedEffects04.tracked_change_runs",
+			"SvelteReactivity.Pkg05DerivedEffects04.change_runs",
+			"SvelteReactivity.Pkg05DerivedEffects04.write_newer",
+			"SvelteReactivity.Pkg05DerivedEffects04.owned_gone",
+			"SvelteReactivity.Pkg05DerivedEffects04.reconnect_runs",
+			"SvelteReactivity.Pkg05DerivedEffects04.change_runs_ops"
+		],
+		"note": "reconnect_runs: the read that connects the derived calls the function of every suspended effect, unless the effect is destroyed for a reason of `Blame` (such as a new evaluation of the derived); connecting is no reason. read_reconnects_fresh, update_fresh: if the derived is up to date, its function is not called for the read. run_tracks: the dependencies after a run are exactly the recorded reads, also for this run. tracked_change_runs, change_runs_ops: a later change of a source that it read runs it again; tracked_change_runs holds for the run on connection, which happens during the run of the reader (Examples, `resumed`). owned_gone: if the derived is evaluated, the effects are destroyed before, and a teardown function called on disconnection is not called again. Assumed: the read and the flush end normally. The reference violates it for effects that were never suspended (test defect-reconnect-only-suspended, sec-annex-f-owned-effect-resume-all) and does not track (sec-annex-f-owned-effect-reconnect)."
+	},
+	"effect.unowned-derived": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects04.unowned_throws",
+			"SvelteReactivity.Pkg05DerivedEffects04.unowned_read_throws",
+			"SvelteReactivity.Pkg05DerivedEffects04.effect_has_parent",
+			"SvelteReactivity.Pkg05DerivedEffects04.validate_eq",
+			"SvelteReactivity.Pkg05DerivedEffects04.creation_throws",
+			"SvelteReactivity.Pkg05DerivedEffects04.unowned_creates_none",
+			"SvelteReactivity.Pkg05DerivedEffects04.made_by_owner"
+		],
+		"note": "unowned_throws: in the agent state in which evalD calls the function of a derived whose owner is null, for every reader, effect function and continuation; no state changes. unowned_read_throws: the first read of such a derived throws it. unowned_creates_none, for every history and program: a derived whose owner is null never creates an effect other than a root. effect_has_parent: no effect other than a root is ever created without a current effect."
+	},
+	"effect.root.in-derived": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects04.root_not_validated",
+			"SvelteReactivity.Pkg05DerivedEffects04.root_function_creates",
+			"SvelteReactivity.Pkg05DerivedEffects04.root_independent"
+		],
+		"note": "root_not_validated: with any agent state, $effect.root throws only what the call of its function throws. root_function_creates: effects can be created in that function. root_independent, for every history: no derived owns a root effect, and a root effect is destroyed only by the function that $effect.root returned or because its creation threw."
+	},
+	"effect.orphan": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects04.orphan_throws",
+			"SvelteReactivity.Pkg05DerivedEffects04.handler_orphan",
+			"SvelteReactivity.Pkg05DerivedEffects04.effect_has_parent",
+			"SvelteReactivity.Pkg05DerivedEffects04.validate_eq",
+			"SvelteReactivity.Pkg05DerivedEffects04.creation_throws"
+		],
+		"note": "orphan_throws: with no current effect and no active reaction, for every state, function and continuation; nothing is created. handler_orphan: an event handler ends with it. effect_has_parent: no history creates such an effect."
+	},
+	"effect.in-teardown": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects04.in_teardown_throws",
+			"SvelteReactivity.Pkg05DerivedEffects04.teardown_creates_nothing",
+			"SvelteReactivity.Pkg05DerivedEffects04.teardown_context",
+			"SvelteReactivity.Pkg05DerivedEffects04.validate_eq",
+			"SvelteReactivity.Pkg05DerivedEffects04.creation_throws",
+			"SvelteReactivity.Pkg05DerivedEffects04.teardown_call_creates",
+			"SvelteReactivity.Pkg05DerivedEffects04.run_teardown_creates"
+		],
+		"note": "in_teardown_throws: whenever InTeardown is true and there is a current effect, whatever the active reaction. teardown_call_creates, run_teardown_creates: from the call of a teardown function by RunTeardown until it returns, no effect other than a root is created, whatever the function does, evaluates or catches. teardown_creates_nothing, teardown_context: the exception that the program sees. A teardown function that SuspendOwnedEffects calls is outside of it, as InTeardown is not set (the exception of the requirement; test in-teardown-suspended)."
+	}
+}

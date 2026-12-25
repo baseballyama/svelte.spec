@@ -382,6 +382,7 @@ Mode conventions:
 
 ### lib.store.writable.shape / lib.store.writable.initial
 - pos (undefined initial value too): writable-shape
+- edge (run sets the store in its first call): writable-set-during-first-run
 - mode (server variant): the same tests, through testServer
 
 ### lib.store.writable.set
@@ -410,6 +411,7 @@ Mode conventions:
 
 ### lib.store.writable.start-set
 - pos: writable-start-sets, writable-start-sets-resubscribe
+- edge (run sets the store in its first call): writable-set-during-first-run
 - mode (server variant): the same tests, through testServer
 
 ### lib.store.writable.stop-result
@@ -417,8 +419,8 @@ Mode conventions:
 - n/a: a start function that throws (implementation-defined, Annex E)
 - mode (server variant): the same tests, through testServer
 
-### lib.store.writable.invalidate-unsubscribe / lib.store.writable.invalidate-subscribe
-- pos: writable-unsubscribe-during-invalidate, writable-subscribe-during-invalidate
+### lib.store.writable.invalidate-unsubscribe / lib.store.writable.invalidate-subscribe / lib.store.writable.invalidate-set
+- pos: writable-unsubscribe-during-invalidate, writable-subscribe-during-invalidate, writable-set-during-invalidate
 - mode (server variant): the same tests, through testServer
 
 ### lib.store.writable.unsubscribe-idempotent
@@ -488,6 +490,7 @@ Mode conventions:
 
 ### lib.store.tostore.update
 - pos: tostore-updates-on-flush; legacy: store-bridges-legacy
+- neg (get yields the same primitive value) and the same object: tostore-same-value
 - neg (get not run after the subscribing component is destroyed): tostore-teardown-with-parent
 
 ### lib.store.tostore.writable

@@ -9,6 +9,12 @@
  * Generators with a `--check` option are run with it; the others write into a temporary
  * directory, which is compared file by file with the directory in the suite. Exit status 1 if a
  * generated test is missing, extra or different.
+ *
+ * Besides the table below, every file tools/lean-packages/<key>.js is a generator, found without
+ * being listed anywhere: it writes tests/suite/90-formal-pkg-<key>, and with `--check` it writes
+ * nothing and exits with a status other than 0 if a file of that directory is missing, extra or
+ * different (see formal/lean/README.md). Its name for `--only` is pkg-<key>. A generator without
+ * its directory, and a directory 90-formal-pkg-* without its generator, are errors.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -18,6 +24,14 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SUITE = path.join(ROOT, 'tests/suite');
+
+// some generators start `lake`: the toolchain of `.tools/elan` is used if there is one
+const env = { ...process.env };
+const elan = path.join(ROOT, '.tools/elan');
+if (fs.existsSync(path.join(elan, 'bin/lake'))) {
+	env.ELAN_HOME = elan;
+	env.PATH = `${path.join(elan, 'bin')}:${env.PATH}`;
+}
 
 /** name: [generator arguments, suite directory or null when the generator has `--check`] */
 const GENERATORS = {
@@ -89,7 +103,7 @@ const GENERATORS = {
 	'style-slots': [['tools/gen-lean-style-slots-tests.js', '--check'], null],
 	'render-rows-10-14-15-16': [['tools/gen-lean-render-rows-1016-tests.js'], '90-formal-render-rows-10-14-15-16'],
 	'static-unified': [['tools/gen-lean-static-unified-tests.js'], '90-formal-static-unified'],
-	'render-rows-09-13-21': [['tools/gen-lean-render-rows-091321-tests.js', '--check'], null],
+	'render-rows-091321': [['tools/gen-lean-render-rows-091321-tests.js', '--check'], null],
 	'reactivity-rows-05-07': [['tools/gen-lean-rows0507-tests.js'], '90-formal-reactivity-rows-05-07'],
 	'style-root': [['tools/gen-lean-style-root-tests.js', '--check'], null],
 	'elements-blocks': [['tools/gen-lean-elements-blocks-tests.js'], '90-formal-elements-blocks'],
@@ -108,6 +122,28 @@ const GENERATORS = {
 	'runtime-catalogue': [['tools/check-runtime-catalogue.js', '--check'], null]
 };
 
+const PACKAGES = path.join(ROOT, 'tools/lean-packages');
+const PACKAGE_DIR = '90-formal-pkg-';
+/** Suite directories of packages, by name: every generator must have written its own. */
+const packageDirs = new Map();
+/** @type {string[]} */
+const packageErrors = [];
+for (const e of fs.existsSync(PACKAGES) ? fs.readdirSync(PACKAGES, { withFileTypes: true }) : []) {
+	if (!e.isFile() || !e.name.endsWith('.js')) continue;
+	const key = e.name.slice(0, -3);
+	if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(key)) {
+		packageErrors.push(`tools/lean-packages/${e.name}: the key must consist of lower-case letters, digits and single hyphens`);
+		continue;
+	}
+	GENERATORS[`pkg-${key}`] = [[`tools/lean-packages/${e.name}`, '--check'], null];
+	packageDirs.set(`pkg-${key}`, PACKAGE_DIR + key);
+}
+for (const d of fs.readdirSync(SUITE)) {
+	if (d.startsWith(PACKAGE_DIR) && ![...packageDirs.values()].includes(d)) {
+		packageErrors.push(`tests/suite/${d}: no generator tools/lean-packages/${d.slice(PACKAGE_DIR.length)}.js`);
+	}
+}
+
 /** @param {string} dir @returns {string[]} */
 function files(dir) {
 	const out = [];
@@ -125,6 +161,10 @@ function files(dir) {
 const onlyIdx = process.argv.indexOf('--only');
 const only = onlyIdx >= 0 ? process.argv[onlyIdx + 1].split(',') : Object.keys(GENERATORS);
 let failed = 0;
+for (const e of packageErrors) {
+	failed++;
+	console.log(`packages: ${e}`);
+}
 for (const name of only) {
 	const [args, dir] = GENERATORS[name] ?? [];
 	if (!args) {
@@ -133,7 +173,7 @@ for (const name of only) {
 	}
 	const t0 = Date.now();
 	const tmp = dir ? fs.mkdtempSync(path.join(os.tmpdir(), `lean-${name}-`)) : null;
-	const res = spawnSync(process.execPath, [...args, ...(tmp ? ['--out', tmp] : [])], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
+	const res = spawnSync(process.execPath, [...args, ...(tmp ? ['--out', tmp] : [])], { cwd: ROOT, env, encoding: 'utf8', maxBuffer: 1 << 28 });
 	let problems = [];
 	if (res.status !== 0) problems.push(`generator exited with ${res.status}\n${res.stdout.slice(-2000)}${res.stderr.slice(-2000)}`);
 	else if (tmp) {
@@ -146,6 +186,10 @@ for (const name of only) {
 		}
 		for (const f of have) if (!want.includes(f)) problems.push(`extra ${dir}/${f}`);
 	}
+	const own = packageDirs.get(name);
+	if (own && !(fs.existsSync(path.join(SUITE, own)) && files(path.join(SUITE, own)).length)) {
+		problems.push(`no tests in tests/suite/${own}`);
+	}
 	if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
 	const secs = ((Date.now() - t0) / 1000).toFixed(1);
 	if (problems.length) {
@@ -155,4 +199,5 @@ for (const name of only) {
 		if (problems.length > 20) console.log(`  ... ${problems.length - 20} more`);
 	} else console.log(`${name}: up to date (${secs}s)`);
 }
+console.log(failed ? `${failed} out of date` : `${only.length} generators up to date`);
 process.exit(failed ? 1 : 0);

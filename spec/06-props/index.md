@@ -28,3 +28,5 @@ A property *key* of the props object is **bound** if the parent passed it with a
 The argument checks shared by all runes (`rune_invalid_spread`, `rune_invalid_arguments`, `rune_invalid_arguments_length`) are defined in [[ref:sec-runes-early-errors]]. The clauses of this chapter restate them for each of their runes. For every rune of this chapter except `$inspect`, a spread argument is rejected with `rune_invalid_spread`.
 
 - [[req:props.early.spread-precedence]] When a call of `$props`, `$props.id`, `$bindable`, `$host` or `$inspect.trace` has a `SpreadElement` argument, the compiler MUST report `rune_invalid_spread` even if the call also violates another early error of this chapter (for example its placement or location, or, for `$host`, the requirement that the component is a custom element): the spread check precedes the other checks of the call.
+
+> NOTE: This rule orders the checks of the call only. When the binding pattern of the declaration violates an early error too (`let [a] = $props(...[])`), which of the codes is reported is implementation-defined (Annex E); the reference implementation reports the one of the pattern.

@@ -18,7 +18,7 @@ These modules have no syntax of their own: this chapter defines no grammar nonte
 
 ## Conventions {#sec-stdlib-motion-conventions}
 
-**Numbers.** Formulas in this chapter are written as ECMAScript expressions over Number values (`*`, `/`, `**`, `Math.sqrt`, `Math.sin`, ...). A conforming implementation MUST return the value that the expression yields when evaluated with IEEE 754 double precision arithmetic, except that it MAY differ in rounding: a result that differs from the value of the expression by at most 1e-9 times the larger of 1 and the magnitude of the value is conforming. Values for which this chapter states an exact result (for example `expoIn(0)` is `0`) MUST be exact. Which rounding differences occur is implementation-defined (Annex E).
+**Numbers.** Formulas in this chapter are written as ECMAScript expressions over Number values (`*`, `/`, `**`, `Math.sqrt`, `Math.sin`, ...). A conforming implementation MUST return the value that the expression yields when evaluated with IEEE 754 double precision arithmetic, except that it MAY differ in rounding: a result that differs from the value of the expression by at most 1e-9 times the larger of 1 and the magnitude of the value is conforming. If the value is NaN, positive infinity or negative infinity, the result MUST be that value. Values for which this chapter states an exact result (for example `expoIn(0)` is `0`) MUST be exact. Which rounding differences occur is implementation-defined (Annex E).
 
 **Number formatting.** When a number is written into a string (in the CSS text returned by a transition or animation function), it is formatted with Number::toString ([ECMA-262](https://tc39.es/ecma262/#sec-numeric-types-number-tostring)), as by a template literal.
 

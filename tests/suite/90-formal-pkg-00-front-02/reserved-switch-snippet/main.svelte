@@ -1,0 +1,1 @@
+{#snippet switch()}a{/snippet}

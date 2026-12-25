@@ -1,0 +1,1 @@
+{#await p then a}b{:catch c}d{:then e}f{/await}

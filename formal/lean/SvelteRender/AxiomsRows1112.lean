@@ -564,3 +564,8 @@ import SvelteRender.Rows1112CompScope
 
 /-- info: 'SvelteRender.Rows1112.comp_unused_prop_example' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteRender.Rows1112.comp_unused_prop_example
+
+/-! ### SvelteRender.Rows1112Bind -/
+
+/-- info: 'SvelteRender.Rows1112.prog_focused_off' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.Rows1112.prog_focused_off

@@ -1,0 +1,1 @@
+<div><svelte:element this="i">a</div></svelte:element>

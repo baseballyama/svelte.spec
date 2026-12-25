@@ -10,6 +10,7 @@
 -/
 import SvelteStyle.FullLiterals
 import SvelteStyle.ExtZeroAnalysis
+import SvelteStyle.FullEscapes
 import SvelteStyle.Command
 
 namespace SvelteStyle
@@ -25,8 +26,9 @@ def AParams.fixZWith (lits : List (String × JsPrim)) : AParams :=
 
 /-- The input of `css-full` (sec-annex-d-style-executable): the input of `css`, the JavaScript
     values of the literals of the template that are not strings (`literals`, keyed by the String of
-    the model's literal, sec-possibleattributevalues step 1), and classes of the document element
-    (`rootClasses`). -/
+    the model's literal, sec-possibleattributevalues step 1), classes of the document element
+    (`rootClasses`), and whether the values of attribute selectors are given as they are written,
+    with escapes (`rawValues`, css.analysis.attribute-value-escapes; `decodeItems`). -/
 structure CssFullInput where
   template : List Node
   sheet : List Item
@@ -34,17 +36,36 @@ structure CssFullInput where
   staticMarks : Option Bool := none
   literals : Option (List (String × JsPrim)) := none
   rootClasses : Option (List String) := none
+  rawValues : Option Bool := none
 deriving FromJson
+
+/-- The nonempty tokens of a declaration value that contain no string (step 4 of
+    sec-css-keyframes-effective), as text. -/
+def kfPlainTokens (v : String) : List String :=
+  (kfTokens v).filterMap fun t => if t.1 then some t.2 else none
+
+/-- The keyframes part of the output of `css-full` (sec-css-keyframes-effective), with the scoped
+    keyframes name `kfScopedName`: the local keyframes names (`local`), for each keyframes at-rule
+    its effective name (`names`), and for each `animation` and `animation-name` declaration the
+    tokens of its value in the effective style sheet (`animations`). -/
+def keyframesJson (hash : String) (sheet : List Item) : Json :=
+  let eff := kfSheet (kfScopedName hash) sheet
+  Json.mkObj [
+    ("local", toJson (localKeyframes sheet).eraseDups),
+    ("names", toJson ((kfRules false eff).map (·.2))),
+    ("animations", toJson ((animValues eff).map kfPlainTokens))]
 
 /-- The output of `css-full` for one style sheet and template (sec-annex-d-style-executable):
     the codes of the early errors of the style sheet (`errors`, sec-style-early-errors-list) and,
     as for `css`, the used complex selectors, the scoped elements, the number of
     `css_unused_selector` warnings, the effective selectors and the properties that the effective
     rules give each element instance of the concrete render, with PruneStyleSheet over
-    `AParams.fixZWith` and `effectiveFix` (sec-prunestylesheet, sec-effective-selector); with `rootClasses`, also the
+    `AParams.fixZWith` and `effectiveFix` (sec-prunestylesheet, sec-effective-selector); the keyframes
+    (`keyframes`, `keyframesJson`); with `rootClasses`, also the
     properties that the effective rules give the document element when it has those classes
     (`rootProps`). -/
-def cssFullRun (inp : CssFullInput) : Json :=
+def cssFullRun (inp0 : CssFullInput) : Json :=
+  let inp := if inp0.rawValues == some true then { inp0 with sheet := decodeItems inp0.sheet } else inp0
   let m := pruneP (AParams.fixZWith (inp.literals.getD [])) inp.sheet inp.template defaultFuel
     (inp.staticMarks.getD true)
   let rules := effectiveFix inp.sheet m
@@ -65,7 +86,8 @@ def cssFullRun (inp : CssFullInput) : Json :=
     ("effective", toJson (rules.map fun r => listText (inp.scope.getD "S") r.sel)),
     ("applied", toJson (ap.map fun (s, ps) =>
       Json.mkObj [("id", toJson s.id), ("scoped", toJson (m.els.contains s.id)),
-        ("props", toJson ps)]))] ++ rootProps)
+        ("props", toJson ps)])),
+    ("keyframes", keyframesJson (inp.scope.getD "S") inp.sheet)] ++ rootProps)
 
 /-- The subcommand `css-full`: `CssFullInput` (an object or an array of objects), the output of
     `cssFullRun` (sec-annex-d-style-executable). -/

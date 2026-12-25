@@ -1,0 +1,53 @@
+<script>
+	let { x, tag, rest, onclick } = $props();
+	function f() {}
+</script>
+
+<div onclick={f} oncontextmenu={f}>x</div>
+<div onclick={f} ondblclick={f}>x</div>
+<div onclick={f} ondrag={f}>x</div>
+<div onclick={f} ondragend={f}>x</div>
+<div onclick={f} ondragenter={f}>x</div>
+<div onclick={f} ondragexit={f}>x</div>
+<div onclick={f} ondragleave={f}>x</div>
+<div onclick={f} ondragover={f}>x</div>
+<div onclick={f} ondragstart={f}>x</div>
+<div onclick={f} ondrop={f}>x</div>
+<div onclick={f} onmousedown={f}>x</div>
+<div onclick={f} onmouseenter={f}>x</div>
+<div onclick={f} onmouseleave={f}>x</div>
+<div onclick={f} onmousemove={f}>x</div>
+<div onclick={f} onmouseout={f}>x</div>
+<div onclick={f} onmouseover={f}>x</div>
+<div onclick={f} onmouseup={f}>x</div>
+<div onclick={f} onpointerdown={f}>x</div>
+<div onclick={f} onpointerup={f}>x</div>
+<div onclick={f} onpointermove={f}>x</div>
+<div onclick={f} onpointerenter={f}>x</div>
+<div onclick={f} onpointerleave={f}>x</div>
+<div onclick={f} onpointerover={f}>x</div>
+<div onclick={f} onpointerout={f}>x</div>
+<div onclick={f} onpointercancel={f}>x</div>
+<div onclick={f} ontouchstart={f}>x</div>
+<div onclick={f} ontouchend={f}>x</div>
+<div onclick={f} ontouchmove={f}>x</div>
+<div onclick={f} ontouchcancel={f}>x</div>
+<div onclick={f} onauxclick={f}>x</div>
+<div onclick={f} onbeforeinput={f}>x</div>
+<div onclick={f} oncopy={f}>x</div>
+<div onclick={f} onload={f}>x</div>
+<div onclick={f} ongotpointercapture={f}>x</div>
+<div onclick={f} onpaste={f}>x</div>
+<div onclick={f} onselect={f}>x</div>
+<div onclick={f} onsubmit={f}>x</div>
+<div onclick={f} ontoggle={f}>x</div>
+<div onclick={f} onfocus={f}>x</div>
+<div onclick={f} onblur={f}>x</div>
+<div onclick={f} onfocusin={f}>x</div>
+<div onclick={f} onfocusout={f}>x</div>
+<div onclick={f} oninput={f}>x</div>
+<div onclick={f} onchange={f}>x</div>
+<div onclick={f} onwheel={f}>x</div>
+<div onclick={f} onscroll={f}>x</div>
+<div onclick={f} ontouch={f}>x</div>
+<div onclick={f} ondoubleclick={f}>x</div>

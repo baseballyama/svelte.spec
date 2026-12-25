@@ -275,6 +275,9 @@ import SvelteReactivity.MachineEffectProofs
 /-- info: 'SvelteReactivity.XM.markAll_eq' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.markAll_eq
 
+/-- info: 'SvelteReactivity.XM.markRun_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteReactivity.XM.markRun_eq
+
 /-- info: 'SvelteReactivity.XM.mem_affected' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.mem_affected
 
@@ -284,7 +287,7 @@ import SvelteReactivity.MachineEffectProofs
 /-- info: 'SvelteReactivity.XM.addWrite_eq' depends on axioms: [propext] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.addWrite_eq
 
-/-- info: 'SvelteReactivity.XM.wr_cases' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.wr_cases' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.wr_cases
 
 /-- info: 'SvelteReactivity.XM.dirty_change' depends on axioms: [propext, Quot.sound] -/
@@ -296,10 +299,10 @@ import SvelteReactivity.MachineEffectProofs
 /-- info: 'SvelteReactivity.XM.live_eq' does not depend on any axioms -/
 #guard_msgs in #print axioms SvelteReactivity.XM.live_eq
 
-/-- info: 'SvelteReactivity.XM.wr_keep' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.wr_keep' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.wr_keep
 
-/-- info: 'SvelteReactivity.XM.wrList_keep' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.wrList_keep' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.wrList_keep
 
 /-- info: 'SvelteReactivity.XM.keep_dframe' depends on axioms: [propext, Quot.sound] -/
@@ -308,7 +311,7 @@ import SvelteReactivity.MachineEffectProofs
 /-- info: 'SvelteReactivity.XM.frame_lw' depends on axioms: [propext] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.frame_lw
 
-/-- info: 'SvelteReactivity.XM.drainD_keep' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.drainD_keep' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.drainD_keep
 
 /-- info: 'SvelteReactivity.XM.keep_stk' depends on axioms: [propext, Quot.sound] -/
@@ -332,28 +335,28 @@ import SvelteReactivity.MachineEffectProofs
 /-- info: 'SvelteReactivity.XM.detach_keep' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.detach_keep
 
-/-- info: 'SvelteReactivity.XM.abortE_keep' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.abortE_keep' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.abortE_keep
 
-/-- info: 'SvelteReactivity.XM.teardownE_keep' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.teardownE_keep' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.teardownE_keep
 
 /-- info: 'SvelteReactivity.XM.get_frame' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.get_frame
 
-/-- info: 'SvelteReactivity.XM.readE_keep' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.readE_keep' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.readE_keep
 
 /-- info: 'SvelteReactivity.XM.assignStep_cases' depends on axioms: [propext] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.assignStep_cases
 
-/-- info: 'SvelteReactivity.XM.asgE_keep' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.asgE_keep' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.asgE_keep
 
 /-- info: 'SvelteReactivity.XM.checkDepsE_ok' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.checkDepsE_ok
 
-/-- info: 'SvelteReactivity.XM.isDirtyE_ok' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.isDirtyE_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.isDirtyE_ok
 
 /-- info: 'SvelteReactivity.XM.unlink_keep' depends on axioms: [propext, Quot.sound] -/
@@ -410,16 +413,16 @@ import SvelteReactivity.MachineEffectProofs
 /-- info: 'SvelteReactivity.XM.pending_of' does not depend on any axioms -/
 #guard_msgs in #print axioms SvelteReactivity.XM.pending_of
 
-/-- info: 'SvelteReactivity.XM.wr_effs' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.wr_effs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.wr_effs
 
-/-- info: 'SvelteReactivity.XM.wrList_effs' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.wrList_effs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.wrList_effs
 
-/-- info: 'SvelteReactivity.XM.abortE_rec' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.abortE_rec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.abortE_rec
 
-/-- info: 'SvelteReactivity.XM.startRun_ok' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.startRun_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.startRun_ok
 
 /-- info: 'SvelteReactivity.XM.post_ev' depends on axioms: [propext] -/
@@ -443,7 +446,7 @@ import SvelteReactivity.MachineEffectProofs
 /-- info: 'SvelteReactivity.XM.gi_oset_cons' depends on axioms: [propext] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.gi_oset_cons
 
-/-- info: 'SvelteReactivity.XM.commitRun_ok' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.commitRun_ok' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.commitRun_ok
 
 /-- info: 'SvelteReactivity.XM.abruptRun_ok' depends on axioms: [propext, Quot.sound] -/
@@ -491,7 +494,7 @@ import SvelteReactivity.MachineEffectProofs
 /-- info: 'SvelteReactivity.XM.abortE_stk' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.abortE_stk
 
-/-- info: 'SvelteReactivity.XM.rerun_aborts' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.rerun_aborts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.rerun_aborts
 
 /-- info: 'SvelteReactivity.XM.destroy_aborts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -500,7 +503,7 @@ import SvelteReactivity.MachineEffectProofs
 /-- info: 'SvelteReactivity.XM.flush_done' depends on axioms: [propext] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.flush_done
 
-/-- info: 'SvelteReactivity.XM.nested_flush_new_batch' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.nested_flush_new_batch' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.nested_flush_new_batch
 
 /-- info: 'SvelteReactivity.XM.rounds_shared' depends on axioms: [propext] -/
@@ -563,7 +566,7 @@ import SvelteReactivity.MachineEffectProofs
 /-- info: 'SvelteReactivity.XM.spawn_last_child' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.spawn_last_child
 
-/-- info: 'SvelteReactivity.XM.teardownE_ev' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'SvelteReactivity.XM.teardownE_ev' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.XM.teardownE_ev
 
 /-- info: 'SvelteReactivity.XM.destroy_teardown_last' depends on axioms: [propext, Classical.choice, Quot.sound] -/

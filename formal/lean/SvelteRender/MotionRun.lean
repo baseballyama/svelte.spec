@@ -110,16 +110,18 @@ theorem progress_continuous_end (tm : Timing F) (h1 : tm.easing 1 = 1) (hd : 0 <
   rw [this, h1]; simp only [Timing.delta]; grind
 
 /-- **Reversal: an outro that replaces an intro** (transition.reverse.intro-to-outro): started
-    at progress `p` in [0, 1], it lasts `duration` × `p`. -/
-theorem reverse_intro_to_outro_dur (c : Config F) (p s : F) (hp : 0 ≤ p) :
-    (startTiming c 0 p s).dur = c.duration * p := by
-  simp only [startTiming]; rw [fabs_of_nonpos _ (by grind)]; grind
+    at progress `p`, it lasts `duration` × |p|, also when an easing function takes `p` out of
+    [0, 1]. -/
+theorem reverse_intro_to_outro_dur (c : Config F) (p s : F) :
+    (startTiming c 0 p s).dur = c.duration * fabs p := by
+  have h : fabs ((0 : F) - p) = fabs p := by simp only [fabs]; grind
+  simp only [startTiming]; rw [h]
 
 /-- **Reversal: an intro that replaces an outro** (transition.reverse.outro-to-intro): started at
-    progress `p` in [0, 1], it lasts `duration` × (1 − `p`). -/
-theorem reverse_outro_to_intro_dur (c : Config F) (p s : F) (hp : p ≤ 1) :
-    (startTiming c 1 p s).dur = c.duration * (1 - p) := by
-  simp only [startTiming]; rw [fabs_of_nonneg _ (by grind)]
+    progress `p`, it lasts `duration` × |1 − p|. -/
+theorem reverse_outro_to_intro_dur (c : Config F) (p s : F) :
+    (startTiming c 1 p s).dur = c.duration * fabs (1 - p) := by
+  simp only [startTiming]
 
 /-- **Reversal keeps the speed** (sec-transition-reversal): with the linear easing, a run moves
     the progress by 1/`duration` per millisecond, wherever it starts, so a reversed run

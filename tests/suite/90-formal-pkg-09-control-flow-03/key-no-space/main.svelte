@@ -1,0 +1,1 @@
+{#snippet s()}{#key(a)}b{/key}{/snippet}

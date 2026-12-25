@@ -34,7 +34,7 @@ In the pattern form, each property other than the rest property declares one **p
 
 > NOTE: When such a declaration is not executed (`if (false) var { a } = $props();`), the reference implementation still binds the props on the client (the declaration is compiled away and reads of `a` read the props object), while server rendering follows ECMAScript and leaves `a` undefined. The runtime behavior of a props declaration whose statement is not executed is implementation-defined (Annex E).
 - [[req:props.decl.kinds]] The `VariableDeclaration` of a props declaration MAY be a `let`, `const` or `var` declaration, MAY contain other declarators, and MAY carry a type annotation when the component uses TypeScript ([[ref:sec-typescript]]).
-- [[req:props.early.duplicate]] It is a compile error with code `props_duplicate` if a component contains more than one `$props()` call. A `$props.id()` call ([[ref:sec-props-id]]) does not count as a `$props()` call.
+- [[req:props.early.duplicate]] It is a compile error with code `props_duplicate` if a component contains more than one `$props()` call (and the second one has no `SpreadElement` argument, [[ref:props.early.spread-precedence]]). A `$props.id()` call ([[ref:sec-props-id]]) does not count as a `$props()` call.
 - [[req:props.early.arguments]] It is a compile error with code `rune_invalid_arguments` if a `$props()` call has any argument.
 - [[req:props.early.spread]] It is a compile error with code `rune_invalid_spread` if an argument of a `$props()` call is a `SpreadElement`.
 - [[req:props.early.identifier]] It is a compile error with code `props_invalid_identifier` if the target of a props declaration is neither a `BindingIdentifier` nor an `ObjectBindingPattern` (for example, an `ArrayBindingPattern`).
@@ -42,6 +42,8 @@ In the pattern form, each property other than the rest property declares one **p
 - [[req:props.early.nested]] It is a compile error with code `props_invalid_pattern` if the element of a property of the pattern form, after removing its initializer, is not a `BindingIdentifier` (a nested object or array pattern).
 - [[req:props.early.illegal-name]] It is a compile error with code `props_illegal_name` if the prop name of a property of the pattern form starts with `$$`.
 - [[req:props.early.illegal-member]] It is a compile error with code `props_illegal_name` if a `MemberExpression` that is not computed, anywhere in the component (instance script or template), has as object an `Identifier` that resolves ([[ref:sec-resolvebinding]]) to the rest binding of the pattern form or to the identifier-form binding, and its property `IdentifierName` starts with `$$` (for example `rest.$$slots` or `props.$$events`). A computed member expression (`props['$$events']`), a property name starting with a single `$` (`props.$foo`), and a member expression on the local binding of a prop (`a.$$x`) are not affected.
+
+> NOTE: The reference implementation also rejects `rest[$$slots]`, a computed member access whose key is an identifier, and does not check a member access that precedes the props declaration in the source text. These are defects (Annex F).
 
 > NOTE: The reference implementation applies `props_illegal_name` only when the key is an `IdentifierName`, and accepts `{ '$$foo': foo } = $props()`. This lets a component read `$$slots` and `$$events`, which the check was added to prevent (sveltejs/svelte#12184, fixed by sveltejs/svelte#12207, c42bb0427; in that issue a maintainer states the rule as "prop name starts with two dollar signs -> something from our internals -> error"). String-keyed properties were already supported then (sveltejs/svelte#11539, 65223363e). The check is unchanged on main at b3d8f3e68. This specification therefore applies it to every key form. A shorthand property such as `{ $$foo }` is rejected earlier with `dollar_prefix_invalid`, because it declares a binding whose name starts with `$` ([[ref:sec-dollar-prefix]]). A prop whose name starts with a single `$` is valid when it is renamed (`{ $a: a }`).
 
@@ -101,16 +103,16 @@ When the instance script executes a props declaration with props object *P*, eac
 
 ### Reading props {#sec-props-reading}
 
-- [[req:props.read.value]] Reading the local binding of a prop yields the value of the property of the props object named by the prop name, when that value is not undefined. This holds for shorthand, renamed, string-keyed and numeric-keyed properties.
+- [[req:props.read.value]] Reading the local binding of a prop that has no locally assigned value ([[ref:props.reassign.local]], [[ref:props.reassign.parent-wins]]) yields the value of the property of the props object named by the prop name, when that value is not undefined. This holds for shorthand, renamed, string-keyed and numeric-keyed properties.
 > NOTE: The reference implementation's client compiler reads a prop whose key is the empty string (`{ '': name } = $props()`) from the property named after the local binding (`name`) instead of the property `""`, because the client transform tests the key for truthiness (`else if (binding.prop_alias)` in `client/visitors/Program.js`, a check that dates back to sveltejs/svelte#9900, a9a5b11c7, and was carried over by sveltejs/svelte#12780, 57a7b0cd4). Server rendering and the other uses of the key compare it with `null` (`binding.prop_alias ?? name`) and read the property `""`. The defect is present at svelte 5.59.2 and unchanged on main at b3d8f3e68; the test `06-props/props-read-empty-string-key` fails on the client and in hydration. [[ref:props.read.value]] states the intended behavior, which the server already follows.
 - [[req:props.decl.rename]] The local binding of a renamed property (`key: name`) is `name`; the prop it reads is named by `key`.
-- [[req:props.read.current]] Each read of a prop reads the props object at the time of the read. A read that happens after the parent changed the value it passes, but before the change is flushed, yields the new value.
+- [[req:props.read.current]] Each read of a prop that has no locally assigned value reads the props object at the time of the read. A read that happens after the parent changed the value it passes, but before the change is flushed, yields the new value.
 - [[req:props.read.reactive]] A read of a prop inside a reaction ([[ref:sec-term-reaction]]) makes the reaction depend on the signals read by the props object's property getter, so that the reaction re-runs when the value passed by the parent changes. This includes props passed with a spread attribute in the parent, and properties that the spread object acquires later.
 
 ### Fallback values {#sec-props-fallback}
 
 - [[req:props.fallback.undefined]] When the value of the prop in the props object is undefined (including when the property is absent), reading the prop yields its fallback value. Values other than undefined, including null, 0 and the empty string, are used as they are.
-- [[req:props.fallback.reapply]] The fallback applies on every read for which the value in the props object is undefined, including after the parent changed a previously defined value to undefined.
+- [[req:props.fallback.reapply]] The fallback applies on every read of a prop that has no locally assigned value and for which the value in the props object is undefined, including after the parent changed a previously defined value to undefined. After a local assignment, the assigned value is read, although the value in the props object is still undefined, until it is discarded ([[ref:props.reassign.fallback]]).
 - [[req:props.fallback.init]] When the value of the prop in the props object is undefined when the props declaration is evaluated, the fallback expression is evaluated at that point, during initialization (step 4 of [[ref:sec-initializeprop]]), even if the prop is never read afterwards.
 - [[req:props.fallback.lazy]] A fallback expression that is not simple ([[ref:sec-issimplefallback]]) is not evaluated if the value in the props object is not undefined when the props declaration is evaluated and at every later read. It is evaluated later only when a read needs the fallback value.
 - [[req:props.fallback.reactive]] The fallback value is the value of a derived ([[ref:sec-derived]]) whose function evaluates the fallback expression. While the fallback is in use, a change of a signal read by the fallback expression updates the prop.
@@ -124,6 +126,7 @@ For a simple fallback expression, the following are implementation-defined (Anne
 ### Reassigning props {#sec-props-reassign}
 
 - [[req:props.reassign.local]] Assigning a value to the local binding of a prop that is not bound (IsBoundProp is false) changes the value read through that binding in the component, and does not change the parent's state or the props object.
+- [[req:props.reassign.update-expression]] An update expression (`++`, `--`) on the local binding of a prop MUST evaluate like one on an ordinary variable that holds the prop's value: the old value is converted with ToNumeric, so a String becomes a Number and a BigInt changes by `1n`, and the postfix form yields the converted old value.
 - [[req:props.reassign.parent-wins]] A locally assigned value is kept until a signal read by the props object's property getter changes; the prop then again reads the props object. If the parent writes its state without changing it (for example `value = value`), the local value is kept.
 - [[req:props.reassign.fallback]] For a prop with a fallback expression that is not simple, if a signal read by the props object's property getter changes after a local assignment and the getter still yields undefined, the prop reads its fallback value again; the locally assigned value is discarded.
 - [[req:props.reassign.element-binding]] A `bind:` directive on an element whose expression is the local binding of a non-bindable prop makes the prop written. Values written by the binding (for example by user input) are local assignments ([[ref:props.reassign.local]]): the component reads them, and the parent's state and the props object are not changed.
@@ -171,7 +174,7 @@ The behavior of the other internal methods of the returned object is implementat
 
 ### InitializeProp ( P, key, fallback, bindable, written ) {#sec-initializeprop}
 
-A **prop reference** is a Record with fields [[Props]], [[Key]], [[Fallback]] (an expression or ~empty~), [[FallbackDerived]] (a derived or ~empty~), [[Bindable]], [[Setter]] (a function or ~empty~), [[Local]] (a derived or ~empty~) and [[Destroyed]].
+A **prop reference** is a Record with fields [[Props]], [[Key]], [[Fallback]] (an expression or ~empty~), [[FallbackDerived]] (a derived or ~empty~), [[Bindable]], [[Setter]] (a function or ~empty~) and [[Local]] (a derived or ~empty~).
 
 ```algorithm
 InitializeProp(P, key, fallback, bindable, written)

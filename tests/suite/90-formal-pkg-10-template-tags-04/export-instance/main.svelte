@@ -1,0 +1,9 @@
+<script module>
+	export { a };
+</script>
+
+<script>
+	const x = 1;
+</script>
+
+{#snippet a()}{x}{/snippet}

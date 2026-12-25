@@ -1,0 +1,1 @@
+{#snippet f<1>(a)}{/snippet}

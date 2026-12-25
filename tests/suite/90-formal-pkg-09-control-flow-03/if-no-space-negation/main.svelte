@@ -1,0 +1,1 @@
+<svelte:element this="b">{#if!a}b{/if}</svelte:element>

@@ -1,0 +1,1 @@
+{#await { a: [1] } then { a: [b = '}'] }}{b}{:catch { message = ']' }}{message}{/await}{#if true}{@const [x, { y = '}' }] = [1, {}]}{x}{y}{/if}

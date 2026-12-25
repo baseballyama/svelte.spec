@@ -1,0 +1,1 @@
+{#key k}<textarea rows="2">{a} < {#each b as c}{/each}</textarea>{/key}

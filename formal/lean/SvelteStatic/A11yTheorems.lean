@@ -83,12 +83,10 @@ theorem handlers_sub :
   decide +kernel
 
 /-- sec-a11y-element-sets: the interactive roles allowed by the exceptions of
-    a11y.noninteractive-to-interactive are interactive roles, except `presentation` for `fieldset`,
-    which is a non-interactive role, so that this entry never applies (the rule requires an
-    interactive role). -/
+    a11y.noninteractive-to-interactive are interactive roles, so every entry can apply (the rule
+    requires an interactive role). -/
 theorem interactiveRoleExceptions_roles :
-    ∀ x ∈ interactiveRoleExceptions, ∀ r ∈ x.2,
-      r ∈ interactiveRoles ∨ (x.1 = "fieldset" ∧ r = "presentation" ∧ r ∈ nonInteractiveRoles) := by
+    ∀ x ∈ interactiveRoleExceptions, ∀ r ∈ x.2, r ∈ interactiveRoles := by
   decide +kernel
 
 /-- sec-a11y-autofill-tokens: the four sets of autofill tokens are pairwise disjoint, so the
@@ -496,6 +494,39 @@ theorem elementHolds_dynamic (orc : JsText) (E : Elem) :
   · simp only [elementHolds]
     split <;> simp_all
   · simp [elementHolds, h]
+
+/-- **a11y.img-redundant-alt**: the rule holds exactly for an `img` element without a spread whose
+    `alt` is a static non-empty text with one of the words, unless `aria-hidden` has no value or
+    the static value "true". -/
+theorem imgRedundantAlt_iff (orc : JsText) (E : Elem) :
+    elementHolds orc E .imgRedundantAlt = true ↔
+      E.tag = "img" ∧ E.hasSpread = false ∧ E.sv "aria-hidden" ≠ .true_ ∧
+        E.sv "aria-hidden" ≠ .str "true" ∧
+        ∃ s, E.stv "alt" = .str s ∧ s ≠ "" ∧ orc.redundantAltWord s = true := by
+  simp only [elementHolds, Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq, Bool.not_eq_eq_eq_not,
+    Bool.not_true]
+  constructor
+  · rintro ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩
+    refine ⟨h1, h4, h2, h3, ?_⟩
+    split at h5
+    · rename_i s hs
+      simp only [Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true] at h5
+      exact ⟨s, hs, by simpa using h5.1, h5.2⟩
+    · cases h5
+  · rintro ⟨h1, h4, h2, h3, s, hs, hne, hw⟩
+    refine ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, ?_⟩
+    rw [hs]
+    simp [hne, hw]
+
+/-- `aria-hidden="false"`, `aria-hidden=""` and a dynamic or absent `aria-hidden` do not suppress
+    the warning (a11y.img-redundant-alt). -/
+theorem imgRedundantAlt_not_hidden (orc : JsText) (E : Elem) (s : String) (h1 : E.tag = "img")
+    (h2 : E.hasSpread = false) (hs : E.stv "alt" = .str s) (hne : s ≠ "")
+    (hw : orc.redundantAltWord s = true)
+    (hh : E.sv "aria-hidden" = .str "false" ∨ E.sv "aria-hidden" = .str "" ∨
+      E.sv "aria-hidden" = .null) : elementHolds orc E .imgRedundantAlt = true := by
+  rw [imgRedundantAlt_iff]
+  refine ⟨h1, h2, ?_, ?_, s, hs, hne, hw⟩ <;> rcases hh with h | h | h <;> rw [h] <;> simp
 
 /-- a11y.attr.lowercase-name: the per-attribute checks of sec-a11y-per-attribute see the name of
     an attribute only through its lowercased name: two attributes with the same value and the

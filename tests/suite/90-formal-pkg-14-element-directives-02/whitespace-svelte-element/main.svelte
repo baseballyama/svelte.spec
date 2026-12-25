@@ -1,0 +1,1 @@
+<svelte:element {@attach(f)} this="p" />

@@ -27,8 +27,8 @@ PreprocessComponentSource(text)
 The grammar is matched against [[Source]] ([[ref:sec-grammar-notation-goal]]). [[Text]] is the text over which the TypeScript parameter is computed ([[ref:sec-istypescriptsource]]) and to which all positions refer.
 
 - [[req:source.bom.leading]] A single U+FEFF at the start of the source text of a component MUST be ignored: it is not part of the template and produces no text node.
-- [[req:source.bom.not-elsewhere]] A U+FEFF that is not the first code point of the source text MUST NOT be removed by preprocessing; in a text of the template it is character data like any other code point.
-- [[req:source.trailing-whitespace]] Trailing WhiteSpace and LineTerminator code points of a component's source text MUST be ignored. This includes code points such as U+00A0 (NO-BREAK SPACE) and U+3000 that are not white space in HTML: a component whose source text ends in U+00A0 after its last element produces no text node for it.
+- [[req:source.bom.not-elsewhere]] A U+FEFF that is not the first code point of the source text MUST NOT be removed by preprocessing, unless it is part of the white space that ends the source text ([[ref:source.trailing-whitespace]]); in a text of the template it is character data like any other code point.
+- [[req:source.trailing-whitespace]] Trailing WhiteSpace and LineTerminator code points of a component's source text MUST be ignored. This includes code points such as U+00A0 (NO-BREAK SPACE), U+3000 and U+FEFF that are not white space in HTML: a component whose source text ends in U+00A0 after its last element produces no text node for it.
 
 > NOTE: For a Svelte module, removing a leading U+FEFF has no observable effect other than on positions: U+FEFF is ECMAScript WhiteSpace ([ECMA-262 12.2](https://tc39.es/ecma262/#sec-white-space)), so a module that starts with one or more U+FEFF code points is a well-formed *Module* either way.
 
@@ -61,7 +61,10 @@ IsTypeScriptSource(text)
 
 The first alternative of *R* matches an HTML comment; its purpose is to skip `script` start tags inside comments. The second alternative matches the text of a start tag that begins with `<script` followed by white space and contains `lang=` followed by an optionally quoted value. Only the first such match that is not inside a comment counts.
 
-- [[req:source.ts.lang-attribute]] A component whose instance or module `script` element has the attribute `lang="ts"`, `lang='ts'` or `lang=ts` (and no earlier match of *R* decides otherwise) MUST be parsed with [TS] true: TypeScript syntax in its scripts and in its template expressions is accepted.
+- [[req:source.ts.lang-attribute]] A component whose instance or module `script` element has the attribute `lang="ts"`, `lang='ts'` or `lang=ts` (the last directly followed by `>` or U+0020, and no earlier match of *R* decides otherwise) MUST be parsed with [TS] true: TypeScript syntax in its scripts and in its template expressions is accepted.
+
+> NOTE: The last character class of the value in *R* excludes `"`, `'`, U+0020 and `>`, but no other white space. In `<script lang=ts` followed by a line feed or a tab and `>`, the captured value contains that white space, so [TS] is false. A quoted value has no such restriction.
+
 - [[req:source.ts.other-values]] A `lang` value other than exactly `ts` (for example `typescript`, `TS` or `js`) MUST give [TS] false; TypeScript-only syntax in such a component is then a syntax error. Its code is determined by [[ref:notation.syntax-error.ts-retry]]: `js_parse_error` when the component would be matched with [TS] true and the match contains TypeScript syntax (for example `{a as number}` or `{#each items as item: string}`), and otherwise the code of the original syntax error (for example `expected_token` for `{#each items as item: }`, which is not TypeScript either).
 - [[req:source.ts.first-match]] Only the first match of *R* outside HTML comments decides [TS]. For example, a component whose first script is `<script lang="js">` and whose module script is `<script module lang="ts">` has [TS] false.
 - [[req:source.ts.comment]] A `<script lang="ts">` start tag that occurs inside an HTML comment (`<!-- ... -->`) MUST NOT make [TS] true.

@@ -1,0 +1,1 @@
+<Foo>{#snippet t()}x

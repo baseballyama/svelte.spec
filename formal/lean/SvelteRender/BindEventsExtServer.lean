@@ -218,6 +218,32 @@ theorem server_checked_agrees (O : BOracle V) (L : BLaws O) (U : V → Bool) (sv
   · simp only [ite_true, hPG, checked, L.toBool_bool]
     split <;> simp_all [parsedChecked, SOut.none]
 
+/-- The `value` attribute that server rendering gives an `input` without a binding from its `value` and
+    `defaultValue` attributes (attr.server.default-value): the first of the two that is present and
+    neither undefined nor null; a nullish value is not serialized. -/
+def serverInputValue (O : BOracle V) (value dflt : Option V) : Option V :=
+  let d := match dflt with
+    | some d => if O.nullish d then none else some d
+    | none => none
+  match value with
+  | some v => if O.nullish v then d else some v
+  | none => d
+
+/-- **`defaultValue` on the server** (attr.server.default-value): the `defaultValue` of an `input` is
+    serialized as `value` when the element has no `value` attribute, and also when its `value` is
+    undefined or null; a `value` that is neither suppresses it, also the empty String and 0. The same
+    holds for `defaultChecked` and `checked`. -/
+theorem server_input_default (O : BOracle V) (value : Option V) (d : V) (hd : O.nullish d = false) :
+    ((∀ v ∈ value, O.nullish v = true) → serverInputValue O value (some d) = some d) ∧
+      (∀ v, value = some v → O.nullish v = false → serverInputValue O value (some d) = some v) := by
+  constructor
+  · intro h
+    cases value with
+    | none => simp [serverInputValue, hd]
+    | some v => simp [serverInputValue, h v rfl, hd]
+  · rintro v rfl hv
+    simp [serverInputValue, hv]
+
 /-- **bind:value with defaultValue: server and client agree** (bind.server.default-value,
     bind.value.default-value): for an undefined or null bound value and a `defaultValue` attribute
     that is a String, the server renders that `value` attribute, whose value is the value property

@@ -54,6 +54,8 @@ InstantiateTitleElement(element)
 
 - [[req:svelte-head.title.server]] Server rendering MUST output a title element as `<title>`, its escaped title text, and `</title>` in the head of the result. If several title elements are rendered, only the one rendered last ([[ref:sec-svelte-head-order]]) MUST be output, and it is placed after all the other head content.
 
+The expression tags of a title element are evaluated after the other nodes of the fragment that contains it, as the client sets the title after it has created the rest of the fragment ([[ref:ssr.single-pass]]).
+
 ## Order of head content {#sec-svelte-head-order}
 
 The `svelte:head` element of a component is **hoisted**: it is instantiated (on the client) or rendered (on the server) before the other nodes of the component's template, wherever it appears in the template. The `svelte:window`, `svelte:document` and `svelte:body` elements are hoisted in the same way. Consequently, the head content of a component precedes the head content of the components that its template renders.

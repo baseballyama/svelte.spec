@@ -1,0 +1,56 @@
+<script>
+	let xs = ['a', 'b'];
+</script>
+
+{#each xs as x, a}<i>{x + a}</i>{/each}
+{#each xs as x, b}<i>{x + b}</i>{/each}
+{#each xs as x, c}<i>{x + c}</i>{/each}
+{#each xs as x, d}<i>{x + d}</i>{/each}
+{#each xs as x, e}<i>{x + e}</i>{/each}
+{#each xs as x, f}<i>{x + f}</i>{/each}
+{#each xs as x, g}<i>{x + g}</i>{/each}
+{#each xs as x, h}<i>{x + h}</i>{/each}
+{#each xs as x, i}<i>{x + i}</i>{/each}
+{#each xs as x, j}<i>{x + j}</i>{/each}
+{#each xs as x, k}<i>{x + k}</i>{/each}
+{#each xs as x, l}<i>{x + l}</i>{/each}
+{#each xs as x, m}<i>{x + m}</i>{/each}
+{#each xs as x, n}<i>{x + n}</i>{/each}
+{#each xs as x, o}<i>{x + o}</i>{/each}
+{#each xs as x, p}<i>{x + p}</i>{/each}
+{#each xs as x, q}<i>{x + q}</i>{/each}
+{#each xs as x, r}<i>{x + r}</i>{/each}
+{#each xs as x, s}<i>{x + s}</i>{/each}
+{#each xs as x, t}<i>{x + t}</i>{/each}
+{#each xs as x, u}<i>{x + u}</i>{/each}
+{#each xs as x, v}<i>{x + v}</i>{/each}
+{#each xs as x, w}<i>{x + w}</i>{/each}
+{#each xs as x, y}<i>{x + y}</i>{/each}
+{#each xs as x, z}<i>{x + z}</i>{/each}
+{#each xs as x, A}<i>{x + A}</i>{/each}
+{#each xs as x, B}<i>{x + B}</i>{/each}
+{#each xs as x, C}<i>{x + C}</i>{/each}
+{#each xs as x, D}<i>{x + D}</i>{/each}
+{#each xs as x, E}<i>{x + E}</i>{/each}
+{#each xs as x, F}<i>{x + F}</i>{/each}
+{#each xs as x, G}<i>{x + G}</i>{/each}
+{#each xs as x, H}<i>{x + H}</i>{/each}
+{#each xs as x, I}<i>{x + I}</i>{/each}
+{#each xs as x, J}<i>{x + J}</i>{/each}
+{#each xs as x, K}<i>{x + K}</i>{/each}
+{#each xs as x, L}<i>{x + L}</i>{/each}
+{#each xs as x, M}<i>{x + M}</i>{/each}
+{#each xs as x, N}<i>{x + N}</i>{/each}
+{#each xs as x, O}<i>{x + O}</i>{/each}
+{#each xs as x, P}<i>{x + P}</i>{/each}
+{#each xs as x, Q}<i>{x + Q}</i>{/each}
+{#each xs as x, R}<i>{x + R}</i>{/each}
+{#each xs as x, S}<i>{x + S}</i>{/each}
+{#each xs as x, T}<i>{x + T}</i>{/each}
+{#each xs as x, U}<i>{x + U}</i>{/each}
+{#each xs as x, V}<i>{x + V}</i>{/each}
+{#each xs as x, W}<i>{x + W}</i>{/each}
+{#each xs as x, X}<i>{x + X}</i>{/each}
+{#each xs as x, Y}<i>{x + Y}</i>{/each}
+{#each xs as x, Z}<i>{x + Z}</i>{/each}
+{#each xs as x, _}<i>{x + _}</i>{/each}

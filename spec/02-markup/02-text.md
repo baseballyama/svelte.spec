@@ -21,7 +21,7 @@ The values of `Text` matches, of the text parts of attribute values ([[ref:sec-a
 
 ### DecodeCharacterReferences ( raw, inAttribute ) {#sec-decodecharacterreferences}
 
-The **named character reference table** is the table of named character references of the [HTML standard](https://html.spec.whatwg.org/multipage/named-characters.html#named-character-references): each name (with its trailing `;`, and, for the legacy names that the HTML standard also lists without `;`, without it) maps to the first code point of its replacement.
+The **named character reference table** is the table of named character references of the [HTML standard](https://html.spec.whatwg.org/multipage/named-characters.html#named-character-references): each name (with its trailing `;`, and, for the legacy names that the HTML standard also lists without `;`, without it) maps to its replacement, which has one or two code points.
 
 ```algorithm
 DecodeCharacterReferences(raw, inAttribute)
@@ -36,7 +36,7 @@ DecodeCharacterReferences(raw, inAttribute)
    c. Else,
       i. Let name be the longest name of the named character reference table such that raw contains name immediately after position i and, if inAttribute is true and name does not end with `;`, the code point that follows name in raw (if any) is neither `=` nor an ASCII alphanumeric nor `_`.
       ii. If there is no such name, append `&` to result, set i to i + 1, and continue.
-      iii. Let code be the code point of name in the table and let length be the length of name.
+      iii. Let length be the length of name. If the replacement of name in the table has two code points, append both to result, set i to i + 1 + length, and continue. Otherwise, let code be the code point of the replacement.
    d. If code is 0, append `&` to result, set i to i + 1, and continue.
    e. Append the code point ValidateCharacterReference(code, inAttribute) to result.
    f. Set i to i + 1 + length.
@@ -52,12 +52,11 @@ ValidateCharacterReference(code, inAttribute)
 3. If code ≤ 159, return the code point that the windows-1252 encoding maps the byte code to (for the five bytes 0x81, 0x8D, 0x8F, 0x90 and 0x9D, which windows-1252 leaves undefined, return code).
 4. If code < 0xD800, return code.
 5. If code ≤ 0xDFFF, return 0.
-6. If code ≤ 0x2FFFF, return code.
-7. If 0xE0000 ≤ code ≤ 0xE007F or 0xE0100 ≤ code ≤ 0xE01EF, return code.
-8. Return 0.
+6. If code ≤ 0x10FFFF, return code.
+7. Return 0.
 ```
 
-- [[req:text.charref.named]] A named character reference in text MUST be replaced by its code point (for example `&amp;` by `&` and `&nbsp;` by U+00A0).
+- [[req:text.charref.named]] A named character reference in text MUST be replaced by the code point or the two code points it denotes (for example `&amp;` by `&`, `&nbsp;` by U+00A0 and `&NotEqualTilde;` by U+2242 U+0338), subject to ValidateCharacterReference.
 - [[req:text.charref.named-without-semicolon]] A legacy named character reference without `;` (for example `&amp` or `&copy`) MUST be decoded in text even when it is immediately followed by an ASCII alphanumeric code point.
 - [[req:text.charref.attribute-without-semicolon]] In an attribute value, a named character reference without `;` MUST NOT be decoded when it is immediately followed by `=` or by an ASCII alphanumeric code point or `_`.
 - [[req:text.charref.decimal]] A decimal numeric character reference (`&#` digits, with or without `;`) MUST be replaced by the code point it denotes, subject to ValidateCharacterReference.
@@ -66,10 +65,10 @@ ValidateCharacterReference(code, inAttribute)
 - [[req:text.charref.attribute-line-feed]] In an attribute value, a character reference denoting U+000A LINE FEED MUST decode to U+000A.
 - [[req:text.charref.windows-1252]] A numeric character reference with a value in the range 128 to 159 MUST decode to the windows-1252 code point for that byte (for example `&#128;` to U+20AC EURO SIGN).
 
-> NOTE: The result of a numeric character reference with value 0, with a surrogate value, with a value outside the ranges accepted by ValidateCharacterReference, or (in text) with value 10 is implementation-defined (Annex E). The reference decodes these with ValidateCharacterReference when it renders on the server or sets a text value at runtime, but for static text it writes the raw source into the client template, so the host HTML parser decodes them instead (to U+FFFD, or keeping U+000A).
+> NOTE: The result of a numeric character reference with value 0, with a surrogate value, with a value above 0x10FFFF, or (in text) with value 10, and of the named reference `&NewLine;` in text, is implementation-defined (Annex E). The reference decodes these with ValidateCharacterReference when it renders on the server or sets a text value at runtime, but for static text it writes the raw source into the client template, so the host HTML parser decodes them instead (to U+FFFD, or keeping U+000A).
 - [[req:text.charref.no-other-decoding]] Character references inside expression tags (for example in string literals), in comments, and in the raw text of nested `script` and `style` elements MUST NOT be decoded.
 
-> NOTE: ValidateCharacterReference differs from the HTML standard: the HTML standard replaces surrogates and out-of-range values by U+FFFD and keeps the code points of planes 3 to 13, while the reference maps them to U+0000. The reference also uses only the first code point of the few named references whose replacement has two code points. These differences are listed in Annex E ([[ref:sec-annex-e-markup]]).
+> NOTE: ValidateCharacterReference differs from the HTML standard: the HTML standard replaces surrogates and out-of-range values by U+FFFD, while the reference maps them to U+0000. This difference is listed in Annex E ([[ref:sec-annex-e-markup]]). The reference also maps most code points above U+2FFFF to U+0000 and uses only the first code point of the named references whose replacement has two; these are defects ([[ref:sec-annex-f-charref-planes]], [[ref:sec-annex-f-charref-two]]).
 
 ## Static semantics: warnings {#sec-text-warnings}
 

@@ -86,6 +86,15 @@ theorem markAll_none {st : MS V X R} (h : ∀ e, st.effs e = none) (x : Sig) : m
   unfold markAll; rw [this]; rfl
 
 omit hsv in
+theorem markRun_none {st : MS V X R} (h : ∀ e, st.effs e = none) (x : Sig) : markRun st x = st := by
+  have : affected st x = [] := by
+    unfold affected
+    rw [List.filter_eq_nil_iff]
+    intro e _
+    simp [h e]
+  unfold markRun; rw [this]; rfl
+
+omit hsv in
 theorem ensureBatch_srv (st : MS V X R) : SrvSame st (ensureBatch st) := by
   obtain ⟨b, h, _⟩ := ensureBatch_eq st; rw [h]; exact SrvSame.refl st
 
@@ -95,7 +104,7 @@ theorem asgE_srv (d : Nat) (w : V) {st : MS V X R} (hn : ∀ e, st.effs e = none
   refine SrvSame.trans ?_ (drainD_srv g hsv _)
   split
   · exact SrvSame.refl st
-  · rw [markAll_none (fun e => by rw [(ensureBatch_srv _).2.2.2.2.2.2.2]; exact hn e)]
+  · rw [markRun_none (fun e => by rw [(ensureBatch_srv _).2.2.2.2.2.2.2]; exact hn e)]
     exact (SrvSame.refl st).trans (ensureBatch_srv _)
 
 omit hsv in

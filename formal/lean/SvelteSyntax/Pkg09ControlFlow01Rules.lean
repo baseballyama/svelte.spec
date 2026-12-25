@@ -1,0 +1,145 @@
+/-
+  Annex D.4 (SvelteSyntax), work package 09-control-flow-01: the productions of the generated
+  grammar (sec-grammar-notation-productions) that the calculus of
+  `Pkg09ControlFlow01Run.lean` unfolds, by their nonterminal.
+-/
+import SvelteSyntax.Grammar
+
+namespace SvelteSyntax.Pkg09ControlFlow01
+
+open SvelteSyntax SvelteSyntax.Generated
+
+theorem r0 : grammar.rules[0]? = some rule0 := by decide +kernel
+theorem r1 : grammar.rules[1]? = some rule1 := by decide +kernel
+theorem r2 : grammar.rules[2]? = some rule2 := by decide +kernel
+theorem r3 : grammar.rules[3]? = some rule3 := by decide +kernel
+theorem r4 : grammar.rules[4]? = some rule4 := by decide +kernel
+theorem r5 : grammar.rules[5]? = some rule5 := by decide +kernel
+theorem r6 : grammar.rules[6]? = some rule6 := by decide +kernel
+theorem r7 : grammar.rules[7]? = some rule7 := by decide +kernel
+theorem r8 : grammar.rules[8]? = some rule8 := by decide +kernel
+theorem r9 : grammar.rules[9]? = some rule9 := by decide +kernel
+theorem r10 : grammar.rules[10]? = some rule10 := by decide +kernel
+theorem r11 : grammar.rules[11]? = some rule11 := by decide +kernel
+theorem r12 : grammar.rules[12]? = some rule12 := by decide +kernel
+theorem r13 : grammar.rules[13]? = some rule13 := by decide +kernel
+theorem r14 : grammar.rules[14]? = some rule14 := by decide +kernel
+theorem r15 : grammar.rules[15]? = some rule15 := by decide +kernel
+theorem r16 : grammar.rules[16]? = some rule16 := by decide +kernel
+theorem r17 : grammar.rules[17]? = some rule17 := by decide +kernel
+theorem r18 : grammar.rules[18]? = some rule18 := by decide +kernel
+theorem r19 : grammar.rules[19]? = some rule19 := by decide +kernel
+theorem r20 : grammar.rules[20]? = some rule20 := by decide +kernel
+theorem r21 : grammar.rules[21]? = some rule21 := by decide +kernel
+theorem r22 : grammar.rules[22]? = some rule22 := by decide +kernel
+theorem r23 : grammar.rules[23]? = some rule23 := by decide +kernel
+theorem r24 : grammar.rules[24]? = some rule24 := by decide +kernel
+theorem r25 : grammar.rules[25]? = some rule25 := by decide +kernel
+theorem r26 : grammar.rules[26]? = some rule26 := by decide +kernel
+theorem r27 : grammar.rules[27]? = some rule27 := by decide +kernel
+theorem r28 : grammar.rules[28]? = some rule28 := by decide +kernel
+theorem r29 : grammar.rules[29]? = some rule29 := by decide +kernel
+theorem r30 : grammar.rules[30]? = some rule30 := by decide +kernel
+theorem r31 : grammar.rules[31]? = some rule31 := by decide +kernel
+theorem r32 : grammar.rules[32]? = some rule32 := by decide +kernel
+theorem r33 : grammar.rules[33]? = some rule33 := by decide +kernel
+theorem r34 : grammar.rules[34]? = some rule34 := by decide +kernel
+theorem r35 : grammar.rules[35]? = some rule35 := by decide +kernel
+theorem r36 : grammar.rules[36]? = some rule36 := by decide +kernel
+theorem r37 : grammar.rules[37]? = some rule37 := by decide +kernel
+theorem r38 : grammar.rules[38]? = some rule38 := by decide +kernel
+theorem r39 : grammar.rules[39]? = some rule39 := by decide +kernel
+theorem r40 : grammar.rules[40]? = some rule40 := by decide +kernel
+theorem r41 : grammar.rules[41]? = some rule41 := by decide +kernel
+theorem r42 : grammar.rules[42]? = some rule42 := by decide +kernel
+theorem r43 : grammar.rules[43]? = some rule43 := by decide +kernel
+theorem r44 : grammar.rules[44]? = some rule44 := by decide +kernel
+theorem r45 : grammar.rules[45]? = some rule45 := by decide +kernel
+theorem r46 : grammar.rules[46]? = some rule46 := by decide +kernel
+theorem r47 : grammar.rules[47]? = some rule47 := by decide +kernel
+theorem r48 : grammar.rules[48]? = some rule48 := by decide +kernel
+theorem r49 : grammar.rules[49]? = some rule49 := by decide +kernel
+theorem r50 : grammar.rules[50]? = some rule50 := by decide +kernel
+theorem r51 : grammar.rules[51]? = some rule51 := by decide +kernel
+theorem r52 : grammar.rules[52]? = some rule52 := by decide +kernel
+theorem r53 : grammar.rules[53]? = some rule53 := by decide +kernel
+theorem r54 : grammar.rules[54]? = some rule54 := by decide +kernel
+theorem r55 : grammar.rules[55]? = some rule55 := by decide +kernel
+theorem r56 : grammar.rules[56]? = some rule56 := by decide +kernel
+theorem r57 : grammar.rules[57]? = some rule57 := by decide +kernel
+theorem r58 : grammar.rules[58]? = some rule58 := by decide +kernel
+theorem r59 : grammar.rules[59]? = some rule59 := by decide +kernel
+theorem r60 : grammar.rules[60]? = some rule60 := by decide +kernel
+theorem r61 : grammar.rules[61]? = some rule61 := by decide +kernel
+theorem r62 : grammar.rules[62]? = some rule62 := by decide +kernel
+theorem r63 : grammar.rules[63]? = some rule63 := by decide +kernel
+theorem r64 : grammar.rules[64]? = some rule64 := by decide +kernel
+theorem r65 : grammar.rules[65]? = some rule65 := by decide +kernel
+theorem r66 : grammar.rules[66]? = some rule66 := by decide +kernel
+theorem r67 : grammar.rules[67]? = some rule67 := by decide +kernel
+theorem r68 : grammar.rules[68]? = some rule68 := by decide +kernel
+theorem r69 : grammar.rules[69]? = some rule69 := by decide +kernel
+theorem r70 : grammar.rules[70]? = some rule70 := by decide +kernel
+theorem r71 : grammar.rules[71]? = some rule71 := by decide +kernel
+theorem r72 : grammar.rules[72]? = some rule72 := by decide +kernel
+theorem r73 : grammar.rules[73]? = some rule73 := by decide +kernel
+theorem r74 : grammar.rules[74]? = some rule74 := by decide +kernel
+theorem r75 : grammar.rules[75]? = some rule75 := by decide +kernel
+theorem r76 : grammar.rules[76]? = some rule76 := by decide +kernel
+theorem r77 : grammar.rules[77]? = some rule77 := by decide +kernel
+theorem r78 : grammar.rules[78]? = some rule78 := by decide +kernel
+theorem r79 : grammar.rules[79]? = some rule79 := by decide +kernel
+theorem r80 : grammar.rules[80]? = some rule80 := by decide +kernel
+theorem r81 : grammar.rules[81]? = some rule81 := by decide +kernel
+theorem r82 : grammar.rules[82]? = some rule82 := by decide +kernel
+theorem r83 : grammar.rules[83]? = some rule83 := by decide +kernel
+theorem r84 : grammar.rules[84]? = some rule84 := by decide +kernel
+theorem r85 : grammar.rules[85]? = some rule85 := by decide +kernel
+theorem r86 : grammar.rules[86]? = some rule86 := by decide +kernel
+theorem r87 : grammar.rules[87]? = some rule87 := by decide +kernel
+theorem r88 : grammar.rules[88]? = some rule88 := by decide +kernel
+theorem r89 : grammar.rules[89]? = some rule89 := by decide +kernel
+theorem r90 : grammar.rules[90]? = some rule90 := by decide +kernel
+theorem r91 : grammar.rules[91]? = some rule91 := by decide +kernel
+theorem r92 : grammar.rules[92]? = some rule92 := by decide +kernel
+theorem r93 : grammar.rules[93]? = some rule93 := by decide +kernel
+theorem r94 : grammar.rules[94]? = some rule94 := by decide +kernel
+theorem r95 : grammar.rules[95]? = some rule95 := by decide +kernel
+theorem r96 : grammar.rules[96]? = some rule96 := by decide +kernel
+theorem r97 : grammar.rules[97]? = some rule97 := by decide +kernel
+theorem r98 : grammar.rules[98]? = some rule98 := by decide +kernel
+theorem r99 : grammar.rules[99]? = some rule99 := by decide +kernel
+theorem r100 : grammar.rules[100]? = some rule100 := by decide +kernel
+theorem r101 : grammar.rules[101]? = some rule101 := by decide +kernel
+theorem r102 : grammar.rules[102]? = some rule102 := by decide +kernel
+theorem r103 : grammar.rules[103]? = some rule103 := by decide +kernel
+theorem r104 : grammar.rules[104]? = some rule104 := by decide +kernel
+theorem r105 : grammar.rules[105]? = some rule105 := by decide +kernel
+theorem r106 : grammar.rules[106]? = some rule106 := by decide +kernel
+theorem r107 : grammar.rules[107]? = some rule107 := by decide +kernel
+theorem r108 : grammar.rules[108]? = some rule108 := by decide +kernel
+theorem r109 : grammar.rules[109]? = some rule109 := by decide +kernel
+theorem r110 : grammar.rules[110]? = some rule110 := by decide +kernel
+theorem r111 : grammar.rules[111]? = some rule111 := by decide +kernel
+theorem r112 : grammar.rules[112]? = some rule112 := by decide +kernel
+theorem r113 : grammar.rules[113]? = some rule113 := by decide +kernel
+theorem r114 : grammar.rules[114]? = some rule114 := by decide +kernel
+theorem r115 : grammar.rules[115]? = some rule115 := by decide +kernel
+theorem r116 : grammar.rules[116]? = some rule116 := by decide +kernel
+theorem r117 : grammar.rules[117]? = some rule117 := by decide +kernel
+theorem r118 : grammar.rules[118]? = some rule118 := by decide +kernel
+theorem r119 : grammar.rules[119]? = some rule119 := by decide +kernel
+theorem r120 : grammar.rules[120]? = some rule120 := by decide +kernel
+theorem r121 : grammar.rules[121]? = some rule121 := by decide +kernel
+theorem r122 : grammar.rules[122]? = some rule122 := by decide +kernel
+theorem r123 : grammar.rules[123]? = some rule123 := by decide +kernel
+theorem r124 : grammar.rules[124]? = some rule124 := by decide +kernel
+theorem r125 : grammar.rules[125]? = some rule125 := by decide +kernel
+theorem r126 : grammar.rules[126]? = some rule126 := by decide +kernel
+theorem r127 : grammar.rules[127]? = some rule127 := by decide +kernel
+theorem r128 : grammar.rules[128]? = some rule128 := by decide +kernel
+theorem r129 : grammar.rules[129]? = some rule129 := by decide +kernel
+theorem r180 : grammar.rules[180]? = some rule180 := by decide +kernel
+theorem r181 : grammar.rules[181]? = some rule181 := by decide +kernel
+
+end SvelteSyntax.Pkg09ControlFlow01

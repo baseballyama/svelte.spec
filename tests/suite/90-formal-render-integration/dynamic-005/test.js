@@ -4,7 +4,7 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ["component.bind.this.dynamic","bind.this.component","component.dynamic.switch","component.dynamic.nullish","lifecycle.ondestroy","lifecycle.ondestroy.after-removal"],
+	spec: ["component.bind.this.dynamic","bind.this.component","component.dynamic.switch","component.dynamic.nullish","bind.this.destroy","lifecycle.ondestroy","lifecycle.ondestroy.after-removal"],
 	description: "A dynamic component element with bind:this whose components have outros: a switch keeps the outroing instance in the document until its outro ends, then removes it before its onDestroy runs; bind:this holds the current instance (generated from the Lean model UpdateBranchSlot, drun, seed 1/dynamic/5)",
 	kind: 'runtime',
 	modes: ['client'],
@@ -45,7 +45,7 @@ export default defineTest({
 		flushSync();
 		// the outros finish
 		assert.deepEqual(logs.slice(before), ["destroy 0 out"]);
-		assert.ok(["1", 'null'].includes(output.textContent), output.textContent);
+		assert.equal(output.textContent, "1");
 		assert.deepEqual(ids(), [1]);
 		before = logs.length;
 		bB.click();
@@ -59,14 +59,14 @@ export default defineTest({
 		flushSync();
 		// the outros finish
 		assert.deepEqual(logs.slice(before), ["destroy 1 out"]);
-		assert.ok(["2", 'null'].includes(output.textContent), output.textContent);
+		assert.equal(output.textContent, "2");
 		assert.deepEqual(ids(), [2]);
 		before = logs.length;
 		bInc.click();
 		flushSync();
 		// step inc
 		assert.deepEqual(logs.slice(before), []);
-		assert.ok(["2", 'null'].includes(output.textContent), output.textContent);
+		assert.equal(output.textContent, "2");
 		assert.deepEqual(ids(), [2]);
 		before = logs.length;
 	}

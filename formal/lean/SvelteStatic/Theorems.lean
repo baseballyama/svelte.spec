@@ -746,7 +746,7 @@ theorem checkGlobalRefs_iff (x : Ctx) (d : Diagnostic) :
 /-- scope.arguments, by construction (this unfolds the definition of `checkArguments`). -/
 theorem checkArguments_iff (x : Ctx) (d : Diagnostic) :
     d ∈ x.checkArguments ↔
-      ∃ r ∈ x.refs, r.name = "arguments" ∧ r.binding = none ∧ r.ref.inNonArrowFunction = false ∧
+      ∃ r ∈ x.refs, r.name = "arguments" ∧ r.ref.inNonArrowFunction = false ∧
         d = diag .invalid_arguments_usage r.ref.span := by
   unfold Ctx.checkArguments
   simp only [List.mem_filterMap]
@@ -754,15 +754,15 @@ theorem checkArguments_iff (x : Ctx) (d : Diagnostic) :
   intro r
   apply and_congr_right
   intro _
-  by_cases h : (r.name == "arguments" && r.binding.isNone && !r.ref.inNonArrowFunction) = true
+  by_cases h : (r.name == "arguments" && !r.ref.inNonArrowFunction) = true
   · simp only [h, ↓reduceIte, Option.some.injEq]
-    simp only [Bool.and_eq_true, beq_iff_eq, Option.isNone_iff_eq_none, Bool.not_eq_true'] at h
-    exact ⟨fun hd => ⟨h.1.1, h.1.2, h.2, hd.symm⟩, fun ⟨_, _, _, hd⟩ => hd.symm⟩
+    simp only [Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true'] at h
+    exact ⟨fun hd => ⟨h.1, h.2, hd.symm⟩, fun ⟨_, _, hd⟩ => hd.symm⟩
   · simp only [h, Bool.false_eq_true, ↓reduceIte, reduceCtorEq, false_iff, not_and]
-    intro h1 h2 h3 _
+    intro h1 h3 _
     apply h
-    simp only [Bool.and_eq_true, beq_iff_eq, Option.isNone_iff_eq_none, Bool.not_eq_true']
-    exact ⟨⟨h1, h2⟩, h3⟩
+    simp only [Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true']
+    exact ⟨h1, h3⟩
 
 /-! ## Decidability of `check` -/
 

@@ -7,6 +7,7 @@
   for example `sorryAx` (sec-annex-d-lean-checking).
 -/
 import SvelteRender.BindEventsCommand
+import SvelteRender.ActionOrder
 
 /-- info: 'SvelteRender.BindEvents.Ext.refl' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteRender.BindEvents.Ext.refl
@@ -376,3 +377,14 @@ import SvelteRender.BindEventsCommand
 
 /-- info: 'SvelteRender.BindEvents.Cmd.oracle_laws' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteRender.BindEvents.Cmd.oracle_laws
+
+/-! ### SvelteRender.ActionOrder -/
+
+/-- info: 'SvelteRender.ActionOrder.update_sees_blocks' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms SvelteRender.ActionOrder.update_sees_blocks
+
+/-- info: 'SvelteRender.ActionOrder.batch_updates' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteRender.ActionOrder.batch_updates
+
+/-- info: 'SvelteRender.ActionOrder.order_matters' depends on axioms: [propext] -/
+#guard_msgs in #print axioms SvelteRender.ActionOrder.order_matters

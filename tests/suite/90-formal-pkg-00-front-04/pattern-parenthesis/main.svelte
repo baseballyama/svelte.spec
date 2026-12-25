@@ -1,0 +1,1 @@
+{#await 1}{:then n}{n}{:catch (e)}{/await}

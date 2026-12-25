@@ -333,7 +333,7 @@ theorem reflect_sound (C : Comp V) (O : Oracle V) (h h' : Host V) (i : Inst V)
     reflect effect when the derived of a reflected declared prop changed since the effect last
     ran (sec-createreflecteffect step 1), so that `reflect_sound` holds after it in that case.
     Otherwise it leaves the attributes and [[Data]] as they are: an attribute whose converted
-    value is SafeEquals to the prop (`"y"` after `"NaN"` for a Number prop) is not rewritten. -/
+    value is SafeEquals to the props record (`"y"` after `"NaN"` for a Number prop) is not rewritten. -/
 theorem flush_reflects (C : Comp V) (O : Oracle V) (h h' : Host V) (i : Inst V)
     (hi : h.inst = some i) (hf : flush C O h = .ok h') :
     h'.queue = h.queue ∧
@@ -515,7 +515,7 @@ theorem attr_change_deferred (C : Comp V) (O : Oracle V) (h h' : Host V) (i : In
     subst hs
     exact ⟨i, hi, rfl, fun e => absurd e hobs⟩
 
-/-- props.reassign.parent-wins, batch.microtask: an attribute change whose converted value does
+/-- ce.attr.change-same, props.reassign.parent-wins, batch.microtask: an attribute change whose converted value does
     not change the props record (SafeEquals) schedules nothing, and every declared prop that holds
     a value, a value assigned through its accessor included, keeps it. -/
 theorem attr_same_keeps (C : Comp V) (O : Oracle V) (h h' : Host V) (i : Inst V)

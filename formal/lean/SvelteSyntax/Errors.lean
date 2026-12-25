@@ -274,7 +274,9 @@ def isIdentifierPartAt (X : Ext) (q : Nat) : Bool :=
 def tagAt (p : Nat) : Option (Nat × Nat) :=
   let marker (c : Nat) : Bool := c == 35 || c == 58 || c == 47 || c == 64
   let u? : Option Nat :=
-    if marker (cpAt S p) then some p
+    -- a marker directly after `#` and letters, as in `{##` and `{#i:`, is not the marker of the tag
+    let b := backWhile S isWs S.size p
+    if marker (cpAt S p) && b ≥ 1 && cpAt S (b - 1) == 123 then some p
     else
       let k := backWhile S isAsciiLetter S.size p
       if k ≥ 1 && marker (cpAt S (k - 1)) then some (k - 1) else none
@@ -350,8 +352,15 @@ def tagCode (S : Array Nat) (p : Nat) (x : Failure) : Option String :=
             -- each.else-duplicate
             if word == "else" then some "block_duplicate_clause" else none
           else if k == NT.AwaitBlock then
-            -- await.clause-duplicate
-            if word == "then" || word == "catch" then some "block_duplicate_clause" else none
+            -- await.clause-duplicate, await.continuation-precedence: `:` followed by `then` (or
+            -- `catch`), whatever follows the word, where the grammar allows no such clause. Where
+            -- it allows one, the clause that begins at the tag is among the frames.
+            let opens (k : Nat) : Bool := x.stack.any fun (k', s) => k' == k && s == t
+            if hasAt S (u + 1) "then" then
+              if opens NT.AwaitBlockThen then none else some "block_duplicate_clause"
+            else if hasAt S (u + 1) "catch" then
+              if opens NT.AwaitBlockCatch then none else some "block_duplicate_clause"
+            else none
           else some "block_invalid_continuation_placement"   -- block.continuation-placement
         | none => some "block_invalid_continuation_placement"
       else
@@ -406,12 +415,32 @@ def specificCode (S : Array Nat) (X : Ext) (p : Nat) (x : Failure) : Option Stri
     -- notation.identifier.error-reserved
     else
     if x.expected == .notMatched && names.head? == some NT.Identifier then some "unexpected_reserved_word"
+    -- css.syntax.expected-identifier: `CssNth` fails after a digit, so the text is not an An+B
+    -- expression and is read as the start of a compound selector (`2n!of .x`, `2n+`)
+    else if (frameAt NT.CssNth).any (fun s =>
+        let d := if cpAt S s == 43 || cpAt S s == 45 then cpAt S (s + 1) else cpAt S s
+        48 ≤ d && d ≤ 57) then some "css_expected_identifier"
     -- css.syntax.trailing-combinator
-    else if (frameAt NT.Css).isSome && [44, 123, 41].contains (cpAt S p) &&
-        (let e := backWhile S isWs S.size p; e ≥ 1 && [62, 43, 126, 124].contains (cpAt S (e - 1))) then
+    -- (the combinator is in the selector: not the `>` of the start tag, of `-->` or of a `>` before
+    -- the selector list; `|` alone is the separator of a namespace; arguments end at `)`, a selector list at `{`)
+    else if (cpAt S p == 44 || cpAt S p == (if (frameAt NT.CssPseudoArguments).isSome then 41 else 123)) &&
+        ((frameAt NT.CssComplexSelector).orElse fun _ => frameAt NT.CssPseudoComplexSelector).any (fun s =>
+          let e := backWhile S isWs S.size p
+          e > s && ([62, 43, 126].contains (cpAt S (e - 1)) || (e ≥ s + 2 && hasAt S (e - 2) "||"))) then
       some "css_selector_invalid"
-    -- css.syntax.empty-declaration
-    else if frameAt NT.CssValueItem == some p && (cpAt S p == 59 || cpAt S p == 125) &&
+    -- css.syntax.expected-identifier: `CssPercentage` fails after a digit, so the text is not a
+    -- percentage and is read as an identifier (`1st {}`)
+    else if (frameAt NT.CssPercentage).isSome then some "css_expected_identifier"
+    -- css.syntax.expected-identifier: after a comment in a selector list, only `,` or the end of the
+    -- list can follow; anything else is read as the start of a compound selector
+    else if ((frameAt NT.CssSelectorList).orElse fun _ => frameAt NT.CssPseudoArguments).any (fun s =>
+        let e := backWhile S isWs S.size p; e ≥ s + 4 && hasAt S (e - 2) "*/") then
+      some "css_expected_identifier"
+    -- css.syntax.empty-declaration: the first item of the value (not one of the `CssValue` after it)
+    -- fails; at `{` when the property contains the `;` or `}` that ends the value read from the
+    -- start of the item, as in `p{a;b {}}`
+    else if frameAt NT.CssValueItem == some p && [59, 123, 125].contains (cpAt S p) &&
+        !((x.stack.takeWhile (·.1 != NT.CssDeclaration)).any (·.1 == NT.CssValue)) &&
         (frameAt NT.CssDeclaration).any (fun s => !hasAt S s "--") then some "css_empty_declaration"
     -- css.syntax.expected-identifier
     else if frameAt NT.CssIdentifier == some p then some "css_expected_identifier"
@@ -445,7 +474,8 @@ def specificCode (S : Array Nat) (X : Ext) (p : Nat) (x : Failure) : Option Stri
         && e ≥ 1 && cpAt S (e - 1) == 61 && (cpAt S p == 62 || hasAt S p "/>") then
       some "expected_attribute_value"
     else
-    tagCode S p x
+    -- the content of a style element has no tags (`.a{:}` is css.syntax.empty-declaration)
+    if (frameAt NT.Css).isSome then none else tagCode S p x
 
 /-- The code when the end of the source text is reached in the content of a top-level `style`
     element (css.syntax.expected-token-eof, css.syntax.unexpected-eof): `expected_token` inside a
@@ -492,11 +522,13 @@ def identifierEnd (S : Array Nat) (X : Ext) (i : Nat) : Option Nat :=
     (sec-external-nonterminals), where its clause gives one without the result of the parser:
     - `@Pattern` (sec-externalpattern): `unexpected_reserved_word` for a template reserved word
       (step 1.b), `expected_pattern` when the text is neither an identifier nor `{` or `[`
-      (step 2), the code of bracket matching (step 3, sec-bracket-matching); otherwise the parser
-      rejected the pattern or its type annotation, `js_parse_error`;
+      (step 2); for a pattern that the parser rejects, the code of bracket matching when it fails
+      (step 3.a, sec-bracket-matching), else `js_parse_error` (step 3.b), also when the parser
+      rejected the type annotation;
     - `@SnippetParameters` (sec-externalsnippetparameters): the code of bracket matching of the type
-      parameters when [TS] is true (step 2), `expected_token` when no `(` follows (step 3) or the
-      parameter list is not closed (step 5); otherwise `js_parse_error` (step 6);
+      parameters when [TS] is true (step 2), `expected_token` when no `(` follows (step 3) or, for
+      a parameter list that the parser rejects, when counting its parentheses does not find the
+      end of the list (steps 5 and 6); otherwise `js_parse_error` (step 6);
     - otherwise `js_parse_error` (notation.syntax-error.js-parse-error). The parser's own codes,
       such as `unexpected_eof` of sec-externallexicaldeclaration step 3, which depends on where the
       parser fails, are not modelled (sec-annex-d-syntax-simplifications). -/
@@ -529,7 +561,8 @@ def extCode (S : Array Nat) (X : Ext) (ts : Bool) (x : External) (i : Nat) : Str
       let k := skipWsFrom S S.size k
       if cpAt S k != 40 then "expected_token"
       else
-        -- step 4: the parentheses are counted without recognizing string literals
+        -- step 5: the parser rejected the list (step 4); the parentheses are counted without
+        -- recognizing literals and comments, only to choose the code
         let rec close : Nat → Nat → Nat → Bool
           | 0, _, _ => false
           | n + 1, q, depth =>

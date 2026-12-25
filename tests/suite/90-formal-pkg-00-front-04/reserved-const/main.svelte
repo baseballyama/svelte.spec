@@ -1,0 +1,1 @@
+{#if true}{@const new = 1}{/if}

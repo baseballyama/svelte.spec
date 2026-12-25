@@ -95,10 +95,8 @@ theorem isDirtyEff_log (st : St V) (e : Nat) : (isDirtyEff g st e).2.log = st.lo
   split
   · rfl
   · rfl
-  · split
-    · rfl
-    · dsimp only
-      split <;> rfl
+  · dsimp only
+    split <;> rfl
 
 /-- Visiting an effect runs at most that effect, and only if it is live
   (sec-traverseeffecttree, sec-runusereffects). -/

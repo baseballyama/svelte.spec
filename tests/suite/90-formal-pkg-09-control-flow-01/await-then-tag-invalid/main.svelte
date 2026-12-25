@@ -1,0 +1,1 @@
+{#await p}{:then {a: 1}}b{/await}

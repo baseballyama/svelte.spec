@@ -16,7 +16,9 @@ export default defineTest({
 			const event = new window.MouseEvent('click', { bubbles: true });
 			target.querySelector('button').dispatchEvent(event);
 			container.querySelector('button').dispatchEvent(event);
-			assert.deepEqual(logs, ['a', 'b']);
+			assert.equal(logs[0], 'a');
+			// whether the handler of b runs is implementation-defined, but it runs at most once
+			assert.ok(logs.length === 1 || (logs.length === 2 && logs[1] === 'b'), `logged ${logs}`);
 		} finally {
 			off();
 			container.remove();

@@ -1,0 +1,1 @@
+<div>{#await a}b{:then }c{/await}</div>

@@ -1,0 +1,9 @@
+<script module>
+	export { a };
+</script>
+
+<script>
+	import { a } from './a.js';
+</script>
+
+<p>{a}</p>

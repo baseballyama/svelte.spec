@@ -57,9 +57,6 @@ open SvelteCore SvelteStatic SvelteStatic.Es
 /-- info: 'SvelteStatic.Es.step_enter_body' does not depend on any axioms -/
 #guard_msgs in #print axioms step_enter_body
 
-/-- info: 'SvelteStatic.Es.step_rune' does not depend on any axioms -/
-#guard_msgs in #print axioms step_rune
-
 /-- info: 'SvelteStatic.Es.step_default' does not depend on any axioms -/
 #guard_msgs in #print axioms step_default
 

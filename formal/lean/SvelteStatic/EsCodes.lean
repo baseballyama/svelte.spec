@@ -61,12 +61,15 @@ def EDiag.toJson (d : EDiag) : Lean.Json :=
     ("severity", Lean.toJson d.code.severity), ("span", Lean.toJson d.sp)]
 
 /-- Where a group of the analysis is (sec-functiondepth, sec-state-fields-warnings): the module
-    script of a component, its instance script, its template, or a Svelte module. -/
+    script of a component, its instance script, its template, or a Svelte module; and, for the
+    performance warnings, a reactive statement of the instance script
+    (sec-legacy-reactive-declarations). -/
 inductive Place where
   | moduleScript
   | instanceScript
   | template
   | svelteModule
+  | reactiveStatement
 deriving Repr, BEq, DecidableEq, Inhabited, Lean.ToJson, Lean.FromJson
 
 /-! ## Runes in the syntax tree -/
@@ -95,6 +98,21 @@ def runeCall : Es → Option (Rune × List Es)
 def initRune (init : List Es) : Option (Rune × List Es) :=
   match init with
   | [e] => runeCall e
+  | _ => none
+
+/-- The name of the callee of `runeCall`: that of the identifier at its root. -/
+def calleeName : Es → String
+  | .ident n _ => n
+  | .member (.ident n _) _ _ _ => n
+  | _ => ""
+
+/-- The rune of the initializer of a declaration (sec-state-variables), if the name of the rune
+    resolves to no declaration there (state.rune.shadowed, sec-getrunename). -/
+def declRune (ds : List Decl) (d : Decl) : Option (Rune × List Es) :=
+  match d.init with
+  | [.call callee args o sp] =>
+    if (resolveIn ds d.ctx.chain (calleeName callee)).isNone then runeCall (.call callee args o sp)
+    else none
   | _ => none
 
 /-! ## IsStaticallyNonProxyable -/
@@ -131,7 +149,7 @@ def nonProxyable (ds : List Decl) (reassignedDecl : Decl → Bool) (c : Ctx) : E
     statically non-proxyable), a raw state variable, a derived, or a non-bindable prop, the rest
     binding or the identifier form of a props declaration. -/
 def locallyReferenceable (ds : List Decl) (reassignedDecl : Decl → Bool) (d : Decl) : Bool :=
-  match initRune d.init with
+  match declRune ds d with
   | some (.state, args) => reassignedDecl d ||
     (match args with
      | [a] => (match a with | .rest .. => false | _ => true) && nonProxyable ds reassignedDecl d.ctx a
@@ -170,7 +188,7 @@ def Ref.reads (r : Ref) : Bool :=
     function is that of the declaration. The bindings of a props declaration are those that are
     not bindable. -/
 def refWarns (ds : List Decl) (reassignedDecl : Decl → Bool) (r : Ref) : Bool :=
-  if !r.reads || r.ctx.runeArg || r.ctx.propsDefault then false
+  if !r.reads || r.ctx.inRuneArg ds || r.ctx.propsDefault then false
   else
   match r.resolved ds with
   | none => false
@@ -184,12 +202,29 @@ def referencedLocally (A : List Item) (reassignedDecl : Decl → Bool) : List ED
   ((refs A).filter (refWarns (decls A) reassignedDecl)).map (fun r =>
     ⟨.state_referenced_locally, r.sp⟩)
 
+/-- `referencedLocally` for a group of the template: the references in a function. A reference
+    outside any function causes no warning (state.warn.referenced-locally-closure) but by the rule
+    of declaration tags (`declTagDiags`). -/
+def referencedInFunctions (A : List Item) (reassignedDecl : Decl → Bool) : List EDiag :=
+  ((refs A).filter (fun r => (closestFn r.ctx).isSome && refWarns (decls A) reassignedDecl r)).map
+    (fun r => ⟨.state_referenced_locally, r.sp⟩)
+
 /-! ## Classes (sec-state-fields) -/
 
-/-- The name of a key (sec-state-field-declarations): the identifier name, the private name with
-    its `#`, or the String value of a literal; none for a computed key that is not a literal. -/
+/-- The key of a public member with the name `n`: `n`, with `\` before a name that begins with `#`, `@`
+    or `\`, so that it is neither the key of a private member nor that of a static method
+    (state.field.duplicate-member-distinct-names). -/
+def publicName (n : String) : String :=
+  match n.toList with
+  | '#' :: _ | '@' :: _ | '\\' :: _ => "\\" ++ n
+  | _ => n
+
+/-- The key of a member by its name (sec-state-field-declarations): `publicName` of the identifier
+    name or of the String value of a literal, and `#` and the name of a private member; none for a
+    computed key that is not a literal. Different names have different keys (`Pkg04State04.fieldName_eq_iff`). -/
 def Key.fieldName : Key → Option String
-  | .name n | .privateName n | .literal n => some n
+  | .privateName n => some ("#" ++ n)
+  | .name n | .literal n => some (publicName n)
   | .computed => none
 
 /-- Whether an expression is `this` (ECMA-262 `ThisExpression`). -/
@@ -211,6 +246,13 @@ def bodyStateFields (members : List Es) : List (String × Span) :=
     | .field false k [] [v] sp =>
       if isStateCreationCall v then k.fieldName.map (·, sp) else none
     | _ => none
+
+/-- The parameters of the constructor of a class body (the `MethodDefinition` of kind
+    `"constructor"`), if any. (sec-state-field-declarations item 2) -/
+def constructorParams (members : List Es) : List Es :=
+  (members.findSome? fun
+    | .method .constructor _ _ _ (.func _ _ ps _ _ _) _ => some ps
+    | _ => none).getD []
 
 /-- The body of the constructor of a class body (the `MethodDefinition` of kind
     `"constructor"`), if any. (sec-state-field-declarations item 2) -/
@@ -240,19 +282,21 @@ def ctorStateFields (body : List Es) : List (Nat × String × Span) :=
 mutual
 
 /-- The names of `this` members that are targets of assignment or update expressions in a node,
-    not inside nested functions or classes (state.field.invalid-assignment,
+    not inside nested functions, nor in the initializers and static blocks of a nested class, which
+    have another `this` (state.field.invalid-assignment,
     state.field.assignment-in-nested-function). -/
 def thisTargets : Es → List (String × Span)
   | .assign _ t v sp => ((thisMemberName t).map (·, sp)).toList ++ thisTargets t ++ thisTargets v
   | .update t sp => ((thisMemberName t).map (·, sp)).toList ++ thisTargets t
-  | .func .. | .cls .. => []
+  | .func .. | .staticBlock .. => []
+  | .cls _ _ sup ms _ => thisTargetsList sup ++ thisTargetsList ms
   | .ident .. | .leaf .. | .lit .. | .importDecl .. => []
   | .node _ ks _ | .exportNamed ks _ | .block ks _ | .objectPat ks _ | .arrayPat ks _
-  | .staticBlock ks _ => thisTargetsList ks
+    => thisTargetsList ks
   | .call f as _ _ | .new f as _ => thisTargets f ++ thisTargetsList as
   | .member o p _ _ => thisTargets o ++ thisTargetsList p
   | .await a _ | .rest a _ => thisTargets a
-  | .field _ _ ke v _ => thisTargetsList ke ++ thisTargetsList v
+  | .field _ _ ke _ _ => thisTargetsList ke
   | .method _ _ _ ke _ _ => thisTargetsList ke
   | .property ke v _ => thisTargetsList ke ++ thisTargets v
   | .defaultVal t v _ => thisTargets t ++ thisTargets v
@@ -342,21 +386,18 @@ def stateFieldDuplicate (members : List Es) : Bool :=
   let fs := (stateFields members).map (·.1)
   fs.zipIdx.any (fun (n, i) => (fs.take i).contains n)
 
-/-- state.field.invalid-assignment: an assignment or update of `this.n` in the constructor
-    before the constructor's state field declaration of `n` (in an earlier statement, or before
-    the declaration in its own statement), not inside a nested function;
+/-- state.field.invalid-assignment: an assignment or update of `this.n` in the parameters of the
+    constructor or in a statement of its body before the constructor's state field declaration of
+    `n`, not inside a nested function;
     state.field.invalid-assignment-field: a non-static computed class field with a literal key
     and an initializer that precedes the state field declaration of the same name. -/
 def stateFieldInvalidAssignment (members : List Es) : Bool :=
   let body := constructorBody members
   let decls := ctorStateFields body
   let early := decls.any (fun (i, n, _) =>
-    ((thisTargetsList (body.take i)).any (fun (m, _) => m == n)) ||
-    (match body[i]? with
-     | some (.node _ [.assign _ _ v _] _) => (thisTargets v).any (fun (m, _) => m == n)
-     | _ => false))
+    (thisTargetsList (constructorParams members ++ body.take i)).any (fun (m, _) => m == n))
   let fields := members.filterMap fun
-    | .field false (.literal n) (_ :: _) (_ :: _) sp => some (n, sp)
+    | .field false (.literal n) (_ :: _) (_ :: _) sp => some (publicName n, sp)
     | _ => none
   let computedEarly := (stateFields members).any (fun (n, dsp) =>
     fields.any (fun (m, fsp) => m == n && fsp.start < dsp.start))
@@ -376,8 +417,10 @@ def classDiags (members : List Es) (sp : Span) : List EDiag :=
 def perfDepth (c : Ctx) : Nat := (c.fns.filter (fun f => !f.exprBody)).length
 
 /-- The base function depth of a place (sec-state-fields-warnings): 1 for the instance script
-    and the template, 0 for the module script and Svelte modules. -/
+    and the template, 0 for the module script and Svelte modules, and 2 for a reactive statement,
+    which is in the instance script and counts itself. -/
 def Place.base : Place → Nat
+  | .reactiveStatement => 2
   | .instanceScript | .template => 1
   | .moduleScript | .svelteModule => 0
 
@@ -393,6 +436,18 @@ def perfDiags (p : Place) (A : List Item) : List EDiag :=
       let limit := if p == .moduleScript then 0 else 1
       if p.base + perfDepth c > limit then some ⟨.perf_avoid_nested_class, sp⟩ else none
     | _ => none
+
+/-- Whether a class item of the instance script is inside a reactive statement
+    (sec-legacy-reactive-declarations): the scope of one is in its scope chain. -/
+def inReactive (p : Place) : Item → Bool
+  | .newClass _ c | .classNode _ _ _ c => p == .instanceScript && c.chain.any (·.tag == .reactive)
+  | _ => false
+
+/-- The performance warnings of a group: `perfDiags`, where a reactive statement of the instance
+    script adds 1 to the function depth of what is in it (sec-state-fields-warnings). -/
+def groupPerfDiags (p : Place) (A : List Item) : List EDiag :=
+  perfDiags p (A.filter (fun it => !inReactive p it)) ++
+    perfDiags .reactiveStatement (A.filter (inReactive p))
 
 /-- The class rules for every class of a group (sec-state-fields: runes mode and Svelte
     modules). -/
@@ -437,7 +492,7 @@ def declTagDiags (x : SvelteStatic.Ctx) (allA : List Item) : List EDiag :=
   if !x.runes then [] else
   let ds := decls allA
   let rs := refs allA
-  let runeArgAt (sp : Span) := (rs.find? (·.sp == sp)).any (·.ctx.runeArg)
+  let runeArgAt (sp : Span) := (rs.find? (·.sp == sp)).any (·.ctx.inRuneArg ds)
   x.visits.flatMap fun v =>
     let tags := v.nodes.filterMap (fun | .declarationTag t => some t | _ => none)
     let isRoot := v.kind == .root
@@ -458,14 +513,15 @@ def declTagDiags (x : SvelteStatic.Ctx) (allA : List Item) : List EDiag :=
           then some ⟨.state_referenced_locally, r.ref.span⟩ else none
 
 /-- The diagnostics of this file for a component (sec-annex-d-static-es): `state_referenced_locally`
-    for the script groups and the declaration tags, the class rules in runes mode, and the
+    for the groups of the scripts and the template and the declaration tags, the class rules in runes mode, and the
     performance warnings in either mode. -/
 def componentDiags (x : SvelteStatic.Ctx) (gs : List PlacedGroup) : List EDiag :=
   (gs.flatMap fun g =>
     let A := analyze g.roots
-    let scriptRules := if x.runes && g.place != .template then
-      referencedLocally A (reassignedIn x g.place A) else []
-    scriptRules ++ (if x.runes then classRules A else []) ++ perfDiags g.place A) ++
+    let readRules := if !x.runes then [] else
+      if g.place == .template then referencedInFunctions A (reassignedIn x g.place A)
+      else referencedLocally A (reassignedIn x g.place A)
+    readRules ++ (if x.runes then classRules A else []) ++ groupPerfDiags g.place A) ++
   declTagDiags x (gs.flatMap (fun g => analyze g.roots))
 
 /-! ## Svelte modules (sec-svelte-modules-early-errors) -/

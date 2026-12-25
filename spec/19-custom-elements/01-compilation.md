@@ -8,7 +8,7 @@ title: Compiling a component as a custom element
 A component is a **custom element component** if isCustomElement of its effective options is true ([[ref:sec-resolvecomponentoptions]]): either the `customElement` compile option is (or returns) `true`, or its `svelte:options` element has a `customElement` attribute whose value is not `null` ([[ref:sec-svelte-options-custom-element]]). The **custom element configuration** of the component is its customElementOptions Record ([[ref:sec-readcustomelementoption]]) if present, and otherwise an empty Record. Its fields [[Tag]], [[Props]], [[Shadow]] and [[Extend]] are used below; other properties of the object literal are ignored.
 
 - [[req:ce.compile.option-alone]] A component whose `svelte:options` element has a `customElement` attribute with a tag name MUST be a custom element component, and its tag MUST be defined ([[ref:ce.compile.define]]), even when the `customElement` compile option is `false`. The compiler emits the warning `options_missing_custom_element` in that case ([[ref:options.element.missing-custom-element]]).
-- [[req:ce.compile.null]] `customElement={null}` MUST NOT make a component a custom element component: when the `customElement` compile option is `false`, the component is an ordinary component.
+- [[req:ce.compile.null]] `customElement={null}` MUST NOT make a component a custom element component: when the `customElement` compile option is `false`, the component is an ordinary component. Parentheses around the value, as in `{(null)}` or `{({ tag: 'a-b' })}`, are not part of the expression and have no effect.
 
 The following lists are determined by static analysis of a custom element component:
 
@@ -24,10 +24,10 @@ A PropDefinition Record has the fields [[Name]] (a String), [[Attribute]] (a Str
 ```algorithm
 PropsDefinition(component, configuration)
 1. Let definition be a new empty list.
-2. If configuration.[[Props]] is present, for each property p of configuration.[[Props]], in source order, do
+2. If configuration.[[Props]] is present, for each distinct key of the properties of configuration.[[Props]], in the order of first occurrence, with p the last property that has this key, do
    a. Let name be the key of p.
-   b. Let d be the PropDefinition Record { [[Name]]: name, [[Attribute]]: the value of the `attribute` property of p's value if any, else empty, [[Reflect]]: true if the value of its `reflect` property is true, else false, [[Type]]: the value of its `type` property if any, else empty }.
-   c. If d.[[Type]] is empty and the top-level scope of the instance script (including the bindings of the module script that it sees) has a binding named name whose initial value is a Boolean literal (`true` or `false`), set d.[[Type]] to "Boolean". The initial value of a declared prop is its fallback value; that of any other variable is its initializer (so `let x = false` counts even when `x` is not a prop, and `let x = $state(false)` does not).
+   b. Let d be the PropDefinition Record { [[Name]]: name, [[Attribute]]: the value of the `attribute` property of p's value if any and if it is not the empty String, else empty, [[Reflect]]: true if the value of its `reflect` property is true, else false, [[Type]]: the value of its `type` property if any, else empty }.
+   c. If d.[[Type]] is empty and the top-level scope of the instance script (including the bindings of the module script that it sees, that is, those that no declaration of the instance script and no top-level snippet block shadows, [[ref:scope.top-level-snippet-shadows-module]]) has a binding named name whose initial value is a Boolean literal (`true` or `false`), set d.[[Type]] to "Boolean". The initial value of a declared prop is its fallback value; that of any other variable is its initializer (so `let x = false` counts even when `x` is not a prop, and `let x = $state(false)` does not). If a `var` is declared more than once, the last declaration counts, with or without an initializer; a `var` declared in a nested block or in the head of a `for` statement is a variable of the top-level scope and counts like a top-level declaration.
    d. Append d to definition.
 3. For each declared prop name of component, in declaration order, do
    a. If definition contains no Record whose [[Name]] is name, append the PropDefinition Record { [[Name]]: name, [[Attribute]]: empty, [[Reflect]]: false, [[Type]]: empty } to definition.
@@ -38,6 +38,8 @@ PropsDefinition(component, configuration)
 
 - [[req:ce.compile.boolean-inference]] A name listed in the `props` configuration without a `type` MUST be treated as having the type `"Boolean"` when a binding with that name in the top-level scope of the instance script has a Boolean literal as initial value: a declared prop (in runes mode or legacy mode) whose fallback value is a Boolean literal, or any other variable of the instance or module script initialized with a Boolean literal, whether or not it is a prop. The attribute values of that name are then converted to Booleans, also when they reach the component only through a rest element.
 - [[req:ce.compile.no-inference-unlisted]] A declared prop that is not listed in the `props` configuration MUST have no type (its attribute values are passed as Strings), whatever its fallback value.
+
+> NOTE: The reference implementation (svelte 5.59.2) does not follow PropsDefinition in three cases, which are defects. A `var` declared in a nested block has no initial value in its scope analysis (`Scope.declare` drops it, [[ref:sec-annex-f-block-var-initializer]]), so its name gets no type. A module variable that is shadowed by a top-level snippet block that is not hoisted still gives its name the type `"Boolean"` ([[ref:sec-annex-f-snippet-fold]]). A declared prop with the name of a property of `Object.prototype`, such as `toString`, is missing from the definition when it is not listed ([[ref:sec-annex-f-ce-constructor-name]]).
 
 ## Static semantics: warnings {#sec-custom-element-compilation-warnings}
 
@@ -66,7 +68,9 @@ DefineComponentElement(component)
 9. Return unused.
 ```
 
-- [[req:ce.compile.config-scope]] The expressions of `shadow` and `extend` MUST be evaluated at the end of the evaluation of the client module, in a scope that contains the top-level bindings of the module script and the bindings introduced by the import declarations of the instance script (import declarations are module-level in both scripts), but no other binding of the instance script.
+- [[req:ce.compile.config-scope]] The expressions of `shadow` and `extend` MUST be evaluated at the end of the evaluation of the client module, in a scope that contains the top-level bindings of the module script, the bindings introduced by the import declarations of the instance script (import declarations are module-level in both scripts), and the snippets that are bindings of the module scope ([[ref:snippet.export.module-visible]]), but no other binding of the instance script or of the template. A reference to a state variable or derived of the module script reads or writes its value, as in the module script.
+
+> NOTE: The reference implementation (svelte 5.59.2) emits the two expressions without transforming references to reactive variables (`transform-client.js` passes `ce.shadow` and `ce.extend` of the syntax tree unchanged), so they get the internal signal object instead of its value: with `let mixin = $state.raw((C) => C)`, reassigned somewhere, `extend: mixin` throws `extend is not a function` when the module is evaluated, `shadow: { mode }` passes an object as `mode` to `attachShadow`, and an assignment `count += 1` in a method of the class returned by `extend` replaces the signal and updates nothing. This is a defect: the same expressions work with a plain variable, and a reference to the variable anywhere else in the component gives its value. It dates from the first version of Svelte 5 (commit fe8a9ce31) for `extend` and from sveltejs/svelte#17088 (commit 0cbf718ae) for `shadow`.
 
 When the component has `lang="ts"`, TypeScript syntax in the `extend` expression is removed like that of the scripts; only erasable syntax is supported there.
 

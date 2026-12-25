@@ -1,0 +1,1 @@
+<Foo>{#key a}{#if a}x

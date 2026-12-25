@@ -73,7 +73,7 @@ def Pos.kids (p : Pos) : List Pos :=
   | _, .call callee args opt _ =>
     ⟨.expr, .callee (args.map isSpreadArg) opt false :: p.st, p.par, p.c, callee⟩ ::
       listPos .expr .argument
-        (if isTrackedRuneCallee callee then { p.c with runeArg := true } else p.c) args
+        (if isTrackedRuneCallee callee then Es.Ctx.tracked p.c callee else p.c) args
   | _, .new callee args _ => ⟨.expr, [], .other, p.c, callee⟩ :: listPos .expr .other p.c args
   | _, .member o pr k _ => ⟨.expr, memberStep k :: p.st, p.par, p.c, o⟩ :: listPos .expr .other p.c pr
   | _, .assign op t v _ =>
@@ -117,7 +117,7 @@ def Pos.kids (p : Pos) : List Pos :=
       listPos .expr .other (p.c.push ⟨sp, .catchScope⟩) body
   | _, .switchStmt d cs sp =>
     ⟨.expr, [], .other, p.c, d⟩ :: listPos .expr .other (p.c.push ⟨sp, .switchScope⟩) cs
-  | _, .labeled _ body _ => [⟨.expr, [], .other, p.c, body⟩]
+  | _, .labeled dollar body sp => [⟨.expr, [], .other, p.c.label dollar sp, body⟩]
   | _, _ => []
 
 theorem swList_eq (m : SMode) (par : SParent) (c : Ctx) :
@@ -226,7 +226,7 @@ theorem SOcc.arg {roots : List Es} {m : SMode} {st : List RefStep} {par : SParen
     {f : Es} {args : List Es} {o : Bool} {sp : Span} {a : Es}
     (h : SOcc roots ⟨m, st, par, c, .call f args o sp⟩) (hm : m ≠ .decl) (ha : a ∈ args) :
     ∃ c', SOcc roots ⟨.expr, [], .argument, c', a⟩ := by
-  refine ⟨if isTrackedRuneCallee f then { c with runeArg := true } else c, SOcc.kid h ?_⟩
+  refine ⟨if isTrackedRuneCallee f then Es.Ctx.tracked c f else c, SOcc.kid h ?_⟩
   cases m <;> simp_all [Pos.kids]
   all_goals exact mem_listPos ha
 

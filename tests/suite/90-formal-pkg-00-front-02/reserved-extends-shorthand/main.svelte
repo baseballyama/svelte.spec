@@ -1,0 +1,1 @@
+<p {extends}>a</p>

@@ -1,0 +1,3 @@
+<script>
+	function $$x() {}
+</script>

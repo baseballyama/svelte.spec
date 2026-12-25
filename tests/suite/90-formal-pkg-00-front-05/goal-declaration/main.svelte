@@ -1,0 +1,1 @@
+{#if true}{let x = 010}{/if}

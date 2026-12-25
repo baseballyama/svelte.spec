@@ -360,12 +360,12 @@ theorem react_noset_at (g : Graph (SV P)) (e : Nat) (k : RK) (body : M P Unit)
   generalize ((body (startRun k h)).exec g.srcEquals (runStart e st).src.val).1 = res
   cases res with
   | ok a h' =>
-    simp only [finish, execEff, set_src_val_eq]
+    simp only [finish, execEff, setBy_src, set_src_val_eq]
     split
     · rw [hs']; rfl
     · rw [fset_ne _ _ hs, hs']; rfl
   | err x h' =>
-    simp only [finish, execEff, set_src_val_eq]
+    simp only [finish, execEff, setBy_src, set_src_val_eq]
     split
     · rw [hs']; rfl
     · rw [fset_ne _ _ hs, hs']; rfl

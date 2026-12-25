@@ -23,7 +23,7 @@ A `Spring` can animate a **springable value**: a Number, a Date object (a value 
 
 - [[req:lib.motion.reduced.instance]] `prefersReducedMotion` MUST be an instance of the `MediaQuery` class exported by `svelte/reactivity`.
 - [[req:lib.motion.reduced.current]] On the client, `prefersReducedMotion.current` MUST be the `matches` value of the `MediaQueryList` returned by `window.matchMedia("(prefers-reduced-motion: reduce)")`.
-- [[req:lib.motion.reduced.reactive]] On the client, reading `prefersReducedMotion.current` in a reaction MUST make the reaction re-run when that `MediaQueryList` dispatches a `change` event.
+- [[req:lib.motion.reduced.reactive]] On the client, reading `prefersReducedMotion.current` in a reaction MUST make the reaction re-run when that `MediaQueryList` dispatches a `change` event, with the exception of [[ref:lib.reactivity.mediaquery.reactive]] for a derived that is being evaluated.
 - [[req:lib.motion.reduced.server]] During server rendering, `prefersReducedMotion.current` MUST be `false`.
 
 > NOTE: Because `prefersReducedMotion` is created when the module is evaluated, evaluating `svelte/motion` on the client requires `window.matchMedia` (the reference throws a `TypeError` while evaluating the module in a host without it). The conformance harness's DOM does not implement `matchMedia`; the tests of this chapter install a minimal implementation before they import `svelte/motion`.

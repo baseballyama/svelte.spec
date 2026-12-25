@@ -183,7 +183,7 @@ theorem visit_of_elemIn (st : JsStatic) {anc : List Anc} {ns : List Node} {e : E
     obtain ⟨form, name, nsp, attrs, children, ending, sp⟩ := e
     let v0 : FragVisit :=
       { kind := .children form name (hasSlotAttr attrs), nodes := children
-        env := plainFrame st .fragment (letBindings st attrs) children :: env
+        env := contentFrame st form attrs children :: env
         ancestors := Anc.element form name (attrNames attrs) :: anc, ignores := i }
     refine ⟨v0, hi _ ?_, rfl, rfl⟩
     simp only [visitNode, visitElement]
@@ -192,7 +192,7 @@ theorem visit_of_elemIn (st : JsStatic) {anc : List Anc} {ns : List Node} {e : E
     intro env ign pend
     obtain ⟨i, hi⟩ := visitNodes_sub st env anc (.element e') rfl ns hm ign pend
     obtain ⟨form, name, nsp, attrs, children, ending, sp⟩ := e'
-    obtain ⟨v, hv, he⟩ := ih (plainFrame st .fragment (letBindings st attrs) children :: env) i []
+    obtain ⟨v, hv, he⟩ := ih (contentFrame st form attrs children :: env) i []
     refine ⟨v, hi _ ?_, he⟩
     simp only [visitNode, visitElement]
     exact List.mem_cons_of_mem _ hv

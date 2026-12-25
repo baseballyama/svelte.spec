@@ -394,6 +394,8 @@ export function optionsShapes(component) {
 	return out;
 }
 
+const TS_WRAPPERS = new Set(['TSAsExpression', 'TSSatisfiesExpression', 'TSNonNullExpression', 'TSTypeAssertion', 'TSInstantiationExpression']);
+
 /** The shapes of an expression and of all its nested object literals and literals, as `FragmentEntry`s. */
 function deepShapes(e, span, source, out) {
 	const js = (n) => ({ kind: 'expression', span: span(n.start, n.end), text: source.slice(n.start, n.end) });
@@ -406,9 +408,20 @@ function deepShapes(e, span, source, out) {
 		if (n.value === null) return 'null';
 		return null;
 	};
+	/** The callee of a call. An optional chain in parentheses, `(f?.call)()`, is the fragment with the
+	 *  parentheses, because a ChainExpression has the span of its expression (below). */
+	const callee = (n) => {
+		const open = n.type === 'ChainExpression' && /\(\s*$/.exec(source.slice(0, n.start));
+		const close = open && /^\s*\)/.exec(source.slice(n.end));
+		if (!close) return reg(n);
+		const chain = { start: open.index, end: n.end + close[0].length };
+		out.push({ kind: 'expression', span: span(chain.start, chain.end), shape: { optionalChain: { expr: reg(n.expression) } }, declarations: [], references: [], topLevelAwait: false, topLevel: [] });
+		return js(chain);
+	};
 	const reg = (n) => {
 		let shape = { other: null };
-		if (n.type === 'Literal' && lit(n)) shape = { literal: { lit: lit(n) } };
+		if (TS_WRAPPERS.has(n.type)) shape = { tsWrapper: { expr: reg(n.expression) } };
+		else if (n.type === 'Literal' && lit(n)) shape = { literal: { lit: lit(n) } };
 		else if (n.type === 'Identifier') shape = { identifier: { name: n.name } };
 		else if (n.type === 'ArrowFunctionExpression' || n.type === 'FunctionExpression') shape = { function: { arrow: n.type === 'ArrowFunctionExpression', async: !!n.async } };
 		else if (n.type === 'ObjectExpression')
@@ -426,7 +439,7 @@ function deepShapes(e, span, source, out) {
 		else if (n.type === 'MemberExpression') {
 			const property = n.computed ? (n.property.type === 'Literal' && lit(n.property) ? { literal: { lit: lit(n.property) } } : { computed: { expr: reg(n.property) } }) : n.property.type === 'PrivateIdentifier' ? { privateName: { name: n.property.name } } : { name: { name: n.property.name } };
 			shape = { member: { object: reg(n.object), property, optional: !!n.optional } };
-		} else if (n.type === 'CallExpression') shape = { call: { callee: reg(n.callee), args: n.arguments.map(reg), optional: !!n.optional } };
+		} else if (n.type === 'CallExpression') shape = { call: { callee: callee(n.callee), args: n.arguments.map(reg), optional: !!n.optional } };
 		else if (n.type === 'SpreadElement') shape = { spread: { arg: reg(n.argument) } };
 		else if (n.type === 'ChainExpression') {
 			// a ChainExpression has the span of its expression: the entry of that span is the shape of

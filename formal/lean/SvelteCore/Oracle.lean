@@ -46,6 +46,18 @@ structure JsSyntax where
   topLevelAwait : Js → Bool
   topLevel : Js → List TopLevelItem
 
+/-- The form of an expression (by `shape`) without the parentheses around it (at most `n` pairs):
+    parentheses do not change the value of an expression (ECMA-262, ParenthesizedExpression). -/
+def bareShapeN (shape : Js → ExprShape) : Nat → Js → ExprShape
+  | 0, e => shape e
+  | n + 1, e => match shape e with
+    | .paren inner => bareShapeN shape n inner
+    | s => s
+
+/-- The form of an expression without the parentheses around it (sec-readcustomelementoption,
+    ce.compile.null). An expression has less pairs of parentheses than characters. -/
+def JsSyntax.bareShape (syn : JsSyntax) (e : Js) : ExprShape := bareShapeN syn.shape (e.span.stop - e.span.start) e
+
 /-! ## Runtime oracle -/
 
 /-- A location: the identity of one binding of one evaluation of a scope, allocated by the model

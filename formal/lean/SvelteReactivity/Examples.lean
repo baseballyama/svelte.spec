@@ -138,9 +138,9 @@ def afterSecond (g : Graph Nat) : Option (St Nat) := do
 /-- The first case of sec-annex-f-inv-read-version: `d = $derived(s); $effect(() => {
   if (mode) { log(s); if (s === 0) s = 1; } else log(d); })`. Sources: `mode` is `src 0`, `s` is
   `src 1`; `d` is `der 0`. After `mode = 1`, the run reads `s = 0` and writes `s = 1`; the
-  write reaches the effect through `d`, which its previous run read, so the effect is
-  `maybe-dirty`, not clean, and step 7.c does not apply. The version of `s` recorded is the one
-  the read saw (step 4 of sec-get), so IsDirty finds the change and the effect runs again. -/
+  write reaches the effect through `d`, which its previous run read, but the effect is running, so
+  MarkReactions passes over it (step 1.a of sec-markreactions), it stays clean, and step 7.c
+  schedules it (`dirty`): it runs again. -/
 def readVersion : Graph Nat where
   fn := fun d => match d with
     | 0 => .read (.src 1) (fun s => .pure s)
@@ -168,18 +168,56 @@ def readVersionScenario (g : Graph Nat) : Option (St Nat) := do
   == some [(.src 0, 1), (.src 1, 1)]
 #guard (readVersionScenario readVersion).map (noLostUpdates readVersion) == some true
 
--- Versions at the end of the run (svelte 5.59.2): the run that read `s = 0` records the version
--- that its own write gave `s`, so IsDirty finds nothing changed. The flush completes after two
--- runs, with the effect clean although its last run read `s = 0` and `s` is 1. This state violates
--- the conclusion of `no_lost_updates`, whose hypothesis `g.variant = .spec` this graph does not
--- satisfy (the first case of sec-annex-f-inv-read-version).
-#guard (readVersionScenario readVersionAtCommit).map (fun st => st.log) == some [0, 0]
-#guard (readVersionScenario readVersionAtCommit).map
-  (fun st => (st.effDeps 0).map (fun d => (d.sig, d.val))) == some [(.src 0, 1), (.src 1, 0)]
-#guard (readVersionScenario readVersionAtCommit).map
-  (fun st => (trueVal readVersionAtCommit st.src (.src 1), st.effStatus 0 == .clean && st.sched.isEmpty))
-  == some (1, true)
-#guard (readVersionScenario readVersionAtCommit).map (noLostUpdates readVersionAtCommit) == some false
+-- Versions at the end of the run: the run that read `s = 0` records the version that its own write
+-- gave `s`, but step 7.c has made the effect `dirty`, so it runs again all the same. In svelte
+-- 5.59.2 the write marks the running effect `maybe-dirty` through its previous run
+-- (sec-annex-f-self-invalidation-dropped), step 7.c is skipped, and IsDirty, which then decides with
+-- those versions, loses the update (the first case of sec-annex-f-inv-read-version): that needs
+-- both defects. `readWriteReadAtCommit` below loses an update with the versions alone.
+#guard (readVersionScenario readVersionAtCommit).map (fun st => st.log) == some [0, 0, 0]
+#guard (readVersionScenario readVersionAtCommit).map (noLostUpdates readVersionAtCommit) == some true
+
+/-- The program of sec-annex-f-self-invalidation-dropped: `$effect(() => { if (first) log(source);
+  else { log(other); source = 1; } })`. Sources: `first` is `src 0` (1 or 0), `source` is `src 1`,
+  `other` is `src 2`. The second run writes `source`, which only the first run read. -/
+def droppedDep : Graph Nat where
+  fn := fun _ => .pure 0
+  eff := fun e => match e with
+    | 0 => .read (.src 0) (fun first =>
+        if first == 1 then .read (.src 1) (fun _ => .done) else .read (.src 2) (fun _ => .write 1 1 .done))
+    | _ => .done
+  nEff := 1
+
+-- Mounted with `first = 1`; after `first = 0` the effect runs once, not twice (step 1.a of
+-- sec-markreactions; reactivity.set.self-invalidation, reactivity.inv.no-spurious-reruns).
+#guard (do
+  let st ← okState (flush droppedDep 1000 (init droppedDep (fun i => if i = 0 then 1 else 0)))
+  let st' ← okState (flush droppedDep 1000 (set droppedDep st 0 0))
+  some (st.log, st'.log, st'.src.val 1, noLostUpdates droppedDep st')) == some ([0], [0, 0], 1, true)
+
+/-- An effect whose first run threw: `$effect(() => { if (d) throw ... })` with `d = $derived(x > 0)`.
+  Source `x` is `src 0`, `d` is `der 0`. -/
+def firstRunThrew : Graph Nat where
+  fn := fun d => match d with
+    | 0 => .read (.src 0) (fun x => .pure (if x > 0 then 1 else 0))
+    | _ => .pure 0
+  eff := fun e => match e with
+    | 0 => .read (.der 0) (fun d => if d == 1 then .throw else .done)
+    | _ => .done
+  nEff := 1
+
+def errState : Outcome Nat → Option (St Nat)
+  | .error st => some st
+  | _ => none
+
+-- Mounted with `x = 1`, the first run throws. `x = 2` leaves `d` as it is, so the effect does not run
+-- again (IsDirty, reactivity.derived.maybe-dirty-check); `x = 0` changes `d`, and it does.
+#guard (do
+  let st ← errState (flush firstRunThrew 1000 (init firstRunThrew (fun _ => 1)))
+  let st1 ← okState (flush firstRunThrew 1000 (set firstRunThrew st 0 2))
+  let st2 ← okState (flush firstRunThrew 1000 (set firstRunThrew st1 0 0))
+  some (st.log, st.effRan 0, st1.log, st1.effStatus 0 == .clean, st2.log, st2.effRan 0))
+  == some ([0], false, [0], true, [0, 0], true)
 
 /-- The EXAMPLE under reactivity.set.self-invalidation: `d = $derived(s * 2); $effect(() => {
   const first = d; if (first === 0) s = 1; const second = d; })`. Source `s` is `src 0`; `d` is
@@ -572,11 +610,10 @@ theorem noNegZero_std : noNegZero.Std := by
 /-! ### Repeated traversals (step 5 of sec-processbatch) -/
 
 /-- `$effect.pre(() => { if (count < 3) count++; })` (effect `0`, kind `pre`) and
-  `$effect(() => log(count))` (effect `1`). The first run of the pre effect reads `count` for the
-  first time, so its write reaches no reaction and ScheduleSelfInvalidation schedules it in the
-  batch: the traversal is repeated before the user effect runs (step 5.d of sec-processbatch). In
-  its later runs the effect is a reaction of `count`, MarkReactions reaches it during the traversal
-  and it runs in the next batch (TraversalUpdates), after the user effect. -/
+  `$effect(() => log(count))` (effect `1`). Every write of the pre effect passes over it (step 1.a
+  of sec-markreactions), and at the end of the run ScheduleSelfInvalidation schedules it in the
+  batch being processed: the traversal is repeated before the user effect runs (step 5.d of
+  sec-processbatch), whether or not the previous run of the effect read `count`. -/
 def repeatPre : Graph Nat where
   fn := fun _ => .pure 0
   eff := fun e => match e with
@@ -586,19 +623,19 @@ def repeatPre : Graph Nat where
   kind := fun e => if e = 0 then .pre else .user
 
 #guard (okS (flush repeatPre 1000 (init repeatPre (fun _ => 0)))).map (fun st => (st.log, st.src.val 0))
-  == some ([0, 0, 1, 0, 1, 0], 3)
+  == some ([0, 0, 0, 0, 1], 3)
 
 -- The conformance test `pre-effect-self-increment`: mounted with `count = 3`, then `count = 0`.
--- After its first run the pre effect is a reaction of `count`, so each of its writes reaches it
--- during the traversal, after the traversal visited it: it runs in the next batch, after the user
--- effect (reactivity.effect.invalidated-during-traversal). Runs of the second flush: pre, user,
--- pre, user, pre, user, pre; the user effect reads 1, 2 and 3.
+-- Runs of the second flush: pre four times, then user, which reads 3 only. Svelte 5.59.2 marks the
+-- running pre effect through its previous run, which defers it to the next batch: it runs pre, user,
+-- pre, user, pre, user, pre, and the user effect reads 1, 2 and 3
+-- (sec-annex-f-self-invalidation-dropped).
 #guard (do
   let st ← okS (flush repeatPre 1000 (init repeatPre (fun _ => 3)))
   let n := st.log.length
   let st' ← okS (flush repeatPre 1000 (set repeatPre st 0 0))
   some (st.log, st'.log.drop n, st'.src.val 0))
-  == some ([0, 1], [0, 1, 0, 1, 0, 1, 0], 3)
+  == some ([0, 1], [0, 0, 0, 0, 1], 3)
 
 /-! ### Errors (sec-reactivity-errors) -/
 

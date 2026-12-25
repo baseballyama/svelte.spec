@@ -1,0 +1,1 @@
+{#snippet foo(1)}{/snippet}

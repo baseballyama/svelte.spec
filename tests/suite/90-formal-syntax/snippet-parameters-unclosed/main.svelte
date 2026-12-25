@@ -1,1 +1,1 @@
-{#snippet f(a = "(")}{/snippet}
+{#snippet f(a = (1)}{/snippet}

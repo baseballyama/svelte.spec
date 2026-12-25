@@ -43,9 +43,9 @@
 // an open batch whose write a later committed write supersedes, for which whether the batch is
 // validated again is implementation-defined (`superseded`,
 // sec-annex-d-async-int-findings), and a commit that replaces the committed evaluation of an
-// expression that gates a run of an open batch without a run of it, which async.batch.rebase read
-// literally evaluates again in that batch's view and the validation of sec-async-batch-view does
-// not (`rebaseLit`, sec-annex-d-async-int-findings).
+// expression that gates a run of an open batch without a run of it, for which async.batch.rebase leaves it
+// implementation-defined whether it is evaluated again in that batch's view (`rebaseLit`,
+// sec-annex-d-async-int-findings).
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';

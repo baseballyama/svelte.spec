@@ -1,0 +1,639 @@
+{
+	"a11y.mode-independent": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.A11y.a11yRaw",
+			"SvelteStatic.A11y.a11yWarnings",
+			"SvelteStatic.A11y.a11yCheck",
+			"SvelteStatic.A11y.ignored"
+		],
+		"tests": [
+			"90-formal-static-a11y/options-000",
+			"90-formal-static-a11y/options-001",
+			"90-formal-static-a11y/options-002",
+			"90-formal-static-a11y/options-003",
+			"90-formal-static-a11y/options-004",
+			"90-formal-static-a11y/options-005"
+		],
+		"note": "a11yCheck_options proves that the result is the same for any runes, customElement and experimentalAsync options when no svelte-ignore comment applies to a checked element, and a11yWarnings_mode that the mode enters only through the ignored codes. The tests vary runes, customElement, experimental.async and css. The dev and generate options are not inputs of the model, so their independence is by construction and is not exercised by these tests."
+	},
+	"a11y.warning-filter": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.A11y.a11yReported",
+			"SvelteStatic.A11y.a11yCheck"
+		],
+		"tests": [
+			"90-formal-static-a11y/filter-000",
+			"90-formal-static-a11y/filter-001",
+			"90-formal-static-a11y/filter-002",
+			"90-formal-static-a11y/filter-003"
+		],
+		"note": "a11yReported is List.filter, and mem_a11yReported only unfolds it; Unified.checkUnified_a11y carries the kept warnings into the unified check (one direction). warningFilter is modelled as a predicate on the code."
+	},
+	"a11y.scope.elements": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.A11y.checkedElements_complete",
+			"SvelteStatic.A11y.checkedElements_form",
+			"SvelteStatic.A11y.mem_a11yWarnings",
+			"SvelteStatic.A11y.mem_elementWarnings"
+		],
+		"note": "Every occurrence (ElemIn, defined independently of the traversal) of a regular element in the template is in checkedElements, whatever its name or namespace, and every rule that holds for a checked element is reported unless ignored. Not stated: that each occurrence is listed only once (the clause says the checks are performed once per element). The notion of regular element is the definition isRegular (sec-element-classification), used in the hypothesis isChecked."
+	},
+	"a11y.scope.svelte-element": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.A11y.Elem.dynamic",
+			"SvelteStatic.A11y.Elem.tag",
+			"SvelteStatic.A11y.isChecked",
+			"SvelteStatic.A11y.checkedElements"
+		],
+		"tests": [
+			"90-formal-static-a11y/element-087",
+			"90-formal-static-a11y/handler-000",
+			"90-formal-static-a11y/handler-001",
+			"90-formal-static-a11y/content-000",
+			"90-formal-static-a11y/aria-059",
+			"90-formal-static-a11y/role-013",
+			"90-formal-static-a11y/ancestor-008"
+		],
+		"note": "checkedElements_complete proves that every svelte:element is checked. The tag name svelte:element and the dynamic element flag are the definitions Elem.tag and Elem.dynamic, exercised by the tests."
+	},
+	"a11y.scope.not-components": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.A11y.checkedElements_form",
+			"SvelteStatic.A11y.a11yWarnings_scope",
+			"SvelteStatic.A11y.checkedElements_complete"
+		],
+		"note": "Every warning is at a checked element, which is a regular element (neither a legacy slot element nor the title element of svelte:head) or a svelte:element, so none comes from a component or another special element; ElemIn descends into the content of every form of element, so their children are checked. svelte:options is not part of the template fragment of the abstract syntax. That a slot element or the title element of svelte:head is excluded is read from the definition of isChecked. Not stated: that the warnings of an element do not depend on the attributes of an enclosing component or special element."
+	},
+	"a11y.scope.custom-renderer": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.A11y.RendererOption",
+			"SvelteStatic.A11y.RendererModule",
+			"SvelteStatic.A11y.rendererModule",
+			"SvelteStatic.A11y.a11yWarnings",
+			"SvelteStatic.A11y.a11yCheck"
+		],
+		"tests": [
+			"90-formal-static-a11y/renderer-000",
+			"90-formal-static-a11y/renderer-001",
+			"90-formal-static-a11y/renderer-002",
+			"90-formal-static-a11y/renderer-003",
+			"90-formal-static-a11y/renderer-004",
+			"90-formal-static-a11y/renderer-005",
+			"90-formal-static-a11y/renderer-006",
+			"90-formal-static-a11y/renderer-007"
+		],
+		"note": "a11yCheck_renderer_module proves the String option without an attribute, rendererModule_true and rendererModule_unset the true and unset options, and mem_a11yWarnings that a module suppresses every warning and any other result none. The function forms of the option and the customRenderer attribute (String or null) have no theorem; the tests cover them. For the empty String, which the clause leaves implementation-defined, the model makes no check."
+	},
+	"a11y.ignore": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.A11y.checkedElements",
+			"SvelteStatic.A11y.occNodes",
+			"SvelteStatic.A11y.occNode",
+			"SvelteStatic.A11y.ignored",
+			"SvelteStatic.A11y.a11yWarnings"
+		],
+		"tests": [
+			"90-formal-static-a11y/ignore-000",
+			"90-formal-static-a11y/ignore-001",
+			"90-formal-static-a11y/ignore-002",
+			"90-formal-static-a11y/ignore-003",
+			"90-formal-static-a11y/ignore-004",
+			"90-formal-static-a11y/ignore-006",
+			"90-formal-static-a11y/ignore-007",
+			"90-formal-static-a11y/ignore-013"
+		],
+		"note": "mem_a11yWarnings proves that a warning is reported exactly when the ignore data recorded for its checked element does not ignore its code, and example_ignore_figure decides the figcaption case. occNodes_split, occNodes_inherit and occElement_children characterize that data for siblings and for the content of elements, but no theorem does so for the comments inside a branch of a block or snippet: they would still hold if a comment of one branch leaked into another branch. ignore-007 has a comment before an if block; none of the named tests has a comment inside a block. Membership only, not counts."
+	},
+	"a11y.attr.exact-name": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.exact_name",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.upper_unread",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.supports_exact",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.img_exact_alt",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.elementHolds_view",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.tokenHolds_view",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.attrHolds_view",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.component_element_codes",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.element_codes"
+		],
+		"note": "exact_name: add to any element a plain attribute whose name is not, letter for letter, one of the 32 names that the clause looks up (namesRead): every element rule and every check of the other attributes is unchanged, and each code is counted only for the per-attribute checks of the added attribute. upper_unread: every name with an ASCII upper-case letter is such a name and is not an ARIA attribute. The *_view theorems are the general form, also for the attributes of the elements inside and of the ancestors. img_exact_alt and supports_exact state the two examples of the requirement for every element. component_element_codes: for a whole component, attributes with such names, on any element at any depth, change the number of warnings of no code that only element rules emit (element_codes). Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-03/exact-*."
+	},
+	"a11y.attr.lowercase-name": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.A11y.attrHolds_lower",
+			"SvelteStatic.A11y.tokensOf_lower",
+			"SvelteStatic.A11y.mem_elementWarnings"
+		],
+		"note": "The per-attribute and per-token rules give the same result for two attributes with the same value and the same lowercased name, for every rule of sec-a11y-per-attribute; the two rules of sec-a11y-role-property-checks are excluded, since they use the exact name. toLowerCase is the oracle JsText."
+	},
+	"a11y.attr.handlers": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.handler_names",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.handler_unread",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.unread_handlers",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.capture_unread",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.on_directive_same",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.component_same"
+		],
+		"note": "handler_names: the handler names are those of the event attributes without on, and the event names of the on: directives. handler_unread, unread_handlers, capture_unread: an item that contributes another handler name than those the rules look for (Click, clickcapture, any name with an upper-case letter or ending in capture) changes no warning. on_directive_same: modifiers and a missing handler expression make no difference. component_same: the same for a whole component, with the svelte-ignore comments. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-03/handler-*."
+	},
+	"a11y.attr.dynamic": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.staticValue_dynamic",
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.elementWarnings_static",
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.elementWarnings_dynamic",
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.a11yRaw_static",
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.a11yWarnings_static",
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.dynamic_no_value_warning"
+		],
+		"note": "For every checked element: StaticValue of a value with an expression is null (dynamic_of_null is the converse for the values that a source text gives); the warnings of the element, with their places, depend on the values of its attributes and of those of the elements nested in it at any depth, blocks and snippets included, only through StaticValue (elementWarnings_static), and so do the warnings of a whole component (a11yRaw_static before svelte-ignore, a11yWarnings_static after it, in a given mode). So a dynamic value can be replaced by any other value with the static value null (elementWarnings_dynamic; the replacement must keep IsEventAttribute, which only concerns names starting with `on`). None of the value-validation warnings is emitted for a dynamic value, nor is a token of a dynamic role checked. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-01/dynamic-*."
+	},
+	"a11y.role.effective": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.element_checks_effective",
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.effectiveRole_iff",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.effectiveRole_tokens",
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.supports_props_explicit",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.click_events",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.noninteractive_tabindex",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.noninteractive_interactions",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.static_interactions",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.role_tokens",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.example_effective_uses"
+		],
+		"note": "element_checks_effective: for two elements that differ only in the values of role and have the same effective role, every rule made once per element and the role and property rules at each attribute are reported for both or for neither. effectiveRole_tokens: EffectiveRoleIs with RoleTokens as the relation RoleTokensAre. The five checks that read the effective role are stated with EffectiveRoleIs. role_tokens: the per-token checks are made for every token. example_effective_uses decides the two examples of the clause. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-02/effective-*, lists of fallback roles for each of the five checks. The tests *-accepted (none of the warning) and *-reported (the number that the model gives) together determine the answer for each element."
+	},
+	"a11y.aria-type.id-reserved": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.A11y.a11yWarnings_not_typeId",
+			"SvelteStatic.A11y.rule_code_ne_typeId"
+		],
+		"note": "The code is never reported, for any component, mode, renderer and oracle. The replacement code for an empty value of type id is a11y.aria-type.string. The theorems state only the prohibition, not the reporting of an invalid value of type id."
+	},
+	"a11y.role.tokens": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.role_tokens",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.roleTokens_iff",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.roleTokens_other"
+		],
+		"note": "role_tokens: every per-token rule is reported exactly at the tokens of RoleTokensAre (ASCII lowercase as a pointwise relation, split at the maximal runs of the five separators) of the static text of the attributes with the lowercased name role, and whether it is depends on that token and the element only. roleTokens_other: a value without ASCII upper-case letters and separators is its own only token (U+212A, U+00A0). Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-02/tokens-*."
+	},
+	"a11y.aria-attributes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.aria_attributes"
+		],
+		"note": "OncePerAttribute, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the plain attributes for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. Condition: the lowercased name starts with aria- and the tag name is meta, html, script or style. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-01/invisible-*, with script and style nested in an element. The tests *-accepted (no warning) and *-reported (the greatest possible number) together determine the answer for each element. invisible-all-aria-* has the attribute on every tag name of the tables and others."
+	},
+	"a11y.unknown-aria-attribute": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.unknown_aria_attribute"
+		],
+		"note": "OncePerAttribute, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the plain attributes for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. Condition: the lowercased name starts with aria- and is no name of the table of 51. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-01/unknown-*. The tests *-accepted (no warning) and *-reported (the greatest possible number) together determine the answer for each element."
+	},
+	"a11y.hidden": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.hidden"
+		],
+		"note": "OncePerAttribute, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the plain attributes for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. Condition: the lowercased name is aria-hidden and the tag name is h1 to h6; it does not mention the value. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-01/hidden-*. The tests *-accepted (no warning) and *-reported (the greatest possible number) together determine the answer for each element. hidden-all-* has the attribute on every tag name of the tables and others."
+	},
+	"a11y.aria-activedescendant": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.aria_activedescendant"
+		],
+		"note": "OncePerAttribute, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the plain attributes for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. The condition is that of the clause, with Interactive, HasAttr and HasSpread as propositions on the source attributes (interactive_iff, has_iff_hasAttr, hasSpread_false_iff). Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-01/activedescendant-*. The tests *-accepted (no warning) and *-reported (the greatest possible number) together determine the answer for each element. activedescendant-all-* has the attribute on every tag name of the tables and others."
+	},
+	"a11y.aria-type.string": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.aria_type_string_number",
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.typeString_iff"
+		],
+		"note": "OncePerAttribute, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the plain attributes for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. The code a11y_incorrect_aria_attribute_type is shared with a11y.aria-type.number, so its theorem has the two conditions; typeString_iff is the rule of this requirement alone. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-01/type-id-*, type-string-*. The tests *-accepted (no warning) and *-reported (the greatest possible number) together determine the answer for each element."
+	},
+	"a11y.aria-type.number": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.aria_type_string_number",
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.typeNumber_iff"
+		],
+		"note": "OncePerAttribute, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the plain attributes for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. The code is shared with a11y.aria-type.string; typeNumber_iff is the rule of this requirement alone. ToNumber is the oracle JsText.toNumber (ECMA-262). Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-01/type-number-*. The tests *-accepted (no warning) and *-reported (the greatest possible number) together determine the answer for each element."
+	},
+	"a11y.aria-type.boolean": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.aria_type_boolean"
+		],
+		"note": "OncePerAttribute, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the plain attributes for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-01/type-boolean-*. The tests *-accepted (no warning) and *-reported (the greatest possible number) together determine the answer for each element."
+	},
+	"a11y.aria-type.idlist": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.aria_type_idlist",
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.idlist_accepts_nonempty"
+		],
+		"note": "OncePerAttribute, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the plain attributes for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. idlist_accepts_nonempty is the last sentence: a value other than the empty String, white space only included, is never reported. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-01/type-idlist-*, with values of white space only. The tests *-accepted (no warning) and *-reported (the greatest possible number) together determine the answer for each element."
+	},
+	"a11y.aria-type.integer": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.aria_type_integer"
+		],
+		"note": "OncePerAttribute, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the plain attributes for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. ToNumber is the oracle, up to whether the result is an integral Number. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-01/type-integer-*. The tests *-accepted (no warning) and *-reported (the greatest possible number) together determine the answer for each element."
+	},
+	"a11y.aria-type.token": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.aria_type_token"
+		],
+		"note": "OncePerAttribute, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the plain attributes for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. String.prototype.toLowerCase is the oracle. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-01/type-token-*. The tests *-accepted (no warning) and *-reported (the greatest possible number) together determine the answer for each element. Every attribute of the type is tested with every token that some attribute allows."
+	},
+	"a11y.aria-type.tokenlist": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.aria_type_tokenlist",
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.tokenlist_split",
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.tokenlist_leading_space"
+		],
+		"note": "OncePerAttribute, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the plain attributes for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. The split at /\\s+/ is the oracle splitWs; when it answers as ECMA-262 (SplitsAsEs), tokenlist_split states the condition with the split at the maximal runs of white space (SplitAt), and tokenlist_leading_space that a value with leading white space is reported. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-01/type-tokenlist-*. The tests *-accepted (no warning) and *-reported (the greatest possible number) together determine the answer for each element. Every attribute of the type is tested with every token that some attribute allows."
+	},
+	"a11y.aria-type.tristate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.aria_type_tristate"
+		],
+		"note": "OncePerAttribute, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the plain attributes for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-01/type-tristate-*. The tests *-accepted (no warning) and *-reported (the greatest possible number) together determine the answer for each element."
+	},
+	"a11y.misplaced-role": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.misplaced_role"
+		],
+		"note": "OncePerAttribute, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the plain attributes for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. Condition: the lowercased name is role and the tag name is meta, html, script or style, for every value. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-01/invisible-*. The tests *-accepted (no warning) and *-reported (the greatest possible number) together determine the answer for each element. invisible-all-role-* has the attribute on every tag name of the tables and others."
+	},
+	"a11y.no-abstract-role": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.no_abstract_role"
+		],
+		"note": "OncePerToken, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the tokens for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. Condition: the token is not empty and is one of the 12 abstract roles. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-02/roles-all-*, with all 139 roles."
+	},
+	"a11y.unknown-role": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.unknown_role",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.unknownToken_iff"
+		],
+		"note": "OncePerToken, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the tokens for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. Condition: no a11y_no_abstract_role for the token (Otherwise), and the token is not empty and is none of the 139 ARIA roles; unknownToken_iff: the first part removes nothing. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-02/roles-all-*, roles-near-misses-*."
+	},
+	"a11y.redundant-role": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.redundant_role",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.redundant_disjoint",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.tokenHolds_iff",
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.implicitRole_iff"
+		],
+		"note": "OncePerToken, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the tokens for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. The code is shared with a11y.redundant-role.nested, so the theorem has the two conditions, which never hold together (redundant_disjoint); tokenHolds_iff is the rule of this requirement alone. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-02/redundant-*: every element and input type with its implicit role, every element with an implicit role with all the other implicit roles, and elements without one with all of them."
+	},
+	"a11y.redundant-role.nested": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.redundant_role",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.redundant_disjoint",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.tokenHolds_iff",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.closestAncestorIn_iff",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.closestElement_unique",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.checkedElements_sound",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.regularAnc_classify",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.regularAnc_unique"
+		],
+		"note": "OncePerToken, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the tokens for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. The code is shared with a11y.redundant-role; tokenHolds_iff is the rule of this requirement alone. AncestorIn is the relation of ClosestElementAncestorIn (closestAncestorIn_iff): the nearest enclosing construct that is a svelte:element or a regular element decides, it is unique (closestElement_unique), and legacy slot elements, blocks, components and other special elements are skipped. Which ancestors are regular elements is ClassifyElement (sec-classifyelement), applied to the ancestors too: RegularAnc satisfies its clause (regularAnc_classify) and is the only relation that does (regularAnc_unique). checkedElements_sound proves that the ancestors are those of the template. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-02/closest-header-*, closest-footer-*, closest-other-roles. The tests *-accepted (none of the warning) and *-reported (the number that the model gives) together determine the answer for each element."
+	},
+	"a11y.required-props": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.required_props",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.requires_iff",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.semanticRole_iff"
+		],
+		"note": "OncePerToken, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the tokens for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. The condition is that of the clause, with SemanticRole and Requires as propositions on the tables. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-02/required-*: each role with none, some and all of its properties, with only a spread, and the semantic role elements. The tests *-accepted (none of the warning) and *-reported (the number that the model gives) together determine the answer for each element."
+	},
+	"a11y.interactive-supports-focus": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.interactive_supports_focus",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.interactive_not_presentation",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.dynamic_static",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.static_iff",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.disabled_iff",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.hidden_iff",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.handles_iff"
+		],
+		"note": "OncePerToken, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the tokens for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. interactive_not_presentation and dynamic_static are the two remarks of the clause. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-02/focus-*: every interactive handler, every role, every element, and each condition alone. The tests *-accepted (none of the warning) and *-reported (the number that the model gives) together determine the answer for each element."
+	},
+	"a11y.interactive-to-noninteractive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.interactive_to_noninteractive",
+			"SvelteStatic.A11y.presentationRoles_nonInteractive"
+		],
+		"note": "OncePerToken, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the tokens for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. presentationRoles_nonInteractive: the presentation roles are non-interactive roles. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-02/conflict-*, with every element, every role, and a spread as the only difference. The tests *-accepted (none of the warning) and *-reported (the number that the model gives) together determine the answer for each element."
+	},
+	"a11y.noninteractive-to-interactive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.noninteractive_to_interactive",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.nonInteractive_iff"
+		],
+		"note": "OncePerToken, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the tokens for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-02/conflict-*, with every element, every role, the exceptions table, and a spread as the only difference. The tests *-accepted (none of the warning) and *-reported (the number that the model gives) together determine the answer for each element."
+	},
+	"a11y.accesskey": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.accesskey"
+		],
+		"note": "OncePerAttribute, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the plain attributes for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. The condition is only that the lowercased name is accesskey: neither the value nor the element matters. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-01/accesskey-*. The tests *-accepted (no warning) and *-reported (the greatest possible number) together determine the answer for each element."
+	},
+	"a11y.autofocus": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.autofocus",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.autofocus_nearest",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.closestAncestorIn_iff",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.closestElement_unique",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.checkedElements_sound",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.regularAnc_classify",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.regularAnc_unique"
+		],
+		"note": "OncePerAttribute: the code is emitted exactly at the plain attributes with the lowercased name autofocus on an element that is not a dialog and whose closest element ancestor is neither a svelte:element nor a dialog, once each. AncestorIn is the relation of ClosestElementAncestorIn (closestAncestorIn_iff): the nearest enclosing construct that is a svelte:element or a regular element decides, it is unique (closestElement_unique), and legacy slot elements, blocks, components and other special elements are skipped. Which ancestors are regular elements is ClassifyElement (sec-classifyelement), applied to the ancestors too: RegularAnc satisfies its clause (regularAnc_classify) and is the only relation that does (regularAnc_unique). checkedElements_sound proves that the ancestors are those of the template. autofocus_nearest: when the parent is a regular element other than dialog, what encloses it makes no difference. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-02/closest-autofocus-*. The tests *-accepted (none of the warning) and *-reported (the number that the model gives) together determine the answer for each element."
+	},
+	"a11y.misplaced-scope": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.misplaced_scope"
+		],
+		"note": "OncePerAttribute, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the plain attributes for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-01/scope-*. The tests *-accepted (no warning) and *-reported (the greatest possible number) together determine the answer for each element. scope-all-* has the attribute on every tag name of the tables and others."
+	},
+	"a11y.positive-tabindex": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.positive_tabindex"
+		],
+		"note": "OncePerAttribute, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the plain attributes for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. ToNumber of a String is the oracle, up to its sign; an attribute without value is the Boolean true, reported. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-01/tabindex-*. The tests *-accepted (no warning) and *-reported (the greatest possible number) together determine the answer for each element."
+	},
+	"a11y.click-events": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.click_events"
+		],
+		"note": "OncePerElement, for all components, oracles and compile options without a renderer module: the checks of an element emit the code at the element, once, exactly when the condition holds, and a11yCheck (the subcommand a11y) reports it for each checked element whose svelte-ignore comments do not ignore it. The condition is that of the clause, on the names and values of the source. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-03/click-*."
+	},
+	"a11y.noninteractive-tabindex": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.noninteractive_tabindex"
+		],
+		"note": "OncePerElement, for all components, oracles and compile options without a renderer module: the checks of an element emit the code at the element, once, exactly when the condition holds, and a11yCheck (the subcommand a11y) reports it for each checked element whose svelte-ignore comments do not ignore it. ToNumber is the oracle JsText, up to its class and sign. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-03/tabindex-*."
+	},
+	"a11y.noninteractive-interactions": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.noninteractive_interactions",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.noninteractive_tags"
+		],
+		"note": "OncePerElement, for all components, oracles and compile options without a renderer module: the checks of an element emit the code at the element, once, exactly when the condition holds, and a11yCheck (the subcommand a11y) reports it for each checked element whose svelte-ignore comments do not ignore it. noninteractive_tags writes the list of tag names out; the classes of roles are the tables of A11yTables.lean, checked for every role by noninteractive-roles-*. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-03/noninteractive-*."
+	},
+	"a11y.static-interactions": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.static_interactions",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.interactive_handler_names",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.noninteractive_tags"
+		],
+		"note": "OncePerElement, for all components, oracles and compile options without a renderer module: the checks of an element emit the code at the element, once, exactly when the condition holds, and a11yCheck (the subcommand a11y) reports it for each checked element whose svelte-ignore comments do not ignore it. interactive_handler_names and noninteractive_tags write the lists of handlers and tag names out; the classes of roles are the tables of A11yTables.lean, checked for every role by static-roles-*. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-03/static-*."
+	},
+	"a11y.mouse-events.mouseover": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.mouse_events",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.mouseover_iff"
+		],
+		"note": "EmittedFor, for all components, oracles and compile options without a renderer module: the code, which several requirements share, is emitted at the element once for each condition that holds, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. mouseover_iff is the rule of this requirement alone. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-03/mouse-*."
+	},
+	"a11y.mouse-events.mouseout": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.mouse_events",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.mouseout_iff",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.mouse_events_both"
+		],
+		"note": "EmittedFor, for all components, oracles and compile options without a renderer module: the code, which several requirements share, is emitted at the element once for each condition that holds, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. mouseout_iff is the rule of this requirement alone; mouse_events_both: an element with both handlers and none of the four focus handlers is reported twice. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-03/mouse-*."
+	},
+	"a11y.supports-props.explicit": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.supports_props_explicit",
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.effectiveRole_iff",
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.supports_iff",
+			"SvelteStatic.A11y.roleTokens_spec"
+		],
+		"note": "OncePerAttribute, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the plain attributes for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. Condition: the element has an attribute named role, and the exact name is an ARIA attribute that its effective role, an ARIA role, does not support. EffectiveRoleIs states EffectiveRole and Supports the table of supported properties. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-01/explicit-*: all 139 roles with all 51 attributes. The tests *-accepted (no warning) and *-reported (the greatest possible number) together determine the answer for each element. roleTokens_spec states RoleTokens, which EffectiveRoleIs uses."
+	},
+	"a11y.supports-props.implicit": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.supports_props_implicit",
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.implicitRole_iff",
+			"SvelteStatic.Pkg92AnnexCDiagnostics01.supports_iff"
+		],
+		"note": "OncePerAttribute, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the plain attributes for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. Condition: no attribute named role, and the exact name is an ARIA attribute that the implicit role does not support. ImplicitRoleIs states ImplicitRole. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-01/implicit-*: every element and input type with an implicit role, with all 51 attributes. The tests *-accepted (no warning) and *-reported (the greatest possible number) together determine the answer for each element."
+	},
+	"a11y.consider-explicit-label": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.A11y.Rule",
+			"SvelteStatic.A11y.elementHolds",
+			"SvelteStatic.A11y.hasContent",
+			"SvelteStatic.A11y.labelled"
+		],
+		"tests": [
+			"90-formal-static-a11y/content-000",
+			"90-formal-static-a11y/content-001",
+			"90-formal-static-a11y/content-004",
+			"90-formal-static-a11y/content-005",
+			"90-formal-static-a11y/content-006"
+		],
+		"note": "content-004 exercises aria-hidden=\"true\", content-005 a static inert and content-006 a dynamic one. HasAccessibleContent has no characterization theorem."
+	},
+	"a11y.invalid-attribute": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.invalid_attribute",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.invalid_attribute_es"
+		],
+		"note": "OncePerElement, for all components, oracles and compile options without a renderer module: the checks of an element emit the code at the element, once, exactly when the condition holds, and a11yCheck (the subcommand a11y) reports it for each checked element whose svelte-ignore comments do not ignore it. The regular expression is the oracle JsText.javascriptUrl; invalid_attribute_es states the condition with the expression spelled out (JavascriptUrl), for an oracle that answers as ECMA-262 (MatchesAsEs). Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-03/link-*."
+	},
+	"a11y.missing-attribute.href": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.missing_attribute",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.missing_href_iff",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.missing_disjoint",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.nullOrEmpty_forms"
+		],
+		"note": "EmittedFor, for all components, oracles and compile options without a renderer module: the code, which several requirements share, is emitted at the element once for each condition that holds, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. missing_href_iff is the rule of this requirement alone; missing_disjoint: at most one of the three rules holds for an element; nullOrEmpty_forms is the remark about a dynamic id or name and id without value. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-03/missing-href-*."
+	},
+	"a11y.missing-attribute.input-image": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.missing_attribute",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.missing_input_image_iff",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.missing_disjoint"
+		],
+		"note": "EmittedFor, for all components, oracles and compile options without a renderer module: the code, which several requirements share, is emitted at the element once for each condition that holds, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. missing_input_image_iff is the rule of this requirement alone. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-03/missing-input-image-*."
+	},
+	"a11y.autocomplete": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.A11y.Rule",
+			"SvelteStatic.A11y.elementHolds",
+			"SvelteStatic.A11y.isValidAutocomplete"
+		],
+		"tests": [
+			"90-formal-static-a11y/autocomplete-000",
+			"90-formal-static-a11y/autocomplete-001",
+			"90-formal-static-a11y/input-003"
+		],
+		"note": "isValidAutocomplete_trivial restates steps 1 and 2; steps 3 to 9 have no theorem, and autofillTokens_disjoint is about the tables. trim, toLowerCase and the split are the oracle."
+	},
+	"a11y.img-redundant-alt": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.img_redundant_alt",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.img_redundant_alt_es"
+		],
+		"note": "OncePerElement, for all components, oracles and compile options without a renderer module: the checks of an element emit the code at the element, once, exactly when the condition holds, and a11yCheck (the subcommand a11y) reports it for each checked element whose svelte-ignore comments do not ignore it. The regular expression is the oracle JsText.redundantAltWord; img_redundant_alt_es states the condition with the expression spelled out (RedundantWord). A static aria-hidden other than \"true\" is only in 90-formal-static-a11y/img-alt-001, an expected failure (sec-annex-f-img-alt-aria-hidden-false). Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-03/alt-*."
+	},
+	"a11y.label-control": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.A11y.Rule",
+			"SvelteStatic.A11y.elementHolds",
+			"SvelteStatic.A11y.hasLabelableDescendant",
+			"SvelteStatic.A11y.labelableNode"
+		],
+		"tests": [
+			"90-formal-static-a11y/label-000",
+			"90-formal-static-a11y/label-001",
+			"90-formal-static-a11y/element-046"
+		],
+		"note": "HasLabelableDescendant has no characterization theorem. The tests have no component, svelte:self, svelte:component or svelte:fragment inside a label."
+	},
+	"a11y.media-caption": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.A11y.Rule",
+			"SvelteStatic.A11y.elementHolds",
+			"SvelteStatic.A11y.firstTrack"
+		],
+		"tests": [
+			"90-formal-static-a11y/media-000",
+			"90-formal-static-a11y/media-001"
+		],
+		"note": "firstTrack is a definition without a theorem."
+	},
+	"a11y.figcaption-parent": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.figcaption_parent",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.closestAncestorIn_iff",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.closestElement_unique",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.checkedElements_sound",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.regularAnc_classify",
+			"SvelteStatic.Pkg92AnnexCDiagnostics02.regularAnc_unique"
+		],
+		"note": "OncePerElement: the checks of an element emit the code once when the tag name is figcaption and the closest element ancestor is neither a svelte:element nor a figure, and never otherwise; a11yCheck reports it once for each such checked element that no svelte-ignore comment covers. AncestorIn is the relation of ClosestElementAncestorIn (closestAncestorIn_iff): the nearest enclosing construct that is a svelte:element or a regular element decides, it is unique (closestElement_unique), and legacy slot elements, blocks, components and other special elements are skipped. Which ancestors are regular elements is ClassifyElement (sec-classifyelement), applied to the ancestors too: RegularAnc satisfies its clause (regularAnc_classify) and is the only relation that does (regularAnc_unique). checkedElements_sound proves that the ancestors are those of the template. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-02/closest-figcaption-*. The tests *-accepted (none of the warning) and *-reported (the number that the model gives) together determine the answer for each element."
+	},
+	"a11y.figcaption-index": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.A11y.Rule",
+			"SvelteStatic.A11y.elementHolds",
+			"SvelteStatic.A11y.figureChildren",
+			"SvelteStatic.A11y.isFigcaption"
+		],
+		"tests": [
+			"90-formal-static-a11y/figure-000",
+			"90-formal-static-a11y/ancestor-006",
+			"90-formal-static-a11y/ignore-004"
+		],
+		"note": "elementRule_once proves that it is emitted at most once per figure, and example_ignore_figure decides one case; the condition itself has no theorem."
+	},
+	"a11y.missing-attribute.required": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.missing_attribute",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.missing_required_iff",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.missing_disjoint",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.missing_required_rows"
+		],
+		"note": "EmittedFor, for all components, oracles and compile options without a renderer module: the code, which several requirements share, is emitted at the element once for each condition that holds, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. missing_required_iff is the rule of this requirement alone. missing_required_rows writes the five rows of the table out. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-03/missing-required-*."
+	},
+	"a11y.distracting": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.distracting"
+		],
+		"note": "OncePerElement, for all components, oracles and compile options without a renderer module: the checks of an element emit the code at the element, once, exactly when the condition holds, and a11yCheck (the subcommand a11y) reports it for each checked element whose svelte-ignore comments do not ignore it. The condition is on the tag name alone. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-03/distracting-*."
+	},
+	"a11y.missing-content": {
+		"kind": "executable",
+		"defs": [
+			"SvelteStatic.A11y.Rule",
+			"SvelteStatic.A11y.elementHolds",
+			"SvelteStatic.A11y.hasContent",
+			"SvelteStatic.A11y.labelled",
+			"SvelteStatic.A11y.Elem.contentEditableBinding"
+		],
+		"tests": [
+			"90-formal-static-a11y/content-002",
+			"90-formal-static-a11y/content-003",
+			"90-formal-static-a11y/content-007",
+			"90-formal-static-a11y/content-008",
+			"90-formal-static-a11y/content-009"
+		],
+		"note": "content-007 exercises a content-editable binding, content-008 the contenteditable attribute and content-009 title. HasAccessibleContent has no characterization theorem."
+	},
+	"a11y.prototype-names": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.unlisted_same",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.unlisted_rename",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.unlisted_no_entry",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.unlisted_no_warning",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.unlisted_accepted",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.prototype_unlisted",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.component_checked",
+			"SvelteStatic.Pkg92AnnexCDiagnostics03.component_same"
+		],
+		"note": "For every tag name that no table and no rule of the clause lists (tagsRead). unlisted_same, unlisted_rename: it is treated like any other such name, on the element, on the elements inside it and on its ancestors. unlisted_no_entry: it has no entry in any table, and only the interaction rules can apply. unlisted_accepted: the component <name></name> has no compile error (check) and no accessibility warning (a11yCheck). prototype_unlisted: the names of the properties of Object.prototype are not listed. The generated tests have a spread, since without one the reference fails (sec-annex-f-a11y-prototype, test 92-diagnostics/prototype-names). component_checked, component_same: two components that differ only in such names have corresponding checked elements and the same warnings, so an element with such a name and its content are checked like any others. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-03/unlisted-*."
+	}
+}

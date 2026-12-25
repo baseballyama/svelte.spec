@@ -1,0 +1,1 @@
+{#if true}{#snippet foo(...a, b)}{/snippet}{/if}

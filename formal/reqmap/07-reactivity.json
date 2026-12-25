@@ -1,0 +1,1121 @@
+{
+	"batch.cascade": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.dirty_scheduled",
+			"SvelteReactivity.no_lost_updates_batch",
+			"SvelteReactivity.flush_consistent"
+		],
+		"note": "Base machine: fixed effect tree, acyclic graph, deriveds whose [[Equals]] relates only identical results (Graph.Std). A flush that completes ends with nothing scheduled and every live effect clean; effects invalidated between batches are scheduled in the next one."
+	},
+	"batch.coalesce": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Once.flush_batch_once_final",
+			"SvelteReactivity.Once.flush_runs_once",
+			"SvelteReactivity.no_lost_updates"
+		],
+		"note": "Base machine: fixed effect tree, acyclic graph, deriveds whose [[Equals]] relates only identical results (Graph.Std). Any sequence of writes from outside before the flush. \"Once\" is proved when no effect or teardown writes a source; with such writes an effect can run again because of them."
+	},
+	"batch.depth-exceeded": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity04.never_settles",
+			"SvelteReactivity.Pkg07Reactivity04.depth_thrown",
+			"SvelteReactivity.Pkg07Reactivity04.flush_total",
+			"SvelteReactivity.Pkg07Reactivity04.depth_hard",
+			"SvelteReactivity.Pkg07Reactivity04.depth_unhandled",
+			"SvelteReactivity.Pkg07Reactivity04.up_err"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-04/exceeded",
+			"90-formal-pkg-07-reactivity-04/exceeded-boundary"
+		],
+		"note": "Unsettled: before every round that the flush reaches an effect is scheduled, and no round ends with an exception of a function. never_settles: such a flush ends with effect_update_depth_exceeded, whether boundaries handled the error before or not; depth_thrown: it does end if the called functions return, and the operation throws the error. depth_hard: above the hard limit the error is thrown without going to any boundary. 5.59.2 has no hard limit (sec-annex-f-update-depth-boundary), so that part has no test."
+	},
+	"batch.flushsync.applies": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.flush_consistent",
+			"SvelteReactivity.no_lost_updates",
+			"SvelteReactivity.XM.flush_returns_clean",
+			"SvelteRender.dom_after_flush"
+		],
+		"note": "flushSync() from outside a reaction, returning normally: nothing is left scheduled, and every live effect not dropped by an earlier flush has last run with the current values. dom_after_flush: the DOM is then the render of the current state, for a graph whose effects evaluate the template expressions (Realizes) and an instance with no failed boundary. For the call by a user effect during a commit the requirement only allows an exception; that call is batch.flushsync.nested."
+	},
+	"batch.flushsync.nested": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity01.nested_flush",
+			"SvelteReactivity.Pkg07Reactivity01.nested_flush_applies",
+			"SvelteReactivity.Pkg07Reactivity01.nested_flush_left",
+			"SvelteReactivity.Pkg07Reactivity01.calls_inv"
+		],
+		"note": "nested_flush: for every flushSync() that an effect calls, at any depth of a flush or of the creation of an effect root (Calls), if it returns normally the running effect goes on in a state in which nothing is scheduled and every live effect that is not running and was not dropped before is up to date with the current values, with one exception: an effect that was dirty before the call, that no change made since had scheduled, and that the traversal of the nested flush does not visit; it still waits in a round of the enclosing flush. That is the exception of batch.flushsync.applies. dom-nested: the effect reads the text of a component before and after the call. Generated tests: tests/suite/90-formal-pkg-07-reactivity-01."
+	},
+	"batch.settled-idle": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Conn.int_settled_idle"
+		],
+		"note": "Model of experimental async mode with sources, deriveds and async work (no effects), for every well-formed application, also one without async work: settled() without a current batch creates one, and its promise is resolved by the same input. The microtask is one input of the model."
+	},
+	"reactivity.abort.destroy": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.XM.abortE",
+			"SvelteReactivity.XM.go",
+			"SvelteReactivity.Pkg07Reactivity03.goO",
+			"SvelteReactivity.Pkg07Reactivity03.runOp"
+		],
+		"tests": [
+			"90-formal-reactivity-machine/abort-signal-00",
+			"90-formal-reactivity-machine/abort-signal-01",
+			"90-formal-reactivity-machine/abort-signal-02"
+		],
+		"note": "Proved for an effect that is not destroyed during its own run (Pkg07Reactivity03): signal_requested (getAbortSignal() gives the running effect a controller), signal_kept, signal_kept_ops (it stays until it is aborted, whatever follows), and abort_before_teardowns (the destruction as a child of an effect that is destroyed or re-runs aborts it before the teardown of the effect and those of its descendants); destroy_events and rerun_order: these events are what the machine emits. Not covered: an effect that is destroyed during its own run, whose signal the machine aborts at the destruction and the requirement at the end of the run."
+	},
+	"reactivity.abort.disconnect": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.XM.disconnectD",
+			"SvelteReactivity.XM.abortD",
+			"SvelteReactivity.XM.TopOp.run"
+		],
+		"tests": [
+			"90-formal-reactivity-machine/derived-abort-00",
+			"90-formal-reactivity-machine/derived-abort-01",
+			"90-formal-reactivity-machine/derived-abort-02"
+		],
+		"note": "disconnect_aborts is about disconnectD, an operation of the program that performs the abort by definition; the part on the next evaluation (runs + 1) is a real consequence. No operation of the extended machine disconnects a derived when its last reaction is removed, so a derived whose last effect is destroyed keeps its signal unless the program also says disconnect; the generated tests list the disconnections in their input."
+	},
+	"reactivity.abort.listener-writes": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.XM.drainD",
+			"SvelteReactivity.XM.wrList",
+			"SvelteReactivity.XM.abortE"
+		],
+		"tests": [
+			"90-formal-reactivity-machine/abort-signal-00",
+			"90-formal-reactivity-machine/abort-signal-01",
+			"90-formal-reactivity-machine/abort-signal-02",
+			"90-formal-reactivity-machine/derived-abort-00",
+			"90-formal-reactivity-machine/derived-abort-01",
+			"90-formal-reactivity-machine/derived-abort-02"
+		],
+		"note": "The machine performs the writes of listeners as writes outside any run; the extended machine has no CheckMutation, so that they do not throw is not a statement."
+	},
+	"reactivity.abort.reason": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.XM.abort_reason_error"
+		],
+		"note": "Under the hypothesis that the stale reaction error is an instance of Error, which is its definition (sec-reactivity-abort-runs): every abort in every reachable state, of effects and deriveds."
+	},
+	"reactivity.abort.rerun": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.XM.startRun",
+			"SvelteReactivity.XM.abortE",
+			"SvelteReactivity.XM.executeX",
+			"SvelteReactivity.XM.abortD"
+		],
+		"tests": [
+			"90-formal-reactivity-machine/abort-signal-00",
+			"90-formal-reactivity-machine/abort-signal-01",
+			"90-formal-reactivity-machine/abort-signal-02",
+			"90-formal-reactivity-machine/derived-abort-00",
+			"90-formal-reactivity-machine/derived-abort-01",
+			"90-formal-reactivity-machine/derived-abort-02"
+		],
+		"note": "rerun_aborts states it for effects of the extended machine (the abort is recorded immediately before the start of the run). For deriveds there is no theorem: Values.abort_rerun unfolds the step function of a separate small model of one reaction. The derived-abort tests check that the signal is aborted in the operation that re-evaluates the derived, not that this comes before its function runs."
+	},
+	"reactivity.derived.error-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.XM.consistency",
+			"SvelteReactivity.XM.get_memo",
+			"SvelteReactivity.XM.write_keeps",
+			"SvelteReactivity.XM.dep_change_reruns"
+		],
+		"note": "Extended machine, acyclic graph. The value of a derived is a result or an exception; Get returns it without evaluating again until a recorded source changes. No error boundary is modelled, which is the case that the requirement is about. dep_change_reruns is stated for a direct source dependency."
+	},
+	"reactivity.derived.glitch-free": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.consistency",
+			"SvelteReactivity.getEff_ok",
+			"SvelteReactivity.at_most_once_per_get",
+			"SvelteReactivity.Once.flush_derived_once",
+			"SvelteReactivity.Once.isDirtyEff_dfr"
+		],
+		"note": "Base machine: fixed effect tree, acyclic graph, deriveds whose [[Equals]] relates only identical results (Graph.Std). Reads inside a run return a derived that is up to date (getEff_ok). Evaluations: at most one per Get and per check always, at most one per flush when no effect or teardown writes a source."
+	},
+	"reactivity.derived.memo": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.memo",
+			"SvelteReactivity.XM.get_memo",
+			"SvelteReactivity.XM.write_keeps",
+			"SvelteReactivity.Once.flush_derived_once"
+		],
+		"note": "Get of an up-to-date derived runs nothing and returns the stored value, also after writes of sources it does not depend on; includes errors and assigned values on the extended machine. Base machine: fixed effect tree, acyclic graph, deriveds whose [[Equals]] relates only identical results (Graph.Std) for memo and flush_derived_once."
+	},
+	"reactivity.derived.pull": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.pull",
+			"SvelteReactivity.XM.get_ok",
+			"SvelteReactivity.XM.consistency"
+		],
+		"note": "Base machine: fixed effect tree, acyclic graph, deriveds whose [[Equals]] relates only identical results (Graph.Std) for pull; the extended machine covers errors and reads inside untrack. The previous value for an equal result: reactivity.equality.signed-zero-derived."
+	},
+	"reactivity.effect.children": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.XM.spawn_last_child",
+			"SvelteReactivity.XM.spawn_keeps_reads",
+			"SvelteReactivity.propagation_effects",
+			"SvelteReactivity.propagation_exact"
+		],
+		"note": "The created effect is a child of the running effect, its reads are not added to those of the parent, and each effect is invalidated by its own dependencies only (base machine). Creations that end with an exception are excluded. That the parent is not invalidated uses the closed form of MarkReactions; stale [[Reactions]] entries are the open part of reactivity.get.tracks."
+	},
+	"reactivity.effect.children-destroyed-first": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.lifecycle",
+			"SvelteReactivity.XM.rerun_teardown_first",
+			"SvelteReactivity.XM.destroyKids_kills",
+			"SvelteReactivity.Values.Tree.destroy_children_first"
+		],
+		"note": "lifecycle: the event automaton accepts a teardown or a run only when the children to destroy are destroyed. rerun_teardown_first gives the order of the events of RunEffect."
+	},
+	"reactivity.effect.destroyed-not-run": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.lifecycle",
+			"SvelteReactivity.XM.destroyed_never_runs",
+			"SvelteReactivity.Values.Tree.rerun_destroyed_not_run"
+		],
+		"note": "The automaton accepts a run only of an effect that exists, for all runs of a flush, so also for an effect scheduled before its destruction."
+	},
+	"reactivity.effect.invalidated-during-user-effects": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.commit",
+			"SvelteReactivity.visit",
+			"SvelteReactivity.userRun"
+		],
+		"tests": [
+			"90-formal-reactivity-rows-05-07/batches-00",
+			"90-formal-reactivity-rows-05-07/batches-01",
+			"90-formal-reactivity-rows-05-07/batches-02",
+			"90-formal-reactivity-rows-05-07/batches-03",
+			"90-formal-reactivity-rows-05-07/teardown-writes-00",
+			"90-formal-reactivity-rows-05-07/teardown-writes-01",
+			"90-formal-reactivity-rows-05-07/teardown-writes-02",
+			"90-formal-reactivity-rows-05-07/teardown-writes-03"
+		],
+		"note": "no_lost_updates_batch says that the effect is scheduled in the next batch or clean, not that it does not run in this one."
+	},
+	"reactivity.effect.order-mount": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Upd.machine_flush_order"
+		],
+		"note": "Machine of component templates and user effects: in every flush from a reachable state, the first after mount included, the callbacks of user effects run in post-order of the instances (PostOrd: the effects of one instance in creation order, descendants before ancestors, siblings in document order). The effects of this machine write no source and create no effects, so a flush is one batch."
+	},
+	"reactivity.effect.order-update": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.pass",
+			"SvelteReactivity.commit",
+			"SvelteReactivity.visit",
+			"SvelteReactivity.travList"
+		],
+		"tests": [
+			"90-formal-reactivity-rows-05-07-once/random-tree-00",
+			"90-formal-reactivity-rows-05-07-once/random-tree-01",
+			"90-formal-reactivity-rows-05-07-once/random-tree-02",
+			"90-formal-reactivity-rows-05-07-once/random-tree-03",
+			"90-formal-reactivity-rows-05-07-once/pre-chain-00",
+			"90-formal-reactivity-rows-05-07-once/pre-chain-01",
+			"90-formal-reactivity-rows-05-07-once/pre-chain-02",
+			"90-formal-reactivity-rows-05-07-once/pre-chain-03",
+			"90-formal-reactivity-rows-05-07-once/user-below-pre-00",
+			"90-formal-reactivity-rows-05-07-once/user-below-pre-01",
+			"90-formal-reactivity-rows-05-07-once/user-below-pre-02",
+			"90-formal-reactivity-rows-05-07-once/user-below-pre-03",
+			"90-formal-reactivity-rows-05-07-once/derived-tree-00",
+			"90-formal-reactivity-rows-05-07-once/derived-tree-01",
+			"90-formal-reactivity-rows-05-07-once/derived-tree-02",
+			"90-formal-reactivity-rows-05-07-once/derived-tree-03",
+			"90-formal-reactivity-rows-05-07-once/recreate-00",
+			"90-formal-reactivity-rows-05-07-once/recreate-01",
+			"90-formal-reactivity-rows-05-07-once/recreate-02",
+			"90-formal-reactivity-rows-05-07-once/recreate-03",
+			"90-formal-reactivity-rows-05-07/batches-00",
+			"90-formal-reactivity-rows-05-07/batches-01",
+			"90-formal-reactivity-rows-05-07/batches-02",
+			"90-formal-reactivity-rows-05-07/batches-03"
+		],
+		"note": "round_at_most_once states the order only for graphs whose effects are all top-level effects."
+	},
+	"reactivity.effect.pre-during-init": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.XM.go",
+			"SvelteReactivity.XM.startRun"
+		],
+		"tests": [
+			"90-formal-reactivity-machine/nested-writes-00",
+			"90-formal-reactivity-machine/nested-writes-01",
+			"90-formal-reactivity-machine/nested-writes-02",
+			"90-formal-reactivity-machine-unify/fuel-nested-pre-00",
+			"90-formal-reactivity-machine-unify/fuel-nested-pre-01",
+			"90-formal-reactivity-machine-unify/fuel-nested-pre-02"
+		],
+		"note": "The machine runs a pre effect in its creation; no theorem states it. That the DOM does not exist yet is only in the component models of SvelteRender."
+	},
+	"reactivity.effect.resume": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.clean_effects_current",
+			"SvelteReactivity.dirty_scheduled",
+			"SvelteReactivity.new_version",
+			"SvelteReactivity.no_lost_updates"
+		],
+		"note": "Base machine: fixed effect tree, acyclic graph, deriveds whose [[Equals]] relates only identical results (Graph.Std), with pause and resume as operations of the reachable states. clean_effects_current does not assume that the effect is live: an inert effect with a changed dependency is not clean, so once resumed it is scheduled (dirty_scheduled) and the next flush that completes runs it with current values (no_lost_updates). Effects dropped by an earlier flush (held), whose last run threw (failed), or suspended without dependencies are excluded."
+	},
+	"reactivity.effect.teardown-before-rerun": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.lifecycle",
+			"SvelteReactivity.XM.rerun_teardown_first"
+		],
+		"note": "The automaton accepts a run only when no teardown of the effect is pending. An exception of a teardown ends the teardown but is not propagated. The sibling order and root children are not part of this requirement."
+	},
+	"reactivity.effect.teardown-cleared": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.lifecycle",
+			"SvelteReactivity.destroyed_no_teardown",
+			"SvelteReactivity.XM.destroy_teardown_last"
+		],
+		"note": "The automaton accepts a teardown call only while one is pending, and only a run makes one pending; runs that throw are included."
+	},
+	"reactivity.effect.teardown-on-destroy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity03.teardown_on_destroy",
+			"SvelteReactivity.Pkg07Reactivity03.teardown_order",
+			"SvelteReactivity.Pkg07Reactivity03.spawn_last",
+			"SvelteReactivity.Pkg07Reactivity03.rerun_order",
+			"SvelteReactivity.Pkg07Reactivity03.rerun_teardowns",
+			"SvelteReactivity.Pkg07Reactivity03.destroy_events"
+		],
+		"note": "teardown_on_destroy: the destruction calls the teardown of exactly the descendants (not across root effects) and of the effect, each once. teardown_order: descendants before their ancestor, siblings in the order of [[Children]]; spawn_last: that is the order of creation. rerun_order: the same for the children of an effect that re-runs. rerun_teardowns: which teardowns of children a re-run calls (those of the descendants not across root effects), once each, descendants before ancestors, siblings in order. The machine has no block effects, whose branch children survive a re-run, and its teardowns only write sources: none throws, destroys an effect or calls flushSync(). Hypotheses: OG.Std (step 8.a of sec-runeffect stores exactly the callable values; the command's graph has it, treeGraph_std), a reachable state (OReach) or its invariant Ok."
+	},
+	"reactivity.effect.teardown-own-writes": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.Pkg07Reactivity02.flushT",
+			"SvelteReactivity.Pkg07Reactivity02.tdValue",
+			"SvelteReactivity.Pkg07Reactivity02.runTdA"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-02/own-equal",
+			"90-formal-pkg-07-reactivity-02/own-later",
+			"90-formal-pkg-07-reactivity-02/own-derived",
+			"90-formal-pkg-07-reactivity-02/own-overwritten",
+			"90-formal-pkg-07-reactivity-02/batches-commit-teardown",
+			"90-formal-pkg-07-reactivity-02/random-0",
+			"90-formal-pkg-07-reactivity-02/random-1",
+			"90-formal-pkg-07-reactivity-02/random-2",
+			"90-formal-pkg-07-reactivity-02/random-3",
+			"90-formal-pkg-07-reactivity-02/random-4",
+			"90-formal-pkg-07-reactivity-02/random-5",
+			"90-formal-pkg-07-reactivity-02/random-pre-0",
+			"90-formal-pkg-07-reactivity-02/random-pre-1"
+		],
+		"note": "Proved for every flush in which no effect calls flushSync(), by teardown_own_writes, teardown_write_now: a source whose last write in the flush was made by a teardown shows the value that this write left, also through deriveds and after a write of an equal value. Not proved for a flush in which an effect calls flushSync(), whose cases the hand-written tests 07-reactivity/teardown-view-* check. Hypotheses: acyclic deriveds (Graph.Acyclic), an equality function of deriveds that relates only identical results (Graph.Std), a reachable state (Anchor, given by Pkg05DerivedEffects06.reach_anchor)."
+	},
+	"reactivity.effect.teardown-previous-values": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.Pkg07Reactivity02.flushT",
+			"SvelteReactivity.Pkg07Reactivity02.tdValue",
+			"SvelteReactivity.Pkg07Reactivity02.runTdA"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-02/previous-sources",
+			"90-formal-pkg-07-reactivity-02/previous-derived",
+			"90-formal-pkg-07-reactivity-02/previous-untracked",
+			"90-formal-pkg-07-reactivity-02/batches-commit",
+			"90-formal-pkg-07-reactivity-02/random-0",
+			"90-formal-pkg-07-reactivity-02/random-1",
+			"90-formal-pkg-07-reactivity-02/random-2",
+			"90-formal-pkg-07-reactivity-02/random-3",
+			"90-formal-pkg-07-reactivity-02/random-4",
+			"90-formal-pkg-07-reactivity-02/random-5",
+			"90-formal-pkg-07-reactivity-02/random-pre-0",
+			"90-formal-pkg-07-reactivity-02/random-pre-1"
+		],
+		"note": "Proved for every flush in which no effect calls flushSync(), by teardown_previous_values, tdValue_eq: every read of a teardown is the value of the signal for the source values described by ViewIs, which determines them all (ViewIs.unique); a source written by no teardown in the batch, nor by a user effect since the user effects started, has its value from before the batch. Not proved for a flush in which an effect calls flushSync(), whose cases the hand-written tests 07-reactivity/teardown-view-* check. Hypotheses: acyclic deriveds (Graph.Acyclic), an equality function of deriveds that relates only identical results (Graph.Std), a reachable state (Anchor, given by Pkg05DerivedEffects06.reach_anchor)."
+	},
+	"reactivity.effect.teardown-view-batches": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.Pkg07Reactivity02.flushT",
+			"SvelteReactivity.Pkg07Reactivity02.tdValue",
+			"SvelteReactivity.Pkg07Reactivity02.runTdA"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-02/batches-two",
+			"90-formal-pkg-07-reactivity-02/batches-three",
+			"90-formal-pkg-07-reactivity-02/random-0",
+			"90-formal-pkg-07-reactivity-02/random-1",
+			"90-formal-pkg-07-reactivity-02/random-2",
+			"90-formal-pkg-07-reactivity-02/random-3",
+			"90-formal-pkg-07-reactivity-02/random-4",
+			"90-formal-pkg-07-reactivity-02/random-5",
+			"90-formal-pkg-07-reactivity-02/random-pre-0",
+			"90-formal-pkg-07-reactivity-02/random-pre-1"
+		],
+		"note": "Proved for every flush in which no effect calls flushSync(), by teardown_view_batches: in a batch that is not the first of its flush, a source that nothing wrote in the batch shows its present value, and one that the batch wrote the value that the writes before the batch left. Not proved for a flush in which an effect calls flushSync(), whose cases the hand-written tests 07-reactivity/teardown-view-* check. Hypotheses: acyclic deriveds (Graph.Acyclic), an equality function of deriveds that relates only identical results (Graph.Std), a reachable state (Anchor, given by Pkg05DerivedEffects06.reach_anchor)."
+	},
+	"reactivity.effect.tree-position": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.XM.spawn_last_child"
+		],
+		"note": "Extended machine, client, creation returns normally: the new effect is the last child after its first run."
+	},
+	"reactivity.equality.nan": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.Graph.srcEquals",
+			"SvelteReactivity.set",
+			"SvelteReactivity.Examples.strictEq"
+		],
+		"tests": [
+			"90-formal-reactivity/equality-nan-source"
+		],
+		"note": "Only a #guard example on a small value type and the general Set."
+	},
+	"reactivity.equality.object-identity": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Values.jsEq_obj",
+			"SvelteReactivity.set_equal",
+			"SvelteReactivity.StateExt.identity_change_reruns"
+		],
+		"note": "jsEq_obj: two objects are strictly equal exactly when they are the same object; set_equal: such a write changes nothing. The contents of an object are not an input of the equality, so a mutation in between cannot matter. identity_change_reruns is the converse (another object is a change)."
+	},
+	"reactivity.equality.signed-zero": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.set_equal"
+		],
+		"note": "set_equal (for the [[Equals]] of the source, any function): a write that it finds equal changes nothing at all, so the source keeps its value and nothing is scheduled. That === relates +0 and -0 is ECMA-262 (the fields pos_neg and neg_pos of SignedZeroLaws on the oracle). The direct statement is the theorem \"sigma-set signed zero\" in SvelteReactivity/ValuesDomain.lean, whose Greek name the format of this map does not accept."
+	},
+	"reactivity.equality.signed-zero-derived": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Values.DSys.update_keeps_equal"
+		],
+		"note": "For every [[Equals]] and one derived over sources: an evaluation whose result is equal to the held value keeps value and version, and the held value is what reads return. That StrictEquals relates +0 and -0 is a law of the oracle (SignedZeroLaws). The graph machine excludes deriveds that can return both zeros (std_iff_no_signed_zero)."
+	},
+	"reactivity.equality.strict": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.Graph.srcEquals",
+			"SvelteReactivity.set",
+			"SvelteReactivity.Examples.strictEq"
+		],
+		"tests": [
+			"90-formal-reactivity/equality-nan-source",
+			"90-formal-reactivity/equality-object-identity",
+			"90-formal-reactivity/equality-signed-zero-source",
+			"90-formal-reactivity/derived-signed-zero-kept"
+		],
+		"note": "set_equal proves that a write equal by the [[Equals]] of the source changes nothing, but that $state, $state.raw, $derived and $derived.by use StrictEquals is a choice of the graph parameter."
+	},
+	"reactivity.error.creation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.XM.spawn_throw_destroyed"
+		],
+		"note": "Extended machine, client, no error boundary: when the first run of a non-user effect throws, CreateEffect ends with the exception (and the effect is destroyed)."
+	},
+	"reactivity.error.effect-boundary": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity04.effect_boundary",
+			"SvelteReactivity.Pkg07Reactivity04.effect_boundary_event",
+			"SvelteReactivity.Pkg07Reactivity04.Nearest.spec",
+			"SvelteReactivity.Pkg07Reactivity04.nearest_or_none",
+			"SvelteReactivity.Pkg07Reactivity04.handled"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-04/boundary-nearest",
+			"90-formal-pkg-07-reactivity-04/nested-throws"
+		],
+		"note": "effect_boundary: the exception goes to BoundaryHandleError of the nearest live boundary (Nearest.spec: a live boundary among the ancestors, below all the others), or is thrown if that boundary has not completed its first run; effect_boundary_event: the next event is that this boundary gets the exception. handled: a boundary with onerror or a failed snippet always handles it. Hypothesis: the effect has completed a run or is a user effect, which is the exception that the requirement makes. Without block effects other than boundaries."
+	},
+	"reactivity.error.effect-no-boundary": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity04.effect_no_boundary",
+			"SvelteReactivity.Pkg07Reactivity04.noLive_of"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-04/no-boundary-sync",
+			"90-formal-pkg-07-reactivity-04/no-boundary-tick",
+			"90-formal-pkg-07-reactivity-04/no-boundary-microtask"
+		],
+		"note": "For every flush and every way from it to a throw that no user code can catch (Path with ET): flushSync() throws the exception, the promise of tick() is rejected with it, and it is an uncaught exception of the microtask (How.obs). noLive_of: the hypothesis is that no ancestor is a live boundary."
+	},
+	"reactivity.error.effect-no-boundary-ends-flush": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity04.effect_no_boundary",
+			"SvelteReactivity.Pkg07Reactivity04.idle_flush",
+			"SvelteReactivity.Pkg07Reactivity04.next_scheduled",
+			"SvelteReactivity.Pkg07Reactivity04.reruns",
+			"SvelteReactivity.Pkg07Reactivity04.reruns_derived",
+			"SvelteReactivity.Pkg07Reactivity04.failed_reads",
+			"SvelteReactivity.Pkg07Reactivity04.write_in_flush",
+			"SvelteReactivity.Pkg07Reactivity04.failed_current"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-04/no-boundary-sync",
+			"90-formal-pkg-07-reactivity-04/no-boundary-tick",
+			"90-formal-pkg-07-reactivity-04/no-boundary-microtask",
+			"90-formal-pkg-07-reactivity-04/containment"
+		],
+		"note": "effect_no_boundary: nothing runs after the throw, the batch is dropped, and the failing effect has the dependencies of its failed run (failed_reads: exactly the signals that it read). Whether a later flush whose batch writes a source of the ended batch runs the other remaining effects is implementation-defined; the theorems state one of the two choices, that they run only when they are scheduled again. idle_flush: a later flush with nothing new runs nothing. next_scheduled, reruns, reruns_derived: an effect runs in the next flush that returns after it is scheduled, or after a dependency of its last run changes. In these three a third outcome is that another exception drops the batch again. An effect that never ran is run by 5.59.2 in a later flush in one case (leftover batch, NOTE in sec-processbatch); the tests avoid it. reruns and reruns_derived are about a Set from outside; write_in_flush is about a write that another effect makes during a flush, and failed_current about any changes, for an effect whose run did not invalidate itself."
+	},
+	"reactivity.get.dynamic": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.execEff",
+			"SvelteReactivity.commitEff",
+			"SvelteReactivity.commitAbrupt",
+			"SvelteReactivity.XM.commitRun",
+			"SvelteReactivity.XM.commitX"
+		],
+		"tests": [
+			"90-formal-reactivity-machine-sim/switch-00",
+			"90-formal-reactivity-machine-sim/switch-01",
+			"90-formal-reactivity-machine-sim/switch-02",
+			"90-formal-reactivity-machine-sim/switch-03",
+			"90-formal-reactivity-machine-sim/switch-04",
+			"90-formal-reactivity-machine-sim/switch-05",
+			"90-formal-reactivity-machine-sim/random-00",
+			"90-formal-reactivity-machine-sim/random-01",
+			"90-formal-reactivity-machine-sim/random-02",
+			"90-formal-reactivity-machine-sim/random-03",
+			"90-formal-reactivity-machine-sim/random-04",
+			"90-formal-reactivity-machine-sim/random-05"
+		],
+		"note": "Proved for deriveds (consistency and untracked_not_dep of the extended machine) and for effects over sources only (react_run_deps). For an effect that also reads deriveds, clean_effects_current gives exactly the signals read only if its run reaches no write, untracked read or throw; after the first of them nothing excludes an extra recorded dependency."
+	},
+	"reactivity.get.tracks": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.execEff",
+			"SvelteReactivity.commitEff",
+			"SvelteReactivity.linkEff",
+			"SvelteReactivity.mark",
+			"SvelteReactivity.affEff",
+			"SvelteReactivity.affDer"
+		],
+		"tests": [
+			"90-formal-reactivity-machine-sim/switch-00",
+			"90-formal-reactivity-machine-sim/switch-01",
+			"90-formal-reactivity-machine-sim/switch-02",
+			"90-formal-reactivity-machine-sim/switch-03",
+			"90-formal-reactivity-machine-sim/switch-04",
+			"90-formal-reactivity-machine-sim/switch-05",
+			"90-formal-reactivity-machine-sim/random-00",
+			"90-formal-reactivity-machine-sim/random-01",
+			"90-formal-reactivity-machine-sim/random-02",
+			"90-formal-reactivity-machine-sim/random-03",
+			"90-formal-reactivity-machine-sim/random-04",
+			"90-formal-reactivity-machine-sim/random-05"
+		],
+		"note": "The positive half is proved (propagation_effects, propagation_deriveds, effects_tracked, react_reads_dep). The negative half is not: propagation_exact holds for every state, reachable or not, because the closed form of MarkReactions ignores an element of a [[Reactions]] list that is not a recorded dependency. A RemoveReaction that left a stale entry would break the requirement and leave the theorem true (checked in Lean: Set ignores a stale entry for an effect). That reachable states have no stale entry is not proved (Annex D.1 says so). The tests compare the effects that run in each flush, so they would show an extra run."
+	},
+	"reactivity.inv.derived-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.pull",
+			"SvelteReactivity.getEff_ok",
+			"SvelteReactivity.XM.consistency",
+			"SvelteReactivity.XM.get_ok",
+			"SvelteReactivity.XM.assign_get_strict",
+			"SvelteReactivity.Values.DSys.update_keeps_equal"
+		],
+		"note": "Reads from outside and inside effects (base machine), exceptions and assigned values (extended machine), equal results (one derived over sources). The exceptions that the requirement lists for inert owners and async mode are not modelled."
+	},
+	"reactivity.inv.error-containment": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity04.reach_idle",
+			"SvelteReactivity.Pkg07Reactivity04.failed_reads",
+			"SvelteReactivity.Pkg07Reactivity04.own_write",
+			"SvelteReactivity.Pkg07Reactivity04.reruns",
+			"SvelteReactivity.Pkg07Reactivity04.reruns_derived",
+			"SvelteReactivity.Pkg07Reactivity04.effect_no_boundary",
+			"SvelteReactivity.Pkg07Reactivity04.effect_boundary",
+			"SvelteReactivity.XM.consistency",
+			"SvelteReactivity.XM.get_memo",
+			"SvelteReactivity.XM.write_keeps",
+			"SvelteReactivity.XM.dep_change_reruns",
+			"SvelteReactivity.Pkg07Reactivity04.write_in_flush",
+			"SvelteReactivity.Pkg07Reactivity04.write_schedules",
+			"SvelteReactivity.Pkg07Reactivity04.failed_current"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-04/containment",
+			"90-formal-pkg-07-reactivity-04/boundary-nearest",
+			"90-formal-pkg-07-reactivity-04/no-boundary-sync"
+		],
+		"note": "reach_idle: after any operations, however many functions threw, the graph satisfies the invariants from which XM.consistency (values of deriveds, errors included) and the re-evaluation of a derived that threw follow. failed_reads, reruns, reruns_derived: the effect keeps the dependencies read before the throw and runs again when one changes; own_write: its own write does not schedule it. Outcomes of reruns: the effect runs, is destroyed, or another exception drops the batch. reruns is about a Set from outside. write_in_flush: a write by an effect that a flush runs, nested flushes included, also if the effect that threw had changed its own dependencies. write_schedules: every write, by whatever code, schedules what read the source. failed_current: whatever made the change, for an effect whose run did not invalidate its own dependencies. For an effect that did, a change made by a teardown, by onerror, by an effect during its creation or by an assignment to a derived is covered only up to the scheduling (write_schedules; not for assignments)."
+	},
+	"reactivity.inv.glitch-free": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.getEff_ok",
+			"SvelteReactivity.Good.ok_val",
+			"SvelteReactivity.execEff_ok",
+			"SvelteReactivity.consistency",
+			"SvelteReactivity.XM.consistency"
+		],
+		"note": "Base machine: fixed effect tree, acyclic graph, deriveds whose [[Equals]] relates only identical results (Graph.Std). Every read of a run of an effect returns the current value of a derived that is up to date with the current sources (getEff_ok, with the meaning of an up-to-date derived), and the invariant it needs is kept by every read and write of the run (execEff_ok); deriveds are their function on current values. Async mode is not covered."
+	},
+	"reactivity.inv.memoization": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.memo",
+			"SvelteReactivity.XM.get_memo",
+			"SvelteReactivity.XM.write_keeps",
+			"SvelteReactivity.at_most_once_per_get",
+			"SvelteReactivity.Once.isDirtyEff_dfr",
+			"SvelteReactivity.set_ds"
+		],
+		"note": "Base machine: fixed effect tree, acyclic graph, deriveds whose [[Equals]] relates only identical results (Graph.Std). No run while up to date; at most one run per read and per check; a Set runs no derived (set_ds: the run counters are kept)."
+	},
+	"reactivity.inv.no-lost-updates": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.no_lost_updates",
+			"SvelteReactivity.no_lost_updates_batch",
+			"SvelteReactivity.XM.flush_returns_clean",
+			"SvelteReactivity.XM.no_lost_updates"
+		],
+		"note": "All sources and deriveds read; self-invalidation included. The extended machine adds nested flushSync() calls, abort listeners, writable deriveds and dynamic creation. Excluded: effects dropped by an earlier flush (held), effects whose last run threw (broader than the exclusion of the requirement when a boundary handled the exception), suspended effects without dependencies, deriveds that return both signed zeros."
+	},
+	"reactivity.inv.teardown-once": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity03.teardown_once",
+			"SvelteReactivity.Pkg07Reactivity03.teardown_has_run",
+			"SvelteReactivity.Pkg07Reactivity03.rerun_order",
+			"SvelteReactivity.Pkg07Reactivity03.destroyed_never_starts",
+			"SvelteReactivity.Pkg07Reactivity03.teardown_on_destroy",
+			"SvelteReactivity.Pkg07Reactivity03.teardown_order",
+			"SvelteReactivity.Pkg07Reactivity03.root_not_destroyed",
+			"SvelteReactivity.Pkg07Reactivity03.rerun_teardowns"
+		],
+		"note": "teardown_once and teardown_has_run: each teardown that a run returned is called at most once, before the next run or the destruction, at once if the effect was destroyed during that run, and a teardown not called yet is still held; teardown_on_destroy: the destruction calls it. root_not_destroyed: root effects are not destroyed with their creator. rerun_teardowns: which teardowns of children a re-run calls (those of the descendants not across root effects), once each, descendants before ancestors, siblings in order. The machine has no block effects, whose branch children survive a re-run, and its teardowns only write sources: none throws, destroys an effect or calls flushSync(). Hypothesis: the effect is not re-entered by a flushSync() of its own run (Reentered), which the requirement excludes. Hypotheses: OG.Std (step 8.a of sec-runeffect stores exactly the callable values; the command's graph has it, treeGraph_std), a reachable state (OReach) or its invariant Ok."
+	},
+	"reactivity.inv.teardown-view": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.Pkg07Reactivity02.flushT",
+			"SvelteReactivity.Pkg07Reactivity02.tdValue",
+			"SvelteReactivity.Pkg07Reactivity02.runTdA"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-02/previous-untracked",
+			"90-formal-pkg-07-reactivity-02/own-overwritten",
+			"90-formal-pkg-07-reactivity-02/batches-commit",
+			"90-formal-pkg-07-reactivity-02/batches-commit-teardown",
+			"90-formal-pkg-07-reactivity-02/outside-pending",
+			"90-formal-pkg-07-reactivity-02/random-0",
+			"90-formal-pkg-07-reactivity-02/random-1",
+			"90-formal-pkg-07-reactivity-02/random-2",
+			"90-formal-pkg-07-reactivity-02/random-3",
+			"90-formal-pkg-07-reactivity-02/random-4",
+			"90-formal-pkg-07-reactivity-02/random-5",
+			"90-formal-pkg-07-reactivity-02/random-pre-0",
+			"90-formal-pkg-07-reactivity-02/random-pre-1"
+		],
+		"note": "Proved for every flush in which no effect calls flushSync(), by teardown_view_inv, ViewIs.unique, tdValue_eq, runTdA_records_nothing: the value of every source in the view, in all cases; the present values outside a flush; a teardown changes no dependency. Not proved for a flush in which an effect calls flushSync(), whose cases the hand-written tests 07-reactivity/teardown-view-* check. Hypotheses: acyclic deriveds (Graph.Acyclic), an equality function of deriveds that relates only identical results (Graph.Std), a reachable state (Anchor, given by Pkg05DerivedEffects06.reach_anchor)."
+	},
+	"reactivity.inv.termination": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity04.flush_total",
+			"SvelteReactivity.Pkg07Reactivity04.flush_outcome",
+			"SvelteReactivity.Pkg07Reactivity04.flush_rounds",
+			"SvelteReactivity.Pkg07Reactivity04.micro_ends",
+			"SvelteReactivity.Pkg07Reactivity04.sync_ends",
+			"SvelteReactivity.Pkg07Reactivity04.never_settles",
+			"SvelteReactivity.Pkg07Reactivity04.limit_free",
+			"SvelteReactivity.Pkg07Reactivity04.endless",
+			"SvelteReactivity.Pkg07Reactivity04.Examples.renders_itself",
+			"SvelteReactivity.XM.flush_once_nested"
+		],
+		"note": "For a FlushBatch of every program. flush_total, micro_ends and sync_ends: the flush ends if every function that it calls returns or throws, with nothing pending, with an unhandled exception, or with the runtime error (flush_outcome). flush_rounds: a bound on the rounds, nested flushes included. never_settles: rounds that never settle end with the runtime error; limit_free: a flush within the limit does not depend on it. endless and Examples.renders_itself: a function that never returns, or an effect that creates itself, does not end. XM.flush_once_nested: at most one run of each effect without writes. Pkg07Reactivity04Examples.gF shows that Flush can perform further FlushBatches."
+	},
+	"reactivity.server.flushsync": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.XM.TopOp.run",
+			"SvelteReactivity.XM.go"
+		],
+		"tests": [
+			"90-formal-reactivity-machine-unify/server-effects-00",
+			"90-formal-reactivity-machine-unify/server-effects-01",
+			"90-formal-reactivity-machine-unify/server-effects-02"
+		],
+		"note": "server_flushSync states that the state does not change, but the server branch of the machine is a transcription of the requirement; the result undefined is checked by the tests only."
+	},
+	"reactivity.set.effects-may-write": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.execEff",
+			"SvelteReactivity.XM.go",
+			"SvelteReactivity.XM.wrList"
+		],
+		"tests": [
+			"90-formal-reactivity-machine/effect-assign-00",
+			"90-formal-reactivity-machine/effect-assign-01",
+			"90-formal-reactivity-machine/effect-assign-02",
+			"90-formal-reactivity-machine/nested-flush-00",
+			"90-formal-reactivity-machine/nested-flush-01",
+			"90-formal-reactivity-machine/nested-flush-02",
+			"90-formal-reactivity-machine/nested-flush-tree-00",
+			"90-formal-reactivity-machine/nested-flush-tree-01",
+			"90-formal-reactivity-machine/nested-flush-tree-02",
+			"90-formal-reactivity-machine-unify/fuel-converging-cycle-00",
+			"90-formal-reactivity-machine-unify/fuel-converging-cycle-01",
+			"90-formal-reactivity-machine-unify/fuel-converging-cycle-02"
+		],
+		"note": "checkMutation_ok restates the definition. The tests cover user and pre effects; render effects, getters and memoized template expressions are not covered."
+	},
+	"reactivity.set.schedules": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.set_log",
+			"SvelteReactivity.set_life",
+			"SvelteReactivity.propagation_effects"
+		],
+		"note": "Base machine: fixed effect tree, acyclic graph, deriveds whose [[Equals]] relates only identical results (Graph.Std). A Set outside or during a run runs no effect and calls no teardown (the log and the lifecycle events are unchanged) and schedules the live dependents. Eager effects and the eager re-run of block effects, which the requirement excepts, are not modelled; the DOM is not modelled, it changes only through effects."
+	},
+	"reactivity.set.self-invalidation": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.selfInval",
+			"SvelteReactivity.siStep",
+			"SvelteReactivity.runEff"
+		],
+		"tests": [
+			"90-formal-reactivity-machine/self-invalidation-00",
+			"90-formal-reactivity-machine/self-invalidation-01",
+			"90-formal-reactivity-machine/self-invalidation-02",
+			"90-formal-reactivity/pre-effect-self-increment",
+			"90-formal-reactivity-rows-05-07/batches-00",
+			"90-formal-reactivity-rows-05-07/batches-01",
+			"90-formal-reactivity-rows-05-07/batches-02",
+			"90-formal-reactivity-rows-05-07/batches-03",
+			"90-formal-reactivity-rows-05-07/torn-view-00",
+			"90-formal-reactivity-rows-05-07/torn-view-01",
+			"90-formal-reactivity-rows-05-07/torn-view-02",
+			"90-formal-reactivity-rows-05-07/torn-view-03"
+		],
+		"note": "no_lost_updates implies the positive half at the end of the flush. SvelteReactivity.setBy_status and SvelteReactivity.mem_setBy_sched show that a write by the running effect neither marks nor schedules it; the negative half (no re-run otherwise) and the version seen by the first read have no theorem."
+	},
+	"reactivity.set.self-invalidation.nested": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.XM.go",
+			"SvelteReactivity.XM.startRun"
+		],
+		"tests": [
+			"90-formal-reactivity-machine/nested-writes-00",
+			"90-formal-reactivity-machine/nested-writes-01",
+			"90-formal-reactivity-machine/nested-writes-02"
+		],
+		"note": "flush_returns_clean implies that the parent has seen the write in the end; that the write of a nested run counts as a write of the enclosing run is not stated."
+	},
+	"reactivity.set.unsafe-mutation.derived": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.StateExt.unsafe_var",
+			"SvelteReactivity.StateExt.unsafe_set",
+			"SvelteReactivity.StateExt.unsafe_after",
+			"SvelteReactivity.StateExt.derived_unsafe_value",
+			"SvelteReactivity.StateExt.untrack_write",
+			"SvelteReactivity.StateExt.local_var_ok"
+		],
+		"note": "State variables and proxies, for a write that starts the body or follows operations that keep the run (unsafe_after). The value of the derived is a function of the exception (derived_unsafe_value); its propagation as an error derived is reactivity.derived.error-value, proved on another machine."
+	},
+	"reactivity.set.unsafe-mutation.eager": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.checkMutation",
+			"SvelteReactivity.StateExt.setVar",
+			"SvelteReactivity.StateExt.untrack"
+		],
+		"tests": [
+			"90-formal-reactivity-state-int/inspect-mutation-proxy",
+			"90-formal-reactivity-state-int/inspect-mutation-untrack-var",
+			"90-formal-reactivity-state-int/inspect-mutation-var",
+			"90-formal-reactivity-state-int/inspect-mutation-local"
+		],
+		"note": "unsafe_var, unsafe_set, untrack_eager_unsafe and local_var_ok prove the throw and the exemption; that the error propagates out of the write that ran the eager effect has no theorem."
+	},
+	"reactivity.set.unsafe-mutation.owned": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.StateExt.local_var_ok",
+			"SvelteReactivity.StateExt.local_proxy_ok",
+			"SvelteReactivity.StateExt.proxify_owned"
+		],
+		"note": "State variables and state proxies created by the run, after any operations that keep the run. Instances of the reactive classes are not covered (reactivity.owned.proxy)."
+	},
+	"reactivity.set.unsafe-mutation.untracked": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.StateExt.untrack",
+			"SvelteReactivity.StateExt.checkMutation",
+			"SvelteReactivity.StateExt.setVar",
+			"SvelteReactivity.StateExt.proxySet"
+		],
+		"tests": [
+			"90-formal-reactivity-state-int/derived-mutation-untrack-var",
+			"90-formal-reactivity-state-int/derived-mutation-untrack-proxy"
+		],
+		"note": "untrack_write is only about the assignment of a $state.raw variable (setVar with raw = true). A $state variable, whose value is wrapped in a proxy, and a write to a property of a state proxy inside untrack are only tested."
+	},
+	"reactivity.source.read-after-write": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.pull",
+			"SvelteReactivity.StateExt.set_src_val_eq"
+		],
+		"note": "Base machine: fixed effect tree, acyclic graph, deriveds whose [[Equals]] relates only identical results (Graph.Std). Get from outside a reaction; set_src_val_eq gives the new value, or the old one when [[Equals]] finds it equal. Reads inside runs: see reactivity.inv.glitch-free."
+	},
+	"reactivity.version.new-on-change": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.new_version",
+			"SvelteReactivity.propagation_effects",
+			"SvelteReactivity.propagation_deriveds",
+			"SvelteReactivity.clean_effects_current",
+			"SvelteReactivity.no_lost_updates"
+		],
+		"note": "Base machine: fixed effect tree, acyclic graph, deriveds whose [[Equals]] relates only identical results (Graph.Std). new_version compares with the versions recorded by deriveds; for effects, propagation_effects marks and schedules the reader after the first change, and no_lost_updates gives the value it sees. Effects dropped by an earlier flush (held) are excluded. That the effect re-runs follows because a clean effect has the current version of each dependency (clean_effects_current) and the version recorded before the writes is smaller."
+	},
+	"untrack.inv.untracked": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.XM.readE",
+			"SvelteReactivity.XM.tracksTop"
+		],
+		"tests": [
+			"90-formal-reactivity-machine/untrack-00",
+			"90-formal-reactivity-machine/untrack-01",
+			"90-formal-reactivity-machine/untrack-02",
+			"90-formal-reactivity-machine-unify/root-untracked-00",
+			"90-formal-reactivity-machine-unify/root-untracked-01",
+			"90-formal-reactivity-machine-unify/root-untracked-02",
+			"90-formal-reactivity-machine-unify/tracking-after-nested-00",
+			"90-formal-reactivity-machine-unify/tracking-after-nested-01",
+			"90-formal-reactivity-machine-unify/tracking-after-nested-02"
+		],
+		"note": "root_untracked, untracked_not_dep and Quiet.untrack_noGet prove it for root effects, deriveds and quiet functions; branch effects, handlers, timers and code after an await are not modelled as sites of a read."
+	},
+	"untrack.reads": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.getU",
+			"SvelteReactivity.execEff",
+			"SvelteReactivity.XM.readE",
+			"SvelteReactivity.XM.runX"
+		],
+		"tests": [
+			"90-formal-reactivity-machine/untrack-00",
+			"90-formal-reactivity-machine/untrack-01",
+			"90-formal-reactivity-machine/untrack-02"
+		],
+		"note": "Proved for deriveds (untracked_not_dep, get_ok) and for bodies over sources in the proxy model (Quiet.untrack_noGet). For an effect that reads a derived inside untrack there is no theorem, and the generated tests read only sources inside untrack in effects."
+	},
+	"batch.microtask": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity01.reach_inv",
+			"SvelteReactivity.Pkg07Reactivity01.write_queues",
+			"SvelteReactivity.Pkg07Reactivity01.batch_queued",
+			"SvelteReactivity.Pkg07Reactivity01.no_run_before_flush",
+			"SvelteReactivity.Pkg07Reactivity01.batch_flushed"
+		],
+		"note": "For every program, in every state that the host reaches (reach_inv). write_queues: a write that changes a source, with no batch and no flushSync in progress, creates a batch, appends exactly one microtask (its flush) to the queue, runs nothing and logs nothing. batch_queued: a batch that is current outside flushSync always has its microtask in the queue, whichever operation created it. no_run_before_flush: whatever tasks, microtasks and frames run, while the batch is current no effect that existed has started a run (an effect that is created runs when it is created); the DOM changes only by runs of effects. batch_flushed: the microtask flushes the batch if it is still current, after which nothing is pending, and otherwise does nothing. The dom-* tests read the text of a mounted component before and after the flush. Generated tests: tests/suite/90-formal-pkg-07-reactivity-01. Eager effects, which the requirement excepts, are the subject of SvelteReactivity.StateExt."
+	},
+	"batch.microtask-order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity01.write_queues",
+			"SvelteReactivity.Pkg07Reactivity01.microtasks_queue",
+			"SvelteReactivity.Pkg07Reactivity01.flush_before_later",
+			"SvelteReactivity.Pkg07Reactivity01.await_resumes_after_flush"
+		],
+		"note": "write_queues: the microtask is queued by the first write of the batch, after those queued before. flush_before_later: for every rest of the program, once the microtasks queued before the write and that of the batch have run, the batch has been flushed and every microtask queued after the write still waits, in order. await_resumes_after_flush: the same for the rest of the program after an await of a promise that is already settled. The dom-* tests check the same for the DOM. Generated tests: tests/suite/90-formal-pkg-07-reactivity-01."
+	},
+	"batch.flushsync.idle": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity01.flushSync_idle",
+			"SvelteReactivity.Pkg07Reactivity01.flushSync_nothing_scheduled",
+			"SvelteReactivity.Pkg07Reactivity01.flushNow_returns"
+		],
+		"note": "With no batch, flushSync() leaves the whole state of the host unchanged and returns undefined; with a batch in which nothing is scheduled (that of settled()), it ends the batch, changes nothing else in the machine, and returns undefined. flushNow_returns: with enough fuel, a flush throws only if a function of an effect throws or the round limit is exceeded (for effect functions whose synchronous creation of effects is well-founded, SpawnWF). Generated tests: tests/suite/90-formal-pkg-07-reactivity-01."
+	},
+	"batch.flushsync.callback": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity01.flushSync_callback",
+			"SvelteReactivity.Pkg07Reactivity01.flushSync_returns",
+			"SvelteReactivity.Pkg07Reactivity01.flushNow_returns",
+			"SvelteReactivity.Pkg07Reactivity01.flushSync_first_throws"
+		],
+		"note": "For every callback program, which may itself call flushSync, tick, settled, and create and destroy effects: when flushSync(fn) returns r, the state decomposes into a flush after which nothing is pending, the call of fn in that state, which returned r, and a flush of what fn changed, after which nothing is pending. flushSync_returns: it returns the result of fn whenever the flushes and fn end normally. flushNow_returns: the two flushes throw only if a function of an effect throws or the round limit is exceeded (SpawnWF assumed), so in every other case the call returns the result of fn. flushSync_first_throws: if the first flush throws, fn is not called. Generated tests: tests/suite/90-formal-pkg-07-reactivity-01."
+	},
+	"batch.flushsync.falsy-callback": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity01.flushSync_falsy"
+		],
+		"note": "For every falsy value: the same state and the same result as flushSync(), which is undefined unless the flush throws. flushSync_not_callable: for a truthy value that is not a function the call throws a TypeError after the first flush. Generated tests: tests/suite/90-formal-pkg-07-reactivity-01."
+	},
+	"batch.flushsync.callback-throws": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity01.flushSync_callback_throws",
+			"SvelteReactivity.Pkg07Reactivity01.batch_flushed"
+		],
+		"note": "For every callback program that throws: the exception is the result, the machine is in the state in which the callback left it, so nothing it changed was flushed, and the microtask of the batch that it left is queued unless an enclosing flushSync will flush it (step 3.c.ii of Flush); batch_flushed says what that microtask does. The reference omits the microtask (Annex F, sec-annex-f-flushsync-throws), so the generated tests check the exception and the pending changes, and flush them with a later flushSync() or tick(). Generated tests: tests/suite/90-formal-pkg-07-reactivity-01."
+	},
+	"tick.applies-pending": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity01.tick_after_flush",
+			"SvelteReactivity.Pkg07Reactivity01.tick_settles",
+			"SvelteReactivity.Pkg07Reactivity01.tick_idle_async",
+			"SvelteReactivity.Pkg07Reactivity01.tick_resolves",
+			"SvelteReactivity.Pkg07Reactivity01.clean_values"
+		],
+		"note": "tick_after_flush: in every state after a call of tick(), whatever the program does, either the promise is pending and what settles it still waits, or it is settled and every batch that existed at the call is gone; async mode (step 1 of Tick) included. tick_settles: outside async mode the promise is settled by its microtask, at which moment nothing is pending; the value is undefined unless that flush throws (then the promise is rejected, as step 2 of Tick says). tick_idle_async: in async mode the frame or timeout resolves it with undefined. tick_resolves: if no function of an effect throws and the round limit is not exceeded, the promise is resolved with undefined, and not rejected (SpawnWF assumed). clean_values: at that moment every live effect has read the current values. Generated tests: tests/suite/90-formal-pkg-07-reactivity-01. tick_settles also gives the rejection that the requirement states when the flush throws."
+	},
+	"tick.idle": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity01.tick_idle",
+			"SvelteReactivity.Pkg07Reactivity01.tick_idle_async",
+			"SvelteReactivity.Pkg07Reactivity01.tick_after_flush",
+			"SvelteReactivity.Pkg07Reactivity01.tick_resolves"
+		],
+		"note": "tick() always returns a new promise; if no batch is current when its microtask runs, in particular if nothing is pending and nothing is queued at the call, the promise resolves to undefined and the machine does not change. The same for async mode, when the frame runs. tick_resolves as in tick.applies-pending. Generated tests: tests/suite/90-formal-pkg-07-reactivity-01."
+	},
+	"batch.settled": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity01.settled_after_flush",
+			"SvelteReactivity.Pkg07Reactivity01.settled_resolves",
+			"SvelteReactivity.Pkg07Reactivity01.settled_by_microtask",
+			"SvelteReactivity.Pkg07Reactivity01.round_visits",
+			"SvelteAsync.Full.Conn.int_settled_resolves",
+			"SvelteAsync.Full.Conn.int_settled_waits",
+			"SvelteReactivity.Pkg07Reactivity01.settled_resolves_undefined"
+		],
+		"note": "settled_after_flush: in every state after the call, whatever the program does, either the batch is current and the promise is pending, or the batch is gone and the promise is resolved with undefined, unless an exception ended the processing of the batch; then the promise stays pending in the model, which the requirement permits (a later flush may resolve it: implementation-defined). settled_resolves: a flush whose processing of the batch ends without an exception resolves it, and every effect that the batch had scheduled has had its turn (it ran, or IsDirty found it clean, or it was destroyed). settled_by_microtask: the microtask of the batch does so at the latest. The parenthesis on async work is int_settled_resolves and int_settled_waits, on the integrated async model. settled_resolves_undefined: if no function of an effect throws and the round limit is not exceeded, the flush of the batch resolves the promise (SpawnWF assumed). The async model has no effects, so with async work the runs of the effects are covered only by the tests of chapter 08. Generated tests: tests/suite/90-formal-pkg-07-reactivity-01."
+	},
+	"batch.inv.flush-completeness": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity01.flushNow_applies",
+			"SvelteReactivity.Pkg07Reactivity01.flushSync_callback",
+			"SvelteReactivity.Pkg07Reactivity01.dirty_pending",
+			"SvelteReactivity.Pkg07Reactivity01.tick_after_flush",
+			"SvelteReactivity.Pkg07Reactivity01.tick_settles",
+			"SvelteReactivity.Pkg07Reactivity01.settled_after_flush",
+			"SvelteReactivity.Pkg07Reactivity01.settled_resolves",
+			"SvelteReactivity.Pkg07Reactivity01.nested_flush",
+			"SvelteRender.dom_after_flush",
+			"SvelteReactivity.Pkg07Reactivity01.clean_values",
+			"SvelteReactivity.Pkg07Reactivity01.flushNow_values"
+		],
+		"note": "flushNow_applies and flushSync_callback: when flushSync() or flushSync(fn) returns normally, nothing is pending and every live effect that no exception had dropped is up to date with the current values, so with the changes pending at the call, those of the callback and those of the effects that ran. tick() and settled(): the theorems of tick.applies-pending and batch.settled. nested_flush: the call by an effect, with the exception that the requirement states. dom_after_flush: the DOM after a completed flush is the render of the current state (on the base machine). clean_values and flushNow_values restate this with values, on the extended machine: the last run of every live effect not dropped by an exception, a template effect included, read outside untrack exactly the values that the signals have now. The dom-* and random-dom-* tests compare the text of a component with the model at every point of a program. Generated tests: tests/suite/90-formal-pkg-07-reactivity-01."
+	},
+	"reactivity.inv.batching": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity01.write_runs_nothing",
+			"SvelteReactivity.Pkg07Reactivity01.burst_one_batch",
+			"SvelteReactivity.Pkg07Reactivity01.flushNow_once",
+			"SvelteReactivity.Pkg07Reactivity01.go_sval",
+			"SvelteReactivity.Pkg07Reactivity01.flushNow_applies",
+			"SvelteReactivity.Pkg07Reactivity01.batch_flushed",
+			"SvelteReactivity.Pkg07Reactivity01.read_after_write",
+			"SvelteReactivity.Pkg07Reactivity01.read_fresh",
+			"SvelteReactivity.Once.flush_batch_once_final",
+			"SvelteReactivity.Pkg07Reactivity01.clean_values",
+			"SvelteReactivity.Pkg07Reactivity01.flushNow_at_most_once"
+		],
+		"note": "write_runs_nothing: a write, also by an effect with any runs and rounds in progress, runs no effect. burst_one_batch: from a state with no batch, any list of writes, assignments and reads is recorded with one batch, for which one microtask is queued, and every effect made dirty waits in it. flushNow_once: when no effect writes, a flush of any reachable state of the host starts at most one run of each effect (effects may create effects at any depth), the sources keep the values that the last writes gave them, every scheduled effect has its turn, and every live effect is up to date with those values; flush_batch_once_final gives the values themselves on the base machine. batch_flushed: the microtask. read_after_write, read_fresh: a read after the write gives the new value, a derived is brought up to date by the read, without a flush. The requirement names the exceptions of \"runs once\": an effect that is clean by IsDirty, one that is destroyed before its turn, and one that writes of effects invalidate again. Eager effects are the subject of SvelteReactivity.StateExt. clean_values: after the flush every live effect has read the final values. flushNow_at_most_once: at most one run of each effect whenever no function, teardown or abort listener of an effect writes, also when effects create effects at any depth and call flushSync(). Generated tests: tests/suite/90-formal-pkg-07-reactivity-01."
+	},
+	"reactivity.effect.teardown-current-values-outside-flush": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity02.teardown_outside_flush",
+			"SvelteReactivity.Pkg07Reactivity02.teardown_outside_creation",
+			"SvelteReactivity.Pkg07Reactivity02.teardown_sees_pending"
+		],
+		"note": "For every reachable state and every effect: all reads of the teardowns that DestroyEffect outside a flush calls (also SuspendOwnedEffects, ResumeOwnedEffects, and a creation that runs effects at once and destroys them because a function throws) give the values for the present source values, changed only by the writes made since the operation started. teardown_sees_pending: a write that has not been flushed is seen. Hypotheses: acyclic deriveds (Graph.Acyclic), an equality function of deriveds that relates only identical results (Graph.Std), a reachable state (Anchor, given by Pkg05DerivedEffects06.reach_anchor)."
+	},
+	"reactivity.effect.root-independent": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.Pkg07Reactivity03.goO",
+			"SvelteReactivity.Pkg07Reactivity03.runOp"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-03/root-in-effect",
+			"90-formal-pkg-07-reactivity-03/root-in-derived",
+			"90-formal-pkg-07-reactivity-03/random-0",
+			"90-formal-pkg-07-reactivity-03/random-1",
+			"90-formal-pkg-07-reactivity-03/random-2",
+			"90-formal-pkg-07-reactivity-03/random-3"
+		],
+		"note": "Proved for a tree without paused effects: root_not_destroyed, root_subtree_untouched, root_teardown_kept (whatever follows, except its own destruction, the root effect stays live, does not run again, and its teardown is kept and not called), keeps_running and write_runs (an effect with a changed source or derived dependency runs in the next flush that returns normally, unless it is destroyed), all in Pkg07Reactivity03. Not covered: a root created in a block that is paused, which goO does not have; the algorithms visit it (step 5.c of ProcessBatch) and svelte 5.59.2 does not (sec-annex-f-root-in-outro)."
+	},
+	"reactivity.effect.non-function-return": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity03.non_function_return",
+			"SvelteReactivity.Pkg07Reactivity03.non_function_no_teardown",
+			"SvelteReactivity.Pkg07Reactivity03.destroy_events",
+			"SvelteReactivity.Pkg07Reactivity03.rerun_order"
+		],
+		"note": "For every value that is not callable (Rv): the end of the run raises nothing, has the effect of returning undefined and leaves no [[Teardown]]; no teardown follows; the next run and the destruction raise nothing. The counterexample gBad (Pkg07Reactivity03Examples.lean) shows that storing any other value makes the machine throw. Hypotheses: OG.Std (step 8.a of sec-runeffect stores exactly the callable values; the command's graph has it, treeGraph_std), a reachable state (OReach) or its invariant Ok."
+	},
+	"reactivity.effect.no-dependencies": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.Pkg07Reactivity03.goO",
+			"SvelteReactivity.Pkg07Reactivity03.runOp"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-03/no-dependencies",
+			"90-formal-pkg-07-reactivity-03/random-0",
+			"90-formal-pkg-07-reactivity-03/random-1",
+			"90-formal-pkg-07-reactivity-03/random-2",
+			"90-formal-pkg-07-reactivity-03/random-3"
+		],
+		"note": "Proved for the machine goO, which decides by versions whether an effect runs: reads_nothing, no_dependencies, no_dependencies_task (Pkg07Reactivity03). The algorithms decide by [[Status]], which goO does not have: that a mark through an edge of the previous run is weakened (sec-weakenpreviousmarks) is not proved. svelte 5.59.2 keeps such a mark (sec-annex-f-self-invalidation-dropped)."
+	},
+	"reactivity.effect.paused-not-run": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity03.pause_covers",
+			"SvelteReactivity.Pkg07Reactivity03.inert_not_run"
+		],
+		"note": "pause_covers: PauseEffect makes the effect and its descendants, down to the root effects, inert. inert_not_run: from there, whatever writes, reads, flushes, creations, destructions, pauses, suspensions and resumptions of other effects follow, no event is a run of the effect until a ResumeEffect covers it. The two exceptions of the requirement are those of the theorem: `Later` leaves out ResumeOwnedEffects of that effect, and a run after the creation of a new effect in its place is excepted. Generated tests: 90-formal-pkg-07-reactivity-03/paused-*."
+	},
+	"reactivity.inv.inert-resume": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity03.pause_covers",
+			"SvelteReactivity.Pkg07Reactivity03.inert_not_run",
+			"SvelteReactivity.Pkg07Reactivity03.resume_covers",
+			"SvelteReactivity.Pkg07Reactivity03.resume_schedules",
+			"SvelteReactivity.Pkg07Reactivity03.resume_flush"
+		],
+		"note": "The first sentence is that of reactivity.effect.paused-not-run (inert_not_run, with its two exceptions). resume_schedules: a ResumeEffect that covers an inert effect of which a dependency has changed makes it not inert, not clean, and scheduled in the current batch; resume_flush: in the next flush that completes it runs or is destroyed, or every signal that its last run read has the value and the version that it read. Hypotheses: the last run of the effect did not throw, and the program is acyclic with Graph.Std. Generated tests: 90-formal-pkg-07-reactivity-03/paused-*."
+	},
+	"reactivity.error.effect-destroyed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity04.effect_destroyed",
+			"SvelteReactivity.Pkg07Reactivity04.effect_destroyed_continues"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-04/destroyed"
+		],
+		"note": "effect_destroyed (for an effect that has run before, or a user effect, as in the requirement): the throw changes nothing but the run record: no event, no exception, no boundary task. effect_destroyed_continues: the traversal goes on with the next effects. The case of a pre effect that destroys the root that contains it is not in the tests, because svelte 5.59.2 then skips the following siblings (sec-annex-f-root-destroyed-in-traversal)."
+	},
+	"reactivity.error.teardown": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity04.teardown_invokes",
+			"SvelteReactivity.Pkg07Reactivity04.invoke_nearest",
+			"SvelteReactivity.Pkg07Reactivity04.teardowns_run",
+			"SvelteReactivity.Pkg07Reactivity04.teardowns_run_kids",
+			"SvelteReactivity.Pkg07Reactivity04.destroy_in_boundary",
+			"SvelteReactivity.Pkg07Reactivity04.late_teardown",
+			"SvelteReactivity.Pkg07Reactivity04.unhandled_iff"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-04/teardown-boundary",
+			"90-formal-pkg-07-reactivity-04/nested-throws"
+		],
+		"note": "teardown_invokes: InvokeErrorBoundary with the parent; invoke_nearest: the nearest live boundary gets the exception. teardowns_run, teardowns_run_kids: a destruction that ends normally has called every teardown of the subtree; destroy_in_boundary: with a boundary above that is able to handle errors it ends normally, whatever the teardowns throw. late_teardown: the same for the teardown that a run returns after its effect was destroyed (step 8.b of sec-runeffect); no test, since 5.59.2 never calls that teardown (sec-annex-f-inv-destroyed-run-teardown). unhandled_iff: exactly when no boundary handles the exception."
+	},
+	"reactivity.error.teardown-no-boundary": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity04.teardown_no_boundary",
+			"SvelteReactivity.Pkg07Reactivity04.teardown_unhandled",
+			"SvelteReactivity.Pkg07Reactivity04.late_teardown_unhandled",
+			"SvelteReactivity.Pkg07Reactivity04.unhandled_iff"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-04/teardown-no-boundary"
+		],
+		"note": "For every operation that destroys or re-runs effects and every way to the teardown that no user code can catch: the operation ends with the exception and the teardown is the last one called. The parent is not destroyed, which the requirement excepts (step 1 of sec-invokeerrorboundary discards the exception then). teardown_unhandled states it for every exception that no boundary handles (Unhandled), also when there are live boundaries that have neither onerror nor failed, or that have not completed their first run; unhandled_iff: InvokeErrorBoundary throws exactly then. late_teardown_unhandled: the teardown of a run whose effect was destroyed."
+	},
+	"batch.depth-exceeded-boundary": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity04.depth_boundary",
+			"SvelteReactivity.Pkg07Reactivity04.depth_step",
+			"SvelteReactivity.Pkg07Reactivity04.depth_unhandled",
+			"SvelteReactivity.Pkg07Reactivity04.Nearest.spec",
+			"SvelteReactivity.Pkg07Reactivity04.round_last",
+			"SvelteReactivity.Pkg07Reactivity04.schedule_last"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-04/exceeded-boundary"
+		],
+		"note": "Between the limits, the next event after the creation of the error is that the nearest live boundary of the effect scheduled last gets it; if it is able to handle errors the flush goes on. The model keeps an effect once in [[Scheduled]], so an effect that is scheduled again while it is maybe-dirty and scheduled keeps its place. round_last, schedule_last: the last element of [[Scheduled]] is the effect scheduled last, also when a round puts back the user effects that it collected (program `latest` of the test)."
+	},
+	"batch.depth-limit": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity04.reach_limit",
+			"SvelteReactivity.Pkg07Reactivity04.count_ok",
+			"SvelteReactivity.Pkg07Reactivity04.start_count",
+			"SvelteReactivity.Pkg07Reactivity04.limit_free",
+			"SvelteReactivity.Pkg07Reactivity04.Cmd.graph_limit"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-04/limit"
+		],
+		"note": "reach_limit: in every history the error is created only after more than `limit` complete rounds of the same outermost flush; start_count: every flush starts at 0. limit_free: a flush whose rounds stay within the limit ends as it does with any larger limit. Cmd.graph_limit: the limit is 1000. The test settles after 1000 rounds."
+	}
+}

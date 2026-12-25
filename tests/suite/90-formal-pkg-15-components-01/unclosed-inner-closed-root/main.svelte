@@ -1,0 +1,1 @@
+<Foo><Foo>a</Foo>

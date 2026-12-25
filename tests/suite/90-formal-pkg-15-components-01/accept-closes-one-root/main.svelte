@@ -1,0 +1,1 @@
+<Foo><span>a</Foo>

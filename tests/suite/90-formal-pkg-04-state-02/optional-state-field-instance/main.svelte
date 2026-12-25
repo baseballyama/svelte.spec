@@ -1,0 +1,6 @@
+<script>
+	class C {
+		x = $state?.({ n: 1 });
+	}
+	new C();
+</script>

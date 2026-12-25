@@ -1,0 +1,14 @@
+<script>
+	let s0 = $state(1);
+	let s1 = $state(2);
+	let d0 = $derived(10 + s1);
+	const d1 = $derived(20 + s1 + d0);
+	export { d0 as value0, d1 };
+	export function set(i, v) {
+		if (i === 0) s0 = v;
+		if (i === 1) s1 = v;
+	}
+	export function assign(j, v) {
+		if (j === 0) d0 = v;
+	}
+</script>

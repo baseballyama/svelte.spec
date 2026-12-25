@@ -89,9 +89,11 @@ export function boundIds(p, out = []) {
 
 /**
  * Scope analysis of a set of root nodes (one "top fragment"): declarations, references (with
- * their role and enclosing function bodies) and await expressions.
+ * their role and enclosing function bodies) and await expressions. With `instance`, the roots are
+ * the statements of the instance script: a statement labelled `$` among them is a reactive
+ * statement, whose scope receives its `var` declarations (sec-scope-tree item 4).
  */
-function analyze(roots) {
+function analyze(roots, { instance = false } = {}) {
 	const ROOT = { parent: null, start: -1, end: Infinity, names: new Map(), fn: true };
 	const decls = [];
 	const refs = [];
@@ -99,8 +101,14 @@ function analyze(roots) {
 	const labels = [];
 	const classes = [];
 	const arrowAwaits = [];
+	// whether the node is in an argument of a `$derived` call, with no function body in between: such
+	// an argument is the root of the awaits in it (sec-issuspendingawait step 2.b, bind.early.await)
+	let derivedArg = false;
 
 	const mkScope = (parent, node, fn = false) => ({ parent, start: node.start, end: node.end, names: new Map(), fn });
+	// `fns`: the enclosing function bodies and class static blocks, and the parameter lists (`params`)
+	// of functions, which do not count for FunctionDepth (sec-functiondepth step 5) but are inside the
+	// function for scope.arguments
 	const fnScope = (s) => {
 		while (!s.fn) s = s.parent;
 		return s;
@@ -205,11 +213,16 @@ function analyze(roots) {
 			declare(node.id, 'functionName', s, fns);
 		}
 		const inner = mkScope(s, node, true);
-		for (const p of node.params) declPattern(p, 'parameter', inner, fns);
+		const arrow = node.type === 'ArrowFunctionExpression';
+		const inParams = [...fns, { start: node.start, end: node.end, node, arrow, params: true }];
+		for (const p of node.params) declPattern(p, 'parameter', inner, inParams);
 		const body = node.body;
-		const fns2 = [...fns, { start: body.start, end: body.end, node, arrow: node.type === 'ArrowFunctionExpression' }];
+		const fns2 = [...fns, { start: body.start, end: body.end, node, arrow, exprBody: body.type !== 'BlockStatement' }];
+		const outerArg = derivedArg;
+		derivedArg = false;
 		if (body.type === 'BlockStatement') for (const st of body.body) stmt(st, inner, fns2);
 		else expr(body, inner, fns2);
+		derivedArg = outerArg;
 	}
 
 	function cls(node, scope, fns) {
@@ -221,20 +234,27 @@ function analyze(roots) {
 		}
 		if (node.superClass) expr(node.superClass, s, fns);
 		for (const el of node.body.body) {
+			// abstract methods and overload signatures have no body and are erased (ts.erase.declarations)
+			if (el.type === 'MethodDefinition' && !el.value?.body) continue;
 			if (el.computed) expr(el.key, s, fns);
 			if (el.type === 'MethodDefinition') fn(el.value, s, fns);
 			else if (el.type === 'PropertyDefinition' || el.type === 'AccessorProperty') {
 				if (el.value) expr(el.value, s, fns);
 			} else if (el.type === 'StaticBlock') {
 				const inner = mkScope(s, el, true);
-				const fns2 = [...fns, { start: el.start, end: el.end, node: el, arrow: false }];
+				const fns2 = [...fns, { start: el.start, end: el.end, node: el, arrow: false, staticBlock: true }];
+				const outerArg = derivedArg;
+				derivedArg = false;
 				for (const st of el.body) stmt(st, inner, fns2);
+				derivedArg = outerArg;
 			}
 		}
 	}
 
 	function stmt(node, scope, fns) {
 		if (!isNode(node)) return;
+		// an ambient declaration is erased and declares nothing (ts.erase.declarations)
+		if (node.declare && /^(Variable|Class|Function)Declaration$/.test(node.type)) return;
 		switch (node.type) {
 			case 'VariableDeclaration': {
 				const target = node.kind === 'var' ? fnScope(scope) : scope;
@@ -308,7 +328,7 @@ function analyze(roots) {
 			}
 			case 'LabeledStatement':
 				if (node.label.name === '$') labels.push({ start: node.start, end: node.end, node });
-				return stmt(node.body, scope, fns);
+				return stmt(node.body, instance && node.label.name === '$' && scope === ROOT ? mkScope(scope, node, true) : scope, fns);
 			case 'BreakStatement':
 			case 'ContinueStatement':
 			case 'EmptyStatement':
@@ -367,8 +387,19 @@ function analyze(roots) {
 			}
 			case 'AwaitExpression':
 				awaits.push({ start: node.start, end: node.end, fns });
-				if (fns.length && fns[fns.length - 1].arrow) arrowAwaits.push(fns[fns.length - 1].node);
+				{
+					const bodies = fns.filter((f) => !f.params);
+					if (!derivedArg && bodies.length && bodies[bodies.length - 1].arrow) arrowAwaits.push(bodies[bodies.length - 1].node);
+				}
 				return expr(node.argument, scope, fns);
+			case 'CallExpression': {
+				expr(node.callee, scope, fns);
+				const outerArg = derivedArg;
+				if (node.callee.type === 'Identifier' && node.callee.name === '$derived') derivedArg = true;
+				for (const a of node.arguments) expr(a, scope, fns);
+				derivedArg = outerArg;
+				return;
+			}
 			case 'Property':
 				if (node.computed) expr(node.key, scope, fns);
 				if (node.value && FUNCTIONS.has(node.value.type) && (node.kind !== 'init' || node.method)) return fn(node.value, scope, fns);
@@ -480,6 +511,8 @@ export function convert(source, options = {}, { metaPlaceholders = false } = {})
 	const arrowOut = new Map();
 	const forAwaitOut = [];
 	const assignsOut = [];
+	const localConstOut = new Map();
+	const forHeadsOut = new Map();
 	const scopeIds = new Map();
 	const scopeId = (sc, param) => {
 		const k = sc;
@@ -530,7 +563,8 @@ export function convert(source, options = {}, { metaPlaceholders = false } = {})
 				name: d.name,
 				span: span(d.start, d.end),
 				form: d.form,
-				depth: d.fns.filter((f) => a <= f.node.start && f.node.end <= b).length
+				// an arrow function whose body is an expression does not count (sec-functiondepth step 5)
+				depth: d.fns.filter((f) => !f.params && !f.exprBody && a <= f.node.start && f.node.end <= b).length
 			})),
 			references: A.refs
 				.filter((r) => within(r) && (r.decl === null || !(a <= r.decl.scope.start && r.decl.scope.end <= b)))
@@ -540,16 +574,16 @@ export function convert(source, options = {}, { metaPlaceholders = false } = {})
 						name: r.name,
 						span: span(r.start, r.end),
 						role: r.role,
-						depth: fs.length,
-						inNonArrowFunction: fs.some((f) => !f.arrow)
+						depth: fs.filter((f) => !f.params).length,
+						inNonArrowFunction: fs.some((f) => !f.arrow && !f.staticBlock)
 					};
 				}),
-			topLevelAwait: A.awaits.some((w) => !w.forAwait && within(w) && !w.fns.some((f) => a <= f.node.start && f.node.end <= b)),
+			topLevelAwait: A.awaits.some((w) => !w.forAwait && within(w) && !w.fns.some((f) => !f.params && a <= f.node.start && f.node.end <= b)),
 			topLevel: extra.topLevel ?? []
 		};
 		fragments.set(key, entry);
 		for (const d of A.decls.filter(within)) scopesOut.set(`${cp[d.start]}:${cp[d.end]}`, { span: span(d.start, d.end), scope: scopeId(d.scope, d.param) });
-		if (A.awaits.some((w) => w.forAwait && within(w) && !w.fns.some((f) => a <= f.node.start && f.node.end <= b)))
+		if (A.awaits.some((w) => w.forAwait && within(w) && !w.fns.some((f) => !f.params && a <= f.node.start && f.node.end <= b)))
 			forAwaitOut.push({ kind, span: j.span });
 		const cn = (A.classes ?? []).filter((k) => within(k) && (k.decl === null || !(a <= k.decl.scope.start && k.decl.scope.end <= b)));
 		if (cn.length) classOut.push({ kind, span: j.span, names: cn.map((k) => ({ name: k.name, span: span(k.start, k.end) })) });
@@ -559,6 +593,14 @@ export function convert(source, options = {}, { metaPlaceholders = false } = {})
 		const tgts = A.refs.filter(
 			(r) => within(r) && (r.role === 'update' || (r.role === 'assign' && !r.head) || (r.role === 'mutate' && r.updateRoot))
 		);
+		// those whose name resolves inside the fragment to a constant of a nested scope
+		// (formal/lean/SvelteStatic/LocalConst.lean)
+		for (const r of A.refs)
+			if (within(r) && (r.role === 'update' || (r.role === 'assign' && !r.head)) && r.decl?.form === 'const_' && r.decl.scope.start !== -1)
+				localConstOut.set(`${r.start}:${r.end}`, span(r.start, r.end));
+		// the identifiers that the head of a `for`-`in` or `for`-`of` statement assigns, which is no
+		// assignment expression (legacy.reactive.module-dependency)
+		for (const r of A.refs) if (within(r) && r.head && r.role === 'assign') forHeadsOut.set(`${r.start}:${r.end}`, span(r.start, r.end));
 		if (tgts.length) assignsOut.push({ kind, span: j.span, names: tgts.map((r) => ({ name: r.name, span: span(r.start, r.end) })) });
 		const ls = (A.labels ?? []).filter((l) => within(l) && !(l.start === a && l.end === b));
 		if (ls.length) labelsOut.push({ kind, span: j.span, labels: ls.map((l) => span(l.start, l.end)) });
@@ -576,6 +618,31 @@ export function convert(source, options = {}, { metaPlaceholders = false } = {})
 	// TypeScript erasure and the root of a `bind:` member chain see the whole chain; the other
 	// operands are registered up to `depth`
 	const spine = (A, n, depth) => (n ? registerNode(A, n, Math.max(depth - 1, 0)) : null);
+	/**
+	 * A sequence expression in a TypeScript wrapper, with the parentheses that enclose it (the AST has
+	 * no node for them): `(get, set) as T` is a parenthesized sequence expression after erasure
+	 * (bind.early.parens, bind.syntax.ts-erasure).
+	 */
+	function parenthesized(A, n, depth) {
+		const skip = /(?:\s|\/\*[^]*?\*\/|\/\/[^\n]*)*/y;
+		skip.lastIndex = n.end;
+		skip.test(source);
+		const stop = skip.lastIndex + 1; // after the `)`
+		// the last `(` with only white space and comments up to the sequence expression
+		let start = n.start - 1;
+		for (; start >= 0; start--) {
+			if (source[start] !== '(') continue;
+			skip.lastIndex = start + 1;
+			skip.test(source);
+			if (skip.lastIndex === n.start) break;
+		}
+		const inner = spine(A, n, depth);
+		const j = js('expression', start, stop);
+		const key = `expression:${j.span.start}:${j.span.stop}`;
+		if (!fragments.has(key)) register(A, 'expression', start, stop, null);
+		fragments.get(key).shape = { paren: { expr: inner } };
+		return j;
+	}
 	function registerNode(A, n, depth) {
 		const j = js('expression', n.start, n.end);
 		const key = `expression:${j.span.start}:${j.span.stop}`;
@@ -679,7 +746,7 @@ export function convert(source, options = {}, { metaPlaceholders = false } = {})
 			case 'RestElement':
 				return { spread: { arg: sub(A, n.argument, depth) } };
 			default:
-				if (TS_WRAPPERS.has(n.type)) return { tsWrapper: { expr: spine(A, n.expression, depth) } };
+				if (TS_WRAPPERS.has(n.type)) return { tsWrapper: { expr: n.expression.type === 'SequenceExpression' ? parenthesized(A, n.expression, depth) : spine(A, n.expression, depth) } };
 				return 'other';
 		}
 	}
@@ -706,7 +773,7 @@ export function convert(source, options = {}, { metaPlaceholders = false } = {})
 				cur = c;
 				parent = p;
 				if (p && p.type === 'MemberExpression' && p.object === cur) {
-					steps.push(p.computed ? 'computed' : { member: { name: p.property.name } });
+					steps.push(p.computed ? 'computed' : { member: { name: (p.property.type === 'PrivateIdentifier' ? '#' : '') + p.property.name } });
 					cur = p;
 					continue;
 				}
@@ -747,6 +814,13 @@ export function convert(source, options = {}, { metaPlaceholders = false } = {})
 			}
 			const site = { steps, parent: classify(A, cur, parent, rootSet), storeNameLocal, eqTarget };
 			sites.set(`${cp[r.start]}:${cp[r.end]}`, { span: span(r.start, r.end), site });
+		}
+		// the name of a class expression as a reference (scope.dollar.class-expression): no step, and
+		// whether its store name is declared inside the fragment
+		for (const k of A.classes) {
+			let storeNameLocal = false;
+			for (let s = k.scope; s && s.start !== -1; s = s.parent) if (s.names.has(k.name.slice(1))) storeNameLocal = true;
+			sites.set(`${cp[k.start]}:${cp[k.end]}`, { span: span(k.start, k.end), site: { steps: [], parent: 'other', storeNameLocal, eqTarget: false } });
 		}
 	}
 	function analyzeAwait(nodes) {
@@ -851,12 +925,13 @@ export function convert(source, options = {}, { metaPlaceholders = false } = {})
 		let b = e.end;
 		if (outerStart !== undefined) {
 			// the @Expression match: from after `{` to before `}`, without surrounding white space
-			const inner = source.slice(outerStart, outerEnd);
-			const lead = inner.length - inner.trimStart().length;
-			const trail = inner.length - inner.trimEnd().length;
-			if (source[outerStart + lead] === '(' && outerStart + lead < e.start) {
-				a = outerStart + lead;
-				b = outerEnd - trail;
+			// (comments before the first parenthesis and after the last one are no part of it)
+			const blank = (/** @type {string} */ s) => s.replace(/\/\*[^]*?\*\/|\/\/[^\n\r\u2028\u2029]*/g, (m) => ' '.repeat(m.length));
+			const pre = blank(source.slice(outerStart, e.start));
+			const open = pre.length - pre.trimStart().length;
+			if (pre[open] === '(') {
+				a = outerStart + open;
+				b = e.end + blank(source.slice(e.end, outerEnd)).trimEnd().length;
 			}
 		}
 		const wrapped = a !== e.start;
@@ -905,6 +980,10 @@ export function convert(source, options = {}, { metaPlaceholders = false } = {})
 				exported = true;
 			}
 			if (st.type === 'ExportNamedDeclaration' && st.exportKind === 'type') {
+				items.push({ typeOnly: { code } });
+				continue;
+			}
+			if (node.declare) {
 				items.push({ typeOnly: { code } });
 				continue;
 			}
@@ -980,19 +1059,81 @@ export function convert(source, options = {}, { metaPlaceholders = false } = {})
 					break;
 				}
 				default:
-					if (node.type.startsWith('TS') || node.declare) items.push({ typeOnly: { code } });
+					if (node.type.startsWith('TS')) items.push({ typeOnly: { code } });
 					else items.push({ statement: { code } });
 			}
 		}
 		return items;
 	}
+	/**
+	 * The `var` declarations that declare in the scope of the script, for the names whose last
+	 * declarator in source order is nested in a block or control-flow statement, or is not the first
+	 * one at the top level (sec-scope-tree item 4): items with an empty code fragment that stand
+	 * before the statements, because the scope of the model takes the first declaration of a name and
+	 * IsStoreSubscriptionCandidate step 4 (sec-isstoresubscriptioncandidate) takes the initializer of
+	 * the last declarator. Their fragments are inside the fragment of the statement.
+	 */
+	function hoistedVars(A, program) {
+		const last = new Map();
+		const count = new Map();
+		for (const d of A.decls) {
+			if (d.form !== 'var_' || d.scope.start !== -1) continue;
+			last.set(d.name, d);
+			count.set(d.name, (count.get(d.name) ?? 0) + 1);
+		}
+		const top = new Set();
+		for (const st of program.body) {
+			const n = st.type === 'ExportNamedDeclaration' && st.declaration ? st.declaration : st;
+			if (n.type === 'VariableDeclaration') for (const d of n.declarations) for (const id of boundIds(d.id)) top.add(id);
+		}
+		const out = [];
+		const hoist = (n, start, end, names) => {
+			const at = program.start;
+			register({ decls: [], refs: [], awaits: [] }, 'statement', at, at, null);
+			out.push({
+				variableDecl: {
+					kind: 'var_',
+					declarators: [{ pattern: js('pattern', start, end), names, init: n?.init ? registerNode(A, n.init, 3) : null }],
+					exported: false,
+					code: js('statement', at, at)
+				}
+			});
+		};
+		for (const d of last.values()) {
+			if (top.has(d.node) && count.get(d.name) === 1) continue;
+			let n = d.node;
+			while (n && n.type !== 'VariableDeclarator') n = n.__parent;
+			hoist(n, d.start, d.end, [ident(d.node)]);
+		}
+		// a nested declarator whose pattern declares no name (`if (x) var [] = $props()`)
+		const nested = (n, top) => {
+			if (!n || typeof n !== 'object') return;
+			if (Array.isArray(n)) return n.forEach((m) => nested(m, top));
+			if (typeof n.type !== 'string' || /Function|^Class/.test(n.type)) return;
+			if (n.type === 'VariableDeclaration') {
+				if (n.kind === 'var' && !top)
+					for (const d of n.declarations)
+						if (boundIds(d.id).length === 0) {
+							register(A, 'pattern', d.id.start, d.id.end, null);
+							fragments.get(`pattern:${cp[d.id.start]}:${cp[d.id.end]}`).shape = shapeOf(A, d.id, 4);
+							hoist(d, d.id.start, d.id.end, []);
+						}
+				return;
+			}
+			if (n.type.endsWith('Expression')) return;
+			for (const [k, v] of Object.entries(n)) if (k !== '__parent') nested(v, false);
+		};
+		for (const st of program.body) nested(st.type === 'ExportNamedDeclaration' && st.declaration ? st.declaration : st, true);
+		return out;
+	}
 	function script(s) {
 		if (!s) return null;
 		const program = s.content;
 		link(program, null);
-		const A = analyze(program.body);
+		const instance = !(s.context === 'module' || (s.attributes ?? []).some((a) => a.name === 'module' || (a.name === 'context' && Array.isArray(a.value) && a.value.some((t) => t.data === 'module'))));
+		const A = analyze(program.body, { instance });
 		computeSites(A, program.body);
-		const items = topLevelItems(program);
+		const items = [...hoistedVars(A, program), ...topLevelItems(program)];
 		const content = register(A, 'program', program.start, program.end, null, { topLevel: items });
 		for (const st of program.body) {
 			register(A, 'statement', st.start, st.end, null);
@@ -1378,6 +1519,8 @@ export function convert(source, options = {}, { metaPlaceholders = false } = {})
 			runes: options.runes ?? null,
 			customElement: !!options.customElement,
 			experimentalAsync: !!options.experimental?.async
-		}
+		},
+		localConst: [...localConstOut.values()],
+		forHeads: [...forHeadsOut.values()]
 	};
 }

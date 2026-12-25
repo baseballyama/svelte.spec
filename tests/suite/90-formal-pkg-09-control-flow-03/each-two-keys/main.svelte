@@ -1,0 +1,1 @@
+{#if a}{#each a as b (b) (c)}d{/each}{/if}

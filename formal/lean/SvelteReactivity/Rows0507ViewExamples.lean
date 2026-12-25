@@ -9,16 +9,16 @@
   sec-processbatch); the teardown of the second effect, called while the user effects of the batch
   run (step 9), sees `s = 1` (the entry that the next batch recorded, step 3 of
   sec-recordpreviousvalue) and `t = 0` (the entry of the batch of the event), a pair that `(s, t)`
-  never had. `commit_view` and `commit_reads` state this mixture; `svelte@5.59.2` logs the same
-  pair (spec defect reported with sec-annex-d-lean-rows-05-07). The order of the writes of the
+  never had. `commit_view` and `commit_reads` state this mixture, as reactivity.inv.teardown-view
+  does since this model found it; `svelte@5.59.2` logs the same pair. The order of the writes of the
   event matters for the claim: with `s = 1; t = 1` the pair `(1, 0)` exists between the two writes.
 
   `other`: the batch writes `x`, so the teardown view has an entry for it; the teardown of another
   effect then writes `x` (TeardownWrite removes the entry, sec-teardownwrite), and a teardown
   called after it sees that write, not the value that the batch's write replaced nor a write of its
-  own. reactivity.inv.teardown-view and reactivity.effect.teardown-own-writes state "its own
-  writes" only; `traversal_view`, `commit_view` and the read theorems state the algorithm (the set
-  `W`); `svelte@5.59.2` agrees (spec defect reported with sec-annex-d-lean-rows-05-07).
+  own. reactivity.inv.teardown-view and reactivity.effect.teardown-own-writes state this too;
+  `traversal_view`, `commit_view` and the read theorems state the algorithm (the set `W`);
+  `svelte@5.59.2` agrees.
 
   The checks read the values through probe sources that the teardown writes, and through the log
   of reads of `flushL` (`Rows0507Reads.lean`).

@@ -1,0 +1,1 @@
+{#snippet s()}<b>{@renders()}</b>{/snippet}

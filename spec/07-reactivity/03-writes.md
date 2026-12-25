@@ -66,7 +66,7 @@ Set returns the written value; the assignment expression evaluates to it.
 ```algorithm
 MarkReactions(signal, status, origin)
 1. For each reaction r of signal.[[Reactions]], do
-   a. If the runes flag is false and r is ActiveEffect, continue (legacy mode, [[ref:sec-annex-b-legacy]]).
+   a. If r is ActiveEffect, continue (whether the running effect must run again is decided at the end of its run, by ScheduleSelfInvalidation; in legacy mode, [[ref:sec-annex-b-legacy]], it is not).
    b. If r is an eager effect, then
       i. If r.[[Status]] is not dirty, set r.[[Status]] to status.
       ii. Add r to the eager effects to run once the write completes ([[ref:sec-reactivity-effect-kinds]]).
@@ -115,7 +115,9 @@ ReachSelfInvalidation(effect, signal, direct)
 
 Since the edges were committed at the end of the run, an effect that reads the source through a derived is scheduled `maybe-dirty`, and IsDirty then decides: the effect runs again only if the derived, brought up to date, has a version different from the one the run recorded, which is the version that the first read of the derived in the run saw ([[ref:sec-commitdependencies]]).
 
-ScheduleSelfInvalidation is skipped if the effect is no longer `clean` when its run ends (a write of the run marked it through an edge of its previous run): it has been scheduled already, and IsDirty compares the versions that the run read with the current ones.
+ScheduleSelfInvalidation is skipped if the effect is no longer `clean` when its run ends (a run nested in it wrote a source and marked it): it has been scheduled already, and IsDirty compares the versions that the run read with the current ones.
+
+> NOTE: The reference implementation marks the running effect through the edges of its previous run, so an effect that writes a source which only its previous run read runs once more ([[ref:sec-annex-f-self-invalidation-dropped]]). Step 1.a of MarkReactions had the same defect, and so had the end of a run when a run nested in it wrote the source ([[ref:sec-weakenpreviousmarks]]). The corrected steps were checked with the executable model and the invariant oracle of Annex D on generated programs.
 
 - [[req:reactivity.set.self-invalidation]] If, during a run, an effect changes a source and, at the end of that run, the effect depends on that source directly, the effect MUST be scheduled to run again in the same flush, whether the write came before or after the read. If the effect depends on the source only through deriveds, it MUST run again if one of those deriveds, brought up to date, has a version different from the version that the first read of it in the run saw, and the write MUST NOT run it again otherwise: a write made after the run first read the derived re-runs the effect if it changes the derived, also when the run read the derived again after the write and so saw the new value; a write made before the first read of the derived (whose effect the run already saw) does not. A write to a source the effect does not depend on after the run does not schedule it.
 - [[req:reactivity.set.self-invalidation.nested]] Writes made by a run nested in the run of an effect (for example by a child `$effect.pre` that runs synchronously when the parent creates it) MUST count as writes of the enclosing run: if the parent depends on the written source at the end of its run, it runs again.

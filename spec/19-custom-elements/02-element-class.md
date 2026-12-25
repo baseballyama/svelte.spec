@@ -19,7 +19,7 @@ CreateCustomElementClass(component, definition, slotNames, exportNames, shadowIn
 5. For each name of exportNames, do
    a. If definition contains a Record whose [[Name]] is name (which happens when the `props` configuration lists an export name), the behavior is implementation-defined (Annex E).
    b. Define on C.prototype an accessor property named name with no setter, whose getter, called on host, returns host.[[Instance]][name] if host.[[Instance]] is not empty, and undefined otherwise.
-6. If extend is not empty, set C to ? Call(extend, undefined, « C »).
+6. If extend is not empty and ToBoolean(extend) is true, set C to ? Call(extend, undefined, « C »).
 7. Set component.element to C.
 8. Return C.
 ```
@@ -34,6 +34,8 @@ The internal methods and properties that the implementation uses to hold the int
 The position in that order of prop names that are array indices (for example `'1'` in `let { '1': one } = $props()`) is implementation-defined (Annex E).
 - [[req:ce.class.exports]] For each export name, the element MUST have a getter-only property that returns the current value of that export of the hosted instance, and undefined while there is no hosted instance (before the instance is created, and after it is destroyed).
 - [[req:ce.class.extend]] When the configuration has an `extend` function, it MUST be called once, when the module is evaluated, with the class C as its only argument, and the class it returns MUST be the one defined for the tag and stored as `Component.element`. Members added by the returned class (methods, fields, static properties such as `formAssociated`) are available on every element, including before the component instance exists.
+
+An `extend` expression whose value is falsy (for example `extend: DEV && mixin`) has no effect; any other value that is not callable makes the evaluation of the module throw a TypeError.
 
 > NOTE: Because the constructor calls `attachShadow` on the element, a class returned by `extend` can override `attachShadow`. Prop accessors are defined on the prototype of C; a prop whose name is also the name of a property of `HTMLElement` (for example `title` or `hidden`) therefore replaces that property on the elements of the class.
 
@@ -80,10 +82,10 @@ HostPropSet(name), called on host with argument value
 7. Else perform SetInstanceProp(instance, name, value) ([[ref:sec-setinstanceprop]]).
 ```
 
-- [[req:ce.prop.get]] Reading a prop property of an element MUST return the current value of the prop in the hosted instance when the prop is a declared prop and an instance exists; otherwise it returns the value last stored for that name by a property assignment, an attribute, the initial attributes or reflection ([[ref:sec-createreflecteffect]], step b.ii: the value of a reflected prop in the instance, unconverted) (or undefined).
-- [[req:ce.prop.set-before]] Setting a prop property before the instance is created MUST store the value, and the instance MUST be created with that value as the prop ([[ref:sec-host-connected]]).
+- [[req:ce.prop.get]] Reading a prop property of an element MUST return the current value of the prop in the hosted instance when the prop is a declared prop and an instance exists; otherwise it returns the value last stored for that name by a property assignment, an attribute, the creation of the instance (steps 7 to 9 of [[ref:sec-host-connected]]: the `children` value of the default slot, the initial attributes, and properties set before the class was defined) or reflection ([[ref:sec-createreflecteffect]], step b.ii: the value of a reflected prop in the instance, unconverted) (or undefined).
+- [[req:ce.prop.set-before]] Setting a prop property before the instance is created MUST store the value, and the instance MUST be created with that value as the prop ([[ref:sec-host-connected]]), except that a falsy value of `children` can be replaced by the content of the default slot ([[ref:ce.slot.children]]).
 - [[req:ce.prop.set-sync]] Setting the property of a declared prop while an instance exists MUST update the prop synchronously, through the accessor of the instance: when the assignment returns, the DOM of the instance and its effects have been updated ([[ref:ce.compile.accessor-sync]]), and in runes mode undefined selects the fallback value ([[ref:ce.compile.accessor-fallback]]).
 - [[req:ce.prop.set-undeclared]] Setting the property of a prop that is in the props definition but is not a declared prop (it is only listed in the `props` configuration) while an instance exists MUST update the props of the instance at the next flush, not synchronously.
 - [[req:ce.prop.set-boolean]] Setting the property of a prop of type `"Boolean"` to a value that is not a Boolean MUST store, and pass to the instance, true if the value is neither undefined nor null and false otherwise.
-- [[req:ce.prop.set-no-conversion]] Setting the property of a prop of any other type (or no type) MUST pass the value unchanged: for example, a String assigned to a prop of type `"Number"` stays a String.
+- [[req:ce.prop.set-no-conversion]] Setting the property of a prop of any other type (or no type) MUST pass the value unchanged: for example, a String assigned to a prop of type `"Number"` stays a String. The assignment of the prop then follows [[ref:sec-writepropreference]], so a prop declared with `$bindable()` that is not bound holds a state proxy of an array or a plain object ([[ref:bindable.assign.proxy]]).
 - [[req:ce.prop.expando]] Setting a property whose name is neither in the props definition nor an export name MUST create an ordinary own property of the element and MUST NOT affect the props of the instance.

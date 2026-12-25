@@ -9,7 +9,7 @@ title: SvelteDate
 |---|---|
 | [[TimeSource]] | a source holding the time value of the date |
 | [[MethodDeriveds]] | a mapping from method names to deriveds |
-| [[CreationReaction]] | the value of ActiveReaction when the instance was created |
+| [[CreationRun]] | the reaction run that created the instance, or none ([[ref:sec-createinstancesource]]) |
 
 In the server variant, `SvelteDate` behaves as `Date` ([[ref:lib.reactivity.variants.server-builtins]]).
 
@@ -21,7 +21,7 @@ SvelteDate(...values)
 2. Let date be ? Construct(%Date%, values, NewTarget).
 3. Set date.[[TimeSource]] to CreateSource(date.[[DateValue]]).
 4. Set date.[[MethodDeriveds]] to a new empty mapping.
-5. Set date.[[CreationReaction]] to ActiveReaction.
+5. Set date.[[CreationRun]] to the current run, or to none if there is none.
 6. Return date.
 ```
 
@@ -44,22 +44,22 @@ For a reading method named *name*, `SvelteDate.prototype[name]` performs the fol
    a. Let fn be a new function with no parameters that performs:
       i. Perform Get(date.[[TimeSource]]).
       ii. Return ? Call(native, date, « »).
-   b. Let saved be ActiveReaction.
-   c. Set ActiveReaction to date.[[CreationReaction]].
-   d. Let d be CreateDerived(fn).
-   e. Set ActiveReaction to saved.
-   f. Add name → d to date.[[MethodDeriveds]].
+   b. Let d be CreateDerived(fn), except that d.[[Owner]] is null, and that step 3 of CreateDerived is performed only if
+      date.[[CreationRun]] is not none and is the current run.
+   c. Add name → d to date.[[MethodDeriveds]].
 6. Return ? Get(the entry of date.[[MethodDeriveds]] for name).
 ```
 
-The derived of step 5 is created as if it had been created together with the instance, so it is shared by all readers and is not owned by the reaction that first called the method. Because a derived only notifies its readers when its value changes (StrictEquals), a reaction that calls a reading method without arguments re-runs only when the result of that method changes. The result is compared when the shared derived is evaluated: when the method is next called without arguments, by any code, inside or outside a reaction, or when a reaction that called it is checked ([[ref:sec-isdirty]]). A **change** of the result is an evaluation whose result is not IsStrictlyEqual to the result of the evaluation before it. Writes whose net effect leaves the result unchanged therefore re-run a reaction only if the method was called in between: an effect that read `getUTCHours()` (10) does not re-run after `setUTCHours(11)` and `setUTCHours(10)`, but does if `getUTCHours()` was called, even outside any reaction, between the two writes.
+The derived of step 5 is shared by all readers. It has no owner, so it does not go inert ([[ref:reactivity.derived.inert]]) when the effect in which the method was first called is destroyed. Like the sources of [[ref:sec-createinstancesource]], it is local state only of the run that created the instance: any other reaction that calls the method first depends on it. Because a derived only notifies its readers when its value changes (StrictEquals), a reaction that calls a reading method without arguments re-runs only when the result of that method changes. The result is compared when the shared derived is evaluated: when the method is next called without arguments, by any code, inside or outside a reaction, or when a reaction that called it is checked ([[ref:sec-isdirty]]). A **change** of the result is an evaluation whose result is not IsStrictlyEqual to the result of the evaluation before it. Writes whose net effect leaves the result unchanged therefore re-run a reaction only if the method was called in between: an effect that read `getUTCHours()` (10) does not re-run after `setUTCHours(11)` and `setUTCHours(10)`, but does if `getUTCHours()` was called, even outside any reaction, between the two writes.
 
 - [[req:lib.reactivity.date.getter]] A reaction that called a reading method without arguments (for example `getHours()`) MUST re-run when the result of that method changes after its call (a change as defined above).
 - [[req:lib.reactivity.date.getter-isolated]] A reaction that only called reading methods without arguments MUST NOT re-run when writes change the time value but none of the results it read changes after its calls (for example `getHours()` after `setMinutes`, within the same hour).
 - [[req:lib.reactivity.date.getter-read-between]] When the writes made after a reaction called a reading method without arguments leave its result unchanged, the reaction MUST re-run if the method was called between the writes while its result differed (the call, also outside any reaction, records a change), and MUST NOT re-run otherwise.
 - [[req:lib.reactivity.date.getter-args]] A reaction that called a reading method with one or more arguments (for example `toLocaleDateString('en-US')`) MUST re-run whenever the time value changes.
 - [[req:lib.reactivity.date.coercion]] Converting a `SvelteDate` to a primitive (`+date`, `` `${date}` ``, `date + ''`) MUST be a reactive read, because `Date.prototype[@@toPrimitive]` calls the `valueOf` or `toString` method of the instance.
-- [[req:lib.reactivity.date.shared]] The results of reading methods MUST be consistent between readers: a derived that first called a reading method, and other reactions that call it later, MUST all observe later writes.
+- [[req:lib.reactivity.date.shared]] The results of reading methods MUST be consistent between readers: a derived that first called a reading method, and other reactions that call it later, MUST all observe later writes, also after the reaction that first called the method has been destroyed. This does not apply to the run that created the instance, which does not depend on it ([[ref:sec-createinstancesource]]).
+
+> NOTE: The reference implementation creates the derived with the reaction that created the instance as active reaction, but with the effect of the first caller as owner. So all readers stop updating when that effect is destroyed ([[ref:sec-annex-f-date-first-reader-destroyed]]), and the first reader of a date created in a derived, or in an effect that is still running, does not update ([[ref:sec-annex-f-date-created-in-derived]]).
 
 ## Writing methods {#sec-sveltedate-writing}
 

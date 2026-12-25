@@ -269,6 +269,18 @@ namespace SvelteSyntax.Build
 /-- info: 'SvelteSyntax.decodeCharRefs_noAmp' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms decodeCharRefs_noAmp
 
+/-- info: 'SvelteSyntax.decodeCharRefs_named_two' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms decodeCharRefs_named_two
+
+/-- info: 'SvelteSyntax.validateCharRef_planes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms validateCharRef_planes
+
+/-- info: 'SvelteSyntax.Generated.cssNth_signed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Generated.cssNth_signed
+
+/-- info: 'SvelteSyntax.Generated.cssUrl_caseInsensitive' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Generated.cssUrl_caseInsensitive
+
 /-- info: 'SvelteSyntax.validateCharRef_lf' does not depend on any axioms -/
 #guard_msgs in #print axioms validateCharRef_lf
 

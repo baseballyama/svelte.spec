@@ -190,13 +190,34 @@ theorem validateModule_ok (o : OptValue) (ws : List AnyCode) (h : validateModule
 
 /-! ## scope.assign.const and scope.assign.import in a module (sec-assignments) -/
 
-/-- The identifiers inside a rest element or the target of a destructuring default
+mutual
+
+/-- The identifiers that an assignment pattern assigns, with their spans (ECMA-262
+    AssignmentTargetNames): not the identifiers of the member expressions, computed keys and default
+    values in it. (sec-assignments) -/
+def targetIdents : Es → List Span
+  | .ident _ sp => [sp]
+  | .objectPat ps _ => targetIdentsL ps
+  | .arrayPat es _ => targetIdentsL es
+  | .property _ v _ => targetIdents v
+  | .defaultVal t _ _ => targetIdents t
+  | .rest a _ => targetIdents a
+  | _ => []
+
+/-- `targetIdents` of the elements of a pattern. (sec-assignments) -/
+def targetIdentsL : List Es → List Span
+  | [] => []
+  | e :: es => targetIdents e ++ targetIdentsL es
+
+end
+
+/-- The assigned names inside a rest element or the target of a destructuring default
     (sec-assignments: for these, rejecting the assignment is implementation-defined, Annex E; the
     model accepts them, as the reference does). -/
 def restOrDefaultIdents (roots : List Es) : List Span :=
   (nodesL roots).flatMap fun
-    | .rest a _ => (nodes a).filterMap (fun | .ident _ sp => some sp | _ => none)
-    | .defaultVal t _ _ => (nodes t).filterMap (fun | .ident _ sp => some sp | _ => none)
+    | .rest a _ => targetIdents a
+    | .defaultVal t _ _ => targetIdents t
     | _ => []
 
 /-- Whether a reference of the analysis is an assignment target in the sense of sec-assignments

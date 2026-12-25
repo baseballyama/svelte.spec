@@ -76,4 +76,43 @@ theorem interp_fuel (S : Array Nat) (X : Ext) (hX : ExtSound External.mayBeEmpty
   interp_fuelBound grammar_wellFormed _ (checkWellFormed_rank certificate_checks)
     hX hn hi Γ hm
 
+/-- The end of the match of the nonterminal `n` at the start of `S`, or `none` when it does not
+    match, without external nonterminals (`interp`, the result of Match by `interp_sound_match`;
+    sec-match); used for the style sheet productions below, which have none. -/
+def endOf (n : Nat) (S : List Nat) : Option Nat :=
+  match interp grammar S.toArray (fun _ _ => none) (fuel S.length) (.ref n) 0 [] with
+  | some (some (j, _, _)) => some j
+  | _ => none
+
+/-- **An+B expressions with a sign before the coefficient and with `n` in either case**
+    (css.syntax.nth, sec-style-sheet-syntax-selectors): `CssNth` matches `-1`, `-2n`, `-2n-1`,
+    `-2n - 1`, `2N`, `2N+1`, `-N+3` and `+3n` before a `)`, up to the `)`, and `-2n-1 of ` before
+    a selector, with the white space after `of`. -/
+theorem cssNth_signed :
+    endOf NT.CssNth [45, 49, 41] = some 2 ∧
+    endOf NT.CssNth [45, 50, 110, 41] = some 3 ∧
+    endOf NT.CssNth [45, 50, 110, 45, 49, 41] = some 5 ∧
+    endOf NT.CssNth [45, 50, 110, 32, 45, 32, 49, 41] = some 7 ∧
+    endOf NT.CssNth [50, 78, 41] = some 2 ∧
+    endOf NT.CssNth [50, 78, 43, 49, 41] = some 4 ∧
+    endOf NT.CssNth [45, 78, 43, 51, 41] = some 4 ∧
+    endOf NT.CssNth [43, 51, 110, 41] = some 3 ∧
+    endOf NT.CssNth [45, 50, 110, 45, 49, 32, 111, 102, 32, 46, 120, 41] = some 9 := by
+  decide +kernel
+
+/-- The spellings of `url(` that differ only in ASCII case (sec-style-sheet-syntax-values). -/
+def urlSpellings : List (List Nat) :=
+  [85, 117].flatMap fun u => [82, 114].flatMap fun r => [76, 108].map fun l => [u, r, l, 40]
+
+/-- **`url(` is matched ASCII case-insensitively** (css.syntax.strings-and-urls,
+    sec-style-sheet-syntax-values): every spelling opens a URL, outside a string
+    (`CssValueUrlOpen`) and inside one (`CssValueUrlOpenPlain`), also with the escape `\` before
+    the first letter, and a `;` in the URL does not end the value: `CssValue` matches `url(;)` in
+    every spelling up to the `;` after the `)`. -/
+theorem cssUrl_caseInsensitive : ∀ s ∈ urlSpellings,
+    endOf NT.CssValueUrlOpen s = some 4 ∧ endOf NT.CssValueUrlOpenPlain s = some 4 ∧
+    endOf NT.CssValueUrlOpen (92 :: s) = some 5 ∧ endOf NT.CssValueUrlOpenPlain (92 :: s) = some 5 ∧
+    endOf NT.CssValue (s ++ [59, 41, 59]) = some 6 := by
+  decide +kernel
+
 end SvelteSyntax.Generated

@@ -51,7 +51,7 @@ def astIntCommand : SvelteCore.Command where
   summary := "as ast-full, with the steps 1 and 2 of ExternalLexicalDeclaration ended by IdentifierPart and the precedence of the continuation tags of each and await blocks (Annex D.4); input as ast-full"
   run j := do
     let inp : AstFullInput ← fromJson? j
-    let refs : NamedRefs := (inp.namedReferences.getD []).map fun (n, c) => (stringToCps n, c)
+    let refs := refsOf inp.namedReferences inp.namedReferencesTwo
     return Json.arr (← inp.items.toArray.mapM (runAstInt refs))
 
 end SvelteSyntax.Int

@@ -1,0 +1,1 @@
+{#await {} then { a: [b], 

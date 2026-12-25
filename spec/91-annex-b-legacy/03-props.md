@@ -13,6 +13,10 @@ In a legacy component, each `ExportNamedDeclaration` at the top level of the ins
 2. Export specifiers without a `from` clause (`export { local }`, `export { local as name }`) whose local binding is declared by a `let` or `var` variable declaration in the instance script: the local binding is a declared prop whose prop name is the exported name.
 3. `export const` declarations, `export function` and `export class` declarations, and export specifiers whose local binding is not declared by a `let` or `var` variable declaration (including a binding declared by a class or function declaration): each exported name is an **export** of the component, not a prop.
 
+The exported name of a specifier can be an identifier or a String literal (`export { local as 'b-c' }`); the classification is the same. Whether an export specifier whose local binding is implicitly declared by a reactive statement ([[ref:sec-legacy-reactive-implicit]]), as in `$: foo = 1; export { foo };`, makes the binding a declared prop or an export is implementation-defined (Annex E), and so is whether `export_let_unused` is emitted for it. In both cases the binding stays reactive and has the value that the statement assigns ([[ref:legacy.reactive.implicit-declaration]]).
+
+> NOTE: The reference implementation ignores a specifier whose exported name is a String literal in a legacy component: the binding is neither a prop nor an export, and `export_let_unused` is not emitted. In runes mode the same specifier works. For a specifier of an implicitly declared binding it generates a call of a prop accessor that it does not declare, so the component throws a `ReferenceError`. These are defects; the tests `91-legacy/props-specifier-string-name`, `91-legacy/export-let-unused-specifier-string` and `91-legacy/reactive-implicit-exported` are expected failures.
+
 > NOTE: The reference implementation (svelte 5.59.2) treats `class Foo {} export { Foo }` as the declaration of a prop `Foo`, which is a bug: every read of `Foo` becomes a call of a prop accessor that does not exist, so the class is called without `new` and the component throws a `TypeError` when it is instantiated on the client; the server renders it. The Svelte documentation (legacy mode, `export let`) says that an exported `const`, `class` or `function` declaration is not a prop, `export class Foo {}` behaves that way, and so did Svelte 4 and Svelte 5 up to 5.0.0-next.141. The regression came from sveltejs/svelte#11794 (commit 5fb017df9, "allow classes to be reassigned"), which changed the declaration kind of a class from `const` to `let` for another purpose, while the analysis of export specifiers treats every `let` binding as a prop. This specification follows rule 3 ([[ref:legacy.props.specifier-class]]).
 
 - [[req:legacy.props.declare]] Each declared prop MUST take its value from the property of the props object named by its prop name.
@@ -22,13 +26,16 @@ In a legacy component, each `ExportNamedDeclaration` at the top level of the ins
 - [[req:legacy.props.exports]] Exported `const`, function and class declarations, and export specifiers of other bindings, MUST be properties of the instance exports object ([[ref:sec-component-instance-exports]]) under their exported names, and MUST NOT be props: a value passed by the parent under such a name does not change them. Declared props are not properties of the instance exports object unless accessors are enabled ([[ref:sec-legacy-accessors]]).
 - [[req:legacy.props.exports-bind]] In a legacy component, a parent MAY bind to an export of the child (`bind:name={x}` where `name` is an export): the parent's binding receives the value of the export.
 - [[req:legacy.props.exports-bind.destroy]] When the child instance whose export a parent binds to with `bind:` is destroyed, the runtime MUST assign null to the parent's binding.
+
 In runes mode, `export let` in the instance script is a compile error with code `legacy_export_invalid` ([[ref:source.export.let-runes]]), and a free reference to `$$props` or `$$restProps` is a compile error with code `legacy_props_invalid` or `legacy_rest_props_invalid` ([[ref:mode.runes.props-invalid]], [[ref:mode.runes.rest-props-invalid]]).
 
 - [[req:legacy.props.runes-invalid]] In runes mode, an export specifier of a `let` binding MUST NOT be an error; it is an export.
 
 ## Static semantics: warnings {#sec-legacy-props-warnings}
 
-- [[req:legacy.props.unused]] In legacy mode, the compiler MUST emit the warning `export_let_unused` for each declared prop that has no reference in the component other than its declaration and its export specifier, unless the component references the store subscription `$name` of the prop. Exports (`export const`, functions, classes) are not warned about.
+- [[req:legacy.props.unused]] In legacy mode, the compiler MUST emit the warning `export_let_unused` for each declared prop that has no reference in the component other than its declaration and its export specifier, unless the component references the store subscription `$name` of the prop. Exports (`export const`, functions, classes) are not warned about. Every declaration of a prop that is declared more than once with `var` is a declaration, not a reference.
+
+> NOTE: The reference implementation counts the first declaration of `export var a; var a = 1;` as a reference and does not emit the warning. This is a defect; the test `91-legacy/export-let-unused-var-redeclared` is an expected failure.
 
 ## Runtime semantics: prop values {#sec-legacy-prop-values}
 
@@ -50,14 +57,17 @@ CreateLegacyProp(props, key, fallback)
    a. Let v be ? Get(props, key).
    b. If v is not undefined, set fallbackValue to undefined and return v.
    c. Return fallbackValue.
-5. Return a prop whose current value is a derived ([[ref:sec-createderived]]) of get, with the equality function SafeEquals ([[ref:sec-safeequals]]), or StrictEquals if the component is immutable ([[ref:sec-legacy-immutable]]).
+5. From now on until the component instance is destroyed, at the end of each flush ([[ref:sec-flush]]), if ? Get(props, key) is not undefined, set fallbackValue to undefined, whether or not the component reads the prop.
+6. Return a prop whose current value is a derived ([[ref:sec-createderived]]) of get, with the equality function SafeEquals ([[ref:sec-safeequals]]), or StrictEquals if the component is immutable ([[ref:sec-legacy-immutable]]).
 ```
 
 The fallback expression is not evaluated when the prop is provided, and it is evaluated at most once.
 
 - [[req:legacy.props.default]] When the parent does not pass a prop (or passes undefined) at initialization, the prop MUST have the value of the initializer of its declaration.
 - [[req:legacy.props.default-lazy]] The initializer of a declared prop MUST be evaluated at most once, during initialization, and only if the prop is undefined at that time.
-- [[req:legacy.props.default-not-restored]] After the parent has passed a value other than undefined for a prop (at initialization or later; with `bind:`, this includes the default value written back by step 3.c of CreateLegacyProp), the prop MUST become undefined (not the default value) when the parent passes undefined. While the parent has passed only undefined, the prop keeps its default value (step 4.b).
+- [[req:legacy.props.default-not-restored]] After the parent has passed a value other than undefined for a prop (at initialization or later; with `bind:`, this includes the default value written back by step 3.c of CreateLegacyProp), the prop MUST become undefined (not the default value) when the parent passes undefined. While the parent has passed only undefined, the prop keeps its default value. The parent has passed a value when the props object has it at the end of a flush or when the component reads the prop (steps 4.b and 5), so it does not matter whether the component read the prop while it had the value; a value that is replaced by undefined before a flush and before any read has not been passed.
+
+> NOTE: The reference implementation (svelte 5.59.2) clears the default value only when the prop is read (step 4.b), and does not perform step 5. When the parent passes undefined, then a value, then undefined, while the only read of the prop is in a branch that is not shown, the prop has its default value when the branch is shown. This is a defect: the documentation of legacy mode says that "if the parent component changes a prop from a defined value to `undefined`, it does not revert to the initial value", and the comment in `prop` (`client/reactivity/props.js`) gives the same intent and calls the assignment in the getter the easiest way to model it. The test `props-default-not-restored-unread` checks the intended behavior.
 
 ### Updates {#sec-legacy-prop-updates}
 
@@ -81,6 +91,8 @@ In a legacy component, the identifiers `$$props` and `$$restProps` (when not sha
 
 - [[req:legacy.props.dollar-props-scope]] In a legacy component, `$$props` and `$$restProps` MUST be bindings of the instance scope ([[ref:sec-scope-tree]]): a reference to them in the instance script or the template that no other binding shadows resolves to that binding ([[ref:sec-resolvebinding]]). In particular, a snippet block that references them is not exportable ([[ref:sec-isexportablesnippet]] step 3.f): `<script module>export { s };</script>` with `{#snippet s()}{$$props.a}{/snippet}` is rejected with `snippet_invalid_export` ([[ref:snippet.export.invalid]]).
 
+> NOTE: The reference implementation takes every reference named `$$props` for the props of the instance. The context of an each block and the parameter of a snippet with this name do not shadow it: the reference reads the props, or throws a `ReferenceError` in a snippet that is hoisted to the module. This is a defect; the tests `91-legacy/dollar-props-shadowed-each` and `91-legacy/dollar-props-shadowed-snippet` are expected failures.
+
 Both views are reactive as a whole: reading any property of them in an effect makes the effect depend on every prop. Both views list their own keys in the order in which the props object lists them ([[ref:component.props.order]]), leaving out the excluded keys.
 
 - [[req:legacy.props.dollar-props]] `$$props` MUST contain every prop passed by the parent (declared or not), with its current value; its keys MUST NOT include the props that represent slot content, the `children` content or component event listeners.
@@ -98,4 +110,4 @@ A legacy component has **accessors** when its `svelte:options` element has the a
 - [[req:legacy.accessors.option]] When a legacy component has accessors, the instance exports object MUST have, for each declared prop, an accessor property named by its prop name, whose getter returns the current value of the prop and whose setter sets the prop and then performs Flush ([[ref:sec-flush]]), so that the DOM is updated when the setter returns.
 - [[req:legacy.accessors.svelte-options]] `<svelte:options accessors />` MUST have the same effect as the `accessors` compile option, and `<svelte:options accessors={false} />` MUST remove the accessors that the compile option would add.
 - [[req:legacy.accessors.runes]] In runes mode, the `accessors` option and attribute MUST NOT add accessors (except for custom elements).
-- [[req:legacy.accessors.deprecated]] The compiler MUST emit the warning `options_deprecated_accessors` when the `accessors` attribute of `svelte:options` is present in a component in runes mode. (The `accessors` compile option itself is warned about by option validation, [[ref:sec-compile-options]].)
+- [[req:legacy.accessors.deprecated]] The compiler MUST emit the warning `options_deprecated_accessors` when the `accessors` attribute of `svelte:options` is present in a component in runes mode. A `svelte-ignore` comment before the `svelte:options` element does not suppress the warning, because the element is not a node of the root fragment ([[ref:sec-svelte-ignore-scope]]). (The `accessors` compile option itself is warned about by option validation, [[ref:sec-compile-options]].)

@@ -10,7 +10,7 @@ import SvelteStatic.RowsEsAgree
 
 open SvelteCore SvelteStatic SvelteStatic.Rows
 
-/-- info: 'SvelteStatic.Rows.elemIn_mono' depends on axioms: [propext] -/
+/-- info: 'SvelteStatic.Rows.elemIn_mono' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms elemIn_mono
 
 /-- info: 'SvelteStatic.Rows.visitNodes_sub' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -22,7 +22,7 @@ open SvelteCore SvelteStatic SvelteStatic.Rows
 /-- info: 'SvelteStatic.Rows.visit_of_elemIn' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms visit_of_elemIn
 
-/-- info: 'SvelteStatic.Rows.fromElem_mono' depends on axioms: [propext] -/
+/-- info: 'SvelteStatic.Rows.fromElem_mono' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms fromElem_mono
 
 /-- info: 'SvelteStatic.Rows.elemIn_of_visit' depends on axioms: [propext, Classical.choice, Quot.sound] -/

@@ -175,10 +175,7 @@ theorem isDirtyEff_keep (st : St M) (e : Nat) : Keep st (isDirtyEff g st e).2 :=
     split
     · rfl
     · rfl
-    · dsimp only
-      split
-      · rfl
-      · split <;> rfl
+    · repeat' (first | rfl | split | dsimp only)
   have ht : (isDirtyEff g st e).2.td = st.td := congrArg (fun x => x.2.2.2.2.1) hl
   refine ⟨fun j hj => ⟨by rw [← St.life_dead hl]; exact hj, by rw [ht], by rw [hr]⟩, isDirtyEff_exc g st e⟩
 
@@ -191,7 +188,7 @@ theorem execEff_exc (e : Nat) : ∀ (p : Eff M), NoThrow p → ∀ (acc : List (
   | done => intro _ _ _; rfl
   | read s k _ ih => intro acc ws st; simp only [execEff]; rw [ih]
   | readU s k _ ih => intro acc ws st; simp only [execEff]; rw [ih]
-  | write i v next _ ih => intro acc ws st; simp only [execEff]; rw [ih, set_exc]
+  | write i v next _ ih => intro acc ws st; simp only [execEff]; rw [ih]; exact set_exc g st i v
 
 theorem scheduleEffect_exc (st : St M) (e : Nat) (s : Status) : (scheduleEffect st e s).exc = st.exc := rfl
 

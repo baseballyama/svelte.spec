@@ -42,9 +42,9 @@ theorem cpsToString_ofValid {cps : List Nat} (h : ∀ c ∈ cps, c.isValidChar) 
   simp [h c hc, Char.ofNatAux]
 
 /-- The named character reference table (sec-decodecharacterreferences): each name, as code
-    points, with its trailing `;` or, for the legacy names, without it, and the first code point
-    of its replacement. A parameter of the model: the table of the HTML standard. -/
-abbrev NamedRefs := List (List Nat × Nat)
+    points, with its trailing `;` or, for the legacy names, without it, and its replacement, one or
+    two code points. A parameter of the model: the table of the HTML standard. -/
+abbrev NamedRefs := List (List Nat × List Nat)
 
 /-- The windows-1252 code point of a byte from 0x80 to 0x9F, and the byte itself for the five bytes
     that windows-1252 leaves undefined (ValidateCharacterReference step 3,
@@ -66,8 +66,7 @@ def validateCharRef (code : Nat) (inAttribute : Bool) : Nat :=
   else if code ≤ 159 then windows1252 code
   else if code < 0xD800 then code
   else if code ≤ 0xDFFF then 0
-  else if code ≤ 0x2FFFF then code
-  else if (0xE0000 ≤ code && code ≤ 0xE007F) || (0xE0100 ≤ code && code ≤ 0xE01EF) then code
+  else if code ≤ 0x10FFFF then code
   else 0
 
 /-- ASCII digits and hex digits (sec-decodecharacterreferences step 2.b). -/
@@ -102,15 +101,16 @@ def numericRef (rest : List Nat) : Option (Nat × Nat) :=
   | [] => none
 
 /-- The longest name of the table that follows the `&` (sec-decodecharacterreferences step 2.c.i),
-    with the attribute condition, and its code point. -/
-def namedRef (refs : NamedRefs) (inAttribute : Bool) (rest : List Nat) : Option (Nat × Nat) :=
-  let ok (e : List Nat × Nat) : Bool :=
+    with the attribute condition, and the pair of its replacement and its length. -/
+def namedRef (refs : NamedRefs) (inAttribute : Bool) (rest : List Nat) :
+    Option (List Nat × Nat) :=
+  let ok (e : List Nat × List Nat) : Bool :=
     e.1.length > 0 && e.1.isPrefixOf rest &&
       (!inAttribute || e.1.getLast? == some 59 ||
         match rest.drop e.1.length with
         | c :: _ => !(c == 61 || isAsciiAlnum c || c == 95)
         | [] => true)
-  let best := refs.foldl (fun (b : Option (List Nat × Nat)) e =>
+  let best := refs.foldl (fun (b : Option (List Nat × List Nat)) e =>
     if ok e then
       match b with
       | some b' => if e.1.length > b'.1.length then some e else some b'
@@ -119,24 +119,29 @@ def namedRef (refs : NamedRefs) (inAttribute : Bool) (rest : List Nat) : Option 
   best.map fun e => (e.2, e.1.length)
 
 /-- DecodeCharacterReferences(raw, inAttribute) (sec-decodecharacterreferences), on code points,
-    with the named character reference table `refs`. -/
+    with the named character reference table `refs`. A reference is a replacement and a length: a
+    replacement of one code point is subject to steps d and e, one of two code points is appended
+    as it is (step c.iii). -/
 def decodeCharRefs (refs : NamedRefs) (inAttribute : Bool) : List Nat → List Nat
   | [] => []
   | c :: rest =>
     if c != 38 then c :: decodeCharRefs refs inAttribute rest
     else
-      let r : Option (Nat × Nat) :=
+      let r : Option (List Nat × Nat) :=
         match rest with
-        | 35 :: tl => (numericRef tl).map fun (code, len) => (code, len)
+        | 35 :: tl => (numericRef tl).map fun (code, len) => ([code], len)
         | _ => namedRef refs inAttribute rest
       match r with
       | none => 38 :: decodeCharRefs refs inAttribute rest
-      | some (code, len) =>
-        if code == 0 then 38 :: decodeCharRefs refs inAttribute rest
+      | some (repl, len) =>
+        if repl == [0] then 38 :: decodeCharRefs refs inAttribute rest
         else
           have : (rest.drop len).length < (c :: rest).length := by
             simp only [List.length_drop, List.length_cons]; omega
-          validateCharRef code inAttribute :: decodeCharRefs refs inAttribute (rest.drop len)
+          let chars := match repl with
+            | [code] => [validateCharRef code inAttribute]
+            | _ => repl
+          chars ++ decodeCharRefs refs inAttribute (rest.drop len)
 termination_by l => l.length
 
 /-- **A text without `&` is its own value** (sec-decodecharacterreferences step 2.a). -/
@@ -150,6 +155,49 @@ theorem decodeCharRefs_noAmp (refs : NamedRefs) (b : Bool) (cs : List Nat) (h : 
     have hb : (c != 38) = true := by simp [hc]
     rw [decodeCharRefs.eq_def]
     simp only [hb, ite_true, ih ht]
+
+/-- **A named character reference whose replacement has two code points gives both**
+    (sec-decodecharacterreferences step 2.c.iii, text.charref.named), whatever the table: when the
+    longest name after the `&` maps to `a` and `b`, the result begins with `a` and `b` and
+    decoding continues after the name. -/
+theorem decodeCharRefs_named_two (refs : NamedRefs) (inAttribute : Bool) (rest : List Nat)
+    (a b len : Nat) (hnum : rest.head? ≠ some 35)
+    (h : namedRef refs inAttribute rest = some ([a, b], len)) :
+    decodeCharRefs refs inAttribute (38 :: rest) =
+      a :: b :: decodeCharRefs refs inAttribute (rest.drop len) := by
+  rw [decodeCharRefs.eq_def]
+  match rest, hnum with
+  | [], _ => simp [h]
+  | x :: tl, hnum =>
+    have hx : x ≠ 35 := fun e => hnum (by simp [e])
+    split
+    · contradiction
+    · rename_i c rest' heq
+      cases heq
+      split
+      · rename_i hc; simp at hc
+      · split
+        · rename_i hr
+          cases hr
+          exact absurd rfl hx
+        · simp [h]
+
+/-- **A numeric character reference above the surrogates keeps its code point in every plane, up
+    to 10FFFF, and is 0 above** (ValidateCharacterReference steps 6 and 7, text.charref.hex,
+    text.charref.decimal). -/
+theorem validateCharRef_planes (code : Nat) (inAttribute : Bool) (h : 0xE000 ≤ code) :
+    validateCharRef code inAttribute = if code ≤ 0x10FFFF then code else 0 := by
+  have h1 : (code == 10) = false := by simp; omega
+  simp only [validateCharRef, h1, Bool.false_and, Bool.false_eq_true, ite_false]
+  split
+  · omega
+  · split
+    · omega
+    · split
+      · omega
+      · split
+        · omega
+        · rfl
 
 /-! ## Bracket matching -/
 

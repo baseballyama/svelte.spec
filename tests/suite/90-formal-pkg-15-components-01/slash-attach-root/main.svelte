@@ -1,0 +1,1 @@
+<Foo {@attach a} / >

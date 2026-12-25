@@ -28,9 +28,11 @@ The following table lists, for each **closable** element name, the start tag nam
 
 ClosesByStartTag(parentName, childName) is true if and only if parentName is a closable element name and childName is listed for it in the table. Names are compared case-sensitively.
 
-- [[req:html.autoclose.start-tag]] When a start tag with name *c* occurs as a direct child node in the content of an open regular element with name *p*, and ClosesByStartTag(*p*, *c*) is true, the element *p* MUST end immediately before that start tag, and the new element MUST become the next sibling of *p* (this is what the grammar expresses with the `RegularElementClosedBy...` lookaheads).
-- [[req:html.autoclose.direct-only]] Only the innermost open element is closed this way: a closing start tag inside a nested element, block or component of *p* does not close *p*.
+- [[req:html.autoclose.start-tag]] When a start tag with name *c* occurs directly in the content of the innermost open element, a regular element with name *p*, and ClosesByStartTag(*p*, *c*) is true, the element *p* MUST end immediately before that start tag, and the new element MUST become the next sibling of *p* (this is what the grammar expresses with the `RegularElementClosedBy...` lookaheads).
+- [[req:html.autoclose.direct-only]] Only the innermost open element is closed this way: a closing start tag inside a nested element, block or component of *p* does not close *p*, and a start tag that closes *p* does not also close the parent of *p*: in `<tr><td>a<tr>` the second `tr` element is a child of the first.
 - [[req:html.autoclose.warning-start]] The compiler MUST emit the warning `element_implicitly_closed` when an element is closed by a start tag.
+
+> NOTE: The reference implementation throws an internal `TypeError` when an element whose name is the name of a property of `Object.prototype`, such as `constructor`, directly contains another element: it finds the inherited property in its table. This is a defect ([[ref:sec-annex-f-autoclose-prototype]]); the test `92-diagnostics/prototype-names-child-element` is an expected failure.
 
 > EXAMPLE
 >

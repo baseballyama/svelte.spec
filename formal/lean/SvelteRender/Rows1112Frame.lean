@@ -185,10 +185,7 @@ theorem isDirtyEff_effDeps (st : St V) (e : Nat) : (isDirtyEff g st e).2.effDeps
   split
   · rfl
   · rfl
-  · split
-    · rfl
-    · dsimp only
-      split <;> rfl
+  · repeat' (first | rfl | split | dsimp only)
 
 theorem dok_visit (st : St V) (e : Nat) (h : DOk P x st) : DOk P x (visit g st e) := by
   unfold visit
@@ -329,7 +326,7 @@ theorem execEff_effDeps (e : Nat) : ∀ (p : Eff V) (acc : List (Dep V)) (ws : L
   | .read s k, acc, ws, st => by
     simp only [execEff]; rw [execEff_effDeps e _ _ _ _]
   | .write i v next, acc, ws, st => by
-    simp only [execEff]; rw [execEff_effDeps e _ _ _ _, set_effDeps]
+    simp only [execEff]; rw [execEff_effDeps e _ _ _ _]; exact set_effDeps g st i v
   | .readU s k, acc, ws, st => by
     simp only [execEff]; rw [execEff_effDeps e _ _ _ _]
   | .throw, _, _, _ => rfl
@@ -350,7 +347,7 @@ theorem execEff_src_other (e j : Nat) : ∀ (p : Eff V), NoWriteAt j p →
     cases h with
     | write _ _ _ hij hn =>
       simp only [execEff]
-      obtain ⟨a, b⟩ := execEff_src_other e j next hn _ _ (SvelteReactivity.set g st i v)
+      obtain ⟨a, b⟩ := execEff_src_other e j next hn _ _ _
       obtain ⟨c, d⟩ := set_src_other g st i j v (Ne.symm hij)
       exact ⟨a.trans c, b.trans d⟩
   | .readU s k, h, acc, ws, st => by

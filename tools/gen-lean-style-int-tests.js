@@ -21,7 +21,13 @@
  *   rendered inside an element of the child component;
  * - `markup-NNN`: components whose child component renders `<b></b>{children}<b></b>` or
  *   `<div>{children}</div>`, and `{@html '<em></em>'}` tags, with sibling, descendant and child
- *   combinators.
+ *   combinators;
+ * - `boundary-NNN` (enumerated): `svelte:boundary` with content or with its `failed` snippet
+ *   (`Node.boundary`, Boundary.lean), one rule with an ancestor or a sibling across the boundary
+ *   (css.analysis.sibling-boundary, css.analysis.boundary-snippet);
+ * - `html-NNN` (enumerated): an `{@html ...}` tag as a possible sibling with unknown content
+ *   (css.analysis.sibling-html, HtmlSiblings.lean), one rule whose part before the combinator is
+ *   global or not.
  *
  * Each component has one or two rules with one declaration of its own non-inherited property, and a
  * `.probe` rule. The model (`svelte-model css-int`) gives the `css_unused_selector` warnings and,
@@ -85,6 +91,7 @@ const int = (a, b) => a + Math.floor(rand() * (b - a + 1));
 //
 // Nodes: { t: 'el', tag, cls, slot, kids } | { t: 'if', cons, alt, show } | { t: 'each', body, alt, count }
 //      | { t: 'comp', kids } | { t: 'html' } | { t: 'text' }
+//      | { t: 'boundary', body, failed, fails }
 
 const TAGS = ['div', 'p', 'section', 'span', 'i'];
 const CLASSES = ['a', 'b'];
@@ -155,6 +162,9 @@ function nodeJson(n, nested = false) {
 			return { comp: { kids: n.kids.map(inner) } };
 		case 'html':
 			return 'html';
+		case 'boundary':
+			// `Node.boundary content snips pick` (Boundary.lean)
+			return { cond: { frags: [n.body.map(inner), ...(n.failed ? [n.failed.map(inner)] : []), null], pick: n.fails ? 1 : 0 } };
 		case 'text':
 			return 'text';
 	}
@@ -174,6 +184,8 @@ function nodeSrc(n) {
 			return `{#each ${JSON.stringify(Array.from({ length: n.count }, (_, i) => i + 1))} as _}${n.body.map(nodeSrc).join('')}${n.alt ? `{:else}${n.alt.map(nodeSrc).join('')}` : ''}{/each}`;
 		case 'comp':
 			return `<Child>${n.kids.map(nodeSrc).join('')}</Child>`;
+		case 'boundary':
+			return `<svelte:boundary>${n.fails ? '{fail()}' : ''}${n.body.map(nodeSrc).join('')}${n.failed ? `{#snippet failed()}${n.failed.map(nodeSrc).join('')}{/snippet}` : ''}</svelte:boundary>`;
 		case 'html':
 			return `{@html ${JSON.stringify(HTML_CONTENT)}}`;
 		case 'text':
@@ -184,7 +196,7 @@ function nodeSrc(n) {
 function walk(nodes, f) {
 	for (const n of nodes) {
 		f(n);
-		for (const k of [n.kids, n.cons, n.alt, n.body]) if (k) walk(k, f);
+		for (const k of [n.kids, n.cons, n.alt, n.body, n.failed]) if (k) walk(k, f);
 	}
 }
 
@@ -272,11 +284,16 @@ function randComplex(dom, anc) {
 }
 
 const COMB_TEXT = { next: ' + ', sub: ' ~ ', desc: ' ', child: ' > ' };
-const selText = (s) => (s.tag ? s.tag : '.' + s.cls);
+const selText = (s) => (s.global ? `:global(${s.global})` : s.tag ? s.tag : '.' + s.cls);
 const cxText = (rels) => rels.map((r, i) => (i === 0 ? '' : COMB_TEXT[r.comb]) + selText(r.sel)).join('');
 
 let nextSel;
-const simpleJson = (s) => (s.tag ? { type: { name: s.tag, ns: null } } : { cls: { name: s.cls } });
+const simpleJson = (s) =>
+	s.global
+		? { pc: { name: 'global', args: [cxJson([{ comb: null, sel: { tag: s.global } }])] } }
+		: s.tag
+			? { type: { name: s.tag, ns: null } }
+			: { cls: { name: s.cls } };
 const cxJson = (rels) => ({ id: nextSel++, rels: rels.map((r) => ({ id: nextSel++, comb: r.comb, sels: [simpleJson(r.sel)] })) });
 
 function randSheet(dom, anc) {
@@ -310,6 +327,65 @@ const MARKUPS = [
 	{ cfg: { wrap: 'div' }, child: `<script>\n\tlet { children } = $props();\n</script>\n\n<div>{@render children?.()}</div>\n` }
 ];
 
+// The enumerated families: one test for each template and rule.
+
+const E = (tag, ...kids) => ({ t: 'el', tag, cls: null, slot: null, kids: kids.length ? kids : [{ t: 'text' }] });
+const B = (body, failed = null, fails = false) => ({ t: 'boundary', body, failed, fails });
+const IF = (...cons) => ({ t: 'if', cons, alt: null, show: true });
+const HTML = { t: 'html' };
+/** A complex selector from alternating compounds and combinators; `g:x` is `:global(x)`. */
+const cx = (...xs) => {
+	const sel = (x) => (x.startsWith('g:') ? { global: x.slice(2) } : { tag: x });
+	const out = [{ comb: null, sel: sel(xs[0]) }];
+	for (let i = 1; i < xs.length; i += 2) out.push({ comb: xs[i], sel: sel(xs[i + 1]) });
+	return out;
+};
+
+const ENUMERATED = {
+	boundary: [
+		// from inside the content to the outside, and from the outside into the content
+		[[E('p'), B([E('i')]), E('b')], [cx('p', 'next', 'i'), cx('p', 'sub', 'i'), cx('i', 'next', 'b'), cx('i', 'sub', 'b'), cx('p', 'sub', 'b'), cx('b', 'sub', 'i')]],
+		[[E('p'), B([IF(E('i')), E('span')])], [cx('p', 'next', 'i'), cx('i', 'next', 'span'), cx('p', 'sub', 'span')]],
+		[[E('div', B([E('i')]))], [cx('div', 'child', 'i'), cx('section', 'desc', 'i')]],
+		// the failed snippet, rendered in the place of the content
+		[[E('div', B([E('span')], [E('i')], true))], [cx('div', 'child', 'i'), cx('div', 'desc', 'i'), cx('section', 'desc', 'i')]],
+		[[E('p'), B([E('span')], [E('i')], true), E('b')], [cx('p', 'next', 'i'), cx('i', 'next', 'b'), cx('b', 'sub', 'i')]]
+	],
+	html: [
+		// at the top level, where the elements around the component can also be siblings
+		[[HTML, E('p')], [cx('g:em', 'next', 'p'), cx('em', 'next', 'p')]],
+		// inside an element: only the tag can provide the sibling
+		[[E('div', HTML, E('p'))], [cx('g:em', 'next', 'p'), cx('g:em', 'sub', 'p'), cx('em', 'next', 'p'), cx('em', 'sub', 'p')]],
+		[[E('div', E('p'), HTML, E('b'))], [cx('g:em', 'next', 'b'), cx('p', 'next', 'b'), cx('p', 'sub', 'b'), cx('g:em', 'next', 'p')]],
+		[[E('div', IF(HTML), E('p'))], [cx('g:em', 'next', 'p')]],
+		[[E('div', B([HTML]), E('p'))], [cx('g:em', 'sub', 'p')]]
+	]
+};
+
+function enumeratedPrograms() {
+	const out = [];
+	for (const [fam, cases] of Object.entries(ENUMERATED))
+		for (const [tmpl, sels] of cases)
+			for (const sel of sels) out.push(program(fam, tmpl, [{ list: [sel], prop: PROPS[0] }], null, {}, { html: fam === 'html' }));
+	return out;
+}
+
+function enumeratedReqs(p, out) {
+	const reqs = [];
+	const text = JSON.stringify(p.tmpl);
+	const sibling = p.rules[0].list[0].some((r) => r.comb === 'next' || r.comb === 'sub');
+	reqs.push(sibling ? 'css.analysis.sibling' : 'css.analysis.descendant');
+	if (p.fam === 'boundary') {
+		if (sibling) reqs.push('css.analysis.sibling-boundary');
+		if (text.includes('"fails":true')) reqs.push('css.analysis.boundary-snippet');
+	} else {
+		if (sibling) reqs.push('css.analysis.sibling-html');
+		reqs.push('css.analysis.html-tag');
+	}
+	if (out.warnings > 0) reqs.push('css.unused.warning');
+	return reqs;
+}
+
 function chooseReqs(fam, out, nested, ruleProps, has) {
 	const reqs = [];
 	const applies = out.applied.some((a) => a.props.some((q) => ruleProps.includes(q)));
@@ -331,13 +407,23 @@ function chooseReqs(fam, out, nested, ruleProps, has) {
 // ---------------------------------------------------------------------------------------------
 // Output
 
-function mainSrc(tmpl, rules) {
+function mainSrc(tmpl, rules, enumerated) {
 	let hasComp = false;
 	walk(tmpl, (n) => (hasComp ||= n.t === 'comp'));
+	let fails = false;
+	let cond = false;
+	walk(tmpl, (n) => {
+		fails ||= !!n.fails;
+		cond ||= n.t === 'if';
+	});
+	const markup = tmpl.map(nodeSrc).join('') + `<i class="probe"></i>\n\n<style>\n${sheetText(rules)}</style>\n`;
+	if (enumerated) {
+		const lines = (cond ? '\tlet on = $state(true);\n' : '') + (fails ? "\tfunction fail() {\n\t\tthrow new Error('x');\n\t}\n" : '');
+		return (lines ? `<script>\n${lines}</script>\n\n` : '') + markup;
+	}
 	return (
 		`<script>\n${hasComp ? "\timport Child from './Child.svelte';\n" : ''}\tlet on = $state(true);\n\tlet off = $state(false);\n</script>\n\n` +
-		tmpl.map(nodeSrc).join('') +
-		`<i class="probe"></i>\n\n<style>\n${sheetText(rules)}</style>\n`
+		markup
 	);
 }
 
@@ -345,10 +431,12 @@ const DESCRIPTIONS = {
 	ce: 'Elements with a slot attribute inside a custom element are rendered in place and are siblings like any other element (step 2.a.i of PossibleElementSiblings as corrected)',
 	drop: 'Components whose last child is an element with a slot attribute, with a child component that has only a default slot: the element is not rendered and does not separate siblings',
 	wrap: 'Components whose last child is an element with a slot attribute, with a child component that renders the named slot inside an element of its own',
-	markup: 'Components that render their own markup around their children, and {@html} tags'
+	markup: 'Components that render their own markup around their children, and {@html} tags',
+	boundary: 'The content and the failed snippet of a svelte:boundary are searched like the fragments of a block',
+	html: 'An {@html} tag is a possible sibling with unknown content'
 };
 
-function testSrc(fam, reqs, out, props) {
+function testSrc(fam, reqs, out, props, modes = ['client', 'hydrate']) {
 	const expected = out.applied.map((a) => ({ scoped: a.scoped, props: a.props }));
 	return `// Generated by tools/gen-lean-style-int-tests.js from the Lean model of the selector analysis
 // with slot attributes, {@html} and the markup of components (formal/lean/SvelteStyle/Integ*.lean,
@@ -363,9 +451,9 @@ const PROPS = ${JSON.stringify(Object.fromEntries(props))};
 
 export default defineTest({
 	spec: ${JSON.stringify(reqs)},
-	description: ${JSON.stringify(`${DESCRIPTIONS[fam]}: the selector analysis keeps every selector that matches (prune_sound_integ, Annex D.8) and agrees with the Lean model on which elements bear the scope and which rules apply, observed with computed styles (client and hydrate only: server rendering has no computed styles)`)},
+	description: ${JSON.stringify(`${DESCRIPTIONS[fam]}: the selector analysis keeps every selector that matches (prune_sound_integ, Annex D.8) and agrees with the Lean model on which elements bear the scope and which rules apply, observed with computed styles (${modes.length === 1 ? 'client only: the boundary fails while it renders' : 'client and hydrate only: server rendering has no computed styles'})`)},
 	kind: 'runtime',
-	modes: ['client', 'hydrate'],
+	modes: ${JSON.stringify(modes).replace(/"/g, "'").replace(/,/g, ', ')},
 	warnings: ${JSON.stringify(Array(out.warnings).fill('css_unused_selector'))},
 
 	test({ target, assert, window }) {
@@ -385,6 +473,15 @@ export default defineTest({
 	}
 });
 `;
+}
+
+/** A program of `main`: the source parts and the input of `css-int`. */
+function program(fam, tmpl, rules, child, cfg, has) {
+	nextId = 1;
+	nextSel = 1;
+	nestedIds = new Set();
+	const template = [...tmpl.map((n) => nodeJson(n)), { el: { id: nextId++, tag: 'i', attrs: [{ attr: { name: 'class', v: { text: { s: 'probe' } } } }], kids: [] } }];
+	return { fam, tmpl, rules, child, has, nested: nestedIds, input: { template, sheet: sheetJson(rules), comp: cfg, html: ['em'] } };
 }
 
 function main() {
@@ -410,13 +507,10 @@ function main() {
 			}
 			const dom = render(tmpl, cfg, false);
 			const rules = randSheet(dom, F.anc);
-			nextId = 1;
-			nextSel = 1;
-			nestedIds = new Set();
-			const template = [...tmpl.map((n) => nodeJson(n)), { el: { id: nextId++, tag: 'i', attrs: [{ attr: { name: 'class', v: { text: { s: 'probe' } } } }], kids: [] } }];
-			programs.push({ fam, tmpl, rules, child, has, nested: nestedIds, input: { template, sheet: sheetJson(rules), comp: cfg, html: ['em'] } });
+			programs.push(program(fam, tmpl, rules, child, cfg, has));
 		}
 	}
+	programs.push(...enumeratedPrograms());
 	const [cmd, ...cmdArgs] = args.model.split(' ');
 	const raw = execFileSync(cmd, [...cmdArgs, 'css-int'], { cwd: LEAN, input: JSON.stringify(programs.map((p) => p.input)), maxBuffer: 1 << 28 }).toString();
 	const outs = JSON.parse(raw);
@@ -429,21 +523,22 @@ function main() {
 		const out = outs[i];
 		if (out.error) throw new Error(`${p.fam}: ${out.error}`);
 		if (out.errors && out.errors.length) return;
-		if ((made[p.fam] ?? 0) >= PER_FAMILY) return;
+		const enumerated = p.fam in ENUMERATED;
+		if (!enumerated && (made[p.fam] ?? 0) >= PER_FAMILY) return;
 		const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 		if (!same(out.used, out.used0) || !same(out.scopedElements, out.scopedElements0) || !same(out.rels, out.rels0)) {
 			differing++;
 			return;
 		}
-		const reqs = chooseReqs(p.fam, out, p.nested, p.rules.map((r) => r.prop[0]), p.has);
+		const reqs = enumerated ? enumeratedReqs(p, out) : chooseReqs(p.fam, out, p.nested, p.rules.map((r) => r.prop[0]), p.has);
 		if (!reqs) return;
 		const name = `${p.fam}-${String(made[p.fam] ?? 0).padStart(3, '0')}`;
 		made[p.fam] = (made[p.fam] ?? 0) + 1;
 		const dir = path.join(outDir, name);
 		fs.mkdirSync(dir, { recursive: true });
-		fs.writeFileSync(path.join(dir, 'main.svelte'), mainSrc(p.tmpl, p.rules));
+		fs.writeFileSync(path.join(dir, 'main.svelte'), mainSrc(p.tmpl, p.rules, enumerated));
 		if (p.has.comp) fs.writeFileSync(path.join(dir, 'Child.svelte'), p.child);
-		fs.writeFileSync(path.join(dir, 'test.js'), testSrc(p.fam, reqs, out, p.rules.map((r) => r.prop)));
+		fs.writeFileSync(path.join(dir, 'test.js'), testSrc(p.fam, reqs, out, p.rules.map((r) => r.prop), p.tmpl.some((n) => JSON.stringify(n).includes('"fails":true')) ? ['client'] : undefined));
 	});
 	if (args.check) {
 		const diff = (a, b) => {

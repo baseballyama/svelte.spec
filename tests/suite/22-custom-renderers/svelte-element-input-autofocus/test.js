@@ -2,7 +2,7 @@ import { defineTest } from '#harness';
 
 export default defineTest({
 	spec: ['renderer.construct.svelte-element', 'renderer.tree.elements'],
-	description: 'An autofocus attribute on an element named input (regular or created by svelte:element) gets no DOM focus handling: focus is never called on the element, also after the next microtask; value reaches the renderer as an attribute, and the element is recreated with it when this changes. The values passed for value and autofocus, and whether a valueless autofocus is present, are implementation-defined and not checked (client only: the components are mounted with the renderer option)',
+	description: 'An autofocus attribute on an element named input (regular or created by svelte:element) gets no DOM focus handling: focus is never called on the element, also after the next microtask; value reaches the renderer as an attribute, and the element is recreated with it when this changes. The values passed for value and autofocus are not checked (client only: the components are mounted with the renderer option)',
 	kind: 'runtime',
 	modes: ['client'],
 	compileOptions: { experimental: { customRenderer: true } },

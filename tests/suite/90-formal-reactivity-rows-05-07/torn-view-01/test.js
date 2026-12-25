@@ -8,8 +8,8 @@ const input = {"src":[0,0,0],"eff":[{"fn":[{"r":0},{"w":[0,7],"if":[0,1]}],"td":
  *  that ran, in order. */
 const expected = [{"op":0,"runs":[0,1],"src":[0,0,0],"td":[[],[-1,-1,-1]]},{"op":4,"runs":[0,1,0],"src":[7,3,2],"td":[[],[0,1,0]]}];
 export default defineTest({
-	spec: ["sec-recordpreviousvalue","sec-processbatch","sec-teardownvalue","reactivity.effect.order-update","reactivity.set.self-invalidation","batch.cascade"],
-	description: "the event writes t, then s (and possibly u); while the user effects of the batch run, an earlier user effect writes s again, into the next batch; the teardown of a later effect sees s as it was after the event and t (and u) as they were before it, a combination of values that the sources never had (RecordPreviousValue step 3, ProcessBatch steps 9 and 12; spec defect reported with sec-annex-d-lean-rows-05-07) (generated from the Lean model, seed 1/torn-view/1; module test, client only since effects do not run on the server)",
+	spec: ["reactivity.inv.teardown-view","sec-recordpreviousvalue","sec-processbatch","sec-teardownvalue","reactivity.effect.order-update","reactivity.set.self-invalidation","batch.cascade"],
+	description: "the event writes t, then s (and possibly u); while the user effects of the batch run, an earlier user effect writes s again, into the next batch; the teardown of a later effect sees s as it was after the event and t (and u) as they were before it, a combination of values that the sources never had (RecordPreviousValue step 3, ProcessBatch steps 9 and 12) (generated from the Lean model, seed 1/torn-view/1; module test, client only since effects do not run on the server)",
 	kind: 'runtime',
 	modes: ['client'],
 	// A worker of its own: module code without a component context runs as legacy-mode code once a

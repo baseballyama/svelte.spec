@@ -1,0 +1,1 @@
+{#snippet implements()}a{/snippet}

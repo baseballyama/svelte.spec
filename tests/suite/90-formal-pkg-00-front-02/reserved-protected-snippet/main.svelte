@@ -1,0 +1,1 @@
+{#snippet protected()}a{/snippet}

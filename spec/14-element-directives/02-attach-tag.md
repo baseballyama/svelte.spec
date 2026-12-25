@@ -14,14 +14,14 @@ AttachTag ::= "{" _ "@attach" __ @Expression _ "}"
 The **attachment expression** of an attach tag is the `@Expression` match.
 
 - [[req:attach.syntax]] An implementation MUST accept every attach tag matched by `AttachTag` in the start tag of a regular element, a `<svelte:element>`, a component (including `<svelte:component>`), `<svelte:window>`, `<svelte:document>` or `<svelte:body>`, subject to the early errors below. White space (including line terminators) is allowed after `{`, around the expression, and before `}`.
-- [[req:attach.whitespace]] It is a syntax error (compile error `expected_whitespace`) if `@attach` is not followed by white space (as in `{@attach(fn)}` or `{@attach}`).
+- [[req:attach.whitespace]] It is a syntax error (compile error `expected_whitespace`) if `@attach` is not followed by white space (as in `{@attach(fn)}` or `{@attach}`). An attach tag cannot directly follow an unquoted attribute value: in `<p a={x}{@attach fn}>` and `<p a={x}{@attach(fn)}>`, `{@attach` starts an expression chunk of that value, and the compile error is `tag_invalid_placement` ([[ref:attr.value.block]]).
 - [[req:attach.fragment]] It is a syntax error (compile error `expected_tag`) if a tag starting with `{@attach` appears as a node of a fragment rather than in a start tag ([[ref:sec-template-tags]]).
 
 An attach tag can appear anywhere among the attributes and directives of a start tag ([[ref:sec-attributes]]). A start tag may contain several attach tags, including several with the same expression.
 
 ## Static semantics: early errors {#sec-attach-tag-early-errors}
 
-- [[req:attach.component.sequence]] It is a compile error with code `attribute_invalid_sequence_expression` if the attachment expression of an attach tag on a component (including `<svelte:component>`) is an unparenthesized sequence expression. This applies in runes mode and in legacy mode. A parenthesized sequence expression is allowed.
+- [[req:attach.component.sequence]] It is a compile error with code `attribute_invalid_sequence_expression` if the attachment expression of an attach tag on a component (including `<svelte:component>` and `<svelte:self>`) is an unparenthesized sequence expression. This applies in runes mode and in legacy mode. A parenthesized sequence expression is allowed.
 - [[req:attach.element.sequence]] On an element, the attachment expression MAY be an unparenthesized sequence expression; its value is the value of the sequence expression.
 - [[req:attach.await]] It is a compile error with code `illegal_await_expression` if the attachment expression contains an `await` expression that is not inside a nested function, on an element or on a component. (Without the `experimental.async` compile option such an expression is already rejected with `experimental_async`, [[ref:sec-async-enabling]].)
 

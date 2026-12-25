@@ -7,7 +7,7 @@
  *   node tools/gen-lean-stdlib-full-tests.js [--count N] [--seed S] [--out DIR] [--clean]
  *
  * The expected observations come from the command `svelte-model stdlib-full` (kinds `tween`,
- * `easing`, `interpolate`, `spring`, `invalidate`, `derived`, `tostore`, `on`, `from-action`,
+ * `easing`, `interpolate`, `spring`, `spring-value`, `tween-value`, `invalidate`, `derived`, `tostore`, `on`, `from-action`,
  * `window`) or, for SvelteURL, from the theorems of the model with the host as the oracle (as
  * for SvelteDate in tools/gen-lean-stdlib-tests.js):
  *
@@ -18,9 +18,17 @@
  *   executable oracle `ratMath`.
  * - `interp-NNN`: GetInterpolator over nested arrays, objects, Dates, strings, Booleans, NaN and
  *   numbers, through a Tween with linear easing; programs where it throws are not kept.
+ * - `interp-new-NNN`: the same with targets that have array elements or object properties that the
+ *   first value does not have, or has as undefined or null (lib.motion.interpolate.new-entries;
+ *   expected failures of svelte 5.59.2, Annex F).
+ * - `tween-nullish-NNN`: Tweens whose current value is undefined or null, with and without an
+ *   `interpolate` option (lib.motion.tween.nullish-current; those without are expected failures).
+ * - `spring-value-NNN`: Springs with nested arrays and objects, whose two targets have other
+ *   lengths and keys than the current value (lib.motion.spring.shape; expected failures).
  * - `spring-NNN`: Springs with random stiffness, damping and precision, a second `set` (plain,
  *   instant or with preserveMomentum) and changes of the parameters between frames; only programs
- *   whose distance to the precision threshold stays above 1e-6 are kept.
+ *   whose distance to the precision threshold stays above 1e-6 are kept. Those with
+ *   preserveMomentum on a moving spring are expected failures of svelte 5.59.2 (Annex F).
  * - `invalidate-NNN`: invalidate callbacks that unsubscribe and subscribe during `set`.
  * - `derived-NNN`: derived stores whose callback sets the value, with cleanups and restarts.
  * - `tostore-NNN`: `toStore(get)` with subscriptions, writes and flushes; only programs on which
@@ -318,8 +326,9 @@ function same(assert, actual, e, where) {
 	}
 }`;
 
-function interpTest(p, values, id) {
+function interpTest(p, values, id, fresh = false) {
 	const spec = ['lib.motion.interpolate.number', 'sec-getinterpolator'];
+	if (fresh) spec.push('lib.motion.interpolate.new-entries');
 	const s = JSON.stringify([p.a, p.b]);
 	if (s.includes('"arr"')) spec.push('lib.motion.interpolate.array');
 	if (s.includes('"obj"')) spec.push('lib.motion.interpolate.object');
@@ -338,8 +347,8 @@ const expected = ${JSON.stringify(values)};
 
 export default defineTest({
 	spec: ${JSON.stringify([...new Set(spec)].sort())},
-	description: ${JSON.stringify(`A Tween from a to b with linear easing goes through the values of GetInterpolator(a, b), as the model computes them (generated from the Lean model, ${id}; client only)`)},
-	kind: 'runtime',
+	description: ${JSON.stringify(`A Tween from a to b with linear easing goes through the values of GetInterpolator(a, b), as the model computes them (${fresh ? 'b has entries that a does not have; expected failure: the first frame of the reference throws; ' : ''}generated from the Lean model, ${id}; client only)`)},
+	kind: 'runtime',${fresh ? "\n\tisolate: true," : ''}
 	modes: ['client'],
 
 	test({ module: m, assert, raf }) {
@@ -435,6 +444,186 @@ export default defineTest({
 });
 `;
 	void n;
+}
+
+/* ------------------------------------------------------------------ new entries, nullish values, shapes */
+
+const leafNum = (r) => ['num', Math.floor(r() * 201) - 100];
+
+/** b as target for a, with entries that a does not have. */
+function extend(r, a, fresh) {
+	if (a[0] === 'arr') {
+		const more = Array.from({ length: Math.floor(r() * 3) }, () => fresh(r));
+		return ['arr', [...a[1].map((x) => extend(r, x, fresh)), ...more]];
+	}
+	if (a[0] === 'obj') {
+		const more = ['u', 'v'].filter((k) => r() < 0.4 && !a[1].some((p) => p[0] === k)).map((k) => [k, fresh(r)]);
+		const kvs = a[1].map(([k, v]) => [k, extend(r, v, fresh)]);
+		return ['obj', r() < 0.5 ? [...kvs, ...more] : [...more, ...kvs]];
+	}
+	return a;
+}
+
+/** a with some entries undefined or null (not a itself). */
+function withNullish(r, a, top = true) {
+	if (!top && r() < 0.15) return [r() < 0.5 ? 'undefined' : 'null'];
+	if (a[0] === 'arr') return ['arr', a[1].map((x) => withNullish(r, x, false))];
+	if (a[0] === 'obj') return ['obj', a[1].map(([k, v]) => [k, withNullish(r, v, false)])];
+	return a;
+}
+
+/** Whether b has an entry that a does not have, or has as undefined or null. */
+function hasNewEntry(a, b) {
+	const nullish = (x) => x === undefined || x[0] === 'undefined' || x[0] === 'null';
+	const entry = (x, y) => (nullish(x) ? !nullish(y) : hasNewEntry(x, y));
+	if (a[0] === 'arr' && b[0] === 'arr') return b[1].some((y, i) => entry(a[1][i], y));
+	if (a[0] === 'obj' && b[0] === 'obj') return b[1].some(([k, y]) => entry(a[1].find((p) => p[0] === k)?.[1], y));
+	return false;
+}
+
+function genInterpNew(r) {
+	let a = genValue(r, 0);
+	while (a[0] !== 'arr' && a[0] !== 'obj') a = genValue(r, 0);
+	const b = extend(r, mutate(r, a), (r) => genValue(r, 1));
+	const p = genInterp(r);
+	return { kind: 'interpolate', a: withNullish(r, a), b, ts: p.ts };
+}
+
+function genTweenNullish(r) {
+	const at = 5 + Math.floor(r() * 10);
+	const custom = r() < 0.35;
+	return {
+		kind: 'tween-value',
+		from: [r() < 0.5 ? 'undefined' : 'null'],
+		sets: [{ now: at, value: genValue(r, 0), delay: r() < 0.3 ? 20 : 0, duration: 100, custom }],
+		frames: Array.from({ length: 10 }, (_, i) => at + 16 * (i + 1))
+	};
+}
+
+function tweenNullishTest(p, o, id) {
+	const { custom } = p.sets[0];
+	return `${HEADER('Tween with a nullish current value (SvelteStdlib/FullShape.lean)')}
+${CLOSE}
+
+${DECODE}
+
+/** The Tween, its set and its frames (\`svelte-model stdlib-full\`, kind tween-value). */
+const p = ${JSON.stringify(p)};
+/** \`current\` after the set and after each frame. */
+const expected = ${JSON.stringify({ afterSet: o.afterSet, values: o.values })};
+
+export default defineTest({
+	spec: ${JSON.stringify(['lib.motion.tween.nullish-current', ...(custom ? ['lib.motion.tween.interpolate-option'] : ['lib.motion.tween.set-target'])])},
+	description: ${JSON.stringify(custom ? `A Tween whose current value is ${p.from[0]} moves with its interpolate option, which is called with that value (generated from the Lean model, ${id}; client only)` : `A Tween whose current value is ${p.from[0]} is set at once, as for a duration of 0 (expected failure: the first frame of the reference throws; generated from the Lean model, ${id}; client only)`)},
+	kind: 'runtime',
+	isolate: true,
+	modes: ['client'],
+
+	test({ module: m, assert, raf }) {
+		const [s] = p.sets;
+		raf.tick(s.now);
+		const calls = [];
+		const options = { delay: s.delay, duration: s.duration, easing: m.easing.linear };
+		if (s.custom)
+			options.interpolate = (a, b) => {
+				calls.push(a);
+				return (t) => (t < 1 ? 'moving' : b);
+			};
+		const tw = new m.Tween(decode(p.from), options);
+		tw.set(decode(s.value));
+		same(assert, tw.target, s.value, 'target');
+		same(assert, tw.current, expected.afterSet[0], 'after set');
+		p.frames.forEach((t, i) => {
+			raf.tick(t);
+			same(assert, tw.current, expected.values[i], 'frame at ' + t);
+		});
+		assert.deepEqual(calls, s.custom ? [decode(p.from)] : []);
+	}
+});
+`;
+}
+
+/** A nested value of numbers. */
+function genNums(r, depth) {
+	if (depth > 0 && (depth > 1 || r() < 0.7)) return leafNum(r);
+	if (r() < 0.5) return ['arr', Array.from({ length: 1 + Math.floor(r() * 3) }, () => genNums(r, depth + 1))];
+	const keys = ['x', 'y', 'z'].filter(() => r() < 0.6);
+	return ['obj', (keys.length ? keys : ['x']).map((k) => [k, genNums(r, depth + 1)])];
+}
+
+/** A target for a, with entries added and removed. */
+function reshape(r, a) {
+	if (a[0] === 'num') return leafNum(r);
+	const fresh = (r) => genNums(r, 1);
+	const b = extend(r, a, fresh);
+	const moved = (x) => (x[0] === 'num' ? leafNum(r) : reshape(r, x));
+	if (b[0] === 'arr') return ['arr', b[1].filter((_, i) => i === 0 || r() < 0.8).map(moved)];
+	return ['obj', b[1].filter((_, i) => i === 0 || r() < 0.8).map(([k, v]) => [k, moved(v)])];
+}
+
+/** Whether a and b have the same lengths and keys (in any order) at every depth. */
+function sameShape(a, b) {
+	if (a[0] === 'arr') return a[1].length === b[1].length && a[1].every((x, i) => sameShape(x, b[1][i]));
+	if (a[0] === 'obj')
+		return a[1].length === b[1].length && b[1].every(([k, y]) => a[1].some(([l, x]) => l === k && sameShape(x, y)));
+	return true;
+}
+
+function genSpringValue(r) {
+	const p = genSpring(r);
+	const value = genNums(r, 0);
+	const events = p.events.filter((e) => !e.params);
+	const sets = events.filter((e) => e.set).map((e) => e.set);
+	sets[0].value = reshape(r, value);
+	// a target of another kind than the current value at the same place is not described by the model
+	sets[1].value = reshape(r, sets[0].value);
+	return { ...p, kind: 'spring-value', value, events };
+}
+
+function springValueTest(p, out, id) {
+	const spec = ['lib.motion.spring.compound', 'lib.motion.spring.shape', 'sec-springframe', 'sec-springstep'];
+	const sets = p.events.filter((e) => e.set).map((e) => e.set);
+	if (out.running.includes(false)) spec.push('lib.motion.spring.settle');
+	if (sets.some((s) => s.instant)) spec.push('lib.motion.spring.instant');
+	if (sets.some((s) => s.momentum)) spec.push('lib.motion.spring.momentum');
+	return `${HEADER('Spring with values of any type (SvelteStdlib/FullShape.lean)')}
+${CLOSE}
+
+${DECODE}
+
+/** The spring, its frames and sets (\`svelte-model stdlib-full\`, kind spring-value). */
+const p = ${JSON.stringify(p)};
+/** \`current\` after each frame. */
+const expected = ${JSON.stringify(out.values)};
+
+/** @param {[number, number]} q */
+const n = (q) => q[0] / q[1];
+
+export default defineTest({
+	spec: ${JSON.stringify(spec.sort())},
+	description: ${JSON.stringify(`A Spring moves to targets that have other array lengths and object keys than its current value through the frames that the model computes (expected failure: the reference keeps the shape of the current value; generated from the Lean model, ${id}; smallest distance to the precision threshold ${Number(out.margin).toExponential(2)}; client only)`)},
+	kind: 'runtime',
+	isolate: true,
+	modes: ['client'],
+
+	test({ module: m, assert, raf }) {
+		const s = new m.Spring(decode(p.value), { stiffness: n(p.stiffness), damping: n(p.damping), precision: n(p.precision) });
+		let i = 0;
+		for (const e of p.events) {
+			if (e.set) {
+				const o = {};
+				if (e.set.instant) o.instant = true;
+				if (e.set.momentum) o.preserveMomentum = e.set.momentum;
+				s.set(decode(e.set.value), o);
+			} else {
+				raf.tick(e.frame);
+				same(assert, s.current, expected[i], 'frame at ' + e.frame);
+				i++;
+			}
+		}
+	}
+});
+`;
 }
 
 /* ------------------------------------------------------------------ stores */
@@ -1021,6 +1210,27 @@ batch(
 	genInterp,
 	(p, o) => !o.error,
 	(p, o, id, k) => add(`interp-${pad(k)}`, motionFiles(interpTest(p, o.values, id)))
+);
+
+batch(
+	'interp-new',
+	genInterpNew,
+	(p, o) => !o.error && hasNewEntry(p.a, p.b),
+	(p, o, id, k) => add(`interp-new-${pad(k)}`, motionFiles(interpTest(p, o.values, id, true)))
+);
+
+batch(
+	'tween-nullish',
+	genTweenNullish,
+	(p, o) => !o.values.includes(null),
+	(p, o, id, k) => add(`tween-nullish-${pad(k)}`, motionFiles(tweenNullishTest(p, o, id)))
+);
+
+batch(
+	'spring-value',
+	genSpringValue,
+	(p, o) => !o.error && Number(o.margin) > 1e-6 && !sameShape(p.value, p.events.find((e) => e.set).set.value),
+	(p, o, id, k) => add(`spring-value-${pad(k)}`, motionFiles(springValueTest(p, o, id)))
 );
 
 batch(

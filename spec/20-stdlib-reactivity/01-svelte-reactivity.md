@@ -21,10 +21,12 @@ The module `svelte/reactivity` exports the following bindings:
 
 `SvelteMap`, `SvelteSet`, `SvelteDate`, `SvelteURL` and `SvelteURLSearchParams` are subclasses of `Map`, `Set`, `Date`, `URL` and `URLSearchParams`. In the client variant, they override the methods and accessors of the built-in prototype so that **reading** an instance in a reaction makes the reaction depend on what was read, and **writing** an instance invalidates the reactions that read something the write changed. Each clause lists which reads depend on which writes; a read that is not listed as reactive is a plain read of the built-in.
 
+The requirements of this chapter that a reaction depends on an instance, or re-runs when the instance changes, are about instances that the current run of the reaction did not create. A run does not depend on an instance that it created itself, including one that a method returned to it, such as the result of `union` of a `SvelteSet` ([[ref:sec-stdlib-reactivity-creation-run]]).
+
 The values held by an instance are not made deeply reactive: they are stored as given, never passed through `CreateStateProxy`.
 
 - [[req:lib.reactivity.builtins.subclass]] In the client variant, an instance of `SvelteMap`, `SvelteSet`, `SvelteDate`, `SvelteURL` or `SvelteURLSearchParams` MUST be `instanceof` the corresponding built-in constructor, and the built-in methods called on it with `Function.prototype.call` MUST operate on its contents.
-- [[req:lib.reactivity.builtins.shallow]] Values stored in a `SvelteMap` or `SvelteSet` MUST NOT be made reactive: mutating a property of a stored object MUST NOT invalidate any reaction.
+- [[req:lib.reactivity.builtins.shallow]] Values stored in a `SvelteMap` or `SvelteSet` MUST be stored as given and MUST NOT be made reactive: mutating a property of a stored object that is not itself reactive (such as a state proxy, [[ref:sec-state-proxies]]) MUST NOT invalidate any reaction.
 - [[req:lib.reactivity.builtins.untracked]] A read made while IsTrackingContext() is false (outside any reaction, or inside `untrack`) MUST return the same result as in a reaction but MUST NOT record a dependency.
 - [[req:lib.reactivity.builtins.iterators]] `keys()`, `values()`, `entries()` and `[Symbol.iterator]()` of a `SvelteMap` or a `SvelteSet` MUST return an iterator created by the corresponding method of `Map.prototype` or `Set.prototype` (an object whose prototype is %MapIteratorPrototype% or %SetIteratorPrototype%), in both variants; for example, converting it to a string gives `[object Map Iterator]` or `[object Set Iterator]`.
 

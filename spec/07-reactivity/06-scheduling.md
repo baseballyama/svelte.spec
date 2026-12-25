@@ -71,7 +71,7 @@ Step 3 applies to writes made while a batch commits (steps 7 to 9 of ProcessBatc
 
 ## Microtask flush {#sec-microtask-flush}
 
-- [[req:batch.microtask]] When a write is made while no batch exists and no flush is in progress, the implementation MUST queue a microtask (with the semantics of the ECMAScript `queueMicrotask`) that flushes the batch, unless the batch has been flushed by then (for example by `flushSync()`). Until the flush, the DOM is not updated and no effect runs.
+- [[req:batch.microtask]] When a write is made while no batch exists and no flush is in progress, the implementation MUST queue a microtask (with the semantics of the ECMAScript `queueMicrotask`) that flushes the batch, unless the batch has been flushed by then (for example by `flushSync()`). Until the flush, the write does not update the DOM and runs no effect, except eager effects ([[ref:reactivity.set.schedules]]). An effect that is created before the flush and that runs when it is created, such as a `pre` effect ([[ref:effect.pre.immediate]]), has its first run at that time.
 - [[req:batch.microtask-order]] The microtask is queued by the first write of the batch. Consequently, it runs before any microtask that user code queued after that write, and an `await` of an already resolved promise placed after the write resumes after the flush.
 
 ## Flushing a batch {#sec-reactivity-flush-batch}
@@ -109,15 +109,16 @@ ProcessBatch(batch)
 5. Repeat, while batch.[[Scheduled]] is not empty,
    a. Set the flush round counter to the counter + 1. If the counter before the increment was greater than the implementation's round limit ([[ref:batch.depth-limit]]), then
       i. Let error be a new runtime error with code `effect_update_depth_exceeded`.
-      ii. Perform ? InvokeErrorBoundary(error, the effect most recently scheduled).
-   b. Let roots be ResolveRoots(batch) ([[ref:sec-resolveroots]]).
-   c. For each root of roots, perform ? TraverseEffectTree(root, effects, batch).
+      ii. If the counter before the increment was greater than the implementation's hard limit, which is greater than its round limit, throw error.
+      iii. Perform ? InvokeErrorBoundary(error, the effect of the last ScheduleEffect that appended an effect). (This is not always the last element of batch.[[Scheduled]], since step 5.d appends the collected user effects.)
+   b. Let roots and nested be the two Lists that ResolveRoots(batch) returns ([[ref:sec-resolveroots]]).
+   c. For each root of roots, perform ? TraverseEffectTree(root, effects, batch). Then, for each root effect r of nested, in order, if r has not been destroyed and r.[[Status]] is not clean, perform ? TraverseEffectTree(r, effects, batch).
    d. If batch.[[Scheduled]] is not empty, then (effects scheduled during the traversal are processed in another round; the user effects collected so far are re-collected so that they stay in tree order) set batch.[[Scheduled]] to the concatenation of batch.[[Scheduled]] and effects, and empty effects.
 6. If CurrentBatch is batch, set CurrentBatch to null. Set CollectedEffects to null. Set TraversalUpdates to null.
 7. If updates is not empty, then
    a. Perform EnsureBatch().
    b. For each effect e of updates whose [[Status]] is not clean, perform ScheduleEffect(e, maybe-dirty).
-8. Perform each step of batch.[[CommitActions]], in order, and empty the list; then apply the DOM changes that blocks deferred to the end of the traversal ([[ref:sec-control-flow]]).
+8. Perform each step of batch.[[CommitActions]], in order, and empty the list; then apply the DOM changes that blocks deferred to the end of the traversal ([[ref:sec-control-flow]]); then, for each action update effect u ([[ref:sec-applyaction]], [[ref:sec-fromaction]]) that the traversal visited, in tree order, if u is not destroyed and ? IsDirty(u) is true, perform ? RunEffect(u).
 9. Perform ? RunUserEffects(effects) ([[ref:sec-runusereffects]]).
 10. If batch.[[Settled]] is not null, resolve its promise with undefined.
 11. Let next be CurrentBatch (the batch created by writes made in steps 7 to 9, or null).
@@ -135,13 +136,13 @@ The writes made while the batch commits (steps 7 to 9), in particular by user ef
 
 TraversalUpdates collects the effects that writes of user code (origin `user`, [[ref:sec-markreactions]]) mark while the batch traverses the tree. Those that come later in tree order than the effect that wrote, in a part of the tree that the traversal visits, run in the same traversal, because IsDirty finds them dirty. The others (earlier in tree order, or inside a branch that the traversal does not enter) are scheduled by step 7 in the next batch, so they run after the user effects of this batch.
 
-- [[req:reactivity.effect.invalidated-during-traversal]] When user code that runs during the traversal of a flush (for example a `pre` effect) writes a source, the block, render and pre effects that the write invalidates and that the traversal has not visited yet MUST run in the same traversal; those that it has already visited MUST run in the next batch of the same flush, after the user effects of the current batch.
+- [[req:reactivity.effect.invalidated-during-traversal]] When user code that runs during the traversal of a flush (for example a `pre` effect) writes a source, the block, render and pre effects that the write invalidates and that the traversal has not visited yet MUST run in the same traversal; those that it has already visited MUST run in the next batch of the same flush, after the user effects of the current batch. The effect whose run makes the write is not among them: it runs again as [[ref:reactivity.set.self-invalidation]] says, in the batch being processed, before its user effects.
 
 ### ResolveRoots ( batch ) {#sec-resolveroots}
 
 ```algorithm
 ResolveRoots(batch)
-1. Let roots be a new empty List.
+1. Let roots and nested be new empty Lists.
 2. For each effect e of batch.[[Scheduled]], in order, do
    a. If e is destroyed or e.[[Status]] is clean, continue.
    b. Let a be e. Let covered be false.
@@ -150,12 +151,19 @@ ResolveRoots(batch)
       ii. If a is a branch or root effect, then
           1. If a.[[Status]] is not clean, set covered to true and exit this loop.
           2. Set a.[[Status]] to dirty.
+          3. If a is a root effect and a.[[Parent]] is not null, append a to nested.
    d. If covered is false, append a to roots.
 3. Set batch.[[Scheduled]] to a new empty List.
-4. Return roots.
+4. Return roots and nested.
 ```
 
-ResolveRoots marks the branch and root effects on the path from each scheduled effect to the root of its tree, so that the traversal enters them. When effects of several independent effect trees are scheduled in the same batch, the relative order of those trees in roots is implementation-defined ([[ref:sec-annex-e-07-reactivity]]).
+ResolveRoots marks the branch and root effects on the path from each scheduled effect to the root of its tree, so that the traversal enters them.
+
+A root effect that was created while another effect ran is traversed with the tree of its creator, but the traversal may not reach it: the creator can run again or be destroyed before its turn, which makes the root effect independent ([[ref:sec-destroyeffectchildren]]), or the root effect is below a branch that is inert or skipped by the batch. The second part of step 5.c of ProcessBatch visits these root effects. Otherwise they would stay marked, step 2.c.ii.1 would take every effect that is scheduled below them later for covered, and their effects would never run again ([[ref:reactivity.effect.root-independent]], [[ref:reactivity.inv.no-lost-updates]]).
+
+> NOTE: The reference implementation loses these updates ([[ref:sec-annex-f-nested-root-same-flush]], [[ref:sec-annex-f-root-in-outro]]).
+
+When effects of several independent effect trees are scheduled in the same batch, the relative order of those trees in roots is implementation-defined ([[ref:sec-annex-e-07-reactivity]]).
 
 ### TraverseEffectTree ( root, effects, batch ) {#sec-traverseeffecttree}
 
@@ -166,8 +174,8 @@ TraverseEffectTree(root, effects, batch)
    a. If e is a branch or root effect and e.[[Status]] is clean, skip e and its descendants.
    b. If e is inert, is an eager effect, or is a branch effect in batch.[[Skipped]], skip e and its descendants.
    c. If e is a branch or root effect, set e.[[Status]] to clean and continue (its children are visited).
-   d. If e is a user effect, append e to effects.
-   e. Else (a block, render or pre effect), if ? IsDirty(e) is true, perform ? RunEffect(e).
+   d. If e is a user effect that is not in effects, append e to effects.
+   e. Else (a block, render or pre effect) that is not an action update effect that has already run (step 8 of ProcessBatch runs those), if ? IsDirty(e) is true, perform ? RunEffect(e). If this makes a block effect select a branch that is in batch.[[Skipped]], remove the branch from batch.[[Skipped]].
    f. The children visited after e are its children as they are after step e.
 ```
 
@@ -184,7 +192,7 @@ RunUserEffects(effects)
    d. If ? IsDirty(e) is true, then
       i. Set EagerBlocks to a new empty List.
       ii. Perform ? RunEffect(e).
-      iii. Perform ? RunEagerBlocks().
+      iii. If EagerBlocks is not null, perform ? RunEagerBlocks(). (A `flushSync()` called by e sets EagerBlocks to null, step 4 of [[ref:sec-flushbatch]]; it has run the block effects that e had invalidated before the call.)
       iv. Set EagerBlocks to null.
 2. Return unused.
 ```
@@ -204,7 +212,7 @@ RunEagerBlocks()
 2. Set EagerBlocks to a new empty List.
 ```
 
-An eager re-run of a block effect selects its branches for CurrentBatch (the batch that holds the writes) without changing the DOM ([[ref:sec-control-flow]]): a branch that it deselects is appended to CurrentBatch.[[Skipped]], a branch that it newly selects is created offscreen, and the insertion of new branches and the destruction of deselected ones are appended to CurrentBatch.[[CommitActions]], performed when that batch commits (step 8 of ProcessBatch). User effects inside a deselected branch are not run by the rest of RunUserEffects (step 1.b), and the traversal of CurrentBatch does not enter the branch. The teardowns run by an eager re-run, and by the commit actions it records, see the teardown view of the flush, except that the sources written by the user effects that ran before the effect whose writes caused the eager re-run, in the same RunUserEffects, show the values those effects wrote.
+An eager re-run of a block effect selects its branches for CurrentBatch (the batch that holds the writes) without changing the DOM ([[ref:sec-control-flow]]): a branch that it deselects is appended to CurrentBatch.[[Skipped]], a branch that it newly selects is created offscreen, and the insertion of new branches and the destruction of deselected ones are appended to CurrentBatch.[[CommitActions]], performed when that batch commits (step 8 of ProcessBatch). A branch that a later run of its block effect for the same batch selects again, in an eager re-run or in the traversal of the batch, is removed from [[Skipped]], also if its block effect was itself inside a skipped branch in between. User effects inside a deselected branch are not run by the rest of RunUserEffects (step 1.b), and the traversal of CurrentBatch does not enter the branch. The teardowns run by an eager re-run, and by the commit actions it records, see the teardown view of the flush, except that the sources written by the user effects that ran before the effect whose writes caused the eager re-run, in the same RunUserEffects, show the values those effects wrote.
 
 - [[req:reactivity.effect.eager-block]] When a user effect writes a source that a block effect depends on (for example the condition of an `{#if}`), the block effect MUST re-run right after that user effect, before the next user effect of the flush. User effects inside a branch that the re-run deselects MUST NOT run again in that flush; the branch keeps its DOM until the batch holding the write commits, and is then destroyed, its teardowns seeing the values from before that batch's writes except those written by user effects that ran before the writing effect.
 - [[req:reactivity.effect.invalidated-during-user-effects]] When a user effect writes a source that a later user effect of the same batch depends on, and that later effect was not invalidated by the writes of the batch itself, the later effect MUST NOT run in that batch: it runs in the next batch of the same flush, after the remaining user effects of the current batch.
@@ -216,9 +224,13 @@ An eager re-run of a block effect selects its branches for CurrentBatch (the bat
 
 ### Update depth {#sec-reactivity-update-depth}
 
-- [[req:batch.depth-exceeded]] If effects keep invalidating each other or themselves, the implementation MUST end the flush by throwing a runtime error with code `effect_update_depth_exceeded` (passed to an error boundary as specified below, otherwise thrown by the operation that performed the flush: `flushSync`, `tick`, or the microtask flush).
-- [[req:batch.depth-exceeded-boundary]] The `effect_update_depth_exceeded` error MUST be passed to InvokeErrorBoundary with the most recently scheduled effect, so that the nearest error boundary of that effect handles it.
-- [[req:batch.depth-limit]] The round limit is implementation-defined but MUST be at least 1000 rounds per flush: a flush in which effects re-run fewer than 1000 times in a row completes normally. The limit is the same for every flush.
+- [[req:batch.depth-exceeded]] If effects keep invalidating each other or themselves, the implementation MUST end the flush by throwing a runtime error with code `effect_update_depth_exceeded` (passed to an error boundary as specified below, otherwise thrown by the operation that performed the flush: `flushSync`, `tick`, or the microtask flush). If the flush goes on after error boundaries handled the error and reaches the hard limit, the error MUST be thrown by that operation, and no error boundary handles it.
+- [[req:batch.depth-exceeded-boundary]] Below the hard limit, the `effect_update_depth_exceeded` error MUST be passed to InvokeErrorBoundary with the most recently scheduled effect, so that the nearest error boundary of that effect handles it.
+- [[req:batch.depth-limit]] The round limit MUST be at least 1000 rounds per flush, and the same for every flush: a flush in which effects re-run fewer than 1000 times in a row completes normally.
+
+The values of the round limit and of the hard limit are otherwise implementation-defined (Annex E).
+
+> NOTE: The reference implementation has no hard limit. When every round creates the error boundary again, or another one, its flush never ends ([[ref:sec-annex-f-update-depth-boundary]]).
 
 > NOTE: The reference implementation counts the rounds of step 5 of ProcessBatch across all batches processed by one FlushBatch, and throws on round 1002 (but restarts the count after a nested flush, [[ref:sec-flushbatch]]). In development mode it also logs, with `console.error`, the stack traces of the writes that were repeated.
 
@@ -243,7 +255,7 @@ Flush(fn)
       iii. Return ? completion.
    d. Set result to completion's value.
 4. Repeat,
-   a. Run the internal tasks that the runtime queued for the microtask flush (without waiting for the microtask).
+   a. Run the internal tasks that the runtime queued for the microtask flush (without waiting for the microtask). Whether the tasks that were queued after CurrentBatch was created outside a flush run before or after step 4.c is implementation-defined (Annex E).
    b. If CurrentBatch is null, go to step 5.
    c. Let flushed be Completion(FlushBatch(CurrentBatch)). If flushed is an abrupt completion, set IsFlushingSync to previous, set ViewBatch to previousView and return ? flushed.
 5. Set IsFlushingSync to previous and ViewBatch to previousView.
@@ -271,7 +283,7 @@ Tick()
 2. Return a promise that is resolved, with undefined, by these steps run after one microtask turn: perform ? Flush(); resolve.
 ```
 
-- [[req:tick.applies-pending]] The promise returned by `tick()` MUST resolve to undefined after all changes pending at the time of the call have been flushed.
+- [[req:tick.applies-pending]] The promise returned by `tick()` MUST resolve to undefined after all changes pending at the time of the call have been flushed. If the flush that `tick()` performs (step 2 of Tick) throws, the promise MUST be rejected with the exception instead.
 - [[req:tick.idle]] `tick()` MUST return a promise even when nothing is pending; the promise resolves.
 
 ### Settled ( ) {#sec-settled}
@@ -285,5 +297,5 @@ Settled()
 3. Return batch.[[Settled]]'s promise.
 ```
 
-- [[req:batch.settled]] The promise returned by `settled()` MUST resolve (to undefined) once the current batch has been flushed and its effects have run (and, in experimental async mode, once its async work has resolved, [[ref:sec-async]]).
+- [[req:batch.settled]] The promise returned by `settled()` MUST resolve (to undefined) once the current batch has been flushed and its effects have run (and, in experimental async mode, once its async work has resolved, [[ref:sec-async]]). If an exception ends the processing of the batch, so that step 10 of ProcessBatch ([[ref:sec-processbatch]]) is not reached, that flush MUST NOT settle the promise. Whether a later flush resolves it is implementation-defined (Annex E).
 - [[req:batch.settled-idle]] If no batch exists, `settled()` creates one (which is flushed by a microtask flush with nothing to do), so the promise resolves.

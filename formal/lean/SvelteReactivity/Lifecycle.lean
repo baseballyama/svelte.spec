@@ -60,7 +60,11 @@ def viewVal (st : St V) (s : Sig) : V :=
 /-- Call(teardown) (step 4 of sec-runteardown): its reads record no dependency (ActiveReaction is
   null, reactivity.get.teardown-untracked) and see the teardown view; its writes are Set, and
   perform TeardownWrite (step 1.a and step 4 of sec-internalset, step 2 of
-  sec-recordpreviousvalue), which removes the entry of the source from TeardownView. An exception
+  sec-recordpreviousvalue), which removes the entry of the source from TeardownView. The writes
+  mark every effect that depends on the source, also the effect that RunEffect is about to run again
+  when its own teardown or that of a child writes, although it is ActiveEffect (step 1.a of
+  sec-markreactions): step 5 of RunEffect (`runStart`) makes it clean before it runs, so what remains
+  is an entry of the schedule that a round visits without running it (Annex D.1). An exception
   thrown by a teardown ends it; the model does not propagate it (step 6 of sec-runteardown is not
   modelled, Annex D.1). -/
 def runTd : Eff V → St V → St V

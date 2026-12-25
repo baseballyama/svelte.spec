@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Self-test of the external nonterminal implementations against the reference
-// parser: for every corpus file the reference accepts, every place where the
+// parser: for every corpus file the reference accepts (other than the files of
+// reference-defects.json), every place where the
 // reference read an expression / pattern / snippet signature / declaration /
 // script / style sheet is located in the reference AST, the corresponding
 // external is run at that position, and its end must agree with the AST.
@@ -11,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { externals, preprocess, isWhitespace } from './externals.js';
-import { listCorpus, referenceParse, snippetAt, repoRoot } from './differential.js';
+import { listCorpus, loadReferenceDefects, referenceParse, snippetAt, repoRoot } from './differential.js';
 import { compiler } from './reference.js';
 
 const { values } = parseArgs({
@@ -24,7 +25,9 @@ const ws = (s, i) => {
 	return i;
 };
 
-const files = listCorpus({ filter: values.filter });
+// a file on which the reference is defective has a reference AST that the externals must not follow
+const defects = loadReferenceDefects();
+const files = listCorpus({ filter: values.filter }).filter((f) => !defects.has(path.relative(repoRoot, f)));
 /** @type {Map<string, number>} */
 const checks = new Map();
 /** @type {Array<{ file: string, what: string, detail: string, snippet: string }>} */
@@ -198,11 +201,36 @@ const cases = [
 	['Pattern', 'class}', 0, -1],
 	['Pattern', '(a)}', 0, -1],
 	['Pattern', '{ a: b + 1 }}', 0, -1],
+	['Pattern', '{ a /* } */ }}', 0, 13],
+	['Pattern', '[a, // ]\n b]}', 0, 12],
+	['Pattern', '{ a = /[}]/ }}', 0, 13],
+	['Pattern', '{ a = `${"}"}` }}', 0, 16],
+	['Pattern', '{ a: o.x }}', 0, -1], // an assignment target, not a binding pattern
+	['Pattern', '[(a)]}', 0, -1],
+	['Pattern', '{ a: o.x }}', 0, -1, true],
+	['Pattern', '{ a /* } */ }: { a: number }}', 0, 28, true],
+	['Pattern', '{ a: { this: b } }}', 0, 18, true],
+	['Pattern', '{ a? }}', 0, -1, true],
+	['Pattern', '{ a } @}', 0, 5], // the token after the pattern is not part of it
+	['Pattern', '{ a', 0, -1],
 	['SnippetParameters', '(a, b)}', 0, 6],
 	['SnippetParameters', '()}', 0, 2],
 	['SnippetParameters', '<T>(a: T)}', 0, 9, true],
 	['SnippetParameters', '<T>(a: T)}', 0, -1, false],
 	['SnippetParameters', '(a b)}', 0, -1],
+	['SnippetParameters', '(a = ")")}', 0, 9],
+	['SnippetParameters', '(a = "(")}', 0, 9],
+	['SnippetParameters', '(a = `)`, b = /[)]/)}', 0, 20],
+	['SnippetParameters', '(a /* ) */, // )\n b)}', 0, 20],
+	['SnippetParameters', '(a, a)}', 0, -1],
+	['SnippetParameters', '({ a: o.x })}', 0, -1],
+	['SnippetParameters', '(a = await b)}', 0, -1],
+	['SnippetParameters', '(...a)}', 0, 6],
+	['SnippetParameters', '(a) @}', 0, 3],
+	['SnippetParameters', '(a', 0, -1],
+	['SnippetParameters', '(a?: string, b: number = 1)}', 0, 27, true],
+	['SnippetParameters', '<T extends () => ")">(a: T = ")" as T)}', 0, 38, true],
+	['SnippetParameters', '<T U>(a: T)}', 0, -1, true],
 	['LexicalDeclaration', 'let x = 1}', 0, 9],
 	['LexicalDeclaration', 'const { a } = b;}', 0, 16],
 	['LexicalDeclaration', 'type}', 0, -1],

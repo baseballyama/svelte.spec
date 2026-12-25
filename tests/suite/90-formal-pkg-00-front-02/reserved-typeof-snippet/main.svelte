@@ -1,0 +1,1 @@
+{#snippet typeof()}a{/snippet}

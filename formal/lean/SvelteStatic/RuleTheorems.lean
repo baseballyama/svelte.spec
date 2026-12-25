@@ -82,7 +82,7 @@ theorem mem_laterDups {α : Type} (R : α → α → Bool) :
     (`JsStatic.declScope`), neither by `var`, `check` rejects the later one with
     `declaration_duplicate` (also two function declarations, which ECMA-262 allows there). -/
 theorem check_function_duplicate (syn : JsSyntax) (st : JsStatic) (o : CheckOptions)
-    (c : Component) (f : FragOcc) (hf : f ∈ fragOccs st c) (hr : (f.role == .pattern) = false)
+    (c : Component) (f : FragOcc) (hf : f ∈ fragOccs st c) (_hr : (f.role == .pattern) = false)
     {l₁ l₂ : List JsBinding} {a b : JsBinding}
     (hl : (syn.declarations f.js).filter (fun b => b.depth > 0 && b.form != .var_) = l₁ ++ b :: l₂)
     (ha : a ∈ l₁) (hn : a.name = b.name) (hs : st.declScope a.span = st.declScope b.span) :
@@ -99,7 +99,7 @@ theorem check_function_duplicate (syn : JsSyntax) (st : JsStatic) (o : CheckOpti
     right
     simp only [List.mem_flatMap]
     refine ⟨f, by simpa [mkCtx] using hf, ?_⟩
-    simp only [mkCtx, hr]
+    simp only [mkCtx]
     exact List.mem_map.mpr ⟨b, hb, rfl⟩
   simp [Ctx.base, hd]
 
@@ -156,23 +156,30 @@ theorem checkClassNames_classRef (syn : JsSyntax) (st : JsStatic) (o : CheckOpti
 
 /-- **scope.dollar.class-expression, by construction**: for every JavaScript fragment of the
     component, `check` rejects every class expression of it whose name starts with `$` and does
-    not resolve to a binding declared inside the fragment (`JsStatic.classNames`): it reports an
-    error at the name. Whether the name starts with `$` is decided by the model, not by the
-    oracle; that the code is the one the rules give to a reference there is by construction
+    not resolve to a binding declared inside the fragment (`JsStatic.classNames`) nor to a binding
+    of the scopes of the component (for the module script, with the module-visible snippets): it
+    reports an error at the name. Whether the name starts with `$` is decided by the model, not by
+    the oracle; that the code is the one the rules give to a reference there is by construction
     (`checkClassNames`). -/
 theorem check_classRef (syn : JsSyntax) (st : JsStatic) (o : CheckOptions) (c : Component)
     (f : FragOcc) (hf : f ∈ fragOccs st c) (i : Ident) (hi : i ∈ st.classNames f.js)
-    (hd : i.name.startsWith "$" = true) :
+    (hd : i.name.startsWith "$" = true)
+    (hb : resolve (if f.place == .moduleScript then f.env ++ [moduleSnippetFrame syn st c]
+      else f.env) i.name = none) :
     ∃ d ∈ check syn st o c, d.span = i.span ∧ d.severity = .error := by
   let f' := if f.place == .moduleScript then
     { f with env := f.env ++ [moduleSnippetFrame syn st c] } else f
   have hj : f'.js = f.js := by
     simp only [f']; split <;> rfl
+  have he : f'.env = if f.place == .moduleScript then f.env ++ [moduleSnippetFrame syn st c]
+      else f.env := by
+    simp only [f']; split <;> rfl
   have hr : (⟨⟨i.name, i.span, .read, 0, false⟩, f'⟩ : RefOcc) ∈ classRefOccs syn st c := by
     unfold classRefOccs
     refine List.mem_flatMap.mpr ⟨f, hf, ?_⟩
     refine List.mem_map.mpr ⟨i, ?_, rfl⟩
-    exact List.mem_filter.mpr ⟨by rw [hj]; exact hi, hd⟩
+    exact List.mem_filter.mpr ⟨by rw [hj]; exact hi, by
+      rw [Bool.and_eq_true]; exact ⟨hd, by rw [Option.isNone_iff_eq_none]; exact he ▸ hb⟩⟩
   exact checkClassNames_classRef syn st o c _ hr
 
 /-! ## Reactive statements (sec-orderreactivestatements, legacy.reactive.cycle) -/
@@ -323,6 +330,43 @@ theorem check_bind_arrow_await (syn : JsSyntax) (st : JsStatic) (o : CheckOption
         List.mem_map]
       exact Or.inr ⟨e.span, hm, rfl⟩
   simp [Ctx.base, hd]
+
+/-- **async.enable.runes-only for function bindings** (sec-issuspendingawait step 2): with
+    `experimental.async`, a component in legacy mode with an `await` directly in the body of an
+    arrow-function getter or setter of a function binding is rejected with
+    `legacy_await_invalid`. -/
+theorem check_bind_arrow_legacy (syn : JsSyntax) (st : JsStatic) (o : CheckOptions)
+    (c : Component) (ha : o.experimentalAsync = true) (hm : (mkCtx syn st o c).mode = .legacy)
+    (b : Ctx.BindOcc) (hb : b ∈ (mkCtx syn st o c).binds) {e : Js}
+    (he : b.d.value.bind (·.singleExpression?) = some e) {ops : List Js}
+    (hs : syn.shape (eraseTs syn e) = .sequence ops) {op : Js} (hop : op ∈ ops)
+    (haw : st.arrowBodyAwait ((mkCtx syn st o c).arrowOperand op) = true) :
+    ∃ sp, diag .legacy_await_invalid sp ∈ check syn st o c := by
+  have hmem : e.span ∈ (mkCtx syn st o c).binds.filterMap (fun b =>
+      (b.d.value.bind (·.singleExpression?)).bind (fun e =>
+        match (mkCtx syn st o c).syn.shape (eraseTs (mkCtx syn st o c).syn e) with
+        | .sequence ops =>
+          if ops.any (fun o' => (mkCtx syn st o c).st.arrowBodyAwait
+              ((mkCtx syn st o c).arrowOperand o')) then some e.span else none
+        | _ => none)) := by
+    refine List.mem_filterMap.mpr ⟨b, hb, ?_⟩
+    rw [he]
+    have h1 : (mkCtx syn st o c).syn.shape (eraseTs (mkCtx syn st o c).syn e) = .sequence ops := hs
+    simp only [Option.bind_some, h1]
+    exact ite_eq_left (List.any_eq_true.mpr ⟨op, hop, haw⟩)
+  have head : ∀ l : List Span, e.span ∈ l → ∃ sp, sp ∈ l.take 1 := by
+    intro l hl
+    cases l with
+    | nil => cases hl
+    | cons a l => exact ⟨a, by simp⟩
+  have hx : (mkCtx syn st o c).opts.experimentalAsync = true := ha
+  have hd : ∃ sp, diag .legacy_await_invalid sp ∈ (mkCtx syn st o c).checkAwait := by
+    unfold Ctx.checkAwait
+    simp only [hx, hm, Bool.not_true, Bool.false_eq_true, ↓reduceIte, beq_self_eq_true]
+    obtain ⟨sp, hsp⟩ := head _ (List.mem_append_right _ hmem)
+    exact ⟨sp, List.mem_append_left _ (List.mem_append_left _ (List.mem_map.mpr ⟨sp, hsp, rfl⟩))⟩
+  obtain ⟨sp, hsp⟩ := hd
+  exact ⟨sp, mem_check_of_base (by simp [Ctx.base, hsp]) rfl⟩
 
 /-- The model decides ASCII itself: on a name of ASCII characters, `isIdentifierName` does not
     depend on the Unicode answers of the oracle (`JsStatic.idStart`, `JsStatic.idContinue`,

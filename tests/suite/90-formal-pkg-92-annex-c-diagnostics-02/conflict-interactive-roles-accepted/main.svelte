@@ -1,0 +1,56 @@
+<script>
+	let { x, tag, rest, Child } = $props();
+	function f() {}
+</script>
+
+<canvas role="command"></canvas>
+<canvas role="composite"></canvas>
+<canvas role="input"></canvas>
+<canvas role="landmark"></canvas>
+<canvas role="range"></canvas>
+<canvas role="roletype"></canvas>
+<canvas role="section"></canvas>
+<canvas role="sectionhead"></canvas>
+<canvas role="select"></canvas>
+<canvas role="structure"></canvas>
+<canvas role="widget"></canvas>
+<canvas role="window"></canvas>
+<canvas role="alertdialog"></canvas>
+<canvas role="button"></canvas>
+<canvas role="cell"></canvas>
+<canvas role="checkbox"></canvas>
+<canvas role="columnheader"></canvas>
+<canvas role="combobox"></canvas>
+<canvas role="dialog"></canvas>
+<canvas role="doc-backlink"></canvas>
+<canvas role="doc-biblioref"></canvas>
+<canvas role="doc-glossref"></canvas>
+<canvas role="doc-noteref"></canvas>
+<canvas role="grid"></canvas>
+<canvas role="gridcell"></canvas>
+<canvas role="link"></canvas>
+<canvas role="listbox"></canvas>
+<canvas role="menu"></canvas>
+<canvas role="menubar"></canvas>
+<canvas role="menuitem"></canvas>
+<canvas role="menuitemcheckbox"></canvas>
+<canvas role="menuitemradio"></canvas>
+<canvas role="option"></canvas>
+<canvas role="radio"></canvas>
+<canvas role="radiogroup"></canvas>
+<canvas role="row"></canvas>
+<canvas role="rowheader"></canvas>
+<canvas role="scrollbar"></canvas>
+<canvas role="searchbox"></canvas>
+<canvas role="slider"></canvas>
+<canvas role="spinbutton"></canvas>
+<canvas role="switch"></canvas>
+<canvas role="tab"></canvas>
+<canvas role="tablist"></canvas>
+<canvas role="tabpanel"></canvas>
+<canvas role="textbox"></canvas>
+<canvas role="toolbar"></canvas>
+<canvas role="tree"></canvas>
+<canvas role="treegrid"></canvas>
+<canvas role="treeitem"></canvas>
+<canvas role="generic"></canvas>

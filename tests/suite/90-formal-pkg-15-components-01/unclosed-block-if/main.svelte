@@ -1,0 +1,1 @@
+{#if a}<Foo>{#if a}b{/if}

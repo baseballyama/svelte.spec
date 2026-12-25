@@ -1,0 +1,1 @@
+{#await a}b{:then c}{@attach f}{/await}

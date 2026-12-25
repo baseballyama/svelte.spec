@@ -1,0 +1,1 @@
+let x = $bindable.x;

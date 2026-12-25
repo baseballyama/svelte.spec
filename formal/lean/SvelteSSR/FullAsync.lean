@@ -321,6 +321,46 @@ theorem async_error_failed (P : Prog) (S : SCtx V) (A : AsyncOracle V) (M : Mark
   simp only [sNode, hin, ht, hd, bind_ok_eq htf, bind_ok_eq hs, bind_ok_eq hc]
   rfl
 
+/-- **An exception of `transformError` leaves the boundary** (svelte-boundary.server.transform-throws):
+    when the content of a boundary with a `failed` snippet throws `r` and `transformError` throws
+    `x` for it (in the awaited context also when the thenable it returns is rejected with `x`), the
+    `failed` snippet is not rendered and the boundary throws `x`. -/
+theorem transform_throws (P : Prog) (S : SCtx V) (M : Markers) {L : Type}
+    (call : Scope V → List RNode → R V (List (DNode L))) (sc : Scope V) (sid : Nat)
+    (cs : List RNode) (r x : V) (d : SnipDef) (tf : V → R V V)
+    (hin : (do let s ← fragScope S.srv sc cs; sList P S M call s cs :
+      R V (List (DNode L))) = .error (.js r))
+    (ht : S.transformError = some tf) (hd : P.snip sid = some d) (htf : tf r = .error (.js x)) :
+    sNode P S M call sc (.boundary (some sid) cs) = .error (.js x) := by
+  simp only [sNode, hin, ht, hd, htf]
+  rfl
+
+/-- **The next enclosing boundary handles it** (svelte-boundary.server.transform-throws): when that
+    boundary is the only content of another boundary with a `failed` snippet, `transformError` is
+    called with `x`, and the outer boundary is its `failed` snippet, rendered with the value. -/
+theorem transform_throws_enclosing (P : Prog) (S : SCtx V) (M : Markers) {L : Type}
+    (call : Scope V → List RNode → R V (List (DNode L))) (sc s0 : Scope V) (sid out : Nat)
+    (cs : List RNode) (r x x' : V) (d dout : SnipDef) (tf : V → R V V)
+    (h0 : fragScope S.srv sc [.boundary (some sid) cs] = .ok s0)
+    (hin : (do let s ← fragScope S.srv s0 cs; sList P S M call s cs :
+      R V (List (DNode L))) = .error (.js r))
+    (ht : S.transformError = some tf) (hd : P.snip sid = some d) (htf : tf r = .error (.js x))
+    (hout : P.snip out = some dout) (htf' : tf x = .ok x')
+    (s : Scope V) (hs : snippetScope S.srv sc dout [x', S.noop] = .ok s)
+    (c : List (DNode L)) (hc : call s dout.body = .ok c) :
+    sNode P S M call sc (.boundary (some out) [.boundary (some sid) cs]) =
+      .ok (blk1 M .boundaryFailed c) := by
+  have h1 := transform_throws P S M call s0 sid cs r x d tf hin ht hd htf
+  have h2 : (do let s ← fragScope S.srv sc [.boundary (some sid) cs]
+                sList P S M call s [.boundary (some sid) cs] : R V (List (DNode L))) =
+      .error (.js x) := by
+    rw [bind_ok_eq h0]
+    simp only [sList, h1]
+    rfl
+  rw [sNode]
+  simp only [h2, ht, hout, bind_ok_eq htf', bind_ok_eq hs, bind_ok_eq hc]
+  rfl
+
 /-- **A rejection rejects the render** (async.ssr.error-rejects, svelte-boundary.server.default-rethrow):
     without `transformError`, a rejection inside a boundary propagates. -/
 theorem async_error_rejects (P : Prog) (S : SCtx V) (A : AsyncOracle V) (M : Markers) {L : Type}

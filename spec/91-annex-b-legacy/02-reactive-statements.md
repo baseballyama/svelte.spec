@@ -17,6 +17,8 @@ $: if (doubled > 10) console.log('big');
 
 A labelled statement with label `$` that is not a direct element of the body of the instance script (inside a function or block, or in the module script) is an ordinary labelled statement.
 
+A reactive statement has a scope of its own ([[ref:sec-scope-tree]]): a `var` declaration inside it is not visible outside the statement.
+
 ## Static semantics: early errors {#sec-legacy-reactive-early-errors}
 
 In runes mode, a reactive statement is a compile error with code `legacy_reactive_statement_invalid` ([[ref:mode.runes.reactive-statement]]).
@@ -29,6 +31,8 @@ In runes mode, a reactive statement is a compile error with code `legacy_reactiv
 - [[req:legacy.reactive.invalid-placement]] In legacy mode, the compiler MUST emit the warning `reactive_declaration_invalid_placement` for each statement labelled `$` anywhere in a legacy component that is not a reactive statement: one nested in a block or function of the instance script, one in the module script, or one in a template expression (for example in the body of an arrow function that is the value of an `on:` directive or of an event attribute). Such a statement is an ordinary labelled statement and runs once, when it is reached.
 - [[req:legacy.reactive.module-dependency]] The compiler MUST emit the warning `reactive_declaration_module_script_dependency` for each reference, inside a reactive statement, to a binding of the module script that is reassigned somewhere in the component. A reference to a module-script binding that is never reassigned is not warned about. (Module-script bindings are not reactive, [[ref:legacy.state.module-script]].)
 
+> NOTE: The reference implementation emits `reactive_declaration_invalid_placement` twice for a statement labelled `$` in a function inside a reactive statement, because it visits the content of a reactive statement twice, and not at all for one in the context pattern of an each block, which it does not analyze. These are defects ([[ref:sec-annex-f-block-pattern-unchecked]]); the tests `91-legacy/reactive-invalid-placement-in-reactive` and `91-legacy/reactive-invalid-placement-each-pattern` are expected failures.
+
 ## Static semantics: implicit declarations {#sec-legacy-reactive-implicit}
 
 If the body of a reactive statement is an expression statement whose expression is an assignment expression (with any assignment operator, including a compound or logical one such as `+=` or `??=`), and its left-hand side is an identifier or a destructuring pattern, then each identifier of the left-hand side (the identifiers of the pattern, but not of member expressions in it) that
@@ -36,7 +40,7 @@ If the body of a reactive statement is an expression statement whose expression 
 1. does not start with `$`, and
 2. does not resolve to a binding of the instance script, of the module script or of an enclosing scope,
 
-is **implicitly declared**: a `let` binding of that name is declared at the top level of the instance script. An implicitly declared binding is held in a source like legacy state ([[ref:sec-legacy-state-runtime]]), initialized to undefined.
+is **implicitly declared**: a `let` binding of that name is declared at the top level of the instance script. An implicitly declared binding is held in a source like legacy state ([[ref:sec-legacy-state-runtime]]), initialized to undefined. Snippet blocks of the template are not considered: `$: x = 1` declares `x` even if a snippet at the top level of the root fragment is named `x`, which is then an error ([[ref:scope.top-level-namespace]]).
 
 - [[req:legacy.reactive.implicit-declaration]] An assignment `$: name = expression` (or `$: ({ a, b } = expression)`, `$: [a, b] = expression`) to identifiers that are not declared MUST declare them as reactive bindings of the instance script, usable in the template and in other statements. An assignment to an identifier that is already declared assigns that binding; an assignment to a member expression declares nothing. A compound assignment also declares: `$: x += 1;` with no declaration of `x` declares `x`, which is undefined when the statement first runs, so `x` becomes NaN.
 

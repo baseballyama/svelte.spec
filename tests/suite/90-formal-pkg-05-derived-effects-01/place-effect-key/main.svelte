@@ -1,0 +1,1 @@
+{#key $effect(() => {})}x{/key}

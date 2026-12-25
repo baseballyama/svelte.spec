@@ -1044,7 +1044,8 @@ theorem resync_tick {S : Type} (O : BOracle V) (L : BLaws O) (A : Accessors S V)
 
 /-- The state of a bound text input whose updates may be deferred by asynchronous work
     (bind.value.focused-deferred, bind.value.focused-programmatic): its value property, whether it is
-    focused, and the batches in which its `input` listener assigned the bound value. -/
+    focused, and the batches in which its `input` listener assigned the bound value and no other code
+    has written it after that assignment. -/
 structure FSt where
   el : String
   focused : Bool
@@ -1052,16 +1053,22 @@ structure FSt where
 
 /-- A step: the user types `e` while the input is focused, which assigns the bound value in the
     batch `k`; the batch `k` is committed and the binding effect observes the bound value `v` of its
-    view; the input gains or loses focus. -/
+    view; the input gains or loses focus; other code (an event handler, an effect) writes the bound
+    value in the batch `k`, or a batch in which it wrote it merges into `k`. -/
 inductive FStep (V : Type) where
   | type (e : String) (k : Nat)
   | commit (k : Nat) (v : V)
   | focus (b : Bool)
+  | write (k : Nat)
 
+/-- One step (bind.value.focused-deferred, bind.value.focused-programmatic): a commit does not write a
+    focused input when its batch is one of `started`; a write by other code takes the batch out of
+    them. -/
 def fStep (O : BOracle V) (st : FSt) : FStep V → FSt
   | .type e k => { st with el := e, started := st.started ++ [k] }
   | .commit k v => if st.focused && st.started.contains k then st else { st with el := (textValue O).effect v st.el }
   | .focus b => { st with focused := b }
+  | .write k => { st with started := st.started.filter (· != k) }
 
 /-- Steps in which the user types and batches started by typing are committed, in any order. -/
 def TypingOnly (started : List Nat) : List (FStep V) → Prop
@@ -1069,6 +1076,7 @@ def TypingOnly (started : List Nat) : List (FStep V) → Prop
   | .type _ k :: ss => TypingOnly (started ++ [k]) ss
   | .commit k _ :: ss => started.contains k = true ∧ TypingOnly started ss
   | .focus _ :: _ => False
+  | .write _ :: _ => False
 
 /-- The last value typed. -/
 def lastTyped (e0 : String) : List (FStep V) → String
@@ -1091,6 +1099,7 @@ theorem focused_keeps_typed (O : BOracle V) (st : FSt) (hf : st.focused = true) 
       simp only [List.foldl_cons, fStep, hf, hk, Bool.and_self, ite_true, lastTyped]
       exact ih _ hf ht'
     | focus b => exact absurd ht (by simp [TypingOnly])
+    | write k => exact absurd ht (by simp [TypingOnly])
 
 /-- **A focused input is written by other code** (bind.value.focused-programmatic): committing a
     batch that the binding did not start writes the input as usual. -/
@@ -1099,6 +1108,35 @@ theorem focused_programmatic (O : BOracle V) (st : FSt) (k : Nat) (v : V)
     (fStep O st (.commit k v)).el = (textValue O).effect v st.el := by
   have : k ∉ st.started := by simpa using hk
   simp [fStep, this]
+
+/-- **A write by other code reaches a focused input, also in the batch of its listener**
+    (bind.value.focused-programmatic, bind.value.focused-deferred): after typing started the batch
+    `k` and before `k` is committed, other code writes the bound value in `k` (or in a batch that
+    merges into it); if the user types nothing more in `k`, whatever else is typed and committed in
+    other batches, the commit of `k` writes the input. Svelte 5.59.2 keeps the typed text
+    (sec-annex-f-focused-merged). -/
+theorem focused_merged (O : BOracle V) (st : FSt) (k : Nat) (ss : List (FStep V))
+    (hs : ∀ e, FStep.type e k ∉ ss) (v : V) :
+    let s' := ss.foldl (fStep O) (fStep O st (.write k))
+    (fStep O s' (.commit k v)).el = (textValue O).effect v s'.el := by
+  intro s'
+  have key : ∀ (ss : List (FStep V)) (t : FSt), (∀ e, FStep.type e k ∉ ss) → k ∉ t.started →
+      k ∉ (ss.foldl (fStep O) t).started := by
+    intro ss
+    induction ss with
+    | nil => intro t _ h; exact h
+    | cons a ss ih =>
+      intro t hs h
+      refine ih _ (fun e he => hs e (List.mem_cons_of_mem _ he)) ?_
+      cases a with
+      | type e k' =>
+        have : k ≠ k' := by rintro rfl; exact hs e List.mem_cons_self
+        simp [fStep, h, this]
+      | commit k' v' => simp only [fStep]; split <;> exact h
+      | focus b => exact h
+      | write k' => simp [fStep, h]
+  have hk : k ∉ s'.started := key ss _ hs (by simp [fStep])
+  exact focused_programmatic O s' k v (by simpa using hk)
 
 /-! ## Form reset -/
 
@@ -1133,6 +1171,28 @@ def resetRun (O : BOracle V) (prevented : Bool) (form : List (List (RHandler V))
 
 /-- **A canceled reset assigns nothing** (bind.form-reset.canceled). -/
 theorem reset_canceled (O : BOracle V) (form : List (List (RHandler V))) : resetRun O true form = [] := rfl
+
+/-- The `defaultPrevented` attribute of the `reset` event when its dispatch has finished: the
+    listeners are called one after the other, each prevents the default action or not. The runtime's
+    own listener (on the document, in the capture phase) reads it only then
+    (sec-bind-form-reset). -/
+def afterDispatch (listeners : List Bool) : Bool := listeners.foldl (· || ·) false
+
+/-- **Any listener cancels the reset, whichever is called last** (bind.form-reset.canceled): the
+    reset handlers run exactly when no listener of the event prevented its default action. Svelte
+    5.59.2 reads the flag before the later listeners of a native event are called
+    (sec-annex-f-native-reset-cancel). -/
+theorem reset_any_listener (O : BOracle V) (listeners : List Bool) (form : List (List (RHandler V))) :
+    resetRun O (afterDispatch listeners) form =
+      if true ∈ listeners then [] else form.flatMap (·.map (resetValue O)) := by
+  have h : ∀ (l : List Bool) (b : Bool), l.foldl (· || ·) b = (b || l.contains true) := by
+    intro l
+    induction l with
+    | nil => intro b; simp
+    | cons a l ih => intro b; rw [List.foldl_cons, ih]; cases a <;> cases b <;> simp
+  unfold afterDispatch resetRun
+  rw [h]
+  by_cases hm : true ∈ listeners <;> simp [hm]
 
 /-- **After a reset, the controls show the reset values** (bind.value.form-reset,
     bind.checked.form-reset, bind.group.form-reset): the binding effects that follow the

@@ -366,6 +366,47 @@ theorem set_exc (st : St V) (i : Nat) (v : V) : (set g st i v).exc = st.exc := b
   · rw [set_eq_self g st i v h]
   · rw [set_ne g st i v h]; rfl
 
+theorem setBy_src (e : Nat) (st : St V) (i : Nat) (v : V) : (setBy g e st i v).src = (set g st i v).src := rfl
+
+theorem setBy_failed (e : Nat) (st : St V) (i : Nat) (v : V) : (setBy g e st i v).failed = st.failed :=
+  set_failed g st i v
+
+theorem setBy_log (e : Nat) (st : St V) (i : Nat) (v : V) : (setBy g e st i v).log = st.log :=
+  set_log g st i v
+
+theorem setBy_exc (e : Nat) (st : St V) (i : Nat) (v : V) : (setBy g e st i v).exc = st.exc :=
+  set_exc g st i v
+
+/-- **The running effect is passed over** (step 1.a of sec-markreactions): a write made by the
+  function of `e` leaves the [[Status]] of `e` as it is. -/
+theorem setBy_status (e : Nat) (st : St V) (i : Nat) (v : V) :
+    (setBy g e st i v).effStatus e = st.effStatus e := by
+  simp [setBy]
+
+/-- For every other effect, a write of the running effect marks as `set` does. -/
+theorem setBy_status_ne {e x : Nat} (h : x ≠ e) (st : St V) (i : Nat) (v : V) :
+    (setBy g e st i v).effStatus x = (set g st i v).effStatus x := by
+  simp [setBy, fset_ne _ _ h]
+
+/-- **A write of the running effect does not schedule it** (step 1.a of sec-markreactions), also
+  when its previous run read the source; every other effect is scheduled as by `set`. -/
+theorem mem_setBy_sched (e : Nat) (st : St V) (i : Nat) (v : V) (x : Nat) :
+    x ∈ (setBy g e st i v).sched ↔ x ∈ (set g st i v).sched ∧ (x ≠ e ∨ x ∈ st.sched) := by
+  simp [setBy]
+
+theorem setBy_self (e : Nat) (st : St V) (i : Nat) (v : V) (h : g.srcEquals i v (st.src.val i) = true) :
+    setBy g e st i v = st := by
+  unfold setBy
+  rw [set_eq_self g st i v h]
+  have h1 : fset st.effStatus e (st.effStatus e) = st.effStatus := by
+    funext x
+    by_cases hx : x = e
+    · subst hx; simp
+    · simp [fset_ne _ _ hx]
+  have h2 : st.sched.filter (fun x => decide (x ≠ e) || decide (x ∈ st.sched)) = st.sched :=
+    List.filter_eq_self.mpr (fun x hx => by simp [hx])
+  simp only [h1, h2]
+
 /-- The lifecycle fields of a state, which the operations of the dependency machine (Get,
   Set, IsDirty, UpdateReaction) do not change. -/
 def St.life (st : St V) :=
@@ -539,6 +580,25 @@ theorem set_schedR {st : St V} {R : List Nat} (h : SchedInvR g st R) (i : Nat) (
         exact ⟨List.mem_range.mpr hlt, by simp [ha, hd]⟩
   · have := h e he hl'
     exact ⟨this.1, this.2.imp (fun m => List.mem_append_left _ m) id⟩
+
+theorem setBy_schedR {st : St V} {R : List Nat} (h : SchedInvR g st R) (e i : Nat) (v : V) :
+    SchedInvR g (setBy g e st i v) R := by
+  have h1 := set_schedR g h i v
+  intro x hx hl
+  have hl0 : (set g st i v).live x = true := hl
+  by_cases hxe : x = e
+  · subst hxe
+    rw [setBy_status] at hx
+    have hl' : st.live x = true := by
+      rw [St.life_live (set_life' g st i v)] at hl0; exact hl0
+    obtain ⟨a, b⟩ := h x hx hl'
+    refine ⟨a, b.imp (fun hm => (mem_setBy_sched g x st i v x).mpr ⟨?_, Or.inr hm⟩) id⟩
+    by_cases hv : g.srcEquals i v (st.src.val i) = true
+    · rw [set_eq_self g st i v hv]; exact hm
+    · rw [set_ne g st i v hv]; exact List.mem_append_left _ hm
+  · rw [setBy_status_ne g hxe] at hx
+    obtain ⟨a, b⟩ := h1 x hx hl0
+    exact ⟨a, b.imp (fun hm => (mem_setBy_sched g e st i v x).mpr ⟨hm, Or.inl hxe⟩) id⟩
 
 /-- The status of an effect after a Set is clean only if it was clean before. -/
 theorem set_effStatus_clean (st : St V) (i : Nat) (v : V) (e : Nat)

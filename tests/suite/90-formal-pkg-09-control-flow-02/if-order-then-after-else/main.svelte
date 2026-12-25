@@ -1,0 +1,1 @@
+{#if a}b{:else}c{:then}d{/if}

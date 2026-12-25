@@ -239,7 +239,7 @@ Common n/a reasons:
 ### lib.motion.interpolate.number / .same / .date / .array / .object / .snap / .type-mismatch / .null
 - pos: interpolate-number, interpolate-same, interpolate-date, interpolate-array, interpolate-object, interpolate-snap
 - neg: interpolate-type-mismatch, interpolate-null, tween-undefined-initial
-- edge (NaN first value, nested values, inherited keys ignored, keys of the second object): interpolate-same, interpolate-array, interpolate-object
+- edge (NaN first value, nested values, inherited keys ignored, keys of the second object; precedence of `.same` for NaN, equal infinities and null): interpolate-same, interpolate-same-precedence, interpolate-array, interpolate-object
 - ctx (tweened store of booleans, tests/motion "updates non-numeric values immediately"): legacy-tweened-snap
 
 ## 07 spring and tweened stores
@@ -267,6 +267,7 @@ Common n/a reasons:
 
 ### lib.events.on.order / .stop / .untracked
 - pos: events-on-order, events-on-stop, events-on-untracked
+- edge (a native listener of the ancestor stopped propagation first): events-on-stop-after-native-stop
 - ctx (several listeners on one node, stopImmediatePropagation, nested mount roots): 12-events/delegate-same-node, 12-events/delegate-stop-managed-variants, 12-events/delegate-stop-managed-nested-root (runtime-runes/event-on, event-on-2, event-on-stop-propagation, event-on-nested-root are ported there)
 - ctx (pointer, touch and wheel listeners added later): 12-events/managed-pointer-removed-before-added, 12-events/managed-pointer-unmount-before-added (runtime-runes/event-cleanup-before-attachment)
 

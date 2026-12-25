@@ -222,9 +222,8 @@ def imAfter (r : F) : Nat → F
   | 0 => 0
   | n + 1 => min1 (imAfter r n + r)
 
-/-- lib.motion.spring.momentum: after a `set` with `preserveMomentum` m when no animation runs,
-    the inverse mass is 0 and increases by r = 1000 / (m * 60) before each frame, up to 1: after n
-    frames it is min(n r, 1). -/
+/-- lib.motion.spring.momentum: from 0, an inverse mass that increases by r before each frame, up
+    to 1, is min(n r, 1) after n frames. -/
 theorem imAfter_eq (r : F) (hr : 0 ≤ r) (n : Nat) : imAfter r n = min1 (ncast n * r) := by
   induction n with
   | zero =>
@@ -234,6 +233,72 @@ theorem imAfter_eq (r : F) (hr : 0 ≤ r) (n : Nat) : imAfter r n = min1 (ncast 
   | succ n ih =>
     simp only [imAfter, ih, ncast, min1]
     split <;> split <;> (try split) <;> grind
+
+/-- n frames at the given times (sec-springframe). -/
+def frames (σ : St F) : List F → St F
+  | [] => σ
+  | t :: ts => frames (frame σ t) ts
+
+theorem frame_im (σ : St F) (now : F) (h : σ.task = true) :
+    (frame σ now).im = recover σ.im σ.mom ∧ (frame σ now).mom = σ.mom := by
+  simp [frame, h]
+
+theorem frame_idle (σ : St F) (now : F) (h : σ.task = false) : frame σ now = σ := by
+  simp [frame, h]
+
+theorem frames_idle (σ : St F) (ts : List F) (h : σ.task = false) : frames σ ts = σ := by
+  induction ts with
+  | nil => rfl
+  | cons t ts ih => simp only [frames, frame_idle σ t h, ih]
+
+/-- lib.motion.spring.momentum: after a `set` with a `preserveMomentum` option m > 0 (not
+    instant), in any state of the spring, whether or not an animation is running, the inverse mass
+    is 0 and a frame task is active, and after n frames (at any times) at the end of which the
+    spring still moves, the inverse mass is min(n r, 1) with r = 1000 / (m * 60): the option has
+    the same effect on a moving spring as on one at rest. -/
+theorem momentum_recovers (σ : St F) (now v m : F) (hm : 0 < m) (ts : List F)
+    (ht : (frames (set σ now v false (some m)) ts).task = true) :
+    (set σ now v false (some m)).im = 0 ∧ (set σ now v false (some m)).task = true ∧
+      (frames (set σ now v false (some m)) ts).im = min1 (ncast ts.length * (1000 / (m * 60))) := by
+  have hm0 : m ≠ 0 := by grind
+  have h0 : (set σ now v false (some m)).im = 0 ∧ (set σ now v false (some m)).mom = m ∧
+      (set σ now v false (some m)).task = true := by
+    simp only [set, Bool.false_eq_true, ite_false]
+    split <;> simp_all
+  refine ⟨h0.1, h0.2.2, ?_⟩
+  have hr : 0 ≤ 1000 / (m * 60) := by
+    have h1 : 0 < m * 60 := by grind
+    have h2 := Field.IsOrdered.inv_pos_iff.mpr h1
+    rw [Field.div_eq_mul_inv]
+    exact OrderedRing.mul_nonneg (by grind) (ltle h2)
+  rw [← imAfter_eq _ hr]
+  suffices ∀ (τ : St F) (n : Nat) (us : List F), τ.mom = m → τ.im = imAfter (1000 / (m * 60)) n →
+      (frames τ us).task = true → (frames τ us).im = imAfter (1000 / (m * 60)) (n + us.length) by
+    have := this _ 0 ts h0.2.1 h0.1 ht
+    simpa using this
+  intro τ n us
+  induction us generalizing τ n with
+  | nil => intro _ h _; simpa [frames] using h
+  | cons u us ih =>
+    intro hmom him htask
+    by_cases hτ : τ.task = true
+    · obtain ⟨h1, h2⟩ := frame_im τ u hτ
+      have := ih (frame τ u) (n + 1) (h2.trans hmom)
+        (by rw [h1, him, hmom]; simp [recover, hm0, imAfter]) htask
+      rw [List.length_cons, show n + (us.length + 1) = n + 1 + us.length by omega]
+      exact this
+    · rw [frames_idle τ _ (by simpa using hτ)] at htask
+      exact absurd htask hτ
+
+/-- lib.motion.spring.momentum-persist: an instant `set` keeps the momentum and the inverse mass,
+    and a later `set` without `preserveMomentum` keeps both too: its frames recover the inverse mass
+    by 1000 / (m * 60) from its current value. -/
+theorem momentum_persists (σ : St F) (now v : F) (mo : Option F) (now' v' t : F) :
+    (set σ now v true mo).im = σ.im ∧ (set σ now v true mo).mom = σ.mom ∧
+      (set σ now' v' false none).im = σ.im ∧ (set σ now' v' false none).mom = σ.mom ∧
+      (frame (set σ now' v' false none) t).im = recover σ.im σ.mom := by
+  refine ⟨rfl, rfl, ?_, ?_, ?_⟩ <;> simp only [set, frame, Bool.false_eq_true, ite_false] <;>
+    split <;> simp_all
 
 end FullSpring
 end SvelteStdlib

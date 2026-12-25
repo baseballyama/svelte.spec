@@ -1,0 +1,1 @@
+{#await a then b catch c}d{/await}

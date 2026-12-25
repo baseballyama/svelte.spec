@@ -80,7 +80,9 @@ inductive Dir where
   | bwd
 deriving Repr, BEq, DecidableEq, Inhabited
 
-/-- A key of the mapping of PossibleElementSiblings: an element, or a component (sec-possibleelementsiblings). -/
+/-- A key of the mapping of PossibleElementSiblings: an element, or a component or an
+    `{@html ...}` tag, whose content is unknown (`comp`) (sec-possibleelementsiblings,
+    css.analysis.sibling-html). -/
 inductive Sib where
   | el (e : TRef)
   | comp
@@ -146,7 +148,8 @@ def scanBwd (dir : Dir) (adj : Bool) (owner : Node) (fi : Nat) (c : List TFrame)
 
 /-- Step 4.b of NestedSiblings for one node with the context `c`: a regular element is definitely
     there (and ends the scan if `adj`); a `svelte:element` probably; a block contributes its
-    NestedSiblings (and ends the scan if `adj` and that has a definitely entry); other nodes,
+    NestedSiblings (and ends the scan if `adj` and that has a definitely entry); an `{@html ...}`
+    tag is probably there (css.analysis.sibling-html); other nodes,
     including components, contribute nothing (sec-possibleelementsiblings). -/
 def scanOne (dir : Dir) (adj : Bool) (c : List TFrame) : Node → List Entry × Bool
   | n@(.el ..) => ([(.el ⟨n, c⟩, true)], adj)
@@ -162,6 +165,7 @@ def scanOne (dir : Dir) (adj : Bool) (c : List TFrame) : Node → List Entry × 
     let (m2, ex2) := nestedOpt dir adj n c 1 a
     let m := if hasDef m1 && ex2 then m1 ++ m2 else allProbably (m1 ++ m2)
     (m, adj && hasDef m)
+  | .html => ([(.comp, false)], false)
   | _ => ([], false)
   termination_by structural n => n
 
@@ -206,6 +210,7 @@ def sibScan (dir : Dir) (adj : Bool) (f : TFrame) (rest : List TFrame) (ix : Nat
       | .cond .. | .each .. =>
         let m := nested dir adj c n
         (m, adj && hasDef m)
+      | .html => ([(.comp, false)], false)
       | _ => ([], false)
     if stop then (e, true)
     else let (e2, s2) := sibScan dir adj f rest ix (k + 1) ns; (e ++ e2, s2)

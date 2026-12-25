@@ -1,0 +1,1 @@
+<script lang="ts"></script>{#each a as any[] as b}c{:else d}e{/each}

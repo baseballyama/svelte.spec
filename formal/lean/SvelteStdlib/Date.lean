@@ -38,7 +38,7 @@ structure DCell (R : Type) where
   seen : Nat
 
 /-- A `SvelteDate` (sec-sveltedate): [[DateValue]] (`time`), the value and version of
-    [[TimeSource]] (`src`, `tver`) and [[MethodDeriveds]] (`ders`). [[CreationReaction]] is not
+    [[TimeSource]] (`src`, `tver`) and [[MethodDeriveds]] (`ders`). [[CreationRun]] is not
     modelled (sec-annex-d-stdlib-simplifications). -/
 structure St (T R M : Type) where
   time : T

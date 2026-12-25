@@ -32,7 +32,7 @@ deriving Repr, DecidableEq, Inhabited
     or `{:catch}` branch (scope.await). The scopes that ECMA-262 creates inside a fragment are
     the syntax oracle's (sec-annex-d-core-simplifications). -/
 inductive ScopeKind where
-  | module | instance | template | fragment | each | snippet | awaitBranch
+  | module | instance | template | fragment | each | snippet | awaitBranch | lets
 deriving Repr, DecidableEq, Inhabited
 
 /-- A binding (sec-scopes): its name, the span of its declared identifier, its declaration form,

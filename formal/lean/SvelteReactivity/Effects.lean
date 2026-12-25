@@ -175,7 +175,17 @@ def set (st : St V) (i : Nat) (v : V) : St V :=
   mark g { st with src := ⟨fset st.src.val i v, fset st.src.ver i w⟩, ds := { st.ds with wv := w },
                    prev := recPrev st i, tview := recView st i } (.src i)
 
-/-- Step 4.b of IsDirty for an effect: check dependencies in order, bringing each
+/-- Set(source, value) by the function of effect `e` while it runs: `e` is ActiveEffect, so
+  MarkReactions passes over it (step 1.a of sec-markreactions): `e` keeps its [[Status]] and is not
+  scheduled, also when its previous run read the source. Whether it runs again is decided at the
+  end of the run (`selfInvalIf`, `recheck`). For every other reaction it is `set`. -/
+def setBy (e : Nat) (st : St V) (i : Nat) (v : V) : St V :=
+  let st1 := set g st i v
+  { st1 with
+    effStatus := fset st1.effStatus e (st.effStatus e)
+    sched := st1.sched.filter (fun x => decide (x ≠ e) || decide (x ∈ st.sched)) }
+
+/-- Step 4.a of IsDirty for an effect: check dependencies in order, bringing each
   derived up to date with UpdateDerived. -/
 def checkDepsTop (σ : Src V) : List (Dep V) → DSt V → Bool × DSt V
   | [], ds => (false, ds)
@@ -186,13 +196,14 @@ def checkDepsTop (σ : Src V) : List (Dep V) → DSt V → Bool × DSt V
       let ds' := upd g σ [] j ds
       if ds'.ver j = d.ver then checkDepsTop σ rest ds' else (true, ds')
 
-/-- IsDirty (sec-isdirty) for effect `e`. -/
+/-- IsDirty (sec-isdirty) for effect `e`. An effect that has not run yet is `dirty` (step 2 of
+  sec-createeffect), so step 3 answers for it; an effect whose first run threw is compared with the
+  versions that the run recorded, like any other (reactivity.derived.maybe-dirty-check). -/
 def isDirtyEff (st : St V) (e : Nat) : Bool × St V :=
   match st.effStatus e with
   | .clean => (false, st)
   | .dirty => (true, st)
   | .maybeDirty =>
-    if !(st.effRan e) then (true, st) else
     let r := checkDepsTop g st.src (st.effDeps e) st.ds
     if r.1 then (true, { st with ds := r.2 })
     else (false, { st with ds := r.2, effStatus := fset st.effStatus e .clean })
@@ -218,16 +229,17 @@ def getU (σ : Src V) (stk : Stk) (s : Sig) (ds : DSt V) : DSt V × V :=
 
 /-- Call(effect.[[Fn]]) inside UpdateReaction (sec-updatereaction) for effect `e`:
   reads perform Get and AddDependency (the run in progress has read the signals of `acc`
-  and the signal being read); writes perform Set, and a write that changes a source is
-  appended to the run's [[Writes]] if the effect is still `clean` after MarkReactions
-  (step 8 of sec-internalset, which comes after step 7); untracked reads perform Get only. -/
+  and the signal being read); writes perform Set, which passes over `e` (`setBy`), and a write that
+  changes a source is appended to the run's [[Writes]] if the effect is `clean` after MarkReactions
+  (step 8 of sec-internalset, which comes after step 7; it is `clean` during its whole run here,
+  because no other run is nested in it); untracked reads perform Get only. -/
 def execEff (e : Nat) : Eff V → List (Dep V) → List Nat → St V → St V × List (Dep V) × List Nat
   | .done, acc, ws, st => (st, acc, ws)
   | .read s k, acc, ws, st =>
     let r := getEff g st.src [sigs acc ++ [s]] s st.ds
     execEff e (k r.2) (record acc s (curVer st.src r.1 s) r.2) ws { st with ds := r.1 }
   | .write i v next, acc, ws, st =>
-    let st' := set g st i v
+    let st' := setBy g e st i v
     let ws' := if ¬ g.srcEquals i v (st.src.val i) = true ∧ st'.effStatus e = .clean then ws ++ [i] else ws
     execEff e next acc ws' st'
   | .readU s k, acc, ws, st =>

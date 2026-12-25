@@ -1,0 +1,1 @@
+<p>{#snippet f<T extends (a: string) => void, U = T[]> (a, b = 1)}{/snippet}</p>

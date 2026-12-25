@@ -251,7 +251,7 @@ structure Keep (st st' : MS V X R) : Prop where
   stk : st'.stk.map Fr.e = st.stk.map Fr.e
   exc : st'.exc = st.exc
   live : ∀ e, st'.live e = true → st.live e = true
-  dirty : ∀ e, st'.live e = true → st'.dirtyB e = true → st.dirtyB e = true ∨ e ∈ st'.sched
+  dirty : ∀ e, st'.live e = true → st'.running e = false → st'.dirtyB e = true → st.dirtyB e = true ∨ e ∈ st'.sched
   ev : ∃ t, st'.ev = st.ev ++ t ∧ (∀ a, MEv.abort a ∈ t → a.reason = g.x.stale) ∧ (∀ e n, MEv.start e n ∉ t)
   effs : EffMono st st'
   count : st'.count = st.count
@@ -259,15 +259,23 @@ structure Keep (st st' : MS V X R) : Prop where
   next : st'.next = st.next
 
 theorem Keep.refl {st : MS V X R} (hs : Good g st) : Keep g st st :=
-  ⟨hs, fun _ h => h, rfl, rfl, rfl, rfl, fun _ h => h, fun _ _ h => .inl h, ⟨[], by simp, by simp, by simp⟩,
+  ⟨hs, fun _ h => h, rfl, rfl, rfl, rfl, fun _ h => h, fun _ _ _ h => .inl h, ⟨[], by simp, by simp, by simp⟩,
    EffMono.refl st, rfl, Nat.le_refl _, rfl⟩
+
+theorem running_of_stk {st st' : MS V X R} (h : st'.stk.map Fr.e = st.stk.map Fr.e) (e : Nat) :
+    st'.running e = st.running e := by
+  have k : ∀ l : List (Fr V X), (l.any fun f => decide (f.e = e)) = ((l.map Fr.e).any fun x => decide (x = e)) := by
+    intro l; induction l with
+    | nil => rfl
+    | cons a l ih => simp [List.any_cons, ih]
+  unfold MS.running; rw [k, k, h]
 
 theorem Keep.trans {a b c : MS V X R} (h1 : Keep g a b) (h2 : Keep g b c) : Keep g a c := by
   refine ⟨h2.good, fun e h => h2.sched e (h1.sched e h), h2.frames.trans h1.frames, h2.held.trans h1.held,
-    h2.stk.trans h1.stk, h2.exc.trans h1.exc, fun e h => h1.live e (h2.live e h), fun e hl hd => ?_, ?_,
+    h2.stk.trans h1.stk, h2.exc.trans h1.exc, fun e h => h1.live e (h2.live e h), fun e hl hr hd => ?_, ?_,
     h1.effs.trans h2.effs, h2.count.trans h1.count, Nat.le_trans h1.bid h2.bid, h2.next.trans h1.next⟩
-  · rcases h2.dirty e hl hd with h | h
-    · rcases h1.dirty e (h2.live e hl) h with h' | h'
+  · rcases h2.dirty e hl hr hd with h | h
+    · rcases h1.dirty e (h2.live e hl) (by rw [← running_of_stk h2.stk]; exact hr) h with h' | h'
       · exact .inl h'
       · exact .inr (h2.sched e h')
     · exact .inr h
@@ -281,18 +289,10 @@ theorem Keep.trans {a b c : MS V X R} (h1 : Keep g a b) (h2 : Keep g b c) : Keep
       · exact s1 e n hx
       · exact s2 e n hx
 
-theorem running_of_stk {st st' : MS V X R} (h : st'.stk.map Fr.e = st.stk.map Fr.e) (e : Nat) :
-    st'.running e = st.running e := by
-  have k : ∀ l : List (Fr V X), (l.any fun f => decide (f.e = e)) = ((l.map Fr.e).any fun x => decide (x = e)) := by
-    intro l; induction l with
-    | nil => rfl
-    | cons a l ih => simp [List.any_cons, ih]
-  unfold MS.running; rw [k, k, h]
-
 theorem Keep.gi {st st' : MS V X R} {E : List Nat} (hk : Keep g st st') (h : GI E st) : GI E st' := by
   intro hx e hE hl hr hd
   rw [hk.exc] at hx
-  rcases hk.dirty e hl hd with h' | h'
+  rcases hk.dirty e hl hr hd with h' | h'
   · rw [running_of_stk hk.stk] at hr
     rcases h hx e hE (hk.live e hl) hr h' with h1 | h1 | h1
     · exact .inl (hk.sched e h1)
@@ -328,6 +328,19 @@ theorem markAll_eq (st : MS V X R) (x : Sig) :
     ∃ l', markAll st x = { st with sched := st.sched ++ l' } ∧ ∀ e ∈ affected st x, e ∈ st.sched ++ l' :=
   foldl_schedule_eq _ st
 
+/-- MarkReactions of a write of the run in progress schedules every invalidated effect but the
+  running one (step 1.a of sec-markreactions). -/
+theorem markRun_eq (st : MS V X R) (x : Sig) :
+    ∃ l', markRun st x = { st with sched := st.sched ++ l' } ∧
+      ∀ e ∈ affected st x, st.running e = false → e ∈ st.sched ++ l' := by
+  obtain ⟨l', h, hm⟩ := foldl_schedule_eq ((affected st x).filter (fun e => topEff st != some e)) st
+  refine ⟨l', h, fun e he hr => hm e (List.mem_filter.mpr ⟨he, ?_⟩)⟩
+  unfold topEff
+  unfold MS.running at hr
+  cases hs : st.stk with
+  | nil => simp
+  | cons f fs => rw [hs] at hr; simp at hr; simp [hr.1]
+
 theorem mem_affected {st : MS V X R} {x : Sig} {e : Nat} {r : ER V X} (he : st.effs e = some r)
     (hn : e < st.next) (hd : r.dead = false) {dp : Dep (Except X V)} (hdp : dp ∈ r.deps)
     (hr : reachB st.d x dp.sig = true) : e ∈ affected st x := by
@@ -358,12 +371,13 @@ def wrSt (st : MS V X R) (i : Nat) (v : V) (b : Nat) (l' : List Nat) (stk' : Lis
 
 /-- The three cases of a Set made by the machine (sec-internalset): no change; on the server, the
   change only; otherwise the change, recorded with the current batch, with every live effect whose
-  dependencies reach the source scheduled (MarkReactions). -/
+  dependencies reach the source scheduled (MarkReactions), except the running effect when its own
+  function writes. -/
 theorem wr_cases (inRun : Bool) (st : MS V X R) (i : Nat) (v : V) :
     wr g inRun st i v = st ∨
     (g.server = true ∧ wr g inRun st i v = { st with d := setS g.x i v st.d }) ∨
     ∃ l' stk' b, wr g inRun st i v = wrSt g st i v b l' stk' ∧ stk'.map Fr.e = st.stk.map Fr.e ∧ st.bid ≤ b ∧
-      (∀ e r, st.effs e = some r → e < st.next → r.dead = false → ∀ dp ∈ r.deps,
+      (∀ e r, st.effs e = some r → e < st.next → st.running e = false → r.dead = false → ∀ dp ∈ r.deps,
         reachB st.d (.src i) dp.sig = true → e ∈ st.sched ++ l') := by
   unfold wr
   split
@@ -373,24 +387,23 @@ theorem wr_cases (inRun : Bool) (st : MS V X R) (i : Nat) (v : V) :
   right; right
   obtain ⟨b, hb, hle⟩ := ensureBatch_eq st
   simp only [hb]
-  obtain ⟨l', e', hm⟩ := markAll_eq
-    ({ st with bopen := true, bid := b, d := setS g.x i v st.d, bws := st.bws ++ [(b, i, v)] } : MS V X R) (.src i)
+  let S : MS V X R :=
+    { st with bopen := true, bid := b, d := setS g.x i v st.d, bws := st.bws ++ [(b, i, v)] }
   have hmem : ∀ e r, st.effs e = some r → e < st.next → r.dead = false → ∀ dp ∈ r.deps,
-      reachB st.d (.src i) dp.sig = true → e ∈ st.sched ++ l' := by
+      reachB st.d (.src i) dp.sig = true → e ∈ affected S (.src i) := by
     intro e r he hn hd dp hdp hr
-    apply hm e
-    refine mem_affected (r := r) (x := .src i)
-      (st := ({ st with bopen := true, bid := b, d := setS g.x i v st.d, bws := st.bws ++ [(b, i, v)] } : MS V X R))
-      he hn hd hdp ?_
+    refine mem_affected (r := r) (x := .src i) (st := S) he hn hd hdp ?_
     show reachB (setS g.x i v st.d) (.src i) dp.sig = true
     rw [reachB_congr (st := st.d) (by unfold setS; split <;> rfl)]
     exact hr
-  rw [e']
   split
-  · obtain ⟨stk', e2, hs⟩ := addWrite_eq
-      ({ st with bopen := true, bid := b, d := setS g.x i v st.d, bws := st.bws ++ [(b, i, v)], sched := st.sched ++ l' } : MS V X R) i
-    exact ⟨l', stk', b, by rw [e2]; rfl, hs, hle, hmem⟩
-  · exact ⟨l', st.stk, b, rfl, rfl, hle, hmem⟩
+  · obtain ⟨l', e', hm⟩ := markRun_eq S (.src i)
+    obtain ⟨stk', e2, hs⟩ := addWrite_eq ({ S with sched := S.sched ++ l' } : MS V X R) i
+    exact ⟨l', stk', b, by show addWrite (markRun S (.src i)) i = _; rw [e', e2]; rfl, hs, hle,
+      fun e r he hn hrn hd dp hdp hr => hm e (hmem e r he hn hd dp hdp hr) hrn⟩
+  · obtain ⟨l', e', hm⟩ := markAll_eq S (.src i)
+    exact ⟨l', st.stk, b, by show markAll S (.src i) = _; rw [e']; rfl, rfl, hle,
+      fun e r he hn _ hd dp hdp hr => hm e (hmem e r he hn hd dp hdp hr)⟩
 
 /-- A change of `x` makes dirty only the effects whose dependencies reach `x`. -/
 theorem dirty_change {st st' : MS V X R} (x : Sig) (he : st'.effs = st.effs) (hdeps : st'.d.deps = st.d.deps)
@@ -439,13 +452,13 @@ theorem wr_keep {st : MS V X R} (hs : Good g st) (inRun : Bool) (i : Nat) (v : V
   rcases wr_cases g inRun st i v with h | ⟨hsv, h⟩ | ⟨l', stk', b, h, hstk, hle, hmem⟩ <;> rw [h]
   · exact Keep.refl g hs
   · refine ⟨⟨DReach.set i v hs.1, hs.2.1, hs.2.2.1, hs.2.2.2⟩, fun _ h => h, rfl, rfl, rfl, rfl,
-      fun _ h => h, fun e hl _ => ?_, ⟨[], by simp, by simp, by simp⟩, EffMono.refl st, rfl, Nat.le_refl _, rfl⟩
+      fun _ h => h, fun e hl _ _ => ?_, ⟨[], by simp, by simp, by simp⟩, EffMono.refl st, rfl, Nat.le_refl _, rfl⟩
     exfalso
     have : st.effs e = none := hs.2.2.2 hsv e
     unfold MS.live at hl; simp [this] at hl
   · obtain ⟨hdeps, hsv', hder⟩ := setS_fields g i v st.d
     refine ⟨⟨DReach.set i v hs.1, hs.2.1, fun x hx => ?_, fun hsr => hs.2.2.2 hsr⟩,
-      fun e h => by simp [wrSt, h], rfl, rfl, hstk, rfl, fun e h => h, fun e hl hd => ?_,
+      fun e h => by simp [wrSt, h], rfl, rfl, hstk, rfl, fun e h => h, fun e hl hrn hd => ?_,
       ⟨[], by simp [wrSt], by simp, by simp⟩, EffMono.refl st, rfl, hle, rfl⟩
     · simp only [wrSt, List.mem_append, List.mem_singleton] at hx
       rcases hx with hx | hx
@@ -454,7 +467,7 @@ theorem wr_keep {st : MS V X R} (hs : Good g st) (inRun : Bool) (i : Nat) (v : V
     · rcases dirty_change (st := st) (st' := wrSt g st i v b l' stk') (.src i) rfl hdeps hsv' (fun m _ => hder m) e hd
         with h1 | ⟨r, hr, dp, hdp, hre⟩
       · exact .inl h1
-      · refine .inr (hmem e r hr (hs.2.1 e (by simp [hr])) ?_ dp hdp hre)
+      · refine .inr (hmem e r hr (hs.2.1 e (by simp [hr])) (by rw [← hrn]; exact (running_of_stk (st := st) (st' := wrSt g st i v b l' stk') hstk e).symm) ?_ dp hdp hre)
         have := hl; unfold MS.live at this; simp only [wrSt] at this; rw [hr] at this; simpa using this
 
 theorem wrList_keep (ws : List (Nat × V)) : ∀ {st : MS V X R}, Good g st →
@@ -470,7 +483,7 @@ theorem wrList_keep (ws : List (Nat × V)) : ∀ {st : MS V X R}, Good g st →
 theorem keep_dframe {st : MS V X R} (hs : Good g st) (d' : DS V X R) (hr : DReach g.x d') (hF : Frame st.d d') :
     Keep g st { st with d := d' } :=
   ⟨⟨hr, hs.2.1, hs.2.2.1, hs.2.2.2⟩, fun _ h => h, rfl, rfl, rfl, rfl, fun _ h => h,
-   fun e _ hd => .inl (dirtyB_frame (st := st) (st' := { st with d := d' }) rfl hF e hd),
+   fun e _ _ hd => .inl (dirtyB_frame (st := st) (st' := { st with d := d' }) rfl hF e hd),
    ⟨[], by simp, by simp, by simp⟩, EffMono.refl st, rfl,
    Nat.le_refl _, rfl⟩
 
@@ -486,7 +499,7 @@ theorem drainD_keep {st : MS V X R} (hs : Good g st) : Keep g st (drainD g st) :
 /-- A change of the records of the runs in progress that keeps their effects. -/
 theorem keep_stk {st : MS V X R} (hs : Good g st) (stk' : List (Fr V X)) (h : stk'.map Fr.e = st.stk.map Fr.e) :
     Keep g st { st with stk := stk' } :=
-  ⟨hs, fun _ h => h, rfl, rfl, h, rfl, fun _ h => h, fun _ _ h => .inl h, ⟨[], by simp, by simp, by simp⟩,
+  ⟨hs, fun _ h => h, rfl, rfl, h, rfl, fun _ h => h, fun _ _ _ h => .inl h, ⟨[], by simp, by simp, by simp⟩,
    EffMono.refl st, rfl, Nat.le_refl _, rfl⟩
 
 theorem recordTop_keep {st : MS V X R} (hs : Good g st) (s : Sig) (ver : Nat) (x : Except X V) :
@@ -509,7 +522,7 @@ theorem keep_oset {st : MS V X R} (hs : Good g st) {a : Nat} {r r' : ER V X} (ha
     (hst : ∀ e n, MEv.start e n ∉ t) :
     Keep g st { st with effs := oset st.effs a r', ev := st.ev ++ t } := by
   refine ⟨⟨hs.1, fun e he => ?_, hs.2.2.1, fun hsv e => ?_⟩, fun _ h => h, rfl, rfl, rfl, rfl,
-    fun e h => ?_, fun e _ h => .inl ?_, ⟨t, rfl, hab, hst⟩, ?_, rfl, Nat.le_refl _, rfl⟩
+    fun e h => ?_, fun e _ _ h => .inl ?_, ⟨t, rfl, hab, hst⟩, ?_, rfl, Nat.le_refl _, rfl⟩
   · simp only [oset] at he
     split at he
     · rename_i h; subst h; exact hs.2.1 _ (by simp [ha])
@@ -602,7 +615,7 @@ theorem assignStep_cases (d1 : DS V X R) (d : Nat) (w : V) :
   · exact .inr rfl
 
 /-- **AssignDerived** made by the machine (sec-assignderived) is an elementary operation: if the
-  derived changes, every live effect whose dependencies reach it is scheduled
+  derived changes, every live effect whose dependencies reach it is scheduled, except the running one
   (req derived.override). -/
 theorem asgE_keep {st : MS V X R} (hs : Good g st) (d : Nat) (w : V) : Keep g st (asgE g d w st) := by
   unfold asgE
@@ -611,7 +624,7 @@ theorem asgE_keep {st : MS V X R} (hs : Good g st) (d : Nat) (w : V) : Keep g st
   have hI1 := (dreach_inv g.x hg h1.good.1).1
   have h2 : Keep g st (if (assignStep g.x (upd g.x d st.d) d w).dver d = (upd g.x d st.d).dver d then
       ({ st with d := assignStep g.x (upd g.x d st.d) d w } : MS V X R)
-      else markAll (ensureBatch ({ st with d := assignStep g.x (upd g.x d st.d) d w } : MS V X R)) (.der d)) := by
+      else markRun (ensureBatch ({ st with d := assignStep g.x (upd g.x d st.d) d w } : MS V X R)) (.der d)) := by
     split
     · rename_i heq
       rcases assignStep_cases g hg (upd g.x d st.d) d w with h | h
@@ -623,12 +636,12 @@ theorem asgE_keep {st : MS V X R} (hs : Good g st) (d : Nat) (w : V) : Keep g st
       rw [h] at hR2 ⊢
       obtain ⟨b, hb, hle⟩ := ensureBatch_eq ({ st with d := ovr (upd g.x d st.d) d w } : MS V X R)
       rw [hb]
-      obtain ⟨l', e', hm⟩ := markAll_eq
+      obtain ⟨l', e', hm⟩ := markRun_eq
         ({ st with d := ovr (upd g.x d st.d) d w, bopen := true, bid := b } : MS V X R) (.der d)
-      show Keep g st (markAll ({ st with d := ovr (upd g.x d st.d) d w, bopen := true, bid := b } : MS V X R) (.der d))
+      show Keep g st (markRun ({ st with d := ovr (upd g.x d st.d) d w, bopen := true, bid := b } : MS V X R) (.der d))
       rw [e']
       refine h1.trans g ⟨⟨hR2, hs.2.1, fun x hx => Nat.le_trans (hs.2.2.1 x hx) hle, hs.2.2.2⟩,
-        fun e h => by simp [h], rfl, rfl, rfl, rfl, fun e h => h, fun e hl hd => ?_,
+        fun e h => by simp [h], rfl, rfl, rfl, rfl, fun e h => h, fun e hl hrn hd => ?_,
         ⟨[], by simp, by simp, by simp⟩, EffMono.refl _, rfl, hle, rfl⟩
       have hsv : ∀ i, Sig.src i ≠ Sig.der d → (ovr (upd g.x d st.d) d w).sver i = (upd g.x d st.d).sver i :=
         fun _ _ => rfl
@@ -646,7 +659,7 @@ theorem asgE_keep {st : MS V X R} (hs : Good g st) (d : Nat) (w : V) : Keep g st
       · have hr0 : st.effs e = some r := hr
         refine .inr (hm e (mem_affected (r := r)
           (st := ({ st with d := ovr (upd g.x d st.d) d w, bopen := true, bid := b } : MS V X R))
-          hr0 (hs.2.1 e (by simp [hr0])) ?_ hdp ?_))
+          hr0 (hs.2.1 e (by simp [hr0])) ?_ hdp ?_) hrn)
         · have := hl; unfold MS.live at this; simp only at this; rw [hr0] at this; simpa using this
         · show reachB (ovr (upd g.x d st.d) d w) (.der d) dp.sig = true
           rw [reachB_congr (st := upd g.x d st.d) (st' := ovr (upd g.x d st.d) d w) rfl]; exact hre
@@ -697,7 +710,7 @@ theorem checkDepsE_ok (l : List (Dep (Except X V))) : ∀ (d : DS V X R), DReach
   false, the effect is clean or scheduled again by a write of an abort listener. -/
 theorem isDirtyE_ok {st : MS V X R} (hs : Good g st) (e : Nat) :
     Keep g st (isDirtyE g e st).2 ∧ ((isDirtyE g e st).1 = false → (isDirtyE g e st).2.live e = true →
-      (isDirtyE g e st).2.dirtyB e = true → e ∈ (isDirtyE g e st).2.sched) := by
+      (isDirtyE g e st).2.running e = false → (isDirtyE g e st).2.dirtyB e = true → e ∈ (isDirtyE g e st).2.sched) := by
   unfold isDirtyE
   split
   · rename_i r hr
@@ -707,12 +720,12 @@ theorem isDirtyE_ok {st : MS V X R} (hs : Good g st) (e : Nat) :
       obtain ⟨h1, h2, h3⟩ := checkDepsE_ok g hg r.deps st.d hs.1
       have k1 := keep_dframe g hs _ h1 h2
       have k2 := drainD_keep g k1.good
-      refine ⟨k1.trans g k2, fun hb hl hd => ?_⟩
+      refine ⟨k1.trans g k2, fun hb hl hrn hd => ?_⟩
       have hcl : ({ st with d := (checkDepsE g r.deps st.d).2 } : MS V X R).dirtyB e = false := by
         rw [dirtyB_false_iff (st := { st with d := (checkDepsE g r.deps st.d).2 }) hr]
         simp only [Bool.or_eq_true, Bool.not_eq_true', not_or, Bool.not_eq_false] at hc
         exact ⟨by simpa using hc.1, by simpa using hc.2, h3 hb⟩
-      rcases k2.dirty e hl hd with h | h
+      rcases k2.dirty e hl hrn hd with h | h
       · rw [hcl] at h; cases h
       · exact h
   · rename_i hr
@@ -736,7 +749,7 @@ theorem kill_keep {st : MS V X R} (hs : Good g st) (e : Nat) : Keep g st (kill e
   split
   · rename_i r ha
     refine ⟨⟨hs.1, fun x hx => ?_, hs.2.2.1, fun hsv x => ?_⟩, fun _ h => h, rfl, rfl, rfl, rfl,
-      fun x h => ?_, fun x _ h => .inl ?_, ⟨[MEv.destroy e], rfl, by simp, by simp⟩, ?_, rfl, Nat.le_refl _, rfl⟩
+      fun x h => ?_, fun x _ _ h => .inl ?_, ⟨[MEv.destroy e], rfl, by simp, by simp⟩, ?_, rfl, Nat.le_refl _, rfl⟩
     · simp only [oset] at hx
       split at hx
       · rename_i h; subst h; exact hs.2.1 _ (by simp [ha])
@@ -964,14 +977,14 @@ theorem schedule_keep {st : MS V X R} (hs : Good g st) (e : Nat) : Keep g st (sc
   obtain ⟨l, h, _⟩ := schedule_eq st e
   rw [h]
   exact ⟨⟨hs.1, hs.2.1, hs.2.2.1, hs.2.2.2⟩, fun _ h => by simp [h], rfl, rfl, rfl, rfl, fun _ h => h,
-    fun _ _ h => .inl h, ⟨[], by simp, by simp, by simp⟩, EffMono.refl st, rfl, Nat.le_refl _, rfl⟩
+    fun _ _ _ h => .inl h, ⟨[], by simp, by simp, by simp⟩, EffMono.refl st, rfl, Nat.le_refl _, rfl⟩
 
 omit hg in
 theorem ensureBatch_keep {st : MS V X R} (hs : Good g st) : Keep g st (ensureBatch st) := by
   obtain ⟨b, h, hle⟩ := ensureBatch_eq st
   rw [h]
   exact ⟨⟨hs.1, hs.2.1, fun x hx => Nat.le_trans (hs.2.2.1 x hx) hle, hs.2.2.2⟩, fun _ h => h, rfl, rfl, rfl, rfl,
-    fun _ h => h, fun _ _ h => .inl h, ⟨[], by simp, by simp, by simp⟩, EffMono.refl st, rfl, hle, rfl⟩
+    fun _ h => h, fun _ _ _ h => .inl h, ⟨[], by simp, by simp, by simp⟩, EffMono.refl st, rfl, hle, rfl⟩
 
 omit hg in
 /-- Step 7.e of UpdateReaction keeps the effects of the runs in progress. -/
@@ -1077,7 +1090,7 @@ theorem abruptRun_ok {st : MS V X R} (hs : Good g st) : Post g st (abruptRun st)
     · rename_i r hr
       split
       · exact ⟨pp, rfl⟩
-      · have := post_oset g hs0 hr (r' := { r with deps := f.acc, req := f.rq }) rfl rfl [] (by simp) (by simp)
+      · have := post_oset g hs0 hr (r' := { r with deps := f.acc, ran := true, req := f.rq }) rfl rfl [] (by simp) (by simp)
         simp only [List.append_nil] at this
         exact ⟨pp.trans g this, rfl⟩
 
@@ -1445,7 +1458,7 @@ theorem go_ok (n : Nat) : ∀ (t : Task V X) (st : MS V X R) (E : List Nat), Goo
             rw [f4, f3, k2.frames, hft]; rfl
           · rename_i hb
             simp only [Bool.not_eq_true] at hb
-            have g2' := gi_uncons g2 (fun _ hl' _ hd' => .inl (hd2 hb hl' hd'))
+            have g2' := gi_uncons g2 (fun _ hl' hr' hd' => .inl (hd2 hb hl' hr' hd'))
             obtain ⟨p4, g4, sh4⟩ := ih .round _ E k2.good g2'
             refine ⟨(p1.trans g k2.post).trans g p4, g4, fun hx => ?_⟩
             obtain ⟨f4, t4⟩ := sh4 hx
@@ -1582,14 +1595,16 @@ theorem nested_flush_new_batch (n : Nat) {st : MS V X R} (hsv : g.server = false
   simp only [hch, hsv, Bool.false_eq_true, ↓reduceIte]
   have hb : ensureBatch S = { S with bopen := true, bid := S.bid + 1 } := by unfold ensureBatch; simp [hc]
   rw [hb]
-  obtain ⟨l', e', _⟩ := markAll_eq
-    ({ S with bopen := true, bid := S.bid + 1, d := setS g.x i v S.d, bws := S.bws ++ [(S.bid + 1, i, v)] } : MS V X R) (.src i)
   split
-  · rw [e']
+  · obtain ⟨l', e', _⟩ := markRun_eq
+      ({ S with bopen := true, bid := S.bid + 1, d := setS g.x i v S.d, bws := S.bws ++ [(S.bid + 1, i, v)] } : MS V X R) (.src i)
+    rw [e']
     obtain ⟨stk', e2, _⟩ := addWrite_eq
       ({ S with bopen := true, bid := S.bid + 1, d := setS g.x i v S.d, bws := S.bws ++ [(S.bid + 1, i, v)], sched := S.sched ++ l' } : MS V X R) i
     rw [e2]
-  · rw [e']
+  · obtain ⟨l', e', _⟩ := markAll_eq
+      ({ S with bopen := true, bid := S.bid + 1, d := setS g.x i v S.d, bws := S.bws ++ [(S.bid + 1, i, v)] } : MS V X R) (.src i)
+    rw [e']
 
 omit hg in
 /-- The round counter fields of `Post` (see `rounds_bounded`). -/
@@ -1699,7 +1714,7 @@ theorem disconnect_keep {st : MS V X R} (hs : Good g st) (k : Nat) (ha : affecte
       have : m ≠ k := fun h => hm (by rw [h])
       simp [fset, this]
   refine ⟨⟨DReach.disconnect k hs.1, hs.2.1, hs.2.2.1, hs.2.2.2⟩, fun _ h => h, rfl, rfl, rfl, rfl, fun _ h => h,
-    fun e hl hd => ?_, ⟨[], by simp, by simp, by simp⟩, EffMono.refl st, rfl, Nat.le_refl _, rfl⟩
+    fun e hl _ hd => ?_, ⟨[], by simp, by simp, by simp⟩, EffMono.refl st, rfl, Nat.le_refl _, rfl⟩
   rcases dirty_change (st := st) (st' := { st with d := disconnectD g.x k st.d }) (.der k) rfl hf.1
     (fun i _ => by simp [hf.2.1]) hf.2.2 e hd with h | ⟨r, hr, dp, hdp, hre⟩
   · exact .inl h

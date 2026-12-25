@@ -92,7 +92,7 @@ def path (j : Json) : List String → Option Json
 /-- The value at `ks` of the output of `ast` for one item, with the named character references
     `refs` (sec-decodecharacterreferences). -/
 def astAt (refs : List (String × Nat)) (it : AstItem) (ks : List String) : Option Json :=
-  match runAst (refs.map fun (n, c) => (stringToCps n, c)) it with
+  match runAst (refsOf (some refs) (some [("NotEqualTilde;", 0x2242, 0x338)])) it with
   | .ok j => path j ks
   | .error _ => none
 
@@ -111,6 +111,11 @@ def strAt (refs : List (String × Nat)) (it : AstItem) (ks : List String) : Opti
 -- Character references are decoded in text (sec-decodecharacterreferences).
 #guard strAt [("amp;", 38)] (astItem "<p>a &amp; b</p>" [])
   ["component", "fragment", "0", "element", "e", "children", "0", "text", "t", "data"] == some "a & b"
+-- A named reference with two code points, and a numeric reference in plane 3 (text.charref.named,
+-- text.charref.hex).
+#guard strAt [] (astItem "<p>&NotEqualTilde;&#x30EDD;</p>" [])
+  ["component", "fragment", "0", "element", "e", "children", "0", "text", "t", "data"] ==
+    some (cpsToString [0x2242, 0x338, 0x30EDD])
 
 -- A lone surrogate is a code point of the source text (sec-source-text-encoding); in the strings
 -- of the abstract syntax it is U+FFFD (sec-annex-d-syntax-simplifications).
@@ -140,6 +145,14 @@ def code (src : String) (exts : List (External × Nat × Nat)) : Option String :
 #guard code "<!--" [] == some "unexpected_eof"
 #guard code "<!-- x" [] == some "expected_token"                      -- markup.error.expected-token
 #guard code "{#unless x}{/unless}" [] == some "expected_block_type"   -- block.unknown-type
+-- await.clause-duplicate, await.continuation-precedence: only a clause that the block already has
+#guard code "{#await x}a{:then!y}b{/await}" [(.expression, 8, 9)] == some "expected_whitespace"
+#guard code "{#await x}a{:catch!y}b{/await}" [(.expression, 8, 9)] == some "expected_whitespace"
+#guard code "{#await x}a{:then}b{:then!y}c{/await}" [(.expression, 8, 9)] == some "block_duplicate_clause"
+#guard code "{#await x}a{:then}b{:thenx}c{/await}" [(.expression, 8, 9)] == some "block_duplicate_clause"
+-- css.syntax.expected-identifier: a text that only begins like an An+B expression
+#guard code "<style>p:nth-child(2n!of .x){}</style>" [] == some "css_expected_identifier"
+#guard code "<style>p:nth-child(2n+){}</style>" [] == some "css_expected_identifier"
 #guard code "{#" [] == some "expected_block_type"                     -- block.eof-in-tag
 #guard code "{:else}" [] == some "block_invalid_continuation_placement"  -- block.continuation-placement
 #guard code "<div>{/if}</div>" [] == some "block_unexpected_close"    -- block.close-unexpected

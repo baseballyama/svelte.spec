@@ -1,0 +1,52 @@
+<script>
+	let xs = ['a', 'b'];
+</script>
+
+{#snippet Arguments()}<b>s</b>{/snippet}{@render Arguments()}{#each xs as x, Arguments}<i>{x + Arguments}</i>{/each}{#each xs as Arguments}<u>{Arguments}</u>{/each}
+{#snippet Await()}<b>s</b>{/snippet}{@render Await()}{#each xs as x, Await}<i>{x + Await}</i>{/each}{#each xs as Await}<u>{Await}</u>{/each}
+{#snippet Break()}<b>s</b>{/snippet}{@render Break()}{#each xs as x, Break}<i>{x + Break}</i>{/each}{#each xs as Break}<u>{Break}</u>{/each}
+{#snippet Case()}<b>s</b>{/snippet}{@render Case()}{#each xs as x, Case}<i>{x + Case}</i>{/each}{#each xs as Case}<u>{Case}</u>{/each}
+{#snippet Catch()}<b>s</b>{/snippet}{@render Catch()}{#each xs as x, Catch}<i>{x + Catch}</i>{/each}{#each xs as Catch}<u>{Catch}</u>{/each}
+{#snippet Class()}<b>s</b>{/snippet}{@render Class()}{#each xs as x, Class}<i>{x + Class}</i>{/each}{#each xs as Class}<u>{Class}</u>{/each}
+{#snippet Const()}<b>s</b>{/snippet}{@render Const()}{#each xs as x, Const}<i>{x + Const}</i>{/each}{#each xs as Const}<u>{Const}</u>{/each}
+{#snippet Continue()}<b>s</b>{/snippet}{@render Continue()}{#each xs as x, Continue}<i>{x + Continue}</i>{/each}{#each xs as Continue}<u>{Continue}</u>{/each}
+{#snippet Debugger()}<b>s</b>{/snippet}{@render Debugger()}{#each xs as x, Debugger}<i>{x + Debugger}</i>{/each}{#each xs as Debugger}<u>{Debugger}</u>{/each}
+{#snippet Default()}<b>s</b>{/snippet}{@render Default()}{#each xs as x, Default}<i>{x + Default}</i>{/each}{#each xs as Default}<u>{Default}</u>{/each}
+{#snippet Delete()}<b>s</b>{/snippet}{@render Delete()}{#each xs as x, Delete}<i>{x + Delete}</i>{/each}{#each xs as Delete}<u>{Delete}</u>{/each}
+{#snippet Do()}<b>s</b>{/snippet}{@render Do()}{#each xs as x, Do}<i>{x + Do}</i>{/each}{#each xs as Do}<u>{Do}</u>{/each}
+{#snippet Else()}<b>s</b>{/snippet}{@render Else()}{#each xs as x, Else}<i>{x + Else}</i>{/each}{#each xs as Else}<u>{Else}</u>{/each}
+{#snippet Enum()}<b>s</b>{/snippet}{@render Enum()}{#each xs as x, Enum}<i>{x + Enum}</i>{/each}{#each xs as Enum}<u>{Enum}</u>{/each}
+{#snippet Eval()}<b>s</b>{/snippet}{@render Eval()}{#each xs as x, Eval}<i>{x + Eval}</i>{/each}{#each xs as Eval}<u>{Eval}</u>{/each}
+{#snippet Export()}<b>s</b>{/snippet}{@render Export()}{#each xs as x, Export}<i>{x + Export}</i>{/each}{#each xs as Export}<u>{Export}</u>{/each}
+{#snippet Extends()}<b>s</b>{/snippet}{@render Extends()}{#each xs as x, Extends}<i>{x + Extends}</i>{/each}{#each xs as Extends}<u>{Extends}</u>{/each}
+{#snippet False()}<b>s</b>{/snippet}{@render False()}{#each xs as x, False}<i>{x + False}</i>{/each}{#each xs as False}<u>{False}</u>{/each}
+{#snippet Finally()}<b>s</b>{/snippet}{@render Finally()}{#each xs as x, Finally}<i>{x + Finally}</i>{/each}{#each xs as Finally}<u>{Finally}</u>{/each}
+{#snippet For()}<b>s</b>{/snippet}{@render For()}{#each xs as x, For}<i>{x + For}</i>{/each}{#each xs as For}<u>{For}</u>{/each}
+{#snippet Function()}<b>s</b>{/snippet}{@render Function()}{#each xs as x, Function}<i>{x + Function}</i>{/each}{#each xs as Function}<u>{Function}</u>{/each}
+{#snippet If()}<b>s</b>{/snippet}{@render If()}{#each xs as x, If}<i>{x + If}</i>{/each}{#each xs as If}<u>{If}</u>{/each}
+{#snippet Implements()}<b>s</b>{/snippet}{@render Implements()}{#each xs as x, Implements}<i>{x + Implements}</i>{/each}{#each xs as Implements}<u>{Implements}</u>{/each}
+{#snippet Import()}<b>s</b>{/snippet}{@render Import()}{#each xs as x, Import}<i>{x + Import}</i>{/each}{#each xs as Import}<u>{Import}</u>{/each}
+{#snippet Instanceof()}<b>s</b>{/snippet}{@render Instanceof()}{#each xs as x, Instanceof}<i>{x + Instanceof}</i>{/each}{#each xs as Instanceof}<u>{Instanceof}</u>{/each}
+{#snippet Interface()}<b>s</b>{/snippet}{@render Interface()}{#each xs as x, Interface}<i>{x + Interface}</i>{/each}{#each xs as Interface}<u>{Interface}</u>{/each}
+{#snippet In()}<b>s</b>{/snippet}{@render In()}{#each xs as x, In}<i>{x + In}</i>{/each}{#each xs as In}<u>{In}</u>{/each}
+{#snippet Let()}<b>s</b>{/snippet}{@render Let()}{#each xs as x, Let}<i>{x + Let}</i>{/each}{#each xs as Let}<u>{Let}</u>{/each}
+{#snippet New()}<b>s</b>{/snippet}{@render New()}{#each xs as x, New}<i>{x + New}</i>{/each}{#each xs as New}<u>{New}</u>{/each}
+{#snippet Null()}<b>s</b>{/snippet}{@render Null()}{#each xs as x, Null}<i>{x + Null}</i>{/each}{#each xs as Null}<u>{Null}</u>{/each}
+{#snippet Package()}<b>s</b>{/snippet}{@render Package()}{#each xs as x, Package}<i>{x + Package}</i>{/each}{#each xs as Package}<u>{Package}</u>{/each}
+{#snippet Private()}<b>s</b>{/snippet}{@render Private()}{#each xs as x, Private}<i>{x + Private}</i>{/each}{#each xs as Private}<u>{Private}</u>{/each}
+{#snippet Protected()}<b>s</b>{/snippet}{@render Protected()}{#each xs as x, Protected}<i>{x + Protected}</i>{/each}{#each xs as Protected}<u>{Protected}</u>{/each}
+{#snippet Public()}<b>s</b>{/snippet}{@render Public()}{#each xs as x, Public}<i>{x + Public}</i>{/each}{#each xs as Public}<u>{Public}</u>{/each}
+{#snippet Return()}<b>s</b>{/snippet}{@render Return()}{#each xs as x, Return}<i>{x + Return}</i>{/each}{#each xs as Return}<u>{Return}</u>{/each}
+{#snippet Static()}<b>s</b>{/snippet}{@render Static()}{#each xs as x, Static}<i>{x + Static}</i>{/each}{#each xs as Static}<u>{Static}</u>{/each}
+{#snippet Super()}<b>s</b>{/snippet}{@render Super()}{#each xs as x, Super}<i>{x + Super}</i>{/each}{#each xs as Super}<u>{Super}</u>{/each}
+{#snippet Switch()}<b>s</b>{/snippet}{@render Switch()}{#each xs as x, Switch}<i>{x + Switch}</i>{/each}{#each xs as Switch}<u>{Switch}</u>{/each}
+{#snippet This()}<b>s</b>{/snippet}{@render This()}{#each xs as x, This}<i>{x + This}</i>{/each}{#each xs as This}<u>{This}</u>{/each}
+{#snippet Throw()}<b>s</b>{/snippet}{@render Throw()}{#each xs as x, Throw}<i>{x + Throw}</i>{/each}{#each xs as Throw}<u>{Throw}</u>{/each}
+{#snippet True()}<b>s</b>{/snippet}{@render True()}{#each xs as x, True}<i>{x + True}</i>{/each}{#each xs as True}<u>{True}</u>{/each}
+{#snippet Try()}<b>s</b>{/snippet}{@render Try()}{#each xs as x, Try}<i>{x + Try}</i>{/each}{#each xs as Try}<u>{Try}</u>{/each}
+{#snippet Typeof()}<b>s</b>{/snippet}{@render Typeof()}{#each xs as x, Typeof}<i>{x + Typeof}</i>{/each}{#each xs as Typeof}<u>{Typeof}</u>{/each}
+{#snippet Var()}<b>s</b>{/snippet}{@render Var()}{#each xs as x, Var}<i>{x + Var}</i>{/each}{#each xs as Var}<u>{Var}</u>{/each}
+{#snippet Void()}<b>s</b>{/snippet}{@render Void()}{#each xs as x, Void}<i>{x + Void}</i>{/each}{#each xs as Void}<u>{Void}</u>{/each}
+{#snippet While()}<b>s</b>{/snippet}{@render While()}{#each xs as x, While}<i>{x + While}</i>{/each}{#each xs as While}<u>{While}</u>{/each}
+{#snippet With()}<b>s</b>{/snippet}{@render With()}{#each xs as x, With}<i>{x + With}</i>{/each}{#each xs as With}<u>{With}</u>{/each}
+{#snippet Yield()}<b>s</b>{/snippet}{@render Yield()}{#each xs as x, Yield}<i>{x + Yield}</i>{/each}{#each xs as Yield}<u>{Yield}</u>{/each}

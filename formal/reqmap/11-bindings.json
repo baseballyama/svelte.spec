@@ -1,0 +1,1226 @@
+{
+	"bind.select.single": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Rows1112All.select_shows_after_flush",
+			"SvelteRender.BindEvents.selectSingle_laws",
+			"SvelteRender.Rows1112.runEff_bind"
+		],
+		"note": "Every run of the binding effect selects the first option whose value is the same as the bound value (runEff_bind for selectMB, also with equal option values). select_shows_after_flush gives it after every flush of a reachable state, for option values that are pairwise distinct, none of them null, and without both +0 and -0. The options are static."
+	},
+	"bind.select.no-match": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Rows1112All.select_shows_after_flush",
+			"SvelteRender.Rows1112.runEff_bind"
+		],
+		"note": "The case of select_shows_after_flush in which no option value is the same as the bound value (firstSame is none): no option is selected. Same restrictions as bind.select.single; the options are static."
+	},
+	"bind.select.initial-undefined": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Rows1112All.select_setup_selected",
+			"SvelteRender.Rows1112All.select_setup_none",
+			"SvelteRender.Rows1112All.sreach_breach"
+		],
+		"note": "The setup assigns the value of the initially selected option, and the first run of the effect then leaves the selection. The initial selection, which HTML decides, is a parameter of the host. The option values are pairwise distinct and none is null; without a selected option, none is undefined. The case of an option whose value is undefined is not covered."
+	},
+	"bind.select.value-identity": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Rows1112All.select_shows_after_flush",
+			"SvelteRender.BindEvents.selectSingle_laws",
+			"SvelteRender.Rows1112All.select_setup_selected",
+			"SvelteRender.Rows1112All.mem_selVals",
+			"SvelteRender.BindEventsExt.selectMultiple_laws"
+		],
+		"note": "Option values are of an arbitrary type, objects included, and are compared themselves (\"the same\", or SameValueZero for multiple). The value that a change event assigns is the same as the value of the selected option and of no other option (selectSingle_laws); a conversion to a string would break that law. For multiple, the elements of the assigned array are the option values themselves (mem_selVals). The option values are pairwise distinct. The tests have strings and numbers only."
+	},
+	"bind.select.change-event": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.selectSingle",
+			"SvelteRender.Rows1112All.selRead"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/bind-007",
+			"90-formal-render-bindings-events/bind-015",
+			"90-formal-render-rows-11-12/select-000",
+			"90-formal-render-rows-11-12/select-001",
+			"90-formal-render-rows-11-12/select-002",
+			"90-formal-render-rows-11-12/select-003",
+			"90-formal-render-rows-11-12/select-setup-000",
+			"90-formal-render-rows-11-12/select-setup-001",
+			"90-formal-render-rows-11-12/select-setup-002",
+			"90-formal-render-rows-11-12/select-setup-003"
+		],
+		"note": "Change events of a single select with a selected option. The branches without a selected option are neither modelled (the model reads null) nor tested."
+	},
+	"bind.select.multiple": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.selectMultiple",
+			"SvelteRender.Rows1112All.multiTW"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/selmulti-000",
+			"90-formal-render-bindings-events-ext/selmulti-001",
+			"90-formal-render-bindings-events-ext/selmulti-002",
+			"90-formal-render-bindings-events-ext/selmulti-003",
+			"90-formal-render-bindings-events-ext/selmulti-004",
+			"90-formal-render-bindings-events-ext/selmulti-005",
+			"90-formal-render-rows-11-12/multi-000",
+			"90-formal-render-rows-11-12/multi-001",
+			"90-formal-render-rows-11-12/multi-002",
+			"90-formal-render-rows-11-12/multi-003",
+			"90-formal-render-rows-11-12/multi-setup-000",
+			"90-formal-render-rows-11-12/multi-setup-001",
+			"90-formal-render-rows-11-12/multi-setup-002",
+			"90-formal-render-rows-11-12/multi-setup-003"
+		],
+		"note": "Selection from an array and array from a selection."
+	},
+	"bind.select.multiple-nullish": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Rows1112All.multi_keeps_invalid",
+			"SvelteRender.BindEventsExt.selectMultiple_laws"
+		],
+		"note": "A nullish value (or one that is not an array) leaves the selection unchanged, in every reachable state. The options are static."
+	},
+	"bind.select.multiple-invalid": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.selectMultipleWarns",
+			"SvelteRender.Rows1112All.multiTW"
+		],
+		"tests": [
+			"90-formal-render-rows-11-12/multi-001",
+			"90-formal-render-rows-11-12/multi-002",
+			"90-formal-render-rows-11-12/multi-003",
+			"90-formal-render-rows-11-12/multi-setup-000",
+			"90-formal-render-rows-11-12/multi-setup-001",
+			"90-formal-render-rows-11-12/multi-setup-003"
+		],
+		"note": "The tests assert the warning select_multiple_invalid_value and the unchanged selection. The warning has no theorem."
+	},
+	"bind.select.multiple-initial-undefined": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Rows1112All.multi_setup_keeps"
+		],
+		"note": "States the specified behavior; svelte 5.59.2 is recorded as differing (90-formal-render-rows-11-12/multi-setup-000 to 002, 90-formal-render-bindings-events-ext/selmulti-005)."
+	},
+	"bind.early.duplicate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg11Bindings02.duplicate_iff",
+			"SvelteStatic.Pkg11Bindings02.duplicate_attribute_iff",
+			"SvelteStatic.Pkg11Bindings02.duplicate_pair",
+			"SvelteStatic.Pkg11Bindings02.this_repeated",
+			"SvelteStatic.Pkg11Bindings02.class_style_never",
+			"SvelteStatic.Pkg11Bindings02.class_style_after",
+			"SvelteStatic.Pkg11Bindings02.checked_iff",
+			"SvelteStatic.Pkg11Bindings02.lets_same_iff"
+		],
+		"note": "`check` reports attribute_duplicate for a bind: directive, or for an attribute, exactly when its name is not `this` and an earlier item of the same start tag (of any element or component) is a bind: directive or an attribute with exactly that String as its name; bind:this repeated is never reported, and class: and style: directives conflict only with their own kind. `checked_iff` carries the theorems on `check` to `checkAsync`, which the subcommand `pkg-08-async-01` runs. `lets_same_iff` carries them to `checkLets`. Generated tests: tests/suite/90-formal-pkg-11-bindings-02."
+	},
+	"bind.early.await": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg11Bindings02.await_iff",
+			"SvelteStatic.Pkg11Bindings02.await_accessor",
+			"SvelteStatic.Pkg11Bindings02.await_in_function",
+			"SvelteStatic.Pkg11Bindings02.await_without_option",
+			"SvelteStatic.Pkg11Bindings02.invalid_other"
+		],
+		"note": "On the ECMAScript syntax trees: `checkAsync` reports illegal_await_expression for a binding expression exactly when experimental.async is true and the expression contains an await expression that counts: no function around it but an arrow function that is the getter or the setter, and no argument of $derived(...). Without the option it is rejected with experimental_async and never with illegal_await_expression. An await expression that is the whole binding expression gets bind_invalid_expression instead (`invalid_other`; async.enable.illegal-directive says so). Generated tests: tests/suite/90-formal-pkg-11-bindings-02."
+	},
+	"bind.content.set": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.content",
+			"SvelteRender.Rows1112All.contentMB"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/bind-004",
+			"90-formal-render-bindings-events/bind-012",
+			"90-formal-render-rows-11-12/content-000",
+			"90-formal-render-rows-11-12/content-001",
+			"90-formal-render-rows-11-12/content-002",
+			"90-formal-render-rows-11-12/content-003"
+		],
+		"note": "content_shows_after_flush and content_laws give the content after a flush, but the conversion is the oracle domString, which is documented as the ToString of the value setter; that the conversion is value + \"\" (valueOf before toString) is not stated, and no test binds an object. The tests bind strings and numbers to textContent."
+	},
+	"bind.content.input-event": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEvents.user_roundtrip",
+			"SvelteRender.BindEvents.content_laws"
+		],
+		"note": "After an input event the bound value is the property of the element as a string. The HTML serialization is an oracle."
+	},
+	"bind.server.omitted": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg11Bindings04.server_omitted",
+			"SvelteSSR.Pkg11Bindings04.serverNo_iff"
+		],
+		"note": "For every component tree, host and scope: removing every binding that the table marks \"no\", and bind:this (also of components), from the component, its child components and snippets changes neither the output, nor the exception, nor the calls. serverNo_iff ties the names that the renderer skips to the column of the table. Generated tests: tests/suite/90-formal-pkg-11-bindings-04/{omitted,defect-omitted-select}."
+	},
+	"bind.server.value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg11Bindings04.server_value",
+			"SvelteSSR.Pkg11Bindings04.value_as_attribute",
+			"SvelteSSR.Pkg11Bindings04.page_input",
+			"SvelteSSR.Pkg11Bindings04.bssr_elements",
+			"SvelteSSR.Pkg11Bindings04.element_alone"
+		],
+		"note": "The value attribute is ToString of the server value and missing for undefined and null, whatever attributes and spread attributes are around the directive; it is the attribute that value={e} at the same place gives; the HTML parser reads the value back (page_input). bssr_elements and element_alone carry this to the elements of every component, at any depth. Generated tests: tests/suite/90-formal-pkg-11-bindings-04/{input-value,default-value,nested}."
+	},
+	"bind.server.default-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg11Bindings04.server_default_value",
+			"SvelteSSR.Pkg11Bindings04.bssr_elements",
+			"SvelteSSR.Pkg11Bindings04.element_alone"
+		],
+		"note": "With one defaultValue attribute, before or after the directive: a nullish server value gives the value attribute of defaultValue (none if that is nullish too), any other server value wins. bssr_elements and element_alone carry this to the elements of every component, at any depth. Generated tests: tests/suite/90-formal-pkg-11-bindings-04/{default-value,defect-default-value}."
+	},
+	"bind.server.select": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg11Bindings04.server_select",
+			"SvelteSSR.Pkg11Bindings04.bList_elements",
+			"SvelteSSR.Pkg11Bindings04.option_rendered",
+			"SvelteSSR.Pkg11Bindings04.option_rendered_dynamic",
+			"SvelteSSR.Pkg11Bindings04.option_value_attr",
+			"SvelteSSR.Pkg11Bindings04.matches_iff"
+		],
+		"note": "The select has no value attribute. Every option of the output that belongs to it, at any depth and also from blocks, snippets and child components, comes from an option (or a svelte:element named option) of the source that is rendered there (Reached), and has selected exactly when the start tag of that option gives it or its value matches the server value (or defaultValue for an undefined server value). The select has no binding of its content. Generated tests: tests/suite/90-formal-pkg-11-bindings-04/{select-single,select-multiple,select-default-value,select-content,nested,defect-select-element}."
+	},
+	"bind.server.checked": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEventsExt.server_checked_agrees"
+		],
+		"note": "The attribute checked is present iff the client shows the box checked after its setup, that is, iff the value is truthy when it is not nullish. The output is the abstract list of attributes, not the markup; the tests compare the markup."
+	},
+	"bind.server.group": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg11Bindings04.server_group",
+			"SvelteSSR.Pkg11Bindings04.includes_array",
+			"SvelteSSR.Pkg11Bindings04.server_group_no_value",
+			"SvelteSSR.Pkg11Bindings04.bssr_elements",
+			"SvelteSSR.Pkg11Bindings04.element_alone"
+		],
+		"note": "checked is present exactly when the server value includes the group value (checkbox) or is strictly equal to it (otherwise); without a value attribute the directive can be removed from every start tag of a component without a change. bssr_elements and element_alone carry this to the elements of every component, at any depth. Generated tests: tests/suite/90-formal-pkg-11-bindings-04/{group-checkbox,group-radio,nested}."
+	},
+	"bind.server.group-nullish": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEventsExt.server_group_agrees"
+		],
+		"note": "For a nullish value (whose ToBoolean is false) the theorem gives that the rendered checkedness is the one that the client effect gives, which is unchecked, without a call of includes. The output is the abstract list of attributes. svelte 5.59.2 is recorded as differing (90-formal-render-bindings-events-ext/server-008)."
+	},
+	"bind.server.open": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEventsExt.server_open_agrees"
+		],
+		"note": "The server output has the attribute open iff ToBoolean of the server value is true. The output is the abstract list of attributes, not the markup; the test compares the markup for one truthy value."
+	},
+	"bind.server.content": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg11Bindings04.server_content",
+			"SvelteSSR.Pkg11Bindings04.server_content_dynamic",
+			"SvelteSSR.Pkg11Bindings04.page_markup",
+			"SvelteSSR.Pkg11Bindings04.page_text",
+			"SvelteSSR.Pkg11Bindings04.bssr_elements",
+			"SvelteSSR.Pkg11Bindings04.element_alone"
+		],
+		"note": "For every element name except option and select (a content binding on those is left out) and the special elements, and for svelte:element: the content is that of the children (for undefined, null and a value whose ToString is empty; for innerHTML a falsy value) or ToString of the server value, escaped except for innerHTML. bssr_elements and element_alone carry this to the elements of every component, at any depth. Generated tests: tests/suite/90-formal-pkg-11-bindings-04/{content-textcontent,content-innertext,content-innerhtml,nested,content-empty,defect-content-element}."
+	},
+	"bind.hydrate.user-input": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.hydrateValue",
+			"SvelteRender.BindEvents.hydrateChecked"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/hydrate-000",
+			"90-formal-render-bindings-events/hydrate-001",
+			"90-formal-render-bindings-events/hydrate-002",
+			"90-formal-render-bindings-events/hydrate-003",
+			"90-formal-render-bindings-events/hydrate-004",
+			"90-formal-render-bindings-events/hydrate-005",
+			"90-formal-render-bindings-events/hydrate-006",
+			"90-formal-render-bindings-events/hydrate-007",
+			"90-formal-render-bindings-events/hydrate-008",
+			"90-formal-render-bindings-events/hydrate-009"
+		],
+		"note": "Text inputs and checkboxes, changed or not before hydration."
+	},
+	"bind.hydrate.group": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.hydrateGroup",
+			"SvelteRender.BindEventsExt.hydratedSetup"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/hgroup-000",
+			"90-formal-render-bindings-events-ext/hgroup-001",
+			"90-formal-render-bindings-events-ext/hgroup-002",
+			"90-formal-render-bindings-events-ext/hgroup-003",
+			"90-formal-render-bindings-events-ext/hgroup-004",
+			"90-formal-render-bindings-events-ext/hgroup-005",
+			"90-formal-render-bindings-events-ext/hgroup-006",
+			"90-formal-render-bindings-events-ext/hgroup-007",
+			"90-formal-render-bindings-events-ext/hgroup-008",
+			"90-formal-render-bindings-events-ext/hgroup-009",
+			"90-formal-render-bindings-events-ext/hgroup-010",
+			"90-formal-render-bindings-events-ext/hgroup-011"
+		],
+		"note": "Checkbox and radio groups with members changed before hydration."
+	},
+	"bind.this.element": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.thisRun"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/this-000",
+			"90-formal-render-bindings-events/this-001",
+			"90-formal-render-bindings-events/this-002",
+			"90-formal-render-bindings-events/this-003",
+			"90-formal-render-bindings-events/this-004",
+			"90-formal-render-bindings-events/this-005",
+			"90-formal-render-bindings-events/this-006",
+			"90-formal-render-bindings-events/this-007",
+			"90-formal-render-bindings-events/this-008",
+			"90-formal-render-bindings-events/this-009"
+		],
+		"note": "Bindings to elements whose place changes."
+	},
+	"bind.this.destroy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEvents.this_no_clobber",
+			"SvelteRender.Integ.finish_order",
+			"SvelteRender.Integ.bind_this_outro",
+			"SvelteRender.Integ.finish_keeps_bound"
+		],
+		"note": "The place is set to null when it still holds this element, and is kept when another element was bound to it; the teardown reads the current value, also after outros (bind_this_outro, finish_keeps_bound). The other elements are plain identities; a place that holds a proxy of the element is not modelled."
+	},
+	"bind.this.component": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Integ.bind_this_no_outro",
+			"SvelteRender.Integ.finish_order"
+		],
+		"note": "Holds after the mount and after each step, for a dynamic component without outros: the bound value is the current instance, or null when there is none; finish_order gives the null after outros. The instance is an identity; its exports are not modelled."
+	},
+	"bind.dimensions.element-size": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.dimRun",
+			"SvelteRender.BindEventsExt.dimSets"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-int/dim-000",
+			"90-formal-render-bindings-events-int/dim-001",
+			"90-formal-render-bindings-events-int/dim-005"
+		],
+		"note": "clientWidth, clientHeight and offsetHeight (offsetWidth is not tested). The resize notifications are steps of the host. elementSize_tracks proves the last value for a host that reports each change."
+	},
+	"bind.dimensions.resize-observer": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.dimRun",
+			"SvelteRender.BindEventsExt.dimSets"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-int/dim-002",
+			"90-formal-render-bindings-events-int/dim-003",
+			"90-formal-render-bindings-events-int/dim-004"
+		],
+		"note": "contentRect, contentBoxSize and borderBoxSize (devicePixelContentBoxSize is not tested). The notifications are steps of the host. rect_none_before_report and entry_tracks prove parts of it."
+	},
+	"bind.dimensions.unobserve": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.dimRun",
+			"SvelteRender.BindEventsExt.dimSets"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-int/dim-000",
+			"90-formal-render-bindings-events-int/dim-001",
+			"90-formal-render-bindings-events-int/dim-002",
+			"90-formal-render-bindings-events-int/dim-003",
+			"90-formal-render-bindings-events-int/dim-004",
+			"90-formal-render-bindings-events-int/dim-005"
+		],
+		"note": "The resize notifications are steps of the host."
+	},
+	"bind.open": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.checked",
+			"SvelteRender.Rows1112.checkedMB"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/bind-003",
+			"90-formal-render-bindings-events/bind-011",
+			"90-formal-render-bindings-events/bind-019"
+		],
+		"note": "The behavior of a boolean two-way property is proved (bind.property.bidirectional); that bind:open is that binding for the property open with the event toggle is only in the generated tests."
+	},
+	"bind.focused": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEventsInt.focused_agrees",
+			"SvelteRender.BindEventsInt.focus_covers",
+			"SvelteRender.Rows1112.focused_machine_quiescent",
+			"SvelteRender.BindEventsExt.ro_sets"
+		],
+		"note": "The document model has focus(), blur() and focus and blur events that scripts dispatch. That the binding listens to focus and blur is used by focus_covers."
+	},
+	"bind.target.unknown-name": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg11Bindings03.unknown_name",
+			"SvelteStatic.Pkg11Bindings03.invalid_name_iff",
+			"SvelteStatic.Pkg11Bindings03.case_sensitive",
+			"SvelteStatic.Pkg11Bindings03.further_colon",
+			"SvelteStatic.Pkg11Bindings03.reported_iff"
+		],
+		"note": "`bind_invalid_name` is reported for every name outside the table (stated by membership), and outside svelte:window and svelte:document only for those; so for names that differ in case and names with a further colon. On `checkAllScoped`, which `check-codes` runs, for every component, all options and oracle answers; one directive is meant at distinct spans of start tag items. Generated tests: tests/suite/90-formal-pkg-11-bindings-03."
+	},
+	"bind.target.valid-elements": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg11Bindings03.valid_elements",
+			"SvelteStatic.Pkg11Bindings03.invalid_target_iff",
+			"SvelteStatic.Pkg11Bindings03.reported_iff"
+		],
+		"note": "`bind_invalid_target` is reported when the row of the name lists elements without the element name; `invalid_target_iff` lists all its causes. On `checkAllScoped`, which `check-codes` runs, for every component, all options and oracle answers; one directive is meant at distinct spans of start tag items. Generated tests: tests/suite/90-formal-pkg-11-bindings-03."
+	},
+	"bind.target.invalid-elements": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg11Bindings03.invalid_elements_iff",
+			"SvelteStatic.Pkg11Bindings03.invalid_name_iff",
+			"SvelteStatic.Pkg11Bindings03.reported_iff"
+		],
+		"note": "For a row marked \"any, not svelte:window, svelte:document\", `bind_invalid_name` is reported exactly on these two elements. On `checkAllScoped`, which `check-codes` runs, for every component, all options and oracle answers; one directive is meant at distinct spans of start tag items. Generated tests: tests/suite/90-formal-pkg-11-bindings-03."
+	},
+	"bind.target.general": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg11Bindings03.general_iff",
+			"SvelteStatic.Pkg11Bindings03.general_accepted",
+			"SvelteStatic.Pkg11Bindings03.this_accepted",
+			"SvelteStatic.Pkg11Bindings03.focused_iff",
+			"SvelteStatic.Pkg11Bindings03.general_whole",
+			"SvelteStatic.Pkg11Bindings03.whole_errors",
+			"SvelteStatic.Pkg11Bindings03.binds_accepted"
+		],
+		"note": "A binding marked \"any\" is rejected only by the rules for type, multiple, contenteditable and offsetWidth, for every element name; `this` never, `focused` only by the first two. No rule with another code rejects it either: `whole_errors` lists all compile errors, of any code, of a component whose template is one element (at the top level or in an if block, plain JavaScript, no let: directive, not a custom renderer component), and `general_whole` leaves only those of the compile options. On `checkAllScoped`, which `check-codes` runs, for every component, all options and oracle answers; one directive is meant at distinct spans of start tag items. Generated tests: tests/suite/90-formal-pkg-11-bindings-03."
+	},
+	"bind.target.input-type": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg11Bindings03.input_type_iff",
+			"SvelteStatic.Pkg11Bindings03.input_type_value",
+			"SvelteStatic.Pkg11Bindings03.this_accepted"
+		],
+		"note": "`attribute_invalid_type` is reported exactly for an input whose type attribute has no value, or an expression tag while the name is not value; not for this. On `checkAllScoped`, which `check-codes` runs, for every component, all options and oracle answers; one directive is meant at distinct spans of start tag items. Generated tests: tests/suite/90-formal-pkg-11-bindings-03."
+	},
+	"bind.target.checked-type": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg11Bindings03.checked_type_iff",
+			"SvelteStatic.Pkg11Bindings03.invalid_target_iff"
+		],
+		"note": "For bind:checked on an input, `bind_invalid_target` is reported exactly without a type attribute or with a static one other than checkbox. On `checkAllScoped`, which `check-codes` runs, for every component, all options and oracle answers; one directive is meant at distinct spans of start tag items. Generated tests: tests/suite/90-formal-pkg-11-bindings-03."
+	},
+	"bind.target.files-type": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg11Bindings03.files_type_iff",
+			"SvelteStatic.Pkg11Bindings03.invalid_target_iff"
+		],
+		"note": "For bind:files on an input, `bind_invalid_target` is reported exactly without a type attribute or with a static one other than file (case-sensitively). On `checkAllScoped`, which `check-codes` runs, for every component, all options and oracle answers; one directive is meant at distinct spans of start tag items. Generated tests: tests/suite/90-formal-pkg-11-bindings-03."
+	},
+	"bind.target.select-multiple": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg11Bindings03.select_multiple_iff",
+			"SvelteStatic.Pkg11Bindings03.this_accepted"
+		],
+		"note": "`attribute_invalid_multiple` is reported exactly for a select whose multiple attribute has a value with an expression tag; not for this. On `checkAllScoped`, which `check-codes` runs, for every component, all options and oracle answers; one directive is meant at distinct spans of start tag items. Generated tests: tests/suite/90-formal-pkg-11-bindings-03."
+	},
+	"bind.target.contenteditable": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg11Bindings03.contenteditable_missing_iff",
+			"SvelteStatic.Pkg11Bindings03.contenteditable_dynamic_iff",
+			"SvelteStatic.Pkg11Bindings03.contenteditable_static"
+		],
+		"note": "The two codes are reported exactly without a contenteditable attribute and with one that has an expression tag, unless an earlier step of ValidateBindTarget rejects the directive; valueless and static values are accepted. On `checkAllScoped`, which `check-codes` runs, for every component, all options and oracle answers; one directive is meant at distinct spans of start tag items. Generated tests: tests/suite/90-formal-pkg-11-bindings-03."
+	},
+	"bind.target.component": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg11Bindings03.component_never",
+			"SvelteStatic.Pkg11Bindings03.component_whole",
+			"SvelteStatic.Pkg11Bindings03.binds_accepted",
+			"SvelteStatic.Pkg11Bindings03.component_accepted"
+		],
+		"note": "No code of ValidateBindTarget is reported for a directive on a component element, svelte:component or svelte:self, in any component. `component_whole`: a component whose template is one of these elements without content, at the top level or in an if block, with bind: directives of any non-empty distinct names, has no compile error of any code except those of the compile options. On `checkAllScoped`, which `check-codes` runs, for every component, all options and oracle answers; one directive is meant at distinct spans of start tag items. Generated tests: tests/suite/90-formal-pkg-11-bindings-03."
+	},
+	"bind.media.readonly-initial": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEventsExt.ro_sets",
+			"SvelteRender.BindEventsExt.buffered_no_repeat",
+			"SvelteRender.BindEventsExt.buffered_tracks"
+		],
+		"note": "ro_sets gives the assignment at the setup for each binding with that flag, which roByName sets for every name of the clause; bufStep starts from the assigned ranges. The value is read through a conversion that is a parameter (bind.media.time-ranges)."
+	},
+	"bind.media.event-table": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.roEvents",
+			"SvelteRender.BindEventsExt.roByName",
+			"SvelteRender.BindEventsExt.roRun",
+			"SvelteRender.BindEventsExt.bufStep"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/ro-000",
+			"90-formal-render-bindings-events-ext/ro-001",
+			"90-formal-render-bindings-events-ext/ro-002",
+			"90-formal-render-bindings-events-ext/ro-003",
+			"90-formal-render-bindings-events-ext/ro-004",
+			"90-formal-render-bindings-events-ext/ro-005",
+			"90-formal-render-bindings-events-int/ranges-000",
+			"90-formal-render-bindings-events-int/ranges-001",
+			"90-formal-render-bindings-events-int/ranges-002",
+			"90-formal-render-bindings-events-int/ranges-003",
+			"90-formal-render-bindings-events-int/ranges-004",
+			"90-formal-render-bindings-events-int/ranges-005"
+		],
+		"note": "ro_sets proves that a read-only binding assigns after its listened events and only then, for any table. The table itself is the definition roEvents, compared by the tests."
+	},
+	"bind.media.time-ranges": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.bufStep",
+			"SvelteRender.BindEventsExt.roRun"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-int/ranges-000",
+			"90-formal-render-bindings-events-int/ranges-001",
+			"90-formal-render-bindings-events-int/ranges-002",
+			"90-formal-render-bindings-events-int/ranges-003",
+			"90-formal-render-bindings-events-int/ranges-004",
+			"90-formal-render-bindings-events-int/ranges-005"
+		],
+		"note": "buffered, seekable and played with changing ranges."
+	},
+	"bind.media.volume": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEventsInt.volume_setup_nullish",
+			"SvelteRender.BindEventsInt.num_quiescent",
+			"SvelteRender.BindEventsInt.num_dispatch_reads_now",
+			"SvelteRender.BindEventsInt.num_no_lost_assignment",
+			"SvelteRender.Rows1112.num_shows_after_flush"
+		],
+		"note": "For values that the element accepts: the IndexSizeError for a value outside 0..1 is not modelled, although the requirement says what happens then (the exception is handled like one of an effect, and the property and the bound value stay; test 11-bindings/media-volume-out-of-range). A value and the property are compared by strict equality, so 0 and -0 do not differ."
+	},
+	"bind.media.muted": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEventsExt.muted_agree",
+			"SvelteRender.Rows1112All.media_setup_keeps",
+			"SvelteRender.Rows1112All.muted_shows_after_flush",
+			"SvelteRender.BindEvents.user_roundtrip",
+			"SvelteRender.BindEvents.checked_laws"
+		],
+		"note": "The property agrees with the bound value after every flush; a nullish value takes the property at the setup; the event assigns the property. No generated test covers it."
+	},
+	"bind.media.playback-rate": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsInt.rateSetup'",
+			"SvelteRender.BindEventsInt.nStep",
+			"SvelteRender.Rows1112.numMB"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-int/num-001",
+			"90-formal-render-bindings-events-int/num-003",
+			"90-formal-render-bindings-events-int/num-005",
+			"90-formal-render-bindings-events-int/num-007"
+		],
+		"note": "rate_setup_number, num_quiescent and num_shows_after_flush prove the values. That the write happens in an effect after the insertion of the element (which resets the rate) is not modelled."
+	},
+	"bind.natural-size": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.roByName",
+			"SvelteRender.BindEventsExt.roEvents"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/ro-006",
+			"90-formal-render-bindings-events-ext/ro-007"
+		],
+		"note": "The behavior of a read-only binding is proved (bind.property.readonly); that these names listen to load is the definition roEvents, compared by the tests."
+	},
+	"bind.form-reset.canceled": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEventsExt.reset_any_listener",
+			"SvelteRender.BindEventsExt.reset_canceled"
+		],
+		"note": "resetRun with the flag read after the dispatch; the wait for the end of the dispatch is the definition of afterDispatch."
+	},
+	"bind.value.initial": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Rows1112.text_shows_after_flush",
+			"SvelteRender.Rows1112.number_shows_after_flush",
+			"SvelteRender.Rows1112.runEff_bind"
+		],
+		"note": "The element shows the value after the first flush, and the run of the effect leaves the bound value unchanged. String and number conversions are the oracle of the model."
+	},
+	"bind.value.property": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.bindString",
+			"SvelteRender.BindEvents.textValue"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/bind-000",
+			"90-formal-render-bindings-events/bind-008",
+			"90-formal-render-bindings-events/bind-016",
+			"90-formal-render-rows-1112/san-000",
+			"90-formal-render-rows-1112/san-001",
+			"90-formal-render-rows-1112/san-002",
+			"90-formal-render/binding-000",
+			"90-formal-render/binding-001",
+			"90-formal-render/binding-002",
+			"90-formal-render/binding-007",
+			"90-formal-render/binding-014",
+			"90-formal-render/binding-017",
+			"90-formal-render/binding-020",
+			"90-formal-render/binding-021",
+			"90-formal-render/binding-024",
+			"90-formal-render/binding-027",
+			"90-formal-render/binding-028",
+			"90-formal-render/binding-029"
+		],
+		"note": "bind-000, 008 and 016 also assert that there is no value attribute."
+	},
+	"bind.value.input-event": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEvents.user_roundtrip",
+			"SvelteRender.BindEvents.textValue_laws",
+			"SvelteRender.BindEvents.place_put_get",
+			"SvelteRender.Rows1112.text_shows_after_flush"
+		],
+		"note": "For the text-like inputs: the event assigns the value of the element to the bound place, and the element still shows it after the flush. Value sanitization is an oracle."
+	},
+	"bind.value.number": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.numberValue"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/bind-001",
+			"90-formal-render-bindings-events/bind-009",
+			"90-formal-render-bindings-events/bind-017",
+			"90-formal-render-rows-1112/bind-001",
+			"90-formal-render-rows-1112/bind-003",
+			"90-formal-render-rows-1112/bind-005"
+		],
+		"note": "number inputs; the conversion is an oracle."
+	},
+	"bind.value.number-same": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEvents.numberValue_laws",
+			"SvelteRender.Rows1112.number_shows_after_flush",
+			"SvelteRender.Rows1112.numberMB_laws"
+		],
+		"note": "numberMB_laws: when the bound value is ToBoundNumber of the text, the effect leaves the text as it is. The conversions are the oracle of the model."
+	},
+	"bind.value.resync": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEventsExt.resync_tick",
+			"SvelteRender.BindEventsExt.resync_needed",
+			"SvelteRender.Rows1112.binv_reach",
+			"SvelteRender.Rows1112.bind_shows_after_flush"
+		],
+		"note": "Holds for any getter and setter, so also for a setter that changes or drops the value; resync_needed shows that the effect alone is not enough."
+	},
+	"bind.value.form-reset": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.resetRun",
+			"SvelteRender.BindEventsExt.resetValue"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/reset-000",
+			"90-formal-render-bindings-events-ext/reset-001",
+			"90-formal-render-bindings-events-ext/reset-004"
+		],
+		"note": "Text and number inputs with a defaultValue."
+	},
+	"bind.value.focused-deferred": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Rows1112.bindEff",
+			"SvelteRender.Rows1112.userSt",
+			"SvelteRender.BindEventsExt.fStep"
+		],
+		"tests": [
+			"90-formal-render-rows-1112/focus-000",
+			"90-formal-render-rows-1112/focus-001"
+		],
+		"note": "A focused input with a pending batch. focused_flush_keeps_el and focused_keeps_typed prove it for the batches of the input listener; the batch in which step 4 of BindValue assigned the value is missing."
+	},
+	"bind.value.focused-programmatic": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Rows1112.prog_focused_off",
+			"SvelteRender.Rows1112.runEff_bind",
+			"SvelteRender.Rows1112.text_shows_after_flush",
+			"SvelteRender.BindEventsExt.focused_programmatic",
+			"SvelteRender.BindEventsExt.focused_merged"
+		],
+		"note": "A write by other code ends the exemption, also in the batch of the listener. A batch is a flag of the machine or a number; real asynchronous work is not modelled. No generated test covers it."
+	},
+	"bind.checked.initial": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Rows1112.checked_shows_after_flush",
+			"SvelteRender.BindEvents.checked_laws"
+		],
+		"note": "The element shows the truthiness of the value after the first flush."
+	},
+	"bind.checked.nullish": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEventsExt.setupA_keeps",
+			"SvelteRender.BindEvents.checked_laws",
+			"SvelteRender.Rows1112All.media_setup_keeps"
+		],
+		"note": "The setup assigns the checked property of the element when the value is nullish, and the first run of the effect then keeps it. The property (from defaultChecked) is a parameter."
+	},
+	"bind.checked.change-event": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEvents.user_roundtrip",
+			"SvelteRender.BindEvents.checked_laws",
+			"SvelteRender.Rows1112.checked_shows_after_flush"
+		],
+		"note": "The change event assigns the checked state to the bound value; the element still shows it after the flush."
+	},
+	"bind.checked.form-reset": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.resetRun",
+			"SvelteRender.BindEventsExt.resetValue"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/reset-001",
+			"90-formal-render-bindings-events-ext/reset-003",
+			"90-formal-render-bindings-events-ext/reset-004"
+		],
+		"note": "Checkboxes with defaultChecked."
+	},
+	"bind.group.radio": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Rows1112All.radio_shows_after_flush",
+			"SvelteRender.Rows1112All.radio_unique",
+			"SvelteRender.BindEvents.radioGroup_laws",
+			"SvelteRender.Rows1112.runEff_bind"
+		],
+		"note": "The value assigned by a change event is the same as the group value of the checked member (radioGroup_laws). The group values are pairwise distinct, none is null, +0 and -0 do not both occur, and the members form one exclusive HTML group. The members and their values are static. Hydration, which the requirement excepts until the bound value changes, is not included."
+	},
+	"bind.group.checkbox": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Rows1112All.group_shows_after_flush",
+			"SvelteRender.Rows1112All.group_roundtrip",
+			"SvelteRender.Rows1112All.mem_selVals",
+			"SvelteRender.BindEvents.checkboxGroup_laws",
+			"SvelteRender.BindEventsExt.memberEffectX_ok"
+		],
+		"note": "The members and their values are static, with pairwise distinct values; the order of the array is bind.group.order. A nullish value counts as an empty array through the oracle includes (memberEffectX_ok)."
+	},
+	"bind.group.order": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.checkboxGroup"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/bind-006",
+			"90-formal-render-bindings-events/bind-014",
+			"90-formal-render-rows-11-12/group-000",
+			"90-formal-render-rows-11-12/group-001",
+			"90-formal-render-rows-11-12/group-002",
+			"90-formal-render-rows-11-12/group-003"
+		],
+		"note": "Static members only."
+	},
+	"bind.group.value-identity": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Rows1112All.radio_shows_after_flush",
+			"SvelteRender.BindEvents.radioGroup_laws",
+			"SvelteRender.Rows1112All.mem_selVals",
+			"SvelteRender.Rows1112All.group_shows_after_flush"
+		],
+		"note": "Group values are of an arbitrary type, objects included, and are compared themselves. The value that a radio button assigns is the same as its group value and as no other one (radioGroup_laws); the elements of the array that a checkbox group assigns are the group values themselves (mem_selVals). The group values are pairwise distinct. The tests have strings and numbers only."
+	},
+	"bind.group.form-reset": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.resetRun",
+			"SvelteRender.BindEventsExt.resetValue"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/reset-000",
+			"90-formal-render-bindings-events-ext/reset-001",
+			"90-formal-render-bindings-events-ext/reset-003"
+		],
+		"note": "Checkbox and radio groups."
+	},
+	"bind.files": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Rows1112All.files_shows_after_flush",
+			"SvelteRender.BindEventsExt.files_laws",
+			"SvelteRender.BindEvents.user_roundtrip"
+		],
+		"note": "A FileList is an opaque value; a value that is not a FileList leaves the element as it is (files_laws). No generated test covers it."
+	},
+	"bind.component.get": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.propAcc",
+			"SvelteRender.BindEvents.propChain",
+			"SvelteReactivity.StateExt.Rows46.propsOf"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/props-000",
+			"90-formal-render-bindings-events/props-001",
+			"90-formal-render-bindings-events/props-002",
+			"90-formal-render-bindings-events/props-003",
+			"90-formal-render-bindings-events/props-004",
+			"90-formal-render-bindings-events/props-005",
+			"90-formal-render-bindings-events/props-006",
+			"90-formal-render-bindings-events/props-007",
+			"90-formal-render-bindings-events/props-008",
+			"90-formal-render-bindings-events/props-009"
+		],
+		"note": "child_prop_dep, getVar_exec, parent_write_reruns_child and identity_change_child prove it when the binding expression is a state variable of the parent. Member expressions and getters are not covered, and the tests bind a state variable only."
+	},
+	"bind.component.set": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.propAcc",
+			"SvelteRender.BindEvents.propChain",
+			"SvelteRender.Comp.BProp.write"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/props-000",
+			"90-formal-render-bindings-events/props-001",
+			"90-formal-render-bindings-events/props-002",
+			"90-formal-render-bindings-events/props-003",
+			"90-formal-render-bindings-events/props-004",
+			"90-formal-render-bindings-events/props-005",
+			"90-formal-render-bindings-events/props-006",
+			"90-formal-render-bindings-events/props-007",
+			"90-formal-render-bindings-events/props-008",
+			"90-formal-render-bindings-events/props-009"
+		],
+		"note": "Chains of components that write the bound prop."
+	},
+	"bind.component.precedence": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.propValue"
+		],
+		"tests": [
+			"90-formal-render-bindings-events/props-000",
+			"90-formal-render-bindings-events/props-001",
+			"90-formal-render-bindings-events/props-002",
+			"90-formal-render-bindings-events/props-003",
+			"90-formal-render-bindings-events/props-004",
+			"90-formal-render-bindings-events/props-006",
+			"90-formal-render-bindings-events/props-007",
+			"90-formal-render-bindings-events/props-008",
+			"90-formal-render-bindings-events/props-009"
+		],
+		"note": "A spread before or after the bind: directive."
+	},
+	"bind.runtime.update": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEvents.user_roundtrip",
+			"SvelteRender.bind_roundtrip",
+			"SvelteRender.Rows1112.ro_machine_readers",
+			"SvelteRender.BindEventsExt.ro_tracks"
+		],
+		"note": "A write of the element notifies the readers of the bound place through Set. The place is a state source."
+	},
+	"bind.runtime.function": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEvents.Accessors",
+			"SvelteRender.BindEventsExt.stepT",
+			"SvelteRender.Rows1112.textFnMB"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/resync-000",
+			"90-formal-render-bindings-events-ext/resync-001",
+			"90-formal-render-bindings-events-ext/resync-002",
+			"90-formal-render-bindings-events-ext/resync-003",
+			"90-formal-render-bindings-events-ext/resync-004",
+			"90-formal-render-bindings-events-ext/resync-005",
+			"90-formal-render-rows-1112/bind-000",
+			"90-formal-render-rows-1112/bind-001",
+			"90-formal-render-rows-1112/bind-002",
+			"90-formal-render-rows-1112/bind-003",
+			"90-formal-render-rows-1112/bind-004",
+			"90-formal-render-rows-1112/bind-005",
+			"90-formal-render-rows-1112/focus-000",
+			"90-formal-render-rows-1112/focus-001"
+		],
+		"note": "Function bindings on text inputs."
+	},
+	"bind.runtime.function-readonly": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.BindEventsExt.ROBind",
+			"SvelteRender.BindEventsExt.roStep"
+		],
+		"tests": [
+			"90-formal-render-bindings-events-ext/ro-000",
+			"90-formal-render-bindings-events-ext/ro-001",
+			"90-formal-render-bindings-events-ext/ro-002",
+			"90-formal-render-bindings-events-ext/ro-003",
+			"90-formal-render-bindings-events-ext/ro-004",
+			"90-formal-render-bindings-events-ext/ro-005",
+			"90-formal-render-bindings-events-ext/ro-006",
+			"90-formal-render-bindings-events-ext/ro-007",
+			"90-formal-render-bindings-events-ext/ro-008",
+			"90-formal-render-bindings-events-ext/ro-009",
+			"90-formal-render-bindings-events-ext/ro-010",
+			"90-formal-render-bindings-events-ext/ro-011",
+			"90-formal-render-bindings-events-ext/ro-012",
+			"90-formal-render-bindings-events-ext/ro-013",
+			"90-formal-render-bindings-events-ext/ro-014",
+			"90-formal-render-bindings-events-ext/ro-015",
+			"90-formal-render-bindings-events-ext/ro-016",
+			"90-formal-render-bindings-events-ext/ro-017",
+			"90-formal-render-bindings-events-int/dim-000",
+			"90-formal-render-bindings-events-int/dim-001",
+			"90-formal-render-bindings-events-int/dim-002",
+			"90-formal-render-bindings-events-int/dim-003",
+			"90-formal-render-bindings-events-int/dim-004",
+			"90-formal-render-bindings-events-int/dim-005",
+			"90-formal-render-bindings-events-int/focused-000",
+			"90-formal-render-bindings-events-int/focused-001",
+			"90-formal-render-bindings-events-int/focused-002",
+			"90-formal-render-bindings-events-int/focused-003",
+			"90-formal-render-bindings-events-int/ranges-000",
+			"90-formal-render-bindings-events-int/ranges-001",
+			"90-formal-render-bindings-events-int/ranges-002",
+			"90-formal-render-bindings-events-int/ranges-003",
+			"90-formal-render-bindings-events-int/ranges-004",
+			"90-formal-render-bindings-events-int/ranges-005"
+		],
+		"note": "All the tests use {null, setter}."
+	},
+	"bind.readonly.initial": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEventsExt.ro_sets",
+			"SvelteRender.Rows1112.ro_machine_quiescent"
+		],
+		"note": "The first assigned value is the one read from the element at the setup."
+	},
+	"bind.readonly.not-written": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEventsExt.ro_not_written"
+		],
+		"note": "No step of the read-only binding writes the property of the element."
+	},
+	"bind.property.bidirectional": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Rows1112.checked_shows_after_flush",
+			"SvelteRender.Rows1112.runEff_bind",
+			"SvelteRender.Rows1112.checkedMB_laws"
+		],
+		"note": "Both directions for any property that converts to a boolean; the setup does not assign the bound value. Which properties and events (indeterminate, open) is the subject of bind.indeterminate and bind.open."
+	},
+	"bind.property.readonly": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEventsExt.ro_sets",
+			"SvelteRender.BindEventsExt.ro_tracks"
+		],
+		"note": "The values assigned are exactly those read at the setup and at each event, for any table of events. Which event belongs to which property is the subject of bind.natural-size and bind.media.event-table."
+	},
+	"bind.runtime.handler-order-delegated": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEvents.native_before_delegated"
+		],
+		"note": "In the log of a dispatch, no native listener of a node is called after a delegated handler of that node. The listener of the binding is such a native listener and assigns synchronously. No generated test covers it."
+	},
+	"bind.server.default-checked": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.BindEventsExt.server_checked_agrees"
+		],
+		"note": "For a nullish server value, the attribute checked is present iff the client shows the box checked after its setup from defaultChecked, that is, iff defaultChecked is truthy. The output is the abstract list of attributes, not the markup. The only test (server-007) has a value of true, so this branch is not compared with svelte, which the specification says differs."
+	},
+	"bind.syntax.value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg11Bindings01.bind_accepted",
+			"SvelteSyntax.Pkg11Bindings01.item_unquoted",
+			"SvelteSyntax.Pkg11Bindings01.item_quoted",
+			"SvelteSyntax.Pkg11Bindings01.item_shorthand",
+			"SvelteSyntax.Pkg11Bindings01.bind_component",
+			"SvelteStatic.Pkg11Bindings01.checkBinds_codes"
+		],
+		"note": "For every source text and every answer of the external nonterminals within their conventions: wherever BindDirective matches, the start tag item matches the same text and `attrItem` (of `construct`) gives a bind directive with its name, modifiers and value (bind_accepted, from bind_shape, the shape of every match). item_* give the directive for any run of white space before and after `=` and inside the braces. bind_component: `construct` accepts whole source texts `<input D />` and `<C D />` for every such directive D; other surroundings are covered at the level of the start tag item only. checkBinds_codes lists the codes that the rules for binding expressions report. Generated tests: tests/suite/90-formal-pkg-11-bindings-01."
+	},
+	"bind.syntax.shorthand": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg11Bindings01.bind_syntax_shorthand",
+			"SvelteStatic.Pkg11Bindings01.check_shorthand",
+			"SvelteStatic.Pkg11Bindings01.check_shorthand_accepted",
+			"SvelteStatic.Pkg11Bindings01.shorthand_rules",
+			"SvelteStatic.Pkg11Bindings01.accessors_shorthand",
+			"SvelteStatic.Pkg11Bindings01.shorthand_place",
+			"SvelteStatic.Pkg11Bindings01.shorthand_reference",
+			"SvelteStatic.Pkg11Bindings01.runBinds_syntax"
+		],
+		"note": "On the parser: `bind:x|m` and `bind:x|m={x}` give the same directive up to positions, and the binding expression of the first is the identifier reference named by the binding name. check_shorthand: for every component, options and oracles, the whole of `check` (mode, stores, exports, bindings, warnings such as non_reactive_update) gives the same codes, each as often, and the warnings at the same positions, when every shorthand is written with its value, at any depth; the order of the list and the positions of errors can differ. Hypotheses: the oracles answer like a parser for a fragment that is one identifier reference (IdentAnswers), and no class expression has an unresolved name that starts with `$`; such a component always has an error, and check_shorthand_accepted (the longhand has an error exactly when the shorthand has one) needs only the first hypothesis. shorthand_rules compares the rules of the chapter for the same references. Both forms contain the same reference and read and assign the same variable. A name that is not an identifier reference (`bind:class`, `bind:this`) has no longhand and is rejected. Generated tests: tests/suite/90-formal-pkg-11-bindings-01, with the shorthand and the longhand for names of 13 kinds, compared with their warnings."
+	},
+	"bind.syntax.quoted": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg11Bindings01.bind_syntax_quoted",
+			"SvelteStatic.Pkg11Bindings01.check_quoted",
+			"SvelteStatic.Pkg11Bindings01.accessors_quoted",
+			"SvelteStatic.Pkg11Bindings01.runBinds_syntax"
+		],
+		"note": "On the parser: a quoted value with exactly one expression tag gives the binding expression of the unquoted value, up to positions. For every component, options and oracles, `check` gives the same list of diagnostics when the quotes are removed from all bind directives, and the bindings read and assign the same place. Generated tests: tests/suite/90-formal-pkg-11-bindings-01."
+	},
+	"bind.syntax.modifiers": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg11Bindings01.check_modifiers",
+			"SvelteStatic.Pkg11Bindings01.accessors_modifiers",
+			"SvelteStatic.Pkg11Bindings01.runBinds_syntax",
+			"SvelteSyntax.Pkg11Bindings01.bind_accepted",
+			"SvelteSyntax.Pkg11Bindings01.bind_component"
+		],
+		"note": "For every component, options and oracles, and any assignment of modifiers to the bind directives of elements and component elements at any depth, `check` gives the same list of diagnostics, and every run of the bindings (`runBinds`) is the same. bind_accepted and bind_component: the grammar and the construction accept any modifiers. The DOM effects of a binding are not part of this model. Generated tests: tests/suite/90-formal-pkg-11-bindings-01."
+	},
+	"bind.syntax.ts-erasure": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg11Bindings01.ts_erasure_rules",
+			"SvelteStatic.Pkg11Bindings01.ts_erasure_accessors",
+			"SvelteStatic.Pkg11Bindings01.ts_erasure_ident",
+			"SvelteStatic.Pkg11Bindings01.ts_erasure_member",
+			"SvelteStatic.Pkg11Bindings01.runBinds_erasure",
+			"SvelteStatic.Pkg11Bindings01.reads_total"
+		],
+		"note": "`Reads` relates an expression to its syntax tree by the answers of the oracle, and covers every expression of an oracle that answers like a parser (reads_total). For every tree with wrappers anywhere around it and around its parts, the expression and the one read as the erased tree give the same codes of checkBinds and checkAwait, the same diagnostics of checkTemplate and checkAttributeDuplicates and the same reassigned bindings, and read and assign the same place in every state. That the references of a wrapped expression are those of the erased one is an answer of the syntax oracle and not proved; the theorems compare contexts with the same references. The comparison is of the rules of this chapter, not of the whole of `check`. Function bindings are compared by the rules, not by runs. Generated tests: tests/suite/90-formal-pkg-11-bindings-01."
+	},
+	"bind.early.missing-name": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg11Bindings02.missing_name_iff",
+			"SvelteStatic.Pkg11Bindings02.checked_iff",
+			"SvelteStatic.Pkg11Bindings02.lets_same_iff"
+		],
+		"note": "For every component, oracle answer and option: `check` reports directive_missing_name for a bind: directive exactly when its name is empty, with or without a value (at distinct spans of start tag items). `checked_iff` carries the theorems on `check` to `checkAsync`, which the subcommand `pkg-08-async-01` runs. `lets_same_iff` carries them to `checkLets`. Generated tests: tests/suite/90-formal-pkg-11-bindings-02."
+	},
+	"bind.early.text-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg11Bindings02.text_value_iff",
+			"SvelteStatic.Pkg11Bindings02.checked_iff",
+			"SvelteStatic.Pkg11Bindings02.lets_same_iff"
+		],
+		"note": "`check` reports directive_invalid_value for a bind: directive exactly when its value has a text chunk, more than one chunk, or no chunk (an empty quoted value). `checked_iff` carries the theorems on `check` to `checkAsync`, which the subcommand `pkg-08-async-01` runs. `lets_same_iff` carries them to `checkLets`. Generated tests: tests/suite/90-formal-pkg-11-bindings-02."
+	},
+	"bind.early.expression": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg11Bindings02.invalid_expression_iff",
+			"SvelteStatic.Pkg11Bindings02.expression_iff",
+			"SvelteStatic.Pkg11Bindings02.this_shorthand",
+			"SvelteStatic.Pkg11Bindings02.invalid_other",
+			"SvelteStatic.Pkg11Bindings02.invalid_member",
+			"SvelteStatic.Pkg11Bindings02.only_binds_iff",
+			"SvelteStatic.Pkg11Bindings02.checked_iff",
+			"SvelteStatic.Pkg11Bindings02.lets_same_iff"
+		],
+		"note": "`Reference`, `Member`, `InnermostObject` and `Bare` are inductive relations on the shapes of the expression (at any depth, through parentheses and TypeScript-only wrappers). `check` reports bind_invalid_expression for a directive whose expression is no sequence expression exactly when it is neither an identifier reference nor a member expression whose innermost object is one; bind:this without a value is rejected. `checked_iff` carries the theorems on `check` to `checkAsync`, which the subcommand `pkg-08-async-01` runs. `lets_same_iff` carries them to `checkLets`. Generated tests: tests/suite/90-formal-pkg-11-bindings-02."
+	},
+	"bind.early.function-arity": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg11Bindings02.arity_iff",
+			"SvelteStatic.Pkg11Bindings02.invalid_expression_iff",
+			"SvelteStatic.Pkg11Bindings02.checked_iff",
+			"SvelteStatic.Pkg11Bindings02.lets_same_iff"
+		],
+		"note": "For a sequence expression, in parentheses or not, bind_invalid_expression is reported exactly when the number of its operands is not two. `checked_iff` carries the theorems on `check` to `checkAsync`, which the subcommand `pkg-08-async-01` runs. `lets_same_iff` carries them to `checkLets`. Generated tests: tests/suite/90-formal-pkg-11-bindings-02."
+	},
+	"bind.early.parens": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg11Bindings02.parens_iff",
+			"SvelteStatic.Pkg11Bindings02.checked_iff",
+			"SvelteStatic.Pkg11Bindings02.lets_same_iff"
+		],
+		"note": "bind_invalid_parens is reported exactly when the binding expression is a sequence expression enclosed in parentheses (the shape `paren` of the syntax oracle, which is the `(` outside comments of the requirement), at any number of parentheses. `checked_iff` carries the theorems on `check` to `checkAsync`, which the subcommand `pkg-08-async-01` runs. `lets_same_iff` carries them to `checkLets`. Generated tests: tests/suite/90-formal-pkg-11-bindings-02."
+	},
+	"bind.early.unresolved": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg11Bindings02.unresolved_iff",
+			"SvelteStatic.Pkg11Bindings02.member_accepted",
+			"SvelteStatic.Pkg11Bindings02.this_unresolved",
+			"SvelteStatic.Pkg11Bindings02.checked_iff",
+			"SvelteStatic.Pkg11Bindings02.lets_unresolved_iff",
+			"SvelteStatic.Pkg11Bindings02.lets_accepted",
+			"SvelteStatic.Pkg11Bindings02.own_let",
+			"SvelteStatic.Pkg11Bindings02.tagScope_let",
+			"SvelteStatic.Pkg11Bindings02.tagScope_plain"
+		],
+		"note": "bind_invalid_value is reported exactly when the name is not `this` and the expression is an identifier reference that ResolveBinding does not resolve in the scope of the element and that is no store subscription; a member expression whose innermost object is an identifier, resolved or not, is rejected by neither rule, whatever the binding name; bind:this may target an unresolved identifier. `checked_iff` carries the theorems on `check` to `checkAsync`, which the subcommand `pkg-08-async-01` runs. `check` gives the start tag the scope of its fragment; the `lets_*` theorems state the same for `checkLets` (the subcommand `check-lets`), which resolves a name in the scope of the start tag, its own `let:` directives included (`TagScope`, `tagScope_let`, `tagScope_plain`). Generated tests: tests/suite/90-formal-pkg-11-bindings-02."
+	},
+	"bind.early.assignment": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg11Bindings02.assignment",
+			"SvelteStatic.Pkg11Bindings02.assignment_iff",
+			"SvelteStatic.Pkg11Bindings02.constant_iff",
+			"SvelteStatic.Pkg11Bindings02.member_no_assignment",
+			"SvelteStatic.Pkg11Bindings02.checked_iff",
+			"SvelteStatic.Pkg11Bindings02.lets_assignment",
+			"SvelteStatic.Pkg11Bindings02.lets_assignment_iff",
+			"SvelteStatic.Pkg11Bindings02.lets_constant_iff",
+			"SvelteStatic.Pkg11Bindings02.own_let",
+			"SvelteStatic.Pkg11Bindings02.tagScope_let",
+			"SvelteStatic.Pkg11Bindings02.tagScope_plain"
+		],
+		"note": "`AssignError` lists the early errors of sec-assignments for a bind: directive. `check` reports the code at the identifier for every such directive; constant_binding is reported nowhere else (`constant_iff`), and the codes that assignment expressions give too are reported at the identifier only for such a directive (`assignment_iff`, for a span where nothing else assigns). Member expressions and function bindings give none. `checked_iff` carries the theorems on `check` to `checkAsync`, which the subcommand `pkg-08-async-01` runs. `check` gives the start tag the scope of its fragment; the `lets_*` theorems state the same for `checkLets` (the subcommand `check-lets`), which resolves a name in the scope of the start tag, its own `let:` directives included (`TagScope`, `tagScope_let`, `tagScope_plain`). Generated tests: tests/suite/90-formal-pkg-11-bindings-02."
+	},
+	"bind.early.group-function": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg11Bindings02.group_function_iff",
+			"SvelteStatic.Pkg11Bindings02.checked_iff",
+			"SvelteStatic.Pkg11Bindings02.lets_same_iff"
+		],
+		"note": "bind_group_invalid_expression is reported exactly when the name is `group` and the expression is a sequence expression; the element is any element or component. `checked_iff` carries the theorems on `check` to `checkAsync`, which the subcommand `pkg-08-async-01` runs. `lets_same_iff` carries them to `checkLets`. Generated tests: tests/suite/90-formal-pkg-11-bindings-02."
+	},
+	"bind.early.group-snippet": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg11Bindings02.group_snippet_iff",
+			"SvelteStatic.Pkg11Bindings02.checked_iff",
+			"SvelteStatic.Pkg11Bindings02.lets_group_snippet_iff",
+			"SvelteStatic.Pkg11Bindings02.tagScope_let",
+			"SvelteStatic.Pkg11Bindings02.tagScope_plain"
+		],
+		"note": "bind_group_invalid_snippet_parameter is reported exactly when the name is `group` and the expression is a member expression whose innermost object resolves, in the scope of the element, to a snippet parameter. `checked_iff` carries the theorems on `check` to `checkAsync`, which the subcommand `pkg-08-async-01` runs. `check` gives the start tag the scope of its fragment; the `lets_*` theorems state the same for `checkLets` (the subcommand `check-lets`), which resolves a name in the scope of the start tag, its own `let:` directives included (`TagScope`, `tagScope_let`, `tagScope_plain`). Generated tests: tests/suite/90-formal-pkg-11-bindings-02."
+	},
+	"bind.target.svg-offset-width": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg11Bindings03.offset_width_iff",
+			"SvelteStatic.Pkg11Bindings03.offset_width_names",
+			"SvelteStatic.Pkg11Bindings03.other_dimensions"
+		],
+		"note": "For bind:offsetWidth, `bind_invalid_target` is reported exactly when the tag name is an SVG element name, whatever is around the element; the other dimension bindings are accepted there. On `checkAllScoped`, which `check-codes` runs, for every component, all options and oracle answers; one directive is meant at distinct spans of start tag items. Generated tests: tests/suite/90-formal-pkg-11-bindings-03."
+	},
+	"bind.target.attribute-names": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg11Bindings03.attribute_names",
+			"SvelteStatic.Pkg11Bindings03.ignored_item",
+			"SvelteStatic.Pkg11Bindings03.ignored_spread",
+			"SvelteStatic.Pkg11Bindings03.ignored_case",
+			"SvelteStatic.Pkg11Bindings03.uppercase_type"
+		],
+		"note": "The codes for a directive depend only on the attributes named exactly type, multiple and contenteditable: adding a spread attribute or an attribute whose name differs in case changes nothing. On `checkAllScoped`, which `check-codes` runs, for every component, all options and oracle answers; one directive is meant at distinct spans of start tag items. Generated tests: tests/suite/90-formal-pkg-11-bindings-03."
+	},
+	"bind.server.file-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg11Bindings04.server_file_value"
+		],
+		"note": "For every component tree: removing bind:value from every input with the static type file, wherever the attribute is, changes nothing (output, exception, calls). Generated tests: tests/suite/90-formal-pkg-11-bindings-04/{file-value,defect-file-value}."
+	},
+	"bind.server.textarea": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg11Bindings04.server_textarea",
+			"SvelteSSR.Pkg11Bindings04.page_markup",
+			"SvelteSSR.Pkg11Bindings04.bssr_elements",
+			"SvelteSSR.Pkg11Bindings04.element_alone",
+			"SvelteSSR.Pkg11Bindings04.areaDefault_text",
+			"SvelteSSR.Pkg11Bindings04.dropLF_guard"
+		],
+		"note": "server_textarea: for an undefined or null server value the content is the output of the children if there are any, and otherwise the escaped String of the `defaultValue` that the start tag gives (areaDefault_text); for another value it is the output of the children if ToString is empty, and otherwise the escaped ToString, with a line feed before a String that starts with one. The tokenizer reads the escaped text back, and dropLF_guard says that the parser drops exactly the line feed that was added. The element has no value attribute. bssr_elements and element_alone carry this to the elements of every component, at any depth. The reference violates three parts (sec-annex-f-textarea-newline, sec-annex-f-textarea-default-value, sec-annex-f-textarea-children-server). Generated tests: tests/suite/90-formal-pkg-11-bindings-04/{textarea,textarea-children-nullish,content-empty,nested,defect-textarea-children,defect-textarea-newline,defect-textarea-default-value}."
+	},
+	"bind.server.spread": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg11Bindings04.bound_stays",
+			"SvelteSSR.Pkg11Bindings04.server_value",
+			"SvelteSSR.Pkg11Bindings04.server_default_value",
+			"SvelteSSR.Pkg11Bindings04.server_flag",
+			"SvelteSSR.Pkg11Bindings04.server_group",
+			"SvelteSSR.Pkg11Bindings04.server_textarea",
+			"SvelteSSR.Pkg11Bindings04.server_select",
+			"SvelteSSR.Pkg11Bindings04.server_content"
+		],
+		"note": "The entry that a binding gives stays, whatever comes after it except another binding of the name; the theorems of the single bindings (value, checked and open by server_flag, group, the content bindings, select) give the output for arbitrary items, spread attributes included, before and after the directive. Generated tests: tests/suite/90-formal-pkg-11-bindings-04/{spread-before,defect-spread-after}."
+	},
+	"bind.server.function": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg11Bindings04.serverValue_fn",
+			"SvelteSSR.Pkg11Bindings04.startTag_calls",
+			"SvelteSSR.Pkg11Bindings04.server_calls",
+			"SvelteSSR.Pkg11Bindings04.server_setters"
+		],
+		"note": "The server value of a function binding is the result of a call of the getter without arguments; a start tag calls the getters of its rendered bindings once each, in source order; every call of the rendering of a component is such a call; replacing all setters changes nothing. Generated tests: tests/suite/90-formal-pkg-11-bindings-04/{function}."
+	}
+}

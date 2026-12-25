@@ -1,0 +1,48 @@
+import * as easing from 'svelte/easing';
+
+/** @param {string} line */
+const log = (line) => console.log(line);
+
+/** The configurations. @type {any[]} */
+const configs = [
+	{ duration: 100, easing: easing.linear, css: (/** @type {number} */ t) => `opacity: ${t}` },
+	{ delay: undefined, duration: 40 },
+	{ duration: 60 }
+];
+
+/** The objects that transition functions got as second argument. */
+const seen = new Set();
+
+/** @param {any} p */
+function show(p) {
+	if (typeof p !== 'object' || p === null || Array.isArray(p)) return p === undefined ? 'undefined' : JSON.stringify(p);
+	const text = (seen.has(p) ? 'old' : 'new') + ' ' + JSON.stringify(p) + (Object.getPrototypeOf(p) === Object.prototype ? '' : ' of another class');
+	seen.add(p);
+	p.used = true;
+	return text;
+}
+
+/**
+ * The transition function `f`: what it returns for each number (the first result for any other value).
+ * @param {number} f @param {any[]} results
+ */
+const make = (f, results) =>
+	/** @param {any[]} args */
+	(...args) => {
+		const [node, p, options] = args;
+		log(`call ${node.id} f${f} ${args.length} ${show(p)} ${JSON.stringify(options)} ${node.isConnected}`);
+		const r = (typeof p === 'number' ? results[p] : undefined) ?? results[0];
+		if (r === 'throw') throw new Error('thrown by the transition function');
+		if (typeof r === 'number') return configs[r];
+		return (/** @type {any[]} */ ...args) => {
+			log(`deferred ${node.id} ${args.length} ${JSON.stringify(args[0])}`);
+			return configs[r[args[0].direction]];
+		};
+	};
+
+export const f0 = make(0, [0,1,2]);
+export const f1 = make(1, [1,2,0]);
+export const f2 = make(2, [2]);
+
+/** @param {Event} e */
+export const event = (e) => log(`event ${/** @type {Element} */ (e.currentTarget).id} ${performance.now()} ${e.type}`);

@@ -136,7 +136,8 @@ def Es.span : Es → Span
     fragment occurs (`outer`, not part of the fragment), a block, the scope of the name of a
     function expression, the scope of the parameters of a function, the scope of a function
     body, the class scope of a named class expression and the scope of its class body, a
-    `catch` clause, a `for` statement, a `switch` statement, and a class static block. -/
+    `catch` clause, a `for` statement, a `switch` statement, a class static block, and a reactive
+    statement (`Ctx.label`). -/
 inductive ScopeTag where
   | outer
   | block
@@ -149,6 +150,7 @@ inductive ScopeTag where
   | forScope
   | switchScope
   | staticBlock
+  | reactive
 deriving Repr, BEq, DecidableEq, Inhabited, Lean.ToJson, Lean.FromJson
 
 /-- A scope of a fragment: the span of the node that creates it and its kind. A node creates at
@@ -163,9 +165,10 @@ deriving Repr, BEq, DecidableEq, Inhabited, Lean.ToJson, Lean.FromJson
 def outerScope : ScopeId := ⟨⟨0, 0⟩, .outer⟩
 
 /-- The scopes that receive `var` declarations (ECMA-262 VarScopedDeclarations, sec-scope-tree
-    item 4): function bodies, class static blocks, and the scope in which the fragment occurs. -/
+    item 4): function bodies, class static blocks, reactive statements, and the scope in which the
+    fragment occurs. -/
 def ScopeId.isVarScope (s : ScopeId) : Bool :=
-  s.tag == .fnBody || s.tag == .staticBlock || s.tag == .outer
+  s.tag == .fnBody || s.tag == .staticBlock || s.tag == .reactive || s.tag == .outer
 
 /-- The scopes that increase FunctionDepth (sec-functiondepth step 5): function bodies and class
     static blocks. -/
@@ -186,9 +189,9 @@ deriving Repr, BEq, DecidableEq, Inhabited, Lean.ToJson, Lean.FromJson
     function bodies and class static blocks that enclose it (innermost first, sec-functiondepth
     step 5), the functions that contain it syntactically, its parameters included (innermost
     first: the closest enclosing function of state.warn.referenced-locally, and the functions of
-    scope.arguments; a class static block is not a function), whether it is inside the arguments
-    of a `$derived(...)` or `$inspect(...)` call (state.warn.referenced-locally-inspect,
-    derived.referenced-locally), whether it is inside a fallback (default value) of the pattern
+    scope.arguments; a class static block is not a function), the calls of `$derived`
+    and `$inspect` in whose arguments it is (`runeArgs`: the name of the callee and the scope chain
+    of the call; state.warn.referenced-locally-inspect, derived.referenced-locally), whether it is inside a fallback (default value) of the pattern
     of a props declaration, `let {...} = $props()` (props.warn.referenced-locally), and whether
     it is the target of a default value that is a `$bindable()` call (a bindable prop,
     sec-bindable-rune). -/
@@ -196,13 +199,14 @@ structure Ctx where
   chain : List ScopeId
   fns : List FnInfo
   encl : List FnInfo
-  runeArg : Bool := false
+  runeArgs : List (String × List ScopeId) := []
   propsDefault : Bool := false
   bindable : Bool := false
+  derivedArg : Bool := false
 deriving Repr, BEq, DecidableEq, Inhabited
 
 /-- The context of the root of a fragment: the outer scope only (sec-scope-tree item 4). -/
-def Ctx.root : Ctx := ⟨[outerScope], [], [], false, false, false⟩
+def Ctx.root : Ctx := ⟨[outerScope], [], [], [], false, false, false⟩
 
 /-- The context inside a new scope `s` (sec-scope-tree item 4). -/
 def Ctx.push (c : Ctx) (s : ScopeId) : Ctx := { c with chain := s :: c.chain }
@@ -217,10 +221,37 @@ def Ctx.enterFn (c : Ctx) (sp : Span) (arrow : Bool) : Ctx :=
 /-- The context inside a function body or class static block `s`, which is also an enclosing
     function of the nodes inside it (sec-functiondepth step 5). -/
 def Ctx.enter (c : Ctx) (s : ScopeId) (arrow : Bool) (exprBody : Bool := false) : Ctx :=
-  { c with chain := s :: c.chain, fns := ⟨s.sp, arrow, exprBody⟩ :: c.fns }
+  { c with chain := s :: c.chain, fns := ⟨s.sp, arrow, exprBody⟩ :: c.fns, derivedArg := false }
+
+/-- The context inside the arguments of a call of `$derived` or `$inspect`
+    (state.warn.referenced-locally-inspect, derived.referenced-locally); an argument of `$derived`
+    is the root of the awaits in it (sec-issuspendingawait step 2.b). The scope chain of the call is
+    kept with the name, because the call is no rune call where a declaration has the name
+    (state.rune.shadowed, `Ctx.inRuneArg`). -/
+def Ctx.tracked (c : Ctx) (callee : Es) : Ctx :=
+  { c with
+    runeArgs := (match callee with
+      | .ident n _ => n
+      | _ => "", c.chain) :: c.runeArgs
+    derivedArg := c.derivedArg || (match callee with
+      | .ident n _ => n == "$derived"
+      | _ => false) }
+
+/-- The context of the body of a labelled statement: a statement labelled `$` at the top level of a
+    script is a reactive statement, and its scope receives the `var` declarations inside it
+    (sec-scope-tree item 4, sec-functiondepth step 5). In the module script `$` is an ordinary
+    label; tools/lean-check/es.js puts such a statement in a block, whose scope declares nothing. -/
+def Ctx.label (c : Ctx) (dollar : Bool) (sp : Span) : Ctx :=
+  if dollar && c.chain == [outerScope] then c.push ⟨sp, .reactive⟩ else c
+
+theorem Ctx.label_encl (c : Ctx) (d : Bool) (sp : Span) : (c.label d sp).encl = c.encl := by
+  unfold Ctx.label; split <;> rfl
+
+theorem Ctx.label_fns (c : Ctx) (d : Bool) (sp : Span) : (c.label d sp).fns = c.fns := by
+  unfold Ctx.label; split <;> rfl
 
 /-- The scope that a `var` declaration in context `c` declares in: the nearest function body,
-    class static block or outer scope (ECMA-262 VarScopedDeclarations). -/
+    class static block, reactive statement or outer scope (ECMA-262 VarScopedDeclarations). -/
 def varScope (chain : List ScopeId) : ScopeId := (chain.find? ScopeId.isVarScope).getD outerScope
 
 /-- The innermost scope of a chain, where a lexical declaration declares
@@ -244,7 +275,8 @@ def declScopeOf (f : DeclForm) (c : Ctx) : ScopeId :=
   assignment target inside a destructuring pattern (it is not itself the left operand of the
   assignment, state.warn.referenced-locally);
 * `await sp c forAwait`: an `AwaitExpression`, or a `for await` statement;
-* `arrowAwait fn`: an arrow function whose body contains an `await` outside nested functions;
+* `arrowAwait fn`: an arrow function whose body contains an `await` outside nested functions and
+  outside the arguments of `$derived` calls;
 * `label sp`: a statement labelled `$`;
 * `classExpr n sp c`: the name of a named class expression, in the context of the class
   expression (scope.dollar.class-expression);
@@ -314,7 +346,7 @@ def isClassExpr : Es → Bool
     enclosing function if it is an arrow function (bind.early.await). (sec-containstoplevelawait) -/
 def awaitItems (sp : Span) (c : Ctx) : List Item :=
   .await sp c false :: (match c.fns with
-    | f :: _ => if f.arrow then [.arrowAwait f.sp] else []
+    | f :: _ => if f.arrow && !c.derivedArg then [.arrowAwait f.sp] else []
     | [] => [])
 
 mutual
@@ -342,7 +374,7 @@ def walk (m : Mode) (c : Ctx) : Es → List Item
     | .decl _ _ => []
     | _ =>
       walk .expr c callee ++
-        walkList .expr (if isTrackedRuneCallee callee then { c with runeArg := true } else c) args
+        walkList .expr (if isTrackedRuneCallee callee then Es.Ctx.tracked c callee else c) args
   | .new callee args sp =>
     match m with
     | .decl _ _ => []
@@ -462,7 +494,7 @@ def walk (m : Mode) (c : Ctx) : Es → List Item
   | .labeled dollar body sp =>
     match m with
     | .decl _ _ => []
-    | _ => (if dollar then [Item.label sp] else []) ++ walk .expr c body
+    | _ => (if dollar then [Item.label sp] else []) ++ walk .expr (c.label dollar sp) body
   | .importDecl _ specs _ _ =>
     match m with
     | .decl _ _ => []
@@ -544,6 +576,12 @@ def resolveIn (ds : List Decl) : List ScopeId → String → Option Decl
     match (frameOf ds s).find? (fun d => d.name == n) with
     | some d => some d
     | none => resolveIn ds ch n
+
+/-- Whether the context is in the arguments of a rune call `$derived(...)` or `$inspect(...)`
+    (state.warn.referenced-locally-inspect, derived.referenced-locally): a call whose callee
+    resolves to no declaration (state.rune.shadowed). -/
+def Ctx.inRuneArg (ds : List Decl) (c : Ctx) : Bool :=
+  c.runeArgs.any fun (n, ch) => (resolveIn ds ch n).isNone
 
 /-- The declaration that a reference resolves to inside the analysed fragments
     (sec-resolvebinding). -/

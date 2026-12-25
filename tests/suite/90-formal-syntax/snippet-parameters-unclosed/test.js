@@ -3,8 +3,8 @@
 import { defineTest } from '#harness';
 
 export default defineTest({
-	spec: ["notation.external.snippet-parameters.no-strings"],
-	description: "a ( inside a string literal of the parameters is counted, so the list is not closed (generated from the Lean model)",
+	spec: ["notation.syntax-error.expected-token"],
+	description: "the ) of a parameter list is missing (sec-externalsnippetparameters step 6) (generated from the Lean model)",
 	kind: 'compile-error',
 	error: { code: "expected_token" }
 });

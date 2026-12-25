@@ -1,0 +1,1 @@
+{#if true}a{:else}{@constant = 1}{/if}

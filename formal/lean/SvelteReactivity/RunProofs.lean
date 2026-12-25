@@ -81,6 +81,9 @@ structure EffGoodX (g : Graph V) (st : St V) (X : Nat → Prop) : Prop where
   exact : ∀ e, st.dead e = false → (st.susp e = false ∨ st.effDeps e ≠ []) → st.effRan e = true →
     (g.eff e).reachesWrite (oracle (st.effDeps e)) = false →
     ∀ d ∈ st.effDeps e, d.sig ∈ (g.eff e).pre (oracle (st.effDeps e))
+  /-- An effect that has not completed a run is `dirty` (step 2 of sec-createeffect), so IsDirty
+    needs no special case for it (sec-isdirty). -/
+  ran : ∀ e, e < g.nEff → st.dead e = false → st.effStatus e ≠ .dirty → ¬ X e → st.effRan e = true
 
 /-- The invariant of the effects, for every effect but those whose last run threw (`failed`):
   such an effect is clean with the dependencies of the part of its run before the exception, which
@@ -90,29 +93,29 @@ abbrev EffGood (g : Graph V) (st : St V) : Prop := EffGoodX g st (fun x => x ∈
 theorem EffGoodX.mono {g : Graph V} {st : St V} {X Y : Nat → Prop} (h : EffGoodX g st X)
     (hXY : ∀ x, X x → Y x) : EffGoodX g st Y :=
   ⟨h.ver, h.ghost, h.conn, fun x hx hd hc hy => h.clean x hx hd hc (fun hX => hy (hXY x hX)),
-   h.trace, h.exact⟩
+   h.trace, h.exact, fun x hx hd hc hy => h.ran x hx hd hc (fun hX => hy (hXY x hX))⟩
 
 theorem EffGoodX.of_eq' (g : Graph V) {st st' : St V} {X : Nat → Prop} (h : EffGoodX g st X)
     (q1 : st'.src = st.src) (q2 : st'.ds = st.ds) (q3 : st'.effDeps = st.effDeps)
     (q4 : st'.effStatus = st.effStatus) (q5 : st'.effRan = st.effRan) (q7 : st'.dead = st.dead)
     (q9 : st'.susp = st.susp) : EffGoodX g st' X := by
-  obtain ⟨a, b, c, d, e, f⟩ := h
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [q1, q2, q3, q4, q5, q7, q9] <;> assumption
+  obtain ⟨a, b, c, d, e, f, k⟩ := h
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [q1, q2, q3, q4, q5, q7, q9] <;> assumption
 
 /-- Clearing [[HasRun]] of an exempt effect `e` keeps the invariant (an effect whose first run
   threw has not completed its first run, sec-handleerror). -/
-theorem EffGoodX.ran {g : Graph V} {st st' : St V} {X : Nat → Prop} {e : Nat} (h : EffGoodX g st X)
+theorem EffGoodX.clearRan {g : Graph V} {st st' : St V} {X : Nat → Prop} {e : Nat} (h : EffGoodX g st X)
     (hX : X e) (q1 : st'.src = st.src) (q2 : st'.ds = st.ds) (q3 : st'.effDeps = st.effDeps)
     (q4 : st'.effStatus = st.effStatus) (q7 : st'.dead = st.dead) (q9 : st'.susp = st.susp)
     (q5 : ∀ x, x ≠ e → st'.effRan x = st.effRan x) (q6 : st'.effRan e = true → st.effRan e = true) :
     EffGoodX g st' X := by
-  obtain ⟨a, b, c, d, f, k⟩ := h
+  obtain ⟨a, b, c, d, f, k, n⟩ := h
   have hr : ∀ x, st'.effRan x = true → st.effRan x = true := by
     intro x hx
     by_cases hxe : x = e
     · subst hxe; exact q6 hx
     · rw [← q5 x hxe]; exact hx
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro x dd hd; rw [q2]; rw [q3] at hd; exact a x dd hd
   · intro x dd hd; rw [q1, q2]; rw [q3] at hd; exact b x dd hd
   · intro x hx dd hd; rw [q2]; rw [q7] at hx; rw [q3] at hd; exact c x hx dd hd
@@ -121,6 +124,9 @@ theorem EffGoodX.ran {g : Graph V} {st st' : St V} {X : Nat → Prop} {e : Nat} 
     rw [q7] at hdx; rw [q4] at hcl; rw [q5 x hxe, q1, q2, q3]; exact d x hx hdx hcl hnX
   · intro x hdx hsx hran; rw [q3]; rw [q7] at hdx; rw [q9, q3] at hsx; exact f x hdx hsx (hr x hran)
   · intro x hdx hsx hran; rw [q3]; rw [q7] at hdx; rw [q9, q3] at hsx; exact k x hdx hsx (hr x hran)
+  · intro x hx hdx hst hnX
+    have hxe : x ≠ e := fun h => hnX (h ▸ hX)
+    rw [q7] at hdx; rw [q4] at hst; rw [q5 x hxe]; exact n x hx hdx hst hnX
 
 /-- An operation on the deriveds keeps the invariant of the effects. -/
 theorem EffGoodX.dop {g : Graph V} {st : St V} {X : Nat → Prop} {ds' : DSt V} (h : EffGoodX g st X)
@@ -153,6 +159,7 @@ theorem EffGoodX.dop {g : Graph V} {st : St V} {X : Nat → Prop} {ds' : DSt V} 
     | der j => rw [hs] at c; simp only [curVer] at c ⊢; rw [(hf.ok j (o j hs)).2.1]; exact c
   trace := h.trace
   exact := h.exact
+  ran := h.ran
 
 /-- MarkReactions reaches an effect through a dependency whose [[Reactions]] contain it. -/
 theorem affEff_of {st : St V} {s : Sig} {e : Nat} {d : Dep V} (hd : d ∈ st.effDeps e)
@@ -193,7 +200,13 @@ theorem set_effGood {st : St V} {X : Nat → Prop} (hg : Good g st.src st.ds) (h
       simp [curVer, curVal, mark, bump, fset_ne _ _ this]
     | der j => exact ⟨rfl, rfl⟩
   have hverI : (mark g (bump st i v) (.src i)).src.ver i = st.ds.wv + 1 := by simp [mark, bump]
-  refine ⟨?_, ?_, ?_, ?_, h.trace, h.exact⟩
+  refine ⟨?_, ?_, ?_, ?_, h.trace, h.exact, ?_⟩
+  rotate_left 4
+  · intro e he hde hst hx
+    refine h.ran e he hde (fun hd => hst ?_) hx
+    show (if e < g.nEff then markStatus _ _ (st.effStatus e) else st.effStatus e) = .dirty
+    rw [hd]; unfold markStatus; repeat' split
+    all_goals first | rfl | simp_all
   · intro e d hd; exact Nat.le_succ_of_le (h.ver e d hd)
   · intro e d hd hcur
     by_cases hs : d.sig = .src i
@@ -228,6 +241,18 @@ theorem set_effGood {st : St V} {X : Nat → Prop} (hg : Good g st.src st.ds) (h
     refine OK.keep (ds := st.ds) (ds' := (mark g (bump st i v) (.src i)).ds)
       (fun _ _ => ⟨rfl, rfl, rfl, rfl⟩) ?_
     exact OK.unreached hc hg.below hσ (hok j hj) (hcj j hj) (hunr j hj)
+
+/-- A write of the running effect `e` keeps the invariant of the effects, `e` excepted. -/
+theorem setBy_effGood {st : St V} {X : Nat → Prop} (hg : Good g st.src st.ds) (hc : ConnP NoP st.ds)
+    (h : EffGoodX g st X) (e : Nat) (hX : X e) (i : Nat) (v : V) : EffGoodX g (setBy g e st i v) X := by
+  have h1 := set_effGood g hg hc h i v
+  refine ⟨h1.ver, h1.ghost, h1.conn, fun x hx hd hcl hnX => ?_, h1.trace, h1.exact, fun x hx hd hst hnX => ?_⟩
+  · have hxe : x ≠ e := fun h => hnX (h ▸ hX)
+    rw [setBy_status_ne g hxe] at hcl
+    exact h1.clean x hx hd hcl hnX
+  · have hxe : x ≠ e := fun h => hnX (h ▸ hX)
+    rw [setBy_status_ne g hxe] at hst
+    exact h1.ran x hx hd hst hnX
 
 /-- **Dirtiness propagation (effects).** After a Set that changes the value, every effect
   that depends on the source, directly or through deriveds, is not clean and is
@@ -413,27 +438,27 @@ theorem isDirtyEff_ok (hgr : g.Acyclic) (hrm : g.Std) (st : St V) (e : Nat)
     exact ⟨rfl, hg, hc, he, rfl, rfl, fun _ _ => rfl, fun h' => by simp at h',
       fun _ => ⟨rfl, by rw [h]; simp⟩⟩
   · rename_i h
+    obtain ⟨c1, c2, c3, c4⟩ := checkDepsTop_ok g hgr hrm st.src (st.effDeps e) st.ds hg hc
+    have he1 := he.dop c3
+    dsimp only
     split
-    · exact ⟨rfl, hg, hc, he, rfl, rfl, fun _ _ => rfl, fun h' => by simp at h',
+    · exact ⟨rfl, c1, c2, he1, rfl, rfl, fun _ _ => rfl, fun h' => by simp at h',
         fun _ => ⟨rfl, by rw [h]; simp⟩⟩
-    · rename_i hran
-      obtain ⟨c1, c2, c3, c4⟩ := checkDepsTop_ok g hgr hrm st.src (st.effDeps e) st.ds hg hc
-      have he1 := he.dop c3
-      dsimp only
-      split
-      · exact ⟨rfl, c1, c2, he1, rfl, rfl, fun _ _ => rfl, fun h' => by simp at h',
-          fun _ => ⟨rfl, by rw [h]; simp⟩⟩
-      · rename_i hb
-        have hb' : (checkDepsTop g st.src (st.effDeps e) st.ds).1 = false := by simpa using hb
-        refine ⟨rfl, c1, c2, ?_, rfl, rfl, fun x hx => by simp [fset_ne _ _ hx], fun _ => by simp,
-          fun h' => by simp at h'⟩
-        refine ⟨he1.ver, he1.ghost, he1.conn, ?_, he1.trace, he1.exact⟩
-        intro x hx hdx hcl hX
+    · rename_i hb
+      have hb' : (checkDepsTop g st.src (st.effDeps e) st.ds).1 = false := by simpa using hb
+      refine ⟨rfl, c1, c2, ?_, rfl, rfl, fun x hx => by simp [fset_ne _ _ hx], fun _ => by simp,
+        fun h' => by simp at h'⟩
+      refine ⟨he1.ver, he1.ghost, he1.conn, ?_, he1.trace, he1.exact, ?_⟩
+      · intro x hx hdx hcl hX
         by_cases hxe : x = e
         · subst hxe
-          refine ⟨by simpa using hran, fun d hd => c4 hb' d hd⟩
+          exact ⟨he.ran x hx hdx (by rw [h]; simp) hX, fun d hd => c4 hb' d hd⟩
         · have hcl' : st.effStatus x = .clean := by simpa [fset_ne _ _ hxe] using hcl
           exact he1.clean x hx hdx hcl' hX
+      · intro x hx hdx hst hX
+        by_cases hxe : x = e
+        · subst hxe; exact he.ran x hx hdx (by rw [h]; simp) hX
+        · exact he1.ran x hx hdx (by simpa [fset_ne _ _ hxe] using hst) hX
 
 end
 
@@ -588,24 +613,25 @@ theorem execEff_ok (hgr : g.Acyclic) (hrm : g.Std) (e : Nat) (R : List Nat) :
   | .write i v next, acc, ws, W, st, h => by
     simp only [execEff]
     by_cases hv : g.srcEquals i v (st.src.val i) = true
-    · have hws : (if ¬ g.srcEquals i v (st.src.val i) = true ∧ (set g st i v).effStatus e = .clean then ws ++ [i] else ws)
+    · have hws : (if ¬ g.srcEquals i v (st.src.val i) = true ∧ (setBy g e st i v).effStatus e = .clean then ws ++ [i] else ws)
           = ws := by
         simp [hv]
-      rw [hws, set_eq_self g st i v hv]
+      rw [hws, setBy_self g e st i v hv]
       obtain ⟨W', h1, h2, h3, h4, _⟩ := execEff_ok hgr hrm e R next acc ws W st h
       exact ⟨W', h1, h2, h3, h4, fun hn => absurd hn (by simp [Eff.NoWrite])⟩
-    · have h' : RunInv g e R (W ++ [i]) (set g st i v) acc
-          (if ¬ g.srcEquals i v (st.src.val i) = true ∧ (set g st i v).effStatus e = .clean then ws ++ [i] else ws) :=
-        ⟨set_good g h.good h.conn i v, set_connP g h.conn i v, set_schedR g h.sched i v,
-         by rw [set_failed]; exact set_effGood g h.good h.conn h.eff i v, h.acc.set g i v hv, by
+    · have h' : RunInv g e R (W ++ [i]) (setBy g e st i v) acc
+          (if ¬ g.srcEquals i v (st.src.val i) = true ∧ (setBy g e st i v).effStatus e = .clean then ws ++ [i] else ws) :=
+        ⟨set_good g h.good h.conn i v, set_connP g h.conn i v, setBy_schedR g h.sched e i v,
+         by rw [setBy_failed]; exact setBy_effGood g h.good h.conn h.eff e (Or.inl rfl) i v, h.acc.set g i v hv, by
           intro hcl i' hi'
-          have hcl0 := set_effStatus_clean g st i v e hcl
+          have hcl0 := (setBy_status g e st i v).symm.trans hcl
           simp only [hv, hcl]
           rcases List.mem_append.mp hi' with hi' | hi'
           · exact List.mem_append_left _ (h.ws hcl0 i' hi')
           · exact List.mem_append_right _ hi'⟩
       obtain ⟨W', h1, h2, h3, h4, _⟩ := execEff_ok hgr hrm e R next acc _ _ _ h'
-      refine ⟨W', h1, by rw [h2, set_log], by rw [h3, (set_ds g st i v).2.2.2.2.2.1], by rw [h4, set_effRan],
+      refine ⟨W', h1, by rw [h2, setBy_log], by rw [h3]; exact (set_ds g st i v).2.2.2.2.2.1,
+        by rw [h4]; exact set_effRan g st i v,
         fun hn => absurd hn (by simp [Eff.NoWrite])⟩
   | .readU s k, acc, ws, W, st, h => by
     simp only [execEff]
@@ -1019,8 +1045,12 @@ theorem runEff_ok (hgr : g.Acyclic) (hrm : g.Std) (e : Nat) (he : e < g.nEff)
       simp only [List.mem_cons] at m
       exact m.resolve_left hxe
   have h0 : RunInv g e R [] (runStart e st) [] [] := by
-    refine ⟨hg, hc, hs0, ⟨hef.ver, hef.ghost, hef.conn, ?_, hef.trace, hef.exact⟩, fun d hd => by simp at hd,
+    refine ⟨hg, hc, hs0, ⟨hef.ver, hef.ghost, hef.conn, ?_, hef.trace, hef.exact, ?_⟩, fun d hd => by simp at hd,
       fun _ i hi => by simp at hi⟩
+    rotate_left 1
+    · intro x hx hdx hst hX
+      have hxe : x ≠ e := fun h => hX (Or.inl h)
+      exact hef.ran x hx hdx (by simpa [runStart, fset_ne _ _ hxe] using hst) (fun h => hX (Or.inr h))
     intro x hx hdx hcl hX
     have hxe : x ≠ e := fun h => hX (Or.inl h)
     exact hef.clean x hx hdx (by simpa [runStart, fset_ne _ _ hxe] using hcl) (fun h => hX (Or.inr h))
@@ -1053,7 +1083,12 @@ theorem runEff_ok (hgr : g.Acyclic) (hrm : g.Std) (e : Nat) (he : e < g.nEff)
   have p2 : ConnP NoP (commitEff g e acc st1).ds := cp2 ri.conn
   have s2 : SchedInvR g (commitEff g e acc st1) R := ri.sched
   have ef2 : EffGoodX g (commitEff g e acc st1) (fun x => x = e ∨ x ∈ st1.failed) := by
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    rotate_left 6
+    · intro x hx hdx hst hX
+      have hxe : x ≠ e := fun h => hX (Or.inl h)
+      have := ri.eff.ran x hx hdx hst hX
+      simp [commitEff, fset_ne _ _ hxe, this]
     · intro f d hd
       show d.ver ≤ (linkEff g e _ _ st1.ds).wv
       rw [w2]
@@ -1103,7 +1138,7 @@ theorem runEff_ok (hgr : g.Acyclic) (hrm : g.Std) (e : Nat) (he : e < g.nEff)
   · -- the run threw (step 8 of sec-updatereaction)
     rw [ite_eq_left hexc]
     have efA : EffGoodX g (commitAbrupt g e acc st1) (fun x => x = e ∨ x ∈ st1.failed) :=
-      ef2.ran (Or.inl rfl) rfl rfl rfl rfl rfl rfl
+      ef2.clearRan (Or.inl rfl) rfl rfl rfl rfl rfl rfl
         (fun x hx => by simp [commitEff, commitAbrupt, fset_ne _ _ hx]) (fun _ => by simp [commitEff])
     have hA : (commitAbrupt g e acc st1).effDeps e = acc := by simp [commitAbrupt, hcv]
     refine ⟨g2, p2, s2, ?_, ?_, fun hn => ⟨(n1 hn).1, hag, (n1 hn).2.2.2⟩, fun _ _ => ⟨?_, ?_⟩⟩
@@ -1184,7 +1219,18 @@ theorem runEff_ok (hgr : g.Acyclic) (hrm : g.Std) (e : Nat) (he : e < g.nEff)
   · exact q5
   · have he3 : ∀ f, ∀ d ∈ (recheck e st3).effDeps f, d ∈ st2.effDeps f := by
       intro f d hd; rw [hed] at hd; exact hd
-    refine ⟨fun f d hd => ?_, fun f d hd => ?_, fun f hdf d hd => ?_, ?_, ?_, ?_⟩
+    have hfl : (recheck e st3).failed = st1.failed := by
+      rw [recheck_failed, ← hc3, selfInvalIf_failed, ← hc2]; rfl
+    refine ⟨fun f d hd => ?_, fun f d hd => ?_, fun f hdf d hd => ?_, ?_, ?_, ?_, ?_⟩
+    rotate_left 6
+    · intro x hx hdx hst hX
+      have hdx2 : st2.dead x = false := by rw [← hdq]; exact hdx
+      show (recheck e st3).effRan x = true
+      rw [q4, i4]
+      by_cases hxe : x = e
+      · subst hxe; subst hc2; simp [commitEff]
+      · refine ef2.ran x hx hdx2 (by rw [← i7 x hxe, ← q6 x hxe]; exact hst) (fun h => h.elim hxe
+          (fun hm => hX (List.mem_filter.mpr ⟨by rw [hfl]; exact hm, by simp [hxe]⟩)))
     · show d.ver ≤ (recheck e st3).ds.wv
       rw [q2, i2]; exact ef2.ver f d (he3 f d hd)
     · show curVer (recheck e st3).src (recheck e st3).ds d.sig = d.ver →
@@ -1236,8 +1282,6 @@ theorem runEff_ok (hgr : g.Acyclic) (hrm : g.Std) (e : Nat) (he : e < g.nEff)
           affEff_of (by rw [hdeps2]; exact hd) hrx2 (Or.inr ⟨j, hj, affDer_of_reach hreach⟩)
         rw [this] at hnot; cases hnot
       · have hcl' : st2.effStatus x = .clean := by rw [← i7 x hxe, ← q6 x hxe]; exact hcl
-        have hfl : (recheck e st3).failed = st1.failed := by
-          rw [recheck_failed, ← hc3, selfInvalIf_failed, ← hc2]; rfl
         exact ef2.clean x hx hdx2 hcl' (fun h => h.elim hxe
           (fun hm => hX (List.mem_filter.mpr ⟨by rw [hfl]; exact hm, by simp [hxe]⟩)))
     · intro f hdf hsf hran s hs

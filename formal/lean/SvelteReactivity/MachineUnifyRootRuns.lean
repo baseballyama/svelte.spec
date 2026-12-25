@@ -109,6 +109,17 @@ theorem nrs_markAll {st : MS V X R} (hd : RD g st) (h : NRS g st) (x : Sig) : NR
       refine .inr ⟨r, by rw [hm]; exact hr, fun hk => hne (hd e r hr hk)⟩
   exact nrs_add g h hs (by rw [hm]) (by rw [hm]; exact fun _ r hr => ⟨r, hr, rfl, id⟩)
 
+/-- As `nrs_markAll`, for a write of the run in progress. -/
+theorem nrs_markRun {st : MS V X R} (hd : RD g st) (h : NRS g st) (x : Sig) : NRS g (markRun st x) := by
+  obtain ⟨l, hm, _⟩ := markRun_eq st x
+  have hs : ∀ e ∈ (markRun st x).sched, e ∈ st.sched ∨ ∃ r, (markRun st x).effs e = some r ∧ g.kind r.t ≠ .root := by
+    intro e he
+    rcases foldl_sched _ st e he with h1 | h1
+    · exact .inl h1
+    · obtain ⟨r, hr, hne⟩ := affected_some (List.mem_filter.mp h1).1
+      refine .inr ⟨r, by rw [hm]; exact hr, fun hk => hne (hd e r hr hk)⟩
+  exact nrs_add g h hs (by rw [hm]) (by rw [hm]; exact fun _ r hr => ⟨r, hr, rfl, id⟩)
+
 theorem nrs_wr {st : MS V X R} (hd : RD g st) (h : NRS g st) (b : Bool) (i : Nat) (v : V) :
     NRS g (wr g b st i v) := by
   unfold wr
@@ -122,8 +133,10 @@ theorem nrs_wr {st : MS V X R} (hd : RD g st) (h : NRS g st) (b : Bool) (i : Nat
   have h3 := nrs_markAll g (st := ({ st with bopen := true, bid := bb, d := setS g.x i v st.d, bws := st.bws ++ [(bb, i, v)] } : MS V X R))
     hd (nrs_same g h rfl rfl rfl) (.src i)
   split
-  · obtain ⟨stk', ha, _⟩ := addWrite_eq (markAll ({ st with bopen := true, bid := bb, d := setS g.x i v st.d, bws := st.bws ++ [(bb, i, v)] } : MS V X R) (.src i)) i
-    rw [ha]; exact nrs_same g h3 rfl rfl rfl
+  · have h4 := nrs_markRun g (st := ({ st with bopen := true, bid := bb, d := setS g.x i v st.d, bws := st.bws ++ [(bb, i, v)] } : MS V X R))
+      hd (nrs_same g h rfl rfl rfl) (.src i)
+    obtain ⟨stk', ha, _⟩ := addWrite_eq (markRun ({ st with bopen := true, bid := bb, d := setS g.x i v st.d, bws := st.bws ++ [(bb, i, v)] } : MS V X R) (.src i)) i
+    rw [ha]; exact nrs_same g h4 rfl rfl rfl
   · exact h3
 
 theorem nrs_wrList (ws : List (Nat × V)) : ∀ (st : MS V X R), RD g st → NRS g st → NRS g (wrList g ws st) := by
@@ -153,6 +166,9 @@ theorem rd_effs {st st' : MS V X R} (hd : RD g st) (he : st'.effs = st.effs) : R
 
 theorem markAll_effs (st : MS V X R) (x : Sig) : (markAll st x).effs = st.effs := by
   obtain ⟨l, h, _⟩ := markAll_eq st x; rw [h]
+
+theorem markRun_effs (st : MS V X R) (x : Sig) : (markRun st x).effs = st.effs := by
+  obtain ⟨l, h, _⟩ := markRun_eq st x; rw [h]
 
 theorem ensureBatch_effs (st : MS V X R) : (ensureBatch st).effs = st.effs := by
   obtain ⟨b, h, _⟩ := ensureBatch_eq st; rw [h]
@@ -216,10 +232,10 @@ theorem nrs_asgE {st : MS V X R} (hd : RD g st) (h : NRS g st) (d : Nat) (w : V)
   apply nrs_drainD g
   · split
     · exact hd
-    · exact rd_effs g hd (by rw [markAll_effs, ensureBatch_effs])
+    · exact rd_effs g hd (by rw [markRun_effs, ensureBatch_effs])
   · split
     · exact nrs_same g h rfl rfl rfl
-    · apply nrs_markAll g
+    · apply nrs_markRun g
       · exact rd_effs g hd (by rw [ensureBatch_effs])
       · exact nrs_ensureBatch g (nrs_same g h rfl rfl rfl)
 

@@ -1,0 +1,1 @@
+<div {...arguments}></div>

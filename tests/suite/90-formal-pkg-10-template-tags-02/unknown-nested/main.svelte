@@ -1,0 +1,1 @@
+<ul><li>a<li>{#each [1] as n}{@html n}{@let m = n}{/each}</ul>

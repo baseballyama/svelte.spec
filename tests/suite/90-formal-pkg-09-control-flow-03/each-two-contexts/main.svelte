@@ -1,0 +1,1 @@
+<div>{#each a as b as c}d{/each}</div>

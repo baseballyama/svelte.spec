@@ -1,0 +1,1 @@
+{#snippet a(b)}{@attach f}{/snippet}

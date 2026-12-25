@@ -13,19 +13,24 @@
  * - optionally, the facts of the program fragments (`fragments`, for the top-level statements of
  *   the scripts), which the caller supplies.
  *
- * The named character reference table of the HTML standard is read from the copy that the svelte
- * package ships (`entities.js`); it is data, passed to the model as `namedReferences`.
+ * The named character reference table of the HTML standard is data, passed to the model as
+ * `namedReferences` (one code point) and `namedReferencesTwo` (two code points). The names are
+ * read from the copy that the svelte package ships (`entities.js`), and the replacements from the
+ * HTML parser of jsdom, because that copy holds only the first of two code points
+ * (sec-annex-f-charref-two).
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { JSDOM } from 'jsdom';
 import { extractGrammar } from '../../grammar/extract.js';
 import { externals, preprocess } from '../../grammar/externals.js';
 import { compileGrammar } from '../../grammar/peg.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-export const BIN = path.join(ROOT, 'formal/lean/.lake/build/bin/svelte-model');
+/** The executable; `SVELTE_MODEL_BIN` names another build (for example one in a clone of formal/lean). */
+export const BIN = path.resolve(process.env.SVELTE_MODEL_BIN ?? path.join(ROOT, 'formal/lean/.lake/build/bin/svelte-model'));
 
 /** External nonterminal name -> JSON form of `SvelteCore.External`. */
 const leanExternal = (/** @type {string} */ name) => name[0].toLowerCase() + name.slice(1);
@@ -49,11 +54,27 @@ const { productions, errors } = extractGrammar(path.join(ROOT, 'spec'));
 if (errors.length) throw new Error(errors.map((e) => e.message).join('\n'));
 const grammar = compileGrammar(productions, recording);
 
-/** The named character reference table, as [name, code point] pairs. */
+/**
+ * The named character reference table (sec-decodecharacterreferences): the names whose replacement
+ * has one code point, as [name, code point], and those whose replacement has two, as
+ * [name, [first, second]].
+ */
 export async function namedReferences() {
 	const file = path.join(ROOT, 'node_modules/svelte/src/compiler/phases/1-parse/utils/entities.js');
 	const table = (await import(pathToFileURL(file).href)).default;
-	return Object.entries(table);
+	const names = Object.keys(table);
+	const cells = JSDOM.fragment(names.map((n) => `<p>&${n}</p>`).join('')).children;
+	/** @type {Array<[string, number]>} */
+	const one = [];
+	/** @type {Array<[string, [number, number]]>} */
+	const two = [];
+	for (const [i, name] of names.entries()) {
+		const cps = Array.from(/** @type {string} */ (cells[i].textContent), (c) => /** @type {number} */ (c.codePointAt(0)));
+		if (cps[0] !== table[name] || cps.length > 2) throw new Error(`named character reference ${name}: ${cps} in the HTML parser, ${table[name]} in entities.js`);
+		if (cps.length === 1) one.push([name, cps[0]]);
+		else two.push([name, [cps[0], cps[1]]]);
+	}
+	return { one, two };
 }
 
 /**
@@ -147,6 +168,7 @@ export function astItem(source, extra = {}) {
 /** How to run `ast`: the executable when it provides the command, and otherwise the runner
  *  tools/lean-syntax/run.lean through `lake env lean --run` (same input and output). */
 export function astCommand() {
+	if (process.env.SVELTE_MODEL_BIN) return { cmd: BIN, args: ['ast'], cwd: ROOT, how: `${BIN} ast` };
 	// the executable only when it is newer than every source file of SvelteSyntax
 	const srcDir = path.join(ROOT, 'formal/lean/SvelteSyntax');
 	const newest = Math.max(...fs.readdirSync(srcDir).map((f) => fs.statSync(path.join(srcDir, f)).mtimeMs));
@@ -200,7 +222,7 @@ export async function runAst(items, { batch = 200, command = astCommand() } = {}
 					reject(new Error(`exit ${code}: ${Buffer.concat(errs).toString('utf8').slice(0, 500) || text.slice(0, 500)}`));
 				}
 			});
-			child.stdin.end(JSON.stringify({ namedReferences: refs, items: chunk }));
+			child.stdin.end(JSON.stringify({ namedReferences: refs.one, namedReferencesTwo: refs.two, items: chunk }));
 		});
 		out.push(...res);
 	}

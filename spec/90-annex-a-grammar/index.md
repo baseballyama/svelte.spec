@@ -150,7 +150,7 @@ RegularElement ::=
 RegularElementVoidName ::= ("area" / "base" / "br" / "col" / "command" / "embed" / "hr" / "img"
   / "input" / "keygen" / "link" / "meta" / "param" / "source" / "track" / "wbr" / i"!doctype") ElementNameEnd
 RegularElementRawTextName ::= ("script" / "style") ElementNameEnd
-RegularElementExcludedName ::= "svelte:" / RegularElementComponentName
+RegularElementExcludedName ::= "!--" / "svelte:" / RegularElementComponentName
   / RegularElementVoidName / RegularElementRawTextName
   / ("textarea" / "li" / "dt" / "dd" / "p" / "rt" / "rp" / "optgroup" / "option" / "thead"
      / "tbody" / "tfoot" / "tr" / "td" / "th") ElementNameEnd
@@ -221,7 +221,7 @@ From [[ref:sec-attribute-values]]:
 AttributeValue ::= "/" &">"
   / "\"" (AttributeValueExpression / [^"{])* "\""
   / "'" (AttributeValueExpression / [^'{])* "'"
-  / (AttributeValueExpression / !AttributeValueUnquotedEnd [^{])+
+  / (AttributeValueExpression / !AttributeValueUnquotedEnd [^{])+ !"{"
 AttributeValueUnquotedEnd ::= "/>" / [\t\n\u{B}\f\r \u{A0}\u{1680}\u{2000}-\u{200A}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}\u{FEFF}"'=<>`]
 AttributeValueExpression ::= "{" _ @Expression _ "}"
 ```
@@ -500,8 +500,8 @@ CssValueItem ::= CssValueExcursion / !CssValueExcursionStart (CssValueEscape / C
 CssValueEscape ::= "\\" .
 CssValueExcursionStart ::= CssValueUrlOpen / ["']
 CssValueExcursion ::= CssValueUrlOpen CssValueInUrl / "'" CssValueInSingle / "\"" CssValueInDouble
-CssValueUrlOpen ::= ("u" / "\\u") CssComment* "r" CssComment* "l" CssComment* "("
-CssValueUrlOpenPlain ::= ("u" / "\\u") "rl("
+CssValueUrlOpen ::= (i"u" / "\\" i"u") CssComment* i"r" CssComment* i"l" CssComment* "("
+CssValueUrlOpenPlain ::= (i"u" / "\\" i"u") i"rl("
 CssValueInUrl ::= (CssValueEscape / [^)'"\\])* (")" / "'" CssValueInUrlSingle / "\"" CssValueInUrlDouble)
 CssValueInUrlSingle ::= (CssValueEscape / [^)'\\])* ("'" CssValueInUrl / ")" CssValueInSingle)
 CssValueInUrlDouble ::= (CssValueEscape / [^)"\\])* ("\"" CssValueInUrl / ")" CssValueInDouble)
@@ -543,9 +543,8 @@ CssPseudoComplexSelector ::= (!CssNth CssCombinatorSymbol _)* CssPseudoCompoundS
 CssPseudoCombinator ::= _ CssCombinatorSymbol _ (!CssNth CssCombinatorSymbol _)* / __
 CssPseudoCompoundSelector ::= (CssNth / CssSimpleSelector)+
 CssNth ::= "even" CssNthEnd / "odd" CssNthEnd
-  / "+"? [0-9]* "n" (_ [+\-] _ [0-9]+)? CssNthEnd
-  / "+"? [0-9]+ CssNthEnd
-  / "-" [0-9]* "n" _ "+" _ [0-9]+ CssNthEnd
+  / [+\-]? [0-9]* i"n" (_ [+\-] _ [0-9]+)? CssNthEnd
+  / [+\-]? [0-9]+ CssNthEnd
 CssNthEnd ::= &(_ [,)]) / __ "of" (__ / &[.#\[*:&])
 ```
 

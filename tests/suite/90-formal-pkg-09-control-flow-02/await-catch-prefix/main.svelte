@@ -1,0 +1,1 @@
+{#await p}a{:catc}b{/await}

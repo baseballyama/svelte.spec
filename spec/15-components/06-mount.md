@@ -22,7 +22,7 @@ await unmount(app, { outro: true });
 
 | Property | Meaning | Default |
 |---|---|---|
-| `target` | the element (or document or shadow root) to render into | required |
+| `target` | the element, shadow root or other document fragment to render into | required |
 | `anchor` | a child node of `target` before which the content is inserted | none: the content is appended |
 | `props` | the props object of the root instance | a new empty object |
 | `context` | a Map of context entries visible to the root instance ([[ref:sec-context]]) | none |
@@ -42,6 +42,8 @@ mount(component, options)
 3. Record that exports belongs to the mounted root root.
 4. Return exports.
 ```
+
+A document cannot be the target: a Text node cannot be a child of a document, so step 2.a throws a `HierarchyRequestError`. `hydrate` accepts a document ([[ref:sec-hydrate]]).
 
 CurrentComponentContext() in step 2.b is the component context that is current when `mount` is called: the context of a component whose initialization, effect, `onMount` callback, action or attachment calls `mount`, or null when `mount` is called from an event handler, a timer callback or code outside any component. The root context gives the mounted tree the context entries of that component, unless the `context` option is given ([[ref:sec-getcontextmap]]).
 
@@ -80,7 +82,7 @@ For step 4, the content of the mounted root is a removable unit ([[ref:sec-trans
 
 Destroying the root effect destroys the instance and every instance below it ([[ref:component.instance.destroy]]), removes their DOM nodes from the target, and removes the anchor node that `mount` appended, if any.
 
-- [[req:component.unmount]] `unmount` without `outro: true` MUST destroy the instance synchronously: its DOM nodes are removed from the target, other nodes of the target are kept, and the teardowns and `onDestroy` callbacks of the instance and its descendants run before `unmount` returns.
+- [[req:component.unmount]] `unmount` without `outro: true` MUST destroy the instance synchronously: its DOM nodes are removed from the target, other nodes of the target are kept, and the teardowns and `onDestroy` callbacks of the instance and its descendants run before `unmount` returns (those of effects that have not run yet do not exist, [[ref:lifecycle.ondestroy]]).
 - [[req:component.unmount.no-residue]] Once the content of a root instance has been removed by `unmount`, the target MUST contain exactly the nodes it would contain had `mount` never been called: auxiliary nodes that `mount` inserted, if any, are removed as well.
 - [[req:component.unmount.promise]] `unmount` MUST return a promise; without `outro: true` it is already resolved when returned.
 - [[req:component.unmount.outro]] `unmount` with `outro: true` MUST play the outros of the global transitions of the content and of the local transitions of the elements directly in the mounted root, as described above, before removing the content; local transitions inside nested blocks do not play, and their content is removed with the rest. The returned promise MUST be resolved after the content has been removed.

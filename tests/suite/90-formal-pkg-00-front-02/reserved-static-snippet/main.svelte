@@ -1,0 +1,1 @@
+{#snippet static()}a{/snippet}

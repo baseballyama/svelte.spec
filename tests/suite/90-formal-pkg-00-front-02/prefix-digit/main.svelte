@@ -1,0 +1,52 @@
+<script>
+	let xs = ['a', 'b'];
+</script>
+
+{#each xs as x, arguments0}<i>{x + arguments0}</i>{/each}
+{#each xs as x, await0}<i>{x + await0}</i>{/each}
+{#each xs as x, break0}<i>{x + break0}</i>{/each}
+{#each xs as x, case0}<i>{x + case0}</i>{/each}
+{#each xs as x, catch0}<i>{x + catch0}</i>{/each}
+{#each xs as x, class0}<i>{x + class0}</i>{/each}
+{#each xs as x, const0}<i>{x + const0}</i>{/each}
+{#each xs as x, continue0}<i>{x + continue0}</i>{/each}
+{#each xs as x, debugger0}<i>{x + debugger0}</i>{/each}
+{#each xs as x, default0}<i>{x + default0}</i>{/each}
+{#each xs as x, delete0}<i>{x + delete0}</i>{/each}
+{#each xs as x, do0}<i>{x + do0}</i>{/each}
+{#each xs as x, else0}<i>{x + else0}</i>{/each}
+{#each xs as x, enum0}<i>{x + enum0}</i>{/each}
+{#each xs as x, eval0}<i>{x + eval0}</i>{/each}
+{#each xs as x, export0}<i>{x + export0}</i>{/each}
+{#each xs as x, extends0}<i>{x + extends0}</i>{/each}
+{#each xs as x, false0}<i>{x + false0}</i>{/each}
+{#each xs as x, finally0}<i>{x + finally0}</i>{/each}
+{#each xs as x, for0}<i>{x + for0}</i>{/each}
+{#each xs as x, function0}<i>{x + function0}</i>{/each}
+{#each xs as x, if0}<i>{x + if0}</i>{/each}
+{#each xs as x, implements0}<i>{x + implements0}</i>{/each}
+{#each xs as x, import0}<i>{x + import0}</i>{/each}
+{#each xs as x, instanceof0}<i>{x + instanceof0}</i>{/each}
+{#each xs as x, interface0}<i>{x + interface0}</i>{/each}
+{#each xs as x, in0}<i>{x + in0}</i>{/each}
+{#each xs as x, let0}<i>{x + let0}</i>{/each}
+{#each xs as x, new0}<i>{x + new0}</i>{/each}
+{#each xs as x, null0}<i>{x + null0}</i>{/each}
+{#each xs as x, package0}<i>{x + package0}</i>{/each}
+{#each xs as x, private0}<i>{x + private0}</i>{/each}
+{#each xs as x, protected0}<i>{x + protected0}</i>{/each}
+{#each xs as x, public0}<i>{x + public0}</i>{/each}
+{#each xs as x, return0}<i>{x + return0}</i>{/each}
+{#each xs as x, static0}<i>{x + static0}</i>{/each}
+{#each xs as x, super0}<i>{x + super0}</i>{/each}
+{#each xs as x, switch0}<i>{x + switch0}</i>{/each}
+{#each xs as x, this0}<i>{x + this0}</i>{/each}
+{#each xs as x, throw0}<i>{x + throw0}</i>{/each}
+{#each xs as x, true0}<i>{x + true0}</i>{/each}
+{#each xs as x, try0}<i>{x + try0}</i>{/each}
+{#each xs as x, typeof0}<i>{x + typeof0}</i>{/each}
+{#each xs as x, var0}<i>{x + var0}</i>{/each}
+{#each xs as x, void0}<i>{x + void0}</i>{/each}
+{#each xs as x, while0}<i>{x + while0}</i>{/each}
+{#each xs as x, with0}<i>{x + with0}</i>{/each}
+{#each xs as x, yield0}<i>{x + yield0}</i>{/each}

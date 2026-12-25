@@ -1,0 +1,1159 @@
+{
+	"const.before-use": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rNode",
+			"SvelteRender.mNode",
+			"SvelteRender.uNode",
+			"SvelteRender.constBinds",
+			"SvelteRender.fragScope"
+		],
+		"tests": [
+			"90-formal-render/consttag-001",
+			"90-formal-render/consttag-003",
+			"90-formal-render/consttag-005",
+			"90-formal-render/consttag-006",
+			"90-formal-render/consttag-007",
+			"90-formal-render/consttag-008",
+			"90-formal-render/consttag-009",
+			"90-formal-render/consttag-016",
+			"90-formal-render/consttag-018",
+			"90-formal-render/consttag-019",
+			"90-formal-render/consttag-021",
+			"90-formal-render/consttag-024",
+			"90-formal-render/consttag-026",
+			"90-formal-render/consttag-028",
+			"90-formal-render/consttag-029"
+		],
+		"note": "The model computes the bindings of the whole fragment before its nodes."
+	},
+	"const.cycle": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags03.const_cycle_iff",
+			"SvelteStatic.Pkg10TemplateTags03.const_cycle_at_iff",
+			"SvelteStatic.Pkg10TemplateTags03.hasCycle_cyclic",
+			"SvelteStatic.Pkg10TemplateTags03.other_iff"
+		],
+		"note": "For every component, all options (both modes) and all answers of the oracles, at any depth of the template (`InTree`). The component is rejected with the code exactly if it is in legacy mode and the const tags of one fragment, in any construct, have cyclic dependencies (`Cyclic`: the transitive closure of `DependsOn`). Tests in every construct but `svelte:boundary`, where 5.59.2 differs (sec-annex-f-const-boundary, tested by 10-template-tags/const-cycle-legacy-boundary). The theorem is about `checkUnifiedFull` (check-unified); `other_iff` carries it over to `checkTemplateTags`, the function of the subcommand check-template-tags.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-03/const-cycle-error-01",
+			"90-formal-pkg-10-template-tags-03/const-cycle-error-02",
+			"90-formal-pkg-10-template-tags-03/const-cycle-error-03",
+			"90-formal-pkg-10-template-tags-03/const-cycle-error-04",
+			"90-formal-pkg-10-template-tags-03/const-cycle-error-05",
+			"90-formal-pkg-10-template-tags-03/const-cycle-error-06",
+			"90-formal-pkg-10-template-tags-03/const-cycle-error-07",
+			"90-formal-pkg-10-template-tags-03/const-cycle-error-08",
+			"90-formal-pkg-10-template-tags-03/const-cycle-error-09",
+			"90-formal-pkg-10-template-tags-03/const-cycle-error-10",
+			"90-formal-pkg-10-template-tags-03/const-cycle-error-11",
+			"90-formal-pkg-10-template-tags-03/const-cycle-error-12",
+			"90-formal-pkg-10-template-tags-03/const-cycle-error-13",
+			"90-formal-pkg-10-template-tags-03/const-cycle-error-14",
+			"90-formal-pkg-10-template-tags-03/const-cycle-error-15",
+			"90-formal-pkg-10-template-tags-03/const-cycle-error-16",
+			"90-formal-pkg-10-template-tags-03/const-cycle-error-17",
+			"90-formal-pkg-10-template-tags-03/const-cycle-error-18",
+			"90-formal-pkg-10-template-tags-03/const-cycle-error-19",
+			"90-formal-pkg-10-template-tags-03/const-cycle-error-20",
+			"90-formal-pkg-10-template-tags-03/const-cycle-runes",
+			"90-formal-pkg-10-template-tags-03/const-cycle-valid"
+		]
+	},
+	"const.reactive": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rNode",
+			"SvelteRender.mNode",
+			"SvelteRender.uNode",
+			"SvelteRender.constBinds",
+			"SvelteRender.fragScope"
+		],
+		"tests": [
+			"90-formal-render/consttag-001",
+			"90-formal-render/consttag-002",
+			"90-formal-render/consttag-008",
+			"90-formal-render/consttag-010",
+			"90-formal-render/consttag-011",
+			"90-formal-render/consttag-017",
+			"90-formal-render/consttag-025"
+		],
+		"note": "In each test an item of the each block stays and its const value changes; the DOM after each step is compared."
+	},
+	"const.sequence": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags03.const_sequence_iff",
+			"SvelteStatic.Pkg10TemplateTags03.parenthesized_initializer",
+			"SvelteStatic.Pkg10TemplateTags03.other_iff"
+		],
+		"note": "For every component, all options (both modes) and all answers of the oracles, at any depth of the template (`InTree`). The code is reported exactly at the const tags whose initializer is a sequence expression without parentheses. `parenthesized_initializer` assumes that no other const tag has the same span (satisfiable: the example with `initInput`). The theorem is about `checkUnifiedFull` (check-unified); `other_iff` carries it over to `checkTemplateTags`, the function of the subcommand check-template-tags.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-03/const-sequence-error-01",
+			"90-formal-pkg-10-template-tags-03/const-sequence-error-02",
+			"90-formal-pkg-10-template-tags-03/const-sequence-error-03",
+			"90-formal-pkg-10-template-tags-03/const-sequence-error-04",
+			"90-formal-pkg-10-template-tags-03/const-sequence-error-05",
+			"90-formal-pkg-10-template-tags-03/const-sequence-legacy-error-01",
+			"90-formal-pkg-10-template-tags-03/const-sequence-ts-valid",
+			"90-formal-pkg-10-template-tags-03/const-sequence-valid"
+		]
+	},
+	"const.value": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rNode",
+			"SvelteRender.mNode",
+			"SvelteRender.uNode",
+			"SvelteRender.constBinds",
+			"SvelteRender.fragScope"
+		],
+		"tests": [
+			"90-formal-render/consttag-000",
+			"90-formal-render/consttag-004",
+			"90-formal-render/consttag-010",
+			"90-formal-render/consttag-011",
+			"90-formal-render/consttag-013",
+			"90-formal-render/consttag-014",
+			"90-formal-render/consttag-020",
+			"90-formal-render/consttag-023"
+		],
+		"note": "One destructuring pattern `{ d, w }` over an object literal, in an each block; no test has an identifier or array pattern. `mount_view` and `update_view` give the DOM of `render`, whose definition contains the rule; no theorem states the rule itself."
+	},
+	"debug.invalid-arguments": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags03.debug_invalid_arguments_iff"
+		],
+		"note": "For every component, all options (both modes) and all answers of the oracles, at any depth of the template (`InTree`). The code is reported exactly at the debug tags with an argument (`DebugArgument`, sec-debug-tag-syntax) that is not an identifier with redundant parentheses removed. On `checkTemplateTags`, the function of the subcommand check-template-tags, which is `checkUnifiedFull` with this code computed by the rule of the requirement.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-03/debug-error-01",
+			"90-formal-pkg-10-template-tags-03/debug-error-02",
+			"90-formal-pkg-10-template-tags-03/debug-error-03",
+			"90-formal-pkg-10-template-tags-03/debug-error-04",
+			"90-formal-pkg-10-template-tags-03/debug-error-05",
+			"90-formal-pkg-10-template-tags-03/debug-error-06",
+			"90-formal-pkg-10-template-tags-03/debug-error-07",
+			"90-formal-pkg-10-template-tags-03/debug-error-08",
+			"90-formal-pkg-10-template-tags-03/debug-error-09",
+			"90-formal-pkg-10-template-tags-03/debug-legacy-error-01",
+			"90-formal-pkg-10-template-tags-03/debug-valid"
+		]
+	},
+	"decl.const-assignment": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.check_assign_constant",
+			"SvelteStatic.Unified.checkUnified_assign_constant"
+		],
+		"note": "One direction: an assignment or update whose name resolves to a binding with `constantForm` is reported by `check`. `constantForm` holds for `declConst`, which `declTagForm` gives to the names of a declaration tag whose text starts with `const`; both facts are by definition, and no theorem starts from the tag itself. The occurrences and roles of the references (also in destructuring targets) are answers of the syntax oracle, which reports the free references of a fragment, or, in the unified version, of the scope analysis; an assignment inside the declaration itself to one of its own names is covered only if it is reported. The unified version excludes custom renderers. No generated test has such an assignment."
+	},
+	"decl.invalid-type": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg10TemplateTags02.invalid_type",
+			"SvelteSyntax.Pkg10TemplateTags02.invalid_iff",
+			"SvelteSyntax.Pkg10TemplateTags02.command_invalid_type"
+		],
+		"note": "A tag whose content begins with the word `var`, `interface` or `enum`, or with `let`, `const` or `type` where the parser reads a statement that is neither an expression statement nor a `let` or `const` declaration (`OtherDeclaration`), is rejected with `declaration_tag_invalid_type`; invalid_iff: @LexicalDeclaration has this code exactly under this condition. `Consistent` says that the answers for @Expression and for statements are those of one ECMAScript parser; the command checks it and stops otherwise. For every source text, inside every open construct (`Open`: the top level and every element and block that is open where the tag begins), whatever follows the tag and whatever the parsers answer. The command theorem states it for the output of `svelte-model tag-errors`. Generated tests: 90-formal-pkg-10-template-tags-02."
+	},
+	"html-tag.custom-renderer": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg10TemplateTags03.html_custom_renderer_iff",
+			"SvelteElements.Pkg10TemplateTags03.html_custom_renderer_error",
+			"SvelteElements.Pkg10TemplateTags03.html_dom_accepted"
+		],
+		"note": "For every component, mode and oracle: at an HTML tag at any depth the code is reported exactly if ComponentRendererModule (`moduleOf`, from the option and the attribute of `svelte:options`) names a renderer module; with `experimental.customRenderer: true` and no attribute the code is not reported at all. Hypothesis `Input`: the compile options are built from the option (the form that Pkg22CustomRenderers02 defines; satisfiable, see the example in the module; the generator compares every HTML test with the mode `check` of elements-pkg-22-custom-renderers-02, whose input satisfies it by `mkInput_input`: the renderer module and the diagnostics must agree). On `checkTemplateTags`.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-03/html-error-attribute",
+			"90-formal-pkg-10-template-tags-03/html-error-function",
+			"90-formal-pkg-10-template-tags-03/html-error-nested",
+			"90-formal-pkg-10-template-tags-03/html-error-option",
+			"90-formal-pkg-10-template-tags-03/html-valid-dom",
+			"90-formal-pkg-10-template-tags-03/html-valid-function",
+			"90-formal-pkg-10-template-tags-03/html-valid-null"
+		]
+	},
+	"html-tag.hydrate.adopt": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.SpecM.hydrate_ssr_all",
+			"SvelteSSR.sRender_shape",
+			"SvelteSSR.SpecM.hydrate_html_kept"
+		],
+		"note": "`sRender_shape`: the server output has the same `{@html}` markup as the client's instance in the same scope; `hydrate_ssr_all`: hydrating a target with that output keeps the markup and only claims nodes (or repairs attributes), so nothing is created from the client value. `hydrate_html_kept` is the claim of one tag with a non-empty client value. The content is one opaque markup node: 'without parsing again' is stated as claiming without creating. That the browser parses the server's text to that node is not covered: `ssr_hydrate_all` cannot be used, because its hypothesis `wfList` is false for any output with `{@html}` markup. Restrictions: `Markers.Spec`, separated empty texts (`tsepL`)."
+	},
+	"html-tag.hydrate.mismatch": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.SpecM.hydrate_html_kept",
+			"SvelteSSR.html_updates_keep",
+			"SvelteSSR.html_update_replaces"
+		],
+		"note": "All three theorems are about one HTML tag whose content is opaque markup. For a non-empty client string, claiming the tag returns the server's nodes for any server value (also the empty one) and creates nothing; any number of updates with strictly equal values keeps the recorded nodes, and the first other value replaces them. The update theorems take as a hypothesis that the state records the kept nodes under the identity of the tag; `stOf` records them by definition. No theorem about a whole program has differing values on the two sides. Exercised by 90-formal-ssr-renderer-ext/update-*."
+	},
+	"html-tag.insert": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rNode",
+			"SvelteRender.mNode",
+			"SvelteRender.uNode"
+		],
+		"tests": [
+			"90-formal-render/html-000",
+			"90-formal-render/html-002",
+			"90-formal-render/html-003",
+			"90-formal-render/html-004",
+			"90-formal-render/html-011",
+			"90-formal-render/html-013",
+			"90-formal-render/html-014",
+			"90-formal-render/html-016",
+			"90-formal-render/html-020",
+			"90-formal-render/html-021",
+			"90-formal-render/html-022",
+			"90-formal-render/html-025",
+			"90-formal-render/html-027",
+			"90-formal-render/html-029",
+			"90-formal-ssr/html-001",
+			"90-formal-ssr/html-003",
+			"90-formal-ssr/html-004",
+			"90-formal-ssr/html-005",
+			"90-formal-ssr/html-006"
+		],
+		"note": "The Strings of `90-formal-render` are text and character references; those of `90-formal-ssr` contain elements, and these tests also mount on the client and compare the DOM. The model keeps the markup opaque and the canonical form parses it."
+	},
+	"html-tag.nullish": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rNode",
+			"SvelteRender.mNode",
+			"SvelteRender.uNode"
+		],
+		"tests": [
+			"90-formal-render/html-007",
+			"90-formal-render/html-011",
+			"90-formal-render/html-020",
+			"90-formal-render/html-025"
+		],
+		"note": "Only `null` is tested, not `undefined`. `mount_view` and `update_view` give the DOM of `render`, whose definition contains the rule; no theorem states the rule itself."
+	},
+	"html-tag.server": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.sNode",
+			"SvelteSSR.sRender"
+		],
+		"tests": [
+			"90-formal-ssr/html-001",
+			"90-formal-ssr/html-003",
+			"90-formal-ssr/html-004",
+			"90-formal-ssr/html-005",
+			"90-formal-ssr/html-006",
+			"90-formal-ssr/html-007"
+		],
+		"note": "Strings with elements are included."
+	},
+	"html-tag.siblings": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rNode",
+			"SvelteRender.mNode",
+			"SvelteRender.uNode"
+		],
+		"tests": [
+			"90-formal-render/html-001",
+			"90-formal-render/html-009",
+			"90-formal-render/html-016",
+			"90-formal-render/html-021"
+		],
+		"note": "The tag stands between text nodes of a `div`."
+	},
+	"html-tag.tostring": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rNode",
+			"SvelteRender.mNode",
+			"SvelteRender.uNode"
+		],
+		"tests": [
+			"90-formal-render/html-009",
+			"90-formal-render/html-010",
+			"90-formal-render/html-017",
+			"90-formal-render/html-018"
+		],
+		"note": "Only numbers are tested, not an object with a `toString` method. `mount_view` and `update_view` give the DOM of `render`, whose definition contains the rule; no theorem states the rule itself."
+	},
+	"html-tag.update": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rNode",
+			"SvelteRender.mNode",
+			"SvelteRender.uNode"
+		],
+		"tests": [
+			"90-formal-render/html-001",
+			"90-formal-render/html-005",
+			"90-formal-render/html-006",
+			"90-formal-render/html-008",
+			"90-formal-render/html-012",
+			"90-formal-render/html-015",
+			"90-formal-render/html-019",
+			"90-formal-render/html-023",
+			"90-formal-render/html-024",
+			"90-formal-render/html-026",
+			"90-formal-render/html-028",
+			"90-formal-ssr-renderer-ext/update-000",
+			"90-formal-ssr-renderer-ext/update-001",
+			"90-formal-ssr-renderer-ext/update-002",
+			"90-formal-ssr-renderer-ext/update-003",
+			"90-formal-ssr-renderer-ext/update-004",
+			"90-formal-ssr-renderer-ext/update-005",
+			"90-formal-ssr-renderer-ext/update-006",
+			"90-formal-ssr-renderer-ext/update-007"
+		],
+		"note": "The tests compare the DOM after each step and, in `90-formal-render`, the identity of the inserted text nodes. `html_change_new` with `reach_fresh` proves that another value gives new nodes, and `reach_view` the DOM after an update. `html_same_keeps` proves only that a strictly equal value keeps the identity of the tag's node: its conclusion is `∃ s, x' = .raw id v s`, so it leaves the markup `s` open and does not state that the DOM is unchanged. `SvelteSSR.html_update_keeps` states it only for a tag whose nodes the hydration state records."
+	},
+	"render.args-reactive": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rNode",
+			"SvelteRender.mNode",
+			"SvelteRender.uNode",
+			"SvelteRender.snippetScope",
+			"SvelteRender.snippetBinds"
+		],
+		"tests": [
+			"90-formal-render/snippet-012",
+			"90-formal-render/snippet-025",
+			"90-formal-render/snippet-028"
+		],
+		"note": "The tests check the values and the identity of the elements."
+	},
+	"render.call-apply-bind": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags03.render_call_apply_bind_iff",
+			"SvelteStatic.Pkg10TemplateTags03.not_method_of_computed",
+			"SvelteStatic.Pkg10TemplateTags03.not_method_of_call",
+			"SvelteStatic.Pkg10TemplateTags03.not_method_of_chain"
+		],
+		"note": "For every component, all options (both modes) and all answers of the oracles, at any depth of the template (`InTree`). The code is reported exactly at the render tags whose callee is a `MethodCallee`: a member expression whose property is an identifier call, apply or bind, computed or not. The other theorems: a computed property that is not an identifier, a callee that is itself a call, and a callee that is an optional chain in parentheses, `(f?.call)()`, are accepted by the rule, as the requirement says. The rule applies after TypeScript erasure; the reference differs for `{@render s(1) as any}` (sec-annex-f-tag-typescript-wrapper). On `checkTemplateTags`, the function of the subcommand check-template-tags, which is `checkUnifiedFull` with this code computed by the rule of the requirement.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-03/render-method-error-01",
+			"90-formal-pkg-10-template-tags-03/render-method-error-02",
+			"90-formal-pkg-10-template-tags-03/render-method-error-03",
+			"90-formal-pkg-10-template-tags-03/render-method-error-04",
+			"90-formal-pkg-10-template-tags-03/render-method-error-05",
+			"90-formal-pkg-10-template-tags-03/render-method-error-06",
+			"90-formal-pkg-10-template-tags-03/render-method-error-07",
+			"90-formal-pkg-10-template-tags-03/render-method-legacy-error-01",
+			"90-formal-pkg-10-template-tags-03/render-method-ts-error-01",
+			"90-formal-pkg-10-template-tags-03/render-method-ts-error-02",
+			"90-formal-pkg-10-template-tags-03/render-method-ts-error-03",
+			"90-formal-pkg-10-template-tags-03/render-valid"
+		]
+	},
+	"render.callee-change": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Unify.condNodes",
+			"SvelteRender.Comp.step"
+		],
+		"tests": [
+			"90-formal-render-components/tree-001",
+			"90-formal-render-components/tree-003",
+			"90-formal-render-components/tree-056",
+			"90-formal-render-unify/rcall-000",
+			"90-formal-render-unify/rcall-002",
+			"90-formal-render-unify/rcall-005",
+			"90-formal-render-unify/rcall-006",
+			"90-formal-render-unify/rcall-008"
+		],
+		"note": "The callee is a conditional expression over two snippets, which the model unfolds to if branches. The `tree-*` tests of 90-formal-render-components also compare the teardowns of the components in the replaced snippet."
+	},
+	"render.invalid-expression": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags03.render_invalid_expression_iff"
+		],
+		"note": "For every component, all options (both modes) and all answers of the oracles, at any depth of the template (`InTree`). The code is reported exactly at the render tags whose expression is not `CallOf`: with redundant parentheses (and TypeScript-only wrappers) removed, a call or an optional chain whose outermost operation is a call. On `checkTemplateTags`, the function of the subcommand check-template-tags, which is `checkUnifiedFull` with this code computed by the rule of the requirement.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-03/render-expression-error-01",
+			"90-formal-pkg-10-template-tags-03/render-expression-error-02",
+			"90-formal-pkg-10-template-tags-03/render-expression-error-03",
+			"90-formal-pkg-10-template-tags-03/render-expression-error-04",
+			"90-formal-pkg-10-template-tags-03/render-expression-error-05",
+			"90-formal-pkg-10-template-tags-03/render-expression-error-06",
+			"90-formal-pkg-10-template-tags-03/render-expression-error-07",
+			"90-formal-pkg-10-template-tags-03/render-expression-error-08",
+			"90-formal-pkg-10-template-tags-03/render-expression-legacy-error-01",
+			"90-formal-pkg-10-template-tags-03/render-valid"
+		]
+	},
+	"render.optional": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Unify.condNodes"
+		],
+		"tests": [
+			"90-formal-render-unify/rcall-001",
+			"90-formal-render-unify/rcall-003",
+			"90-formal-render-unify/rcall-004",
+			"90-formal-render-unify/rcall-007"
+		],
+		"note": "The callee is a conditional expression with `null` or `undefined` as one arm."
+	},
+	"render.renders": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rNode",
+			"SvelteRender.mNode",
+			"SvelteRender.uNode",
+			"SvelteRender.snippetScope",
+			"SvelteRender.snippetBinds"
+		],
+		"tests": [
+			"90-formal-render/snippet-000",
+			"90-formal-render/snippet-001",
+			"90-formal-render/snippet-005",
+			"90-formal-render/snippet-007",
+			"90-formal-render/snippet-009",
+			"90-formal-render/snippet-016",
+			"90-formal-render/snippet-017",
+			"90-formal-render/snippet-019"
+		],
+		"note": "`mount_view` and `update_view` give the DOM of `render`, whose definition contains the rule; no theorem states the rule itself. Identifier callees only."
+	},
+	"render.server": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.sNode",
+			"SvelteSSR.sRender"
+		],
+		"tests": [
+			"90-formal-ssr/snippet-002",
+			"90-formal-ssr/snippet-003",
+			"90-formal-ssr/snippet-004",
+			"90-formal-ssr/snippet-006"
+		],
+		"note": "`SvelteSSR.ssr_render` relates the server output to the client view in general, but does not name the rule."
+	},
+	"render.special.unknown-tag": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg10TemplateTags02.unknown_tag",
+			"SvelteSyntax.Pkg10TemplateTags02.command_special"
+		],
+		"note": "`{`, optional white space and `@` not directly followed by `html`, `render`, `const` or `debug` is rejected with `expected_tag`, also when the source text ends inside a prefix of a name. For every source text, inside every open construct (`Open`: the top level and every element and block that is open where the tag begins), whatever follows the tag and whatever the parsers answer. The command theorem states it for the output of `svelte-model tag-errors`. Generated tests: 90-formal-pkg-10-template-tags-02."
+	},
+	"render.spread-argument": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags03.render_spread_argument_iff"
+		],
+		"note": "For every component, all options (both modes) and all answers of the oracles, at any depth of the template (`InTree`). The code is reported exactly at the render tags whose call has a spread element among its arguments. On `checkTemplateTags`, the function of the subcommand check-template-tags, which is `checkUnifiedFull` with this code computed by the rule of the requirement.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-03/render-spread-error-01",
+			"90-formal-pkg-10-template-tags-03/render-spread-error-02",
+			"90-formal-pkg-10-template-tags-03/render-spread-error-03",
+			"90-formal-pkg-10-template-tags-03/render-spread-error-04",
+			"90-formal-pkg-10-template-tags-03/render-spread-legacy-error-01",
+			"90-formal-pkg-10-template-tags-03/render-valid"
+		]
+	},
+	"snippet.destroy": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Comp.step",
+			"SvelteRender.Comp.destroyBranch",
+			"SvelteRender.Comp.unmount",
+			"SvelteRender.Comp.instPaths"
+		],
+		"tests": [
+			"90-formal-render-components/tree-003",
+			"90-formal-render-components/tree-005",
+			"90-formal-render-components/tree-013",
+			"90-formal-render-components/tree-018",
+			"90-formal-render-components/tree-051",
+			"90-formal-render-components/tree-056"
+		],
+		"note": "In each test a step removes a component whose template has a render tag, while the snippet is rendered: the marker elements of the components in the snippet body disappear and their teardowns run. The effects are those of components inside the body, not effects of the body itself. `Comp.slot_switch` and `Comp.reach_users_dom` prove the destruction of a branch slot, but the model has no snippets: a render tag is one of the forms that the test generator writes for a slot."
+	},
+	"snippet.export.invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags04.export_invalid_iff",
+			"SvelteStatic.Pkg10TemplateTags04.not_exportable"
+		],
+		"note": "On `checkUnifiedFull`: the code is reported at a position exactly if a specifier of the module script there names a snippet block of the template and none at the top level of the root fragment is exportable; and the conditions of the examples (a declaration of the instance script, a declaration or const tag, a store subscription or `$$props`, directly or through other snippets) make IsExportableSnippet false.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-04/export-alias",
+			"90-formal-pkg-10-template-tags-04/export-attribute",
+			"90-formal-pkg-10-template-tags-04/export-branch",
+			"90-formal-pkg-10-template-tags-04/export-cycle",
+			"90-formal-pkg-10-template-tags-04/export-declaration-tag",
+			"90-formal-pkg-10-template-tags-04/export-element",
+			"90-formal-pkg-10-template-tags-04/export-instance",
+			"90-formal-pkg-10-template-tags-04/export-instance-parameter",
+			"90-formal-pkg-10-template-tags-04/export-member",
+			"90-formal-pkg-10-template-tags-04/export-nested",
+			"90-formal-pkg-10-template-tags-04/export-props",
+			"90-formal-pkg-10-template-tags-04/export-store",
+			"90-formal-pkg-10-template-tags-04/export-through"
+		]
+	},
+	"snippet.export.valid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags04.export_valid",
+			"SvelteRender.Pkg10TemplateTags04.export_rendered",
+			"SvelteRender.Pkg10TemplateTags04.root_snippet"
+		],
+		"note": "`export_valid`: no error at the specifier, and the named export of the module is exactly the binding of the snippet block. `export_rendered`: its value is the snippet that the root fragment binds, whose definition is the lowering of the block; a render tag of any component that imports it, in any scope that does not declare the local name again, shows the body with the parameters bound to the arguments, at the mount and after every update. On `componentExports`, `checkUnifiedFull`, `Unify.lowerComponent`, `mount` and `update`, which the subcommands `template-names` and `exported-snippet` run. Hypotheses that the commands evaluate: no `declaration_duplicate`, distinct positions of the specifiers, distinct exported names, distinct ids in the snippet table.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-04/export-valid-import",
+			"90-formal-pkg-10-template-tags-04/export-valid-locals",
+			"90-formal-pkg-10-template-tags-04/export-valid-nested",
+			"90-formal-pkg-10-template-tags-04/export-valid-recursive",
+			"90-formal-pkg-10-template-tags-04/render-blocks",
+			"90-formal-pkg-10-template-tags-04/render-closure",
+			"90-formal-pkg-10-template-tags-04/render-legacy",
+			"90-formal-pkg-10-template-tags-04/render-parameters",
+			"90-formal-pkg-10-template-tags-04/render-renamed"
+		]
+	},
+	"snippet.hydrate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.SpecM.hydrate_ssr_all",
+			"SvelteSSR.sRender_shape",
+			"SvelteSSR.SpecM.ssr_hydrate_all",
+			"SvelteSSR.SpecM.ssr_hydrate_state",
+			"SvelteSSR.hydrate_update"
+		],
+		"note": "General theorems over template programs, which include snippet blocks, snippet props and render tags with an identifier callee (`RNode.render`); none names snippets. `hydrate_ssr_all` with `sRender_shape` starts from the server's nodes, `ssr_hydrate_all` also from their serialized text, which excludes output with `{@html}` markup (`wfList`). Restrictions: the same scope on both sides, no boundary showing its `failed` snippet, separated empty texts (`tsepL`); `hydrate_update` states the later updates (new parameter values) on the instance, not on DOM operations. Other callees, parameter defaults and snippets of `createRawSnippet` are not in the model."
+	},
+	"snippet.params.reactive": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rNode",
+			"SvelteRender.mNode",
+			"SvelteRender.uNode",
+			"SvelteRender.snippetScope",
+			"SvelteRender.snippetBinds"
+		],
+		"tests": [
+			"90-formal-render/snippet-012",
+			"90-formal-render/snippet-025",
+			"90-formal-render/snippet-028"
+		],
+		"note": "The same tests as render.args-reactive; the parameters are identifiers."
+	},
+	"snippet.params.values": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rNode",
+			"SvelteRender.mNode",
+			"SvelteRender.uNode",
+			"SvelteRender.snippetScope",
+			"SvelteRender.snippetBinds"
+		],
+		"tests": [
+			"90-formal-render/snippet-004",
+			"90-formal-render/snippet-014"
+		],
+		"note": "A parameter without a corresponding argument is not tested."
+	},
+	"snippet.props.children": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rNode",
+			"SvelteRender.mNode",
+			"SvelteRender.uNode",
+			"SvelteRender.snippetScope",
+			"SvelteRender.snippetBinds",
+			"SvelteRender.propScope"
+		],
+		"tests": [
+			"90-formal-render/component-000",
+			"90-formal-render/component-005",
+			"90-formal-render/component-007",
+			"90-formal-render/component-010",
+			"90-formal-render/component-011",
+			"90-formal-render/component-013",
+			"90-formal-render/component-015",
+			"90-formal-render/component-017",
+			"90-formal-render/component-018",
+			"90-formal-render/component-019",
+			"90-formal-render/component-021",
+			"90-formal-render/component-023",
+			"90-formal-render/component-024",
+			"90-formal-render/component-026",
+			"90-formal-render/component-027",
+			"90-formal-render/component-029"
+		],
+		"note": "The child renders `{@render children?.()}`."
+	},
+	"snippet.props.children-reactive": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rNode",
+			"SvelteRender.mNode",
+			"SvelteRender.uNode",
+			"SvelteRender.snippetScope",
+			"SvelteRender.snippetBinds",
+			"SvelteRender.propScope"
+		],
+		"tests": [
+			"90-formal-render/component-000",
+			"90-formal-render/component-005",
+			"90-formal-render/component-007",
+			"90-formal-render/component-010",
+			"90-formal-render/component-011",
+			"90-formal-render/component-015",
+			"90-formal-render/component-018",
+			"90-formal-render/component-019",
+			"90-formal-render/component-023",
+			"90-formal-render/component-024",
+			"90-formal-render/component-026",
+			"90-formal-render/component-027",
+			"90-formal-render/component-029"
+		],
+		"note": "The content reads state of the parent that changes in at least one step of each listed test."
+	},
+	"snippet.props.const-reference-async": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Unified.checkUnified_constRef_iff",
+			"SvelteStatic.Rows.constRefSpans_iff"
+		],
+		"note": "Both directions: the diagnostic is reported at a span exactly when `experimental.async` is enabled and `Violation` holds there. `Violation` names the element, the snippet block and the tag by the structure of the template (not by the walk of the checker), but the references and what they resolve to are those of `check`; references inside JavaScript fragments are answers of the syntax oracle. References of a component nested in the snippet prop, which are implementation-defined, are rejected by the model. Exercised by 90-formal-static-rows/const-ref-*-async."
+	},
+	"snippet.props.named": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rNode",
+			"SvelteRender.mNode",
+			"SvelteRender.uNode",
+			"SvelteRender.snippetScope",
+			"SvelteRender.snippetBinds",
+			"SvelteRender.propScope"
+		],
+		"tests": [
+			"90-formal-render/component-000",
+			"90-formal-render/component-005",
+			"90-formal-render/component-011",
+			"90-formal-render/component-013",
+			"90-formal-render/component-015",
+			"90-formal-render/component-017",
+			"90-formal-render/component-019",
+			"90-formal-render/component-020",
+			"90-formal-render/component-026",
+			"90-formal-render/component-027",
+			"90-formal-render/component-028"
+		],
+		"note": "The child renders the snippet `row` only while its prop is greater than 3; in each listed test it does so in at least one step."
+	},
+	"snippet.render.body": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rNode",
+			"SvelteRender.mNode",
+			"SvelteRender.uNode",
+			"SvelteRender.snippetScope",
+			"SvelteRender.snippetBinds"
+		],
+		"tests": [
+			"90-formal-render/snippet-002",
+			"90-formal-render/snippet-003",
+			"90-formal-render/snippet-006",
+			"90-formal-render/snippet-008",
+			"90-formal-render/snippet-010",
+			"90-formal-render/snippet-011",
+			"90-formal-render/snippet-013",
+			"90-formal-render/snippet-018",
+			"90-formal-render/snippet-021",
+			"90-formal-render/snippet-024"
+		],
+		"note": "`mount_view` and `update_view` give the DOM of `render`, whose definition contains the rule; no theorem states the rule itself."
+	},
+	"snippet.render.instances": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rNode",
+			"SvelteRender.mNode",
+			"SvelteRender.uNode",
+			"SvelteRender.snippetScope",
+			"SvelteRender.snippetBinds"
+		],
+		"tests": [
+			"90-formal-render/snippet-015",
+			"90-formal-render/snippet-023",
+			"90-formal-render/snippet-026",
+			"90-formal-render/snippet-027"
+		],
+		"note": "The tests check separate DOM nodes; separate effects and separate state of declaration tags are not exercised."
+	},
+	"snippet.rest-parameter": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags03.snippet_rest_parameter_iff",
+			"SvelteStatic.Pkg10TemplateTags03.other_iff"
+		],
+		"note": "For every component, all options (both modes) and all answers of the oracles, at any depth of the template (`InTree`). The code is reported exactly at the snippet blocks whose last parameter is a rest element; which parameters are rest elements is an answer of the syntax oracle (`paramRests`, one entry for each parameter, so rest elements inside a pattern do not count). The theorem is about `checkUnifiedFull` (check-unified); `other_iff` carries it over to `checkTemplateTags`, the function of the subcommand check-template-tags.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-03/snippet-rest-error-01",
+			"90-formal-pkg-10-template-tags-03/snippet-rest-error-02",
+			"90-formal-pkg-10-template-tags-03/snippet-rest-error-03",
+			"90-formal-pkg-10-template-tags-03/snippet-rest-legacy-error-01",
+			"90-formal-pkg-10-template-tags-03/snippet-rest-ts-error-01",
+			"90-formal-pkg-10-template-tags-03/snippet-rest-valid"
+		]
+	},
+	"snippet.scope.closure": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.rNode",
+			"SvelteRender.mNode",
+			"SvelteRender.uNode",
+			"SvelteRender.snippetScope",
+			"SvelteRender.snippetBinds"
+		],
+		"tests": [
+			"90-formal-render/snippet-014",
+			"90-formal-render/snippet-022"
+		],
+		"note": "Each body reads an instance script binding whose value changes; each contexts, const tags of enclosing fragments and nested snippets are not exercised."
+	},
+	"snippet.server": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.sNode",
+			"SvelteSSR.sRender"
+		],
+		"tests": [
+			"90-formal-ssr/snippet-000",
+			"90-formal-ssr/snippet-001",
+			"90-formal-ssr/snippet-005",
+			"90-formal-ssr/snippet-007"
+		],
+		"note": "`SvelteSSR.ssr_render` relates the server output to the client view in general, but does not name the rule."
+	},
+	"snippet.syntax.parameters-required": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg10TemplateTags02.snippet_parameters_required",
+			"SvelteSyntax.Pkg10TemplateTags02.snippet_parameters_required_exact",
+			"SvelteSyntax.Pkg10TemplateTags02.snippet_type_parameters_unclosed",
+			"SvelteSyntax.Pkg10TemplateTags02.signature_total",
+			"SvelteSyntax.Pkg10TemplateTags02.command_snippet_parameters",
+			"SvelteSyntax.Pkg10TemplateTags02.command_snippet_exact",
+			"SvelteSyntax.Pkg10TemplateTags02.command_snippet_type_parameters"
+		],
+		"note": "After the name, optional white space and, with [TS] true, optional type parameters, a code point other than `(` or the end of the source text gives `expected_token`; with [TS] false the code is `js_parse_error` exactly when notation.syntax-error.ts-retry applies (`CodeOrRetry`). snippet_parameters_required_exact: the code is `expected_token` without exception when the signature is not one with [TS] true either (`AlsoBad`), as in `{#snippet foo}`. snippet_type_parameters_unclosed: with [TS] true, type parameters that bracket matching does not close have its code (`unexpected_eof`, block.eof-in-tag), as the requirement says. signature_total: every signature is in one of the cases of the theorems for the two requirements on the parameter list. For every source text, inside every open construct (`Open`: the top level and every element and block that is open where the tag begins), whatever follows the tag and whatever the parsers answer. The command theorem states it for the output of `svelte-model tag-errors`. Generated tests: 90-formal-pkg-10-template-tags-02."
+	},
+	"html-tag.syntax": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg10TemplateTags01.html_iff",
+			"SvelteSyntax.Pkg10TemplateTags01.html_accepted",
+			"SvelteSyntax.Pkg10TemplateTags01.Reads.accepted",
+			"SvelteSyntax.Pkg10TemplateTags01.tagCore_accepted",
+			"SvelteSyntax.Pkg10TemplateTags01.node_html",
+			"SvelteSyntax.Pkg10TemplateTags01.html_read"
+		],
+		"note": "For every source text, all answers of the external nonterminals and every environment, on the generated grammar: HtmlTag matches exactly the texts of the production, written as positions of `{`, `@html`, white space, an expression and `}` (html_iff); such a text is an accepted node in every fragment and at the top level (html_accepted: no earlier alternative takes it), the command accepts the component if and only if the rest matches (tagCore_accepted), and its abstract syntax is the HTML tag with that expression (node_html). The early errors are other requirements. html_read joins acceptance and abstract syntax for the same parse tree. The answers of the external nonterminals (the expression and pattern parsers) are arbitrary. Generated tests: 90-formal-pkg-10-template-tags-01."
+	},
+	"render.syntax": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg10TemplateTags01.render_iff",
+			"SvelteSyntax.Pkg10TemplateTags01.render_accepted",
+			"SvelteSyntax.Pkg10TemplateTags01.Reads.accepted",
+			"SvelteSyntax.Pkg10TemplateTags01.tagCore_accepted",
+			"SvelteSyntax.Pkg10TemplateTags01.node_render",
+			"SvelteSyntax.Pkg10TemplateTags01.render_read"
+		],
+		"note": "For every source text, all answers of the external nonterminals and every environment, on the generated grammar: as html-tag.syntax, for RenderTag. The forms that the requirement lists differ only in the expression that @Expression matches; that these are calls is an early error (render.invalid-expression), not syntax. Each form is a generated test. render_read joins acceptance and abstract syntax for the same parse tree. The answers of the external nonterminals (the expression and pattern parsers) are arbitrary. Generated tests: 90-formal-pkg-10-template-tags-01."
+	},
+	"const.syntax": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg10TemplateTags01.const_iff",
+			"SvelteSyntax.Pkg10TemplateTags01.const_accepted",
+			"SvelteSyntax.Pkg10TemplateTags01.Reads.accepted",
+			"SvelteSyntax.Pkg10TemplateTags01.tagCore_accepted",
+			"SvelteSyntax.Pkg10TemplateTags01.node_const",
+			"SvelteSyntax.Pkg10TemplateTags01.const_read"
+		],
+		"note": "For every source text, all answers of the external nonterminals and every environment, on the generated grammar: as html-tag.syntax, for ConstTag, with any match of @Pattern (so every destructuring pattern) and any match of @Expression (so also a parenthesized sequence expression). const_read joins acceptance and abstract syntax for the same parse tree. The answers of the external nonterminals (the expression and pattern parsers) are arbitrary. Generated tests: 90-formal-pkg-10-template-tags-01."
+	},
+	"debug.syntax": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg10TemplateTags01.debug_iff",
+			"SvelteSyntax.Pkg10TemplateTags01.debug_accepted",
+			"SvelteSyntax.Pkg10TemplateTags01.Reads.accepted",
+			"SvelteSyntax.Pkg10TemplateTags01.tagCore_accepted",
+			"SvelteSyntax.Pkg10TemplateTags01.node_debug",
+			"SvelteSyntax.Pkg10TemplateTags01.debug_read"
+		],
+		"note": "For every source text, all answers of the external nonterminals and every environment, on the generated grammar: as html-tag.syntax, for both alternatives of DebugTag: no argument, and an expression, of which `x, y, z` is one. debug_read joins acceptance and abstract syntax for the same parse tree. The answers of the external nonterminals (the expression and pattern parsers) are arbitrary. Generated tests: 90-formal-pkg-10-template-tags-01."
+	},
+	"decl.syntax": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg10TemplateTags01.externalLexicalDeclaration_iff",
+			"SvelteSyntax.Pkg10TemplateTags01.decl_iff",
+			"SvelteSyntax.Pkg10TemplateTags01.decl_accepted",
+			"SvelteSyntax.Pkg10TemplateTags01.Reads.accepted",
+			"SvelteSyntax.Pkg10TemplateTags01.tagCore_accepted",
+			"SvelteSyntax.Pkg10TemplateTags01.tagExt_spec",
+			"SvelteSyntax.Pkg10TemplateTags01.node_decl",
+			"SvelteSyntax.Pkg10TemplateTags01.decl_read"
+		],
+		"note": "For every source text, all results of the ECMAScript parser and all answers of the other external nonterminals: @LexicalDeclaration computed by ExternalLexicalDeclaration (sec-externallexicaldeclaration) matches exactly the let and const declarations that the parser reads (externalLexicalDeclaration_iff); DeclarationTag matches exactly these texts (decl_iff), each is accepted in every fragment and at the top level (decl_accepted, tagCore_accepted), and its abstract syntax is the declaration tag. The result of the parser for a StatementListItem is a parameter. decl_read joins acceptance and abstract syntax for the same parse tree. The answers of the external nonterminals (the expression and pattern parsers) are arbitrary. Generated tests: 90-formal-pkg-10-template-tags-01."
+	},
+	"decl.syntax.not-declaration": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg10TemplateTags01.not_declaration",
+			"SvelteSyntax.Pkg10TemplateTags01.not_declaration_accepted",
+			"SvelteSyntax.Pkg10TemplateTags01.decl_not_expression",
+			"SvelteSyntax.Pkg10TemplateTags01.expr_iff",
+			"SvelteSyntax.Pkg10TemplateTags01.reserved_match",
+			"SvelteSyntax.Pkg10TemplateTags01.node_expression",
+			"SvelteSyntax.Pkg10TemplateTags01.not_declaration_read"
+		],
+		"note": "For every source text and all results of the parser: when the content does not start with the word let, const or type, or the statement is an expression statement (NotDeclaration), DeclarationTag does not match, Node there is exactly the match of ExpressionTag, and no error of a declaration tag is reported except for the words var, interface and enum of decl.invalid-type (not_declaration); a text of the form of an expression tag is accepted as one (not_declaration_accepted); no text is both (decl_not_expression). The code points that begin another kind of tag (#, :, @, /) are the reserved starts of ExpressionTag and are excluded by a hypothesis. not_declaration_read joins acceptance and abstract syntax for the same parse tree. The answers of the external nonterminals (the expression and pattern parsers) are arbitrary. Generated tests: 90-formal-pkg-10-template-tags-01."
+	},
+	"snippet.syntax": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg10TemplateTags01.snippet_iff",
+			"SvelteSyntax.Pkg10TemplateTags01.snippetClose_iff",
+			"SvelteSyntax.Pkg10TemplateTags01.snippet_accepted",
+			"SvelteSyntax.Pkg10TemplateTags01.snippet_form",
+			"SvelteSyntax.Pkg10TemplateTags01.externalSnippetParameters_iff",
+			"SvelteSyntax.Pkg10TemplateTags01.parameterList_iff",
+			"SvelteSyntax.Pkg10TemplateTags01.Reads.accepted",
+			"SvelteSyntax.Pkg10TemplateTags01.tagCore_accepted",
+			"SvelteSyntax.Pkg10TemplateTags01.tagExt_spec",
+			"SvelteSyntax.Pkg10TemplateTags01.node_snippet",
+			"SvelteSyntax.Pkg10TemplateTags01.snippet_read"
+		],
+		"note": "For every source text and all results of the parser: @SnippetParameters computed by ExternalSnippetParameters (sec-externalsnippetparameters) matches, after optional white space, exactly the parenthesized lists that the parser reads as parameters of an arrow function (externalSnippetParameters_iff), so default values, patterns and a trailing comma are accepted when the parser accepts them; SnippetBlock matches exactly the texts of its production with white space before and after the list (snippet_iff, snippet_form), and each is accepted in every fragment and at the top level (snippet_accepted, tagCore_accepted). Which parameter lists the parser reads is ECMA-262, a parameter of the model; the generated tests have each listed form. snippet_read joins acceptance and abstract syntax for the same parse tree. The answers of the external nonterminals (the expression and pattern parsers) are arbitrary. Generated tests: 90-formal-pkg-10-template-tags-01."
+	},
+	"snippet.syntax.type-parameters": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg10TemplateTags01.typeScript_accepted",
+			"SvelteSyntax.Pkg10TemplateTags01.tagCore_accepted",
+			"SvelteSyntax.Pkg10TemplateTags01.typed_block",
+			"SvelteSyntax.Pkg10TemplateTags01.typeScript_removed",
+			"SvelteSyntax.Pkg10TemplateTags01.dropRanges_typed",
+			"SvelteSyntax.Pkg10TemplateTags01.node_snippet",
+			"SvelteRender.Pkg10TemplateTags01.lowerComponent_types",
+			"SvelteRender.Pkg10TemplateTags01.lowerComponent_erase",
+			"SvelteSyntax.Pkg10TemplateTags01.typeParameters_fail",
+			"SvelteSyntax.Pkg10TemplateTags01.tagCore_rejected",
+			"SvelteSyntax.Pkg10TemplateTags01.signature_rejected",
+			"SvelteSyntax.Pkg10TemplateTags01.tagCore_typeParameters",
+			"SvelteSyntax.Pkg10TemplateTags01.typeParameters_first",
+			"SvelteSyntax.Pkg10TemplateTags01.typeParameters_code",
+			"SvelteSyntax.Pkg10TemplateTags01.containsTs_signature",
+			"SvelteSyntax.Pkg10TemplateTags01.tagCore_annotation",
+			"SvelteSyntax.Pkg10TemplateTags01.annotation_first",
+			"SvelteSyntax.Pkg10TemplateTags01.annotation_code",
+			"SvelteSyntax.Pkg10TemplateTags01.signatureStop_iff",
+			"SvelteSyntax.Pkg10TemplateTags01.tagCore_typeParameters_at",
+			"SvelteSyntax.Pkg10TemplateTags01.tagCore_annotation_at"
+		],
+		"note": "For all results of the parsers. [TS] true: a signature with type parameters and any parameter list that the TypeScript parser reads is accepted (typeScript_accepted); the snippet block that the command writes has no type parameters, and its parameter list is the source text without the type annotations, whatever the types are and however many (typed_block; typeScript_removed joins this with acceptance); type parameters that stay in the abstract syntax do not change the lowering that render runs (lowerComponent_types). [TS] false: after any markup that the top level matches, a snippet block with `<` after its name, or with a parameter list that the ECMAScript parser does not read, is rejected (tagCore_rejected). The code is expected_token for type parameters, js_parse_error when the second match contains other TypeScript syntax (TypeScriptText, both directions), and js_parse_error for a balanced parameter list that the parser rejects: without further hypotheses when the snippet block is the first markup of the source text (tagCore_typeParameters, tagCore_annotation), and anywhere else, whatever is before and around the block, when the run stops in that signature, that is, all its farthest failures are there, and no declaration tag gives a code (tagCore_typeParameters_at, tagCore_annotation_at). These two conditions are decidable for each source text (signatureStop_iff proves that they are the condition on the paths of Match) and are shown by computation for a block after a script and for one in an element in an if block; a source text that does not satisfy them has another error, and which one is reported is then implementation-defined (sec-grammar-notation-syntax-errors). Limits: whether a matched text contains TypeScript syntax is Errors.containsTs (the external nonterminal has another match with [TS] false); the ranges of the type annotations (with the ? of an optional parameter) are a result of the TypeScript parser, a parameter. The answers of the external nonterminals (the expression and pattern parsers) are arbitrary. Generated tests: 90-formal-pkg-10-template-tags-01."
+	},
+	"render.special.name-whitespace": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg10TemplateTags02.name_whitespace",
+			"SvelteSyntax.Pkg10TemplateTags02.debug_tight",
+			"SvelteSyntax.Pkg10TemplateTags02.command_special"
+		],
+		"note": "`@html`, `@render` or `@const` not directly followed by white space is rejected with `expected_whitespace`; `@debug` directly followed by `}` or by an expression is matched as a node (debug_tight, in every environment). For every source text, inside every open construct (`Open`: the top level and every element and block that is open where the tag begins), whatever follows the tag and whatever the parsers answer. The command theorem states it for the output of `svelte-model tag-errors`. Generated tests: 90-formal-pkg-10-template-tags-02."
+	},
+	"snippet.syntax.whitespace": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg10TemplateTags02.snippet_whitespace",
+			"SvelteSyntax.Pkg10TemplateTags02.command_snippet_name"
+		],
+		"note": "`#snippet` not directly followed by white space is rejected with `expected_whitespace`. For every source text, inside every open construct (`Open`: the top level and every element and block that is open where the tag begins), whatever follows the tag and whatever the parsers answer. The command theorem states it for the output of `svelte-model tag-errors`. Generated tests: 90-formal-pkg-10-template-tags-02."
+	},
+	"snippet.syntax.name": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg10TemplateTags02.snippet_name",
+			"SvelteSyntax.Pkg10TemplateTags02.command_snippet_name"
+		],
+		"note": "After `#snippet` and white space, a position where no identifier can start gives `expected_identifier`, and each of the 48 template reserved words gives `unexpected_reserved_word`. For every source text, inside every open construct (`Open`: the top level and every element and block that is open where the tag begins), whatever follows the tag and whatever the parsers answer. The command theorem states it for the output of `svelte-model tag-errors`. Generated tests: 90-formal-pkg-10-template-tags-02."
+	},
+	"snippet.syntax.parameters-invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg10TemplateTags02.snippet_parameters_invalid",
+			"SvelteSyntax.Pkg10TemplateTags02.snippet_parameters_unclosed",
+			"SvelteSyntax.Pkg10TemplateTags02.snippet_parameters_unclosed_exact",
+			"SvelteSyntax.Pkg10TemplateTags02.signature_total",
+			"SvelteSyntax.Pkg10TemplateTags02.balanced_of_close",
+			"SvelteSyntax.Pkg10TemplateTags02.command_snippet_parameters",
+			"SvelteSyntax.Pkg10TemplateTags02.command_snippet_unclosed",
+			"SvelteSyntax.Pkg10TemplateTags02.command_snippet_exact"
+		],
+		"note": "A parameter list that the ECMAScript parser does not accept gives `js_parse_error` when its closing `)` is found by counting parentheses (sec-externalsnippetparameters step 5), and `expected_token` when it is not (step 6); the two cases are complementary (signature_total). snippet_parameters_unclosed_exact: no exception for the retry when the parser accepts the list with [TS] true neither. The generated tests snippet-invalid-type-parameters and snippet-invalid-type-parameters-comma fail on a defect of the reference (sec-annex-f-snippet-type-assertion). For every source text, inside every open construct (`Open`: the top level and every element and block that is open where the tag begins), whatever follows the tag and whatever the parsers answer. The command theorem states it for the output of `svelte-model tag-errors`. Generated tests: 90-formal-pkg-10-template-tags-02."
+	},
+	"const.placement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags03.const_placement_iff",
+			"SvelteStatic.Pkg10TemplateTags03.not_home_root",
+			"SvelteStatic.Pkg10TemplateTags03.not_home_element",
+			"SvelteStatic.Pkg10TemplateTags03.not_home_head_self"
+		],
+		"note": "For every component, all options (both modes) and all answers of the oracles, at any depth of the template (`InTree`). The code is reported exactly at the const tags that are not direct children of the fragment of one of the constructs of `ConstHome`, one constructor for each construct of the clause. The other theorems: the root fragment, elements without a slot attribute, `svelte:head` and `svelte:self` are not among them. On `checkTemplateTags`, the function of the subcommand check-template-tags, which is `checkUnifiedFull` with this code computed by the rule of the requirement.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-03/const-placement-error-01",
+			"90-formal-pkg-10-template-tags-03/const-placement-error-02",
+			"90-formal-pkg-10-template-tags-03/const-placement-error-03",
+			"90-formal-pkg-10-template-tags-03/const-placement-error-04",
+			"90-formal-pkg-10-template-tags-03/const-placement-error-05",
+			"90-formal-pkg-10-template-tags-03/const-placement-error-06",
+			"90-formal-pkg-10-template-tags-03/const-placement-error-07",
+			"90-formal-pkg-10-template-tags-03/const-placement-error-08",
+			"90-formal-pkg-10-template-tags-03/const-placement-error-09",
+			"90-formal-pkg-10-template-tags-03/const-placement-error-10",
+			"90-formal-pkg-10-template-tags-03/const-placement-error-11",
+			"90-formal-pkg-10-template-tags-03/const-placement-runes-error-01",
+			"90-formal-pkg-10-template-tags-03/const-placement-runes-error-02",
+			"90-formal-pkg-10-template-tags-03/const-placement-runes-error-03",
+			"90-formal-pkg-10-template-tags-03/const-placement-runes-error-04",
+			"90-formal-pkg-10-template-tags-03/const-placement-runes-valid",
+			"90-formal-pkg-10-template-tags-03/const-placement-valid"
+		]
+	},
+	"render.special.opening-whitespace": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags03.render_opening_whitespace",
+			"SvelteStatic.Pkg10TemplateTags03.special_opening_whitespace",
+			"SvelteStatic.Pkg10TemplateTags03.opening_whitespace_iff",
+			"SvelteStatic.Pkg10TemplateTags03.other_iff"
+		],
+		"note": "For a tag whose source text is `{`, white space `ws`, `@` (`Opened`): a render tag is rejected with the code exactly if `ws` is not empty, in both modes; an HTML, const or debug tag exactly if, in addition, the component is in runes mode. Hypothesis `Alone` (no other node and no class name at the span) holds for source texts; the command evaluates both hypotheses and the generator requires them for every tag of every test (`aloneAt_sound`, `openedWith_sound`). `opening_whitespace_iff` is the statement for the component without `Alone`. The theorem is about `checkUnifiedFull` (check-unified); `other_iff` carries it over to `checkTemplateTags`, the function of the subcommand check-template-tags.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-03/space-none",
+			"90-formal-pkg-10-template-tags-03/space-render-error-01",
+			"90-formal-pkg-10-template-tags-03/space-render-error-02",
+			"90-formal-pkg-10-template-tags-03/space-render-legacy-error-01",
+			"90-formal-pkg-10-template-tags-03/space-render-legacy-error-02",
+			"90-formal-pkg-10-template-tags-03/space-special-error-01",
+			"90-formal-pkg-10-template-tags-03/space-special-error-02",
+			"90-formal-pkg-10-template-tags-03/space-special-error-03",
+			"90-formal-pkg-10-template-tags-03/space-special-error-04",
+			"90-formal-pkg-10-template-tags-03/space-special-legacy"
+		]
+	},
+	"snippet.opening-whitespace": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags03.snippet_opening_whitespace",
+			"SvelteStatic.Pkg10TemplateTags03.opening_whitespace_iff",
+			"SvelteStatic.Pkg10TemplateTags03.other_iff"
+		],
+		"note": "For a snippet block whose opening tag is `{`, white space `ws`, `#` (`Opened`): it is rejected with the code exactly if the component is in runes mode and `ws` is not empty; the closing tag does not matter. Hypotheses as for render.special.opening-whitespace. The theorem is about `checkUnifiedFull` (check-unified); `other_iff` carries it over to `checkTemplateTags`, the function of the subcommand check-template-tags.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-03/space-none",
+			"90-formal-pkg-10-template-tags-03/space-snippet-closing",
+			"90-formal-pkg-10-template-tags-03/space-snippet-error-01",
+			"90-formal-pkg-10-template-tags-03/space-snippet-error-02",
+			"90-formal-pkg-10-template-tags-03/space-snippet-legacy"
+		]
+	},
+	"const.assignment": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags04.const_tag_constant"
+		],
+		"note": "Every assignment or update expression, anywhere in the component, with an assigned name that denotes a name of the pattern of a const tag is `constant_assignment`, and every `bind:` directive with it is `constant_binding`. A name in a rest element, a destructuring default or the head of a `for`-`in` or `for`-`of` statement is left out, as scope.assign.patterns makes it implementation-defined. On `checkComponent`, which the subcommands `check-assignments` and `template-names` run, for every component and every set of syntax trees, in both modes.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-04/const-allowed",
+			"90-formal-pkg-10-template-tags-04/const-assign",
+			"90-formal-pkg-10-template-tags-04/const-assign-legacy",
+			"90-formal-pkg-10-template-tags-04/const-bind",
+			"90-formal-pkg-10-template-tags-04/const-bind-legacy",
+			"90-formal-pkg-10-template-tags-04/const-bind-this",
+			"90-formal-pkg-10-template-tags-04/const-component",
+			"90-formal-pkg-10-template-tags-04/const-pattern",
+			"90-formal-pkg-10-template-tags-04/const-snippet-body",
+			"90-formal-pkg-10-template-tags-04/const-update"
+		]
+	},
+	"decl.const-binding": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags04.const_declaration_binding"
+		],
+		"note": "Any `bind:` directive of any element, with any initializer of the declarator (`$state` and `$derived` included); no other code is reported for the assignment. On `checkComponent`, which the subcommands `check-assignments` and `template-names` run, for every component and every set of syntax trees, in both modes.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-04/let-bind-const",
+			"90-formal-pkg-10-template-tags-04/let-bind-const-component",
+			"90-formal-pkg-10-template-tags-04/let-bind-const-derived",
+			"90-formal-pkg-10-template-tags-04/let-bind-const-nested",
+			"90-formal-pkg-10-template-tags-04/let-bind-const-pattern",
+			"90-formal-pkg-10-template-tags-04/let-bind-const-state",
+			"90-formal-pkg-10-template-tags-04/let-bind-const-this",
+			"90-formal-pkg-10-template-tags-04/let-bind-let"
+		]
+	},
+	"snippet.parameter-assignment": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags04.snippet_parameter_assigned",
+			"SvelteStatic.Pkg10TemplateTags04.snippet_parameter_only"
+		],
+		"note": "Every place of an expression in the body, at any depth, the heads of `for`-`in` and `for`-`of` statements and every place of a destructuring target included; a property target is accepted; and the code is reported only for names that denote a snippet parameter. The generated tests leave out destructuring targets and `for` heads, which 5.59.2 accepts (sec-annex-f-assign-patterns). On `checkComponent`, which the subcommands `check-assignments` and `template-names` run, for every component and every set of syntax trees, in both modes.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-04/parameter-allowed",
+			"90-formal-pkg-10-template-tags-04/parameter-assign",
+			"90-formal-pkg-10-template-tags-04/parameter-bind",
+			"90-formal-pkg-10-template-tags-04/parameter-bind-this-legacy",
+			"90-formal-pkg-10-template-tags-04/parameter-nested",
+			"90-formal-pkg-10-template-tags-04/parameter-update"
+		]
+	},
+	"snippet.duplicate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags04.same_name_duplicate",
+			"SvelteStatic.Pkg10TemplateTags04.parameter_duplicate",
+			"SvelteStatic.Pkg10TemplateTags04.name_duplicate",
+			"SvelteStatic.Pkg10TemplateTags04.namespace_duplicate",
+			"SvelteStatic.Pkg10TemplateTags04.snippet_duplicate_iff",
+			"SvelteStatic.Pkg10TemplateTags04.snippet_scope_duplicate_iff"
+		],
+		"note": "On `check`, in any fragment of the template: the later of two snippet blocks with one name; a parameter and a const tag, declaration tag or snippet block at the top level of the body; a snippet block of the root fragment and a declaration of the instance scope; exactly when a snippet name is a duplicate; and exactly when a parameter or a declaration of the body is. The exact theorems assume that no two declarations have the same position (`DistinctDeclarations`, `Apart`), which the command evaluates on every input. Two parameters with one name are not a case of this requirement: they are an early error of ECMA-262 (`js_parse_error`, snippet.syntax.parameters-invalid).",
+		"tests": [
+			"90-formal-pkg-10-template-tags-04/duplicate-accepted",
+			"90-formal-pkg-10-template-tags-04/duplicate-accepted-module",
+			"90-formal-pkg-10-template-tags-04/duplicate-accepted-nested",
+			"90-formal-pkg-10-template-tags-04/duplicate-branch",
+			"90-formal-pkg-10-template-tags-04/duplicate-const-tag",
+			"90-formal-pkg-10-template-tags-04/duplicate-declaration-tag",
+			"90-formal-pkg-10-template-tags-04/duplicate-each-context",
+			"90-formal-pkg-10-template-tags-04/duplicate-each-index",
+			"90-formal-pkg-10-template-tags-04/duplicate-element",
+			"90-formal-pkg-10-template-tags-04/duplicate-instance",
+			"90-formal-pkg-10-template-tags-04/duplicate-instance-function",
+			"90-formal-pkg-10-template-tags-04/duplicate-parameter-const-tag",
+			"90-formal-pkg-10-template-tags-04/duplicate-parameter-declaration-tag",
+			"90-formal-pkg-10-template-tags-04/duplicate-parameter-snippet",
+			"90-formal-pkg-10-template-tags-04/duplicate-props",
+			"90-formal-pkg-10-template-tags-04/duplicate-reactive",
+			"90-formal-pkg-10-template-tags-04/duplicate-root",
+			"90-formal-pkg-10-template-tags-04/duplicate-then"
+		]
+	},
+	"decl.scope": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags04.declaration_scope",
+			"SvelteStatic.Pkg10TemplateTags04.innermost_resolve",
+			"SvelteStatic.Pkg10TemplateTags04.visible_only_inside",
+			"SvelteStatic.Pkg10TemplateTags04.outside_outer"
+		],
+		"note": "For an element of any form at any depth: references inside resolve to the declaration unless a scope between them redeclares the name; every reference of the component that resolves to it is inside; every reference outside resolves to the innermost outer declaration, or to nothing. On the references that `check` reads (`refOccs`) and the bindings that they resolve to, for every component and all answers of the oracles.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-04/scope-boundary-instance",
+			"90-formal-pkg-10-template-tags-04/scope-boundary-none",
+			"90-formal-pkg-10-template-tags-04/scope-component-instance",
+			"90-formal-pkg-10-template-tags-04/scope-component-none",
+			"90-formal-pkg-10-template-tags-04/scope-component-start-tag-instance",
+			"90-formal-pkg-10-template-tags-04/scope-component-start-tag-none",
+			"90-formal-pkg-10-template-tags-04/scope-div-instance",
+			"90-formal-pkg-10-template-tags-04/scope-div-none",
+			"90-formal-pkg-10-template-tags-04/scope-dynamic-instance",
+			"90-formal-pkg-10-template-tags-04/scope-dynamic-none",
+			"90-formal-pkg-10-template-tags-04/scope-nested-instance",
+			"90-formal-pkg-10-template-tags-04/scope-nested-none",
+			"90-formal-pkg-10-template-tags-04/scope-shadowed-instance",
+			"90-formal-pkg-10-template-tags-04/scope-shadowed-none",
+			"90-formal-pkg-10-template-tags-04/scope-start-tag-instance",
+			"90-formal-pkg-10-template-tags-04/scope-start-tag-none"
+		]
+	},
+	"snippet.scope.not-outside": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags04.snippet_not_outside",
+			"SvelteStatic.Pkg10TemplateTags04.innermost_resolve",
+			"SvelteStatic.Pkg10TemplateTags04.visible_only_inside",
+			"SvelteStatic.Pkg10TemplateTags04.outside_outer"
+		],
+		"note": "For a snippet in the fragment that any element, block branch or snippet opens. The key and the context pattern of an each block may see a snippet of its body (`KeyOf`), as scope.each, to which the requirement refers, says. The start tag of an element or component is outside; the reference breaks this for components (sec-annex-f-snippet-component-attribute). The test of a snippet in the children of an element runs in the client only, because the server output of 5.59.2 leaks its name (sec-annex-f-snippet-server-scope), and that of a default value of a parameter on the server only (sec-annex-f-pattern-default-scope). On the references that `check` reads (`refOccs`) and the bindings that they resolve to, for every component and all answers of the oracles.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-04/outside-await-instance",
+			"90-formal-pkg-10-template-tags-04/outside-await-none",
+			"90-formal-pkg-10-template-tags-04/outside-boundary-instance",
+			"90-formal-pkg-10-template-tags-04/outside-boundary-none",
+			"90-formal-pkg-10-template-tags-04/outside-each-else-instance",
+			"90-formal-pkg-10-template-tags-04/outside-each-else-none",
+			"90-formal-pkg-10-template-tags-04/outside-each-instance",
+			"90-formal-pkg-10-template-tags-04/outside-each-none",
+			"90-formal-pkg-10-template-tags-04/outside-element-instance",
+			"90-formal-pkg-10-template-tags-04/outside-element-none",
+			"90-formal-pkg-10-template-tags-04/outside-else-if-instance",
+			"90-formal-pkg-10-template-tags-04/outside-else-if-none",
+			"90-formal-pkg-10-template-tags-04/outside-if-instance",
+			"90-formal-pkg-10-template-tags-04/outside-if-none",
+			"90-formal-pkg-10-template-tags-04/outside-key-instance",
+			"90-formal-pkg-10-template-tags-04/outside-key-none",
+			"90-formal-pkg-10-template-tags-04/outside-parameter-instance",
+			"90-formal-pkg-10-template-tags-04/outside-parameter-none",
+			"90-formal-pkg-10-template-tags-04/outside-snippet-instance",
+			"90-formal-pkg-10-template-tags-04/outside-snippet-none"
+		]
+	},
+	"snippet.props.named-scope": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags04.snippet_prop_scope"
+		],
+		"note": "Declared in the scope of the content, visible only there, and not a binding of the scope in which the component element stands, whose siblings and start tag resolve the name outside. On the references that `check` reads (`refOccs`) and the bindings that they resolve to, for every component and all answers of the oracles.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-04/prop-component-instance",
+			"90-formal-pkg-10-template-tags-04/prop-component-none",
+			"90-formal-pkg-10-template-tags-04/prop-dynamic-instance",
+			"90-formal-pkg-10-template-tags-04/prop-dynamic-none",
+			"90-formal-pkg-10-template-tags-04/prop-nested-instance",
+			"90-formal-pkg-10-template-tags-04/prop-nested-none",
+			"90-formal-pkg-10-template-tags-04/prop-sibling-instance",
+			"90-formal-pkg-10-template-tags-04/prop-sibling-none"
+		]
+	},
+	"snippet.export.module-visible": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags04.module_visible"
+		],
+		"note": "For every reference of the module script in a component without `declaration_duplicate`: the module-scope binding of the name, else the exportable snippet, else nothing; and for any other snippet block, the same as in the component without this block (`withoutSnippet`). On the references that `check` reads (`refOccs`) and the bindings that they resolve to, for every component and all answers of the oracles. That the module-scope binding of the name comes first is sec-scope-tree item 1 and scope.top-level-snippet-shadows-module, the exception of the requirement.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-04/module-global",
+			"90-formal-pkg-10-template-tags-04/module-instance",
+			"90-formal-pkg-10-template-tags-04/module-nested",
+			"90-formal-pkg-10-template-tags-04/module-shadowed",
+			"90-formal-pkg-10-template-tags-04/module-through",
+			"90-formal-pkg-10-template-tags-04/module-user",
+			"90-formal-pkg-10-template-tags-04/module-visible"
+		]
+	}
+}

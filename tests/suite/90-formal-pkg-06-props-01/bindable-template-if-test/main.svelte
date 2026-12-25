@@ -1,0 +1,1 @@
+{#if $bindable()}a{/if}

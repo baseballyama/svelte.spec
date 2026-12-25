@@ -108,10 +108,10 @@ def runAst (refs : NamedRefs) (it : AstFullItem) : Except String Json := do
     the abstract syntax, or report the code of `Int.syntaxErrorInt`. -/
 def astCommand : SvelteCore.Command where
   name := "ast"
-  summary := "preprocess, match the grammar and construct the abstract syntax, or report the code of syntaxErrorInt (Annex D.4); input {namedReferences?, items: [{source | units, externals, externalsTs?, ts?, fragments?, declarations?}]}"
+  summary := "preprocess, match the grammar and construct the abstract syntax, or report the code of syntaxErrorInt (Annex D.4); input {namedReferences?, namedReferencesTwo?, items: [{source | units, externals, externalsTs?, ts?, fragments?, declarations?}]}"
   run j := do
     let inp : AstFullInput ← fromJson? j
-    let refs : NamedRefs := (inp.namedReferences.getD []).map fun (n, c) => (stringToCps n, c)
+    let refs := refsOf inp.namedReferences inp.namedReferencesTwo
     return Json.arr (← inp.items.toArray.mapM (runAst refs))
 
 end SvelteSyntax.RowsAst

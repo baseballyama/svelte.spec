@@ -1,0 +1,1 @@
+{#if a}<Foo>{#each a as b}x{:else}y

@@ -210,11 +210,11 @@ theorem func_closestFn {m : Mode} (hm : ∀ f i, m ≠ .decl f i) {c : Ctx} {k :
     referenceable binding that is not a bindable prop, and both have the same closest enclosing
     function. -/
 theorem refWarns_iff (ds : List Decl) (ρ : Decl → Bool) (r : Ref) :
-    refWarns ds ρ r = true ↔ r.reads = true ∧ r.ctx.runeArg = false ∧ r.ctx.propsDefault = false ∧
+    refWarns ds ρ r = true ↔ r.reads = true ∧ r.ctx.inRuneArg ds = false ∧ r.ctx.propsDefault = false ∧
       ∃ d, r.resolved ds = some d ∧ closestFn r.ctx = closestFn d.ctx ∧
         locallyReferenceable ds ρ d = true ∧ d.ctx.bindable = false := by
   unfold refWarns
-  cases h1 : r.reads <;> cases h2 : r.ctx.runeArg <;> cases h3 : r.ctx.propsDefault <;>
+  cases h1 : r.reads <;> cases h2 : r.ctx.inRuneArg ds <;> cases h3 : r.ctx.propsDefault <;>
     simp only [Bool.not_true, Bool.not_false, Bool.or_true, Bool.or_false, ite_true, ite_false,
       Bool.false_eq_true, false_and, and_false, true_and, Bool.true_eq_false] <;>
     first

@@ -85,6 +85,25 @@ private def sKf : List Item :=
 #guard kfEffName (fun p => "svelte-h-" ++ p) false "-global-k" == "k"
 #guard kfEffName (fun p => "svelte-h-" ++ p) true "k" == "k"
 
+-- the name of an at-rule is its prelude without comments and surrounding white space
+#guard kfName " /* two */ two /* x; y */ " == "two"
+#guard kfEffName (fun p => "svelte-h-" ++ p) false "/* c */ -global-k" == "k"
+#guard localKeyframes [.at "keyframes" "/* two */ two" (some []), .at "keyframes" "/* */-global-k" none] == ["two"]
+
+/-- A value rewritten with the local keyframes name `k`. -/
+private def kv (v : String) : String := kfValue (fun p => "svelte-h-" ++ p) ["k"] v
+
+-- `!` and comments delimit, delimiters inside comments and strings do not (css.keyframes.reference)
+#guard kv "k!important" == "svelte-h-k!important"
+#guard kv "other, k!important" == "other, svelte-h-k!important"
+#guard kv "k/* x */" == "svelte-h-k/* x */"
+#guard kv "/* a; k */ k" == "/* a; k */ svelte-h-k"
+#guard kv "/*/k*/k" == "/*/k*/svelte-h-k"
+#guard kv "\"k\", ' k ' k" == "\"k\", ' k ' svelte-h-k"
+#guard kv "k\\!important" == "k\\!important"
+#guard kv "k / k" == "svelte-h-k / svelte-h-k"
+#guard kv "" == ""
+
 /-! ### Custom properties (sec-component-custom-properties-client) -/
 
 #guard styleGet (applyCustomProps [("display", "contents")] [("--a", some "1"), ("--b", none), ("--a", some "")]) "--a" == none

@@ -1,0 +1,8 @@
+<svelte:options customElement="ce-f-p1901-define-hmr-b" />
+
+<script>
+	let {  } = $props();
+	const show = (v) => typeof v + ':' + String(v);
+</script>
+
+<p>{[].join('|')}</p>

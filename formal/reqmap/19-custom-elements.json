@@ -1,0 +1,860 @@
+{
+	"ce.compile.no-inference-unlisted": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements03.unlisted_no_type",
+			"SvelteElements.Pkg19CustomElements03.unlisted_attr",
+			"SvelteElements.Pkg19CustomElements03.listed_inferred"
+		],
+		"note": "For every configuration and every set of Boolean literal bindings: the record of an unlisted declared prop has no type and its attribute values are passed as Strings. listed_inferred is the contrast for a listed prop."
+	},
+	"ce.compile.accessor-sync": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.CE.assignProp",
+			"SvelteElements.CE.accValue",
+			"SvelteElements.CE.flushSync",
+			"SvelteElements.CE.setProp"
+		],
+		"tests": [
+			"90-formal-elements/host-005",
+			"90-formal-elements/host-007",
+			"90-formal-elements/host-013",
+			"90-formal-elements/host-014",
+			"90-formal-elements/host-018",
+			"90-formal-elements/host-019"
+		],
+		"note": "Exercised through the property of a host with an instance. setProp_sync proves it for that case; the object returned by mount or hydrate, legacy mode and user effects are not modelled."
+	},
+	"ce.compile.accessor-fallback": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.CE.accValue",
+			"SvelteElements.CE.assignProp",
+			"SvelteElements.CE.setProp"
+		],
+		"tests": [
+			"90-formal-elements/host-007",
+			"90-formal-elements/host-019"
+		],
+		"note": "Two scenarios set the property of a declared prop with a fallback to undefined while the instance exists. setProp_sync gives the value accValue .. (or a StrictEquals value held already). The object returned by mount is not modelled."
+	},
+	"ce.compile.css-injected": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.Full.injectsStyles",
+			"SvelteElements.CE.CEInt.rootOf",
+			"SvelteElements.CE.CEInt.drun",
+			"SvelteElements.CE.CEInt.styleSeq"
+		],
+		"tests": [
+			"90-formal-elements-ce-int/doc-000",
+			"90-formal-elements-ce-int/doc-001",
+			"90-formal-elements-ce-int/doc-002",
+			"90-formal-elements-ce-int/doc-003",
+			"90-formal-elements-ce-int/doc-004",
+			"90-formal-elements-ce-int/doc-005"
+		],
+		"note": "doc_style_order and doc_style_once prove the target root node and at most one style element per root node for hosted elements in one document. The tests compile without the css option. Independence of the css option is only the definition of injectsStyles; ordinary instances of the component are not in the document model."
+	},
+	"ce.compile.css-before-effects": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.CE.CEInt.doc_style_before",
+			"SvelteElements.CE.Ext.x_style",
+			"SvelteElements.CE.Ext.x_style_flush"
+		],
+		"note": "For hosted instances, over any program of a document: every first run of effects comes after the style element of the class is in the root node of its element, and the flush after the creation adds it. That its rules apply to the nodes is left to CSS."
+	},
+	"ce.class.shadow-default": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.CE.Full.shadow_default",
+			"SvelteElements.CE.Ext.extend_attach_shadow",
+			"SvelteElements.CE.CEInt.xrunT_shadow_const"
+		],
+		"note": "The constructor calls attachShadow with mode open once; the public shadow root is open; no operation of a program changes the shadow root, so this holds from the construction on, before a connection and before the instance. shadow_default is a case check of the definitions; xrunT_shadow_const is the part that holds over programs. Assumes that an attachShadow defined by extend, if any, attaches the root."
+	},
+	"ce.class.shadow-none": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements01.shadow_none_run",
+			"SvelteElements.Pkg19CustomElements01.creation_appends",
+			"SvelteElements.Pkg19CustomElements01.host_direct"
+		],
+		"note": "For every program of modules and every sequence of operations on an element: no call of attachShadow, shadowRoot null, the nodes of the instance are child nodes of the element. With extend, IsClassC fixes C as the class that this module created and passed to extend, and the statement is for every returned class that derives from it (host_direct: C itself and class extends C do)."
+	},
+	"ce.class.shadow-init": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements01.shadow_init_run",
+			"SvelteElements.Pkg19CustomElements01.returned_target",
+			"SvelteElements.Pkg19CustomElements01.attachers_head",
+			"SvelteElements.Pkg19CustomElements01.callAttach_first",
+			"SvelteElements.Pkg19CustomElements01.element_class",
+			"SvelteElements.Pkg19CustomElements01.host_direct"
+		],
+		"note": "The whole value of the literal is the argument, not only its mode. The nodes of the instance are in the node that the call returned, for both modes and for an attachShadow defined by the class that extend returned. With extend, IsClassC fixes C as the class that this module created and passed to extend, and the statement is for every returned class that derives from it (host_direct: C itself and class extends C do)."
+	},
+	"ce.class.exports": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.CE.Full.exportGet"
+		],
+		"tests": [
+			"90-formal-elements-full/host-000",
+			"90-formal-elements-full/host-001",
+			"90-formal-elements-full/host-002",
+			"90-formal-elements-full/host-003",
+			"90-formal-elements-full/host-004",
+			"90-formal-elements-full/host-005",
+			"90-formal-elements-full/host-006",
+			"90-formal-elements-full/host-007"
+		],
+		"note": "export_before, export_after_create and export_after_destroy give undefined before the first creation and after a destruction, and the export of the current generation in between. The tests check only that the export is a function or undefined."
+	},
+	"ce.class.extend": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements01.element_class",
+			"SvelteElements.Pkg19CustomElements01.extend_called_once",
+			"SvelteElements.Pkg19CustomElements01.extend_defined",
+			"SvelteElements.Pkg19CustomElements01.extend_available",
+			"SvelteElements.Pkg19CustomElements01.fieldProps_head",
+			"SvelteElements.Pkg19CustomElements01.attachers_head",
+			"SvelteElements.Pkg19CustomElements01.extend_calls",
+			"SvelteElements.Pkg19CustomElements01.extend_members_run",
+			"SvelteElements.Pkg19CustomElements01.host_direct",
+			"SvelteElements.Pkg19CustomElements01.extend_truthy",
+			"SvelteElements.Pkg19CustomElements01.extend_falsy"
+		],
+		"note": "element_class and extend_calls: one call, with C, during the evaluation of the module (at most one whatever throws, and exactly one also when the tag is already defined). extend_defined: what the call returned for the class C of this module is element and the class of the tag. extend_members_run: from the module to every element of the tag, the prototype members, instance fields and static members of the returned class in every state that any operations reach. A field with the name of a prop is available until the creation of the first instance takes it as the value of the prop (sec-host-connected step 9, SvelteElements.CE.Full.upgrade_own_property). These hold when the value of extend is truthy (ToBoolean, an answer of the oracle); extend_falsy: a falsy value counts as absent, so nothing is called and element is C (sec-createcustomelementclass step 6)."
+	},
+	"ce.prop.get": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements04.prop_get",
+			"SvelteElements.Pkg19CustomElements04.assign_read",
+			"SvelteElements.Pkg19CustomElements04.reach_ok",
+			"SvelteElements.Pkg19CustomElements04.reach_get",
+			"SvelteElements.Pkg19CustomElements04.created_with_own"
+		],
+		"note": "Over every program on a new element (attribute changes, property writes, assignments of the component, reads, connections, disconnections, flushSync(), single microtasks), for runes and legacy components, bindable or not. The run has a log of its stores (runL: property assignment, observed attribute, initial attribute, reflection), written without reference to [[Data]]; a declared prop with an instance reads the value of the instance, which the DOM shows when no flush is pending, and any other read gives the last logged value or undefined. assign_read: an assignment of the component is read at once. reach_get: the same for every element made by any number of steps and of creations in full (Reach): upgraded with own properties (step 9 of connectedCallback), or with a slot snippet stored under children (step 7.a). While an own property shadows an accessor (before the creation, or when a value was already stored for the prop) nothing is claimed. The requirement lists these two stores."
+	},
+	"ce.prop.set-before": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements04.set_before",
+			"SvelteElements.Pkg19CustomElements04.create_last_stored",
+			"SvelteElements.Pkg19CustomElements04.reach_created",
+			"SvelteElements.Pkg19CustomElements04.created_with_own"
+		],
+		"note": "Over every program on a new element (attribute changes, property writes, assignments of the component, reads, connections, disconnections, flushSync(), single microtasks), for runes and legacy components, bindable or not. The value (converted for the type \"Boolean\" only) is stored and read back; the creation, whenever it runs while that value is the stored one and whatever the queue and the attributes are, gives it to the instance (CreatedWith: record, value of the prop, DOM; undefined selects the fallback). create_last_stored states it for the last value of the log, reach_created also for creations with a default slot, where the slot snippet replaces a falsy children (the exception of the requirement), and created_with_own for a property set before an upgrade. A creation that throws (undefined for a bindable prop with a fallback, props_invalid_value) has no instance."
+	},
+	"ce.prop.set-sync": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.CE.setProp",
+			"SvelteElements.CE.assignProp",
+			"SvelteElements.CE.accValue",
+			"SvelteElements.CE.flushSync"
+		],
+		"tests": [
+			"90-formal-elements/host-005",
+			"90-formal-elements/host-007",
+			"90-formal-elements/host-013",
+			"90-formal-elements/host-014",
+			"90-formal-elements/host-018",
+			"90-formal-elements/host-019",
+			"90-formal-elements-ext/extend-000"
+		],
+		"note": "setProp_sync proves, in runes mode, that the prop reads the coerced value (the fallback for undefined) or a StrictEquals value it held already, that the DOM shows the current values and that no flush is pending. The user effects of the instance, which the requirement names, are not in the model and the tests do not observe them; legacy mode is not modelled."
+	},
+	"ce.prop.set-undeclared": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements04.set_undeclared"
+		],
+		"note": "Over every program on a new element (attribute changes, property writes, assignments of the component, reads, connections, disconnections, flushSync(), single microtasks), for runes and legacy components, bindable or not. When the assignment returns the DOM and the attributes are unchanged and the record has the value; the next flush shows it. A value SafeEquals to the one of the record schedules nothing; the DOM then already shows an equal value."
+	},
+	"ce.prop.set-boolean": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements03.coerce_boolean",
+			"SvelteElements.Pkg19CustomElements03.setProp_passes",
+			"SvelteElements.Pkg19CustomElements03.boolean_prop_set",
+			"SvelteElements.Pkg19CustomElements03.prop_before_connect",
+			"SvelteElements.Pkg19CustomElements03.boolean_prop_passes",
+			"SvelteElements.Pkg19CustomElements03.setProp_bound"
+		],
+		"note": "boolean_prop_passes: after any program on a new element, the stored value, the props record (undeclared or bound prop) and, for a declared prop, the property and the DOM are the Boolean, also when the record held it before. prop_before_connect: without an instance, the next instance gets it. Laws of the equalities on Booleans as hypotheses (BoolLaws, SafeLaws), and MaybeProxy keeps Booleans."
+	},
+	"ce.prop.set-no-conversion": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements03.coerce_other",
+			"SvelteElements.Pkg19CustomElements03.setProp_passes",
+			"SvelteElements.Pkg19CustomElements03.other_prop_set",
+			"SvelteElements.Pkg19CustomElements03.prop_before_connect",
+			"SvelteElements.Pkg19CustomElements03.other_prop_passes",
+			"SvelteElements.Pkg19CustomElements03.setProp_bound"
+		],
+		"note": "other_prop_passes: after any program on a new element, a declared prop set to v reads v, or a value it held that its equality does not distinguish from v. Two exceptions, both from the assignment that follows the write: undefined gives the fallback in runes mode (ce.compile.accessor-fallback), and an array or plain object set on an unbound prop with $bindable() is stored as a state proxy (localV, sec-writepropreference step 3, bindable.assign.proxy); see the spec problem of the package. The tests compare the identity of arrays."
+	},
+	"ce.prop.expando": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.CE.setProp_expando",
+			"SvelteElements.CE.Full.adopt_absent"
+		],
+		"note": "For a name outside the props definition: the assignment leaves [[Data]] and the instance unchanged and the property reads the value; adopt_absent: step 9 of a creation takes no own property outside the definition. Export names, which the requirement excludes, are not distinguished by setProp."
+	},
+	"ce.lifecycle.deferred": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.CE.connect_deferred",
+			"SvelteElements.CE.reconnect_creates"
+		],
+		"note": "connect leaves the element without an instance and queues the creation; when the pending microtasks run, the instance exists with its DOM. Stated for an element without other pending microtasks and a creation without an exception; one await is modelled as letting the queue run."
+	},
+	"ce.lifecycle.not-connected": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.CE.not_connected_no_instance"
+		],
+		"note": "For a connection followed by a disconnection before the microtasks run, from an empty queue."
+	},
+	"ce.lifecycle.attributes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements03.create_attribute",
+			"SvelteElements.Pkg19CustomElements03.create_stored",
+			"SvelteElements.Pkg19CustomElements03.connect_attribute",
+			"SvelteElements.Pkg19CustomElements03.initialDataL_first"
+		],
+		"note": "The attribute gives the prop named by PropNameForAttribute the converted value; when several attributes give the same name, the first of them (step 8.b finds a value for the others). create_stored: a stored value wins. Creations without an exception."
+	},
+	"ce.lifecycle.unknown-attributes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements03.create_unknown",
+			"SvelteElements.Pkg19CustomElements03.attr_unobserved_change"
+		],
+		"note": "In the props record and among the props that the instance shows without declaring them (rest element, $$restProps), as the String, and later changes and removals leave it. Tests in runes and legacy mode."
+	},
+	"ce.lifecycle.upgrade": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.CE.Full.upgrade_own_property",
+			"SvelteElements.CE.Full.upgrade_attribute_wins"
+		],
+		"note": "Distinct prop names, an own value that is not undefined (step 9 skips undefined, so the own property then stays), and a creation without an exception. The first theorem assumes that no attribute provides the prop. The second is the case of an observed attribute: the value stored at the upgrade is the initial value and the own property is left; it does not name that value (attributeChanged stores the converted attribute)."
+	},
+	"ce.lifecycle.destroy": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.CE.destroy",
+			"SvelteElements.CE.disconnect",
+			"SvelteElements.CE.runTask"
+		],
+		"tests": [
+			"90-formal-elements/host-011",
+			"90-formal-elements-ce-int/recreate-000",
+			"90-formal-elements-ce-int/recreate-001",
+			"90-formal-elements-ce-int/recreate-002"
+		],
+		"note": "host-011 checks that the shadow root is empty after the destruction. disconnect_destroys proves that the instance is gone after the microtasks."
+	},
+	"ce.lifecycle.move": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.CE.move_keeps"
+		],
+		"note": "disconnect then connect before the microtasks run, from an empty queue: the instance is the same object, with its props and values."
+	},
+	"ce.lifecycle.reconnect": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements04.reconnect",
+			"SvelteElements.Pkg19CustomElements04.assigned_stored",
+			"SvelteElements.Pkg19CustomElements04.create_last_stored",
+			"SvelteElements.Pkg19CustomElements03.create_attribute",
+			"SvelteElements.Pkg19CustomElements03.create_absent",
+			"SvelteElements.Pkg19CustomElements04.create_from_stored",
+			"SvelteElements.Pkg19CustomElements04.reach_created"
+		],
+		"note": "Over every program on a new element (attribute changes, property writes, assignments of the component, reads, connections, disconnections, flushSync(), single microtasks), for runes and legacy components, bindable or not. Disconnection keeps the stored values, attributes and own properties; the reconnection gives exactly the result of connecting an element that never had an instance with the same ones (unconnected), a later generation, and every stored value. assigned_stored: an assignment to an unreflected prop is not stored (so it is lost), one to a reflected prop is. create_from_stored: whatever happened before and since the destruction, a creation depends on the attributes, stored values, own properties, queue and instance number only. reach_created: the last stored values are passed at every creation, also after changes while disconnected. The theorems of package 03 give the props without a stored value."
+	},
+	"ce.attr.name-default": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements03.attrOf_spec",
+			"SvelteElements.Pkg19CustomElements03.attrOf_of_nodup",
+			"SvelteElements.Pkg19CustomElements03.written_name",
+			"SvelteElements.Pkg19CustomElements03.attr_sets_prop",
+			"SvelteElements.Pkg19CustomElements03.attr_updates",
+			"SvelteElements.Pkg19CustomElements03.attr_before_connect",
+			"SvelteElements.Pkg19CustomElements03.propNameL_at"
+		],
+		"note": "AttrOf says that the name DOM gives to the attribute is that of the prop (its configured attribute, or toLowerCase of its name) and of no record before it; attrOf_of_nodup derives it from distinct names and distinct observed attributes. attr_sets_prop: the change stores the converted value and gives it to the instance; written_name: for an ASCII name, the name written in markup becomes that attribute (laws of toLowerCase as hypotheses, LowerLaws). When several props claim the attribute, it is that of the first record only (AttrOf.first, sec-propnameforattribute step 1); the later ones are not set by it."
+	},
+	"ce.attr.name-configured": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements03.attrOf_spec",
+			"SvelteElements.Pkg19CustomElements03.attr_sets_prop",
+			"SvelteElements.Pkg19CustomElements03.attr_updates",
+			"SvelteElements.Pkg19CustomElements03.attr_before_connect",
+			"SvelteElements.Pkg19CustomElements03.own_name_not_observed",
+			"SvelteElements.Pkg19CustomElements03.own_name_ignored",
+			"SvelteElements.Pkg19CustomElements03.propNameL_at"
+		],
+		"note": "AttrOf says that the name DOM gives to the attribute is that of the prop (its configured attribute, or toLowerCase of its name) and of no record before it; attrOf_of_nodup derives it from distinct names and distinct observed attributes. Second sentence: own_name_ignored, setting or removing the attribute with the own name changes neither the stored values, the instance nor the pending flushes, unless that name is itself an observed attribute (of another prop, or configured). Configured names that toLowerCase changes are excluded (Annex E). When several props claim the attribute, it is that of the first record only (AttrOf.first, sec-propnameforattribute step 1); the later ones are not set by it."
+	},
+	"ce.attr.change": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements04.attr_change",
+			"SvelteElements.Pkg19CustomElements04.attr_change_settles",
+			"SvelteElements.Pkg19CustomElements04.step_flushes"
+		],
+		"note": "Over every program on a new element (attribute changes, property writes, assignments of the component, reads, connections, disconnections, flushSync(), single microtasks), for runes and legacy components, bindable or not. Setting, changing and removing: the DOM is unchanged when the operation returns, a flush is pending, and after the flush (microtask or flushSync()) the DOM and the property have the converted value; a removal gives null (false for \"Boolean\"), never the fallback. The exception is ce.attr.change-same."
+	},
+	"ce.attr.change-before": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements03.attr_before_connect",
+			"SvelteElements.Pkg19CustomElements03.attr_sets_prop",
+			"SvelteElements.Pkg19CustomElements03.create_stored"
+		],
+		"note": "attr_before_connect: from the change through the connection to the end of its microtasks. create_stored: any stored value, from any state of a connected element without instance. Creations without an exception."
+	},
+	"ce.attr.unobserved": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements03.attr_unobserved_change"
+		],
+		"note": "Setting, changing and removing: the stored values, the instance (props record and what its DOM shows), every property read and the pending flushes are unchanged."
+	},
+	"ce.attr.type-string": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements03.toProp_string",
+			"SvelteElements.Pkg19CustomElements03.attr_type_string",
+			"SvelteElements.Pkg19CustomElements03.attr_updates",
+			"SvelteElements.Pkg19CustomElements03.attr_before_connect",
+			"SvelteElements.Pkg19CustomElements03.create_attribute"
+		],
+		"note": "For a set, changed and removed attribute, with and without an instance. attr_updates (after the flush) and attr_before_connect (in the instance created later) carry the passed value to what the instance shows and the property reads. create_attribute: the same conversion for an attribute that has no stored value when the instance is created."
+	},
+	"ce.attr.type-number": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements03.toProp_number",
+			"SvelteElements.Pkg19CustomElements03.attr_type_number",
+			"SvelteElements.Pkg19CustomElements03.attr_updates",
+			"SvelteElements.Pkg19CustomElements03.attr_before_connect",
+			"SvelteElements.Pkg19CustomElements03.create_attribute"
+		],
+		"note": "ToNumber is an oracle of ECMA-262. attr_updates (after the flush) and attr_before_connect (in the instance created later) carry the passed value to what the instance shows and the property reads. create_attribute: the same conversion for an attribute that has no stored value when the instance is created."
+	},
+	"ce.attr.type-boolean": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements03.toProp_boolean",
+			"SvelteElements.Pkg19CustomElements03.attr_type_boolean",
+			"SvelteElements.Pkg19CustomElements03.attr_updates",
+			"SvelteElements.Pkg19CustomElements03.create_absent",
+			"SvelteElements.Pkg19CustomElements03.create_attribute"
+		],
+		"note": "create_absent is the last sentence: with no attribute for the prop and no stored value at the creation, the props record has no entry and the declared prop has its fallback or undefined. attr_updates (after the flush) and attr_before_connect (in the instance created later) carry the passed value to what the instance shows and the property reads. create_attribute: the same conversion for an attribute that has no stored value when the instance is created."
+	},
+	"ce.attr.type-json": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements03.toProp_json",
+			"SvelteElements.Pkg19CustomElements03.attr_type_json",
+			"SvelteElements.Pkg19CustomElements03.attrChanged_error",
+			"SvelteElements.Pkg19CustomElements03.attr_updates",
+			"SvelteElements.Pkg19CustomElements03.attr_before_connect",
+			"SvelteElements.Pkg19CustomElements03.create_attribute"
+		],
+		"note": "JSON.parse is an oracle of ECMA-262; the empty String is not parsed; an exception of JSON.parse is thrown (implementation-defined, Annex E). attr_updates (after the flush) and attr_before_connect (in the instance created later) carry the passed value to what the instance shows and the property reads. create_attribute: the same conversion for an attribute that has no stored value when the instance is created."
+	},
+	"ce.reflect.initial": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements04.reflect_initial",
+			"SvelteElements.Pkg19CustomElements04.effect_writes",
+			"SvelteElements.Pkg19CustomElements04.created_reflects"
+		],
+		"note": "Over every program on a new element (attribute changes, property writes, assignments of the component, reads, connections, disconnections, flushSync(), single microtasks), for runes and legacy components, bindable or not. State after the creation microtask alone, before the next microtask: the attribute of every reflected declared prop is its converted value, for stored values and for fallback values. created_reflects: for any host, also with own properties from before an upgrade. Reflected props have distinct names and attributes (otherwise the order of writes is implementation-defined)."
+	},
+	"ce.reflect.update": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements04.changed_prop_reflected",
+			"SvelteElements.Pkg19CustomElements04.assign_reflected",
+			"SvelteElements.Pkg19CustomElements04.attr_rewritten",
+			"SvelteElements.Pkg19CustomElements04.attr_rewritten_types",
+			"SvelteElements.Pkg19CustomElements04.setProp_reflected",
+			"SvelteElements.Pkg19CustomElements04.attrs_before_flush"
+		],
+		"note": "Over every program on a new element (attribute changes, property writes, assignments of the component, reads, connections, disconnections, flushSync(), single microtasks), for runes and legacy components, bindable or not. changed_prop_reflected: whatever changed the prop, the next flush writes its attribute. assign_reflected, attr_rewritten and setProp_reflected give the exact condition for each operation (NaN after NaN included); attr_rewritten_types is the examples for every String; attrs_before_flush: no operation before the flush writes an attribute. The prop changes when its value is another one; a mutation inside a state proxy (the reflect effect reads it through JSON.stringify or ToString, sec-createreflecteffect step 1) is not in the programs."
+	},
+	"ce.attr.change-same": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.CE.attr_same_keeps"
+		],
+		"note": "Setting an attribute whose converted value is SafeEquals to the value in the props record schedules nothing and leaves the value of every declared prop whose derived holds a value, an assigned one included. Restriction: a derived that is out of date at that moment is not covered; removals of attributes are not covered."
+	},
+	"ce.reflect.same-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements04.same_value_kept",
+			"SvelteElements.Pkg19CustomElements04.bound_fallback_rewritten",
+			"SvelteElements.Pkg19CustomElements04.attr_rewritten",
+			"SvelteElements.Pkg19CustomElements04.same_value_pending",
+			"SvelteElements.Pkg19CustomElements04.effect_writes",
+			"SvelteElements.Pkg19CustomElements04.attrs_before_flush"
+		],
+		"note": "Over every program on a new element (attribute changes, property writes, assignments of the component, reads, connections, disconnections, flushSync(), single microtasks), for runes and legacy components, bindable or not. The exceptions of the requirement are necessary: a prop whose assignments write the props record when the record holds undefined (bound_fallback_rewritten), and another reflected prop that changes before the flush (effect_writes). same_value_pending: with anything pending but a change of a reflected prop, the next flush leaves every attribute; same_value_kept: with nothing pending, and the prop keeps its value; attr_rewritten is the complement. NaN: SafeEquals for the record, IsStrictlyEqual for the value of a local prop."
+	},
+	"ce.reflect.attribute-name": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.CE.reflect_sound",
+			"SvelteElements.CE.reflectL_frame_attrs"
+		],
+		"note": "After a run of the reflect effect the attribute d.observed (the configured attribute, or the name, lowercased by the element) holds the value of each reflected declared prop, when reflected props have distinct names and attributes; reflectL_frame_attrs: no other attribute is written."
+	},
+	"ce.reflect.remove": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.CE.reflect_sound",
+			"SvelteElements.CE.Ext.own_undefined_reflect"
+		],
+		"note": "When toAttr gives none (undefined, null, false for Boolean, or a JSON.stringify that gives undefined), the attribute is absent after the reflect effect. Distinct reflected names and attributes."
+	},
+	"ce.reflect.boolean": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements04.reflect_boolean",
+			"SvelteElements.Pkg19CustomElements04.toAttr_iff",
+			"SvelteElements.Pkg19CustomElements04.effect_writes"
+		],
+		"note": "Whenever the reflect effect runs (Runs: the creation, or a flush that finds a reflected prop changed), for every value, Boolean or not."
+	},
+	"ce.reflect.json": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements04.reflect_json",
+			"SvelteElements.Pkg19CustomElements04.toAttr_iff",
+			"SvelteElements.Pkg19CustomElements04.effect_writes"
+		],
+		"note": "Whenever the reflect effect runs, for the types \"Array\" and \"Object\" and every value. JSON.stringify is an oracle (ECMA-262); undefined, null and a value that it gives undefined for remove the attribute (ce.reflect.remove)."
+	},
+	"ce.reflect.plain": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements04.reflect_plain",
+			"SvelteElements.Pkg19CustomElements04.toAttr_iff",
+			"SvelteElements.Pkg19CustomElements04.effect_writes"
+		],
+		"note": "Whenever the reflect effect runs, for the types \"Number\", \"String\" and no type and every value. ToString is an oracle (ECMA-262); undefined and null remove the attribute (ce.reflect.remove)."
+	},
+	"ce.reflect.declared-only": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.CE.reflectL_frame_attrs"
+		],
+		"note": "The loop of the reflect effect leaves unchanged every attribute that is not the attribute of a reflected declared prop (Comp.reflects), so that of a configured prop that is not declared, provided no reflected declared prop has the same attribute."
+	},
+	"ce.reflect.no-feedback": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.CE.reflect_inst"
+		],
+		"note": "The reflect effect changes neither the props record, the value of any prop, the DOM shown nor the pending microtasks. The [[Reflecting]] guard is folded into the model: its attribute writes call no attributeChangedCallback."
+	},
+	"ce.slot.native": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.CE.Full.slot_native",
+			"SvelteElements.CE.Ext.x_assigned_append"
+		],
+		"note": "With a shadow root the slot elements of the template render native slot elements with their names, whatever the children of the host. slot_native mostly unfolds InstantiateHostedSlot; x_assigned_append states the assignment of a new child in any state. The template is a flat list of slot elements with text fallbacks; the assignment is the DOM algorithm, transcribed."
+	},
+	"ce.slot.fallback": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.CE.Full.slot_native",
+			"SvelteElements.CE.Ext.x_comment_only"
+		],
+		"note": "The fallback is the children of the native slot element. Fallbacks are text in the model. That the browser shows it without assigned nodes is transcribed from HTML (shows) and stated only for a host whose only child is a comment."
+	},
+	"ce.slot.children": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.CE.Full.slotsRecord",
+			"SvelteElements.CE.CEInt.dataChildren"
+		],
+		"tests": [
+			"90-formal-elements-full/slots-002",
+			"90-formal-elements-full/slots-003",
+			"90-formal-elements-full/slots-004",
+			"90-formal-elements-full/slots-005",
+			"90-formal-elements-ce-int/recreate-000",
+			"90-formal-elements-ce-int/recreate-001",
+			"90-formal-elements-ce-int/recreate-002"
+		],
+		"note": "slot_children and slot_children_kept prove when the snippet is stored and passed, later creations included. The slots tests check that children is a prop in runes mode; recreate checks the effect on $$slots in legacy mode."
+	},
+	"ce.slot.slots-object": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.CE.CEInt.x_slots_recreate"
+		],
+		"note": "For every creation of any run: the slot names with a child then, and default when an earlier creation stored the slot snippet or a non-empty children attribute was found. The props definition has no prop named children, so a children value set through a property is not covered."
+	},
+	"ce.slot.no-shadow": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.CE.Full.slot_no_shadow"
+		],
+		"note": "For the children the element has at the creation and any stored children value. Fallbacks are text in the model."
+	},
+	"ce.event.dispatcher": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.CE.Full.dispatchC",
+			"SvelteElements.CE.Full.addL",
+			"SvelteElements.CE.Full.createE"
+		],
+		"tests": [
+			"90-formal-elements-full/events-000",
+			"90-formal-elements-full/events-001",
+			"90-formal-elements-full/events-002",
+			"90-formal-elements-full/events-003",
+			"90-formal-elements-ext/compose-000",
+			"90-formal-elements-ext/compose-001",
+			"90-formal-elements-ext/compose-002"
+		],
+		"note": "x_dispatch (first instance) and added_after_called (every instance) prove which listeners are called. The tests check the detail for these."
+	},
+	"ce.event.dispatcher-not-dom": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.CE.Full.dispatchC",
+			"SvelteElements.CE.Full.dispatchDom"
+		],
+		"tests": [
+			"90-formal-elements-full/events-000",
+			"90-formal-elements-full/events-001",
+			"90-formal-elements-full/events-002",
+			"90-formal-elements-ext/compose-000",
+			"90-formal-elements-ext/compose-001",
+			"90-formal-elements-ext/compose-002"
+		],
+		"note": "The tests have listeners on an ancestor. comp_calls proves that a component event calls exactly the registrations of the host; dispatch_no_instance restates the definition."
+	},
+	"ce.event.dom-listener": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.CE.Ext.x_dom_host",
+			"SvelteElements.CE.CEInt.doc_dom_host",
+			"SvelteElements.CE.R1920BOpts.opts_dom_reaches_all"
+		],
+		"note": "After any program, a DOM event that reaches the host calls the listeners that DOM keeps for the additions and removals of the program, for events on the host or composed from its shadow tree, also with nested hosts. DOM dispatch is transcribed."
+	},
+	"ce.event.remove": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.CE.R1920B.removed_not_called",
+			"SvelteElements.CE.R1920BOpts.opts_removed_not_called"
+		],
+		"note": "For every instance, re-created ones included, and a listener added at most once for the type before the removal (several additions are implementation-defined)."
+	},
+	"ce.event.registration-per-type": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.CE.Ext.x_dispatch"
+		],
+		"note": "A component event of type t calls exactly the listeners added and not removed for t, so a removal for another type changes nothing. For runs that destroy no instance and never add a pair twice."
+	},
+	"ce.event.remove-before-creation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.CE.Ext.x_dispatch",
+			"SvelteElements.CE.R1920B.once_regs_recreate"
+		],
+		"note": "The instance is created with the listeners added since the last creation and not removed since. The reference implementation differs (Annex F)."
+	},
+	"ce.data.setter": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.CE.Full.setCEData",
+			"SvelteElements.CE.Full.ceAct"
+		],
+		"tests": [
+			"90-formal-ssr-int/ce-000",
+			"90-formal-ssr-int/ce-001",
+			"90-formal-ssr-int/ce-003",
+			"90-formal-ssr-int/ce-004",
+			"90-formal-elements-ext/data-001"
+		],
+		"note": "data_setter unfolds the definition. The tests compare the values that the setters receive."
+	},
+	"ce.data.defined-no-setter": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.CE.Full.setCEData",
+			"SvelteElements.CE.Full.ceAct"
+		],
+		"tests": [
+			"90-formal-elements-full/data-002",
+			"90-formal-ssr-int/ce-001",
+			"90-formal-ssr-int/ce-004"
+		],
+		"note": "data_defined_no_setter unfolds the definition."
+	},
+	"ce.data.undefined-object": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.CE.Full.setCEData",
+			"SvelteElements.CE.Full.ceAct"
+		],
+		"tests": [
+			"90-formal-elements-full/data-001",
+			"90-formal-elements-full/data-007",
+			"90-formal-elements-ext/data-005",
+			"90-formal-elements-ext/data-006"
+		],
+		"note": "data_undefined_object unfolds the definition; data_object_before_define composes it with the upgrade of a Svelte element."
+	},
+	"ce.data.undefined-primitive": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.CE.Full.setCEData",
+			"SvelteElements.CE.Full.ceAct"
+		],
+		"tests": [
+			"90-formal-elements-full/data-001",
+			"90-formal-elements-full/data-003",
+			"90-formal-elements-full/data-007"
+		],
+		"note": "data_undefined_primitive unfolds the definition; data_set_after_remove proves one sequence (x, null, x)."
+	},
+	"ce.data.case": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.CE.Full.setCEData"
+		],
+		"tests": [
+			"90-formal-elements-full/data-001",
+			"90-formal-elements-full/data-003"
+		],
+		"note": "camelBar is used on an element that is not defined, as a property and as an attribute. The model passes the name through; no setter with uppercase letters is generated on a defined element."
+	},
+	"ce.data.update": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.CE.Full.setCEData"
+		],
+		"tests": [
+			"90-formal-elements-full/data-001",
+			"90-formal-elements-full/data-002",
+			"90-formal-elements-full/data-003",
+			"90-formal-elements-full/data-007"
+		],
+		"note": "The tests change the values and compare each step. data_update_rewrites describes one second call."
+	},
+	"ce.data.svelte-element": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.CE.Ext.data_defined",
+			"SvelteElements.CE.setProp_before",
+			"SvelteElements.CE.setProp_sync",
+			"SvelteElements.CE.reconnect_creates"
+		],
+		"note": "For an element whose class is defined and a prop of its definition: the template action is the property assignment of the unchanged value, which reaches the instance (at the creation or synchronously), for values of any type. HostPropSet still coerces for type Boolean and gives the fallback for undefined. setProp_before with reconnect_creates covers a value applied before the element is connected, as a template does at the mount."
+	},
+	"ce.data.spread": {
+		"kind": "executable",
+		"defs": [
+			"SvelteElements.CE.Full.spreadCE"
+		],
+		"tests": [
+			"90-formal-elements-full/data-000",
+			"90-formal-elements-full/data-004",
+			"90-formal-elements-full/data-005",
+			"90-formal-elements-full/data-006"
+		],
+		"note": "Lowercase names only; the tests cover setters with values of every kind, and String and nullish values without a setter. A function or an object without a setter is not generated. spread_object_attr covers one branch."
+	},
+	"ce.data.hydration": {
+		"kind": "executable",
+		"defs": [
+			"SvelteSSR.ceRun",
+			"SvelteSSR.ceHydrate",
+			"SvelteSSR.ceMount"
+		],
+		"tests": [
+			"90-formal-ssr-int/ce-000",
+			"90-formal-ssr-int/ce-001",
+			"90-formal-ssr-int/ce-002",
+			"90-formal-ssr-int/ce-003",
+			"90-formal-ssr-int/ce-004",
+			"90-formal-ssr-int/ce-005"
+		],
+		"note": "ceHydrate_prop, ceHydrate_attr and ceHydrate_as_client compare hydration with a client mount; the last is rfl."
+	},
+	"ce.server.no-css": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Head.styles_no_ce",
+			"SvelteStyle.serverHead_spec"
+		],
+		"note": "Every style element of the head belongs to a rendered component compiled with css injected and not as a custom element."
+	},
+	"ce.class.observed-attributes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements03.observed_eq"
+		],
+		"note": "For every function low in the place of String.prototype.toLowerCase (an oracle of ECMA-262), every configuration and every list of declared props: content and order. The generated tests compare the class's observedAttributes, with non-ASCII names."
+	},
+	"ce.prop.record": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements03.prop_record",
+			"SvelteElements.Pkg19CustomElements03.create_bound",
+			"SvelteElements.Pkg19CustomElements03.assignP_spec",
+			"SvelteElements.Pkg19CustomElements03.setProp_passes",
+			"SvelteElements.Pkg19CustomElements03.assign_bound",
+			"SvelteElements.Pkg19CustomElements03.bound_reads_record"
+		],
+		"note": "prop_record: after any program from the creation of the instance, for the assignment of the component and for the accessor: the record is written exactly when the prop is bindable (always in legacy mode) and the record had a property for it when the instance was created (sec-initializeprop step 2); otherwise the whole record is unchanged and the prop has the assigned value (MaybeProxy of it for a prop with $bindable(), localV). assign_bound, bound_reads_record: a bound prop reads what the record holds, after any program on a new element. That the property must be there at the creation is the reading of the reference; see the spec problem of the package."
+	},
+	"ce.compile.config-scope": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements01.scope_own",
+			"SvelteElements.Pkg19CustomElements01.scope_import",
+			"SvelteElements.Pkg19CustomElements01.scope_only",
+			"SvelteElements.Pkg19CustomElements01.instance_irrelevant",
+			"SvelteElements.Pkg19CustomElements01.config_after_script",
+			"SvelteElements.Pkg19CustomElements01.element_class",
+			"SvelteElements.Pkg19CustomElements01.config_prefix"
+		],
+		"note": "For every JavaScript oracle: a name of the module script, an exportable snippet (which the model takes as a declaration in front of the module script) and an import of either script resolve to their bindings, any other name is a global reference, and replacing the rest of the instance script changes nothing in a run. element_class gives the values of shadow and extend as evaluations in that scope and in the state that the script left; config_after_script orders the events also when something throws. config_prefix: whatever throws, the events after the script are a prefix of shadow, extend, call of extend. Reference 5.59.2 deviates for a reactive variable of the module script (reassigned $state, $derived): the expressions get the internal source instead of its value; sec-annex-f-ce-config-state; the generated tests use plain variables only."
+	},
+	"ce.compile.element": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements01.element_class",
+			"SvelteElements.Pkg19CustomElements01.define_full",
+			"SvelteElements.Pkg19CustomElements01.at_of_mem",
+			"SvelteElements.Pkg19CustomElements01.extend_defined"
+		],
+		"note": "For every module of every program: component.element is a new class C, whose prototype chain contains HTMLElement.prototype, or what extend returned for C."
+	},
+	"ce.compile.no-element": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements01.no_element",
+			"SvelteElements.Pkg19CustomElements01.config_isSome"
+		],
+		"note": "For every program; config_isSome says which components are custom element components."
+	},
+	"ce.compile.define": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements01.define_tag",
+			"SvelteElements.Pkg19CustomElements01.run_throws_iff"
+		],
+		"note": "define_tag: when the evaluation throws nothing, the tag maps to the class of element, to the end of the program. run_throws_iff: when it throws. The empty String as tag is implementation-defined and not modelled."
+	},
+	"ce.compile.define-twice": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements01.define_twice_throws",
+			"SvelteElements.Pkg19CustomElements01.run_throws_iff",
+			"SvelteElements.Pkg19CustomElements01.extend_calls"
+		],
+		"note": "define_twice_throws: any earlier definition of the tag makes the evaluation throw, and the exception is NotSupportedError when evaluation reaches customElements.define with a constructor. run_throws_iff: exact condition over a program whose own code throws nothing (Calm, satisfiable: Examples.calm_ok)."
+	},
+	"ce.compile.define-hmr": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements01.hmr_defined",
+			"SvelteElements.Pkg19CustomElements01.run_throws_iff"
+		],
+		"note": "The state after the module is the one its script left: same registry, no class, no evaluation of shadow or extend, no element."
+	},
+	"ce.compile.no-define": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements01.no_tag_registry",
+			"SvelteElements.Pkg19CustomElements01.afterScript_registry",
+			"SvelteElements.Pkg19CustomElements01.no_tag_register",
+			"SvelteElements.Pkg19CustomElements01.element_class"
+		],
+		"note": "no_tag_register: a later module can register component.element under any name that is not defined; when extend is present, for a class that the evaluation made. The validity of the name (HTML) is not modelled."
+	},
+	"ce.compile.option-alone": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements02.option_alone",
+			"SvelteElements.Pkg19CustomElements02.option_alone_define",
+			"SvelteElements.Pkg19CustomElements02.option_alone_same",
+			"SvelteElements.Pkg19CustomElements02.option_alone_warning"
+		],
+		"note": "For every component whose svelte:options element has a customElement attribute with a tag (static text, or an accepted object with a tag String) and every value of the compile options: it is a custom element component for each rule that asks; in every program whose evaluation of its client module does not throw, the tag maps to the class of component.element; options_missing_custom_element is reported if and only if the option is (or returns) false, unless a comment or warningFilter removes it. Assumption: the empty tag is excluded (implementation-defined). option_alone_same: with a tag, the option has no effect at all on any program that contains the module, also on what throws. A props configuration that lists an export name (implementation-defined, Annex E) is not modeled as an exception. Parentheses around the object literal are ignored (JsSyntax.bareShape)."
+	},
+	"ce.compile.null": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements02.null_not_custom_element",
+			"SvelteElements.Pkg19CustomElements02.isCustomElement_noAttr",
+			"SvelteElements.Pkg19CustomElements02.null_ordinary",
+			"SvelteElements.Pkg19CustomElements02.null_same"
+		],
+		"note": "For customElement={null}, whatever the component: it is a custom element component if and only if the compile option is true, as without the attribute; with the option false its module has no configuration, defines nothing and has no element. Parentheses around the literal are ignored (JsSyntax.bareShape). null_same: for every value of the option, the module does in every program what the same module without the attribute does."
+	},
+	"ce.compile.slot-no-deprecation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements02.slot_no_deprecation",
+			"SvelteElements.Pkg19CustomElements02.slot_deprecated_iff",
+			"SvelteElements.Pkg19CustomElements02.mem_checkAll",
+			"SvelteElements.Pkg19CustomElements02.slot_deprecated_checkAll"
+		],
+		"note": "slot_deprecated_iff is an equivalence on all diagnostics of check: the warning is at a slot element of any depth if and only if the component is in runes mode and not a custom element component (and no comment removes it), so also the contrast with other components."
+	},
+	"ce.compile.slot-and-render-tag": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements02.slot_and_render_tag",
+			"SvelteElements.Pkg19CustomElements02.slot_conflict_iff",
+			"SvelteElements.Pkg19CustomElements02.slot_conflict_checkAll"
+		],
+		"note": "slot_snippet_conflict is reported if and only if there is a render tag and either $$slots is used, or there is a slot element and the component is not a custom element component. Hypothesis hspan: no name of a class expression has the span of a render tag, true for every source text."
+	},
+	"ce.compile.boolean-inference": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements02.type_inferred",
+			"SvelteElements.Pkg19CustomElements02.boolBinding_iff",
+			"SvelteElements.Pkg19CustomElements02.fallback_inferred",
+			"SvelteElements.Pkg19CustomElements02.variable_inferred",
+			"SvelteElements.Pkg19CustomElements02.module_inferred",
+			"SvelteElements.Pkg19CustomElements02.not_inferred",
+			"SvelteElements.Pkg19CustomElements02.inferred_change",
+			"SvelteElements.Pkg19CustomElements02.inferred_connect",
+			"SvelteElements.Pkg19CustomElements02.configProps_find"
+		],
+		"note": "The type is Boolean if and only if the binding of the name that the instance scope sees has a Boolean literal as initial value (last of several var declarations; a top-level snippet block shadows a module variable), over the syntax trees of the scripts, for fallbacks (also in $bindable), other instance variables and module variables; and the attribute values of the name reach the instance as Booleans whether or not it is declared. configProps_find: of two properties of the props configuration with the same key, the last one counts."
+	}
+}

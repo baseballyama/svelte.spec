@@ -1,0 +1,1 @@
+{#await p catch if}a{/await}

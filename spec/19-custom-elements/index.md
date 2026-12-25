@@ -57,4 +57,8 @@ SetInstanceProp(instance, name, value)
 
 The update is not applied synchronously: it is applied at the next flush, which happens in a microtask or at the next `flushSync()` ([[ref:sec-microtask-flush]]).
 
+The props record holds the values that the host has given to the instance, and is the props object of the instance:
+
+- [[req:ce.prop.record]] When the component assigns a declared prop, or the accessor of the instance sets it, the props record MUST be written when the prop is bindable (as every prop of a legacy component is) and the record had a property for it when the instance was created (step 2 of [[ref:sec-initializeprop]]), as for a state proxy ([[ref:props.bound.state-proxy]]). Otherwise the assignment is a local assignment ([[ref:props.reassign.local]]), and the props record keeps its value.
+
 The custom element class is only created by client code. Custom elements are defined by [HTML](https://html.spec.whatwg.org/multipage/custom-elements.html); the terms *connected*, *upgrade*, `connectedCallback`, `disconnectedCallback`, `attributeChangedCallback` and `observedAttributes` have their HTML meaning.

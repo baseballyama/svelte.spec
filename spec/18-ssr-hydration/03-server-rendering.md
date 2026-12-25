@@ -14,20 +14,20 @@ RenderComponent(component, options, mode)
 1. If options.idPrefix is a String that contains "--", throw a runtime error with code `invalid_id_prefix`.
 2. Let render be a new render record with [[Mode]] mode, [[IdPrefix]] options.idPrefix, [[Csp]] options.csp, [[TransformError]] options.transformError, an empty [[Head]] list, an empty [[Body]] list, an empty [[Title]] String, an empty [[Styles]] list, and a new AbortController [[Controller]].
 3. Let ctx be a new component context with [[Parent]] null whose context map is options.context if it is given, and empty otherwise. Set the current component context to ctx.
-4. Let props be options.props if it is not undefined; otherwise a new empty object.
+4. Let props be options.props if it is neither undefined nor null; otherwise a new empty object.
 5. Let completion be Completion(RenderInstance(component, props, render)) ([[ref:sec-renderinstance]]).
-6. If mode is async, wait until every asynchronous piece of work started by step 5 outside a boundary with a `pending` snippet has settled ([[ref:sec-async-server]]); if mode is sync and such work was started, set completion to a throw completion with a runtime error with code `await_invalid`.
+6. If mode is async, wait until every asynchronous piece of work started by step 5 outside a boundary with a `pending` snippet has settled ([[ref:sec-async-server]]); if mode is sync and step 5 reached, outside a boundary with a `pending` snippet, an async expression of a template or template content that depends on a binding of a suspended script step ([[ref:async.ssr.sync-invalid]]), set completion to a throw completion with a runtime error with code `await_invalid`. A suspended script step on which no template content depends is not waited for in mode sync and does not make it fail ([[ref:async.ssr.sync-independent-step]]).
 7. If mode is async and completion is normal, set completion to Completion(SerializeHydratables(render)) ([[ref:sec-serializehydratables]]), and if it is normal, let script be completion.[[Value]].
-8. If completion is a normal completion, then
+8. Set the current component context to the one that was current before step 3 (null, unless RenderComponent was called during the initialization of a component instance).
+9. If completion is a normal completion, then
    a. Let first be none.
    b. For each `onDestroy` callback cb registered during the render, in the order of [[ref:lifecycle.ondestroy.server]], do
       i. Let c be Completion(Call(cb, undefined)).
       ii. If c is a throw completion and first is none, set first to c.
    c. Abort render.[[Controller]] ([[ref:sec-async-abort-signal-server]]).
    d. If first is not none, set completion to first.
-9. Else,
+10. Else,
    a. Call each `onDestroy` callback registered during the render, in the order of [[ref:lifecycle.ondestroy.server]], ignoring the exceptions they throw, and abort render.[[Controller]]; the relative order of the abort and the callbacks is implementation-defined. In async mode, the implementation may wait for pending asynchronous work to settle after aborting.
-10. Restore the current component context.
 11. If completion is a throw completion, throw completion.[[Value]].
 12. Let head be the concatenation of script (if any), the strings of render.[[Head]], render.[[Title]] and the strings of render.[[Styles]] ([[ref:sec-ssr-output]]).
 13. Let body be the concatenation of the strings of render.[[Body]].
@@ -38,11 +38,19 @@ RenderComponent(component, options, mode)
 - [[req:ssr.render.ondestroy-throw]] When the content of the render has been produced without an exception and an `onDestroy` callback throws, every other callback MUST still run, and the render MUST fail with the first exception thrown by a callback: the synchronous read of the render result throws it, and the awaited render result is rejected with it.
 - [[req:ssr.render.ondestroy-throw-failed]] When the render fails, every `onDestroy` callback registered before the failure MUST still run, and the render MUST fail with its own exception, not with an exception thrown by a callback.
 
+> NOTE: The reference implementation loses the callbacks registered by the child components of a component whose template contains a component element with a `bind:` directive when that template throws: the template is rendered into a copy of the output ([[ref:sec-server-bind-rerender]]), which is joined to the output, with its callbacks, only after it has completed. This is a defect; the test `18-ssr-hydration/ssr-ondestroy-failed-binding` is an expected failure.
+
+The `onDestroy` callbacks run after the component context of the render has been removed (step 8): `getContext` called by such a callback throws `lifecycle_outside_component` ([[ref:context.outside]]), as in a callback that the client calls when it destroys the instance.
+
 When the render fails, whether the abort signal is aborted before or after the `onDestroy` callbacks run is implementation-defined (Annex E).
+
+> NOTE: In production mode, the reference implementation does not always perform the wait of step 6: when two sibling components without a component context have asynchronous instance scripts, it waits only for the script of the last one, unless the template of the other depends on its script. The render can complete before the first script does, and an exception of that script is lost. This is a defect; the test `18-ssr-hydration/ssr-async-script-siblings` is an expected failure.
 
 ### RenderInstance ( component, props, render ) {#sec-renderinstance}
 
 RenderInstance runs the instance script of *component* with the props object *props*, as specified by [[ref:sec-component-instantiation-server]], and appends the HTML of its template to render.[[Body]], and the HTML of the content of its `svelte:head` elements to render.[[Head]], in document order, as specified for each construct ([[ref:sec-ssr-construct-output]]). The instances of the child components of the template are rendered in the same way, at the position of their component elements, into the same render record. It returns unused, or propagates the exception of an instance script or of the evaluation of an expression that no error boundary handles.
+
+In a render with mode `sync`, such an exception ends the evaluation: nothing that follows it in the server evaluation order ([[ref:sec-ssr-execution]]) is evaluated. In a render with mode `async`, whether the other parts of the component tree are still evaluated after one of them has failed is implementation-defined (Annex E); the render fails in both cases.
 
 ## Output {#sec-ssr-output}
 
@@ -70,7 +78,19 @@ During server rendering:
 - bindings contribute the current value of the bound expression to the HTML of the element where the binding has a server rendering, and nothing otherwise ([[ref:sec-bind-server]]);
 - the scheduling functions of `svelte` have trivial behavior ([[ref:sec-reactivity-server]]).
 
-- [[req:ssr.single-pass]] Each expression tag, attribute value (of an element or of a component element, however often the child reads the prop), spread attribute (of an element or of a component element), `class:` and `style:` directive value, `{@html}` expression, argument of a `{@render}` tag (however often the snippet reads its parameter), `this` expression of `svelte:element`, `{@const}` expression (however often it is read) and block expression of a template MUST be evaluated at most once per rendering of the template that contains it, in document order, and the HTML produced for it MUST NOT change when state (including `$state` variables, deeply reactive state and the dependencies of `$derived` values) is changed afterwards. The expressions of a branch that is not rendered, and the conditions of an `{#if}` block that follow its first true condition, MUST NOT be evaluated. The only case in which a template is rendered more than once is [[ref:sec-server-bind-rerender]].
+- [[req:ssr.single-pass]] Each expression tag, attribute value (of an element or of a component element, however often the child reads the prop), spread attribute (of an element or of a component element), `class:` and `style:` directive value, `{@html}` expression, argument of a `{@render}` tag (however often the snippet reads its parameter), `this` expression of `svelte:element`, `{@const}` expression (however often it is read) and block expression of a template MUST be evaluated at most once per rendering of the template that contains it, in the **server evaluation order** defined below, and the HTML produced for it MUST NOT change when state (including `$state` variables, deeply reactive state and the dependencies of `$derived` values) is changed afterwards. The expressions of a branch that is not rendered, and the conditions of an `{#if}` block that follow its first true condition, MUST NOT be evaluated. The only case in which a template is rendered more than once is [[ref:sec-server-bind-rerender]].
+
+The **server evaluation order** is document order, with these exceptions:
+
+- the const tags and declaration tags of a fragment are evaluated before its other nodes, in the order of EvaluateConstTags ([[ref:sec-evaluateconsttags]]);
+- the content of the `svelte:head` element of a component is evaluated before the other nodes of the template ([[ref:sec-svelte-head-order]]);
+- a title element ([[ref:sec-svelte-head-title]]) is evaluated after the other nodes of the fragment that contains it, so the last title to be evaluated is the one that is output ([[ref:svelte-head.title.server]]);
+- the `value` attribute of a `textarea` element gives the content of the element ([[ref:html.textarea.server]]) and is evaluated after its other attributes and spread attributes;
+- the order in which the values of the `class:` and `style:` directives of an element are evaluated relative to each other and to the attributes of the same start tag is implementation-defined (Annex E); they are evaluated after the nodes that precede the element and before its content.
+
+> EXAMPLE: `<p>{a()}</p>{#if true}<u>{b()}</u>{@const c = d()}{c}{/if}<svelte:head><title>{e()}</title><meta content={f()} /></svelte:head>` calls `f`, `e`, `a`, `d` and `b`, in this order.
+
+> NOTE: In development mode, the reference implementation evaluates a `this` expression of `svelte:element` that is not an identifier at the start of the fragment that contains the element, before the nodes that precede the element (`SvelteElement.js` of the server transform adds the variable that holds the tag to the initialization of the fragment). In production mode it evaluates the expression at the position of the element. This is a defect; the test `18-ssr-hydration/ssr-single-pass-dynamic-element-dev` is an expected failure.
 
 ### Component bindings {#sec-server-bind-rerender}
 

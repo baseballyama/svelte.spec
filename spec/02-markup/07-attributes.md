@@ -17,7 +17,7 @@ SpreadAttribute ::= "{" _ "..." @Expression _ "}"
 
 `StartTag` matches the part of a start tag between the tag name and the closing `/>` or `>`: a sequence of attributes, spread attributes, directives ([[ref:sec-directives]]), attachments ([[ref:sec-attach-tag]]) and JavaScript comments, separated by optional white space. Each element production matches `<` and the tag name itself, so that it can capture the name for its end tag, and then uses `StartTag`. The top-level `script` and `style` elements use a restricted attribute syntax ([[ref:sec-source-text]]).
 
-- [[req:attr.syntax.separator]] Attributes MUST be accepted without white space between them when the first one ends with a quote or `}` (for example `<div a="1"b="2">`).
+- [[req:attr.syntax.separator]] Attributes MUST be accepted without white space between them when the first one ends with a quote, or with the `}` of a shorthand, a spread or another attribute in braces (for example `<div a="1"b="2">` and `<div {a}b="2">`). The `}` of an expression tag in an unquoted value does not end the attribute ([[ref:attr.value.unquoted]]): `<div a={x}{y}>` has one attribute, and `<div a={x}b="2">` is a syntax error (`expected_token`).
 - [[req:attr.syntax.comments]] JavaScript line comments (`//` up to the end of the line) and block comments (`/*` up to `*/`) MUST be accepted between attributes and ignored.
 - [[req:attr.syntax.name]] An attribute name MUST extend up to the first white space code point, `/`, `>`, `"`, `'` or `=`. Any other code points, including `<`, `` ` `` and `,`, are part of the name (subject to [[ref:attr.name.invalid]]).
 - [[req:attr.syntax.equals-whitespace]] White space MAY surround the `=` between an attribute name and its value.
@@ -42,7 +42,7 @@ The value `"/" &">"` (an unquoted value that is just `/` immediately followed by
 AttributeValue ::= "/" &">"
   / "\"" (AttributeValueExpression / [^"{])* "\""
   / "'" (AttributeValueExpression / [^'{])* "'"
-  / (AttributeValueExpression / !AttributeValueUnquotedEnd [^{])+
+  / (AttributeValueExpression / !AttributeValueUnquotedEnd [^{])+ !"{"
 AttributeValueUnquotedEnd ::= "/>" / [\t\n\u{B}\f\r \u{A0}\u{1680}\u{2000}-\u{200A}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}\u{FEFF}"'=<>`]
 AttributeValueExpression ::= "{" _ @Expression _ "}"
 ```
@@ -53,7 +53,7 @@ AttributeValueExpression ::= "{" _ @Expression _ "}"
 - [[req:attr.value.empty-unquoted]] An `=` followed by no value (for example `<div a=>`) is a syntax error (compile error `expected_attribute_value`).
 - [[req:attr.value.expression]] `{` inside a value MUST start an expression chunk, whose expression extends to its matching `}`.
 - [[req:attr.value.block]] It is a compile error with code `block_invalid_placement` if an expression chunk starts with `{#`, and with code `tag_invalid_placement` if it starts with `{@`.
-- [[req:attr.value.eof]] A value that is not terminated before the end of the source text is a syntax error (compile error `unexpected_eof`).
+- [[req:attr.value.eof]] A value that is not terminated before the end of the source text is a syntax error (compile error `unexpected_eof`, except where [[ref:markup.error.unexpected-eof]] gives precedence to another code).
 
 ## Static semantics: early errors {#sec-attributes-early-errors}
 

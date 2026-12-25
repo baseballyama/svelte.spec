@@ -78,7 +78,7 @@ CreateWindowBinding(name, binding)
 8. Return unused.
 ```
 
-Every listener added by CreateWindowBinding is removed when the component instance is destroyed.
+Every listener added by CreateWindowBinding is removed when the component instance is destroyed. An implementation may omit the scroll of step 7 while it considers the window to be scrolling, within the limits of [[ref:svelte-window.bind.scroll-write]].
 
 - [[req:svelte-window.bind.inner-width]] `bind:innerWidth` MUST set the bound expression to `window.innerWidth` when the element is instantiated and again after every `resize` event dispatched on `window`.
 - [[req:svelte-window.bind.inner-height]] `bind:innerHeight` MUST behave as `bind:innerWidth`, with `window.innerHeight`.

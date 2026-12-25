@@ -128,6 +128,119 @@ import SvelteRender.Rows091321FReach
 import SvelteRender.AxiomsRows091321Doc
 import SvelteRender.Rows091321DocReuse
 import SvelteRender.Rows091321DocCommand
+import SvelteRender.ActionOrder
+import SvelteRender.MotionNested
+import SvelteRender.MotionFix
+import SvelteRender.Pkg09ControlFlow05Values
+import SvelteRender.Pkg09ControlFlow05Collections
+import SvelteRender.Pkg09ControlFlow05Blocks
+import SvelteRender.Pkg09ControlFlow05Keyed
+import SvelteRender.Pkg09ControlFlow05Command
+import SvelteRender.Pkg09ControlFlow05Examples
+import SvelteRender.Pkg09ControlFlow05Axioms
+import SvelteRender.Pkg02Markup02
+import SvelteRender.Pkg02Markup02Command
+import SvelteRender.Pkg02Markup02Axioms
+import SvelteRender.Pkg05DerivedEffects01Exports
+import SvelteRender.Pkg05DerivedEffects01ExportsCommand
+import SvelteRender.Pkg05DerivedEffects01Axioms
+import SvelteRender.Pkg10TemplateTags01Types
+import SvelteRender.Pkg10TemplateTags01Axioms
+import SvelteRender.Pkg12Events01Command
+import SvelteRender.Pkg12Events01Reqs
+import SvelteRender.Pkg12Events01Stop
+import SvelteRender.Pkg12Events01Examples
+import SvelteRender.Pkg12Events01Axioms
+import SvelteRender.Pkg13Transitions01Else
+import SvelteRender.Pkg13Transitions01Command
+import SvelteRender.Pkg13Transitions01Examples
+import SvelteRender.Pkg13Transitions01Axioms
+import SvelteRender.Pkg14ElementDirectives01
+import SvelteRender.Pkg14ElementDirectives01Trace
+import SvelteRender.Pkg14ElementDirectives01Command
+import SvelteRender.Pkg14ElementDirectives01Examples
+import SvelteRender.Pkg14ElementDirectives01Axioms
+import SvelteRender.Pkg12Events02Command
+import SvelteRender.Pkg12Events02Reqs
+import SvelteRender.Pkg12Events02Examples
+import SvelteRender.Pkg12Events02Axioms
+import SvelteRender.Pkg13Transitions02
+import SvelteRender.Pkg13Transitions02Motion
+import SvelteRender.Pkg13Transitions02Command
+import SvelteRender.Pkg13Transitions02Examples
+import SvelteRender.Pkg13Transitions02Axioms
+import SvelteRender.Pkg14ElementDirectives02
+import SvelteRender.Pkg14ElementDirectives02Axioms
+import SvelteRender.Pkg15Components03Reads
+import SvelteRender.Pkg15Components03
+import SvelteRender.Pkg15Components03Machine
+import SvelteRender.Pkg15Components03Fragments
+import SvelteRender.Pkg15Components03Command
+import SvelteRender.Pkg15Components03Examples
+import SvelteRender.Pkg15Components03Axioms
+import SvelteRender.Pkg10TemplateTags04
+import SvelteRender.Pkg10TemplateTags04Command
+import SvelteRender.Pkg10TemplateTags04Examples
+import SvelteRender.Pkg10TemplateTags04Axioms
+import SvelteRender.Pkg12Events03Command
+import SvelteRender.Pkg12Events03Reqs
+import SvelteRender.Pkg12Events03Examples
+import SvelteRender.Pkg12Events03Axioms
+import SvelteRender.Pkg12Events04Command
+import SvelteRender.Pkg12Events04Reqs
+import SvelteRender.Pkg12Events04SpreadReqs
+import SvelteRender.Pkg12Events04Examples
+import SvelteRender.Pkg12Events04Axioms
+import SvelteRender.Pkg13Transitions03
+import SvelteRender.Pkg13Transitions03Command
+import SvelteRender.Pkg13Transitions03Runs
+import SvelteRender.Pkg13Transitions03Hist
+import SvelteRender.Pkg13Transitions03Eval
+import SvelteRender.Pkg13Transitions03Inv
+import SvelteRender.Pkg13Transitions03Ops
+import SvelteRender.Pkg13Transitions03Start
+import SvelteRender.Pkg13Transitions03Trans
+import SvelteRender.Pkg13Transitions03Drain
+import SvelteRender.Pkg13Transitions03Tree
+import SvelteRender.Pkg13Transitions03Create
+import SvelteRender.Pkg13Transitions03Sweep
+import SvelteRender.Pkg13Transitions03Reach
+import SvelteRender.Pkg13Transitions03Reqs
+import SvelteRender.Pkg13Transitions03Examples
+import SvelteRender.Pkg13Transitions03Axioms
+import SvelteRender.Pkg13Transitions04
+import SvelteRender.Pkg13Transitions04Command
+import SvelteRender.Pkg13Transitions04Steps
+import SvelteRender.Pkg13Transitions04Live
+import SvelteRender.Pkg13Transitions04Order
+import SvelteRender.Pkg13Transitions04Reach
+import SvelteRender.Pkg13Transitions04Events
+import SvelteRender.Pkg13Transitions04Reqs
+import SvelteRender.Pkg13Transitions04Blocks
+import SvelteRender.Pkg13Transitions04Examples
+import SvelteRender.Pkg13Transitions04Axioms
+import SvelteRender.Pkg14ElementDirectives03
+import SvelteRender.Pkg14ElementDirectives03Tree
+import SvelteRender.Pkg14ElementDirectives03Reqs
+import SvelteRender.Pkg14ElementDirectives03Tiny
+import SvelteRender.Pkg14ElementDirectives03Command
+import SvelteRender.Pkg14ElementDirectives03Examples
+import SvelteRender.Pkg14ElementDirectives03Axioms
+import SvelteRender.Pkg14ElementDirectives04
+import SvelteRender.Pkg14ElementDirectives04Tree
+import SvelteRender.Pkg14ElementDirectives04Reqs
+import SvelteRender.Pkg14ElementDirectives04Tiny
+import SvelteRender.Pkg14ElementDirectives04Command
+import SvelteRender.Pkg14ElementDirectives04Examples
+import SvelteRender.Pkg14ElementDirectives04Axioms
+import SvelteRender.Pkg21StdlibMotion03
+import SvelteRender.Pkg21StdlibMotion03Unit
+import SvelteRender.Pkg21StdlibMotion03Source
+import SvelteRender.Pkg21StdlibMotion03Decls
+import SvelteRender.Pkg21StdlibMotion03Proofs
+import SvelteRender.Pkg21StdlibMotion03Command
+import SvelteRender.Pkg21StdlibMotion03Examples
+import SvelteRender.Pkg21StdlibMotion03Axioms
 
 namespace SvelteRender
 
@@ -145,6 +258,16 @@ def commands : List SvelteCore.Command := [Cmd.renderCommand] ++ [Motion.Cmd.mot
   [Upd.Cmd.updateCommand] ++
   [MotionU.Rows091321.Cmd.framesCommand] ++
   [Rows.Cmd.renderOptionsCommand] ++
-  [MotionU.Rows091321.DocCmd.idsCommand]
+  [MotionU.Rows091321.DocCmd.idsCommand] ++
+  [Pkg09ControlFlow05.Cmd.eachValuesCommand] ++
+  Pkg10TemplateTags04.commands ++
+  [Pkg02Markup02.charrefCommand, Pkg05DerivedEffects01.exportsCommand,
+    Pkg12Events01.Cmd.eventDocument, Pkg12Events02.Cmd.eventPage,
+    Pkg13Transitions01.Cmd.elseCommand, Pkg13Transitions02.sourceCommand,
+    Pkg12Events03.Cmd.eventElements, Pkg12Events04.Cmd.eventHandlers,
+    Pkg13Transitions03.callsCommand, Pkg13Transitions04.contextCommand,
+    Pkg14ElementDirectives01.valuesCommand, Pkg14ElementDirectives03.classCommand,
+    Pkg14ElementDirectives04.styleCommand, Pkg15Components03.namesCommand,
+    Pkg21StdlibMotion03.Cmd.transitionConfigCommand]
 
 end SvelteRender

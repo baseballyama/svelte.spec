@@ -152,7 +152,8 @@ theorem headOk_enter_tag (c : Ctx) (sp : Span) (t : ScopeTag) (a e : Bool)
 theorem step_enter_body {c : Ctx} {sp : Span} {a e : Bool} :
     Step c (c.enter ⟨sp, .fnBody⟩ a e) := Step.enter c _ a e (by simp only [ScopeId.isBody]; decide)
 
-theorem step_rune {c : Ctx} : Step c { c with runeArg := true } := Step.flags _ _ rfl rfl rfl
+/-- The arguments of `$derived` and `$inspect`. -/
+theorem step_tracked {c : Ctx} {e : Es} : Step c (c.tracked e) := Step.flags _ _ rfl rfl rfl
 
 theorem step_default {c : Ctx} {b : Bool} : Step c { c with propsDefault := b } :=
   Step.flags _ _ rfl rfl rfl
@@ -202,6 +203,16 @@ theorem okAll_reach {c c2 : Ctx} {l : List Item} (hr : Reach c c2) (h : ∀ it �
     ∀ it ∈ l, Ok c it :=
   fun it hm => ⟨fun c' h' => hr.trans ((h it hm).1 c' h'), (h it hm).2⟩
 
+/-- The body of a labelled statement: the same scope, or that of a reactive statement. -/
+theorem reach_label {c : Ctx} {d : Bool} {sp : Span} : Reach c (c.label d sp) := by
+  unfold Ctx.label; exact reach_push_if (step_tag _ _ _ rfl)
+
+theorem headOk_label {c : Ctx} {d : Bool} {sp : Span} (h : HeadOk c) : HeadOk (c.label d sp) := by
+  unfold Ctx.label
+  split
+  · exact headOk_push (by simp)
+  · exact h
+
 theorem headOk_if_push {c : Ctx} {b : Bool} {sp : Span} {t : ScopeTag} (hc : HeadOk c)
     (ht : t ≠ .classScope) : HeadOk (if b then c.push ⟨sp, t⟩ else c) := by
   split
@@ -231,7 +242,7 @@ theorem walk_ok : ∀ (m : Mode) (c : Ctx) (e : Es), HeadOk c → ModeOk m c →
       | exact okAll_nil
       | refine okAll_append (walk_ok .expr c callee hc trivial) ?_
         split
-        · exact okAll_lift step_rune (walkList_ok .expr _ args (headOk_chain (c := c) rfl hc) trivial)
+        · exact okAll_lift step_tracked (walkList_ok .expr _ args (headOk_chain (c := c) rfl hc) trivial)
         · exact walkList_ok .expr c args hc trivial
   | m, c, .new callee args sp, hc, _ => by
     cases m <;> simp only [walk] <;> first
@@ -401,7 +412,7 @@ theorem walk_ok : ∀ (m : Mode) (c : Ctx) (e : Es), HeadOk c → ModeOk m c →
   | m, c, .labeled dollar body sp, hc, _ => by
     cases m <;> simp only [walk] <;> first
       | exact okAll_nil
-      | refine okAll_append ?_ (walk_ok .expr c body hc trivial)
+      | refine okAll_append ?_ (okAll_reach reach_label (walk_ok .expr _ body (headOk_label hc) trivial))
         split
         · intro it h; simp at h; subst h; exact ok_here (.inr rfl) (by intros; simp)
         · exact okAll_nil

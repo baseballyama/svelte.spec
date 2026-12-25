@@ -82,7 +82,10 @@ structure MG (V X R : Type) where
   server : Bool := false
 
 /-- An effect record (sec-reactivity-effect-records): its template, [[Parent]], [[Children]],
-  [[Deps]], whether its [[Status]] is `dirty` by self-invalidation (`forced`), [[HasRun]],
+  [[Deps]], whether its [[Status]] is `dirty` by self-invalidation (`forced`), whether a run of it
+  has recorded its dependencies (`ran`: while it is false, the [[Status]] is the `dirty` that
+  CreateEffect gives; a run that throws sets it too, unlike [[HasRun]], because IsDirty then
+  compares the versions that the run recorded, reactivity.derived.maybe-dirty-check),
   [[Destroyed]], [[Teardown]], the number of runs started, and whether the last run requested an
   abort signal ([[AbortController]]). -/
 structure ER (V X : Type) where
@@ -160,6 +163,9 @@ def MS.live (st : MS V X R) (e : Nat) : Bool :=
   | some r => !r.dead
   | none => false
 
+/-- The effect of the run in progress (ActiveEffect), if any. -/
+def topEff (st : MS V X R) : Option Nat := st.stk.head?.map (·.e)
+
 /-- Whether a run of `e` is in progress. -/
 def MS.running (st : MS V X R) (e : Nat) : Bool := st.stk.any (fun f => decide (f.e = e))
 
@@ -167,8 +173,8 @@ section
 variable [Inhabited V] [DecidableEq V]
 
 /-- Whether an effect needs to run (sec-isdirty for an effect): its status is `dirty`
-  (self-invalidation), it has not completed a run, or a dependency is not up to date or does not
-  have the recorded version. -/
+  (self-invalidation, or no run of it has recorded dependencies yet), or a dependency is not up to
+  date or does not have the recorded version. -/
 def MS.dirtyB (st : MS V X R) (e : Nat) : Bool :=
   match st.effs e with
   | some r => r.forced || !r.ran ||
@@ -198,6 +204,13 @@ def affected (st : MS V X R) (x : Sig) : List Nat :=
 /-- MarkReactions (sec-markreactions) of a change of `x`: every invalidated effect is scheduled. -/
 def markAll (st : MS V X R) (x : Sig) : MS V X R := (affected st x).foldl schedule st
 
+/-- MarkReactions (sec-markreactions) of a change of `x` made by the function of the run in progress,
+  whose effect is ActiveEffect: step 1.a passes over that effect, also when its previous run read
+  `x`. `commitRun` decides whether it runs again. Outside any run, every invalidated effect is
+  scheduled. -/
+def markRun (st : MS V X R) (x : Sig) : MS V X R :=
+  ((affected st x).filter (fun e => topEff st != some e)).foldl schedule st
+
 /-- Step 8 of InternalSet: the write is appended to the [[Writes]] of the run in progress. -/
 def addWrite (st : MS V X R) (i : Nat) : MS V X R :=
   match st.stk with
@@ -206,14 +219,14 @@ def addWrite (st : MS V X R) (i : Nat) : MS V X R :=
 
 /-- Set (sec-set, sec-internalset) of source `i`: an equal value is no change; otherwise the batch
   is ensured, the write is recorded with the batch, the source changes, the invalidated effects are
-  scheduled, and, if `inRun`, the write is appended to the [[Writes]] of the run in progress. -/
+  scheduled, and, if `inRun` (the function of the run in progress writes), the running effect is
+  passed over (`markRun`) and the write is appended to the [[Writes]] of the run. -/
 def wr (inRun : Bool) (st : MS V X R) (i : Nat) (v : V) : MS V X R :=
   if g.x.srcEquals i v (st.d.sval i) then st else
   if g.server then { st with d := setS g.x i v st.d } else
   let st1 := ensureBatch st
   let st2 := { st1 with d := setS g.x i v st1.d, bws := st1.bws ++ [(st1.bid, i, v)] }
-  let st3 := markAll st2 (.src i)
-  if inRun then addWrite st3 i else st3
+  if inRun then addWrite (markRun st2 (.src i)) i else markAll st2 (.src i)
 
 /-- Writes made with ActiveReaction null (a teardown, an abort listener). -/
 def wrList (ws : List (Nat × V)) (st : MS V X R) : MS V X R :=
@@ -245,7 +258,7 @@ def asgE (d : Nat) (w : V) (st : MS V X R) : MS V X R :=
   let d2 := assignStep g.x d1 d w
   let st1 := { st with d := d1 }
   let st2 := if d2.dver d = d1.dver d then { st1 with d := d2 }
-    else markAll (ensureBatch { st1 with d := d2 }) (.der d)
+    else markRun (ensureBatch { st1 with d := d2 }) (.der d)
   drainD g st2
 
 /-- Aborts the controller of the last run of effect `e` if it requested a signal
@@ -325,8 +338,9 @@ def commitRun (td : Option (List (Nat × V))) (st : MS V X R) : MS V X R :=
         if st1.dirtyB f.e then schedule st1 f.e else st1
 
 /-- The end of a run that throws (step 8 of sec-updatereaction): the dependencies read so far are
-  committed (unless the effect was destroyed during the run, step 1 of sec-commitdependencies),
-  [[HasRun]] is not set, no re-run is scheduled, and the exception propagates (HandleError with no
+  committed (unless the effect was destroyed during the run, step 1 of sec-commitdependencies), so
+  the effect is not dirty while the versions recorded hold (`ran`,
+  reactivity.derived.maybe-dirty-check), no re-run is scheduled, and the exception propagates (HandleError with no
   error boundary, sec-handleerror). -/
 def abruptRun (st : MS V X R) : MS V X R :=
   match st.stk with
@@ -337,10 +351,7 @@ def abruptRun (st : MS V X R) : MS V X R :=
     | none => st0
     | some r =>
       if r.dead then st0 else
-      { st0 with effs := oset st0.effs f.e { r with deps := f.acc, req := f.rq } }
-
-/-- The effect of the run in progress (ActiveEffect), if any. -/
-def topEff (st : MS V X R) : Option Nat := st.stk.head?.map (·.e)
+      { st0 with effs := oset st0.effs f.e { r with deps := f.acc, ran := true, req := f.rq } }
 
 /-- Whether reads of the run in progress are tracked: ActiveReaction is the running effect, which
   is not a root effect (step 3 of sec-updatereaction). -/

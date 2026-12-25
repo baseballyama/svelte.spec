@@ -1,0 +1,1 @@
+{#each a of b}c{/each}

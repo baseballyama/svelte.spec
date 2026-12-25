@@ -1,0 +1,1 @@
+{#each [1] as newer, new_}{newer}{new_}{/each}{#snippet static1()}{/snippet}{#snippet _this()}{/snippet}

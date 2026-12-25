@@ -6,6 +6,8 @@
   Every theorem of these files is listed here.
 -/
 import SvelteSSR.FullHead
+import SvelteSSR.FullHydratable
+import SvelteSSR.FullAsync
 
 /-- info: 'SvelteSSR.adopting_attr' depends on axioms: [propext] -/
 #guard_msgs in #print axioms SvelteSSR.adopting_attr
@@ -594,3 +596,16 @@ import SvelteSSR.FullHead
 
 /-- info: 'SvelteSSR.Head.hydrated_keeps_root' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteSSR.Head.hydrated_keeps_root
+
+/-! ### SvelteSSR.FullHydratable -/
+
+/-- info: 'SvelteSSR.Hydratable.srv_same_key_throws' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.Hydratable.srv_same_key_throws
+
+/-! ### SvelteSSR.FullAsync -/
+
+/-- info: 'SvelteSSR.Async.transform_throws' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.Async.transform_throws
+
+/-- info: 'SvelteSSR.Async.transform_throws_enclosing' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms SvelteSSR.Async.transform_throws_enclosing
