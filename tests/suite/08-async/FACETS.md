@@ -201,6 +201,7 @@ For each requirement of `spec/08-async`, the facets that apply and the tests tha
 
 ### async.batch.effects
 - `batch-effects-after-commit`, `$effect.pre` and `$effect` order: `derived-in-step-module-function-update`
+- order of the effects of a component in a block when the root waited: `effect-order-child-in-block-root-waits` (expected failure, Annex F)
 
 ### async.batch.view
 - includes the other writes of an earlier overlapping batch: `batch-view-includes-overlapping`; excludes the writes of an earlier batch that does not overlap: `batch-view-excludes-independent`
@@ -224,6 +225,7 @@ For each requirement of `spec/08-async`, the facets that apply and the tests tha
 
 ### async.order.block-before-pre
 - `order-block-before-pre`; the non-async branch is n/a (the runtime mode is per process)
+- component created by the flush: `order-pre-before-block-in-created-component`
 
 ### async.eager.fork
 - `eager-state-fork`
@@ -244,6 +246,7 @@ For each requirement of `spec/08-async`, the facets that apply and the tests tha
 
 ### async.pending.initial
 - expression, script, child script error, update while pending (`pending-update-during-first-render`), branch switched while pending (`pending-branch-switched-while-pending`), block expression rejecting (`error-block-expression-if`, `error-block-expression-each`), each items, sibling sync content, pending passed as attribute: `pending-not-for-updates`, `script-tla-order`, `error-script-pending-then-failed`, `pending-update-while-pending`, `batch-each-items-await`, `expr-sync-and-async-same-tag`, `hydrate-pending-snippet-attribute`, `error-boundary-inner-failed-outer-pending`
+- component with a prop that depends on a script step: `pending-component-with-async-prop` (expected failure, Annex F)
 
 ### async.pending.only-if-pending
 - `pending-not-shown-without-async`, effects run at once: `pending-no-async-effect-runs`, only an `{#await await ...}` block inside: `await-block-await-expression-in-boundary`
@@ -259,6 +262,7 @@ For each requirement of `spec/08-async`, the facets that apply and the tests tha
 
 ### async.pending.effects-deferred
 - `pending-effects-deferred`, `pending-sibling-sync-effect-outro`, `script-effects-before-and-after-await`
+- `$effect.pre` is not deferred: `pending-effect-pre-not-deferred`
 
 ### async.effect-pending.count
 - `effect-pending-count`, `effect-pending-nested-without-pending-snippet`, `effect-pending-nested-script-awaits`, `effect-pending-root-template`, withdrawn work: `pending-destroyed-work-effect-pending`, await block run not counted: `await-block-await-expression-in-boundary`
@@ -283,6 +287,7 @@ For each requirement of `spec/08-async`, the facets that apply and the tests tha
 ### async.abort.fork-speculative / fork-discard / fork-commit
 - synchronous if condition: `abort-signal-fork`
 - async expression (preloading): run in a fork does not abort the current run, discard aborts the fork's run, commit of a settled fork aborts the replaced run: `abort-signal-fork-async-expression`
+- another fork has evaluated the same derived: `abort-signal-fork-commit-other-fork` (expected failure, Annex F)
 
 ### async.abort.destroy
 - `abort-signal-destroy`, effect without dependencies `abort-signal-effect-without-dependencies`, during a failing run `abort-signal-effect-destroyed-while-running`, derived (handler writes state) `abort-signal-derived-destroy-writes-state`

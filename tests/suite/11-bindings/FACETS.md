@@ -134,7 +134,7 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
 - `bind.value.initial`
   - basic: input-value-two-way; nullish: input-value-nullish; 0, empty String, unicode, later null/undefined/number: input-value-boundary
   - each block: input-value-in-each; if, snippet and key block re-creation: input-value-reinserted; legacy: input-value-legacy
-- `bind.value.property`: input-value-two-way (no `value` attribute on the client)
+- `bind.value.property`: input-value-two-way (no `value` attribute on the client); input whose value property reflects the attribute: `value-property-attribute`
 - `bind.value.input-event`: input-value-two-way, input-value-in-each, input-value-reinserted, input-value-legacy, form-bindings-dev (dev), input-value-async-mode (async on)
 - `bind.value.number`: input-number-coercion (number, range, empty to null), input-type-dynamic-number (type changed at runtime, spread), value-accessor-clamp, input-default-value-number, hydrate-user-input-number
 - `bind.value.number-same`: input-number-no-rewrite
@@ -242,11 +242,11 @@ Media and dimension tests stub the host (jsdom has no media pipeline and no layo
 - `bind.server.content`: contenteditable-innerhtml, contenteditable-innertext, contenteditable-textcontent, contenteditable-textcontent-nullish, contenteditable-falsy-ssr, contenteditable-server-escaping (output parsed: escapes and attribute serialization not asserted)
 - `bind.server.spread`: input-spread-precedence-server (expected failure, Annex F)
 - `bind.server.function`: function-binding-server, select-function-binding-derived
-- `bind.hydrate.user-input`: hydrate-user-input-preserved (text, checkbox), hydrate-user-input-number (number)
-- `bind.hydrate.group`: hydrate-group-checkbox, hydrate-user-input-preserved (radio), hydrate-user-input-radio-each
+- `bind.hydrate.user-input`: hydrate-user-input-preserved (text, checkbox), hydrate-user-input-number (number); value changed by sanitization: `hydrate-sanitized-value`
+- `bind.hydrate.group`: hydrate-group-checkbox, hydrate-user-input-preserved (radio), hydrate-user-input-radio-each; unchecked member of a checkbox group: `hydrate-group-checkbox-unchecked` (expected failure, Annex F); radio group without a checked member: `hydrate-group-radio-none-checked`
 - `bind.hydrate.textarea-children`: textarea-children-initial-hydrate (expected failure, Annex F)
 - `bind.hydrate.files`: files
-- `bind.hydrate.remove-defaults`: form-reset-all (through a reset). The time of the removal is implementation-defined (Annex E), so other hydrate tests compare value and checked properties and assert attribute-free markup in client mode only; likewise for `textarea` children and for innerHTML read after hydration (hydration markers are implementation-defined)
+- `bind.hydrate.remove-defaults`: form-reset-all (through a reset). The time of the removal is implementation-defined (Annex E), so other hydrate tests compare value and checked properties and assert attribute-free markup in client mode only; likewise for `textarea` children and for innerHTML read after hydration (hydration markers are implementation-defined); inputs whose value property reflects the attribute: `hydrate-defaults-reflected-value`
 
 ## Modes not applicable
 

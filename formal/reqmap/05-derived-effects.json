@@ -947,5 +947,102 @@
 			"SvelteReactivity.Pkg05DerivedEffects04.run_teardown_creates"
 		],
 		"note": "in_teardown_throws: whenever InTeardown is true and there is a current effect, whatever the active reaction. teardown_call_creates, run_teardown_creates: from the call of a teardown function by RunTeardown until it returns, no effect other than a root is created, whatever the function does, evaluates or catches. teardown_creates_nothing, teardown_context: the exception that the program sees. A teardown function that SuspendOwnedEffects calls is outside of it, as InTeardown is not set (the exception of the requirement; test in-teardown-suspended)."
+	},
+	"derived.destructure": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects05.destructure",
+			"SvelteReactivity.Pkg05DerivedEffects05.destructure_value",
+			"SvelteReactivity.Pkg05DerivedEffects05.destructure_once",
+			"SvelteReactivity.Pkg05DerivedEffects05.destructure_reruns",
+			"SvelteReactivity.Pkg05DerivedEffects05.declare_pattern",
+			"SvelteReactivity.Pkg05DerivedEffects05.first_read",
+			"SvelteReactivity.Pkg05DerivedEffects05.effect_reruns_iff",
+			"SvelteReactivity.Pkg05DerivedEffects05.reach_inv",
+			"SvelteReactivity.Pkg05DerivedEffects05.elem_evaluated",
+			"SvelteReactivity.Pkg05DerivedEffects05.prop_evaluated",
+			"SvelteReactivity.Pkg05DerivedEffects05.nullish_throws",
+			"SvelteReactivity.Pkg05DerivedEffects05.changed_value_new_version",
+			"SvelteReactivity.Pkg05DerivedEffects05.flush_settled"
+		],
+		"note": "For every pattern (nested object and array patterns, holes, default values, rest elements), expression, and history. destructure: after a read of a variable, the derived of the whole expression holds the completion of the expression on the current values, and the variable holds what `esPat`, the binding initialization of ECMA-262, binds to it for that value, up to the identity of new arrays and objects; if the expression throws, the read throws the same value. destructure_once: any number of reads of any variables evaluates the expression at most once, and never while its dependencies are unchanged. destructure_reruns: after a change of a dependency it was evaluated again. Default values: the value is that of the default value if its evaluation completes normally and the current values determine it (`IsDefault`); otherwise the read throws the exception of the default value. For a default value that calls functions or reads ordinary variables, elem_evaluated and prop_evaluated give the exact completion and host state of every evaluation: the default value is evaluated in the state of the read, and only if the value is undefined; so the default value of a nested pattern is evaluated once for all its variables, and a rest element does not read the named properties. nullish_throws: an object pattern with null or undefined throws a TypeError. Effects: changed_value_new_version (a signal with another value has another version), effect_reruns_iff, and flush_settled: after a flush that comes to rest, the last run of every effect read the current values. Assumed: the numbering of the deriveds is topological (`bad = false`, checked by the command). `esPat` does not cover one-shot iterators, for which see derived.destructure.iterable. The reference violates the requirement in two cases (tests defect-rest-excluded and defect-nested-default; sec-annex-f-destructure-rest-excluded, sec-annex-f-destructure-nested-default)."
+	},
+	"derived.destructure.iterable": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects05.iterated_once",
+			"SvelteReactivity.Pkg05DerivedEffects05.not_iterated_again",
+			"SvelteReactivity.Pkg05DerivedEffects05.iterate_host",
+			"SvelteReactivity.Pkg05DerivedEffects05.one_shot_values",
+			"SvelteReactivity.Pkg05DerivedEffects05.element_value",
+			"SvelteReactivity.Pkg05DerivedEffects05.element_read_host",
+			"SvelteReactivity.Pkg05DerivedEffects05.elem_decl",
+			"SvelteReactivity.Pkg05DerivedEffects05.iterate_vals",
+			"SvelteReactivity.Pkg05DerivedEffects05.iterated_binds",
+			"SvelteReactivity.Pkg05DerivedEffects05.tail_value",
+			"SvelteReactivity.Pkg05DerivedEffects05.rest_decl"
+		],
+		"note": "For every array pattern, also a nested one. iterated_once: an evaluation of the derived of the list performs one iteration of the value of its source, and nothing else on the host. iterate_host: that is one call of [Symbol.iterator], one call of next per element (one more to find the end, if needed), and one call of return exactly if the iterator is not done. not_iterated_again: without a new value of the source it is never iterated again, however many variables are read. one_shot_values, element_value: the variable at index i has the item pos + i of a one-shot iterator that had given pos items. iterated_binds: all variables of the pattern, with default values, nested patterns and the rest element, have what IteratorBindingInitialization binds from the values of that one iteration, also for a one-shot iterator. tail_value, rest_decl: the rest element holds the remaining values, whatever they are. element_read_host: a read of a variable whose list is up to date changes no iterator. If a new evaluation returns the same iterable object, it is not iterated again (BindDerivedPattern step 1.a, Annex E)."
+	},
+	"derived.destructure.override": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects05.destructure_override",
+			"SvelteReactivity.Pkg05DerivedEffects05.override_others",
+			"SvelteReactivity.Pkg05DerivedEffects05.override_keeps_whole",
+			"SvelteReactivity.Pkg05DerivedEffects05.assign_other_asg",
+			"SvelteReactivity.Pkg05DerivedEffects05.assign_frame",
+			"SvelteReactivity.Pkg05DerivedEffects05.assign_holds",
+			"SvelteReactivity.Pkg05DerivedEffects05.assign_reset",
+			"SvelteReactivity.Pkg05DerivedEffects05.reach_le",
+			"SvelteReactivity.Pkg05DerivedEffects05.override_siblings",
+			"SvelteReactivity.Pkg05DerivedEffects05.siblings_independent",
+			"SvelteReactivity.Pkg05DerivedEffects05.elem_mentions"
+		],
+		"note": "For every pattern, state of a history and value. destructure_override: the assignment completes, a read returns the value, and every up-to-date derived that does not depend on the variable keeps its value, dependencies and number of evaluations. override_keeps_whole: this includes the derived expression. override_others: another variable has the value that destructuring gives it, as if the first had not been assigned. A sibling whose default value reads the assigned variable follows it, as the requirement says. override_siblings: every other variable that is up to date, also one that holds an assigned value itself, keeps its value and version (no reaction of it is notified) and is read without an evaluation; its hypothesis on the dependencies excludes exactly a default value or getter that read a derived of the pattern or a later one. assign_holds, assign_reset: the value holds until a dependency changes. Assumed: topological numbering (`bad = false`)."
+	},
+	"derived.class-field": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects05.instance_fields",
+			"SvelteReactivity.Pkg05DerivedEffects05.init_fields",
+			"SvelteReactivity.Pkg05DerivedEffects05.field_read",
+			"SvelteReactivity.Pkg05DerivedEffects05.class_field",
+			"SvelteReactivity.Pkg05DerivedEffects05.first_read",
+			"SvelteReactivity.Pkg05DerivedEffects05.memo",
+			"SvelteReactivity.Pkg05DerivedEffects05.changed_reruns",
+			"SvelteReactivity.Pkg05DerivedEffects05.effect_reruns_iff",
+			"SvelteReactivity.Pkg05DerivedEffects05.field_init_is_lazy",
+			"SvelteReactivity.Pkg05DerivedEffects05.changed_value_new_version",
+			"SvelteReactivity.Pkg05DerivedEffects05.flush_settled"
+		],
+		"note": "For every class and arguments. instance_fields: if `new` completes, each derived field, public or private, `$derived` or `$derived.by`, declared by a field definition or by an assignment in the constructor, is an accessor for a derived of its own, whose function evaluates the expression with `this` bound to the instance. field_init_is_lazy: the initialization of a $derived field evaluates no part of its expression, also if that would throw. field_read: an access performs the same Get as a derived variable. class_field: a field is evaluated only by a read or an assignment, and the first access evaluates it once; without a change of a dependency it is not evaluated again; after a change it is; its value is the completion of its function on the current values. Assumed: no earlier member has the same key; topological numbering for the last statement."
+	},
+	"derived.class-field.override": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects05.field_write",
+			"SvelteReactivity.Pkg05DerivedEffects05.class_field_override",
+			"SvelteReactivity.Pkg05DerivedEffects05.instance_fields",
+			"SvelteReactivity.Pkg05DerivedEffects05.assign_run",
+			"SvelteReactivity.Pkg05DerivedEffects05.assign_read",
+			"SvelteReactivity.Pkg05DerivedEffects05.assign_holds",
+			"SvelteReactivity.Pkg05DerivedEffects05.assign_reset",
+			"SvelteReactivity.Pkg05DerivedEffects05.assign_notifies"
+		],
+		"note": "field_write: an assignment to the field is AssignDerived for its derived and evaluates to the value. class_field_override, for every state of a history: a read returns the value without an evaluation; it holds until a dependency changes; then the function is evaluated and the assigned value is discarded; the derived has a new version exactly if the value differs from the up-to-date one."
+	},
+	"derived.lazy.expression": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects05.declaration_is_lazy",
+			"SvelteReactivity.Pkg05DerivedEffects05.expression_at_first_read",
+			"SvelteReactivity.Pkg05DerivedEffects05.expression_at_read",
+			"SvelteReactivity.Pkg05DerivedEffects05.callee_evaluated",
+			"SvelteReactivity.Pkg05DerivedEffects05.callee_at_read",
+			"SvelteReactivity.Pkg05DerivedEffects05.derived_is_arrow",
+			"SvelteReactivity.Pkg05DerivedEffects05.field_init_is_lazy"
+		],
+		"note": "For every expression, scope and pattern. declaration_is_lazy: the declaration completes normally, whatever the expression is (also with uninitialized names), and evaluates nothing. field_init_is_lazy: the same for a $derived field. expression_at_first_read, expression_at_read: each evaluation is that of the whole expression in the scope of the declaration and in the state of the read. callee_at_read: the first read of `$derived(f())` calls the function that f holds then. callee_evaluated: a ReferenceError is thrown only if f is uninitialized at the evaluation. derived_is_arrow: the function is that of the arrow function `() => e` created at the declaration. The reference violates it for calls without arguments (sec-annex-f-derived-unthunk, listed)."
 	}
 }

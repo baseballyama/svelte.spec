@@ -23,8 +23,8 @@ CreateBoundaryContent(boundary)
    return unused.
 3. Keep the content out of the document, render the pending snippet in its place, and mark
    boundary as pending.
-4. Effects created inside the content, other than render and block effects, are deferred:
-   they do not run while boundary is pending.
+4. `$effect` effects created inside the content are deferred: they do not run while boundary
+   is pending. Render effects, block effects and `$effect.pre` effects are not deferred.
 5. When all the recorded work (including work started later inside the content while it is
    pending) has settled or has been withdrawn because its effect was destroyed
    ([[ref:sec-createasyncexpression]], step 3), remove the pending snippet, insert the content, mark boundary as no
@@ -39,7 +39,7 @@ CreateBoundaryContent(boundary)
 - [[req:async.pending.destroyed-work]] When the effect of a pending run is destroyed (for example, because the enclosing `{#if}` branch is removed), its work MUST be withdrawn at once: it stops counting for `$effect.pending()`, and a boundary that waits only for withdrawn work MUST stop showing its `pending` snippet, show its content and run its deferred effects, even if the promise of the run never settles.
 
 When a boundary fails and the destruction of its content withdraws the work that a batch was waiting for, whether the commit of that batch, and the failure of an enclosing boundary that the commit can cause, happen before or after the boundary's own error handling runs ([[ref:sec-boundaryhandleerrornow]]) is implementation-defined (Annex E). The reference implementation commits the batch in a later microtask, after the error handling of the inner boundary, so the `onerror` of an inner boundary can be called before an enclosing boundary fails and destroys it.
-- [[req:async.pending.effects-deferred]] Effects created inside the content of a boundary that shows its `pending` snippet MUST NOT run before the content is shown. Effects outside the boundary are not affected.
+- [[req:async.pending.effects-deferred]] `$effect` effects created inside the content of a boundary that shows its `pending` snippet MUST NOT run before the content is shown. `$effect.pre` effects are not deferred: they run when they are created ([[ref:effect.pre.immediate]]), and again when a dependency changes, before the content is shown. Effects outside the boundary are not affected.
 
 ## `$effect.pending()` {#sec-async-effect-pending}
 

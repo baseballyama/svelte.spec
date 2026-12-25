@@ -1,17 +1,14 @@
 {
 	"svelte-body.event": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.targetData",
-			"SvelteRender.targetDataI",
-			"SvelteRender.eventPath",
-			"SvelteRender.dispatch"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements04.attribute_called",
+			"SvelteRender.Pkg16SpecialElements04.on_body",
+			"SvelteRender.Pkg16SpecialElements04.calm_called",
+			"SvelteRender.Pkg16SpecialElements04.reaches_target",
+			"SvelteRender.Pkg16SpecialElements04.reaches_bubbling"
 		],
-		"tests": [
-			"90-formal-render/events-001",
-			"90-formal-render/events-020"
-		],
-		"note": "The generated tests click elements of the component and check that the handler on document.body runs after those of the elements. dispatch_eventPath, targetDataI_perm and delegation_eq_dispatch' prove this order. Missing: an event dispatched on the target itself, and the event object as the argument."
+		"note": "Proved for `step`, `World.fire` and the definitions that `svelte-model special-elements` runs, for an instance mounted in any state that operations produce (`Reach`), followed by any operations of user code, of the runtime for other elements and of other instances. `attribute_called`: every call that the listener makes is a call of the current function value, with the target as the this value and the event as its only argument, by a managed listener on the target itself (never delegated); and an event of the type that reaches the target calls it exactly once unless a handler that was called before stopped the event. `calm_called`: exactly one call when no handler stops the event. `on_body`: for an event dispatched on the body element and for one that bubbles to it; the target is document.body at the time of the instantiation. Generated tests: tests/suite/90-formal-pkg-16-special-elements-04/body, tests/suite/90-formal-pkg-16-special-elements-04/current-handler, tests/suite/90-formal-pkg-16-special-elements-04/new-body."
 	},
 	"svelte-boundary.able": {
 		"kind": "executable",
@@ -502,16 +499,13 @@
 		"note": "The tests have a `failed` snippet that is not shown with the content and is shown after an exception. The lowering drops `pending`; that snippet is used in the tests of SvelteAsync (90-formal-async-full), whose templates are not made by this lowering. No theorem."
 	},
 	"svelte-document.bind.active-element": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.roByName",
-			"SvelteRender.BindEventsExt.roEvents",
-			"SvelteRender.BindEventsExt.roRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements05.active_element",
+			"SvelteRender.Pkg16SpecialElements05.instance_assigns",
+			"SvelteRender.Pkg16SpecialElements05.flush_tracks"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-ext/ro-017"
-		],
-		"note": "ro_sets gives the assignments at setup and at the events of the table for the small step system of one binding; it follows the definition of the step. On the reactivity machine there is a theorem only for the bindings whose events cover every change of the property. activeElement_removal_uncovered proves that the removal of the focused element is not reported, as the NOTE says. The generated test has focusin and a focusout with a null relatedTarget, not one with a relatedTarget that is not null."
+		"note": "Proved on the reactivity machine of Annex D.1 for the functions that `svelte-model window-bindings` runs, for every well-formed program (`App.WF`: any graph of deriveds, effects and teardowns that assign variables; each binding has a variable of its own) and every reachable state (`Reach`). The variable is `document.activeElement` when the element is instantiated, after `focusin` and after a `focusout` whose `relatedTarget` is null; a `focusout` with another `relatedTarget` is ignored. No hypothesis says that the host reports its changes. Generated tests: tests/suite/90-formal-pkg-16-special-elements-05/active-element, tests/suite/90-formal-pkg-16-special-elements-05/document-readonly, tests/suite/90-formal-pkg-16-special-elements-05/document-teardown, tests/suite/90-formal-pkg-16-special-elements-05/instantiation-order."
 	},
 	"svelte-document.bind.fullscreen-element": {
 		"kind": "proved",
@@ -534,33 +528,23 @@
 		"note": "With the binding `roByName \"pointerLockElement\"`: ro_sets says that in every run the values assigned are the property at setup and the property at each listened event while the binding is alive, and no others; ro_machine_quiescent with pointerLock_covers says that on the reactivity machine the bound value agrees with the property in every reachable state with no such event queued. Restrictions: the event table is a definition; the host model (pointerlockchange for every change) is a reading of the external standard; no effect of the program writes the bound value in the machine theorem. Also restricted: in the machine theorem the program never assigns the bound value and no effect has a teardown, agreement is up to the equality of the bound state, and the value assigned at setup is a hypothesis of the initial state (ro_sets states it); the property is an abstract value, so that the binding reads the property of this name is only in the generated tests (ro-*)."
 	},
 	"svelte-document.bind.readonly": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.roByName",
-			"SvelteRender.BindEventsExt.roEvents",
-			"SvelteRender.BindEventsExt.roRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements05.document_readonly",
+			"SvelteRender.Pkg16SpecialElements05.assign_ro",
+			"SvelteRender.Pkg16SpecialElements05.prop_step",
+			"SvelteRender.Pkg16SpecialElements05.prop_run"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-ext/ro-015",
-			"90-formal-render-bindings-events-ext/ro-016",
-			"90-formal-render-bindings-events-ext/ro-017"
-		],
-		"note": "As svelte-window.bind.readonly. The tests assign the value of fullscreenElement, pointerLockElement and activeElement; ro-014 (visibilityState) has no assignment."
+		"note": "Proved on the reactivity machine of Annex D.1 for the functions that `svelte-model window-bindings` runs, for every well-formed program (`App.WF`: any graph of deriveds, effects and teardowns that assign variables; each binding has a variable of its own) and every reachable state (`Reach`). The variable has the assigned value, no exception is thrown, no property changes then or in any later steps in which the host does not change it (`prop_step`, `prop_run`: no step of any program but a change by the host alters such a property), and no effect of a binding fails later. Generated tests: tests/suite/90-formal-pkg-16-special-elements-05/document-readonly, tests/suite/90-formal-pkg-16-special-elements-05/random-1."
 	},
 	"svelte-document.bind.teardown": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.roByName",
-			"SvelteRender.BindEventsExt.roEvents",
-			"SvelteRender.BindEventsExt.roRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements05.document_teardown",
+			"SvelteRender.Pkg16SpecialElements05.teardown",
+			"SvelteRender.Pkg16SpecialElements05.destroyed_gone"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-ext/ro-014",
-			"90-formal-render-bindings-events-ext/ro-015",
-			"90-formal-render-bindings-events-ext/ro-016",
-			"90-formal-render-bindings-events-ext/ro-017"
-		],
-		"note": "ro_destroy holds by the definition of the step `destroy`, which clears the flag `alive`."
+		"note": "Proved on the reactivity machine of Annex D.1 for the functions that `svelte-model window-bindings` runs, for every well-formed program (`App.WF`: any graph of deriveds, effects and teardowns that assign variables; each binding has a variable of its own) and every reachable state (`Reach`). After the destruction of the instance or of an effect that contains it, no event changes the variable; nor do any later steps (`teardown`: changes of the properties, events, time, flushes), unless the program assigns the variable or the instance is created again. Generated tests: tests/suite/90-formal-pkg-16-special-elements-05/document-teardown, tests/suite/90-formal-pkg-16-special-elements-05/random-1."
 	},
 	"svelte-document.bind.visibility-state": {
 		"kind": "proved",
@@ -573,18 +557,15 @@
 		"note": "With the binding `roByName \"visibilityState\"`: ro_sets says that in every run the values assigned are the property at setup and the property at each listened event while the binding is alive, and no others; ro_machine_quiescent with visibility_covers says that on the reactivity machine the bound value agrees with the property in every reachable state with no such event queued. Restrictions: the event table is a definition; the host model (visibilitychange for every change) is a reading of the external standard; no effect of the program writes the bound value in the machine theorem. Also restricted: in the machine theorem the program never assigns the bound value and no effect has a teardown, agreement is up to the equality of the bound state, and the value assigned at setup is a hypothesis of the initial state (ro_sets states it); the property is an abstract value, so that the binding reads the property of this name is only in the generated tests (ro-*)."
 	},
 	"svelte-document.event": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.targetData",
-			"SvelteRender.targetDataI",
-			"SvelteRender.eventPath",
-			"SvelteRender.dispatch"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements04.attribute_called",
+			"SvelteRender.Pkg16SpecialElements04.on_document",
+			"SvelteRender.Pkg16SpecialElements04.calm_called",
+			"SvelteRender.Pkg16SpecialElements04.reaches_target",
+			"SvelteRender.Pkg16SpecialElements04.reaches_bubbling"
 		],
-		"tests": [
-			"90-formal-render/events-003",
-			"90-formal-render/events-014"
-		],
-		"note": "The generated tests click elements of the component and check that the handler on document runs after those of the elements. dispatch_eventPath, targetDataI_perm and delegation_eq_dispatch' prove this order. Missing: an event dispatched on the target itself, and the event object as the argument."
+		"note": "Proved for `step`, `World.fire` and the definitions that `svelte-model special-elements` runs, for an instance mounted in any state that operations produce (`Reach`), followed by any operations of user code, of the runtime for other elements and of other instances. `attribute_called`: every call that the listener makes is a call of the current function value, with the target as the this value and the event as its only argument, by a managed listener on the target itself (never delegated); and an event of the type that reaches the target calls it exactly once unless a handler that was called before stopped the event. `calm_called`: exactly one call when no handler stops the event. `on_document`: for an event dispatched on document and for one that bubbles to it. Generated tests: tests/suite/90-formal-pkg-16-special-elements-04/document, tests/suite/90-formal-pkg-16-special-elements-04/current-handler."
 	},
 	"svelte-element.attributes": {
 		"kind": "executable",
@@ -985,16 +966,13 @@
 		"note": "title_last_wins, title_none and render_head prove, for a tree of instances with their head parts, that only the last title is output, after the other head content. The parts are given: the model does not derive them from a template, and it takes the title text as already escaped."
 	},
 	"svelte-window.bind.device-pixel-ratio": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.roByName",
-			"SvelteRender.BindEventsExt.roEvents",
-			"SvelteRender.BindEventsExt.roRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements05.device_pixel_ratio",
+			"SvelteRender.Pkg16SpecialElements05.instance_assigns",
+			"SvelteRender.Pkg16SpecialElements05.flush_tracks"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-ext/ro-012"
-		],
-		"note": "ro_sets gives the assignments at setup and at the events of the table for the small step system of one binding; it follows the definition of the step. On the reactivity machine there is a theorem only for the bindings whose events cover every change of the property. dpr_not_covers and dpr_stale_reachable prove that a change without resize leaves the value stale, as the NOTE of the requirement says."
+		"note": "Proved on the reactivity machine of Annex D.1 for the functions that `svelte-model window-bindings` runs, for every well-formed program (`App.WF`: any graph of deriveds, effects and teardowns that assign variables; each binding has a variable of its own) and every reachable state (`Reach`). No hypothesis says that the host reports its changes. The variable is the property when the function that instantiates the element ends (whatever the program does), at the end of the flush in which it is instantiated (the program not assigning the variable in that flush), and after each `resize` event dispatched while the instance exists; `flush_tracks`: a later flush keeps it. Generated tests: tests/suite/90-formal-pkg-16-special-elements-05/sizes, tests/suite/90-formal-pkg-16-special-elements-05/window-readonly, tests/suite/90-formal-pkg-16-special-elements-05/window-teardown, tests/suite/90-formal-pkg-16-special-elements-05/instantiation-order, tests/suite/90-formal-pkg-16-special-elements-05/content."
 	},
 	"svelte-window.bind.inner-height": {
 		"kind": "proved",
@@ -1027,143 +1005,86 @@
 		"note": "With the binding `roByName \"online\"`: ro_sets says that in every run the values assigned are the property at setup and the property at each listened event while the binding is alive, and no others; ro_machine_quiescent with online_covers says that on the reactivity machine the bound value agrees with the property in every reachable state with no such event queued. Restrictions: the event table is a definition; the host model (online or offline for every change) is a reading of the external standard; no effect of the program writes the bound value in the machine theorem. Also restricted: in the machine theorem the program never assigns the bound value and no effect has a teardown, agreement is up to the equality of the bound state, and the value assigned at setup is a hypothesis of the initial state (ro_sets states it); the property is an abstract value, so that the binding reads the property of this name is only in the generated tests (ro-*)."
 	},
 	"svelte-window.bind.outer-height": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.roByName",
-			"SvelteRender.BindEventsExt.roEvents",
-			"SvelteRender.BindEventsExt.roRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements05.outer_height",
+			"SvelteRender.Pkg16SpecialElements05.instance_assigns",
+			"SvelteRender.Pkg16SpecialElements05.flush_tracks"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-ext/ro-011"
-		],
-		"note": "ro_sets gives the assignments at setup and at the events of the table for the small step system of one binding; it follows the definition of the step. On the reactivity machine there is a theorem only for the bindings whose events cover every change of the property. No covering theorem for outerHeight."
+		"note": "Proved on the reactivity machine of Annex D.1 for the functions that `svelte-model window-bindings` runs, for every well-formed program (`App.WF`: any graph of deriveds, effects and teardowns that assign variables; each binding has a variable of its own) and every reachable state (`Reach`). No hypothesis says that the host reports its changes. The variable is the property when the function that instantiates the element ends (whatever the program does), at the end of the flush in which it is instantiated (the program not assigning the variable in that flush), and after each `resize` event dispatched while the instance exists; `flush_tracks`: a later flush keeps it. Generated tests: tests/suite/90-formal-pkg-16-special-elements-05/sizes, tests/suite/90-formal-pkg-16-special-elements-05/window-readonly, tests/suite/90-formal-pkg-16-special-elements-05/window-teardown, tests/suite/90-formal-pkg-16-special-elements-05/instantiation-order, tests/suite/90-formal-pkg-16-special-elements-05/content."
 	},
 	"svelte-window.bind.outer-width": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.roByName",
-			"SvelteRender.BindEventsExt.roEvents",
-			"SvelteRender.BindEventsExt.roRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements05.outer_width",
+			"SvelteRender.Pkg16SpecialElements05.instance_assigns",
+			"SvelteRender.Pkg16SpecialElements05.flush_tracks"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-ext/ro-010"
-		],
-		"note": "ro_sets gives the assignments at setup and at the events of the table for the small step system of one binding; it follows the definition of the step. On the reactivity machine there is a theorem only for the bindings whose events cover every change of the property. No covering theorem for outerWidth."
+		"note": "Proved on the reactivity machine of Annex D.1 for the functions that `svelte-model window-bindings` runs, for every well-formed program (`App.WF`: any graph of deriveds, effects and teardowns that assign variables; each binding has a variable of its own) and every reachable state (`Reach`). No hypothesis says that the host reports its changes. The variable is the property when the function that instantiates the element ends (whatever the program does), at the end of the flush in which it is instantiated (the program not assigning the variable in that flush), and after each `resize` event dispatched while the instance exists; `flush_tracks`: a later flush keeps it. Generated tests: tests/suite/90-formal-pkg-16-special-elements-05/sizes, tests/suite/90-formal-pkg-16-special-elements-05/window-readonly, tests/suite/90-formal-pkg-16-special-elements-05/window-teardown, tests/suite/90-formal-pkg-16-special-elements-05/instantiation-order, tests/suite/90-formal-pkg-16-special-elements-05/content."
 	},
 	"svelte-window.bind.readonly": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.roByName",
-			"SvelteRender.BindEventsExt.roEvents",
-			"SvelteRender.BindEventsExt.roRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements05.window_readonly",
+			"SvelteRender.Pkg16SpecialElements05.assign_ro",
+			"SvelteRender.Pkg16SpecialElements05.prop_step",
+			"SvelteRender.Pkg16SpecialElements05.prop_run"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-ext/ro-008",
-			"90-formal-render-bindings-events-ext/ro-009",
-			"90-formal-render-bindings-events-ext/ro-010",
-			"90-formal-render-bindings-events-ext/ro-011",
-			"90-formal-render-bindings-events-ext/ro-013"
-		],
-		"note": "ro_not_written holds by the definition of the step (an assignment changes only the bound value). That an assignment does not throw is only checked by the tests, which assign the bound value while the property is a getter."
+		"note": "Proved on the reactivity machine of Annex D.1 for the functions that `svelte-model window-bindings` runs, for every well-formed program (`App.WF`: any graph of deriveds, effects and teardowns that assign variables; each binding has a variable of its own) and every reachable state (`Reach`). The variable has the assigned value, no exception is thrown, no property changes then or in any later steps in which the host does not change it (`prop_step`, `prop_run`: no step of any program but a change by the host alters such a property), and no effect of a binding fails later. Generated tests: tests/suite/90-formal-pkg-16-special-elements-05/window-readonly, tests/suite/90-formal-pkg-16-special-elements-05/readonly-no-scroll, tests/suite/90-formal-pkg-16-special-elements-05/random-1."
 	},
 	"svelte-window.bind.scroll-event": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.scrollSetup",
-			"SvelteRender.BindEventsExt.scrollStep",
-			"SvelteRender.BindEventsInt.sSetup",
-			"SvelteRender.BindEventsInt.sStep"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements05.scroll_event"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-ext/scroll-000",
-			"90-formal-render-bindings-events-ext/scroll-001",
-			"90-formal-render-bindings-events-ext/scroll-002",
-			"90-formal-render-bindings-events-ext/scroll-003",
-			"90-formal-render-bindings-events-ext/scroll-004",
-			"90-formal-render-bindings-events-ext/scroll-005"
-		],
-		"note": "scroll_event_reads_now is a one-step lemma that unfolds the listener. The tests bind scrollY only."
+		"note": "Proved on the reactivity machine of Annex D.1 for the functions that `svelte-model window-bindings` runs, for every well-formed program (`App.WF`: any graph of deriveds, effects and teardowns that assign variables; each binding has a variable of its own) and every reachable state (`Reach`). After a `scroll` event the variable is the current position on the axis of the binding, the listeners neither move nor scroll the window, and the flush that follows makes no call of `scrollTo` for the binding. Generated tests: tests/suite/90-formal-pkg-16-special-elements-05/scroll-initial, tests/suite/90-formal-pkg-16-special-elements-05/window-teardown, tests/suite/90-formal-pkg-16-special-elements-05/random-1."
 	},
 	"svelte-window.bind.scroll-initial": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.scrollSetup",
-			"SvelteRender.BindEventsExt.scrollStep",
-			"SvelteRender.BindEventsInt.sSetup",
-			"SvelteRender.BindEventsInt.sStep"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements05.scroll_initial"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-ext/scroll-000",
-			"90-formal-render-bindings-events-ext/scroll-001",
-			"90-formal-render-bindings-events-ext/scroll-002",
-			"90-formal-render-bindings-events-ext/scroll-003",
-			"90-formal-render-bindings-events-ext/scroll-004",
-			"90-formal-render-bindings-events-ext/scroll-005"
-		],
-		"note": "scroll_setup_none (the setup assigns the position and does not scroll) unfolds the definition of the setup, which merges the instantiation and the first run of the effects. The tests bind scrollY only."
+		"note": "Proved on the reactivity machine of Annex D.1 for the functions that `svelte-model window-bindings` runs, for every well-formed program (`App.WF`: any graph of deriveds, effects and teardowns that assign variables; each binding has a variable of its own) and every reachable state (`Reach`). In a completed flush in which the two effects of a scroll binding first run, the binding makes no call of `scrollTo`, and the variable is at the end the position that the initial read took on its axis, whatever it was before; when the page has no other scroll binding, it is the position of the window, which has not moved. The program does not assign the variable in that flush. Generated tests: tests/suite/90-formal-pkg-16-special-elements-05/scroll-initial, tests/suite/90-formal-pkg-16-special-elements-05/scroll-initial-zero, tests/suite/90-formal-pkg-16-special-elements-05/scroll-new-instance."
 	},
 	"svelte-window.bind.scroll-write": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.scrollSetup",
-			"SvelteRender.BindEventsExt.scrollStep",
-			"SvelteRender.BindEventsInt.sSetup",
-			"SvelteRender.BindEventsInt.sStep"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements05.scroll_write",
+			"SvelteRender.Pkg16SpecialElements05.scroll_write_null",
+			"SvelteRender.Pkg16SpecialElements05.scroll_flush",
+			"SvelteRender.Pkg16SpecialElements05.settled_flush",
+			"SvelteRender.Pkg16SpecialElements05.calls_right"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-ext/scroll-000",
-			"90-formal-render-bindings-events-ext/scroll-001",
-			"90-formal-render-bindings-events-ext/scroll-002",
-			"90-formal-render-bindings-events-ext/scroll-003",
-			"90-formal-render-bindings-events-ext/scroll-004",
-			"90-formal-render-bindings-events-ext/scroll-005"
-		],
-		"note": "scroll_quiet_write, scroll_nullish and scroll_write_quiet prove the timing for one axis: an assignment of a new number at least 500 ms after the last activity scrolls to it, and one of undefined or null never scrolls. Not proved: the other argument of scrollTo (the current position of the other axis), which the model does not have, so a scrollTo(0, v) would satisfy the theorems; and the assignment and the flush that runs the effect are one step. The tests compare both arguments, for bind:scrollY only."
+		"note": "Proved on the reactivity machine of Annex D.1 for the functions that `svelte-model window-bindings` runs, for every well-formed program (`App.WF`: any graph of deriveds, effects and teardowns that assign variables; each binding has a variable of its own) and every reachable state (`Reach`). `scroll_write`: an assignment of a different value, neither undefined nor null, at least 500 milliseconds after the last `scroll` event, the initial read and the last scroll of the binding, followed by a completed flush, makes exactly one call of `scrollTo` for the binding, with the new value on its axis and the position of the window at that time on the other. `scroll_flush` is the same for a value assigned in any way, also by effects during the flush. `scroll_write_null`: undefined and null cause no call, at any time. The time for which the implementation considers the window to be scrolling is any number up to 500. The instance is not created again in the flush. Generated tests: tests/suite/90-formal-pkg-16-special-elements-05/scroll-write-x, tests/suite/90-formal-pkg-16-special-elements-05/scroll-write-y, tests/suite/90-formal-pkg-16-special-elements-05/scroll-write-both, tests/suite/90-formal-pkg-16-special-elements-05/scroll-write-effect, tests/suite/90-formal-pkg-16-special-elements-05/readonly-no-scroll, tests/suite/90-formal-pkg-16-special-elements-05/scroll-write-moved."
 	},
 	"svelte-window.bind.teardown": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.roByName",
-			"SvelteRender.BindEventsExt.roEvents",
-			"SvelteRender.BindEventsExt.roRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements05.window_teardown",
+			"SvelteRender.Pkg16SpecialElements05.teardown",
+			"SvelteRender.Pkg16SpecialElements05.destroyed_gone"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-ext/ro-008",
-			"90-formal-render-bindings-events-ext/ro-009",
-			"90-formal-render-bindings-events-ext/ro-010",
-			"90-formal-render-bindings-events-ext/ro-011",
-			"90-formal-render-bindings-events-ext/ro-012",
-			"90-formal-render-bindings-events-ext/ro-013"
-		],
-		"note": "ro_destroy holds by the definition of the step `destroy`, which clears the flag `alive`. It is about the read-only bindings; the scroll bindings have no destruction in ScrollSt and SSt, and no test destroys one."
+		"note": "Proved on the reactivity machine of Annex D.1 for the functions that `svelte-model window-bindings` runs, for every well-formed program (`App.WF`: any graph of deriveds, effects and teardowns that assign variables; each binding has a variable of its own) and every reachable state (`Reach`). After the destruction of the instance or of an effect that contains it, no event changes the variable; nor do any later steps (`teardown`: changes of the properties, events, time, flushes), unless the program assigns the variable or the instance is created again. Generated tests: tests/suite/90-formal-pkg-16-special-elements-05/window-teardown, tests/suite/90-formal-pkg-16-special-elements-05/random-1."
 	},
 	"svelte-window.event": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.targetData",
-			"SvelteRender.targetDataI",
-			"SvelteRender.eventPath",
-			"SvelteRender.dispatch"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements04.attribute_called",
+			"SvelteRender.Pkg16SpecialElements04.on_window",
+			"SvelteRender.Pkg16SpecialElements04.calm_called",
+			"SvelteRender.Pkg16SpecialElements04.reaches_target"
 		],
-		"tests": [
-			"90-formal-render/events-013",
-			"90-formal-render/events-016",
-			"90-formal-render/events-018",
-			"90-formal-render/events-022"
-		],
-		"note": "The generated tests click elements of the component and check that the handler on window runs after those of the elements. dispatch_eventPath, targetDataI_perm and delegation_eq_dispatch' prove this order. Missing: an event dispatched on the target itself, and the event object as the argument."
+		"note": "Proved for `step`, `World.fire` and the definitions that `svelte-model special-elements` runs, for an instance mounted in any state that operations produce (`Reach`), followed by any operations of user code, of the runtime for other elements and of other instances. `attribute_called`: every call that the listener makes is a call of the current function value, with the target as the this value and the event as its only argument, by a managed listener on the target itself (never delegated); and an event of the type that reaches the target calls it exactly once unless a handler that was called before stopped the event. `calm_called`: exactly one call when no handler stops the event. `on_window` is the case of an event dispatched on window, bubbling or not. Generated tests: tests/suite/90-formal-pkg-16-special-elements-04/window, tests/suite/90-formal-pkg-16-special-elements-04/current-handler, tests/suite/90-formal-pkg-16-special-elements-04/random-1."
 	},
 	"svelte-window.event.capture": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.domDispatch",
-			"SvelteRender.BindEvents.capturePhase",
-			"SvelteRender.BindEvents.specialNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements04.window_capture_handler",
+			"SvelteRender.Pkg16SpecialElements04.window_capture_first",
+			"SvelteRender.Pkg16SpecialElements04.capture_reaches",
+			"SvelteRender.Pkg16SpecialElements04.attribute_called"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/dispatch-000"
-		],
-		"note": "The test dispatches bubbling and non-bubbling clicks with onclickcapture on svelte:window, svelte:document and an element. capture_first proves only that the capture phase comes before the bubble phase, not that the listeners of window come before the capture listeners of its descendants."
+		"note": "Proved for `step`, `World.fire` and the definitions that `svelte-model special-elements` runs, for an instance mounted in any state that operations produce (`Reach`), followed by any operations of user code, of the runtime for other elements and of other instances. `window_capture_handler`: for the attribute on + t + capture and every event of the type t whose path contains window, the calls of the dispatch are those of window in the capture phase and then all others, and the handler is called among the first, exactly once unless a handler that was called before stopped the event. `window_capture_first`: in every dispatch the calls of the capture listeners of window precede all calls of listeners of other nodes, in any phase. `attribute_called` with [[Capture]] true: the attribute has such a listener; `capture_reaches`: it is reached by every event whose path contains window. Generated tests: tests/suite/90-formal-pkg-16-special-elements-04/capture, tests/suite/90-formal-pkg-16-special-elements-04/window."
 	},
 	"svelte-window.duplicate": {
 		"kind": "proved",
@@ -1554,5 +1475,122 @@
 			"SvelteSyntax.Pkg16SpecialElements03.legacy_syntax"
 		],
 		"note": "The same theorem (`special_syntax`) for svelte:component, svelte:self and svelte:fragment; the early errors are those of Annex B. For every source text and all answers of the external nonterminals that respect their conventions (`Answers`), at every place where a fragment is being read (`Inside`: the root, every element, every block): `/>` after the start tag, and `>`, a fragment and an end tag with the same name and any white space before its `>`, are accepted (read as one node; the source text then has no syntax error exactly when the rest completes the open constructs); an end tag whose name differs in any code point, no end tag, a malformed one, and every other text that begins with the tag make `syntaxErrorCmp` (command `ast-component`) give an error. `settled`: the places of `Inside` right after an element that a start tag closed are never those of a special element, so no place is left out. Generated tests: tests/suite/90-formal-pkg-16-special-elements-03."
+	},
+	"svelte-window.event.current-handler": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements04.current_handler",
+			"SvelteRender.Pkg16SpecialElements04.nullish_ignored",
+			"SvelteRender.Pkg16SpecialElements04.attribute_called"
+		],
+		"note": "Proved for `step`, `World.fire` and the definitions that `svelte-model special-elements` runs, for an instance mounted in any state that operations produce (`Reach`), followed by any operations of user code, of the runtime for other elements and of other instances. `current_handler`: after an assignment of a function, at any time, only that function is called, and it is called by an event that reaches the target. `nullish_ignored`: while the value is undefined or null the listener calls nothing and has no effect on the event. Generated tests: tests/suite/90-formal-pkg-16-special-elements-04/current-handler, tests/suite/90-formal-pkg-16-special-elements-04/random-1."
+	},
+	"svelte-window.event.teardown": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements04.attribute_removed",
+			"SvelteRender.Pkg16SpecialElements04.listeners_exact",
+			"SvelteRender.Pkg16SpecialElements04.destroy_handlers",
+			"SvelteRender.Pkg16SpecialElements04.special_calls"
+		],
+		"note": "Proved for `step`, `World.fire` and the definitions that `svelte-model special-elements` runs, for an instance mounted in any state that operations produce (`Reach`), followed by any operations of user code, of the runtime for other elements and of other instances. `attribute_removed`: after the instance is destroyed at any time, and any further operations, no event calls anything through the listener and it is on no node. `listeners_exact` and `destroy_handlers`: the listeners of special elements on each node are at all times exactly those of the instances that are not destroyed. `special_calls`: every call that comes from such an attribute is made by the listener of a live instance. Generated tests: tests/suite/90-formal-pkg-16-special-elements-04/window, tests/suite/90-formal-pkg-16-special-elements-04/two-instances, tests/suite/90-formal-pkg-16-special-elements-04/random-2."
+	},
+	"svelte-window.action": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements04.action_applied",
+			"SvelteRender.Pkg16SpecialElements04.attachment_applied",
+			"SvelteRender.Pkg16SpecialElements04.action_called",
+			"SvelteRender.Pkg16SpecialElements04.attachment_called",
+			"SvelteRender.Pkg16SpecialElements04.directive_cleaned"
+		],
+		"note": "Proved for `step`, `World.fire` and the definitions that `svelte-model special-elements` runs, for an instance mounted in any state that operations produce (`Reach`), followed by any operations of user code, of the runtime for other elements and of other instances. `action_applied` and `attachment_applied` state the following for every use: directive and attach tag among the items of the element. `action_called`: the action is called once, in the first flush, with the target and the parameter, and the destroy function of that call is called once at the destruction and nothing after it (hypothesis `Free`: no pending bind:this assigns the variables of the action). `attachment_called`: after a flush the last call is that of the current value with the target; `directive_cleaned`: after the destruction every call had the target as its node and its cleanup was called exactly once, as the next call. `bind:this`, actions and attachments are applied in source order, which the generated test bind-this checks. Generated tests: tests/suite/90-formal-pkg-16-special-elements-04/directives-window, tests/suite/90-formal-pkg-16-special-elements-04/random-1."
+	},
+	"svelte-window.class-directive-ignored": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg16SpecialElements04.class_style_items_ok",
+			"SvelteStatic.Pkg16SpecialElements04.class_style_accepted",
+			"SvelteRender.Pkg16SpecialElements04.class_style_ignored",
+			"SvelteRender.Pkg16SpecialElements04.lowerTargetAttrs_ignores"
+		],
+		"note": "Proved for `step`, `World.fire` and the definitions that `svelte-model special-elements` runs, for an instance mounted in any state that operations produce (`Reach`), followed by any operations of user code, of the runtime for other elements and of other instances. Accepted: `class_style_accepted` (the whole of `check`, for an element with class: and style: directives next to any accepted items) and `class_style_items_ok` (the rules of the element in every component). No effect: `class_style_ignored`: every run gives the same state without these directives; `lowerTargetAttrs_ignores`: `render` lowers the start tag as without them. The value of a directive can be a call of user code (`DirVal`): it is not observed, which the generated test checks. That server rendering outputs nothing for the elements is svelte-window.server, svelte-document.server and svelte-body.server; the hand-written test 16-special-elements/window-class-directive-no-effect also runs on the server and with hydration. Generated tests: tests/suite/90-formal-pkg-16-special-elements-04/class-style."
+	},
+	"svelte-document.event.teardown": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements04.attribute_removed",
+			"SvelteRender.Pkg16SpecialElements04.listeners_exact",
+			"SvelteRender.Pkg16SpecialElements04.destroy_handlers",
+			"SvelteRender.Pkg16SpecialElements04.special_calls"
+		],
+		"note": "Proved for `step`, `World.fire` and the definitions that `svelte-model special-elements` runs, for an instance mounted in any state that operations produce (`Reach`), followed by any operations of user code, of the runtime for other elements and of other instances. `attribute_removed`: after the instance is destroyed at any time, and any further operations, no event calls anything through the listener and it is on no node. `listeners_exact` and `destroy_handlers`: the listeners of special elements on each node are at all times exactly those of the instances that are not destroyed. `special_calls`: every call that comes from such an attribute is made by the listener of a live instance. Generated tests: tests/suite/90-formal-pkg-16-special-elements-04/document, tests/suite/90-formal-pkg-16-special-elements-04/two-instances."
+	},
+	"svelte-document.action": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements04.action_applied",
+			"SvelteRender.Pkg16SpecialElements04.attachment_applied",
+			"SvelteRender.Pkg16SpecialElements04.action_called",
+			"SvelteRender.Pkg16SpecialElements04.attachment_called",
+			"SvelteRender.Pkg16SpecialElements04.directive_cleaned"
+		],
+		"note": "Proved for `step`, `World.fire` and the definitions that `svelte-model special-elements` runs, for an instance mounted in any state that operations produce (`Reach`), followed by any operations of user code, of the runtime for other elements and of other instances. `action_applied` and `attachment_applied` state the following for every use: directive and attach tag among the items of the element. `action_called`: the action is called once, in the first flush, with the target and the parameter, and the destroy function of that call is called once at the destruction and nothing after it (hypothesis `Free`: no pending bind:this assigns the variables of the action). `attachment_called`: after a flush the last call is that of the current value with the target; `directive_cleaned`: after the destruction every call had the target as its node and its cleanup was called exactly once, as the next call. Generated tests: tests/suite/90-formal-pkg-16-special-elements-04/directives-document, tests/suite/90-formal-pkg-16-special-elements-04/bind-this."
+	},
+	"svelte-document.bind-this": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements04.bind_this"
+		],
+		"note": "Proved for `step`, `World.fire` and the definitions that `svelte-model special-elements` runs, for an instance mounted in any state that operations produce (`Reach`), followed by any operations of user code, of the runtime for other elements and of other instances. `bind_this`: after the first flush, and any operations that do not assign or bind the variable or destroy the instance, the bound variable is the target; it is null after the destruction. The variable stands for the bound expression, and no other element binds it. Generated tests: tests/suite/90-formal-pkg-16-special-elements-04/bind-this."
+	},
+	"svelte-body.event.non-bubbling": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements04.body_non_bubbling",
+			"SvelteRender.Pkg16SpecialElements04.on_body",
+			"SvelteRender.Pkg16SpecialElements04.reaches_target"
+		],
+		"note": "Proved for `step`, `World.fire` and the definitions that `svelte-model special-elements` runs, for an instance mounted in any state that operations produce (`Reach`), followed by any operations of user code, of the runtime for other elements and of other instances. `body_non_bubbling`: an event of the type of the name that does not bubble, dispatched on the body element, calls the handler exactly once when no handler stops it; for every type, so also mouseenter and mouseleave. Generated tests: tests/suite/90-formal-pkg-16-special-elements-04/body."
+	},
+	"svelte-body.event.teardown": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements04.attribute_removed",
+			"SvelteRender.Pkg16SpecialElements04.listeners_exact",
+			"SvelteRender.Pkg16SpecialElements04.destroy_handlers",
+			"SvelteRender.Pkg16SpecialElements04.special_calls"
+		],
+		"note": "Proved for `step`, `World.fire` and the definitions that `svelte-model special-elements` runs, for an instance mounted in any state that operations produce (`Reach`), followed by any operations of user code, of the runtime for other elements and of other instances. `attribute_removed`: after the instance is destroyed at any time, and any further operations, no event calls anything through the listener and it is on no node. `listeners_exact` and `destroy_handlers`: the listeners of special elements on each node are at all times exactly those of the instances that are not destroyed. `special_calls`: every call that comes from such an attribute is made by the listener of a live instance. Generated tests: tests/suite/90-formal-pkg-16-special-elements-04/body, tests/suite/90-formal-pkg-16-special-elements-04/two-instances, tests/suite/90-formal-pkg-16-special-elements-04/new-body."
+	},
+	"svelte-body.action": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements04.action_applied",
+			"SvelteRender.Pkg16SpecialElements04.attachment_applied",
+			"SvelteRender.Pkg16SpecialElements04.action_called",
+			"SvelteRender.Pkg16SpecialElements04.attachment_called",
+			"SvelteRender.Pkg16SpecialElements04.directive_cleaned"
+		],
+		"note": "Proved for `step`, `World.fire` and the definitions that `svelte-model special-elements` runs, for an instance mounted in any state that operations produce (`Reach`), followed by any operations of user code, of the runtime for other elements and of other instances. `action_applied` and `attachment_applied` state the following for every use: directive and attach tag among the items of the element. `action_called`: the action is called once, in the first flush, with the target and the parameter, and the destroy function of that call is called once at the destruction and nothing after it (hypothesis `Free`: no pending bind:this assigns the variables of the action). `attachment_called`: after a flush the last call is that of the current value with the target; `directive_cleaned`: after the destruction every call had the target as its node and its cleanup was called exactly once, as the next call. Generated tests: tests/suite/90-formal-pkg-16-special-elements-04/directives-body, tests/suite/90-formal-pkg-16-special-elements-04/bind-this, tests/suite/90-formal-pkg-16-special-elements-04/new-body."
+	},
+	"svelte-body.bind-this": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements04.bind_this"
+		],
+		"note": "Proved for `step`, `World.fire` and the definitions that `svelte-model special-elements` runs, for an instance mounted in any state that operations produce (`Reach`), followed by any operations of user code, of the runtime for other elements and of other instances. `bind_this`: after the first flush, and any operations that do not assign or bind the variable or destroy the instance, the bound variable is the target; it is null after the destruction. The variable stands for the bound expression, and no other element binds it. Generated tests: tests/suite/90-formal-pkg-16-special-elements-04/bind-this, tests/suite/90-formal-pkg-16-special-elements-04/new-body."
+	},
+	"svelte-window.hydrate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements05.hydrate",
+			"SvelteRender.Pkg16SpecialElements05.content_current",
+			"SvelteRender.Pkg16SpecialElements05.hydrate_content",
+			"SvelteRender.Pkg16SpecialElements05.hydrate_start",
+			"SvelteRender.Pkg16SpecialElements05.text_current",
+			"SvelteRender.Pkg16SpecialElements05.content_tracks"
+		],
+		"note": "Proved on the reactivity machine of Annex D.1 for the functions that `svelte-model window-bindings` runs, for every well-formed program (`App.WF`: any graph of deriveds, effects and teardowns that assign variables; each binding has a variable of its own) and every reachable state (`Reach`). From any texts rendered by the server, any initial values and any properties: after the first completed flush the text nodes that show a bound variable show the value read from `window`, as after a client-side mount, and a scroll binding has not scrolled the window; after any steps the state is one of which all theorems of the package speak, and an event followed by a flush updates the content. `hydrate_content`: the same for content of any kind (attributes, conditions of blocks, effects; read directly or through deriveds): after the first completed flush, every live effect that did not fail has last run with the value read from `window`. Listeners of event attributes are those of the package 16-special-elements-04; the claiming of server-rendered nodes is not modelled here (the server renders nothing for the element). Generated tests: tests/suite/90-formal-pkg-16-special-elements-05/sizes, tests/suite/90-formal-pkg-16-special-elements-05/scroll-initial, tests/suite/90-formal-pkg-16-special-elements-05/random-1, tests/suite/90-formal-pkg-16-special-elements-05/instantiation-order, tests/suite/90-formal-pkg-16-special-elements-05/content."
 	}
 }

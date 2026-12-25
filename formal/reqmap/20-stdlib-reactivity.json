@@ -887,5 +887,67 @@
 			"SvelteStdlib.Pkg20StdlibReactivity03.read_deps"
 		],
 		"note": "ordinary_later: no program turns an ordinary object into a $state proxy, whatever maps and sets store it. stores_argument and stored_as_given: the constructors, set and add store the value given, and get, has and iteration give the same value. shallow: a write of any property of an object that is not a $state proxy runs no reaction, whatever the reactions have called. shallow_through_get: the case map.get(k).n = v, which writes the property of the stored object. shallow_any with read_deps: for a stored object of any kind, a write of its property runs a reaction only if one read a source of the object itself; get, has and iteration record dependencies on the map or the set only. So storing never makes an object reactive. The requirement is about stored objects that are not themselves reactive. A stored object that the program itself made with $state stays reactive (last examples of Examples), as sec-reactive-builtins says that values are stored as given. Satisfiable: Examples. Generated tests: 90-formal-pkg-20-stdlib-reactivity-03/shallow-*, random-*."
+	},
+	"lib.reactivity.builtins.untracked": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity04.untracked_same",
+			"SvelteStdlib.Pkg20StdlibReactivity04.untracked_no_dependency",
+			"SvelteStdlib.Pkg20StdlibReactivity04.untracked"
+		],
+		"note": "untracked_same: a call of any reading method, on an instance of any of the five classes, gives the same result and leaves the instances and sources in the same state whichever runs are in progress and whether or not Untracking is true. untracked_no_dependency: while IsTrackingContext() is false no call records a dependency for any run in progress. untracked: both for every call that any program makes. Satisfiable: Examples (outside a reaction, and in untrack in an effect). Generated tests: 90-formal-pkg-20-stdlib-reactivity-04/untracked-* (untracked-iterators-*: forEach, the iterators, toString and toJSON; untracked-set-argument: an instance as the argument of a set method), tracked-*."
+	},
+	"lib.reactivity.owned.derived": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity04.owned_derived",
+			"SvelteStdlib.Pkg20StdlibReactivity04.owned_derived_computed",
+			"SvelteStdlib.Pkg20StdlibReactivity04.new_owned",
+			"SvelteStdlib.Pkg20StdlibReactivity04.searchParams_owned"
+		],
+		"note": "owned_derived: in every program, a call of any method by the run of a derived on an instance that this run created does not throw state_unsafe_mutation, and has the result and the effect that it has outside every reaction. new_owned: an instance that a constructor creates has the current run as its creation run; searchParams_owned: so has the searchParams of a SvelteURL. owned_derived_computed: getOrInsertComputed throws state_unsafe_mutation only if the callback does. Holds in both modes (experimental async mode on or off) and for CreateInstanceSource and for the rule of svelte 5.59.2. Satisfiable: Examples. Generated tests: 90-formal-pkg-20-stdlib-reactivity-04/owned-derived-*, owned-created-in-untrack, unsafe-enclosing-run, unsafe-set-method-result."
+	},
+	"lib.reactivity.owned.effect": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity04.owned_effect",
+			"SvelteStdlib.Pkg20StdlibReactivity04.owned_effect_not_scheduled",
+			"SvelteStdlib.Pkg20StdlibReactivity04.owned_effect_any_path",
+			"SvelteStdlib.Pkg20StdlibReactivity04.new_owned",
+			"SvelteStdlib.Pkg20StdlibReactivity04.searchParams_owned",
+			"SvelteStdlib.Pkg20StdlibReactivity04.written_nested",
+			"SvelteStdlib.Pkg20StdlibReactivity04.written_through",
+			"SvelteStdlib.Pkg20StdlibReactivity04.owned_effect_async"
+		],
+		"note": "owned_effect: in every program, a run depends on no source of an instance that it created, whatever it read and in whatever order, and no write of such a source is a reason to schedule its reaction again. owned_effect_not_scheduled: a run of an effect whose writes are all on instances that it created does not schedule the effect and leaves it no dependency on them. owned_effect_any_path: a run owns every source of such an instance that it or a nested run wrote, so ScheduleSelfInvalidation does not schedule it for them whatever path leads back to it, also through a derived that was created elsewhere. searchParams_owned: the searchParams of a SvelteURL are included. Two conditions. (1) The rule for the owner of a source is CreateInstanceSource (Rule.fixed: the creation run owns the source while it is in progress). written_nested and written_through describe svelte 5.59.2 and an earlier text of the specification, not the current one: they break the requirement when a nested run reads the instance first, and when the effect reads the instance through a derived that was created elsewhere (sec-annex-f-instance-source-nested, four expected failures). (2) Experimental async mode is off, as in reactivity.owned.effect-sync: owned_effect_async proves that the effect is scheduled again otherwise. Satisfiable: Examples. Generated tests: 90-formal-pkg-20-stdlib-reactivity-04/owned-effect-*, owned-created-in-untrack."
+	},
+	"lib.reactivity.unsafe-mutation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity04.unsafe_mutation",
+			"SvelteStdlib.Pkg20StdlibReactivity04.mutation_allowed",
+			"SvelteStdlib.Pkg20StdlibReactivity04.legacy_block",
+			"SvelteStdlib.Pkg20StdlibReactivity04.computed_blocked"
+		],
+		"note": "unsafe_mutation: in every program, a call of a mutating method (any of the five classes; getOrInsert of an absent key) outside untrack by the run of a derived, a block effect or an async reaction in runes mode, on an instance that this run did not create, throws state_unsafe_mutation, and the whole state after it is the state before it. computed_blocked: the same for getOrInsertComputed of an absent key. mutation_allowed: a call that CheckMutation allows does not throw it and does what it does outside every reaction. legacy_block: this holds in every reaction whose runes flag is false. The run of an async reaction is its part up to the first await. Satisfiable: Examples, for the three kinds and for legacy mode. Generated tests: 90-formal-pkg-20-stdlib-reactivity-04/unsafe-*."
+	},
+	"lib.reactivity.map.getorinsertcomputed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity04.computed_present",
+			"SvelteStdlib.Pkg20StdlibReactivity04.computed_not_allowed",
+			"SvelteStdlib.Pkg20StdlibReactivity04.computed_blocked",
+			"SvelteStdlib.Pkg20StdlibReactivity04.computed_absent",
+			"SvelteStdlib.Pkg20StdlibReactivity04.computed_exec"
+		],
+		"note": "For any callback, which may read and write instances, run reactions and throw. computed_present: for a key that is there the callback is not called, in every context, and the value is returned. computed_not_allowed: for an absent key, whenever CheckMutation of [[VersionSource]] throws, the call throws state_unsafe_mutation, the callback is not called and nothing changes; computed_blocked: this is so in a derived, block effect, async reaction or eager effect that did not create the map. computed_absent: otherwise the callback is called once, with the key; its exception ends the call without an insertion, and its result is returned and is the new value of the key, the other entries being those that the callback left. computed_exec: this is the function that programs run. A callback that is not callable is lib.reactivity.map.getorinsertcomputed-callable. Satisfiable: Examples. Generated tests: 90-formal-pkg-20-stdlib-reactivity-04/computed-*."
+	},
+	"lib.reactivity.params.write-no-read": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity04.parWrite_no_read",
+			"SvelteStdlib.Pkg20StdlibReactivity04.write_no_dependency"
+		],
+		"note": "parWrite_no_read: append, delete, set and sort record no dependency, on [[VersionSource]] or any other source, for any run in progress. write_no_dependency: in every program, a run whose calls on an instance are all calls of writing methods has no dependency on a source of that instance. Satisfiable: Examples. Generated tests: 90-formal-pkg-20-stdlib-reactivity-04/params-write-only-*."
 	}
 }

@@ -125,7 +125,11 @@ theorem reactive_of_eachState (c : Comp) (n : String) (hv : c.variable n = true)
         cases h : c.decl? n
         · simp [h] at hv
         · rfl
-      simp [hd, hv, hs, hp, hi]
+      have hni : (c.kindOf n != some .import_) = true := by
+        cases hk : c.kindOf n with
+        | none => rfl
+        | some k => cases k <;> simp_all
+      simp [hd, hv, hs, hp, hi, hni]
     · simp
   · simp
 
@@ -136,7 +140,7 @@ theorem reactive_known (c : Comp) (n : String) (h : (specCfg c).reactive n = tru
   simp only [Cfg.reactive, specCfg, Bool.or_eq_true] at h
   rcases h with (h | h) | h
   · simp only [isLegacyState, Bool.and_eq_true] at h
-    simp [h.1.1.1]
+    simp [h.1.1.1.1]
   · simp [h]
   · unfold Comp.isProp at h
     unfold Comp.declared

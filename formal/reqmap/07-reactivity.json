@@ -76,35 +76,32 @@
 		"note": "Proved for an effect that is not destroyed during its own run (Pkg07Reactivity03): signal_requested (getAbortSignal() gives the running effect a controller), signal_kept, signal_kept_ops (it stays until it is aborted, whatever follows), and abort_before_teardowns (the destruction as a child of an effect that is destroyed or re-runs aborts it before the teardown of the effect and those of its descendants); destroy_events and rerun_order: these events are what the machine emits. Not covered: an effect that is destroyed during its own run, whose signal the machine aborts at the destruction and the requirement at the end of the run."
 	},
 	"reactivity.abort.disconnect": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.XM.disconnectD",
-			"SvelteReactivity.XM.abortD",
-			"SvelteReactivity.XM.TopOp.run"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity05.disconnect_now",
+			"SvelteReactivity.Pkg07Reactivity05.disconnected_aborted",
+			"SvelteReactivity.Pkg07Reactivity05.disconnect_state",
+			"SvelteReactivity.Pkg07Reactivity05.disconnected_dirty",
+			"SvelteReactivity.Pkg07Reactivity05.stays_stale",
+			"SvelteReactivity.Pkg07Reactivity05.evalD_calls",
+			"SvelteReactivity.Pkg07Reactivity05.stale_read"
 		],
-		"tests": [
-			"90-formal-reactivity-machine/derived-abort-00",
-			"90-formal-reactivity-machine/derived-abort-01",
-			"90-formal-reactivity-machine/derived-abort-02"
-		],
-		"note": "disconnect_aborts is about disconnectD, an operation of the program that performs the abort by definition; the part on the next evaluation (runs + 1) is a real consequence. No operation of the extended machine disconnects a derived when its last reaction is removed, so a derived whose last effect is destroyed keeps its signal unless the program also says disconnect; the generated tests list the disconnections in their input."
+		"note": "disconnect_now: when a derived is disconnected, every signal that it has requested is aborted already, except that of its run in progress; disconnected_aborted, over every history: that one is aborted too once the operation is over (at the end of the run, reactivity.abort.same-run). disconnected_dirty, over every history: after every abort that a disconnection caused, also during the own run of the derived, the function has been called again, a read has emitted derived_inert (owner destroyed or inert, reactivity.derived.inert), or the derived is dirty. stale_read, evalD_calls: the next read of a dirty derived calls its function although no dependency changed. The reference violates this for a derived that was disconnected during its own run (test defect-disconnect-by-own-run-reread, sec-annex-f-abort-disconnect-own-run). Generated tests: tests/suite/90-formal-pkg-07-reactivity-05. No function of the machine calls flushSync()."
 	},
 	"reactivity.abort.listener-writes": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.XM.drainD",
-			"SvelteReactivity.XM.wrList",
-			"SvelteReactivity.XM.abortE"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity05.listener_write",
+			"SvelteReactivity.Pkg07Reactivity05.assign_newer",
+			"SvelteReactivity.Pkg07Reactivity05.write_flushed",
+			"SvelteReactivity.Pkg07Reactivity05.read_records",
+			"SvelteReactivity.Pkg07Reactivity05.read_kept",
+			"SvelteReactivity.Pkg07Reactivity05.commit_version",
+			"SvelteReactivity.Pkg07Reactivity05.outdated_flushed",
+			"SvelteReactivity.Pkg07Reactivity05.flush_done",
+			"SvelteReactivity.Pkg07Reactivity05.history_ver"
 		],
-		"tests": [
-			"90-formal-reactivity-machine/abort-signal-00",
-			"90-formal-reactivity-machine/abort-signal-01",
-			"90-formal-reactivity-machine/abort-signal-02",
-			"90-formal-reactivity-machine/derived-abort-00",
-			"90-formal-reactivity-machine/derived-abort-01",
-			"90-formal-reactivity-machine/derived-abort-02"
-		],
-		"note": "The machine performs the writes of listeners as writes outside any run; the extended machine has no CheckMutation, so that they do not throw is not a statement."
+		"note": "listener_write: a listener runs without an active reaction in whatever run the abort happens, so its write takes place and changes the state as a write of an event handler does. write_flushed: the next flush that completes, or the flush in progress, has called every effect that depends on the source. For an effect that is running when the listener writes: its run records the version that its first read saw (read_records), keeps it (read_kept) and commits it (commit_version), and the next flush that completes calls every effect with an outdated dependency (outdated_flushed). The reference violates the latter in the first run of an effect (test defect-listener-write-first-run, sec-annex-f-inv-read-version). Generated tests: tests/suite/90-formal-pkg-07-reactivity-05. No function of the machine calls flushSync()."
 	},
 	"reactivity.abort.reason": {
 		"kind": "proved",
@@ -116,20 +113,16 @@
 	"reactivity.abort.rerun": {
 		"kind": "executable",
 		"defs": [
-			"SvelteReactivity.XM.startRun",
-			"SvelteReactivity.XM.abortE",
-			"SvelteReactivity.XM.executeX",
-			"SvelteReactivity.XM.abortD"
+			"SvelteReactivity.Pkg07Reactivity05.runGo",
+			"SvelteReactivity.Pkg07Reactivity05.evalTail",
+			"SvelteReactivity.Pkg07Reactivity05.go"
 		],
 		"tests": [
-			"90-formal-reactivity-machine/abort-signal-00",
-			"90-formal-reactivity-machine/abort-signal-01",
-			"90-formal-reactivity-machine/abort-signal-02",
-			"90-formal-reactivity-machine/derived-abort-00",
-			"90-formal-reactivity-machine/derived-abort-01",
-			"90-formal-reactivity-machine/derived-abort-02"
+			"90-formal-pkg-07-reactivity-05/signal-same-run",
+			"90-formal-pkg-07-reactivity-05/signal-flush-in-run",
+			"90-formal-pkg-07-reactivity-05/signal-throw"
 		],
-		"note": "rerun_aborts states it for effects of the extended machine (the abort is recorded immediately before the start of the run). For deriveds there is no theorem: Values.abort_rerun unfolds the step function of a separate small model of one reaction. The derived-abort tests check that the signal is aborted in the operation that re-evaluates the derived, not that this comes before its function runs."
+		"note": "Proved for every history in which no function calls flushSync(), by rerun_aborts (Pkg07Reactivity05History): before each call of the function of an effect or a derived, every signal that its earlier runs requested is aborted. Not proved for a run that calls flushSync(), in which the same reaction runs again: the machine has no such call, so no theorem says that the signal of the outer run is kept and that of the inner run is aborted when the outer run ends."
 	},
 	"reactivity.derived.error-value": {
 		"kind": "proved",
@@ -1117,5 +1110,124 @@
 			"90-formal-pkg-07-reactivity-04/limit"
 		],
 		"note": "reach_limit: in every history the error is created only after more than `limit` complete rounds of the same outermost flush; start_count: every flush starts at 0. limit_free: a flush whose rounds stay within the limit ends as it does with any larger limit. Cmd.graph_limit: the limit is 1000. The test settles after 1000 rounds."
+	},
+	"reactivity.derived.lazy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects02.declare_lazy",
+			"SvelteReactivity.Pkg05DerivedEffects02.first_read",
+			"SvelteReactivity.Pkg05DerivedEffects02.evaluated_was_read",
+			"SvelteReactivity.Pkg05DerivedEffects02.never_read_never_evaluated",
+			"SvelteReactivity.Pkg07Reactivity05.create_lazy"
+		],
+		"note": "The theorems of derived.lazy, over every history of the machine of package 05-derived-effects-02; create_lazy: on the machine with abort signals, creating a derived records no event and gives it no value. An assignment to a derived that was never read evaluates it first (step 2 of AssignDerived), as the requirement says. Generated tests: tests/suite/90-formal-pkg-07-reactivity-05."
+	},
+	"reactivity.derived.self-reference": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects03.self_reference",
+			"SvelteReactivity.Pkg05DerivedEffects03.read_on_stack",
+			"SvelteReactivity.Pkg05DerivedEffects03.on_stack_throws",
+			"SvelteReactivity.Pkg05DerivedEffects03.upd_ok",
+			"SvelteReactivity.Pkg05DerivedEffects03.updT_ok",
+			"SvelteReactivity.Pkg07Reactivity05.self_step"
+		],
+		"note": "The theorems of derived.self-reference in development mode; self_step: the same step on the machine with abort signals. The exception of the requirement: the evaluation destroyed the owner of the derived and the derived had a value, so step 2 of ExecuteDerived comes first. Generated tests: tests/suite/90-formal-pkg-07-reactivity-05."
+	},
+	"reactivity.derived.inert": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects03.inert_changed",
+			"SvelteReactivity.Pkg05DerivedEffects03.inert_warns_once",
+			"SvelteReactivity.Pkg05DerivedEffects03.inert_silent",
+			"SvelteReactivity.Pkg05DerivedEffects03.muted_steps",
+			"SvelteReactivity.Pkg05DerivedEffects03.write_unmutes",
+			"SvelteReactivity.Pkg05DerivedEffects03.inert_unchanged",
+			"SvelteReactivity.Pkg05DerivedEffects03.read_unchanged",
+			"SvelteReactivity.Pkg05DerivedEffects03.inert_never_evaluated",
+			"SvelteReactivity.Pkg05DerivedEffects03.inert_sources",
+			"SvelteReactivity.Pkg05DerivedEffects03.inert_dep_changed",
+			"SvelteReactivity.Pkg05DerivedEffects03.check_cases",
+			"SvelteReactivity.Pkg05DerivedEffects03.destroy_freezes",
+			"SvelteReactivity.Pkg05DerivedEffects03.steps_good",
+			"SvelteReactivity.Pkg05DerivedEffects03.pause_freezes",
+			"SvelteReactivity.Pkg07Reactivity05.inert_step"
+		],
+		"note": "The theorems of derived.inert and derived.inert.paused (owner destroyed, or inert by PauseEffect; once per change for a connected derived); inert_step: the same step on the machine with abort signals; a derived that is not connected and was made dirty by the abort of its signal stays dirty, so that every read of it warns (step 2.b of ExecuteDerived). The machines have no mode in which the warning is absent, so the theorems say the same for development and production mode. Generated tests: tests/suite/90-formal-pkg-07-reactivity-05."
+	},
+	"reactivity.derived.owned-effects": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects04.owned_created",
+			"SvelteReactivity.Pkg05DerivedEffects04.owned_gone",
+			"SvelteReactivity.Pkg05DerivedEffects04.stays_owned",
+			"SvelteReactivity.Pkg05DerivedEffects04.made_by_owner",
+			"SvelteReactivity.Pkg05DerivedEffects04.destroyed_why"
+		],
+		"note": "The theorems of effect.owned-derived: before each call of the function of a derived, every non-root effect of its earlier evaluations is destroyed and its teardown function has been called. The reference violates it in sec-annex-f-owned-effect-nested-evaluation. Generated tests: tests/suite/90-formal-pkg-07-reactivity-05."
+	},
+	"reactivity.error.derived-boundary": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects03.error_boundary",
+			"SvelteReactivity.Pkg05DerivedEffects03.error_unowned",
+			"SvelteReactivity.Pkg05DerivedEffects03.error_first_run",
+			"SvelteReactivity.Pkg05DerivedEffects03.error_no_boundary",
+			"SvelteReactivity.Pkg05DerivedEffects03.climb_iff",
+			"SvelteReactivity.Pkg05DerivedEffects03.read_eval",
+			"SvelteReactivity.Pkg07Reactivity05.boundary_step",
+			"SvelteReactivity.Pkg07Reactivity05.boundary_incomplete"
+		],
+		"note": "The theorems of derived.error.boundary: the boundary handles the exception, and the read returns undefined, so code that catches exceptions gets none. boundary_step: the same step on the machine with abort signals, where the content of the boundary is destroyed with its teardown functions. The exception of the requirement (step 2.a.i of sec-invokeerrorboundary): while the boundary itself has not completed its first run, the reader gets the exception (boundary_incomplete, error_no_boundary, test boundary-incomplete). Generated tests: tests/suite/90-formal-pkg-07-reactivity-05."
+	},
+	"reactivity.derived.disconnect-owned-effects": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity05.disconnect_suspends",
+			"SvelteReactivity.Pkg07Reactivity05.suspend_turn",
+			"SvelteReactivity.Pkg07Reactivity05.suspended_teardown_reads",
+			"SvelteReactivity.Pkg07Reactivity05.suspend_all",
+			"SvelteReactivity.Pkg07Reactivity05.suspend_skip",
+			"SvelteReactivity.Pkg07Reactivity05.resume_all",
+			"SvelteReactivity.Pkg07Reactivity05.reconnect_resumes",
+			"SvelteReactivity.Pkg07Reactivity05.read_resumes",
+			"SvelteReactivity.Pkg07Reactivity05.write_flushed",
+			"SvelteReactivity.Pkg05DerivedEffects04.disconnect_keeps",
+			"SvelteReactivity.Pkg05DerivedEffects04.change_runs_ops"
+		],
+		"note": "For every program and every state that satisfies the invariant (history_rest: every history). suspend_turn: the log has the call of the teardown function and then the abort, and afterwards the effect has no dependency, teardown or signal. suspended_teardown_reads: a source read directly in the teardown gives the current value; hypothesis: the disconnection is not itself made by a teardown function that sees the teardown view (report). read_resumes: a connecting read calls every suspended effect or destroys it. suspend_skip, write_flushed: an effect without teardown and signal is unchanged and is called after a later write. The theorems assume that the operation completes normally. Generated tests: tests/suite/90-formal-pkg-07-reactivity-05. No function of the machine calls flushSync()."
+	},
+	"reactivity.get.teardown-untracked": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity05.teardown_untracked",
+			"SvelteReactivity.Pkg07Reactivity05.deps_are_reads",
+			"SvelteReactivity.Pkg07Reactivity05.teardown_read_src"
+		],
+		"note": "teardown_untracked: no operation other than the code of a run in progress changes the recorded reads of the runs in progress; so a teardown called in the middle of a run, by whatever cause, records nothing. deps_are_reads: the dependencies of a reaction are the reads recorded by its run. The reference violates it when the derived is disconnected in the run of a derived (test defect-suspended-teardown-tracked, sec-annex-f-suspended-teardown-tracked). Generated tests: tests/suite/90-formal-pkg-07-reactivity-05. No function of the machine calls flushSync()."
+	},
+	"reactivity.abort.same-run": {
+		"kind": "executable",
+		"defs": [
+			"SvelteReactivity.Pkg07Reactivity05.getSig",
+			"SvelteReactivity.Pkg07Reactivity05.runGo",
+			"SvelteReactivity.Pkg07Reactivity05.evalTail",
+			"SvelteReactivity.Pkg07Reactivity05.go"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-05/signal-same-run",
+			"90-formal-pkg-07-reactivity-05/signal-flush-in-run",
+			"90-formal-pkg-07-reactivity-05/signal-disconnect-in-run"
+		],
+		"note": "Proved for every history in which no function calls flushSync(), by same_run, signal_returns, current_not_aborted (Pkg07Reactivity05History): two calls have the same signal if and only if they were made in the same run, and a signal is aborted only when its run has ended, also when the reaction is destroyed or its derived is disconnected during the run. Not proved for a run that calls flushSync(), in which the same reaction may run again."
+	},
+	"reactivity.abort.derived-owned": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity05.aborted_why",
+			"SvelteReactivity.Pkg07Reactivity05.reevaluation_keeps",
+			"SvelteReactivity.Pkg07Reactivity05.suspend_turn"
+		],
+		"note": "reevaluation_keeps: the signal of an owned effect is not aborted by the evaluation, and by step 5 of ExecuteDerived in particular, except for a cause of its own, which the theorem takes from the log together with the reason of the abort (the effect ran again, it was suspended because a derived was disconnected, or the children of a parent were destroyed). suspend_turn: on disconnection the teardown function is called and then the signal is aborted. Generated tests: tests/suite/90-formal-pkg-07-reactivity-05. No function of the machine calls flushSync()."
 	}
 }

@@ -102,7 +102,7 @@ CreateAwaitBlock(block, anchor)
 - [[req:await.latest]] Only the settlement of the thenable produced by the most recent evaluation of the expression is used: when an earlier thenable settles after the expression has been evaluated again, the settlement MUST be ignored.
 - [[req:await.then-update]] When the block runs again and selects the then clause while the then clause is rendered (for example when a non-thenable value changes), the content of the then clause MUST be kept and the then value updated.
 - [[req:await.missing-clauses]] When the clause for the current state is absent (no pending fragment, no then clause, or no catch clause with a rejection that is then reported), nothing is rendered for that state and the content of the previous branch is removed.
-- [[req:await.value-pattern]] When the value pattern or the error pattern is a destructuring pattern, it is bound as a BindingPattern to the then value or the error.
+- [[req:await.value-pattern]] When the value pattern or the error pattern is a destructuring pattern, it is bound as a BindingPattern to the then value or the error. When the evaluation of a default value reads an identifier declared later in the same pattern (as `c` in `{ a, b = c, c }`) or the identifier that it is the default value of, it MUST throw a ReferenceError during server rendering; on the client its value is implementation-defined, and so is whether a value that the pattern cannot take apart, such as `null`, throws a `TypeError` when the fragment reads no identifier of the pattern (Annex E).
 
 ## Runtime semantics: server {#sec-await-block-server}
 

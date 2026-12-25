@@ -9,53 +9,33 @@
 		"note": "For every configuration and every set of Boolean literal bindings: the record of an unlisted declared prop has no type and its attribute values are passed as Strings. listed_inferred is the contrast for a listed prop."
 	},
 	"ce.compile.accessor-sync": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.CE.assignProp",
-			"SvelteElements.CE.accValue",
-			"SvelteElements.CE.flushSync",
-			"SvelteElements.CE.setProp"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements05.accessor_sync",
+			"SvelteElements.Pkg19CustomElements05.accessor_ok"
 		],
-		"tests": [
-			"90-formal-elements/host-005",
-			"90-formal-elements/host-007",
-			"90-formal-elements/host-013",
-			"90-formal-elements/host-014",
-			"90-formal-elements/host-018",
-			"90-formal-elements/host-019"
-		],
-		"note": "Exercised through the property of a host with an instance. setProp_sync proves it for that case; the object returned by mount or hydrate, legacy mode and user effects are not modelled."
+		"note": "Synced: after the assignment the prop has the value, no flush is pending, the DOM shows every prop, and every effect that had to run ran once during the assignment and saw the current values. Effects have static reads and write no state in the model, and the assignment is a step of a program, not one made inside another flush."
 	},
 	"ce.compile.accessor-fallback": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.CE.accValue",
-			"SvelteElements.CE.assignProp",
-			"SvelteElements.CE.setProp"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements05.accessor_fallback",
+			"SvelteElements.Pkg19CustomElements05.reachF_inv",
+			"SvelteElements.Pkg19CustomElements05.valOf_changeFallbacks"
 		],
-		"tests": [
-			"90-formal-elements/host-007",
-			"90-formal-elements/host-019"
-		],
-		"note": "Two scenarios set the property of a declared prop with a fallback to undefined while the instance exists. setProp_sync gives the value accValue .. (or a StrictEquals value held already). The object returned by mount is not modelled."
+		"note": "Undefined gives the value that the fallback expression has at that time (programs can change what the expressions read, ReachF), the value of a new instance whose parent passes undefined; undefined without a fallback. The reference violates this for an expression that reads a signal (expected failure 90-formal-pkg-19-custom-elements-05/defect-accessor-fallback-expression). The theorem is about the value; the identity of an object that the fallback creates (hand-written test 19-custom-elements/compile-accessor-fallback-memo) is not modelled. Law UndefLaws on the oracle (satisfiable: undefLaws_toy, checked on the executable's oracles by #guard)."
 	},
 	"ce.compile.css-injected": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.Full.injectsStyles",
-			"SvelteElements.CE.CEInt.rootOf",
-			"SvelteElements.CE.CEInt.drun",
-			"SvelteElements.CE.CEInt.styleSeq"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements06.Css.css_added",
+			"SvelteElements.Pkg19CustomElements06.Css.css_only",
+			"SvelteElements.Pkg19CustomElements06.Css.css_once",
+			"SvelteElements.Pkg19CustomElements06.Css.css_option_irrelevant",
+			"SvelteElements.Pkg19CustomElements06.Css.rootOf_shadow",
+			"SvelteElements.Pkg19CustomElements06.Css.rootOf_document"
 		],
-		"tests": [
-			"90-formal-elements-ce-int/doc-000",
-			"90-formal-elements-ce-int/doc-001",
-			"90-formal-elements-ce-int/doc-002",
-			"90-formal-elements-ce-int/doc-003",
-			"90-formal-elements-ce-int/doc-004",
-			"90-formal-elements-ce-int/doc-005"
-		],
-		"note": "doc_style_order and doc_style_once prove the target root node and at most one style element per root node for hosted elements in one document. The tests compile without the css option. Independence of the css option is only the definition of injectsStyles; ordinary instances of the component are not in the document model."
+		"note": "For every program of creations (by hosts with or without a shadow root, or by mount as ordinary components) at anchors with any ancestors, and flushes: after the flush the innermost shadow root around the anchor, or the head, has the style sheet of the component; a root node has no other one, and each once; the css option changes nothing. The compiler part is injectsStyles of Full/Select.lean. An instance that is destroyed before its first flush is not modelled."
 	},
 	"ce.compile.css-before-effects": {
 		"kind": "proved",
@@ -97,21 +77,16 @@
 		"note": "The whole value of the literal is the argument, not only its mode. The nodes of the instance are in the node that the call returned, for both modes and for an attachShadow defined by the class that extend returned. With extend, IsClassC fixes C as the class that this module created and passed to extend, and the statement is for every returned class that derives from it (host_direct: C itself and class extends C do)."
 	},
 	"ce.class.exports": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.CE.Full.exportGet"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements05.export_current",
+			"SvelteElements.Pkg19CustomElements05.export_kept",
+			"SvelteElements.Pkg19CustomElements05.export_prop",
+			"SvelteElements.Pkg19CustomElements05.export_initial",
+			"SvelteElements.Pkg19CustomElements05.export_none",
+			"SvelteElements.Pkg19CustomElements05.export_getter_only"
 		],
-		"tests": [
-			"90-formal-elements-full/host-000",
-			"90-formal-elements-full/host-001",
-			"90-formal-elements-full/host-002",
-			"90-formal-elements-full/host-003",
-			"90-formal-elements-full/host-004",
-			"90-formal-elements-full/host-005",
-			"90-formal-elements-full/host-006",
-			"90-formal-elements-full/host-007"
-		],
-		"note": "export_before, export_after_create and export_after_destroy give undefined before the first creation and after a destruction, and the export of the current generation in between. The tests check only that the export is a function or undefined."
+		"note": "Exported variables and exported props: current value after any steps, the initial value until the first assignment (export_initial, export_kept), undefined without an instance, getter without setter. IsExport: the name is not also the name of a prop."
 	},
 	"ce.class.extend": {
 		"kind": "proved",
@@ -152,23 +127,12 @@
 		"note": "Over every program on a new element (attribute changes, property writes, assignments of the component, reads, connections, disconnections, flushSync(), single microtasks), for runes and legacy components, bindable or not. The value (converted for the type \"Boolean\" only) is stored and read back; the creation, whenever it runs while that value is the stored one and whatever the queue and the attributes are, gives it to the instance (CreatedWith: record, value of the prop, DOM; undefined selects the fallback). create_last_stored states it for the last value of the log, reach_created also for creations with a default slot, where the slot snippet replaces a falsy children (the exception of the requirement), and created_with_own for a property set before an upgrade. A creation that throws (undefined for a bindable prop with a fallback, props_invalid_value) has no instance."
 	},
 	"ce.prop.set-sync": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.CE.setProp",
-			"SvelteElements.CE.assignProp",
-			"SvelteElements.CE.accValue",
-			"SvelteElements.CE.flushSync"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements05.set_sync",
+			"SvelteElements.Pkg19CustomElements05.elemSet_accessor"
 		],
-		"tests": [
-			"90-formal-elements/host-005",
-			"90-formal-elements/host-007",
-			"90-formal-elements/host-013",
-			"90-formal-elements/host-014",
-			"90-formal-elements/host-018",
-			"90-formal-elements/host-019",
-			"90-formal-elements-ext/extend-000"
-		],
-		"note": "setProp_sync proves, in runes mode, that the prop reads the coerced value (the fallback for undefined) or a StrictEquals value it held already, that the DOM shows the current values and that no flush is pending. The user effects of the instance, which the requirement names, are not in the model and the tests do not observe them; legacy mode is not modelled."
+		"note": "Every reachable state of a host (ReachF). The value set is the one of ConvertHostValue; for type Boolean undefined becomes false before the accessor sees it (ce.prop.set-boolean), so the fallback clause is stated for a converted value that is undefined."
 	},
 	"ce.prop.set-undeclared": {
 		"kind": "proved",
@@ -251,19 +215,13 @@
 		"note": "Distinct prop names, an own value that is not undefined (step 9 skips undefined, so the own property then stays), and a creation without an exception. The first theorem assumes that no attribute provides the prop. The second is the case of an observed attribute: the value stored at the upgrade is the initial value and the own property is left; it does not name that value (attributeChanged stores the converted attribute)."
 	},
 	"ce.lifecycle.destroy": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.CE.destroy",
-			"SvelteElements.CE.disconnect",
-			"SvelteElements.CE.runTask"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements06.destroy_removes",
+			"SvelteElements.Pkg19CustomElements06.destroy_after_flush",
+			"SvelteElements.Pkg19CustomElements06.disconnect_destroys"
 		],
-		"tests": [
-			"90-formal-elements/host-011",
-			"90-formal-elements-ce-int/recreate-000",
-			"90-formal-elements-ce-int/recreate-001",
-			"90-formal-elements-ce-int/recreate-002"
-		],
-		"note": "host-011 checks that the shadow root is empty after the destruction. disconnect_destroys proves that the instance is gone after the microtasks."
+		"note": "For every state that a program reaches from a new element (attributes, property writes, assignments, connections, disconnections, flushSync(), single microtasks, child node changes, writes of the component to its state). The microtask of the disconnection removes the nodes of the instance and runs the teardowns and onDestroy callbacks of every component instance of the hosted tree, each once; the other child nodes stay in their order. Before the first flush there is no teardown to run (lifecycle.ondestroy)."
 	},
 	"ce.lifecycle.move": {
 		"kind": "proved",
@@ -495,21 +453,17 @@
 		"note": "The fallback is the children of the native slot element. Fallbacks are text in the model. That the browser shows it without assigned nodes is transcribed from HTML (shows) and stated only for a host whose only child is a comment."
 	},
 	"ce.slot.children": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.CE.Full.slotsRecord",
-			"SvelteElements.CE.CEInt.dataChildren"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements06.children_passed",
+			"SvelteElements.Pkg19CustomElements06.children_kept",
+			"SvelteElements.Pkg19CustomElements06.children_rendered",
+			"SvelteElements.Pkg19CustomElements06.children_not_provided",
+			"SvelteElements.Pkg19CustomElements06.children_truthy_kept",
+			"SvelteElements.Pkg19CustomElements06.children_later",
+			"SvelteElements.Pkg19CustomElements06.children_stored"
 		],
-		"tests": [
-			"90-formal-elements-full/slots-002",
-			"90-formal-elements-full/slots-003",
-			"90-formal-elements-full/slots-004",
-			"90-formal-elements-full/slots-005",
-			"90-formal-elements-ce-int/recreate-000",
-			"90-formal-elements-ce-int/recreate-001",
-			"90-formal-elements-ce-int/recreate-002"
-		],
-		"note": "slot_children and slot_children_kept prove when the snippet is stored and passed, later creations included. The slots tests check that children is a prop in runes mode; recreate checks the effect on $$slots in legacy mode."
+		"note": "For every state, reached or not (Provided is the condition of the requirement). The snippet replaces a falsy stored value, is stored, and renders an empty slot element without a name. children_later: after any program that writes no children value (connections, microtasks, flushes, failed creations, child node changes), it is still the prop of the current instance, the same or a later one. When the condition does not hold, a stored value is passed as it is, truthy or falsy (children_stored; undefined is excluded, since a fallback can replace it), and without one, an attribute or an own property there is no children prop."
 	},
 	"ce.slot.slots-object": {
 		"kind": "proved",
@@ -526,38 +480,22 @@
 		"note": "For the children the element has at the creation and any stored children value. Fallbacks are text in the model."
 	},
 	"ce.event.dispatcher": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.CE.Full.dispatchC",
-			"SvelteElements.CE.Full.addL",
-			"SvelteElements.CE.Full.createE"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements05.dispatcher_calls",
+			"SvelteElements.Pkg19CustomElements05.dispatcher_no_instance",
+			"SvelteElements.Pkg19CustomElements05.dispatcher_once"
 		],
-		"tests": [
-			"90-formal-elements-full/events-000",
-			"90-formal-elements-full/events-001",
-			"90-formal-elements-full/events-002",
-			"90-formal-elements-full/events-003",
-			"90-formal-elements-ext/compose-000",
-			"90-formal-elements-ext/compose-001",
-			"90-formal-elements-ext/compose-002"
-		],
-		"note": "x_dispatch (first instance) and added_after_called (every instance) prove which listeners are called. The tests check the detail for these."
+		"note": "For a dispatch while the instance exists: a listener added before the creation (first instance) or after it is called with a CustomEvent with the dispatched detail. A dispatch while the script of the instance runs finds no instance and calls no listener (dispatcher_no_instance, generated test events-listeners), as the requirement and sec-host-connected say."
 	},
 	"ce.event.dispatcher-not-dom": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.CE.Full.dispatchC",
-			"SvelteElements.CE.Full.dispatchDom"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements05.dispatcher_not_dom",
+			"SvelteElements.Pkg19CustomElements05.dispatcher_once",
+			"SvelteElements.Pkg19CustomElements05.dom_event_reaches"
 		],
-		"tests": [
-			"90-formal-elements-full/events-000",
-			"90-formal-elements-full/events-001",
-			"90-formal-elements-full/events-002",
-			"90-formal-elements-ext/compose-000",
-			"90-formal-elements-ext/compose-001",
-			"90-formal-elements-ext/compose-002"
-		],
-		"note": "The tests have listeners on an ancestor. comp_calls proves that a component event calls exactly the registrations of the host; dispatch_no_instance restates the definition."
+		"note": "For every tree of nodes and listeners: only listeners added to the host itself for the type are called. dom_event_reaches is the contrast: a bubbling DOM event reaches every node of the path."
 	},
 	"ce.event.dom-listener": {
 		"kind": "proved",
@@ -856,5 +794,90 @@
 			"SvelteElements.Pkg19CustomElements02.configProps_find"
 		],
 		"note": "The type is Boolean if and only if the binding of the name that the instance scope sees has a Boolean literal as initial value (last of several var declarations; a top-level snippet block shadows a module variable), over the syntax trees of the scripts, for fallbacks (also in $bindable), other instance variables and module variables; and the attribute values of the name reach the instance as Booleans whether or not it is declared. configProps_find: of two properties of the props configuration with the same key, the last one counts."
+	},
+	"ce.compile.accessors": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements05.accessors",
+			"SvelteElements.Pkg19CustomElements05.accessors_custom_only",
+			"SvelteElements.Pkg19CustomElements05.mount_get",
+			"SvelteElements.Pkg19CustomElements05.accessor_parent"
+		],
+		"note": "Every reachable state of a host or a mounted instance, both modes, also with fallback expressions whose value changes (ReachF): an enumerable own accessor for each declared prop, whose getter gives the current value, at once after an assignment of the component and after a change by the parent (accessor_parent). A runes component that is not a custom element has none. mount and hydrate are one operation in the model; other own properties (dev mode) are allowed by the requirement and not modelled."
+	},
+	"ce.compile.accessor-legacy-undefined": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements05.accessor_legacy_undefined"
+		],
+		"note": "Undefined is read and shown, never the value of the initializer."
+	},
+	"ce.lifecycle.target": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements06.create_target",
+			"SvelteElements.Pkg19CustomElements06.destroy_removes"
+		],
+		"note": "For every state that a program reaches from a new element (attributes, property writes, assignments, connections, disconnections, flushSync(), single microtasks, child node changes, writes of the component to its state). With a shadow root the nodes of the instance are the content of the shadow root and the child nodes of the element do not change; without one they are appended after the child nodes that the element has."
+	},
+	"ce.lifecycle.no-context": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements06.reads_from_empty",
+			"SvelteElements.Pkg19CustomElements06.outer_invisible",
+			"SvelteElements.Pkg19CustomElements06.events_from"
+		],
+		"note": "For every state that a program reaches from a new element (attributes, property writes, assignments, connections, disconnections, flushSync(), single microtasks, child node changes, writes of the component to its state). Every value of getContext, hasContext and getAllContexts in the hosted tree, also in branches created later, is computed from the empty map and the setContext calls of hosted components. A key that no hosted component sets is not found, whatever the contexts around the element are."
+	},
+	"ce.lifecycle.no-flush": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements06.create_no_flush",
+			"SvelteElements.Pkg19CustomElements06.runs_need_flush",
+			"SvelteElements.Pkg19CustomElements06.first_flush",
+			"SvelteElements.Pkg19CustomElements06.flush_ops"
+		],
+		"note": "For every state that a program reaches from a new element (attributes, property writes, assignments, connections, disconnections, flushSync(), single microtasks, child node changes, writes of the component to its state). The creation logs what the scripts and the template log and no run of an effect, and leaves a flush pending; no operation that does not flush runs an effect; a flush directly after the creation, microtask or flushSync(), runs every registered callback once. Writes to the component state between the creation and that flush are covered by the generated tests."
+	},
+	"ce.lifecycle.reserved": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements06.rest_sees",
+			"SvelteElements.Pkg19CustomElements06.identifier_sees",
+			"SvelteElements.Pkg19CustomElements06.dollar_props_sees",
+			"SvelteElements.Pkg19CustomElements06.dollar_rest_sees",
+			"SvelteElements.Pkg19CustomElements06.created_keys"
+		],
+		"note": "For every state that a program reaches from a new element (attributes, property writes, assignments, connections, disconnections, flushSync(), single microtasks, child node changes, writes of the component to its state). The objects of a rest element, of an identifier, of $$props and of $$restProps have exactly the props of the instance without the names they hide; created_keys says which props these are at the creation: attributes, stored prop values, own properties from before an upgrade, and the slot snippet."
+	},
+	"ce.lifecycle.no-intro": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements06.hosted_no_intro",
+			"SvelteElements.Pkg19CustomElements06.hosted_then_intros",
+			"SvelteElements.Pkg19CustomElements06.later_intros",
+			"SvelteElements.Pkg19CustomElements06.mount_no_intro",
+			"SvelteElements.Pkg19CustomElements06.no_intro_then_intros",
+			"SvelteElements.Pkg19CustomElements06.hosted_flush_intros",
+			"SvelteElements.Pkg19CustomElements06.flush_intros",
+			"SvelteElements.Pkg19CustomElements06.created_only"
+		],
+		"note": "On the host, for every template without a nested mount (after one, IntrosEnabled is implementation-defined): the creation calls no transition function and runs no transition, |global included. hosted_flush_intros: in any state with an instance, when flushSync() or the microtask flush makes an {#if}, {#key}, {#each} or <svelte:element> at any depth create content (Creates), every directive whose intro plays as usual (dueL) gets an intro run on its new element, if no transition function throws; created_only: creating the content requests no other run. hosted_then_intros is the case of a program that writes and flushes after the creation. A change of tag of <svelte:element> plays none (transition.svelte-element.replace) and is not in Creates."
+	},
+	"ce.lifecycle.creation-error": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements06.creation_error",
+			"SvelteElements.Pkg19CustomElements06.connect_returns",
+			"SvelteElements.Pkg19CustomElements06.retry"
+		],
+		"note": "For every state that a program reaches from a new element (attributes, property writes, assignments, connections, disconnections, flushSync(), single microtasks, child node changes, writes of the component to its state). fails is any function of the attempt and of the stored prop values. The microtask completes, the exception is among the uncaught ones, the element has no instance and its nodes are those from before; connecting never throws; that the nodes are the same is one of the choices that the requirement leaves open (an empty text node may remain), so an implementation that leaves such a node is not covered; a later connection evaluates again, and the result decides."
+	},
+	"ce.lifecycle.host": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements06.host_value"
+		],
+		"note": "For every state that a program reaches from a new element (attributes, property writes, assignments, connections, disconnections, flushSync(), single microtasks, child node changes, writes of the component to its state). In every state with an instance, $host() is the element, also with a stored value named $$host."
 	}
 }

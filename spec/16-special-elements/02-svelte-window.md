@@ -40,8 +40,8 @@ InstantiateWindowElement(element)
    a. Let t be EventAttributeTarget(the name of attr) ([[ref:sec-eventattributetarget]]).
    b. Let options be the Record { [[Capture]]: t.[[Capture]] }. If IsPassiveEventType(t.[[Type]]) is true, set options.[[Passive]] to true.
    c. Perform AddManagedListener(target, t.[[Type]], CreateHandlerFunction(attr), options) ([[ref:sec-addmanagedlistener]]).
-3. For each `bind:` directive b of element, perform CreateWindowBinding(b.[[Name]], b).
-4. Apply the `use:` directives, attachments and legacy `on:` directives of element with target as their node, as for a regular element ([[ref:sec-use-directive]], [[ref:sec-attach-tag]], [[ref:sec-annex-b-legacy]]).
+3. For each `bind:` directive b of element whose name is not `this`, perform CreateWindowBinding(b.[[Name]], b).
+4. Apply the `use:` directives, attach tags, `bind:this` directive and legacy `on:` directives of element with target as their node, as for a regular element: the `use:` directives, attach tags and `bind:this` directive in source order ([[ref:sec-use-directive]], [[ref:sec-attach-tag]], [[ref:sec-bindthis]], [[ref:sec-annex-b-legacy]]).
 5. When the effect of the enclosing component instance is destroyed, every listener added by the previous steps is removed.
 6. Return unused.
 ```
@@ -50,7 +50,7 @@ InstantiateWindowElement(element)
 - [[req:svelte-window.event.current-handler]] The handler called MUST be the current value of the handler expression when the event is dispatched ([[ref:sec-createhandlerfunction]]); when the value is nullish, the event is ignored.
 - [[req:svelte-window.event.capture]] An event attribute of `svelte:window` with the `capture` suffix MUST listen in the capture phase: the handler runs before listeners of descendants of `window` for the same event.
 - [[req:svelte-window.event.teardown]] When the component instance that contains a `svelte:window` element is destroyed, its listeners MUST be removed: a later event on `window` does not call the handlers.
-- [[req:svelte-window.action]] A `use:` action or an attachment on `svelte:window` MUST be called with the `window` object as its node, and its destroy function or cleanup MUST be called when the component instance is destroyed.
+- [[req:svelte-window.action]] A `use:` action or an attachment on `svelte:window` MUST be called with the `window` object as its node, and its destroy function or cleanup MUST be called when the component instance is destroyed. Actions, attachments and `bind:this` are applied in source order: in `<svelte:window use:act={w} bind:this={w} />` the first call of `act` receives the value that `w` had before the binding.
 
 ### CreateWindowBinding ( name, binding ) {#sec-createwindowbinding}
 
@@ -65,7 +65,7 @@ Every binding of `svelte:window` except `this`, `scrollX` and `scrollY` is a **r
 
 ```algorithm
 CreateWindowBinding(name, binding)
-1. If name is `this`, perform the `bind:this` semantics of [[ref:sec-bindings]] with the `window` object and return unused.
+1. Assert: name is not `this` (step 4 of [[ref:sec-instantiatewindowelement]] applies `bind:this`).
 2. Let read be a function that returns the value given by the table above for name.
 3. Let update be a function that, with ActiveReaction and ActiveEffect set to null, assigns read() to the bound expression of binding ([[ref:sec-bindings]]).
 4. If name is neither `scrollX` nor `scrollY`, then

@@ -52,9 +52,10 @@ def htmlCiAttributes : List String :=
 
 /-- Whether an attribute selector compares values case-insensitively in a browser (Selectors
     Level 4 and the HTML Standard, sec-normative-references-css, sec-normative-references-html):
-    flag `i`, or no flag `s` and an attribute of `htmlCiAttributes`. -/
+    flag `i`, or no flag `s` and an attribute of `htmlCiAttributes`; the flags are ASCII
+    case-insensitive. -/
 def htmlAttrCi (name flags : String) : Bool :=
-  flags.contains 'i' || (!flags.contains 's' && htmlCiAttributes.contains (lower name))
+  (lower flags).contains 'i' || (!(lower flags).contains 's' && htmlCiAttributes.contains (lower name))
 
 /-- Selectors Level 4, attribute selectors: does the value `v` satisfy the matcher `m` with the
     expected value `e`? (`[a~=""]`, `[a^=""]`, `[a$=""]` and `[a*=""]` match nothing.)

@@ -482,6 +482,16 @@ def reassignedIn (x : SvelteStatic.Ctx) (p : Place) (A : List Item) (d : Decl) :
       x.reassigned b || exportedNames.contains b.name)
   local_ || top
 
+/-- Whether the reference with the span `sp` is a read that is not inside a nested function
+    (decl.warn.referenced-locally), by the reference `rs` of the analysis at that place: a class static
+    block is no function, the parameters of a function are inside it, and an identifier in the pattern
+    of an assignment is a read (`closestFn`, `Ref.reads`). Without such a reference (`fallback`), by the
+    facts of the fragment. -/
+def topRead (rs : List Ref) (sp : Span) (fallback : Bool) : Bool :=
+  match rs.find? (·.sp == sp) with
+  | some r => r.reads && (closestFn r.ctx).isNone
+  | none => fallback
+
 /-- decl.warn.referenced-locally: in runes mode, a read of a locally referenceable binding B
     declared by a declaration tag D, not inside a nested function nor inside the argument of a
     `$derived` call, in the initializer of a declaration tag that is a direct child of the
@@ -508,8 +518,8 @@ def declTagDiags (x : SvelteStatic.Ctx) (allA : List Item) : List EDiag :=
           let inTag := r.occ.role == .declaration &&
             tags.any (fun t => t.declaration.span == r.occ.js.span)
           let inConst := isRoot && r.occ.role == .constInit
-          if (inTag || inConst) && r.ref.depth == 0 && r.ref.role != .assign &&
-              r.ref.role != .update && !runeArgAt r.ref.span && r.binding.any (sameBinding b)
+          if (inTag || inConst) && topRead rs r.ref.span (r.ref.depth == 0 && r.ref.role != .assign &&
+              r.ref.role != .update) && !runeArgAt r.ref.span && r.binding.any (sameBinding b)
           then some ⟨.state_referenced_locally, r.ref.span⟩ else none
 
 /-- The diagnostics of this file for a component (sec-annex-d-static-es): `state_referenced_locally`

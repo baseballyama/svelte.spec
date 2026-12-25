@@ -668,5 +668,185 @@
 			"90-formal-pkg-03-scoping-04/module-script-rune-callee"
 		],
 		"note": "The acceptance is proved: `Pkg03Scoping04.isCallee_iff` and `check_module_iff` (such a call causes no store_invalid_subscription in the module script, in either mode). `Pkg04State01.invalidUsage_iff`: in legacy mode the reference is a use of a rune, so `rune_invalid_usage` is reported for `$state` and the other runes that legacy mode does not have. Not covered: that in runes mode the call is the rune (`Prog.isRune` and `RefOcc.isRune` take the name for the store subscription there); the hand-written tests of 03-scoping check it. What another such call means in legacy mode is implementation-defined (Annex E)."
+	},
+	"store.sub.subscribe-untracked": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping05.subscribe_untracked",
+			"SvelteStdlib.Pkg03Scoping05.storeGet_untracked",
+			"SvelteStdlib.Pkg03Scoping05.reaction_untracked"
+		],
+		"note": "For any code of `subscribe`: Subscribe records no dependency; those of an evaluation are the source of the record and what the previous unsubscriber reads; no list of dependencies that a derived or an effect stores has a read by `subscribe`. Generated test: 90-formal-pkg-03-scoping-05/subscribe-untracked."
+	},
+	"store.sub.contract-function": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping05.subscribe_object",
+			"SvelteStdlib.Pkg03Scoping05.contract_function",
+			"SvelteStdlib.Pkg03Scoping05.callUnsub_count"
+		],
+		"note": "For a function whose property `unsubscribe` is not true (one with a method `unsubscribe` is store.sub.contract-object, by step 3 of Subscribe). Subscribe keeps the function that `subscribe` returned; the unsubscriber calls it once, without the object as `this`, and runs its code. Generated test: 90-formal-pkg-03-scoping-05/contract."
+	},
+	"store.sub.contract-object": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping05.subscribe_object",
+			"SvelteStdlib.Pkg03Scoping05.contract_object",
+			"SvelteStdlib.Pkg03Scoping05.callUnsub_count"
+		],
+		"note": "Also for a function with a method `unsubscribe`. Generated tests: 90-formal-pkg-03-scoping-05/contract, store-change."
+	},
+	"store.sub.contract-nullish": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping05.contract_nullish",
+			"SvelteStdlib.Pkg03Scoping05.storeGet_contract_nullish"
+		],
+		"note": "Subscribe, and the evaluation that called it. What follows a caught TypeError is implementation-defined and not tested. Generated test (`undefined` and `null`): 90-formal-pkg-03-scoping-05/shape."
+	},
+	"store.sub.async-first-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping05.async_first_value",
+			"SvelteStdlib.Pkg03Scoping05.store_value",
+			"SvelteStdlib.Pkg03Scoping05.store_update"
+		],
+		"note": "At every point of every run (`Reach`), for any stores and any code. `undefined` until the store has called the subscriber, also when an earlier store had a value: this needs the second correction of StoreGet (`Cfg.fixed`), which svelte 5.59.2 does not have. Generated test: 90-formal-pkg-03-scoping-05/first-value-later."
+	},
+	"store.sub.initial-sync-values": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping05.initial_sync_values",
+			"SvelteStdlib.Pkg03Scoping05.run_during_subscribe",
+			"SvelteStdlib.Pkg03Scoping05.store_value"
+		],
+		"note": "At every point of every run (`Reach`), for any stores and any code. None is refused, the version of the source stays, and the last value remains. Generated test: 90-formal-pkg-03-scoping-05/initial-values (in a derived)."
+	},
+	"store.sub.value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping05.store_value",
+			"SvelteStdlib.Pkg03Scoping05.Reach.storeGet",
+			"SvelteStdlib.Pkg03Scoping05.steps_exec",
+			"SvelteStdlib.Pkg03Scoping05.steps_runOps",
+			"SvelteStdlib.Pkg03Scoping05.reach_runOps"
+		],
+		"note": "At every point of every run (`Reach`), for any stores and any code. The most recent value passed to the newest subscription, which is one to the store evaluated now; needs the first correction (a replaced store must not change the value). 0 and -0 count as the same value (SafeEquals keeps the old one), and a call of the subscriber that threw state_unsafe_mutation passes no value. In a teardown function: `destroying`. Generated tests: 90-formal-pkg-03-scoping-05/read-after-set, initial-values."
+	},
+	"store.sub.update": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping05.evaluation_recorded",
+			"SvelteStdlib.Pkg03Scoping05.effect_depends",
+			"SvelteStdlib.Pkg03Scoping05.run_versions",
+			"SvelteStdlib.Pkg03Scoping05.store_update",
+			"SvelteStdlib.Pkg03Scoping05.derived_updated",
+			"SvelteStdlib.Pkg03Scoping05.commit_version",
+			"SvelteStdlib.Pkg03Scoping05.store_update_derived"
+		],
+		"note": "An evaluation in a derived or effect records the source; a value that is not equal gives the source a new version; the next flush runs every effect that depends on it, or has destroyed it. `store_update_derived`: an effect that depends on a derived of the store runs too, unless the flush destroys it, or evaluates the derived again and gets the result that the effect has seen (a chain of several deriveds: `derived_updated` and `commit_version` for each link). Generated tests: 90-formal-pkg-03-scoping-05/equality, initial-values, first-value-later."
+	},
+	"store.sub.equality": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping05.equality_object",
+			"SvelteStdlib.Pkg03Scoping05.object_update",
+			"SvelteStdlib.Pkg03Scoping05.equality_primitive",
+			"SvelteStdlib.Pkg03Scoping05.no_update",
+			"SvelteStdlib.Pkg03Scoping05.run_versions"
+		],
+		"note": "At every point of every run (`Reach`), for any stores and any code. `no_update`: a flush after an equal value runs nothing when every reaction was up to date (`Settled`, example `st1_settled`). Generated test: 90-formal-pkg-03-scoping-05/equality."
+	},
+	"store.sub.subscribe-once": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping05.subscribe_once",
+			"SvelteStdlib.Pkg03Scoping05.same_store_no_call",
+			"SvelteStdlib.Pkg03Scoping05.subscribe_at_most_once"
+		],
+		"note": "At every point of every run (`Reach`), for any stores and any code. Every call of `subscribe` was made by an evaluation with another store than the one before it, so there is at most one if the store name keeps its value. Generated test: 90-formal-pkg-03-scoping-05/one-subscription."
+	},
+	"store.sub.lazy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping05.first_evaluation_subscribes",
+			"SvelteStdlib.Pkg03Scoping05.lazy_origin",
+			"SvelteStdlib.Pkg03Scoping05.never_evaluated_never_subscribed"
+		],
+		"note": "The first evaluation makes the call; a call was made only if code that evaluates the store subscription has run (`Origin`), so none for a branch that has not been rendered. Generated test: 90-formal-pkg-03-scoping-05/lazy-and-lifetime."
+	},
+	"store.sub.script-read": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping05.script_read",
+			"SvelteStdlib.Pkg03Scoping05.callSet_synced",
+			"SvelteStdlib.Pkg03Scoping05.evaluation_current",
+			"SvelteStdlib.Pkg03Scoping05.script_read_writable",
+			"SvelteStdlib.Pkg03Scoping05.Reach.opened",
+			"SvelteStdlib.Pkg03Scoping05.storeGet_cur"
+		],
+		"note": "`script_read`: for every store that has passed v when `set` returns. `script_read_writable`, `evaluation_current`: for `writable` without this assumption and for every previous state of the record, by invariants that relate the value of the store to the records (`Reach.synced`) and give each record that holds the store an open subscription (`Reach.opened`), if no `set` during a derived has thrown (`NoRefused`). Generated test: 90-formal-pkg-03-scoping-05/read-after-set."
+	},
+	"store.sub.store-change": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping05.store_change",
+			"SvelteStdlib.Pkg03Scoping05.storeGet_log",
+			"SvelteStdlib.Pkg03Scoping05.store_change_nullish",
+			"SvelteStdlib.Pkg03Scoping05.ended_once"
+		],
+		"note": "At every point of every run (`Reach`), for any stores and any code. After the evaluation every earlier subscription has been ended exactly once and the only open one is to the new store; `storeGet_log` gives the order. `store_change_nullish`: with `undefined` or `null` the previous subscription is ended and none is open. Holds with and without the immediate unsubscription at the assignment (`Cfg.eager`); the record then holds no store (`dropRec`), so the theorem also covers the previous store that is assigned again. Generated test: 90-formal-pkg-03-scoping-05/store-change."
+	},
+	"store.sub.nullish": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping05.store_nullish",
+			"SvelteStdlib.Pkg03Scoping05.store_nullish_ok"
+		],
+		"note": "Before and after the destruction of the instance, and in teardown functions; needs the third correction. The only exception possible is one thrown by the unsubscriber of the previous store. Generated tests: 90-formal-pkg-03-scoping-05/shape, store-change."
+	},
+	"store.sub.invalid-shape": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping05.invalid_shape"
+		],
+		"note": "Both directions, for every value and state. Generated test: 90-formal-pkg-03-scoping-05/shape."
+	},
+	"store.sub.unsubscribe-destroy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping05.unsubscribe_destroy",
+			"SvelteStdlib.Pkg03Scoping05.unsubscribe_at_most_once",
+			"SvelteStdlib.Pkg03Scoping05.close_gone"
+		],
+		"note": "At every point of every run (`Reach`), for any stores and any code. Exactly one call for each subscription, also if an unsubscriber throws; what happens to the others then is implementation-defined (Annex E), so that case is a choice of the model and no test is generated for it. Generated tests: 90-formal-pkg-03-scoping-05/contract, instances."
+	},
+	"store.sub.lifetime": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping05.lifetime",
+			"SvelteStdlib.Pkg03Scoping05.stop_keeps",
+			"SvelteStdlib.Pkg03Scoping05.subscribe_once",
+			"SvelteStdlib.Pkg03Scoping05.same_store_no_call"
+		],
+		"note": "At every point of every run (`Reach`), for any stores and any code. A subscription is ended only by an evaluation with, or an assignment of, another store, or by the destruction of the instance; a later evaluation in a new block calls nothing. Generated test: 90-formal-pkg-03-scoping-05/lazy-and-lifetime."
+	},
+	"store.sub.destroyed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping05.destroyed_value",
+			"SvelteStdlib.Pkg03Scoping05.destroyed_writable",
+			"SvelteStdlib.Pkg03Scoping05.destroying",
+			"SvelteStdlib.Pkg03Scoping05.set_always"
+		],
+		"note": "After the destruction: a new subscription, its last value, and one call of its unsubscriber (for `writable`: the value of the store). While it is destroyed, step 5 of StoreGet: the last value passed, but the value of the teardown view if the store has changed in the batch that destroys the instance (sec-teardownvalue, effect.teardown.values), as Get requires. `set` is called in every state. Generated test: 90-formal-pkg-03-scoping-05/destroyed."
+	},
+	"store.sub.per-instance": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping05.per_instance",
+			"SvelteStdlib.Pkg03Scoping05.other_records"
+		],
+		"note": "Two instances with the same store have two open subscriptions, and no evaluation changes a record of another instance. Generated test: 90-formal-pkg-03-scoping-05/instances."
 	}
 }

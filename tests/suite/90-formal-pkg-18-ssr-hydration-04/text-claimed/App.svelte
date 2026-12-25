@@ -1,0 +1,8 @@
+<script>
+	import { begin, boom, hit, intro, items, ran, say, v } from './h.js';
+	import { misuse, read } from './state.svelte.js';
+	const me = begin();
+	say(me, 'root');
+</script>
+
+{v(me, '', ['client'])}

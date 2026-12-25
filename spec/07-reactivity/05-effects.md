@@ -112,10 +112,10 @@ UpdateReaction runs the function of a derived or an effect, recording what it re
 ```algorithm
 UpdateReaction(reaction)
 1. Save ActiveReaction, Untracking, the current component context and the current run record (the run record of the enclosing UpdateReaction in progress, or null).
-2. Let run be a new run record with [[Reaction]] reaction, [[Reads]] a new empty List, [[ReadVersions]] a new empty Map, [[Writes]] a new empty List, [[Owned]] a new empty List, [[Start]] WriteVersion. Make run the current run record.
+2. Let run be a new run record with [[Reaction]] reaction, [[Reads]] a new empty List, [[ReadVersions]] a new empty Map, [[Writes]] a new empty List, [[Owned]] a new empty List, [[Start]] WriteVersion, [[Disconnected]] false. Make run the current run record.
 3. Set ActiveReaction to null if reaction is a branch or root effect, reaction otherwise.
 4. Set Untracking to false. Set the current component context to reaction's [[Context]].
-5. If a previous run of reaction requested an abort signal, abort it ([[ref:sec-reactivity-abort-signal]]).
+5. If the last run of reaction that has ended requested an abort signal, abort it ([[ref:sec-reactivity-abort-signal]]).
 6. Let completion be Completion(Call(reaction.[[Fn]], undefined)).
 7. If completion is a normal completion, then
    a. Set reaction.[[HasRun]] to true.
@@ -155,13 +155,17 @@ CommitDependencies(reaction, run, value, isError)
 1. If reaction is an effect that was destroyed during the run, then
    a. If the run requested an abort signal, abort it ([[ref:reactivity.abort.destroy]]).
    b. Return unused.
-2. Let old be the signals of reaction.[[Deps]].
+2. If run.[[Disconnected]] is true, abort the signal of the run ([[ref:reactivity.abort.disconnect]]). Let old be the signals of reaction.[[Deps]].
 3. Set reaction.[[Deps]] to the List of (s, v) for each s of run.[[Reads]], in order, where v is run.[[ReadVersions]][s] if run.[[ReadVersions]] has an entry for s, and s.[[Version]] otherwise.
 4. If reaction is connected, then
    a. For each s of run.[[Reads]] that is not in old, append reaction to s.[[Reactions]].
    b. For each s of old that is not in run.[[Reads]], perform RemoveReaction(s, reaction).
-5. If reaction is a derived, perform SetDerivedValue(reaction, value, isError).
+5. If reaction is a derived, perform SetDerivedValue(reaction, value, isError). Then, if run.[[Disconnected]] is true, set reaction.[[Status]] to dirty.
 ```
+
+run.[[Disconnected]] is true if reaction is a derived that was disconnected during the run, after the run had requested an abort signal (step 2.b of [[ref:sec-removereaction]]). The value of the run is stored, but its signal is aborted, so the next read evaluates the derived again.
+
+> NOTE: The reference implementation marks the derived `dirty` when it is disconnected (`remove_reaction` in `runtime.js`), but replaces the status when it stores the value of the run, so the next read returns the value of the aborted run ([[ref:sec-annex-f-abort-disconnect-own-run]]).
 
 The version recorded for a dependency is the version that the first read of it in the run saw (step 4 of Get). A dependency that changed during the run after it was read therefore has a version different from the recorded one: IsDirty finds the reaction dirty if a write marked it, and step 7.d of UpdateReaction schedules an effect that nothing marked (for example because the edge did not exist yet, or because a `flushSync()` called by the run processed the write). A derived can change a dependency during its run only in `untrack` ([[ref:reactivity.set.unsafe-mutation.untracked]]) or in code that runs with ActiveReaction null, such as a managed listener. Such a change does not make it run again: SetDerivedValue sets its status to clean, and it is evaluated again only when a dependency changes later.
 
@@ -176,7 +180,7 @@ RemoveReaction(signal, reaction)
 1. Remove reaction from signal.[[Reactions]].
 2. If signal is a derived, signal.[[Reactions]] is now empty, and signal is not among the [[Reads]] of any run record in progress (the current run record and those of the enclosing UpdateReaction operations), then
    a. Set signal.[[Connected]] to false.
-   b. If a run of signal requested an abort signal, abort it and set signal.[[Status]] to dirty.
+   b. If the last completed run of signal requested an abort signal, abort it and set signal.[[Status]] to dirty. If a run of signal is in progress and has requested an abort signal, set the [[Disconnected]] field of its run record to true: that signal is aborted when the run ends (step 2 of [[ref:sec-commitdependencies]]).
    c. Otherwise, if signal.[[HasRun]] is true, set signal.[[Status]] to maybe-dirty if it has dependencies, clean otherwise.
    d. Perform ? SuspendOwnedEffects(signal) ([[ref:sec-suspendownedeffects]]).
    e. For each (dep, version) of signal.[[Deps]], perform ? RemoveReaction(dep, signal).
@@ -231,7 +235,7 @@ TeardownValue(signal)
 3. If signal is a derived, then
    a. If TeardownView has a cached value for signal, return it.
    b. If signal.[[HasRun]] is true and, for each (dep, version) of signal.[[Deps]], the version of dep in TeardownView equals version, let held be signal's current value.
-   c. Otherwise, evaluate signal's function with Get reading through the teardown view, without storing the result in signal. Let held be the result (a value or an error value), with version M, where M is the greatest version, in TeardownView, of the signals that the evaluation read outside `untrack` (0 if none). However, if the result is not an error value, signal.[[HasRun]] is true, signal.[[IsError]] is false, signal.[[Version]] < M, and signal.[[Equals]](result, signal.[[Value]]) is true, held has signal.[[Version]].
+   c. Otherwise, if development mode is on and signal is already being evaluated (step 3 of [[ref:sec-executederived]]), throw a runtime error with code `derived_references_self`. If not, evaluate signal's function with Get reading through the teardown view, without storing the result in signal. Let held be the result (a value or an error value), with version M, where M is the greatest version, in TeardownView, of the signals that the evaluation read outside `untrack` (0 if none). However, if the result is not an error value, signal.[[HasRun]] is true, signal.[[IsError]] is false, signal.[[Version]] < M, and signal.[[Equals]](result, signal.[[Value]]) is true, held has signal.[[Version]].
    d. Cache held for signal in TeardownView and return it.
 4. Return empty.
 ```

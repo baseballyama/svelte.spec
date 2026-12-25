@@ -1,0 +1,1 @@
+{let a = 1}{ const b = 2 ; }{let c}{let d;}<p>{a}{b}{typeof c}{typeof d}</p>

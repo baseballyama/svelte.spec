@@ -182,7 +182,7 @@ def ammListP (pav : Bool → List Chunk → Option (List String)) (name : String
   | a :: as =>
     match a with
     | .spread _ => true
-    | .bind n => if n == name then true else ammListP pav name expected op ci as
+    | .bind n => if ciEq n name then true else ammListP pav name expected op ci as
     | .styleDir _ => if ciEq name "style" then true else ammListP pav name expected op ci as
     | .classDir n _ =>
       if ciEq name "class" then
@@ -192,7 +192,8 @@ def ammListP (pav : Bool → List Chunk → Option (List String)) (name : String
     | .attr n v =>
       if !ciEq n name then ammListP pav name expected op ci as
       else match v, expected, op with
-        | .none, _, op => op.isNone
+        | .none, _, op =>
+          op.isNone || ((ciEq name "class" || ciEq name "style") && ammListP pav name expected op ci as)
         | _, none, _ => true
         | _, _, none => true
         | .text s, some e, some op =>

@@ -836,35 +836,37 @@
 		"note": "wrap-000: `p ~ span`, which only the `span` of the child could match, is reported as unused; markup-009: the `div` of the child does not bear the scope although `.a + div` matches it. The model analyzes one template, in which a component is a node with children; the markup of the child is added only in the document. No theorem states the requirement."
 	},
 	"css.analysis.type": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.TRef.tagIs",
-			"SvelteStyle.simplesApply"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling04.type_iff",
+			"SvelteStyle.Pkg17Styling04.compound_step",
+			"SvelteStyle.Pkg17Styling04.prune_simple",
+			"SvelteStyle.Pkg17Styling04.Examples.prune_example"
 		],
 		"tests": [
-			"90-formal-style/compound-002",
-			"90-formal-style/compound-005",
-			"90-formal-style/compound-009",
-			"90-formal-style/compound-011",
-			"90-formal-style/descendant-004",
-			"90-formal-style-ext/dyn-004"
+			"90-formal-pkg-17-styling-04/type-used",
+			"90-formal-pkg-17-styling-04/type-unused",
+			"90-formal-pkg-17-styling-04/type-dynamic-used",
+			"90-formal-pkg-17-styling-04/type-dynamic-unused",
+			"90-formal-pkg-17-styling-04/type-namespace-used",
+			"90-formal-pkg-17-styling-04/type-namespace-unused"
 		],
-		"note": "Used and unused type selectors on elements; in descendant-004 and dyn-004 a type selector is kept only because of a svelte:element. Names that differ in letter case are not tested."
+		"note": "For every element, rule and rest of the compound selector: the loop goes on exactly for `*`, a svelte:element, or an equal name in ASCII lowercase; a namespace prefix is ignored. prune_simple gives the marks of the whole analysis in terms of Might, for style sheets of single compound selectors; compound_step is the step for one simple selector in any compound selector. The reference compares with toLowerCase, so `\\212a bd` is kept for `<kbd>` (sec-annex-f-css-ascii-case, not generated)."
 	},
 	"css.analysis.class-static": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.attributeMightMatch",
-			"SvelteStyle.attributeMightMatchList"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling04.class_static",
+			"SvelteStyle.Pkg17Styling04.class_iff",
+			"SvelteStyle.Pkg17Styling04.mem_wsSplit",
+			"SvelteStyle.Pkg17Styling04.prune_simple",
+			"SvelteStyle.Pkg17Styling04.Examples.static_example"
 		],
 		"tests": [
-			"90-formal-style/components-007",
-			"90-formal-style/compound-006",
-			"90-formal-style/compound-013",
-			"90-formal-style/compound-015",
-			"90-formal-style/mixed-005"
+			"90-formal-pkg-17-styling-04/class-static-used",
+			"90-formal-pkg-17-styling-04/class-static-unused"
 		],
-		"note": "These tests have an unused class selector (alone or with a type selector) for a class that no element has; the ids of the requirement are not cited by the tests."
+		"note": "mem_wsSplit characterizes the words of a text without the splitting function. Hypothesis: no `bind:class`, which is a compile error. prune_simple gives the marks of the whole analysis in terms of Might, for style sheets of single compound selectors; compound_step is the step for one simple selector in any compound selector."
 	},
 	"css.analysis.escapes": {
 		"kind": "proved",
@@ -918,204 +920,272 @@
 		"note": "Spells is the relation between a spelling and its value, by the rules of CSS Syntax and independent of identValue. For every text and parse tree, the name in the abstract syntax of a class, id, type and attribute selector is the value of its identifier (class_name and so on), and the analysis compares that value (the *_by_value theorems, on simplesApplyP): two spellings of one value give the same result in every state (class_spelling), and a static class, id or attribute might match exactly if it has the value. A type selector whose value is `*` (`\\2a `) is treated as the universal selector, by the model and the reference. Type selectors with a namespace prefix are covered by type_ns_by_value and any_ns_by_value."
 	},
 	"css.analysis.class-dynamic": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.attributeMightMatch",
-			"SvelteStyle.possibleValues",
-			"SvelteStyle.gather"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling04.class_dynamic",
+			"SvelteStyle.Pkg17Styling04.class_unknown",
+			"SvelteStyle.Pkg17Styling04.class_variable",
+			"SvelteStyle.Pkg17Styling04.class_iff",
+			"SvelteStyle.Pkg17Styling04.possible_words",
+			"SvelteStyle.Pkg17Styling04.class_concat_might",
+			"SvelteStyle.Pkg17Styling04.class_concat_only",
+			"SvelteStyle.Pkg17Styling04.prune_simple",
+			"SvelteStyle.Pkg17Styling04.Examples.concat_example",
+			"SvelteStyle.Pkg17Styling04.Examples.unknown_example",
+			"SvelteStyle.Pkg17Styling04.space_needed"
 		],
 		"tests": [
-			"90-formal-style/dynamic-001",
-			"90-formal-style/dynamic-003",
-			"90-formal-style/dynamic-005"
+			"90-formal-pkg-17-styling-04/class-dynamic-used",
+			"90-formal-pkg-17-styling-04/class-dynamic-unused",
+			"90-formal-pkg-17-styling-04/class-unknown-used",
+			"90-formal-pkg-17-styling-04/class-unknown-unused"
 		],
-		"note": "`.c`, `.b` and `.a` with conditional class values: the scope, the applied rules and the number of warnings. Unknown possible values (a variable) are not tested."
+		"note": "class_dynamic is the requirement on PossibleAttributeValues as specified, without restriction; class_unknown and class_variable: one unknown chunk, such as a variable, is enough. possible_words, class_concat_might and class_concat_only relate these values to the strings that the attribute can have; space_needed is a value for which the space of step 2.b.ii.3 of PossibleAttributeValues is needed (`class=\"a{u ? 'b' : ' '}c\"` and `.c`), and which svelte 5.59.2 misses (sec-annex-f-css-possible-values-space), so the generated tests leave such values out. prune_simple gives the marks of the whole analysis in terms of Might, for style sheets of single compound selectors; compound_step is the step for one simple selector in any compound selector."
 	},
 	"css.analysis.class-directive": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.attributeMightMatchList"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling04.class_directive",
+			"SvelteStyle.Pkg17Styling04.class_iff",
+			"SvelteStyle.Pkg17Styling04.prune_simple",
+			"SvelteStyle.Pkg17Styling04.Examples.boolean_class"
 		],
 		"tests": [
-			"90-formal-style/dynamic-001"
+			"90-formal-pkg-17-styling-04/class-directive-used",
+			"90-formal-pkg-17-styling-04/class-directive-unused"
 		],
-		"note": "The element `<b class=\"a\" class:c={off}>` bears the scope of `.c` only because of its directive. No test has a selector that is kept only because of a directive."
+		"note": "Whatever the other attributes, the place and the value of the directive. Step 1.f of AttributeMightMatch goes on after a `class` attribute without a value (example boolean_class). svelte 5.59.2 fails in these cases; the generated tests leave them out."
 	},
 	"css.analysis.attribute-values-falsy": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.gatherJ",
-			"SvelteStyle.gatherStr",
-			"SvelteStyle.gatherFixWith",
-			"SvelteStyle.possibleValuesFixWith"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling04.and_values",
+			"SvelteStyle.Pkg17Styling04.falsy_possible",
+			"SvelteStyle.Pkg17Styling04.falsy_might",
+			"SvelteStyle.Pkg17Styling04.Examples.falsy_example"
 		],
 		"tests": [
-			"90-formal-style-full/corrections-005",
-			"90-formal-style-full/corrections-009",
-			"90-formal-style-full/corrections-013",
-			"90-formal-style-full/corrections-014",
-			"90-formal-style-full/corrections-015",
-			"90-formal-style-full/corrections-016"
-		],
-		"note": "gatherJ_sound and gatherStr_sound prove that every value the expression can evaluate to and that is not nullish is a possible value, for attributes other than `class`; the requirement also covers a `class` value outside an array. corrections-013 to -015 are expected failures of the reference."
-	},
-	"css.analysis.id": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.attributeMightMatch",
-			"SvelteStyle.simplesApply"
-		],
-		"tests": [
-			"90-formal-style/compound-007",
-			"90-formal-style/compound-009",
-			"90-formal-style/descendant-011",
-			"90-formal-style/mixed-015",
-			"90-formal-style/nesting-009"
-		],
-		"note": "Unused (compound-007, -009) and used (the others) id selectors with static ids. Dynamic ids are not tested."
-	},
-	"css.analysis.attribute": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.attributeMightMatch",
-			"SvelteStyle.testAttribute"
-		],
-		"tests": [
-			"90-formal-style/compound-000",
-			"90-formal-style/compound-001",
-			"90-formal-style/compound-003",
-			"90-formal-style/compound-007",
-			"90-formal-style/compound-011",
+			"90-formal-pkg-17-styling-04/falsy-unknown-used",
+			"90-formal-pkg-17-styling-04/falsy-unknown-unused",
+			"90-formal-pkg-17-styling-04/falsy-known-used",
+			"90-formal-pkg-17-styling-04/falsy-known-unused",
 			"90-formal-style-full/corrections-005",
 			"90-formal-style-full/corrections-013"
 		],
-		"note": "Boolean attributes, static values and matchers."
+		"note": "For every expression that contains `a && b` at a value position outside an array, in `class` and in other attributes. The generated tests use '' and unknown left operands; 0, false, NaN and 0n are expected failures of the reference in the other two tests."
+	},
+	"css.analysis.id": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling04.id_only",
+			"SvelteStyle.Pkg17Styling04.id_iff",
+			"SvelteStyle.Pkg17Styling04.compound_step",
+			"SvelteStyle.Pkg17Styling04.prune_simple",
+			"SvelteStyle.Pkg17Styling04.Examples.once_id",
+			"SvelteStyle.Pkg17Styling04.Examples.id_example"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-04/id-used",
+			"90-formal-pkg-17-styling-04/id-unused",
+			"90-formal-pkg-17-styling-04/id-unknown-used",
+			"90-formal-pkg-17-styling-04/id-unknown-unused"
+		],
+		"note": "id_only is the requirement for every element, also with several attributes `id` and `ID`; its only hypothesis is that there is no `bind:id`, which is a compile error. id_iff adds the converse, for elements without duplicate `id`. prune_simple gives the marks of the whole analysis in terms of Might, for style sheets of single compound selectors; compound_step is the step for one simple selector in any compound selector."
+	},
+	"css.analysis.attribute": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling04.amm_clause",
+			"SvelteStyle.Pkg17Styling04.amm_iff",
+			"SvelteStyle.Pkg17Styling04.amm_gives",
+			"SvelteStyle.Pkg17Styling04.attribute_iff",
+			"SvelteStyle.Pkg17Styling04.attribute_present",
+			"SvelteStyle.Pkg17Styling04.boolean_iff",
+			"SvelteStyle.Pkg17Styling04.testAttribute_iff",
+			"SvelteStyle.Pkg17Styling04.prune_simple",
+			"SvelteStyle.Pkg17Styling04.Examples.boolean_example"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-04/attribute-matchers-used",
+			"90-formal-pkg-17-styling-04/attribute-matchers-unused",
+			"90-formal-pkg-17-styling-04/attribute-boolean-used",
+			"90-formal-pkg-17-styling-04/attribute-boolean-unused",
+			"90-formal-pkg-17-styling-04/attribute-dynamic-used",
+			"90-formal-pkg-17-styling-04/attribute-dynamic-unused"
+		],
+		"note": "amm_clause: the function that the command runs is the loop of AttributeMightMatch, step by step; amm_gives: nothing else might match. attribute_iff and attribute_present state for which attributes a selector might match; testAttribute_iff states each operator without the string functions of the model. Hypothesis: no duplicate attribute or bind: directive of the name (attr.duplicate). prune_simple gives the marks of the whole analysis in terms of Might, for style sheets of single compound selectors; compound_step is the step for one simple selector in any compound selector."
 	},
 	"css.analysis.has": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.mightApply",
-			"SvelteStyle.simplesApply",
-			"SvelteStyle.descendantElements"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling05.has_iff",
+			"SvelteStyle.Pkg17Styling05.has_single",
+			"SvelteStyle.Pkg17Styling05.includeSelf_iff"
 		],
 		"tests": [
-			"90-formal-style/pseudo-000",
-			"90-formal-style/pseudo-001",
-			"90-formal-style/pseudo-003",
-			"90-formal-style/pseudo-005",
-			"90-formal-style-full/scope-root-global"
+			"90-formal-pkg-17-styling-05/has-descendant",
+			"90-formal-pkg-17-styling-05/has-dynamic",
+			"90-formal-pkg-17-styling-05/has-global-argument",
+			"90-formal-pkg-17-styling-05/has-global-context",
+			"90-formal-pkg-17-styling-05/list-context",
+			"90-formal-pkg-17-styling-05/mark-pseudo"
 		],
-		"note": "Descendant arguments, relative arguments (pseudo-000, pseudo-001) and `:root:global(.x):has(p)`. `:global(...):has(...)` is not tested."
+		"note": "For every rule context, element and place in a compound selector: `:has(...)` allows an element exactly when an argument might match a descendant, or with a leading combinator a child or following sibling, or is global, or in a global context might match from the element itself. InGlobalContext is step 1.a.i of RelativeSelectorMightApply. Hypothesis noBlock: the rest of the compound has no bare `:global`; the compiler rejects one that is not at the start, and Truncate removes a relative selector that starts with one (checked in the reference, not proved)."
 	},
 	"css.analysis.is-where": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.simplesApply",
-			"SvelteStyle.truncate"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling05.is_where_iff"
 		],
 		"tests": [
-			"90-formal-style/pseudo-002",
-			"90-formal-style/pseudo-003",
-			"90-formal-style/pseudo-010"
+			"90-formal-pkg-17-styling-05/is-where-match",
+			"90-formal-pkg-17-styling-05/is-where-none"
 		],
-		"note": "Used and unused selectors; the only applied one is `section:where(p.c #y, .b)` (pseudo-010)."
+		"note": "For every rule context, element and place in a compound selector. Hypothesis noBlock: the rest of the compound has no bare `:global`; the compiler rejects one that is not at the start, and Truncate removes a relative selector that starts with one (checked in the reference, not proved)."
 	},
 	"css.analysis.not": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.simplesApply",
-			"SvelteStyle.usedDeep"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling05.not_iff",
+			"SvelteStyle.Pkg17Styling05.not_arguments"
 		],
 		"tests": [
-			"90-formal-style/pseudo-001",
-			"90-formal-style/pseudo-003",
-			"90-formal-style/pseudo-007",
-			"90-formal-style/pseudo-008",
-			"90-formal-style/pseudo-010"
+			"90-formal-pkg-17-styling-05/mark-pseudo",
+			"90-formal-pkg-17-styling-05/not-arguments",
+			"90-formal-pkg-17-styling-05/not-unused"
 		],
-		"note": "The tests observe the scope, the applied rules and the number of warnings."
+		"note": "not_iff: the compound might match exactly when its other simple selectors allow it. not_arguments: no argument at any depth is unused or reported. The reference does not mark arguments that no element reaches (sec-annex-f-css-not-unreached)."
 	},
 	"css.analysis.nesting": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.matchingSelectors",
-			"SvelteStyle.simplesApply",
-			"SvelteStyle.desugar"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling05.nest_iff",
+			"SvelteStyle.Pkg17Styling05.nested_as_preceded",
+			"SvelteStyle.Pkg17Styling05.nested_single",
+			"SvelteStyle.Pkg17Styling05.before_nest"
 		],
 		"tests": [
-			"90-formal-style/nesting-002",
-			"90-formal-style/nesting-003",
-			"90-formal-style/nesting-008",
-			"90-formal-style/nesting-011",
-			"90-formal-style/nesting-014",
-			"90-formal-style-row17/nest-007",
-			"90-formal-style-row17/lead-000"
+			"90-formal-pkg-17-styling-05/nesting-explicit",
+			"90-formal-pkg-17-styling-05/nesting-implicit",
+			"90-formal-pkg-17-styling-05/nesting-list"
 		],
-		"note": "Explicit `&`, and selectors without it."
+		"note": "nest_iff: `&` stands for the selectors of the parent rule. nested_as_preceded: a selector without `&` is matched as `& c`, or `& k c` for a leading combinator k. nested_single and before_nest say what this means for one compound selector."
 	},
 	"css.scope.mark": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.prune",
-			"SvelteStyle.documentOf",
-			"SvelteStyle.Integ.documentI",
-			"SvelteStyle.Integ.pruneSlot"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling05.document_bears",
+			"SvelteStyle.Pkg17Styling05.render_bears",
+			"SvelteStyle.Pkg17Styling05.entry_marks",
+			"SvelteStyle.Pkg17Styling05.els_why",
+			"SvelteStyle.Pkg17Styling05.render_takes"
 		],
 		"tests": [
-			"90-formal-style/compound-000",
-			"90-formal-style/components-000",
-			"90-formal-style/dynamic-000",
-			"90-formal-style/siblings-000",
-			"90-formal-style-ext/blocks-000",
-			"90-formal-style-int/ce-000",
-			"90-formal-style-row17/pair-000"
+			"90-formal-pkg-17-styling-05/global-arguments",
+			"90-formal-pkg-17-styling-05/global-part",
+			"90-formal-pkg-17-styling-05/has-descendant",
+			"90-formal-pkg-17-styling-05/has-dynamic",
+			"90-formal-pkg-17-styling-05/has-global-argument",
+			"90-formal-pkg-17-styling-05/has-global-context",
+			"90-formal-pkg-17-styling-05/in-is",
+			"90-formal-pkg-17-styling-05/is-where-match",
+			"90-formal-pkg-17-styling-05/is-where-none",
+			"90-formal-pkg-17-styling-05/list-all",
+			"90-formal-pkg-17-styling-05/list-context",
+			"90-formal-pkg-17-styling-05/list-entry",
+			"90-formal-pkg-17-styling-05/mark-dynamic",
+			"90-formal-pkg-17-styling-05/mark-none",
+			"90-formal-pkg-17-styling-05/mark-parts",
+			"90-formal-pkg-17-styling-05/mark-pseudo",
+			"90-formal-pkg-17-styling-05/nesting-explicit",
+			"90-formal-pkg-17-styling-05/nesting-global-parent",
+			"90-formal-pkg-17-styling-05/nesting-global-parent-list",
+			"90-formal-pkg-17-styling-05/nesting-global-parent-not",
+			"90-formal-pkg-17-styling-05/nesting-implicit",
+			"90-formal-pkg-17-styling-05/nesting-list",
+			"90-formal-pkg-17-styling-05/not-arguments",
+			"90-formal-pkg-17-styling-05/not-unused",
+			"90-formal-pkg-17-styling-05/warning-visits"
 		],
-		"note": "Every test checks which element instances bear the scope."
+		"note": "document_bears: in the document of the executable, an element bears the scope if and only if it is an instance of an element that PruneStyleSheet marked. render_bears: the same for every possible render of the template. entry_marks: an element that a selector of a rule might match is marked. els_why, render_takes (second sentence): only an element that takes part in a match (Takes) is marked and bears the scope. Takes also holds, without a comparison, when an argument of some `:not(...)` has several relative selectors, as step 1.c.iv marks. Hypothesis DistinctEls: the elements of the template have different numbers. Hypothesis SibsIn holds for the sibling search of the executable (sibsIn_fixZ)."
 	},
 	"css.unused.warning": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.warnItems",
-			"SvelteStyle.warnCxs",
-			"SvelteStyle.prune"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling05.warnings_iff",
+			"SvelteStyle.Pkg17Styling05.warnings_once",
+			"SvelteStyle.Pkg17Styling05.warnings_length"
 		],
 		"tests": [
-			"90-formal-style/components-001",
-			"90-formal-style/pseudo-002",
-			"90-formal-style/nesting-000",
-			"90-formal-style/compound-001",
-			"90-formal-style-ext/blocks-002",
-			"90-formal-style-int/ce-000",
-			"90-formal-style-row17/lead-000"
+			"90-formal-pkg-17-styling-05/global-arguments",
+			"90-formal-pkg-17-styling-05/global-arguments-empty",
+			"90-formal-pkg-17-styling-05/global-only",
+			"90-formal-pkg-17-styling-05/global-part",
+			"90-formal-pkg-17-styling-05/has-descendant",
+			"90-formal-pkg-17-styling-05/has-dynamic",
+			"90-formal-pkg-17-styling-05/has-global-argument",
+			"90-formal-pkg-17-styling-05/has-global-context",
+			"90-formal-pkg-17-styling-05/ignore",
+			"90-formal-pkg-17-styling-05/ignore-after-options",
+			"90-formal-pkg-17-styling-05/ignore-comment",
+			"90-formal-pkg-17-styling-05/ignore-element",
+			"90-formal-pkg-17-styling-05/ignore-legacy-code",
+			"90-formal-pkg-17-styling-05/ignore-list",
+			"90-formal-pkg-17-styling-05/ignore-list-ends",
+			"90-formal-pkg-17-styling-05/ignore-list-legacy",
+			"90-formal-pkg-17-styling-05/ignore-not-directive",
+			"90-formal-pkg-17-styling-05/ignore-options-between",
+			"90-formal-pkg-17-styling-05/ignore-other-code",
+			"90-formal-pkg-17-styling-05/ignore-text",
+			"90-formal-pkg-17-styling-05/in-is",
+			"90-formal-pkg-17-styling-05/is-where-match",
+			"90-formal-pkg-17-styling-05/is-where-none",
+			"90-formal-pkg-17-styling-05/list-all",
+			"90-formal-pkg-17-styling-05/list-context",
+			"90-formal-pkg-17-styling-05/list-entry",
+			"90-formal-pkg-17-styling-05/mark-dynamic",
+			"90-formal-pkg-17-styling-05/mark-none",
+			"90-formal-pkg-17-styling-05/mark-parts",
+			"90-formal-pkg-17-styling-05/mark-pseudo",
+			"90-formal-pkg-17-styling-05/nesting-explicit",
+			"90-formal-pkg-17-styling-05/nesting-global-parent",
+			"90-formal-pkg-17-styling-05/nesting-global-parent-list",
+			"90-formal-pkg-17-styling-05/nesting-global-parent-not",
+			"90-formal-pkg-17-styling-05/nesting-implicit",
+			"90-formal-pkg-17-styling-05/nesting-list",
+			"90-formal-pkg-17-styling-05/not-arguments",
+			"90-formal-pkg-17-styling-05/not-unused",
+			"90-formal-pkg-17-styling-05/warning-visits"
 		],
-		"note": "The number of warnings is compared; their positions are not."
+		"note": "warnings_iff: the reported selectors are the visited ones that are not used, with a used selector around each argument. warnings_once: each is reported once, in the order of the source. Hypothesis Distinct: no two complex selectors have the same start position; the command checks it for every input."
 	},
 	"css.unused.list-entry": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.warnItems",
-			"SvelteStyle.warnCxs",
-			"SvelteStyle.prune"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling05.entry_reported",
+			"SvelteStyle.Pkg17Styling05.warnings_once",
+			"SvelteStyle.Pkg17Styling05.list_entry"
 		],
 		"tests": [
-			"90-formal-style/compound-001",
-			"90-formal-style/compound-003",
-			"90-formal-style/compound-013",
-			"90-formal-style/descendant-002"
+			"90-formal-pkg-17-styling-05/list-all",
+			"90-formal-pkg-17-styling-05/list-context",
+			"90-formal-pkg-17-styling-05/list-entry",
+			"90-formal-pkg-17-styling-05/nesting-global-parent-list",
+			"90-formal-pkg-17-styling-05/nesting-list"
 		],
-		"note": "Rules whose selector list has used and unused entries, counted by the model."
+		"note": "entry_reported: an entry of the list of a rule, or of a `:is(...)` or `:where(...)` in a used selector, is reported exactly when it is not used itself. warnings_once: once each. list_entry: whether an entry is used is judged as if it were alone, if the others do not change the global context of a `:has(...)`; without that it is false (`:root, p:has(p)`), as the requirement says. Hypothesis Distinct (warnings_once, list_entry): no two complex selectors have the same start position."
 	},
 	"css.unused.in-is": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.warnSels",
-			"SvelteStyle.warnRels",
-			"SvelteStyle.prune"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling05.in_is"
 		],
 		"tests": [
-			"90-formal-style/pseudo-003"
+			"90-formal-pkg-17-styling-05/in-is",
+			"90-formal-pkg-17-styling-05/is-where-match",
+			"90-formal-pkg-17-styling-05/is-where-none"
 		],
-		"note": "`em.b` in `.a:where(em.b, #y em)` is reported although the selector is used; the arguments of the unused `b:is(* > *.b, div.a)` are not reported by themselves."
+		"note": "An argument that might match no element (IsOk, the meaning of css.analysis.is-where, by which an argument with several relative selectors always matches) and that step 1 does not mark is reported when the selector around it is visited and used. Hypothesis Distinct: no two complex selectors have the same start position; the command checks it for every input. Hypothesis SibsIn holds for the sibling search of the executable (sibsIn_fixZ). "
 	},
 	"css.output.external": {
 		"kind": "executable",
@@ -1498,5 +1568,165 @@
 			"90-formal-pkg-17-styling-03/global-block-placement-second-argument-deep"
 		],
 		"note": "For every style sheet: the code is given if and only if the condition of the requirement holds for some rule at any depth (InSheet: through at-rules and nested rules, with its parent rule). ArgOf: pseudo-class arguments at any depth, not those of pseudo-elements. isGlobal_iff and unscoped_iff show that Rel.isGlobal is IsGlobalRelativeSelector as its algorithm states it. reports_block_placement states the same for SvelteStatic.Css.sheetDiags (check-codes), through ofSheet. source_rejected: a component read from a source text whose style sheet satisfies the condition has a compile error with the code in checkAll, for every script, template and compile options."
+	},
+	"css.analysis.class-object-array": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling04.gather_inArray",
+			"SvelteStyle.Pkg17Styling04.gather_and_array",
+			"SvelteStyle.Pkg17Styling04.gather_object",
+			"SvelteStyle.Pkg17Styling04.class_array_might",
+			"SvelteStyle.Pkg17Styling04.class_array_iff",
+			"SvelteStyle.Pkg17Styling04.joined_known",
+			"SvelteStyle.Pkg17Styling04.Examples.array_example"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-04/class-array-used",
+			"90-formal-pkg-17-styling-04/class-array-unused",
+			"90-formal-pkg-17-styling-04/class-object-used",
+			"90-formal-pkg-17-styling-04/class-object-unused",
+			"90-formal-pkg-17-styling-04/class-array-unknown-used",
+			"90-formal-pkg-17-styling-04/class-array-unknown-unused"
+		],
+		"note": "InArray describes the possible classes without Gather; gather_and_array: a left operand of `&&` in an array gives none. class_array_iff assumes known values, at most 20 of them (more are unknown by step 2.e); class_array_might has no such bound."
+	},
+	"css.analysis.spread": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling04.spread_might",
+			"SvelteStyle.Pkg17Styling04.spread_simple",
+			"SvelteStyle.Pkg17Styling04.class_iff",
+			"SvelteStyle.Pkg17Styling04.id_iff",
+			"SvelteStyle.Pkg17Styling04.attribute_iff",
+			"SvelteStyle.Pkg17Styling04.prune_simple"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-04/spread-used",
+			"90-formal-pkg-17-styling-04/spread-unused",
+			"90-formal-pkg-17-styling-04/spread-place-used",
+			"90-formal-pkg-17-styling-04/spread-place-unused",
+			"17-styling/analysis-attribute-spread-after"
+		],
+		"note": "For every place of the spread attribute. That the spread attribute may follow a static attribute of the same name is an expected failure of the reference (17-styling/analysis-attribute-spread-after). prune_simple gives the marks of the whole analysis in terms of Might, for style sheets of single compound selectors; compound_step is the step for one simple selector in any compound selector."
+	},
+	"css.analysis.attribute-case": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling04.attribute_case",
+			"SvelteStyle.Pkg17Styling04.ci_iff",
+			"SvelteStyle.Pkg17Styling04.attribute_iff",
+			"SvelteStyle.Pkg17Styling04.testAttribute_iff",
+			"SvelteStyle.Pkg17Styling04.Examples.upper_flag"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-04/attribute-case-used",
+			"90-formal-pkg-17-styling-04/attribute-case-unused",
+			"17-styling/analysis-attribute-case-html-list"
+		],
+		"note": "attribute_case: for every selector on an element with one static attribute; attribute_iff has the same comparison for every element, with the case-sensitivity that ci_iff gives. The flags are ASCII case-insensitive, as in CSS; svelte 5.59.2 knows only `i` and `s` in lower case (not generated). The attributes on which the list of the reference and that of the HTML Standard differ are expected failures (17-styling/analysis-attribute-case-html-list)."
+	},
+	"css.analysis.attribute-open": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling04.open_might",
+			"SvelteStyle.Pkg17Styling04.compound_step"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-04/attribute-open-used",
+			"90-formal-pkg-17-styling-04/attribute-open-unused"
+		],
+		"note": "For every matcher, value, flags and spelling of the names, whatever the attributes of the element. The element is one whose name in the template is `details` or `dialog`: a `svelte:element`, which might become one at runtime, is not such an element, as the requirement says. The converse (`p[open]`) is only tested."
+	},
+	"css.analysis.attribute-directives": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling04.bind_might",
+			"SvelteStyle.Pkg17Styling04.style_might",
+			"SvelteStyle.Pkg17Styling04.attribute_iff",
+			"SvelteStyle.Pkg17Styling04.attribute_present",
+			"SvelteStyle.Pkg17Styling04.Examples.boolean_style",
+			"SvelteStyle.Pkg17Styling04.bind_might_once"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-04/attribute-bind-used",
+			"90-formal-pkg-17-styling-04/attribute-bind-unused",
+			"90-formal-pkg-17-styling-04/attribute-style-used",
+			"90-formal-pkg-17-styling-04/attribute-style-unused"
+		],
+		"note": "For every matcher and value, and every letter case of the name in the selector. style_might: a style: directive, wherever it is and whatever the other attributes. bind_might: a bind: directive that no static attribute of the name (in another letter case) precedes, which would decide (example bind_order); bind_might_once: wherever it is, on an element without another attribute of the name. svelte 5.59.2 fails in these cases; the generated tests leave them out."
+	},
+	"css.analysis.pseudo": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling04.pseudo_skip",
+			"SvelteStyle.Pkg17Styling04.pseudo_no_condition",
+			"SvelteStyle.Pkg17Styling04.prune_simple"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-04/pseudo-used",
+			"90-formal-pkg-17-styling-04/pseudo-unused"
+		],
+		"note": "pseudo_skip: at any place of a compound selector, with any arguments, for every element, rule and direction, the result and the marks are those of the rest of the compound selector."
+	},
+	"css.analysis.nesting-global-parent": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling05.nested_global_parent",
+			"SvelteStyle.Pkg17Styling05.entry_marks"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-05/nesting-global-parent",
+			"90-formal-pkg-17-styling-05/nesting-global-parent-list",
+			"90-formal-pkg-17-styling-05/nesting-global-parent-not"
+		],
+		"note": "Used, not reported, and in the effective style sheet. Hypothesis KeptAt: the rules around it are kept; without it the requirement is false (`.zzz { :global(.x) { &.bar { } } }` is removed as a whole), which the requirement excepts. The parent is not a global block rule, whose nested rules are not analyzed."
+	},
+	"css.unused.global": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling05.global_not_reported",
+			"SvelteStyle.Pkg17Styling05.scoped_part_reported"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-05/global-arguments-empty",
+			"90-formal-pkg-17-styling-05/global-only",
+			"90-formal-pkg-17-styling-05/global-part",
+			"90-formal-pkg-17-styling-05/has-global-argument"
+		],
+		"note": "global_not_reported: a global complex selector is used and not reported, anywhere in the style sheet, in arguments too (step 1 of PruneStyleSheet). scoped_part_reported: a selector with a scoped part that might match no element is reported, whatever `:global(...)` it has; for a part with `:root` its `:has(...)` is the scoped part. Hypothesis Distinct: no two complex selectors have the same start position; the command checks it for every input. Hypothesis SibsIn holds for the sibling search of the executable (sibsIn_fixZ)."
+	},
+	"css.unused.global-arguments": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling05.global_arguments"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-05/global-arguments",
+			"90-formal-pkg-17-styling-05/global-arguments-empty"
+		],
+		"note": "For every argument at any depth of a global or global-like relative selector, for every template."
+	},
+	"css.unused.ignore": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling05.ignore_iff",
+			"SvelteStyle.Pkg17Styling05.comment_iff",
+			"SvelteStyle.Pkg17Styling05.topBefore_eq"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-05/ignore",
+			"90-formal-pkg-17-styling-05/ignore-after-options",
+			"90-formal-pkg-17-styling-05/ignore-comment",
+			"90-formal-pkg-17-styling-05/ignore-element",
+			"90-formal-pkg-17-styling-05/ignore-legacy-code",
+			"90-formal-pkg-17-styling-05/ignore-list",
+			"90-formal-pkg-17-styling-05/ignore-list-ends",
+			"90-formal-pkg-17-styling-05/ignore-list-legacy",
+			"90-formal-pkg-17-styling-05/ignore-not-directive",
+			"90-formal-pkg-17-styling-05/ignore-options-between",
+			"90-formal-pkg-17-styling-05/ignore-other-code",
+			"90-formal-pkg-17-styling-05/ignore-text"
+		],
+		"note": "With the comment nothing is reported, without it every warning is. comment_iff: the model finds exactly the comment before the style element with only white space between. topBefore_eq: the nodes before the style element, for a component without svelte:options. A top-level script between the comment and the style element is not a node of the template, as for ScriptIgnoreComment. The model of the generator has no scripts, so no generated test covers it."
 	}
 }

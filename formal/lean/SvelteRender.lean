@@ -241,6 +241,75 @@ import SvelteRender.Pkg21StdlibMotion03Proofs
 import SvelteRender.Pkg21StdlibMotion03Command
 import SvelteRender.Pkg21StdlibMotion03Examples
 import SvelteRender.Pkg21StdlibMotion03Axioms
+import SvelteRender.Pkg01SourceText05
+import SvelteRender.Pkg01SourceText05Machine
+import SvelteRender.Pkg01SourceText05Command
+import SvelteRender.Pkg01SourceText05Flush
+import SvelteRender.Pkg01SourceText05Steps
+import SvelteRender.Pkg01SourceText05Runs
+import SvelteRender.Pkg01SourceText05Exports
+import SvelteRender.Pkg01SourceText05Values
+import SvelteRender.Pkg01SourceText05Theorems
+import SvelteRender.Pkg01SourceText05Examples
+import SvelteRender.Pkg01SourceText05Axioms
+import SvelteRender.Pkg09ControlFlow06
+import SvelteRender.Pkg09ControlFlow06Binding
+import SvelteRender.Pkg09ControlFlow06Parts
+import SvelteRender.Pkg09ControlFlow06Client
+import SvelteRender.Pkg09ControlFlow06Reqs
+import SvelteRender.Pkg09ControlFlow06Items
+import SvelteRender.Pkg09ControlFlow06Command
+import SvelteRender.Pkg09ControlFlow06Examples
+import SvelteRender.Pkg09ControlFlow06Axioms
+import SvelteRender.Pkg11Bindings05
+import SvelteRender.Pkg11Bindings05Page
+import SvelteRender.Pkg11Bindings05Command
+import SvelteRender.Pkg11Bindings05Frame
+import SvelteRender.Pkg11Bindings05Value
+import SvelteRender.Pkg11Bindings05Hydrate
+import SvelteRender.Pkg11Bindings05Content
+import SvelteRender.Pkg11Bindings05Group
+import SvelteRender.Pkg11Bindings05Textarea
+import SvelteRender.Pkg11Bindings05Mount
+import SvelteRender.Pkg11Bindings05Examples
+import SvelteRender.Pkg11Bindings05Axioms
+import SvelteRender.Pkg13Transitions05
+import SvelteRender.Pkg13Transitions05Runs
+import SvelteRender.Pkg13Transitions05Inv
+import SvelteRender.Pkg13Transitions05Ops
+import SvelteRender.Pkg13Transitions05Tree
+import SvelteRender.Pkg13Transitions05Reach
+import SvelteRender.Pkg13Transitions05Reqs
+import SvelteRender.Pkg13Transitions05Command
+import SvelteRender.Pkg13Transitions05Examples
+import SvelteRender.Pkg13Transitions05Axioms
+import SvelteRender.Pkg15Components05Command
+import SvelteRender.Pkg15Components05Examples
+import SvelteRender.Pkg15Components05Axioms
+import SvelteRender.Pkg15Components06
+import SvelteRender.Pkg15Components06Laws
+import SvelteRender.Pkg15Components06Context
+import SvelteRender.Pkg15Components06Create
+import SvelteRender.Pkg15Components06Mount
+import SvelteRender.Pkg15Components06Command
+import SvelteRender.Pkg15Components06Examples
+import SvelteRender.Pkg15Components06Axioms
+import SvelteRender.Pkg16SpecialElements04
+import SvelteRender.Pkg16SpecialElements04Listeners
+import SvelteRender.Pkg16SpecialElements04Dispatch
+import SvelteRender.Pkg16SpecialElements04Effects
+import SvelteRender.Pkg16SpecialElements04Reqs
+import SvelteRender.Pkg16SpecialElements04Examples
+import SvelteRender.Pkg16SpecialElements04Command
+import SvelteRender.Pkg16SpecialElements04Axioms
+import SvelteRender.Pkg16SpecialElements05Command
+import SvelteRender.Pkg16SpecialElements05Axioms
+import SvelteRender.Pkg21StdlibMotion04
+import SvelteRender.Pkg21StdlibMotion04Proofs
+import SvelteRender.Pkg21StdlibMotion04Warning
+import SvelteRender.Pkg21StdlibMotion04Command
+import SvelteRender.Pkg21StdlibMotion04Examples
+import SvelteRender.Pkg21StdlibMotion04Axioms
 
 namespace SvelteRender
 
@@ -268,6 +337,10 @@ def commands : List SvelteCore.Command := [Cmd.renderCommand] ++ [Motion.Cmd.mot
     Pkg13Transitions03.callsCommand, Pkg13Transitions04.contextCommand,
     Pkg14ElementDirectives01.valuesCommand, Pkg14ElementDirectives03.classCommand,
     Pkg14ElementDirectives04.styleCommand, Pkg15Components03.namesCommand,
-    Pkg21StdlibMotion03.Cmd.transitionConfigCommand]
+    Pkg21StdlibMotion03.Cmd.transitionConfigCommand, Pkg01SourceText05.Cmd.modulesCommand,
+    Pkg09ControlFlow06.Cmd.patternsCommand, Pkg11Bindings05.pageCommand,
+    Pkg13Transitions05.logCommand, Pkg15Components05.contentCommand,
+    Pkg15Components06.Cmd.contextsCommand, Pkg16SpecialElements04.Cmd.command,
+    Pkg16SpecialElements05.Cmd.windowBindingsCommand, Pkg21StdlibMotion04.Cmd.slideDrawCommand]
 
 end SvelteRender

@@ -46,6 +46,10 @@ import SvelteReactivity.Pkg15Components04Command
 import SvelteStatic.Pkg91AnnexBLegacy03Command
 import SvelteStatic.Pkg91AnnexBLegacy03Examples
 import SvelteStatic.Pkg91AnnexBLegacy03Axioms
+import SvelteReactivity.Pkg04State05Command
+import SvelteReactivity.Pkg05DerivedEffects05Command
+import SvelteReactivity.Pkg06Props05Command
+import SvelteReactivity.Pkg07Reactivity05Command
 
 open SvelteCore
 
@@ -71,6 +75,10 @@ def commands : List Command :=
     SvelteReactivity.Pkg05DerivedEffects04.Cmd.commands ++
     SvelteReactivity.Pkg06Props04.Cmd.commands ++
     SvelteReactivity.Pkg07Reactivity04.Cmd.commands ++
+    SvelteReactivity.Pkg04State05.Cmd.commands ++
+    SvelteReactivity.Pkg05DerivedEffects05.Cmd.commands ++
+    SvelteReactivity.Pkg06Props05.Cmd.commands ++
+    SvelteReactivity.Pkg07Reactivity05.Cmd.commands ++
     SvelteReactivity.Pkg15Components04.Cmd.commands ++
     SvelteStatic.Pkg04State01.Cmd.commands ++
     SvelteStatic.Pkg04State02.commands ++
@@ -88,6 +96,8 @@ def commands : List Command :=
     SvelteStdlib.Pkg20StdlibReactivity01.commands ++
     SvelteStdlib.Pkg20StdlibReactivity02.commands ++
     SvelteStdlib.Pkg20StdlibReactivity03.commands ++
+    SvelteStdlib.Pkg20StdlibReactivity04.commands ++
+    SvelteStdlib.Pkg03Scoping05.commands ++
     SvelteStdlib.Pkg20StdlibReactivity05.commands ++
     SvelteStdlib.Pkg21StdlibMotion01.commands ++
     SvelteStdlib.Pkg21StdlibMotion02.commands ++
@@ -95,7 +105,8 @@ def commands : List Command :=
     [SvelteSSR.Pkg18SsrHydration06.Cmd.hydrateApi,
       SvelteElements.Pkg18SsrHydration06Doc.Cmd.mountDocument] ++
     [SvelteSSR.Pkg18SsrHydration01.Cmd.renderApi, SvelteSSR.Pkg18SsrHydration02.Cmd.ssrRun,
-      SvelteSSR.Pkg18SsrHydration03.Cmd.hydratable, SvelteSSR.Pkg11Bindings04.Cmd.ssrBindings]
+      SvelteSSR.Pkg18SsrHydration03.Cmd.hydratable, SvelteSSR.Pkg11Bindings04.Cmd.ssrBindings,
+      SvelteSSR.Pkg18SsrHydration04.Cmd.hydrateFail, SvelteSSR.Pkg18SsrHydration05.Cmd.hydrateRepair]
 
 /-- The JSON error object of the front end (sec-annex-d-core-executable). -/
 def errorJson (msg : String) : Lean.Json :=

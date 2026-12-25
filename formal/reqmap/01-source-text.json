@@ -686,18 +686,15 @@
 		"note": "For every parser oracle, source text and accepted options object, on earlyModule: state_invalid_export is reported at sp iff one of the three forms of export exports at sp a name whose top-level binding has a call of $state or $state.raw as its initializer and is a target of an assignment or update in the trees. Hypotheses RefsApart and DeclsApart, evaluated by the command. That a for head counts is a choice of the model (implementation-defined, sec-annex-e-04-state). Tests: tests/suite/90-formal-pkg-01-source-text-04."
 	},
 	"source.module.state-sharing": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.Rows46.importM",
-			"SvelteReactivity.StateExt.Rows46.MReach"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg01SourceText05.module_state_single",
+			"SvelteRender.Pkg01SourceText05.module_state_shared",
+			"SvelteRender.Pkg01SourceText05.proxy_write",
+			"SvelteRender.Pkg01SourceText05.import_denotes",
+			"SvelteRender.Pkg01SourceText05.not_exposed"
 		],
-		"tests": [
-			"90-formal-reactivity-rows-04-06/module-evaluated-once",
-			"90-formal-reactivity-rows-04-06/module-later-instance",
-			"90-formal-reactivity-rows-04-06-gaps/module-first-read-property",
-			"90-formal-reactivity-state-int/module-shared-instances"
-		],
-		"note": "Partial theorems: module_dep, module_write_reruns, module_shared_runs, module_first_read_deps and module_shared. The single source is proved; the read by one importer and the write by another are not composed."
+		"note": "In every state of every run (good_run). All importers of an exported $state constant denote one variable, whose proxy never changes; after a write x.k = v by any scope and the next flush, every expression z.k of every importer reads the new value and every effect with this expression shows it; proxy_write states the same for the proxies inside it. The effects may be those of an instance or of the script of a module. not_exposed: the variable of a Svelte module cannot be replaced through an instance exports object. Tests: tests/suite/90-formal-pkg-01-source-text-05."
 	},
 	"source.module.store-subscription": {
 		"kind": "proved",
@@ -1270,5 +1267,113 @@
 			"SvelteReactivity.Pkg01SourceText04.label_in_order"
 		],
 		"note": "Static: another label in the place of every $ changes no diagnostic, and the scope analysis records of $: body what it records of body. Runtime: a module evaluates its statements once and in order on the machine, creates no effect, and later changes of state evaluate nothing again. Tests: tests/suite/90-formal-pkg-01-source-text-04."
+	},
+	"source.module-script.once": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg01SourceText05.module_script_once",
+			"SvelteRender.Pkg01SourceText05.instance_script_at_creation",
+			"SvelteRender.Pkg01SourceText05.good_run",
+			"SvelteRender.Pkg01SourceText05.cell_inj",
+			"SvelteRender.Pkg01SourceText05.module_bindings_shared"
+		],
+		"note": "For every program of the model and every run of it (entry, operations: statements of any scope, mount, hydrate, render, flushSync, dynamic import). The statements of the module script appear in the trace once, in source order, if the module is evaluated, and never otherwise; the creation of an instance evaluates none of them; each module variable has one source, distinct from those of the instances. A name that the instance script does not declare denotes the variable of the module scope in every instance, and what one instance assigns another reads (module_bindings_shared). Tests: tests/suite/90-formal-pkg-01-source-text-05."
+	},
+	"source.instance-script.per-instance": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg01SourceText05.instance_script_once",
+			"SvelteRender.Pkg01SourceText05.instance_script_at_creation",
+			"SvelteRender.Pkg01SourceText05.cell_inj"
+		],
+		"note": "For every program of the model and every run of it (entry, operations: statements of any scope, mount, hydrate, render, flushSync, dynamic import). For each instance the statements of the instance script appear once, in source order, added by its creation, and all of them before the first output of an effect or template expression of the instance; every instance has its own sources. Tests: tests/suite/90-formal-pkg-01-source-text-05."
+	},
+	"source.interface.default-export": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg01SourceText05.default_is_component",
+			"SvelteRender.Pkg01SourceText05.default_same",
+			"SvelteRender.Pkg01SourceText05.mount_creates",
+			"SvelteRender.Pkg01SourceText05.render_creates",
+			"SvelteRender.Pkg01SourceText05.mount_shows"
+		],
+		"note": "The component is the only binding of default of a component module; every import that reaches it reads the same value, and components of different modules differ; mount and hydrate (client) and render (server) of this value create the next instance, of this component, evaluate its instance script, and mount returns its instance exports object. A run fixes the component of each instance in advance (R.insts), so the theorems assume that the next instance is one of this component. After mount or hydrate every expression of the template of the new instance has output its value (mount_shows). Tests: tests/suite/90-formal-pkg-01-source-text-05."
+	},
+	"source.interface.named-exports": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg01SourceText05.named_exports",
+			"SvelteRender.Pkg01SourceText05.no_named_exports",
+			"SvelteRender.Pkg01SourceText05.nsBnd_iff",
+			"SvelteRender.Pkg01SourceText05.via_depth",
+			"SvelteRender.Pkg01SourceText05.resolve_found"
+		],
+		"note": "The names of the namespace object are exactly those with one binding in the relation Exports, which is defined on the export declarations (ECMA-262 16.2.3: declarations, lists, from clauses, export *, export * as), plus default; reads through a namespace or an import give the current value of the binding. via_depth proves that the bound of the resolution loses nothing, cycles of export * included. Hypothesis Unique: no module exports a name twice (early error). Tests: tests/suite/90-formal-pkg-01-source-text-05."
+	},
+	"source.interface.module-exports-not-instance": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg01SourceText05.module_exports_not_instance",
+			"SvelteRender.Pkg01SourceText05.mem_instanceExports"
+		],
+		"note": "A name that no statement of the instance script exports is no property of the instance exports object, reads as undefined and is not assignable, whatever the module script is. Tests: tests/suite/90-formal-pkg-01-source-text-05."
+	},
+	"source.interface.instance-export-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg01SourceText05.export_value",
+			"SvelteRender.Pkg01SourceText05.export_tracked",
+			"SvelteRender.Pkg01SourceText05.tracked",
+			"SvelteRender.Pkg01SourceText05.cur_var",
+			"SvelteRender.Pkg01SourceText05.cur_derived",
+			"SvelteRender.Pkg01SourceText05.assign_cur"
+		],
+		"note": "In every state of every run (good_run). o.n gives the current value of the binding: the content of the variable or the value of the expression of the derived for the current values. An effect whose expression is o.n, with n a state or derived, runs in the next flush after its value changed and outputs the new value. cur_derived assumes that a derived reads deriveds declared before it. An import is covered. A function declaration of the model is never assigned; a reassigned one is a `let` variable that holds the function before the first statement runs, which the model has (example `PF` of Pkg01SourceText05Examples). Tests: tests/suite/90-formal-pkg-01-source-text-05."
+	},
+	"source.interface.instance-export-functions": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg01SourceText05.export_function",
+			"SvelteRender.Pkg01SourceText05.function_own_instance",
+			"SvelteRender.Pkg01SourceText05.export_const"
+		],
+		"note": "In every state of every run (good_run). The property of a function declaration is the function of this instance, a call runs its body in the scope of this instance, and a body that assigns to variables changes no variable of another instance. The property of a const has the value of its initializer at the creation of the instance after any later operations. A const state that an export specifier exports is excluded from export_const, since the exports object can set it. Tests: tests/suite/90-formal-pkg-01-source-text-05."
+	},
+	"source.interface.instance-export-assign-state": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg01SourceText05.export_assign",
+			"SvelteRender.Pkg01SourceText05.export_assign_updates",
+			"SvelteRender.Pkg01SourceText05.assign_cur",
+			"SvelteRender.Pkg01SourceText05.assign_other",
+			"SvelteRender.Pkg01SourceText05.proxify_mirror",
+			"SvelteRender.Pkg01SourceText05.setState_cur",
+			"SvelteRender.Pkg01SourceText05.setState_assign"
+		],
+		"note": "In every state of every run (good_run), for a state that the instance script or the module script declares and an export specifier exports. If it is declared with let, o.n = v gives the same state as the assignment l = v evaluated in the scope of the instance (export_assign); declared with let or const, it then holds v, for $state with a state proxy in the place of each object at every depth, and after the next flush every effect whose expression reads signals only shows the value for the new state (export_assign_updates). An imported state is not a binding of the component created by $state: assigning to it is implementation-defined. Tests: tests/suite/90-formal-pkg-01-source-text-05."
+	},
+	"source.interface.instance-export-module-binding": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg01SourceText05.export_module_binding",
+			"SvelteRender.Pkg01SourceText05.assign_cur"
+		],
+		"note": "In every state of every run (good_run). An export specifier of a name that the instance script does not declare gives, in every instance, the current value of the binding of the module scope (a variable or an import); after an assignment by the module script the property reads the assigned value. For an exported import the reference deviates in production mode (test defect-exported-import, an expected failure). Tests: tests/suite/90-formal-pkg-01-source-text-05."
+	},
+	"source.module.evaluation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg01SourceText05.module_script_once",
+			"SvelteRender.Pkg01SourceText05.module_dependencies_first",
+			"SvelteRender.Pkg01SourceText05.named_exports",
+			"SvelteRender.Pkg01SourceText05.cur_var",
+			"SvelteRender.Pkg01SourceText05.cur_derived",
+			"SvelteRender.Pkg01SourceText05.assign_cur",
+			"SvelteRender.Pkg01SourceText05.module_order",
+			"SvelteRender.Pkg01SourceText05.start_order",
+			"SvelteRender.Pkg01SourceText05.Visit.det",
+			"SvelteRender.Pkg01SourceText05.module_effects"
+		],
+		"note": "For every program of the model and every run of it (entry, operations: statements of any scope, mount, hydrate, render, flushSync, dynamic import). Every module to which imports lead is evaluated, once, in source order, after the modules that it requests, unless these lead back to it (a cycle); the scripts of the start and of each dynamic import are evaluated exactly in the order of InnerModuleEvaluation, given by the relation Visit on the import declarations; the exports are those of ECMA-262 for the export declarations, with live bindings; a variable of $state, $state.raw or $derived has the value that sec-state and sec-derived give it, and an $effect that the script creates in an effect root outputs its value in the next flush and again after each change of a signal that it reads. Tests: tests/suite/90-formal-pkg-01-source-text-05."
 	}
 }

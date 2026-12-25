@@ -465,7 +465,7 @@
 			"90-formal-reactivity-machine/derived-abort-01",
 			"90-formal-reactivity-machine/derived-abort-02"
 		],
-		"note": "getAbortSignal() in effects and synchronous deriveds is an operation of the reactivity machine, and the tests compare the aborts. rerun_aborts and destroy_aborts (effects) and disconnect_aborts (deriveds) prove some of the conditions. The machine is that of non-async mode, without batches with pending work."
+		"note": "getAbortSignal() in effects and synchronous deriveds is an operation of the reactivity machine, and the tests compare the aborts. rerun_aborts and destroy_aborts (effects) and disconnect_aborts (deriveds) prove some of the conditions. That machine is the one of non-async mode, without batches with pending work. Proved in async mode by package 08-async-06 (signal_transparent, effect_signal_iff, abort_before_run, speculative_keeps_signal, derived_signal of SvelteAsync.Full.Pkg08Async06, and rerun_aborts, not_included_kept, commit_aborts, speculative of Pkg08Async05): the signals of effects, of deriveds that only shown content reads, and of synchronous deriveds that an async expression reads and that read no async derived. Open: a synchronous derived that calls getAbortSignal() and reads an async derived, whose evaluations the model does not keep."
 	},
 	"async.abort.reason": {
 		"kind": "proved",
@@ -496,49 +496,14 @@
 		"note": "For every program: every call of getAbortSignal() after an await of the expression (of a promise that fulfilled or rejected, or of the result of a called function), in its own code or in a function that it calls then, gives the error `get_abort_signal_after_await`, and no other call does. If the code does not catch it, the evaluation fails with it (`abort_after_await_fails`, `call_rejects`). `error_shown`, `ext_get_abort_signal_error`: the error of a committed evaluation reaches the boundary like any other error."
 	},
 	"async.fork.speculative": {
-		"kind": "executable",
-		"defs": [
-			"SvelteAsync.newBatch",
-			"SvelteAsync.ready",
-			"SvelteAsync.step"
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async06.fork_speculative",
+			"SvelteAsync.Full.Pkg08Async06.effects_wait",
+			"SvelteAsync.Full.Pkg08Async06.rerun_changed",
+			"SvelteAsync.Full.Pkg08Async06.commit_runs"
 		],
-		"tests": [
-			"90-formal-async-ext/eager-scenario-fork",
-			"90-formal-async/gen-01-000",
-			"90-formal-async/gen-01-002",
-			"90-formal-async/gen-01-005",
-			"90-formal-async/gen-01-008",
-			"90-formal-async/gen-01-009",
-			"90-formal-async/gen-01-010",
-			"90-formal-async/gen-01-011",
-			"90-formal-async/gen-01-012",
-			"90-formal-async/gen-01-017",
-			"90-formal-async/gen-01-018",
-			"90-formal-async/gen-01-019",
-			"90-formal-async/gen-01-020",
-			"90-formal-async/gen-01-022",
-			"90-formal-async/gen-01-024",
-			"90-formal-async/gen-01-026",
-			"90-formal-async/gen-01-027",
-			"90-formal-async/gen-01-028",
-			"90-formal-async/gen-01-029",
-			"90-formal-async/gen-01-030",
-			"90-formal-async/gen-01-031",
-			"90-formal-async/gen-01-033",
-			"90-formal-async/gen-01-039",
-			"90-formal-async/gen-01-041",
-			"90-formal-async/gen-01-046",
-			"90-formal-async/gen-01-047",
-			"90-formal-async/gen-01-048",
-			"90-formal-async/gen-01-049",
-			"90-formal-async/gen-01-050",
-			"90-formal-async/gen-01-054",
-			"90-formal-async/scenario-fork-commit-pending",
-			"90-formal-async/scenario-fork-commit-settled",
-			"90-formal-async/scenario-fork-discard",
-			"90-formal-async/scenario-fork-superseded"
-		],
-		"note": "fork_speculative proves the part about the DOM and the committed state for every later input that neither commits nor discards the fork, with or without pending work. Effects are not modelled."
+		"note": "`fork_speculative`: take any inputs that do not commit the fork, also the settlement of all its work, and replace its function by one that makes any other writes, or none: the committed state, the DOM, and the runs and aborts of the effects are the same, in the same order. The effects compared are those that do not read `$effect.pending()`, which counts the work of forks; `effects_wait` covers the others: they read no write of the fork. `rerun_changed`: no run is caused by a write of the fork. `commit_runs`: when `commit()` returns, every effect of shown content that read a value that the committed state no longer has has run again. Tests 90-formal-pkg-08-async-06/fork-*."
 	},
 	"async.fork.reverted": {
 		"kind": "proved",
@@ -1030,5 +995,54 @@
 			"SvelteAsync.Full.Pkg08Async05.rerun_signal"
 		],
 		"note": "For every component and reachable state, when `commit()` returns: `commit_aborts_committed`, the signal of the committed evaluation of every expression that the fork has evaluated is aborted; `commit_aborts_view`, if an open batch has the evaluation of the fork, so are all other evaluations in the view of that batch. `commit_aborts` gives both from the state before the call, for components in which the expressions that call `getAbortSignal()` read no async derived (`SigSync`). `commit_signal`, `rerun_signal`, `commit_signal_included`: these three for the `AbortSignal` objects of a program when the call of `commit()` returns. Synchronous deriveds and effects that request signals are not in this model: async.abort.effect gives them the same conditions and has its own entry. When before the commit of the batch the signals are aborted is implementation-defined (sec-annex-e-async); the model aborts when `commit()` is called, so the tests 90-formal-pkg-08-async-05/fork-abort-*, commit-* and fixed-other-writes accept other times too."
+	},
+	"async.batch.effects": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async06.effects_wait",
+			"SvelteAsync.Full.Pkg08Async06.no_commit_no_run",
+			"SvelteAsync.Full.Pkg08Async06.rerun_changed",
+			"SvelteAsync.Full.Pkg08Async06.changed_runs",
+			"SvelteAsync.Full.Pkg08Async06.effects_current"
+		],
+		"note": "For every program with `$effect.pre`, `$effect`, template expressions and deriveds, every state between two operations, and every open batch. `effects_wait`: no run of any reaction so far had a write of the batch among the committed writes, and every run is the one that the reaction would have made if everything that the batch made were erased. `no_commit_no_run`: over any inputs in which no batch is committed, no reaction of shown content that does not read `$effect.pending()` runs. `rerun_changed`: whenever a reaction runs again, also in the flush of another batch, a value that its run before read is another one, and still is when everything that the open batch made is erased, so no run is caused by a change of the batch. `changed_runs`, `effects_current`: after a commit, every reaction that read a changed value has run again with the current values. Tests 90-formal-pkg-08-async-06/wait-*."
+	},
+	"async.order.block-before-pre": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async06.block_before_pre",
+			"SvelteAsync.Full.Pkg08Async06.flush_clean",
+			"SvelteAsync.Full.Pkg08Async06.pre_first_sync"
+		],
+		"note": "For every tree of effects and every state: in the flush of a batch in async mode, no block runs, in any component, after an `$effect.pre` effect that existed before the flush has run. `flush_clean`: the flush leaves no dirty effect. `pre_first_sync`: without async mode, the `$effect.pre` effects of a script run before the effects of its template. An `$effect.pre` of content that a block creates in the flush runs when it is created, so before the blocks of its own component are created, as the requirement says. Writes made by effects are not modelled. Tests 90-formal-pkg-08-async-06/order-*, in both modes."
+	},
+	"async.script.effects-after-await": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async06.script_as_sync",
+			"SvelteAsync.Full.Pkg08Async06.late_same",
+			"SvelteAsync.Full.Pkg08Async06.late_runs",
+			"SvelteAsync.Full.Pkg08Async06.effects_current"
+		],
+		"note": "`script_as_sync`: for any scripts and any interleaving of their steps with each other, with destructions and with other code that changes the current context, the declarations of a component are made with the component context and the owning effect of its initialisation, in the order of the script, exactly as by the script without its awaits, and none fails with `effect_orphan`. `late_same`: the execution of a program is that of the program whose `$effect`s are declared before the first await. `late_runs`, `effects_current`: an `$effect.pre` or `$derived` declared after an await runs as soon as its step has run, and reacts like any other. An await inside a larger statement is not modelled (sec-annex-f, the context in the statement after an await). Tests 90-formal-pkg-08-async-06/await-*, context-*."
+	},
+	"async.effect-pending.reactive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async06.pending_reader_runs",
+			"SvelteAsync.Full.Pkg08Async06.pending_reader_hidden",
+			"SvelteAsync.Full.Pkg08Async06.pending_reader_current",
+			"SvelteAsync.Full.Pkg08Async06.changed_runs"
+		],
+		"note": "For every state and every template expression, derived or effect of shown content whose last run read `$effect.pending()` of a boundary, directly or through a derived: if the count (that of async.effect-pending.count, with the work of forks) has changed, the reader runs again in the microtask that updates the count, and reads the new count; after it, every reader has read the current count. `pending_reader_hidden`: the same for expressions, deriveds and `$effect.pre` effects of content that does not show yet, if the values that they read are there. Tests 90-formal-pkg-08-async-06/pending-*."
+	},
+	"async.pending.effects-deferred": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async06.deferred_waits",
+			"SvelteAsync.Full.Pkg08Async06.deferred_not_run",
+			"SvelteAsync.Full.Pkg08Async06.effects_current"
+		],
+		"note": "The requirement is about `$effect`; an `$effect.pre` runs when it is created. `deferred_waits`, `deferred_not_run`: for every program and state, an `$effect` runs only when the content of the nearest boundary with a `pending` snippet around it, and of all such boundaries around that, is shown. `effects_current`: when content is shown, all its effects have run with the current values, whatever other boundaries still show their snippets. Generated tests: 90-formal-pkg-08-async-06/deferred-*."
 	}
 }

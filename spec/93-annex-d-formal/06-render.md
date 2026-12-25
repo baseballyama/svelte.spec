@@ -2559,3 +2559,256 @@ The modules `SvelteRender/Pkg12Events04*.lean` (package 12-events-04) evaluate h
 - The maps of `crossfade`, its fallback and the deferred configurations are not part of this model.
 - Computed values are taken from the host. That `getComputedStyle` returns the values of CSSOM is not modelled.
 - The computable instance does not cover literals with a radix prefix in StringToNumber and `parseInt`.
+
+## Content, snippet props, place and recursion of components {#sec-annex-d-render-pkg-15-components-05}
+
+The modules `SvelteRender/Pkg15Components05*.lean` (package 15-components-05) state which props the snippet blocks and the content of a component element give, what the child renders for them, where the DOM of an instance is, and when recursive components have a result. The subcommand `component-content` runs the definitions: `progOf`, `mount`, `update` and `contentNames`.
+
+**Definitions.**
+
+- `progOf` lowers the templates of a list of components with one snippet table. `At` is the relation "this node occurs in the template", with whether white space is preserved at its place. `CompProps` relates a component element to the props of its lowered node: attributes, direct snippet blocks (`group`), and the content.
+- `Counts` is the condition of [[ref:component.props.children-absent]] and [[ref:component.props.children-preserve-whitespace]] in words of code points; `isContentN` and `passesContent` are what the lowering computes.
+- `Instantiated` and `FromElement` relate a component node of a program, the scope in which it is instantiated and the scope of the template of the child to the element in the source.
+- `Instantiates` relates a fragment in a scope to the component templates and snippet bodies that rendering it instantiates, given by the values of the tests, collections and props. `renderFrom` is `render` with an arbitrary result where its bound is exhausted.
+- `contentNames` and `contentEntries` give the definitions of steps 4 and 5 of CreateComponentProps ([[ref:sec-createcomponentprops]]) to `createProps` of [[ref:sec-annex-d-lean-pkg-15-components-04]].
+
+**Theorems.**
+
+- `program_component`: every component node of a program, at any depth and in every snippet body, comes from a component element of a template, with the props of `CompProps`. It uses that a run of the lowering only appends snippets under new numbers (`keep_all`) and that the number of a snippet block finds its own body (`decls_lookup`).
+- `snippetProp_iff`, `snippet_prop`, `child_snippet`: [[ref:component.props.snippets]]. `content_prop`, `child_content`, `content_rendered`, `content_times`, `updated_content`: [[ref:component.props.children]], for every number of render tags and after every update. `children_iff`, `child_absent`: [[ref:component.props.children-absent]]. `content_prop` and `child_content` with preserved white space: [[ref:component.props.children-preserve-whitespace]]. `attribute_prop`, `child_attribute`: [[ref:component.props.children-attribute]].
+- `child_text_preserved`, `child_absent_default`: the two white space cases in words of the option and the template: with the option a text node at any depth makes the content the prop `children`; without it, and outside of `pre` and `textarea` elements (`BelowPre`), content of children white space, comments and other snippet blocks gives none.
+- `lowered_names`, `content_wins`, `snippet_wins`, `children_only_from`, `children_undefined`: the same for start tags with spread attributes and bindings, on the layers of the props object.
+- `in_place`, `mount_in_place`, `update_in_place`, `lowered_in_place`: [[ref:component.instance.in-place]]. `cleanN_mark`: white space processing keeps every node and every code point that is not white space, in order, so what is before a component element in the template is before its instance.
+- `recursion_terminates`, `recursion_measure`, `recursion_mount`: [[ref:component.recursive]] for every program. `tree_render`, `tree_acc`, `tiny_tree`: a component that instantiates itself for each child of a tree renders every tree; `tree_lowered`: its program is what the lowering gives for a template that names its own component. `loop_never`, `loop_not_acc`: a component that instantiates itself without a condition has no result.
+
+**Simplifications.**
+
+- The lowering rejects spread attributes, directives and custom properties on a component element, and `slot` attributes in its content (Annex B). The theorems for spread attributes and bindings are on the model of the props object, which shares `contentNames` with the lowering but is not run by `render`.
+- The compile option `preserveComments` is not read: the theorems are for `false`, its default. With `true` a comment is content ([[ref:component.props.children-absent]]).
+- White space of the content is also preserved below `pre` and `textarea` elements, as [[ref:component.props.children-preserve-whitespace]] says (test `preserve-pre`).
+- Dynamic component elements and `svelte:component` are not in the lowering, so the theorems on the place of an instance say nothing about them. That nested component elements are not lost is stated for each lowered fragment (`lowered_in_place`), not for the whole program at once.
+- `child_snippet` assumes that the names of the snippet blocks of an element are distinct and are not names of attributes, which [[ref:snippet.duplicate]] and [[ref:snippet.props.shadowing]] require.
+- `update_in_place` is about instances in which no boundary shows its `failed` snippet. `updated_content` is about a child whose template is only render tags; next to other nodes, `in_place` and `content_rendered` apply.
+- A component that recurs without an end is a model error at every bound; the error of the host is not modelled.
+
+## Listeners and directives of the special elements {#sec-annex-d-lean-pkg-16-special-elements-04}
+
+The modules `SvelteRender/Pkg16SpecialElements04*.lean` (package 16-special-elements-04) model component instances that contain `svelte:window`, `svelte:document` and `svelte:body`, from their instantiation to their destruction. The page and the dispatch are those of [[ref:sec-annex-d-lean-pkg-12-events-02]] and [[ref:sec-annex-d-lean-pkg-12-events-03]]. `svelte-model special-elements` runs the definitions below; `tools/lean-packages/16-special-elements-04.js` generates `90-formal-pkg-16-special-elements-04` from it.
+
+**Definitions.**
+
+- `Host` is one of the three elements and `Host.node` its target. `SpItem` is an item of its start tag: an event attribute, a `use:` directive, an attach tag, `bind:this`, or a `class:` or `style:` directive, whose value can be a call of user code.
+- `World` is a page with variables, instances (`Inst`: listeners and effects) and the log of the calls of actions, attachments and cleanup functions. Each event attribute that is instantiated gets a cell, a number that identifies its listener function.
+- `step` performs one operation: `mount` is InstantiateWindowElement ([[ref:sec-instantiatewindowelement]]) for the elements of a new instance; `flush` runs the effects (ApplyAction, ApplyAttachment, BindThis); `destroy` removes the listeners of an instance one by one and tears its effects down; `set` assigns a variable; `page` is any other operation on the page; `body` gives the document another body element. `Reach` says that operations produce a state.
+- `World.fire` is a dispatch, `World.callsOf` the calls that one listener makes in it, `World.trace` the calls that one effect has made.
+
+**Theorems.** They hold for an instance that is mounted in any state that satisfies `Reach`, whatever operations follow, and for every event.
+
+- `attribute_called`, `calm_called`, `on_window`, `on_document`, `on_body` ([[ref:svelte-window.event]], [[ref:svelte-document.event]], [[ref:svelte-body.event]]): the listener of an event attribute calls the current value of its expression with the event, on the target itself, exactly once, unless an earlier handler stopped the event, and calls nothing else. `body_non_bubbling` ([[ref:svelte-body.event.non-bubbling]]) is the case of an event that does not bubble.
+- `current_handler`, `nullish_ignored` ([[ref:svelte-window.event.current-handler]]). `window_capture_handler`, `window_capture_first` ([[ref:svelte-window.event.capture]]): the calls of the capture listeners of `window`, that of the handler among them, precede those of all other nodes.
+- `listeners_exact`, `destroy_handlers`, `attribute_removed`, `special_calls` ([[ref:svelte-window.event.teardown]], [[ref:svelte-document.event.teardown]], [[ref:svelte-body.event.teardown]]): the listeners on each node are exactly those of the instances that are not destroyed.
+- `action_applied`, `attachment_applied`, with `action_called`, `attachment_called` and `directive_cleaned` ([[ref:svelte-window.action]], [[ref:svelte-document.action]], [[ref:svelte-body.action]]): the calls with the target as their node, and their cleanup.
+- `bind_this` ([[ref:svelte-document.bind-this]], [[ref:svelte-body.bind-this]]).
+- `class_style_ignored`, `lowerTargetAttrs_ignores` ([[ref:svelte-window.class-directive-ignored]]): `class:` and `style:` directives change no run and not the lowering of `render`. `SvelteStatic/Pkg16SpecialElements04Accept.lean` proves that they are accepted (`class_style_items_ok`, `class_style_accepted`).
+- `Pkg16SpecialElements04Examples.lean`: the hypotheses are satisfiable.
+
+**Simplifications.** Values are undefined, null, Booleans, Strings, functions and nodes; `bind:this` binds a variable. The function that an action or attachment returns depends on the function and its arguments only. The `update` method of actions, the dependencies that an attachment reads while it is called, and the TypeError for a value that is not callable are not modelled. Bindings other than `bind:this`, legacy `on:` directives and server rendering are outside the model. The effects of all instances run in the order in which the instances were mounted. The delay of the touch and wheel listeners is not modelled: a test waits for a microtask before it dispatches.
+
+## slide and draw {#sec-annex-d-render-pkg-21-stdlib-motion-04}
+
+`SvelteRender/Pkg21StdlibMotion04*.lean` prove what [[ref:sec-transition-slide]] and [[ref:sec-transition-draw]] say, about the source of the reference implementation as [[ref:sec-annex-d-render-pkg-21-stdlib-motion-03]] evaluates it, and model the runtime warning of `slide`.
+
+### Definitions {#sec-annex-d-render-pkg-21-stdlib-motion-04-defs}
+
+- `slideDecls` and `drawDecls` are the declarations of the two clauses, `drawLength` is DrawLength. `idlName` is the name by which the source reads a computed value (`paddingTop` for `padding-top`).
+- `StartsWithNumber s`: after white space and a sign, the text has a digit, a point and a digit, or `Infinity`.
+- `ParsesInt J`: the function `parseInt` of the host does what ECMA-262 says about a text that starts with a decimal integer of at most 20 digits.
+- `Rt` is the state outside of a call: the variable `slide_warning` of the module, the microtask queue, and the warnings emitted so far. `execD` is `exec` with the statement of the warning (`warnStmt`), and `transitionD` is a call in a state.
+- A program is a list of steps `Ev`: a call in any world, a microtask that the program queues, or the run of the oldest microtask. What a microtask of the program does is the list of the steps after its `job`. `after` is the state after a program. A microtask checkpoint has completed when the queue is empty.
+- `Warns W n`: the computed `display` of the node contains `contents`, `inline` or `table`. `Emits` and `Silent`: a step emits the warning once, or nothing.
+
+### Theorems {#sec-annex-d-render-pkg-21-stdlib-motion-04-theorems}
+
+- `slide_config`, `slide_css`, `slide_axis_x`: [[ref:lib.transition.slide.config]], [[ref:lib.transition.slide.css]] and [[ref:lib.transition.slide.axis-x]], for every parameters argument other than `null`, and for `css` called at any later time.
+- `slide_unresolved`: [[ref:lib.transition.slide.unresolved]]; `parseFloat_nan`: ParseFloat gives NaN exactly for the texts that do not start with a number.
+- `slide_warning`: [[ref:lib.transition.slide.warning]], in both modes; `emits_iff` is the exact condition for a step to emit the warning, and `transitionD_result` says that the statement does not change the configuration.
+- `warning_microtask`, `warning_once`: [[ref:lib.transition.slide.warning-once]]. After a warning, no call emits until the microtask that the warning call queued has run, whatever other microtasks run before it; a call after it emits. Nothing is emitted between a warning and the next microtask; a call after a completed checkpoint emits again; a call for such a node is silent only if the queue has never been empty since an earlier warning.
+- `draw_config`, `draw_duration`, `draw_css`: [[ref:lib.transition.draw.config]], [[ref:lib.transition.draw.duration]] and [[ref:lib.transition.draw.css]].
+- `draw_length`: [[ref:lib.transition.draw.length]]; `integer_part`: the digits before the point are the quotient that the word integer part means.
+
+### The command `slide-draw` and generated tests {#sec-annex-d-render-pkg-21-stdlib-motion-04-tests}
+
+`svelte-model slide-draw` runs `transition`, `specDecls` and `cssText` on calls, and `runs` on programs. `tools/lean-packages/21-stdlib-motion-04.js` compares the declarations of the clause and the configurations with the real module in Node.js on 400 pseudorandom calls, and the text of `css` character for character, with a host whose answers change between the call and `css`; it compares the statement of the warning with the source, and writes `tests/suite/90-formal-pkg-21-stdlib-motion-04`.
+
+### Simplifications {#sec-annex-d-render-pkg-21-stdlib-motion-04-simplifications}
+
+- Those of [[ref:sec-annex-d-render-pkg-21-stdlib-motion-03]], except that the runtime warning has its effect here.
+- A call of `slide` in a microtask that runs in the same checkpoint before the one that resets `slide_warning` emits nothing in the model, as [[ref:lib.transition.slide.warning-once]] says; the hand-written test `21-stdlib-motion/slide-warning-microtask` covers it.
+- `parseInt` of a text that starts with `0x` is outside of `ParsesInt`; the computed value of a stroke width is never such a text.
+
+## Component modules, instance exports and module evaluation {#sec-annex-d-render-pkg-01-source-text-05}
+
+The modules `Pkg01SourceText05*.lean` model a program of component modules, Svelte modules and JavaScript modules on the machine of [[ref:sec-annex-d-lean]]. The subcommand `component-modules` runs it.
+
+### Definitions {#sec-annex-d-render-pkg-01-source-text-05-defs}
+
+- `Module` is the list of the top-level statements (`Item`) of a script and, for a component, its instance script and the expressions of its template. `record`, `resolve` and `exportedNames` are the export entries, ResolveExport and GetExportedNames of ECMA-262, and `nsBnd` and `nsKeys` the namespace object. `Exports` is the relation between a module, a name and a binding that the export declarations define.
+- `Run.bnd` is what a name denotes in the scope of a module or of an instance, `instanceExports` is InstanceExports ([[ref:sec-instanceexports]]), and `cur` is the current value of a binding. Each variable of each module and of each instance has a source of its own (`cell_inj`).
+- `World` is the state of a run with its trace: the start of each statement and each output. `evalModule` is the evaluation of a module by the host, `loadModule` adds the effects that the scripts create in effect roots ([[ref:sec-effect-root]]), `instantiate` the creation of an instance, `perform` one operation after the start (a statement of a script or an event handler, `mount`, `hydrate`, `render`, `flushSync()`, a dynamic import), and `runOps` a run. `Good` is the invariant, and `good_run` proves it for every state of every run.
+- `Visit` is the order of InnerModuleEvaluation of ECMA-262, defined on the import declarations alone.
+- `Mirror`: a value with a state proxy in the place of each object, at every depth.
+
+### Theorems {#sec-annex-d-render-pkg-01-source-text-05-theorems}
+
+- `module_script_once`, `module_dependencies_first`: every module to which the imports of the entry lead is evaluated once, its statements in order, after the modules that it requests, except those that lead back to it ([[ref:source.module-script.once]], [[ref:source.module.evaluation]]).
+- `module_order`, `start_order`: the start and each dynamic import evaluate the statements of the scripts in the order of `Visit`, which is unique (`Visit.det`) ([[ref:source.module.evaluation]]).
+- `module_effects`: an effect that the script of a module creates in an effect root outputs its value in the next flush, and again after a change of a signal that it reads ([[ref:source.module.evaluation]]).
+- `module_bindings_shared`: all instances of a component share the variables of the module script ([[ref:source.module-script.once]]).
+- `instance_script_once`, `instance_script_at_creation`: the instance script once for each instance, in order, before the output of its template ([[ref:source.instance-script.per-instance]]).
+- `named_exports`, `no_named_exports`: the namespace object has exactly the names that the declarations of the script export with one binding, and `default` for a component; reads give the current value ([[ref:source.interface.named-exports]]). `via_depth` proves that the bound on chains of re-exports in `resolve` loses nothing.
+- `default_is_component`, `default_same`, `mount_creates`, `mount_shows`, `render_creates`: [[ref:source.interface.default-export]].
+- `module_exports_not_instance`: [[ref:source.interface.module-exports-not-instance]].
+- `export_value`, `export_tracked`: a property reads the current value, and an effect that reads a state or derived through it runs again when the value changes ([[ref:source.interface.instance-export-value]]).
+- `export_function`, `function_own_instance`, `export_const`: [[ref:source.interface.instance-export-functions]].
+- `export_assign`, `export_assign_updates`: the assignment to a property is the assignment in the instance script, it also sets a state declared with `const`, and every effect shows the new state after the next flush ([[ref:source.interface.instance-export-assign-state]]).
+- `export_module_binding`: [[ref:source.interface.instance-export-module-binding]].
+- `module_state_single`, `module_state_shared`, `proxy_write`: one variable for every importer, and a write through one is shown by the effects of all ([[ref:source.module.state-sharing]]).
+
+`Pkg01SourceText05Examples.lean` applies the theorems to a program with two instances of a component, a reader and an entry, and to modules with effects and a cycle.
+
+### Generated tests {#sec-annex-d-render-pkg-01-source-text-05-tests}
+
+`tools/lean-packages/01-source-text-05.js` reads the scripts of its cases with acorn, gives them to `component-modules`, and compares, after each operation, the log of the statements and outputs, the DOM of every instance, the names of the namespace objects and those of the instance exports objects. The test `defect-exported-import` shows a defect of the reference ([[ref:sec-annex-f-exported-import]]).
+
+### Simplifications {#sec-annex-d-render-pkg-01-source-text-05-simplifications}
+
+- Expressions are literals, names, property reads, `+` and `===`; numbers are integers. A function body has assignments and outputs and calls no function. No statement assigns to a function declaration; a reassigned one is a `let` variable that holds the function from the start (an example of `Pkg01SourceText05Examples.lean`). An `$effect` outputs one expression and writes nothing; it is a statement of the instance script or, in an effect root, of the script of a module, and no function creates one. The effects of modules are created after the evaluation of all modules of a start or an import, and the order of those of different modules is not modelled. No statement throws, and a read before the initialization gives undefined.
+- The template is a list of texts. Child components with `bind:this` are `mount` operations of their parent, so the order of the outputs of a parent and its children is not modelled. `mount` performs `flushSync()`; `hydrate` differs from it only in the nodes, which are not modelled.
+- Two different bindings of one name that `export *` reaches make the name ambiguous: `resolve` computes the bindings that all chains reach, and ends a cycle by a bound and not by the *resolveSet* of ECMA-262.
+- The source of a property of a state proxy is created with the proxy. A write to a property that the proxy does not have is not modelled.
+- The components of the instances that a run creates are fixed before the run.
+- The function of a derived is one expression that reads deriveds declared before it. A value that a derived computes from a variable that is no signal is modelled only for constants.
+- An assignment to a property of the instance exports object that is no exported state, or that is an imported one, does nothing in the model (implementation-defined).
+- The theorems assume the early errors: no module and no instance script exports a name twice.
+
+## Binding patterns and bindings to members of each items {#sec-annex-d-render-pkg-09-control-flow-06}
+
+`SvelteRender/Pkg09ControlFlow06.lean` models the binding patterns of the contexts of each blocks and of the clauses of await blocks, and `bind:` directives with a member of an element. `Pkg09ControlFlow06Binding.lean`, `Pkg09ControlFlow06Parts.lean`, `Pkg09ControlFlow06Client.lean`, `Pkg09ControlFlow06Reqs.lean` and `Pkg09ControlFlow06Items.lean` prove the requirements. `Pkg09ControlFlow06Axioms.lean` audits every theorem; `Pkg09ControlFlow06Examples.lean` has build-time checks and examples that satisfy the hypotheses.
+
+### Definitions {#sec-annex-d-render-pkg-09-control-flow-06-defs}
+
+- `Prog`: a computation that asks questions about the state (`Q`: the element, a variable, a property of an object, an identifier that is not initialized). `out`, `asks` and `notes` give, for given answers, its result, the questions that it asks and the default values that it evaluates.
+- `Pat`: binding patterns with nested patterns, computed keys, holes, default values and rest elements; `parsePat` reads them. `bindP` is BindingInitialization (ECMA-262 8.6.2).
+- `codeOf` compiles a pattern to steps. `exec` and `serverBind` run the steps in order: the binding of `mount`, `update` and `render` (`ctxW`) and of the server. `slotC` and `bodyC` run a step when it is read and keep each default value in a cell, with the answers that it depends on: the binding on the client.
+- `Late`: what an identifier gives before its initialization, a ReferenceError (server, development mode) or an implementation-defined value.
+- `World`: the objects of the heap and the variables. `Block.flush` runs the items of an each block with their cells, and `Block.flushes` does so in one state after the other; `Block.setMember` is the set function of a `bind:` directive.
+
+### Theorems {#sec-annex-d-render-pkg-09-control-flow-06-theorems}
+
+- `server_bind_eq`, `parts`, `part_of`, `default_iff`, `restObj_get`, `restObj_order`, `dropV_get`, `dropV_length`, `each_scope`, `each_mount_update`, `each_render` ([[ref:each.context-pattern]]): each identifier has the part of the element at its path in the pattern. `client_reads`, `client_reads_part`: so it has when it is read lazily, whatever the cells hold from earlier states. `each_keyed_mount_update`, `each_keyed_render`: keyed blocks. `runItem_shows`, `flush_shows`: a run of a whole block shows these values, in development and in production mode.
+- `block_default_once`, `flush_track`, `flushes_history`, `default_once`, `default_once_same`, `default_only_undefined`, `server_once` ([[ref:each.context-pattern.default-once]]): over any sequence of runs of a block the item of an element, which may move, evaluates a default value at most once as long as what it depends on does not change, and only for an undefined part.
+- `tdz`, `tdz_property`, `tdz_direct`, `each_pattern_throws`, `client_tdz`, `dev_detects`, `dev_first`, `dev_tdz`, `flush_dev_tdz`, `flush_total` ([[ref:each.context-pattern.tdz]]): an evaluated default value that refers to a later identifier is a ReferenceError of the block; one that is not evaluated has no effect.
+- `await_then`, `await_catch`, `await_then_switch`, `await_catch_switch` ([[ref:await.value-pattern]]): the clauses run in the scope with the parts of the then value or of the rejection reason, also when an update brings them.
+- `bind_member`, `bind_context`, `bind_context_part`, `bind_index`, `write_frame`, `flush_items`, `bind_context_shows`, `bind_index_shows` ([[ref:each.bind-member]]): the set function writes this member of the element at the position of the item and nothing else, and the item shows the value.
+
+### The command `patterns` and generated tests {#sec-annex-d-render-pkg-09-control-flow-06-tests}
+
+`svelte-model patterns` runs a fragment with `mount`, `update` and `render`, and an each block with the cells of its items, and gives the DOM, the values that the items read and the default values that are evaluated. `tools/lean-packages/09-control-flow-06.js` writes `tests/suite/90-formal-pkg-09-control-flow-06` (40 tests); it fails if the lazy items and `mount` give different texts. All pass against the reference implementation. The header of the generator lists the cases that are left out because the reference departs from the specification.
+
+### Simplifications {#sec-annex-d-render-pkg-09-control-flow-06-simplifications}
+
+- Numbers are integers. Objects have data properties and no prototype. Iterators end and do not throw. An object that an expression creates has no identity and is not written to; an array is written only within its length.
+- The operations `mount`, `update` and `render` bind the context without the index of the block, so a default value that refers to the index is modelled only by `Block` (test `each-default-index`).
+- The evaluations of a default value by EachItemKey ([[ref:sec-eachitemkey]]) in a keyed block are not counted.
+- A cell is valid while the answers that it was computed from are equal. In legacy mode the reference also evaluates a default value again after a mutation of the collection that changes none of them; the tests of legacy mode do not count evaluations.
+
+## Bound elements: writes, content and hydration {#sec-annex-d-render-pkg-11-05}
+
+(Annex D file of SvelteRender.) `Pkg11Bindings05.lean` and `Pkg11Bindings05{Page,Command,Frame,Value,Hydrate,Content,Group,Textarea,Mount,Examples,Axioms}.lean`; command `bindings-page`; generator `tools/lean-packages/11-bindings-05.js`.
+
+**Definitions.** `JsOps` are the operations on JavaScript values, with ToPrimitive computed from the methods of an object and the preferred type (`toPrimitive`, `textOf`). `Host` is what HTML decides: value sanitization, the fragment parser, `innerText`. An element `El` has its type, its content attributes, its children, and the states that HTML keeps apart from them: the value, the checkedness, the files, and the part of a date that is typed. `Inst` is an instance of the children: text, expression tags with the state in which they were created, elements with attributes, and blocks with their rendered branches; `Inst.update` updates it. `valueEffect`, `valueSetup`, `checkedSetup`, `filesEffect` and `contentEffect` are the steps of [[ref:sec-bindvalue]], [[ref:sec-bindchecked]], [[ref:sec-bindfiles]] and [[ref:sec-bindcontent]]. A `Page` has any number of elements over the variables of a component; `setups`, `flush`, `drain` (the microtasks of [[ref:sec-bind-hydration]]) and `tick` run it, `listener` is the event of a binding, and `run` a list of steps of the program and its user. `serverEl` is the element that the server output gives.
+
+**Theorems.** All are for every page, and, except for those on single steps, about the state of the whole page after a mount, a hydration or a run.
+
+- `value_property`: [[ref:bind.value.property]]. `number_event`, `number_any_event`: [[ref:bind.value.number]]. `setup_default`, `mount_nullish`: [[ref:bind.value.default-value]]. `checkbox_effect`, `checkbox_event`, `checkbox_flush`: [[ref:bind.value.checkbox]]. `date_run`: [[ref:bind.value.date-partial]].
+- `textarea_as_text`: [[ref:bind.value.textarea]], as a simulation: a page with a `textarea` and the page with a text input in its place run in the same way. `mount_replaces`: a bound value that is not nullish stays and replaces the children; `hydrate_textarea`: a nullish one takes them, with [[ref:bind.hydrate.textarea-children]].
+- `content_mount`, `content_change`: [[ref:bind.content.set]], with `textOf_default` for the order of `valueOf` and `toString`. `nullish_mount`, `nullish_change`: [[ref:bind.content.nullish]]. `children_static`: [[ref:bind.content.children-static]]; `update_keeps` says what one update may do, and `children_change` that an assignment makes one update to the new state.
+- `sole_mount`: an element whose variable no other element binds has, after the mount or the hydration of the page, the state that its own setup gave it. With it `hydrate_value` and `hydrate_checked`: [[ref:bind.hydrate.user-input]]; `hydrate_files`: [[ref:bind.hydrate.files]].
+- `hydrated_removes`, `strip_spec`, `strip_server`, `strip_server_checked`: [[ref:bind.hydrate.remove-defaults]].
+- `hydrate_group`, `derived_checkbox`, `derived_radio`: [[ref:bind.hydrate.group]].
+
+`Pkg11Bindings05Examples.lean` has pages that satisfy the hypotheses, with the values of the executable, whose laws are `Cmd.jsLaws` and `Cmd.hostLaws`.
+
+**Simplifications.** The elements of a page are fixed: none is created or destroyed after the mount. The number of steps of a flush is limited, and an error ends it. An element has one binding and no attributes that change (the attributes of its children do). The theorems on one element suppose that no other element binds its variable; other elements are arbitrary. `textarea_as_text` supposes that no other element has the type of the input that takes the place of the `textarea`. A FileList and an array that a binding makes are values of the oracle; the executable gives all arrays that bindings create the same identity. The model of `innerText` in the tests is that of the DOM of the harness. The Numbers of the executable are integers; the theorems allow any values that satisfy the laws `JLaws`. The server elements of the model take the children of a `textarea` as static text. For radio buttons with a common `name`, `hydrate_group` supposes that the server rendered `checked` for the bound value; without it (for example with the bound value NaN) the effect of one member can uncheck another through the host. Focus and asynchronous batches are not modelled.
+
+## Log of a transition run {#sec-annex-d-render-transition-log}
+
+(For `06-render.md`.) `Pkg13Transitions05*.lean` of SvelteRender (package 13-transitions-05) state when a transition run starts, with which arguments it calls `css` and `tick`, and in which order its events are ([[ref:sec-transition-run]], [[ref:sec-transition-events]]), for the machine that the subcommand `transition-log` runs.
+
+**Definitions.** `St` extends the state of the transition machine ([[ref:sec-annex-d-render-motion-units]]), whose functions compute the runs, the managers and the content, with a log, the number of the current step and the microtask queue. An entry of the log has its run, the clock time and the step, and what happens (`Act`): the request, [[OnBegin]] with the start event, a call of `tick` or `css` with both arguments and its reason (`TickKind`, `CssKind`), or [[OnFinish]] with the end event. `runTransition`, `startRun`, `finishRun` and `resetRun` are the algorithms of [[ref:sec-transition-run]]; `drain` runs the microtasks (deferred configurations and the beginnings of delays); `flush` is a flush and `frame` an animation frame, which first processes the runs that are due and then calls `tick` for each run that plays. The number of keyframes is a parameter (`Ctx.kf`). `Reach` are the states after `mount` and any flushes and frames, and `S.sub r` is the log of run `r`. `Shape` says what a run has written for its phase, `Late` that a run has a deferred configuration that has not been called, so that its counterpart is not deactivated yet, and `I` is the invariant.
+
+**Theorems.**
+
+- `reach_ok`: the invariant holds in every reachable state, and no run is due.
+- `run_delay`, `run_starts`: [[ref:transition.run.delay]].
+- `run_tick`, `run_tick_end`, `run_final`: [[ref:transition.run.tick]].
+- `run_easing`, `run_ends`, `easing_default`: [[ref:transition.run.easing]].
+- `run_u`: [[ref:transition.run.u]].
+- `request_zero`, `run_zero`: [[ref:transition.run.zero]].
+- `events_order`: [[ref:transition.events.order]].
+- `deactivated_no_end`, `reversed_no_end`, `reversed_no_end_plain`, `reversal_counterpart`: [[ref:transition.events.deactivated]].
+
+`Pkg13Transitions05Examples.lean` satisfies the hypotheses with an intro that is reversed while it plays, and with a run without delay and duration.
+
+**Simplifications.** The template has no `<svelte:element>`, and `later` content and nested `mount` calls are not shown. There are no effects that write state, so a flush never selects content again that it has begun to remove; the reverse order (one flush selects content again and removes a nested block of it) is modelled. `css`, `tick` and event handlers do not change the state. A run that is due starts or ends at the time of the next frame (or flush), in the order in which the runs are due. The tests give the fake animations of the test harness a `currentTime` that is computed from the clock, as Web Animations do, and leave out scenarios in which a run ends in the frame in which its replacement starts: these animations finish in the order of their creation and not in that of their due times.
+
+## Context functions, keys, createContext and mounted trees {#sec-annex-d-render-pkg-15-components-06}
+
+The modules `SvelteRender/Pkg15Components06*.lean` (package 15-components-06) state the context functions ([[ref:sec-context]]) for keys that are ECMAScript values, for `createContext`, and for several mounted trees. The subcommand `contexts` runs the definitions: `run` on the steps `flatL` of a program, and `Ctx.later` on its last state: what an effect of each context reads when it runs after the program.
+
+**Definitions.**
+
+- A program is a list of nodes: statements `x = ...` that call the context functions, `createContext` and its results, component instances, and `mount` calls whose body is the code of a wrapper function and the component. `flatL` gives its steps; a theorem about `run cs` for every list of steps speaks about every point of the execution of every program.
+- `Val` are the values, with objects as addresses of a heap; `svz` is SameValueZero and `canon` the key that a Map stores. `createContext` allocates its key, the three functions and the Array on the heap (`created`).
+- `Ctx` has the component context records with [[Parent]] and [[Contexts]]. `Ctx.getMap` is GetContextMap: it creates the map of the current context from the nearest ancestor on first use. `Ctx.sets` is the history of the `setContext` calls, which no operation reads.
+- `chain` are the current context and its ancestors, up to a root context with the `context` option. `Ctx.nearest` is the value that the nearest of them has set last under a key that is SameValueZero to the given one.
+
+**Theorems.**
+
+- `inv_run`: at every point of every program, the map of the current context has exactly the entries that the contexts of the chain have set, in time order.
+- `all_entries`, `all_order`, `all_inherited_first`: [[ref:context.all]]. `set_returns`, `set_only`: [[ref:context.set.returns]]. `read_after_set`, `same_key`, `svz_iff`, `svz_num`, `svz_types`: [[ref:context.key]].
+- `create_result`, `create_fresh`, `create_distinct`, `key_secret`: [[ref:context.create]]. The last one is a statement about what a program can know: unless it reads a key of `getAllContexts()`, no variable ever holds the key of a `createContext` call.
+- `create_set`, `create_get`, `create_has`, `create_missing`: [[ref:context.create.set]], [[ref:context.create.get]], [[ref:context.create.has]], [[ref:context.create.missing]].
+- `mount_isolation`, `mounts_apart`, `node_leaves`, `mount_keeps`, `earlier_trees`, `wrapper_visible`: [[ref:context.mount-isolation]]. `mount_keeps` and `earlier_trees` say that the instances of the trees mounted before read in their effects (`Ctx.inEffect`) what they read without the later tree. `mount_isolation` assumes that the tree is mounted with the `context` option or while no component context is current; otherwise [[ref:component.mount.context-parent]] applies (`mount_chain`).
+
+**Simplifications.**
+
+- The statements run during the initialization of an instance, in a wrapper function, or outside of a component. A program has no effects or deriveds ([[ref:context.in-reaction]] is in [[ref:sec-annex-d-render-integration]]), nor async mode (`set_context_after_init`), `hydrate` or `render` with a wrapper function.
+- The model says what a program prints of the Map of `getAllContexts` at once; whether it is a live view is implementation-defined, so the Map itself is not assigned. The same holds for the Map given to `mount` when a wrapper function sets context.
+- Children are instances of the template of a component; instances rendered by a snippet of another component are in `xmount_read`.
+
+## Bindings of svelte:window and svelte:document on the reactivity machine {#sec-annex-d-lean-pkg-16-special-elements-05}
+
+The modules `SvelteRender/Pkg16SpecialElements05*.lean` (package 16-special-elements-05) put CreateWindowBinding ([[ref:sec-createwindowbinding]]) and CreateDocumentBinding ([[ref:sec-createdocumentbinding]]) on the reactivity machine of [[ref:sec-annex-d-lean]], next to an arbitrary program. `svelte-model window-bindings` runs the definitions below; `tools/lean-packages/16-special-elements-05.js` generates `90-formal-pkg-16-special-elements-05` from it.
+
+**Definitions.**
+
+- `App` is a program: any graph of the machine in which some effects have a role. `Role.elem` is the effect of a component instance with bindings, `Role.scr` and `Role.usr` are the effects of steps 7 and 6 of CreateWindowBinding, `Role.txt` is the effect of a text node. `setupAll`, `removeAll`, `scrEff`, `usrEff` and `txtEff` are their functions.
+- What is not reactive (`Cell`) is held in sources that nothing reads with tracking: the properties of the host, whether the listeners of a binding are there, the variables `first` and scrolling and the timer of a scroll binding, the time, the text nodes, and the history of the window (`Act`: `scroll` events, moves by the host, initial reads and calls of `scrollTo` with both arguments).
+- `Step` and `step`: an assignment by the program, a change of a property or of the position by the host, a dispatched event (`fire`), the passing of time (`advance`), a flush, the destruction, creation, pausing and resumption of effects. `Reach` says that steps lead to a state from a page that is mounted or hydrated (`mountVals`, `hydrateVals`).
+- `App.WF`: the effects and teardowns of the program assign variables only, the deriveds are acyclic, each binding has a variable of its own.
+
+**Theorems.** They hold for every well-formed program and every state that satisfies `Reach`.
+
+- `outer_width`, `outer_height`, `device_pixel_ratio`, `active_element` ([[ref:svelte-window.bind.outer-width]], [[ref:svelte-window.bind.outer-height]], [[ref:svelte-window.bind.device-pixel-ratio]], [[ref:svelte-document.bind.active-element]]): the variable is the property when the element is instantiated and after each event of the table. Unlike the theorems of [[ref:sec-annex-d-render-rows-1112-thr-covers]], they do not assume that an event reports every change.
+- `window_readonly`, `document_readonly`, with `prop_step` ([[ref:svelte-window.bind.readonly]], [[ref:svelte-document.bind.readonly]]): only the host changes a property that is not a scroll position.
+- `scroll_initial` ([[ref:svelte-window.bind.scroll-initial]]), `scroll_event` ([[ref:svelte-window.bind.scroll-event]]).
+- `scroll_write`, `scroll_flush`, `scroll_write_null` ([[ref:svelte-window.bind.scroll-write]]): exactly one call of `scrollTo` in the flush after a change made 500 milliseconds after the last activity of the binding, none for undefined and null. `calls_right`: every call in the history has the position of the window at that time on the other axis.
+- `window_teardown`, `document_teardown`, with `teardown` ([[ref:svelte-window.bind.teardown]], [[ref:svelte-document.bind.teardown]]): after the destruction of an effect that contains the instance, nothing but the program assigns the variable until the instance is created again.
+- `hydrate` ([[ref:svelte-window.hydrate]]): the content shows the values read from `window`, whatever the server rendered. `hydrate` states this for text nodes and `hydrate_content` for every effect of the page, such as those of an attribute or of a block, that reads the variable directly or through deriveds; `content_current` is the general statement for any completed flush.
+- `good_reach` is the invariant behind these theorems. Its proof takes each operation of the machine apart into moves (`Mv`), so a statement about a flush is proved for one move. `reach_machine`: the states are states of the machine, so its theorems apply (`role_current`, `text_current`).
+- `Page.wf`: the pages that the command runs are well-formed programs: bindings, text nodes, `$effect`s of the script that copy a variable, and `$effect`s of a child component that record the variable of a read-only binding when they first run. `Pkg16SpecialElements05Examples.lean`: the hypotheses are satisfiable.
+
+**Tests.** The generated tests assert nothing that Annex E leaves to the implementation: a value that scrolls is assigned at least 500 milliseconds after the last activity of the binding, a call of `scrollTo` with the position that the window already has is not recorded, and the order in which the bindings are set up relative to the other content is observed only as far as each order gives the same result.
+
+**Simplifications.** The effects of a component run in a flush, as in [[ref:sec-annex-d-lean]], not when they are created. The values are undefined, null, Booleans, integers, Strings and nodes. The listeners of one event are called in the order of the bindings, with no code of the program between them. In a flush the time does not pass, and the host moves the window only when `scrollTo` is called, to any position (`App.land`). The implementation considers the window to be scrolling for a fixed time (`App.busy`), at most 500 milliseconds in `scroll_write`. The theorems about a flush assume that the program does not assign the bound variable in it, or, for `scroll_write`, no other value; and, for the scroll bindings, that the instance is not created again in it. A binding assigns its variable directly: a function binding is covered only when its functions read and assign a variable, as in the generated tests, and stores are not modelled. The claiming of nodes in hydration is not modelled.

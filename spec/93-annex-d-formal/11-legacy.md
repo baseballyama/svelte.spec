@@ -441,3 +441,26 @@ Files `SvelteLegacy/Pkg91AnnexBLegacy05*.lean`; namespace `SvelteLegacy.Pkg91Ann
 - `class_instantiates`, `class_mount_shows`, `class_excluded_instantiates`, `class_as_state_throws`: a class in a collection expression, with the classification and the sources of the specification, without a source for the class, and with the classification of the reference.
 
 **Simplifications.** The component is not immutable. An expression is a member expression or a call of a function of two parameters; an assignment is `= v` or `+= k` with a primitive value. Patterns are identifiers and destructuring; a default value is a number, and rest elements are not modelled. The index of an each block cannot be referenced, and there is no `{:else}` part. A key expression is a member expression on the item. There is no NaN: `+=` on undefined yields undefined, and the generated tests do not contain it. A text is a call, so that it has static dependencies. An exception ends the test of the event (`ok` is false) and is not propagated further. Reading a property of a value other than undefined never throws. Store subscriptions in a collection expression are not modelled. An invalidated context binding of an enclosing block invalidates the item of its iteration (step 3 of LegacyEachItemAssign).
+
+## Legacy state and template dependencies (package 91-annex-b-legacy-04) {#sec-annex-d-legacy-state}
+
+The modules `Pkg91AnnexBLegacy04*.lean` state the requirements of [[ref:sec-legacy-state-classification]], [[ref:sec-legacy-select-indirect]] and [[ref:sec-legacy-template-expressions]], and [[ref:legacy.state.method-call]] and [[ref:legacy.state.import-mutation]].
+
+**Definitions.** A component (`Comp`) has declarations of both scripts, functions, reactive statements, store subscriptions and a template of texts, `svelte:element` or `svelte:component` tags, buttons, `select` elements with `bind:value` and nested each blocks. `isLegacyState` is IsLegacyState ([[ref:sec-islegacystate]]) and `legacyTemplateDeps` is LegacyTemplateDependencies ([[ref:sec-legacytemplatedependencies]]), both computed from the syntax with name resolution; `Comp.indirect` gives the bindings that a mutation of the binding of a `select` also invalidates. `evalT` gives the value of a template expression and the signals on which it depends: those read during its evaluation, or its static dependencies in a marked component. `Cfg.step` runs a handler and a flush, in which `updateT` evaluates an expression again when a recorded signal changed. The subcommand `legacy-state` runs `Cfg.mount` and `Cfg.step`.
+
+**Theorems.**
+
+- `isLegacyState_iff`, `mem_eachCollectionBindings_iff`, `mem_legacyTemplateDeps_iff`, `mem_indirect_iff`: the computed sets are those of the algorithms.
+- `classification`, `module_script`, `no_assignment_event`, `method_event`: such events update nothing (`NoUpdate`: no expression evaluated, no statement or callback run). `method_call`, `invalidated_by_assignment`: only assignments and mutations invalidate.
+- `const_mutation`, `import_mutation`, `select_indirect`: the binding is invalidated and every expression that reads it shows the current value. `select_only`: nothing else is invalidated by an assignment of the binding, or without `bind:value`.
+- `coarse_update`, `coarse_collection`, `this_update`, `coarse_inner_state`: when an expression with a call is evaluated again in a marked component. `unmarked_update`, `unmarked_update_any`, `eval_call_reads`, `eval_congr`: the same in an unmarked component, and why the signals read are enough.
+- `mutated_class`, `class_without_source_throws`: a mutated class with a source for its declaration, and the defect of the reference without one.
+
+**Simplifications.**
+
+- Expressions are literals, member expressions with fixed keys, calls of functions of one parameter, `+` and conditionals. Functions either return an expression or run a list of assignments, method calls and calls. Calls nest at most 32 deep.
+- A `select` has no attributes besides `bind:value`, and choosing an option is not modelled. A text stands for every place that shows the value of an expression (the generated tests use texts, attributes, `{@html}` and attributes of components).
+- `$$props`, `$$restProps`, `let:` directives and snippet parameters are not in the model. A store is a `writable` that only the component sets, and its subscription is first read by the instance script.
+- The iterations of each blocks are kept by index. Storing an object that is not deeply reactive in one that is would create a proxy: the event then fails in the model.
+- The theorems about events that update nothing assume that no reactive statement was already waiting to run. This holds between events unless a binding that a reactive statement both reads and assigns is assigned by another one (`reach_settled`).
+- State proxies that are nested deeper than one level in objects that are not proxies are read too (`deepReads`), which [[ref:sec-readnestedstate]] allows. A `this` expression is evaluated again for every changed static dependency, also one that its last evaluation did not read ([[ref:sec-annex-e-legacy]]).

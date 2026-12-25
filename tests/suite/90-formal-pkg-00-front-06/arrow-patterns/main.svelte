@@ -1,0 +1,1 @@
+{#snippet f({ a, b: [c = 5, , ...d], ['e' + 1]: e = a, ...g }, [h, { i } = { i: 7 }] = [6])}<p>{a} {c} {d.length} {e} {g.z} {h} {i}</p>{/snippet}{@render f({ a: 1, b: [undefined, 2, 3, 4], z: 9 })}{@render f({ a: 1, b: [2], e1: 3 }, [4, { i: 5 }])}

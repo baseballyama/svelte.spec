@@ -1,0 +1,13 @@
+import { item, log, show } from './log.js';
+item('left.svelte.js', 'module', 0);
+import { twice } from './counter.svelte.js';
+item('left.svelte.js', 'module', 1);
+import { label } from './right.svelte.js';
+item('left.svelte.js', 'module', 2);
+log('left');
+item('left.svelte.js', 'module', 3);
+log(label);
+item('left.svelte.js', 'module', 4);
+export { obj } from './right.svelte.js';
+item('left.svelte.js', 'module', 5);
+export default 'left' + label;

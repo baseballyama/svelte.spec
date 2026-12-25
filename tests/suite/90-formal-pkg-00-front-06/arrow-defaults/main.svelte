@@ -1,0 +1,1 @@
+{#snippet f(a = [1, 2].join('-'), b = (x, y = 2) => x + y, c = (0, a), d = `${a}!`)}<p>{a} {b(1)} {c} {d}</p>{/snippet}{@render f()}{@render f(3, () => 4)}

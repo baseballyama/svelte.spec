@@ -234,6 +234,26 @@ import SvelteStatic.Pkg92AnnexCDiagnostics03Names
 import SvelteStatic.Pkg92AnnexCDiagnostics03Examples
 import SvelteStatic.Pkg92AnnexCDiagnostics03Component
 import SvelteStatic.Pkg92AnnexCDiagnostics03Axioms
+import SvelteStatic.Pkg02Markup05Js
+import SvelteStatic.Pkg02Markup05Codes
+import SvelteStatic.Pkg02Markup05Mute
+import SvelteStatic.Pkg02Markup05Check
+import SvelteStatic.Pkg02Markup05Scope
+import SvelteStatic.Pkg02Markup05Bidi
+import SvelteStatic.Pkg02Markup05Eval
+import SvelteStatic.Pkg02Markup05Reqs
+import SvelteStatic.Pkg02Markup05Command
+import SvelteStatic.Pkg02Markup05Examples
+import SvelteStatic.Pkg02Markup05Axioms
+import SvelteStatic.Pkg10TemplateTags05Command
+import SvelteStatic.Pkg10TemplateTags05Examples
+import SvelteStatic.Pkg10TemplateTags05Axioms
+import SvelteStatic.Pkg16SpecialElements04Accept
+import SvelteStatic.Pkg16SpecialElements04Examples
+import SvelteStatic.Pkg16SpecialElements04Axioms
+import SvelteStatic.Pkg92AnnexCDiagnostics04
+import SvelteStatic.Pkg92AnnexCDiagnostics04Examples
+import SvelteStatic.Pkg92AnnexCDiagnostics04Axioms
 
 namespace SvelteStatic
 
@@ -245,9 +265,9 @@ def commands : List SvelteCore.Command := [checkCommand, A11y.a11yCommand, check
   [Pkg01SourceText01.checkModeCommand, Pkg01SourceText02.checkModeErrorsCommand,
     Pkg01SourceText03.checkExportsCommand, Pkg01SourceText04.moduleSourceCommand] ++
   Pkg03Scoping01.commands ++ Pkg03Scoping02.commands ++ Pkg03Scoping03.commands ++
-  Pkg03Scoping04.commands ++ Pkg10TemplateTags04.commands ++
+  Pkg03Scoping04.commands ++ Pkg10TemplateTags04.commands ++ Pkg10TemplateTags05.commands ++
   [Pkg06Props01.checkPlacementCommand, Pkg08Async01.command, Pkg11Bindings01.bindSyntaxCommand,
     Pkg13Transitions01.checkTransitionsCommand, Pkg14ElementDirectives01.directivesCommand,
-    Pkg09ControlFlow04.checkBlocksCommand]
+    Pkg09ControlFlow04.checkBlocksCommand, Pkg02Markup05.checkIgnoresCommand]
 
 end SvelteStatic

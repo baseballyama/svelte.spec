@@ -1,0 +1,1 @@
+{let a = 1, { b, c: [d = 3] } = { b: 2, c: [] }, e, f = [4, 5].map((x, y) => x + y);}<p>{a}{b}{d}{typeof e}{f.join()}</p>

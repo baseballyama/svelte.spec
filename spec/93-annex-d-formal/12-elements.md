@@ -1171,3 +1171,88 @@ Simplifications:
 - A fragment that consists of one preserved comment gives that comment (Annex E allows an empty one), and a component element that contains only comments passes no `children` (Annex E allows it to pass them).
 - `svelte:element` whose value is truthy and not a String gives an error.
 - `RFrag` takes the parts that a block shows from `plan`; what a block shows is the subject of the block clauses.
+
+## Instances: accessors, exports, component events {#sec-annex-d-elements-pkg-19-05}
+
+The files `SvelteElements/Pkg19CustomElements05*.lean` extend the host of [[ref:sec-annex-d-elements-pkg-19-04]] with the object that `mount` returns, the effects of the component, its exports, and a document of nodes with listeners.
+
+| File | Contents |
+| --- | --- |
+| `Pkg19CustomElements05.lean` | a component with effects and exports (`EComp`), the object of an instance as property descriptors (`returned`), the prototype of the class (`proto`), effect runs (`flushE`), reads and writes through the object and the element, programs (`runE`), instances made by `mount` (`mountE`), reachable states (`Reach`) |
+| `Pkg19CustomElements05Effects.lean` | the invariant of programs (`EInv`, `reach_inv`) and what a flush does (`flushE_spec`) |
+| `Pkg19CustomElements05Fallback.lean` | fallback expressions whose value changes (`changeFallbacks`), the states of programs with such changes (`ReachF`, `reachF_inv`) |
+| `Pkg19CustomElements05Reqs.lean` | accessors, their fallbacks, setting a prop of an element |
+| `Pkg19CustomElements05Exports.lean` | exports |
+| `Pkg19CustomElements05Events.lean` | component events and DOM events in a document (`Doc`, `emit`) |
+| `Pkg19CustomElements05Command.lean`, `Pkg19CustomElements05Examples.lean`, `Pkg19CustomElements05Axioms.lean` | the subcommand `elements-pkg-19-custom-elements-05`, satisfiability of the hypotheses and examples, axiom audit |
+| `tools/lean-packages/19-custom-elements-05.js`, `tests/suite/90-formal-pkg-19-custom-elements-05/` | the generator and its tests |
+
+- **Accessors** ([[ref:ce.compile.accessors]]). `accessors`: in every reachable state the object has an enumerable accessor for each declared prop, whose getter gives the current value. `accessor_parent`: after a change by the parent the getter reads the new value at once. `mount_get`: for a new instance it is the value passed, or the fallback. `accessors_custom_only`: a runes component that is not a custom element has none.
+- **Assignments** ([[ref:ce.compile.accessor-sync]], [[ref:ce.prop.set-sync]]). `accessor_sync` and `set_sync` prove `Synced`: when the assignment returns, the prop has the value, the other props are unchanged, no flush is pending, the DOM shows every prop, and each effect that had not run, or had seen another value of a prop it reads, ran once during the assignment. `accessor_ok`: the assignment on a mounted instance does not throw. `elemSet_accessor`: the element assigns through the object of the instance.
+- **Undefined** ([[ref:ce.compile.accessor-fallback]], [[ref:ce.compile.accessor-legacy-undefined]]). `accessor_fallback` gives in runes mode the value that the fallback expression has at the time of the assignment; the states are those of `ReachF`, in which programs also change what the fallback expressions read. The reference violates it ([[ref:sec-annex-f-ce-accessor-fallback]]). `accessor_legacy_undefined` gives undefined in legacy mode.
+- **Exports** ([[ref:ce.class.exports]]). `export_current`, `export_kept`, `export_initial` and `export_prop`: the property reads the current value of the export, a variable or a prop. `export_none`: undefined without an instance. `export_getter_only`: there is no setter, and a write changes nothing.
+- **Component events** ([[ref:ce.event.dispatcher]], [[ref:ce.event.dispatcher-not-dom]]). `dispatcher_calls`: a listener added before the creation of the first instance, or after the creation, and not removed, is called with the dispatched detail. `dispatcher_no_instance`: without an instance, also while the script of a new one runs, none is called. `dispatcher_once`: the listeners called are exactly those added, once each and in order. `dispatcher_not_dom`: no listener of another node is called. `dom_event_reaches`: a bubbling DOM event does reach the listeners of the ancestors.
+
+Hypotheses on the oracles: `EqLaws` of the package before, and `UndefLaws` (StrictEquals does not mix undefined with another value, and the proxy of undefined is undefined).
+
+Simplifications: the reads of an effect are fixed and effects do not write state, so a flush runs each effect at most once. An accessor is not assigned inside another flush. `mount` and `hydrate` give the same instance. Values equal up to the equality of the derived (`+0` and `-0`) are not told apart. An export with the name of a prop is not covered. A dispatch while the script of the instance runs is the one of a host without an instance. The identity of an object that a fallback expression creates is not modelled. The value that an accessor assigns for undefined is a local assignment ([[ref:sec-writepropreference]]): when the props record has a value, a later change of what the fallback expression reads does not change the prop. Capture and other listener options are in [[ref:sec-annex-d-elements-ext]]. After a local assignment to a prop with a simple fallback, whether the parent's undefined discards it is implementation-defined (Annex E), and the generator avoids it.
+
+## Class, style, spread and custom properties in custom renderers {#sec-annex-d-elements-pkg-22-04}
+
+The files `SvelteElements/Pkg22CustomRenderers04*.lean` extend the evaluation of [[ref:sec-annex-d-elements-pkg-22-03]] to components with different renderers, and state [[ref:renderer.attr.class]], [[ref:renderer.attr.style]], [[ref:renderer.attr.spread]], [[ref:renderer.css.scoping-class]] and [[ref:sec-custom-renderer-custom-properties]].
+
+| File | Contents |
+| --- | --- |
+| `Pkg22CustomRenderers04.lean` | `Own` (the renderer, the namespace and the scoping classes of a component), `classX`, `styleX`, `itemsX` (the attribute items of a start tag), `wrapX` (the wrapper of a component), `evRootX` (the tree of a component, with crossings as nodes), `rcL` (the calls of an update with their renderers), `marksOf` and `scopeOf` (the scoping class from the analysis of `SvelteStyle`) |
+| `Pkg22CustomRenderers04Items.lean`, `Pkg22CustomRenderers04Reqs.lean` | the class, the style and the merged object of a start tag |
+| `Pkg22CustomRenderers04Tree.lean` | `XFrag` (the exact content of a fragment in a scope), `evX_exact` |
+| `Pkg22CustomRenderers04Calls.lean` | the calls with their renderers |
+| `Pkg22CustomRenderers04Wrap.lean`, `Pkg22CustomRenderers04Upd.lean` | the origin of every element, the wrapper, and updates |
+| `Pkg22CustomRenderers04Command.lean`, `Pkg22CustomRenderers04Examples.lean`, `Pkg22CustomRenderers04Axioms.lean` | the subcommand `elements-pkg-22-custom-renderers-04`, satisfiability of the hypotheses, axiom audit |
+| `tools/lean-packages/22-custom-renderers-04.js`, `tests/suite/90-formal-pkg-22-custom-renderers-04/` | the generator and its tests |
+
+- **Class.** `class_value`: the attribute is one String with the tokens of ClassTokenSet ([[ref:sec-classtokenset]]) and the scoping class, or absent. `class_as_dom`: the same classes as on an element of the DOM model of [[ref:sec-class-attribute]] with the same start tag. `class_nullish`, `class_removed`: when it is absent.
+- **Style.** `style_value`: the attribute is the String of the declarations of StyleDeclarations ([[ref:sec-styledeclarations]]), or absent when there is none. `style_as_dom`: the same inline style as in the DOM model.
+- **Spread.** `spread_want`: each key of the merged object gives an attribute with its last value as it is, except the keys that `keyX_iff` lists. `spread_update`: what is set and removed when the merged object changes.
+- **Scoping class.** `scoping_class`: the String has the scoping class exactly when PruneStyleSheet marks the element. `elems_from`: every element of a tree, on every side of every crossing, has the class of its own component.
+- **Wrapper.** `wrap_component`, `wrap_fragment`: a component element with custom property attributes, static or dynamic, or a `svelte:component`, is in exactly one element, whose content is that of the component that is rendered now (`shown`, `Renders`), or empty when there is none; `wrap_decls`: its declarations; `wrap_name`, `wrap_text`: `svelte-css-wrapper` and `display: contents` outside the SVG namespace; `inside_svg`, `wrap_in_element`: the content of an element is in the SVG namespace only in an SVG element other than `foreignObject`, and the wrapper elsewhere is `svelte-css-wrapper`; `wrap_dom`, `wrap_as_dom`: in DOM content the wrapper is that of a DOM component, with the crossing inside.
+- **Calls.** `mount_rc`, `update_rc`, `attr_from`: each node is created, and each attribute set, by the renderer that is current at its place. `element_update`, `wrap_update`: at any depth an update keeps the element, sets the new String when it is another one, and removes the attribute when there is none any more.
+
+Simplifications:
+
+- The simplifications of [[ref:sec-annex-d-elements-pkg-22-03]] apply, except that the scoping class is added here, and that dynamic component elements and `svelte:component` are in the model (`dynOf`, `shown`). `svelte:self` is not.
+- A crossing is a node of the tree that stands for the node of the connection in the host and the container in the guest. The calls of `embed`, `host` and the teardown are the subject of [[ref:sec-annex-d-elements-crossings]].
+- A crossing has no attributes, and the class, the style and the namespace of a DOM element in the tree are those of the custom renderer rules; only its wrapper is compared with the DOM model.
+- The parameters `keepStyle` (whether a `style` value without a directive and without declarations is set), `svgName` and `svgDisplay` (the wrapper in SVG positions) are choices of the implementation.
+- The `on` keys of a merged object give no attribute item; their listeners are not modelled here.
+- The content of a snippet block and of a boundary is read as that of a component element by the style sheet analysis.
+
+## The environment of a hosted instance {#sec-annex-d-elements-pkg-19-06}
+
+The files `SvelteElements/Pkg19CustomElements06*.lean` put the host of [[ref:sec-annex-d-elements-pkg-19-03]] in its environment: child nodes of the element and of its shadow root, the options of the call of `mount` (steps 10 to 12 of [[ref:sec-host-connected]]), component contexts, effects and teardowns of a tree of components, transitions, slots, and evaluations that throw. A program (`runE`) is a list of operations; one of them is a single pending microtask, so every interleaving with the creation, the destruction and the flush is covered. `Reached` is the set of states that programs reach.
+
+| File | Contents |
+| --- | --- |
+| `Pkg19CustomElements06.lean` | the host (`EHost`), the props record with the reserved entries, the creation (`createE`), the destruction (`destroyE`), operations (`stepE`) and programs |
+| `Pkg19CustomElements06Inv.lean` | the invariant of programs (`Inv`, `inv_reached`) |
+| `Pkg19CustomElements06Reqs.lean` | target, contexts, flushes, `$host()`, errors, destruction |
+| `Pkg19CustomElements06Props.lean`, `Pkg19CustomElements06Later.lean` | the reserved entries and `children`; `children` over programs |
+| `Pkg19CustomElements06Grow.lean`, `Pkg19CustomElements06Motion.lean`, `Pkg19CustomElements06Intro.lean`, `Pkg19CustomElements06New.lean`, `Pkg19CustomElements06Life.lean` | transitions: lemmas on the machine of `SvelteRender/MotionUnits.lean`, and the theorems on the host |
+| `Pkg19CustomElements06Css.lean` | pages with style sheets |
+| `Pkg19CustomElements06Command.lean`, `Pkg19CustomElements06Examples.lean`, `Pkg19CustomElements06Axioms.lean` | the subcommand `elements-pkg-19-custom-elements-06`, satisfiability of the hypotheses, axiom audit |
+| `tools/lean-packages/19-custom-elements-06.js`, `tests/suite/90-formal-pkg-19-custom-elements-06/` | the generator and its tests |
+
+- **Target** ([[ref:ce.lifecycle.target]]). `create_target`: the nodes of the instance are the content of the shadow root, or they follow the child nodes that the element has.
+- **Contexts** ([[ref:ce.lifecycle.no-context]]). `reads_from_empty`: every context read of a hosted component, at the creation or in a branch created later, is computed from the empty map and the `setContext` calls of hosted components. `outer_invisible`: a key that none of them sets is not found, whatever contexts surround the element.
+- **Flushes** ([[ref:ce.lifecycle.no-flush]]). `create_no_flush`: the creation evaluates the scripts and the template and runs no effect. `runs_need_flush`: no operation that does not flush runs one. `first_flush`: the next flush runs each registered callback once.
+- **Reserved entries** ([[ref:ce.lifecycle.reserved]]). `rest_sees`, `identifier_sees`, `dollar_props_sees` and `dollar_rest_sees` give the keys and values of the four objects in every state; `created_keys` gives the props of a new instance.
+- **Host** ([[ref:ce.lifecycle.host]]). `host_value`: `$host()` is the element whenever there is an instance.
+- **Transitions** ([[ref:ce.lifecycle.no-intro]]). `hosted_no_intro`: the creation calls no transition function. `hosted_flush_intros`: in any state with an instance, when a flush makes an `{#if}`, `{#key}`, `{#each}` or `<svelte:element>` at any depth create content (`Creates`), the intros of the content run as for any component (`dueL`), and `created_only` says that the creation of the content requests no other run. `hosted_then_intros` is the case of a program that writes to the state after the creation and flushes.
+- **Errors** ([[ref:ce.lifecycle.creation-error]]). `creation_error`: the microtask completes, the exception is reported, there is no instance and no node of one (whether an empty text node remains is implementation-defined; in the model none does). `connect_returns`: connecting an element never throws. `retry`: a later connection evaluates the component again.
+- **Destruction** ([[ref:ce.lifecycle.destroy]]). `destroy_removes`: the nodes are removed, then the teardowns and `onDestroy` callbacks of all component instances run, each once. `destroy_after_flush` says which they are after any flush, and `disconnect_destroys` that one microtask after the disconnection suffices when nothing else is pending.
+- **The slot snippet** ([[ref:ce.slot.children]]). `Provided` is the condition of the requirement. `children_passed`, `children_kept`, `children_truthy_kept` and `children_not_provided` say when the instance receives it, `children_later` that every later instance does, after any program that writes no `children` value, and `children_stored` that another stored value is passed as it is when the condition does not hold; `children_rendered` says what it renders.
+- **Style sheets** ([[ref:ce.compile.css-injected]]). `css_added`, `css_only` and `css_once`: after a flush a root node has the style sheets of the components with an instance whose anchor it is the root node of, each once. `css_option_irrelevant`: the `css` option changes nothing.
+
+Hypotheses: `noNested` (no nested call of `mount` while the template is instantiated; what IntrosEnabled is after one is implementation-defined, [[ref:sec-annex-e-transitions-list]]); for the intros of new content, that no transition function throws. `created_keys` assumes that a slot snippet stored under `children` is that of the default slot, which only a program that stores another one could violate.
+
+Simplifications: the instance script throws at its start and the template at its end. The template of the component is a list of texts, props, slots and `{@render children?.()}`; the tree of components, the elements with transitions and the content are separate parts of the component, whose relative order in the document is not modelled. `first_flush` is about a flush directly after the creation; writes in between are only tested. An instance destroyed before its first flush is not in the model of style sheets. With `shadow: "none"`, the reference keeps the anchor of a failed creation in the element, so that a later creation of a component with a default `slot` element receives a slot snippet; the generated tests do not contain this case.

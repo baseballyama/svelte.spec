@@ -335,6 +335,59 @@ def isTitleNode : Node → Bool
   | .element e => e.form == .regular && e.name == "title"
   | _ => false
 
+/-! ## Component elements -/
+
+/-- Whether a node is an element with an attribute named `slot`, which a component element passes to
+    a legacy named slot (Annex B, sec-snippets-children-content). -/
+def hasSlotAttr : Node → Bool
+  | .element e => e.attributes.any fun a => match a with
+    | .attribute a => a.name == "slot"
+    | _ => false
+  | _ => false
+
+/-- Whether a direct child of a component element makes the element pass its content as the prop
+    `children` (sec-createcomponentprops step 5): not a snippet block (a prop of its own,
+    component.props.snippets), not a comment, and not a text node that consists of children white
+    space (component.props.children-absent) unless white space is preserved
+    (component.props.children-preserve-whitespace). Const, declaration and debug tags count. -/
+def isContentN (preserve : Bool) : Node → Bool
+  | .snippetBlock _ | .comment _ => false
+  | .text t => preserve || !t.data.toList.all Lower.isWs
+  | _ => true
+
+/-- Whether an item of a start tag is an attribute with the given name (sec-attributes-syntax). -/
+def isAttrNamed (name : String) : AttrItem → Bool
+  | .attribute a => a.name == name
+  | _ => false
+
+/-- Whether a component element passes its content as the prop `children`
+    (sec-createcomponentprops step 5): the content has a node that counts (`isContentN`), and the
+    element has no attribute named `children` (component.props.children-attribute). -/
+def passesContent (preserve : Bool) (attrs : List AttrItem) (children : List Node) : Bool :=
+  children.any (isContentN preserve) && !attrs.any (isAttrNamed "children")
+
+/-- What the lowering of a component element does not model (Annex D.6): a component that is not
+    in the program, and content for legacy named slots. -/
+def checkComp (comps : List String) (e : Element) : Except String Unit :=
+  if !comps.contains e.name then throw s!"unknown component {e.name}"
+  else if e.children.any hasSlotAttr then throw "unsupported: a slot attribute in the content of a component"
+  else pure ()
+
+/-- The attribute props of a component element, in source order (sec-createcomponentprops step 2.b).
+    `bind:`, `on:` and `let:` directives, spread attributes and custom properties are outside the
+    model (Annex D.6); an attachment is a Symbol-keyed prop, which a component without rest props
+    never reads. -/
+def compProps : List AttrItem → Except String (List (String × AVal))
+  | [] => pure []
+  | .attribute a :: as =>
+    if a.name.startsWith "--" then throw s!"unsupported: the custom property {a.name} on a component"
+    else do
+      let r ← compProps as
+      pure ((a.name, Lower.avalOf a.value) :: r)
+  | .attach _ _ :: as => compProps as
+  | .directive d :: _ => throw s!"unsupported: directive {d.name} on a component"
+  | .spread _ _ :: _ => throw "unsupported: spread props"
+
 section
 variable (comps : List String) (renderCall : Js → Option (String × List Js × Bool))
 
@@ -479,12 +532,8 @@ def lowerNodeU : Nat → FCtx → Ns → Node → LM (List RNode)
           (.regular e.name cls) e.children
         pure [.element ens tag attrs kids]
       | .component => do
-        if !comps.contains e.name then throw s!"unknown component {e.name}"
-        let props ← e.attributes.filterMapM fun a => match a with
-          | .attribute a => pure (some (a.name, avalOf a.value))
-          | .directive d => throw s!"unsupported: directive {d.name} on a component"
-          | .attach _ _ => pure none
-          | .spread _ _ => throw "unsupported: spread props"
+        checkComp comps e
+        let props ← compProps e.attributes
         let snips := e.children.filterMap fun nd => match nd with
           | .snippetBlock b => some b
           | _ => none
@@ -494,16 +543,14 @@ def lowerNodeU : Nat → FCtx → Ns → Node → LM (List RNode)
           group := group ++ [(b.name.name, sid)]
         let fc := f.resetC fns
         let _ ← lowerDeclsU n fc group e.children
-        let rest := e.children.filter (fun nd => match nd with | .snippetBlock _ => false | _ => true)
-        let restNodes := (rest.filter rendersInPlace).filter (fun nd => match nd with
-          | .text t => !allWs t.data
-          | _ => true)
-        let children ← if restNodes.isEmpty then pure group else do
+        if passesContent f.preserve e.attributes e.children then
+          let rest := e.children.filter (fun nd => match nd with | .snippetBlock _ => false | _ => true)
           let sid ← alloc
           let body ← lowerFragU n fc .rootLike rest
           register sid { params := none, body := body, group := group }
-          pure (group ++ [("children", sid)])
-        pure [.comp e.name props children]
+          -- the content replaces a snippet block named `children` (snippet.props.children-override)
+          pure [.comp e.name props (group.filter (fun g => g.1 != "children") ++ [("children", sid)])]
+        else pure [.comp e.name props group]
       | .special .element => do
         let tagE ← match e.attributes.findSome? (fun a => match a with
             | .attribute a => if a.name == "this" then a.value.singleExpression? else none

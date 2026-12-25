@@ -102,28 +102,12 @@
 		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template, configuration table, transition functions, parameters expressions and deriveds; the command `transition-calls` computes these states. Exactly one call for each run, with its direction; on a reversal the transition function is not called again and the deferred configuration is called for the new run with the new direction. The exception is a run that was aborted before its microtask (step 2.b of sec-runtransition), for which it is not called. Generated tests: tests/suite/90-formal-pkg-13-transitions-03/deferred, tests/suite/90-formal-pkg-13-transitions-03/aborted, tests/suite/90-formal-pkg-13-transitions-03/reuse, tests/suite/90-formal-pkg-13-transitions-03/reuse-one-way, tests/suite/90-formal-pkg-13-transitions-03/random-*."
 	},
 	"transition.run.delay": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.runTransition",
-			"SvelteRender.MotionU.nextDue",
-			"SvelteRender.MotionU.Rows091321.settleF",
-			"SvelteRender.MotionU.Rows091321.frameF"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions05.run_delay",
+			"SvelteRender.Pkg13Transitions05.run_starts"
 		],
-		"tests": [
-			"90-formal-render-motion-units/units-002",
-			"90-formal-render-motion-units/units-025",
-			"90-formal-render-motion-units/units-034",
-			"90-formal-render-motion/motion-001",
-			"90-formal-render-motion/motion-002",
-			"90-formal-render-motion/motion-004",
-			"90-formal-render-motion/motion-009",
-			"90-formal-render-motion/motion-024",
-			"90-formal-render-rows-091321/fixed-001",
-			"90-formal-render-rows-091321/fixed-002",
-			"90-formal-render-rows-091321/fixed-003",
-			"90-formal-render-rows-091321/fixed-004"
-		],
-		"note": "The clock times of the start events are compared with the model. `Rows091321.reach_due_ge` proves that no waiting run is due before the clock."
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template of the model, all configurations and easing functions and any number of keyframes; the command `transition-log` computes these states. `run_delay`: before every start event in the log there is the request of the same run, at least `delay` earlier on the clock. `run_starts`: a run that waits and is not aborted was requested less than its `delay` ago, so runs do start. Generated tests: tests/suite/90-formal-pkg-13-transitions-05/delay, tests/suite/90-formal-pkg-13-transitions-05/reversal-waiting, tests/suite/90-formal-pkg-13-transitions-05/deferred, tests/suite/90-formal-pkg-13-transitions-05/reversal-later, tests/suite/90-formal-pkg-13-transitions-05/random-*."
 	},
 	"transition.run.intro-initial-state": {
 		"kind": "executable",
@@ -147,48 +131,23 @@
 		"note": "Found by reading the expected observations: delayed intros with `tick 0` at the request and transition styles during the delay, and delayed outros without styles. Styles are a flag (the tests look whether `opacity` is set, not its value), and the second argument 1 of `tick` is not observed. An intro that replaces a finished outro, for which the requirement excludes the initial tick and styles, is not in these tests (test 13-transitions/run-delay-intro-after-finished-outro)."
 	},
 	"transition.run.easing": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Motion.Timing.progress",
-			"SvelteRender.Motion.startTiming",
-			"SvelteRender.MotionU.Rows091321.tickRuns",
-			"SvelteRender.MotionU.Rows091321.frameF"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions05.run_easing",
+			"SvelteRender.Pkg13Transitions05.run_ends",
+			"SvelteRender.Pkg13Transitions05.easing_default"
 		],
-		"tests": [
-			"90-formal-render-rows-091321/fixed-000",
-			"90-formal-render-rows-091321/fixed-002",
-			"90-formal-render-rows-091321/fixed-003",
-			"90-formal-render-rows-091321/fixed-004",
-			"90-formal-render-rows-091321/fixed-005",
-			"90-formal-render-rows-091321/fixed-007",
-			"90-formal-render-rows-091321/fixed-008",
-			"90-formal-render-rows-091321/fixed-009",
-			"90-formal-render-rows-091321/fixed-010",
-			"90-formal-render-rows-091321/fixed-011"
-		],
-		"note": "The tests compare the progress given to `tick` with exact values for several easing functions. `Rows091321.reach_reverse` proves the start value t1 of every playing run and `reach_progress` that the progress stays in [0, 1] for easings that do. The progress given to `css` is not observed, and the default easing is not exercised."
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template of the model, all configurations and easing functions and any number of keyframes; the command `transition-log` computes these states. `run_easing`: for a run that started at s from t1 (1 - target, or the progress that its counterpart had at s), every call of `tick` on a frame has t1 + delta * easing((T - s) / d) with s <= T < s + d, and the calls of `css` are those for k / n, k = 0..n, n >= 1. `run_ends`: the calls at the beginning of a delay, by FinishRun, by ResetRun and of an outro of duration 0 have the progress of an end of the run, the fixed arguments that the requirement lists. `easing_default`: without `easing` it is the identity. Generated tests: tests/suite/90-formal-pkg-13-transitions-05/easing, tests/suite/90-formal-pkg-13-transitions-05/reversal, tests/suite/90-formal-pkg-13-transitions-05/each-group, tests/suite/90-formal-pkg-13-transitions-05/animate, tests/suite/90-formal-pkg-13-transitions-05/reversal-later, tests/suite/90-formal-pkg-13-transitions-05/random-*."
 	},
 	"transition.run.tick": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.Rows091321.tickRuns",
-			"SvelteRender.MotionU.finishRun",
-			"SvelteRender.Motion.frame",
-			"SvelteRender.Motion.finishRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions05.run_tick",
+			"SvelteRender.Pkg13Transitions05.run_tick_end",
+			"SvelteRender.Pkg13Transitions05.run_final",
+			"SvelteRender.Pkg13Transitions05.events_order"
 		],
-		"tests": [
-			"90-formal-render-motion/motion-002",
-			"90-formal-render-motion/motion-013",
-			"90-formal-render-motion/motion-037",
-			"90-formal-render-rows-091321/fixed-000",
-			"90-formal-render-rows-091321/fixed-001",
-			"90-formal-render-rows-091321/fixed-002",
-			"90-formal-render-rows-091321/fixed-003",
-			"90-formal-render-rows-091321/fixed-004",
-			"90-formal-render-rows-091321/fixed-005",
-			"90-formal-render-rows-091321/fixed-006"
-		],
-		"note": "The tests compare the `tick` calls of every frame and the final call. Calls at a clock time at which a run of the element starts are left out, and the entries of one clock time are sorted, so the order of the final `tick` and the end event is not observed."
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template of the model, all configurations and easing functions and any number of keyframes; the command `transition-log` computes these states. `run_tick`: an animation frame at T adds to a run exactly one call of `tick` for the frame, with the progress at T, if the run plays after it, has a `tick` and is not aborted, and none otherwise. `run_tick_end`: a run that played before the frame is aborted, still plays with its end after T, or its end was due and the only call of `tick` that the frame adds is the final one (target, 1 - target). `run_final`: the log of a run with a `tick`, however it finishes (also with duration 0 or deactivated), has no call by FinishRun before it has finished and exactly one afterwards, with the target, after the start event. `events_order`: the final call comes directly before the finish event, at the same time. Generated tests: tests/suite/90-formal-pkg-13-transitions-05/tick, tests/suite/90-formal-pkg-13-transitions-05/delay, tests/suite/90-formal-pkg-13-transitions-05/in-out, tests/suite/90-formal-pkg-13-transitions-05/animate, tests/suite/90-formal-pkg-13-transitions-05/reversal-later, tests/suite/90-formal-pkg-13-transitions-05/same-flush, tests/suite/90-formal-pkg-13-transitions-05/random-*."
 	},
 	"transition.run.fill": {
 		"kind": "executable",
@@ -212,48 +171,22 @@
 		"note": "Found by reading the expected observations: an element keeps transition styles after its `outroend` while it waits for other outros, and has none after `introend`. Styles are a flag; that they are those of the last keyframe is not observed. The overlay theorems of `Transitions.lean` restate its definition."
 	},
 	"transition.run.zero": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Motion.Config.immediate",
-			"SvelteRender.MotionU.runTransition",
-			"SvelteRender.MotionU.startRun",
-			"SvelteRender.MotionU.finishRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions05.request_zero",
+			"SvelteRender.Pkg13Transitions05.run_zero"
 		],
-		"tests": [
-			"90-formal-render-motion-units/units-006",
-			"90-formal-render-motion-units/units-008",
-			"90-formal-render-motion-units/units-017",
-			"90-formal-render-motion-units/units-020",
-			"90-formal-render-motion/motion-010",
-			"90-formal-render-motion/motion-012",
-			"90-formal-render-motion/motion-020",
-			"90-formal-render-motion/motion-026",
-			"90-formal-render-motion/motion-032",
-			"90-formal-render-motion/motion-039"
-		],
-		"note": "Found by reading the expected logs: start and end events at the clock time of the flush, and the state right after it. The calls of `css` are not observed."
+		"note": "`request_zero`: for every state, RunTransition of a run without delay and duration and with a configuration that is not deferred adds to the log of all runs exactly the request, the start event, `css(0, 1)` for an outro, the final `tick` and the end event, and no microtask. `run_zero`: in every reachable state everything such a run did has the time and the step (flush) of its request; a deferred run starts in a microtask of that flush, and does nothing when it was aborted before. `css` is not called for an intro. Generated tests: tests/suite/90-formal-pkg-13-transitions-05/zero, tests/suite/90-formal-pkg-13-transitions-05/deferred, tests/suite/90-formal-pkg-13-transitions-05/same-flush, tests/suite/90-formal-pkg-13-transitions-05/random-*."
 	},
 	"transition.events.deactivated": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.runTransition",
-			"SvelteRender.MotionU.finishRun",
-			"SvelteRender.MotionU.abortRun",
-			"SvelteRender.MotionU.nextDue"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions05.deactivated_no_end",
+			"SvelteRender.Pkg13Transitions05.reversed_no_end",
+			"SvelteRender.Pkg13Transitions05.reversed_no_end_plain",
+			"SvelteRender.Pkg13Transitions05.reversal_counterpart"
 		],
-		"tests": [
-			"90-formal-render-motion-int/nest-002",
-			"90-formal-render-motion-units/group-000",
-			"90-formal-render-motion-units/units-007",
-			"90-formal-render-motion-units/units-039",
-			"90-formal-render-motion/motion-002",
-			"90-formal-render-motion/motion-003",
-			"90-formal-render-motion/motion-011",
-			"90-formal-render-motion/motion-024",
-			"90-formal-render-motion/motion-028",
-			"90-formal-render-motion/motion-029"
-		],
-		"note": "Found by reading the expected logs: reversed intros without `introend` and reversed outros without `outroend`. `Live.nextDue_spec` proves that an aborted run is never due."
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template of the model, all configurations and easing functions and any number of keyframes; the command `transition-log` computes these states. `deactivated_no_end`: whatever flushes and frames follow, a run that is aborted or deactivated gets no end event, and has none at all if it had not finished. `reversed_no_end`: after the request of a run with a counterpart (same element and transition, other direction) the log has no end event of the counterpart; with a deferred configuration, which deactivates the counterpart in the microtask that calls it (sec-runtransition step 2.b), such an event can only have the time and step of the request (the counterpart finished before it was deactivated and had dispatched its end event, as the requirement allows), or the new run was aborted before its configuration was called. `reversed_no_end_plain`: none at all when the configuration is not deferred. `reversal_counterpart`: TransitionOut and TransitionIn request a run with the current run of the other direction as its counterpart. Generated tests: tests/suite/90-formal-pkg-13-transitions-05/reversal, tests/suite/90-formal-pkg-13-transitions-05/reversal-waiting, tests/suite/90-formal-pkg-13-transitions-05/in-out, tests/suite/90-formal-pkg-13-transitions-05/each-group, tests/suite/90-formal-pkg-13-transitions-05/deferred, tests/suite/90-formal-pkg-13-transitions-05/reversal-later, tests/suite/90-formal-pkg-13-transitions-05/same-flush, tests/suite/90-formal-pkg-13-transitions-05/random-*."
 	},
 	"transition.reverse.intro-to-outro": {
 		"kind": "executable",
@@ -1172,5 +1105,19 @@
 			"SvelteRender.Pkg13Transitions04.dispatchEv_hist"
 		],
 		"note": "`event_attributes`: the handler of an `on...` attribute of the target for the type (also with the suffix `capture`) is called; `event_listeners`: so is a listener that user code added to the target, or a capture listener around it. `event_calls` and `callsOf_eq`: these are all calls, for the DOM dispatch `Pkg12Events01.dispatch`. `dispatchEv_hist`: the code of each called handler runs. Handlers do not stop the event. Generated tests: tests/suite/90-formal-pkg-13-transitions-04/events, tests/suite/90-formal-pkg-13-transitions-04/random-*."
+	},
+	"transition.run.u": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions05.run_u"
+		],
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template of the model, all configurations and easing functions and any number of keyframes; the command `transition-log` computes these states. Every call of `css` and `tick` in the log has the second argument 1 - t. Generated tests: tests/suite/90-formal-pkg-13-transitions-05/easing, tests/suite/90-formal-pkg-13-transitions-05/tick, tests/suite/90-formal-pkg-13-transitions-05/reversal, tests/suite/90-formal-pkg-13-transitions-05/animate, tests/suite/90-formal-pkg-13-transitions-05/random-*."
+	},
+	"transition.events.order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions05.events_order"
+		],
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template of the model, all configurations and easing functions and any number of keyframes; the command `transition-log` computes these states. Before any call of `tick` in the log of a run there is its start event, or the call has the progress 1 - target; the end event is after the start event and, with a `tick`, directly after the final call; only ResetRun calls `tick` after it. Generated tests: tests/suite/90-formal-pkg-13-transitions-05/tick, tests/suite/90-formal-pkg-13-transitions-05/in-out, tests/suite/90-formal-pkg-13-transitions-05/reversal, tests/suite/90-formal-pkg-13-transitions-05/zero, tests/suite/90-formal-pkg-13-transitions-05/same-flush, tests/suite/90-formal-pkg-13-transitions-05/random-*."
 	}
 }

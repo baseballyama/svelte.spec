@@ -113,34 +113,22 @@
 		"note": "After a successful hydration of the server output between `before` and `after`, the target is exactly `before`, the root markers around the claimed nodes, and `after`; on the store the nodes before the root keep their place and every other node its record. Restrictions: the core language, `before` contains no root start marker (step 2 of hydrate takes the first one)."
 	},
 	"api.hydrate.no-output": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSSR.hydrate",
-			"SvelteSSR.findStart",
-			"SvelteSSR.recoverOrFail"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration04.Failed.no_marker",
+			"SvelteSSR.Pkg18SsrHydration04.recovered",
+			"SvelteSSR.Pkg18SsrHydration04.recovered_throws",
+			"SvelteSSR.Pkg18SsrHydration04.recovers"
 		],
-		"tests": [
-			"90-formal-ssr-full/stripped-each",
-			"90-formal-ssr-full/stripped-head",
-			"90-formal-ssr-full/stripped-if",
-			"90-formal-ssr-full/stripped-text"
-		],
-		"note": "The tests hydrate a server output without its comments, without and then with recover: the old elements are not adopted, the target holds one instance, and it updates. The recovery is in the definition: findStart_noComment shows that a target without a comment child has no start marker, and hydrate_stripped, Api.hydrate_no_output and Api.recover_target then unfold `hydrate`, `recoverWith` and `recoverDoc`, whose results contain only the nodes of the mount. Not exercised: an empty target, a server output inside another element, and HTML with comments that are not start markers."
+		"note": "For every well-formed state of the node store (`Good`; kept by every operation and true of every state that the command starts from), target, component and options, in both modes. Failed.no_marker: a target without a root start marker among its children (empty, foreign HTML, a server output inside another element). recovered: every old child is removed, the children are new nodes that show the component, and hydrate is mount in the emptied target (recovers). Generated tests: 90-formal-pkg-18-ssr-hydration-04/no-output-*."
 	},
 	"api.hydrate.no-output-no-recover": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSSR.hydrate",
-			"SvelteSSR.findStart",
-			"SvelteSSR.recoverOrFail"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration04.Failed.no_marker",
+			"SvelteSSR.Pkg18SsrHydration04.not_recovered"
 		],
-		"tests": [
-			"90-formal-ssr-full/stripped-each",
-			"90-formal-ssr-full/stripped-head",
-			"90-formal-ssr-full/stripped-if",
-			"90-formal-ssr-full/stripped-text"
-		],
-		"note": "The same tests expect hydration_failed with recover: false. Head.hydrate_stripped_no_recover and Api.hydrate_no_output_no_recover unfold definitions that contain the error. The same kinds of target are not exercised."
+		"note": "For every well-formed state of the node store (`Good`; kept by every operation and true of every state that the command starts from), target, component and options, in both modes. hydrate throws hydration_failed and nothing is mounted: no node, listener, callback, intro, text effect or waiting content was added. Generated tests: 90-formal-pkg-18-ssr-hydration-04/no-output-*-no-recover."
 	},
 	"hydrate.text.repair": {
 		"kind": "proved",
@@ -620,5 +608,172 @@
 			"SvelteSSR.Pkg18SsrHydration03.Client.hydratingAt_iff"
 		],
 		"note": "For every client program, number of steps and set of transferred values: a call of hydratable that is not made during hydration (its innermost reason among hydrate, mount and recovery is not hydrate) calls fn once and returns or throws what fn does, also when the key was transferred; so does the first statement of an instance that mount creates, wherever mount is called. No awaits in client scripts. A mount in an instance script during hydration is not generated, because the reference fails there (sec-annex-f-hydrate-nested-mount). Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-03/client-*."
+	},
+	"api.mount.throw": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration04.mount_throw",
+			"SvelteSSR.Pkg18SsrHydration04.inst_out",
+			"SvelteSSR.Pkg18SsrHydration04.instL_out",
+			"SvelteSSR.Pkg18SsrHydration04.mount_log"
+		],
+		"note": "For every well-formed state of the node store (`Good`; kept by every operation and true of every state that the command starts from), target, component and options, in both modes. When the evaluation of the component (`evL`) ends with an exception that no boundary takes, at whatever step, mount throws it and every node that existed, the target included, has exactly the children and the content that it had. The nodes are inserted one by one and removed by destroying the root container, which walks the effect tree. The model leaves no anchor text; the reference may, which the tests allow. Generated tests: 90-formal-pkg-18-ssr-hydration-04/mount-*, 90-formal-pkg-18-ssr-hydration-04/random-mount-*."
+	},
+	"api.mount.throw-cleanup": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration04.mount_throw_cleanup",
+			"SvelteSSR.Pkg18SsrHydration04.mount_throw",
+			"SvelteSSR.Pkg18SsrHydration04.destroy_step"
+		],
+		"note": "For every well-formed state of the node store (`Good`; kept by every operation and true of every state that the command starts from), target, component and options, in both modes. After such a mount the listeners of the window, the document and the body are those before the call, so every event runs the handlers that it ran before; no callback, intro, text effect or waiting content is left either. Generated tests: 90-formal-pkg-18-ssr-hydration-04/mount-*, 90-formal-pkg-18-ssr-hydration-04/random-mount-*."
+	},
+	"api.hydrate.mismatch-recover": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration04.trailing_total",
+			"SvelteSSR.Pkg18SsrHydration04.Failed.srv_trailing",
+			"SvelteSSR.Pkg18SsrHydration04.wrong_node",
+			"SvelteSSR.Pkg18SsrHydration04.recovered",
+			"SvelteSSR.Pkg18SsrHydration04.recovered_unmount",
+			"SvelteSSR.Pkg18SsrHydration04.ssr_trailing"
+		],
+		"note": "For every well-formed state of the node store (`Good`; kept by every operation and true of every state that the command starts from), target, component and options, in both modes. For every mismatch of the hydration (`Failed.mismatch`); Failed.srv_trailing and wrong_node give the two kinds of difference that cause it. No old child of the target is left, nodes around the server output included; the returned object is that of the mounted instance: destroying it undoes exactly the mount (recovered_unmount). ssr_trailing is the case of trailing nodes for SvelteSSR.hydrate. Generated tests: 90-formal-pkg-18-ssr-hydration-04/mismatch-*, 90-formal-pkg-18-ssr-hydration-04/random-trailing-*."
+	},
+	"api.hydrate.mismatch-no-recover": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration04.trailing_total",
+			"SvelteSSR.Pkg18SsrHydration04.Failed.srv_trailing",
+			"SvelteSSR.Pkg18SsrHydration04.wrong_node",
+			"SvelteSSR.Pkg18SsrHydration04.not_recovered",
+			"SvelteSSR.Pkg18SsrHydration04.ssr_trailing"
+		],
+		"note": "For every well-formed state of the node store (`Good`; kept by every operation and true of every state that the command starts from), target, component and options, in both modes. For every mismatch of the hydration: hydrate throws hydration_failed and nothing is mounted. Generated tests: 90-formal-pkg-18-ssr-hydration-04/mismatch-*-no-recover."
+	},
+	"api.hydrate.recover-cleanup": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration04.recovered",
+			"SvelteSSR.Pkg18SsrHydration04.hydrate_failed",
+			"SvelteSSR.Pkg18SsrHydration04.dispatch_eq"
+		],
+		"note": "For every well-formed state of the node store (`Good`; kept by every operation and true of every state that the command starts from), target, component and options, in both modes. After each kind of failure, an event on the window, the document or the body runs the handlers registered before the call followed by those of the component, each as often as the component adds it. The failed attempt adds its listeners to the same list, and only the destruction of its containers removes them. Generated tests: 90-formal-pkg-18-ssr-hydration-04/no-output-*, 90-formal-pkg-18-ssr-hydration-04/mismatch-*, 90-formal-pkg-18-ssr-hydration-04/exception-*, 90-formal-pkg-18-ssr-hydration-04/random-*."
+	},
+	"api.hydrate.user-exception": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration04.Failed.srv_user",
+			"SvelteSSR.Pkg18SsrHydration04.recovered",
+			"SvelteSSR.Pkg18SsrHydration04.recovered_throws",
+			"SvelteSSR.Pkg18SsrHydration04.hydrateRoot_srv"
+		],
+		"note": "For every well-formed state of the node store (`Good`; kept by every operation and true of every state that the command starts from), target, component and options, in both modes. Failed.srv_user: over any server output, the hydration ends with a user exception when the evaluation in the browser has one that no boundary takes. Then hydrate is a mount in the emptied target, or throws the exception of that mount. The component that is hydrated and the one that is mounted are two arguments, so the exception may occur in the first only. Generated tests: 90-formal-pkg-18-ssr-hydration-04/exception-*, 90-formal-pkg-18-ssr-hydration-04/random-exception-*."
+	},
+	"api.hydrate.user-exception-no-recover": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration04.Failed.srv_user",
+			"SvelteSSR.Pkg18SsrHydration04.not_recovered"
+		],
+		"note": "For every well-formed state of the node store (`Good`; kept by every operation and true of every state that the command starts from), target, component and options, in both modes. hydrate throws hydration_failed, not the user exception, and nothing is mounted. Generated tests: 90-formal-pkg-18-ssr-hydration-04/exception-*-no-recover."
+	},
+	"api.hydrate.svelte-error": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration04.svelte_error",
+			"SvelteSSR.Pkg18SsrHydration04.svelte_error_srv"
+		],
+		"note": "For every well-formed state of the node store (`Good`; kept by every operation and true of every state that the command starts from), target, component and options, in both modes. For every value of recover, hydrate throws the runtime error that the hydration ended with; the component was evaluated once (the log), and nothing was added. Two errors are generated: each_key_duplicate and state_descriptors_fixed. Generated tests: 90-formal-pkg-18-ssr-hydration-04/svelte-error-*."
+	},
+	"api.hydrate.recover-intro": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration04.recovered",
+			"SvelteSSR.Pkg18SsrHydration04.recovers",
+			"SvelteSSR.Pkg18SsrHydration04.qL_intros"
+		],
+		"note": "For every well-formed state of the node store (`Good`; kept by every operation and true of every state that the command starts from), target, component and options, in both modes. The intros that the flush after a recovery plays are none unless intro is true, and then those of a mount with intro: true (introTagsL, by the scheduling decision of the motion model). Generated tests: 90-formal-pkg-18-ssr-hydration-04/no-output-foreign, 90-formal-pkg-18-ssr-hydration-04/no-output-wrapped, 90-formal-pkg-18-ssr-hydration-04/mismatch-*, 90-formal-pkg-18-ssr-hydration-04/exception-*, 90-formal-pkg-18-ssr-hydration-04/random-*."
+	},
+	"hydrate.mismatch.warning": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration04.mismatch_warning",
+			"SvelteSSR.Pkg18SsrHydration04.no_mismatch_warning",
+			"SvelteSSR.Pkg18SsrHydration04.inst_warn",
+			"SvelteSSR.Pkg18SsrHydration04.instL_warn"
+		],
+		"note": "For every well-formed state of the node store (`Good`; kept by every operation and true of every state that the command starts from), target, component and options, in both modes. For every mismatch: hydration_mismatch is already emitted when hydrate continues with the recovery or throws, and it is emitted once; the only other warning is hydration_html_changed, in development mode. Without a mismatch it is not emitted. Generated tests: 90-formal-pkg-18-ssr-hydration-04/mismatch-*, 90-formal-pkg-18-ssr-hydration-04/random-trailing-*, 90-formal-pkg-18-ssr-hydration-04/async-mismatch."
+	},
+	"hydrate.mismatch.trailing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration04.trailing_total",
+			"SvelteSSR.Pkg18SsrHydration04.trailing",
+			"SvelteSSR.Pkg18SsrHydration04.Failed.srv_trailing",
+			"SvelteSSR.Pkg18SsrHydration04.not_trailing",
+			"SvelteSSR.Pkg18SsrHydration04.hydrateRoot_srv",
+			"SvelteSSR.Pkg18SsrHydration04.serve_srv",
+			"SvelteSSR.Pkg18SsrHydration04.ssr_trailing"
+		],
+		"note": "For every well-formed state of the node store (`Good`; kept by every operation and true of every state that the command starts from), target, component and options, in both modes. trailing_total: for every server output of a component that does not throw and has no adjacent text runs, and any nodes between its content and the end marker that do not start with an end marker (it would be that of the root): a mismatch, or the first of them is a text and belongs to the content, because the last text run was empty in the output and the output with the text is one of the same component. So a Text node after the last Text node of the content is a mismatch too. not_trailing: without such nodes the hydration succeeds. ssr_trailing states it for SvelteSSR.hydrate and the core language of SvelteRender, for a first node that is not a text. Generated tests: 90-formal-pkg-18-ssr-hydration-04/mismatch-element, 90-formal-pkg-18-ssr-hydration-04/mismatch-text, 90-formal-pkg-18-ssr-hydration-04/mismatch-nodes, 90-formal-pkg-18-ssr-hydration-04/mismatch-html-*, 90-formal-pkg-18-ssr-hydration-04/mismatch-last-*, 90-formal-pkg-18-ssr-hydration-04/mismatch-nothing, 90-formal-pkg-18-ssr-hydration-04/text-claimed, 90-formal-pkg-18-ssr-hydration-04/adopt, 90-formal-pkg-18-ssr-hydration-04/random-trailing-*."
+	},
+	"api.hydrate.mismatch-async": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration04.settle_mismatch",
+			"SvelteSSR.Pkg18SsrHydration04.good_task",
+			"SvelteSSR.Pkg18SsrHydration04.claimTask_trailing",
+			"SvelteSSR.Pkg18SsrHydration04.claimTask_wrong",
+			"SvelteSSR.Pkg18SsrHydration04.create_ok",
+			"SvelteSSR.Pkg18SsrHydration04.hydrate_good",
+			"SvelteSSR.Pkg18SsrHydration04.settle_good",
+			"SvelteSSR.Pkg18SsrHydration04.settleAll_good"
+		],
+		"note": "For every well-formed state of the node store (`Good`; kept by every operation and true of every state that the command starts from), target, component and options, in both modes. For content that waited in any state: when it settles and its hydration fails with a mismatch, the warning is emitted, its server nodes are replaced at their place by new nodes that show the content and follow every later assignment, and listeners, callbacks, text effects and waiting content are those that existed followed by those of the new content. Every structural difference that the model detects is a mismatch. The generated test is an expected failure of svelte 5.59.2 (sec-annex-f-hydrate-async-mismatch); it passes with svelte 5.61.1, as do the other 57 tests. Generated tests: 90-formal-pkg-18-ssr-hydration-04/async-mismatch."
+	},
+	"hydrate.attribute.repair": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration05.attribute_repair",
+			"SvelteSSR.Pkg18SsrHydration05.repair",
+			"SvelteSSR.Pkg18SsrHydration05.entries_mem",
+			"SvelteSSR.Pkg18SsrHydration05.attribute_warning",
+			"SvelteSSR.Pkg18SsrHydration05.no_warning"
+		],
+		"note": "For every template of the model, any values on the server and on the client, every state, and every target that holds the server output, with other nodes around it and with texts that the parser may have split (Holds). hydrate succeeds; an element that both sides render is the server's, and shows the client value of every attribute that the client renders with an expression or in a spread object: the content attribute, none for undefined and null, the value property of an input or a textarea, and the checked property of an input; class (Strings and primitives; none for the empty String) and style (taken as a String) are among the content attributes; src, srcset and the href of a link keep the server value. entries_mem: the value applied is the last of a name in source order. Warnings: hydration_attribute_changed exactly for the kept attributes that differ, in development mode; nothing for any other difference. URLs are compared as Strings. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-05/attr-*, random-*. Not modelled: a value of select, option and progress, class and style directives, arrays and objects as class, custom elements. A nullish client value of value or checked, also from a spread object, sets the empty String (false), as the requirement says; the generated tests leave it out, because the reference keeps the server's (sec-annex-f-hydrate-nullish-property)."
+	},
+	"hydrate.text.split": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration05.text_split",
+			"SvelteSSR.Pkg18SsrHydration05.hydrate_split",
+			"SvelteSSR.Pkg18SsrHydration05.hydrate_succeeds",
+			"SvelteSSR.Pkg18SsrHydration05.srv_text"
+		],
+		"note": "For every template of the model, any values on the server and on the client, every state, and every target that holds the server output, with other nodes around it and with texts that the parser may have split (Holds). No hydration mismatch; each text sequence that the server rendered with a non-empty text, of any static texts and expression tags, is held by one Text node, the first of the server's, with the client value of the whole sequence, which is the concatenation of the data of the parts when the server had the same value, and a later change replaces the whole text. hydrate_split, for any component and any target: a target with split texts gives the same instance as the target without the splits. The parts are split between code points. The DOM of the model is that of the instance: that the runtime removes the other Text nodes is checked by the tests, which fail for two adjacent Text nodes. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-05/split-* (expression tags alone; static text with an expression tag is the known failure sec-annex-f-text-split-mixed, tested by 18-ssr-hydration/hydrate-text-split-mixed)."
+	},
+	"hydrate.html.no-warning": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration05.html_warning",
+			"SvelteSSR.Pkg18SsrHydration05.html_no_warning"
+		],
+		"note": "For every template of the model, any values on the server and on the client, every state, and every target that holds the server output, with other nodes around it and with texts that the parser may have split (Holds). hydration_html_changed is emitted exactly when server and client are in development mode and an {@html} tag that both render has another String value on the client; so never for equal values and never in production mode. The marker records the value, not a hash. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-05/html-*, attr-equal, random-*."
+	},
+	"hydrate.effects": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration05.effects",
+			"SvelteSSR.Pkg18SsrHydration05.inst_cbs"
+		],
+		"note": "For every template of the model, any values on the server and on the client, every state, and every target that holds the server output, with other nodes around it and with texts that the parser may have split (Holds). hydrate runs no callback of $effect, onMount, an action or an attachment; the next flush runs those of the instance once, the same ones in the same order as the flush after mount of the same component in any state, which is the order of the template (Tm.cbs); each action and attachment receives its element, which is the one of the server output when the server rendered it. inst_cbs is about the one function that both hydrate and mount run. Effects that read or write state, and $effect.pre, are outside the model. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-05/effects-*, random-*."
+	},
+	"hydrate.props-id": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg18SsrHydration05.props_id"
+		],
+		"note": "For every template of the model, any values on the server and on the client, every state, and every target that holds the server output, with other nodes around it and with texts that the parser may have split (Holds). Every instance at a path of the tree (nested, sibling, in elements and blocks) has the identifier that the server issued to the instance at that path, read from the server output; an instance of the server output has a counterpart unless it is in a block for which the two sides selected different branches. The model has no each, key or await blocks and no snippets. Generated tests: tests/suite/90-formal-pkg-18-ssr-hydration-05/ids, random-*."
 	}
 }

@@ -238,17 +238,20 @@ Not a requirement; each step is observable through the requirements of the block
 - object, array, defaults, rest: each-destructuring
 - default refers to earlier identifier: each-destructuring-default-earlier
 - computed keys, used in the key expression: each-keyed-computed-destructuring-key
+- functions in default values that refer to later identifiers or to their own: `each-destructuring-default-closure`, `each-destructuring-default-recursive` (expected failures, Annex F)
 
 ### each.context-pattern.default-once
 - prod and dev, initial render: each-default-evaluated-once, each-default-evaluated-once-dev
 - updates (unrelated state: not again; replaced element and unkeyed reverse: once per new value), prod and dev: each-default-evaluated-once-updates, each-default-evaluated-once-updates-dev
 - server: each-default-evaluated-once (server mode)
+- default value that reads state: `each-default-state-change`; nested pattern: `each-context-nested-default-once` (expected failure, Annex F)
 
 ### each.context-pattern.tdz
 - not evaluated: each-destructuring-default-forward-unevaluated
 - dev client throws, runes and legacy: each-destructuring-default-tdz-dev, each-destructuring-default-tdz-dev-legacy
 - prod client: n/a, implementation-defined (Annex E)
 - server throws, runes and legacy (render() called from a module test): each-destructuring-default-tdz-server
+- development mode, not evaluated: `each-destructuring-default-forward-unevaluated-dev`; own identifier: `each-destructuring-default-self-dev`; on an update: `each-destructuring-default-tdz-update-dev` (expected failures, Annex F)
 
 ### each.item.reactive
 - deep mutation, replacement, keyed: each-item-reactivity
@@ -258,6 +261,7 @@ Not a requirement; each step is observable through the requirements of the block
 - component with if block in item: each-item-component-if
 - html tag and snippet content of items: each-keyed-html-and-render-move
 - legacy: each-legacy-mode
+- legacy mode, element taken apart with an array pattern: `each-array-pattern-mutation-legacy` (expected failure, Annex F)
 
 ### each.bind-member
 - bind:value to item member and to collection[index] member: each-bind-item-member
@@ -524,6 +528,7 @@ Not a requirement; each step is observable through the requirements of the block
 - computed, string, numeric keys, nested, defaults, holes (client, server, hydrate): await-value-pattern-forms
 - server: await-value-pattern-server
 - pattern of an outer await used by an inner one: await-nested
+- default values that refer to later identifiers: `await-value-pattern-default-tdz-server`, `await-value-pattern-default-forward-unevaluated`
 
 ### await.server.pending
 - pending, already settled, rejected: await-fulfil, await-server-rejected, await-thenable, await-missing-clauses, await-reject

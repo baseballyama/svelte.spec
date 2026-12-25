@@ -12,11 +12,11 @@ In a legacy component there is no `$state` rune. Instead, the variables of the i
 ```algorithm
 IsLegacyState(binding, component)
 1. Assert: component is a legacy component and binding is an instance binding of component.
-2. If binding is a prop ([[ref:sec-legacy-props]]) or is implicitly declared by a reactive statement ([[ref:sec-legacy-reactive-implicit]]), return false (it is reactive by those clauses).
+2. If binding is a prop ([[ref:sec-legacy-props]]), is implicitly declared by a reactive statement ([[ref:sec-legacy-reactive-implicit]]) or is declared by an import declaration ([[ref:legacy.state.import-mutation]]), return false (it is reactive by those clauses).
 3. If binding is updated, then
    a. If binding has a reference in the template of component (anywhere in the template, including inside functions defined in it, event handlers and directive values), return true.
    b. If binding has a reference inside a reactive statement of component ([[ref:sec-legacy-reactive-declarations]]), return true.
-4. If binding is declared with let, var or const (not by a function or class declaration and not by an import declaration), then
+4. If binding is declared with let, var or const (not by a function or class declaration), then
    a. If binding is referenced in the collection expression of an each block of the template one of whose context bindings ([[ref:sec-legacy-each-item-assignment]]) is updated, return true.
    b. If binding is an element of EachCollectionBindings(b) ([[ref:sec-eachcollectionbindings]]) for an each block b of the template one of whose context bindings is mutated (it is the root of the target of an assignment or update expression whose target is a member expression, or of a `bind:` directive whose expression is a member expression), return true.
 5. Return false.
@@ -69,7 +69,7 @@ Because the source of a mutated binding is set to the same object, the mutation 
 - [[req:legacy.state.equality]] Assigning a legacy state binding of a component that is not immutable MUST NOT invalidate the binding when the old and the new values are the same primitive value or are both NaN, and MUST invalidate it when the new value is an object, even the same object.
 - [[req:legacy.state.method-call]] Calling a method that mutates the value of a legacy state binding (for example `arr.push(x)`) is not an assignment and MUST NOT invalidate the binding.
 - [[req:legacy.state.self-assignment]] A self-assignment (`arr = arr`) of a legacy state binding whose value is an object MUST invalidate the binding.
-- [[req:legacy.state.import-mutation]] An assignment or update expression whose target is a member expression rooted at an import binding of the instance script MUST invalidate that import: the template expressions that read it are updated.
+- [[req:legacy.state.import-mutation]] An assignment or update expression whose target is a member expression rooted at an import binding of the instance script MUST invalidate that import: the template expressions that read it are updated. An import is not legacy state, so the mutation is not a change of an update signal of the component ([[ref:sec-legacy-lifecycle-client]]).
 
 > NOTE: The equality of a legacy state binding decides whether a write is stored at all: a value that compares equal to the current value is not stored, and reactions are not invalidated (step 1 of [[ref:sec-internalset]]). For example, after `z = -0` while `z` holds `0`, reading `z` yields `+0` (SafeEquals and StrictEquals both consider `0` and `-0` equal), so `1 / z` is `Infinity`.
 
@@ -119,7 +119,7 @@ A binding declared by a rest element of the context pattern is not the value of 
 
 ## Select elements with bind:value {#sec-legacy-select-indirect}
 
-- [[req:legacy.state.select-indirect]] In a legacy component, when a `select` element has a `bind:value` directive whose expression is an identifier or a member expression rooted at a binding *s*, a mutation whose target is a member expression rooted at *s* (for example `s.label = 'X'`) MUST also invalidate every legacy state binding other than *s* that is referenced in the scope in which the `select` element appears (including references in nested scopes, such as the collection of an each block that renders its `option` elements). Assigning *s* itself does not do this, and without `bind:value` a mutation of *s* invalidates only *s*.
+- [[req:legacy.state.select-indirect]] In a legacy component, when a `select` element has a `bind:value` directive whose expression is an identifier or a member expression rooted at a binding *s*, a mutation whose target is a member expression rooted at *s* (for example `s.label = 'X'`) MUST also invalidate, as by LegacyMutate ([[ref:sec-legacymutate]]), every legacy state binding other than *s* that is referenced inside the `select` element (in its attributes and directives and in its content, including nested scopes, such as the collection of an each block that renders its `option` elements). Assigning *s* itself does not do this, and without `bind:value` a mutation of *s* invalidates only *s*.
 
 ## Template expressions {#sec-legacy-template-expressions}
 
@@ -135,9 +135,23 @@ LegacyTemplateDependencies(expression)
 3. Return deps.
 ```
 
-The expression is then evaluated as follows: each binding of LegacyTemplateDependencies(expression) is read (with Get, and for props, template bindings, imports, `$$props` and `$$restProps`, by reading every property of the value recursively, so that changes to nested deeply reactive state are dependencies), and then the expression is evaluated with Untrack ([[ref:sec-untrack]]).
+The expression is then evaluated as follows: each binding of LegacyTemplateDependencies(expression) is read (with Get, and for props, template bindings, imports, `$$props` and `$$restProps`, then with ReadNestedState of the value, so that changes to nested deeply reactive state are dependencies), and then the expression is evaluated with Untrack ([[ref:sec-untrack]]).
 
-- [[req:legacy.template.coarse]] In a marked legacy component, a template expression that contains a call MUST be updated when, and only when, one of its static dependencies changes; state that is read only inside the called function is not a dependency. The `this` expression of `svelte:component` and of `svelte:element` is an exception: it MUST be evaluated again when one of its static dependencies changes, but whether it is also evaluated again when state read only inside a called function changes is implementation-defined ([[ref:sec-annex-e-legacy]]).
+### ReadNestedState ( value ) {#sec-readnestedstate}
+
+```algorithm
+ReadNestedState(value)
+1. If value is not an Object, return.
+2. If value is a state proxy ([[ref:sec-state-proxies]]), read every enumerable property of value, and of the objects found in this way, recursively, and return.
+3. If value is an array, return.
+4. For each enumerable property key k of value (own or inherited), do
+   a. Let v be value[k].
+   b. If v is a state proxy, perform ReadNestedState(v).
+```
+
+Whether state is also read that is nested more deeply in objects that are not state proxies (a state proxy in an array, or in an object that is a property of an object) is implementation-defined (Annex E).
+
+- [[req:legacy.template.coarse]] In a marked legacy component, a template expression that contains a call MUST be updated when, and only when, one of its static dependencies changes; state that is read only inside the called function is not a dependency. The `this` expression of `svelte:component` and of `svelte:element` is an exception: it MUST be evaluated again when one of its static dependencies changes that its last evaluation read, but whether it is also evaluated again when a static dependency changes that its last evaluation did not read (for example `b` in `f(a ? c : b)` while `a` is true), or when state read only inside a called function changes, is implementation-defined ([[ref:sec-annex-e-legacy]]).
 - [[req:legacy.template.unmarked]] In an unmarked legacy component, a template expression MUST depend on the signals read during its evaluation, as in runes mode (including state read inside called functions).
 
 ## The immutable option {#sec-legacy-immutable}

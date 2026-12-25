@@ -23,8 +23,8 @@ Subscribe(store, run)
 ```
 
 - [[req:store.sub.subscribe-untracked]] `subscribe` MUST be called as by Untrack (step 1 of Subscribe): a derived or effect whose evaluation first subscribes to a store MUST NOT depend on the signals that `subscribe` reads.
-- [[req:store.sub.contract-function]] When `subscribe` returns a function, calling the unsubscriber returned by Subscribe MUST call that function.
-- [[req:store.sub.contract-object]] When `subscribe` returns an object with an `unsubscribe` method, calling the unsubscriber returned by Subscribe MUST call that method with the object as the `this` value.
+- [[req:store.sub.contract-function]] When `subscribe` returns a function that has no `unsubscribe` property whose value is truthy (step 3 of Subscribe), calling the unsubscriber returned by Subscribe MUST call that function.
+- [[req:store.sub.contract-object]] When `subscribe` returns an object with an `unsubscribe` method (also when the object is itself a function), calling the unsubscriber returned by Subscribe MUST call that method with the object as the `this` value.
 - [[req:store.sub.contract-nullish]] When `subscribe` returns `undefined` or `null`, Subscribe, and therefore the evaluation of the store subscription that called it, MUST throw a `TypeError`.
 - [[req:store.sub.async-first-value]] If the store does not call *run* during `subscribe`, the value of the store subscription MUST be `undefined` until *run* is first called.
 
@@ -110,7 +110,7 @@ The meaning of such a call in legacy mode where [[ref:state.rune.invalid-usage]]
 
 ## Runtime semantics: client {#sec-store-subscriptions-client}
 
-Each component instance has a **subscription table** that maps each store subscription name *N* to a record with the fields `[[Store]]`, `[[Unsubscribe]]` and `[[Source]]`, where `[[Source]]` is a source ([[ref:sec-reactivity]]). Records are created on first use with `[[Store]]` null, `[[Unsubscribe]]` a function that does nothing, and `[[Source]]` set to a new source with the value undefined whose equality function is SafeEquals ([[ref:sec-safeequals]]), not StrictEquals.
+Each component instance has a **subscription table** that maps each store subscription name *N* to a record with the fields `[[Store]]`, `[[Run]]`, `[[Unsubscribe]]` and `[[Source]]`, where `[[Run]]` is the subscriber of the current subscription or null and `[[Source]]` is a source ([[ref:sec-reactivity]]). Records are created on first use with `[[Store]]` and `[[Run]]` null, `[[Unsubscribe]]` a function that does nothing, and `[[Source]]` set to a new source with the value undefined whose equality function is SafeEquals ([[ref:sec-safeequals]]), not StrictEquals.
 
 ### StoreGet ( instance, N, store ) {#sec-storeget}
 
@@ -121,34 +121,38 @@ StoreGet(instance, N, store)
 1. If the implementation is in development mode, store is neither undefined nor null, and IsCallable(store.subscribe) is false, throw a runtime error with code `store_invalid_shape`.
 2. Let record be the record of N in the subscription table of instance (created if absent).
 3. If SameValue(record.[[Store]], store) is false and instance has not been destroyed, then
-   a. Call record.[[Unsubscribe]]().
+   a. Perform ? Call(record.[[Unsubscribe]], undefined).
    b. Set record.[[Store]] to store.
    c. If store is undefined or null, then
       i. Set the value of record.[[Source]] to undefined without notifying its dependents.
-      ii. Set record.[[Unsubscribe]] to a function that does nothing.
+      ii. Set record.[[Run]] to null and record.[[Unsubscribe]] to a function that does nothing.
    d. Else,
-      i. Let first be true.
-      ii. Let run be a new function of one argument v that does: if first is true, set the value of record.[[Source]] to v without notifying its dependents (see [[ref:store.sub.initial-sync-values]]); otherwise perform Set(record.[[Source]], v).
-      iii. Set record.[[Unsubscribe]] to ? Subscribe(store, run).
+      i. Set the value of record.[[Source]] to undefined without notifying its dependents. Let first be true.
+      ii. Let run be a new function of one argument v that does: if record.[[Run]] is not run, do nothing; else if first is true, set the value of record.[[Source]] to v without notifying its dependents (see [[ref:store.sub.initial-sync-values]]); otherwise perform Set(record.[[Source]], v).
+      iii. Set record.[[Run]] to run. Set record.[[Unsubscribe]] to ? Subscribe(store, run).
       iv. Set first to false.
 4. If instance has been destroyed and store is neither undefined nor null, return the value obtained by subscribing to store, reading the value passed to run, and unsubscribing immediately.
-5. Return Get(record.[[Source]]).
+5. Let value be Get(record.[[Source]]). If store is undefined or null, return undefined; otherwise return value.
 ```
 
 - [[req:store.sub.initial-sync-values]] Values that the store passes to the subscriber synchronously during the first call to `subscribe` for a store value MUST be written to the source without notifying its dependents (step 3.d.ii of StoreGet). Such writes are therefore allowed during the evaluation of a derived (they are not unsafe mutations, [[ref:sec-reactivity]]), and the store subscription evaluates to the last of these values.
-- [[req:store.sub.value]] Evaluating a store subscription MUST return the most recent value that the store passed to the subscriber.
+- [[req:store.sub.value]] Evaluating a store subscription MUST return the most recent value that the store that *S* holds passed to the subscriber of the current subscription; a call of the subscriber of an earlier subscription, for example by a store that is still setting a value when it is replaced, has no effect. A value passed after the call of `subscribe` that is equal to the one before it by SafeEquals is not stored, so after `0` the value `-0` reads as `0` ([[ref:store.sub.equality]]).
 - [[req:store.sub.update]] Reading a store subscription in a template expression, a derived or an effect MUST make it depend on the store: when the store calls the subscriber with a new value after the subscription was established, the dependents MUST be updated as if a source had been set.
 - [[req:store.sub.equality]] The source of a store subscription MUST compare values with SafeEquals: when the store calls the subscriber again with the object it passed last, the dependents MUST be updated; when it calls it again with the same primitive value, or with `NaN` after `NaN`, they MUST NOT be updated.
 - [[req:store.sub.subscribe-once]] All references to the same store subscription within one component instance MUST share one subscription: `subscribe` is called once per store value, however many references there are.
 - [[req:store.sub.lazy]] The subscription MUST be established when the store subscription is first evaluated. A store subscription that is never evaluated (for example one inside a branch that is not rendered) MUST NOT call `subscribe`.
 - [[req:store.sub.script-read]] A store subscription evaluated in the instance script reads the store's current value at that time; in particular, after `store.set(v)` or `$store = v`, a subsequent read returns `v`.
-- [[req:store.sub.store-change]] When the store subscription is evaluated and the binding *S* now holds a different store, the previous subscription MUST be unsubscribed and the new store subscribed. When *S* is reassigned with an assignment in the component, the previous subscription MAY be unsubscribed immediately.
+- [[req:store.sub.store-change]] When the store subscription is evaluated and the binding *S* now holds a different store, the previous subscription MUST be unsubscribed and the new store subscribed. When *S* is reassigned with an assignment in the component, the previous subscription MAY be unsubscribed immediately; the record then holds no store (`[[Store]]` and `[[Run]]` are null), so the next evaluation MUST subscribe to the store that *S* holds then, also when it is the previous store again.
 - [[req:store.sub.nullish]] When *S* is `undefined` or `null`, the store subscription MUST evaluate to `undefined`, without error.
 - [[req:store.sub.invalid-shape]] In development mode, evaluating a store subscription whose *S* is neither `undefined`, `null` nor an object with a callable `subscribe` MUST throw a runtime error with code `store_invalid_shape`.
-- [[req:store.sub.unsubscribe-destroy]] When the component instance is destroyed, every subscription in its subscription table MUST be unsubscribed.
+- [[req:store.sub.unsubscribe-destroy]] When the component instance is destroyed, every subscription in its subscription table MUST be unsubscribed. What happens to the subscriptions that are left when an unsubscriber throws is implementation-defined (Annex E).
 - [[req:store.sub.lifetime]] A subscription belongs to the component instance, not to the block that first evaluated it: destroying that block (for example an `{#if}` branch) MUST NOT unsubscribe, and evaluating the store subscription again when the block is recreated MUST NOT subscribe again.
-- [[req:store.sub.destroyed]] A store subscription evaluated while or after its component instance is destroyed (for example in the teardown function of an effect) MUST return the current value of the store (through step 5 of StoreGet while its subscriptions are still active, through step 4 once they have been removed), and an assignment to it MUST still call `set`.
+- [[req:store.sub.destroyed]] A store subscription evaluated while or after its component instance is destroyed (for example in the teardown function of an effect) MUST return the current value of the store (through step 5 of StoreGet while its subscriptions are still active, which gives the value from before the batch when the store changed in the batch that destroys the instance, through step 4 once they have been removed), and an assignment to it MUST still call `set`.
 - [[req:store.sub.per-instance]] Each component instance MUST have its own subscription table: two instances that read the same store subscribe separately.
+
+Step 5 of StoreGet is a read of a source. A teardown function that runs in the flush that destroys the instance therefore reads the value from before the batch when the store changed in that batch, as for every source ([[ref:effect.teardown.values]]).
+
+> NOTE: The reference implementation deviates from StoreGet in four ways, all defects ([[ref:sec-annex-f-store-change-back]], [[ref:sec-annex-f-store-replaced-late]], [[ref:sec-annex-f-store-change-async-first]], [[ref:sec-annex-f-store-nullish-destroyed]]). An assignment of another store unsubscribes but leaves the previous store in the record, so when that store is assigned again before the next evaluation, it is not subscribed again. The subscriber of a replaced store can still set the value, also on the server. A store that has not yet called its subscriber shows the value of the store before it. And after the instance has been destroyed, a store subscription whose store is `undefined` or `null` returns the last value of the previous store.
 
 ## Assignments to store subscriptions {#sec-store-subscription-assignment}
 
@@ -173,6 +177,6 @@ When the collection expression references more than one store subscription, whic
 
 ## Runtime semantics: server {#sec-store-subscriptions-server}
 
-- [[req:store.sub.server]] During server rendering, evaluating a store subscription MUST subscribe to the store (once per store value and component instance, as on the client) and return the most recent value passed to the subscriber. When the component has finished rendering, every subscription it created MUST be unsubscribed. Assignments to store subscriptions call `set` as on the client. In development mode, [[ref:store.sub.invalid-shape]] also applies during server rendering.
+- [[req:store.sub.server]] During server rendering, evaluating a store subscription MUST subscribe to the store (once per store value and component instance, as on the client) and return the most recent value passed to the subscriber, as specified by [[ref:store.sub.value]]. When the component has finished rendering, every subscription it created MUST be unsubscribed. Assignments to store subscriptions call `set` as on the client. In development mode, [[ref:store.sub.invalid-shape]] also applies during server rendering.
 
 > NOTE: The reference implementation does not transform the default values in the parameters of a snippet block and in the context pattern of an each block on the server, so a store subscription there throws a `ReferenceError`. This is a defect ([[ref:sec-annex-f-server-pattern-defaults]]).

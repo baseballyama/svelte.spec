@@ -236,30 +236,30 @@
 		"note": "A read of a tracked source is a Get that returns its value, and a run of an effect of any kind that reads it records it as a dependency; a derived whose body only reads returns, in every reachable state, what its body computes on the current values. Restricted to a source that existed when the run started, to reads outside untrack, and to operations before the read that complete. That the compiler turns a reference into getVar is not modelled."
 	},
 	"state.equality.strict": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.set",
-			"SvelteReactivity.Graph.srcEquals",
-			"SvelteReactivity.Values.valEq",
-			"SvelteReactivity.StateExt.svEq"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State05.equality_strict_set",
+			"SvelteReactivity.Pkg04State05.equality_strict_variable",
+			"SvelteReactivity.Pkg04State05.equality_strict_property",
+			"SvelteReactivity.Pkg04State05.length_set",
+			"SvelteReactivity.Pkg04State05.equality_nan",
+			"SvelteReactivity.Pkg04State05.equality_zeros",
+			"SvelteReactivity.Pkg04State05.one_set_iff",
+			"SvelteReactivity.Pkg04State05.equality_strict_run",
+			"SvelteReactivity.Pkg04State05.equality_strict_setter",
+			"SvelteReactivity.Pkg04State05.compound_schedules",
+			"SvelteReactivity.Pkg04State05.update_schedules"
 		],
-		"tests": [
-			"90-formal-reactivity/equality-nan-source",
-			"90-formal-reactivity/equality-signed-zero-source"
-		],
-		"note": "The tests cite reactivity.equality.*; they write NaN over NaN and -0 over +0 to a $state variable, not to a property of a proxy. set_equal, propagation_effects and propagation_exact hold for every equality given as the parameter srcEquals, so they would also hold with Object.is; valEq_cases gives one direction only, and NaN is evaluated only by a #guard of Examples.lean. StateExt.M.setS compares the first write to a source structurally with its initial value, so there NaN over an initial NaN is not a change, against the requirement."
+		"note": "In every reachable state, for every source of a program, value and live effect that depends on the source (directly or through deriveds) and is not scheduled: Set schedules the effect if and only if StrictEquals of the value and the current one is false; the same for the assignment of a variable and of a property of a state proxy as programs. The current value is the initial one before the first write. For length, whose first write the shared model compares structurally, length_set shows that it performs the same changes. NaN and the two zeros are the corollaries equality_nan and equality_zeros. equality_strict_run is the same for any expression whose run ends with one Set, and equality_strict_setter covers a property for which the target has a setter: the Set of the source comes first, and only the setter can perform others. Generated tests: tests/suite/90-formal-pkg-04-state-05."
 	},
 	"state.raw.no-proxy": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.setVar",
-			"SvelteReactivity.StateExt.stateVar",
-			"SvelteReactivity.StateExt.getVar"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State05.raw_decl",
+			"SvelteReactivity.Pkg04State05.raw_write",
+			"SvelteReactivity.Pkg04State05.raw_decl_tame"
 		],
-		"tests": [
-			"90-formal-reactivity-rows-04-06-gaps/identity-same-raw"
-		],
-		"note": "Only one test cites it."
+		"note": "For every initial argument and every right operand, no state proxy is created (the memory is the one that the operand left), and a read gives the value itself. The one exception is a primitive that is strictly equal to the current value, which is not stored (-0 after +0, state.equality.strict). Generated tests: tests/suite/90-formal-pkg-04-state-05."
 	},
 	"state.unsafe-mutation.derived": {
 		"kind": "proved",
@@ -1381,5 +1381,137 @@
 			"SvelteStatic.Pkg04State04.invalid_assignment_iff"
 		],
 		"note": "fieldName_eq_iff: two keys have the same field name exactly when they name the same property, the same public name (an identifier or a literal) or the same private name, so `#x` and `'#x'` differ; slot_eq_iff: a static and an instance member, such as a static method `x` and an instance member `'@x'`, never have the same key. excludes_same: two members that exclude each other name the same property and are both static or both not. duplicate_class_field_iff, duplicate_iff and invalid_assignment_iff: the three errors are reported only for members, declarations and assignments with the same field name. The reference violates it (sec-annex-f-state-field-key-text). Generated tests: 90-formal-pkg-04-state-04/distinct-names (an expected failure)."
+	},
+	"state.decl.initial-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State05.decl_value",
+			"SvelteReactivity.Pkg04State05.decl_undefined",
+			"SvelteReactivity.Pkg04State05.raw_decl",
+			"SvelteReactivity.Pkg04State05.initVar_exec",
+			"SvelteReactivity.Pkg04State05.decl_value_tame",
+			"SvelteReactivity.Pkg04State05.eval_safe"
+		],
+		"note": "For every right operand, evaluated to any w from a fresh memory: after the declaration the variable has a new source and a read of it gives w, or, for $state and a plain object or array, a new state proxy whose target is w; without an argument it gives undefined. decl_value_tame has the hypothesis on the memory only before the declaration: eval_safe shows that every evaluation of a program keeps it. Generated tests: tests/suite/90-formal-pkg-04-state-05."
+	},
+	"state.decl.var-hoisting": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State05.keeps_slot",
+			"SvelteReactivity.Pkg04State05.read_none",
+			"SvelteReactivity.Pkg04State05.read_before",
+			"SvelteReactivity.Pkg04State05.read_through_call",
+			"SvelteReactivity.Pkg04State05.read_after",
+			"SvelteReactivity.Pkg04State05.call_read_before",
+			"SvelteReactivity.Pkg04State05.read_exec",
+			"SvelteReactivity.Pkg04State05.assign_exec"
+		],
+		"note": "A variable is a slot that has no source until its declarator runs. keeps_slot: any expression without a declaration of x, through any calls and however it ends, leaves the slot of x. So a read after any such expression, and a call of a function that reads x, gives undefined without a Get and without an exception; after the declaration every read, also through a function created before, is Get of the source and every assignment is Set. In a function, each call starts without sources (call_read_before) and keeps the variables of the caller. The functions include those that are declared in the function that declares the variable (Prog.inner). Generated tests: tests/suite/90-formal-pkg-04-state-05."
+	},
+	"state.decl.write": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State05.assign_exec",
+			"SvelteReactivity.Pkg04State05.write_state",
+			"SvelteReactivity.Pkg04State05.raw_write",
+			"SvelteReactivity.Pkg04State05.putVar_unsafe",
+			"SvelteReactivity.Pkg04State05.assign_tame"
+		],
+		"note": "For every right operand: after it, the assignment performs CheckMutation and one Set of the source (Stores) with CreateStateProxy(w) for $state (write_state: a new proxy with target w for a plain object or array, w otherwise) and with w for a raw variable, and nothing else. assign_tame needs no hypothesis on the state after the right operand. Generated tests: tests/suite/90-formal-pkg-04-state-05."
+	},
+	"state.decl.logical-assignment": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State05.logic_takes",
+			"SvelteReactivity.Pkg04State05.logic_short",
+			"SvelteReactivity.Pkg04State05.logic_short_derived",
+			"SvelteReactivity.Pkg04State05.logic_short_schedules"
+		],
+		"note": "For the three operators: the right operand is evaluated exactly when LOp.takes (truthy, falsy, nullish), and its value is stored as by =; otherwise the current value is given to Set whatever the right operand is, with CheckMutation, so that it throws state_unsafe_mutation in a derived. The short-circuit is not a change unless the current value is not strictly equal to itself: for NaN it is a change, as the requirement says. The runs are given with their actions (setActs), and logic_short_schedules says that a short-circuit schedules the readers if and only if the current value is not strictly equal to itself. Generated tests: tests/suite/90-formal-pkg-04-state-05."
+	},
+	"state.decl.destructuring-assignment": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State05.destr_eq",
+			"SvelteReactivity.Pkg04State05.destructuring_assignment",
+			"SvelteReactivity.Pkg04State05.Leaves.names",
+			"SvelteReactivity.Pkg04State05.vGet_plain",
+			"SvelteReactivity.Pkg04State05.putAll_values",
+			"SvelteReactivity.Pkg04State05.destructuring_assignment_run",
+			"SvelteReactivity.Pkg04State05.QuietOp.vGet"
+		],
+		"note": "Leaves gives the value that ECMAScript assigns to each name of a pattern whose reads have no effect. For every such pattern, destructuring is, as a program, the sequence of the assignments of its names with these values (destr_eq), and afterwards each variable holds what = stores for its value, the other sources and all objects of the program are unchanged, and the expression has the value of the right operand. destructuring_assignment_run gives the same for every pattern whose reads perform no Set (iterators, defaults that create objects, properties of a state proxy: QuietOp.vGet), when the assignment completes. Generated tests: tests/suite/90-formal-pkg-04-state-05."
+	},
+	"state.decl.for-head": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State05.for_head_step",
+			"SvelteReactivity.Pkg04State05.for_head_values",
+			"SvelteReactivity.Pkg04State05.assign_exec",
+			"SvelteReactivity.Pkg04State05.for_head_loop",
+			"SvelteReactivity.Pkg04State05.for_head_step_name",
+			"SvelteReactivity.Pkg04State05.asgPat_name"
+		],
+		"note": "For every iterator, also one that the body influences: a step of the loop is the evaluation of the assignment expression x = w followed by the body, the same program and not only the same result; a loop over a list is the sequence of these. The reference violates it on the client (sec-annex-f-for-heads): the client test is an expected failure and the same program passes on the server. The head is one name (for_head_step_name) or a pattern, for which the step is the destructuring assignment; for_head_loop links the statement to its steps. Generated tests: tests/suite/90-formal-pkg-04-state-05."
+	},
+	"state.decl.assignment-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State05.assignment_value",
+			"SvelteReactivity.Pkg04State05.assign_exec",
+			"SvelteReactivity.Pkg04State05.logic_takes"
+		],
+		"note": "The value pv of the expression is the value given to Set; the source holds it afterwards, or, for a primitive, one that is strictly equal to it. For a plain object or array w assigned to a $state variable it is a new state proxy of w, stored in the source, and not w. Generated tests: tests/suite/90-formal-pkg-04-state-05."
+	},
+	"state.decl.compound": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State05.compound_exec",
+			"SvelteReactivity.Pkg04State05.update_exec",
+			"SvelteReactivity.Pkg04State05.compound_schedules",
+			"SvelteReactivity.Pkg04State05.update_schedules"
+		],
+		"note": "For every operator and right operand (ECMAScript is an oracle): the current value is read first, then the operand is evaluated, and Set gets the result, which is the value of the expression. For ++ and --, Set gets the new numeric value; the value is the old numeric value for postfix and the new one for prefix. The theorems give the whole run: the read, the operand, the operator, and one Set of the result (setActs); compound_schedules and update_schedules say that the readers are scheduled if and only if the result is not strictly equal to the current value (NaN += 1 is a change). Generated tests: tests/suite/90-formal-pkg-04-state-05."
+	},
+	"state.decl.destructuring": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State05.destructuring_declaration",
+			"SvelteReactivity.Pkg04State05.destr_eq",
+			"SvelteReactivity.Pkg04State05.Leaves.names",
+			"SvelteReactivity.Pkg04State05.vGet_plain",
+			"SvelteReactivity.Pkg04State05.initAll_values",
+			"SvelteReactivity.Pkg04State05.destructuring_declaration_run",
+			"SvelteReactivity.Pkg04State05.QuietOp.vGet"
+		],
+		"note": "For every pattern whose reads have no effect: the names get new sources, all different, each holding what $state or $state.raw stores for the value of the name; the only new proxies are those of these values, no object is modified, and the variables keep their values whatever the program does to its objects afterwards. The values are those of the ECMAScript evaluation of the pattern (`destr_eq`), which evaluates a default value at most once. destructuring_declaration_run gives the same for every pattern whose reads perform no Set, those on a state proxy included, when the declaration completes. Generated tests: tests/suite/90-formal-pkg-04-state-05."
+	},
+	"state.decl.const": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping03.component_constant",
+			"SvelteStatic.Pkg03Scoping03.module_constant",
+			"SvelteStatic.Pkg03Scoping03.Constant.script",
+			"SvelteStatic.Pkg03Scoping03.assign_member",
+			"SvelteReactivity.Pkg04State05.const_property",
+			"SvelteReactivity.Pkg04State05.equality_strict_property"
+		],
+		"note": "The compile error constant_assignment for assignments and updates of a const binding, in components and modules, and no diagnostic for a member expression, are theorems about the checks of the compiler model. At run time, assigning a property of the proxy that the variable holds stores the value, which a read through the variable gives, keeps the proxy in the variable, and schedules the readers of the property. Generated tests: tests/suite/90-formal-pkg-04-state-05."
+	},
+	"state.raw.mutation-not-reactive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State05.raw_mutation_not_reactive",
+			"SvelteReactivity.Pkg04State05.muts_exec",
+			"SvelteReactivity.Pkg04State05.equality_strict_variable"
+		],
+		"note": "In every state of the machine: any sequence of property assignments, deletions and push on the ordinary object that a raw variable holds, also followed by x = x, performs no Set and leaves the status and the schedule of every effect. An assignment schedules the dependents if and only if the value is not strictly equal to the current one. The other mutating methods of arrays mutate their receiver by such sequences (ECMA-262 23.1.3); the test raw-mutation-methods runs them. Generated tests: tests/suite/90-formal-pkg-04-state-05."
+	},
+	"state.raw.contains-proxy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State05.raw_contains_proxy"
+		],
+		"note": "For a raw variable with an object or array that has a state proxy at a key: reading the element gives the proxy itself; an effect that reads a property through it depends on exactly the source of the variable and that of the property; and an assignment through it schedules the dependents of the property if and only if the stored value is not strictly equal to the current one. Generated tests: tests/suite/90-formal-pkg-04-state-05."
 	}
 }

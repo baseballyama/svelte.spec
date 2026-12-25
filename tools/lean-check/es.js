@@ -587,7 +587,7 @@ export function referenceWarnings(source, { module = false, co = {} } = {}, C) {
  * The pass of the differential test for `check-ext`: the rows of the main pass, compared over
  * the codes of `Code` and `ECode`.
  */
-export async function extPass(rows, { exe, leanDir, verbose = false } = {}) {
+export async function extPass(rows, { exe, leanDir, verbose = false, skip = () => false } = {}) {
 	const C = new Set([...checkCodes(leanDir), ...extCodes(leanDir)]);
 	const E = extCodes(leanDir);
 	const items = [];
@@ -613,6 +613,12 @@ export async function extPass(rows, { exe, leanDir, verbose = false } = {}) {
 			return;
 		}
 		const d = compareCodes(r.kind, r.expectedError, r.expectedWarnings, o.diagnostics, C);
+		if (d && skip(r.source)) {
+			// another pass decides these components (codesPass)
+			inc('differs, and check-ignores decides');
+			notes.push({ test: r.rel, why: d });
+			return;
+		}
 		const touches = [r.expectedError, ...(r.expectedWarnings ?? []), ...o.diagnostics.map((x) => x.code)].filter((c) => E.has(c));
 		for (const c of new Set(touches)) (perCode[c] ??= { agree: 0, disagree: 0 })[d ? 'disagree' : 'agree']++;
 		if (d) {

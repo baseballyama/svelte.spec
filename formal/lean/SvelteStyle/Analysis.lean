@@ -254,7 +254,7 @@ def attributeMightMatchList (name : String) (expected : Option String) (op : Opt
   | a :: as =>
     match a with
     | .spread _ => true
-    | .bind n => if n == name then true else attributeMightMatchList name expected op ci as
+    | .bind n => if ciEq n name then true else attributeMightMatchList name expected op ci as
     | .styleDir _ => if ciEq name "style" then true else attributeMightMatchList name expected op ci as
     | .classDir n _ =>
       if ciEq name "class" then
@@ -264,7 +264,8 @@ def attributeMightMatchList (name : String) (expected : Option String) (op : Opt
     | .attr n v =>
       if !ciEq n name then attributeMightMatchList name expected op ci as
       else match v, expected, op with
-        | .none, _, op => op.isNone
+        | .none, _, op =>
+          op.isNone || ((ciEq name "class" || ciEq name "style") && attributeMightMatchList name expected op ci as)
         | _, none, _ => true
         | _, _, none => true
         | .text s, some e, some op =>

@@ -43,7 +43,7 @@ All bindings of `svelte:document` other than `this` are read-only bindings: they
 
 ```algorithm
 CreateDocumentBinding(name, binding)
-1. If name is `this`, perform the `bind:this` semantics of [[ref:sec-bindings]] with the `document` object and return unused.
+1. Assert: name is not `this` (step 4 of [[ref:sec-instantiatewindowelement]] applies `bind:this`).
 2. Let update be a function that, with ActiveReaction and ActiveEffect set to null, assigns the value given by the table above for name to the bound expression of binding.
 3. Call update() now.
 4. Add a listener on `document` for each event type of the table row of name that calls update() (for `activeElement`, ignoring `focusout` events whose `relatedTarget` is not null).

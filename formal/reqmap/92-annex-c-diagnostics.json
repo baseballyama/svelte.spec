@@ -467,21 +467,16 @@
 		"note": "OncePerAttribute, for all components, oracles and compile options without a renderer module: the checks of an element emit the code exactly at the plain attributes for which the condition holds, once each, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. Condition: no attribute named role, and the exact name is an ARIA attribute that the implicit role does not support. ImplicitRoleIs states ImplicitRole. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-01/implicit-*: every element and input type with an implicit role, with all 51 attributes. The tests *-accepted (no warning) and *-reported (the greatest possible number) together determine the answer for each element."
 	},
 	"a11y.consider-explicit-label": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.A11y.Rule",
-			"SvelteStatic.A11y.elementHolds",
-			"SvelteStatic.A11y.hasContent",
-			"SvelteStatic.A11y.labelled"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.consider_explicit_label",
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.hasContent_iff",
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.contentNode_iff",
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.other_counts",
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.text_counts",
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.inert_forms"
 		],
-		"tests": [
-			"90-formal-static-a11y/content-000",
-			"90-formal-static-a11y/content-001",
-			"90-formal-static-a11y/content-004",
-			"90-formal-static-a11y/content-005",
-			"90-formal-static-a11y/content-006"
-		],
-		"note": "content-004 exercises aria-hidden=\"true\", content-005 a static inert and content-006 a dynamic one. HasAccessibleContent has no characterization theorem."
+		"note": "consider_explicit_label (OncePerElement): the code is emitted, by elementWarnings and by a11yCheck for a component, once for each checked element for which NeedsLabel holds, and never otherwise. Counts is an inductive relation, one constructor for each case of sec-a11y-hascontent in which a child counts as content; contentNode_iff and hasContent_iff prove that the function of the model decides it for every tree, other_counts and text_counts state the last sentence of the operation (text_counts with String.prototype.trim spelled out). inert_forms: inert with a static value or no value suppresses the warning, a dynamic one does not. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-04/content-*."
 	},
 	"a11y.invalid-attribute": {
 		"kind": "proved",
@@ -511,18 +506,16 @@
 		"note": "EmittedFor, for all components, oracles and compile options without a renderer module: the code, which several requirements share, is emitted at the element once for each condition that holds, and a11yCheck (the subcommand a11y) reports it that many times for the checked elements whose svelte-ignore comments do not ignore it. missing_input_image_iff is the rule of this requirement alone. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-03/missing-input-image-*."
 	},
 	"a11y.autocomplete": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.A11y.Rule",
-			"SvelteStatic.A11y.elementHolds",
-			"SvelteStatic.A11y.isValidAutocomplete"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.autocomplete",
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.isValidAutocomplete_str",
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.validTokens_iff",
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.tokens_es",
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.autocomplete_spread",
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.autocomplete_dynamic"
 		],
-		"tests": [
-			"90-formal-static-a11y/autocomplete-000",
-			"90-formal-static-a11y/autocomplete-001",
-			"90-formal-static-a11y/input-003"
-		],
-		"note": "isValidAutocomplete_trivial restates steps 1 and 2; steps 3 to 9 have no theorem, and autofillTokens_disjoint is about the tables. trim, toLowerCase and the split are the oracle."
+		"note": "autocomplete (OncePerElement) for BadAutocomplete. Autofill is a grammar for the whole list of tokens, with the four tables of the clause written out in it and not taken from the model; validTokens_iff proves steps 4 to 9 equivalent to it (the tables are disjoint). autocomplete_spread: a spread changes nothing; autocomplete_dynamic: a dynamic value is never reported; tokens_es: the tokens with the white space of ECMAScript spelled out. toLowerCase is the oracle. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-04/autocomplete-* (every token of the clause in every place)."
 	},
 	"a11y.img-redundant-alt": {
 		"kind": "proved",
@@ -533,32 +526,25 @@
 		"note": "OncePerElement, for all components, oracles and compile options without a renderer module: the checks of an element emit the code at the element, once, exactly when the condition holds, and a11yCheck (the subcommand a11y) reports it for each checked element whose svelte-ignore comments do not ignore it. The regular expression is the oracle JsText.redundantAltWord; img_redundant_alt_es states the condition with the expression spelled out (RedundantWord). A static aria-hidden other than \"true\" is only in 90-formal-static-a11y/img-alt-001, an expected failure (sec-annex-f-img-alt-aria-hidden-false). Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-03/alt-*."
 	},
 	"a11y.label-control": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.A11y.Rule",
-			"SvelteStatic.A11y.elementHolds",
-			"SvelteStatic.A11y.hasLabelableDescendant",
-			"SvelteStatic.A11y.labelableNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.label_control",
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.hasLabelable_iff",
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.anyIn_iff",
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.special_transparent",
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.special_flatten"
 		],
-		"tests": [
-			"90-formal-static-a11y/label-000",
-			"90-formal-static-a11y/label-001",
-			"90-formal-static-a11y/element-046"
-		],
-		"note": "HasLabelableDescendant has no characterization theorem. The tests have no component, svelte:self, svelte:component or svelte:fragment inside a label."
+		"note": "label_control (OncePerElement) for LabelWithoutControl. Descendant is the transitive closure of ChildOf, one constructor for each kind of fragment; anyIn_iff and hasLabelable_iff prove that the search of the model finds exactly the labelable descendants. special_transparent: svelte:self, svelte:component, svelte:fragment and the other special elements are no controls, but their descendants are searched. special_flatten: the same for a special element among any other children: writing its content in its place changes nothing. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-04/label-*, with a component, svelte:self, svelte:component, svelte:fragment and both kinds of slot elements."
 	},
 	"a11y.media-caption": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.A11y.Rule",
-			"SvelteStatic.A11y.elementHolds",
-			"SvelteStatic.A11y.firstTrack"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.media_caption",
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.firstTrack_iff",
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.firstTrack_unique",
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.media_later"
 		],
-		"tests": [
-			"90-formal-static-a11y/media-000",
-			"90-formal-static-a11y/media-001"
-		],
-		"note": "firstTrack is a definition without a theorem."
+		"note": "media_caption (OncePerElement) for MissingCaption, in which the track is given by a decomposition of the children (FirstTrack). media_later: whatever follows the first track changes nothing. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-04/media-*."
 	},
 	"a11y.figcaption-parent": {
 		"kind": "proved",
@@ -573,19 +559,13 @@
 		"note": "OncePerElement: the checks of an element emit the code once when the tag name is figcaption and the closest element ancestor is neither a svelte:element nor a figure, and never otherwise; a11yCheck reports it once for each such checked element that no svelte-ignore comment covers. AncestorIn is the relation of ClosestElementAncestorIn (closestAncestorIn_iff): the nearest enclosing construct that is a svelte:element or a regular element decides, it is unique (closestElement_unique), and legacy slot elements, blocks, components and other special elements are skipped. Which ancestors are regular elements is ClassifyElement (sec-classifyelement), applied to the ancestors too: RegularAnc satisfies its clause (regularAnc_classify) and is the only relation that does (regularAnc_unique). checkedElements_sound proves that the ancestors are those of the template. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-02/closest-figcaption-*. The tests *-accepted (none of the warning) and *-reported (the number that the model gives) together determine the answer for each element."
 	},
 	"a11y.figcaption-index": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.A11y.Rule",
-			"SvelteStatic.A11y.elementHolds",
-			"SvelteStatic.A11y.figureChildren",
-			"SvelteStatic.A11y.isFigcaption"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.figcaption_index",
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.mem_figureChildren",
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.figcaptionIndex_holds"
 		],
-		"tests": [
-			"90-formal-static-a11y/figure-000",
-			"90-formal-static-a11y/ancestor-006",
-			"90-formal-static-a11y/ignore-004"
-		],
-		"note": "elementRule_once proves that it is emitted at most once per figure, and example_ignore_figure decides one case; the condition itself has no theorem."
+		"note": "figcaption_index (OncePerElement) for FigcaptionInside: the first figcaption child has, before it and after it, a child that is neither a comment nor text of only U+0020, U+0009, U+000D and U+000A. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-04/figure-*."
 	},
 	"a11y.missing-attribute.required": {
 		"kind": "proved",
@@ -605,22 +585,16 @@
 		"note": "OncePerElement, for all components, oracles and compile options without a renderer module: the checks of an element emit the code at the element, once, exactly when the condition holds, and a11yCheck (the subcommand a11y) reports it for each checked element whose svelte-ignore comments do not ignore it. The condition is on the tag name alone. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-03/distracting-*."
 	},
 	"a11y.missing-content": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.A11y.Rule",
-			"SvelteStatic.A11y.elementHolds",
-			"SvelteStatic.A11y.hasContent",
-			"SvelteStatic.A11y.labelled",
-			"SvelteStatic.A11y.Elem.contentEditableBinding"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.missing_content",
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.hasContent_iff",
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.contentNode_iff",
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.other_counts",
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.text_counts",
+			"SvelteStatic.Pkg92AnnexCDiagnostics04.contenteditable_irrelevant"
 		],
-		"tests": [
-			"90-formal-static-a11y/content-002",
-			"90-formal-static-a11y/content-003",
-			"90-formal-static-a11y/content-007",
-			"90-formal-static-a11y/content-008",
-			"90-formal-static-a11y/content-009"
-		],
-		"note": "content-007 exercises a content-editable binding, content-008 the contenteditable attribute and content-009 title. HasAccessibleContent has no characterization theorem."
+		"note": "missing_content (OncePerElement): the same for MissingContent, whose condition mentions no contenteditable attribute. Counts is an inductive relation, one constructor for each case of sec-a11y-hascontent in which a child counts as content; contentNode_iff and hasContent_iff prove that the function of the model decides it for every tree, other_counts and text_counts state the last sentence of the operation (text_counts with String.prototype.trim spelled out). contenteditable_irrelevant: an attribute named contenteditable, with any value and anywhere in the start tag, does not change whether the rule is reported. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-04/content-*."
 	},
 	"a11y.prototype-names": {
 		"kind": "proved",

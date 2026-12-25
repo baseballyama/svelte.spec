@@ -58,6 +58,8 @@ The value of a `class` attribute whose value is an unquoted expression value (in
 
 > NOTE: The reference server renderer outputs `class=""` for `class={''}` (a string literal, or several chunks that are folded to one, is inlined into the output) and for an element with a spread attribute whose class is empty, for example `{...{ class: '' }}` or `class="" {...rest}` (the rule that omitted an empty class there was removed by sveltejs/svelte#15418, commit 30562b878). On the client these produce no class attribute, and hydration removes the server-rendered one. A Svelte maintainer decided that this is a defect: the server must match the client ([[ref:sec-annex-f-class-empty]]). The same decision was not made for `style` ([[ref:attr.style.server]]).
 
+> NOTE: In the reference, a `class` attribute without a value contributes the class name `true` when the element has a scoping class (server rendering) or a `class:` directive. This is a defect ([[ref:sec-annex-f-class-no-value]]); the test `02-markup/class-no-value-scoped` is an expected failure.
+
 > NOTE: Server rendering may collapse runs of white space in a static `class` or `style` value to single spaces and trim it (Annex E). The set of class names is unaffected.
 
 ## The style attribute {#sec-style-attribute}

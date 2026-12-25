@@ -89,7 +89,7 @@ OrderReactiveStatements(statements)
 
 When the instance script of a legacy component is evaluated, each reactive statement is skipped where it occurs. After the last statement of the instance script has been evaluated (and before the template is instantiated), the runtime performs the following for each reactive statement *r* in the order of OrderReactiveStatements:
 
-1. Create a **reactive statement effect** for *r*: an effect of kind `render` ([[ref:sec-createeffect]]) whose function reads every reactive dependency of *r* (Get of its source; for props, `$$props` and `$$restProps`, every property of the value recursively) and then, unless *r* has already run in the current flush, evaluates the body of *r* with Untrack ([[ref:sec-untrack]]).
+1. Create a **reactive statement effect** for *r*: an effect of kind `render` ([[ref:sec-createeffect]]) whose function reads every reactive dependency of *r* (Get of its source; for props, `$$props` and `$$restProps`, then ReadNestedState of the value, [[ref:sec-readnestedstate]]) and then, unless *r* has already run in the current flush, evaluates the body of *r* with Untrack ([[ref:sec-untrack]]).
 2. Run it immediately, so the statements run once, in order, at initialization.
 
 After these effects, the runtime creates one more effect of kind `render` that, when any reactive statement effect of the component is dirty, runs the dirty ones in the order of OrderReactiveStatements and then marks every statement as not having run in this flush. Writes made by a reactive statement do not reschedule the reactive statement effects or the template effects of the same component; they are seen because those effects run later in the same flush.

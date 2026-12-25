@@ -1,0 +1,3 @@
+<script>
+	import Has from './Has.svelte';
+</script><output><Has n="text">a</Has><Has n="U+00A0">&nbsp;</Has><Has n="U+2003"> </Has><Has n="U+000C"></Has><Has n="expression">{''}</Has><Has n="const tag">{@const q = 1}</Has><Has n="if block">{#if false}a{/if}</Has><Has n="element"><b></b></Has><Has n="component"><Has n="inner" /></Has><Has n="among others"> <!-- c -->{#snippet row()}r{/snippet}&nbsp;</Has></output>

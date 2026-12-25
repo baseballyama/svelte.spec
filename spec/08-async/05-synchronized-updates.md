@@ -94,7 +94,7 @@ Step 1 can change the view of other open batches whose view includes the writes 
 
 ## Runtime semantics: ordering of effects in async mode {#sec-async-order}
 
-- [[req:async.order.block-before-pre]] When the runtime is in async mode and a batch is flushed, block effects (such as the effect of an `{#if}` block that selects its branch) MUST run before the `$effect.pre` effects of the same component. (When the runtime is not in async mode, `$effect.pre` effects run first.)
+- [[req:async.order.block-before-pre]] When the runtime is in async mode and a batch is flushed, block effects (such as the effect of an `{#if}` block that selects its branch) MUST run before the `$effect.pre` effects of the same component that were created before the flush. (When the runtime is not in async mode, `$effect.pre` effects run first.) An `$effect.pre` that is created during the flush, for example by a component in a branch that a block selects, runs when it is created ([[ref:effect.pre.immediate]]), before the blocks that the template of the component creates after it.
 
 > NOTE: As a consequence, in rare situations where state is updated inside an effect, a block can be updated although it is about to be removed.
 

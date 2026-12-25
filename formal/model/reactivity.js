@@ -554,13 +554,15 @@ export function IsDirty(reaction) {
 	else {
 		// a. For each (dep, version) of reaction.[[Deps]], in order, do
 		for (const { signal: dep, version } of reaction.Deps) {
-			// i. Perform ? UpdateDerived(dep) (nothing happens if dep is a source).
+			// i. If dep is not already being checked, perform ? UpdateDerived(dep) (nothing happens if dep is a source).
+			//    (model: no dependency is already being checked: no derived reads itself, see ExecuteDerived step 3)
 			UpdateDerived(dep);
-			// ii. If dep.[[Version]] is not version, return true.
+			// ii. If dep is not already being checked and dep.[[Version]] is not version, return true.
 			if (dep.Version !== version) return true;
 		}
 	}
-	// 5. If reaction is connected, set reaction.[[Status]] to clean.
+	// 5. If reaction is connected and step 4.a found no dependency that was already being checked, in this
+	//    operation or in one that it performed, set reaction.[[Status]] to clean.
 	if (isConnected(reaction)) reaction.Status = 'clean';
 	// 6. Return false.
 	return false;
@@ -591,7 +593,10 @@ export function ExecuteDerived(derived) {
 		//    (model: emitted in production mode too, as EvaluateDerived step 1.a of sec-evaluatederived says and as
 		//    the reference does; see the report of Annex D.2)
 		EmitWarning('derived_inert');
-		// b. Set derived.[[Status]] to clean if derived is connected or has no dependencies, maybe-dirty otherwise.
+		// b. If derived is connected or has no dependencies, set derived.[[Status]] to clean. Otherwise, if
+		//    derived.[[Status]] is not dirty, set it to maybe-dirty.
+		//    (model: a disconnected derived is dirty here only after its abort signal was aborted (RemoveReaction
+		//    step 2.b), and abort signals are out of scope)
 		derived.Status = derived.Connected || derived.Deps.length === 0 ? 'clean' : 'maybe-dirty';
 		// c. Return derived.[[Value]].
 		return derived.Value;

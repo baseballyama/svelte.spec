@@ -962,3 +962,51 @@ Generated tests of the three parts: `tests/suite/90-formal-pkg-13-transitions-02
 - `Client.not_hydrating`, `Client.mount_calls`, `Client.flag_agrees`: [[ref:api.hydratable.client.not-hydrating]].
 
 **Simplifications.** The function given to `hydratable` reads and changes a shared state and the clock but does not itself call `hydratable`. Values are trees: a promise that occurs twice is two promises. A render that fails settles at the latest at the time that the model gives. When several things fail, the model reports an uncaught exception of the content first, then the failures of the comparisons in the order of the calls, then those of the entries, which is the order of [[ref:sec-serializehydratables]]. The other components of a render continue after one of them throws, which is implementation-defined for an asynchronous render. A call after the end of the content, made by work that nothing awaits, is implementation-defined; in the model it extends the result while the render still waits for promises, and does not change it afterwards. Client scripts have no `await`.
+
+## Failed mounts, failed hydration and recovery {#sec-annex-d-ssr-pkg-18-04}
+
+(Annex D file of SvelteSSR.) `Pkg18SsrHydration04{,Step,Mount,Claim,Hydrate,Server,Command,Examples,Axioms}.lean` (namespace `SvelteSSR.Pkg18SsrHydration04`). The command `hydrate-fail` runs the definitions; `tools/lean-packages/18-ssr-hydration-04.js` generates the tests.
+
+**Definitions.** A state `St` has the nodes of the document (`kind`, `kids`), the containers of effects and what was made in each of them (nodes, text effects, listeners of the window, the document and the body, callbacks and intros that wait for the flush, content that waits for async work), the warnings and a log. A template `Tm` has texts, `{@html}`, elements with intros, global listeners, `$effect`, blocks, components, boundaries, waiting content, and exceptions at any step. `inst` instantiates a template step by step, creating nodes or claiming those at a cursor. `St.destroy` is [[ref:sec-destroyeffect]] on the containers under a root; nothing else undoes a failed attempt. `mount`, `hydrateRoot`, `recover` and `hydrate` are [[ref:sec-mount]], [[ref:sec-hydrateroot]] and [[ref:sec-hydrate]]; the component that `hydrate` hydrates and the one that it mounts after a failure are two arguments. `settle` instantiates content whose async work has settled. `evL`, `trL`, `lisL`, `qL`, `cellsL` and `waitsL` give the meaning of a template without a state: its log and exception, the shown tree, the listeners, what the flush runs, the variables read, the waiting content. `srvL` are the trees that a server output of a template can have, `takesL` those that the template claims exactly when given nodes follow them, and `Failed` the three failures after which `hydrate` recovers.
+
+**Theorems.**
+
+- `inst_step`, `destroy_step`: every instantiation, also one that fails, records what it makes in its container or below it, and destroying the container gives back the state before it. `inst_out`, `inst_made`: a creation has the meaning of the template.
+- `mount_throw`: [[ref:api.mount.throw]]. `mount_throw_cleanup`: [[ref:api.mount.throw-cleanup]].
+- `recovers`, `recovered`, `recovered_throws`, with `Failed.no_marker`, `Failed.srv_trailing`, `wrong_node` and `Failed.srv_user` for the causes: [[ref:api.hydrate.no-output]], [[ref:api.hydrate.mismatch-recover]], [[ref:api.hydrate.user-exception]], [[ref:api.hydrate.recover-cleanup]], [[ref:api.hydrate.recover-intro]]. `recovered_unmount`: the returned object is that of the mounted instance.
+- `not_recovered`: [[ref:api.hydrate.no-output-no-recover]], [[ref:api.hydrate.mismatch-no-recover]], [[ref:api.hydrate.user-exception-no-recover]].
+- `svelte_error`, `svelte_error_srv`: [[ref:api.hydrate.svelte-error]].
+- `inst_warn`, `mismatch_warning`, `no_mismatch_warning`: [[ref:hydrate.mismatch.warning]].
+- `inst_takes`, `trailing`, `trailing_total`, `not_trailing`, and `ssr_trailing` for `SvelteSSR.hydrate`: [[ref:hydrate.mismatch.trailing]]. `takesL_or` is the case of a text after the content: a text run that was empty on the server claims it ([[ref:hydrate.text.repair]]), and it is a node of the content then; otherwise it is a mismatch.
+- `settle_mismatch`, `claimTask_trailing`, `claimTask_wrong`: [[ref:api.hydrate.mismatch-async]].
+
+**Simplifications.**
+
+- A template is a component for given values of its expressions; blocks do not change their branch after the instantiation, and an assignment only runs text effects.
+- An element claims any element: tag names and attributes are not compared. A block whose server branch is another one is repaired by removing the nodes of that branch.
+- The content of a `failed` snippet is created at once, not in a boundary task. A mismatch is not handled by a boundary.
+- An exception of content that settles later is only logged; the boundaries around such content are not modelled.
+- `trailing_total` assumes that no two text runs of the component are adjacent (`sepL`), as the compiler makes one run of adjacent texts and expression tags; the comment that the server writes before a child component that starts with a text is not modelled. The merge of a text of 65536 code units or more with the texts after it ([[ref:hydrate.text.split]]) is not modelled either.
+- A boundary has a `failed` snippet that shows a text and does not throw. A boundary that does not handle an exception is written as its content.
+- Intros have no duration: the model says which ones are played by the next flush, with the scheduling decision of `SvelteRender.Motion`.
+
+## What a successful hydration repairs, runs and identifies {#sec-annex-d-ssr-pkg-18-05}
+
+`Pkg18SsrHydration05.lean`, `Pkg18SsrHydration05Proofs.lean`, `Pkg18SsrHydration05Attrs.lean`, `Pkg18SsrHydration05Reqs.lean`, `Pkg18SsrHydration05Examples.lean`, `Pkg18SsrHydration05Command.lean`.
+
+**Definitions.** A template (`Tm`) has text sequences, elements with static, dynamic and spread attributes, actions and attachments, `{@html}` tags, `{#if}` blocks and component instances with `$props.id()`, `$effect` and `onMount`. `srv` renders it on the server and `ser` gives the nodes that parsing the output yields. `inst` instantiates it on the client: with no cursor it creates nodes (`mount`), with a cursor it claims those of the target (`hydrate`). The two sides read two environments that nothing relates. `entries` is the merged list of the attributes, `applyAll` applies it to the state of an element (`ElSt`: content attributes, and the `value` and `checked` properties), with `setAttrIn` and `keepsServerValue` of `Hydrate.lean`. `inst` queues callbacks, and `flush` runs them. The nodes of the instance are the DOM of the model, so a Text node that the claim skips is not in it. `Split` relates the parsed output to the same nodes with texts in several Text nodes, of which the first has at least 65536 UTF-16 code units. `Holds` says that a target contains a server output, possibly split, with other nodes around it. `IT.at_` gives the instance at a path.
+
+**Theorems.**
+
+- `hydrate_succeeds`: no difference of values makes the hydration of a server output fail.
+- `attribute_repair`, `repair`, `entries_mem`, `attribute_warning`, `no_warning`: [[ref:hydrate.attribute.repair]], [[ref:attr.runtime.hydration-src]].
+- `text_split`, `hydrate_split`, `srv_text`: [[ref:hydrate.text.split]].
+- `html_warning`, `html_no_warning`: [[ref:hydrate.html.no-warning]], [[ref:html-tag.hydrate.warning]].
+- `effects`, `inst_cbs`: [[ref:hydrate.effects]].
+- `props_id`: [[ref:hydrate.props-id]].
+
+The proofs rest on `inst_srv` (the client claims all nodes of the server output, and its instance corresponds to the server's, `HydL`), `inst_split` (split texts do not change an instantiation) and `HydL.at_` (what is at one path corresponds).
+
+**Simplifications.** The model starts from the parsed server output; that parsing gives these nodes is proved for the core language (`RoundTrip.lean`). There are no `{#each}`, `{#key}` and `{#await}` blocks, no snippets and no `svelte:` elements; the condition of a block is a variable. The content of an `{@html}` value is one opaque node. `class` with an array or an object, `class:` and `style:` directives, the `value` of `select`, `option` and `progress`, event handlers, `defaultValue`, `muted`, `autofocus`, the attributes that are set through another property (such as `translate`) and the value sanitization of an `input` are left out; a boolean attribute is taken to reflect its property. A `style` value is taken as a String that the browser does not change. The text that the server renders in a `textarea` is its `value` property and not a child; the client removes it. A `value` or `checked` property that is `undefined` or `null` is the empty String or `false`, also with a spread attribute, as [[ref:hydrate.attribute.repair]] says; the reference keeps the server's value ([[ref:sec-annex-f-hydrate-nullish-property]]). `src` values are compared as Strings, not as URLs, and there are no `svelte-ignore` comments. Expressions are literals, variables and the constant of `$props.id()`; callbacks read and write no state, and there is no `$effect.pre`. A change after hydration (`App.update`) is modelled for texts only (the others are in `FullUpdate.lean`). A text is split between code points. An `{@html}` value that is empty on the client only keeps the server content, which is implementation-defined; a hydration mismatch gives `none`, and the recovery is in [[ref:sec-annex-d-ssr]] (package 18-ssr-hydration-04).
+
+**Command.** `hydrate-repair` hydrates or mounts a component given as JSON over its server output, with other values on the client. `tools/lean-packages/18-ssr-hydration-05.js` generates `tests/suite/90-formal-pkg-18-ssr-hydration-05`.

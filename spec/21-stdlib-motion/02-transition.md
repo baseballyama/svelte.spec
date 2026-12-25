@@ -89,8 +89,8 @@ If axis is `"y"`, let the primary property be `height` and the secondary sides b
 
 ### Runtime warning of slide {#sec-transition-slide-warning}
 
-- [[req:lib.transition.slide.warning]] In development mode ([[ref:sec-term-development-mode]]), when `slide` is called for a node whose computed `display` contains `contents`, `inline` or `table` (as a substring), the runtime MUST emit the runtime warning `transition_slide_display`. In production mode it MUST NOT emit it.
-- [[req:lib.transition.slide.warning-once]] After emitting `transition_slide_display`, the runtime MUST NOT emit it again for calls of `slide` made before the next microtask checkpoint; it emits it again for a call made after that.
+- [[req:lib.transition.slide.warning]] In development mode ([[ref:sec-term-development-mode]]), when `slide` is called for a node whose computed `display` contains `contents`, `inline` or `table` (as a substring), the runtime MUST emit the runtime warning `transition_slide_display`, except as specified by [[ref:lib.transition.slide.warning-once]]. In production mode it MUST NOT emit it.
+- [[req:lib.transition.slide.warning-once]] After emitting `transition_slide_display`, the runtime MUST NOT emit it again for calls of `slide` made before a microtask that the call that emitted it has queued runs; it MUST emit it again for a call made after that. A call made in a microtask that was queued earlier than that one therefore does not emit it.
 
 ## scale ( node, params ) {#sec-transition-scale}
 

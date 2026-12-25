@@ -242,6 +242,10 @@ theorem filter_erase (p : Node → Bool) (hp : ∀ n, p (eraseNode n) = p n) (l 
   congr 2
   funext n; exact hp n
 
+theorem any_erase (p : Node → Bool) (hp : ∀ n, p (eraseNode n) = p n) (l : List Node) :
+    (l.map eraseNode).any p = l.any p := by
+  rw [List.any_map]; exact congrArg (List.any l) (funext hp)
+
 theorem titles_erase (n : Node) : isTitleNode (eraseNode n) = isTitleNode n := by
   cases n <;> first | rfl | (rename_i e; cases e; rfl)
 
@@ -355,10 +359,11 @@ theorem lower_erase : ∀ n,
           simp only [eraseNode, lowerNodeU, i3]
           simp only [eraseTypes_map]
           rw [snippets_erase _ (by intro n; cases n <;> first | rfl | (rename_i e; cases e; rfl)),
-            List.forIn_map, filter_erase _ (by intro n; cases n <;> first | rfl | (rename_i e; cases e; rfl)),
-            filter_erase _ rendersInPlace_erase,
-            filter_erase _ (by intro n; cases n <;> first | rfl | (rename_i e; cases e; rfl))]
-          simp only [← eraseTypes_map, i1, eraseTypes_empty]
+            List.forIn_map, filter_erase _ (by intro n; cases n <;> first | rfl | (rename_i e; cases e; rfl))]
+          simp only [checkComp, passesContent,
+            any_erase hasSlotAttr (by intro n; cases n <;> first | rfl | (rename_i e; cases e; rfl)),
+            any_erase (isContentN f.preserve) (by intro n; cases n <;> first | rfl | (rename_i e; cases e; rfl))]
+          simp only [← eraseTypes_map, i1]
           rfl
         | special k =>
           cases k with

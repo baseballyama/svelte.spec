@@ -1120,3 +1120,106 @@ The modules `SvelteReactivity/Pkg15Components04*.lean` (package 15-components-04
 - `flush_kept` is about an instance whose ancestors have no dependency and are not error boundaries. An instance in a block is destroyed with the block.
 - `update_reaches` asks that the assignment changes the value of a source that the effect has recorded; the lemmas about assignments give this for a key that has a source, which a read of the key creates (`phas_tracks`).
 - The subcommand evaluates an expression once if it reads no variable with a rune, and it has one instance, whose parent state is outside of it.
+
+## Package 04-state-05: state variables, equality and raw state {#sec-annex-d-lean-pkg-04-state-05}
+
+The modules `SvelteReactivity/Pkg04State05*.lean` prove requirements of [[ref:sec-state-declarations]] on the machine with state proxies of this annex ([[ref:sec-annex-d-lean-state-ext]]).
+
+**Definitions.** `setSrc` is Set with StrictEquals against the value that the source has, also before its first write. `setVarX` is the assignment of a state variable: CheckMutation, CreateStateProxy for a variable that is not raw (`conv`), and Set; its result is the value given to Set. `psetX` is StateProxySet with `setSrc`. The bindings are `Slots`: a name has no source until InitializeStateDeclarator has run for it, and a call of a function has slots of its own. `Pat` and `destr` are the destructuring algorithms of ECMAScript, with what a name does as a parameter. `Ex` and `eval` are the expressions and statements of a program: reads, `=`, `op=`, `&&=`, `||=`, `??=`, `++`, `--`, patterns, declarations, `for` heads with a name or a pattern, properties of proxies and of ordinary objects, `delete`, `push` and calls, also of functions that are declared in the running function (`Prog.inner`). `setActs` is what one Set performs in a run. `toM` makes a program the body of a reaction or of an event handler.
+
+**Theorems.**
+
+- `decl_value`, `decl_undefined`, `raw_decl` ([[ref:state.decl.initial-value]]); `assign_exec`, `write_state` ([[ref:state.decl.write]]); `assignment_value` ([[ref:state.decl.assignment-value]]); `compound_exec`, `update_exec` ([[ref:state.decl.compound]]); `logic_takes`, `logic_short`, `logic_short_derived` ([[ref:state.decl.logical-assignment]]). The statements give the whole run of the expression, with its reads and its Set.
+- `eval_safe`: every evaluation of a program whose ECMAScript operations are operations of the runtime (`Ex.Tame`, `Prog.Tame`) keeps every variable on a source that exists and keeps the memory fresh. `decl_value_tame`, `raw_decl_tame` and `assign_tame` are the theorems above without hypotheses on the state in the middle of the statement.
+- `keeps_slot`, `read_before`, `read_through_call`, `read_after`, `call_read_before` ([[ref:state.decl.var-hoisting]]): only a declaration of a variable gives it a source, in any program and through any calls.
+- `destr_eq`, `destructuring_assignment`, `destructuring_declaration` ([[ref:state.decl.destructuring-assignment]], [[ref:state.decl.destructuring]]): destructuring is the sequence of the stores of its names with the values of `Leaves`. `destructuring_assignment_run` and `destructuring_declaration_run` cover the patterns whose reads perform no Set but may create sources, state proxies and objects (`QuietOp`); `QuietOp.vGet` shows that the read of any property is such a read, that of a state proxy included, when the getters of the program are.
+- `for_head_loop`, `for_head_step`, `for_head_step_name`, `for_head_values` ([[ref:state.decl.for-head]]): an iteration is the assignment `x = w`, or the destructuring assignment of the pattern in the head, followed by the body.
+- `equality_strict_set`, `equality_strict_variable`, `equality_strict_property`, `length_set` ([[ref:state.equality.strict]]): a live effect that depends on the source and is not scheduled is scheduled if and only if StrictEquals is false. `equality_strict_run` states it for any expression that ends with one Set, with the corollaries `compound_schedules`, `update_schedules` and `logic_short_schedules`; `equality_strict_setter` covers the properties for which the target has a setter.
+- `raw_write` ([[ref:state.raw.no-proxy]]); `muts_exec`, `raw_mutation_not_reactive` ([[ref:state.raw.mutation-not-reactive]]); `raw_contains_proxy` ([[ref:state.raw.contains-proxy]]); `const_property` ([[ref:state.decl.const]], whose compile error is `component_constant` and `module_constant` of the scoping package).
+
+**Simplifications.**
+
+- ECMAScript is an oracle (`JS`, `Iter`): ToBoolean, ToNumeric, the binary operators and the iteration of `for` statements. The bound `limit` on the iterations of a loop and the depth of the call stack are not in the specification.
+- The theorems about the values of patterns assume that the reads of the pattern perform no Set. A pattern whose getters or iterators write state is `destr` without these theorems. `destructuring_assignment_run` and `destructuring_declaration_run` are about the runs that complete.
+- The temporal dead zone of `let` and `const` is not modelled, functions have no parameters, a function that is declared in another function is called by that function only and has no variables of its own, and an assignment to a variable without a source throws a `TypeError`.
+- The mutations of `muts_exec` are property assignments, `delete` and `push`. That the other mutating methods of arrays are sequences of these is ECMA-262, not a theorem.
+- The functions of `Ex.derived` are evaluated outside reactions.
+- `StateExt.M.setS` compares the first write of a source with its initial value structurally. This differs from StrictEquals for `NaN` and `-0`; the definitions of this package do not use it where a value of the program is written, except for `length`, where `length_set` shows that it agrees.
+
+The command `svelte-model pkg-04-state-05` runs programs of `Ex` with effects and event handlers; `tools/lean-packages/04-state-05.js` generates `tests/suite/90-formal-pkg-04-state-05` from it.
+
+## Package 05-derived-effects-05: destructured deriveds, derived fields, lazy expressions {#sec-annex-d-lean-pkg-05-derived-effects-05}
+
+The modules `SvelteReactivity/Pkg05DerivedEffects05*.lean` prove the requirements about destructuring derived declarators ([[ref:sec-desugarderiveddestructuring]]), derived fields ([[ref:sec-derived-fields]]) and the evaluation of derived expressions ([[ref:derived.lazy.expression]]).
+
+**Definitions.** `exec` runs a program (`Code`) that reads, writes and assigns signals, creates sources and deriveds, and uses the state of the host (ordinary variables, the positions of iterators, the log). `upd` is UpdateDerived with IsDirty, ExecuteDerived and CommitDependencies; `flush` is FlushBatch in rounds. `evalE` evaluates expressions with closures, uninitialized bindings, `this`, calls, member accesses and iterables. `dTgt` is DesugarDerivedDestructuring, `listCode` with `iterate` is the iteration of step 1.a of BindDerivedPattern, `declare` is InitializeDerivedDeclarator, and `construct` evaluates `new C(...)` with field definitions and constructor assignments. `esPat` is the binding initialization of ECMA-262, defined without deriveds.
+
+**Theorems.**
+
+- `reach_inv`: the invariant `Inv` holds in every state of a history. `consistent`: an up-to-date derived without an assigned value holds a completion of its function on the current values.
+- `destructure`, `destructure_value`, `destructure_once`, `destructure_reruns` ([[ref:derived.destructure]]).
+- `iterated_once`, `iterate_host`, `not_iterated_again`, `one_shot_values`, `element_value`, `element_read_host` ([[ref:derived.destructure.iterable]]).
+- `destructure_override`, `override_others`, `override_keeps_whole` ([[ref:derived.destructure.override]]).
+- `elem_evaluated`, `prop_evaluated`: the exact completion of a variable with any default value; `nullish_throws`; `iterated_binds`, `tail_value`: all variables of an iterated value; `override_siblings`: other variables with assigned values; `changed_value_new_version`, `flush_settled`: effects after a flush.
+- `field_init_is_lazy`, `instance_fields`, `field_read`, `class_field` ([[ref:derived.class-field]]); `field_write`, `class_field_override` ([[ref:derived.class-field.override]]).
+- `declaration_is_lazy`, `expression_at_first_read`, `expression_at_read`, `callee_evaluated`, `callee_at_read`, `derived_is_arrow` ([[ref:derived.lazy.expression]]).
+
+**Simplifications.**
+
+- The deriveds have numbers, and a derived may read only deriveds with smaller numbers. A read that breaks this sets `bad`; the theorems about values assume `bad = false`, and the command reports an error otherwise. Cycles are therefore not covered.
+- Writes in the function of a derived are rejected, and the model creates no sources or deriveds there. Effects are not created by deriveds, and there is no owner, disconnection or error boundary.
+- Values are structures with an identity; ordinary data properties are constant. A state proxy is an object whose properties are sources, with a fixed set of keys: there are no additions, deletions or changes of length. There are no getters with side effects, computed keys, symbol keys or signed zeros, and strings are iterated by code point.
+- `esPat` is undefined for one-shot iterators and for the ordinary fields of an instance. `iterated_binds` and the other theorems of [[ref:derived.destructure.iterable]] cover one-shot iterators, one array pattern at a time.
+- The value of a default value enters `destructure` by `IsDefault`: the current values of the signals determine it. For a default value that calls a function or reads an ordinary variable, `elem_evaluated` and `prop_evaluated` give the completion of the evaluation.
+- `override_siblings` assumes that no default value or getter read a derived of the pattern or a later one. `flush_settled` assumes that some round of the flush runs no effect.
+- For an array value, step 1.a of BindDerivedPattern makes a new list, so in the model a write to one element of a proxied array gives a rest element a new array. The step allows the array itself, which the reference returns, and Annex E leaves the difference open; no generated test has this case.
+- Iterators are finite and do not throw. The depth of an evaluation is bounded, and a deeper one throws a RangeError; the theorems hold for every bound.
+- The keys of the members of a class are distinct in `instance_fields`; a class has no `extends`, no static members and no methods (functions are ordinary fields that hold arrow functions).
+
+**Tests.** `tools/lean-packages/05-derived-effects-05.js` generates `90-formal-pkg-05-derived-effects-05` with the command `svelte-model pkg-05-derived-effects-05`: one test per case of the algorithms, and random patterns with random writes and assignments. `go_runOps` proves that the command computes the states of `runOps`. The tests `defect-rest-excluded` and `defect-nested-default` show defects of the reference.
+
+## Assignments to props {#sec-annex-d-reactivity-prop-writes}
+
+`Pkg06Props05.lean`, `Pkg06Props05Deps.lean`, `Pkg06Props05Local.lean`, `Pkg06Props05Reqs.lean` and `Pkg06Props05Bound.lean` (package 06-props-05) add the assignments to the prop references of [[ref:sec-annex-d-reactivity-prop-reads]]. The subcommand `pkg-06-props-05` (`Pkg06Props05Command.lean`) runs a parent and a child that assigns its props, given as JSON.
+
+**Definitions.** `PropsObj.set` is the [[Set]] of a props object. `PRef` is a prop reference with its [[Local]] and whether it has a [[Setter]], as InitializeProp leaves it (`initRef`). `PRef.write` is WritePropReference ([[ref:sec-writepropreference]]), `PRef.assignLiteral` the assignment of an object or array literal, `PRef.assignObject` the one of an object that exists already, `PRef.update` an update expression, `forHead` a `for` statement whose head is the prop, and `elementBinding` with `inputEvent` a `bind:` directive of an element. `JsObj` is an ordinary object with a prototype chain, and `JsObj.toProps` the props object of the machine for it. `Src` says that the dependencies of an evaluated derived are the signals that its function read; `ParentKept` that the state of the parent is unchanged; `IsLocal` that a prop is written and not bound.
+
+**Theorems.**
+
+- `init_unbound`, `not_bindable`, `local_assign`, `local_readers_run`: which props get a [[Local]], and what an assignment to one changes ([[ref:props.reassign.local]], [[ref:bindable.unbound.local]], [[ref:bindable.not-bindable]]).
+- `kept`, `same_write_kept`, `dep_getter`, `discarded`, `parent_write_wins`, `parent_variable_wins`, `unbound_round`: until when the assigned value is read, and what is read then ([[ref:props.reassign.parent-wins]], [[ref:props.reassign.fallback]]).
+- `not_proxied`, `not_proxied_mutation`, `assigned_proxied`, `assigned_mutation`, `assigned_deep`, `assigned_object_deep`: assigned objects ([[ref:props.reassign.not-proxied]], [[ref:bindable.assign.proxy]]).
+- `bind_is_written`, `element_binding`: `bind:` on an element ([[ref:props.reassign.element-binding]]).
+- `for_head_each`, `for_head_local`, `for_head_last`, `update_prop`, `updated_value`: `for` heads and update expressions ([[ref:props.reassign.for-head]], [[ref:props.reassign.update-expression]]).
+- `bound_write`, `bound_layer`, `bound_write_readers`, `bound_variable`, `member_set`: an assignment to a bound prop is one call of the setter, and the readers in both components run again ([[ref:bindable.bound.write]]).
+- `jsObj_props`, `own_setter`, `inherited_setter`, `proxy_write`, `proxy_absent`: objects passed to `mount` ([[ref:props.bound.own-setter]], [[ref:props.bound.state-proxy]]).
+
+**Simplifications.**
+
+- For a prop with [[Local]], the getter of the parent only reads signals and computes, and the statements give values up to IsStrictlyEqual.
+- CreateStateProxy of the machine converts one object. The nested objects of an assigned literal, or of an object that was built earlier, are converted by a program at the assignment (`assigned_deep`, `assigned_object_deep`), not at the first read of the property.
+- The spread of an object that is not reactive and has accessors is a static layer. A reactive spread whose object has accessors is not in the model.
+- The values that the head of a `for` statement gets are a list. The element of a `bind:` directive is the pair of its accessors.
+- The [[Set]] of a props object is used for bound keys only. An attribute expression is evaluated by each call of the getter; a program that memoizes it, as the reference does for expressions that are not a variable or a member (Annex E), has a derived of the parent.
+- Development mode and the write-back of the server ([[ref:sec-props-rune-server]]) are not in this model. The generated tests for `for` heads and for the conversion of update expressions are for the server, because the client of the reference has the defects of [[ref:sec-annex-f-for-heads]] and [[ref:sec-annex-f-prop-update]].
+
+## Package 07-reactivity-05: deriveds, teardown functions and abort signals {#sec-annex-d-lean-pkg-07-reactivity-05}
+
+The modules `SvelteReactivity/Pkg07Reactivity05*.lean` prove requirements of [[ref:sec-reactivity-abort-signal]], and [[ref:reactivity.derived.disconnect-owned-effects]] and [[ref:reactivity.get.teardown-untracked]], on a machine with deriveds, effects and abort signals in which every function may create, read, write, request a signal and add listeners to it. The requirements on deriveds that repeat those of [[ref:sec-effects-in-deriveds]] and its chapter ([[ref:reactivity.derived.lazy]], [[ref:reactivity.derived.inert]], [[ref:reactivity.derived.self-reference]], [[ref:reactivity.derived.owned-effects]], [[ref:reactivity.error.derived-boundary]]) are stated by the theorems of the packages 05-derived-effects-02, 05-derived-effects-03 and 05-derived-effects-04; `Reqs` proves the corresponding steps of this machine.
+
+**Definitions.** A function is a program (`Prog`). `go` performs an operation (`Task`) with an amount of host resources, and throws `overflow` when there are none left; the theorems hold for every amount. `steps` performs a history of event handlers and flushes. The state has the runs in progress, each with the reads that it recorded and its signal. The log records calls, teardowns, connections, requested signals and aborts, each abort with its cause. `Mic` is the relation of the primitive changes, each with the condition under which `go` performs it; `go_did` proves that `go` performs no others and that each abort has its cause. The invariant `Inv` and the theorems about histories follow from it.
+
+**Theorems.**
+
+- `signal_returns`, `same_run`, `current_not_aborted` ([[ref:reactivity.abort.same-run]]).
+- `rerun_aborts` ([[ref:reactivity.abort.rerun]]).
+- `disconnect_now`, `disconnected_aborted`, `disconnect_state`, `disconnected_dirty`, `stays_stale`, `stale_read` ([[ref:reactivity.abort.disconnect]]): the second invariant, `Redo`, says that a derived whose signal a disconnection has aborted is `dirty` until its function is called.
+- `aborted_why`, `reevaluation_keeps`, `suspend_turn` ([[ref:reactivity.abort.derived-owned]]).
+- `listener_write`, `write_flushed`, `read_records`, `read_kept`, `commit_version`, `outdated_flushed`, `flush_done` ([[ref:reactivity.abort.listener-writes]]): also for an effect that is running when the listener writes. A flush that completes ends with a round without a run or a write, in which every dependency of every effect was found up to date.
+- `suspend_turn`, `suspend_all`, `suspend_skip`, `suspended_teardown_reads`, `reconnect_resumes`, `read_resumes` ([[ref:reactivity.derived.disconnect-owned-effects]]).
+- `teardown_untracked`, `deps_are_reads` ([[ref:reactivity.get.teardown-untracked]]).
+- `boundary_step`, `boundary_incomplete` ([[ref:reactivity.error.derived-boundary]]).
+
+`Examples` has histories that satisfy the hypotheses, and `Axioms` the axioms of every theorem.
+
+**Simplifications.** Development mode only. No function calls `flushSync()`, so no reaction runs again during its own run; [[ref:reactivity.abort.same-run]] and [[ref:reactivity.abort.rerun]] are therefore proved only for such programs. Deriveds are not assigned. The teardown view covers sources that are read directly; a derived that is read in a teardown is evaluated as usual. A boundary has no `failed` snippet, no `reset` and no `transformError`; its handler is called at the start of the next flush. A flush also visits effects whose root is not in the tree, and roots in the order of their creation. The exceptions of listeners are ignored. The listeners of an aborted signal are called after the abort and the start of the next run are recorded. Sources have no list of reactions; whether a reaction is marked follows from its dependencies. A derived that is disconnected while its function runs keeps the value of that run; if the run had requested a signal, the signal is aborted and the derived is `dirty` when the run ends. The theorems about suspension and resumption assume that the operation completes normally: a teardown function that throws ends it.

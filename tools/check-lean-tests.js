@@ -160,6 +160,9 @@ function files(dir) {
 
 const onlyIdx = process.argv.indexOf('--only');
 const only = onlyIdx >= 0 ? process.argv[onlyIdx + 1].split(',') : Object.keys(GENERATORS);
+/** The time limit of a generator, and how often one that exceeds it is run. */
+const MINUTES = 10;
+const ATTEMPTS = 3;
 let failed = 0;
 for (const e of packageErrors) {
 	failed++;
@@ -173,9 +176,17 @@ for (const name of only) {
 	}
 	const t0 = Date.now();
 	const tmp = dir ? fs.mkdtempSync(path.join(os.tmpdir(), `lean-${name}-`)) : null;
-	const res = spawnSync(process.execPath, [...args, ...(tmp ? ['--out', tmp] : [])], { cwd: ROOT, env, encoding: 'utf8', maxBuffer: 1 << 28 });
+	// Rarely (about 1 of 1000 calls, seen on macOS with node 26) `spawnSync` with piped input waits for
+	// svelte-model forever. Only a run that was stopped for its time is repeated; a difference never is.
+	let res;
+	for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
+		if (tmp) for (const f of fs.readdirSync(tmp)) fs.rmSync(path.join(tmp, f), { recursive: true, force: true });
+		res = spawnSync(process.execPath, [...args, ...(tmp ? ['--out', tmp] : [])], { cwd: ROOT, env, encoding: 'utf8', maxBuffer: 1 << 28, timeout: MINUTES * 60_000, killSignal: 'SIGKILL' });
+		if (res.error?.code !== 'ETIMEDOUT') break;
+		console.log(`${name}: attempt ${attempt} of ${ATTEMPTS} did not finish within ${MINUTES} minutes`);
+	}
 	let problems = [];
-	if (res.status !== 0) problems.push(`generator exited with ${res.status}\n${res.stdout.slice(-2000)}${res.stderr.slice(-2000)}`);
+	if (res.status !== 0) problems.push(`generator ${res.error?.code === 'ETIMEDOUT' ? `did not finish within ${MINUTES} minutes` : `exited with ${res.status}`}\n${res.stdout.slice(-2000)}${res.stderr.slice(-2000)}`);
 	else if (tmp) {
 		const want = files(tmp);
 		const have = files(path.join(SUITE, dir));

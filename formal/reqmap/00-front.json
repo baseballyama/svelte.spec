@@ -876,5 +876,84 @@
 			"SvelteSyntax.Pkg00Front05.ecma_note"
 		],
 		"note": "each_no_as_parentheses: when the whole collection expression is an expression x in parentheses and no `as` follows, the match is that of x without its parentheses (the first operand of a comma expression) and ends with it, before the `)`, so that the grammar has no match for the tag. each_no_as_parentheses_ts: with a TypeScript `as` at the end of x, the match ends at that `as`. each_no_as_operand: the same for a first operand in parentheses before a `,`. each_no_as_whole: for every collection expression. `ecma_note` carries it over to the output of `svelte-model ecma-note`. Generated tests: 90-formal-pkg-00-front-05/no-as-parentheses*."
+	},
+	"notation.external.snippet-parameters.arrow": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front06.parameters_arrow",
+			"SvelteSyntax.Pkg00Front06.parameter_forms",
+			"SvelteSyntax.Pkg00Front06.params_iff",
+			"SvelteSyntax.Pkg00Front06.parts_note"
+		],
+		"note": "What is matched from the `(` is exactly the parameter list of an arrow function (`Params`: names and binding patterns of any depth, each with or without a default value, and a rest parameter at the end), without an early error; the block is then read, and any other text between balanced parentheses is rejected with `js_parse_error`. `params_iff`: the parser that runs reads exactly these lists. The grammar of *AssignmentExpression* and of types and the early errors (a name bound twice) are ECMA-262 and TypeScript, given by the parser. `parts_note` carries it over to the output of `svelte-model parts-note`. Generated tests: 90-formal-pkg-00-front-06."
+	},
+	"notation.external.snippet-parameters.type-parameters": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front06.type_parameters",
+			"SvelteSyntax.Pkg00Front06.closed_not_arrow",
+			"SvelteSyntax.Pkg00Front06.arrow_skipped",
+			"SvelteSyntax.Pkg00Front06.parts_note"
+		],
+		"note": "With [TS] true: a type parameter list up to the `>` that bracket matching finds, then the parameters; a `>` after `=` never closes the list; a text between the brackets that is no type parameter list is rejected with `js_parse_error`, whatever the parameters are. Which texts are type parameter lists is TypeScript, given by the parser. Listed defect of the reference for some invalid lists: sec-annex-f-snippet-type-assertion. `parts_note` carries it over to the output of `svelte-model parts-note`. Generated tests: 90-formal-pkg-00-front-06."
+	},
+	"notation.external.lexical-declaration.match": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front06.declaration_match",
+			"SvelteSyntax.Pkg00Front06.declaration_iff",
+			"SvelteSyntax.Pkg00Front06.ended_iff",
+			"SvelteSyntax.Pkg00Front06.parts_note"
+		],
+		"note": "For every tag with `let` or `const`, one or more declarators (`Declarators`: names and patterns, annotations, initializers) and then `;`, or only white space, also with line terminators, before the `}`: the component is read through the tag as a declaration tag, and nothing but such a declaration is matched. `declaration_iff`: the parser that runs reads exactly these declarations, with automatic semicolon insertion (`Ended`). `parts_note` carries it over to the output of `svelte-model parts-note`. Generated tests: 90-formal-pkg-00-front-06."
+	},
+	"notation.external.lexical-declaration.type-expression": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front06.type_statement",
+			"SvelteSyntax.Pkg00Front06.type_expression",
+			"SvelteSyntax.Pkg00Front06.parts_note"
+		],
+		"note": "`type_statement`: wherever an expression statement begins with the word `type` (it ends before `;`, `}`, the end of the text or a line terminator), the tag is no match of `DeclarationTag` and gives no declaration code, whatever follows. `type_expression`: for every tag whose content is an *Expression* that begins with the word `type` and at which no TypeScript statement is: `@LexicalDeclaration` fails without a code, and the component is read through the tag as an expression tag with the range of that expression. The examples give `{type = 1}` with the assignment to `type`. `parts_note` carries it over to the output of `svelte-model parts-note`. Generated tests: 90-formal-pkg-00-front-06."
+	},
+	"notation.external.program.end-tag": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front06.program_end_tag",
+			"SvelteSyntax.Pkg00Front06.script_rejected",
+			"SvelteSyntax.Pkg00Front06.inside_fails",
+			"SvelteSyntax.Pkg00Front06.script_at_run",
+			"SvelteSyntax.Pkg00Front06.parts_note"
+		],
+		"note": "The content ends at the first end tag, whatever is around it; when that is inside a string literal, a template literal (also after a `${ }`) or a block comment of the content (`Inside`), `@Program` fails and the source text is rejected with `js_parse_error`. In a single-line comment the content before the end tag is complete, and it is accepted, as in the reference. The code is stated for a script that begins at the top level (`ScriptAt`); `script_at_start` gives this for a text that begins with `<script>`, and `script_at_run` from a computed run for any other. `parts_note` carries it over to the output of `svelte-model parts-note`. Generated tests: 90-formal-pkg-00-front-06."
+	},
+	"notation.external.program.no-hashbang": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front06.no_hashbang",
+			"SvelteSyntax.Pkg00Front06.hashbang_fails",
+			"SvelteSyntax.Pkg00Front06.script_at_run",
+			"SvelteSyntax.Pkg00Front06.parts_note"
+		],
+		"note": "For every content of a script that begins with `#!`, whatever follows: `@Program` fails, and the source text is rejected with `js_parse_error`. `#!` is a comment only at the position 0 of the parsed text, where no content of a script begins. The code is stated for a script that begins at the top level (`ScriptAt`); `script_at_start` gives this for a text that begins with `<script>`, and `script_at_run` from a computed run for any other. `parts_note` carries it over to the output of `svelte-model parts-note`. Generated tests: 90-formal-pkg-00-front-06."
+	},
+	"notation.external.program.undeclared-export": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front06.undeclared_export",
+			"SvelteSyntax.Pkg00Front06.program_iff",
+			"SvelteSyntax.Pkg00Front06.parts_note"
+		],
+		"note": "A content whose tokens are a *ModuleItemList* without another early error is matched whatever names it exports, and it is a *Module* of ECMA-262 exactly when it declares them all. Which tokens are a *ModuleItemList*, and the other early errors, are ECMA-262, given by the parser. `parts_note` carries it over to the output of `svelte-model parts-note`. Generated tests: 90-formal-pkg-00-front-06."
+	},
+	"notation.external.style-sheet.first-complete": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg00Front06.style_first_complete",
+			"SvelteSyntax.Pkg00Front06.style_first_well_formed",
+			"SvelteSyntax.Pkg00Front06.styleSheet_iff",
+			"SvelteSyntax.Pkg00Front06.cssEnd_eq"
+		],
+		"note": "`styleSheet` tries the occurrences of `</style` in order: it is the first at which `Css`, matched in the source text, ends; the one before which the content is a complete style sheet by itself (`WellFormedSheet`), which is unique; and never one inside a construct that `Css` reads (`Contains`: a comment, a string, a URL, a block). That a complete sheet before an occurrence that no earlier one ends makes the style sheet end there needs no hypothesis (second part of `style_first_complete`). `style_first_well_formed`: conversely, the end is the first occurrence before which the content is a complete style sheet, where no `CssValue` of the content reaches over it; without that hypothesis the lookahead of `CssBlockItem` can read past the end tag (`p{a/*b: c;}</style>*/;`, example and test sheet-lookahead). The last part of `style_first_complete` gives the match of the `style` element of the grammar by it. The command writes the result of `styleSheet`, and the generator compares it with grammar/externals.js. Generated tests: 90-formal-pkg-00-front-06."
 	}
 }

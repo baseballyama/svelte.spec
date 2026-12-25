@@ -110,6 +110,22 @@ import SvelteStdlib.Pkg20StdlibReactivity03SetOps
 import SvelteStdlib.Pkg20StdlibReactivity03Command
 import SvelteStdlib.Pkg20StdlibReactivity03Examples
 import SvelteStdlib.Pkg20StdlibReactivity03Axioms
+import SvelteStdlib.Pkg03Scoping05
+import SvelteStdlib.Pkg03Scoping05Steps
+import SvelteStdlib.Pkg03Scoping05Inv
+import SvelteStdlib.Pkg03Scoping05Proofs
+import SvelteStdlib.Pkg03Scoping05Flush
+import SvelteStdlib.Pkg03Scoping05Writable
+import SvelteStdlib.Pkg03Scoping05Command
+import SvelteStdlib.Pkg03Scoping05Examples
+import SvelteStdlib.Pkg03Scoping05Axioms
+import SvelteStdlib.Pkg20StdlibReactivity04
+import SvelteStdlib.Pkg20StdlibReactivity04Frame
+import SvelteStdlib.Pkg20StdlibReactivity04Methods
+import SvelteStdlib.Pkg20StdlibReactivity04Proofs
+import SvelteStdlib.Pkg20StdlibReactivity04Command
+import SvelteStdlib.Pkg20StdlibReactivity04Examples
+import SvelteStdlib.Pkg20StdlibReactivity04Axioms
 
 /-!
   Annex D: the library SvelteStdlib of the Lean models of the language, for the standard library

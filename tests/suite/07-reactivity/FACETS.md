@@ -63,6 +63,7 @@ Facets that are `n/a` for the whole chapter, unless a requirement says otherwise
 
 ### reactivity.get.teardown-untracked
 - teardown of an effect: `teardown-reads-untracked`; teardown of an effect owned by a derived, run while another effect reads the derived: `teardown-of-derived-owned-effect-untracked`
+- suspended owned effect of a derived that a running derived disconnects: `derived-suspended-teardown-untracked`, `derived-suspended-teardown-write` (expected failures, Annex F)
 
 ### reactivity.owned.derived
 - `derived-owned-state-not-dependency`
@@ -132,6 +133,7 @@ Facets that are `n/a` for the whole chapter, unless a requirement says otherwise
 
 ### reactivity.derived.lazy / reactivity.derived.unread-not-evaluated
 - `derived-lazy`; read only in a branch that is not rendered: `derived-lazy-unrendered-branch`
+- assigned before it is read: `derived-assigned-before-read`
 
 ### reactivity.derived.memo
 - outside reactions: `derived-memoized`; dropped dependency: `get-dynamic-derived` (development mode, see "Test isolation"), `derived-stale-edge-no-rerun` (expected failure); after a nested flush that leaves a batch of the reference behind: `nested-flush-later-derived-memo` (expected failure, `sec-annex-f-nested-flush-leak`)
@@ -153,19 +155,23 @@ Facets that are `n/a` for the whole chapter, unless a requirement says otherwise
 
 ### reactivity.derived.error-value
 - error after a successful run: `derived-error-memoized`; error on the first run, then recovery: `derived-error-first-run-recovers`
+- second read of a derived that reads itself: `derived-references-self-reread` (expected failure, Annex F)
 
 ### reactivity.derived.self-reference
 - direct, caught: `derived-references-self`; indirect, uncaught (code checked): `derived-references-self-indirect`
 - production mode: `n/a`: implementation-defined (Annex E)
+- owner destroyed by the evaluation: `derived-references-self-owner-destroyed`; read by the teardown of an owned effect: `derived-read-in-own-owned-teardown-dev`, `derived-read-in-own-owned-teardown`
 
 ### reactivity.derived.inert
 - destroyed owner (dev, prod): `derived-inert-warning`, `derived-inert-warning-prod`; inert owner (outro): `derived-inert-paused-warning`
+- not connected, after a disconnection that aborted a signal (every read warns): `derived-inert-after-abort-disconnect`
 
 ### reactivity.derived.owned-effects
 - `derived-owned-effects-destroyed`; teardown of the owned effect runs during the re-evaluation read by an effect: `teardown-of-derived-owned-effect-untracked`
 
 ### reactivity.derived.disconnect-owned-effects
 - with teardown, without teardown, reconnection: `derived-disconnect-owned-effect-teardown`; abort signal: `abort-signal-derived-owned-effect`
+- inside another teardown function: `derived-disconnect-in-teardown-view`
 
 ## Effects (05-effects.md)
 
@@ -278,6 +284,7 @@ Facets that are `n/a` for the whole chapter, unless a requirement says otherwise
 ### reactivity.error.derived-boundary
 - `derived-error-to-boundary`; derived of a child component prop, with abort signals: `abort-signal-derived-run-in-progress-disconnect`
 - negative (owner effect in its first run: the exception propagates to the reader, at mount and in a component created later inside the mounted boundary): `derived-error-first-run-not-to-boundary`
+- boundary that has not completed its first run: `derived-error-boundary-incomplete`
 
 ## Abort signals (08-abort-signal.md)
 
@@ -322,3 +329,19 @@ Tests run one after another in a worker process, and the reference keeps the bat
 - `src/internal/client/runtime.js:340:5` (ConditionalFalse, triaged as a gap of `state.unsafe-mutation.local`): killed by `effect-owned-source-through-derived-no-rerun` (checked against the mutant).
 - `src/internal/client/reactivity/batch.js:1450:4` (ConditionalFalse, not triaged): `nested-pre-write-reruns-parent-during-commit` was written for it but does not kill it; the status passed for a running effect scheduled during a commit does not change the outcome in the cases tried.
 - the other survivors in the runtime modules of this chapter are async (`async.*`, 08-async), legacy (`legacy_pre_effect_reset`), `unmount` with outros (18-ssr-hydration), or triaged equivalent.
+
+### reactivity.abort.same-run
+
+- run again inside its own `flushSync()`: `abort-signal-nested-own-run`
+
+### reactivity.abort.rerun
+
+- overlapping runs: `abort-signal-nested-own-run`
+
+### reactivity.abort.disconnect
+
+- during its own run: `abort-signal-derived-disconnected-by-own-run` (expected failure, Annex F); owner destroyed afterwards: `derived-inert-after-abort-disconnect`
+
+### reactivity.abort.listener-writes
+
+- during the first run of an effect that has read the source: `abort-listener-write-first-run` (expected failure, Annex F)

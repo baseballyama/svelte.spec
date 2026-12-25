@@ -96,6 +96,26 @@ import SvelteStyle.Pkg17Styling03Source
 import SvelteStyle.Pkg17Styling03Command
 import SvelteStyle.Pkg17Styling03Examples
 import SvelteStyle.Pkg17Styling03Axioms
+import SvelteStyle.Pkg17Styling04Words
+import SvelteStyle.Pkg17Styling04
+import SvelteStyle.Pkg17Styling04Gather
+import SvelteStyle.Pkg17Styling04Prune
+import SvelteStyle.Pkg17Styling04Command
+import SvelteStyle.Pkg17Styling04Examples
+import SvelteStyle.Pkg17Styling04Axioms
+import SvelteStyle.Pkg17Styling05Steps
+import SvelteStyle.Pkg17Styling05Cost
+import SvelteStyle.Pkg17Styling05Match
+import SvelteStyle.Pkg17Styling05Pseudo
+import SvelteStyle.Pkg17Styling05Unused
+import SvelteStyle.Pkg17Styling05Reach
+import SvelteStyle.Pkg17Styling05Sound
+import SvelteStyle.Pkg17Styling05Entry
+import SvelteStyle.Pkg17Styling05
+import SvelteStyle.Pkg17Styling05Ignore
+import SvelteStyle.Pkg17Styling05Command
+import SvelteStyle.Pkg17Styling05Examples
+import SvelteStyle.Pkg17Styling05Axioms
 
 namespace SvelteStyle
 
@@ -108,5 +128,7 @@ def commands : List SvelteCore.Command := [cssCommand, cssFullCommand, Integ.css
   ++ [Pkg17Styling08.spcCommand] -- `css-specificity`: css.scope.specificity
   ++ [Pkg17Styling01.sourceCommand] -- `css-source`: css.syntax.accept, css.analysis.escapes
   ++ [Pkg17Styling03.errorsCommand] -- `css-errors`: sec-style-early-errors-list
+  ++ [Pkg17Styling04.simpleCommand] -- `css-simple`: sec-relativeselectormightapply, sec-attributemightmatch
+  ++ [Pkg17Styling05.unusedCommand] -- `css-unused`: sec-css-unused-selector, css.scope.mark
 
 end SvelteStyle

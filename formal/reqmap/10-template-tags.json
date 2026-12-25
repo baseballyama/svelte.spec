@@ -1155,5 +1155,214 @@
 			"90-formal-pkg-10-template-tags-04/module-user",
 			"90-formal-pkg-10-template-tags-04/module-visible"
 		]
+	},
+	"snippet.props.conflict": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags05.snippet_conflict_iff",
+			"SvelteStatic.Pkg10TemplateTags05.conflictContent_text",
+			"SvelteStatic.Pkg10TemplateTags05.conflictContent_element",
+			"SvelteStatic.Pkg10TemplateTags05.conflictContent_tag"
+		],
+		"note": "For every component, all options and all answers of the oracles, at any depth of the template (`InTree`), on `checkAsync`. The code is reported exactly at the snippet blocks `children` that are direct children of a component, `svelte:component` or `svelte:self` element with a content node (`ConflictContent`). A text node is content exactly if its data has a code point other than U+0020, U+0009, U+000D and U+000A; every element, with or without a `slot` attribute, and every tag is content. No option occurs in the condition, so `preserveWhitespace` changes nothing. The reference accepts text of U+00A0 or U+000C only (Annex F, sec-annex-f-snippet-conflict-nbsp); no test is generated for it.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-05/conflict-error-01",
+			"90-formal-pkg-10-template-tags-05/conflict-error-02",
+			"90-formal-pkg-10-template-tags-05/conflict-error-03",
+			"90-formal-pkg-10-template-tags-05/conflict-error-04",
+			"90-formal-pkg-10-template-tags-05/conflict-error-05",
+			"90-formal-pkg-10-template-tags-05/conflict-error-06",
+			"90-formal-pkg-10-template-tags-05/conflict-error-07",
+			"90-formal-pkg-10-template-tags-05/conflict-error-08",
+			"90-formal-pkg-10-template-tags-05/conflict-error-09",
+			"90-formal-pkg-10-template-tags-05/conflict-error-10",
+			"90-formal-pkg-10-template-tags-05/conflict-error-11",
+			"90-formal-pkg-10-template-tags-05/conflict-legacy-error-01",
+			"90-formal-pkg-10-template-tags-05/conflict-legacy-error-02",
+			"90-formal-pkg-10-template-tags-05/conflict-legacy-error-03",
+			"90-formal-pkg-10-template-tags-05/conflict-legacy-error-04",
+			"90-formal-pkg-10-template-tags-05/conflict-preserve",
+			"90-formal-pkg-10-template-tags-05/conflict-valid"
+		]
+	},
+	"snippet.props.shadowing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags05.snippet_shadowing_iff",
+			"SvelteStatic.Pkg10TemplateTags05.namesProp_filter"
+		],
+		"note": "For every component, all options and all answers of the oracles, at any depth of the template (`InTree`), on `checkAsync`. Exactly the snippet blocks that are direct children of a component element that is neither `svelte:component` nor `svelte:self` and has an attribute or `bind:` directive of the same name; `namesProp_filter`: other attributes (spread, `on:`, `let:`) do not matter.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-05/shadowing-error-01",
+			"90-formal-pkg-10-template-tags-05/shadowing-error-02",
+			"90-formal-pkg-10-template-tags-05/shadowing-error-03",
+			"90-formal-pkg-10-template-tags-05/shadowing-error-04",
+			"90-formal-pkg-10-template-tags-05/shadowing-error-05",
+			"90-formal-pkg-10-template-tags-05/shadowing-error-06",
+			"90-formal-pkg-10-template-tags-05/shadowing-valid"
+		]
+	},
+	"snippet.props.let-conflict": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags05.let_conflict_iff"
+		],
+		"note": "For every component, all options and all answers of the oracles, at any depth of the template (`InTree`), on `checkAsync`. Exactly the component, `svelte:component` and `svelte:self` elements without a `slot` attribute, with a `let:` directive and with a snippet block `children` as a direct child.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-05/let-error-01",
+			"90-formal-pkg-10-template-tags-05/let-error-02",
+			"90-formal-pkg-10-template-tags-05/let-error-03",
+			"90-formal-pkg-10-template-tags-05/let-valid"
+		]
+	},
+	"const.runes-in-initializer": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags05.const_rejected",
+			"SvelteStatic.Pkg10TemplateTags05.const_same",
+			"SvelteStatic.Pkg10TemplateTags05.free_accepted",
+			"SvelteStatic.Pkg10TemplateTags05.inspect_accepted",
+			"SvelteStatic.Pkg10TemplateTags05.const_component",
+			"SvelteStatic.Pkg10TemplateTags05.script_component"
+		],
+		"note": "On `checkRunes` (subcommand pkg-10-template-tags-05), for all syntax trees of the declaration tags, of the initializers of the const tags and of the instance script. `const_rejected`: the named runes with their codes. `const_same`: at every rune reference of the initializer, at any depth, the same codes as for the same expression in the instance script, except when the whole expression is a call of one of the runes with a rule of their own (for `$bindable`, `$effect` and `$effect.pre` the two sentences agree). `const_component`: every const tag of the template is checked. If the arguments of a rune call contain a spread element, that error comes first for the runes of chapter 06 (props.early.spread-precedence), so `const_rejected` excludes it for them. `$inspect.trace()` as an initializer is rejected in both places.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-05/const-runes-error-01",
+			"90-formal-pkg-10-template-tags-05/const-runes-error-02",
+			"90-formal-pkg-10-template-tags-05/const-runes-error-03",
+			"90-formal-pkg-10-template-tags-05/const-runes-error-04",
+			"90-formal-pkg-10-template-tags-05/const-runes-error-05",
+			"90-formal-pkg-10-template-tags-05/const-runes-error-06",
+			"90-formal-pkg-10-template-tags-05/const-runes-error-07",
+			"90-formal-pkg-10-template-tags-05/const-runes-error-08",
+			"90-formal-pkg-10-template-tags-05/const-runes-error-09",
+			"90-formal-pkg-10-template-tags-05/const-runes-error-10",
+			"90-formal-pkg-10-template-tags-05/const-runes-error-11",
+			"90-formal-pkg-10-template-tags-05/const-runes-error-12",
+			"90-formal-pkg-10-template-tags-05/const-runes-error-13",
+			"90-formal-pkg-10-template-tags-05/const-runes-error-14",
+			"90-formal-pkg-10-template-tags-05/const-runes-error-15",
+			"90-formal-pkg-10-template-tags-05/const-runes-error-16",
+			"90-formal-pkg-10-template-tags-05/const-runes-error-17",
+			"90-formal-pkg-10-template-tags-05/const-runes-error-18",
+			"90-formal-pkg-10-template-tags-05/const-runes-error-19",
+			"90-formal-pkg-10-template-tags-05/const-runes-error-20",
+			"90-formal-pkg-10-template-tags-05/const-runes-valid",
+			"90-formal-pkg-10-template-tags-05/host-valid"
+		]
+	},
+	"decl.runes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags05.decl_rejected",
+			"SvelteStatic.Pkg10TemplateTags05.decl_accepted",
+			"SvelteStatic.Pkg10TemplateTags05.decl_nested",
+			"SvelteStatic.Pkg10TemplateTags05.decl_same",
+			"SvelteStatic.Pkg10TemplateTags05.free_accepted",
+			"SvelteStatic.Pkg10TemplateTags05.inspect_accepted",
+			"SvelteStatic.Pkg10TemplateTags05.decl_component",
+			"SvelteStatic.Pkg10TemplateTags05.script_component"
+		],
+		"note": "On `checkRunes` (subcommand pkg-10-template-tags-05), for all syntax trees of the declaration tags, of the initializers of the const tags and of the instance script. `decl_accepted` and `decl_rejected`: the runes that the requirement names. `decl_nested`: a call of `$state`, `$state.raw`, `$derived` or `$derived.by` at any place of the tag is rejected with `state_invalid_placement` exactly if it is not valid for IsValidStateRunePlacement. `decl_same`: at every rune reference, at any depth, the same codes as for the same expression in the instance script, except when the whole expression is a call of `$props` or `$props.id`. `$inspect.trace()` as an initializer is rejected in both places.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-05/decl-runes-error-01",
+			"90-formal-pkg-10-template-tags-05/decl-runes-error-02",
+			"90-formal-pkg-10-template-tags-05/decl-runes-error-03",
+			"90-formal-pkg-10-template-tags-05/decl-runes-error-04",
+			"90-formal-pkg-10-template-tags-05/decl-runes-error-05",
+			"90-formal-pkg-10-template-tags-05/decl-runes-error-06",
+			"90-formal-pkg-10-template-tags-05/decl-runes-error-07",
+			"90-formal-pkg-10-template-tags-05/decl-runes-error-08",
+			"90-formal-pkg-10-template-tags-05/decl-runes-error-09",
+			"90-formal-pkg-10-template-tags-05/decl-runes-error-10",
+			"90-formal-pkg-10-template-tags-05/decl-runes-error-11",
+			"90-formal-pkg-10-template-tags-05/decl-runes-error-12",
+			"90-formal-pkg-10-template-tags-05/decl-runes-error-13",
+			"90-formal-pkg-10-template-tags-05/decl-runes-error-14",
+			"90-formal-pkg-10-template-tags-05/decl-runes-error-15",
+			"90-formal-pkg-10-template-tags-05/decl-runes-error-16",
+			"90-formal-pkg-10-template-tags-05/decl-runes-valid",
+			"90-formal-pkg-10-template-tags-05/host-valid"
+		]
+	},
+	"decl.legacy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags05.legacy_iff",
+			"SvelteStatic.Pkg10TemplateTags05.legacy_accepted_unmarked",
+			"SvelteStatic.Pkg10TemplateTags05.legacy_accepted_runes"
+		],
+		"note": "For every component, all options and all answers of the oracles that satisfy `Ready` (the hypothesis of the mode theorems; the command evaluates it), on `checkAsync`. The code is reported exactly at the declarations of the declaration tags, at any depth, of a marked component in legacy mode.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-05/legacy-attribute-error-01",
+			"90-formal-pkg-10-template-tags-05/legacy-export-error-01",
+			"90-formal-pkg-10-template-tags-05/legacy-label-error-01",
+			"90-formal-pkg-10-template-tags-05/legacy-option-error-01",
+			"90-formal-pkg-10-template-tags-05/legacy-props-error-01",
+			"90-formal-pkg-10-template-tags-05/legacy-props-error-02",
+			"90-formal-pkg-10-template-tags-05/legacy-specifier-error-01",
+			"90-formal-pkg-10-template-tags-05/legacy-valid"
+		]
+	},
+	"decl.await.option": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags05.await_option_iff",
+			"SvelteStatic.Pkg10TemplateTags05.await_iff",
+			"SvelteStatic.Pkg10TemplateTags05.suspending_template"
+		],
+		"note": "On `checkAsync`, for the syntax trees of all declaration tags at any depth of the template. `await_option_iff`: an `await` in an initializer and outside functions is reported exactly if `experimental.async` is not enabled. `await_iff`: the converse about functions, for an `await` that is the only one of the component with its span.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-05/await-error-01",
+			"90-formal-pkg-10-template-tags-05/await-error-02",
+			"90-formal-pkg-10-template-tags-05/await-error-03",
+			"90-formal-pkg-10-template-tags-05/await-error-04",
+			"90-formal-pkg-10-template-tags-05/await-error-05",
+			"90-formal-pkg-10-template-tags-05/await-option-valid",
+			"90-formal-pkg-10-template-tags-05/await-valid"
+		]
+	},
+	"decl.placement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags05.placement_errors",
+			"SvelteStatic.Pkg10TemplateTags05.placement_accepted",
+			"SvelteStatic.Pkg10TemplateTags05.title_rejects",
+			"SvelteStatic.Pkg10TemplateTags05.textarea_content",
+			"SvelteStatic.Pkg10TemplateTags05.textarea_error",
+			"SvelteSyntax.Pkg10TemplateTags01.decl_read",
+			"SvelteSyntax.Pkg10TemplateTags01.tagCore_accepted"
+		],
+		"note": "Syntax: `decl_read`: the text of a declaration tag is accepted at every place where the grammar has a fragment or the content of an element, and at the top level (`Reads`), and read as a declaration tag. Static semantics, on `check`: `placement_accepted`: a component without scripts of which every fragment kind of the requirement (with `svelte:component` and `svelte:self`) contains any number of declaration tags, at any depth and next to other allowed nodes (`Tagged`, decided by `taggedB`), has no error in runes mode or if it is not marked. The elements of `Tagged` have no attributes other than `this`; the test placement-other-valid has elements with attributes, slot elements and `svelte:fragment`. `title_rejects`: a declaration tag in a `title` of `svelte:head` causes `title_invalid_content`. `textarea_content`: no `textarea` that the parser constructs has a declaration tag; `textarea_error`: the syntax error at the declaration is `js_parse_error`.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-05/placement-other-valid",
+			"90-formal-pkg-10-template-tags-05/placement-textarea-error-01",
+			"90-formal-pkg-10-template-tags-05/placement-title-error-01",
+			"90-formal-pkg-10-template-tags-05/placement-unmarked-valid",
+			"90-formal-pkg-10-template-tags-05/placement-valid"
+		]
+	},
+	"decl.warn.referenced-locally": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg10TemplateTags05.referenced_locally_iff",
+			"SvelteStatic.Pkg10TemplateTags05.instance_no_warning"
+		],
+		"note": "On `checkLocal`, for all syntax trees, all options and every reference of the component that denotes a binding of a declaration tag: the warning is emitted exactly under the conditions of the requirement. The exceptions of the requirement: a reference that is only assigned or updated is not a read (state.warn.referenced-locally), and the argument of `$inspect(...)` and a fallback of a `$props()` pattern are exempt (state.warn.referenced-locally-inspect, state.warn.referenced-locally-props-fallback). A read in the pattern of a declarator of a declaration tag counts as a read in the tag, as in the reference. `instance_no_warning`: the last sentence of the requirement. The order of the read and the declaration tag does not occur in the theorem: a read before the tag also causes the warning; the reference gives none, which is implementation-defined (sec-annex-e-04-state), and no test is generated for it. The reference also warns for an argument of `$inspect` in an expression tag, an attribute, or a const tag of the nested fragment of the declaration tag, against state.warn.referenced-locally-inspect; no test is generated for these forms. The generator compares the number of these warnings with that of check-unified.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-05/warn-const",
+			"90-formal-pkg-10-template-tags-05/warn-functions-none",
+			"90-formal-pkg-10-template-tags-05/warn-instance",
+			"90-formal-pkg-10-template-tags-05/warn-kinds",
+			"90-formal-pkg-10-template-tags-05/warn-kinds-2",
+			"90-formal-pkg-10-template-tags-05/warn-kinds-none",
+			"90-formal-pkg-10-template-tags-05/warn-nested",
+			"90-formal-pkg-10-template-tags-05/warn-none",
+			"90-formal-pkg-10-template-tags-05/warn-parameter-none",
+			"90-formal-pkg-10-template-tags-05/warn-places",
+			"90-formal-pkg-10-template-tags-05/warn-reads",
+			"90-formal-pkg-10-template-tags-05/warn-reads-2",
+			"90-formal-pkg-10-template-tags-05/warn-root"
+		]
 	}
 }

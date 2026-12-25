@@ -43,6 +43,8 @@ mount(component, options)
 4. Return exports.
 ```
 
+When step 2.d throws, whether the Text node of step 2.a remains in target is implementation-defined ([[ref:api.mount.throw]]).
+
 A document cannot be the target: a Text node cannot be a child of a document, so step 2.a throws a `HierarchyRequestError`. `hydrate` accepts a document ([[ref:sec-hydrate]]).
 
 CurrentComponentContext() in step 2.b is the component context that is current when `mount` is called: the context of a component whose initialization, effect, `onMount` callback, action or attachment calls `mount`, or null when `mount` is called from an event handler, a timer callback or code outside any component. The root context gives the mounted tree the context entries of that component, unless the `context` option is given ([[ref:sec-getcontextmap]]).

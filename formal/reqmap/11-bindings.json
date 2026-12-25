@@ -137,20 +137,16 @@
 		"note": "On the ECMAScript syntax trees: `checkAsync` reports illegal_await_expression for a binding expression exactly when experimental.async is true and the expression contains an await expression that counts: no function around it but an arrow function that is the getter or the setter, and no argument of $derived(...). Without the option it is rejected with experimental_async and never with illegal_await_expression. An await expression that is the whole binding expression gets bind_invalid_expression instead (`invalid_other`; async.enable.illegal-directive says so). Generated tests: tests/suite/90-formal-pkg-11-bindings-02."
 	},
 	"bind.content.set": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.content",
-			"SvelteRender.Rows1112All.contentMB"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings05.content_mount",
+			"SvelteRender.Pkg11Bindings05.content_change",
+			"SvelteRender.Pkg11Bindings05.content_flush",
+			"SvelteRender.Pkg11Bindings05.content_effect_set",
+			"SvelteRender.Pkg11Bindings05.textOf_default",
+			"SvelteRender.Pkg11Bindings05.setProp_spec"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/bind-004",
-			"90-formal-render-bindings-events/bind-012",
-			"90-formal-render-rows-11-12/content-000",
-			"90-formal-render-rows-11-12/content-001",
-			"90-formal-render-rows-11-12/content-002",
-			"90-formal-render-rows-11-12/content-003"
-		],
-		"note": "content_shows_after_flush and content_laws give the content after a flush, but the conversion is the oracle domString, which is documented as the ToString of the value setter; that the conversion is value + \"\" (valueOf before toString) is not stated, and no test binds an object. The tests bind strings and numbers to textContent."
+		"note": "For the mount, for an assignment and for any other change of the variable in a page of any elements: the variable stays, and the children are those that the property setter makes from ToString(ToPrimitive(value)) without a preferred type, written once, unless the property was strictly equal to the value when the effect ran. textOf_default: valueOf before toString. setProp_spec: parsed as HTML for innerHTML, inserted as text otherwise. Generated tests: tests/suite/90-formal-pkg-11-bindings-05/{content-set,content-inner-text}."
 	},
 	"bind.content.input-event": {
 		"kind": "proved",
@@ -245,46 +241,22 @@
 		"note": "For every element name except option and select (a content binding on those is left out) and the special elements, and for svelte:element: the content is that of the children (for undefined, null and a value whose ToString is empty; for innerHTML a falsy value) or ToString of the server value, escaped except for innerHTML. bssr_elements and element_alone carry this to the elements of every component, at any depth. Generated tests: tests/suite/90-formal-pkg-11-bindings-04/{content-textcontent,content-innertext,content-innerhtml,nested,content-empty,defect-content-element}."
 	},
 	"bind.hydrate.user-input": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.hydrateValue",
-			"SvelteRender.BindEvents.hydrateChecked"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings05.hydrate_value",
+			"SvelteRender.Pkg11Bindings05.hydrate_checked"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/hydrate-000",
-			"90-formal-render-bindings-events/hydrate-001",
-			"90-formal-render-bindings-events/hydrate-002",
-			"90-formal-render-bindings-events/hydrate-003",
-			"90-formal-render-bindings-events/hydrate-004",
-			"90-formal-render-bindings-events/hydrate-005",
-			"90-formal-render-bindings-events/hydrate-006",
-			"90-formal-render-bindings-events/hydrate-007",
-			"90-formal-render-bindings-events/hydrate-008",
-			"90-formal-render-bindings-events/hydrate-009"
-		],
-		"note": "Text inputs and checkboxes, changed or not before hydration."
+		"note": "In a hydrated page of any elements, after the hydration and a tick the value (checked) property is the one the user left, and the variable has it, converted as for an event. Generated tests: tests/suite/90-formal-pkg-11-bindings-05/hydrate-input."
 	},
 	"bind.hydrate.group": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.hydrateGroup",
-			"SvelteRender.BindEventsExt.hydratedSetup"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings05.hydrate_group",
+			"SvelteRender.Pkg11Bindings05.group_effect",
+			"SvelteRender.Pkg11Bindings05.derived_checkbox",
+			"SvelteRender.Pkg11Bindings05.derived_radio"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-ext/hgroup-000",
-			"90-formal-render-bindings-events-ext/hgroup-001",
-			"90-formal-render-bindings-events-ext/hgroup-002",
-			"90-formal-render-bindings-events-ext/hgroup-003",
-			"90-formal-render-bindings-events-ext/hgroup-004",
-			"90-formal-render-bindings-events-ext/hgroup-005",
-			"90-formal-render-bindings-events-ext/hgroup-006",
-			"90-formal-render-bindings-events-ext/hgroup-007",
-			"90-formal-render-bindings-events-ext/hgroup-008",
-			"90-formal-render-bindings-events-ext/hgroup-009",
-			"90-formal-render-bindings-events-ext/hgroup-010",
-			"90-formal-render-bindings-events-ext/hgroup-011"
-		],
-		"note": "Checkbox and radio groups with members changed before hydration."
+		"note": "In a hydrated page no binding effect and no microtask changes the checked property of a member that differs from its default; the other members show the bound value; the microtasks assign the group exactly once for each member that differs from its default, in member order, the value derived from the DOM: for a checkbox the array that its change event assigns, for a radio button the group value of the first checked member (undefined if none is checked). Radio buttons that the host groups are supposed to have the server checkedness of the bound value; nothing is supposed for the other members. Generated tests: tests/suite/90-formal-pkg-11-bindings-05/{hydrate-group,defect-hydrate-group}."
 	},
 	"bind.this.element": {
 		"kind": "executable",
@@ -598,32 +570,13 @@
 		"note": "The element shows the value after the first flush, and the run of the effect leaves the bound value unchanged. String and number conversions are the oracle of the model."
 	},
 	"bind.value.property": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.bindString",
-			"SvelteRender.BindEvents.textValue"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings05.value_property",
+			"SvelteRender.Pkg11Bindings05.shown_string",
+			"SvelteRender.Pkg11Bindings05.setVal_attrs"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/bind-000",
-			"90-formal-render-bindings-events/bind-008",
-			"90-formal-render-bindings-events/bind-016",
-			"90-formal-render-rows-1112/san-000",
-			"90-formal-render-rows-1112/san-001",
-			"90-formal-render-rows-1112/san-002",
-			"90-formal-render/binding-000",
-			"90-formal-render/binding-001",
-			"90-formal-render/binding-002",
-			"90-formal-render/binding-007",
-			"90-formal-render/binding-014",
-			"90-formal-render/binding-017",
-			"90-formal-render/binding-020",
-			"90-formal-render/binding-021",
-			"90-formal-render/binding-024",
-			"90-formal-render/binding-027",
-			"90-formal-render/binding-028",
-			"90-formal-render/binding-029"
-		],
-		"note": "bind-000, 008 and 016 also assert that there is no value attribute."
+		"note": "In a page of any elements, after the mount and any run of assignments, user edits, flushes and ticks, the content attributes of an element with bind:value are those of the template, and after every flush its value property shows the bound value. For the types whose value property is a state of its own; for a type whose value property reflects the attribute (hidden, submit, image, reset, button; checkbox and radio in production), the HTML setter itself sets the attribute. Generated tests: tests/suite/90-formal-pkg-11-bindings-05/{text,number}."
 	},
 	"bind.value.input-event": {
 		"kind": "proved",
@@ -636,19 +589,12 @@
 		"note": "For the text-like inputs: the event assigns the value of the element to the bound place, and the element still shows it after the flush. Value sanitization is an oracle."
 	},
 	"bind.value.number": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.numberValue"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings05.number_event",
+			"SvelteRender.Pkg11Bindings05.number_any_event"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/bind-001",
-			"90-formal-render-bindings-events/bind-009",
-			"90-formal-render-bindings-events/bind-017",
-			"90-formal-render-rows-1112/bind-001",
-			"90-formal-render-rows-1112/bind-003",
-			"90-formal-render-rows-1112/bind-005"
-		],
-		"note": "number inputs; the conversion is an oracle."
+		"note": "For an input whose type is number or range at the time of the event, in any page state, the listener calls [[Set]] once, with null if the value property is the empty String and with ToNumber of it otherwise. Generated tests: tests/suite/90-formal-pkg-11-bindings-05/number."
 	},
 	"bind.value.number-same": {
 		"kind": "proved",
@@ -1222,5 +1168,93 @@
 			"SvelteSSR.Pkg11Bindings04.server_setters"
 		],
 		"note": "The server value of a function binding is the result of a call of the getter without arguments; a start tag calls the getters of its rendered bindings once each, in source order; every call of the rendering of a component is such a call; replacing all setters changes nothing. Generated tests: tests/suite/90-formal-pkg-11-bindings-04/{function}."
+	},
+	"bind.value.default-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings05.setup_default",
+			"SvelteRender.Pkg11Bindings05.mount_nullish"
+		],
+		"note": "In any page, on a client mount and in hydration: for a nullish variable and a value property that is not empty, the setup calls [[Set]] once with the converted value and leaves the element as it is; mount_nullish carries this to the state after the mount of the whole page and a tick. Generated tests: tests/suite/90-formal-pkg-11-bindings-05/default-value."
+	},
+	"bind.value.textarea": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings05.textarea_as_text",
+			"SvelteRender.Pkg11Bindings05.mount_textarea",
+			"SvelteRender.Pkg11Bindings05.mount_nullish",
+			"SvelteRender.Pkg11Bindings05.mount_replaces",
+			"SvelteRender.Pkg11Bindings05.mount_bound"
+		],
+		"note": "textarea_as_text: any run of a page with the textarea and of the page with a text input in its place, whose defaultValue is the text of the children, has the same variables, calls of [[Set]], errors, value property and writes. mount_replaces: a bound value that is not nullish stays the value of the variable and replaces the children, mounted and hydrated; mount_nullish: a nullish one takes them. Generated tests: tests/suite/90-formal-pkg-11-bindings-05/{text,default-value,hydrate-input}."
+	},
+	"bind.value.checkbox": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings05.checkbox_effect",
+			"SvelteRender.Pkg11Bindings05.checkbox_event",
+			"SvelteRender.Pkg11Bindings05.checkbox_setup",
+			"SvelteRender.Pkg11Bindings05.checkbox_flush"
+		],
+		"note": "The binding effect throws exactly in development mode with the type property checkbox; so does the listener, which then assigns nothing. checkbox_setup and checkbox_flush are the setup and a flush of a whole page. Generated tests: tests/suite/90-formal-pkg-11-bindings-05/{checkbox-effect,checkbox-update,checkbox-event,checkbox-production}."
+	},
+	"bind.value.date-partial": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings05.date_effect",
+			"SvelteRender.Pkg11Bindings05.date_run"
+		],
+		"note": "The effect leaves an empty date alone for a falsy value; date_run: after any assignments of falsy values, flushes and ticks nothing has written the value property and what the user typed is still there. Generated tests: tests/suite/90-formal-pkg-11-bindings-05/date."
+	},
+	"bind.content.nullish": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings05.nullish_mount",
+			"SvelteRender.Pkg11Bindings05.nullish_change",
+			"SvelteRender.Pkg11Bindings05.nullish_flush",
+			"SvelteRender.Pkg11Bindings05.content_effect_nullish"
+		],
+		"note": "At the mount and after a later change to undefined or null: the binding writes nothing to the element and the variable is the property value. content_effect_nullish is one run of the effect without further hypotheses; the theorems on a whole flush suppose that updates of the template leave the property as it is (Steady; static_text and steady_dom give cases), because an update caused by the assignment itself can change the children, and bind.content.set then applies. Generated tests: tests/suite/90-formal-pkg-11-bindings-05/{content-nullish,content-inner-text}."
+	},
+	"bind.content.children-static": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings05.children_static",
+			"SvelteRender.Pkg11Bindings05.update_keeps",
+			"SvelteRender.Pkg11Bindings05.frozen_iff",
+			"SvelteRender.Pkg11Bindings05.static_text",
+			"SvelteRender.Pkg11Bindings05.children_change"
+		],
+		"note": "For any children (text, expression tags, elements with attributes, blocks, nested in any way) and any run of the page: while the content is that of the template, each expression tag shows its value in the state in which it was created, and attributes and blocks are current. children_change: an assignment leaves each expression tag as it is and creates new branches with the values after the assignment, for a variable that no content binding binds. Generated tests: tests/suite/90-formal-pkg-11-bindings-05/{content-children,content-inner-text}."
+	},
+	"bind.hydrate.textarea-children": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings05.hydrate_textarea",
+			"SvelteRender.Pkg11Bindings05.serverEl_textarea",
+			"SvelteRender.Pkg11Bindings05.mount_nullish"
+		],
+		"note": "For a mounted page and for one hydrated from the server output, with the same conclusion: the value property is that of the children, and the variable is this String. hydrate_textarea and serverEl_textarea are about children that are static text; mount_nullish is about any textarea with a value, so also one whose content has expression tags. Generated tests: tests/suite/90-formal-pkg-11-bindings-05/defect-hydrate-textarea."
+	},
+	"bind.hydrate.files": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings05.hydrate_files"
+		],
+		"note": "Whatever the bound value was, after the hydration of a page of any elements and a tick the variable is the FileList of the input. Generated tests: tests/suite/90-formal-pkg-11-bindings-05/hydrate-files."
+	},
+	"bind.hydrate.remove-defaults": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings05.hydrate_removes",
+			"SvelteRender.Pkg11Bindings05.drain_removes",
+			"SvelteRender.Pkg11Bindings05.setups_queue",
+			"SvelteRender.Pkg11Bindings05.strip_spec",
+			"SvelteRender.Pkg11Bindings05.strip_server",
+			"SvelteRender.Pkg11Bindings05.hydrated_removes",
+			"SvelteRender.Pkg11Bindings05.strip_server_checked",
+			"SvelteRender.Pkg11Bindings05.serverEl_checked"
+		],
+		"note": "hydrated_removes: after the microtasks of the hydration of a page, an input with one of the bindings and without defaultValue and defaultChecked has no checked attribute and no value attribute, and the value and checked properties of all elements are as before; its hypotheses are only about the page before the hydration. strip_server, strip_server_checked: the attributes are then those of a client mount, for a type with a value of its own and for a checkbox or radio button. For a type whose value property reflects the attribute the attribute cannot go while the property stays: it keeps the value (strip_spec). Generated tests: tests/suite/90-formal-pkg-11-bindings-05/{hydrate-input,hydrate-group}."
 	}
 }

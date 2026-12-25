@@ -72,10 +72,13 @@ ValidateCharacterReference(code, inAttribute)
 
 ## Static semantics: warnings {#sec-text-warnings}
 
-- [[req:text.warning.bidi]] The compiler MUST emit the warning `bidirectional_control_characters` for each maximal run of the code points U+202A–U+202E and U+2066–U+2069 in the value (after decoding) of a text node or of a text part of an attribute value.
+- [[req:text.warning.bidi]] The compiler MUST emit the warning `bidirectional_control_characters` for each maximal run of the code points U+202A–U+202E and U+2066–U+2069 in the value (after decoding) of a text node or of a text part of an attribute value of an element of a fragment. The attributes of the top-level `script` and `style` elements and of `svelte:options`, which are not nodes of a fragment, are not checked.
 - [[req:text.warning.bidi-js]] The compiler MUST also emit the warning `bidirectional_control_characters` once for each JavaScript string literal, and once for each template literal element (by its cooked value), whose value contains one of these code points, in the instance script, in the module script and in the expressions of the markup. Regular expression literals are not checked.
 
 > NOTE: The reference tests JavaScript string values with one shared regular expression that has the `g` flag, and keeps its `lastIndex` between tests (`Literal.js` and `TemplateElement.js`, added by sveltejs/svelte#15893, commit aa041a9e6; `Text.js` of the same commit does reset `lastIndex`). It therefore misses the warning for a string value when the previous tested string value contained one of the code points (in the same or in an earlier compilation of the process) and the code point is before the `lastIndex` left by that test. Compiling the same component twice can thus give different warnings (a template without text nodes does not reset the state). This is a defect of the reference; sveltejs/svelte#15893 intends a warning for "all occurrences rather than just the first" and for code points escaped in a literal or template literal.
+
+> NOTE: The reference does not analyze import declarations and the patterns of each and await blocks, so it gives no warning for a module specifier or a default value there. This is a defect ([[ref:sec-annex-f-unvisited-nodes]]).
+
 - [[req:text.warning.bidi-ignore]] For a text node of a fragment, the warning `bidirectional_control_characters` is suppressed when any comment that precedes the text node in the same fragment is a `svelte-ignore` comment ([[ref:sec-svelte-ignore]]) that lists that code. The usual suppression by `svelte-ignore` comments before an enclosing element or block applies as well.
 
 ## Static semantics: early errors {#sec-text-early-errors}

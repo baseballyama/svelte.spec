@@ -585,5 +585,101 @@
 			"SvelteElements.Pkg22CustomRenderers03.Cmd.tiny_key"
 		],
 		"note": "For every component, scope, number of updates and configuration (values, evaluation, components), on evRoot and updL, the functions of the command elements-pkg-22-custom-renderers-03. dyn_fragment: for a svelte:element of the template or of the content of an element at any depth, in an update from any scope to any other: another String as the value of this gives createElement with it, a new node with the items of the new scope, and the removal of the old one; the same String keeps the node; a falsy value removes it. dyn_replaced, dyn_kept and dyn_gone state the same for any place, blocks and components included; ev_exact: the name is the value of this. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-03/svelte-element, svelte-element-nested, svelte-element-literal, random-*."
+	},
+	"renderer.attr.class": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers04.class_value",
+			"SvelteElements.Pkg22CustomRenderers04.class_as_dom",
+			"SvelteElements.Pkg22CustomRenderers04.class_nullish",
+			"SvelteElements.Pkg22CustomRenderers04.class_removed",
+			"SvelteElements.Pkg22CustomRenderers04.class_items",
+			"SvelteElements.Pkg22CustomRenderers04.element_update",
+			"SvelteElements.Pkg22CustomRenderers03.set_iff"
+		],
+		"note": "For every template, scope, sequence of updates and configuration (values, evaluation, components, renderers), on evRootX, itemsX, updL and rcL, the functions of the command elements-pkg-22-custom-renderers-04. class_value: the class attribute is one String whose tokens are those of ClassTokenSet for the base, the scoping class and the directives that a DOM element with the same start tag has, or absent, and then the set is empty. class_as_dom: these are the classes of the mounted or updated element of the DOM model. class_nullish, class_removed: null or undefined with no other class gives no attribute. element_update: at any depth the whole new String is set when it is another one, and the attribute is removed when there is none any more. The separator is not specified (Annex E). Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-04/class-values, class-directives, style-only, random-*."
+	},
+	"renderer.attr.style": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers04.style_value",
+			"SvelteElements.Pkg22CustomRenderers04.style_as_dom",
+			"SvelteElements.Pkg22CustomRenderers04.style_directive",
+			"SvelteElements.Pkg22CustomRenderers04.style_items",
+			"SvelteElements.Pkg22CustomRenderers04.element_update",
+			"SvelteElements.Pkg22CustomRenderers03.set_iff"
+		],
+		"note": "For every template, scope, sequence of updates and configuration (values, evaluation, components, renderers), on evRootX, itemsX, updL and rcL, the functions of the command elements-pkg-22-custom-renderers-04. style_value: with a style: directive the attribute is the String of the declarations of StyleDeclarations, and absent when there is none; without one (a style attribute with an expression tag, or a spread style) it is the String of the value, and absent when that has no declarations. style_as_dom: the winning declarations are the inline style of the element of the DOM model. element_update: at any depth the whole new String is set when it is another one, and the attribute is removed when there is none any more. The theorems hold for both values of keepStyle, which the requirement allows for an element without style: directives; true is the reference, which then sets a String without declarations (empty, white space or ';'). The tests avoid templates whose result depends on it. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-04/style-values, style-directives, style-only, random-*."
+	},
+	"renderer.attr.spread": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers04.spread_value",
+			"SvelteElements.Pkg22CustomRenderers04.spread_want",
+			"SvelteElements.Pkg22CustomRenderers04.spread_ignored",
+			"SvelteElements.Pkg22CustomRenderers04.keyX_iff",
+			"SvelteElements.Pkg22CustomRenderers04.spread_update",
+			"SvelteElements.Pkg22CustomRenderers04.class_value",
+			"SvelteElements.Pkg22CustomRenderers04.style_value",
+			"SvelteElements.Pkg22CustomRenderers03.set_iff",
+			"SvelteElements.Pkg22CustomRenderers03.nullish_never_set"
+		],
+		"note": "For every template, scope, sequence of updates and configuration (values, evaluation, components, renderers), on evRootX, itemsX, updL and rcL, the functions of the command elements-pkg-22-custom-renderers-04. spread_value, spread_want: each key of the merged object gives the attribute with its name and its last value, as it is and of any type (a function included), except nullish values and the keys that keyX_iff lists; spread_ignored: such a key gives none, from a spread or from an attribute. spread_update: at any depth a new value is set, a property that is nullish or gone is removed, and nothing is set for an ignored key or an event handler. class and style are combined (class_value, style_value). autofocus: under the hypothesis that a falsy value is not removed (Annex E). The key 'on' is an event handler, as the requirement says. Function values in the reference: 22-custom-renderers/attribute-spread-function-value (Annex F). Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-04/spread-keys, spread-merge, style-only, random-*."
+	},
+	"renderer.css.scoping-class": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers04.scoping_class",
+			"SvelteElements.Pkg22CustomRenderers04.class_scoped",
+			"SvelteElements.Pkg22CustomRenderers04.class_unscoped",
+			"SvelteElements.Pkg22CustomRenderers04.elems_from",
+			"SvelteElements.Pkg22CustomRenderers04.attr_from",
+			"SvelteElements.Pkg22CustomRenderers04.element_update"
+		],
+		"note": "For every template, scope, sequence of updates and configuration (values, evaluation, components, renderers), on evRootX, itemsX, updL and rcL, the functions of the command elements-pkg-22-custom-renderers-04. scoping_class: the class String contains the scoping class of the component exactly when PruneStyleSheet of SvelteStyle marks the element, unless the author writes the same name; the marks are computed from the template and the style sheet alone, as for a DOM component. elems_from: every element of a mounted tree, on every side of every crossing, has the scoping class that its own component gives it. attr_from, element_update: it is passed to the renderer of that component in the class attribute. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-04/scoping-class, scoping-class-structure, scoping-class-crossing, custom-properties-mount, random-*."
+	},
+	"renderer.attr.custom-properties": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers04.wrap_component",
+			"SvelteElements.Pkg22CustomRenderers04.wrap_fragment",
+			"SvelteElements.Pkg22CustomRenderers04.wrap_absent",
+			"SvelteElements.Pkg22CustomRenderers04.wrap_decls",
+			"SvelteElements.Pkg22CustomRenderers04.custom_value",
+			"SvelteElements.Pkg22CustomRenderers04.mem_customs",
+			"SvelteElements.Pkg22CustomRenderers04.elems_from",
+			"SvelteElements.Pkg22CustomRenderers04.mount_rc",
+			"SvelteElements.Pkg22CustomRenderers04.update_rc",
+			"SvelteElements.Pkg22CustomRenderers04.attr_from",
+			"SvelteElements.Pkg22CustomRenderers04.wrap_place",
+			"SvelteElements.Pkg22CustomRenderers04.wrap_update",
+			"SvelteElements.Pkg22CustomRenderers04.shown_static"
+		],
+		"note": "For every template, scope, sequence of updates and configuration (values, evaluation, components, renderers), on evRootX, itemsX, updL and rcL, the functions of the command elements-pkg-22-custom-renderers-04. wrap_component, wrap_fragment: a component element, static or dynamic, or a svelte:component, with custom property attributes gives exactly one element around the content of the component that it renders now (Renders, shown), in place or in a crossing, also when it renders none. svelte:self is not in the model. wrap_decls, custom_value: its style has exactly one declaration for each custom property that is not null, undefined or the empty String. mount_rc, update_rc, attr_from: it is created and its style is set by the renderer that is current at the position. wrap_update: at any depth an update keeps the element, also when another component is rendered, and sets the new String when it is another one. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-04/custom-properties, custom-properties-dynamic, custom-properties-crossing, custom-properties-mount, random-*."
+	},
+	"renderer.attr.custom-properties-dom-content": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers04.wrap_dom",
+			"SvelteElements.Pkg22CustomRenderers04.wrap_as_dom",
+			"SvelteElements.Pkg22CustomRenderers04.mount_rc",
+			"SvelteElements.Pkg22CustomRenderers04.wrap_update"
+		],
+		"note": "For every template, scope, sequence of updates and configuration (values, evaluation, components, renderers), on evRootX, itemsX, updL and rcL, the functions of the command elements-pkg-22-custom-renderers-04. wrap_dom: where the DOM is current, a component with a custom renderer gives a wrapper that the DOM creates, whose only child is the crossing, and the content is created by the custom renderer in it. wrap_as_dom: the tag and the value of every property are those of the wrapper of a DOM component (SvelteStyle.wrapperOf, applyCustomProps). Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-04/custom-properties-dom, custom-properties-dom-dynamic, custom-properties-mount, random-*."
+	},
+	"renderer.attr.custom-properties-wrapper": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers04.wrap_fragment",
+			"SvelteElements.Pkg22CustomRenderers04.wrap_name",
+			"SvelteElements.Pkg22CustomRenderers04.wrap_text",
+			"SvelteElements.Pkg22CustomRenderers04.wrap_decls",
+			"SvelteElements.Pkg22CustomRenderers04.foreign_html",
+			"SvelteElements.Pkg22CustomRenderers04.wrap_in_element",
+			"SvelteElements.Pkg22CustomRenderers04.inside_svg",
+			"SvelteElements.Pkg22CustomRenderers04.other_not_svg",
+			"SvelteElements.Pkg22CustomRenderers04.only_components"
+		],
+		"note": "For every template, scope, sequence of updates and configuration (values, evaluation, components, renderers), on evRootX, itemsX, updL and rcL, the functions of the command elements-pkg-22-custom-renderers-04. wrap_fragment: the name and the style of the wrapper are those for fragNs, the namespace of the fragment that contains the component, computed as for a DOM component. wrap_name: outside the SVG namespace it is created with createElement(\"svelte-css-wrapper\"); wrap_text: its style String begins with display: contents, and wrap_decls: the custom properties follow. inside_svg: the content of an element is in the SVG namespace exactly when the element is an SVG element (sec-issvgelement) other than foreignObject. wrap_in_element, other_not_svg, foreign_html: in foreignObject, or in an element whose name is no SVG element name, whatever is around it, the wrapper is svelte-css-wrapper with display: contents first. only_components: a root or block fragment with only components has the namespace of the namespace option or of the fragment around it. In SVG positions the name and display: contents are parameters (Annex E). Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-04/wrapper-namespace, wrapper-namespace-option, custom-properties-dynamic, random-*."
 	}
 }

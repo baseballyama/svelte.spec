@@ -78,45 +78,34 @@
 		"note": "The whole DOM is compared after mounting and after each step."
 	},
 	"text.warning.bidi": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.bidiRuns",
-			"SvelteStatic.XCtx.checkBidi"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup05.bidi_iff",
+			"SvelteStatic.Pkg02Markup05.bidi_count",
+			"SvelteStatic.Pkg02Markup05.bidiRuns_iff",
+			"SvelteStatic.Pkg02Markup05.mem_textValues",
+			"SvelteStatic.Pkg02Markup05.isBidi_iff"
 		],
-		"tests": [
-			"90-formal-static-codes/bidi-000",
-			"90-formal-static-codes/bidi-001",
-			"90-formal-static-codes/bidi-004",
-			"90-formal-static-codes/bidi-006",
-			"90-formal-static-codes/bidi-007"
-		],
-		"note": "Runs in text nodes and in text parts of attribute values."
+		"note": "`bidi_iff`: where the warning is reported (the text nodes and the text parts of attribute and directive values, decoded; the attributes of `script`, `style` and `svelte:options` elements, which are not nodes of a fragment, are not read, as the requirement says). `bidi_count`: how many, one for each maximal run (`Runs`, `bidiRuns_iff`), unless a comment or `warningFilter` suppresses it. The theorems are on `checkIgnores` (run by `svelte-model check-ignores`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-05/bidi-runs, 90-formal-pkg-02-markup-05/bidi-limits; the generator also compares the warnings of about 2800 components with the reference."
 	},
 	"text.warning.bidi-js": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.bidiLiteralSpans",
-			"SvelteStatic.XCtx.checkBidi"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup05.bidi_iff",
+			"SvelteStatic.Pkg02Markup05.bidi_count",
+			"SvelteStatic.Pkg02Markup05.bidiLiteral_iff"
 		],
-		"tests": [
-			"90-formal-static-codes/bidi-002",
-			"90-formal-static-codes/bidi-003",
-			"90-formal-static-codes/bidi-008",
-			"90-formal-static-codes/bidi-009",
-			"90-formal-static-codes/ignore-js-003"
-		],
-		"note": "String literals and template elements of scripts and markup."
+		"note": "`bidi_iff`, `bidi_count`: once for each string literal and template literal element of the scripts and the markup whose value has one of the code points, and for no regular expression. The literals, with their kinds and values, are ECMAScript syntax (`JsFacts`). The reference does not visit import declarations and the patterns of each and await blocks; the generator leaves these inputs out. The theorems are on `checkIgnores` (run by `svelte-model check-ignores`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-05/bidi-js, 90-formal-pkg-02-markup-05/bidi-limits; the generator also compares the warnings of about 2800 components with the reference."
 	},
 	"text.warning.bidi-ignore": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.commentsBefore",
-			"SvelteStatic.XCtx.checkBidi"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup05.bidi_ignored",
+			"SvelteStatic.Pkg02Markup05.bidi_iff",
+			"SvelteStatic.Pkg02Markup05.textB_iff",
+			"SvelteStatic.Pkg02Markup05.mem_checkIgnores"
 		],
-		"tests": [
-			"90-formal-static-codes/bidi-005"
-		],
-		"note": "A preceding comment that is not adjacent."
+		"note": "`bidi_ignored`: any comment before the text node in its fragment, whatever stands between them, or a comment that applies to an enclosing node. `bidi_iff` with `TextIgnored` has the converse. The theorems are on `checkIgnores` (run by `svelte-model check-ignores`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-05/bidi-ignore, 90-formal-pkg-02-markup-05/bidi-ignore-fails, 90-formal-pkg-02-markup-05/bidi-ignore-legacy; the generator also compares the warnings of about 2800 components with the reference."
 	},
 	"html.text-placement": {
 		"kind": "executable",
@@ -163,173 +152,146 @@
 		"note": "comment_iff characterizes Match of `Comment`: `<!--` and the first `-->` at or after i + 4, so `<!-->` is not complete. comment_unterminated needs no hypothesis that the grammar rejects the text; the grammar rejects `<!--a></!--a>` because `!--` begins no element name (`RegularElementExcludedName`). The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
 	},
 	"markup.ignore.syntax": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Ctx.ignoreCodes"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup05.isIgnoreComment_iff",
+			"SvelteStatic.Pkg02Markup05.ordinary_comment",
+			"SvelteStatic.Pkg02Markup05.namesB_iff",
+			"SvelteStatic.Pkg02Markup05.mem_checkIgnores"
 		],
-		"tests": [
-			"90-formal-static/script-ignore-000",
-			"90-formal-static/script-ignore-003",
-			"90-formal-static/script-ignore-004",
-			"90-formal-static/script-ignore-007"
-		],
-		"note": "`svelte-ignore` against `svelte-ignore-next` in JavaScript and HTML comments."
+		"note": "`isIgnoreComment_iff`: the model takes exactly the comments of the form `IgnoreText` (optional white space, `svelte-ignore`, one white space code point, any text) for `svelte-ignore` comments; `ordinary_comment`: another comment names no code. HTML and JavaScript comments. The theorems are on `checkIgnores` (run by `svelte-model check-ignores`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-05/syntax-html-works, 90-formal-pkg-02-markup-05/syntax-html-fails, 90-formal-pkg-02-markup-05/syntax-js-works, 90-formal-pkg-02-markup-05/syntax-js-fails; the generator also compares the warnings of about 2800 components with the reference."
 	},
 	"markup.ignore.runes-list": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Ctx.ignoreCodes",
-			"SvelteStatic.XCtx.wordDiags"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup05.codeList_iff",
+			"SvelteStatic.Pkg02Markup05.mem_ignoreCodes_runes",
+			"SvelteStatic.Pkg02Markup05.ignoreCodes_iff",
+			"SvelteStatic.Pkg02Markup05.words_total",
+			"SvelteStatic.Pkg02Markup05.words_unique",
+			"SvelteStatic.Pkg02Markup05.mem_checkIgnores"
 		],
-		"tests": [
-			"90-formal-static-codes/ignore-011",
-			"90-formal-static-codes/ignore-012",
-			"90-formal-static-a11y/ignore-001",
-			"90-formal-static-a11y/ignore-002"
-		],
-		"note": "The list ends at the first code without a comma (one unknown_code for `foo bar`, two for `foo, bar`), and the word after it suppresses nothing."
+		"note": "`codeList_iff`: the words that are read in runes mode are those up to and including the first one that no `,` immediately follows (`CodeList`, on the matches `Words` of `[\\w$-]+`, which exist and are unique); `ignoreCodes_iff`: only these suppress. The theorems are on `checkIgnores` (run by `svelte-model check-ignores`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-05/runes-list-works, 90-formal-pkg-02-markup-05/runes-list-fails, 90-formal-pkg-02-markup-05/unknown-code; the generator also compares the warnings of about 2800 components with the reference."
 	},
 	"markup.ignore.legacy-list": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Ctx.ignoreCodes",
-			"SvelteStatic.ignoreWords",
-			"SvelteStatic.ignoreReplacement"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup05.legacy_list",
+			"SvelteStatic.Pkg02Markup05.mem_ignoreCodes_legacy",
+			"SvelteStatic.Pkg02Markup05.ignoreCodes_iff",
+			"SvelteStatic.Pkg02Markup05.words_total",
+			"SvelteStatic.Pkg02Markup05.words_unique",
+			"SvelteStatic.Pkg02Markup05.mem_checkIgnores",
+			"SvelteStatic.Pkg02Markup05.replacement_row",
+			"SvelteStatic.Pkg02Markup05.replacement_other"
 		],
-		"tests": [
-			"90-formal-static-a11y/ignore-009",
-			"90-formal-static-a11y/ignore-010",
-			"90-formal-static-a11y/ignore-011",
-			"90-formal-static-a11y/ignore-017"
-		],
-		"note": "Suppression in legacy mode with a hyphenated word, two words without and with a comma, and a word of the legacyCodes table."
+		"note": "`legacy_list`: in legacy mode a comment ignores a warning code exactly when some word of its text is the code or has it as replacement. The theorems are on `checkIgnores` (run by `svelte-model check-ignores`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-05/legacy-list-works, 90-formal-pkg-02-markup-05/legacy-list-fails; the generator also compares the warnings of about 2800 components with the reference."
 	},
 	"markup.ignore.unknown-code": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.wordDiags",
-			"SvelteStatic.XCtx.checkIgnoreWords",
-			"SvelteStatic.ignoreWordCode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup05.unknown_code",
+			"SvelteStatic.Pkg02Markup05.each_word",
+			"SvelteStatic.Pkg02Markup05.ignoreWordCode_iff",
+			"SvelteStatic.Pkg02Markup05.codeList_iff",
+			"SvelteStatic.Pkg02Markup05.evaluated_of_mem",
+			"SvelteStatic.Pkg02Markup05.evaluated_sublist",
+			"SvelteStatic.Pkg02Markup05.replacement_row",
+			"SvelteStatic.Pkg02Markup05.replacement_other"
 		],
-		"tests": [
-			"90-formal-static-codes/ignore-000",
-			"90-formal-static-codes/ignore-001",
-			"90-formal-static-codes/ignore-003",
-			"90-formal-static-codes/ignore-004",
-			"90-formal-static-codes/ignore-009",
-			"90-formal-static-codes/ignore-011",
-			"90-formal-static-codes/ignore-012"
-		],
-		"note": "Runes mode, HTML and JavaScript comments."
+		"note": "`unknown_code`: reported exactly in runes mode, for an evaluated comment (`Evaluated`) with a listed word that is neither a warning code nor a legacy code, subject to `warningFilter` and to the comments around it. `each_word`: one warning for each such word, in order. The set of the warning codes is a list of the model; the generator compares every code of Annex C, also written with `-`, with the reference. The theorems are on `checkIgnores` (run by `svelte-model check-ignores`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-05/unknown-code, 90-formal-pkg-02-markup-05/evaluated, 90-formal-pkg-02-markup-05/unknown-ignored; the generator also compares the warnings of about 2800 components with the reference."
 	},
 	"markup.ignore.legacy-code": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.wordDiags",
-			"SvelteStatic.XCtx.checkIgnoreWords",
-			"SvelteStatic.ignoreWordCode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup05.legacy_code",
+			"SvelteStatic.Pkg02Markup05.each_word",
+			"SvelteStatic.Pkg02Markup05.legacy_word_suppresses_nothing",
+			"SvelteStatic.Pkg02Markup05.ignoreWordCode_iff",
+			"SvelteStatic.Pkg02Markup05.replacement_row",
+			"SvelteStatic.Pkg02Markup05.replacement_other"
 		],
-		"tests": [
-			"90-formal-static-codes/ignore-002",
-			"90-formal-static-codes/ignore-005",
-			"90-formal-static-codes/ignore-006",
-			"90-formal-static-codes/ignore-007",
-			"90-formal-static-codes/ignore-008",
-			"90-formal-static-codes/ignore-010",
-			"90-formal-static-codes/ignore-016"
-		],
-		"note": "Runes mode only. ignoreWordCode_legacy proves it for the words of the table."
+		"note": "`legacy_code`: reported exactly in runes mode, for an evaluated comment with a listed word that is no warning code but whose replacement is. `legacy_word_suppresses_nothing`: in runes mode a comment ignores only codes that are themselves listed. The theorems are on `checkIgnores` (run by `svelte-model check-ignores`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-05/legacy-code, 90-formal-pkg-02-markup-05/evaluated, 90-formal-pkg-02-markup-05/unknown-ignored; the generator also compares the warnings of about 2800 components with the reference."
 	},
 	"markup.ignore.legacy-table": {
 		"kind": "proved",
 		"theorems": [
-			"SvelteStatic.ignoreWordCode_legacy",
-			"SvelteStatic.ignoreCodes_legacyTable"
+			"SvelteStatic.Pkg02Markup05.legacy_table",
+			"SvelteStatic.Pkg02Markup05.legacy_table_ignores",
+			"SvelteStatic.Pkg02Markup05.legacy_table_reported",
+			"SvelteStatic.Pkg02Markup05.legacyRow_iff",
+			"SvelteStatic.Pkg02Markup05.replacement_row",
+			"SvelteStatic.Pkg02Markup05.replacement_other"
 		],
-		"note": "For every row of the table, in both modes (evaluated by the kernel). Tests: 90-formal-static-codes/ignore-005 to -008, -010 and -016, and 90-formal-static-a11y/ignore-017."
+		"note": "`legacyRow_iff`: the table of the model has exactly the rows of the clause (`LegacyRow`). `replacement_row`, `replacement_other`: the replacement of a word with a row, and of any other word. For every row: the replacement is the code of the row and not what replacing `-` gives; in legacy mode the word ignores that code, in runes mode it is reported with `legacy_code`. The row `module-script-reactive-declaration` is not in these tests (sec-annex-f-ignore-legacy-name). The theorems are on `checkIgnores` (run by `svelte-model check-ignores`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-05/legacy-table, 90-formal-pkg-02-markup-05/legacy-code; the generator also compares the warnings of about 2800 components with the reference."
 	},
 	"markup.ignore.suppress": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Ctx.nodeIgnores",
-			"SvelteStatic.Ctx.ignoreCodes",
-			"SvelteStatic.Ctx.suppressed"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup05.suppress",
+			"SvelteStatic.Pkg02Markup05.mem_checkIgnores",
+			"SvelteStatic.Pkg02Markup05.nodeB_iff",
+			"SvelteStatic.Pkg02Markup05.rulesRaw_no_ignores",
+			"SvelteStatic.Pkg02Markup05.rulesRaw_comments",
+			"SvelteStatic.Pkg02Markup05.warning_listed"
 		],
-		"tests": [
-			"90-formal-static-codes/bidi-004",
-			"90-formal-static-codes/ignore-js-004",
-			"90-formal-static-a11y/ignore-000",
-			"90-formal-static-a11y/ignore-001",
-			"90-formal-static-a11y/ignore-007",
-			"90-formal-static-a11y/ignore-016"
-		],
-		"note": "The node itself, nested nodes and expressions, with bidi and a11y codes."
+		"note": "`suppress`: no warning within a node, or within a node nested in it, whose code a comment that applies to it ignores. `mem_checkIgnores`: a warning is reported exactly when the rules give it and no comment suppresses it. `rulesRaw_no_ignores`: the rules themselves see no comment. A warning is for the nodes whose span contains its position. The theorems are on `checkIgnores` (run by `svelte-model check-ignores`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-05/suppress-inside, 90-formal-pkg-02-markup-05/suppress-nodes; the generator also compares the warnings of about 2800 components with the reference."
 	},
 	"markup.ignore.text-between": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Ctx.nodeIgnores"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup05.suppress_between",
+			"SvelteStatic.Pkg02Markup05.ignoreData_after",
+			"SvelteStatic.Pkg02Markup05.nodeIgnores_after",
+			"SvelteStatic.Pkg02Markup05.nodeIgnored_iff"
 		],
-		"tests": [
-			"90-formal-static-a11y/ignore-005",
-			"90-formal-static-a11y/ignore-014"
-		],
-		"note": "Non-white-space text between the comment and the element, in both modes."
+		"note": "`suppress_between`: any text nodes and comments between the comment and the node. `ignoreData_after`: after a node of any other kind only the comments that follow it count. The theorems are on `checkIgnores` (run by `svelte-model check-ignores`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-05/between-works, 90-formal-pkg-02-markup-05/between-fails; the generator also compares the warnings of about 2800 components with the reference."
 	},
 	"markup.ignore.not-siblings": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Ctx.nodeIgnores"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup05.not_siblings",
+			"SvelteStatic.Pkg02Markup05.nodeIgnored_iff",
+			"SvelteStatic.Pkg02Markup05.applies_unique",
+			"SvelteStatic.Pkg02Markup05.nodeIgnores_after"
 		],
-		"tests": [
-			"90-formal-static-a11y/ignore-006",
-			"90-formal-static-a11y/ignore-015"
-		],
-		"note": "An element between the comment and the reported element."
+		"note": "`nodeIgnored_iff`: an HTML comment suppresses by markup.ignore.suppress exactly the warnings within the node it applies to, the first one after it (`applies_unique`). `not_siblings`: a warning around which no comment that applies names its code is reported. Hypothesis `SpansNested` (a nested node lies within its parent), which `check-ignores` evaluates and the generator requires. The theorems are on `checkIgnores` (run by `svelte-model check-ignores`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-05/siblings, 90-formal-pkg-02-markup-05/between-fails; the generator also compares the warnings of about 2800 components with the reference."
 	},
 	"markup.ignore.script": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Ctx.scriptIgnoreCodes",
-			"SvelteStatic.Ctx.suppressed",
-			"SvelteStatic.XCtx.ignoreCommentsOf"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup05.script_suppress",
+			"SvelteStatic.Pkg02Markup05.jsB_iff",
+			"SvelteStatic.Pkg02Markup05.precedes_iff",
+			"SvelteStatic.Pkg02Markup05.gap_iff",
+			"SvelteStatic.Pkg02Markup05.mem_checkIgnores"
 		],
-		"tests": [
-			"90-formal-static/script-ignore-000",
-			"90-formal-static/script-ignore-001",
-			"90-formal-static/script-ignore-002",
-			"90-formal-static/script-ignore-008",
-			"90-formal-static/script-ignore-012",
-			"90-formal-static-codes/ignore-js-003",
-			"90-formal-static-codes/ignore-js-011"
-		],
-		"note": "Declarations, functions and expressions. The attachment of a comment to a node comes from the JavaScript tables."
+		"note": "`script_suppress`: no warning within a statement, declaration or expression that a comment with its code precedes. `Precedes` is defined on the source text (`Gap`: only white space and comments), not read from a table; the expressions include the parenthesized ones (`JsFacts.targets`); `precedes_iff`: the model decides it. `mem_checkIgnores`: a warning is reported exactly when the rules give it and no comment suppresses it. The theorems are on `checkIgnores` (run by `svelte-model check-ignores`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-05/script-works, 90-formal-pkg-02-markup-05/script-fails, 90-formal-pkg-02-markup-05/script-markup, 90-formal-pkg-02-markup-05/script-parentheses; the generator also compares the warnings of about 2800 components with the reference."
 	},
 	"markup.ignore.script-element": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Ctx.suppressed",
-			"SvelteStatic.Ctx.ignoreCodes"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup05.script_element_suppress",
+			"SvelteStatic.Pkg02Markup05.scriptComment_iff",
+			"SvelteStatic.Pkg02Markup05.script_element_last",
+			"SvelteStatic.Pkg02Markup05.mem_nodesBefore",
+			"SvelteStatic.Pkg02Markup05.nodesBefore_sorted",
+			"SvelteStatic.Pkg02Markup05.scriptB_iff"
 		],
-		"tests": [
-			"90-formal-static/script-ignore-004",
-			"90-formal-static/script-ignore-005",
-			"90-formal-static/script-ignore-006",
-			"90-formal-static/script-ignore-007"
-		],
-		"note": "A comment directly before the instance script; text or another node between, and several comments, are not tested."
+		"note": "`script_element_suppress`: no listed warning within the content. `scriptComment_iff`: the comment is the last one among the top-level nodes before the element (`nodesBefore`), with only white-space text after it. `script_element_last`: other text, another node or a later comment prevents it. The theorems are on `checkIgnores` (run by `svelte-model check-ignores`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-05/script-element-works, 90-formal-pkg-02-markup-05/script-element-fails-text, 90-formal-pkg-02-markup-05/script-element-fails-comment, 90-formal-pkg-02-markup-05/script-element-fails-node, 90-formal-pkg-02-markup-05/script-element-other; the generator also compares the warnings of about 2800 components with the reference."
 	},
 	"markup.ignore.no-node": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.htmlIgnoreDiags",
-			"SvelteStatic.XCtx.checkIgnoreWords"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup05.no_node",
+			"SvelteStatic.Pkg02Markup05.evaluated_of_mem",
+			"SvelteStatic.Pkg02Markup05.evaluatedAfter_iff",
+			"SvelteStatic.Pkg02Markup05.unknown_code",
+			"SvelteStatic.Pkg02Markup05.legacy_code",
+			"SvelteStatic.Pkg02Markup05.scriptComment_iff",
+			"SvelteStatic.Pkg02Markup05.styleComment_iff"
 		],
-		"tests": [
-			"90-formal-static-codes/ignore-js-001",
-			"90-formal-static-codes/ignore-js-005"
-		],
-		"note": "JavaScript comments without a following node; HTML comments at the end of a fragment have no generated test."
+		"note": "`no_node`: no `unknown_code` or `legacy_code` for a comment to which no case of sec-svelte-ignore-evaluation applies (`Evaluated`: HTML comments, the comments before `script` and `style` elements, JavaScript comments). `scriptComment_iff`, `styleComment_iff`: which comment is the one before a `script` or `style` element. `evaluatedAfter_iff`: a comment at the end of a fragment or followed only by comments and text without the code points of text.warning.bidi is not evaluated for its fragment. The theorems are on `checkIgnores` (run by `svelte-model check-ignores`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-05/no-node, 90-formal-pkg-02-markup-05/evaluated, 90-formal-pkg-02-markup-05/evaluated-style, 90-formal-pkg-02-markup-05/evaluated-style-text; the generator also compares the warnings of about 2800 components with the reference."
 	},
 	"markup.expression-tag.reserved-start": {
 		"kind": "proved",
@@ -2067,5 +2029,23 @@
 			"SvelteSyntax.Pkg02Markup04.element_directive_value"
 		],
 		"note": "`brace_value`: every `{` of a value is the first code point of an expression chunk or inside the braces of one; the chunk has the match of `@Expression` after the `{` and ends with the `}` after it. `element_directive_value`: so are the values of all directives. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-04 (DOM trees and error codes); the generator also compares the attributes and the classes of the elements of 7445 source texts, with their spans, with `parse` of the reference."
+	},
+	"markup.ignore.script-trailing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup05.trailing_precedes_nothing",
+			"SvelteStatic.Pkg02Markup05.trailing_reported",
+			"SvelteStatic.Pkg02Markup05.trailing_iff",
+			"SvelteStatic.Pkg02Markup05.precedes_iff"
+		],
+		"note": "`Trailing` is defined on the source text and the ends of the nodes; `trailing_iff`: the model decides it. `trailing_reported`: trailing comments suppress nothing. The two examples of the requirement are in Pkg02Markup05Examples. The theorems are on `checkIgnores` (run by `svelte-model check-ignores`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-05/trailing, 90-formal-pkg-02-markup-05/trailing-not; the generator also compares the warnings of about 2800 components with the reference."
+	},
+	"markup.ignore.parse-warnings": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup05.parse_warnings",
+			"SvelteStatic.Pkg02Markup05.mem_checkIgnores"
+		],
+		"note": "`parse_warnings`: the three warnings are reported whatever the comments say. The theorems are on `checkIgnores` (run by `svelte-model check-ignores`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-05/parse-warnings; the generator also compares the warnings of about 2800 components with the reference."
 	}
 }

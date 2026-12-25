@@ -96,18 +96,29 @@
 		]
 	},
 	"props.reassign.local": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.CE.Full.selfAssign",
-			"SvelteElements.CE.assignProp",
-			"SvelteElements.CE.cur"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props05.init_unbound",
+			"SvelteReactivity.Pkg06Props05.local_assign",
+			"SvelteReactivity.Pkg06Props05.local_readers_run",
+			"SvelteReactivity.Pkg06Props05.get_again",
+			"SvelteReactivity.Pkg06Props05.reach_src",
+			"SvelteReactivity.Pkg06Props04.Reach.hinv"
 		],
+		"note": "The states are those of any history of any program (HInv and Src, given by Reach.hinv and reach_src); the assignment is made by an event handler, an effect or the instance script, at any point of its run. The getter of the parent only reads signals and computes (`Pure`), and values agree up to IsStrictlyEqual, because a derived keeps an equal value. After the assignment every read gives the assigned value (the state proxy on it for a bindable prop) before any flush; no source and no derived of the parent has another value or version, what the props object gives for any key is unchanged (get_again), an effect that depends on the state of the parent only does not run again, and an effect that saw another value of the prop does. The reference loses the assignment of a value that the prop had before a change of the parent that was not read yet (sec-annex-f-override-stale), so the random programs read a prop before they assign it.",
 		"tests": [
-			"90-formal-elements-ext/own-000",
-			"90-formal-elements-ext/own-001",
-			"90-formal-elements-ext/own-005"
-		],
-		"note": "The own assignments of a component to its declared prop, on a custom element host. selfAssign_read and selfAssign_deferred prove there that the prop reads the assigned value (or a StrictEquals-equal one) and that the props record is unchanged. The listed tests read the prop after such an assignment and before another change overrides it (own-002 to own-004 do not). The props object is the record of a host, never the object of a parent component, so \"does not change the state of the parent\" is not exercised."
+			"90-formal-pkg-06-props-05/local-parent-wins",
+			"90-formal-pkg-06-props-05/bound-script",
+			"90-formal-pkg-06-props-05/not-bindable",
+			"90-formal-pkg-06-props-05/mount-accessors",
+			"90-formal-pkg-06-props-05/update-number",
+			"90-formal-pkg-06-props-05/random-1",
+			"90-formal-pkg-06-props-05/random-2",
+			"90-formal-pkg-06-props-05/random-3",
+			"90-formal-pkg-06-props-05/random-4",
+			"90-formal-pkg-06-props-05/fallback-signal",
+			"90-formal-pkg-06-props-05/spread-accessors"
+		]
 	},
 	"props.mutate.proxy": {
 		"kind": "executable",
@@ -297,25 +308,30 @@
 		]
 	},
 	"bindable.bound.write": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.propChain",
-			"SvelteRender.BindEvents.propAcc",
-			"SvelteRender.BindEvents.propValue"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props05.bound_write",
+			"SvelteReactivity.Pkg06Props05.bound_write_readers",
+			"SvelteReactivity.Pkg06Props05.bound_variable",
+			"SvelteReactivity.Pkg06Props05.member_set",
+			"SvelteReactivity.Pkg06Props05.set_run",
+			"SvelteReactivity.Pkg06Props05.own_setter",
+			"SvelteReactivity.Pkg06Props04.settled_current",
+			"SvelteReactivity.Pkg06Props04.flush_settles",
+			"SvelteReactivity.Pkg06Props05.bound_layer"
 		],
+		"note": "bound_write: for any getter and setter, in any state and any code, the instance script included, the assignment does exactly what one call of the setter with the assigned value does, and a read then gives what the getter returns. bound_layer: the same when the accessor is in any layer that is followed by layers without the key, for example an own accessor of an object that the parent spreads. proxy_write (props.bound.state-proxy) is the case of a state proxy. bound_write_readers: for every source that the setter changed, each effect that read it, of the parent or of the child, runs in the next flush, each derived is evaluated again, and the effects have seen its value when the flush ends (a reader through a derived: settled_current). bound_variable and member_set: `bind:` to a state variable or a member of a state proxy. A store subscription is a source with its setter.",
 		"tests": [
-			"90-formal-render-bindings-events/props-000",
-			"90-formal-render-bindings-events/props-001",
-			"90-formal-render-bindings-events/props-002",
-			"90-formal-render-bindings-events/props-003",
-			"90-formal-render-bindings-events/props-004",
-			"90-formal-render-bindings-events/props-005",
-			"90-formal-render-bindings-events/props-006",
-			"90-formal-render-bindings-events/props-007",
-			"90-formal-render-bindings-events/props-008",
-			"90-formal-render-bindings-events/props-009"
-		],
-		"note": "Chains of one to three components assign a bound prop at every level and every level shows the new value. Assignments during the instance script are not generated. A setter of a function binding that transforms or ignores the value is not generated (06-props/bindable-function-binding-setter-transforms is hand-written)."
+			"90-formal-pkg-06-props-05/bound-targets",
+			"90-formal-pkg-06-props-05/bound-script",
+			"90-formal-pkg-06-props-05/mount-state-proxy",
+			"90-formal-pkg-06-props-05/update-number",
+			"90-formal-pkg-06-props-05/random-1",
+			"90-formal-pkg-06-props-05/random-2",
+			"90-formal-pkg-06-props-05/random-3",
+			"90-formal-pkg-06-props-05/random-4",
+			"90-formal-pkg-06-props-05/spread-accessors"
+		]
 	},
 	"bindable.mutation": {
 		"kind": "executable",
@@ -1603,6 +1619,197 @@
 			"90-formal-pkg-06-props-04/bind-undefined-error-dev",
 			"90-formal-pkg-06-props-04/bind-undefined-allowed",
 			"90-formal-pkg-06-props-04/bind-undefined-mount-accessor"
+		]
+	},
+	"props.reassign.parent-wins": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props05.kept",
+			"SvelteReactivity.Pkg06Props05.same_write_kept",
+			"SvelteReactivity.Pkg06Props05.dep_getter",
+			"SvelteReactivity.Pkg06Props05.getter_dep",
+			"SvelteReactivity.Pkg06Props05.discarded",
+			"SvelteReactivity.Pkg06Props05.parent_write_wins",
+			"SvelteReactivity.Pkg06Props05.parent_variable_wins",
+			"SvelteReactivity.Pkg06Props05.reach_src",
+			"SvelteReactivity.Pkg06Props04.Reach.hinv",
+			"SvelteReactivity.Pkg06Props04.read_result"
+		],
+		"note": "The states are those of any history of any program (HInv and Src, given by Reach.hinv and reach_src); the assignment is made by an event handler, an effect or the instance script, at any point of its run. The getter of the parent only reads signals and computes (`Pure`), and values agree up to IsStrictlyEqual, because a derived keeps an equal value. kept: over any later operations, the assigned value is read while no dependency of [[Local]] has another version and the prop is not assigned again; dep_getter: these dependencies are the signals that the getter read, and FallbackDerived while the getter gives undefined (test fallback-signal). discarded and parent_write_wins: after a change of one of them a read gives the props object again, whatever was assigned. same_write_kept is `value = value` of the parent, without a condition on the getter. The model has no memoized attribute expression unless the program declares the derived (Annex E).",
+		"tests": [
+			"90-formal-pkg-06-props-05/local-parent-wins",
+			"90-formal-pkg-06-props-05/fallback-again",
+			"90-formal-pkg-06-props-05/element-binding",
+			"90-formal-pkg-06-props-05/random-1",
+			"90-formal-pkg-06-props-05/random-2",
+			"90-formal-pkg-06-props-05/random-3",
+			"90-formal-pkg-06-props-05/random-4",
+			"90-formal-pkg-06-props-05/fallback-signal"
+		]
+	},
+	"props.reassign.fallback": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props05.discarded",
+			"SvelteReactivity.Pkg06Props05.parent_write_wins",
+			"SvelteReactivity.Pkg06Props05.parent_variable_wins",
+			"SvelteReactivity.Pkg06Props05.getter_dep",
+			"SvelteReactivity.Pkg06Props05.init_unbound",
+			"SvelteReactivity.Pkg06Props05.reach_src",
+			"SvelteReactivity.Pkg06Props04.Reach.hinv",
+			"SvelteReactivity.Pkg06Props04.read_result"
+		],
+		"note": "The states are those of any history of any program (HInv and Src, given by Reach.hinv and reach_src); the assignment is made by an event handler, an effect or the instance script, at any point of its run. The getter of the parent only reads signals and computes (`Pure`), and values agree up to IsStrictlyEqual, because a derived keeps an equal value. ReadsProps, the conclusion: when the getter gives undefined after the change, a read gives the up-to-date FallbackDerived; the assigned value is not in the statement. Every fallback of the model is lazy, that is, not simple.",
+		"tests": [
+			"90-formal-pkg-06-props-05/fallback-again",
+			"90-formal-pkg-06-props-05/not-bindable",
+			"90-formal-pkg-06-props-05/random-1",
+			"90-formal-pkg-06-props-05/random-2",
+			"90-formal-pkg-06-props-05/random-3",
+			"90-formal-pkg-06-props-05/random-4",
+			"90-formal-pkg-06-props-05/fallback-signal"
+		]
+	},
+	"props.reassign.element-binding": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props05.bind_is_written",
+			"SvelteReactivity.Pkg06Props05.element_binding",
+			"SvelteReactivity.Pkg06Props05.local_assign"
+		],
+		"note": "bind_is_written: on the syntax trees of SvelteStatic, a `bind:` directive whose expression is an identifier that denotes the binding makes it reassigned, which is the *written* of InitializeProp. element_binding: for any props object, also with a setter for the key, an input event through the accessors of the directive is a local assignment: the script and the directive read the value, the state of the parent and what the props object gives are unchanged. How an element gives and takes the value is not modelled.",
+		"tests": [
+			"90-formal-pkg-06-props-05/element-binding"
+		]
+	},
+	"props.reassign.not-proxied": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props05.not_proxied",
+			"SvelteReactivity.Pkg06Props05.not_proxied_mutation"
+		],
+		"note": "The states are those of any history of any program (HInv and Src, given by Reach.hinv and reach_src); the assignment is made by an event handler, an effect or the instance script, at any point of its run. Every read gives the address of the assigned object itself, which is still an ordinary object; and in a settled state a write of a property of the object that the prop holds makes no effect run.",
+		"tests": [
+			"90-formal-pkg-06-props-05/assigned-object",
+			"90-formal-pkg-06-props-05/assigned-array",
+			"90-formal-pkg-06-props-05/assigned-built-object"
+		]
+	},
+	"props.reassign.for-head": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props05.for_head_each",
+			"SvelteReactivity.Pkg06Props05.for_head_local",
+			"SvelteReactivity.Pkg06Props05.for_head_last",
+			"SvelteReactivity.Pkg06Props05.forHead_append"
+		],
+		"note": "The iteration is a list of values (what the iterator or the enumeration gives is ECMA-262). for_head_each: for every kind of prop, each value is assigned by the program of an assignment expression (PRef.write), in order, before the body runs. for_head_local and for_head_last: for an unbound prop the body reads the value, the state of the parent is unchanged, and the last value is read after the statement. The client of the reference has the defect sec-annex-f-for-heads, so the generated test is for the server; the client tests 06-props/assign-for-of-head and 06-props/assign-for-in-head are expected failures.",
+		"tests": [
+			"90-formal-pkg-06-props-05/server-for-head"
+		]
+	},
+	"props.reassign.update-expression": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props05.update_prop",
+			"SvelteReactivity.Pkg06Props05.updated_value"
+		],
+		"note": "update_prop: for every kind of prop and state, the expression evaluates as the one on an ordinary variable with the value of the prop (updateExpr of the package 05-derived-effects-02): ToNumeric, addition of 1 or 1n, WritePropReference of the new value, and the old converted or the new value as the result; when ToNumeric throws, nothing is assigned. ToNumeric and the additions are parameters of the model. The client of the reference has the defect sec-annex-f-prop-update, so the conversions are tested on the server, and numbers on the client.",
+		"tests": [
+			"90-formal-pkg-06-props-05/update-number",
+			"90-formal-pkg-06-props-05/server-update-conversion",
+			"90-formal-pkg-06-props-05/random-1",
+			"90-formal-pkg-06-props-05/random-2",
+			"90-formal-pkg-06-props-05/random-3",
+			"90-formal-pkg-06-props-05/random-4"
+		]
+	},
+	"bindable.unbound.local": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props05.init_unbound",
+			"SvelteReactivity.Pkg06Props05.jsObj_begins",
+			"SvelteReactivity.Pkg06Props05.local_assign",
+			"SvelteReactivity.Pkg06Props05.kept",
+			"SvelteReactivity.Pkg06Props05.parent_write_wins",
+			"SvelteReactivity.Pkg06Props05.unbound_round",
+			"SvelteReactivity.Pkg06Props05.reach_src",
+			"SvelteReactivity.Pkg06Props04.Reach.hinv"
+		],
+		"note": "The states are those of any history of any program (HInv and Src, given by Reach.hinv and reach_src); the assignment is made by an event handler, an effect or the instance script, at any point of its run. The getter of the parent only reads signals and computes (`Pure`), and values agree up to IsStrictlyEqual, because a derived keeps an equal value. A bindable prop for which IsBoundProp is false gets no [[Setter]] and a [[Local]] (init_unbound), and the theorems of props.reassign.local and props.reassign.parent-wins are about every such prop.",
+		"tests": [
+			"90-formal-pkg-06-props-05/local-parent-wins",
+			"90-formal-pkg-06-props-05/fallback-again",
+			"90-formal-pkg-06-props-05/bound-script",
+			"90-formal-pkg-06-props-05/random-1",
+			"90-formal-pkg-06-props-05/random-2",
+			"90-formal-pkg-06-props-05/random-3",
+			"90-formal-pkg-06-props-05/random-4",
+			"90-formal-pkg-06-props-05/fallback-signal",
+			"90-formal-pkg-06-props-05/spread-accessors"
+		]
+	},
+	"bindable.assign.proxy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props05.assigned_proxied",
+			"SvelteReactivity.Pkg06Props05.assigned_mutation",
+			"SvelteReactivity.Pkg06Props05.assigned_deep",
+			"SvelteReactivity.Pkg06Props04.proxy_mutation",
+			"SvelteReactivity.Pkg06Props05.assigned_object_deep"
+		],
+		"note": "The states are those of any history of any program (HInv and Src, given by Reach.hinv and reach_src); the assignment is made by an event handler, an effect or the instance script, at any point of its run. The prop gives a new state proxy, not the object, with its keys and values; an effect that reads a property through the prop runs again after the component assigns that property. assigned_deep and assigned_object_deep: the nested objects of an assigned object or array literal, and of an ordinary object that existed before the assignment, are state proxies too, at every depth, so proxy_mutation applies to each. The conversion of the nested objects takes place at the assignment, not at the first read of the property (sec-stateproxyget); a program sees the difference only if it changes the original object in between.",
+		"tests": [
+			"90-formal-pkg-06-props-05/assigned-object",
+			"90-formal-pkg-06-props-05/assigned-array",
+			"90-formal-pkg-06-props-05/assigned-built-object"
+		]
+	},
+	"bindable.not-bindable": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props05.not_bindable",
+			"SvelteReactivity.Pkg06Props05.local_assign",
+			"SvelteReactivity.Pkg06Props05.unbound_round",
+			"SvelteReactivity.Pkg06Props05.parent_variable_wins",
+			"SvelteReactivity.Pkg06Props04.read_result"
+		],
+		"note": "The states are those of any history of any program (HInv and Src, given by Reach.hinv and reach_src); the assignment is made by an event handler, an effect or the instance script, at any point of its run. The getter of the parent only reads signals and computes (`Pure`), and values agree up to IsStrictlyEqual, because a derived keeps an equal value. For any props object, whatever setters it has, InitializeProp of a prop that is not bindable completes (also with undefined and a fallback) and leaves no [[Setter]]; an assignment leaves the variable of the parent unchanged; the prop reads the variable again after the parent changes it. The model has no difference between development and production mode; the generated tests run in both.",
+		"tests": [
+			"90-formal-pkg-06-props-05/not-bindable",
+			"90-formal-pkg-06-props-05/not-bindable-dev",
+			"90-formal-pkg-06-props-05/element-binding",
+			"90-formal-pkg-06-props-05/bound-script",
+			"90-formal-pkg-06-props-05/random-1",
+			"90-formal-pkg-06-props-05/random-2",
+			"90-formal-pkg-06-props-05/random-3",
+			"90-formal-pkg-06-props-05/random-4"
+		]
+	},
+	"props.bound.own-setter": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props05.jsObj_props",
+			"SvelteReactivity.Pkg06Props05.jsObj_begins",
+			"SvelteReactivity.Pkg06Props05.own_setter",
+			"SvelteReactivity.Pkg06Props05.inherited_setter",
+			"SvelteReactivity.Pkg06Props05.chain_inherited"
+		],
+		"note": "JsObj is an ordinary object with a prototype chain; jsObj_props: the [[Get]] and the IsBoundProp of the props object of the machine are OrdinaryGet and \"[[GetOwnProperty]] gives an accessor with a setter\". An own accessor: each assignment is one call of the setter. An inherited one: the reference has no [[Setter]], and the assignment is the local one, in which no code of the object runs.",
+		"tests": [
+			"90-formal-pkg-06-props-05/mount-accessors"
+		]
+	},
+	"props.bound.state-proxy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props05.proxy_write",
+			"SvelteReactivity.Pkg06Props05.proxy_absent",
+			"SvelteReactivity.Pkg06Props05.set_run"
+		],
+		"note": "With the key, the assignment of a bindable prop is the [[Set]] of the property of the proxy: its source holds the value with a new version, and no other source changes. Without it, the reference has a [[Local]], and an assignment changes no source of the proxy, so the property stays absent. The keys of the proxy are a function to sources; the presence of a key is the marker of an absent property (sec-createstateproxy).",
+		"tests": [
+			"90-formal-pkg-06-props-05/mount-state-proxy"
 		]
 	}
 }

@@ -225,6 +225,7 @@ def pavStep (possible prev : List String) (cur : List String) :
     let prev := prev.flatMap (fun p => rest.map (p ++ ·))
     let possible := possible ++ ws.filter endsWs
     let prev := prev ++ ws.filter (!endsWs ·)
+    let prev := if ws.any endsWs then prev ++ [" "] else prev
     some (possible, prev)
   else
     let (possible, prev) := if prev.isEmpty then (possible, prev) else (possible ++ prev, [])

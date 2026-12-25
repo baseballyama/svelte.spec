@@ -44,8 +44,8 @@ For a reading method named *name*, `SvelteDate.prototype[name]` performs the fol
    a. Let fn be a new function with no parameters that performs:
       i. Perform Get(date.[[TimeSource]]).
       ii. Return ? Call(native, date, « »).
-   b. Let d be CreateDerived(fn), except that d.[[Owner]] is null, and that step 3 of CreateDerived is performed only if
-      date.[[CreationRun]] is not none and is the current run.
+   b. Let d be CreateDerived(fn), except that d.[[Owner]] is null, and that instead of step 3 of CreateDerived, if
+      date.[[CreationRun]] is not none and is in progress, and experimental async mode is off, d is appended to the owned sources of that run.
    c. Add name → d to date.[[MethodDeriveds]].
 6. Return ? Get(the entry of date.[[MethodDeriveds]] for name).
 ```

@@ -17,8 +17,11 @@ open SvelteCore SvelteSyntax SvelteSyntax.Full Lean
     syntax error of the preprocessed source text, or null if there is none
     (sec-grammar-notation-syntax-errors). The answers of the external nonterminals are those of the
     item, which `tableExt` checks (sec-external-nonterminals-conventions); `slash` has the
-    positions where the parse of an expression fails at a `/>` (`SlashOracle`). -/
-def runSyntaxCode (it : AstFullItem) (slash : List Nat) : Except String Json := do
+    positions where the parse of an expression fails at a `/>` (`SlashOracle`); `code` is the
+    classifier. -/
+def runSyntaxCode (it : AstFullItem) (slash : List Nat)
+    (code : Array Nat → Ext → Option Ext → DeclOracle → SlashOracle → Option String := markupSyntaxCode) :
+    Except String Json := do
   let input : List Nat ←
     match it.units, it.source with
     | some us, _ => pure (utf16ToCps us)
@@ -28,7 +31,7 @@ def runSyntaxCode (it : AstFullItem) (slash : List Nat) : Except String Json := 
   let es := it.externals.getD []
   if let some msg := es.findSome? (entryError S) then throw msg
   let XTs := if it.ts.getD false then none else some (tableExt S (it.externalsTs.getD es))
-  return toJson (markupSyntaxCode S (tableExt S es) XTs (declOracleOf (it.declarations.getD []))
+  return toJson (code S (tableExt S es) XTs (declOracleOf (it.declarations.getD []))
     slash.contains)
 
 /-- `svelte-model syntax-code` (sec-annex-d-core-executable): input as `ast-full`, output an array

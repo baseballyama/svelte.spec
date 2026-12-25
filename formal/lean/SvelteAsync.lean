@@ -34,6 +34,9 @@ import SvelteAsync.Pkg08Async04Examples
 import SvelteAsync.AxiomsPkg08Async04
 import SvelteAsync.Pkg08Async05Examples
 import SvelteAsync.AxiomsPkg08Async05
+import SvelteAsync.Pkg08Async06Exe
+import SvelteAsync.Pkg08Async06Examples
+import SvelteAsync.AxiomsPkg08Async06
 
 /-!
   Annex D.9 (sec-annex-d-async): the library SvelteAsync of the Lean models of the language, for
@@ -58,10 +61,11 @@ namespace SvelteAsync
     (sec-annex-d-async-int-executable), `async-row08` (sec-annex-d-async-row08) and `async-row08b`
     (sec-annex-d-async-row08-nest, sec-annex-d-async-row08-destroy), and `async-row08-handle`
     (sec-annex-d-async-row08-handle), and `pkg-08-async-02`, `pkg-08-async-03`,
-    `pkg-08-async-04` and `pkg-08-async-05` (the work packages of these names). -/
+    `pkg-08-async-04`, `pkg-08-async-05` and `pkg-08-async-06` (the work packages of these names). -/
 def commands : List SvelteCore.Command := asyncCommands ++ Full.fullCommands ++ extCommands ++ Full.Conn.intCommands ++
   Full.Row08.row08Commands ++ Full.Row08.row08bCommands ++ Full.Row08.row08HandleCommands ++
   Full.Pkg08Async02.pkg08Async02Commands ++ Full.Pkg08Async03.pkg08Async03Commands ++
-  Full.Pkg08Async04.pkg08Async04Commands ++ Full.Pkg08Async05.pkg08Async05Commands
+  Full.Pkg08Async04.pkg08Async04Commands ++ Full.Pkg08Async05.pkg08Async05Commands ++
+  Full.Pkg08Async06.pkg08Async06Commands
 
 end SvelteAsync

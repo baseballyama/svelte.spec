@@ -404,9 +404,10 @@ def Comp.eachState (c : Comp) (n : String) : Bool :=
     (c.ctxUpdated false f && (f.coll.refs.any fun r => resolve outer r == .inst n)) ||
     (c.ctxUpdated true f && (c.eachCollectionBindings f outer).contains (.inst n))
 
-/-- IsLegacyState (sec-islegacystate). -/
+/-- IsLegacyState (sec-islegacystate): step 2 excludes props, implicitly declared bindings and
+    imports. -/
 def isLegacyState (c : Comp) (n : String) : Bool :=
-  c.declared n && !c.isProp n && !c.implicit n &&
+  c.declared n && !c.isProp n && !c.implicit n && c.kindOf n != some .import_ &&
     ((c.updated n && (c.inTemplate n || c.inStatement n)) ||
       ((c.kindOf n == some .let_ || c.kindOf n == some .const_ || c.kindOf n == some .var_) &&
         c.eachState n))

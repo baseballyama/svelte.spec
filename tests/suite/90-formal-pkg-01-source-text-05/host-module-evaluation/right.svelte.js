@@ -1,0 +1,11 @@
+import { item, log, show } from './log.js';
+item('right.svelte.js', 'module', 0);
+import * as left from './left.svelte.js';
+item('right.svelte.js', 'module', 1);
+import { n as start } from './counter.svelte.js';
+item('right.svelte.js', 'module', 2);
+log('right');
+item('right.svelte.js', 'module', 3);
+export const label = 'right' + start;
+item('right.svelte.js', 'module', 4);
+export const obj = $state({ v: start });

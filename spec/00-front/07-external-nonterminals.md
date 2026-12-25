@@ -189,6 +189,8 @@ ExternalLexicalDeclaration(S, i)
 
 > NOTE: Steps 1 and 2 look for a whole word, as [[ref:decl.invalid-type]] does. The reference implementation uses `\b` of an ECMAScript regular expression instead, which also ends the word before `$`, a non-ASCII letter or another code point that is an *IdentifierPart* but not `[A-Za-z0-9_]` ([[ref:sec-annex-f-decl-keyword]]).
 
+> NOTE: Without a `;`, the statement ends with its last token, so a comment between that token and `}` is not part of the match and the tag is rejected with `expected_token`: `{let a = 1 /* b */}`. This differs from the comments after the expression of an expression tag ([[ref:notation.external.expression.comments]]). In `{let a = 1 /* b */;}` the comment is inside the statement.
+
 > NOTE: `{let x = 1` at the end of the source text is a complete declaration (by automatic semicolon insertion); the declaration tag then lacks its `}`, which is `expected_token`.
 
 - [[req:notation.external.lexical-declaration.type-expression]] When step 4 fails because the statement is an expression statement, the tag is not a declaration tag: `{type = 1}` is an expression tag assigning to `type`.
@@ -206,7 +208,7 @@ ExternalProgram(S, i)
 3. Match S[i, k).
 ```
 
-- [[req:notation.external.program.end-tag]] The script content ends at the first `</script` followed by optional white space (including line terminators) and `>`, even inside a string or template literal or a comment, which then makes the content fail to parse (`js_parse_error`).
+- [[req:notation.external.program.end-tag]] The script content ends at the first `</script` followed by optional white space (including line terminators) and `>`, even inside a string or template literal or a comment. Inside a string or template literal or a block comment, the content then fails to parse (`js_parse_error`); after `//` in a single-line comment, the content before the end tag can be complete, so `<script>let a = 1; // </script>` is accepted.
 - [[req:notation.external.program.no-hashbang]] A hashbang comment (`#!`) at the start of the content of an instance or module script MUST be rejected with `js_parse_error`.
 - [[req:notation.external.program.undeclared-export]] `export { x }` where `x` is not declared in the script MUST NOT be rejected by the ECMAScript parser (other clauses give it meaning).
 
@@ -223,7 +225,9 @@ ExternalStyleSheet(S, i)
 2. Fail.
 ```
 
-- [[req:notation.external.style-sheet.first-complete]] The style sheet ends at the first occurrence of `</style` at which `Css` ([[ref:sec-style-sheet-syntax]]), matched in S from i, ends; this is the case at the first occurrence before which the content is a complete style sheet. An occurrence inside a comment, a string or a block does not end it.
+- [[req:notation.external.style-sheet.first-complete]] The style sheet ends at the first occurrence of `</style` at which `Css` ([[ref:sec-style-sheet-syntax]]), matched in S from i, ends. This is the case whenever the content before the occurrence is a complete style sheet and no earlier occurrence ends it. An occurrence that `Css` reads as part of a comment, a string or a block does not end it: in `<style>/* </style> */ p {}</style>`, the content is `/* </style> */ p {}`.
+
+> NOTE: The content is not always a complete style sheet as a text of its own. The lookahead `&CssValue` of `CssBlockItem` can read past the end tag, so in `<style>i{color/*b: red;}</style>*/;` the style sheet ends at `</style`, although the content before it, read alone, has a comment that is not closed ([[ref:sec-style-sheet-syntax]]).
 
 > NOTE: This is equivalent to the reference reading CSS rules until it finds `</style` between two top-level rules.
 

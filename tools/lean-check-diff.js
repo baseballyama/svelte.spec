@@ -31,13 +31,21 @@
  * `compile-error` test with a decided code agrees when `check` reports that code among its
  * errors; the other decided errors that `check` reports for it are listed (`--verbose`) as
  * "additional errors". The run also prints what a model that reports nothing would score.
+ *
+ * `check-codes` and `check-ext` take the `svelte-ignore` comments of a node from the oracle
+ * (`JsStatic.ignores`), and they are not the functions of the theorems about these comments. For a
+ * component with a `svelte-ignore` comment or a bidirectional control character, a difference in these
+ * two passes is listed and does not fail; a last pass compares all codes of every such component but
+ * `css_unused_selector` with those of `check-ignores` (sec-svelte-ignore, sec-text-warnings,
+ * tools/lean-check/unified-run.js), and a disagreement there fails.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parse } from 'svelte/compiler';
-import { rekey } from './lean-check/unified-run.js';
+import { rekey, unifiedComponents } from './lean-check/unified-run.js';
+import { decidedByIgnores } from './lean-check/js-facts.js';
 import { convert, metaPlaceholderSource, Unsupported } from './lean-check/convert.js';
 import { astItem, runAst, astCommand } from './lean-syntax/front.js';
 import { declarations } from './lean-check/unified.js';
@@ -412,9 +420,17 @@ async function main() {
 	} else console.log('accessibility warnings: skipped (svelte-model a11y is not built)');
 	// The compile codes that `check` does not decide (`svelte-model check-codes`,
 	// sec-annex-d-static-codes), over the same rows and the tests left out for their compile options.
-	const { codesPass, hasCodes } = await import('./lean-check/codes.js');
+	const { codesPass, hasCodes, warningCodes } = await import('./lean-check/codes.js');
+	const known = new Map();
+	const skip = (/** @type {string} */ source) => {
+		if (!known.has(source)) known.set(source, decidedByIgnores(source));
+		return known.get(source);
+	};
+	/** The components that `check-ignores` decides. */
+	let ignoreRows = [];
 	if (fs.existsSync(a11yExe) && hasCodes(a11yExe)) {
-		const cp = await codesPass(rows, { exe: a11yExe, leanDir: LEAN, suite: SUITE, root: ROOT, verbose: flag('--verbose'), filter });
+		const cp = await codesPass(rows, { exe: a11yExe, leanDir: LEAN, suite: SUITE, root: ROOT, verbose: flag('--verbose'), filter, skip });
+		ignoreRows = cp.skipped ?? [];
 		if (flag('--strict') && cp.disagreements.length > 0) {
 			console.error(`lean-check-diff: ${cp.disagreements.length} compile code disagreement(s)`);
 			process.exitCode = 1;
@@ -434,10 +450,31 @@ async function main() {
 	// modules (`svelte-model check-module`), sec-annex-d-static-es.
 	if (fs.existsSync(a11yExe) && hasEs(a11yExe)) {
 		const { extPass, modulePass } = await import('./lean-check/es.js');
-		const xp = await extPass(rows, { exe: a11yExe, leanDir: LEAN, verbose: flag('--verbose') });
+		const xp = await extPass(rows, { exe: a11yExe, leanDir: LEAN, verbose: flag('--verbose'), skip });
 		const mp = await modulePass(SUITE, { exe: a11yExe, leanDir: LEAN, verbose: flag('--verbose'), filter });
 		if (flag('--strict') && xp.disagreements.length + mp.disagreements.length > 0) {
 			console.error(`lean-check-diff: ${xp.disagreements.length + mp.disagreements.length} disagreement(s) of check-ext and check-module`);
+			process.exitCode = 1;
+		}
+	}
+	// The components with svelte-ignore comments or bidirectional control characters
+	// (`svelte-model check-ignores`, sec-svelte-ignore).
+	if (ignoreRows.length) {
+		const { compareCodes } = await import('./lean-check/es.js');
+		const { a11yCodes } = await import('./lean-check/a11y.js');
+		const warnings = warningCodes(ROOT);
+		const comps = ignoreRows.map((/** @type {any} */ r) => ({ rel: r.rel, kind: r.kind, expectedError: r.expectedError, expectedWarnings: r.expectedWarnings, source: r.source, co: r.co ?? {}, filename: path.join(SUITE, r.rel, 'main.svelte') }));
+		await unifiedComponents(comps, { warnings, a11y: a11yCodes(LEAN), ignores: true });
+		const all = { has: (/** @type {string} */ c) => c !== 'css_unused_selector' };
+		const bad = [];
+		for (const r of comps) {
+			const why = r.syntax ? `syntax error ${r.syntax.code}` : r.out.error ?? compareCodes(r.kind, r.expectedError, r.expectedWarnings, r.out.diagnostics, all);
+			if (why) bad.push({ test: r.rel, why });
+		}
+		console.log(`components with svelte-ignore comments or bidirectional control characters (svelte-model check-ignores): ${comps.length} tests, agreement ${comps.length - bad.length}`);
+		for (const d of bad) console.log('  ' + JSON.stringify(d).slice(0, 600));
+		if (flag('--strict') && bad.length > 0) {
+			console.error(`lean-check-diff: ${bad.length} disagreement(s) of check-ignores`);
 			process.exitCode = 1;
 		}
 	}

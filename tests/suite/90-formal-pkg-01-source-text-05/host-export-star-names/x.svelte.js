@@ -1,0 +1,11 @@
+import { item, log, show } from './log.js';
+item('x.svelte.js', 'module', 0);
+export let one = $state(1);
+item('x.svelte.js', 'module', 1);
+export const both = 'x';
+item('x.svelte.js', 'module', 2);
+export * from './z.js';
+item('x.svelte.js', 'module', 3);
+export * from './C.svelte';
+item('x.svelte.js', 'module', 4);
+export { default as C } from './C.svelte';

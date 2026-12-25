@@ -746,3 +746,70 @@ The hypotheses are `HLaws` (IsStrictlyEqual on time values implies identity, and
 - `add` of a new element creates its value source at once, as in [[ref:sec-annex-d-stdlib]]; no version differs.
 - User code in `size`, `has`, `keys` and in the callback of `getOrInsertComputed` touches no source, and does not throw. -0 is not a value.
 - The properties of a `$state` proxy hold the values written, without nested proxies.
+
+## Creation runs, unsafe mutations and untracked reads (package 20-stdlib-reactivity-04) {#sec-annex-d-stdlib-pkg-context}
+
+`SvelteStdlib/Pkg20StdlibReactivity04*.lean` run the methods of the five classes of `svelte/reactivity` in a context: inside effects, deriveds, block effects, async reactions and `untrack`. Every method is the list of the steps of its clause, on the primitives Get, CheckMutation, InternalSet, CreateSource and CreateInstanceSource. The command `reactive-context` runs `Sys.step`, the function that the theorems are about.
+
+### Definitions {#sec-annex-d-stdlib-pkg-context-definitions}
+
+- `Core` is the state of the agent: the instances with their [[CreationRun]], the sources, and the runs in progress (`Frame`), each with the kind and the runes flag of its reaction, its owned sources, its dependencies and its writes.
+- `get`, `check`, `iset`, `createSource`, `createInstance` are the primitives; `call` is a method call, `computed` is `getOrInsertComputed` with a callback that is itself user code.
+- `Rule` says who owns a source that an instance creates after its construction. `fixed` is [[ref:sec-createinstancesource]]: the creation run, whenever it is in progress. `written` is the rule of svelte 5.59.2 and of an earlier text of the specification: the current run, if it is the creation run ([[ref:sec-annex-f-instance-source-nested]]).
+- `Code` is user code: a tree in which the next step is any function of the results so far. It constructs instances, calls methods, catches exceptions, calls `untrack`, and runs other reactions inside a run. `exec` runs it and records every call with the state before and after it.
+- `Sys` adds effects; `flush` runs those that were scheduled by their own writes or have a changed dependency, until none is left.
+- URL records, the methods of `Date.prototype`, experimental async mode and the choice of [[ref:sec-sveltemap-set]] step 8.b are parameters (`Env`).
+
+### Theorems {#sec-annex-d-stdlib-pkg-context-theorems}
+
+- `run_ok`: in every state that a program reaches, a run owns exactly the sources that the rule gives it, and every dependency of a run comes from a call that it made.
+- `untracked_same`, `untracked_no_dependency`, `untracked` ([[ref:lib.reactivity.builtins.untracked]]).
+- `owned_derived`, `owned_derived_computed`, `new_owned`, `searchParams_owned` ([[ref:lib.reactivity.owned.derived]]).
+- `owned_effect`, `owned_effect_not_scheduled`, `owned_effect_any_path` ([[ref:lib.reactivity.owned.effect]]), for the rule `fixed` and with experimental async mode off. `written_nested`: with the rule `written`, an effect that creates a map, evaluates a derived that reads a key of it, reads the key itself and writes it is scheduled again in every pass of the flush. `owned_effect_any_path`: the run owns every source of its instances that it or a nested run wrote, also removed ones, so step 1.a of [[ref:sec-scheduleselfinvalidation]] skips them and no path of dependencies, also through a derived that was created elsewhere, schedules the effect; `written_through`: with the rule `written` such a derived does. `owned_effect_async`: with experimental async mode on, an effect that reads and writes its own map is scheduled again.
+- `unsafe_mutation`, `mutation_allowed`, `legacy_block` ([[ref:lib.reactivity.unsafe-mutation]]).
+- `computed_present`, `computed_not_allowed`, `computed_blocked`, `computed_absent`, `computed_exec` ([[ref:lib.reactivity.map.getorinsertcomputed]]).
+- `parWrite_no_read`, `write_no_dependency` ([[ref:lib.reactivity.params.write-no-read]]).
+
+### Tests {#sec-annex-d-stdlib-pkg-context-tests}
+
+`tools/lean-packages/20-stdlib-reactivity-04.js` writes 60 tests. After each statement a test compares the runs that began, the results or error codes of all calls and the calls of callbacks. The programs `owned-effect-nested-read-*` are those in which the two rules differ; the generator checks that no other program does. The ones for maps and sets fail on the reference, and so do `owned-effect-derived-elsewhere-map` and `owned-effect-derived-elsewhere-set` ([[ref:sec-annex-f-instance-source-nested]]).
+
+### Simplifications {#sec-annex-d-stdlib-pkg-context-simplifications}
+
+- A reaction that runs inside a run (`Code.run`) runs once: a child effect is not run again when its dependencies change. The generated programs have none for which this matters.
+- `flush` does not record a derived that a run read as a dependency of that run. That is exact for a derived that the run created, outside experimental async mode. For one that was created elsewhere, `owned_effect_any_path` covers the writes of the run itself (`reach` is any relation), and no generated program changes such a derived after the run.
+- The theorems on scheduling count at least the writes that [[ref:sec-scheduleselfinvalidation]] counts: its step 1.a, which skips owned sources, is left out.
+- The run of an async reaction is its part up to the first `await`.
+- How the constructors read their arguments is not part of this model, and -0 is not a value.
+- `values` stands for `entries`, `forEach` and iteration, which read the same sources.
+- Batches are not modelled: with experimental async mode on, only the ownership of sources differs.
+
+## Store subscriptions (package 03-scoping-05) {#sec-annex-d-stdlib-store-subscriptions}
+
+`SvelteStdlib/Pkg03Scoping05*.lean` model Subscribe ([[ref:sec-subscribe]]) and StoreGet ([[ref:sec-storeget]]) with any stores, inside a machine of deriveds, effects and component instances. The command `store-subscriptions` runs `runOps`, the function that the theorems are about.
+
+### Definitions {#sec-annex-d-stdlib-store-subscriptions-definitions}
+
+- A `Store` is code (`SCode`) for `subscribe`, for the unsubscriber and for `set`. It keeps a value and a list of subscribers, reads and writes signals, throws, and calls the functions that it received, at any time and with any values. `subscribe` returns `undefined` or `null`, or an object that is a function or not and has any property `unsubscribe`. `writable` is the store of `svelte/store`.
+- The code of a component (`Code`) evaluates store subscriptions, reads and writes signals, reads deriveds, calls `set`, assigns store names and receives the exceptions of these operations. `Mode` says whether it runs in an event handler, a derived, an effect or a teardown function.
+- `storeGet` follows the steps of StoreGet on a table with a record for each instance and name. `assignName` is an assignment of a store name; with `Cfg.eager` it unsubscribes at once ([[ref:store.sub.store-change]]).
+- The state has a log of the calls of `subscribe`, of subscribers and of unsubscribers, of evaluations and of runs. `lastRun`, `prevStore`, `lastSub` and `unsubCount` read it.
+- `Steps` is the relation of the steps of the model; `steps_runOps` proves that every program is made of them, and `Reach` are the states at the points of runs. `Inv` relates the tables to the log, and `Reach.inv` proves it at every such point. For `writable`, `Reach.synced` and `Reach.opened` relate the store to the records.
+
+With `Cfg.fixed` the model is [[ref:sec-storeget]]; without it, it is the algorithm of svelte 5.59.2, which lacks three things: a subscriber whose subscription has been replaced does nothing; the source is set to `undefined` before a new store is subscribed; and the result for the store `undefined` or `null` is always `undefined`. `Pkg03Scoping05Examples.lean` shows what the first two change.
+
+### Theorems {#sec-annex-d-stdlib-store-subscriptions-theorems}
+
+- `subscribe_untracked`, `storeGet_untracked`, `reaction_untracked` ([[ref:store.sub.subscribe-untracked]]); `contract_function`, `contract_object`, `contract_nullish`, `storeGet_contract_nullish` ([[ref:store.sub.contract-function]], [[ref:store.sub.contract-object]], [[ref:store.sub.contract-nullish]]).
+- `store_value`, `async_first_value`, `initial_sync_values` ([[ref:store.sub.value]], [[ref:store.sub.async-first-value]], [[ref:store.sub.initial-sync-values]]).
+- `evaluation_recorded`, `effect_depends`, `store_update`, `derived_updated`, `store_update_derived` ([[ref:store.sub.update]]); `object_update`, `equality_primitive`, `no_update` ([[ref:store.sub.equality]]).
+- `subscribe_once`, `subscribe_at_most_once`, `same_store_no_call` ([[ref:store.sub.subscribe-once]]); `first_evaluation_subscribes`, `lazy_origin`, `never_evaluated_never_subscribed` ([[ref:store.sub.lazy]]); `lifetime`, `stop_keeps` ([[ref:store.sub.lifetime]]).
+- `script_read`, `evaluation_current`, `script_read_writable` ([[ref:store.sub.script-read]]); `store_change`, `store_change_nullish`, `storeGet_log` ([[ref:store.sub.store-change]]); `store_nullish` ([[ref:store.sub.nullish]]); `invalid_shape` ([[ref:store.sub.invalid-shape]]).
+- `unsubscribe_destroy`, `unsubscribe_at_most_once` ([[ref:store.sub.unsubscribe-destroy]]); `destroyed_value`, `destroyed_writable`, `destroying`, `set_always` ([[ref:store.sub.destroyed]]); `per_instance`, `other_records` ([[ref:store.sub.per-instance]]).
+
+### Simplifications {#sec-annex-d-stdlib-store-subscriptions-simplifications}
+
+- The code of a store calls no other store and evaluates no store subscription; it can write signals. `writable` has no start function.
+- A reaction is found out of date by comparing the versions of its dependencies at each visit of a flush. Effects are visited in the order of their numbers, and a derived reads only deriveds with smaller numbers. A destroyed block names the effects and instances that it destroys.
+- After a call of [[Unsubscribe]] the record has none, also if the call threw, and the destruction of an instance calls the other unsubscribers after one has thrown.
+- The value -0 passed after 0 is not stored, as SafeEquals takes them for equal; the theorems about values identify the two.

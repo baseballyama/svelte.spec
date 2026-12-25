@@ -72,6 +72,8 @@ import SvelteSyntax.Pkg02Markup01Errors
 import SvelteSyntax.Pkg02Markup01Examples
 import SvelteSyntax.Pkg02Markup01Command
 import SvelteSyntax.Pkg02Markup01Axioms
+import SvelteSyntax.ScriptCode
+import SvelteSyntax.ScriptCodeExamples
 import SvelteSyntax.Pkg02Markup02
 import SvelteSyntax.Pkg02Markup02Tree
 import SvelteSyntax.Pkg02Markup02Place
@@ -198,6 +200,15 @@ import SvelteSyntax.Pkg02Markup04Axioms
 import SvelteSyntax.Pkg16SpecialElements03Theorems
 import SvelteSyntax.Pkg16SpecialElements03Examples
 import SvelteSyntax.Pkg16SpecialElements03Axioms
+import SvelteSyntax.Pkg00Front06
+import SvelteSyntax.Pkg00Front06Script
+import SvelteSyntax.Pkg00Front06Externals
+import SvelteSyntax.Pkg00Front06Code
+import SvelteSyntax.Pkg00Front06Req
+import SvelteSyntax.Pkg00Front06Sheet
+import SvelteSyntax.Pkg00Front06Command
+import SvelteSyntax.Pkg00Front06Examples
+import SvelteSyntax.Pkg00Front06Axioms
 
 namespace SvelteSyntax
 
@@ -213,6 +224,7 @@ def commands : List SvelteCore.Command := [parseCommand, RowsAst.astCommand, Ful
   Pkg02Markup01.syntaxCodeCommand, Pkg09ControlFlow01.astBlocksCommand,
   Pkg10TemplateTags01.templateTagsCommand, Pkg15Components01.astComponentCommand,
   Pkg09ControlFlow02.astContinuationsCommand, Pkg10TemplateTags02.tagErrorsCommand,
-  Pkg00Front04.syntaxNoteCommand, Pkg00Front05.ecmaNoteCommand, Pkg17Styling02.codeCommand]
+  Pkg00Front04.syntaxNoteCommand, Pkg00Front05.ecmaNoteCommand, Pkg17Styling02.codeCommand,
+  Pkg00Front06.partsNoteCommand, ScriptCode.componentCodeCommand]
 
 end SvelteSyntax

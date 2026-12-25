@@ -4162,5 +4162,321 @@
 	{
 		"test": "90-formal-pkg-04-state-04/distinct-names",
 		"reason": "state.field.duplicate-member-distinct-names: A private member #x and a member '#x', and a static method x and an instance member '@x', are rejected as duplicates. BUG: They are different properties. The analysis compares the text of the keys with # and @ as prefixes. Upstream: corrected by sveltejs/svelte#19817, commit 11bdefa22, after svelte 5.61.1. See sec-annex-f-state-field-key-text."
+	},
+	{
+		"test": "01-source/instance-exports-function-reassigned",
+		"reason": "source.interface.instance-export-value, source.interface.instance-export-module-binding: When an export specifier of the instance script names an import, or a function declaration that the script reassigns, the property of the instance exports object keeps the value that the binding had when the instance was created. BUG: With the option dev, and for a let variable, the property is a getter and gives the current value. 3-transform/client/transform-client.js (component_returned_object) emits a getter for let and var bindings and, outside development mode, a data property for every other binding that is read as an identifier (sveltejs/svelte#12345, commit e8c3729fc), which is right for constants only. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-exported-import."
+	},
+	{
+		"test": "90-formal-pkg-01-source-text-05/defect-exported-import [client]",
+		"reason": "source.interface.instance-export-value, source.interface.instance-export-module-binding: When an export specifier of the instance script names an import, or a function declaration that the script reassigns, the property of the instance exports object keeps the value that the binding had when the instance was created. BUG: With the option dev, and for a let variable, the property is a getter and gives the current value. 3-transform/client/transform-client.js (component_returned_object) emits a getter for let and var bindings and, outside development mode, a data property for every other binding that is read as an identifier (sveltejs/svelte#12345, commit e8c3729fc), which is right for constants only. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-exported-import."
+	},
+	{
+		"test": "02-markup/bidi-ignore-later-comment-unknown-code",
+		"reason": "markup.ignore.unknown-code, markup.ignore.legacy-code: For a text node with bidirectional control characters, the comments before it are read only up to the first one that lists bidirectional_control_characters. An unknown or legacy word of a later comment, which applies to no node, is not reported. BUG: With the two comments in the other order, unknown_code is reported (test 02-markup/bidi-ignore-earlier-comment-unknown-code). 2-analyze/visitors/Text.js collects the comments with is_ignored ||= extract_svelte_ignore(...) (sveltejs/svelte#15893, commit aa041a9e6), and the operator skips the call that also reports the codes. Upstream: no issue found. The compiler gives the same result on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-bidi-ignore-evaluation."
+	},
+	{
+		"test": "02-markup/ignore-js-comment-render-tag",
+		"reason": "text.warning.bidi-js, markup.ignore.script, markup.ignore.unknown-code: The analysis does not visit the parts of an import declaration, the patterns of each and await blocks, the call expression of a render tag (it visits the callee and the arguments), and the functions of a bind: directive with a getter and a setter (it visits their bodies). A string literal with a bidirectional control character in an import declaration or in such a pattern is not reported. A svelte-ignore comment directly before the call of a render tag or before the getter suppresses nothing, and its unknown words are not reported. BUG: ImportDeclaration.js, EachBlock.js, AwaitBlock.js, RenderTag.js and BindDirective.js (2-analyze/visitors) do not call next(), or visit only some of the children, while the comments and the literals are read by the visitors of the nodes themselves. The missing early errors in the same nodes are described in sec-annex-f-block-pattern-unchecked and sec-annex-f-bind-functions. Upstream: no issue found. The compiler gives the same results on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-unvisited-nodes."
+	},
+	{
+		"test": "02-markup/ignore-js-comment-render-tag-unknown-code",
+		"reason": "text.warning.bidi-js, markup.ignore.script, markup.ignore.unknown-code: The analysis does not visit the parts of an import declaration, the patterns of each and await blocks, the call expression of a render tag (it visits the callee and the arguments), and the functions of a bind: directive with a getter and a setter (it visits their bodies). A string literal with a bidirectional control character in an import declaration or in such a pattern is not reported. A svelte-ignore comment directly before the call of a render tag or before the getter suppresses nothing, and its unknown words are not reported. BUG: ImportDeclaration.js, EachBlock.js, AwaitBlock.js, RenderTag.js and BindDirective.js (2-analyze/visitors) do not call next(), or visit only some of the children, while the comments and the literals are read by the visitors of the nodes themselves. The missing early errors in the same nodes are described in sec-annex-f-block-pattern-unchecked and sec-annex-f-bind-functions. Upstream: no issue found. The compiler gives the same results on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-unvisited-nodes."
+	},
+	{
+		"test": "02-markup/ignore-js-comment-bind-function",
+		"reason": "text.warning.bidi-js, markup.ignore.script, markup.ignore.unknown-code: The analysis does not visit the parts of an import declaration, the patterns of each and await blocks, the call expression of a render tag (it visits the callee and the arguments), and the functions of a bind: directive with a getter and a setter (it visits their bodies). A string literal with a bidirectional control character in an import declaration or in such a pattern is not reported. A svelte-ignore comment directly before the call of a render tag or before the getter suppresses nothing, and its unknown words are not reported. BUG: ImportDeclaration.js, EachBlock.js, AwaitBlock.js, RenderTag.js and BindDirective.js (2-analyze/visitors) do not call next(), or visit only some of the children, while the comments and the literals are read by the visitors of the nodes themselves. The missing early errors in the same nodes are described in sec-annex-f-block-pattern-unchecked and sec-annex-f-bind-functions. Upstream: no issue found. The compiler gives the same results on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-unvisited-nodes."
+	},
+	{
+		"test": "02-markup/bidi-js-import-source",
+		"reason": "text.warning.bidi-js, markup.ignore.script, markup.ignore.unknown-code: The analysis does not visit the parts of an import declaration, the patterns of each and await blocks, the call expression of a render tag (it visits the callee and the arguments), and the functions of a bind: directive with a getter and a setter (it visits their bodies). A string literal with a bidirectional control character in an import declaration or in such a pattern is not reported. A svelte-ignore comment directly before the call of a render tag or before the getter suppresses nothing, and its unknown words are not reported. BUG: ImportDeclaration.js, EachBlock.js, AwaitBlock.js, RenderTag.js and BindDirective.js (2-analyze/visitors) do not call next(), or visit only some of the children, while the comments and the literals are read by the visitors of the nodes themselves. The missing early errors in the same nodes are described in sec-annex-f-block-pattern-unchecked and sec-annex-f-bind-functions. Upstream: no issue found. The compiler gives the same results on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-unvisited-nodes."
+	},
+	{
+		"test": "02-markup/bidi-js-each-pattern",
+		"reason": "text.warning.bidi-js, markup.ignore.script, markup.ignore.unknown-code: The analysis does not visit the parts of an import declaration, the patterns of each and await blocks, the call expression of a render tag (it visits the callee and the arguments), and the functions of a bind: directive with a getter and a setter (it visits their bodies). A string literal with a bidirectional control character in an import declaration or in such a pattern is not reported. A svelte-ignore comment directly before the call of a render tag or before the getter suppresses nothing, and its unknown words are not reported. BUG: ImportDeclaration.js, EachBlock.js, AwaitBlock.js, RenderTag.js and BindDirective.js (2-analyze/visitors) do not call next(), or visit only some of the children, while the comments and the literals are read by the visitors of the nodes themselves. The missing early errors in the same nodes are described in sec-annex-f-block-pattern-unchecked and sec-annex-f-bind-functions. Upstream: no issue found. The compiler gives the same results on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-unvisited-nodes."
+	},
+	{
+		"test": "02-markup/bidi-js-then-pattern",
+		"reason": "text.warning.bidi-js, markup.ignore.script, markup.ignore.unknown-code: The analysis does not visit the parts of an import declaration, the patterns of each and await blocks, the call expression of a render tag (it visits the callee and the arguments), and the functions of a bind: directive with a getter and a setter (it visits their bodies). A string literal with a bidirectional control character in an import declaration or in such a pattern is not reported. A svelte-ignore comment directly before the call of a render tag or before the getter suppresses nothing, and its unknown words are not reported. BUG: ImportDeclaration.js, EachBlock.js, AwaitBlock.js, RenderTag.js and BindDirective.js (2-analyze/visitors) do not call next(), or visit only some of the children, while the comments and the literals are read by the visitors of the nodes themselves. The missing early errors in the same nodes are described in sec-annex-f-block-pattern-unchecked and sec-annex-f-bind-functions. Upstream: no issue found. The compiler gives the same results on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-unvisited-nodes."
+	},
+	{
+		"test": "02-markup/bidi-js-catch-pattern",
+		"reason": "text.warning.bidi-js, markup.ignore.script, markup.ignore.unknown-code: The analysis does not visit the parts of an import declaration, the patterns of each and await blocks, the call expression of a render tag (it visits the callee and the arguments), and the functions of a bind: directive with a getter and a setter (it visits their bodies). A string literal with a bidirectional control character in an import declaration or in such a pattern is not reported. A svelte-ignore comment directly before the call of a render tag or before the getter suppresses nothing, and its unknown words are not reported. BUG: ImportDeclaration.js, EachBlock.js, AwaitBlock.js, RenderTag.js and BindDirective.js (2-analyze/visitors) do not call next(), or visit only some of the children, while the comments and the literals are read by the visitors of the nodes themselves. The missing early errors in the same nodes are described in sec-annex-f-block-pattern-unchecked and sec-annex-f-bind-functions. Upstream: no issue found. The compiler gives the same results on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-unvisited-nodes."
+	},
+	{
+		"test": "03-scoping/store-sub-store-change-back [client]",
+		"reason": "store.sub.store-change, store.sub.update, store.sub.value: When a store name is assigned another store and then its previous store, with no evaluation of the store subscription in between, the store is not subscribed again, and later values are not shown. BUG: store_unsub (client/reactivity/store.js, sveltejs/svelte#10727, commit ae4af6841) unsubscribes at the assignment and leaves the store in the entry, \"so that store_get above can resubscribe to new store if necessary\". store_get then finds the store that it expects and does not subscribe. The server, which unsubscribes at the next evaluation only, is correct. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-store-change-back."
+	},
+	{
+		"test": "03-scoping/store-sub-store-change-back [hydrate]",
+		"reason": "store.sub.store-change, store.sub.update, store.sub.value: When a store name is assigned another store and then its previous store, with no evaluation of the store subscription in between, the store is not subscribed again, and later values are not shown. BUG: store_unsub (client/reactivity/store.js, sveltejs/svelte#10727, commit ae4af6841) unsubscribes at the assignment and leaves the store in the entry, \"so that store_get above can resubscribe to new store if necessary\". store_get then finds the store that it expects and does not subscribe. The server, which unsubscribes at the next evaluation only, is correct. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-store-change-back."
+	},
+	{
+		"test": "03-scoping/store-sub-replaced-store-late-value",
+		"reason": "store.sub.value: The subscriber of an earlier subscription still sets the value of the store subscription. A writable store calls every subscriber that was registered when set was called, also one that has been removed since, so its value replaces that of the new store, on the client and on the server. BUG: The function that store_get passes to the store (client/reactivity/store.js, server/index.js) writes to the entry without checking that its subscription is the current one. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-store-replaced-late."
+	},
+	{
+		"test": "03-scoping/store-sub-async-first-value-after-change [client]",
+		"reason": "store.sub.async-first-value: When a store is replaced by one that does not call its subscriber during subscribe, the store subscription keeps the value of the previous store until the new one passes a value. BUG: With b as the first store the value is undefined, and so it is on the server after a change of the store (store_get of server/index.js replaces the entry). The client resets the value only for a store that is undefined or null. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-store-change-async-first."
+	},
+	{
+		"test": "03-scoping/store-sub-async-first-value-after-change [hydrate]",
+		"reason": "store.sub.async-first-value: When a store is replaced by one that does not call its subscriber during subscribe, the store subscription keeps the value of the previous store until the new one passes a value. BUG: With b as the first store the value is undefined, and so it is on the server after a change of the store (store_get of server/index.js replaces the entry). The client resets the value only for a store that is undefined or null. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-store-change-async-first."
+	},
+	{
+		"test": "03-scoping/store-sub-nullish-after-destroy",
+		"reason": "store.sub.nullish: When the store name is set to undefined or null after the component has been destroyed, the store subscription evaluates to the last value of the previous store instead of undefined. BUG: store_get does not change the entry after the destruction (sveltejs/svelte#14968, commit 41fb51349). It reads a store directly then, because \"the source will be out of sync\" in the words of its comment, but returns the value of the source when there is no store. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-store-nullish-destroyed."
+	},
+	{
+		"test": "90-formal-pkg-05-derived-effects-05/defect-rest-excluded [client]",
+		"reason": "derived.destructure: The variable of a rest element of a derived object pattern gets a new object, and the effects that read it run again, when a property of a state proxy is written that the pattern binds to another variable. The values are correct. BUG: exclude_from_object (internal/shared/utils.js) enumerates the proxy with for-in, which calls [[GetOwnProperty for every key and so reads the source of every property. CopyDataProperties of ECMAScript skips the excluded keys before that call. Upstream: no issue found for this case. On main at commit b7d22d3f1 (after svelte 5.61.1) the function has the same loop, with an ownership check after the check of the key (sveltejs/svelte#19207). See sec-annex-f-destructure-rest-excluded."
+	},
+	{
+		"test": "04-state/destructure-nested-default-once",
+		"reason": "derived.destructure, state.decl.destructuring, state.decl.destructuring-assignment, each.context-pattern.default-once: The default value of a nested object pattern is evaluated once for every variable of the nested pattern, so the variables can come from different objects. This concerns $derived and $state declarations, destructuring assignments to state variables, and the context patterns of each blocks. BUG: _extract_paths (compiler/utils/ast.js) puts the fallback expression in the path of every variable. For array patterns it creates an intermediate value, so that the value is iterated once (sveltejs/svelte#16015, commit 81a34aa13). The server keeps the pattern for destructuring assignments and each blocks, and is correct there. Upstream: no issue found. The compiled output has the same two calls on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-destructure-nested-default."
+	},
+	{
+		"test": "04-state/destructuring-assignment-nested-default-once [client]",
+		"reason": "derived.destructure, state.decl.destructuring, state.decl.destructuring-assignment, each.context-pattern.default-once: The default value of a nested object pattern is evaluated once for every variable of the nested pattern, so the variables can come from different objects. This concerns $derived and $state declarations, destructuring assignments to state variables, and the context patterns of each blocks. BUG: _extract_paths (compiler/utils/ast.js) puts the fallback expression in the path of every variable. For array patterns it creates an intermediate value, so that the value is iterated once (sveltejs/svelte#16015, commit 81a34aa13). The server keeps the pattern for destructuring assignments and each blocks, and is correct there. Upstream: no issue found. The compiled output has the same two calls on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-destructure-nested-default."
+	},
+	{
+		"test": "04-state/destructuring-assignment-nested-default-once [hydrate]",
+		"reason": "derived.destructure, state.decl.destructuring, state.decl.destructuring-assignment, each.context-pattern.default-once: The default value of a nested object pattern is evaluated once for every variable of the nested pattern, so the variables can come from different objects. This concerns $derived and $state declarations, destructuring assignments to state variables, and the context patterns of each blocks. BUG: _extract_paths (compiler/utils/ast.js) puts the fallback expression in the path of every variable. For array patterns it creates an intermediate value, so that the value is iterated once (sveltejs/svelte#16015, commit 81a34aa13). The server keeps the pattern for destructuring assignments and each blocks, and is correct there. Upstream: no issue found. The compiled output has the same two calls on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-destructure-nested-default."
+	},
+	{
+		"test": "09-control-flow/each-context-nested-default-once [client]",
+		"reason": "derived.destructure, state.decl.destructuring, state.decl.destructuring-assignment, each.context-pattern.default-once: The default value of a nested object pattern is evaluated once for every variable of the nested pattern, so the variables can come from different objects. This concerns $derived and $state declarations, destructuring assignments to state variables, and the context patterns of each blocks. BUG: _extract_paths (compiler/utils/ast.js) puts the fallback expression in the path of every variable. For array patterns it creates an intermediate value, so that the value is iterated once (sveltejs/svelte#16015, commit 81a34aa13). The server keeps the pattern for destructuring assignments and each blocks, and is correct there. Upstream: no issue found. The compiled output has the same two calls on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-destructure-nested-default."
+	},
+	{
+		"test": "09-control-flow/each-context-nested-default-once [hydrate]",
+		"reason": "derived.destructure, state.decl.destructuring, state.decl.destructuring-assignment, each.context-pattern.default-once: The default value of a nested object pattern is evaluated once for every variable of the nested pattern, so the variables can come from different objects. This concerns $derived and $state declarations, destructuring assignments to state variables, and the context patterns of each blocks. BUG: _extract_paths (compiler/utils/ast.js) puts the fallback expression in the path of every variable. For array patterns it creates an intermediate value, so that the value is iterated once (sveltejs/svelte#16015, commit 81a34aa13). The server keeps the pattern for destructuring assignments and each blocks, and is correct there. Upstream: no issue found. The compiled output has the same two calls on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-destructure-nested-default."
+	},
+	{
+		"test": "90-formal-pkg-05-derived-effects-05/defect-nested-default [client]",
+		"reason": "derived.destructure, state.decl.destructuring, state.decl.destructuring-assignment, each.context-pattern.default-once: The default value of a nested object pattern is evaluated once for every variable of the nested pattern, so the variables can come from different objects. This concerns $derived and $state declarations, destructuring assignments to state variables, and the context patterns of each blocks. BUG: _extract_paths (compiler/utils/ast.js) puts the fallback expression in the path of every variable. For array patterns it creates an intermediate value, so that the value is iterated once (sveltejs/svelte#16015, commit 81a34aa13). The server keeps the pattern for destructuring assignments and each blocks, and is correct there. Upstream: no issue found. The compiled output has the same two calls on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-destructure-nested-default."
+	},
+	{
+		"test": "06-props/props-reassign-stale-equal [client]",
+		"reason": "props.reassign.local, derived.override.stale: A local assignment of a prop is lost when the parent has just changed the value it passes and the assigned value equals the one before the change. BUG: The local value is an override of a derived, and an assignment to a dirty derived is compared with the stale value. Upstream: sveltejs/svelte#19057 (open issue) and sveltejs/svelte#19059 (open pull request). See sec-annex-f-override-stale."
+	},
+	{
+		"test": "06-props/props-reassign-stale-equal [hydrate]",
+		"reason": "props.reassign.local, derived.override.stale: A local assignment of a prop is lost when the parent has just changed the value it passes and the assigned value equals the one before the change. BUG: The local value is an override of a derived, and an assignment to a dirty derived is compared with the stale value. Upstream: sveltejs/svelte#19057 (open issue) and sveltejs/svelte#19059 (open pull request). See sec-annex-f-override-stale."
+	},
+	{
+		"test": "90-formal-pkg-04-state-05/for-heads [client]",
+		"reason": "store.sub.assign-pattern, state.decl.for-head, props.reassign.for-head: A state variable as the head of a for-in or for-of statement is not treated as assigned: one that is not assigned elsewhere is compiled to an ordinary variable and not updated (generated from the Lean model, Annex D). BUG: Plain and destructuring assignments of the same bindings are supported; for (x of list) is an ECMAScript assignment. Upstream: sveltejs/svelte#19877 (issue) and sveltejs/svelte#19878 (open pull request). See sec-annex-f-for-heads."
+	},
+	{
+		"test": "07-reactivity/derived-suspended-teardown-untracked [client]",
+		"reason": "reactivity.get.teardown-untracked: When the run of a derived disconnects another derived, the teardown functions of the effects that the other derived owns run inside the running derived: their reads become its dependencies, and their writes throw state_unsafe_mutation. BUG: freeze_derived_effects (reactivity/deriveds.js) calls the teardown without setting the active reaction to null, as execute_effect_teardown does. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-suspended-teardown-tracked."
+	},
+	{
+		"test": "07-reactivity/derived-suspended-teardown-write [client]",
+		"reason": "reactivity.get.teardown-untracked: When the run of a derived disconnects another derived, the teardown functions of the effects that the other derived owns run inside the running derived: their reads become its dependencies, and their writes throw state_unsafe_mutation. BUG: freeze_derived_effects (reactivity/deriveds.js) calls the teardown without setting the active reaction to null, as execute_effect_teardown does. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-suspended-teardown-tracked."
+	},
+	{
+		"test": "90-formal-pkg-07-reactivity-05/defect-suspended-teardown-tracked [client]",
+		"reason": "reactivity.get.teardown-untracked: When the run of a derived disconnects another derived, the teardown functions of the effects that the other derived owns run inside the running derived: their reads become its dependencies, and their writes throw state_unsafe_mutation. BUG: freeze_derived_effects (reactivity/deriveds.js) calls the teardown without setting the active reaction to null, as execute_effect_teardown does. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-suspended-teardown-tracked."
+	},
+	{
+		"test": "07-reactivity/derived-references-self-reread [client]",
+		"reason": "reactivity.derived.error-value: In development mode, the second read outside a reaction of a derived that reads itself throws RangeError (call stack) instead of the memoized derived_references_self. BUG: The derived is a dependency of itself, and is_dirty (runtime.js) checks it recursively without end. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-self-reference-second-read."
+	},
+	{
+		"test": "07-reactivity/abort-signal-derived-disconnected-by-own-run [client]",
+		"reason": "reactivity.abort.disconnect: When the function of a derived destroys the last reaction that reads the derived, the signal of the run is aborted, but the next read returns the value of that run. BUG: remove_reaction (runtime.js) marks the derived dirty so that it is evaluated again, but the status is replaced when the run in progress stores its value. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-abort-disconnect-own-run."
+	},
+	{
+		"test": "90-formal-pkg-07-reactivity-05/defect-disconnect-by-own-run-reread [client]",
+		"reason": "reactivity.abort.disconnect: When the function of a derived destroys the last reaction that reads the derived, the signal of the run is aborted, but the next read returns the value of that run. BUG: remove_reaction (runtime.js) marks the derived dirty so that it is evaluated again, but the status is replaced when the run in progress stores its value. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-abort-disconnect-own-run."
+	},
+	{
+		"test": "07-reactivity/abort-listener-write-first-run [client]",
+		"reason": "reactivity.abort.listener-writes, reactivity.inv.no-lost-updates: A listener of an abort signal writes a source that an effect has read in its first run, which is in progress; the effect does not run again. BUG: No effect is active during the write, the edges of the run do not exist yet, and the effect records the version that the source has at the end of the run. Upstream: no issue found. See sec-annex-f-inv-read-version."
+	},
+	{
+		"test": "90-formal-pkg-07-reactivity-05/defect-listener-write-first-run [client]",
+		"reason": "reactivity.abort.listener-writes, reactivity.inv.no-lost-updates: A listener of an abort signal writes a source that an effect has read in its first run, which is in progress; the effect does not run again. BUG: No effect is active during the write, the edges of the run do not exist yet, and the effect records the version that the source has at the end of the run. Upstream: no issue found. See sec-annex-f-inv-read-version."
+	},
+	{
+		"test": "08-async/abort-signal-fork-commit-other-fork [client]",
+		"reason": "async.abort.fork-commit: When two open forks have evaluated a synchronous derived and one is committed, the signal of the replaced evaluation is not aborted, and that of the evaluation of the committed fork is. BUG: keep_global_run attributes the controller of the evaluation in the real world to the record of another batch when a second fork evaluates the derived. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-fork-commit-abort."
+	},
+	{
+		"test": "08-async/effect-order-child-in-block-root-waits [client]",
+		"reason": "effect.order.component: When content that waited for an await is shown, the $effect of a component in a block runs after the $effect of the component that renders it. BUG: The effects of blocks that were created while the content waited are run after the other effects (#process, reactivity/batch.js), although the effects are collected again \"so they are flushed in tree order\". Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-async-block-effect-order."
+	},
+	{
+		"test": "08-async/pending-component-with-async-prop [client]",
+		"reason": "async.pending.initial: A boundary whose content is only a component with a prop that waits for the script shows the component next to the pending snippet while the component has pending work. BUG: The component is rendered in a separate branch, so the content has no nodes of its own to move out of the document. Upstream: fixed by sveltejs/svelte#19667, commit 1aeb1d97d, in svelte 5.61.1. See sec-annex-f-pending-async-prop."
+	},
+	{
+		"test": "09-control-flow/each-array-pattern-mutation-legacy [client]",
+		"reason": "each.item.reactive: In legacy mode, a mutation of an element does not update an each block that takes the element apart with an array pattern; with an object pattern it does. BUG: EachBlock.js wraps $.to_array(...) in $.derived instead of $.derived_safe_equal, and to_array returns the same array (since sveltejs/svelte#16015). Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-each-array-pattern-mutation."
+	},
+	{
+		"test": "09-control-flow/each-array-pattern-mutation-legacy [hydrate]",
+		"reason": "each.item.reactive: In legacy mode, a mutation of an element does not update an each block that takes the element apart with an array pattern; with an object pattern it does. BUG: EachBlock.js wraps $.to_array(...) in $.derived instead of $.derived_safe_equal, and to_array returns the same array (since sveltejs/svelte#16015). Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-each-array-pattern-mutation."
+	},
+	{
+		"test": "09-control-flow/each-destructuring-default-closure [client]",
+		"reason": "each.context-pattern, each.context-pattern.tdz: On the client, a default value in the context pattern of an each block that refers to its own or a later identifier reads an internal function; closures over these identifiers fail, and in development mode the ReferenceError is missing, or thrown for a default value that is not needed. BUG: EachBlock.js registers the transform of an identifier only after it has visited the default values before it, and build_fallback passes simple default values as eagerly evaluated arguments. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-each-default-later."
+	},
+	{
+		"test": "09-control-flow/each-destructuring-default-closure [hydrate]",
+		"reason": "each.context-pattern, each.context-pattern.tdz: On the client, a default value in the context pattern of an each block that refers to its own or a later identifier reads an internal function; closures over these identifiers fail, and in development mode the ReferenceError is missing, or thrown for a default value that is not needed. BUG: EachBlock.js registers the transform of an identifier only after it has visited the default values before it, and build_fallback passes simple default values as eagerly evaluated arguments. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-each-default-later."
+	},
+	{
+		"test": "09-control-flow/each-destructuring-default-recursive [client]",
+		"reason": "each.context-pattern, each.context-pattern.tdz: On the client, a default value in the context pattern of an each block that refers to its own or a later identifier reads an internal function; closures over these identifiers fail, and in development mode the ReferenceError is missing, or thrown for a default value that is not needed. BUG: EachBlock.js registers the transform of an identifier only after it has visited the default values before it, and build_fallback passes simple default values as eagerly evaluated arguments. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-each-default-later."
+	},
+	{
+		"test": "09-control-flow/each-destructuring-default-recursive [hydrate]",
+		"reason": "each.context-pattern, each.context-pattern.tdz: On the client, a default value in the context pattern of an each block that refers to its own or a later identifier reads an internal function; closures over these identifiers fail, and in development mode the ReferenceError is missing, or thrown for a default value that is not needed. BUG: EachBlock.js registers the transform of an identifier only after it has visited the default values before it, and build_fallback passes simple default values as eagerly evaluated arguments. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-each-default-later."
+	},
+	{
+		"test": "09-control-flow/each-destructuring-default-forward-unevaluated-dev [client]",
+		"reason": "each.context-pattern, each.context-pattern.tdz: On the client, a default value in the context pattern of an each block that refers to its own or a later identifier reads an internal function; closures over these identifiers fail, and in development mode the ReferenceError is missing, or thrown for a default value that is not needed. BUG: EachBlock.js registers the transform of an identifier only after it has visited the default values before it, and build_fallback passes simple default values as eagerly evaluated arguments. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-each-default-later."
+	},
+	{
+		"test": "09-control-flow/each-destructuring-default-forward-unevaluated-dev [hydrate]",
+		"reason": "each.context-pattern, each.context-pattern.tdz: On the client, a default value in the context pattern of an each block that refers to its own or a later identifier reads an internal function; closures over these identifiers fail, and in development mode the ReferenceError is missing, or thrown for a default value that is not needed. BUG: EachBlock.js registers the transform of an identifier only after it has visited the default values before it, and build_fallback passes simple default values as eagerly evaluated arguments. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-each-default-later."
+	},
+	{
+		"test": "09-control-flow/each-destructuring-default-self-dev [client]",
+		"reason": "each.context-pattern, each.context-pattern.tdz: On the client, a default value in the context pattern of an each block that refers to its own or a later identifier reads an internal function; closures over these identifiers fail, and in development mode the ReferenceError is missing, or thrown for a default value that is not needed. BUG: EachBlock.js registers the transform of an identifier only after it has visited the default values before it, and build_fallback passes simple default values as eagerly evaluated arguments. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-each-default-later."
+	},
+	{
+		"test": "09-control-flow/each-destructuring-default-tdz-update-dev [client]",
+		"reason": "each.context-pattern, each.context-pattern.tdz: On the client, a default value in the context pattern of an each block that refers to its own or a later identifier reads an internal function; closures over these identifiers fail, and in development mode the ReferenceError is missing, or thrown for a default value that is not needed. BUG: EachBlock.js registers the transform of an identifier only after it has visited the default values before it, and build_fallback passes simple default values as eagerly evaluated arguments. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-each-default-later."
+	},
+	{
+		"test": "10-template-tags/decl-warn-referenced-locally-inspect-expression [compile]",
+		"reason": "decl.warn.referenced-locally, state.warn.referenced-locally-inspect: A read inside the arguments of $inspect in an expression tag, an attribute or a const tag causes state_referenced_locally when the binding is declared by a declaration tag. BUG: CallExpression.js visits the arguments with function_depth + 1 to avoid the warning, which in the template equals the depth of the declaration. Upstream: no issue found. On main at commit b7d22d3f1 (after svelte 5.61.1) `{$inspect(v)}` still warns; `$inspect` in an attribute or a const tag is rejected there (sveltejs/svelte#19524, commit 6d9f90daa). See sec-annex-f-inspect-referenced-locally."
+	},
+	{
+		"test": "10-template-tags/decl-warn-referenced-locally-inspect-const-tag [compile]",
+		"reason": "decl.warn.referenced-locally, state.warn.referenced-locally-inspect: A read inside the arguments of $inspect in an expression tag, an attribute or a const tag causes state_referenced_locally when the binding is declared by a declaration tag. BUG: CallExpression.js visits the arguments with function_depth + 1 to avoid the warning, which in the template equals the depth of the declaration. Upstream: no issue found. On main at commit b7d22d3f1 (after svelte 5.61.1) `{$inspect(v)}` still warns; `$inspect` in an attribute or a const tag is rejected there (sveltejs/svelte#19524, commit 6d9f90daa). See sec-annex-f-inspect-referenced-locally."
+	},
+	{
+		"test": "11-bindings/hydrate-group-checkbox-unchecked [hydrate]",
+		"reason": "bind.hydrate.group: Hydration of a checkbox group with a member that the user unchecked assigns an array that a change event would not assign: the group value of that member is not left out, and the group value undefined is. BUG: The microtask of bind_group (dom/elements/bindings/input.js) passes its own, still undefined variable to get_binding_group_value instead of the group value of the input, which the change listener passes. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-group-hydrate-unchecked."
+	},
+	{
+		"test": "90-formal-pkg-11-bindings-05/defect-hydrate-group",
+		"reason": "bind.hydrate.group: Hydration of a checkbox group with a member that the user unchecked assigns an array that a change event would not assign: the group value of that member is not left out, and the group value undefined is. BUG: The microtask of bind_group (dom/elements/bindings/input.js) passes its own, still undefined variable to get_binding_group_value instead of the group value of the input, which the change listener passes. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-group-hydrate-unchecked."
+	},
+	{
+		"test": "90-formal-pkg-11-bindings-05/defect-hydrate-textarea",
+		"reason": "bind.hydrate.textarea-children: A textarea with children content and an undefined bound value assigns the content on mount, but not on hydration (generated from the Lean model). BUG: Hydration loses content that both the server and a client mount show, and differs from the rule for defaultValue (sveltejs/svelte#14289). Upstream: no issue found. See sec-annex-f-textarea-hydrate."
+	},
+	{
+		"test": "17-styling/analysis-class-directive-boolean-class",
+		"reason": "css.analysis.class-directive: A class or style attribute without a value ends the comparison before the class: or style: directives of the element, so their selectors are reported as unused and removed. BUG: sveltejs/svelte#16204 made the analysis continue after an attribute with a static value for this purpose, but not after one without a value. Upstream: not searched; the code is the same on main. See sec-annex-f-css-boolean-class."
+	},
+	{
+		"test": "17-styling/analysis-class-directive-boolean-class-runtime [client]",
+		"reason": "css.analysis.class-directive: A class or style attribute without a value ends the comparison before the class: or style: directives of the element, so their selectors are reported as unused and removed. BUG: sveltejs/svelte#16204 made the analysis continue after an attribute with a static value for this purpose, but not after one without a value. Upstream: not searched; the code is the same on main. See sec-annex-f-css-boolean-class."
+	},
+	{
+		"test": "17-styling/analysis-class-directive-boolean-class-runtime [hydrate]",
+		"reason": "css.analysis.class-directive: A class or style attribute without a value ends the comparison before the class: or style: directives of the element, so their selectors are reported as unused and removed. BUG: sveltejs/svelte#16204 made the analysis continue after an attribute with a static value for this purpose, but not after one without a value. Upstream: not searched; the code is the same on main. See sec-annex-f-css-boolean-class."
+	},
+	{
+		"test": "17-styling/analysis-style-directive-boolean-style",
+		"reason": "css.analysis.class-directive: A class or style attribute without a value ends the comparison before the class: or style: directives of the element, so their selectors are reported as unused and removed. BUG: sveltejs/svelte#16204 made the analysis continue after an attribute with a static value for this purpose, but not after one without a value. Upstream: not searched; the code is the same on main. See sec-annex-f-css-boolean-class."
+	},
+	{
+		"test": "17-styling/analysis-attribute-bind-name-case",
+		"reason": "css.analysis.attribute-directives: An attribute selector whose name differs in letter case from that of a bind: directive is reported as unused and removed. BUG: the names of attributes are compared in lower case, only that of a bind: directive is not. Upstream: not searched; the code is the same on main. See sec-annex-f-css-attr-bind-case."
+	},
+	{
+		"test": "17-styling/analysis-attribute-flag-upper-case",
+		"reason": "css.analysis.attribute-case: The flags I and S of an attribute selector are ignored. BUG: the flags are ASCII case-insensitive in CSS, the parser accepts both cases, and the analysis tests only for the lower-case letters. Upstream: not searched; the code is the same on main. See sec-annex-f-css-attr-flag-case."
+	},
+	{
+		"test": "17-styling/analysis-attribute-flag-upper-case-s",
+		"reason": "css.analysis.attribute-case: The flags I and S of an attribute selector are ignored. BUG: the flags are ASCII case-insensitive in CSS, the parser accepts both cases, and the analysis tests only for the lower-case letters. Upstream: not searched; the code is the same on main. See sec-annex-f-css-attr-flag-case."
+	},
+	{
+		"test": "17-styling/analysis-ascii-case",
+		"reason": "css.analysis.type: A type selector and a case-insensitive attribute value with U+212A KELVIN SIGN are kept for an element with k. BUG: the comparisons use toLowerCase, CSS compares ASCII case-insensitively. Upstream: not searched; the code is the same on main. See sec-annex-f-css-ascii-case."
+	},
+	{
+		"test": "17-styling/analysis-class-concat-space",
+		"reason": "css.analysis.class-dynamic: A class that follows an expression whose value can end with white space is reported as unused and removed when text precedes the expression. BUG: the analysis starts a new word after such a value when no text precedes the expression, and forgets to do so otherwise. Upstream: not searched; the code is the same on main. See sec-annex-f-css-possible-values-space."
+	},
+	{
+		"test": "17-styling/analysis-class-concat-space-runtime [client]",
+		"reason": "css.analysis.class-dynamic: A class that follows an expression whose value can end with white space is reported as unused and removed when text precedes the expression. BUG: the analysis starts a new word after such a value when no text precedes the expression, and forgets to do so otherwise. Upstream: not searched; the code is the same on main. See sec-annex-f-css-possible-values-space."
+	},
+	{
+		"test": "17-styling/analysis-class-concat-space-runtime [hydrate]",
+		"reason": "css.analysis.class-dynamic: A class that follows an expression whose value can end with white space is reported as unused and removed when text precedes the expression. BUG: the analysis starts a new word after such a value when no text precedes the expression, and forgets to do so otherwise. Upstream: not searched; the code is the same on main. See sec-annex-f-css-possible-values-space."
+	},
+	{
+		"test": "17-styling/analysis-not-unreached [client]",
+		"reason": "css.analysis.not: The arguments of a :not(...) that the analysis compares with no element are removed as unused, which leaves the invalid selector :not() and makes the browser drop the rule. BUG: sveltejs/svelte#14177 marks the arguments of :not(...) as used, but only when the selector is compared with an element. Upstream: not searched; the code is the same on main. See sec-annex-f-css-not-unreached."
+	},
+	{
+		"test": "17-styling/analysis-not-unreached [hydrate]",
+		"reason": "css.analysis.not: The arguments of a :not(...) that the analysis compares with no element are removed as unused, which leaves the invalid selector :not() and makes the browser drop the rule. BUG: sveltejs/svelte#14177 marks the arguments of :not(...) as used, but only when the selector is compared with an element. Upstream: not searched; the code is the same on main. See sec-annex-f-css-not-unreached."
+	},
+	{
+		"test": "02-markup/class-no-value-scoped [client]",
+		"reason": "attr.class.static-empty: A class attribute without a value gives the class name true when the element has a scoping class (server) or a class: directive. BUG: the value true that stands for a missing value is converted to a string; without a scoping class and a directive the attribute is empty. Upstream: not searched; the code is the same on main. See sec-annex-f-class-no-value."
+	},
+	{
+		"test": "02-markup/class-no-value-scoped [server]",
+		"reason": "attr.class.static-empty: A class attribute without a value gives the class name true when the element has a scoping class (server) or a class: directive. BUG: the value true that stands for a missing value is converted to a string; without a scoping class and a directive the attribute is empty. Upstream: not searched; the code is the same on main. See sec-annex-f-class-no-value."
+	},
+	{
+		"test": "02-markup/class-no-value-scoped [hydrate]",
+		"reason": "attr.class.static-empty: A class attribute without a value gives the class name true when the element has a scoping class (server) or a class: directive. BUG: the value true that stands for a missing value is converted to a string; without a scoping class and a directive the attribute is empty. Upstream: not searched; the code is the same on main. See sec-annex-f-class-no-value."
+	},
+	{
+		"test": "18-ssr-hydration/hydrate-repair-nullish-property",
+		"reason": "hydrate.attribute.repair, attr.runtime.value-property, attr.runtime.checked-property: When the value or checked attribute of an input is undefined or null on the client only, hydration keeps the value that the server rendered: set_value and set_checked compare with a cache that has no entry for a hydrated element, so undefined counts as unchanged. BUG: values that are not nullish replace the server value (sveltejs/svelte#12083) and other attributes that are undefined on the client only are removed (sveltejs/svelte#16178). Upstream: no issue found. See sec-annex-f-hydrate-nullish-property."
+	},
+	{
+		"test": "18-ssr-hydration/hydrate-repair-nullish-property-spread",
+		"reason": "hydrate.attribute.repair: When the value or checked key of a spread object of an input is undefined or null on the client only, hydration keeps the value that the server rendered: set_attributes sets the property to the default value, which is that of the server-rendered attribute. BUG: values that are not nullish replace the server value (sveltejs/svelte#12083) and other attributes that are undefined on the client only are removed (sveltejs/svelte#16178). Upstream: no issue found. See sec-annex-f-hydrate-nullish-property."
+	},
+	{
+		"test": "19-custom-elements/compile-accessor-fallback-expression",
+		"reason": "ce.compile.accessor-fallback: Setting the accessor of a prop to undefined gives a wrong value when the fallback expression reads another prop or a state variable: b = a + 1 becomes the text of a function followed by 1, and c = base * 10 becomes NaN. BUG: transform-client.js puts binding.initial, the expression before the transformation of reads, in the parameter default of the generated setter (sveltejs/svelte#10797). Upstream: no issue found. See sec-annex-f-ce-accessor-fallback."
+	},
+	{
+		"test": "19-custom-elements/compile-accessor-fallback-memo",
+		"reason": "ce.compile.accessor-fallback, props.fallback.memo: Setting the accessor of a prop with the fallback [] to undefined creates another array instead of assigning the fallback value that the prop already has. BUG: transform-client.js puts binding.initial, the expression before the transformation of reads, in the parameter default of the generated setter (sveltejs/svelte#10797). Upstream: no issue found. See sec-annex-f-ce-accessor-fallback."
+	},
+	{
+		"test": "90-formal-pkg-19-custom-elements-05/defect-accessor-fallback-expression",
+		"reason": "ce.compile.accessor-fallback: Setting the accessor of a prop to undefined gives a wrong value when the fallback expression is a state variable: the prop becomes the internal signal object. BUG: transform-client.js puts binding.initial, the expression before the transformation of reads, in the parameter default of the generated setter (sveltejs/svelte#10797). Upstream: no issue found. See sec-annex-f-ce-accessor-fallback."
+	},
+	{
+		"test": "20-stdlib-reactivity/map-owned-in-effect-derived",
+		"reason": "lib.reactivity.owned.effect: When a derived that an effect reads is the first to read a key of a SvelteMap that the effect created, the source of the key belongs to no run, so the write of the effect runs it again, and the flush throws effect_update_depth_exceeded. BUG: the source was meant not to be a dependency of the reaction that created the instance (sveltejs/svelte#16239), and the same program without the derived, or with a SvelteDate, runs once; #source tests whether the current run, not a run in progress, is the creation run. Upstream: no issue found. See sec-annex-f-instance-source-nested."
+	},
+	{
+		"test": "90-formal-pkg-20-stdlib-reactivity-04/owned-effect-nested-read-map [client]",
+		"reason": "lib.reactivity.owned.effect: When a derived that an effect reads is the first to read a key of a SvelteMap that the effect created, the source of the key belongs to no run, so the effect depends on it when it reads the key itself, and its own write runs it again. BUG: the source was meant not to be a dependency of the reaction that created the instance (sveltejs/svelte#16239), and the same program without the derived, or with a SvelteDate, runs once; #source tests whether the current run, not a run in progress, is the creation run. Upstream: no issue found. See sec-annex-f-instance-source-nested."
+	},
+	{
+		"test": "90-formal-pkg-20-stdlib-reactivity-04/owned-effect-nested-read-set [client]",
+		"reason": "lib.reactivity.owned.effect: When a derived that an effect reads is the first to read a key of a SvelteSet that the effect created, the source of the key belongs to no run, so the effect depends on it when it reads the key itself, and its own write runs it again. BUG: the source was meant not to be a dependency of the reaction that created the instance (sveltejs/svelte#16239), and the same program without the derived, or with a SvelteDate, runs once; #source tests whether the current run, not a run in progress, is the creation run. Upstream: no issue found. See sec-annex-f-instance-source-nested."
+	},
+	{
+		"test": "90-formal-pkg-20-stdlib-reactivity-04/owned-effect-derived-elsewhere-map [client]",
+		"reason": "lib.reactivity.owned.effect: When an effect creates a SvelteMap, reads it through a derived that was created elsewhere, and then writes the key that the derived read, its own write runs it again: the source of the key belongs to no run. BUG: the source was meant not to be a dependency of the reaction that created the instance (sveltejs/svelte#16239), and the same program without the derived, or with a SvelteDate, runs once; #source tests whether the current run, not a run in progress, is the creation run. Upstream: no issue found. See sec-annex-f-instance-source-nested."
+	},
+	{
+		"test": "90-formal-pkg-20-stdlib-reactivity-04/owned-effect-derived-elsewhere-set [client]",
+		"reason": "lib.reactivity.owned.effect: When an effect creates a SvelteSet, reads it through a derived that was created elsewhere, and then writes the key that the derived read, its own write runs it again: the source of the key belongs to no run. BUG: the source was meant not to be a dependency of the reaction that created the instance (sveltejs/svelte#16239), and the same program without the derived, or with a SvelteDate, runs once; #source tests whether the current run, not a run in progress, is the creation run. Upstream: no issue found. See sec-annex-f-instance-source-nested."
+	},
+	{
+		"test": "90-formal-pkg-18-ssr-hydration-04/async-mismatch [hydrate]",
+		"reason": "api.hydrate.mismatch-async, api.hydrate.mismatch-recover: Content that depends on an async expression is hydrated after hydrate has returned, outside the code that recovers from a hydration mismatch. A mismatch in it leaves the content half hydrated: it is visible, but its state changes no longer update it. BUG: The deferred part of async (dom/blocks/async.js) does not catch the hydration error. The issue describes a password manager that inserts an element next to an input. The fix renders the affected block again and keeps the hydrated nodes outside it. See also sec-annex-f-hydrate-async-element-in-text. Upstream: fixed by sveltejs/svelte#19214 (issue sveltejs/svelte#19213), commit 903985277, in svelte 5.61.1. See sec-annex-f-hydrate-async-mismatch."
 	}
 ]

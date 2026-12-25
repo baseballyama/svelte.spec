@@ -926,5 +926,90 @@
 			"SvelteStatic.Pkg03Scoping01.await_not_visible"
 		],
 		"note": "The identifiers of the `{:then}` and `{:catch}` patterns are constants in the scope of the clause, in both modes. `await_scope`, `await_parts`: the expression is in the enclosing scope; `await_not_visible`: no reference in it denotes a name of a clause. Hypotheses: no `declaration_duplicate`; for `await_not_visible`, distinct declarations. `check-blocks` evaluates them. Generated tests: tests/suite/90-formal-pkg-09-control-flow-04."
+	},
+	"each.context-pattern": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow06.server_bind_eq",
+			"SvelteRender.Pkg09ControlFlow06.parts",
+			"SvelteRender.Pkg09ControlFlow06.part_of",
+			"SvelteRender.Pkg09ControlFlow06.default_iff",
+			"SvelteRender.Pkg09ControlFlow06.restObj_get",
+			"SvelteRender.Pkg09ControlFlow06.restObj_order",
+			"SvelteRender.Pkg09ControlFlow06.dropV_get",
+			"SvelteRender.Pkg09ControlFlow06.dropV_length",
+			"SvelteRender.Pkg09ControlFlow06.each_scope",
+			"SvelteRender.Pkg09ControlFlow06.each_mount_update",
+			"SvelteRender.Pkg09ControlFlow06.each_render",
+			"SvelteRender.Pkg09ControlFlow06.client_reads",
+			"SvelteRender.Pkg09ControlFlow06.client_reads_part",
+			"SvelteRender.Pkg09ControlFlow06.each_keyed_mount_update",
+			"SvelteRender.Pkg09ControlFlow06.each_keyed_render",
+			"SvelteRender.Pkg09ControlFlow06.flush_shows",
+			"SvelteRender.Pkg09ControlFlow06.runItem_shows"
+		],
+		"note": "`server_bind_eq`: the compiled steps of a pattern (`serverBind`, the field `bind` of the operations with which `mount`, `update` and `render` run) give BindingInitialization of the pattern with the element, for every pattern (object, array, nested, computed keys, holes, defaults, rest), state and element. `parts`: every identifier has the part at its path, a default value applies exactly to an undefined part (`default_iff`) and sees the identifiers before it, and rest elements collect what remains (`restObj_get`, `restObj_order`, `dropV_get`, `dropV_length`). `each_scope`, `each_mount_update`, `each_render`: the items of an unkeyed block are instantiated, updated and rendered in these scopes; `each_keyed_mount_update`, `each_keyed_render`: so are those of a keyed block, whose key is evaluated in the same scopes. `client_reads`: on the client, where the parts are read lazily and default values are cached, an expression of the body has the same value, whatever the cells hold from earlier states. `flush_shows`: after any run of the whole block, from any items, in development and in production mode, item n shows the values that its expressions have with the identifiers of BindingInitialization with element n. In `mount` and `render` a default value that refers to the index of the block is not modelled (`Block` models it; test each-default-index). Generated tests: 90-formal-pkg-09-control-flow-06/each-*, legacy-each."
+	},
+	"each.context-pattern.default-once": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow06.block_default_once",
+			"SvelteRender.Pkg09ControlFlow06.flush_track",
+			"SvelteRender.Pkg09ControlFlow06.flushes_history",
+			"SvelteRender.Pkg09ControlFlow06.default_once",
+			"SvelteRender.Pkg09ControlFlow06.default_once_same",
+			"SvelteRender.Pkg09ControlFlow06.default_only_undefined",
+			"SvelteRender.Pkg09ControlFlow06.server_once",
+			"SvelteRender.Pkg09ControlFlow06.quiet_notes"
+		],
+		"note": "`block_default_once`: over any sequence of runs of a block (`Block.flushes`), keyed or not, in development and in production mode, the item of an element evaluates each default value at most once in all of them together, however often its body reads the identifiers and wherever the item moves, as long as the answers that the default value depends on (the element value and the state read by its evaluation) do not change. `flush_track`: the item keeps its cells from run to run. `default_only_undefined`: only for an undefined part. `server_once`: during server rendering. The evaluations by EachItemKey are not counted. Generated tests: once-*."
+	},
+	"each.context-pattern.tdz": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow06.tdz",
+			"SvelteRender.Pkg09ControlFlow06.tdz_property",
+			"SvelteRender.Pkg09ControlFlow06.tdz_direct",
+			"SvelteRender.Pkg09ControlFlow06.each_pattern_throws",
+			"SvelteRender.Pkg09ControlFlow06.client_tdz",
+			"SvelteRender.Pkg09ControlFlow06.dev_detects",
+			"SvelteRender.Pkg09ControlFlow06.dev_first",
+			"SvelteRender.Pkg09ControlFlow06.dev_tdz",
+			"SvelteRender.Pkg09ControlFlow06.flush_dev_tdz",
+			"SvelteRender.Pkg09ControlFlow06.flush_total"
+		],
+		"note": "`tdz`: if the evaluation of the pattern reads an identifier before its initialization, the binding throws a ReferenceError; if it does not, because the default value is not evaluated, the binding is the same whatever such an identifier would give. `each_pattern_throws`: this is the exception of the block for `render`, `mount` and `update`. `client_tdz`, `dev_detects`: the lazy evaluation on the client in development mode, at the creation of an item and at later runs. `dev_tdz`, `flush_dev_tdz`: an item that is created, and the run of the block, throw exactly a ReferenceError, also when the body does not read the identifier. `flush_total`: a run of the block does not throw when no default value that refers to a later identifier is evaluated. In production mode on the client the value is a parameter of the model (`Late.lenient`). The self reference (`{ a = a }`) is the case of an identifier that is not initialized yet. Generated tests: tdz-*."
+	},
+	"await.value-pattern": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow06.await_then",
+			"SvelteRender.Pkg09ControlFlow06.await_catch",
+			"SvelteRender.Pkg09ControlFlow06.ctx_bind",
+			"SvelteRender.Pkg09ControlFlow06.server_bind_eq",
+			"SvelteRender.Pkg09ControlFlow06.parts",
+			"SvelteRender.Pkg09ControlFlow06.default_iff",
+			"SvelteRender.Pkg09ControlFlow06.tdz",
+			"SvelteRender.Pkg09ControlFlow06.await_then_switch",
+			"SvelteRender.Pkg09ControlFlow06.await_catch_switch"
+		],
+		"note": "`await_then`, `await_catch`: for a value that is not a thenable, a fulfilled and a rejected promise, `render`, `mount` and `update` of the clause run in the scope of the block with the identifiers of BindingInitialization of the pattern with the then value or the rejection reason (`server_bind_eq`, `parts`), and an exception of the binding is that of the block. `await_then_switch`, `await_catch_switch`: the same for an update that brings the clause, from the pending fragment or the other clause. A default value that reads an identifier declared later, or its own, throws in `render`; on the client its value is implementation-defined, and no test is generated for it. Generated tests: then-*, catch-*."
+	},
+	"each.bind-member": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow06.bind_member",
+			"SvelteRender.Pkg09ControlFlow06.bind_context",
+			"SvelteRender.Pkg09ControlFlow06.bind_context_part",
+			"SvelteRender.Pkg09ControlFlow06.bind_index",
+			"SvelteRender.Pkg09ControlFlow06.write_frame",
+			"SvelteRender.Pkg09ControlFlow06.write_object",
+			"SvelteRender.Pkg09ControlFlow06.memberOf_eval",
+			"SvelteRender.Pkg09ControlFlow06.flush_items",
+			"SvelteRender.Pkg09ControlFlow06.bind_context_shows",
+			"SvelteRender.Pkg09ControlFlow06.bind_index_shows",
+			"SvelteRender.Pkg09ControlFlow06.flush_shows"
+		],
+		"note": "`bind_context` (`item.name`), `bind_context_part` (a member of an identifier of a destructuring context) and `bind_index` (`items[i].name`, with any context that does not declare these names): the set function writes the value to this property of the element at the position of the item; `write_frame`: no other property, object or variable changes; `flush_items`: after every run of the block, item n is bound to element n and has index n, also after a keyed reorder; `bind_context_shows`, `bind_index_shows`: the item then shows the value. `flush_shows`: a run of the block shows these values. Generated tests: bind-*, legacy-bind-* (typing into an input)."
 	}
 }

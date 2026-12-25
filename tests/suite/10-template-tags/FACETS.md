@@ -526,6 +526,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 - block branch: decl-warn-referenced-locally-branch
 - const tag reading a root-fragment declaration: decl-warn-referenced-locally-const-tag
 - must not trigger: `$derived` argument, nested element, instance state, const tag in the same branch, object state: decl-warn-referenced-locally-derived-arg, decl-warn-referenced-locally-element, decl-warn-referenced-locally-instance, decl-warn-referenced-locally-nested-const, decl-warn-referenced-locally-object
+- arguments of `$inspect`: `decl-warn-referenced-locally-inspect`, `decl-warn-referenced-locally-inspect-expression`, `decl-warn-referenced-locally-inspect-const-tag` (the last two are expected failures, Annex F); patterns: `decl-warn-referenced-locally-pattern`, `decl-warn-referenced-locally-const-tag-pattern`; read before the declaration tag: implementation-defined
 
 ### decl.placement
 - root, element, if, each, key, snippet, component: decl-placement

@@ -4,11 +4,14 @@
  * tools/gen-lean-static-unified-tests.js.
  *
  * `unifiedComponents(rows, { warnings, a11y })`: for each `{ source, co, filename }`, the Lean
- * front end (`ast-int`), with the codes of `syntax-code` and `css-code` for the source texts that it
+ * front end (`ast-int`), with the codes of `component-code` and `css-code` for the source texts that it
  * rejects, then the facts of
  * convert.js, codes.js, es.js, a11y.js and unified.js re-keyed to the Lean abstract syntax, then
  * `check-unified`. Sets on each row `syntax` (the syntax error of `ast-int`) or `out` (the output
- * of `check-unified`), and `facts`.
+ * of `check-unified`), and `facts`. With `ignores: true`, the diagnostics of `out` are those of
+ * `check-ignores` (sec-svelte-ignore, SvelteStatic/Pkg02Markup05Check.lean) where the reference parser
+ * accepts the source text: there the comments and the literals of the JavaScript are the syntax of
+ * js-facts.js, and Lean decides what they suppress and what bidirectional control characters they have.
  *
  * `unifiedModules(rows, { warnings })`: for each `{ source, co, filename }`, the tree of acorn
  * (es.js), the side table and the compile options that the harness passes to `compileModule`
@@ -25,6 +28,7 @@ import { astItem, runAst, BIN } from '../lean-syntax/front.js';
 import { codesInput, optValue } from './codes.js';
 import { extInput, moduleInput } from './es.js';
 import { a11yExtras } from './a11y.js';
+import { jsFacts } from './js-facts.js';
 import { sideTable, moduleSideTable, declarations, parenIgnores } from './unified.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -105,7 +109,7 @@ export function filteredBy(co, warnings, filename) {
 /**
  * The positions of the expressions whose parse fails at the `/>` of a self-closing tag, or directly
  * after its `/`, or in a regular expression literal that begins with it
- * (markup.error.expression-runs-on): what the ECMAScript parser answers to `syntax-code`.
+ * (markup.error.expression-runs-on): what the ECMAScript parser answers to `component-code`.
  * @param {string} source
  */
 export function selfClosing(source) {
@@ -139,7 +143,7 @@ function styleContent(source, pos) {
 }
 
 /** `ast-int`, then `check-unified`, for components (see the file comment). */
-export async function unifiedComponents(comps, { warnings, a11y }) {
+export async function unifiedComponents(comps, { warnings, a11y, ignores = false }) {
 	const items = comps.map((r) => {
 		let conv = null;
 		try {
@@ -150,10 +154,10 @@ export async function unifiedComponents(comps, { warnings, a11y }) {
 		return { ...it, declarations: declarations(r.source, it) };
 	});
 	const asts = items.length ? await runAst(items, { command: { cmd: BIN, args: ['ast-int'], cwd: ROOT } }) : [];
-	// the codes of the syntax errors: `syntax-code`, and `css-code` for the content of a style element,
+	// the codes of the syntax errors: `component-code`, and `css-code` for the content of a style element,
 	// the functions of the theorems about the codes (sec-annex-d-syntax-errors-int)
 	const rejected = comps.map((_, i) => i).filter((i) => !asts[i].ok);
-	const codes = rejected.length ? run('syntax-code', { items: rejected.map((i) => ({ ...items[i], selfClosing: selfClosing(comps[i].source) })) }) : [];
+	const codes = rejected.length ? run('component-code', { items: rejected.map((i) => ({ ...items[i], selfClosing: selfClosing(comps[i].source) })) }) : [];
 	const syntaxCode = new Map(rejected.map((i, k) => [i, codes[k]]));
 	const sheets = rejected.filter((i) => asts[i].error.stack?.includes('StyleElement') && styleContent(comps[i].source, asts[i].error.pos));
 	const css = sheets.length ? run('css-code', sheets.map((i) => styleContent(comps[i].source, asts[i].error.pos))) : [];
@@ -198,6 +202,19 @@ export async function unifiedComponents(comps, { warnings, a11y }) {
 	});
 	const outs = inputs.length ? run('check-unified', inputs) : [];
 	outs.forEach((o, j) => (comps[idx[j]].out = o));
+	if (ignores) {
+		/** @type {Array<{ row: any, input: any }>} */
+		const list = [];
+		outs.forEach((o, j) => {
+			if (o.error) return;
+			const row = comps[idx[j]];
+			try {
+				list.push({ row, input: { ...inputs[j], js: jsFacts(row.source) } });
+			} catch {} // the reference parser rejects the source text
+		});
+		const res = list.length ? run('check-ignores', list.map((e) => e.input)) : [];
+		res.forEach((o, k) => (list[k].row.out = o.error ? o : { ...list[k].row.out, diagnostics: o.diagnostics }));
+	}
 	return comps;
 }
 

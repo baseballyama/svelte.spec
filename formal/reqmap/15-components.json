@@ -64,51 +64,50 @@
 		"note": "Reading the prop of an attribute that is not evaluated once is the operation of evaluating the attribute (attribute_prop: same value and same reads at every read), so an effect of the child depends on every source that the expression reads then (attribute_live). A change of such a source schedules the effect, and after the flush the effect has seen the current values (update_reaches). The effect of the instance has no dependency (instance_no_deps), and no flush and no assignment creates, runs or destroys an instance whose ancestors have none (flush_kept, topRun_kept). attribute_state_live derives that an attribute whose evaluation reads a source is not evaluated once, from OnceSound: the implementation evaluates once only what reads no source, which is all that sec-attributepropdefinition and Annex E allow (once_unsound: a host that breaks this does not satisfy it). Generated tests: tests/suite/90-formal-pkg-15-components-04 (live-*, names-live, order-live, spread-proxy)."
 	},
 	"component.props.snippets": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Lower.lowerNode",
-			"SvelteRender.propScope"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components05.program_component",
+			"SvelteRender.Pkg15Components05.element_of",
+			"SvelteRender.Pkg15Components05.mem_blocksOf",
+			"SvelteRender.Pkg15Components05.snippetProp_iff",
+			"SvelteRender.Pkg15Components05.snippet_prop",
+			"SvelteRender.Pkg15Components05.child_snippet",
+			"SvelteRender.Pkg15Components05.lowered_names",
+			"SvelteRender.Pkg15Components05.snippet_wins",
+			"SvelteRender.Pkg15Components05.lowered_in_place"
 		],
-		"tests": [
-			"90-formal-render/component-000",
-			"90-formal-render/component-005",
-			"90-formal-render/component-011",
-			"90-formal-render/component-013",
-			"90-formal-render/component-020"
-		],
-		"note": "The child renders the snippet prop `row`, declared directly in the component element, with an argument. A direct snippet named children and a snippet nested in the content are not generated."
+		"note": "The statements are about every component node of the program that `component-content` runs, at any depth and in every snippet body (program_component, element_of), and a component element of a lowered fragment gives such a node (lowered_in_place). A name is that of a snippet prop exactly when a direct child is a snippet block of this name, or it is `children` and the content is passed, so a block nested deeper gives none (snippetProp_iff). The prop is the snippet of its own block: parameters, body, and the scope of the element (snippet_prop, child_snippet), also for a block named children unless the content replaces it; and next to spread attributes and bindings (snippet_wins). Generated tests: tests/suite/90-formal-pkg-15-components-05 (snippets-*, preserve-replaces-snippet, names-spread)."
 	},
 	"component.props.children": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Lower.lowerNode",
-			"SvelteRender.propScope"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components05.program_component",
+			"SvelteRender.Pkg15Components05.element_of",
+			"SvelteRender.Pkg15Components05.isContentN_iff",
+			"SvelteRender.Pkg15Components05.passesContent_iff",
+			"SvelteRender.Pkg15Components05.children_iff",
+			"SvelteRender.Pkg15Components05.content_prop",
+			"SvelteRender.Pkg15Components05.child_content",
+			"SvelteRender.Pkg15Components05.content_wins",
+			"SvelteRender.Pkg15Components05.content_rendered",
+			"SvelteRender.Pkg15Components05.content_times",
+			"SvelteRender.Pkg15Components05.instance_content",
+			"SvelteRender.Pkg15Components05.updated_content",
+			"SvelteRender.Pkg15Components05.lowered_in_place"
 		],
-		"tests": [
-			"90-formal-render/component-010",
-			"90-formal-render/component-011",
-			"90-formal-render/component-017",
-			"90-formal-render/component-018",
-			"90-formal-render/component-023"
-		],
-		"note": "The content reads the state of the parent, and the child renders it once in every test. The scope of the content is the scope of the parent (propScope closes over it)."
+		"note": "The statements are about every component node of the program that `component-content` runs, at any depth and in every snippet body (program_component, element_of), and a component element of a lowered fragment gives such a node (lowered_in_place). When a direct child counts as content and there is no attribute children (component.props.children-attribute), the prop is a snippet without parameters whose body is the content without the direct snippet blocks, closed over the scope of the element (content_prop, child_content), whatever spread attributes and bindings there are (content_wins). A render tag in any scope of the child renders the content in the scope of the element (content_rendered), k render tags do it k times (content_times), and after any update of the parent the DOM of the instance is that of the content in the new scope (updated_content). The theorems are for preserveComments false, the default; the hand-written test 15-components/children-preserve-comments covers true. They are for content without `slot` attributes, which the lowering rejects. Generated tests: tests/suite/90-formal-pkg-15-components-05 (present-kinds, content-*, recursive-guarded, names-spread)."
 	},
 	"component.instance.in-place": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rNode",
-			"SvelteRender.propScope",
-			"SvelteRender.Comp.instPaths"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components05.in_place",
+			"SvelteRender.Pkg15Components05.mount_in_place",
+			"SvelteRender.Pkg15Components05.update_in_place",
+			"SvelteRender.Pkg15Components05.lowered_in_place",
+			"SvelteRender.Pkg15Components05.clean_split",
+			"SvelteRender.Pkg15Components05.cleanN_mark"
 		],
-		"tests": [
-			"90-formal-render/component-000",
-			"90-formal-render/component-003",
-			"90-formal-render/component-011",
-			"90-formal-render/component-017",
-			"90-formal-render-components/tree-000",
-			"90-formal-render-components/tree-001"
-		],
-		"note": "The component tests compare the whole DOM of the parent, so an added wrapper or another position would fail. render_marks, instPaths_doc and instPaths_loc prove that the marker elements of the instances are in the DOM in document order."
+		"note": "For every list of nodes before and after a component element, the DOM of the fragment is the DOM of the nodes before it, then exactly the DOM of the template of the child in the scope of its props, then that of the nodes after it (in_place); the same for the DOM that instantiation creates (mount_in_place) and for the DOM after any update (update_in_place). lowered_in_place: in the lowered fragment the component node is between the lowered nodes before and after the element, and each side has the nodes and the code points of text of its side of the template, in order; only white space can change (cleanN_mark, clean_split). Dynamic components and svelte:component are not in the lowering. The wrapper of CSS custom properties is excluded: the lowering rejects custom properties on a component element. Generated tests: tests/suite/90-formal-pkg-15-components-05 (place-*)."
 	},
 	"component.instance.order": {
 		"kind": "proved",
@@ -228,16 +227,13 @@
 		"note": "A read in an instance is a read of the map with the setContext calls of all its ancestors and its own earlier calls applied, at a mount, with snippets passed as values, and in the instances that a flush creates. The calls are statements of the instance scripts. The keys are taken modulo SameValueZero. The tree theorems say what a read gives when it logs a result; that every call of an instance returns is mount_flush_log, for one instance."
 	},
 	"context.set.returns": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Integ.callOn",
-			"SvelteRender.Integ.runCalls"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components06.set_returns",
+			"SvelteRender.Pkg15Components06.set_only",
+			"SvelteRender.Pkg15Components06.create_set"
 		],
-		"tests": [
-			"90-formal-render-integration/context-000",
-			"90-formal-render-integration/context-004"
-		],
-		"note": "callOn returns the value that was passed; mount_flush_log carries the results of the calls to the log of a mount."
+		"note": "The statements hold at every point of every program that `contexts` runs (`run cs` for any list of steps): statements, instances and mount calls nested in any way. With a current component context, setContext(k, v) gives v for all values of k and v, and the variable that the statement assigns holds it; without one it throws and the variable keeps its value (set_returns). The call records the entry for the current context and changes nothing else (set_only). Generated tests: tests/suite/90-formal-pkg-15-components-06 (set-returns, key-same-value-zero, random-*)."
 	},
 	"context.get": {
 		"kind": "proved",
@@ -301,20 +297,14 @@
 		"note": "True exactly when an ancestor, the root context or an earlier own call set the key, whatever the value (undefined is a value of V). The keys are taken modulo SameValueZero. The tree theorems say what a read gives when it logs a result; that every call of an instance returns is mount_flush_log, for one instance."
 	},
 	"context.all": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Comp.stepStmt",
-			"SvelteRender.Upd.stmtM",
-			"SvelteRender.Integ.callOn"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components06.all_entries",
+			"SvelteRender.Pkg15Components06.all_order",
+			"SvelteRender.Pkg15Components06.all_inherited_first",
+			"SvelteRender.Pkg15Components06.inv_run"
 		],
-		"tests": [
-			"90-formal-render-components/tree-002",
-			"90-formal-render-components/tree-003",
-			"90-formal-render-components/tree-004",
-			"90-formal-render-integration/context-001",
-			"90-formal-render-integration/context-003"
-		],
-		"note": "The model logs the keys of the returned Map only. mount_read with ckeys_applySets and addKeys_prefix proves these keys: the inherited ones in the order in which they were first set, then the new ones of the instance. The values of the entries are not part of the modelled result, and the tests print the keys only."
+		"note": "The statements hold at every point of every program that `contexts` runs (`run cs` for any list of steps): statements, instances and mount calls nested in any way. The result of getAllContexts is a Map without two keys that are SameValueZero, whose value for a key is the one that the nearest context has set last, and which has an entry for every key that the instance or an ancestor has set (all_entries). Its keys are those of the setContext calls of the instance and its ancestors in time order, each at its first place (all_order), the inherited ones first (all_inherited_first). The calls are those of the initialization, not of effects. Generated tests: tests/suite/90-formal-pkg-15-components-06 (all-order, key-*, mount-*, random-*)."
 	},
 	"context.parent.render-tree": {
 		"kind": "proved",
@@ -791,5 +781,142 @@
 			"SvelteReactivity.Pkg15Components04.pdelete_version"
 		],
 		"note": "The props object of the root instance is the value of the option itself, or a new object without properties. An effect of the instance that reads a property of a state proxy depends on the source of the key, whether the property exists or not (mount_live), so replacing, adding and deleting it updates the effect (pset_reads, pdelete_reads, update_reaches), and the instance is kept (flush_kept). mount_keys_live: an effect that lists the keys of the props is updated by the addition and the removal of a property. Generated tests: tests/suite/90-formal-pkg-15-components-04 (mount-*)."
+	},
+	"component.props.children-absent": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components05.program_component",
+			"SvelteRender.Pkg15Components05.element_of",
+			"SvelteRender.Pkg15Components05.isWs_iff",
+			"SvelteRender.Pkg15Components05.isContentN_iff",
+			"SvelteRender.Pkg15Components05.children_iff",
+			"SvelteRender.Pkg15Components05.child_absent",
+			"SvelteRender.Pkg15Components05.children_only_from",
+			"SvelteRender.Pkg15Components05.children_undefined",
+			"SvelteRender.Pkg15Components05.lowered_in_place",
+			"SvelteRender.Pkg15Components05.child_absent_default",
+			"SvelteRender.Pkg15Components05.at_preserved_only"
+		],
+		"note": "The statements are about every component node of the program that `component-content` runs, at any depth and in every snippet body (program_component, element_of), and a component element of a lowered fragment gives such a node (lowered_in_place). children_iff: there is a prop children exactly when there is an attribute or a direct snippet block of this name, or a direct child that counts as content; a text counts exactly when it has a character other than U+0020, U+0009, U+000A and U+000D (isWs_iff, isContentN_iff) or white space is preserved. The child sees undefined or its default value (child_absent). With spread attributes, a read of children finds it in the object of a spread attribute or gives undefined (children_only_from). child_absent_default says it in the words of the clause: without the option and outside of pre and textarea elements, content of children white space, comments and other snippet blocks gives no prop. In pre and textarea elements white space is preserved (component.props.children-preserve-whitespace). The theorems are for preserveComments false, the default; the hand-written test 15-components/children-preserve-comments covers true. They are for content without `slot` attributes, which the lowering rejects. Generated tests: tests/suite/90-formal-pkg-15-components-05 (absent-kinds, present-kinds, preserve-option, preserve-pre, names-spread)."
+	},
+	"component.props.children-preserve-whitespace": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components05.program_component",
+			"SvelteRender.Pkg15Components05.element_of",
+			"SvelteRender.Pkg15Components05.isContentN_iff",
+			"SvelteRender.Pkg15Components05.children_iff",
+			"SvelteRender.Pkg15Components05.content_prop",
+			"SvelteRender.Pkg15Components05.child_content",
+			"SvelteRender.Pkg15Components05.content_wins",
+			"SvelteRender.Pkg15Components05.lowered_in_place",
+			"SvelteRender.Pkg15Components05.child_text_preserved",
+			"SvelteRender.Pkg15Components05.at_preserved",
+			"SvelteRender.Pkg15Components05.optOf_compile"
+		],
+		"note": "The statements are about every component node of the program that `component-content` runs, at any depth and in every snippet body (program_component, element_of), and a component element of a lowered fragment gives such a node (lowered_in_place). With white space preserved, every text node counts as content (isContentN_iff); then the content is the prop children, and the only snippet prop of this name, also when a snippet block is named children (content_prop, child_content). child_text_preserved: with the resolved option (optOf, optOf_compile: the compile option, or svelte:options), every text node at any depth makes the content the prop children (at_preserved). It holds in pre elements too. Generated tests: tests/suite/90-formal-pkg-15-components-05 (preserve-*)."
+	},
+	"component.props.children-attribute": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components05.program_component",
+			"SvelteRender.Pkg15Components05.element_of",
+			"SvelteRender.Pkg15Components05.attribute_prop",
+			"SvelteRender.Pkg15Components05.child_attribute",
+			"SvelteRender.Pkg15Components05.passesContent_iff",
+			"SvelteRender.Pkg15Components05.lowered_in_place"
+		],
+		"note": "The statements are about every component node of the program that `component-content` runs, at any depth and in every snippet body (program_component, element_of), and a component element of a lowered fragment gives such a node (lowered_in_place). With an attribute children, the prop is the value of the attribute for every content, and every snippet prop is a direct snippet block, so the content is not passed (attribute_prop). An undefined value gives undefined or the default value of the child, not the content (child_attribute). Generated tests: tests/suite/90-formal-pkg-15-components-05 (attribute-*)."
+	},
+	"component.recursive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components05.recursion_terminates",
+			"SvelteRender.Pkg15Components05.recursion_measure",
+			"SvelteRender.Pkg15Components05.recursion_mount",
+			"SvelteRender.Pkg15Components05.tree_render",
+			"SvelteRender.Pkg15Components05.tree_acc",
+			"SvelteRender.Pkg15Components05.tiny_tree",
+			"SvelteRender.Pkg15Components05.loop_never",
+			"SvelteRender.Pkg15Components05.loop_not_acc",
+			"SvelteRender.Pkg15Components05.tree_lowered",
+			"SvelteRender.Pkg15Components05.tree_source_render"
+		],
+		"note": "For every program, whatever components name themselves or each other: if there is no infinite chain of instantiations from a fragment (Instantiates, given by the values of the tests, collections and props), the fragment has one result, which the recursion bound of the model neither limits nor changes (recursion_terminates; recursion_measure for a decreasing natural number; recursion_mount for mount). tree_render, tree_acc, tiny_tree: a component that instantiates itself for each child of its prop renders every tree completely, with the values and expressions that the executable has. tree_lowered, tree_source_render: the lowering accepts a template that names its own component and gives the program of tree_render. loop_never, loop_not_acc: the condition on termination is needed. Generated tests: tests/suite/90-formal-pkg-15-components-05 (recursive-*)."
+	},
+	"context.key": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components06.svz_iff",
+			"SvelteRender.Pkg15Components06.svz_num",
+			"SvelteRender.Pkg15Components06.svz_types",
+			"SvelteRender.Pkg15Components06.read_after_set",
+			"SvelteRender.Pkg15Components06.same_key",
+			"SvelteRender.Pkg15Components06.read_nearest",
+			"SvelteRender.Pkg15Components06.all_entries"
+		],
+		"note": "The statements hold at every point of every program that `contexts` runs (`run cs` for any list of steps): statements, instances and mount calls nested in any way. Keys are ECMAScript values, objects by their address. For all values k and k', getContext(k') and hasContext(k') after setContext(k, v) find v when the keys are SameValueZero, and otherwise what they found before (read_after_set), so every value is a key. svz_num: NaN is NaN and +0 is -0; svz_types: objects by identity, and a Number is no String. The Map stores -0 as +0 (svz_iff, all_entries). Generated tests: tests/suite/90-formal-pkg-15-components-06 (key-every-type, key-same-value-zero, random-*)."
+	},
+	"context.create": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components06.create_result",
+			"SvelteRender.Pkg15Components06.elements",
+			"SvelteRender.Pkg15Components06.create_fresh",
+			"SvelteRender.Pkg15Components06.create_distinct",
+			"SvelteRender.Pkg15Components06.created_persists",
+			"SvelteRender.Pkg15Components06.key_secret"
+		],
+		"note": "The statements hold at every point of every program that `contexts` runs (`run cs` for any list of steps): statements, instances and mount calls nested in any way. The key is an object that the call allocates on the heap. The result is an Array of the three functions, which use one key (create_result, elements). The key is SameValueZero to no value that occurs anywhere in the state before the call, and to no literal (create_fresh); two results with the same key are the same Array (create_distinct). In a program that does not read the keys of getAllContexts, no variable, Array or context value is ever the key (key_secret). Generated tests: tests/suite/90-formal-pkg-15-components-06 (create-result, random-*)."
+	},
+	"context.create.set": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components06.create_set",
+			"SvelteRender.Pkg15Components06.elements",
+			"SvelteRender.Pkg15Components06.created_persists"
+		],
+		"note": "The statements hold at every point of every program that `contexts` runs (`run cs` for any list of steps): statements, instances and mount calls nested in any way. The call set(v) gives v, records the entry (key, v) for the current context and changes nothing else, and from then on the key has this value there; its state and result are those of setContext(k, v) for an operand k that holds the key; without a current component context it throws the same error. Generated tests: tests/suite/90-formal-pkg-15-components-06 (create-nearest, create-result, create-outside, random-*)."
+	},
+	"context.create.get": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components06.create_get",
+			"SvelteRender.Pkg15Components06.elements",
+			"SvelteRender.Pkg15Components06.created_persists",
+			"SvelteRender.Pkg15Components06.nearest_set"
+		],
+		"note": "The statements hold at every point of every program that `contexts` runs (`run cs` for any list of steps): statements, instances and mount calls nested in any way. When the current context or an ancestor has set the key, get() gives the value that the nearest of them has set last, which is what getContext gives for an operand that holds the key. Generated tests: tests/suite/90-formal-pkg-15-components-06 (create-nearest, create-result, random-*)."
+	},
+	"context.create.has": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components06.create_has",
+			"SvelteRender.Pkg15Components06.elements",
+			"SvelteRender.Pkg15Components06.created_persists"
+		],
+		"note": "The statements hold at every point of every program that `contexts` runs (`run cs` for any list of steps): statements, instances and mount calls nested in any way. has() is true exactly when the current context or an ancestor has set the key, whatever the value; its state and result are those of hasContext(k) for an operand k that holds the key. Generated tests: tests/suite/90-formal-pkg-15-components-06 (create-nearest, create-result, create-outside, random-*)."
+	},
+	"context.create.missing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components06.create_missing",
+			"SvelteRender.Pkg15Components06.elements",
+			"SvelteRender.Pkg15Components06.created_persists"
+		],
+		"note": "The statements hold at every point of every program that `contexts` runs (`run cs` for any list of steps): statements, instances and mount calls nested in any way. With a current component context, get() throws missing_context if and only if neither the context nor one of its ancestors has set the key; without one it throws lifecycle_outside_component. Generated tests: tests/suite/90-formal-pkg-15-components-06 (create-nearest, create-outside, mount-wrappers, random-*)."
+	},
+	"context.mount-isolation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components06.mount_isolation",
+			"SvelteRender.Pkg15Components06.mounts_apart",
+			"SvelteRender.Pkg15Components06.node_leaves",
+			"SvelteRender.Pkg15Components06.mount_keeps",
+			"SvelteRender.Pkg15Components06.earlier_trees",
+			"SvelteRender.Pkg15Components06.wrapper_visible",
+			"SvelteRender.Pkg15Components06.mount_chain"
+		],
+		"note": "For every program before the mount call, every wrapper code and every point of the execution of the tree. Not to other trees: in a tree that is mounted with the context option or while no component context is current, every entry that can be read was set since this mount call began by the current instance or an ancestor of it in this tree, or is an entry of a context option (mount_isolation); a key that the tree does not set is not set, whatever the wrappers of the trees mounted before it did (mounts_apart); after a mount call the code around it reads what it read before (node_leaves); and an effect of an instance that existed before a mount call (mount_keeps), or before any later code outside of a component (earlier_trees), reads what it read before it. To the instances of the tree: at any depth, a key that no nearer instance has set has the value that it had for the wrapper function (wrapper_visible). A tree that a component mounts without the option also sees the contexts of this component (mount_chain), as component.mount.context-parent requires. Generated tests: tests/suite/90-formal-pkg-15-components-06 (mount-wrappers, mount-in-component, random-page-*, where effects read the context of every instance after all trees are mounted). The trees are those of mount: hydrate and render are not in the programs."
 	}
 }

@@ -16,7 +16,8 @@
  * facts that the analysis does not compute (shapes, sites, bound names, comments, the answers of
  * `JsCodes` and `JsText`) come from tools/lean-check/convert.js, codes.js and a11y.js, re-keyed to
  * the fragments of the Lean abstract syntax; the syntax trees of the groups from es.js; the side
- * table from unified.js (pipeline in tools/lean-check/unified-run.js). `check-unified` then gives every code. A Svelte module is read by acorn
+ * table from unified.js (pipeline in tools/lean-check/unified-run.js). `check-unified` then gives every code, and `check-ignores`
+ * those that `svelte-ignore` comments leave, with the warnings about bidirectional control characters. A Svelte module is read by acorn
  * (a source text that acorn rejects is a `js_parse_error`), and `check-module-unified` gives every
  * code.
  *
@@ -107,7 +108,7 @@ async function main() {
 	const inc = (k) => (stats[k] = (stats[k] ?? 0) + 1);
 	const disagreements = [];
 	const t0 = Date.now();
-	await unifiedComponents(comps, { warnings, a11y });
+	await unifiedComponents(comps, { warnings, a11y, ignores: true });
 	const secs = ((Date.now() - t0) / 1000).toFixed(1);
 	for (const r of comps) {
 		const group = r.rel.startsWith('90-formal-') ? 'generated' : 'independent';

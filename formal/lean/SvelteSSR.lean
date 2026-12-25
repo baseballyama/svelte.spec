@@ -67,6 +67,16 @@ import SvelteSSR.Pkg11Bindings04Axioms
 import SvelteSSR.Pkg18SsrHydration03Command
 import SvelteSSR.Pkg18SsrHydration03Examples
 import SvelteSSR.Pkg18SsrHydration03Axioms
+import SvelteSSR.Pkg18SsrHydration04Command
+import SvelteSSR.Pkg18SsrHydration04Examples
+import SvelteSSR.Pkg18SsrHydration04Axioms
+import SvelteSSR.Pkg18SsrHydration05
+import SvelteSSR.Pkg18SsrHydration05Proofs
+import SvelteSSR.Pkg18SsrHydration05Attrs
+import SvelteSSR.Pkg18SsrHydration05Reqs
+import SvelteSSR.Pkg18SsrHydration05Command
+import SvelteSSR.Pkg18SsrHydration05Examples
+import SvelteSSR.Pkg18SsrHydration05Axioms
 
 namespace SvelteSSR
 

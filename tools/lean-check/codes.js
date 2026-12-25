@@ -615,10 +615,13 @@ function compare(r, o, C) {
  * and over the single-file tests that the main pass leaves out because of their compile options
  * (converted with tools/lean-check/convert.js).
  */
-export async function codesPass(rows, { exe, leanDir, suite, root, verbose = false, filter } = {}) {
+export async function codesPass(rows, { exe, leanDir, suite, root, verbose = false, filter, skip = () => false } = {}) {
 	const C = decidedCodes(leanDir);
 	const warnings = warningCodes(root);
 	const items = [];
+	/** The components of `skip`: another pass decides them, and a difference here is only listed. */
+	const skipped = [];
+	const superseded = [];
 	for (const r of rows) items.push({ r, input: codesInput(r.input, r.source, r.co ?? {}, { filename: path.join(suite, r.rel, 'main.svelte'), warnings }) });
 	// the tests left out of the main pass because of their compile options
 	const extra = { added: 0, unparsed: 0 };
@@ -643,6 +646,7 @@ export async function codesPass(rows, { exe, leanDir, suite, root, verbose = fal
 		const t = (await import(pathToFileURL(path.join(dir, 'test.js')))).default;
 		if (t.level === 'reference' || !t.compileOptions) continue;
 		const source = fs.readFileSync(path.join(dir, 'main.svelte'), 'utf8');
+		const r = { rel, kind, expectedError: t.error?.code, expectedWarnings: t.warnings, source, co: t.compileOptions, extra: true };
 		let input;
 		try {
 			input = convert(source, {});
@@ -651,7 +655,6 @@ export async function codesPass(rows, { exe, leanDir, suite, root, verbose = fal
 			continue;
 		}
 		extra.added++;
-		const r = { rel, kind, expectedError: t.error?.code, expectedWarnings: t.warnings, source, co: t.compileOptions, extra: true };
 		items.push({ r, input: codesInput(input, source, t.compileOptions, { filename: path.join(dir, 'main.svelte'), warnings }) });
 	}
 	const res = spawnSync(exe, ['check-codes'], { cwd: leanDir, input: JSON.stringify(items.map((i) => i.input)), maxBuffer: 1 << 30, encoding: 'utf8' });
@@ -667,6 +670,8 @@ export async function codesPass(rows, { exe, leanDir, suite, root, verbose = fal
 	const expected = new Set();
 	items.forEach(({ r }, i) => {
 		const o = outs[i];
+		const other = skip(r.source);
+		if (other) skipped.push(r);
 		if (o.error) {
 			inc('model input error');
 			disagreements.push({ test: r.rel, why: 'model input error', detail: o.error });
@@ -675,6 +680,11 @@ export async function codesPass(rows, { exe, leanDir, suite, root, verbose = fal
 		if (r.kind === 'compile-error' && C.has(r.expectedError)) expected.add(r.expectedError);
 		for (const w of r.expectedWarnings ?? []) if (C.has(w)) expected.add(w);
 		const c = compare(r, o, C);
+		if (!c.ok && other) {
+			inc('differs, and check-ignores decides');
+			superseded.push(r.rel);
+			return;
+		}
 		const code = r.kind === 'compile-error' ? r.expectedError : null;
 		if (code && C.has(code)) (perCode[code] ??= { agree: 0, disagree: 0 })[c.ok ? 'agree' : 'disagree']++;
 		inc((r.extra ? '[compile options] ' : '') + (c.ok ? c.why : 'disagree: ' + c.why));
@@ -682,12 +692,13 @@ export async function codesPass(rows, { exe, leanDir, suite, root, verbose = fal
 	});
 	console.log(`compile codes (svelte-model check-codes): ${C.size} decided codes; ${items.length} tests (${extra.added} added for their compile options, ${extra.unparsed} of those rejected by the reference parser and left out)`);
 	for (const [k, v] of Object.entries(stats).sort()) console.log(`  ${k}: ${v}`);
-	const agree = items.length - disagreements.length;
-	console.log(`  agreement: ${agree} of ${items.length}`);
+	const agree = items.length - disagreements.length - superseded.length;
+	console.log(`  agreement: ${agree} of ${items.length - superseded.length}`);
+	if (superseded.length) console.log(`  differs, compared with check-ignores below: ${superseded.join(', ')}`);
 	// the tests generated from the Lean models (90-formal-*) are not independent of the model
 	const formal = items.filter(({ r }) => r.rel.startsWith('90-formal-'));
 	const own = formal.filter(({ r }) => r.rel.startsWith('90-formal-static-codes'));
-	console.log(`  of which generated from the Lean models (90-formal-*): ${formal.length} (${own.length} from 90-formal-static-codes); other tests: ${items.length - formal.length}, agreement ${items.length - formal.length - disagreements.filter((d) => !d.test?.startsWith('90-formal-')).length}`);
+	console.log(`  of which generated from the Lean models (90-formal-*): ${formal.length} (${own.length} from 90-formal-static-codes); other tests: ${items.length - formal.length}, agreement ${items.length - formal.length - [...disagreements.map((d) => d.test), ...superseded].filter((t) => !t?.startsWith('90-formal-')).length}`);
 	const untested = [...C].filter((c) => !expected.has(c)).sort();
 	console.log(`  decided codes that no test of the pass expects: ${untested.length}${untested.length ? ' (' + untested.join(', ') + ')' : ''}`);
 	if (verbose) {
@@ -695,5 +706,5 @@ export async function codesPass(rows, { exe, leanDir, suite, root, verbose = fal
 		for (const [k, v] of Object.entries(perCode).sort()) console.log(`    ${k}: ${v.agree} agree, ${v.disagree} disagree`);
 	}
 	if (verbose || disagreements.length <= 40) for (const d of disagreements) console.log('  ' + JSON.stringify(d));
-	return { disagreements, stats };
+	return { disagreements, stats, skipped };
 }

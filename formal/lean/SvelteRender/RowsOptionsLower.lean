@@ -834,23 +834,19 @@ theorem step_node {n : Nat} (hF : PFrag comps renderCall tmpl N Pw base n)
       refine tri_seq (tri_lift (fun _ _ hs => hs)) (fun attrs => ?_)
       refine tri_post (hF _ _ _ (ctxOK_inside hc _ _ _) (hch _ (.element e))) (fun kids hk => ?_)
       exact tri_done (facts_element hk.1)
-    · split
-      · exact tri_bind (R := fun _ _ => False) tri_throw (fun _ _ hs => hs.elim)
-      · refine tri_seq (tri_filterMapM _ (fun a => ?_) _) (fun props => ?_)
-        · cases a <;> first | exact tri_pure (fun _ hs => hs) | exact tri_throw
-        refine tri_seq (tri_group _ _) (fun grp => ?_)
-        refine tri_seq (tri_weaken (hD _ grp e.children (ctxOK_resetC hc _) hc.2
-          (hch _ (.element e))) (fun _ _ h => h.2.2)) (fun _ => ?_)
-        split
-        · refine tri_seq (tri_pure (fun s hs => hs)) (fun _ => ?_)
-          exact tri_done (facts_leaf (fun _ e => by cases e) rfl (fun _ h => by cases h))
-        · refine tri_seq tri_alloc (fun sid => ?_)
-          refine tri_post (hF _ _ _ (ctxOK_resetC hc _)
-            (inT_sub (hch _ (.element e)) (fun x hx => (List.mem_filter.mp hx).1)))
-            (fun body hb => ?_)
-          refine tri_seq (tri_register ⟨hb.1, hb.2 hc.2⟩) (fun _ => ?_)
-          refine tri_seq (tri_pure (fun s hs => hs)) (fun _ => ?_)
-          exact tri_done (facts_leaf (fun _ e => by cases e) rfl (fun _ h => by cases h))
+    · refine tri_seq (tri_lift (fun _ _ hs => hs)) (fun _ => ?_)
+      refine tri_seq (tri_lift (fun _ _ hs => hs)) (fun props => ?_)
+      refine tri_seq (tri_group _ _) (fun grp => ?_)
+      refine tri_seq (tri_weaken (hD _ grp e.children (ctxOK_resetC hc _) hc.2
+        (hch _ (.element e))) (fun _ _ h => h.2.2)) (fun _ => ?_)
+      split
+      · refine tri_seq tri_alloc (fun sid => ?_)
+        refine tri_post (hF _ _ _ (ctxOK_resetC hc _)
+          (inT_sub (hch _ (.element e)) (fun x hx => (List.mem_filter.mp hx).1)))
+          (fun body hb => ?_)
+        refine tri_seq (tri_register ⟨hb.1, hb.2 hc.2⟩) (fun _ => ?_)
+        exact tri_done (facts_leaf (fun _ e => by cases e) rfl (fun _ h => by cases h))
+      · exact tri_done (facts_leaf (fun _ e => by cases e) rfl (fun _ h => by cases h))
     · rename_i hform
       split
       · rename_i t ht

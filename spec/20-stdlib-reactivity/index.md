@@ -62,12 +62,16 @@ The **current run** is the execution of the function of ActiveReaction that is i
 
 ```algorithm
 CreateInstanceSource(object, v)
-1. If object.[[CreationRun]] is not none and object.[[CreationRun]] is the current run, return CreateSource(v).
-2. Return CreateUnownedSource(v).
+1. Let source be CreateUnownedSource(v).
+2. Let run be object.[[CreationRun]].
+3. If run is not none, run is in progress, and the reaction of run is a derived or experimental async mode is off, append source to the owned sources of run ([[ref:sec-reactivity-owned-sources]]).
+4. Return source.
 ```
+
+A run is in progress also while a run nested in it is the current run, for example that of a derived that it reads or of an effect that it creates. The source is then owned by the creation run, not by the nested run.
 
 The per-key sources of `SvelteMap` and `SvelteSet` are created with CreateInstanceSource. While the reaction run that created a collection is still in progress, the collection behaves like local state of that run: reading it does not make the run depend on it, and writing it is not an unsafe mutation ([[ref:reactivity.set.unsafe-mutation.owned]]) and does not invalidate the run.
 
 - [[req:lib.reactivity.owned.derived]] A `SvelteMap`, `SvelteSet`, `SvelteDate`, `SvelteURL` or `SvelteURLSearchParams` created while a derived is evaluated MUST be writable during that evaluation without throwing `state_unsafe_mutation`.
-- [[req:lib.reactivity.owned.effect]] An effect that creates a `SvelteMap`, `SvelteSet`, `SvelteDate`, `SvelteURL` or `SvelteURLSearchParams` (including the `searchParams` object of a `SvelteURL` it creates), reads it and then writes it during the same run MUST NOT be scheduled to run again because of those writes.
+- [[req:lib.reactivity.owned.effect]] Outside experimental async mode, an effect that creates a `SvelteMap`, `SvelteSet`, `SvelteDate`, `SvelteURL` or `SvelteURLSearchParams` (including the `searchParams` object of a `SvelteURL` it creates), reads it (itself, or through a derived that it reads) and then writes it during the same run MUST NOT be scheduled to run again because of those writes.
 - [[req:lib.reactivity.unsafe-mutation]] Calling a mutating method of an instance of a class of `svelte/reactivity` that was created outside the reaction MUST throw a runtime error with code `state_unsafe_mutation` when it is called, outside `untrack`, while a derived is evaluated, while a block effect evaluates its expression ([[ref:reactivity.set.unsafe-mutation.block]]) or while an async reaction runs up to its first `await` ([[ref:sec-async]]), as a write to a source does ([[ref:sec-checkmutation]]). The instance is not changed. Because CheckMutation returns at step 3 when the runes flag is false, the same calls made while a block effect of a component that is not in runes mode evaluates its expression MUST NOT throw.

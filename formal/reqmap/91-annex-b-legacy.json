@@ -2108,5 +2108,97 @@
 			"SvelteStatic.Pkg91AnnexBLegacy03.no_accessor_key"
 		],
 		"note": "As legacy.immutable.svelte-options; with accessors a prop is a property of the instance exports object that writes the variable and updates the DOM, and without them it is no property and assigning it changes nothing in the component. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-03."
+	},
+	"legacy.state.classification": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy04.isLegacyState_iff",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.mem_eachCollectionBindings_iff",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.classification",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.classification_plain",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.no_update",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.reach_settled"
+		],
+		"note": "Stated on `Cfg.mount` and `Cfg.step`, which the command `legacy-state` runs, for every component of the model language, every reachable state and every event; the hypotheses are satisfied in Pkg91AnnexBLegacy04Examples. IsLegacyState is computed from the syntax and proved to be its algorithm (`isLegacyState_iff`). An event all of whose assignments are to bindings that are not legacy state (nor props, implicitly declared bindings, imports, step 2, nor store subscriptions) evaluates no template expression, runs no reactive statement and no callback, and changes no reactive binding (`NoUpdate`). Hypotheses: no reactive statement was already waiting to run (`Settled`; every reachable state, by `reach_settled`, unless a binding that a reactive statement both reads and assigns is assigned by another one), and the event writes no deeply reactive object of a module (`log = []`; automatic without such objects, `classification_plain`). Generated tests: 90-formal-pkg-91-annex-b-legacy-04/classification-*."
+	},
+	"legacy.state.const-mutation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy04.const_mutation",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.const_isLegacyState",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.isLegacyState_iff",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.last_eval"
+		],
+		"note": "Stated on `Cfg.mount` and `Cfg.step`, which the command `legacy-state` runs, for every component of the model language, every reachable state and every event; the hypotheses are satisfied in Pkg91AnnexBLegacy04Examples. A const binding of the instance script that an event mutates and that the template references is legacy state, is invalidated, and every template expression that reads it shows the current value. That it is mutated in the source is derived from the event (`fired_mutated`). Generated tests: 90-formal-pkg-91-annex-b-legacy-04/const-*."
+	},
+	"legacy.state.module-script": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy04.module_script",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.module_not_reactive",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.reach_settled"
+		],
+		"note": "Stated on `Cfg.mount` and `Cfg.step`, which the command `legacy-state` runs, for every component of the model language, every reachable state and every event; the hypotheses are satisfied in Pkg91AnnexBLegacy04Examples. An event whose assignments are rooted at bindings of the module script, also from a handler of the template, updates nothing (`NoUpdate`). Hypotheses as in `classification`; a mutation rooted at a module binding that is the value of a `select` is left to legacy.state.select-indirect. Generated tests: 90-formal-pkg-91-annex-b-legacy-04/module-*."
+	},
+	"legacy.state.method-call": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy04.method_call",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.invalidated_by_assignment",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.no_assignment_event",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.method_event",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.reach_settled"
+		],
+		"note": "Stated on `Cfg.mount` and `Cfg.step`, which the command `legacy-state` runs, for every component of the model language, every reachable state and every event; the hypotheses are satisfied in Pkg91AnnexBLegacy04Examples. `method_call`: a method call changes the array in the heap and no source, no dirty statement and no recorded assignment, in any handler or function. `invalidated_by_assignment`: only an assignment or mutation that affects a binding changes its source before the flush. `no_assignment_event`: an event that performs no assignment or mutation, whatever methods it calls in the handler or in functions, updates nothing; `method_event`: the case of a handler that consists of method calls. Generated tests: 90-formal-pkg-91-annex-b-legacy-04/method-*."
+	},
+	"legacy.state.import-mutation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy04.import_mutation",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.mutation_updates",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.last_eval"
+		],
+		"note": "Stated on `Cfg.mount` and `Cfg.step`, which the command `legacy-state` runs, for every component of the model language, every reachable state and every event; the hypotheses are satisfied in Pkg91AnnexBLegacy04Examples. An event that mutates an import of the instance script invalidates it, and every template expression that reads it shows the current value. Generated tests: 90-formal-pkg-91-annex-b-legacy-04/import-*."
+	},
+	"legacy.state.mutated-class": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy04.mutated_class",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.class_without_source_throws",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.eval_plain"
+		],
+		"note": "Stated on `Cfg.mount` and `Cfg.step`, which the command `legacy-state` runs, for every component of the model language, every reachable state and every event; the hypotheses are satisfied in Pkg91AnnexBLegacy04Examples. With a source for every binding of legacy state (sec-legacy-state-runtime), a component with a mutated class that the template references is instantiated without an error unless an expression of a reactive statement or of the template throws when JavaScript evaluates it with plain variables, and every template expression has the value that JavaScript gives it. `class_without_source_throws` states the defect of the reference (Annex F, sec-annex-f-each-class). The generated tests compare the server output; the client is the expected failure 91-legacy/state-mutated-class. Generated tests: 90-formal-pkg-91-annex-b-legacy-04/class-*."
+	},
+	"legacy.template.coarse": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy04.coarse_update",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.coarse_collection",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.coarse_inner_state",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.this_update",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.mem_legacyTemplateDeps_iff",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.last_eval"
+		],
+		"note": "Stated on `Cfg.mount` and `Cfg.step`, which the command `legacy-state` runs, for every component of the model language, every reachable state and every event; the hypotheses are satisfied in Pkg91AnnexBLegacy04Examples. LegacyTemplateDependencies is computed from the syntax (`mem_legacyTemplateDeps_iff`). In a marked component a text with a call is evaluated again when a static dependency changed since its last evaluation, and is left as it is otherwise (`coarse_update`); the same for a collection expression, whose block also depends on the elements of a deeply reactive array (`coarse_collection`). `coarse_inner_state`: state that only the called function reads causes no evaluation. `this_update`: the `this` expression of `svelte:element` and `svelte:component`, for both choices of the implementation-defined part. The static dependencies of the model are legacy state, props, implicitly declared bindings, store subscriptions, imports and each block contexts; `$$props`, `$$restProps`, `let:` directives and snippet parameters are not in the model language. The generated tests put the expressions in texts, attributes, `{@html}` and attributes of components. `this_update` proves a new evaluation for every changed static dependency, which implies the requirement; whether a `this` expression is evaluated again for a static dependency that its last evaluation did not read is implementation-defined (sec-annex-e-legacy), the reference does not, and the tests avoid it. Generated tests: 90-formal-pkg-91-annex-b-legacy-04/coarse-*, element-*."
+	},
+	"legacy.template.unmarked": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy04.unmarked_update",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.unmarked_update_any",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.eval_call_reads",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.eval_congr",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.last_eval"
+		],
+		"note": "Stated on `Cfg.mount` and `Cfg.step`, which the command `legacy-state` runs, for every component of the model language, every reachable state and every event; the hypotheses are satisfied in Pkg91AnnexBLegacy04Examples. In an unmarked component an expression is evaluated again when, and only when, a signal read by its last evaluation changed. `eval_call_reads`: the reads of a call include those of the body of the function. `eval_congr`: the reads determine the value. Generated tests: 90-formal-pkg-91-annex-b-legacy-04/unmarked-*."
+	},
+	"legacy.state.select-indirect": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy04.select_indirect",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.select_only",
+			"SvelteLegacy.Pkg91AnnexBLegacy04.mem_indirect_iff"
+		],
+		"note": "Stated on `Cfg.mount` and `Cfg.step`, which the command `legacy-state` runs, for every component of the model language, every reachable state and every event; the hypotheses are satisfied in Pkg91AnnexBLegacy04Examples. `select_indirect`: a mutation rooted at the binding of a `select` with bind:value invalidates every other legacy state binding that is referenced inside the `select`, nested scopes included, and that holds an object, and the expressions that read it show the current value. `select_only`: assignments of the binding itself, and mutations of a binding that is not the value of a `select`, change the source of no other binding. The `select` of the model has no attributes besides bind:value. Generated tests: 90-formal-pkg-91-annex-b-legacy-04/select-*."
 	}
 }

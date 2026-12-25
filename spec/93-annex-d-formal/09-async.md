@@ -1116,3 +1116,50 @@ The files `SvelteAsync/Pkg08Async05*.lean` (namespace `SvelteAsync.Full.Pkg08Asy
 ### Generated tests {#sec-annex-d-async-pkg-08-async-05-tests}
 
 `tools/lean-packages/08-async-05.js` writes `tests/suite/90-formal-pkg-08-async-05` (46 tests). A test compares the DOM, the values and the results of `fork()` before the calls of a step return, the signals that were aborted after a `flushSync()` that follows, and after every step the DOM, the promises of `commit()`, the calls that started, and the signals that were aborted, with their reasons. When the work of a fork is pending at `commit()`, the tests accept that the signals that it replaces are aborted at any time until the batch is committed.
+
+## Effects in async mode {#sec-annex-d-async-pkg-08-async-06}
+
+The files `SvelteAsync/Pkg08Async06*.lean` (namespace `SvelteAsync.Full.Pkg08Async06`) prove [[ref:async.batch.effects]], [[ref:async.order.block-before-pre]], [[ref:async.fork.speculative]], [[ref:async.script.effects-after-await]] and [[ref:async.effect-pending.reactive]], [[ref:async.pending.effects-deferred]], and [[ref:async.abort.effect]] except for synchronous deriveds that read an async derived. They put effects, template expressions and deriveds next to the machine of [[ref:sec-annex-d-async-pkg-08-async-05]] without changing it, and the command `pkg-08-async-06` of `svelte-model` runs the definitions of the theorems. `AxiomsPkg08Async06.lean` audits the theorems, and `Pkg08Async06Examples.lean` shows that the hypotheses are satisfiable in reachable states.
+
+### Definitions {#sec-annex-d-async-pkg-08-async-06-defs}
+
+- `RP`: the body of a reaction, a program that reads signals, async signals, deriveds and `$effect.pending()`, and may call `getAbortSignal()`. `Rx`: a reaction, with its kind, the unit whose content creates it, the script steps before its declaration, and its body. `Prog`: a component with its reactions.
+- `wo`: the values that a reaction reads, those of the committed state. `react`: after every operation of the machine, every reaction is visited once; it runs if it has not run yet or a value that it read has changed. `$effect`s wait until their content shows (`mayRun`).
+- `tick`: the microtask that writes the counts of `$effect.pending()`. `destroy`: reactions are destroyed.
+- `XReach`: the states after the mount and any inputs, microtasks and destructions. `XLoop`: also those between two operations of an input. `XLater`: the later ones.
+- `Prog.syn`: expressions that are synchronous deriveds and read no async derived. They are evaluated in the views of batches and forks, and `settleSyn` gives each evaluation its value at once.
+- `G`, `gstep`: the current component context and active effect, which any code can change, and the scripts of several components, whose steps run interleaved.
+- `ET`, `flushT`: the tree of the effects of an instance, and the flush of a batch with and without async mode.
+
+### Theorems {#sec-annex-d-async-pkg-08-async-06-theorems}
+
+- `effects_wait`, `no_commit_no_run`, `changed_runs`, `effects_current`: effects never see a change of a batch that is not committed, do not run while nothing is committed, and have run with the current values after a commit.
+- `rerun_changed`: a reaction runs again only because a value that it read has changed, and no open batch or fork made that change.
+- `deferred_waits`, `deferred_not_run`: an `$effect` runs only when its content is shown.
+- `fork_speculative`, `commit_runs`: until `commit()`, the DOM and the runs of the effects do not depend on what the function of a fork writes.
+- `script_as_sync`, `late_same`, `late_runs`: declarations after an `await` have the context and the owner of the initialisation, and their effects run as if they were declared before it.
+- `signal_transparent`: a call of `getAbortSignal()` changes neither the values that a body reads nor its result.
+- `effect_signal_iff`, `abort_before_run`, `speculative_keeps_signal`, `derived_signal`: when the signals of effects and synchronous deriveds are aborted.
+- `pending_reader_runs`, `pending_reader_hidden`, `pending_reader_current`: readers of `$effect.pending()` run again when the count changes.
+- `block_before_pre`, `flush_clean`, `pre_first_sync`: the order of blocks and `$effect.pre` effects in a flush.
+
+### Simplifications {#sec-annex-d-async-pkg-08-async-06-simplifications}
+
+- Those of [[ref:sec-annex-d-async-pkg-08-async-03]] and [[ref:sec-annex-d-async-pkg-08-async-05]] apply.
+- Effects write no state. In async mode, svelte 5.59.2 updates a block that a write of an effect has invalidated right after that effect; in the model of the flush such a write would belong to a later batch.
+- The order of a flush is a model of its own (`ET`): the machine visits the reactions that are not `$effect`s first, and then the `$effect`s, and has no blocks.
+- The counts of `$effect.pending()` are written between inputs. An `$effect` that runs for the first time when a boundary shows its content can read the count before or after that microtask; the tests do not check which.
+- `derived_signal` has the hypothesis `SigSync`: a derived that calls `getAbortSignal()` reads no async derived. For other deriveds the model is wrong: it aborts the signal when the async derived starts a new run, and svelte 5.59.2 only when the derived is evaluated again.
+- In content that does not show yet, a reaction that reads an async derived whose run is pending again does not run until the run settles. svelte 5.59.2 runs it with the last value of the async derived when something else that it read changes.
+- Contents that show in one input show one after the other, and the `$effect`s of each run then. svelte 5.59.2 runs the `$effect`s of all of them in the order of the effect tree.
+- An `await` is a statement of its own in the model of scripts.
+
+### Findings {#sec-annex-d-async-pkg-08-async-06-findings}
+
+- svelte 5.59.2 aborts the wrong signal when a fork is committed while another fork has also evaluated the same synchronous derived. With `d = $derived.by(() => { getAbortSignal(); return a; })` and `{await d}`, create a fork with `a = 1` and one with `a = 2`, and commit the second: the signal of its own evaluation, which is now the current one, is aborted, and that of the evaluation with `a = 0`, which it replaces, is not. This violates [[ref:async.abort.effect]].
+- svelte 5.59.2 runs the `$effect` of a component before that of a child component inside an `{#if}` block when the root content was waiting for an async expression, in the mount only. This violates [[ref:effect.order.component]].
+- svelte 5.59.2 inserts the content of a boundary into the document next to its `pending` snippet if the boundary contains a component with a prop that depends on a top-level await: with `await q("x"); const p = 1;` and `<svelte:boundary><C {p} />{#snippet pending()}pending{/snippet}</svelte:boundary>`, where `C` is `<p>content {await q("y")}</p>`, the document is `pending<p> </p>` when `q("x")` has settled. This violates [[ref:async.pending.initial]]; the `$effect`s of the content are deferred correctly.
+
+### Generated tests {#sec-annex-d-async-pkg-08-async-06-tests}
+
+`tools/lean-packages/08-async-06.js` writes `tests/suite/90-formal-pkg-08-async-06` (31 tests). The programs are written by hand, one for each kind of situation, and the expectations are those of the model. A test compares, after the mount and after each input, the DOM, the runs of the effects with their values and the aborts of their signals, in one list with their order, and the aborted signals of deriveds that async expressions read; `context-*` compares the contexts and the owners of declarations, and `order-*` the runs of the blocks and effects of a flush in both modes. Random programs (effects in up to three boundaries, forks, signals, counts, and trees of blocks in both modes) were compared with svelte 5.59.2 as well and are not kept as tests: the trees agreed in all runs, and the differences of the other programs that were examined are the simplifications above, those of [[ref:sec-annex-d-async-pkg-08-async-03]], known defects of `$effect.pending()` ([[ref:sec-annex-f-effect-pending-const]]), and aspects that [[ref:sec-annex-e-async-list]] leaves to the implementation.

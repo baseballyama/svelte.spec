@@ -733,5 +733,88 @@
 			"SvelteRender.Pkg21StdlibMotion03.spells_text"
 		],
 		"note": "For every style, parameters object and Numbers t and u, and whatever the styles are when css is called: the text is a CSS text (Spells) of the declarations transform: base transform, scale(1 - sd * u) and opacity: o - od * u (scaleDecls). Spells leaves only the white space and the final semicolon of sec-stdlib-motion-conventions open (spells_text). The functions of src/transition/index.js are data (reference), evaluated by one evaluator in IEEE 754 double arithmetic; the generator compares the terms with the parsed file. Host answers, Number::toString, StringToNumber and the user's functions are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-03/css-scale, 90-formal-pkg-21-stdlib-motion-03/defaults-scale."
+	},
+	"lib.transition.slide.config": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion04.slide_config"
+		],
+		"note": "For every parameters argument but null, omitted included: delay, duration and easing are the properties as given, or 0, 400 and a function of the module that returns cubicOut of the table of sec-easing-polynomial for every Number. The theorems are about the evaluation of the parsed source of src/transition/index.js (Pkg21StdlibMotion03Source.lean) in IEEE 754 double arithmetic; the host, Number::toString, StringToNumber and the functions of the user are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-04/slide-axis-y."
+	},
+	"lib.transition.slide.css": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion04.slide_css",
+			"SvelteRender.Pkg21StdlibMotion03.spells_text"
+		],
+		"note": "For every style, Number t and later state of the page, with axis \"y\", undefined or omitted: css returns a CSS text (Spells) of overflow, opacity with Math.min(t * 20, 1) * o, the seven vertical dimensions in the order of the clause, each t times the ParseFloat of the computed value at the call, in pixels, and min-height: 0. The theorems are about the evaluation of the parsed source of src/transition/index.js (Pkg21StdlibMotion03Source.lean) in IEEE 754 double arithmetic; the host, Number::toString, StringToNumber and the functions of the user are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-04/slide-axis-y."
+	},
+	"lib.transition.slide.axis-x": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion04.slide_axis_x",
+			"SvelteRender.Pkg21StdlibMotion03.spells_text"
+		],
+		"note": "The same list with width, left, right and min-width, for every axis that is neither \"y\" nor undefined, null and values of other types included. The theorems are about the evaluation of the parsed source of src/transition/index.js (Pkg21StdlibMotion03Source.lean) in IEEE 754 double arithmetic; the host, Number::toString, StringToNumber and the functions of the user are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-04/slide-axis-other."
+	},
+	"lib.transition.slide.unresolved": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion04.slide_unresolved",
+			"SvelteRender.Pkg21StdlibMotion04.parseFloat_nan"
+		],
+		"note": "For both axes and each of the seven dimensions: there is no declaration of the property if the computed value does not start with a number (after white space and a sign: a digit, a point and a digit, or Infinity), and there is the declaration otherwise. parseFloat_nan: ParseFloat is NaN exactly for the texts that do not start with a number. The theorems are about the evaluation of the parsed source of src/transition/index.js (Pkg21StdlibMotion03Source.lean) in IEEE 754 double arithmetic; the host, Number::toString, StringToNumber and the functions of the user are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-04/slide-unresolved."
+	},
+	"lib.transition.slide.warning": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion04.slide_warning",
+			"SvelteRender.Pkg21StdlibMotion04.emits_iff",
+			"SvelteRender.Pkg21StdlibMotion04.search_warns",
+			"SvelteRender.Pkg21StdlibMotion04.transitionD_result"
+		],
+		"note": "For every program (calls in any world, queued and run microtasks): in development mode a call of slide that returns emits transition_slide_display, once, if display contains one of the three words and no microtask is pending; it emits nothing for another display; no other step emits it; in production mode no program emits it. emits_iff is the exact condition, search_warns relates the regular expression to substrings, transitionD_result: the statement does not change the configuration. The theorems are about the evaluation of the parsed source of src/transition/index.js (Pkg21StdlibMotion03Source.lean) in IEEE 754 double arithmetic; the host, Number::toString, StringToNumber and the functions of the user are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-04/slide-display, 90-formal-pkg-21-stdlib-motion-04/slide-display-prod."
+	},
+	"lib.transition.slide.warning-once": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion04.warning_once",
+			"SvelteRender.Pkg21StdlibMotion04.flag_reason",
+			"SvelteRender.Pkg21StdlibMotion04.warning_microtask"
+		],
+		"note": "For every program in development mode: warning_microtask states the requirement: a warning call queues a microtask; until it runs, whatever other microtasks run and whatever is called, nothing is emitted, and after it a call for such a node emits. Also: after a warning, nothing is emitted before a microtask runs; after a completed checkpoint a call for such a node emits again; and a call for such a node is silent only if since an earlier warning the microtask queue was never empty. The theorems are about the evaluation of the parsed source of src/transition/index.js (Pkg21StdlibMotion03Source.lean) in IEEE 754 double arithmetic; the host, Number::toString, StringToNumber and the functions of the user are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-04/slide-warning-once."
+	},
+	"lib.transition.draw.config": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion04.draw_config",
+			"SvelteRender.Pkg21StdlibMotion04.draw_duration"
+		],
+		"note": "For every parameters argument but null: delay is the property or 0, easing the property or a function of the module that returns cubicInOut of the table of sec-easing-polynomial for every Number, and duration that of the clause for the length of the clause (cases: draw_duration). The theorems are about the evaluation of the parsed source of src/transition/index.js (Pkg21StdlibMotion03Source.lean) in IEEE 754 double arithmetic; the host, Number::toString, StringToNumber and the functions of the user are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-04/draw-duration."
+	},
+	"lib.transition.draw.length": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion04.draw_length",
+			"SvelteRender.Pkg21StdlibMotion04.integer_part",
+			"SvelteRender.Pkg21StdlibMotion04.draw_css",
+			"SvelteRender.Pkg21StdlibMotion04.draw_duration"
+		],
+		"note": "The length in the declarations (draw_css) and in the duration (draw_duration) is getTotalLength() for the line cap butt, and otherwise that plus parseInt of the computed stroke width; for a width that is a numeral with a unit, with 1 to 20 digits before the point, the number added is its integer part, in the declarations and in drawLength, from which draw_duration gives the duration, for every parseInt that satisfies the statement of ECMA-262 for such texts (ParsesInt; exec_parsesInt: the one of the executable does). The theorems are about the evaluation of the parsed source of src/transition/index.js (Pkg21StdlibMotion03Source.lean) in IEEE 754 double arithmetic; the host, Number::toString, StringToNumber and the functions of the user are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-04/draw-length."
+	},
+	"lib.transition.draw.duration": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion04.draw_duration"
+		],
+		"note": "All cases, for every value of duration and speed: 800; the length divided by ToNumber(speed); the result of calling duration with the length; duration as given (null included), whatever speed is. The theorems are about the evaluation of the parsed source of src/transition/index.js (Pkg21StdlibMotion03Source.lean) in IEEE 754 double arithmetic; the host, Number::toString, StringToNumber and the functions of the user are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-04/draw-duration, 90-formal-pkg-21-stdlib-motion-04/draw-length."
+	},
+	"lib.transition.draw.css": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion04.draw_css",
+			"SvelteRender.Pkg21StdlibMotion03.spells_text"
+		],
+		"note": "For every style, parameters, Number u and later state of the page: css returns a CSS text of stroke-dasharray: len and stroke-dashoffset: u * len, with the length of the clause at the call. The theorems are about the evaluation of the parsed source of src/transition/index.js (Pkg21StdlibMotion03Source.lean) in IEEE 754 double arithmetic; the host, Number::toString, StringToNumber and the functions of the user are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-04/draw-length."
 	}
 }
