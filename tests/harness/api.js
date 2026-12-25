@@ -79,7 +79,7 @@ const FIELDS = {
 	compileOptions: 'all',
 	timeout: 'all',
 	level: 'all',
-	isolate: ['runtime', 'ssr'],
+	isolate: 'all',
 	modes: ['runtime'],
 	props: ['runtime', 'ssr'],
 	html: ['runtime', 'ssr'],

@@ -111,7 +111,7 @@ Module tests (entry `main.svelte.js` or `main.svelte.ts`) default to `['client',
 
 `test()` may be async. Each mode has a timeout of `timeout` ms (default 5000) for `test()`, `testServer()` and async rendering; a worker process that stops responding (e.g. an infinite loop) is killed and the test fails.
 
-Tests share a worker process with other tests of the same group (production or development, with or without `experimental.async`), so runtime state that a test leaves behind can change the outcome of a later test in the same worker. A test that leaves such state and cannot clean it up through the public API (for example a batch of the reference implementation that is never processed, Annex F `sec-annex-f-nested-flush-leak`) declares `isolate: true`; it then runs in a worker process of its own.
+Tests share a worker process with other tests of the same group (production or development, with or without `experimental.async`), so runtime state that a test leaves behind can change the outcome of a later test in the same worker. A test that leaves such state and cannot clean it up through the public API (for example a batch of the reference implementation that is never processed, Annex F `sec-annex-f-nested-flush-leak`) declares `isolate: true`; it then runs in a worker process of its own. So does a test that such state of the reference would affect and that cannot be protected otherwise, for example a compile test of a warning that the compiler can miss after an earlier compilation (Annex F `sec-annex-f-bidi`).
 
 ### Errors and warnings
 

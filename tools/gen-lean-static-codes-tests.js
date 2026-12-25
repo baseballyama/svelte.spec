@@ -595,6 +595,7 @@ kept.forEach(({ c }, i) => {
 		`\tdescription: ${JSON.stringify(c.description + ' (generated from the Lean model)')},`,
 		`\tkind: '${kind}',`,
 ...(c.level ? [`\tlevel: '${c.level}',`] : []),
+		...(ws.includes('bidirectional_control_characters') ? ['\tisolate: true, // svelte 5.59.2 can miss the warning after an earlier compilation (sec-annex-f-bidi)'] : []),
 		...(c.co && Object.keys(c.co).length ? [`\tcompileOptions: ${JSON.stringify(c.co)},`] : []),
 		...(errs.length ? [`\terror: { code: ${JSON.stringify(errs[0])} }`] : [`\twarnings: ${JSON.stringify(ws)}`]),
 		'});',

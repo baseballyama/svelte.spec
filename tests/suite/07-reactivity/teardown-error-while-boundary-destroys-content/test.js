@@ -5,6 +5,7 @@ export default defineTest({
 	description: 'An exception of a teardown that a boundary runs while it destroys its content to handle another exception goes to the same boundary, which is not being destroyed itself (client and hydrate: effects do not run on the server)',
 	kind: 'runtime',
 	modes: ['client', 'hydrate'],
+	isolate: true, // the exception of the teardown leaves the flush of svelte 5.59.2, which leaves its batch behind (sec-annex-f-teardown-throw-in-handling)
 	async test({ target, assert, flushSync, logs, tick }) {
 		target.querySelector('button').click();
 		flushSync();

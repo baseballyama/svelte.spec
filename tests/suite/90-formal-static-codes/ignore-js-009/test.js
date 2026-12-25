@@ -7,5 +7,6 @@ export default defineTest({
 	description: "a trailing svelte-ignore comment does not apply to the next statement (generated from the Lean model)",
 	kind: 'compile-warning',
 	level: 'reference',
+	isolate: true, // svelte 5.59.2 can miss the warning after an earlier compilation (sec-annex-f-bidi)
 	warnings: ["bidirectional_control_characters"]
 });
