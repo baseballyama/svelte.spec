@@ -66,6 +66,11 @@ import SvelteStatic.Pkg00Front09Axioms
 import SvelteReactivity.Pkg04State08Command
 import SvelteReactivity.Pkg06Props08Command
 import SvelteReactivity.Pkg07Reactivity08Command
+import SvelteElements.Pkg00Front10Behaviour
+import SvelteElements.Pkg00Front10BehaviourAxioms
+import SvelteReactivity.Pkg04State09Command
+import SvelteReactivity.Pkg06Props09Command
+import SvelteReactivity.Pkg07Reactivity09Command
 
 open SvelteCore
 
@@ -108,6 +113,10 @@ def commands : List Command :=
     SvelteRender.Pkg06Props07.Cmd.commands ++
     SvelteRender.Pkg02Markup08.Cmd.commands ++
     SvelteSSR.Pkg02Markup08.Cmd.commands ++
+    SvelteReactivity.Pkg04State09.Cmd.commands ++
+    SvelteReactivity.Pkg06Props09.Cmd.commands ++
+    SvelteReactivity.Pkg07Reactivity09.Cmd.commands ++
+    [SvelteSSR.Pkg02Markup09.Cmd.attributes] ++
     SvelteReactivity.Pkg15Components04.Cmd.commands ++
     SvelteStatic.Pkg04State01.Cmd.commands ++
     SvelteStatic.Pkg04State02.commands ++
@@ -124,6 +133,7 @@ def commands : List Command :=
     SvelteStatic.Pkg91AnnexBLegacy03.commands ++
     SvelteStatic.Pkg06Props03.commands ++
     SvelteStatic.Pkg03Scoping07.commands ++
+    SvelteStatic.Pkg03Scoping09.commands ++
     SvelteStdlib.Pkg20StdlibReactivity01.commands ++
     SvelteStdlib.Pkg20StdlibReactivity02.commands ++
     SvelteStdlib.Pkg20StdlibReactivity03.commands ++
@@ -134,9 +144,14 @@ def commands : List Command :=
     SvelteStdlib.Pkg20StdlibReactivity06.commands ++
     SvelteStdlib.Pkg20StdlibReactivity07.commands ++
     SvelteStdlib.Pkg20StdlibReactivity08.commands ++
+    SvelteStdlib.Pkg20StdlibReactivity09.commands ++
+    SvelteStdlib.Pkg20StdlibReactivity10.commands ++
     SvelteStdlib.Pkg21StdlibMotion01.commands ++
     SvelteStdlib.Pkg21StdlibMotion02.commands ++
     SvelteStdlib.Pkg21StdlibMotion07.commands ++
+    SvelteStdlib.Pkg21StdlibMotion08.commands ++
+    SvelteStdlib.Pkg21StdlibMotion09.commands ++
+    SvelteStdlib.Pkg00Front10.commands ++
     [SvelteStatic.RowsRuntime.runtimeCatalogueCommand] ++
     [SvelteStatic.Pkg00Front08.codesCommand] ++
     [SvelteStatic.Pkg00Front09.reportsCommand] ++
@@ -148,7 +163,8 @@ def commands : List Command :=
       SvelteSSR.Pkg92AnnexCDiagnostics05.compileRunCommand,
       SvelteSSR.Pkg05DerivedEffects09.Cmd.ssrDeriveds, SvelteSSR.Pkg08Async09.Cmd.command,
       SvelteSSR.Pkg09ControlFlow08.Cmd.ssrBlocks, SvelteSSR.Pkg12Events07.Cmd.eventsServer,
-      SvelteSSR.Pkg16SpecialElements07.Cmd.headHydrate, SvelteSSR.Pkg19CustomElements08.Cmd.instances]
+      SvelteSSR.Pkg16SpecialElements07.Cmd.headHydrate, SvelteSSR.Pkg19CustomElements08.Cmd.instances,
+      SvelteSSR.Pkg08Async10.Cmd.command, SvelteSSR.Pkg00Front11.Cmd.command, SvelteSSR.Pkg00Front11.Cmd.coreCommand]
 
 /-- The JSON error object of the front end (sec-annex-d-core-executable). -/
 def errorJson (msg : String) : Lean.Json :=

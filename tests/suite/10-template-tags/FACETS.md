@@ -153,10 +153,12 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 - follows the signals of the default; argument defined again: snippet-params-defaults-dependencies, snippet-params-defaults-reactive
 
 ### snippet.params.defaults-tdz
+- a name of the same pattern: snippet-params-default-tdz-same-parameter-server, snippet-params-default-tdz-same-parameter-dev
 - client dev: snippet-params-default-tdz-dev
 - server: snippet-params-default-tdz-server
 
 ### snippet.params.defaults-tdz.lazy
+- its own parameter, a name of the same pattern: snippet-params-default-tdz-same-parameter
 - client production: snippet-params-default-tdz
 
 ### snippet.params.destructuring
@@ -255,6 +257,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 - pending snippet: n/a, a pending snippet is rendered only with `experimental.async`, where the reference is rejected
 
 ### snippet.props.invalid-default
+- no content, only white space or comments, attribute `children`: snippet-children-let-no-content
 - `let:` directive, all modes: snippet-children-invalid-default
 - renamed children prop: snippet-children-invalid-default-renamed
 
@@ -299,6 +302,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 - state variable, snippet parameter: render-nullish-state-dev, render-nullish-param-dev
 - after an update: render-nullish-after-update-dev
 - non-reactive binding (some exception): render-nullish-nonreactive-dev
+- class declaration (some exception): render-nullish-class-declaration-dev
 - server and production: n/a, implementation-defined (Annex E)
 
 ### render.server

@@ -318,6 +318,20 @@ import SvelteStatic.Pkg06Props07Axioms
 import SvelteStatic.Pkg03Scoping08Generics
 import SvelteStatic.Pkg03Scoping08Examples
 import SvelteStatic.Pkg03Scoping08Axioms
+import SvelteStatic.Pkg01SourceText09
+import SvelteStatic.Pkg01SourceText09Source
+import SvelteStatic.Pkg01SourceText09Axioms
+import SvelteStatic.Pkg03Scoping09
+import SvelteStatic.Pkg03Scoping09Invalid
+import SvelteStatic.Pkg03Scoping09Erase
+import SvelteStatic.Pkg03Scoping09Eval
+import SvelteStatic.Pkg03Scoping09Imports
+import SvelteStatic.Pkg03Scoping09Clean
+import SvelteStatic.Pkg03Scoping09Static
+import SvelteStatic.Pkg03Scoping09Component
+import SvelteStatic.Pkg03Scoping09Command
+import SvelteStatic.Pkg03Scoping09Examples
+import SvelteStatic.Pkg03Scoping09Axioms
 
 namespace SvelteStatic
 

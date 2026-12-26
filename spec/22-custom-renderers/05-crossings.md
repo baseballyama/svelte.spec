@@ -63,8 +63,10 @@ The following hold across crossings, as if the content were rendered in place:
 - [[req:renderer.cross.context]] Context ([[ref:sec-context]]) set by a component on one side of a crossing MUST be visible to the components on the other side.
 - [[req:renderer.cross.reactivity]] Props passed across a crossing MUST stay reactive, and updates MUST be applied with the renderer that the content belongs to.
 - [[req:renderer.cross.boundary]] An error thrown while rendering or updating content on either side of a crossing MUST be handled by the nearest `<svelte:boundary>` around it, whichever renderer that boundary belongs to; the crossing is destroyed with the content of the boundary.
-- [[req:renderer.cross.mount-dom-target]] Mounting a custom renderer component with `mount` and a DOM target, without the `renderer` option, MUST render it across a crossing whose host is the DOM.
+- [[req:renderer.cross.mount-dom-target]] Mounting a custom renderer component with `mount` and a DOM target, without the `renderer` option, MUST render it across a crossing whose host is the DOM, whichever renderer is current when `mount` is called.
 - [[req:renderer.cross.mount-dom-component]] Mounting a DOM component with `mount` and a `renderer`, into a target of that renderer, MUST render it across a crossing whose host is that renderer.
+
+> NOTE: In the reference implementation, `mount` without the `renderer` option and `createClassComponent` do not make the DOM the current renderer. When they are called in the script or an effect of a custom renderer component, the operations of that component's renderer get the DOM target ([[ref:sec-annex-f-renderer-mount-current]]).
 
 ## DOM containers {#sec-dom-containers}
 
@@ -76,7 +78,7 @@ When the guest is the DOM, its content is in a DOM container that is usually not
 
 Several crossings can return the same container (for example several scenes drawn into one canvas). The content of each crossing stays between its own markers.
 
-- [[req:renderer.cross.shared-container]] When several crossings with the same host renderer share a container, the implementation MUST keep their contents in the container in the same order as their host nodes in the host tree. The order is restored after the initial render (no later than the next microtask after the crossings are created) and after each update that moves host nodes (for example a keyed each block, [[ref:renderer.construct.keyed-each]]), before the user effects of that update run.
+- [[req:renderer.cross.shared-container]] When several crossings share a container and all the crossings of the container have the same host renderer, the implementation MUST keep their contents in the container in the same order as their host nodes in the host tree. The order is restored after the initial render (no later than the next microtask after the crossings are created) and after each update that moves host nodes (for example a keyed each block, [[ref:renderer.construct.keyed-each]]), before the user effects of that update run.
 
 ### SyncSharedContainer ( container ) {#sec-syncsharedcontainer}
 
@@ -91,6 +93,8 @@ SyncSharedContainer(container)
 7. Record order as the order of the crossings of container.
 ```
 
-- [[req:renderer.cross.shared-container-nested]] Moving the content of a crossing can move the host nodes of crossings nested inside it, which can be registered with another shared container. The implementation MUST repeat SyncSharedContainer for all shared containers until no content moves, so that every shared container is in the order of its host nodes.
+- [[req:renderer.cross.shared-container-nested]] Moving the content of a crossing can move the host nodes of crossings nested inside it, which can be registered with another shared container. Unless a shared container is **nested in itself** (a crossing registered with it has its host node in the content of the same container, directly or through the contents of other containers), the implementation MUST repeat SyncSharedContainer for all shared containers until no content moves, so that every shared container is in the order of its host nodes. When a shared container is nested in itself, the order of the contents in the shared containers, and whether the repetition ends, are implementation-defined (Annex E).
 
-The order of crossings whose host nodes are in different trees, or whose host renderers differ, is implementation-defined (Annex E).
+The order of crossings whose host nodes are in different trees, or of the crossings of a container whose crossings do not all have the same host renderer, is implementation-defined (Annex E).
+
+> NOTE: Step 5 keeps the positions that the crossings of each tree occupy, so two containers that are nested in each other can change each other's order in every round. The reference implementation then does not return from the synchronization. A comment in its source gives the assumption: the repetition ends because "content only ever contains the host nodes of crossings nested deeper". Renderers that return a shared container should not let its content contain crossings that lead back to it.

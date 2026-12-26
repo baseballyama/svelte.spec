@@ -232,268 +232,118 @@
 		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template of the model and all configurations and easing functions; the command `transition-reversal` computes these states. `inout_restart`: for an element that the values after a flush select (`Sel`) and that was being removed, after the flush the element is the same and in shown content; the outro in progress of an `out:` directive is aborted, gives no property a value from then on, its log has got `tick(1, 0)` in this flush, and later gets no call of `tick` on a frame and no event; an `in:` directive has a new intro without a counterpart, which starts from progress 0 and lasts the whole duration of its configuration. `in_one`: at most one intro of an `in:` directive is in progress, so the earlier one is aborted. `run_starts`: the new intro waits no longer than its delay. Generated tests: tests/suite/90-formal-pkg-13-transitions-07/restart, tests/suite/90-formal-pkg-13-transitions-07/each, tests/suite/90-formal-pkg-13-transitions-07/random-*."
 	},
 	"transition.intro.global": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.schedulesIntro",
-			"SvelteRender.MotionU.instL",
-			"SvelteRender.MotionU.intros"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions08.intro_global",
+			"SvelteRender.Pkg13Transitions08.intro_plays",
+			"SvelteRender.Pkg13Transitions08.unit_added",
+			"SvelteRender.Pkg13Transitions08.Reach.full"
 		],
-		"tests": [
-			"90-formal-render-motion-int/group-000",
-			"90-formal-render-motion-int/group-008",
-			"90-formal-render-motion-int/group-012",
-			"90-formal-render-motion-live/live-001",
-			"90-formal-render-motion-live/live-002",
-			"90-formal-render-motion-live/live-006",
-			"90-formal-render-motion-units/error-000",
-			"90-formal-render-motion-units/error-001",
-			"90-formal-render-rows-091321/fixed-003",
-			"90-formal-render-rows-091321/fixed-005"
-		],
-		"note": "`Motion.intro_global` states the decision for one directive."
+		"note": "`Reach P W` is any state after `mount` or `hydrate` with any option and any flushes and ends of outros, for every template `P`; the command `transition-intros` computes these states. For every element in the document that was created while IntrosEnabled was true, the history has, after its creation and its insertion, exactly one start of the intro of each global directive with an intro in the operation that inserted it, whatever blocks enclose it. `intro_plays` is the rule for both kinds of directives, `unit_added` the same for a unit that a flush adds. `Reach.full`: the document has all the elements that the template has for the values of the variables. Generated tests: tests/suite/90-formal-pkg-13-transitions-08/blocks, tests/suite/90-formal-pkg-13-transitions-08/await, tests/suite/90-formal-pkg-13-transitions-08/await-top, tests/suite/90-formal-pkg-13-transitions-08/random-*."
 	},
 	"transition.intro.local": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.schedulesIntro",
-			"SvelteRender.MotionU.instL",
-			"SvelteRender.MotionU.updL"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions08.intro_local",
+			"SvelteRender.Pkg13Transitions08.intro_plays",
+			"SvelteRender.Pkg13Transitions08.unit_added",
+			"SvelteRender.Pkg13Transitions08.start_intros",
+			"SvelteRender.Pkg13Transitions08.Reach.full"
 		],
-		"tests": [
-			"90-formal-render-motion-int/group-001",
-			"90-formal-render-motion-int/group-002",
-			"90-formal-render-motion-int/group-004",
-			"90-formal-render-motion-live/live-000",
-			"90-formal-render-motion-live/live-005",
-			"90-formal-render-motion-live/live-006",
-			"90-formal-render-motion-units/error-000",
-			"90-formal-render-motion-units/error-002",
-			"90-formal-render-rows-091321/fixed-001",
-			"90-formal-render-rows-091321/fixed-002"
-		],
-		"note": "The tests have if, each and key blocks; await blocks (a promise that settles) are not in the machine. `Motion.intro_local` states the decision for one directive, and `Motion.instList_sound` that only such intros are scheduled, for `#if` blocks. The reference violates it for a nested block with a constant condition (sec-annex-f-resume-static-block)."
+		"note": "`Reach P W` is any state after `mount` or `hydrate` with any option and any flushes and ends of outros, for every template `P`; the command `transition-intros` computes these states. The intro of a local directive starts, in the operation that inserted the element, if and only if the first run of its innermost scoping block (`doc` gives the block, the history has `ran b`) is before the creation of the element, or there is no such block. `unit_added`: content that a block adds in a flush plays the local intros of the elements directly in it and not those in new blocks; `start_intros`: in the initial render every block is in its first run. Generated tests: tests/suite/90-formal-pkg-13-transitions-08/blocks, tests/suite/90-formal-pkg-13-transitions-08/await, tests/suite/90-formal-pkg-13-transitions-08/await-top, tests/suite/90-formal-pkg-13-transitions-08/random-*."
 	},
 	"transition.intro.hydrate-option": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Motion.mount",
-			"SvelteRender.MotionU.mount"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions08.hydrate_option",
+			"SvelteRender.Pkg13Transitions08.start_intros",
+			"SvelteRender.Pkg13Transitions08.Reach.full"
 		],
-		"tests": [
-			"90-formal-render-motion-units/units-005",
-			"90-formal-render-motion-units/units-007",
-			"90-formal-render-motion-units/units-009",
-			"90-formal-render-motion-units/units-012",
-			"90-formal-render-motion-units/units-014",
-			"90-formal-render-motion/motion-000",
-			"90-formal-render-motion/motion-004",
-			"90-formal-render-motion/motion-006",
-			"90-formal-render-motion/motion-007",
-			"90-formal-render-motion/motion-008"
-		],
-		"note": "The mode `hydrate` of the tests uses the default false, which the model runs as `mount` with the option false; `Motion.mount_no_intro` is the theorem for the `#if` machine. `hydrate` with `intro: true` is not in the tests."
+		"note": "As transition.intro.mount-option, with the default false. Generated tests: tests/suite/90-formal-pkg-13-transitions-08/blocks, tests/suite/90-formal-pkg-13-transitions-08/transparent, tests/suite/90-formal-pkg-13-transitions-08/async-script, tests/suite/90-formal-pkg-13-transitions-08/random-*."
 	},
 	"transition.intro.after-mount": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.flush",
-			"SvelteRender.MotionU.mount",
-			"SvelteRender.Motion.mount",
-			"SvelteRender.Motion.addBranch"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions08.after_mount",
+			"SvelteRender.Pkg13Transitions08.intro_plays",
+			"SvelteRender.Pkg13Transitions08.unit_added"
 		],
-		"tests": [
-			"90-formal-render-motion/motion-000",
-			"90-formal-render-motion/motion-004",
-			"90-formal-render-motion/motion-006",
-			"90-formal-render-motion/motion-007",
-			"90-formal-render-motion/motion-008",
-			"90-formal-render-motion/motion-014",
-			"90-formal-render-motion/motion-017",
-			"90-formal-render-motion-units/units-005",
-			"90-formal-render-motion-units/units-007",
-			"90-formal-render-motion-units/units-009"
-		],
-		"note": "Found by reading the expected logs of the mode `hydrate` (option false): content that a later flush creates plays its intros."
+		"note": "`Reach P W` is any state after `mount` or `hydrate` with any option and any flushes and ends of outros, for every template `P`; the command `transition-intros` computes these states. IntrosEnabled is true in every state, whatever the option was, and every element that a flush creates and that is in the document after it was created with IntrosEnabled true and plays its intros by the rule of transition.intro.global and transition.intro.local. Hypothesis `NoRepl`: no `<svelte:element>` of the content changes from one tag name to another in this flush (transition.svelte-element.replace). and no content of the initial render appears that has waited for a promise (transition.intro.async). `unit_added` has no such hypothesis: also in these flushes, every unit that another construct adds at a place of the content is created with IntrosEnabled true and plays its intros. Generated tests: tests/suite/90-formal-pkg-13-transitions-08/blocks, tests/suite/90-formal-pkg-13-transitions-08/await, tests/suite/90-formal-pkg-13-transitions-08/transparent, tests/suite/90-formal-pkg-13-transitions-08/random-*."
 	},
 	"transition.outro.wait": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.pauseUnit",
-			"SvelteRender.MotionU.transitionOut",
-			"SvelteRender.MotionU.finishRun",
-			"SvelteRender.MotionU.decr",
-			"SvelteRender.MotionU.sweepU",
-			"SvelteRender.MotionU.Rows091321.frameF"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions09.outro_wait_start",
+			"SvelteRender.Pkg13Transitions09.outro_wait",
+			"SvelteRender.Pkg13Transitions09.outro_wait_end",
+			"SvelteRender.Pkg13Transitions09.over_iff",
+			"SvelteRender.Pkg13Transitions09.stays_doc",
+			"SvelteRender.Pkg13Transitions09.gone_doc"
 		],
-		"tests": [
-			"90-formal-render-motion/motion-000",
-			"90-formal-render-motion/motion-002",
-			"90-formal-render-motion/motion-003",
-			"90-formal-render-motion-int/group-000",
-			"90-formal-render-motion-int/group-001",
-			"90-formal-render-motion-live/live-000",
-			"90-formal-render-motion-live/live-001",
-			"90-formal-render-motion-units/anim-001",
-			"90-formal-render-motion-units/error-003",
-			"90-formal-render-rows-09-13-21/doc-000",
-			"90-formal-render-rows-09-13-21/doc-001",
-			"90-formal-render-rows-091321/fixed-000",
-			"90-formal-render-rows-091321/fixed-001"
-		],
-		"note": "The tests compare the elements in the document after every step. Proved parts, on every state of `Rows091321.FReach`: `freach_outro_in_tree` (while an outro of a removal that is not cancelled is outstanding, a unit being removed by it is in the tree), `freach_counts` and `freach_finishRun_closure` (`done` is called exactly by the last outro), `freach_branch_gone` and `freach_item_waits` (a finished branch is not in the tree, a finished item only while its outro group waits), `freach_live` (late enough frames finish every outro and leave no unit being removed). Together they do not state the requirement: `freach_outro_in_tree` assumes that the removal is not cancelled (`liveb`), and no theorem says that a removal is cancelled only when its unit is selected again, an enclosing unit is destroyed or the boundary fails. If an unrelated flush destroyed the unit and cancelled its removal, all these theorems would still hold."
+		"note": "`Reach P W` is any state after the first render of any template `P` and any flushes and animation frames; the command `transition-outros` computes these states with the same functions. `Removes` says that a flush removes the unit `x`, at any place of the content whose surrounding units are selected (a `<svelte:element>` that is replaced with another tag name is left out, transition.svelte-element.replace). `outro_wait_start`: the flush starts the outros of TransitionsOf the unit and the unit stays with all its elements, unless all of these outros have finished at once. `outro_wait`: in any later flush or frame a unit that is being removed stays with the same elements, or is selected again, or goes with a unit around it, or is destroyed with all its elements, and then the outros of the unit and of its outro group have finished. `outro_wait_end`: in no reachable state does a unit wait without an outro of it or its group that still runs, so it is removed as soon as they have finished. `stays_doc` and `gone_doc` say what this means for the elements in the document. The model has elements and no text nodes; the tests check a text node in front of every element too. In `Stays` the managers of TransitionsOf the unit keep their runs, so the outros that `outro_wait` finds finished are those that `outro_wait_start` started. Generated tests: tests/suite/90-formal-pkg-13-transitions-09/wait, tests/suite/90-formal-pkg-13-transitions-09/scopes, tests/suite/90-formal-pkg-13-transitions-09/random-*."
 	},
 	"transition.outro.immediate": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.pauseUnit",
-			"SvelteRender.MotionU.sweep",
-			"SvelteRender.Motion.pauseBranch",
-			"SvelteRender.Motion.removeBranch"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions09.outro_immediate"
 		],
-		"tests": [
-			"90-formal-render-motion/motion-004",
-			"90-formal-render-motion/motion-006",
-			"90-formal-render-motion/motion-007",
-			"90-formal-render-motion/motion-008",
-			"90-formal-render-motion/motion-012",
-			"90-formal-render-motion/motion-014",
-			"90-formal-render-motion/motion-016",
-			"90-formal-render-motion/motion-020",
-			"90-formal-render-motion/motion-021",
-			"90-formal-render-motion/motion-022"
-		],
-		"note": "`Rows091321.freach_pending_runs` and `freach_branch_gone` prove that every branch being removed that is still in the tree after a flush has an outstanding outro."
+		"note": "`Reach P W` is any state after the first render of any template `P` and any flushes and animation frames; the command `transition-outros` computes these states with the same functions. `Removes` says that a flush removes the unit `x`, at any place of the content whose surrounding units are selected (a `<svelte:element>` that is replaced with another tag name is left out, transition.svelte-element.replace). If TransitionsOf the unit is empty, the flush destroys it and none of its elements is in the document after the flush. For the items of an each block the theorem assumes this of all items that the flush removes, since transition.outro.each-group makes an item wait for the others. Generated tests: tests/suite/90-formal-pkg-13-transitions-09/immediate, tests/suite/90-formal-pkg-13-transitions-09/random-*."
 	},
 	"transition.outro.local": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.tOfL",
-			"SvelteRender.MotionU.pauseUnit",
-			"SvelteRender.Motion.tOf",
-			"SvelteRender.Motion.pauseBranch"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions09.outro_local",
+			"SvelteRender.Pkg13Transitions09.outro_plays",
+			"SvelteRender.Pkg13Transitions09.outro_wait"
 		],
-		"tests": [
-			"90-formal-render-motion-int/group-000",
-			"90-formal-render-motion-int/group-001",
-			"90-formal-render-motion-int/group-002",
-			"90-formal-render-motion-live/live-000",
-			"90-formal-render-motion-live/live-001",
-			"90-formal-render-motion-live/live-003",
-			"90-formal-render-motion-units/anim-001",
-			"90-formal-render-motion-units/anim-006",
-			"90-formal-render-rows-091321/fixed-000",
-			"90-formal-render-rows-091321/fixed-001"
-		],
-		"note": "`Motion.tOf_eq_spec` and `Motion.local_in_tOf` prove for `#if` blocks that the set that PauseTransitions uses is the declarative TransitionsOf, so a local manager in it belongs to an element directly in the branch."
+		"note": "`Reach P W` is any state after the first render of any template `P` and any flushes and animation frames; the command `transition-outros` computes these states with the same functions. `Removes` says that a flush removes the unit `x`, at any place of the content whose surrounding units are selected (a `<svelte:element>` that is replaced with another tag name is left out, transition.svelte-element.replace). For an element in the unit, at any depth, the outro of a local directive starts in the flush if and only if no scoping block in the unit encloses the element (`InOn`, a declarative form of the place of a manager). `outro_wait` has the last clause: the unit is destroyed with all its elements when the outros of TransitionsOf have finished, whatever the others do. Elements in nested content that is already being removed on its own are left out of `InOn`. Generated tests: tests/suite/90-formal-pkg-13-transitions-09/scopes, tests/suite/90-formal-pkg-13-transitions-09/random-*."
 	},
 	"transition.outro.global": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.tOfL",
-			"SvelteRender.MotionU.pauseUnit",
-			"SvelteRender.Motion.tOf",
-			"SvelteRender.Motion.pauseBranch"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions09.outro_global",
+			"SvelteRender.Pkg13Transitions09.outro_plays"
 		],
-		"tests": [
-			"90-formal-render-motion-int/group-000",
-			"90-formal-render-motion-int/group-003",
-			"90-formal-render-motion-int/group-006",
-			"90-formal-render-motion-live/live-001",
-			"90-formal-render-motion-live/live-002",
-			"90-formal-render-motion-live/live-006",
-			"90-formal-render-motion-units/error-003",
-			"90-formal-render-motion-units/group-003",
-			"90-formal-render-rows-091321/fixed-001",
-			"90-formal-render-rows-091321/fixed-002"
-		],
-		"note": "`Motion.global_in_tOf` proves for `#if` blocks that a global manager anywhere in the branch, outside content already being removed, is in the set that PauseTransitions uses."
+		"note": "`Reach P W` is any state after the first render of any template `P` and any flushes and animation frames; the command `transition-outros` computes these states with the same functions. `Removes` says that a flush removes the unit `x`, at any place of the content whose surrounding units are selected (a `<svelte:element>` that is replaced with another tag name is left out, transition.svelte-element.replace). The outro of a global directive starts in the flush for every element in the unit at any depth. An element in nested content that is already being removed on its own is left out of `InOn`: its outro started before. Generated tests: tests/suite/90-formal-pkg-13-transitions-09/scopes, tests/suite/90-formal-pkg-13-transitions-09/random-*."
 	},
 	"transition.outro.inert": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.transitionOut",
-			"SvelteRender.MotionU.transitionIn",
-			"SvelteRender.Motion.transitionOut",
-			"SvelteRender.Motion.transitionIn"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions09.outro_inert",
+			"SvelteRender.Pkg13Transitions09.leaving_inert",
+			"SvelteRender.Pkg13Transitions09.resume_inert",
+			"SvelteRender.Pkg13Transitions09.inert0_created",
+			"SvelteRender.Pkg13Transitions09.inert0_start"
 		],
-		"tests": [
-			"90-formal-render-motion-int/group-000",
-			"90-formal-render-motion-int/group-001",
-			"90-formal-render-motion-live/live-000",
-			"90-formal-render-motion-live/live-001",
-			"90-formal-render-motion-units/anim-001",
-			"90-formal-render-motion-units/anim-006",
-			"90-formal-render-motion/motion-000",
-			"90-formal-render-motion/motion-001",
-			"90-formal-render-rows-09-13-21/doc-000",
-			"90-formal-render-rows-091321/fixed-000"
-		],
-		"note": "The tests compare the set of inert elements after every step. [[InitialInert]] is not modelled: elements start not inert."
+		"note": "`Reach P W` is any state after the first render of any template `P` and any flushes and animation frames; the command `transition-outros` computes these states with the same functions. `outro_inert`: in every reachable state an element is inert if one of its outros has started and was not reversed or aborted, and has its value from the creation otherwise. `leaving_inert`: this holds for the elements of TransitionsOf a unit from the flush that removes it until it is destroyed or selected again. `resume_inert`: a flush that selects the unit again gives each element in it its value from the creation, except in content that is being removed on its own. `inert0_created` and `inert0_start`: an element keeps this value through every operation, and it is that of the property when the element is created. Generated tests: tests/suite/90-formal-pkg-13-transitions-09/inert, tests/suite/90-formal-pkg-13-transitions-09/random-*."
 	},
 	"transition.outro.in-only": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.transitionOut",
-			"SvelteRender.MotionU.decr",
-			"SvelteRender.Motion.transitionOut"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions09.outro_in_only",
+			"SvelteRender.Pkg13Transitions09.outro_wait_end"
 		],
-		"tests": [
-			"90-formal-render-motion-int/group-004",
-			"90-formal-render-motion-int/group-009",
-			"90-formal-render-motion-int/group-011",
-			"90-formal-render-motion-live/live-000",
-			"90-formal-render-motion-live/live-005",
-			"90-formal-render-motion-live/live-006",
-			"90-formal-render-motion-units/error-000",
-			"90-formal-render-motion-units/units-005",
-			"90-formal-render-rows-091321/fixed-005",
-			"90-formal-render-rows-091321/fixed-006"
-		],
-		"note": "The closure of PauseTransitions is called at once for a manager without an outro."
+		"note": "`Reach P W` is any state after the first render of any template `P` and any flushes and animation frames; the command `transition-outros` computes these states with the same functions. `Removes` says that a flush removes the unit `x`, at any place of the content whose surrounding units are selected (a `<svelte:element>` that is replaced with another tag name is left out, transition.svelte-element.replace). If TransitionsOf the unit has only `in:` directives, the flush destroys the unit and its elements are not in the document afterwards, also while the intros run; for each items this is assumed of all items that the flush removes. `outro_wait_end`: a unit that also has outros waits for a running outro and never for an intro. Generated tests: tests/suite/90-formal-pkg-13-transitions-09/immediate, tests/suite/90-formal-pkg-13-transitions-09/wait, tests/suite/90-formal-pkg-13-transitions-09/random-*."
 	},
 	"transition.outro.resume": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.resumeUnit",
-			"SvelteRender.MotionU.slotUpd",
-			"SvelteRender.MotionU.eachUpd",
-			"SvelteRender.Motion.resumeBranch"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions09.outro_resume",
+			"SvelteRender.Pkg13Transitions09.resume_both",
+			"SvelteRender.Pkg13Transitions09.resume_out",
+			"SvelteRender.Pkg13Transitions09.resume_in",
+			"SvelteRender.Pkg13Transitions09.shown_stays"
 		],
-		"tests": [
-			"90-formal-render-motion-live/live-001",
-			"90-formal-render-motion-live/live-002",
-			"90-formal-render-motion-live/live-003",
-			"90-formal-render-motion/motion-001",
-			"90-formal-render-motion/motion-003",
-			"90-formal-render-motion/motion-011",
-			"90-formal-render-rows-09-13-21/doc-000",
-			"90-formal-render-rows-09-13-21/doc-001",
-			"90-formal-render-rows-091321/fixed-002",
-			"90-formal-render-rows-091321/fixed-003"
-		],
-		"note": "Proved parts: `Motion.resumeBranch_spec` (TransitionIn for the declarative TransitionsOf) and `Motion.resume_never_removes` for `#if` blocks; `Doc.slotUpd_reuse` and `Doc.eachUpd_reuse` (one update of a block keeps the content). The reference violates it for a nested block with a constant condition (sec-annex-f-resume-static-block)."
+		"note": "`Reach P W` is any state after the first render of any template `P` and any flushes and animation frames; the command `transition-outros` computes these states with the same functions. `Selects` says that a flush selects a unit again that is being removed. The unit is shown and not destroyed; its elements are kept, except those of units in it that their own construct does not select, and TransitionIn is performed for each manager of TransitionsOf the unit. `resume_both`, `resume_out` and `resume_in` say what it does: a bidirectional transition turns back at its position and grows from there, an outro is aborted, an intro plays from the start. `shown_stays`: the removal is cancelled for good, no later frame destroys the unit, except with a unit around it. The tests compare the element objects before and after each operation. Generated tests: tests/suite/90-formal-pkg-13-transitions-09/resume, tests/suite/90-formal-pkg-13-transitions-09/group-resume, tests/suite/90-formal-pkg-13-transitions-09/random-*."
 	},
 	"transition.outro.each-group": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.eachUpd",
-			"SvelteRender.MotionU.pauseUnit",
-			"SvelteRender.MotionU.removable",
-			"SvelteRender.MotionU.sweepU"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions09.outro_group_start",
+			"SvelteRender.Pkg13Transitions09.outro_group",
+			"SvelteRender.Pkg13Transitions09.outro_wait_end"
 		],
-		"tests": [
-			"90-formal-render-motion-int/group-002",
-			"90-formal-render-motion-int/group-005",
-			"90-formal-render-motion-int/group-008",
-			"90-formal-render-motion-int/group-013",
-			"90-formal-render-motion-live/live-008",
-			"90-formal-render-motion-live/live-015",
-			"90-formal-render-motion-live/rejoin-000",
-			"90-formal-render-motion-units/group-000",
-			"90-formal-render-motion-units/group-001",
-			"90-formal-render-motion-units/group-002"
-		],
-		"note": "`MotionU.sweepU_group` proves for one sweep that no item of a group with an unfinished item is destroyed; `Rows091321.freach_item_waits`, `freach_swept` and `freach_live` that a finished item in the tree waits for an unfinished one of its group and that the group is gone in the end. Keyed each blocks with numeric keys."
+		"note": "`Reach P W` is any state after the first render of any template `P` and any flushes and animation frames; the command `transition-outros` computes these states with the same functions. `outro_group_start`: the items that one flush removes from an each block, also those without transitions, all stay as one group, or all leave during the flush when the outros of all of them finished at once. `outro_group`: in any later flush or frame the items of the group that are not selected again all stay, or are all destroyed, and then the outros of all of them have finished; `outro_wait_end`: they do not wait longer. The other case of `outro_group` is that a unit around the block is destroyed. Generated tests: tests/suite/90-formal-pkg-13-transitions-09/group, tests/suite/90-formal-pkg-13-transitions-09/group-resume, tests/suite/90-formal-pkg-13-transitions-09/random-*."
 	},
 	"transition.outro.each-group-resume": {
 		"kind": "proved",
@@ -506,55 +356,31 @@
 		"note": "First sentence: `eachUpd_reuse` (one update of a block: an item whose key is selected is shown, with its content and without a group) and `freach_shown_no_group` (on every reachable state no shown item has a group). Second sentence: `freach_flush_group_removed` (after any flush from a reachable state, a group none of whose items in the block has an outro running has no item left in the block); that its other items were not shown again instead follows from `kreach_doc` (the shown items are those of the current list). Restrictions: keyed each blocks with numeric keys on the machine of removable units (an unkeyed block is the case of index keys, not stated); `kreach_doc` needs lists without duplicate keys and each bodies without blocks (`DocT`); \"running\" is read in the state after the flush."
 	},
 	"transition.outro.teardown-view": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.seen",
-			"SvelteRender.MotionU.viewOf",
-			"SvelteRender.MotionU.destroyEl",
-			"SvelteRender.MotionU.sweepU"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions09.teardown_view",
+			"SvelteRender.Pkg13Transitions09.teardown_view_flush",
+			"SvelteRender.Pkg13Transitions09.teardown_view_only",
+			"SvelteRender.Pkg13Transitions09.teardown_flush_only",
+			"SvelteRender.Pkg13Transitions09.teardown_flush_group"
 		],
-		"tests": [
-			"90-formal-render-motion-units/group-000",
-			"90-formal-render-motion-units/group-001",
-			"90-formal-render-motion-units/group-002",
-			"90-formal-render-motion-units/group-003",
-			"90-formal-render-motion-units/group-004"
-		],
-		"note": "The teardowns are those of attachments that read one source written by the flush that starts the removal. Deriveds, `$effect`, `onDestroy` and later writes of another batch are not in the generated scenarios."
+		"note": "`Reach P W` is any state after the first render of any template `P` and any flushes and animation frames; the command `transition-outros` computes these states with the same functions. For a frame that destroys a unit because its outros have finished: there is an earlier flush of writes `ws` in a state `W₀` that removed the unit, and each teardown function in it reads the sources that `ws` writes with their values in `W₀` and all others with their current values; a derived is computed from these values, so no cached value is used. `teardown_view_flush` is the case in which the outros finish during the flush that starts the removal. A teardown function is an event of an element with what it reads; the tests use attachments, `$effect` and `onDestroy`, and deriveds with a value cached before the outros finished. The unit has been leaving in every state since that flush, so it is the last flush that removed it. `teardown_view_only`: in a frame no teardown function reads another value. `teardown_flush_only`: a teardown function that runs during a flush reads the values from before that flush (reactivity.effect.teardown-previous-values). `teardown_flush_group`: this includes the items of an outro group that leave during a later flush, which selects another item again. The requirement is about a destruction outside of a flush, and refers to that one for a destruction during a flush. Generated tests: tests/suite/90-formal-pkg-13-transitions-09/teardown-view, tests/suite/90-formal-pkg-13-transitions-09/teardown-view-group, tests/suite/90-formal-pkg-13-transitions-09/random-*."
 	},
 	"transition.outro.resume-removed": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.tOfL",
-			"SvelteRender.MotionU.resumeUnit",
-			"SvelteRender.Motion.tOf",
-			"SvelteRender.Motion.resumeBranch"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions09.resume_removed",
+			"SvelteRender.Pkg13Transitions09.outro_wait",
+			"SvelteRender.Pkg13Transitions09.outro_wait_end"
 		],
-		"tests": [
-			"90-formal-render-motion-live/live-016",
-			"90-formal-render-rows-091321/two-001",
-			"90-formal-render-rows-091321/two-002"
-		],
-		"note": "`Motion.removed_not_in_tOf` with `Motion.resumeBranch_spec` proves for `#if` blocks that no manager of nested content being removed has TransitionIn performed."
+		"note": "`Reach P W` is any state after the first render of any template `P` and any flushes and animation frames; the command `transition-outros` computes these states with the same functions. For a unit that a flush selects again and a unit nested in it, at any depth, whose own removal started before and which its construct does not select: it is unchanged, with its outros where they are, and no transition of its elements starts or is aborted. The flush destroys it only with a unit around it, or with its outro group when no outro of the group still runs. `outro_wait` and `outro_wait_end` give the rest: it leaves when its outros have finished, unless its construct selects it. Generated tests: tests/suite/90-formal-pkg-13-transitions-09/nested-removed, tests/suite/90-formal-pkg-13-transitions-09/random-*."
 	},
 	"transition.outro.nested-global-resume": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.tOfL",
-			"SvelteRender.MotionU.resumeUnit",
-			"SvelteRender.Motion.tOf",
-			"SvelteRender.Motion.resumeBranch"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions09.nested_global_resume"
 		],
-		"tests": [
-			"90-formal-render-motion/motion-033",
-			"90-formal-render-motion-int/nest-002",
-			"90-formal-render-motion-int/nest-004",
-			"90-formal-render-motion-int/nest-007",
-			"90-formal-render-motion-live/live-002",
-			"90-formal-render-motion-live/live-016",
-			"90-formal-render-motion-live/live-019"
-		],
-		"note": "Found by reading the scenarios: a flush that writes only the variable of the outer block reverses or aborts the outros of nested elements with `|global`. `Motion.global_in_tOf` with `Motion.resumeBranch_spec` proves for `#if` blocks that TransitionIn is performed for them."
+		"note": "`Reach P W` is any state after the first render of any template `P` and any flushes and animation frames; the command `transition-outros` computes these states with the same functions. When a flush selects a unit again, the intro of each global directive with an intro starts for every element in it, whatever scoping blocks enclose the element. Elements in content that was being removed on its own are left out (transition.outro.resume-removed). Generated tests: tests/suite/90-formal-pkg-13-transitions-09/nested-global, tests/suite/90-formal-pkg-13-transitions-09/nested-removed, tests/suite/90-formal-pkg-13-transitions-09/random-*."
 	},
 	"transition.stop": {
 		"kind": "executable",
@@ -574,39 +400,24 @@
 		"note": "In the machine, StopTransitions aborts the last intro and outro of each manager only (`stop_held`); a waiting run that the last one replaces, and the run that this one waits to replace, go on, which the clause forbids. Found by reading the expected logs: elements that leave the document in a flush while a run is in progress and have no later entry. The removal of the styles of an element that is out of the document is not observed."
 	},
 	"transition.svelte-element.replace": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.updL",
-			"SvelteRender.MotionU.slotUpd",
-			"SvelteRender.MotionU.destroyL"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions08.svelte_element_replace",
+			"SvelteRender.Pkg13Transitions08.svelte_element_replace_resume"
 		],
-		"tests": [
-			"90-formal-render-motion-units/units-011",
-			"90-formal-render-motion-units/units-015",
-			"90-formal-render-motion-units/units-022",
-			"90-formal-render-motion-units/units-023",
-			"90-formal-render-motion-units/units-031",
-			"90-formal-render-rows-09-13-21/doc-007",
-			"90-formal-render-rows-09-13-21/doc-008",
-			"90-formal-render-rows-09-13-21/doc-013"
-		],
-		"note": "`Doc.kreach_doc` proves that after the update the shown unit is the one of the new tag."
+		"note": "`Reach P W` is any state after `mount` or `hydrate` with any option and any flushes and ends of outros, for every template `P`; the command `transition-intros` computes these states. At any place of the content, when the tag changes from the name of the shown element to another name: every element of the old unit is destroyed in the flush without an outro, and every element of the new one that gets into the document is created with IntrosEnabled false and starts no intro, local or global. `svelte_element_replace` creates the new element under the hypothesis `hn`, that no element with the new name is still being removed. `svelte_element_replace_resume` is the other case: the previous element is destroyed in the same way, and the element with the new name is selected again and stays, as the requirement and sec-svelte-element say. Generated tests: tests/suite/90-formal-pkg-13-transitions-08/svelte-element-replace, tests/suite/90-formal-pkg-13-transitions-08/svelte-element-replace-leaving, tests/suite/90-formal-pkg-13-transitions-08/random-*."
 	},
 	"transition.svelte-element.toggle": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.updL",
-			"SvelteRender.MotionU.slotUpd",
-			"SvelteRender.MotionU.instL"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions08.svelte_element_hide",
+			"SvelteRender.Pkg13Transitions08.leaving_stays",
+			"SvelteRender.Pkg13Transitions08.leaving_ends",
+			"SvelteRender.Pkg13Transitions08.outs_own",
+			"SvelteRender.Pkg13Transitions08.svelte_element_show",
+			"SvelteRender.Pkg13Transitions08.outs_iff"
 		],
-		"tests": [
-			"90-formal-render-motion-units/units-000",
-			"90-formal-render-motion-units/units-016",
-			"90-formal-render-motion-units/units-022",
-			"90-formal-render-motion-units/units-023",
-			"90-formal-render-motion-units/units-031"
-		],
-		"note": "Removal: `Rows091321.freach_outro_in_tree`, `freach_branch_gone` and `freach_live` hold for the units of `<svelte:element>`."
+		"note": "`Reach P W` is any state after `mount` or `hydrate` with any option and any flushes and ends of outros, for every template `P`; the command `transition-intros` computes these states. `svelte_element_hide`: a nullish value starts exactly the outros of TransitionsOf of the unit; without outros it is destroyed at once, otherwise it stays; `leaving_stays`, `leaving_ends`: until all these outros have ended, and is then destroyed; `outs_iff`: these are exactly the directives with an outro, of elements of the unit that are not in a nested unit that is being removed already, that are global or whose element no scoping block in the unit encloses; `outs_own`: so every outro directive of the element itself is among them. `svelte_element_show`: a tag name after a nullish value creates the element with IntrosEnabled true and plays its intros by the rule of sec-intros. Hypothesis `hn`: no element with this name is being removed (transition.svelte-element.reselect). Generated tests: tests/suite/90-formal-pkg-13-transitions-08/svelte-element-toggle, tests/suite/90-formal-pkg-13-transitions-08/random-*."
 	},
 	"animate.run": {
 		"kind": "executable",
@@ -1089,5 +900,43 @@
 			"SvelteRender.Pkg13Transitions06.lookup_setAll"
 		],
 		"note": "`parseTransitionCss` is ParseTransitionCss on the characters of the text. `parse_decls`: for any declarations `property: value` with any white space around the names and values, joined by `;`, and followed by nothing or by an empty declaration and any text, the result is the mapping that these declarations set, in order; the text after the empty declaration has no effect. `parse_lookup`: the value of a property is that of its last declaration. Names and values have no `:` or `;` (a value with `:` is implementation-defined). Names are compared exactly; the result holds for names in lower case and custom properties, and the effect of another name with an upper-case letter is implementation-defined (Annex E). Generated tests: tests/suite/90-formal-pkg-13-transitions-06/parse."
+	},
+	"transition.intro.local.transparent": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions08.intro_transparent",
+			"SvelteRender.Pkg13Transitions08.At.done"
+		],
+		"note": "`Reach P W` is any state after `mount` or `hydrate` with any option and any flushes and ends of outros, for every template `P`; the command `transition-intros` computes these states. For a render tag, a dynamic component and a `<svelte:element>` without an element (one that has an element is replaced, transition.svelte-element.replace) at any place of the content: the elements of the new content whose innermost scoping block is that around the construct, which has completed its first run, play their local and global intros, the others the global ones only. Hypothesis `hn`: the new key has no unit; a unit of the same key that is being removed is selected again (transition.outro.resume). Generated tests: tests/suite/90-formal-pkg-13-transitions-08/transparent, tests/suite/90-formal-pkg-13-transitions-08/transparent-nested, tests/suite/90-formal-pkg-13-transitions-08/svelte-element-toggle, tests/suite/90-formal-pkg-13-transitions-08/random-*."
+	},
+	"transition.intro.mount-option": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions08.mount_option",
+			"SvelteRender.Pkg13Transitions08.start_intros",
+			"SvelteRender.Pkg13Transitions08.Reach.full"
+		],
+		"note": "For every template, state and value of the option: every element is created with IntrosEnabled equal to the option, true if it is undefined; IntrosEnabled is true on return; with false the history has no intro; otherwise exactly the global intros and the local ones outside of scoping blocks start. Annex E: nested `mount` calls and the cases of sec-transition-intro-option are not modeled. Content of the initial render that is created later is in transition.intro.async. Generated tests: tests/suite/90-formal-pkg-13-transitions-08/blocks, tests/suite/90-formal-pkg-13-transitions-08/transparent, tests/suite/90-formal-pkg-13-transitions-08/async-script, tests/suite/90-formal-pkg-13-transitions-08/random-*."
+	},
+	"transition.intro.async": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions08.async_initial",
+			"SvelteRender.Pkg13Transitions08.intro_async",
+			"SvelteRender.Pkg13Transitions08.async_settled",
+			"SvelteRender.Pkg13Transitions08.wait_mark",
+			"SvelteRender.Pkg13Transitions08.wait_settled",
+			"SvelteRender.Pkg13Transitions08.Reach.full"
+		],
+		"note": "The content of a component or boundary that waits (`later`) is created by `mount` and shown when the promise has settled; a block whose expression needs the value of the promise, as `{#if await p}`, is created only then (`wait`). `async_initial`: from `mount` or `hydrate` with the option `intro`, while promises settle in any number of flushes, every element is created with IntrosEnabled equal to the option, also the content of the `wait` blocks; with false no intro starts at all, with true those of the usual rule, in the operation that shows the element. With writes of state in between: `intro_async` for the elements that `mount` or `hydrate` created, `async_settled` (they are shown and not created again), and `wait_mark`, `wait_settled` for the `wait` blocks of the initial render at a place that is in the document. The reference breaks the requirement for the `wait` blocks with the option false: the tests defect-async-* are expected failures (sec-annex-f-intro-async-block). Generated tests: tests/suite/90-formal-pkg-13-transitions-08/async-script, tests/suite/90-formal-pkg-13-transitions-08/async-template, tests/suite/90-formal-pkg-13-transitions-08/async-boundary, tests/suite/90-formal-pkg-13-transitions-08/async-blocks, tests/suite/90-formal-pkg-13-transitions-08/async-blocks-boundary, tests/suite/90-formal-pkg-13-transitions-08/defect-async-*."
+	},
+	"transition.svelte-element.reselect": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions09.svelte_element_reselect",
+			"SvelteRender.Pkg13Transitions09.outro_resume",
+			"SvelteRender.Pkg13Transitions09.shown_stays"
+		],
+		"note": "`Reach P W` is any state after the first render of any template `P` and any flushes and animation frames; the command `transition-outros` computes these states with the same functions. A flush gives a `<svelte:element>` the tag name `t`. An element with the tag name `t` that is being removed is shown again and no element is created for `t`; elements with other tag names that are being removed are unchanged, so their outros go on; without an element for `t` a new one is created. `outro_resume`: the selected element is kept with its content and TransitionIn is performed for it. Generated tests: tests/suite/90-formal-pkg-13-transitions-09/svelte-element, tests/suite/90-formal-pkg-13-transitions-09/random-*."
 	}
 }

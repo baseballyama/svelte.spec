@@ -1125,7 +1125,7 @@ Unless restricted by `modes`, every `runtime` test runs in client, server and hy
 - negative: n/a
 - modes: runes: order-tree; legacy: order-legacy
 - interactions: if, component: order-tree; each: order-each; if block, plain sibling and elements nested in each items: order-tree-blocks; snippet: use-in-snippet
-- dynamic: n/a
+- dynamic: later flush, creation order: order-tree-later-flush
 - branches: nested, siblings
 - cited by: order-each, order-legacy, order-tree, order-tree-blocks, use-each-keyed, use-in-snippet
 
@@ -1158,7 +1158,7 @@ Unless restricted by `modes`, every `runtime` test runs in client, server and hy
 - negative: n/a
 - modes: runes: order-destroy; legacy: order-legacy
 - interactions: each: order-each; transitions: attach-cleanup-after-outro
-- dynamic: n/a
+- dynamic: several blocks remove elements in one flush: order-destroy-several-blocks
 - branches: single
 - cited by: attach-cleanup-after-outro, order-destroy, order-each, order-legacy
 

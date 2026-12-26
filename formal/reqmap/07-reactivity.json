@@ -662,27 +662,29 @@
 		"note": "server_flushSync states that the state does not change, but the server branch of the machine is a transcription of the requirement; the result undefined is checked by the tests only."
 	},
 	"reactivity.set.effects-may-write": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.execEff",
-			"SvelteReactivity.XM.go",
-			"SvelteReactivity.XM.wrList"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity09.effect_passes",
+			"SvelteReactivity.Pkg07Reactivity09.tag_passes",
+			"SvelteReactivity.Pkg07Reactivity09.memo_unsafe",
+			"SvelteReactivity.Pkg07Reactivity09.write_schedules",
+			"SvelteReactivity.Pkg07Reactivity09.write_schedules_clean",
+			"SvelteReactivity.Pkg07Reactivity09.written_reruns",
+			"SvelteReactivity.Pkg07Reactivity09.write_in_run",
+			"SvelteReactivity.Pkg07Reactivity09.flushed_current",
+			"SvelteReactivity.Pkg07Reactivity09.handler_passes"
 		],
 		"tests": [
-			"90-formal-reactivity-machine/effect-assign-00",
-			"90-formal-reactivity-machine/effect-assign-01",
-			"90-formal-reactivity-machine/effect-assign-02",
-			"90-formal-reactivity-machine/nested-flush-00",
-			"90-formal-reactivity-machine/nested-flush-01",
-			"90-formal-reactivity-machine/nested-flush-02",
-			"90-formal-reactivity-machine/nested-flush-tree-00",
-			"90-formal-reactivity-machine/nested-flush-tree-01",
-			"90-formal-reactivity-machine/nested-flush-tree-02",
-			"90-formal-reactivity-machine-unify/fuel-converging-cycle-00",
-			"90-formal-reactivity-machine-unify/fuel-converging-cycle-01",
-			"90-formal-reactivity-machine-unify/fuel-converging-cycle-02"
+			"90-formal-pkg-07-reactivity-09/may-write-user",
+			"90-formal-pkg-07-reactivity-09/may-write-pre",
+			"90-formal-pkg-07-reactivity-09/may-write-render",
+			"90-formal-pkg-07-reactivity-09/may-write-memo",
+			"90-formal-pkg-07-reactivity-09/untracked-derived-of-effect",
+			"90-formal-pkg-07-reactivity-09/may-write-attribute",
+			"90-formal-pkg-07-reactivity-09/may-write-attribute-memo",
+			"90-formal-pkg-07-reactivity-09/effect-owned-and-foreign"
 		],
-		"note": "checkMutation_ok restates the definition. The tests cover user and pre effects; render effects, getters and memoized template expressions are not covered."
+		"note": "effect_passes: at every point of a run of a user, pre or render effect, CheckMutation passes; tag_passes: also for an expression tag that its render effect evaluates. write_schedules: a write marks and schedules every effect that depends on the source, directly or through deriveds. written_reruns with write_in_run: the effects that depend on it directly run again before a flush completes. memo_unsafe: a memoized expression that writes throws. write_schedules_clean: the same for an effect whose last run threw, if it is not dirty already; written_reruns does not cover such effects."
 	},
 	"reactivity.set.schedules": {
 		"kind": "proved",
@@ -735,19 +737,25 @@
 		"note": "State variables and proxies, for a write that starts the body or follows operations that keep the run (unsafe_after). The value of the derived is a function of the exception (derived_unsafe_value); its propagation as an error derived is reactivity.derived.error-value, proved on another machine."
 	},
 	"reactivity.set.unsafe-mutation.eager": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.checkMutation",
-			"SvelteReactivity.StateExt.setVar",
-			"SvelteReactivity.StateExt.untrack"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity09.unsafe_run",
+			"SvelteReactivity.Pkg07Reactivity09.eager_unsafe",
+			"SvelteReactivity.Pkg07Reactivity09.eager_throws",
+			"SvelteReactivity.Pkg07Reactivity09.visit_dirty",
+			"SvelteReactivity.Pkg07Reactivity09.visit_maybe",
+			"SvelteReactivity.Pkg07Reactivity09.next_unsafe",
+			"SvelteReactivity.Pkg07Reactivity09.owned_passes",
+			"SvelteReactivity.Pkg07Reactivity09.check_iff"
 		],
 		"tests": [
-			"90-formal-reactivity-state-int/inspect-mutation-proxy",
-			"90-formal-reactivity-state-int/inspect-mutation-untrack-var",
-			"90-formal-reactivity-state-int/inspect-mutation-var",
-			"90-formal-reactivity-state-int/inspect-mutation-local"
+			"90-formal-pkg-07-reactivity-09/eager-write",
+			"90-formal-pkg-07-reactivity-09/eager-untrack",
+			"90-formal-pkg-07-reactivity-09/eager-first-run",
+			"90-formal-pkg-07-reactivity-09/eager-owned",
+			"90-formal-pkg-07-reactivity-09/eager-in-effect"
 		],
-		"note": "unsafe_var, unsafe_set, untrack_eager_unsafe and local_var_ok prove the throw and the exemption; that the error propagates out of the write that ran the eager effect has no theorem."
+		"note": "unsafe_run: a write that a run of an eager effect makes, at any point of it and also inside untrack, to a source that the run did not create throws and changes nothing. eager_unsafe, eager_throws: the exception is the completion of the write that ran the effect, whose source has its new value. owned_passes: a write to a source that the run created passes. The run of an eager effect that a write starts and that writes its own source is not tested: 5.59.2 does not end it (sec-annex-f-inspect-reentrant)."
 	},
 	"reactivity.set.unsafe-mutation.owned": {
 		"kind": "proved",
@@ -759,18 +767,20 @@
 		"note": "State variables and state proxies created by the run, after any operations that keep the run. Instances of the reactive classes are not covered (reactivity.owned.proxy)."
 	},
 	"reactivity.set.unsafe-mutation.untracked": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.untrack",
-			"SvelteReactivity.StateExt.checkMutation",
-			"SvelteReactivity.StateExt.setVar",
-			"SvelteReactivity.StateExt.proxySet"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity09.untracked_passes",
+			"SvelteReactivity.Pkg07Reactivity09.untracked_block_passes",
+			"SvelteReactivity.Pkg07Reactivity09.check_iff",
+			"SvelteReactivity.Pkg04State06.untrack_write_ok",
+			"SvelteReactivity.StateExt.untrack_write"
 		],
 		"tests": [
-			"90-formal-reactivity-state-int/derived-mutation-untrack-var",
-			"90-formal-reactivity-state-int/derived-mutation-untrack-proxy"
+			"90-formal-pkg-07-reactivity-09/untracked-derived",
+			"90-formal-pkg-07-reactivity-09/untracked-block",
+			"90-formal-pkg-07-reactivity-09/untracked-derived-of-effect"
 		],
-		"note": "untrack_write is only about the assignment of a $state.raw variable (setVar with raw = true). A $state variable, whose value is wrapped in a proxy, and a write to a property of a state proxy inside untrack are only tested."
+		"note": "untracked_passes: at every point of an evaluation of a derived, CheckMutation passes for a write inside untrack. untrack_write_ok: the same for assignments to variables, class fields and state proxies on the machine of package 04-state-06."
 	},
 	"reactivity.source.read-after-write": {
 		"kind": "proved",
@@ -1536,5 +1546,120 @@
 			"SvelteReactivity.Pkg07Reactivity08.stateExt_nested"
 		],
 		"note": "untrack_once, untrack_result: when fn throws x, the code that called untrack receives x (untrack throws it, and a try statement around it may catch it). untrack_restores, stateExt_untrack, stateExt_nested: the tracking state after it is the one from before the call, so in a reaction the next read is recorded. Generated tests: tests/suite/90-formal-pkg-07-reactivity-08."
+	},
+	"reactivity.owned.derived": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity09.owned_derived",
+			"SvelteReactivity.Pkg07Reactivity09.derived_deps",
+			"SvelteReactivity.Pkg07Reactivity09.run_deps",
+			"SvelteReactivity.Pkg07Reactivity09.owned_passes",
+			"SvelteReactivity.Pkg07Reactivity09.read_logged",
+			"SvelteReactivity.Pkg07Reactivity09.create_logged"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-09/derived-variable",
+			"90-formal-pkg-07-reactivity-09/derived-variable-foreign",
+			"90-formal-pkg-07-reactivity-09/derived-nested",
+			"90-formal-pkg-07-reactivity-09/block-owned"
+		],
+		"note": "owned_derived: for every program, state and point of an evaluation of a derived, a signal that the evaluation has created is not recorded although it is read, a write to it passes CheckMutation, and it is not in the [[Deps]] that this evaluation leaves. derived_deps: these are exactly the signals that the evaluation read outside untrack and did not create."
+	},
+	"reactivity.owned.effect-sync": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity09.owned_effect",
+			"SvelteReactivity.Pkg07Reactivity09.effect_deps",
+			"SvelteReactivity.Pkg07Reactivity09.run_deps",
+			"SvelteReactivity.Pkg07Reactivity09.owned_writes_quiet",
+			"SvelteReactivity.Pkg07Reactivity09.own_write_inert",
+			"SvelteReactivity.Pkg07Reactivity09.endStatus_blame",
+			"SvelteReactivity.Pkg07Reactivity09.foreign_false"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-09/effect-owned",
+			"90-formal-pkg-07-reactivity-09/effect-owned-derived",
+			"90-formal-pkg-07-reactivity-09/effect-owned-through-derived",
+			"90-formal-pkg-07-reactivity-09/effect-owned-rerun",
+			"90-formal-pkg-07-reactivity-09/effect-owned-rerun-parent-write",
+			"90-formal-pkg-07-reactivity-09/effect-owned-rerun-child-write",
+			"90-formal-pkg-07-reactivity-09/effect-owned-rerun-parent-last-write",
+			"90-formal-pkg-07-reactivity-09/effect-owned-rerun-child-last-write",
+			"90-formal-pkg-07-reactivity-09/effect-owned-parent-last-write",
+			"90-formal-pkg-07-reactivity-09/effect-owned-child-last-write",
+			"90-formal-pkg-07-reactivity-09/effect-owned-child-write",
+			"90-formal-pkg-07-reactivity-09/effect-owned-and-foreign",
+			"90-formal-pkg-07-reactivity-09/nested-write-by-parent"
+		],
+		"note": "owned_effect: a source or a derived that a run of an effect creates is never a dependency of the effect. owned_writes_quiet: a run, the first or a later one, in which every write is to a source that the run created leaves the effect clean and in no list of scheduled effects, whatever it reads, also deriveds created elsewhere, and whatever code makes the writes (the function, a derived, a child effect). For a run that writes other sources too: own_write_inert (a write to an owned source neither marks nor schedules the effect) and endStatus_blame (if the end of the run schedules the effect, a source that the run does not own was written, and the effect depends on it). A run that writes a foreign source too, and changes with both a derived that it read, runs again because of the foreign write. foreign is ChangedByOthers (step 7.d of UpdateReaction). effect-owned-rerun-parent-last-write and effect-owned-rerun-child-last-write fail on 5.59.2 (sec-annex-f-self-invalidation-dropped)."
+	},
+	"reactivity.owned.nested-effect": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity09.child_depends",
+			"SvelteReactivity.Pkg07Reactivity09.child_reruns",
+			"SvelteReactivity.Pkg07Reactivity09.effect_deps",
+			"SvelteReactivity.Pkg07Reactivity09.written_reruns",
+			"SvelteReactivity.Pkg07Reactivity09.write_schedules_clean"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-09/nested-effect",
+			"90-formal-pkg-07-reactivity-09/nested-pre",
+			"90-formal-pkg-07-reactivity-09/nested-write-by-parent",
+			"90-formal-pkg-07-reactivity-09/nested-after-exception"
+		],
+		"note": "child_depends: an effect whose last run, another run than the one that created the source, read it outside untrack depends on it. child_reruns: after a write of a new version and any further history, a flush that completes has run the effect again, unless it was destroyed or its run or a flush that would have run it ended with an exception. write_schedules_clean: a write also schedules an effect whose last run threw, if the effect is not dirty already."
+	},
+	"reactivity.owned.proxy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.StateExt.proxify_owned",
+			"SvelteReactivity.StateExt.local_proxy_ok",
+			"SvelteReactivity.Pkg04State06.local_write_ok",
+			"SvelteStdlib.Pkg20StdlibReactivity04.owned_derived",
+			"SvelteStdlib.Pkg20StdlibReactivity04.owned_derived_computed",
+			"SvelteStdlib.Pkg20StdlibReactivity04.new_owned",
+			"SvelteStdlib.Pkg20StdlibReactivity04.searchParams_owned"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-09/derived-proxy",
+			"90-formal-pkg-07-reactivity-09/derived-proxy-foreign",
+			"90-formal-pkg-07-reactivity-09/derived-map",
+			"90-formal-pkg-07-reactivity-09/derived-map-foreign",
+			"90-formal-pkg-20-stdlib-reactivity-04/owned-derived-map",
+			"90-formal-pkg-20-stdlib-reactivity-04/owned-derived-set",
+			"90-formal-pkg-20-stdlib-reactivity-04/owned-derived-date",
+			"90-formal-pkg-20-stdlib-reactivity-04/owned-derived-url",
+			"90-formal-pkg-20-stdlib-reactivity-04/owned-derived-params"
+		],
+		"note": "Closed by theorems of other packages. State proxies: proxify_owned (every proxy that a run creates has sources owned by the run), local_proxy_ok and local_write_ok (a mutation of it, wherever the run is, does not throw state_unsafe_mutation). Reactive classes: owned_derived (a call of any method on an instance that the evaluation created does not throw it, and has its normal result), new_owned, searchParams_owned; owned_derived_computed: getOrInsertComputed throws it only if its callback does."
+	},
+	"reactivity.set.unsafe-mutation.block": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity09.site_unsafe",
+			"SvelteReactivity.Pkg07Reactivity09.memo_unsafe",
+			"SvelteReactivity.Pkg07Reactivity09.unsafe_run",
+			"SvelteReactivity.Pkg07Reactivity09.unsafe_eval",
+			"SvelteReactivity.Pkg07Reactivity09.conds_next",
+			"SvelteReactivity.Pkg07Reactivity09.conds_head",
+			"SvelteReactivity.Pkg07Reactivity09.trav_throws",
+			"SvelteReactivity.Pkg07Reactivity09.flush_throws"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-09/block-if",
+			"90-formal-pkg-07-reactivity-09/block-else-if",
+			"90-formal-pkg-07-reactivity-09/block-each",
+			"90-formal-pkg-07-reactivity-09/block-await",
+			"90-formal-pkg-07-reactivity-09/block-key",
+			"90-formal-pkg-07-reactivity-09/block-render",
+			"90-formal-pkg-07-reactivity-09/block-element",
+			"90-formal-pkg-07-reactivity-09/block-component",
+			"90-formal-pkg-07-reactivity-09/block-memo",
+			"90-formal-pkg-07-reactivity-09/block-rerun",
+			"90-formal-pkg-07-reactivity-09/block-owned",
+			"90-formal-pkg-07-reactivity-09/untracked-block"
+		],
+		"note": "site_unsafe: for each of the constructs that the requirement lists and every expression, a write outside untrack to a source that the evaluation did not create, at any point of the expression, makes the mount throw, if the expression does not catch the exception; conds_next and conds_head do this for {:else if}. memo_unsafe: also if a derived evaluates the expression. unsafe_run with trav_throws and flush_throws: the same in a later evaluation, out of the flush. The two exceptions (untrack, owned sources) are those of CheckMutation; the text of the requirement does not name them (patches)."
 	}
 }

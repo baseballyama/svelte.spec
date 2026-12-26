@@ -129,7 +129,7 @@ A graph also carries `Graph.variant`, the variant of the algorithms that the mac
 | RunEffect ([[ref:sec-runeffect]]): step 5, then UpdateReaction for an effect | `runEff`: `runStart`, `execEff` |
 | steps 7.a and 7.b of UpdateReaction (CommitDependencies for an effect; step 3 is `commitVers`) | `commitEff`, `commitVers`, `linkEff` |
 | step 7.c: ScheduleSelfInvalidation and ReachSelfInvalidation ([[ref:sec-scheduleselfinvalidation]], [[ref:sec-reachselfinvalidation]]) | `selfInvalIf`, `selfInval`, `siStep` |
-| step 7.d | `recheck`, `staleDeps` |
+| step 7.d | `recheck`, `staleDeps`; ChangedByOthers ([[ref:sec-changedbyothers]]) is true for every changed dependency, because the runs of these machines own no sources (for owned sources see [[ref:sec-annex-d-lean-pkg-07-reactivity-09]]) |
 | RunEffect, steps 1 to 8, and the CreateEffect of the children that the run creates ([[ref:sec-createeffect]]) | `runEffect`, `runBody`, `createStep`, `fresh` |
 | RunTeardown ([[ref:sec-runteardown]]), called by RunEffect or by DestroyEffect; the call of a teardown with TeardownWrite ([[ref:sec-teardownwrite]]) | `runTeardown`, `runTd` |
 | TeardownValue ([[ref:sec-teardownvalue]]) | `viewSrc`, `viewVal` |
@@ -1456,3 +1456,77 @@ Modules `SvelteReactivity/Pkg07Reactivity08*.lean`; command `svelte-model pkg-07
 - That a derived is up to date after an untracked read (the last part of `untracked_derived`) is stated for a read during which nothing is written (`Calm`).
 - `same_write` is about code that is not the function of a derived. A derived writes only sources that it created, for which the machine records no version. It assumes that an object held by the variable exists in the heap.
 - In histories, `$state.raw` variables are assigned by event handlers; `assignVar` itself is defined for every state.
+
+## Package 04-state-09: arrays in state {#sec-annex-d-lean-pkg-04-state-09}
+
+The modules `SvelteReactivity/Pkg04State09*.lean` prove the requirements of [[ref:sec-state-proxy-arrays]] on the machine with state proxies of this annex ([[ref:sec-annex-d-lean-state-ext]]), with the internal methods of [[ref:sec-annex-d-lean-pkg-04-state-08]].
+
+**Definitions.** `Meth.run` is the algorithm of each mutating method (ECMA-262 23.1.3), written once over the internal methods of an array (`Ops`): `proxyOps` gives those of a state proxy, and `valOps` those of an ordinary array (`Arr`: a length, and an element or a hole at each index). `RP` are the programs that only read an array and call user functions; `mapR`, `filterR`, `sliceR`, `scanR`, `findR`, `gatherR`, `iterR` and `atR` are the methods that do not mutate. `RepR` says that a state proxy holds the contents of an ordinary array, and `Img` that a value stands for another one: it is equal to it, or is a state proxy whose target it is. `Sim` relates an operation on a state proxy to one on an ordinary array. `Path` lists the keys that a program `RP` reads. `St9` and `evalP9` are the programs of the generated tests.
+
+**Theorems.**
+
+- Contents: `RepR.new` (a new state proxy holds the contents of its target), `set_index`, `del_index`, `set_length`, and `run_sim`, by which every mutating method does to a state proxy what it does to an ordinary array.
+- `index_length`, `index_reruns` ([[ref:state.array.length]]); `truncates`, `truncate_reruns` ([[ref:state.array.truncate]]); `length_coercion`, `length_zero`, `length_converts`, `length_fails` ([[ref:state.array.length-coercion]]).
+- `methods_contents`, `methods_rerun` ([[ref:state.array.methods]]). What the methods do to an ordinary array: `push_eq`, `pop_eq`, `shift_eq`, `unshift_eq`, `splice_eq`, `fill_eq`, `copyWithin_eq`, `reverse_eq`, `sort_eq`, with `isort_perm`, `isort_sorted` and `isort_stable`.
+- `sort` with a comparison that reads state: `sort_key` and `sort_key_reruns` for `(a, b) => f(a.k, b.k)`, which compares the current values of the property of the state proxies, not those of their targets; `sort_known` for any comparison that only reads and whose answers are known (`Answers`).
+- `change_reruns`: any operation outside reactions that changes an element or the length schedules the effects that read it. `change_seen` and `methods_rerun_seen`: so does one after which a read of the element gives another value, also when both are state proxies of the same object.
+- `map_depends`, `filter_depends`, `slice_depends`, `join_depends`, `iterate_depends`, `search_depends`, `find_depends` (with a function that may read state, from the start or from the end), `at_depends` ([[ref:state.array.non-mutating]]), from `depends` for every program `RP`.
+- `index_proxied`, `methods_proxied`, `push_proxied`, `element_proxied` ([[ref:state.array.elements-proxied]]).
+
+**Simplifications.** The target is an ordinary array whose elements are data properties and which inherits no index (`ArrT`). The theorems about methods are for results of a length below 2<sup>32</sup>; the errors beyond it are not modelled. The order in which `sort` calls its comparison is that of an insertion sort; `sort_key` is for elements that are `undefined` or have the property as a data property. Contents are compared up to `===`, so `0` and `-0` are not told apart. The functions given to `map` and `filter` write no state. A conversion of a length does not change objects outside the runtime. The new arrays that methods return are lists of values. A theorem about an effect says that it is scheduled; the flush is that of the base machine.
+
+**Generated tests.** `tools/lean-packages/04-state-09.js` runs `svelte-model pkg-04-state-09` and writes `tests/suite/90-formal-pkg-04-state-09`: components whose effects read an array and whose handlers change it. The type of the length after the assignment of a String, and the `RangeError`, are left to the tests of Annex F, because the reference implementation deviates.
+
+## The modes and the lifetime of `$inspect`, and traced functions {#sec-annex-d-reactivity-inspect-modes}
+
+`Pkg06Props09.lean` (package 06-props-09) puts the system of [[ref:sec-annex-d-reactivity-inspect-calls]] in a state with an effect tree, a mode (development or production, client or server), microtasks and traced functions. The theorems are in `Pkg06Props09Life.lean`, `Pkg06Props09Sim.lean`, `Pkg06Props09Trace.lean`, `Pkg06Props09Reqs.lean` and `Pkg06Props09TraceReqs.lean`, and `Pkg06Props09Examples.lean` has examples for the nontrivial hypotheses. The subcommand `pkg-06-props-09` (`Pkg06Props09Command.lean`) runs a component and its event handlers, given as JSON, on the same definitions.
+
+**Definitions.** `Pg` is a program: operations, `$inspect`, calls of functions, traced functions with a label that is itself a program, `untrack`, components and roots, unowned deriveds, effects, destruction, `flushSync` and microtasks. `notify` runs the eager effects of a write; a callback of `$inspect` can destroy effects as its last step at an update (`U.K`), also its own and those that are still to run. `validate` is ValidateEffectCreation ([[ref:sec-validateeffectcreation]]), `evalI` the evaluation of `$inspect` in each mode, `runPg` runs a program, `destroyS`, `tear` and `runE` are DestroyEffect, RunTeardown and RunEffect ([[ref:sec-destroyeffect]], [[ref:sec-runteardown]], [[ref:sec-runeffect]]), and `history` runs the tasks of the host. `mapPg` replaces every `$inspect` and every traced function of a program.
+
+**Theorems.**
+
+- `production`, `production_step` ([[ref:inspect.production]]): a program does the same as the program without its `$inspect` expressions.
+- `inspect_value`, `inspect_value_anywhere` ([[ref:inspect.value]]).
+- `inspect_orphan`, `orphan_iff`, `orphan_everywhere`, `handler_orphan`, `microtask_orphan`, `inspect_valid`, `init_valid` ([[ref:inspect.orphan]]).
+- `inspect_under`, `attach_under`, `inspect_destroy`, `destroy_then`, `rerun_silent`, `inspect_lifetime`, `inspect_failed`, `callback_destroy` ([[ref:inspect.destroy]]): once the effect in which `$inspect` was evaluated, or one above it, is destroyed, no later step adds an event of that `$inspect`. `Later` is the relation between a state and those that any code reaches from it, also in the middle of a program or of the runs of eager effects.
+- `opS_opStep`: if no callback destroys an effect, an operation is that of [[ref:sec-annex-d-reactivity-inspect-calls]].
+- `trace_off`, `trace_off_call`, `trace_exposed`, `trace_transparent` ([[ref:inspect.trace.transparent]], [[ref:inspect.trace.production]]): a program with traced functions does the same as the program without `$inspect.trace`, apart from the label in development mode on the client.
+- `label_count`, `label_once`, `label_async`, `untracked_reads`, `label_untracked`, `trace_silent` ([[ref:inspect.trace.label]], [[ref:inspect.trace.production]]).
+
+**Simplifications.**
+
+- `inspect_lifetime` and `inspect_destroy` are about an `$inspect` evaluated while its effect is not destroyed. If an effect destroys itself and then evaluates `$inspect`, CreateEffect adds the new effect to a destroyed one, and nothing destroys it.
+- The inspected expressions and the callbacks are functions over the memory and the sources and cannot evaluate `$inspect` themselves. A callback destroys effects only at the end of a call at an update; at `"init"` a statement after the `$inspect` expression has the same effect. The inspected expressions destroy no effect.
+- User effects run in the order of their creation. A write by an effect to a source that it has read does not run it again.
+- The system has no deriveds with an owner (the theorems that compare two programs assume `ders = []`; no program creates one); an unowned derived is evaluated in place. Array methods and deriveds that `$inspect` reads are in [[ref:sec-annex-d-reactivity-inspect-calls]].
+- The label is evaluated after the body, and not if the body throws, as in the reference implementation; both are implementation-defined. The output of a trace is one event without content, so getters that the output calls, and what it does with a label that is not a String (which is implementation-defined), are left out.
+- An `async` function is its code up to the first `await`, which returns the promise, and a microtask.
+- `trace_transparent` assumes that the labels complete normally and only add events; `trace_exposed` covers every other label. `untracked_reads` and `label_untracked` assume that the operations of the label respect Untracking (`Obeys`).
+- Flushes and destructions run with a finite number of resources of the host, for every number; with none left they throw a RangeError.
+
+**Tests.** `tools/lean-packages/06-props-09.js` writes `tests/suite/90-formal-pkg-06-props-09`: one component per topic, in development and in production mode, with the events that the model gives. The lines that labels write are compared without their position. The tests of `$inspect` in the four modes, of its value and of traced functions with their labels also render on the server. In production mode the tests compare everything that is written to the console. No test reads state directly in a label expression, because the reference implementation does not compile such a label (see Annex F).
+
+## Package 07-reactivity-09: owned sources and CheckMutation {#sec-annex-d-lean-pkg-07-reactivity-09}
+
+Modules `SvelteReactivity/Pkg07Reactivity09*.lean`; command `svelte-model pkg-07-reactivity-09`; tests `tests/suite/90-formal-pkg-07-reactivity-09`.
+
+**Definitions.** `Pkg07Reactivity09Machine.lean` is a machine whose reactions create sources, deriveds and child effects while they run. Programs (`Prog`) read, write, create, log and catch exceptions, with any branches. The state has the [[Status]] of effects, the scheduled effects of the batch, the run records with their owned signals and [[Writes]], and a log. Effects are of the kinds `user`, `pre`, `render`, `block` and `eager`; `Site` is a construct of a template with its expression, mounted as a block effect, a render effect or a derived. `go` performs an operation with a given amount of host resources; the theorems hold for every amount. `Step` is a primitive change; `go_steps`: every operation is a sequence of them. `Arrives` relates a function to any point that it reaches. `Later` relates a state to every state that can follow. `Inv`: the records agree with the log, and an effect with an outdated source among its dependencies is scheduled; `reachable_inv`: it holds in every state of every history.
+
+**Theorems.**
+
+- `owned_derived`, `owned_effect`: a signal that a run creates is not a dependency of the reaction, and the run may write it (`reactivity.owned.derived`, `reactivity.owned.effect-sync`). `run_deps`, `effect_deps`, `derived_deps`: the dependencies are the signals read outside `untrack` and not created.
+- `owned_writes_quiet`: a run of an effect in which only sources that it created are written leaves the effect clean and not scheduled, whatever code makes the writes. `own_write_inert`: a write to an owned source never marks the effect, also in a run that writes other sources. `endStatus_blame`: if the end of a run schedules the effect, the reason is a source that the run does not own (`reactivity.owned.effect-sync`). A run that writes such a source too runs again if a derived that it read depends on it, also when that derived depends on an owned source. Step 7.d of UpdateReaction uses ChangedByOthers ([[ref:sec-changedbyothers]]), which is `foreign`; it treats a derived with an assigned value like a source, and this machine has none.
+- `child_depends`, `child_reruns`: for every other run an owned signal is an ordinary one (`reactivity.owned.nested-effect`).
+- `check_iff`, `untracked_passes`, `effect_passes`, `owned_passes`, `tag_passes`: when CheckMutation throws, at any point of any run (`reactivity.set.unsafe-mutation.untracked`, `reactivity.set.effects-may-write`).
+- `unsafe_run`, `unsafe_eval`, `site_unsafe`, `memo_unsafe`, `trav_throws`, `flush_throws`: the exception of a write in a block effect, a derived or an eager effect, out of the mount or of the flush (`reactivity.set.unsafe-mutation.block`).
+- `eager_unsafe`, `eager_throws`: the exception of an eager effect is the completion of the write that ran it (`reactivity.set.unsafe-mutation.eager`).
+- `write_schedules`, `write_schedules_clean`, `written_reruns`, `flushed_current`: a write schedules the effects that depend on the source, and a flush that completes has run them (`reactivity.set.effects-may-write`).
+
+**Simplifications.**
+
+- Outside experimental async mode, in runes mode. No teardown functions, no `flushSync()` in a reaction, no error boundaries, and no effect created in a derived or in a template effect.
+- State proxies and reactive classes are sources; their ownership (`reactivity.owned.proxy`) is proved in `StateIntMut.lean` and package 20-stdlib-reactivity-04.
+- `settle` compares the versions of the sources once more before it makes an effect clean.
+- `written_reruns` and `flushed_current` leave out effects whose last run, or a flush that was about to run them, ended with an exception. `written_reruns` is about direct dependencies; for those through deriveds, `write_schedules` says that the effect is scheduled. `write_schedules_clean` covers effects whose last run threw.
+
+Two generated tests, `effect-owned-rerun-parent-last-write` and `effect-owned-rerun-child-last-write`, are expected failures of the reference ([[ref:sec-annex-f-self-invalidation-dropped]]).

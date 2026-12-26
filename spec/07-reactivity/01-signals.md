@@ -98,7 +98,7 @@ A **derived** is a record with the fields of a source plus:
 | [[HasRun]] | Boolean |
 | [[AbortController]] | an AbortController or null ([[ref:sec-reactivity-abort-signal]]) |
 
-A derived that has never been evaluated has [[Value]] set to an internal *uninitialized* marker that user code never observes.
+A derived that has never been evaluated has [[Value]] set to an internal *uninitialized* marker that user code never observes, except that reading a prop of a destroyed component is implementation-defined ([[ref:sec-writepropreference]]).
 
 ### CreateDerived ( fn [ , equals ] ) {#sec-createderived}
 

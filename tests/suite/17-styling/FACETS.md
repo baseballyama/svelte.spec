@@ -661,6 +661,8 @@ The scope that an element bears is observed without asserting the scope class na
 
 - basic: scope-at-rules-other
 - edge: scope-at-rules-kept (@font-face, @page, @property, @counter-style)
+- edge: empty @layer block in a rule: layer-declared-by-empty-block (reference defect)
+- negative: at-rule in the block of a removed rule: unused-rule-layer
 - negative: scope-at-rules-other (child component not matched inside @starting-style)
 - modes: client/server/hydrate
 - interactions: unknown at-rule inside a rule, @layer order: scope-at-rules-other
@@ -881,6 +883,7 @@ The scope that an element bears is observed without asserting the scope class na
 
 - basic: keyframes-scoped
 - edge: keyframes-in-media (inside @media); keyframes-nested-in-rule (inside a style rule)
+- edge: tab or line break before the name: keyframes-name-after-line-break (reference defect)
 - negative: n/a
 - modes: client/server/hydrate
 - interactions: at-rules: keyframes-in-media
@@ -936,6 +939,7 @@ The scope that an element bears is observed without asserting the scope class na
 
 - basic: keyframes-unknown
 - edge: keyframes-multiple-names (unknown name in a list), keyframes-global-prefix; keyframes-reference-token-boundaries (fade-in, a-fade and fade-out next to the local name fade are unchanged: token boundaries, not substrings); keyframes-vendor-prefixes-runtime (undefined name)
+- edge: word inside a string: keyframes-reference-string (reference defect)
 - negative: keyframes-reference-token-boundaries (a token containing a local name is not rewritten)
 - modes: client/server/hydrate
 - interactions: n/a
@@ -982,6 +986,7 @@ The scope that an element bears is observed without asserting the scope class na
 - edge: injected-unused-selectors, injected-not-rendered (imported but not rendered: nothing until first shown)
 - negative: n/a
 - modes: client/server/hydrate; dev and legacy: injected-dev-legacy; compile option: injected-compile-option
+- edge: form named host in the document: injected-client-host-name (reference defect); unmounted before the first effects: injected-destroyed-before-effects
 - interactions: n/a
 - dynamic: injected-dev-legacy, injected-not-rendered
 - branches: svelte:options, compile option: tests listed
@@ -1035,6 +1040,7 @@ The scope that an element bears is observed without asserting the scope class na
 
 - basic: injected-detached
 - edge: injected-detached (an unconnected element of another document), injected-detached-fragment (a DocumentFragment of another document)
+- edge: a element with an href, which has a property host: injected-detached-link (reference defect)
 - negative: n/a
 - modes: client and hydrate; no server mode: mount() is called from an effect, which server rendering does not run
 - interactions: n/a

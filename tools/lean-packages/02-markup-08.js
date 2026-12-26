@@ -113,6 +113,7 @@ const CASES = [
 		spec: ['markup.expression-tag.throws'],
 		what: 'An exception of an expression tag in the content of a new svelte:element propagates from the update',
 		source: `<svelte:element this={t}><b>{o.p.q}</b></svelte:element>`,
+		isolate: 'svelte 5.59.2 keeps the effect of the element as the owner of the animations of later tests',
 		steps: [{ t: 'null', o: '{ p: null }' }, { t: `'h1'`, o: '{ p: null }' }],
 		modes: ['client']
 	},
@@ -422,7 +423,7 @@ ${client1 ? `/** The DOM of each step (\`svelte-model render-markup\`): \`id\` i
 	spec: ${lit(c.spec)},
 	description: ${lit(`${c.what} (generated from the Lean model)`)},
 	kind: ${client1 ? `'runtime'` : `'ssr'`},
-${client1 ? `	modes: ${lit(modes)},\n` : ''}${c.preserveComments ? `	compileOptions: { preserveComments: true },\n` : ''}${[client1 ? body : '', testServer].filter(Boolean).join(',\n')}
+${client1 ? `	modes: ${lit(modes)},\n` : ''}${c.isolate ? `	isolate: true, // ${c.isolate} (sec-annex-f-animate-after-element-throw)\n` : ''}${c.preserveComments ? `	compileOptions: { preserveComments: true },\n` : ''}${[client1 ? body : '', testServer].filter(Boolean).join(',\n')}
 });
 `
 	);

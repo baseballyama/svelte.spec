@@ -143,6 +143,20 @@ import SvelteStyle.Pkg17Styling07Rules
 import SvelteStyle.Pkg17Styling07Command
 import SvelteStyle.Pkg17Styling07Examples
 import SvelteStyle.Pkg17Styling07Axioms
+import SvelteStyle.Pkg17Styling09
+import SvelteStyle.Pkg17Styling09Keyframes
+import SvelteStyle.Pkg17Styling09Unused
+import SvelteStyle.Pkg17Styling09Command
+import SvelteStyle.Pkg17Styling09Examples
+import SvelteStyle.Pkg17Styling09Axioms
+import SvelteStyle.Pkg17Styling10
+import SvelteStyle.Pkg17Styling10Dom
+import SvelteStyle.Pkg17Styling10Root
+import SvelteStyle.Pkg17Styling10Inject
+import SvelteStyle.Pkg17Styling10History
+import SvelteStyle.Pkg17Styling10Command
+import SvelteStyle.Pkg17Styling10Examples
+import SvelteStyle.Pkg17Styling10Axioms
 
 namespace SvelteStyle
 
@@ -159,5 +173,7 @@ def commands : List SvelteCore.Command := [cssCommand, cssFullCommand, Integ.css
   ++ [Pkg17Styling05.unusedCommand] -- `css-unused`: sec-css-unused-selector, css.scope.mark
   ++ [Pkg17Styling06.structCommand] -- `css-structure`: sec-css-analysis-template, sec-scoped-styles
   ++ [Pkg17Styling07.matchCommand] -- `css-match`: css.scope.descendant, sec-scoped-styles-global, sec-scoped-styles-nesting
+  ++ [Pkg17Styling09.sheetCommand] -- `css-sheet`: sec-effective-style-sheet, sec-css-keyframes-effective
+  ++ [Pkg17Styling10.injectCommand] -- `css-inject`: sec-css-output, css.scope.per-component, css.keyframes.per-component
 
 end SvelteStyle

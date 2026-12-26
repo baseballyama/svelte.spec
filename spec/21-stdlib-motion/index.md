@@ -64,7 +64,7 @@ AbortFrameTask(task)
 
 An aborted task's [[Promise]] is never settled.
 
-- [[req:lib.motion.frame.next-frame]] The callback of a frame task MUST NOT be called synchronously by the operation that creates the task: it is first called in the next animation frame, with the current time of that frame.
+- [[req:lib.motion.frame.next-frame]] The callback of a frame task MUST NOT be called synchronously by the operation that creates the task: unless it is aborted before ([[ref:lib.motion.frame.abort]]), it is first called in the next animation frame, with the current time of that frame. (A frame task that a callback creates during a frame may be called in that frame already, [[ref:sec-runframetasks]].)
 - [[req:lib.motion.frame.abort]] The callback of an aborted frame task MUST NOT be called again, and its promise MUST NOT be settled.
 
 The order in which the callbacks of several frame tasks run within one animation frame, whether RunFrameTasks may run more than once in one animation frame (the reference runs it twice in the next frame when a frame task is aborted and another is created before that frame, each run reading the current time again, so the callback of the new task is called twice), and the behavior when a callback throws (the reference stops running the frame tasks of that frame and does not schedule further frames until a new frame task is created after the throwing task has been aborted), are implementation-defined (Annex E).

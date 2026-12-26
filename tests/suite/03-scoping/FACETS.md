@@ -508,6 +508,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 
 ### ts.invalid.enum
 - enum, const enum, declare enum, module script, template: ts-enum, ts-const-enum, ts-declare-enum, ts-enum-module-script, ts-enum-template
+- exported declare enum: n/a, implementation-defined (Annex E)
 
 ### ts.invalid.parameter-property
 - public, private, protected, readonly, override (EF), in a template class expression: ts-parameter-property-public, -private, -protected, -readonly, -override, -template
@@ -517,6 +518,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 
 ### ts.invalid.accessor
 - instance script, module script, template expression: ts-accessor, ts-accessor-module-script, ts-accessor-template
+- near miss, in a `declare class` (also a decorator there): ts-declare-class-ambient
 
 ### ts.invalid.namespace
 - namespace and module keyword with values; module script; template function: ts-namespace-value, ts-module-keyword-value, ts-namespace-value-module-script, ts-namespace-template
@@ -529,6 +531,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 
 ### ts.erase.expressions
 - all wrappers in script and template: ts-erase-expressions, ts-template-expressions
+- targets in the heads of for-of and for-in (EF), near miss with a member target: ts-for-head-wrapped-target, ts-for-head-member-wrapped
 - around bind: expressions and rune calls, bind:this and write-through of bind:value: ts-erase-bind-expressions
 
 ### ts.erase.declarations
@@ -539,6 +542,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 ### ts.erase.imports
 - import type, inline type specifiers, mixed specifiers: ts-erase-imports
 - export type forms: ts-erase-type-exports, ts-module-script-erasure
+- empty lists are kept, import and export (EF): ts-import-empty-list, ts-export-empty-list
 
 ### ts.erase.static
 - assignment checks through wrappers: ts-assign-as-const, ts-assign-non-null-const, ts-assign-non-null-each-item, ts-assign-type-assertion-import

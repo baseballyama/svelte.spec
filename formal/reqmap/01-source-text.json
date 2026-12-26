@@ -399,84 +399,49 @@
 		"note": "The cited tests check the server head only. The runtime half has theorems: injected_present (client), serverHead_spec and styles_complete (server). That the result of the compiler has no separate CSS is not modelled."
 	},
 	"options.element.attribute-kind": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Ctx.checkOptionsElement",
-			"SvelteStatic.Ctx.staticOptionValue",
-			"SvelteStatic.Ctx.invalidOptionValue"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText09.attribute_kind_iff",
+			"SvelteElements.Pkg01SourceText09.Reports.rejected"
 		],
-		"tests": [
-			"90-formal-static/options-028",
-			"90-formal-static/options-029",
-			"90-formal-static/options-030"
-		],
-		"note": "The rule is part of checkOptionsElement and the generated components cover the listed values."
+		"note": "The code is reported at sp exactly when an item of the start tag that is not a plain attribute (directive, spread, attachment) is at sp, and the component is rejected. `Reports u c k sp`: `diagnostics`, which the command runs on the whole static compile, contains the code at that position; in the form of an equivalence for every component and all oracle answers. Generated tests: 90-formal-pkg-01-source-text-09 (kind-*)."
 	},
 	"options.element.boolean": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Ctx.checkOptionsElement",
-			"SvelteStatic.Ctx.staticOptionValue",
-			"SvelteStatic.Ctx.invalidOptionValue"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText09.boolean_iff",
+			"SvelteStatic.Pkg01SourceText09.staticValue_exists",
+			"SvelteStatic.Pkg01SourceText09.staticValue_unique",
+			"SvelteElements.Pkg01SourceText09.Reports.rejected"
 		],
-		"tests": [
-			"90-formal-static/options-000",
-			"90-formal-static/options-001",
-			"90-formal-static/options-002",
-			"90-formal-static/options-003",
-			"90-formal-static/options-004",
-			"90-formal-static/options-005",
-			"90-formal-static/options-006",
-			"90-formal-static/options-007",
-			"90-formal-static/options-008",
-			"90-formal-static/options-009",
-			"90-formal-static/options-010",
-			"90-formal-static/options-011",
-			"90-formal-static/options-012"
-		],
-		"note": "The rule is part of checkOptionsElement and the generated components cover the listed values."
+		"note": "Exactly when StaticOptionValue, a relation with one value for every attribute value, is not a Boolean. `Reports u c k sp`: `diagnostics`, which the command runs on the whole static compile, contains the code at that position; in the form of an equivalence for every component and all oracle answers. Hypothesis `DistinctItems`: different items have different positions, which holds for a parsed source text. Parentheses around the literal are ignored. Generated tests: 90-formal-pkg-01-source-text-09 (boolean-*)."
 	},
 	"options.element.css-value": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Ctx.checkOptionsElement",
-			"SvelteStatic.Ctx.staticOptionValue",
-			"SvelteStatic.Ctx.invalidOptionValue"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText09.css_value_iff",
+			"SvelteStatic.Pkg01SourceText09.staticValue_exists",
+			"SvelteStatic.Pkg01SourceText09.staticValue_unique",
+			"SvelteElements.Pkg01SourceText09.Reports.rejected"
 		],
-		"tests": [
-			"90-formal-static/options-021",
-			"90-formal-static/options-022",
-			"90-formal-static/options-023",
-			"90-formal-static/options-024"
-		],
-		"note": "The rule is part of checkOptionsElement and the generated components cover the listed values."
+		"note": "Exactly when StaticOptionValue is not the string `injected`. `Reports u c k sp`: `diagnostics`, which the command runs on the whole static compile, contains the code at that position; in the form of an equivalence for every component and all oracle answers. Hypothesis `DistinctItems`: different items have different positions, which holds for a parsed source text. Parentheses around the literal are ignored (JsSyntax.bareShape). Generated tests: 90-formal-pkg-01-source-text-09 (css-*)."
 	},
 	"options.element.custom-renderer-disabled": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.checkOptionsAttributes",
-			"SvelteElements.Full.componentRendererModule"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText09.renderer_disabled_iff",
+			"SvelteElements.Pkg01SourceText09.not_set_iff",
+			"SvelteElements.Pkg01SourceText09.Reports.rejected"
 		],
-		"tests": [
-			"90-formal-elements-full/select-025",
-			"90-formal-elements-full/select-026",
-			"90-formal-static-codes/renderer-000"
-		],
-		"note": "The option is absent in the tests. The empty string, which also counts as not set, is not generated; checkOptionsAttributes treats it as not set (truthy), but componentRendererModule returns the module of the attribute for it, against the requirement (its doc comment says that the empty string is not modelled)."
+		"note": "Exactly when there is a customRenderer attribute and the option is not set; `not_set_iff` says which option values are not set (of the values that the option validation accepts and the absent option: absent and the empty string). `Reports u c k sp`: `diagnostics`, which the command runs on the whole static compile, contains the code at that position; in the form of an equivalence for every component and all oracle answers. Generated tests: 90-formal-pkg-01-source-text-09 (disabled-*)."
 	},
 	"options.element.missing-custom-element": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.checkOptionsAttributes",
-			"SvelteStatic.XCtx.ceOption"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText09.missing_custom_element_iff",
+			"SvelteElements.Pkg01SourceText09.missing_custom_element_null"
 		],
-		"tests": [
-			"90-formal-static-codes/ce-option-000",
-			"90-formal-static-codes/ce-option-003",
-			"90-formal-static-codes/ce-option-004",
-			"90-formal-static-codes/ce-tag-000"
-		],
-		"note": "The attribute with the compile option absent and false (warning), the attribute with the option true (ce-tag-000, no warning), and no attribute with the option true. The attribute with the value null and the option false is not generated."
+		"note": "Exactly when there is a customElement attribute and the effective compile option (`effectiveOption`: also the result of a function) is false; `missing_custom_element_null`: also for the value null. Both unless `warningFilter` or a `svelte-ignore` comment drops the warning. The warning is computed in `diagnostics`, not taken from `compile`, whose comparison of compile options uses an opaque derived equality. No theorem relates the two; the command fails if they differ, so every generated test compares them. `Reports u c k sp`: `diagnostics`, which the command runs on the whole static compile, contains the code at that position; in the form of an equivalence for every component and all oracle answers. Generated tests: 90-formal-pkg-01-source-text-09 (missing-*)."
 	},
 	"options.element.namespace-uri": {
 		"kind": "executable",
@@ -491,23 +456,14 @@
 		"note": "nsOfValue maps the URIs to the same namespace as the short names, by definition."
 	},
 	"options.element.namespace-value": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Ctx.checkOptionsElement",
-			"SvelteStatic.Ctx.staticOptionValue",
-			"SvelteStatic.Ctx.invalidOptionValue"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText09.namespace_value_iff",
+			"SvelteStatic.Pkg01SourceText09.staticValue_exists",
+			"SvelteStatic.Pkg01SourceText09.staticValue_unique",
+			"SvelteElements.Pkg01SourceText09.Reports.rejected"
 		],
-		"tests": [
-			"90-formal-static/options-013",
-			"90-formal-static/options-014",
-			"90-formal-static/options-015",
-			"90-formal-static/options-016",
-			"90-formal-static/options-017",
-			"90-formal-static/options-018",
-			"90-formal-static/options-019",
-			"90-formal-static/options-020"
-		],
-		"note": "The rule is part of checkOptionsElement and the generated components cover the listed values."
+		"note": "Exactly when StaticOptionValue is none of the five strings. `Reports u c k sp`: `diagnostics`, which the command runs on the whole static compile, contains the code at that position; in the form of an equivalence for every component and all oracle answers. Hypothesis `DistinctItems`: different items have different positions, which holds for a parsed source text. Parentheses around the literal are ignored (JsSyntax.bareShape). Generated tests: 90-formal-pkg-01-source-text-09 (namespace-*)."
 	},
 	"options.element.no-output": {
 		"kind": "executable",
@@ -520,29 +476,20 @@
 		"note": "The component with svelte:options is compared with the DOM of the model, in which the element has no node."
 	},
 	"options.element.tag": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Ctx.checkOptionsElement",
-			"SvelteStatic.Ctx.staticOptionValue",
-			"SvelteStatic.Ctx.invalidOptionValue"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText09.tag_iff",
+			"SvelteElements.Pkg01SourceText09.Reports.rejected"
 		],
-		"tests": [
-			"90-formal-static/options-025"
-		],
-		"note": "The rule is part of checkOptionsElement and the generated components cover the listed values."
+		"note": "Exactly for a plain attribute named `tag`, whatever its value. `Reports u c k sp`: `diagnostics`, which the command runs on the whole static compile, contains the code at that position; in the form of an equivalence for every component and all oracle answers. Generated tests: 90-formal-pkg-01-source-text-09 (tag-*)."
 	},
 	"options.element.unknown-attribute": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Ctx.checkOptionsElement",
-			"SvelteStatic.Ctx.staticOptionValue",
-			"SvelteStatic.Ctx.invalidOptionValue"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText09.unknown_attribute_iff",
+			"SvelteElements.Pkg01SourceText09.Reports.rejected"
 		],
-		"tests": [
-			"90-formal-static/options-026",
-			"90-formal-static/options-027"
-		],
-		"note": "The rule is part of checkOptionsElement and the generated components cover the listed values."
+		"note": "Exactly for a plain attribute whose name is none of the nine names. `Reports u c k sp`: `diagnostics`, which the command runs on the whole static compile, contains the code at that position; in the form of an equivalence for every component and all oracle answers. Generated tests: 90-formal-pkg-01-source-text-09 (unknown-*)."
 	},
 	"options.namespace": {
 		"kind": "executable",
@@ -1583,5 +1530,67 @@
 			"SvelteSyntax.Pkg01SourceText08.ts_text"
 		],
 		"note": "`case_sensitive`: a start tag whose name is `script` in another case does not count: [TS] is that of the text after it. `ts_text`: when [TS] is true, the text contains `<script`, white space and later `lang=` with the value `ts`, letter for letter. Generated tests: 90-formal-pkg-01-source-text-08/case-lang, 90-formal-pkg-01-source-text-08/case-script, 90-formal-pkg-01-source-text-08/case-value."
+	},
+	"options.element.custom-renderer-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText09.renderer_value_iff",
+			"SvelteStatic.Pkg01SourceText09.rendererInvalid_iff",
+			"SvelteElements.Pkg01SourceText09.Reports.rejected"
+		],
+		"note": "Exactly when the value is neither a single text nor a single expression tag with a string literal or null (`RendererValue`). `Reports u c k sp`: `diagnostics`, which the command runs on the whole static compile, contains the code at that position; in the form of an equivalence for every component and all oracle answers. Hypothesis `DistinctItems`: different items have different positions, which holds for a parsed source text. Parentheses around the literal are ignored. Generated tests: 90-formal-pkg-01-source-text-09 (renderer-*)."
+	},
+	"options.element.duplicate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText09.duplicate_iff",
+			"SvelteElements.Pkg01SourceText09.duplicate"
+		],
+		"note": "The code is reported at some `<svelte:options>` exactly when the component has two of them at different places, at the top level or anywhere in the template. Hypothesis `DistinctSpans`, true for a parsed source text. Generated tests: 90-formal-pkg-01-source-text-09 (duplicate-*)."
+	},
+	"options.element.placement": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText09.placement_iff",
+			"SvelteStatic.Pkg01SourceText09.options_at_top",
+			"SvelteStatic.Pkg01SourceText09.options_nested_source"
+		],
+		"note": "The code is reported at a `<svelte:options>` exactly when it is an element of the template; by the two theorems about the parsed tree, the ones of the root fragment are not in the template and one inside a node of the root fragment is. Generated tests: 90-formal-pkg-01-source-text-09 (placement-*)."
+	},
+	"options.element.content": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText09.content_iff",
+			"SvelteStatic.Pkg01SourceText09.options_content",
+			"SvelteStatic.Pkg16SpecialElements01.text_is_node",
+			"SvelteStatic.Pkg16SpecialElements01.comment_is_node"
+		],
+		"note": "The code is reported at a `<svelte:options>` of the top level exactly when it has a child node; white space text and comments are nodes of the content of the parsed element. Generated tests: 90-formal-pkg-01-source-text-09 (content-*)."
+	},
+	"options.element.check-order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText09.check_order",
+			"SvelteStatic.Pkg01SourceText09.itemError_unique",
+			"SvelteElements.Pkg01SourceText09.first_reported",
+			"SvelteElements.Pkg01SourceText09.optionsError_order",
+			"SvelteElements.Pkg01SourceText09.optionsError_some",
+			"SvelteElements.Pkg01SourceText09.optionsError_none"
+		],
+		"note": "`optionsRecord`, the algorithm SvelteOptionsRecord, ends with the error of the first item in source order that has one (kind, then name, then value: each item has at most one) and with the error of the content only if no item has one; `optionsError_order`: `optionsError`, the output of the command, is exactly that error when no root-only element is duplicated or misplaced (and the error about experimental.customRenderer when there is none); it is one of the diagnostics. Generated tests: 90-formal-pkg-01-source-text-09 (order-*)."
+	},
+	"options.element.accessors-runes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText09.accessors_iff"
+		],
+		"note": "Exactly when the mode is runes and the first `<svelte:options>` has the attribute, whatever its value, unless `warningFilter` or a `svelte-ignore` comment drops the warning (`Kept`); sp is a place of the source text. `Reports u c k sp`: `diagnostics`, which the command runs on the whole static compile, contains the code at that position; in the form of an equivalence for every component and all oracle answers. Generated tests: 90-formal-pkg-01-source-text-09 (accessors-*)."
+	},
+	"options.element.immutable-runes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg01SourceText09.immutable_iff"
+		],
+		"note": "As accessors-runes. `Reports u c k sp`: `diagnostics`, which the command runs on the whole static compile, contains the code at that position; in the form of an equivalence for every component and all oracle answers. Generated tests: 90-formal-pkg-01-source-text-09 (immutable-*)."
 	}
 }

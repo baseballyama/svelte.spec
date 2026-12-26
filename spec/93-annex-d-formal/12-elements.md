@@ -1398,3 +1398,86 @@ Simplifications:
 - A renderer returns a new container for each crossing, which can have nodes already. That a container is used by several crossings at the same time is covered only by `container_appended`, for rendering, and not by updates and teardown.
 - `pending` is shown when the content waits at its first rendering. Content that waits again in a later update stays visible. `life_in_place` assumes that the renderers connect.
 - Components are inlined, so that a template is not recursive. Attributes, `{#key}` blocks, `{:else}` of each blocks, effects, transitions, and an `onerror` function that throws or resets the boundary are left out.
+
+## Shared containers, hydration and renderer objects {#sec-annex-d-elements-pkg-22-08}
+
+The files `SvelteElements/Pkg22CustomRenderers08*.lean` state how the contents of crossings that share a container are ordered, how DOM content with custom renderer components is hydrated, and which properties of a renderer object the implementation reads.
+
+| File | Contents |
+| --- | --- |
+| `Pkg22CustomRenderers08.lean` | `syncBox` (SyncSharedContainer), `settle` (its repetition), templates, `mk`, `upd`, `kill`, `mount`, `Mounted.steps` |
+| `Pkg22CustomRenderers08Order.lean`, `Pkg22CustomRenderers08Tree.lean`, `Pkg22CustomRenderers08Sync.lean`, `Pkg22CustomRenderers08Ops.lean`, `Pkg22CustomRenderers08Run.lean`, `Pkg22CustomRenderers08Zone.lean` | the order of a group, tree order, the invariant of the containers, that rendering, updating and destroying keep it, and that content is between the markers of its crossing |
+| `Pkg22CustomRenderers08Shared.lean`, `Pkg22CustomRenderers08Cycle.lean` | the requirements; a program whose repetition does not end |
+| `Pkg22CustomRenderers08Hydrate.lean` | `strip` (server content), `hyd` (hydration), `hydrate_custom` |
+| `Pkg22CustomRenderers08Object.lean`, `Pkg22CustomRenderers08Usable.lean` | renderer objects, `execO`, `usable`, `usable_shows` |
+| `Pkg22CustomRenderers08Command.lean`, `Pkg22CustomRenderers08Examples.lean`, `Pkg22CustomRenderers08Axioms.lean` | the subcommand `elements-pkg-22-custom-renderers-08`, satisfiability of the hypotheses, axiom audit |
+| `tools/lean-packages/22-custom-renderers-08.js`, `tests/suite/90-formal-pkg-22-custom-renderers-08/` | the generator and its tests |
+
+- **Order.** `shared_container` ([[ref:renderer.cross.shared-container]], [[ref:renderer.cross.shared-container-nested]]): for every template, answers of the renderers and sequence of updates and microtasks, the contents of every shared container are in the order of their host nodes whenever a user effect of an update, or code after a microtask, sees them. `shared_container_order` states it for the content of all rendered crossings, which is between their markers.
+- **End of the repetition.** `shared_container_step_ends`: it ends when no shared container of the updated tree is nested in itself. `shared_container_ends`: every run ends when the containers have an order for all answers. `cycle_never_ends`: with two containers that are nested in each other, a program exists in which every round moves content.
+- **Hydration.** `hydrate_custom`, `hydrate_opens` ([[ref:renderer.server.hydrate]]).
+- **Objects.** `reads_listed`, `unlisted_irrelevant`, `object_run`, `content_no_connect`, `usable`, `usable_shows` ([[ref:renderer.interface.operations]]).
+
+Simplifications:
+
+- In the model of shared containers the nodes of all renderers are in one store with one numbering; which renderer performs an operation is the subject of [[ref:sec-annex-d-elements-pkg-22-07]]. There are no exceptions, boundaries or snippets. An update evaluates all expressions.
+- `Ordered` is about all answers that the renderers can give, also to calls that a program does not make; `Acyclic` is about the containers of one tree.
+- The DOM part of a hydrated template has no `await` expression, `pending` snippet, attributes or merged texts, and the content of its boundaries does not throw when it is rendered first; a mismatch is an exception, without the recovery.
+- That a program of `XProg` is what the implementation does is the assumption of [[ref:sec-annex-d-elements-rext]]; the tests record the properties that the implementation reads.
+
+SvelteRender (06-render.md):
+
+## The attributes of the options element {#sec-annex-d-elements-options}
+
+`SvelteStatic/Pkg01SourceText09*.lean` and `SvelteElements/Pkg01SourceText09*.lean` state the early errors and the warnings of [[ref:sec-svelte-options-early-errors]] and [[ref:sec-svelte-options-warnings]] on the whole static compile.
+
+**Definitions.** `StaticValue` is [[ref:sec-staticoptionvalue]] as a relation, `ItemError` the error of one item of the start tag, and `optionsRecord` the algorithm of [[ref:sec-svelteoptionsrecord]]. `diagnostics` is the list of the diagnostics of `Pkg00Front07.compile`, with the warning `options_missing_custom_element` computed from the effective compile option (`effectiveOption`); `Reports` says that it contains a code at a position. `optionsError` is the error that ends the compilation because of `<svelte:options>`.
+
+The command `pkg-01-source-text-09` prints `diagnostics` and `optionsError`.
+
+**Theorems.** Each says exactly when a code is reported, for every component and all answers of the JavaScript oracles.
+
+- `attribute_kind_iff`: [[ref:options.element.attribute-kind]]. `unknown_attribute_iff`: [[ref:options.element.unknown-attribute]]. `tag_iff`: [[ref:options.element.tag]].
+- `staticValue_exists`, `staticValue_unique`: every attribute value has one StaticOptionValue. `boolean_iff`: [[ref:options.element.boolean]]. `namespace_value_iff`: [[ref:options.element.namespace-value]]. `css_value_iff`: [[ref:options.element.css-value]]. `renderer_value_iff`: [[ref:options.element.custom-renderer-value]].
+- `renderer_disabled_iff`, `not_set_iff`: [[ref:options.element.custom-renderer-disabled]].
+- `duplicate_iff`: [[ref:options.element.duplicate]]. `placement_iff`, `options_at_top`, `options_nested_source`: [[ref:options.element.placement]]. `content_iff`, `options_content`: [[ref:options.element.content]].
+- `check_order`, `itemError_unique`, `first_reported`, `optionsError_order`, `optionsError_some`, `optionsError_none`: [[ref:options.element.check-order]].
+- `accessors_iff`: [[ref:options.element.accessors-runes]]. `immutable_iff`: [[ref:options.element.immutable-runes]]. `missing_custom_element_iff`, `missing_custom_element_null`: [[ref:options.element.missing-custom-element]].
+
+**Simplifications.**
+
+- The theorems identify an item or an element by its position. `DistinctItems` and `DistinctSpans` say that different ones have different positions, which holds for a parsed source text; `Pkg01SourceText09Examples.lean` has components that satisfy them.
+- The kind of an expression (a literal or not) is an answer of the JavaScript oracle. Parentheses around the literal are ignored (`JsSyntax.bareShape`), as StaticOptionValue says.
+- A warning is reported unless the `warningFilter` option or a `svelte-ignore` comment that covers the place drops it; the theorems about the warnings say so.
+- `diagnostics` computes `options_missing_custom_element` itself, from the same ReadCustomElementOption as `compile`: `compile` compares compile options with the derived equality test of `OptValue`, a `partial` function about which nothing can be proved. The command fails if the two differ. Every other diagnostic is that of `compile` (`reports_iff`).
+
+## Root instances with renderers {#sec-annex-d-elements-pkg-22-09}
+
+The files `SvelteElements/Pkg22CustomRenderers09*.lean` state what the entry points that create a root instance do with renderers: `mount` with and without the `renderer` option, `createClassComponent`, `new` with `compatibility.componentApi` 4, and custom elements. The machine has the state of the runtime: the node stores of the renderers and the log of the connections (`World` of [[ref:sec-annex-d-elements-pkg-22-07]]), the current renderer, the signals, the `Map` objects, the component contexts, and the console.
+
+| File | Contents |
+| --- | --- |
+| `Pkg22CustomRenderers09.lean` | components `Comp`, templates `Tpl`, `mk` (instantiation before an anchor), `upd` and `react` (template effects and user effects), `mountW` (MountWithRenderer), `mount`, `createClass`, `newClass`, `hostCE`, `op` (uses of an instance) |
+| `Pkg22CustomRenderers09Store.lean` | the current renderer and component context are restored; the machine does with the stores what `Pkg22CustomRenderers07.mk` and `upd` do (`mk_ref`, `upd_ref`); `Placed`: where the content is |
+| `Pkg22CustomRenderers09Pure.lean` | the machine without renderers; `mount_alike`, `ops_alike`: two instances of components that differ only in renderers |
+| `Pkg22CustomRenderers09Uses.lean` | which nodes the renderers get; when no connection is made |
+| `Pkg22CustomRenderers09Ctx.lean` | `Right`: what `getContext` returned in every component |
+| `Pkg22CustomRenderers09Cur.lean` | `Cur`: what is shown is current |
+| `Pkg22CustomRenderers09Reqs.lean` | the requirements |
+| `Pkg22CustomRenderers09Command.lean`, `Pkg22CustomRenderers09Examples.lean`, `Pkg22CustomRenderers09Axioms.lean` | the subcommand `elements-pkg-22-custom-renderers-09`, satisfiability of the hypotheses, axiom audit |
+| `tools/lean-packages/22-custom-renderers-09.js`, `tests/suite/90-formal-pkg-22-custom-renderers-09/` | the generator and its tests |
+
+- **Props and exports.** `mount_as_dom`, `mount_reactive`, `set_reactive` ([[ref:renderer.mount.props-exports]]): a mount with any renderer behaves as the DOM mount of the same component with DOM components only, for any uses, and shows the current values after a flush.
+- **Position and crossing.** `mount_identity` ([[ref:renderer.mount.identity]]), `mount_dom_target`, `mount_current` ([[ref:renderer.cross.mount-dom-target]]), `mount_dom_component` ([[ref:renderer.cross.mount-dom-component]]), `class_component`, `class_component_once` ([[ref:renderer.mount.class-component]]), `custom_element` ([[ref:renderer.ce.crossing]]); `mount_cannot_cross` and `mount_connection_throws` are the exceptions.
+- **`new`.** `class_new`, `class_new_quiet`, `class_new_as_dom`, `class_new_destroy` ([[ref:renderer.mount.class-component-new]]); `class_new_given`, `class_new_target_refused`, `class_new_anchor_refused` ([[ref:renderer.mount.class-component-new-dom-target]]), where the renderers throw for any nodes.
+- **Context.** `mount_context`, `mount_context_given`, `context_read` ([[ref:renderer.mount.context]]), `cross_context`, `cross_context_deep` ([[ref:renderer.cross.context]]). A snippet that is rendered is a component with the empty script, which changes nothing in the context (`snippet_context`).
+
+Simplifications:
+
+- Templates have texts, elements, if blocks and components. Each and await blocks, boundaries and transitions are not in them. A snippet reads its parameters only; an expression of the component that contains it has to be an argument. Values are Strings or undefined, expressions are names, Strings and concatenations, and effects only log.
+- Exceptions come from scripts, from `embed` and `host`, and from operations that get a node as anchor or parent. Creating, changing and removing nodes does not throw.
+- An element is inserted before its content is made. The order of insertions is implementation-defined, and the tests do not compare it. When a mount throws, the marker at the end of the target may stay in the model.
+- `newClass` mounts with the renderer of the component, where the reference makes that renderer current and mounts without one. Listeners for delegated events are not in the model, nor are the exceptions of the reference for a target that is no DOM node (Annex E).
+- A constructor that is called while another component is created flushes in the model. In the reference implementation effects can be lost then ([[ref:sec-annex-f-inv-detached]]), so the tests use a component without effects there.
+- `hostCE` is only the creation of the instance in the microtask. When it runs, and attributes, properties and slots, are in the models of chapter 19.
+- The reference implementation fails when `mount` without the `renderer` option, or `createClassComponent`, is called while a custom renderer is current. The model follows the requirement, and the generator leaves the case out.

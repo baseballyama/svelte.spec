@@ -14,7 +14,7 @@ Common n/a reasons:
 ## 01 Conventions and frame tasks (index)
 
 ### lib.motion.frame.next-frame
-- pos: frame-next-frame
+- pos: frame-next-frame; neg (aborted before the first frame): frame-abort-before-first-frame
 - edge (first frame at the creation time: time step 0): spring-dt-zero
 - mode: client-only; server n/a (impl-defined whether frame tasks run)
 - alg (current time read once per frame, not the rAF timestamp): frame-next-frame (start 5, frame 35 gives 0.3)
@@ -197,8 +197,8 @@ Common n/a reasons:
 - pos: spring-step, spring-step-options, spring-dt-clamp, spring-dt-zero, spring-settle, spring-continue, spring-live-params, spring-compound, spring-date, spring-invalid-type
 - alg (settle on a zero-length frame): spring-dt-zero
 - edge (set to the current value): spring-set-same
-- neg (string, boolean, function values throw): spring-invalid-type
-- n/a: shape mismatch between current and target (impl-defined)
+- neg (string, boolean, function values throw): spring-invalid-type; near miss (a component that the target does not have): spring-dropped-component-type (EF)
+- edge (shape mismatch between current and target): spring-target-shape (EF); n/a: a target of another kind (impl-defined)
 
 ### lib.motion.spring.promise / .promise-reject
 - pos: spring-promise, spring-promise-reject, spring-set-same

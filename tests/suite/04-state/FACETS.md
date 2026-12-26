@@ -524,6 +524,7 @@ Facets that are not applicable to whole groups of requirements:
 
 - tests: `array-methods-contents` (CS prod), `array-methods-reactive` (CSH prod), `array-sort-in-effect` (CSH prod), `passing-proxy-prop-push` (CSH prod)
 - positive: array-methods-contents (every method, C and S), array-methods-reactive
+- boundary, an element assigned -0 over 0 keeps its value: array-methods-equal-value
 - interactions: array-sort-in-effect, passing-proxy-prop-push
 
 ### state.array.non-mutating

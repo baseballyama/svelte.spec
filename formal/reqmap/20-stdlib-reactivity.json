@@ -323,99 +323,80 @@
 		"note": "After any sequence of ratios, the source holds the ratio, the query of the current ratio is watched, and the source got one new version per change. The change event is fired when the match state of the watched list changes (CSSOM View). No generated test covers it. \"Re-run\" is a changed version of a recorded dependency (Notified); that a notified reaction runs again is Annex D.1."
 	},
 	"lib.store.queue.reentrant": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.Store.storeSet",
-			"SvelteStdlib.Store.step",
-			"SvelteStdlib.Store.execAct"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity09.nested_set",
+			"SvelteStdlib.Pkg20StdlibReactivity09.outermost_set",
+			"SvelteStdlib.Pkg20StdlibReactivity09.call_queue"
 		],
-		"tests": [
-			"90-formal-stdlib/store-005",
-			"90-formal-stdlib/store-011",
-			"90-formal-stdlib/store-021",
-			"90-formal-stdlib/store-027"
-		],
-		"note": "reach_queue_fifo and reach_quiescent_delivered prove the order and that every notification is delivered when the machine stops."
+		"note": "For every program, that is, any code of the callbacks, which may call any function of any store, and every state that a program reaches. nested_set: a set during a delivery delivers nothing and appends its notifications, and those of the sets that its invalidate callbacks make, to the queue. outermost_set: when the outermost set returns, the queue is empty and the notifications that were enqueued since it was called were delivered once each, in that order. call_queue: the queue is empty between the calls of the program. Condition: no start, stop or invalidate callback and no run callback of a delivery threw during the call (Calm); a set is implementation-defined after that (sec-store-notification-queue). Generated tests: 90-formal-pkg-20-stdlib-reactivity-09/queue-reentrant, random."
 	},
 	"lib.store.writable.initial": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.Store.subscribe",
-			"SvelteStdlib.Store.callRun",
-			"SvelteStdlib.Store.execAct"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity09.subscribe_spec",
+			"SvelteStdlib.Pkg20StdlibReactivity09.first_value",
+			"SvelteStdlib.Pkg20StdlibReactivity09.first_call_started",
+			"SvelteStdlib.Pkg20StdlibReactivity09.set_notifies",
+			"SvelteStdlib.Pkg20StdlibReactivity09.outermost_set"
 		],
-		"tests": [
-			"90-formal-stdlib/store-000",
-			"90-formal-stdlib/store-006"
-		],
-		"note": "The run callback is called by the action subscribe before its unsubscriber is bound."
+		"note": "For every program, that is, any code of the callbacks, which may call any function of any store, and every state that a program reaches. subscribe_spec: unless start throws, the events of subscribe are the joining of the record, those of start (if the store had no subscriber), and one call of run with the value that the store has then, when the record is subscribed; the result is the unsubscriber. first_value: that value is the last one written, or the value before the call. first_call_started: the store is started at that call, unless subscribe was called while start runs or after a stop function that subscribed; set_notifies and outermost_set then give the call that a set by the run callback makes, for the new subscriber too, before subscribe returns if the queue is empty. An example has the run callback that sets 1 when it receives 0. Generated tests: 90-formal-pkg-20-stdlib-reactivity-09/first-call."
 	},
 	"lib.store.writable.set": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.Store.storeSet",
-			"SvelteStdlib.Store.step",
-			"SvelteStdlib.FullStore.storeSet"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity09.set_notifies",
+			"SvelteStdlib.Pkg20StdlibReactivity09.quiet_notifies",
+			"SvelteStdlib.Pkg20StdlibReactivity09.set_plain",
+			"SvelteStdlib.Pkg20StdlibReactivity09.set_same",
+			"SvelteStdlib.Pkg20StdlibReactivity09.nested_set",
+			"SvelteStdlib.Pkg20StdlibReactivity09.outermost_set",
+			"SvelteStdlib.Pkg20StdlibReactivity09.started_iff"
 		],
-		"tests": [
-			"90-formal-stdlib/store-005",
-			"90-formal-stdlib/store-006",
-			"90-formal-stdlib-full/invalidate-000"
-		],
-		"note": "The delivery loop."
+		"note": "For every program, that is, any code of the callbacks, which may call any function of any store, and every state that a program reaches. set_notifies: a set of a changed value on a started store returns normally, and every subscriber that has not left when the calls of the invalidate callbacks end is notified before it returns, or at the end of the queue if that was not empty (nested_set). quiet_notifies and set_plain: with v, exactly the subscribers at the call, if no invalidate callback changes the store. set_same: without a change nothing happens. started_iff: a store with subscribers is started unless start or stop is running or threw, or stop subscribed. Condition: no start, stop or invalidate callback and no run callback of a delivery threw during the call (Calm); a set is implementation-defined after that (sec-store-notification-queue). Generated tests: 90-formal-pkg-20-stdlib-reactivity-09/first-call, safe-not-equal, order, queue-reentrant, invalidate-set, stopping, random."
 	},
 	"lib.store.writable.order": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.Store.storeSet",
-			"SvelteStdlib.FullStore.visit"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity09.notified_sorted",
+			"SvelteStdlib.Pkg20StdlibReactivity09.delivery_origin",
+			"SvelteStdlib.Pkg20StdlibReactivity09.quiet_notifies",
+			"SvelteStdlib.Pkg20StdlibReactivity09.set_plain",
+			"SvelteStdlib.Pkg20StdlibReactivity09.outermost_set"
 		],
-		"tests": [
-			"90-formal-stdlib/store-003",
-			"90-formal-stdlib/store-005",
-			"90-formal-stdlib-full/invalidate-000",
-			"90-formal-stdlib-full/invalidate-001"
-		],
-		"note": "One subscriber record per subscription, in a list in subscription order. Every subscription of the generated tests passes a new function, so that a function subscribed several times is called once per subscription is not tested."
+		"note": "For every program, that is, any code of the callbacks, which may call any function of any store, and every state that a program reaches. Subscriber records are numbered in the order of the subscriptions, one for each subscription, and one function may be the callback of several. notified_sorted: every set notifies in increasing order, each record at most once, whatever the callbacks do; delivery_origin: only by a notification. quiet_notifies and set_plain: exactly the subscribers at the call, once each, if no invalidate callback changes the store; outermost_set: deliveries have the order of the queue. Generated tests: 90-formal-pkg-20-stdlib-reactivity-09/order, random."
 	},
 	"lib.store.writable.invalidate": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.FullStore.visit",
-			"SvelteStdlib.FullStore.storeSet"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity09.set_notifies",
+			"SvelteStdlib.Pkg20StdlibReactivity09.delivery_origin",
+			"SvelteStdlib.Pkg20StdlibReactivity09.notified_value",
+			"SvelteStdlib.Pkg20StdlibReactivity09.subscribe_spec"
 		],
-		"tests": [
-			"90-formal-stdlib-full/invalidate-000",
-			"90-formal-stdlib-full/invalidate-002"
-		],
-		"note": "Invalidate callbacks that log, subscribe and unsubscribe; none sets the store (lib.store.writable.invalidate-set)."
+		"note": "For every program, that is, any code of the callbacks, which may call any function of any store, and every state that a program reaches. delivery_origin: before every notification of a set, the set called the invalidate callback of that record without arguments. set_notifies: all calls of invalidate callbacks by a set come before its first call of a run callback, and whoever is invalidated is notified. subscribe_spec: the second argument is optional (invOr). Condition: no start, stop or invalidate callback and no run callback of a delivery threw during the call (Calm); a set is implementation-defined after that (sec-store-notification-queue). Generated tests: 90-formal-pkg-20-stdlib-reactivity-09/invalidate, random."
 	},
 	"lib.store.writable.idle-set": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.Store.storeSet",
-			"SvelteStdlib.Store.execAct"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity09.idle_set",
+			"SvelteStdlib.Pkg20StdlibReactivity09.update_spec",
+			"SvelteStdlib.Pkg20StdlibReactivity09.call_set",
+			"SvelteStdlib.Pkg20StdlibReactivity09.subscribe_spec",
+			"SvelteStdlib.Pkg20StdlibReactivity09.first_value"
 		],
-		"tests": [
-			"90-formal-stdlib/store-003",
-			"90-formal-stdlib/store-012",
-			"90-formal-stdlib-full/derived-006"
-		],
-		"note": "Programs that set a store without subscribers and subscribe later. update on such a store is a set of a computed value in the model and is not generated."
+		"note": "For every program, that is, any code of the callbacks, which may call any function of any store, and every state that a program reaches. idle_set: a set on a store without subscribers has no event but the write, so that nothing is called, also while the stop function runs. Its value is stored if SafeNotEqual says that it is new; otherwise it equals the stored one, except for the sign of 0 (same_value). update_spec: update does the same after the call of its argument. first_value: the next subscriber gets the value. Generated tests: 90-formal-pkg-20-stdlib-reactivity-09/idle."
 	},
 	"lib.store.writable.start-set": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.Store.startWritable",
-			"SvelteStdlib.Store.startValue",
-			"SvelteStdlib.Store.subscribe"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity09.start_set_silent",
+			"SvelteStdlib.Pkg20StdlibReactivity09.subscribe_spec",
+			"SvelteStdlib.Pkg20StdlibReactivity09.first_value",
+			"SvelteStdlib.Pkg20StdlibReactivity09.started_iff",
+			"SvelteStdlib.Pkg20StdlibReactivity09.joined_during_set"
 		],
-		"tests": [
-			"90-formal-stdlib/store-004",
-			"90-formal-stdlib/store-018",
-			"90-formal-stdlib-r1920b/later-000"
-		],
-		"note": "Start functions that call set synchronously with several values."
+		"note": "For every program, that is, any code of the callbacks, which may call any function of any store, and every state that a program reaches. start_set_silent: a set that begins while start runs is never delivered, in no continuation of the program, if [[Stop]] was null when start was called; started_iff: it is, unless the stop function is running or threw. first_value: the first call has the last value written. subscribe_spec: subscribe makes no other call. joined_during_set: the second call of a subscriber that joins in an invalidate callback. Generated tests: 90-formal-pkg-20-stdlib-reactivity-09/start, stopping, random."
 	},
 	"lib.store.writable.stop": {
 		"kind": "proved",
@@ -424,59 +405,45 @@
 			"SvelteStdlib.Store.subscribe_writable_start",
 			"SvelteStdlib.Store.reach_started_iff_subscribers"
 		],
-		"note": "unsubscribe_writable_stop: the call of the unsubscriber logs one stop exactly when it removes the last subscriber of a store whose start returned a function; subscribe_writable_start: the next subscription calls start again; reach_started_iff_subscribers gives the hypothesis Live in every reachable state. The stop function only logs."
+		"note": "unsubscribe_writable_stop: the call of the unsubscriber logs one stop exactly when it removes the last subscriber of a store whose start returned a function; subscribe_writable_start: the next subscription calls start again; reach_started_iff_subscribers gives the hypothesis Live in every reachable state. The stop function of these theorems only logs; stop functions with side effects on the store are in package 20-stdlib-reactivity-09 (generated test stopping)."
 	},
 	"lib.store.writable.invalidate-unsubscribe": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.FullStore.visit",
-			"SvelteStdlib.FullStore.unsubscribe"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity09.left_not_notified"
 		],
-		"tests": [
-			"90-formal-stdlib-full/invalidate-000",
-			"90-formal-stdlib-full/invalidate-009"
-		],
-		"note": "Invalidate callbacks that unsubscribe a subscriber that was not visited yet. (In invalidate-002 and invalidate-008 the subscriber was already visited, or did not exist yet.)"
+		"note": "For every program, that is, any code of the callbacks, which may call any function of any store, and every state that a program reaches. A subscriber that leaves before the set has called its invalidate callback is not invalidated, enqueued or called by the set, in the whole program. Generated tests: 90-formal-pkg-20-stdlib-reactivity-09/invalidate-unsubscribe, random."
 	},
 	"lib.store.writable.invalidate-subscribe": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.FullStore.visit",
-			"SvelteStdlib.FullStore.subscribe",
-			"SvelteStdlib.FullStore.doActs"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity09.joined_during_set",
+			"SvelteStdlib.Pkg20StdlibReactivity09.subscribe_spec",
+			"SvelteStdlib.Pkg20StdlibReactivity09.set_notifies"
 		],
-		"tests": [
-			"90-formal-stdlib-full/invalidate-000",
-			"90-formal-stdlib-full/invalidate-002",
-			"90-formal-stdlib-full/invalidate-009"
-		],
-		"note": "Invalidate callbacks that subscribe new subscribers."
+		"note": "For every program, that is, any code of the callbacks, which may call any function of any store, and every state that a program reaches. joined_during_set: a record that joins while the set calls invalidate callbacks, and is still subscribed when these calls end, is called once by its subscribe and once by the delivery, both with the value of the set if the store is not written again meanwhile. (A record that has left before the set reached it is not called, lib.store.writable.invalidate-unsubscribe.) For an outermost set; in a delivery, set_notifies and outermost_set state the second call. Condition: no start, stop or invalidate callback and no run callback of a delivery threw during the call (Calm); a set is implementation-defined after that (sec-store-notification-queue). Generated tests: 90-formal-pkg-20-stdlib-reactivity-09/invalidate-subscribe, random."
 	},
 	"lib.store.derived.single": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.Store.args",
-			"SvelteStdlib.Store.sync",
-			"SvelteStdlib.Store.startDerived"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity10.single",
+			"SvelteStdlib.Pkg20StdlibReactivity10.fn_values",
+			"SvelteStdlib.Pkg20StdlibReactivity10.before_fn",
+			"SvelteStdlib.Pkg20StdlibReactivity10.sync_run",
+			"SvelteStdlib.Pkg20StdlibReactivity10.derive_kind"
 		],
-		"tests": [
-			"90-formal-stdlib/store-006",
-			"90-formal-stdlib/store-007"
-		],
-		"note": "A single store is a list of one value in the model; the generated callback gets the value itself."
+		"note": "For every program (Reach: any code of the callbacks, subscribers, start, stop and cleanup functions; main_reach). single: every call of the callback of a store derived from one store has the value of that store, not an array, as its first argument, and it is the current value of the store. fn_values has the exceptions: a later notification of the dependency is still queued, the store is being stopped, or a store was subscribed or written in a function that starts or stops it (Messy, Missed); the value is then an earlier one. sync_run: when nothing is pending the callback is called. Generated tests: 90-formal-pkg-20-stdlib-reactivity-10/arguments, random."
 	},
 	"lib.store.derived.array": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.Store.args",
-			"SvelteStdlib.Store.sync",
-			"SvelteStdlib.Store.startDerived"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity10.array",
+			"SvelteStdlib.Pkg20StdlibReactivity10.fn_values",
+			"SvelteStdlib.Pkg20StdlibReactivity10.array_empty",
+			"SvelteStdlib.Pkg20StdlibReactivity10.sync_run",
+			"SvelteStdlib.Pkg20StdlibReactivity10.derive_kind"
 		],
-		"tests": [
-			"90-formal-stdlib/store-005",
-			"90-formal-stdlib/store-012"
-		],
-		"note": "Arrays of one or more stores. An empty array is a list of the model but no generated program has one."
+		"note": "For every program (Reach: any code of the callbacks, subscribers, start, stop and cleanup functions; main_reach). array: the first argument is the array values, which has at the time of the call one element for each element of stores, in order, with the value of that store. fn_values has the exceptions: a later notification of the dependency is still queued, the store is being stopped, or a store was subscribed or written in a function that starts or stops it (Messy, Missed); the value is then an earlier one. array_empty: an empty array gives a store. Generated tests: 90-formal-pkg-20-stdlib-reactivity-10/arguments, random."
 	},
 	"lib.store.derived.cleanup": {
 		"kind": "proved",
@@ -485,48 +452,33 @@
 			"SvelteStdlib.FullStore.sync_log",
 			"SvelteStdlib.FullStore.cinv_step"
 		],
-		"note": "sync_log: a pending cleanup is called just before fn. cinv_step (CInv holds at the start and is kept by every operation): when the store is not started no cleanup is pending and the number of cleanup calls is the number of calls of fn, so the stop called the last one (cleanup_count alone does not say so); none is called when fn returns no function. One writable dependency, and a callback that returns a function on every call or on none: a callback that does so on some calls only is not modelled."
+		"note": "sync_log: a pending cleanup is called just before fn. cinv_step (CInv holds at the start and is kept by every operation): when the store is not started no cleanup is pending and the number of cleanup calls is the number of calls of fn, so the stop called the last one (cleanup_count alone does not say so); none is called when fn returns no function. A cleanup function that stops the store itself: the call of fn that follows returns a function that is never called (the period is over). One writable dependency, and a callback that returns a function on every call or on none: a callback that does so on some calls only is not modelled."
 	},
 	"lib.store.derived.lazy": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.Store.startDerived",
-			"SvelteStdlib.Store.stopDerived",
-			"SvelteStdlib.Store.derivedLoop"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity10.lazy_subscribe",
+			"SvelteStdlib.Pkg20StdlibReactivity10.lazy_call",
+			"SvelteStdlib.Pkg20StdlibReactivity10.lazy_unsubscribe",
+			"SvelteStdlib.Pkg20StdlibReactivity10.lazy_idle"
 		],
-		"tests": [
-			"90-formal-stdlib/store-005",
-			"90-formal-stdlib/store-006",
-			"90-formal-stdlib-full/derived-000",
-			"90-formal-stdlib-full/derived-001"
-		],
-		"note": "The events of the start and stop functions of the dependencies show when they are subscribed."
+		"note": "For every program (Reach: any code of the callbacks, subscribers, start, stop and cleanup functions; main_reach). lazy_subscribe: a dependency is subscribed only in a period that was opened directly after a subscriber came to the store when it had none. lazy_unsubscribe: when the last subscriber leaves and no function throws, no dependency has a record of the period any more; lazy_idle: the same for a store that is not started. lazy_call: at each call of the callback all dependencies have been subscribed and have delivered a value. Generated tests: 90-formal-pkg-20-stdlib-reactivity-10/lazy, random."
 	},
 	"lib.store.derived.glitch-free": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.Store.sync",
-			"SvelteStdlib.Store.notify",
-			"SvelteStdlib.Store.depRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity10.glitch_free",
+			"SvelteStdlib.Pkg20StdlibReactivity10.once"
 		],
-		"tests": [
-			"90-formal-stdlib/store-005",
-			"90-formal-stdlib/store-011",
-			"90-formal-stdlib/store-021"
-		],
-		"note": "The generated programs with a dependency listed twice or two derived dependencies fail when the pending check is removed."
+		"note": "For every program (Reach: any code of the callbacks, subscribers, start, stop and cleanup functions; main_reach). glitch_free: sync decides to call the callback only when no dependency is pending, and only the cleanup function of a manual callback is called between that and the call, so nothing is pending at a call unless that cleanup function wrote a dependency. once: any number of dependencies, each derived from the written store a and from any stores that do not depend on a (Direct), or itself a store that does not depend on a (Aside), in any graph of stores whose callbacks write no store, except that a manual one may set its own store once (Quiet), and do not throw: a.set(v) calls the callback exactly once, with the new values of all of them, or not at all if none gets a new value. Examples.once_mixed_example has manual and automatic dependencies. Generated tests: 90-formal-pkg-20-stdlib-reactivity-10/glitch-free, random."
 	},
 	"lib.store.derived.unequal-paths": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.Store.notify",
-			"SvelteStdlib.Store.sync",
-			"SvelteStdlib.Store.storeSet"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity10.reentrant_write",
+			"SvelteStdlib.Pkg20StdlibReactivity10.twice"
 		],
-		"tests": [
-			"90-formal-stdlib/store-021"
-		],
-		"note": "store-021 has the example of the requirement (store 1 derived from store 0, store 2 derived from both) and a longer chain: one set of store 0 calls fn first with the old value of the derived dependency and then with the new one."
+		"note": "reentrant_write, for every program: at such a delivery the callback is called with the value that every other dependency delivered last, that is, the old value of one that has not been recomputed; and again at the later delivery. twice: derived([a, b], fn) with b derived from a, in any graph of stores whose callbacks write no store, except that a manual one may set its own store once (Quiet) and do not throw: a.set(v) calls fn with [v, old b], and exactly once more with [v, new b] if b gets a new value. Condition, as in the example of the text: the store subscribed to a before b did, as it does when it is the first subscriber of b; otherwise fn is called once (Examples.once_after_example). Generated tests: 90-formal-pkg-20-stdlib-reactivity-10/unequal-paths, random."
 	},
 	"lib.store.readonly": {
 		"kind": "proved",
@@ -1155,5 +1107,147 @@
 			"SvelteStdlib.Pkg20StdlibReactivity08.From.get_spec"
 		],
 		"note": "current_is_get holds in every state of the server variant, also while a derived is evaluated. Generated tests: 90-formal-pkg-20-stdlib-reactivity-08/from-server."
+	},
+	"lib.store.queue.snapshot": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity09.outermost_set",
+			"SvelteStdlib.Pkg20StdlibReactivity09.set_notifies",
+			"SvelteStdlib.Pkg20StdlibReactivity09.late_not_notified",
+			"SvelteStdlib.Pkg20StdlibReactivity09.first_value",
+			"SvelteStdlib.Pkg20StdlibReactivity09.subscribe_spec"
+		],
+		"note": "For every program, that is, any code of the callbacks, which may call any function of any store, and every state that a program reaches. outermost_set: every notification in the queue is delivered, whether or not the subscriber has left. set_notifies: a set enqueues nobody after its first call of a run callback. late_not_notified: a record that joins then never gets a notification of the set; subscribe_spec: it gets the call of its subscribe. Condition: no start, stop or invalidate callback and no run callback of a delivery threw during the call (Calm); a set is implementation-defined after that (sec-store-notification-queue). Generated tests: 90-formal-pkg-20-stdlib-reactivity-09/queue-snapshot, random."
+	},
+	"lib.store.safe-not-equal": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity09.safeEq_spec",
+			"SvelteStdlib.Pkg20StdlibReactivity09.strictEq_spec",
+			"SvelteStdlib.Pkg20StdlibReactivity09.same_value",
+			"SvelteStdlib.Pkg20StdlibReactivity09.set_same",
+			"SvelteStdlib.Pkg20StdlibReactivity09.set_notifies"
+		],
+		"note": "safeEq_spec and strictEq_spec: SafeNotEqual for all pairs of values of the model. set_same: a set of an equal value changes nothing and calls nothing. set_notifies: a set of any other value notifies the subscribers of a started store. Generated tests: 90-formal-pkg-20-stdlib-reactivity-09/safe-not-equal."
+	},
+	"lib.store.writable.shape": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity09.writable_shape"
+		],
+		"note": "In every state and for all arguments: the own properties, their attributes, and what the functions do; no other store changes. Generated tests: 90-formal-pkg-20-stdlib-reactivity-09/shape."
+	},
+	"lib.store.writable.update": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity09.update_spec",
+			"SvelteStdlib.Pkg20StdlibReactivity09.call_set"
+		],
+		"note": "For every program, that is, any code of the callbacks, which may call any function of any store, and every state that a program reaches. The argument is called once, with the value as the only argument, and the rest is the call of StoreSet that set makes, in the state that the argument left. If the argument throws, nothing is written. Generated tests: 90-formal-pkg-20-stdlib-reactivity-09/update."
+	},
+	"lib.store.writable.start": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity09.start_calls",
+			"SvelteStdlib.Pkg20StdlibReactivity09.subscribe_spec"
+		],
+		"note": "For every program, that is, any code of the callbacks, which may call any function of any store, and every state that a program reaches. start_calls: in the log of every program, a call of start is immediately after a subscriber joined a store without subscribers, with the functions set and update of the store as arguments, and every such joining is followed by the call. subscribe_spec: the run callback of the subscriber is called after start returned. Generated tests: 90-formal-pkg-20-stdlib-reactivity-09/start, idle, random."
+	},
+	"lib.store.writable.stop-result": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity09.subscribe_spec",
+			"SvelteStdlib.Pkg20StdlibReactivity09.stop_started",
+			"SvelteStdlib.Pkg20StdlibReactivity09.stopOr_spec",
+			"SvelteStdlib.Pkg20StdlibReactivity09.last_unsubscribe"
+		],
+		"note": "For every program, that is, any code of the callbacks, which may call any function of any store, and every state that a program reaches. subscribe_spec and stop_started: [[Stop]] is stopOr of the result of start. stopOr_spec: for the falsy values that is the function that does nothing, for any other the value itself. last_unsubscribe: the call of the last unsubscriber then calls no code of the program, or throws a TypeError if the value is not callable. Generated tests: 90-formal-pkg-20-stdlib-reactivity-09/stop-result."
+	},
+	"lib.store.writable.invalidate-set": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity09.call_set",
+			"SvelteStdlib.Pkg20StdlibReactivity09.set_notifies",
+			"SvelteStdlib.Pkg20StdlibReactivity09.notified_value",
+			"SvelteStdlib.Pkg20StdlibReactivity09.delivery_origin"
+		],
+		"note": "For every program, that is, any code of the callbacks, which may call any function of any store, and every state that a program reaches. call_set and set_notifies: the set of an invalidate callback is an ordinary StoreSet. notified_value: the value of a notification is that of the last write before it was enqueued, and delivery_origin: it was enqueued after the invalidate callback of the subscriber returned; set_notifies: the outer set continues after the nested one and delivers these values. Generated tests: 90-formal-pkg-20-stdlib-reactivity-09/invalidate-set, random."
+	},
+	"lib.store.readable": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity09.readable_shape",
+			"SvelteStdlib.Pkg20StdlibReactivity09.call_set",
+			"SvelteStdlib.Pkg20StdlibReactivity09.update_spec",
+			"SvelteStdlib.Pkg20StdlibReactivity09.subscribe_spec"
+		],
+		"note": "In every state and for all arguments: the only own property is subscribe, its value is the function that writable(value, start) creates in that state, and the store record is the same, so that every theorem about subscribe holds. The functions that start receives are the set and update of the store. Generated tests: 90-formal-pkg-20-stdlib-reactivity-09/readable, shape."
+	},
+	"lib.store.writable.unsubscribe-idempotent": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity09.unsubscribe_idempotent",
+			"SvelteStdlib.Pkg20StdlibReactivity09.unsubscribe_again",
+			"SvelteStdlib.Pkg20StdlibReactivity09.stopping_iff"
+		],
+		"note": "For every program, that is, any code of the callbacks, which may call any function of any store, and every state that a program reaches. After a call of an unsubscriber ended, normally or with an exception, a further call in any later state returns undefined and leaves the state as it is, so that nothing is called, if the store has subscribers or its [[Stop]] is null; otherwise the last call of the stop function has not returned (stopping_iff), and the call of the unsubscriber calls it again. Generated tests: 90-formal-pkg-20-stdlib-reactivity-09/unsubscribe-twice, stopping."
+	},
+	"lib.store.derived.auto": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity10.auto",
+			"SvelteStdlib.Pkg20StdlibReactivity10.set_run",
+			"SvelteStdlib.Pkg20StdlibReactivity10.derive_kind",
+			"SvelteStdlib.Pkg20StdlibReactivity10.length_eq",
+			"SvelteStdlib.Pkg20StdlibReactivity10.single",
+			"SvelteStdlib.Pkg20StdlibReactivity10.array"
+		],
+		"note": "derive_kind and length_eq: the callback is automatic if and only if it has fewer than two parameters before the first one with a default value or the rest parameter. auto: after it returned x, the next event is that x is written to the store, or nothing changes if x is equal to its value (SafeNotEqual). single and array: it receives set and update of the store. Generated tests: 90-formal-pkg-20-stdlib-reactivity-10/automatic, random."
+	},
+	"lib.store.derived.manual": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity10.manual",
+			"SvelteStdlib.Pkg20StdlibReactivity10.manual_wrote",
+			"SvelteStdlib.Pkg20StdlibReactivity10.sync_run",
+			"SvelteStdlib.Pkg20StdlibReactivity10.derive_kind",
+			"SvelteStdlib.Pkg20StdlibReactivity10.single",
+			"SvelteStdlib.Pkg20StdlibReactivity10.array"
+		],
+		"note": "For every program (Reach: any code of the callbacks, subscribers, start, stop and cleanup functions; main_reach). manual: the value of the store is initialValue until its set or update is called. manual_wrote: every later value comes from a call of set or update. sync_run: the result of the callback changes no store. single and array: it receives set and update of the store. Generated tests: 90-formal-pkg-20-stdlib-reactivity-10/manual, random."
+	},
+	"lib.store.derived.stopped": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity10.stopped",
+			"SvelteStdlib.Pkg20StdlibReactivity10.stopped_call",
+			"SvelteStdlib.Pkg20StdlibReactivity10.lazy_unsubscribe"
+		],
+		"note": "For every program (Reach: any code of the callbacks, subscribers, start, stop and cleanup functions; main_reach). stopped: the delivery of a notification that is still queued when the period of the store is over calls nothing. stopped_call: the callback is never called after the end of its period, except when the store was stopped by the cleanup function that the same recomputation, begun before, had just called, as the requirement says. Generated tests: 90-formal-pkg-20-stdlib-reactivity-10/stopped, random."
+	},
+	"lib.store.derived.reentrant-write": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity10.reentrant_write",
+			"SvelteStdlib.Pkg20StdlibReactivity10.in_order",
+			"SvelteStdlib.Pkg20StdlibReactivity10.run_waits",
+			"SvelteStdlib.Pkg20StdlibReactivity10.reentrant_queue"
+		],
+		"note": "For every program (Reach: any code of the callbacks, subscribers, start, stop and cleanup functions; main_reach). reentrant_write: when the notification of a dependency with the value v is delivered and no other dependency is pending, the callback is called with v, whatever the dependency holds now and whatever later notifications are queued (unless the cleanup function before it throws). reentrant_queue: a write while notifications are queued puts its notifications behind them and delivers nothing, so the earlier value stays queued although the store has the later one (run_waits: nothing that runs before the next delivery removes it). in_order: with one dependency, the callback is called once for each queued value, in order (condition Quiet: the remaining callbacks write no store, except that a manual one may set its own store once; none throws). Examples.reentrant_example is the program of the requirement: 1 and then 2 for fn and for the subscriber. Generated tests: 90-formal-pkg-20-stdlib-reactivity-10/reentrant-write, random."
+	},
+	"lib.store.derived.restart": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity10.restart",
+			"SvelteStdlib.Pkg20StdlibReactivity10.valueAt_append"
+		],
+		"note": "For every program (Reach: any code of the callbacks, subscribers, start, stop and cleanup functions; main_reach). restart: the first subscriber after a start that completed is called with the last value that was written to the store; if nothing was written since any earlier point (such as the stop), that is the value that the store had there. Generated tests: 90-formal-pkg-20-stdlib-reactivity-10/restart, random."
+	},
+	"lib.store.derived.falsy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity10.falsy"
+		],
+		"note": "derived gives an Error, and creates no store, if and only if stores is falsy, or an array with a falsy element, for all values. (An undefined element, for which the document has no requirement, also throws, as in the reference.) Generated tests: 90-formal-pkg-20-stdlib-reactivity-10/falsy, random."
 	}
 }

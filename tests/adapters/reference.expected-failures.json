@@ -3128,6 +3128,14 @@
 		"reason": "animate.fix: When one update removes several items of an animated each block, the reference reads the computed size of an item after the items before it have been positioned absolutely. In a layout that shares space between the items, such as a flex container, the remaining items have grown by then, so the later items get a wrong inline size during their outro. The test simulates such a container. BUG: reconcile (dom/blocks/each.js) calls fix() for each removed item, and fix (dom/elements/transitions.js) reads the computed style and then writes the position. Step 5 of sec-animateeachupdate had the same order and was corrected. Upstream: fixed by sveltejs/svelte#18267 (issue sveltejs/svelte#6733), commit dc0dd306f, in svelte 5.60.0. See sec-annex-f-animate-fix-several."
 	},
 	{
+		"test": "13-transitions/animate-after-dynamic-element-throws [client]",
+		"reason": "animate.run: Items are animated when they are reordered, also after an exception of the content of a svelte:element. BUG: the module variable animation_effect_override is not reset when creating the content of a svelte:element throws, so the next mount of an element with an animate directive throws. Upstream: no issue searched for. See sec-annex-f-animate-after-element-throw."
+	},
+	{
+		"test": "13-transitions/animate-after-dynamic-element-throws [hydrate]",
+		"reason": "animate.run: Items are animated when they are reordered, also after an exception of the content of a svelte:element. BUG: the module variable animation_effect_override is not reset when creating the content of a svelte:element throws, so the next mount of an element with an animate directive throws. Upstream: no issue searched for. See sec-annex-f-animate-after-element-throw."
+	},
+	{
 		"test": "13-transitions/name-scope-await-value",
 		"reason": "legacy.props.unused: export_let_unused is missing for a prop that the await block value shadows, because the name of a transition directive is credited to the prop. BUG: create_scopes (phases/scope.js) resolves the names of directives and component elements during the walk, before a binding that is declared later in it (sveltejs/svelte#10481, sveltejs/svelte#10576); identifiers in expressions are resolved after the walk, and the same name in an expression or in an each block gives the right result. Upstream: no issue found; same on main at commit b7d22d3f1. See sec-annex-f-directive-name-scope."
 	},
@@ -4794,5 +4802,273 @@
 	{
 		"test": "90-formal-pkg-14-element-directives-07/defect-cleanup-replaced",
 		"reason": "attach.cleanup, attach.change: When the cleanup of the previous attachment throws and a boundary destroys the element, the new attachment is called with the removed element and is never cleaned up; a TypeError of that call escapes and the boundary loses the first exception. BUG: the effect that creates the new attachment has already been destroyed. Upstream: not searched; the code is the same on main. See sec-annex-f-attach-after-cleanup-throw."
+	},
+	{
+		"test": "02-markup/attr-value-empty-with-default [client]",
+		"reason": "attr.runtime.value-property: The client skips the assignment of a value that is the empty String when the value property is already empty. The input then still follows its default value, so an input with value={''} and a defaultValue shows the default value, after mount and after hydration, unless defaultValue comes first in the source. BUG: Server rendering outputs value=\"\". A value that is another String wins over the default value, and so does checked={false} over defaultChecked; the tests of the reference (runtime-runes/samples/form-default-value) show the default only for undefined and null. With defaultValue written first the input is empty. set_value (dom/elements/attributes.js) returns when element.value === value (sveltejs/svelte#13574, commit eafddf435, to keep the state of minlength), but the assignment also makes the control independent of its default value. Upstream: no issue found. The code still compares Strings on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-value-empty-default."
+	},
+	{
+		"test": "02-markup/attr-value-empty-with-default [hydrate]",
+		"reason": "attr.runtime.value-property: The client skips the assignment of a value that is the empty String when the value property is already empty. The input then still follows its default value, so an input with value={''} and a defaultValue shows the default value, after mount and after hydration, unless defaultValue comes first in the source. BUG: Server rendering outputs value=\"\". A value that is another String wins over the default value, and so does checked={false} over defaultChecked; the tests of the reference (runtime-runes/samples/form-default-value) show the default only for undefined and null. With defaultValue written first the input is empty. set_value (dom/elements/attributes.js) returns when element.value === value (sveltejs/svelte#13574, commit eafddf435, to keep the state of minlength), but the assignment also makes the control independent of its default value. Upstream: no issue found. The code still compares Strings on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-value-empty-default."
+	},
+	{
+		"test": "02-markup/attr-hydration-keep-static-checked [hydrate]",
+		"reason": "attr.runtime.hydration-remove-defaults, attr.runtime.static: When an input element with a checked attribute without a value is hydrated, the attribute is removed as if it had an expression. The element is not checked by default any more, so a form reset unchecks it, while it checks it after a client mount. BUG: After mount the attribute is present, and a static value=\"x\" is kept by hydration. The purpose of the removal is that the element has the defaults of a client mount (comment of remove_input_defaults, dom/elements/attributes.js). The compiler (3-transform/client/visitors/RegularElement.js) emits the call for a value or checked attribute for which is_text_attribute is false; that is also the case for an attribute without a value. In entirely static content the compiler emits no code for the element, and the attribute stays. Upstream: no issue found; sveltejs/svelte#16843 (open) asks whether a static value is to be a default value at all. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-static-checked-hydrate."
+	},
+	{
+		"test": "02-markup/select-default-value-lowercase [client]",
+		"reason": "html.select.default-value, attr.runtime.static-name-exact: A select whose only dynamic part is a static defaultvalue attribute, in another spelling than defaultValue, is treated as static content. Next to dynamic content, the client applies the default to the parent element and throws TypeError: select.options is not iterable, on mount and on hydration. In content that is entirely static, the client selects no option, while the server marks the option. BUG: The same component with defaultValue works, and so does defaultvalue on a select with other dynamic parts. RegularElement.js (3-transform/client/visitors) looks for the attribute under its normalized name, while is_static_element (visitors/shared/fragment.js) compares the name as written with defaultValue, so no variable is created for the element, and the generated call refers to the parent. Support for defaultValue on select was added by sveltejs/svelte#18591 (commit c575b07bc). Upstream: no issue found. The code of is_static_element is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-select-default-lowercase."
+	},
+	{
+		"test": "02-markup/select-default-value-lowercase [hydrate]",
+		"reason": "html.select.default-value, attr.runtime.static-name-exact: A select whose only dynamic part is a static defaultvalue attribute, in another spelling than defaultValue, is treated as static content. Next to dynamic content, the client applies the default to the parent element and throws TypeError: select.options is not iterable, on mount and on hydration. In content that is entirely static, the client selects no option, while the server marks the option. BUG: The same component with defaultValue works, and so does defaultvalue on a select with other dynamic parts. RegularElement.js (3-transform/client/visitors) looks for the attribute under its normalized name, while is_static_element (visitors/shared/fragment.js) compares the name as written with defaultValue, so no variable is created for the element, and the generated call refers to the parent. Support for defaultValue on select was added by sveltejs/svelte#18591 (commit c575b07bc). Upstream: no issue found. The code of is_static_element is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-select-default-lowercase."
+	},
+	{
+		"test": "02-markup/select-default-value-lowercase-static [client]",
+		"reason": "html.select.default-value, attr.runtime.static-name-exact: A select whose only dynamic part is a static defaultvalue attribute, in another spelling than defaultValue, is treated as static content. Next to dynamic content, the client applies the default to the parent element and throws TypeError: select.options is not iterable, on mount and on hydration. In content that is entirely static, the client selects no option, while the server marks the option. BUG: The same component with defaultValue works, and so does defaultvalue on a select with other dynamic parts. RegularElement.js (3-transform/client/visitors) looks for the attribute under its normalized name, while is_static_element (visitors/shared/fragment.js) compares the name as written with defaultValue, so no variable is created for the element, and the generated call refers to the parent. Support for defaultValue on select was added by sveltejs/svelte#18591 (commit c575b07bc). Upstream: no issue found. The code of is_static_element is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-select-default-lowercase."
+	},
+	{
+		"test": "02-markup/attr-value-zero [client]",
+		"reason": "attr.runtime.value-progress: The client does not write a value that equals the current value property, which is 0 for an li or meter element without a value attribute. After mount, <li value={0}> and <meter value={0}> have no value attribute, so the list item is numbered 1 instead of 0. BUG: Server rendering outputs value=\"0\". The cause is that of [[ref:sec-annex-f-progress-clamped]]: only progress was excepted from the comparison (sveltejs/svelte#13924). Upstream: fixed by sveltejs/svelte#19164 (issue sveltejs/svelte#19163), commit fa51651e9, in svelte 5.60.2, which limits the comparison to String values. See sec-annex-f-value-zero."
+	},
+	{
+		"test": "02-markup/attr-xlink-nullish [client]",
+		"reason": "attr.runtime.nullish-removed, attr.runtime.xlink: When the value of an xlink:href attribute is null or undefined, initially or after an update, the client sets the attribute to the text null or undefined instead of removing it. BUG: Server rendering omits the attribute, and every other attribute is removed. set_xlink_attribute (dom/elements/attributes.js) passes the value to setAttributeNS without the check of set_attribute. Upstream: fixed by sveltejs/svelte#19932 (issue sveltejs/svelte#19931), commit 60b1c6f1b, after svelte 5.61.1. See sec-annex-f-xlink-nullish."
+	},
+	{
+		"test": "02-markup/attr-xlink-nullish [hydrate]",
+		"reason": "attr.runtime.nullish-removed, attr.runtime.xlink: When the value of an xlink:href attribute is null or undefined, initially or after an update, the client sets the attribute to the text null or undefined instead of removing it. BUG: Server rendering omits the attribute, and every other attribute is removed. set_xlink_attribute (dom/elements/attributes.js) passes the value to setAttributeNS without the check of set_attribute. Upstream: fixed by sveltejs/svelte#19932 (issue sveltejs/svelte#19931), commit 60b1c6f1b, after svelte 5.61.1. See sec-annex-f-xlink-nullish."
+	},
+	{
+		"test": "03-scoping/ts-export-empty-list",
+		"reason": "ts.erase.imports: With lang=\"ts\", export {} from './dep.js' in the module script is removed, so the module is not loaded. The declaration contains no TypeScript syntax. BUG: Without lang=\"ts\" the declaration is kept, and with it import {} from './dep.js' is kept (test 03-scoping/ts-import-empty-list). TypeScript 6.0.3 keeps both with the option verbatimModuleSyntax. In 1-parse/remove_typescript_nodes.js (sveltejs/svelte#10329, commit bce4f3f01) the visitor of import declarations returns early when the list is empty as written; the visitor of export declarations has no such check and removes the declaration because no specifier remains. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-ts-export-empty."
+	},
+	{
+		"test": "03-scoping/ts-for-head-wrapped-target",
+		"reason": "ts.erase.expressions, ts.lang: With lang=\"ts\", a target in the head of a for-of or for-in statement that is wrapped in an as or satisfies expression, a non-null assertion or an angle-bracket type assertion is rejected with js_parse_error (\"Unexpected type cast in parameter position\"). BUG: TypeScript 6.0.3 accepts these heads and removes the wrapper. The reference accepts the same targets in assignments ((a as any) = 1, [a!] = xs), and a wrapped object of a member target in such a head (test 03-scoping/ts-for-head-member-wrapped). The error comes from toAssignable of @sveltejs/acorn-typescript, which takes the head for the parameters of an arrow function. Upstream: reported in sveltejs/acorn-typescript#148 (open). The behavior is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-ts-for-head."
+	},
+	{
+		"test": "06-props/trace-label-state",
+		"reason": "inspect.trace.label, inspect.trace.transparent: In development mode on the client, the label expression of $inspect.trace is emitted as written. A state variable in it is the internal signal object instead of its value. An assignment to a state variable in the label overwrites the variable that holds the signal; a later assignment then throws TypeError: source.equals is not a function. BUG: The label of a traced function is an arbitrary expression, and everything else in the function is compiled. The analysis stores the argument as it was parsed (2-analyze/visitors/CallExpression.js), and the visitor of block statements of the client (3-transform/client/visitors/BlockStatement.js) inserts it without visiting it (both since sveltejs/svelte#14290, commit 5483495c8). Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-trace-label."
+	},
+	{
+		"test": "06-props/trace-var-parameter",
+		"reason": "inspect.trace.transparent: In development mode on the client, a traced function whose body declares a parameter again with var reads undefined instead of the argument. BUG: In ECMAScript a var declaration of the name of a parameter keeps the value of the argument, and so does the function without $inspect.trace and in production mode. The visitor of block statements of the client (3-transform/client/visitors/BlockStatement.js, sveltejs/svelte#14290, commit 5483495c8) moves the body into an arrow function, where the declaration creates a new variable. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-trace-var."
+	},
+	{
+		"test": "90-formal-pkg-07-reactivity-09/effect-owned-rerun-parent-last-write",
+		"reason": "reactivity.owned.effect-sync: A run of an effect that is not the first creates a source and reads it through a derived that the previous run read too. When the run (or a child effect) then writes the source, the effect runs again, although the run owns the source (generated from the Lean model, Annex D). BUG: The edges of the previous run stay connected during a run, so the write marks the effect; in the first run the same code causes no other run. Upstream: no issue found. See sec-annex-f-self-invalidation-dropped."
+	},
+	{
+		"test": "90-formal-pkg-07-reactivity-09/effect-owned-rerun-child-last-write",
+		"reason": "reactivity.owned.effect-sync: A run of an effect that is not the first creates a source and reads it through a derived that the previous run read too. When the run (or a child effect) then writes the source, the effect runs again, although the run owns the source (generated from the Lean model, Annex D). BUG: The edges of the previous run stay connected during a run, so the write marks the effect; in the first run the same code causes no other run. Upstream: no issue found. See sec-annex-f-self-invalidation-dropped."
+	},
+	{
+		"test": "08-async/ssr-svelte-element-await-tag-dev",
+		"reason": "async.suspending.positions, async.ssr.await-render: In development mode the server output for a svelte:element with an await expression in its this attribute does not parse. BUG: SvelteElement.js declares the tag in the synchronous init code of the component; the production output is correct. Upstream: no issue found. See sec-annex-f-dynamic-element-dev-await."
+	},
+	{
+		"test": "08-async/ssr-svelte-element-derived-tag-dev",
+		"reason": "async.ssr.script, svelte-element.server: In development mode server rendering throws a TypeError for a svelte:element whose this attribute reads an async derived. BUG: SvelteElement.js reads the tag in the init code of the component, before the derived exists; the production output is correct. Upstream: no issue found. See sec-annex-f-dynamic-element-dev-await."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-08/direct-call-children",
+		"reason": "snippet.value.direct-call: In development mode a direct call of the children snippet that is made from the content of a component element throws a TypeError and not invalid_snippet_arguments (generated from the Lean model, Annex D). BUG: sveltejs/svelte#15521 added the check for exactly this case (issue sveltejs/svelte#15517), but it is emitted only for snippet blocks. Upstream: no other issue found. See sec-annex-f-children-direct-call."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-09/defaults-array-pattern [client]",
+		"reason": "snippet.params.defaults: The default value of an array pattern of a snippet parameter reads an internal function for an earlier parameter on the client (generated from the Lean model, Annex D). BUG: SnippetBlock.js visits the value of the intermediate array with the outer state. Upstream: no issue found. See sec-annex-f-snippet-nested-array."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-09/defaults-array-pattern [hydrate]",
+		"reason": "snippet.params.defaults: The default value of an array pattern of a snippet parameter reads an internal function for an earlier parameter on the client (generated from the Lean model, Annex D). BUG: SnippetBlock.js visits the value of the intermediate array with the outer state. Upstream: no issue found. See sec-annex-f-snippet-nested-array."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-09/destructuring-nested-array [client]",
+		"reason": "snippet.params.destructuring: An array pattern inside an array pattern of a snippet parameter throws a TypeError on the client (generated from the Lean model, Annex D). BUG: SnippetBlock.js visits the value of the inner intermediate array with the outer state. Upstream: no issue found. See sec-annex-f-snippet-nested-array."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-09/destructuring-nested-array [hydrate]",
+		"reason": "snippet.params.destructuring: An array pattern inside an array pattern of a snippet parameter throws a TypeError on the client (generated from the Lean model, Annex D). BUG: SnippetBlock.js visits the value of the inner intermediate array with the outer state. Upstream: no issue found. See sec-annex-f-snippet-nested-array."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-09/destructuring-string [client]",
+		"reason": "snippet.params.destructuring: An array pattern without a rest element throws a TypeError for a primitive string on the client (generated from the Lean model, Annex D). BUG: to_array evaluates Symbol.iterator in value. Upstream: fixed by sveltejs/svelte#19209, in svelte 5.60.1. See sec-annex-f-destructure-string."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-09/destructuring-string [hydrate]",
+		"reason": "snippet.params.destructuring: An array pattern without a rest element throws a TypeError for a primitive string on the client (generated from the Lean model, Annex D). BUG: to_array evaluates Symbol.iterator in value. Upstream: fixed by sveltejs/svelte#19209, in svelte 5.60.1. See sec-annex-f-destructure-string."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-09/tdz-dev-identifier [client]",
+		"reason": "snippet.params.defaults-tdz: In development mode a default value that reads a later parameter that is an identifier, or its own parameter, reads an internal value and throws no ReferenceError (generated from the Lean model, Annex D). BUG: development mode reads the parameters to hit these errors, but an identifier is a parameter of the generated function, which is initialized before. Upstream: no issue found. See sec-annex-f-snippet-default-later."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-09/tdz-dev-not-evaluated [client]",
+		"reason": "snippet.params.defaults: In development mode a default value that is the name of a later parameter throws a ReferenceError although it is not needed (generated from the Lean model, Annex D). BUG: build_fallback passes simple default values as arguments that are always evaluated. Upstream: no issue found. See sec-annex-f-snippet-default-later."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-09/tdz-dev-update [client]",
+		"reason": "snippet.params.defaults-tdz: In development mode a default value that is evaluated for the first time in an update and reads a later parameter reads an internal object and throws no ReferenceError (generated from the Lean model, Annex D). BUG: SnippetBlock.js registers how a name is read only after it has visited the default values before it. Upstream: no issue found. See sec-annex-f-snippet-default-later."
+	},
+	{
+		"test": "11-bindings/this-each-same-place [client]",
+		"reason": "bind.this.each: When the variables of an each item change but denote the same place, and the program has assigned another value to it, bind:this assigns the element and then null. BUG: bind_this looks for the element at the previous place after it has assigned it; Svelte 4 assigned null first, and sveltejs/svelte#18147 (issue sveltejs/svelte#18145) fixed the same symptom for proxied component instances only. Upstream: no issue found for this case. See sec-annex-f-bind-this-same-place."
+	},
+	{
+		"test": "11-bindings/this-each-same-place [hydrate]",
+		"reason": "bind.this.each: When the variables of an each item change but denote the same place, and the program has assigned another value to it, bind:this assigns the element and then null. BUG: bind_this looks for the element at the previous place after it has assigned it; Svelte 4 assigned null first, and sveltejs/svelte#18147 (issue sveltejs/svelte#18145) fixed the same symptom for proxied component instances only. Upstream: no issue found for this case. See sec-annex-f-bind-this-same-place."
+	},
+	{
+		"test": "90-formal-pkg-11-bindings-08/each-same-place [client]",
+		"reason": "bind.this.each: When the variables of an each item change but denote the same place, and the program has assigned another value to it, bind:this assigns the element and then null. BUG: bind_this looks for the element at the previous place after it has assigned it; Svelte 4 assigned null first, and sveltejs/svelte#18147 (issue sveltejs/svelte#18145) fixed the same symptom for proxied component instances only. Upstream: no issue found for this case. See sec-annex-f-bind-this-same-place."
+	},
+	{
+		"test": "90-formal-pkg-11-bindings-08/each-same-place [hydrate]",
+		"reason": "bind.this.each: When the variables of an each item change but denote the same place, and the program has assigned another value to it, bind:this assigns the element and then null. BUG: bind_this looks for the element at the previous place after it has assigned it; Svelte 4 assigned null first, and sveltejs/svelte#18147 (issue sveltejs/svelte#18145) fixed the same symptom for proxied component instances only. Upstream: no issue found for this case. See sec-annex-f-bind-this-same-place."
+	},
+	{
+		"test": "90-formal-pkg-11-bindings-08/defect-snippet-owner",
+		"reason": "bind.this.destroy-timing: When a bind:this directive is in snippet content that a component in an inner block renders, null is assigned in the teardown of the branch with the rendering component, so the onDestroy callbacks and $effect teardowns of the component that contains the directive read null (generated from the Lean model, Annex D). BUG: bind_this stops at the effect of component_context, which is the component that renders the snippet; its comment names the component that bind:this is in. Upstream: no issue found. See sec-annex-f-bind-this-snippet-owner."
+	},
+	{
+		"test": "90-formal-pkg-11-bindings-09/defect-destroyed-before-effects",
+		"reason": "bind.dimensions.unobserve: bind:clientWidth, clientHeight, offsetWidth and offsetHeight observe the element at the setup, but stop only if their effect has run. When the branch is destroyed before that, the element stays observed and a report still calls the setter (generated from the Lean model, Annex D). BUG: bind_element_size returns the unsubscribe function from an effect, while bind_resize_observer registers it as a teardown at once. Upstream: no issue found. See sec-annex-f-size-binding-early-destroy."
+	},
+	{
+		"test": "90-formal-pkg-11-bindings-09/defect-playback-rate-setter-tracked",
+		"reason": "bind.media.playback-rate: The second effect of bind:playbackRate calls the setter tracked, so it is called again, without a ratechange event, when a signal that it reads changes (generated from the Lean model, Annex D). BUG: bind_element_size makes the same call in untrack (sveltejs/svelte#12091). Upstream: no issue found. See sec-annex-f-playback-rate-setter-tracked."
+	},
+	{
+		"test": "90-formal-pkg-13-transitions-08/defect-async-each [client]",
+		"reason": "transition.intro.async: The content of a block whose expression waits for a promise is created when the promise has settled, after mount or hydrate has returned, so its global intros play although the option is false. BUG: mount sets should_intro only during the synchronous instantiation (render.js) and does not keep the option for the blocks that are created later, while elements next to the block play no intro. Upstream: no issue searched for; the code is the same on main. See sec-annex-f-intro-async-block."
+	},
+	{
+		"test": "90-formal-pkg-13-transitions-08/defect-async-each [hydrate]",
+		"reason": "transition.intro.async: The content of a block whose expression waits for a promise is created when the promise has settled, after mount or hydrate has returned, so its global intros play although the option is false. BUG: mount sets should_intro only during the synchronous instantiation (render.js) and does not keep the option for the blocks that are created later, while elements next to the block play no intro. Upstream: no issue searched for; the code is the same on main. See sec-annex-f-intro-async-block."
+	},
+	{
+		"test": "90-formal-pkg-13-transitions-08/defect-async-if [client]",
+		"reason": "transition.intro.async: The content of a block whose expression waits for a promise is created when the promise has settled, after mount or hydrate has returned, so its global intros play although the option is false. BUG: mount sets should_intro only during the synchronous instantiation (render.js) and does not keep the option for the blocks that are created later, while elements next to the block play no intro. Upstream: no issue searched for; the code is the same on main. See sec-annex-f-intro-async-block."
+	},
+	{
+		"test": "90-formal-pkg-13-transitions-08/defect-async-if [hydrate]",
+		"reason": "transition.intro.async: The content of a block whose expression waits for a promise is created when the promise has settled, after mount or hydrate has returned, so its global intros play although the option is false. BUG: mount sets should_intro only during the synchronous instantiation (render.js) and does not keep the option for the blocks that are created later, while elements next to the block play no intro. Upstream: no issue searched for; the code is the same on main. See sec-annex-f-intro-async-block."
+	},
+	{
+		"test": "90-formal-pkg-13-transitions-08/defect-async-key [client]",
+		"reason": "transition.intro.async: The content of a block whose expression waits for a promise is created when the promise has settled, after mount or hydrate has returned, so its global intros play although the option is false. BUG: mount sets should_intro only during the synchronous instantiation (render.js) and does not keep the option for the blocks that are created later, while elements next to the block play no intro. Upstream: no issue searched for; the code is the same on main. See sec-annex-f-intro-async-block."
+	},
+	{
+		"test": "90-formal-pkg-13-transitions-08/defect-async-key [hydrate]",
+		"reason": "transition.intro.async: The content of a block whose expression waits for a promise is created when the promise has settled, after mount or hydrate has returned, so its global intros play although the option is false. BUG: mount sets should_intro only during the synchronous instantiation (render.js) and does not keep the option for the blocks that are created later, while elements next to the block play no intro. Upstream: no issue searched for; the code is the same on main. See sec-annex-f-intro-async-block."
+	},
+	{
+		"test": "90-formal-pkg-14-element-directives-08/defect-key-returns [client]",
+		"reason": "attach.key.update, attach.key: When a property under an attachment key disappears from the merged object and comes back with the same value, the attachment is cleaned up but not applied again. BUG: the object that attribute_effect keeps as the previous one retains the values of missing Symbol keys. Upstream: no issue searched for; the code is the same on main. See sec-annex-f-attach-key-returns."
+	},
+	{
+		"test": "14-element-directives/attach-teardown-errors-boundary [client]",
+		"reason": "reactivity.error.teardown, svelte-boundary.onerror: When the cleanups of two attachments throw while a block removes their element, the boundary handles only the first exception; the second one, thrown while the boundary destroys its content, is reported nowhere. BUG: invoke_error_boundary skips a boundary that destroys its content to handle an exception as if the boundary itself were being destroyed. Upstream: no issue found; the same on main. See sec-annex-f-teardown-throw-in-handling."
+	},
+	{
+		"test": "14-element-directives/attach-teardown-errors-boundary [hydrate]",
+		"reason": "reactivity.error.teardown, svelte-boundary.onerror: When the cleanups of two attachments throw while a block removes their element, the boundary handles only the first exception; the second one, thrown while the boundary destroys its content, is reported nowhere. BUG: invoke_error_boundary skips a boundary that destroys its content to handle an exception as if the boundary itself were being destroyed. Upstream: no issue found; the same on main. See sec-annex-f-teardown-throw-in-handling."
+	},
+	{
+		"test": "16-special-elements/element-attribute-no-value [server]",
+		"reason": "svelte-element.attributes: Server rendering outputs an attribute without a value of a svelte:element with the empty string, while the client sets it to true. BUG: the client applies the attributes of a svelte:element as with a spread attribute, the server as those of a regular element without one, so the two sides differ. Upstream: no issue searched for; the server output is the same on main. See sec-annex-f-element-server-attributes."
+	},
+	{
+		"test": "16-special-elements/element-attribute-function [server]",
+		"reason": "svelte-element.attributes, attr.spread.skipped: Server rendering outputs the source text of a function that is the value of an attribute of a svelte:element, and hydration keeps it, while the client omits the attribute. BUG: the client applies the attributes of a svelte:element as with a spread attribute, the server as those of a regular element without one, so the two sides differ. Upstream: no issue searched for; the server output is the same on main. See sec-annex-f-element-server-attributes."
+	},
+	{
+		"test": "16-special-elements/element-attribute-function [hydrate]",
+		"reason": "svelte-element.attributes, attr.spread.skipped: Server rendering outputs the source text of a function that is the value of an attribute of a svelte:element, and hydration keeps it, while the client omits the attribute. BUG: the client applies the attributes of a svelte:element as with a spread attribute, the server as those of a regular element without one, so the two sides differ. Upstream: no issue searched for; the server output is the same on main. See sec-annex-f-element-server-attributes."
+	},
+	{
+		"test": "17-styling/layer-declared-by-empty-block [client]",
+		"reason": "css.scope.at-rules-other: A rule whose block contains only an empty @layer block is removed, which changes the order of the layers. BUG: is_empty (3-transform/css/index.js) ignores at-rules with an empty block, but an empty @layer block declares its layer (CSS Cascading 5). Upstream: no issue searched for; the output is the same on main. See sec-annex-f-css-empty-layer."
+	},
+	{
+		"test": "17-styling/layer-declared-by-empty-block [hydrate]",
+		"reason": "css.scope.at-rules-other: A rule whose block contains only an empty @layer block is removed, which changes the order of the layers. BUG: is_empty (3-transform/css/index.js) ignores at-rules with an empty block, but an empty @layer block declares its layer (CSS Cascading 5). Upstream: no issue searched for; the output is the same on main. See sec-annex-f-css-empty-layer."
+	},
+	{
+		"test": "17-styling/keyframes-name-after-line-break [client]",
+		"reason": "css.keyframes.scoped, css.keyframes.reference: With a tab or a line break after @keyframes, the prefix of the scoped name is inserted directly after @keyframes, so the at-rule is not a keyframes at-rule any more. BUG: the Atrule visitor (3-transform/css/index.js) skips only spaces before the name; CSS allows any white space. Upstream: no issue searched for; the output is the same on main. See sec-annex-f-keyframes-white-space."
+	},
+	{
+		"test": "17-styling/keyframes-name-after-line-break [hydrate]",
+		"reason": "css.keyframes.scoped, css.keyframes.reference: With a tab or a line break after @keyframes, the prefix of the scoped name is inserted directly after @keyframes, so the at-rule is not a keyframes at-rule any more. BUG: the Atrule visitor (3-transform/css/index.js) skips only spaces before the name; CSS allows any white space. Upstream: no issue searched for; the output is the same on main. See sec-annex-f-keyframes-white-space."
+	},
+	{
+		"test": "17-styling/keyframes-reference-string [client]",
+		"reason": "css.keyframes.unknown: A word inside a string of an animation-name declaration that is equal to a local keyframes name is rewritten. BUG: the Declaration visitor (3-transform/css/index.js) does not recognize strings. Upstream: fixed by sveltejs/svelte#19582, commit 09b3f1142, in svelte 5.61.0. See sec-annex-f-keyframes-string."
+	},
+	{
+		"test": "17-styling/keyframes-reference-string [hydrate]",
+		"reason": "css.keyframes.unknown: A word inside a string of an animation-name declaration that is equal to a local keyframes name is rewritten. BUG: the Declaration visitor (3-transform/css/index.js) does not recognize strings. Upstream: fixed by sveltejs/svelte#19582, commit 09b3f1142, in svelte 5.61.0. See sec-annex-f-keyframes-string."
+	},
+	{
+		"test": "17-styling/injected-client-host-name [client]",
+		"reason": "css.injected.client: In a document with a form named host, adding the style element of an injected component throws a HierarchyRequestError. BUG: append_styles (dom/css.js) takes a root node with a truthy property host for a ShadowRoot. Upstream: no issue searched for; the code is the same on main. See sec-annex-f-css-root-host."
+	},
+	{
+		"test": "17-styling/injected-detached-link [client]",
+		"reason": "css.injected.detached: A component mounted into an a element with an href that is not connected adds its style element to that element instead of the head of the document. BUG: append_styles (dom/css.js) takes a root node with a truthy property host for a ShadowRoot. Upstream: no issue searched for; the code is the same on main. See sec-annex-f-css-root-host."
+	},
+	{
+		"test": "17-styling/injected-detached-link [hydrate]",
+		"reason": "css.injected.detached: A component mounted into an a element with an href that is not connected adds its style element to that element instead of the head of the document. BUG: append_styles (dom/css.js) takes a root node with a truthy property host for a ShadowRoot. Upstream: no issue searched for; the code is the same on main. See sec-annex-f-css-root-host."
+	},
+	{
+		"test": "22-custom-renderers/mount-dom-target-inside-custom-effect",
+		"reason": "renderer.cross.mount-dom-target: mount without the renderer option, called in the script or an effect of a custom renderer component, passes the DOM target to the renderer of that component. BUG: _mount (render.js) sets the current renderer only when options.renderer is given, although a call without it treats the target as a DOM node (delegated listeners, types of the options). Upstream: no issue found. See sec-annex-f-renderer-mount-current."
+	},
+	{
+		"test": "22-custom-renderers/mount-custom-in-dom-target-inside-custom-script",
+		"reason": "renderer.cross.mount-dom-target: mount without the renderer option, called in the script or an effect of a custom renderer component, passes the DOM target to the renderer of that component. BUG: _mount (render.js) sets the current renderer only when options.renderer is given, although a call without it treats the target as a DOM node (delegated listeners, types of the options). Upstream: no issue found. See sec-annex-f-renderer-mount-current."
+	},
+	{
+		"test": "22-custom-renderers/class-component-inside-custom-effect",
+		"reason": "renderer.mount.class-component: createClassComponent, called in an effect of a custom renderer component, passes the DOM target to the renderer of that component. BUG: it calls mount without the renderer option, and _mount (render.js) then keeps the current renderer. Upstream: no issue found. See sec-annex-f-renderer-mount-current."
+	},
+	{
+		"test": "21-stdlib-motion/spring-dropped-component-type",
+		"reason": "lib.motion.spring.shape, lib.motion.spring.invalid-type: A component of the current value that the target does not have and that cannot be animated (a String) makes the first frame throw instead of being dropped. BUG: tick_spring (motion/spring.js) maps over the current value and not over the target, the cause of 21-stdlib-motion/spring-target-shape. Upstream: reported in sveltejs/svelte#19917 (open); sveltejs/svelte#19918 (open) corrects the cause. See sec-annex-f-spring-shape."
+	},
+	{
+		"test": "91-legacy/component-api-4-mount-on-events-option",
+		"reason": "legacy.api.v4.mount-on: $on of the object returned by mount throws a TypeError when the events option has a function for the type. BUG: add_legacy_event_listener (dom/legacy/misc.js) calls push on the entry for the type, which is the function itself for the events option; the code that dispatches events handles both forms. Upstream: no issue found. See sec-annex-f-mount-on-events-type."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-10/defect-mount-on-same-type",
+		"reason": "legacy.api.v4.mount-on: $on of the object returned by mount throws a TypeError when the events option has a function for the type. BUG: add_legacy_event_listener (dom/legacy/misc.js) calls push on the entry for the type, which is the function itself for the events option; the code that dispatches events handles both forms. Upstream: no issue found. See sec-annex-f-mount-on-events-type."
+	},
+	{
+		"test": "91-legacy/event-type-object-prototype",
+		"reason": "legacy.dispatcher.options: For an event type that is the name of a property of Object.prototype, a dispatcher without listeners treats the inherited function as a listener, so null options throw a TypeError. BUG: the listener map is an ordinary object; Svelte 4 used an object without a prototype. Upstream: no issue found. See sec-annex-f-event-type-prototype."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-10/defect-prototype-type",
+		"reason": "legacy.dispatcher.options: For an event type that is the name of a property of Object.prototype, a dispatcher without listeners treats the inherited function as a listener, so null options throw a TypeError. BUG: the listener map is an ordinary object; Svelte 4 used an object without a prototype. Upstream: no issue found. See sec-annex-f-event-type-prototype."
+	},
+	{
+		"test": "91-legacy/event-type-object-prototype-on",
+		"reason": "legacy.api.v4.on: $on for an event type that is the name of a property of Object.prototype throws a TypeError. BUG: the listener map is an ordinary object, so $on finds the inherited function and calls push on it; Svelte 4 used an object without a prototype. Upstream: no issue found. See sec-annex-f-event-type-prototype."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-10/defect-prototype-type-on",
+		"reason": "legacy.api.v4.on: $on for an event type that is the name of a property of Object.prototype throws a TypeError. BUG: the listener map is an ordinary object, so $on finds the inherited function and calls push on it; Svelte 4 used an object without a prototype. Upstream: no issue found. See sec-annex-f-event-type-prototype."
+	},
+	{
+		"test": "90-formal-pkg-16-special-elements-08/mathml-parent [client]",
+		"reason": "svelte-element.ns.mathml: On the client a svelte:element with the static MathML namespace is created in the SVG namespace. BUG: Generated from the Lean model (sec-annex-d-lean-pkg-16-special-elements-08); same cause as 16-special-elements/element-ns-mathml: the runtime receives a single foreign-namespace flag. Upstream: fixed by sveltejs/svelte#19295, commit 64fd0ce62, in svelte 5.60.1. See sec-annex-f-element-mathml."
+	},
+	{
+		"test": "90-formal-pkg-16-special-elements-08/mathml-xmlns [client]",
+		"reason": "svelte-element.ns.mathml: On the client a svelte:element with the static MathML namespace is created in the SVG namespace. BUG: Generated from the Lean model (sec-annex-d-lean-pkg-16-special-elements-08); same cause as 16-special-elements/element-ns-mathml: the runtime receives a single foreign-namespace flag. Upstream: fixed by sveltejs/svelte#19295, commit 64fd0ce62, in svelte 5.60.1. See sec-annex-f-element-mathml."
 	}
 ]

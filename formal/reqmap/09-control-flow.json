@@ -245,22 +245,18 @@
 		"note": "The theorems are about `syntaxErrorCont`, which `svelte-model ast-continuations` runs, on every source text, at a continuation tag (`Tag S t u 58`) where the innermost open construct is a block of the kind in question and `ws` lists the clauses that it already has (`BlockAt S X D t kind ws`, defined from Match and the text alone, equivalent to the `Open` of package 09-control-flow-01 by `blockAt_iff_open`). Its side conditions (`Quiet`, `Before`) say that the text before the tag is not itself where the source text stops being matchable (with more than one error condition the code is implementation-defined, Annex E). `Answers` is what the externals must satisfy. After the else clause, `:else` whatever follows it. Test each-else-twice. Near miss that compiles: each-allowed-else-nested."
 	},
 	"each.fallback": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rNode",
-			"SvelteRender.uNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow10.each_fallback_shows",
+			"SvelteRender.Pkg09ControlFlow10.shown_scope",
+			"SvelteRender.Pkg09ControlFlow10.each_fallback_removed",
+			"SvelteRender.Pkg09ControlFlow10.unit_removed",
+			"SvelteRender.Pkg09ControlFlow10.unit_waits",
+			"SvelteRender.Pkg09ControlFlow10.unit_ends",
+			"SvelteRender.Pkg09ControlFlow10.ended_by",
+			"SvelteRender.Pkg09ControlFlow10.leaving_waits"
 		],
-		"tests": [
-			"90-formal-elements-blocks/run-000",
-			"90-formal-elements-blocks/run-002",
-			"90-formal-elements-blocks/run-004",
-			"90-formal-elements-blocks/run-005",
-			"90-formal-elements-blocks/run-010",
-			"90-formal-elements-blocks/run-011",
-			"90-formal-render/each-fallback-004",
-			"90-formal-render/each-fallback-005"
-		],
-		"note": "`mount_view` and `update_view` prove that the else fragment is the content exactly for an empty list and is gone otherwise, without outros."
+		"note": "`each_fallback_shows`: in every reachable state a block with an `{:else}` shows, for an empty list, an instance of the `{:else}` that is up to date and nothing else, and for another list not the `{:else}`; `shown_scope`: the list is the current one. `each_fallback_removed`: when the list becomes non-empty the content of the `{:else}` is `Removed`. `s` is any block, at any depth, of the content of any state that `mount` and any flushes and ends of outros reach, for any template of texts, elements with transitions, and if, key and each blocks, and `s'` the same block, shown after a flush with any values (`Flushed`). `Removed`: the outros of TransitionsOf the content start; it stays, unchanged, for each of them (`StaysFor`: under any later operations all its nodes are in the document until that outro has ended, unless its block shows it again or is destroyed), is destroyed when all have ended, and at once if there is none. `ended_by`: an outro ends only by an operation that ends it, not by a flush. `leaving_waits`: in every reachable state a unit that is being removed has, in its group, an outro that has not ended, so it is destroyed as soon as the last one ends, in whatever order. Generated tests: 90-formal-pkg-09-control-flow-10/each-fallback, each-fallback-resume, random-*."
 	},
 	"each.hydrate.count": {
 		"kind": "proved",
@@ -376,41 +372,25 @@
 		"note": "The DOM after an update is the denotation, which has the items in list order; on the store of the renderer model the children of the target are in this order after the moves. The position of items that are still outroing is implementation-defined and not in these models."
 	},
 	"each.keyed.remove": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.uNode",
-			"SvelteRender.MotionU.eachUpd",
-			"SvelteRender.MotionU.pauseUnit"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow10.keyed_remove",
+			"SvelteRender.Pkg09ControlFlow10.unit_removed",
+			"SvelteRender.Pkg09ControlFlow10.unit_waits",
+			"SvelteRender.Pkg09ControlFlow10.unit_ends",
+			"SvelteRender.Pkg09ControlFlow10.ended_by",
+			"SvelteRender.Pkg09ControlFlow10.leaving_waits"
 		],
-		"tests": [
-			"90-formal-render/each-003",
-			"90-formal-render/each-024",
-			"90-formal-render/each-026",
-			"90-formal-render-motion-int/group-010",
-			"90-formal-render-motion-int/group-016",
-			"90-formal-render-motion-int/group-018",
-			"90-formal-render-motion-int/wait-014"
-		],
-		"note": "Proved without outros: `update_view` (only the items of the new list are in the DOM). For outros that are running, `freach_outro_in_tree`, `freach_item_waits` and `freach_live` prove that the item stays, waits for its outro group and is finally gone. Not proved: that the outros of a removed item are started."
+		"note": "`keyed_remove`: a shown item whose key is not SameValueZero to the key of an element of the new list is `ItemRemoved`. `s` is any block, at any depth, of the content of any state that `mount` and any flushes and ends of outros reach, for any template of texts, elements with transitions, and if, key and each blocks, and `s'` the same block, shown after a flush with any values (`Flushed`). `Removed`: the outros of TransitionsOf the content start; it stays, unchanged, for each of them (`StaysFor`: under any later operations all its nodes are in the document until that outro has ended, unless its block shows it again or is destroyed), is destroyed when all have ended, and at once if there is none.  `ItemRemoved`: as `Removed`, with the items that the same update removes as one group (transition.outro.each-group): the item is destroyed when all outros of the group have ended, and at once if the group has none. `ended_by`: an outro ends only by an operation that ends it, not by a flush. `leaving_waits`: in every reachable state a unit that is being removed has, in its group, an outro that has not ended, so it is destroyed as soon as the last one ends, in whatever order. Generated tests: 90-formal-pkg-09-control-flow-10/each-keyed, each-keyed-resume, each-group, random-*."
 	},
 	"each.keyed.resume-outro": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.eachUpd",
-			"SvelteRender.MotionU.resumeUnit",
-			"SvelteRender.MotionU.updL"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow10.keyed_resume",
+			"SvelteRender.Pkg09ControlFlow10.unit_kept",
+			"SvelteRender.Pkg09ControlFlow10.shown_stays"
 		],
-		"tests": [
-			"90-formal-render-motion-live/live-001",
-			"90-formal-render-motion-live/rejoin-000",
-			"90-formal-render-motion-live/rejoin-007",
-			"90-formal-render-motion-live/rejoin-009",
-			"90-formal-render-motion-live/resume-002",
-			"90-formal-render-motion-live/resume-003",
-			"90-formal-render-motion-live/resume-004",
-			"90-formal-render-motion-live/resume-005"
-		],
-		"note": "`SvelteRender.MotionU.Doc.eachUpd_reuse` and `eachUpd_reuse_flat` prove, for one update of the block, that the leaving item is shown again with exactly its old content (bodies of elements only). The tests compare the labels of the elements and the logs of their transitions, not node identities: that the content is kept is visible only in outros that are aborted or reversed from their progress."
+		"note": "`keyed_resume`: when the key of an element of the new list is SameValueZero to the key of an item that is being removed, the item is `Kept`, and its context refers to the element and its position. Hypothesis: the keys of the list differ (otherwise each_key_duplicate). `s` is any block, at any depth, of the content of any state that `mount` and any flushes and ends of outros reach, for any template of texts, elements with transitions, and if, key and each blocks, and `s'` the same block, shown after a flush with any values (`Flushed`). `Removed`: the outros of TransitionsOf the content start; it stays, unchanged, for each of them (`StaysFor`: under any later operations all its nodes are in the document until that outro has ended, unless its block shows it again or is destroyed), is destroyed when all have ended, and at once if there is none. `Kept`: the unit is shown, the only one with its key, with the same nodes (those outside of nested blocks; the theorems apply to the nested blocks themselves) and the current values, and each outro that has not ended is aborted. `shown_stays`: the end of any outros, the aborted ones included, never removes the unit that is shown again. Generated tests: 90-formal-pkg-09-control-flow-10/each-keyed-resume, nested, each-group, random-*."
 	},
 	"each.keyed.reuse": {
 		"kind": "proved",
@@ -486,18 +466,16 @@
 		"note": "The item at position j is updated in place in the scope of the new element at j and keeps the text nodes and elements that it owns directly. JavaScript evaluation is the oracle `RCtx`. "
 	},
 	"each.unkeyed.shrink": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.uNode",
-			"SvelteRender.MotionU.eachUpd",
-			"SvelteRender.MotionU.pauseUnit"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow10.unkeyed_shrink",
+			"SvelteRender.Pkg09ControlFlow10.unit_removed",
+			"SvelteRender.Pkg09ControlFlow10.unit_waits",
+			"SvelteRender.Pkg09ControlFlow10.unit_ends",
+			"SvelteRender.Pkg09ControlFlow10.ended_by",
+			"SvelteRender.Pkg09ControlFlow10.leaving_waits"
 		],
-		"tests": [
-			"90-formal-render/each-009",
-			"90-formal-elements-blocks/run-009",
-			"90-formal-elements-blocks/run-010"
-		],
-		"note": "Proved without outros: `each_unkeyed_length` and `update_view` (exactly one item per element of the new list). With outros nothing is proved or tested for an unkeyed block: the units machine has only keyed each blocks, whose keys would have to be the indices, and no theorem relates the two."
+		"note": "`unkeyed_shrink`: a shown item at a position that the new list does not have is `ItemRemoved`. `s` is any block, at any depth, of the content of any state that `mount` and any flushes and ends of outros reach, for any template of texts, elements with transitions, and if, key and each blocks, and `s'` the same block, shown after a flush with any values (`Flushed`). `Removed`: the outros of TransitionsOf the content start; it stays, unchanged, for each of them (`StaysFor`: under any later operations all its nodes are in the document until that outro has ended, unless its block shows it again or is destroyed), is destroyed when all have ended, and at once if there is none.  `ItemRemoved`: as `Removed`, with the items that the same update removes as one group (transition.outro.each-group): the item is destroyed when all outros of the group have ended, and at once if the group has none. `ended_by`: an outro ends only by an operation that ends it, not by a flush. `leaving_waits`: in every reachable state a unit that is being removed has, in its group, an outro that has not ended, so it is destroyed as soon as the last one ends, in whatever order. Generated tests: 90-formal-pkg-09-control-flow-10/each-unkeyed-shrink, each-unkeyed-resume, each-group, random-*."
 	},
 	"if.continuation-invalid": {
 		"kind": "proved",
@@ -580,23 +558,13 @@
 		"note": "ToBoolean of the oracle that runs is false exactly for the eight values that the requirement lists, and true for every object; for every test value the denotation, the mount and every update show the consequent exactly when the value is not one of them. Holds in both modes. Generated tests: 90-formal-pkg-09-control-flow-05/truth-*."
 	},
 	"if.update.resume-outro": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.slotUpd",
-			"SvelteRender.MotionU.resumeUnit",
-			"SvelteRender.MotionU.updL"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow10.if_resume",
+			"SvelteRender.Pkg09ControlFlow10.unit_kept",
+			"SvelteRender.Pkg09ControlFlow10.shown_stays"
 		],
-		"tests": [
-			"90-formal-render-motion-live/live-002",
-			"90-formal-render-motion-live/live-003",
-			"90-formal-render-motion-live/live-004",
-			"90-formal-render-motion-live/live-012",
-			"90-formal-render-motion-live/live-013",
-			"90-formal-render-motion-live/live-016",
-			"90-formal-render-motion-live/live-019",
-			"90-formal-render-rows-091321/two-002"
-		],
-		"note": "`slotUpd` resumes the unit of the selected key. `SvelteRender.MotionU.Doc.slotUpd_reuse` gives, for one call of `slotUpd`, a shown unit with the updated old content; it is not lifted to the blocks of a reachable state. The tests compare the labels of the elements and the logs of their transitions, not node identities: that the content is kept is visible only in outros that are aborted or reversed from their progress."
+		"note": "`if_resume`: when a flush selects the clause of a unit that is being removed, the unit is `Kept`. `s` is any block, at any depth, of the content of any state that `mount` and any flushes and ends of outros reach, for any template of texts, elements with transitions, and if, key and each blocks, and `s'` the same block, shown after a flush with any values (`Flushed`). `Removed`: the outros of TransitionsOf the content start; it stays, unchanged, for each of them (`StaysFor`: under any later operations all its nodes are in the document until that outro has ended, unless its block shows it again or is destroyed), is destroyed when all have ended, and at once if there is none. `Kept`: the unit is shown, the only one with its key, with the same nodes (those outside of nested blocks; the theorems apply to the nested blocks themselves) and the current values, and each outro that has not ended is aborted. That it is the only unit with the key says that no new content is created for the clause. `shown_stays`: the end of any outros, the aborted ones included, never removes the unit that is shown again. Generated tests: 90-formal-pkg-09-control-flow-10/if-resume, nested, random-*."
 	},
 	"if.update.same-branch": {
 		"kind": "proved",
@@ -609,23 +577,20 @@
 		"note": "`if_same_branch`: when a run of the block selects the branch that is rendered, the block has the same branch after the flush, with a content that is `Kept`: the same nodes, elements, effects, component instances and nested blocks; a text, attribute or effect is updated, once, exactly if a signal that it read has changed. `kept_nested`: a block nested in a kept content is still rendered; if it does not run in the flush, its own content is `Kept` in turn (`block_idle`), otherwise the theorems about its run apply. Generated tests: 90-formal-pkg-09-control-flow-07/kept-if*, mixed-* (identity of the elements and of the text nodes of elements that contain only text; a MutationObserver sees no write elsewhere)."
 	},
 	"if.update.switch": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.uNode",
-			"SvelteRender.MotionU.slotUpd",
-			"SvelteRender.MotionU.pauseUnit",
-			"SvelteRender.MotionU.updL"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow10.if_switch",
+			"SvelteRender.Pkg09ControlFlow10.if_wants",
+			"SvelteRender.Pkg09ControlFlow10.selected_created",
+			"SvelteRender.Pkg09ControlFlow10.fresh_nodes",
+			"SvelteRender.Pkg09ControlFlow10.unit_removed",
+			"SvelteRender.Pkg09ControlFlow10.unit_waits",
+			"SvelteRender.Pkg09ControlFlow10.unit_ends",
+			"SvelteRender.Pkg09ControlFlow10.ended_by",
+			"SvelteRender.Pkg09ControlFlow10.leaving_waits",
+			"SvelteRender.Pkg09ControlFlow10.if_shows"
 		],
-		"tests": [
-			"90-formal-render/ifblock-009",
-			"90-formal-render/ifblock-012",
-			"90-formal-render/ifblock-019",
-			"90-formal-render/ifblock-026",
-			"90-formal-render-motion-live/live-003",
-			"90-formal-render-motion-live/live-004",
-			"90-formal-render-rows-091321/two-002"
-		],
-		"note": "Proved without outros: `if_switch_new` with `mount_gen` and `reach_fresh` (all nodes of the new content are new, also when the branch was shown before) and `update_view` (the old content is gone). Not proved: that the outros of the old content are started before it is removed. The `#if` of the units machine has no else branch, so a change from one branch to another with outros is in no theorem and no test."
+		"note": "`if_switch`: when a flush makes the block select another clause, the `{:else}` or nothing (`if_wants`), the content of the old one is `Removed`, that of the new one is created in the same flush as an instance of its fragment with new nodes (`Created`), and nothing else is shown. `s` is any block, at any depth, of the content of any state that `mount` and any flushes and ends of outros reach, for any template of texts, elements with transitions, and if, key and each blocks, and `s'` the same block, shown after a flush with any values (`Flushed`). `Removed`: the outros of TransitionsOf the content start; it stays, unchanged, for each of them (`StaysFor`: under any later operations all its nodes are in the document until that outro has ended, unless its block shows it again or is destroyed), is destroyed when all have ended, and at once if there is none. `fresh_nodes`: the new numbers are not nodes of any earlier state, so a clause that is selected again after its outros has new nodes. A clause that is still being removed is kept instead (`if_resume`). `ended_by`: an outro ends only by an operation that ends it, not by a flush. `leaving_waits`: in every reachable state a unit that is being removed has, in its group, an outro that has not ended, so it is destroyed as soon as the last one ends, in whatever order. `if_shows`: in every reachable state the block shows an instance of the fragment that its tests select, and nothing else, also when it showed nothing before. Generated tests: 90-formal-pkg-09-control-flow-10/if-switch, if-local, nested, random-*."
 	},
 	"key.change": {
 		"kind": "proved",
@@ -665,19 +630,18 @@
 		"note": "The theorems are about `syntaxErrorBlk`, which `svelte-model ast-blocks` runs, on every source text. The innermost open construct (`Open`, `OpenAt`) is defined by `At` from Match and the text alone; its side conditions (`Quiet`, `Before`) say that the text before the tag is not itself where the source text stops being matchable (with more than one error condition the code is implementation-defined, Annex E). `Answers` is what the externals must satisfy (they stay in the source text and consume at least one code point). The case of a key block of `continuation_placement`; that the grammar has no clause of a key block is in `Level.clauses`. Tests key-*."
 	},
 	"key.resume-outro": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.slotUpd",
-			"SvelteRender.MotionU.updL",
-			"SvelteRender.MotionU.resumeUnit"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow10.key_resume",
+			"SvelteRender.Pkg09ControlFlow10.unit_kept",
+			"SvelteRender.Pkg09ControlFlow10.unit_removed",
+			"SvelteRender.Pkg09ControlFlow10.unit_waits",
+			"SvelteRender.Pkg09ControlFlow10.unit_ends",
+			"SvelteRender.Pkg09ControlFlow10.ended_by",
+			"SvelteRender.Pkg09ControlFlow10.leaving_waits",
+			"SvelteRender.Pkg09ControlFlow10.shown_stays"
 		],
-		"tests": [
-			"90-formal-render-motion-int/wait-004",
-			"90-formal-render-motion-int/wait-005",
-			"90-formal-render-motion-int/wait-009",
-			"90-formal-render-motion-live/live-014"
-		],
-		"note": "The scenarios select an earlier key while its content is outroing. In the wait tests the logs show the outro aborted or reversed from its progress, which recreated content would not give; live-014 has only an `out:` directive and cannot distinguish kept from recreated content. No test compares node identities. `SvelteRender.MotionU.Doc.slotUpd_reuse` and `slotUpd_doc` state the step for one call of `slotUpd`."
+		"note": "`key_resume`: when the new key is SameValueZero to the key of content that is being removed, that content is `Kept` and the content of the current key is `Removed`. `s` is any block, at any depth, of the content of any state that `mount` and any flushes and ends of outros reach, for any template of texts, elements with transitions, and if, key and each blocks, and `s'` the same block, shown after a flush with any values (`Flushed`). `Removed`: the outros of TransitionsOf the content start; it stays, unchanged, for each of them (`StaysFor`: under any later operations all its nodes are in the document until that outro has ended, unless its block shows it again or is destroyed), is destroyed when all have ended, and at once if there is none. `Kept`: the unit is shown, the only one with its key, with the same nodes (those outside of nested blocks; the theorems apply to the nested blocks themselves) and the current values, and each outro that has not ended is aborted. `ended_by`: an outro ends only by an operation that ends it, not by a flush. `leaving_waits`: in every reachable state a unit that is being removed has, in its group, an outro that has not ended, so it is destroyed as soon as the last one ends, in whatever order. `shown_stays`: the end of any outros, the aborted ones included, never removes the unit that is shown again. Generated tests: 90-formal-pkg-09-control-flow-10/key-resume, nested, random-*."
 	},
 	"key.same": {
 		"kind": "proved",
@@ -697,23 +661,18 @@
 		"note": "The server output, without markers, is the DOM that `render` gives for the content. Hypotheses: admissible attributes (`tadmList`), no failed boundary, and that the client instantiates the fragment in the server context, so the key expression is assumed to evaluate without an exception there. A key expression that throws is therefore not covered (key.server.no-evaluation, a gap)."
 	},
 	"key.transition": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.slotUpd",
-			"SvelteRender.MotionU.updL",
-			"SvelteRender.MotionU.instL"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow10.key_transition",
+			"SvelteRender.Pkg09ControlFlow10.new_after_old",
+			"SvelteRender.Pkg09ControlFlow10.selected_created",
+			"SvelteRender.Pkg09ControlFlow10.inst_intro",
+			"SvelteRender.Pkg09ControlFlow10.unit_waits",
+			"SvelteRender.Pkg09ControlFlow10.unit_ends",
+			"SvelteRender.Pkg09ControlFlow10.ended_by",
+			"SvelteRender.Pkg09ControlFlow10.leaving_waits"
 		],
-		"tests": [
-			"90-formal-render-motion-int/wait-004",
-			"90-formal-render-motion-int/wait-005",
-			"90-formal-render-motion-int/wait-008",
-			"90-formal-render-motion-int/wait-009",
-			"90-formal-render-motion-int/wait-010",
-			"90-formal-render-motion-int/wait-012",
-			"90-formal-render-motion-int/wait-017",
-			"90-formal-render-motion-int/wait-018"
-		],
-		"note": "The tests check which elements are in the document and the logs of the transitions after a key change. `kreach_doc`, `freach_outro_in_tree` and `freach_branch_gone` prove that the new unit is shown at once and that the old one stays until its outros have finished. That the new content is inserted after the old one is neither in the model (units have no DOM order) nor in the tests (they compare sorted labels)."
+		"note": "`key_transition`: after the flush that changes the key, the new content exists with new nodes and its intros have started (those of its own elements and the global ones), its nodes come after those of the old content in document order, and the old content stays until its outros have ended. Hypothesis: no earlier content with the new key is still being removed (then key.resume-outro applies). `s` is any block, at any depth, of the content of any state that `mount` and any flushes and ends of outros reach, for any template of texts, elements with transitions, and if, key and each blocks, and `s'` the same block, shown after a flush with any values (`Flushed`). `Removed`: the outros of TransitionsOf the content start; it stays, unchanged, for each of them (`StaysFor`: under any later operations all its nodes are in the document until that outro has ended, unless its block shows it again or is destroyed), is destroyed when all have ended, and at once if there is none. `ended_by`: an outro ends only by an operation that ends it, not by a flush. `leaving_waits`: in every reachable state a unit that is being removed has, in its group, an outro that has not ended, so it is destroyed as soon as the last one ends, in whatever order. Generated tests: 90-formal-pkg-09-control-flow-10/key-transition, key-resume, random-*."
 	},
 	"block.expression": {
 		"kind": "proved",
@@ -1151,5 +1110,55 @@
 			"SvelteRender.Pkg09ControlFlow09.hydrate_start"
 		],
 		"note": "`hydrate_pending`: when the expression gives a thenable that calls no callback within `then`, the server output of the block is the pending fragment between the markers of the pending branch, the hydrating block selects the pending fragment in its first run (`start_pending`: no task waits), and hydration of the block from these nodes succeeds with actions that all adopt a node; the nodes without markers are the DOM of the fragment. `hydrate_continues`: every schedule after it gives the state that it gives after a mount and a flush, so the settlement theorems apply. The hypotheses are those of `ssr_hydrate`: an admissible program, no failed boundary and no empty text next to a text in the pending fragment. Generated tests: 90-formal-pkg-09-control-flow-09/hydrate, hydrate-random."
+	},
+	"if.elseif.local-transitions": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow10.if_local",
+			"SvelteRender.Pkg09ControlFlow10.mem_tOf_el",
+			"SvelteRender.Pkg09ControlFlow10.direct_iff",
+			"SvelteRender.Pkg09ControlFlow10.elsOf_unique",
+			"SvelteRender.Pkg09ControlFlow10.inst_intro",
+			"SvelteRender.Pkg09ControlFlow10.unit_removed"
+		],
+		"note": "`if_local`: a chain is one block with a list of tests. When its clause changes, whichever test caused it, the outro (intro) of a directive of the removed (created) content of any clause or the `{:else}` starts if and only if the directive is global or no block nested in the clause contains the element; so the local ones of the content of the clause itself play, and those in an if block in the `{:else}` do not. `s` is any block, at any depth, of the content of any state that `mount` and any flushes and ends of outros reach, for any template of texts, elements with transitions, and if, key and each blocks, and `s'` the same block, shown after a flush with any values (`Flushed`). `Removed`: the outros of TransitionsOf the content start; it stays, unchanged, for each of them (`StaysFor`: under any later operations all its nodes are in the document until that outro has ended, unless its block shows it again or is destroyed), is destroyed when all have ended, and at once if there is none. Generated tests: 90-formal-pkg-09-control-flow-10/if-local, random-*."
+	},
+	"each.fallback.resume-outro": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow10.each_fallback_resume",
+			"SvelteRender.Pkg09ControlFlow10.unit_kept",
+			"SvelteRender.Pkg09ControlFlow10.upd_frame",
+			"SvelteRender.Pkg09ControlFlow10.shown_stays"
+		],
+		"note": "`each_fallback_resume`: when the list is empty again while the `{:else}` is being removed, its unit is `Kept`; the nodes outside of blocks and the blocks are where they were (`frame`), so the content is in the place of the block. `s` is any block, at any depth, of the content of any state that `mount` and any flushes and ends of outros reach, for any template of texts, elements with transitions, and if, key and each blocks, and `s'` the same block, shown after a flush with any values (`Flushed`). `Removed`: the outros of TransitionsOf the content start; it stays, unchanged, for each of them (`StaysFor`: under any later operations all its nodes are in the document until that outro has ended, unless its block shows it again or is destroyed), is destroyed when all have ended, and at once if there is none. `Kept`: the unit is shown, the only one with its key, with the same nodes (those outside of nested blocks; the theorems apply to the nested blocks themselves) and the current values, and each outro that has not ended is aborted. `shown_stays`: the end of any outros, the aborted ones included, never removes the unit that is shown again. Generated tests: 90-formal-pkg-09-control-flow-10/each-fallback-resume, random-*."
+	},
+	"each.remove-transition": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow10.each_remove",
+			"SvelteRender.Pkg09ControlFlow10.keyed_remove",
+			"SvelteRender.Pkg09ControlFlow10.unkeyed_shrink",
+			"SvelteRender.Pkg09ControlFlow10.each_fallback_removed",
+			"SvelteRender.Pkg09ControlFlow10.unit_waits",
+			"SvelteRender.Pkg09ControlFlow10.unit_ends",
+			"SvelteRender.Pkg09ControlFlow10.ended_by",
+			"SvelteRender.Pkg09ControlFlow10.leaving_waits"
+		],
+		"note": "`each_remove`: in every reachable state, a unit of an each block that is being removed, an item or the `{:else}`, has all its nodes in the document, and keeps them under any later operations until each of its outros has ended, unless its block shows it again or is destroyed with the content around it; it is destroyed when all outros of its group have ended. `keyed_remove`, `unkeyed_shrink` and `each_fallback_removed`: a removal starts the outros and leads to this state. The reference has defects here (each.remove-transition, NOTE), which the tests avoid. `ended_by`: an outro ends only by an operation that ends it, not by a flush. `leaving_waits`: in every reachable state a unit that is being removed has, in its group, an outro that has not ended, so it is destroyed as soon as the last one ends, in whatever order. Generated tests: 90-formal-pkg-09-control-flow-10/each-fallback, each-keyed, each-unkeyed-shrink, nested, each-group, random-*."
+	},
+	"each.unkeyed.resume-outro": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow10.unkeyed_resume",
+			"SvelteRender.Pkg09ControlFlow10.unit_kept",
+			"SvelteRender.Pkg09ControlFlow10.unit_goes_on",
+			"SvelteRender.Pkg09ControlFlow10.good_texts",
+			"SvelteRender.Pkg09ControlFlow10.keysDiffer_none",
+			"SvelteRender.Pkg09ControlFlow10.ended_by",
+			"SvelteRender.Pkg09ControlFlow10.leaving_waits",
+			"SvelteRender.Pkg09ControlFlow10.shown_stays"
+		],
+		"note": "`unkeyed_resume`: an item that is being removed at a position that the new list has is `Kept`, and every text of it shows the value of its expression for the new element and the position; one at a position that the list does not have is unchanged, no event is about its nodes (for a block that was shown before the flush), and it stays until its outros have ended. `s` is any block, at any depth, of the content of any state that `mount` and any flushes and ends of outros reach, for any template of texts, elements with transitions, and if, key and each blocks, and `s'` the same block, shown after a flush with any values (`Flushed`). `Removed`: the outros of TransitionsOf the content start; it stays, unchanged, for each of them (`StaysFor`: under any later operations all its nodes are in the document until that outro has ended, unless its block shows it again or is destroyed), is destroyed when all have ended, and at once if there is none. `Kept`: the unit is shown, the only one with its key, with the same nodes (those outside of nested blocks; the theorems apply to the nested blocks themselves) and the current values, and each outro that has not ended is aborted. `ended_by`: an outro ends only by an operation that ends it, not by a flush. `leaving_waits`: in every reachable state a unit that is being removed has, in its group, an outro that has not ended, so it is destroyed as soon as the last one ends, in whatever order. `shown_stays`: the end of any outros, the aborted ones included, never removes the unit that is shown again. Generated tests: 90-formal-pkg-09-control-flow-10/each-unkeyed-resume, each-group, random-*."
 	}
 }

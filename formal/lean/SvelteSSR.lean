@@ -96,6 +96,8 @@ import SvelteSSR.Pkg12Events07Axioms
 import SvelteSSR.Pkg16SpecialElements07Command
 import SvelteSSR.Pkg16SpecialElements07Examples
 import SvelteSSR.Pkg16SpecialElements07Axioms
+import SvelteSSR.Pkg16SpecialElements09Server
+import SvelteSSR.Pkg16SpecialElements09Axioms
 import SvelteSSR.Pkg19CustomElements08Command
 import SvelteSSR.Pkg19CustomElements08Examples
 import SvelteSSR.Pkg19CustomElements08Axioms
@@ -119,6 +121,16 @@ import SvelteSSR.Pkg08Async09Axioms
 import SvelteSSR.Pkg09ControlFlow09Hydrate
 import SvelteSSR.Pkg09ControlFlow09Examples
 import SvelteSSR.Pkg09ControlFlow09Axioms
+import SvelteSSR.Pkg02Markup09
+import SvelteSSR.Pkg02Markup09Command
+import SvelteSSR.Pkg02Markup09Examples
+import SvelteSSR.Pkg02Markup09Axioms
+import SvelteSSR.Pkg08Async10Command
+import SvelteSSR.Pkg08Async10Examples
+import SvelteSSR.Pkg08Async10Axioms
+import SvelteSSR.Pkg00Front11Command
+import SvelteSSR.Pkg00Front11Examples
+import SvelteSSR.Pkg00Front11Axioms
 
 namespace SvelteSSR
 

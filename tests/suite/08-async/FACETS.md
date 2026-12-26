@@ -14,6 +14,7 @@ For each requirement of `spec/08-async`, the facets that apply and the tests tha
 - mode inference (no runes option) does not trigger the legacy error: `compile-await-without-runes-option`
 
 ### async.suspending.positions
+- `this` of `svelte:element` on the server: ssr-svelte-element-await-tag, ssr-svelte-element-await-tag-dev (expected failure)
 - expression tag: `expr-text-initial`, `expr-nullish-and-edge-values`
 - attribute, class:, style:, spread, component prop, svelte:element this: `expr-in-attributes`, `expr-directive-with-spread`, `expr-attribute-reset-keeps-value`, `expr-component-prop-reset`, `expr-svelte-element-reset-keeps-tag`
 - if / else-if / each / key / html: `expr-in-blocks`, `expr-each-reset-keeps-items`, `expr-each-keyed-reset-keeps-items`, `expr-key-block-identity`, `expr-html-tag-initial`, `expr-html-tag-reset-keeps-content`
@@ -361,6 +362,7 @@ All fork tests are client only: `fork()` is unavailable on the server (`async.fo
 - `ssr-await-render`, html tag, each items, untaken branches, children/snippet/boundary const tags, same-promise attributes: `expr-html-tag-initial`, `expr-each-items-awaited`, `expr-if-untaken-branch-not-evaluated`, `expr-each-untaken-body-not-evaluated`, `expr-children-snippet-const`, `expr-multiple-attributes-same-derived`, `hydrate-html-tag-and-text`, `ssr-pending-nullish`
 
 ### async.ssr.script
+- async derived read by `this` of `svelte:element`: ssr-svelte-element-derived-tag, ssr-svelte-element-derived-tag-dev (expected failure)
 - `script-tla-ssr`, `script-steps-log-order`, `script-context-across-nested-awaits`, `hydrate-script-tla-nested-blocks`, `ssr-get-context-after-await`, `ssr-set-context-after-await`
 
 ### async.ssr.pending

@@ -241,7 +241,7 @@ WritePropReference(ref, value)
 
 Setting a derived (step 4) gives it a value until one of its dependencies changes, at which point it is re-evaluated ([[ref:sec-derived]]). This is what makes the parent's next change win ([[ref:props.reassign.parent-wins]]).
 
-> NOTE: The reference implementation also returns the cached value of a prop reference without re-evaluating it when the prop is read after the component has been destroyed, or from a teardown function after a local assignment. Reads in these situations are implementation-defined.
+> NOTE: The reference implementation also returns the cached value of a prop reference without re-evaluating it when the prop is read after the component has been destroyed, or from a teardown function after a local assignment. Reads in these situations are implementation-defined. If the prop was assigned locally and never read before the component was destroyed, there is no cached value, and the reference returns an internal marker, a Symbol with the description `uninitialized`.
 
 ## Runtime semantics: server {#sec-props-rune-server}
 

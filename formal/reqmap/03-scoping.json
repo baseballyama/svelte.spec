@@ -411,71 +411,68 @@
 		"note": "On `checkModuleFull`, for references and names of class expressions: the error exactly when the store name is declared at the top level and the name is no rune name; otherwise neither code is reported at the reference. Generated tests: 90-formal-pkg-03-scoping-04/module-file-*."
 	},
 	"ts.invalid.enum": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.tsInvalid",
-			"SvelteStatic.XCtx.checkTypeScript"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping09.ts_invalid_iff",
+			"SvelteStatic.Pkg03Scoping09.ts_invalid_tree_iff",
+			"SvelteStatic.Pkg03Scoping09.ts_valid_iff",
+			"SvelteStatic.Pkg03Scoping09.enum_rejected",
+			"SvelteStatic.Pkg03Scoping09.declare_enum_rejected",
+			"SvelteStatic.Pkg03Scoping09.declared_accepted",
+			"SvelteStatic.Pkg03Scoping09.ambient_iff"
 		],
-		"tests": [
-			"90-formal-static-codes/ts-000",
-			"90-formal-static-codes/ts-001",
-			"90-formal-static-codes/ts-002",
-			"90-formal-static-codes/ts-022"
-		],
-		"note": "enum, const enum and declare enum in a script, and an enum inside a template expression."
+		"note": "ts_invalid_iff states, for every component and all compile options, that typescript_invalid_feature is reported at a position exactly when a construct of sec-typescript-early-errors (Invalid) stands there, at any depth but not in an ambient declaration, in a statement of a script or in a template expression. ts_invalid_tree_iff: with the hypothesis Placed (every tree is in a fragment that the check visits; the generator checks it on every input), in any tree of the component. An enum is one of them, also with declare, const or export. For export and declare together the requirement leaves it open; the model reports the error. Generated tests: 90-formal-pkg-03-scoping-09/invalid-enum-*, position-* (every kind of template position). The reference accepts an exported declare enum, so none is generated."
 	},
 	"ts.invalid.parameter-property": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.tsInvalid",
-			"SvelteStatic.XCtx.checkTypeScript"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping09.ts_invalid_iff",
+			"SvelteStatic.Pkg03Scoping09.ts_invalid_tree_iff",
+			"SvelteStatic.Pkg03Scoping09.ts_valid_iff",
+			"SvelteStatic.Pkg03Scoping09.parameter_property_rejected",
+			"SvelteStatic.Pkg03Scoping09.mem_propSpan",
+			"SvelteStatic.Pkg03Scoping09.declared_accepted",
+			"SvelteStatic.Pkg03Scoping09.ambient_iff"
 		],
-		"tests": [
-			"90-formal-static-codes/ts-003",
-			"90-formal-static-codes/ts-004"
-		],
-		"note": "private and readonly; public, protected and override alone are not in a generated test."
+		"note": "ts_invalid_iff states, for every component and all compile options, that typescript_invalid_feature is reported at a position exactly when a construct of sec-typescript-early-errors (Invalid) stands there, at any depth but not in an ambient declaration, in a statement of a script or in a template expression. ts_invalid_tree_iff: with the hypothesis Placed (every tree is in a fragment that the check visits; the generator checks it on every input), in any tree of the component. A parameter of a constructor with an accessibility modifier, readonly or override is one of them (PropParam). declared_accepted: nothing in a declare class or a declare function is one, with or without export (test accepted-ambient-class). The reference accepts override alone (Annex F), which is not generated. Generated tests: 90-formal-pkg-03-scoping-09/invalid-param-*, accepted-param-plain, position-* (every kind of template position)."
 	},
 	"ts.invalid.decorator": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.tsInvalid",
-			"SvelteStatic.XCtx.checkTypeScript"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping09.ts_invalid_iff",
+			"SvelteStatic.Pkg03Scoping09.ts_invalid_tree_iff",
+			"SvelteStatic.Pkg03Scoping09.ts_valid_iff",
+			"SvelteStatic.Pkg03Scoping09.decorator_rejected",
+			"SvelteStatic.Pkg03Scoping09.declared_accepted",
+			"SvelteStatic.Pkg03Scoping09.ambient_iff"
 		],
-		"tests": [
-			"90-formal-static-codes/ts-006"
-		],
-		"note": "A decorator of a class field; decorators of a class, a method or a parameter are not in a generated test."
+		"note": "ts_invalid_iff states, for every component and all compile options, that typescript_invalid_feature is reported at a position exactly when a construct of sec-typescript-early-errors (Invalid) stands there, at any depth but not in an ambient declaration, in a statement of a script or in a template expression. ts_invalid_tree_iff: with the hypothesis Placed (every tree is in a fragment that the check visits; the generator checks it on every input), in any tree of the component. Every decorator of a class, a member or a parameter is one of them, also of a member that would be removed. declared_accepted: nothing in a declare class or a declare function is one, with or without export (test accepted-ambient-class). Generated tests: 90-formal-pkg-03-scoping-09/invalid-decorator-*, position-* (every kind of template position)."
 	},
 	"ts.invalid.accessor": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.tsInvalid",
-			"SvelteStatic.XCtx.checkTypeScript"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping09.ts_invalid_iff",
+			"SvelteStatic.Pkg03Scoping09.ts_invalid_tree_iff",
+			"SvelteStatic.Pkg03Scoping09.ts_valid_iff",
+			"SvelteStatic.Pkg03Scoping09.accessor_rejected",
+			"SvelteStatic.Pkg03Scoping09.declared_accepted",
+			"SvelteStatic.Pkg03Scoping09.ambient_iff"
 		],
-		"tests": [
-			"90-formal-static-codes/ts-005"
-		],
-		"note": "One accessor field."
+		"note": "ts_invalid_iff states, for every component and all compile options, that typescript_invalid_feature is reported at a position exactly when a construct of sec-typescript-early-errors (Invalid) stands there, at any depth but not in an ambient declaration, in a statement of a script or in a template expression. ts_invalid_tree_iff: with the hypothesis Placed (every tree is in a fragment that the check visits; the generator checks it on every input), in any tree of the component. A field with accessor is one of them. declared_accepted: nothing in a declare class or a declare function is one, with or without export (test accepted-ambient-class). Generated tests: 90-formal-pkg-03-scoping-09/invalid-accessor-*, accepted-accessor-name, position-* (every kind of template position)."
 	},
 	"ts.invalid.namespace": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.tsInvalid",
-			"SvelteStatic.XCtx.checkTypeScript",
-			"SvelteStatic.XCtx.nsTypesOnly"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping09.ts_invalid_iff",
+			"SvelteStatic.Pkg03Scoping09.ts_invalid_tree_iff",
+			"SvelteStatic.Pkg03Scoping09.ts_valid_iff",
+			"SvelteStatic.Pkg03Scoping09.namespace_invalid_iff",
+			"SvelteStatic.Pkg03Scoping09.typesOnly_iff",
+			"SvelteStatic.Pkg03Scoping09.ambient_accepted",
+			"SvelteStatic.Pkg03Scoping09.declared_accepted",
+			"SvelteStatic.Pkg03Scoping09.ambient_iff"
 		],
-		"tests": [
-			"90-formal-static-codes/ts-007",
-			"90-formal-static-codes/ts-008",
-			"90-formal-static-codes/ts-009",
-			"90-formal-static-codes/ts-010",
-			"90-formal-static-codes/ts-011",
-			"90-formal-static-codes/ts-019",
-			"90-formal-static-codes/ts-020",
-			"90-formal-static-codes/ts-021"
-		],
-		"note": "tsInvalid_namespace_types, tsInvalid_namespace_other, tsInvalid_namespace_nested and tsInvalid_ambient decide the main cases of the predicate."
+		"note": "ts_invalid_iff states, for every component and all compile options, that typescript_invalid_feature is reported at a position exactly when a construct of sec-typescript-early-errors (Invalid) stands there, at any depth but not in an ambient declaration, in a statement of a script or in a template expression. ts_invalid_tree_iff: with the hypothesis Placed (every tree is in a fragment that the check visits; the generator checks it on every input), in any tree of the component. A namespace without declare is one of them exactly when its body has a statement that is no type declaration (TypesOnly: interfaces, type aliases, declare declarations and nested namespaces that satisfy the rule, exported or not); nothing in an ambient declaration is (declared_accepted). The reference rejects ambient bodies with values and fails on dotted names (Annex F), which are not generated. Generated tests: 90-formal-pkg-03-scoping-09/invalid-namespace-*, accepted-namespace, position-* (every kind of template position)."
 	},
 	"scope.instance-scope": {
 		"kind": "proved",
@@ -1074,5 +1071,75 @@
 			"SvelteStatic.Pkg01SourceText06.script_unknown_attribute"
 		],
 		"note": "A component with generics attributes, at most one for each script, has exactly the diagnostics of the component without them, for every value, all compile options and both values of [TS]; the hypothesis is needed because two of them are attribute_duplicate. Generated tests: 90-formal-pkg-03-scoping-08/generics, generics-ts, generics-no-value, and 90-formal-pkg-01-source-text-06/generics, generics-ts, generics-types."
+	},
+	"ts.erase.annotations": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping09.erase_edit",
+			"SvelteStatic.Pkg03Scoping09.check_edit",
+			"SvelteStatic.Pkg03Scoping09.run_edit",
+			"SvelteStatic.Pkg03Scoping09.nodes_erase",
+			"SvelteStatic.Pkg03Scoping09.frame_erase",
+			"SvelteStatic.Pkg03Scoping09.children_erase",
+			"SvelteStatic.Pkg03Scoping09.this_parameter",
+			"SvelteStatic.Pkg03Scoping09.eraseParams_eq",
+			"SvelteStatic.Pkg03Scoping09.fields_erase",
+			"SvelteStatic.Pkg03Scoping09.construct_keys",
+			"SvelteStatic.Pkg03Scoping09.new_erase"
+		],
+		"note": "The erased program is a tree of a type that has no place for types and modifiers; nodes_erase, frame_erase and children_erase: it has the nodes that remain, with the same names, keys and order. erase_edit, check_edit, run_edit: with any other types and erasable modifiers, at any depth, or with none, the program, its diagnostics and its run are the same. this_parameter: a this parameter is removed. fields_erase, construct_keys: a field with public, private, protected, readonly or override is defined on the instance. Generated tests: 90-formal-pkg-03-scoping-09/run-functions, run-fields, run-members."
+	},
+	"ts.erase.expressions": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping09.wrap_eval",
+			"SvelteStatic.Pkg03Scoping09.eval_erase",
+			"SvelteStatic.Pkg03Scoping09.run_erase",
+			"SvelteStatic.Pkg03Scoping09.erase_operand"
+		],
+		"note": "wrap_eval: in the program that runs, each of the five wrappers gives the result of its operand in every state, the same value and the same state after it. The evaluator covers a part of ECMAScript (Annex D, simplifications); erase_operand holds for every operand: the erased tree is that of the operand. Generated tests: 90-formal-pkg-03-scoping-09/run-expressions-*, run-effects."
+	},
+	"ts.erase.declarations": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping09.removed_iff",
+			"SvelteStatic.Pkg03Scoping09.eraseL_eq",
+			"SvelteStatic.Pkg03Scoping09.nodes_erase",
+			"SvelteStatic.Pkg03Scoping09.run_erase",
+			"SvelteStatic.Pkg03Scoping09.fields_erase",
+			"SvelteStatic.Pkg03Scoping09.construct_keys",
+			"SvelteStatic.Pkg03Scoping09.new_erase"
+		],
+		"note": "removed_iff: the removed statements and members are those that the requirement lists (Removed); eraseL_eq, nodes_erase: exactly they are left out, at every depth. fields_erase with construct_keys: a declare or abstract field is not defined on an instance. The reference keeps abstract fields, overloads of methods and index signatures (Annex F), which are not generated. Generated tests: 90-formal-pkg-03-scoping-09/run-declarations, run-fields, run-members."
+	},
+	"ts.erase.imports": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping09.requests_erase",
+			"SvelteStatic.Pkg03Scoping09.requests_iff",
+			"SvelteStatic.Pkg03Scoping09.loadOf_iff",
+			"SvelteStatic.Pkg03Scoping09.import_bindings",
+			"SvelteStatic.Pkg03Scoping09.export_references",
+			"SvelteStatic.Pkg03Scoping09.removed_iff"
+		],
+		"note": "A declaration with an empty list and no type is kept (03-scoping/ts-export-empty-list; the reference drops export {} from, sec-annex-f-ts-export-empty). requests_erase, requests_iff: the erased program requests, in order, exactly the modules of the import and export declarations that are not type-only and have, if they have specifiers, one that is not marked type (Loads). import_bindings, export_references: the bindings and references are those of the specifiers without the mark. Generated tests: 90-formal-pkg-03-scoping-09/modules-imports, modules-exports, names-declared."
+	},
+	"ts.erase.static": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping09.check_es",
+			"SvelteStatic.Pkg03Scoping09.check_targets",
+			"SvelteStatic.Pkg03Scoping09.check_edit",
+			"SvelteStatic.Pkg03Scoping09.reference_value",
+			"SvelteStatic.Pkg03Scoping09.class_reference_value",
+			"SvelteStatic.Pkg03Scoping09.store_value",
+			"SvelteStatic.Pkg03Scoping09.arguments_value",
+			"SvelteStatic.Pkg03Scoping09.global_value",
+			"SvelteStatic.Pkg03Scoping09.type_position",
+			"SvelteStatic.Pkg03Scoping09.assigned_erase",
+			"SvelteStatic.Pkg03Scoping09.assign_operand",
+			"SvelteStatic.Pkg03Scoping09.erase_operand"
+		],
+		"note": "check_es: every diagnostic other than typescript_invalid_feature is reported exactly when it is reported for the ECMAScript component, whose input has the erased trees and nothing of TypeScript. check_targets: with the operand in the place of every wrapped assignment target, at every depth, the diagnostics are the same. checkTs is the full check of a component (check-unified) on the erased trees. Every reference, store subscription, invalid_arguments_usage and global_reference_invalid is at an identifier of a node that remains; type_position: none is at a name in a type. assigned_erase: the assigned names of the erased target are AssignedNames with step 2 of the target as written. The hypotheses Covered and Apart (type names and values have different positions) are evaluated by the command on every input. Generated tests: 90-formal-pkg-03-scoping-09/names-*, stores-*, targets-*."
 	}
 }

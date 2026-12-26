@@ -1,0 +1,8 @@
+import { defineTest } from '#harness';
+
+export default defineTest({
+	spec: ['options.element.css-value'],
+	description: 'Parentheses around the literal of an attribute of svelte:options are ignored',
+	kind: 'compile',
+	warnings: []
+});

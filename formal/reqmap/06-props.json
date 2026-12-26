@@ -2045,5 +2045,143 @@
 			"90-formal-pkg-06-props-08/array-derived-changed",
 			"90-formal-pkg-06-props-08/array-derived-same"
 		]
+	},
+	"inspect.production": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props09.production",
+			"SvelteReactivity.Pkg06Props09.production_step"
+		],
+		"note": "For every program and history with mode.dev = false, on the client and on the server: memory, sources, effects, effect tree and events equal those of the program with the value undefined in the place of every $inspect, which contains neither the inspected expressions nor the callback expression. The tests compare everything that is written to the console, so output of the implementation in production mode fails them.",
+		"tests": [
+			"90-formal-pkg-06-props-09/modes-prod"
+		]
+	},
+	"inspect.value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props09.inspect_value",
+			"SvelteReactivity.Pkg06Props09.inspect_value_anywhere"
+		],
+		"note": "In every mode and state, if the evaluation completes normally, its value is undefined, whatever the callback returns. Replacing the value by undefined for the surrounding code, in every place of every program, changes no history. The reference violates it in production in value positions (sec-annex-f-inspect-value), so the tests use the development mode for these.",
+		"tests": [
+			"90-formal-pkg-06-props-09/value-dev",
+			"90-formal-pkg-06-props-09/modes-dev",
+			"90-formal-pkg-06-props-09/modes-prod"
+		]
+	},
+	"inspect.orphan": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props09.inspect_orphan",
+			"SvelteReactivity.Pkg06Props09.orphan_iff",
+			"SvelteReactivity.Pkg06Props09.orphan_everywhere",
+			"SvelteReactivity.Pkg06Props09.handler_orphan",
+			"SvelteReactivity.Pkg06Props09.microtask_orphan",
+			"SvelteReactivity.Pkg06Props09.inspect_valid",
+			"SvelteReactivity.Pkg06Props09.init_valid"
+		],
+		"note": "Without an active effect and an active reaction, $inspect throws effect_orphan and changes nothing; this holds at every place of every program that the host calls directly (handler, timer, module top level, microtask). With an active effect outside a teardown function the inspected expressions are evaluated, and component initialization has one also when mount is called from a handler.",
+		"tests": [
+			"90-formal-pkg-06-props-09/orphan-dev",
+			"90-formal-pkg-06-props-09/not-orphan-dev",
+			"90-formal-pkg-06-props-09/orphan-module-dev"
+		]
+	},
+	"inspect.destroy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props09.inspect_lifetime",
+			"SvelteReactivity.Pkg06Props09.inspect_failed",
+			"SvelteReactivity.Pkg06Props09.callback_destroy",
+			"SvelteReactivity.Pkg06Props09.inspect_under",
+			"SvelteReactivity.Pkg06Props09.attach_under",
+			"SvelteReactivity.Pkg06Props09.inspect_destroy",
+			"SvelteReactivity.Pkg06Props09.destroy_then",
+			"SvelteReactivity.Pkg06Props09.rerun_silent"
+		],
+		"note": "inspect_lifetime: for every state and program place in which $inspect completes while its effect is not destroyed, once that effect is destroyed, whatever runs next (parts of programs, flushes, runs of effects and of eager effects, tasks) adds no event of that $inspect: inspected expressions, callback expression or call. inspect_failed: the same at once if the evaluation itself throws. callback_destroy: a callback that destroys its own effect or another one stops the runs that the same write still causes. inspect_destroy, destroy_then, rerun_silent: the same for histories, from the statement after the destruction, and when a parent effect runs again. What an $inspect does that is evaluated when its effect is already destroyed is implementation-defined (Annex E); in the model, as in the reference, its callback is called later (the example late of Pkg06Props09Examples.lean).",
+		"tests": [
+			"90-formal-pkg-06-props-09/destroy-component-dev",
+			"90-formal-pkg-06-props-09/destroy-failed-dev",
+			"90-formal-pkg-06-props-09/destroy-independent-dev",
+			"90-formal-pkg-06-props-09/destroy-order-dev",
+			"90-formal-pkg-06-props-09/destroy-rerun-dev",
+			"90-formal-pkg-06-props-09/destroy-root-dev",
+			"90-formal-pkg-06-props-09/destroy-callback-dev"
+		]
+	},
+	"inspect.trace.transparent": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props09.trace_off",
+			"SvelteReactivity.Pkg06Props09.trace_off_call",
+			"SvelteReactivity.Pkg06Props09.trace_exposed",
+			"SvelteReactivity.Pkg06Props09.trace_transparent",
+			"SvelteReactivity.Pkg06Props09.label_untracked"
+		],
+		"note": "trace_off: in production and during server rendering every history equals that of the program without $inspect.trace. trace_exposed: in development mode on the client, with any label, it equals that of the program that evaluates the label once in untrack after a body that completed normally. trace_transparent: if the labels only add events, memory, sources, effects with dependencies and effect tree are those of the program without $inspect.trace, and the events of the labels are the only addition. The output of a trace is one event without content: getters that the output calls are left out, and so is what a label that is not a String does, which is implementation-defined.",
+		"tests": [
+			"90-formal-pkg-06-props-09/trace-async-dev",
+			"90-formal-pkg-06-props-09/trace-async-prod",
+			"90-formal-pkg-06-props-09/trace-async-rejected-dev",
+			"90-formal-pkg-06-props-09/trace-async-rejected-prod",
+			"90-formal-pkg-06-props-09/trace-derived-dev",
+			"90-formal-pkg-06-props-09/trace-derived-prod",
+			"90-formal-pkg-06-props-09/trace-effect-dev",
+			"90-formal-pkg-06-props-09/trace-effect-prod",
+			"90-formal-pkg-06-props-09/trace-effect-throws-dev",
+			"90-formal-pkg-06-props-09/trace-effect-throws-prod",
+			"90-formal-pkg-06-props-09/trace-label-program-dev",
+			"90-formal-pkg-06-props-09/trace-label-program-prod",
+			"90-formal-pkg-06-props-09/trace-values-dev",
+			"90-formal-pkg-06-props-09/trace-values-prod"
+		]
+	},
+	"inspect.trace.label": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props09.label_count",
+			"SvelteReactivity.Pkg06Props09.label_once",
+			"SvelteReactivity.Pkg06Props09.label_async",
+			"SvelteReactivity.Pkg06Props09.label_untracked",
+			"SvelteReactivity.Pkg06Props09.untracked_reads",
+			"SvelteReactivity.Pkg06Props09.trace_silent"
+		],
+		"note": "For every history and every call of a traced function: the label is evaluated at most once, exactly once if the body completed normally (label_once; label_async for a body that returns its promise) in development mode on the client, and never on the server. It adds no dependency to the running reaction. That it is not evaluated after a body that throws is implementation-defined and not asserted by the tests.",
+		"tests": [
+			"90-formal-pkg-06-props-09/trace-async-dev",
+			"90-formal-pkg-06-props-09/trace-async-prod",
+			"90-formal-pkg-06-props-09/trace-async-rejected-dev",
+			"90-formal-pkg-06-props-09/trace-async-rejected-prod",
+			"90-formal-pkg-06-props-09/trace-derived-dev",
+			"90-formal-pkg-06-props-09/trace-derived-prod",
+			"90-formal-pkg-06-props-09/trace-effect-dev",
+			"90-formal-pkg-06-props-09/trace-effect-prod",
+			"90-formal-pkg-06-props-09/trace-effect-throws-dev",
+			"90-formal-pkg-06-props-09/trace-effect-throws-prod",
+			"90-formal-pkg-06-props-09/trace-label-program-dev",
+			"90-formal-pkg-06-props-09/trace-label-program-prod",
+			"90-formal-pkg-06-props-09/trace-values-dev",
+			"90-formal-pkg-06-props-09/trace-values-prod"
+		]
+	},
+	"inspect.trace.production": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props09.trace_off",
+			"SvelteReactivity.Pkg06Props09.trace_off_call",
+			"SvelteReactivity.Pkg06Props09.trace_silent"
+		],
+		"note": "In production mode every history equals that of the program without $inspect.trace and without the labels, and no label evaluation and no output is recorded. The tests compare everything that is written to the console, so output of the implementation in production mode fails them.",
+		"tests": [
+			"90-formal-pkg-06-props-09/trace-async-prod",
+			"90-formal-pkg-06-props-09/trace-async-rejected-prod",
+			"90-formal-pkg-06-props-09/trace-derived-prod",
+			"90-formal-pkg-06-props-09/trace-effect-prod",
+			"90-formal-pkg-06-props-09/trace-effect-throws-prod",
+			"90-formal-pkg-06-props-09/trace-label-program-prod",
+			"90-formal-pkg-06-props-09/trace-values-prod"
+		]
 	}
 }

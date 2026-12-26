@@ -164,7 +164,7 @@ theorem invalid_customRenderer (x : Ctx) (a : Attribute) (hname : a.name = "cust
   | boolean => rfl
   | expression e s sp =>
     simp only [hv, AttrValue.chunkList] at hm ⊢
-    cases hs : x.syn.shape e with
+    cases hs : x.syn.bareShape e with
     | literal l => cases l <;> simp [hs] at hm ⊢
     | _ => simp
   | chunks q cs =>
@@ -174,7 +174,7 @@ theorem invalid_customRenderer (x : Ctx) (a : Attribute) (hname : a.name = "cust
     | [.text _ _ _], hm => simp at hm
     | [.expression e _], hm =>
       simp only at hm ⊢
-      cases hs : x.syn.shape e with
+      cases hs : x.syn.bareShape e with
       | literal l => cases l <;> simp [hs] at hm ⊢
       | _ => simp
     | .text _ _ _ :: _ :: _, _ => rfl

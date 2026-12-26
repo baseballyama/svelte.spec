@@ -469,14 +469,25 @@ export function InternalSet(source, value, origin) {
 	return value;
 }
 
-/** MarkReactions ( signal, status, origin ) (sec-markreactions) */
-export function MarkReactions(signal, status, origin) {
+/** Whether a run of effect in progress owns source (MarkReactions step 1.a) */
+function ownedByRunOf(effect, source) {
+	for (let run = agent.CurrentRun; run !== null; run = run.Saved) {
+		if (run.Reaction === effect && run.Owned.includes(source)) return true;
+	}
+	return false;
+}
+
+/** MarkReactions ( signal, status, origin ) (sec-markreactions); `source` is the source whose write performs the marking */
+export function MarkReactions(signal, status, origin, source = signal) {
 	// 1. For each reaction r of signal.[[Reactions]], do
 	for (const r of signal.Reactions.slice()) {
-		// a. If r is ActiveEffect, continue (whether the running effect must run again is decided at the end of its
-		//    run, by ScheduleSelfInvalidation).
-		//    (variant `mark-running-effect`: only in legacy mode, as the reference does)
-		if ((agent.RunesFlag === false || !variants['mark-running-effect']) && r === agent.ActiveEffect) continue;
+		// a. If r is an effect, a run of r is in progress, and either r is ActiveEffect or, outside experimental async
+		//    mode, the source whose write performs the marking is an owned source of that run, continue (whether the
+		//    running effect must run again is decided at the end of its run, by ScheduleSelfInvalidation).
+		//    (variant `mark-running-effect`: only for ActiveEffect in legacy mode, as the reference does)
+		if (variants['mark-running-effect']) {
+			if (agent.RunesFlag === false && r === agent.ActiveEffect) continue;
+		} else if (isEffect(r) && isRunning(r) && (r === agent.ActiveEffect || ownedByRunOf(r, source))) continue;
 		// b. If r is an eager effect, then (out of scope)
 		if (isEffect(r) && r.Kind === 'eager') {
 			if (r.Status !== 'dirty') r.Status = status;
@@ -487,7 +498,7 @@ export function MarkReactions(signal, status, origin) {
 			// i. If r.[[Status]] is not dirty, set r.[[Status]] to status.
 			if (r.Status !== 'dirty') r.Status = status;
 			// ii. Perform MarkReactions(r, maybe-dirty, origin).
-			MarkReactions(r, 'maybe-dirty', origin);
+			MarkReactions(r, 'maybe-dirty', origin, source);
 		}
 		// d. Else, if r.[[Status]] is not dirty, then
 		else if (r.Status !== 'dirty') {
@@ -857,13 +868,13 @@ export function UpdateReaction(reaction) {
 				ScheduleSelfInvalidation(reaction, run.Writes, run);
 			}
 			// d. If reaction is an effect that has not been destroyed, reaction.[[Status]] is clean, and for some
-			//    (dep, version) of reaction.[[Deps]], dep.[[Version]] is not version, perform
-			//    ScheduleEffect(reaction, dirty).
+			//    (dep, version) of reaction.[[Deps]], dep.[[Version]] is not version and ChangedByOthers(dep, run) is
+			//    true, perform ScheduleEffect(reaction, dirty).
 			if (
 				isEffect(reaction) &&
 				!reaction.Destroyed &&
 				reaction.Status === 'clean' &&
-				reaction.Deps.some(({ signal, version }) => signal.Version !== version)
+				reaction.Deps.some(({ signal, version }) => signal.Version !== version && ChangedByOthers(signal, run))
 			) {
 				ScheduleEffect(reaction, 'dirty');
 			}
@@ -906,6 +917,20 @@ export function UpdateReaction(reaction) {
 	// 10. Return ? completion.
 	if (!completion.normal) throw completion.value;
 	return completion.value;
+}
+
+/** ChangedByOthers ( signal, run ) (sec-changedbyothers); the model has no experimental async mode */
+export function ChangedByOthers(signal, run) {
+	// 1. If signal is a source, or a derived with an assigned value, then
+	if (isSource(signal) || signal.Assigned) {
+		// a. If signal.[[Version]] is not greater than run.[[Start]], return false.
+		// b. If experimental async mode is off and signal is an element of run.[[Owned]], return false.
+		// c. Return true.
+		return signal.Version > run.Start && !run.Owned.includes(signal);
+	}
+	// 2. For each (dep, version) of signal.[[Deps]], if ChangedByOthers(dep, run) is true, return true.
+	// 3. Return false.
+	return signal.Deps.some((d) => ChangedByOthers(d.signal, run));
 }
 
 /** WeakenPreviousMarks ( effect, run ) (sec-weakenpreviousmarks) */

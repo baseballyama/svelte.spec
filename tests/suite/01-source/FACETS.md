@@ -434,22 +434,26 @@ This file maps each requirement of `spec/01-source-text` to its facets (CONTRIBU
 - each attribute name: options-runes-*, options-accessors-non-boolean, options-immutable-non-boolean, options-preserve-whitespace-non-boolean
 - values: identifier, mixed, string "x", string "true" (options-accessors-string-true), empty string (options-runes-empty-string), number literal (options-runes-number)
 - near miss, quoted expression: options-runes-quoted-expression
+- parentheses around the literal: options-runes-parenthesized, options-runes-parenthesized-number (still not a Boolean)
 - Tests: `options-accessors-non-boolean`, `options-accessors-string-true`, `options-immutable-non-boolean`, `options-preserve-whitespace-non-boolean`, `options-runes-empty-string`, `options-runes-identifier`, `options-runes-mixed-value`, `options-runes-number`, `options-runes-quoted-expression`, `options-runes-string`
 
 ### options.element.namespace-value
 
 - invalid string, boolean, identifier, case, XHTML URI, misspelled SVG URI: options-namespace-invalid, options-namespace-boolean, options-namespace-identifier, options-namespace-uppercase, options-namespace-xhtml-uri, options-namespace-svg-uri-typo
 - accepted: options-namespace-expression, options-namespace-mathml-uri, options-namespace-mathml-uri-runtime
+- accepted in parentheses: options-namespace-parenthesized
 - Tests: `options-namespace-boolean`, `options-namespace-expression`, `options-namespace-identifier`, `options-namespace-invalid`, `options-namespace-mathml-regular-element`, `options-namespace-mathml-uri`, `options-namespace-mathml-uri-runtime`, `options-namespace-svg-uri-typo`, `options-namespace-uppercase`, `options-namespace-xhtml-uri`
 
 ### options.element.css-value
 
 - boolean, "external": options-css-boolean, options-css-external-rejected; accepted expression: options-css-injected-expression
+- accepted in parentheses: options-css-parenthesized
 - Tests: `options-css-boolean`, `options-css-external-rejected`, `options-css-injected-expression`
 
 ### options.element.custom-renderer-value
 
 - Tests: `options-custom-renderer-boolean`, `options-custom-renderer-identifier`, `22-custom-renderers/attribute-boolean-rejected` (other area), `22-custom-renderers/attribute-concatenation-rejected` (other area), `22-custom-renderers/attribute-expression-rejected` (other area), `22-custom-renderers/attribute-string-literal-expression` (other area)
+- literal in parentheses: options-custom-renderer-parenthesized, options-custom-renderer-parenthesized-null
 
 ### options.element.custom-renderer-disabled
 

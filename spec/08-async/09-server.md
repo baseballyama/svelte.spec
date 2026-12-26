@@ -27,6 +27,8 @@ A `svelte:boundary` with a `pending` snippet is rendered as its `pending` snippe
 - [[req:async.ssr.sync-pending]] Reading the result of `render()` synchronously MUST succeed when all async work of the component is inside the content of boundaries with a `pending` snippet.
 - [[req:async.ssr.effect-pending]] During server rendering `$effect.pending()` MUST evaluate to `0`.
 
+> NOTE: In development mode, the server output of the reference implementation evaluates the `this` expression of a `svelte:element` before the code that waits for it, so a component in which that expression contains an await expression cannot be loaded, and one in which it reads an async derived throws ([[ref:sec-annex-f-dynamic-element-dev-await]]).
+
 - [[req:async.ssr.error-failed]] During asynchronous server rendering, when an async expression inside a `svelte:boundary` that has a `failed` snippet rejects and the `transformError` option of `render()` is given, the boundary MUST be rendered as its `failed` snippet, called with the value returned by `transformError` for the rejection reason ([[ref:sec-svelte-boundary]]).
 - [[req:async.ssr.error-rejects]] During asynchronous server rendering, a rejection that no boundary turns into a `failed` snippet (in particular, any rejection when `transformError` is not given) MUST reject the promise of `render()` with the rejection reason; see [[ref:sec-ssr]].
 

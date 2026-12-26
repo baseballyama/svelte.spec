@@ -63,7 +63,7 @@ def attrModule (syn : JsSyntax) (a : Attribute) : Except AnyCode RendererModule 
   match a.value.chunkList with
   | [.text _ d _] => .ok (.module d)
   | [.expression e _] =>
-    match syn.shape e with
+    match syn.bareShape e with
     | .literal (.string s) => .ok (.module s)
     | .literal .null => .ok .null
     | _ => .error (.base .svelte_options_invalid_attribute_value)
@@ -684,7 +684,7 @@ theorem a11y_rendererModule_eq {m : RendererModule} (hone : c.options.length ≤
         (match optAttr c "customRenderer" with
          | some a => (match a.value.chunkList with
            | [.text _ d _] => .module d
-           | [.expression e _] => (match syn.shape e with
+           | [.expression e _] => (match syn.bareShape e with
              | .literal (.string s) => .module s
              | _ => .null)
            | _ => .null)

@@ -124,7 +124,7 @@ Mode conventions used below:
 - (1) other renderer: mount-with-other-renderer; DOM component with a renderer: mount-dom-component-with-renderer
 
 ### renderer.mount.class-component / class-component-new / class-component-new-dom-target
-- (1) create-class-component, class-component-new-renderer-target
+- (1) create-class-component, class-component-new-renderer-target; (3) called in an effect of a custom renderer component: class-component-inside-custom-effect (EF)
 - (3) DOM target with `new`: class-component-dom-target (exception propagates, renderer restored)
 
 ### renderer.ce.crossing
@@ -226,7 +226,7 @@ Mode conventions used below:
 - (1) boundary-across-crossings, boundary-catches-guest-error, boundary-destroys-failed-crossing
 
 ### renderer.cross.mount-dom-target / renderer.cross.mount-dom-component
-- (1) mount-custom-component-in-dom-target, mount-dom-component-with-renderer; (6) exports update the guest: mount-custom-component-in-dom-target-updates
+- (1) mount-custom-component-in-dom-target, mount-dom-component-with-renderer; (6) exports update the guest: mount-custom-component-in-dom-target-updates; (3) called while a custom renderer is current: mount-dom-target-inside-custom-effect, mount-custom-in-dom-target-inside-custom-script (EF)
 
 ### renderer.cross.dom-container-events
 - (1) dom-container-events; (2) container put into the document, handled once: dom-container-events-connected; (5) DOM > custom > DOM snippet: dom-snippet-events-through-custom

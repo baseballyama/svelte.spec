@@ -286,7 +286,8 @@ function storeReqs(input, out) {
 	if (acts.some((a) => 'get' in a) && log.some((e) => e.got)) reqs.add('lib.store.get');
 	// the same unsubscriber called twice by the program, after its subscription delivered a value
 	const twice = input.program
-		.filter((a) => 'unsubscribe' in a)
+		// a handle exists only after its subscribe
+		.filter((a, i) => 'unsubscribe' in a && input.program.slice(0, i).filter((b) => b.subscribe).length > a.unsubscribe)
 		.map((a) => a.unsubscribe)
 		.filter((h, i, l) => l.indexOf(h) !== i && calls.some((e) => e.call[0] === h));
 	if (twice.length) reqs.add('lib.store.writable.unsubscribe-idempotent');

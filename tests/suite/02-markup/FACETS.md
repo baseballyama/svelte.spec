@@ -662,16 +662,19 @@ Mode conventions: runtime tests run in client, server and hydrate unless their d
 ### attr.runtime.static-name-exact
 - other spelling of defaultValue is a content attribute: attr-static-name-exact (client only, see test)
 - exception: lowercase `defaultvalue` on a select is applied as defaultValue: form-default-value-select
+- the same without another dynamic part of the select, next to dynamic and in static content (EF): select-default-value-lowercase, select-default-value-lowercase-static
 
 ### attr.runtime.static
 - static and boolean-without-value attributes: attr-static
 - static selected on an option with a spread on the select: select-spread-option-selected
 - fragments: 'tree': fragments-tree-markup
+- custom elements are excluded: attr-static-custom-element
 
 ### attr.runtime.nullish-removed
 - initial and on update: attr-nullish-removed
 - spread properties overriding with null/undefined: attr-spread-null-overrides
 - hydration with client value nullish: attr-hydration-mismatch-repaired
+- xlink attributes (EF): attr-xlink-nullish
 
 ### attr.runtime.stringified
 - false and 0: attr-stringified
@@ -698,6 +701,8 @@ Mode conventions: runtime tests run in client, server and hydrate unless their d
 
 ### attr.runtime.xlink
 - xlink:href in the XLink namespace: attr-xlink
+- static, on SVG and HTML elements: attr-xlink-static
+- nullish values (EF): attr-xlink-nullish
 
 ### attr.runtime.update
 - attribute updated: attr-nullish-removed, attr-boolean-update, attr-boolean-uppercase-update
@@ -708,9 +713,13 @@ Mode conventions: runtime tests run in client, server and hydrate unless their d
 - value property, nullish to empty String, static value is the default: attr-value-property
 - undefined initially, String, null, String, undefined: attr-value-nullish-cycle
 - hydration removes the server value attribute: attr-hydration-remove-defaults
+- types whose property reflects the attribute: attr-value-property-reflecting
+- initially nullish with a default value, progress: attr-value-nullish-initial
+- empty String with a default value (EF): attr-value-empty-with-default
 
 ### attr.runtime.value-progress
 - progress value 0: progress-value-zero
+- li and meter value 0 (EF): attr-value-zero
 
 ### attr.runtime.checked-property
 - checked property, default left unchanged: attr-checked-property, attr-hydration-remove-defaults
@@ -744,9 +753,11 @@ Mode conventions: runtime tests run in client, server and hydrate unless their d
 
 ### attr.runtime.event-uppercase
 - ONCLICK expression is an ordinary attribute, client and server: attr-event-uppercase
+- on an SVG element the case is kept: attr-event-uppercase-svg
 
 ### attr.runtime.hydration-remove-defaults
 - input value/checked and textarea: attr-hydration-remove-defaults
+- a checked attribute without a value stays (EF): attr-hydration-keep-static-checked
 
 ### attr.runtime.hydration-src
 - img src: attr-hydration-src
@@ -834,6 +845,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless their d
 - READONLY, REQUIRED, FORMNOVALIDATE: attr-alias-case
 - other boolean names: attr-boolean-uppercase-update
 - srcObject/srcobject: attr-src-object
+- defaultValue and DEFAULTVALUE on the server: attr-default-value-server-case
 
 ### attr.server.translate
 - true/false: attr-property-reflection

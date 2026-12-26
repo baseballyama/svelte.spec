@@ -28,13 +28,15 @@ AppendStyles(anchor, component)
 
 The behavior when the selected document has no head element is implementation-defined (Annex E).
 
-- [[req:css.injected.client]] On the client, mounting a component compiled with `css: "injected"` MUST add a `style` element containing its effective style sheet to the document's `head`, so that its rules apply.
+- [[req:css.injected.client]] On the client, mounting a component compiled with `css: "injected"` MUST add a `style` element containing its effective style sheet to the document's `head` when the first effects of the instance run, so that its rules apply. An instance that is destroyed before that adds none.
 - [[req:css.injected.once]] Mounting several instances of the same component (in the same document or shadow root) MUST add the style sheet only once.
-- [[req:css.injected.per-component]] Each component compiled with `css: "injected"` MUST add its own style sheet.
+- [[req:css.injected.per-component]] Each component compiled with `css: "injected"` MUST add its own style sheet, also when the target already contains the style sheet of another component that must have a different scope ([[ref:css.scope.per-component]]), even an identical one. Whether a component adds its style sheet when the target contains that of a component with the same scope is implementation-defined (Annex E).
 - [[req:css.injected.persist]] The added `style` element MUST NOT be removed when component instances are destroyed.
 - [[req:css.injected.shadow-root]] When the component is mounted inside a shadow tree, the style element MUST be appended to that shadow root instead of the document's `head`.
 - [[req:css.injected.detached]] When the component is mounted into a node whose root is neither a Document nor a ShadowRoot (for example an element that is not connected), the style element MUST be appended to the `head` of that node's node document.
 - [[req:css.injected.other-document]] When the component is mounted into a node of a document other than the global `document` (for example an `iframe` document or one created by `document.implementation.createHTMLDocument()`), the style element MUST be appended to the `head` of that document, not to the `head` of the global `document`.
+
+> NOTE: The reference takes the root node for a ShadowRoot when it has a truthy property `host`. An `a` or `area` element with an `href` has one too, so a component mounted into such an element that is not connected adds its style element to that element; and in a document with a named element `host`, such as `<form name="host">`, adding the style element throws a `HierarchyRequestError`. This is a defect ([[ref:sec-annex-f-css-root-host]]).
 
 ### Runtime semantics: server {#sec-css-output-injected-server}
 

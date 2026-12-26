@@ -96,6 +96,9 @@ ApplySpreadAttachments(el, next, previous, effects)
 
 - [[req:attach.key]] A property of a spread object whose key is an attachment key MUST be applied as an attachment of the element ([[ref:sec-applyattachment]]): the value is called with the element, and a returned function is its cleanup. It is not set as an attribute.
 - [[req:attach.key.update]] When the merged object is recomputed and the value under an attachment key is the same value as before, the attachment MUST NOT be re-run; when it is a different value, the previous attachment MUST be cleaned up and the new value applied (unless an exception of that cleanup destroys the element, as in [[ref:attach.change]]); when it is falsy or the property is missing, the previous attachment MUST be cleaned up.
+
+> NOTE: In the reference, an attachment that has been cleaned up because its property disappeared from the merged object is not applied again when the property comes back with the same value. This is a defect ([[ref:sec-annex-f-attach-key-returns]]): the value of the property has changed from undefined to the attachment.
+
 - [[req:attach.key.server]] Server rendering MUST ignore Symbol-keyed properties of spread objects: they produce no attribute, and attachments are not called.
 
 ### Attachments on components {#sec-attach-component}

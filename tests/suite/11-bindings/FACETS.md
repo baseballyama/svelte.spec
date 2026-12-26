@@ -196,7 +196,7 @@ Media and dimension tests stub the host (jsdom has no media pipeline and no layo
 - `bind.media.readonly-initial`: media-readonly-initial
 - `bind.media.event-table`: media-readonly-events, video-size
 - `bind.media.time-ranges`: media-readonly-initial, media-readonly-events, media-buffered-unchanged
-- `bind.media.current-time`: media-current-time, media-not-a-number, media-current-time-destroyed (listener removed with the binding)
+- `bind.media.current-time`: media-current-time, media-not-a-number, media-current-time-destroyed (listener removed with the binding), media-current-time-frames (cancelled and new animation frames after `timeupdate`, while paused and playing)
 - `bind.media.paused`: media-paused, media-paused-play-rejected
 - `bind.media.volume`: media-volume-muted, media-not-a-number
 - `bind.media.muted`: media-volume-muted
@@ -214,9 +214,9 @@ Media and dimension tests stub the host (jsdom has no media pipeline and no layo
 - `bind.this.timing`: this-element-timing ($effect.pre and $effect), this-legacy (onMount)
 - `bind.this.destroy`: this-null-on-destroy, this-function-binding, this-if-else-same-variable, this-non-state-variable (not overwritten); variable of the expression changed in the destroying batch (read with the previous values): this-computed-key-nullish, this-nullish-object-same-batch
 - `bind.this.function`: this-function-binding, this-function-each-reorder
-- `bind.this.each`: this-each-array, this-each-index-change, this-each-reorder, this-function-each-reorder, this-each-member-prop
-- `bind.this.nullish-object`: this-nullish-object (object made nullish in an earlier batch: no throw, nothing assigned, the previous object keeps the element)
-- `bind.this.destroy-timing`: this-destroy-timing (client; server and hydrate run too)
+- `bind.this.each`: this-each-array, this-each-index-change, this-each-reorder, this-function-each-reorder, this-each-member-prop, this-each-same-place (the variables change but denote the same place, which the program has assigned; expected failure)
+- `bind.this.nullish-object`: this-nullish-object (object made nullish in an earlier batch: no throw, nothing assigned, the previous object keeps the element), this-nullish-object-assign (object undefined at the mount: the assignment throws)
+- `bind.this.destroy-timing`: this-destroy-timing (client; server and hydrate run too), this-destroy-order (order of the nulls of several directives)
 - `bind.this.component`: this-component, component-dynamic-switch, this-svelte-component-falsy, this-component-in-state
 
 ## Component bindings (11-component-bindings)

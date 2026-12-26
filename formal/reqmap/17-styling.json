@@ -1,32 +1,28 @@
 {
 	"css.scope.unused": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.effective",
-			"SvelteStyle.applied",
-			"SvelteStyle.prune"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling09.applies_used",
+			"SvelteStyle.Pkg17Styling09.unused_gone",
+			"SvelteStyle.Pkg17Styling09.eff_applies"
 		],
 		"tests": [
-			"90-formal-style-int/wrap-000",
-			"90-formal-style/compound-001",
-			"90-formal-style/pseudo-002",
-			"90-formal-style/nesting-000"
+			"90-formal-pkg-17-styling-09/unused"
 		],
-		"note": "wrap-000: the unused `p ~ span` matches an element of the document (the `span` of the child) as written and does not apply. In the others no element matches the unused selectors. No test changes the attributes of an element after mounting (\"even if an element later acquires\")."
+		"note": "`effSheet` is the effective style sheet as a style sheet, with at-rules, preludes, declarations and keyframes in order, for the marks of the analysis (`pruneU`); the command `css-sheet` runs it from source text. applies_used: read as plain CSS, the `i`-th declaration applies to an element of any document, of whatever component and with whatever classes and attributes, if and only if a used complex selector of its rule denotes the element (`elems` of package 17-styling-07, in which unused arguments count for nothing). unused_gone: no selector list and no argument of `:is`, `:where`, `:has` and `:not` in the effective style sheet has a complex selector that comes from an unused one. Hypotheses `Numbered` (the positions of the selectors are different) and `noEmpty` (no `:global()`) hold for every parsed style sheet and are checked by the command. The test gives the classes and attributes to the elements after mounting."
 	},
 	"css.scope.unused-removal": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.effective",
-			"SvelteStyle.applied"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling09.removal",
+			"SvelteStyle.Pkg17Styling09.applies_used",
+			"SvelteStyle.Pkg17Styling09.rest_kept"
 		],
 		"tests": [
-			"90-formal-style/global-005",
-			"90-formal-style/global-009",
-			"90-formal-style/global-014",
-			"90-formal-style/compound-001"
+			"90-formal-pkg-17-styling-09/unused-removal-external",
+			"90-formal-pkg-17-styling-09/unused-removal-injected"
 		],
-		"note": "global-005, -009 and -014 are expected failures of the reference (the comment of a removed selector with :global(...))."
+		"note": "`effSheet` is the effective style sheet as a style sheet, with at-rules, preludes, declarations and keyframes in order, for the marks of the analysis (`pruneU`); the command `css-sheet` runs it from source text. removal: it is the style sheet scoped as if every complex selector were used, with exactly the unused complex selectors (and rules without another one) cut out: every other selector, rule, at-rule and declaration is literally the same, in the same order, whatever the form and the place of the removed ones. applies_used: each rule applies through its used complex selectors. Hypotheses `Numbered` (the positions of the selectors are different) and `noEmpty` (no `:global()`) hold for every parsed style sheet and are checked by the command. An unused selector with `:global(...)` at the end of a list is a known defect of the reference (sec-annex-f-css-unused-global) and is not in the generated tests; 17-styling/scope-unused-global-in-list has it."
 	},
 	"css.scope.only-own-elements": {
 		"kind": "proved",
@@ -1194,37 +1190,40 @@
 		"note": "An argument that might match no element (IsOk, the meaning of css.analysis.is-where, by which an argument with several relative selectors always matches) and that step 1 does not mark is reported when the selector around it is visited and used. Hypothesis Distinct: no two complex selectors have the same start position; the command checks it for every input. Hypothesis SibsIn holds for the sibling search of the executable (sibsIn_fixZ). "
 	},
 	"css.output.external": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSSR.Head.headOf",
-			"SvelteSSR.Head.stylesOf",
-			"SvelteStyle.effective",
-			"SvelteStyle.cssStep"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling10.external_client",
+			"SvelteStyle.Pkg17Styling10.style_origin",
+			"SvelteStyle.Pkg17Styling10.external_server",
+			"SvelteStyle.Pkg17Styling10.external_applies",
+			"SvelteStyle.Pkg17Styling07.eff_matches"
 		],
 		"tests": [
-			"90-formal-ssr-full/head-001",
-			"90-formal-ssr-full/head-004",
-			"90-formal-ssr-full/head-010",
-			"90-formal-style/compound-001",
-			"90-formal-style/descendant-000"
+			"90-formal-pkg-17-styling-10/external",
+			"90-formal-pkg-17-styling-10/mount-document",
+			"90-formal-pkg-17-styling-10/page",
+			"90-formal-pkg-17-styling-10/random"
 		],
-		"note": "The head tests have components without css: \"injected\" and check that the server head has no style element for them; the style tests put the returned CSS into the document and check the computed styles. That the client adds no style element is only in cssStep."
+		"note": "external_client: for every page and every sequence of mounts, hydrations, destructions, moves and flushes in which only components compiled with css: \"external\" are instantiated, no node gets or loses a style element. style_origin: beside other components, each new style element holds the style sheet of an instantiated component with an injected one. external_server: the head of server rendering (`serverHead`) has a style sheet exactly of the rendered components compiled with css: \"injected\" that are not custom elements. external_applies: the compiler returns the effective style sheet, and when it is in a tree, every kept rule, at any depth, gives its declarations to the elements that its selectors denote (`elems`, package 17-styling-07). Mounting is the one of the DOM model of this package (`run`), not of SvelteRender."
 	},
 	"css.injected.client": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.CE.CEInt.drun",
-			"SvelteElements.CE.CEInt.dstep",
-			"SvelteElements.CE.CEInt.styleSeq",
-			"SvelteElements.CE.CEInt.rootOf",
-			"SvelteStyle.appendStyles"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling10.injected_client",
+			"SvelteStyle.Pkg17Styling10.mount_styles",
+			"SvelteStyle.Pkg17Styling10.mem_propsFor",
+			"SvelteStyle.Pkg17Styling10.injected_at_flush",
+			"SvelteStyle.Pkg17Styling10.injected_history",
+			"SvelteStyle.Pkg17Styling10.injected_any_state",
+			"SvelteStyle.Pkg17Styling10.good_step"
 		],
 		"tests": [
-			"90-formal-elements-ce-int/doc-001",
-			"90-formal-elements-ce-int/doc-003",
-			"90-formal-elements-ce-int/doc-005"
+			"90-formal-pkg-17-styling-10/mount-document",
+			"90-formal-pkg-17-styling-10/per-component",
+			"90-formal-pkg-17-styling-10/at-flush",
+			"90-formal-pkg-17-styling-10/random"
 		],
-		"note": "Custom elements without a shadow root: the number and the order of the style elements in the head and, through computed styles, that their rules apply. Components mounted with mount() are not tested. injected_present says that a (head, component) pair is in a set after a mount; the style element and its text are not modelled, so it cannot tell a wrong style sheet."
+		"note": "`run` works on a DOM with parent pointers; `targetOf` computes the root (`rootOf_eq`: it is the last ancestor) and the head. injected_client: for every page without effects that wait, every target in a document, and every tree of instances, after the first effects the head has a style element whose text is the effective style sheet, for the mounted component and each injected one inside it, and every rule of it that matches an element of the document gives it its properties. mount_styles is the exact result for every node of the page. injected_at_flush: with moves between mount() and the effects, the place at the time of the effects counts. The text is the structured effective style sheet (rules with nesting resolved, names of keyframes, animation values), not the characters. Tests that mount into several trees also run random programs (random). injected_history, injected_any_state: the same on a page in any state (`Good`, which every operation keeps, `good_step`): with effects of other instances that wait, and with any operations between the mount and its effects except its destruction; the root at the time of the effects then decides. The tests also mount a component that is compiled as a custom element with css: \"external\", and one that passes its own elements to others as children."
 	},
 	"css.injected.once": {
 		"kind": "proved",
@@ -1236,56 +1235,47 @@
 		"note": "At most one style element per target and component after any sequence of mounts and destroys, starting from targets without duplicates; exactly one after a mount. doc_style_once is the same for custom elements over programs of element operations, tested by 90-formal-elements-ce-int. \"The same component\" is the same number (class index) in both models: how the implementation recognizes its style element is assumed."
 	},
 	"css.injected.per-component": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.CE.CEInt.drun",
-			"SvelteElements.CE.CEInt.dstep",
-			"SvelteElements.CE.CEInt.styleSeq",
-			"SvelteElements.CE.CEInt.rootOf",
-			"SvelteStyle.appendStyles"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling10.injected_per_component",
+			"SvelteStyle.Pkg17Styling10.mount_target",
+			"SvelteStyle.Pkg17Styling10.scope_ne",
+			"SvelteStyle.Pkg17Styling10.injected_history"
 		],
 		"tests": [
-			"90-formal-elements-ce-int/doc-000",
-			"90-formal-elements-ce-int/doc-001",
-			"90-formal-elements-ce-int/doc-002",
-			"90-formal-elements-ce-int/doc-004"
+			"90-formal-pkg-17-styling-10/per-component",
+			"90-formal-pkg-17-styling-10/mount-document",
+			"90-formal-pkg-17-styling-10/random"
 		],
-		"note": "Custom elements of several classes in the same head or shadow root: each class has its own style element (told apart by a color). In the models a component is its own identifier, so that two components are not taken for the same one is assumed (see css.scope.per-component)."
+		"note": "Every component with an injected style sheet that has an instance gets a style element with its own effective style sheet at the target, for any two components, also with the same text or the same scope class name; with different `filename` options these are different style elements. The model recognizes a style element by its whole text, which contains the scope class name; the reference only by the scope class name, so that of two components with the same `filename` and different style sheets only the first is added; the requirement is about components that must have different scopes, and the others are implementation-defined. injected_history: for every instance of a mount, also with other mounts before the effects run."
 	},
 	"css.injected.persist": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.CE.CEInt.drun",
-			"SvelteElements.CE.CEInt.dstep",
-			"SvelteElements.CE.CEInt.styleSeq"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling10.injected_persist",
+			"SvelteStyle.Pkg17Styling10.injected_kept",
+			"SvelteStyle.Pkg17Styling10.later_run"
 		],
 		"tests": [
-			"90-formal-elements-ce-int/doc-000",
-			"90-formal-elements-ce-int/doc-001",
-			"90-formal-elements-ce-int/doc-002",
-			"90-formal-elements-ce-int/doc-003",
-			"90-formal-elements-ce-int/doc-004",
-			"90-formal-elements-ce-int/doc-005"
+			"90-formal-pkg-17-styling-10/persist",
+			"90-formal-pkg-17-styling-10/random"
 		],
-		"note": "Custom elements only: elements are disconnected, their instances destroyed, and the style elements of the head and of the shadow roots are observed afterwards. Components mounted with mount() are not tested."
+		"note": "For every page and every sequence of operations, among them the destruction of any mounts, a style element of a component stays the same node with the same parent, documents keep their head, and the style sheets that applied to a tree still apply. `destroy` removes every node that belongs to the mount; that AppendStyles gives the style element to no mount (`Free`) is kept by every operation (`later_run`). The application itself removes and moves elements but no style elements of components."
 	},
 	"css.injected.shadow-root": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.CE.CEInt.drun",
-			"SvelteElements.CE.CEInt.dstep",
-			"SvelteElements.CE.CEInt.styleSeq",
-			"SvelteElements.CE.CEInt.rootOf"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling10.injected_shadow",
+			"SvelteStyle.Pkg17Styling10.target_shadow",
+			"SvelteStyle.Pkg17Styling10.rootOf_eq",
+			"SvelteStyle.Pkg17Styling10.injected_history"
 		],
 		"tests": [
-			"90-formal-elements-ce-int/doc-000",
-			"90-formal-elements-ce-int/doc-001",
-			"90-formal-elements-ce-int/doc-002",
-			"90-formal-elements-ce-int/doc-003",
-			"90-formal-elements-ce-int/doc-004",
-			"90-formal-elements-ce-int/doc-005"
+			"90-formal-pkg-17-styling-10/shadow-root",
+			"90-formal-pkg-17-styling-10/at-flush",
+			"90-formal-pkg-17-styling-10/random"
 		],
-		"note": "Custom elements, with and without a shadow root of their own, inserted in the shadow root of another element. Mounting an ordinary component into a shadow root is not tested."
+		"note": "For a target with a ShadowRoot as its root, at any depth and also the shadow root itself, the style elements are children of that shadow root, every other node of the page (each head, and an outer shadow root) has the style elements that it had, and the style sheets are among those of the shadow tree. injected_history: also when other effects wait and the target moves into or between shadow trees before the effects run."
 	},
 	"css.injected.server": {
 		"kind": "proved",
@@ -1409,40 +1399,79 @@
 	"css.keyframes.reference": {
 		"kind": "proved",
 		"theorems": [
-			"SvelteStyle.kfValue_tokens",
-			"SvelteStyle.kfTok_ref",
+			"SvelteStyle.Pkg17Styling09.kf_reference",
+			"SvelteStyle.Pkg17Styling09.kf_reference_local",
+			"SvelteStyle.Pkg17Styling09.mem_local",
+			"SvelteStyle.Pkg17Styling09.isAnimationProp_iff",
+			"SvelteStyle.Pkg17Styling09.isKeyframes_iff",
+			"SvelteStyle.Pkg17Styling09.anim_tokens",
+			"SvelteStyle.Pkg17Styling09.kfs_eff",
 			"SvelteStyle.kfTokens_adjacent",
-			"SvelteStyle.kfName_comment"
+			"SvelteStyle.kfName_comment",
+			"SvelteStyle.Pkg17Styling09.readable_prefix",
+			"SvelteStyle.Pkg17Styling09.readable_reference",
+			"SvelteStyle.Pkg17Styling09.readable_words"
 		],
-		"note": "When each scoped name is a single token (KfWord), as those of the reference are. Which declarations are animation declarations is a definition. Tests: 90-formal-style-full/keyframes-*."
+		"tests": [
+			"90-formal-pkg-17-styling-09/keyframes-reference",
+			"90-formal-pkg-17-styling-09/keyframes-vendor",
+			"90-formal-pkg-17-styling-09/keyframes-reference-injected",
+			"90-formal-pkg-17-styling-09/keyframes-reference-hash",
+			"90-formal-pkg-17-styling-09/keyframes-vendor-injected"
+		],
+		"note": "`effSheet` is the effective style sheet as a style sheet, with at-rules, preludes, declarations and keyframes in order, for the marks of the analysis (`pruneU`); the command `css-sheet` runs it from source text. kf_reference: for a keyframes at-rule outside global blocks, at any place before or after, every token of every `animation` or `animation-name` declaration of a kept rule that is its name is the scoped name in the effective style sheet, which is also the name of the at-rule there. isAnimationProp_iff: the ten property names, in any letter case. kfTokens_adjacent and kfName_comment: `!important` and comments. The scoped keyframes names are implementation-defined: the theorems are for every choice `sk` that can be read back in a value (`Readable`), which any prefix without a delimiter, quote, `\\` or `/` gives (readable_prefix), so the names of the reference (readable_reference), and any names that are words (readable_words). References next to `!important` or a comment are known defects of the reference: 90-formal-style-full/keyframes-002 to -010."
 	},
 	"css.keyframes.unknown": {
 		"kind": "proved",
 		"theorems": [
-			"SvelteStyle.kfValue_tokens",
-			"SvelteStyle.kfTok_unknown"
+			"SvelteStyle.Pkg17Styling09.kf_unknown",
+			"SvelteStyle.Pkg17Styling09.kf_unknown_value",
+			"SvelteStyle.Pkg17Styling09.mem_local",
+			"SvelteStyle.Pkg17Styling09.readable_prefix",
+			"SvelteStyle.Pkg17Styling09.readable_reference",
+			"SvelteStyle.Pkg17Styling09.readable_words"
 		],
-		"note": "When each scoped name is a single token (KfWord). Tests: 90-formal-style-full/keyframes-*."
+		"tests": [
+			"90-formal-pkg-17-styling-09/keyframes-reference",
+			"90-formal-pkg-17-styling-09/keyframes-global-block",
+			"90-formal-pkg-17-styling-09/keyframes-exempt",
+			"90-formal-pkg-17-styling-09/keyframes-reference-injected",
+			"90-formal-pkg-17-styling-09/keyframes-reference-hash",
+			"90-formal-pkg-17-styling-09/keyframes-global-block-injected"
+		],
+		"note": "`effSheet` is the effective style sheet as a style sheet, with at-rules, preludes, declarations and keyframes in order, for the marks of the analysis (`pruneU`); the command `css-sheet` runs it from source text. kf_unknown: a token that is not a local keyframes name, or is a string, is the same token at the same place. kf_unknown_value: a declaration without a local name has the same value. mem_local: which names are local. The scoped keyframes names are implementation-defined: the theorems are for every choice `sk` that can be read back in a value (`Readable`), which any prefix without a delimiter, quote, `\\` or `/` gives (readable_prefix), so the names of the reference (readable_reference), and any names that are words (readable_words). "
 	},
 	"css.keyframes.global-block": {
 		"kind": "proved",
 		"theorems": [
-			"SvelteStyle.kfEffName_inGlobal",
-			"SvelteStyle.kfRules_kfItems",
-			"SvelteStyle.kfTok_unknown"
-		],
-		"note": "A name that is not also a local keyframes name is not rewritten (kfTok_unknown). Tests: 90-formal-style-full/keyframes-012 to -014."
-	},
-	"css.keyframes.vendor": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.isKeyframes",
-			"SvelteStyle.kfSheet"
+			"SvelteStyle.Pkg17Styling09.kf_global_block",
+			"SvelteStyle.Pkg17Styling09.kfs_eff",
+			"SvelteStyle.Pkg17Styling09.mem_local",
+			"SvelteStyle.Pkg17Styling09.readable_prefix",
+			"SvelteStyle.Pkg17Styling09.readable_reference",
+			"SvelteStyle.Pkg17Styling09.readable_words"
 		],
 		"tests": [
-			"90-formal-style-full/keyframes-015"
+			"90-formal-pkg-17-styling-09/keyframes-global-block",
+			"90-formal-pkg-17-styling-09/keyframes-global-block-injected"
 		],
-		"note": "Only the letter case is tested; no generated test has a vendor-prefixed at-rule."
+		"note": "`effSheet` is the effective style sheet as a style sheet, with at-rules, preludes, declarations and keyframes in order, for the marks of the analysis (`pruneU`); the command `css-sheet` runs it from source text. kf_global_block: a keyframes at-rule in a global block, not `-global-`, keeps its name and content, also if the name is local too; unless it is, every reference stays. The scoped keyframes names are implementation-defined: the theorems are for every choice `sk` that can be read back in a value (`Readable`), which any prefix without a delimiter, quote, `\\` or `/` gives (readable_prefix), so the names of the reference (readable_reference), and any names that are words (readable_words). "
+	},
+	"css.keyframes.vendor": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling09.kf_vendor",
+			"SvelteStyle.Pkg17Styling09.isKeyframes_iff",
+			"SvelteStyle.Pkg17Styling09.kfs_eff",
+			"SvelteStyle.Pkg17Styling09.readable_prefix",
+			"SvelteStyle.Pkg17Styling09.readable_reference",
+			"SvelteStyle.Pkg17Styling09.readable_words"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-09/keyframes-vendor",
+			"90-formal-pkg-17-styling-09/keyframes-vendor-injected"
+		],
+		"note": "`effSheet` is the effective style sheet as a style sheet, with at-rules, preludes, declarations and keyframes in order, for the marks of the analysis (`pruneU`); the command `css-sheet` runs it from source text. isKeyframes_iff: the keyframes at-rules are exactly those with one of the five names, in any letter case. kf_vendor: such an at-rule outside global blocks keeps its at-rule name and gets the scoped keyframes name, the same as an `@keyframes` with the same prelude, and references follow. Its hypothesis `hne`, that scoped names differ from the local names, is what step 2 demands of them (kfScopedName_ne for the reference). The scoped keyframes names are implementation-defined: the theorems are for every choice `sk` that can be read back in a value (`Readable`), which any prefix without a delimiter, quote, `\\` or `/` gives (readable_prefix), so the names of the reference (readable_reference), and any names that are words (readable_words). The letter case is a known defect of the reference (sec-annex-f-keyframes-case): 90-formal-style-full/keyframes-015."
 	},
 	"css.scope.specificity-nested": {
 		"kind": "proved",
@@ -1915,5 +1944,121 @@
 			"90-formal-pkg-17-styling-07/block-inline"
 		],
 		"note": "`elems` gives the elements that a complex selector denotes (compound by compound, with the scope requirement, `:global`, `&` and pseudo-class arguments), `effSel` the effective selectors that `effItemsG` (command `css-match`) computes; eff_matches proves that the effective selectors match exactly these elements, for every selector, parent selector list, set of marks, document and interpretation of other pseudo-classes, and kept_applies that the rules of the effective style sheet apply to exactly these. global_block_inline: for the marks of the analysis and a rule at any depth, `X :global.y Y` matches the elements to which `Y` leads, without marks, from the elements of `X` (with its requirements) that `y` allows; dR_plain: this is plain CSS if `Y` has no further `:global`. So `X :global.y` is `X.y`. Hypothesis `Unique`: checked by the command. The theorem is about the selectors of rules; in pseudo-class arguments a bare `:global` starts no global block: the other simple selectors of its compound selector are not scoped (`p:is(:global(.a) :global.c)` is `p.S:is(.a.c)`), and the relative selectors after it are."
+	},
+	"css.scope.at-rules": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling09.at_as_top",
+			"SvelteStyle.Pkg17Styling09.rest_kept",
+			"SvelteStyle.Pkg17Styling09.css_effSheet",
+			"SvelteStyle.Pkg17Styling09.conditional_not_kf"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-09/conditional",
+			"90-formal-pkg-17-styling-09/conditional-nested",
+			"90-formal-pkg-17-styling-09/at-rules-other",
+			"90-formal-pkg-17-styling-09/conditional-nested-injected",
+			"90-formal-pkg-17-styling-09/at-rules-other-injected"
+		],
+		"note": "`effSheet` is the effective style sheet as a style sheet, with at-rules, preludes, declarations and keyframes in order, for the marks of the analysis (`pruneU`); the command `css-sheet` runs it from source text. at_as_top: for every style sheet and template, taking the rules out of the at-rules around them (at any depth, also at-rules in rules) changes neither the marks nor the warnings, and the effective style sheet is the one as written with its rules taken out in the same way: a rule in an at-rule gets the selectors that it would have beside it. It holds for every at-rule other than keyframes. rest_kept: the at-rule with its prelude stays around the rule. css_effSheet: the rules are those of `effectiveG`, about which the theorems on the effective selectors are. conditional_not_kf: `@media`, `@supports`, `@layer`, `@container` and the other at-rules that step 5 names are not keyframes at-rules, in any letter case, so at_as_top is about them."
+	},
+	"css.scope.at-rules-other": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling09.rest_kept",
+			"SvelteStyle.Pkg17Styling09.outer_kept",
+			"SvelteStyle.Pkg17Styling09.statement_at",
+			"SvelteStyle.Pkg17Styling09.at_as_top",
+			"SvelteStyle.Pkg17Styling09.conditional_not_kf"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-09/at-rules-other",
+			"90-formal-pkg-17-styling-09/at-rules-statement",
+			"90-formal-pkg-17-styling-09/conditional",
+			"90-formal-pkg-17-styling-09/at-rules-other-injected",
+			"90-formal-pkg-17-styling-09/at-rules-statement-injected"
+		],
+		"note": "`effSheet` is the effective style sheet as a style sheet, with at-rules, preludes, declarations and keyframes in order, for the marks of the analysis (`pruneU`); the command `css-sheet` runs it from source text. rest_kept: apart from selectors, names of keyframes and values of `animation` and `animation-name`, the effective style sheet is the style sheet without its removed rules: every at-rule, whatever its name, has its name, prelude, place, order, declarations and at-rules. outer_kept: no at-rule outside of rules is removed, for every template. An at-rule in the block of a removed rule is removed with that rule, as the requirement has it. statement_at: at-rules without a block change nothing else, neither marks nor selectors nor declarations. at_as_top: the rules in the block are scoped as outside. Unknown at-rules are not in the CSSOM: the tests observe only what is beside them. conditional_not_kf: `@media`, `@supports`, `@layer`, `@container` and the other at-rules that step 5 names are not keyframes at-rules, in any letter case, so at_as_top is about them. A rule with nothing but an empty at-rule block (`p { @layer b { } }`) declares a layer and is kept; the reference drops it (sec-annex-f-css-empty-layer), so it is not in the generated tests."
+	},
+	"css.keyframes.unused-exempt": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling09.kf_exempt",
+			"SvelteStyle.Pkg17Styling09.outer_kept",
+			"SvelteStyle.Pkg17Styling09.kfs_eff"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-09/keyframes-exempt",
+			"90-formal-pkg-17-styling-09/keyframes-vendor",
+			"90-formal-pkg-17-styling-09/keyframes-exempt-injected",
+			"90-formal-pkg-17-styling-09/keyframes-vendor-injected"
+		],
+		"note": "`effSheet` is the effective style sheet as a style sheet, with at-rules, preludes, declarations and keyframes in order, for the marks of the analysis (`pruneU`); the command `css-sheet` runs it from source text. kf_exempt: no complex selector in the block of a keyframes at-rule is reported, for every style sheet and template, and every keyframes at-rule that is in no rule is kept with its content whatever the elements are. kfs_eff: those in kept rules too; one in the block of a removed rule goes with the rule (CSS ignores keyframes in style rules). Hypotheses `Numbered` (the positions of the selectors are different) and `noEmpty` (no `:global()`) hold for every parsed style sheet and are checked by the command. "
+	},
+	"css.scope.per-component": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling10.scope_ne",
+			"SvelteStyle.Pkg17Styling10.scope_per_component",
+			"SvelteStyle.Pkg17Styling10.view_own"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-10/page"
+		],
+		"note": "`Comp.scope` gives the scope class name from the compile options (from `filename`, from the CSS text without one, or what `cssHash` returns), and `view` is the page as a style sheet with a given scope class name sees it: an element bears the scope if it bears that name, of whatever component it is. scope_ne: `filename` options that differ give different names, for the names that the model makes, with no assumption on a hash. scope_per_component: for the style sheet of the one component, the page is the same as the page on which no element of the other bears a scope, so every selector of any form matches the same elements, whatever the style sheets are; its own marked elements do bear it. view_own: on a page of components with pairwise different filenames, the name is as good as the identity of the component, which the other packages take as `bears`. How the name is made is implementation-defined; the reference uses a hash of 32 bits that is not injective (Pkg17Styling10Examples.lean has two names); a collision is implementation-defined. For the model a component without `filename` and one with the name \"(unknown)\", the default of the option, have different names; the reference treats them alike. The requirement leaves open the scopes of a component without `filename` and of filenames that are equal relative to `rootDir`, for which the theorem proves more than is required. In the test, H passes its `p` as children into the `div` of A and E, whose identical `div p` must not match it."
+	},
+	"css.keyframes.per-component": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling10.keyframes_per_component",
+			"SvelteStyle.Pkg17Styling10.kfScoped_ne",
+			"SvelteStyle.kfSheet_per_component"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-10/page"
+		],
+		"note": "`Comp.keyframes` is `kfSheet` with the scope class name that `Comp.scope` computes from the compile options. keyframes_per_component: two components with different `filename` options have different names for their keyframes at-rules in the effective style sheets, also for the same written name and identical style sheets, and both differ from the written names. kfScoped_ne: no scoped name of the one is one of the other, for any two names. For a component without `filename`, and for filenames that are equal relative to `rootDir`, this is more than is required. The test compares `animation-name` with the names of the keyframes rules in the document."
+	},
+	"css.injected.detached": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling10.injected_detached",
+			"SvelteStyle.Pkg17Styling10.target_other",
+			"SvelteStyle.Pkg17Styling10.rootOf_eq",
+			"SvelteStyle.Pkg17Styling10.injected_history"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-10/detached",
+			"90-formal-pkg-17-styling-10/at-flush",
+			"90-formal-pkg-17-styling-10/random"
+		],
+		"note": "For a target whose root is neither a Document nor a ShadowRoot, the head of the node document of the root gets the style elements, whichever document that is, and no other node, none in the tree of the target. An `<a href>` as the root, for which the reference takes the element itself (sec-annex-f-css-root-host), is not in the tests. injected_history: also when other effects wait and the target is cut off or moved before the effects run."
+	},
+	"css.injected.other-document": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling10.injected_other_document",
+			"SvelteStyle.Pkg17Styling10.target_doc",
+			"SvelteStyle.Pkg17Styling10.rootOf_eq",
+			"SvelteStyle.Pkg17Styling10.injected_history"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-10/other-document",
+			"90-formal-pkg-17-styling-10/at-flush",
+			"90-formal-pkg-17-styling-10/random"
+		],
+		"note": "For a target in a document `r`, the head of `r` gets the style elements and the head of every other document has the ones that it had. The documents are nodes of the page like any other; the global document is not special. injected_history: also when other effects wait and the target moves to the other document before the effects run."
+	},
+	"css.injected.hydrate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling10.hydrate_server",
+			"SvelteStyle.Pkg17Styling10.no_second_copy",
+			"SvelteStyle.Pkg17Styling10.hydrate_styles"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-10/page"
+		],
+		"note": "hydrate_server: for every tree of instances, let the page have the output of server rendering, with the head of `serverHead` (css.injected.server) and any other content; hydrating it adds no style element to any node. no_second_copy: on any page and for any operations, the number of copies of a style sheet that a node already has does not change. A component compiled as a custom element is not in the server head, so its style sheet is added once; hydrate_server excludes it, no_second_copy does not. Simplification: the instances take over the nodes of the target instead of matching them one by one. In the test the server head lacks the style sheet of one component, compiled as a custom element, and hydration adds only that one."
 	}
 }

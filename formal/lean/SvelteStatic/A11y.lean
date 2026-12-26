@@ -1024,7 +1024,7 @@ def rendererModule (syn : JsSyntax) (opt : RendererOption) (c : Component) : Ren
       match a.value.chunkList with
       | [.text _ d _] => .module d
       | [.expression e _] =>
-        match syn.shape e with
+        match syn.bareShape e with
         | .literal (.string s) => .module s
         | _ => .null
       | _ => .null

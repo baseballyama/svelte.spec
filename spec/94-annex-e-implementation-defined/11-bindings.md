@@ -6,6 +6,7 @@ title: Bindings
 ## Implementation-defined aspects of bindings {#sec-annex-e-11-bindings-list}
 
 - Whether the getter and setter expressions of a function binding are evaluated once when the binding is set up or on every call ([[ref:sec-bindingaccessors]]).
+- When and how often a `bind:this` directive calls the getter of a function binding, as long as the calls of the setter are those of BindThis ([[ref:sec-bindthis]]).
 - Which code is reported when a `bind:` directive violates several early errors of [[ref:sec-bind-directive]] and [[ref:sec-bind-targets]] at once, beyond the order fixed by ValidateBindTarget ([[ref:sec-validatebindtarget]]).
 - The relative order of setting up the bindings of an element that also has `use:` directives and running its actions ([[ref:sec-bind-runtime-actions]]).
 - How many ResizeObserver instances are used for dimension bindings and how they are shared between elements ([[ref:sec-bind-dimensions]]).

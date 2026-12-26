@@ -352,22 +352,21 @@
 		]
 	},
 	"render.callee-change": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Unify.condNodes",
-			"SvelteRender.Comp.step"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags08.callee_change",
+			"SvelteRender.Pkg10TemplateTags08.flush_places",
+			"SvelteRender.Pkg10TemplateTags08.update_places",
+			"SvelteRender.Pkg10TemplateTags08.callee_snippet"
 		],
 		"tests": [
-			"90-formal-render-components/tree-001",
-			"90-formal-render-components/tree-003",
-			"90-formal-render-components/tree-056",
-			"90-formal-render-unify/rcall-000",
-			"90-formal-render-unify/rcall-002",
-			"90-formal-render-unify/rcall-005",
-			"90-formal-render-unify/rcall-006",
-			"90-formal-render-unify/rcall-008"
+			"90-formal-pkg-10-template-tags-08/callee-change",
+			"90-formal-pkg-10-template-tags-08/callee-value",
+			"90-formal-pkg-10-template-tags-08/callee-nested",
+			"90-formal-pkg-10-template-tags-08/optional",
+			"90-formal-pkg-10-template-tags-08/optional-chain"
 		],
-		"note": "The callee is a conditional expression over two snippets, which the model unfolds to if branches. The `tree-*` tests of 90-formal-render-components also compare the teardowns of the components in the replaced snippet."
+		"note": "The statements are about every reachable instance (Reach: the mount, then any number of steps that assign any values to any state cells and flush) and hold for the runs that complete. callee_change: at every render tag, at any depth, whose callee is any expression: when it evaluates to the same snippet as before the flush, the instance of the body is the same (scope, state cells, DOM nodes, effects); when it evaluates to another one, no DOM node or effect of the former content is left, its effects ran exactly their teardowns, and a new instance of the body of the other snippet is at the place of the tag."
 	},
 	"render.invalid-expression": {
 		"kind": "proved",
@@ -389,17 +388,23 @@
 		]
 	},
 	"render.optional": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Unify.condNodes"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags08.optional_change",
+			"SvelteRender.Pkg10TemplateTags08.optional_initial",
+			"SvelteRender.Pkg10TemplateTags08.optional_callee",
+			"SvelteRender.Pkg10TemplateTags08.optional_tag",
+			"SvelteRender.Pkg10TemplateTags08.optional_link",
+			"SvelteRender.Pkg10TemplateTags08.short_circuit",
+			"SvelteRender.Pkg10TemplateTags08.no_short_circuit"
 		],
 		"tests": [
-			"90-formal-render-unify/rcall-001",
-			"90-formal-render-unify/rcall-003",
-			"90-formal-render-unify/rcall-004",
-			"90-formal-render-unify/rcall-007"
+			"90-formal-pkg-10-template-tags-08/optional-chain",
+			"90-formal-pkg-10-template-tags-08/optional",
+			"90-formal-pkg-10-template-tags-08/optional-values",
+			"90-formal-pkg-10-template-tags-08/export-destroyed"
 		],
-		"note": "The callee is a conditional expression with `null` or `undefined` as one arm."
+		"note": "The statements are about every reachable instance (Reach: the mount, then any number of steps that assign any values to any state cells and flush) and hold for the runs that complete. optional_initial: a nullish callee creates nothing and throws nothing, on the client and on the server. optional_change: the snippet is rendered at the place of the tag when the callee becomes one, and is destroyed when the callee is nullish again. optional_tag: the tag is optional exactly if its expression has a ?. outside every bracket, so o?.f() and o?.f.g() are optional and (o?.f)() is not. optional_link and short_circuit: when the object of an optional link of the callee is nullish, the callee is undefined without an exception, whatever follows the link; no_short_circuit is the other case."
 	},
 	"render.renders": {
 		"kind": "proved",
@@ -447,22 +452,22 @@
 		]
 	},
 	"snippet.destroy": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Comp.step",
-			"SvelteRender.Comp.destroyBranch",
-			"SvelteRender.Comp.unmount",
-			"SvelteRender.Comp.instPaths"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags08.tag_removed",
+			"SvelteRender.Pkg10TemplateTags08.one_stop",
+			"SvelteRender.Pkg10TemplateTags08.gone_forever",
+			"SvelteRender.Pkg10TemplateTags08.if_hidden",
+			"SvelteRender.Pkg10TemplateTags08.item_removed",
+			"SvelteRender.Pkg10TemplateTags08.unmounted"
 		],
 		"tests": [
-			"90-formal-render-components/tree-003",
-			"90-formal-render-components/tree-005",
-			"90-formal-render-components/tree-013",
-			"90-formal-render-components/tree-018",
-			"90-formal-render-components/tree-051",
-			"90-formal-render-components/tree-056"
+			"90-formal-pkg-10-template-tags-08/destroy-blocks",
+			"90-formal-pkg-10-template-tags-08/destroy-tag-in-snippet",
+			"90-formal-pkg-10-template-tags-08/callee-nested",
+			"90-formal-pkg-10-template-tags-08/export-destroyed"
 		],
-		"note": "In each test a step removes a component whose template has a render tag, while the snippet is rendered: the marker elements of the components in the snippet body disappear and their teardowns run. The effects are those of components inside the body, not effects of the body itself. `Comp.slot_switch` and `Comp.reach_users_dom` prove the destruction of a branch slot, but the model has no snippets: a render tag is one of the forms that the test generator writes for a slot."
+		"note": "The statements are about every reachable instance (Reach: the mount, then any number of steps that assign any values to any state cells and flush) and hold for the runs that complete. tag_removed: when there is nothing at the place of the render tag after a flush, whatever removed it, no DOM node and no effect of the instance of the body is left, each of its effects ran its teardown exactly once and did not run, and in all later steps they do not come back or do anything. if_hidden and item_removed give the premise for if blocks and each blocks; unmounted is the unmount of the component."
 	},
 	"snippet.export.invalid": {
 		"kind": "proved",
@@ -1396,5 +1401,231 @@
 			"90-formal-pkg-10-template-tags-07/names-spread"
 		],
 		"note": "The statements are about every component node of the program that `snippet-props` runs, at any depth and in every snippet body; it comes from a component, `svelte:component` or `svelte:self` element of a template (origin_of, prep_origin). `componentSnippetProps` is ComponentSnippetProps step by step, and the program computes it (props_computed). dynamic_shadowing: an attribute or `bind:` directive with the name of a direct snippet block gives no prop, and the child sees the snippet; for the name `children` also when white space or comments are preserved. That it is no error is `SvelteStatic.Pkg10TemplateTags05.snippet_shadowing_iff`, which excludes the two elements. snippet_wins: also with spread attributes. The `this` of `svelte:component` names a component of the program (component.dynamic.* has the switching)."
+	},
+	"render.nullish": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags08.nullish_throws",
+			"SvelteRender.Pkg10TemplateTags08.nullish_never",
+			"SvelteRender.Pkg10TemplateTags08.Static.nonReactiveCallee_iff",
+			"SvelteRender.Pkg10TemplateTags08.Static.nonReactive_iff",
+			"SvelteRender.Pkg10TemplateTags08.Static.answer_iff",
+			"SvelteRender.Pkg10TemplateTags08.Static.reactive_callees",
+			"SvelteRender.Pkg10TemplateTags08.optional_tag"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-08/nullish-reactive",
+			"90-formal-pkg-10-template-tags-08/nullish-ordinary",
+			"90-formal-pkg-10-template-tags-08/nullish-legacy",
+			"90-formal-pkg-10-template-tags-08/nullish-mount",
+			"90-formal-pkg-10-template-tags-08/nullish-update"
+		],
+		"note": "nullish_throws: the creation and every update of a tag that is not optional and whose callee evaluates to undefined or null fails with an exception, and its code is invalid_snippet unless the static answer nr is true. nullish_never: no reachable instance contains such a tag, so the rendering never completes. nonReactiveCallee_iff and answer_iff: nr is true exactly for an identifier that resolves, in the scope of the tag, to one of the non-reactive bindings, in runes and in legacy mode (IsLegacyState computed from the component); reactive_callees: the callees that the requirement names as those with invalid_snippet. Function and class declarations are in the list; in legacy mode one that is legacy state is not (no test: in the reference the assignment that makes it legacy state throws, sec-annex-f-each-class, sec-annex-f-mutated-function). optional_tag says which tags are optional. Which exception a non-reactive callee gives is implementation-defined, and the tests check only that there is one."
+	},
+	"snippet.value.function": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags08.typeof_snippet",
+			"SvelteRender.Pkg10TemplateTags08.typeof_function"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-08/values",
+			"90-formal-pkg-10-template-tags-08/values-dev",
+			"90-formal-pkg-10-template-tags-08/let-children"
+		],
+		"note": "typeof_snippet: typeof e is \"function\" for every expression e that evaluates to a snippet, in every mode. typeOf is defined by whether the value can be called (fnOf), as in ECMA-262; typeof_function says that these are the only values with this result."
+	},
+	"snippet.value.identity": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags08.snippet_identity",
+			"SvelteRender.Pkg10TemplateTags08.same_instance",
+			"SvelteRender.Pkg10TemplateTags08.snippet_equal",
+			"SvelteRender.Pkg10TemplateTags08.snippet_identity_once"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-08/values",
+			"90-formal-pkg-10-template-tags-08/values-dev",
+			"90-formal-pkg-10-template-tags-08/callee-value",
+			"90-formal-pkg-10-template-tags-08/export"
+		],
+		"note": "The statements are about every reachable instance (Reach: the mount, then any number of steps that assign any values to any state cells and flush) and hold for the runs that complete. snippet_identity: for a snippet that an instance of a fragment declares there is one value that every read of the name gives, in the scope of the instance and in every scope lexically inside it that does not declare the name again, for all values of the state and in all later states while the instance lives. snippet_equal: === is true exactly for the same snippet. snippet_identity_once is the statement for one instantiation of a fragment (openF), which the client and the server share."
+	},
+	"snippet.value.direct-call": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags08.direct_call",
+			"SvelteRender.Pkg10TemplateTags08.direct_call_cases",
+			"SvelteRender.Pkg10TemplateTags08.accepts_iff",
+			"SvelteRender.Pkg10TemplateTags08.tagArgs_accepted"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-08/direct-call",
+			"90-formal-pkg-10-template-tags-08/direct-call-node",
+			"90-formal-pkg-10-template-tags-08/direct-call-children"
+		],
+		"note": "direct_call: in development mode, on both sides, a call expression whose callee evaluates to a snippet throws invalid_snippet_arguments unless the arguments are such as a render tag passes (FromTag: on the client a DOM node and then only functions). direct_call_cases: a call without arguments, one whose first argument is no DOM node, and every call on the server. tagArgs_accepted: the check never fails for a render tag. The test direct-call-children fails on the reference (sec-annex-f-children-direct-call)."
+	},
+	"snippet.value.stringify": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags08.stringify",
+			"SvelteRender.Pkg10TemplateTags08.stringify_array"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-08/stringify",
+			"90-formal-pkg-10-template-tags-08/stringify-expression",
+			"90-formal-pkg-10-template-tags-08/stringify-children",
+			"90-formal-pkg-10-template-tags-08/stringify-text"
+		],
+		"note": "In development mode, on both sides, String(e), the arithmetic and relational operators and + with any other operand, a property key, the text of an expression tag, and an array that contains a snippet throw snippet_without_render_tag, for every expression e that evaluates to a snippet."
+	},
+	"snippet.export.instance": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags08.export_value",
+			"SvelteRender.Pkg10TemplateTags08.export_rendered",
+			"SvelteRender.Pkg10TemplateTags08.settled_this",
+			"SvelteRender.Pkg10TemplateTags08.settle_reach",
+			"SvelteRender.Pkg10TemplateTags08.Static.instance_export_accepted",
+			"SvelteRender.Pkg10TemplateTags08.body_nodes"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-08/export",
+			"90-formal-pkg-10-template-tags-08/export-destroyed"
+		],
+		"note": "The statements are about every reachable instance (Reach: the mount, then any number of steps that assign any values to any state cells and flush) and hold for the runs that complete. export_value: the instance exports have the exported name as a property, whose value is the snippet of this instance, with the scope of this instance. export_rendered: a render tag anywhere else, for example in the parent, whose callee is this property shows the body with that scope. settled_this: a bind:this variable has the instance exports. instance_export_accepted: snippet_invalid_export and export_undefined are not reported at a specifier of the instance script. IsExportableSnippet is not a hypothesis."
+	},
+	"snippet.props.invalid-default": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags08.let_children",
+			"SvelteRender.Pkg10TemplateTags08.let_children_read",
+			"SvelteRender.Pkg10TemplateTags08.no_let_children",
+			"SvelteRender.Pkg10TemplateTags08.invalid_default"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-08/let-children",
+			"90-formal-pkg-10-template-tags-08/let-children-render",
+			"90-formal-pkg-10-template-tags-08/let-children-optional"
+		],
+		"note": "let_children and let_children_read: a component element with a let: directive, content and no attribute children gives the component, for its prop children, the function invalidDefault, and the variable of the component reads as it. invalid_default: every render tag, optional or not, whose callee evaluates to it throws invalid_default_snippet, on the client and on the server, in development and production mode. A let: directive together with an explicit children snippet is a compile error (snippet.props.let-conflict). Without content the prop is not given, as the requirement has it (no implicit children snippet). The theorems hold for both values of preserveWhitespace and preserveComments."
+	},
+	"snippet.params.defaults": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags09.default_param",
+			"SvelteRender.Pkg10TemplateTags09.default_applies",
+			"SvelteRender.Pkg10TemplateTags09.default_pattern",
+			"SvelteRender.Pkg10TemplateTags09.default_not_evaluated",
+			"SvelteRender.Pkg10TemplateTags09.default_name",
+			"SvelteRender.Pkg10TemplateTags09.formals_bound",
+			"SvelteRender.Pkg10TemplateTags09.Cmd.snippet_node",
+			"SvelteRender.Pkg10TemplateTags09.default_tag",
+			"SvelteRender.Pkg10TemplateTags09.param_shown"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-09/defaults",
+			"90-formal-pkg-10-template-tags-09/defaults-not-evaluated",
+			"90-formal-pkg-10-template-tags-09/defaults-reactive",
+			"90-formal-pkg-10-template-tags-09/destructuring",
+			"90-formal-pkg-10-template-tags-09/tdz-dev",
+			"90-formal-pkg-10-template-tags-09/tdz-server",
+			"90-formal-pkg-10-template-tags-09/tdz-dev-not-evaluated",
+			"90-formal-pkg-10-template-tags-09/defaults-reactive-patterns",
+			"90-formal-pkg-10-template-tags-09/defaults-array-pattern",
+			"90-formal-pkg-10-template-tags-09/destructuring-throws-client",
+			"90-formal-pkg-10-template-tags-09/destructuring-throws-dev",
+			"90-formal-pkg-10-template-tags-09/destructuring-throws-server"
+		],
+		"note": "default_applies: for a = e the parameter is the default value when the argument is undefined or missing, and exactly the read of the argument otherwise. default_pattern: the same for q = e with any pattern q. default_not_evaluated: with an argument that is not undefined, every name reads and yields the same for any other default value, for example one that throws. default_name: names in a default value are those of the snippet scope. formals_bound: all parameters together have the values that an ECMAScript function binds. default_tag: the render tag shows the value in {a}; param_shown: so does every expression tag and attachment with the name at any depth of the body. The tests tdz-dev-not-evaluated and defaults-array-pattern fail on the reference (sec-annex-f-snippet-default-later, sec-annex-f-snippet-nested-array). The statements hold for all patterns, expressions of the tiny language, arguments, scopes and values of the state cells; the executable runs snippets with the parameters paramsOf (Cmd.snippet_node)."
+	},
+	"snippet.params.defaults-reactive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags09.default_follows",
+			"SvelteRender.Pkg10TemplateTags09.default_param",
+			"SvelteRender.Pkg10TemplateTags09.default_pattern",
+			"SvelteRender.Pkg10TemplateTags09.default_follows_inner",
+			"SvelteRender.Pkg10TemplateTags09.param_shown"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-09/defaults-reactive",
+			"90-formal-pkg-10-template-tags-09/defaults-reactive-patterns"
+		],
+		"note": "default_follows: after a handler assigned any values to any state cells and the component was flushed, a render tag at any depth that is still shown has the same DOM nodes and effects in its body, and every expression tag {a} at the top level of the body shows, in the same text node, the value of the default value with the present state; for every reachable instance and for flushes that complete. default_follows_inner: the same for every pattern q = e, and for expression tags and attachments with a name of q at any depth of the body in elements, if blocks and each blocks. default_param and default_pattern: what the default value reads is read by everything that reads the parameter, also in patterns and nested places. The generated tests check the identity of the elements and the runs of the attachments. The statements hold for all patterns, expressions of the tiny language, arguments, scopes and values of the state cells; the executable runs snippets with the parameters paramsOf (Cmd.snippet_node)."
+	},
+	"snippet.params.defaults-tdz": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags09.tdz_param",
+			"SvelteRender.Pkg10TemplateTags09.tdz_default",
+			"SvelteRender.Pkg10TemplateTags09.tdz_later",
+			"SvelteRender.Pkg10TemplateTags09.tdz_tag",
+			"SvelteRender.Pkg10TemplateTags09.param_shown"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-09/tdz-dev",
+			"90-formal-pkg-10-template-tags-09/tdz-server",
+			"90-formal-pkg-10-template-tags-09/tdz-server-identifier",
+			"90-formal-pkg-10-template-tags-09/tdz-dev-identifier",
+			"90-formal-pkg-10-template-tags-09/tdz-dev-update"
+		],
+		"note": "tdz_param: for a default value or computed key at any depth of any pattern, when the evaluation asks for a name that is not initialized, reading the name of the parameter throws a ReferenceError. tdz_default and tdz_later: for q = e and q = y. The names that are not initialized are those of the later parameters, and those that the same parameter binds itself or later, as in a = a and { a = c, c }. tdz_tag: the render tag throws it, on the client in development mode and on the server. These are about {x} at the top level of the body; param_shown: in an instance that shows the present state (every reachable one, Pkg10TemplateTags06.reach_shows) each such place at any depth shows a value, so none exists whose name throws. The tests tdz-dev-identifier and tdz-dev-update fail on the reference (sec-annex-f-snippet-default-later). The statements hold for all patterns, expressions of the tiny language, arguments, scopes and values of the state cells; the executable runs snippets with the parameters paramsOf (Cmd.snippet_node)."
+	},
+	"snippet.params.defaults-tdz.lazy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags09.lazy_default",
+			"SvelteRender.Pkg10TemplateTags09.lazy_later",
+			"SvelteRender.Pkg10TemplateTags09.lazy_cause",
+			"SvelteRender.Pkg10TemplateTags09.lazy_tag",
+			"SvelteRender.Pkg10TemplateTags09.lazy_default_tag"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-09/tdz-client"
+		],
+		"note": "The unspecified value is a function L that is universally quantified. lazy_default: a default value is evaluated as if the names that are not initialized had the values L. lazy_cause: such a read is never the cause of the exception of an evaluation. lazy_tag: the render tag of a snippet with a = y and a later y completes, and shows the body, when the other nodes of the body do. lazy_default_tag: for every default value e the render tag completes and shows its value when e has one with these values L. The test does not show the unspecified value. The statements hold for all patterns, expressions of the tiny language, arguments, scopes and values of the state cells; the executable runs snippets with the parameters paramsOf (Cmd.snippet_node)."
+	},
+	"snippet.params.destructuring": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags09.param_destructured",
+			"SvelteRender.Pkg10TemplateTags09.formals_bound",
+			"SvelteRender.Pkg10TemplateTags09.read_name",
+			"SvelteRender.Pkg10TemplateTags09.Cmd.snippet_node",
+			"SvelteRender.Pkg10TemplateTags09.param_throws",
+			"SvelteRender.Pkg10TemplateTags09.param_completes_iff"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-09/destructuring",
+			"90-formal-pkg-10-template-tags-09/destructuring-iterable",
+			"90-formal-pkg-10-template-tags-09/destructuring-string",
+			"90-formal-pkg-10-template-tags-09/destructuring-nested-array",
+			"90-formal-pkg-10-template-tags-09/destructuring-not-iterable",
+			"90-formal-pkg-10-template-tags-09/defaults-not-evaluated",
+			"90-formal-pkg-10-template-tags-09/defaults-reactive-patterns",
+			"90-formal-pkg-10-template-tags-09/defaults-array-pattern",
+			"90-formal-pkg-10-template-tags-09/destructuring-throws-client",
+			"90-formal-pkg-10-template-tags-09/destructuring-throws-dev",
+			"90-formal-pkg-10-template-tags-09/destructuring-throws-server"
+		],
+		"note": "The client and the model give each name an expression of its own, the path from the argument to its value; bindP is BindingInitialization of ECMA-262. param_destructured: when BindingInitialization of the pattern with the value of the argument completes, it binds exactly the names of the pattern, and each name reads as its value, for nested patterns, default values, computed keys and rest elements. formals_bound: the same for the whole list of parameters. param_throws: when BindingInitialization throws, reading a certain name throws the same exception, and the names before it have values, if every part of the pattern binds a name (full); param_completes_iff: so all names can be read exactly when it completes. Whether the exception is thrown when only names that do not depend on it are read is implementation-defined (sec-annex-e-10-template-tags), and so is an array pattern with a value that is not iterable on the client: the model does not throw for a name that is not read. destructuring-string, destructuring-nested-array and defaults-array-pattern fail on the reference client (sec-annex-f-snippet-nested-array). The statements hold for all patterns, expressions of the tiny language, arguments, scopes and values of the state cells; the executable runs snippets with the parameters paramsOf (Cmd.snippet_node)."
+	},
+	"snippet.params.destructuring-nullish": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags09.nullish_param",
+			"SvelteRender.Pkg10TemplateTags09.nullish_tag",
+			"SvelteRender.Pkg10TemplateTags09.arg_missing",
+			"SvelteRender.Pkg10TemplateTags09.param_shown"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-09/nullish-client",
+			"90-formal-pkg-10-template-tags-09/nullish-dev",
+			"90-formal-pkg-10-template-tags-09/nullish-server",
+			"90-formal-pkg-10-template-tags-09/nullish-update"
+		],
+		"note": "nullish_param: for an object or array pattern without a default value whose argument is undefined or null, reading any name of it throws a TypeError before anything else of the pattern is evaluated, and so does BindingInitialization. arg_missing: a missing argument is undefined. nullish_tag: the render tag throws it, on both sides and in both modes. These are about {x} at the top level of the body; param_shown: in an instance that shows the present state (every reachable one, Pkg10TemplateTags06.reach_shows) each such place at any depth shows a value, so none exists whose name throws. The statements hold for all patterns, expressions of the tiny language, arguments, scopes and values of the state cells; the executable runs snippets with the parameters paramsOf (Cmd.snippet_node)."
 	}
 }

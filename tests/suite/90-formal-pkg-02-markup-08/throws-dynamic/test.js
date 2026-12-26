@@ -40,6 +40,7 @@ export default defineTest({
 	description: "An exception of an expression tag in the content of a new svelte:element propagates from the update (generated from the Lean model)",
 	kind: 'runtime',
 	modes: ["client"],
+	isolate: true, // svelte 5.59.2 keeps the effect of the element as the owner of the animations of later tests (sec-annex-f-animate-after-element-throw)
 	test({ target, assert, flushSync, window }) {
 		const output = target.querySelector('output');
 		const button = target.querySelector('button');

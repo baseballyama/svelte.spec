@@ -368,9 +368,9 @@ inductive CustomValue (syn : JsSyntax) : AttrValue → RendererModule → Prop w
   | text {v : AttrValue} {raw d : String} {sp : Span} : v.chunkList = [.text raw d sp] →
       CustomValue syn v (.module d)
   | string {v : AttrValue} {e : Js} {sp : Span} {s : String} : v.chunkList = [.expression e sp] →
-      syn.shape e = .literal (.string s) → CustomValue syn v (.module s)
+      syn.bareShape e = .literal (.string s) → CustomValue syn v (.module s)
   | null {v : AttrValue} {e : Js} {sp : Span} : v.chunkList = [.expression e sp] →
-      syn.shape e = .literal .null → CustomValue syn v .null
+      syn.bareShape e = .literal .null → CustomValue syn v .null
 
 /-- ComponentRendererModule(component, options) returns `m` (sec-componentrenderermodule), one
     constructor for each result: step 2; step 3; step 4; step 5; and steps 6 to 8 for a function
@@ -423,7 +423,7 @@ theorem rendererModule_eq (syn : JsSyntax) (c : Component) (opt : RendererOption
     (ho : opt ≠ .unset) : rendererModule syn opt c = match readCustom c with
       | some a => match a.value.chunkList with
         | [.text _ d _] => .module d
-        | [.expression e _] => match syn.shape e with
+        | [.expression e _] => match syn.bareShape e with
           | .literal (.string s) => .module s
           | _ => .null
         | _ => .null

@@ -227,7 +227,8 @@ inductive TsKind where
 deriving Repr, BEq, DecidableEq, Inhabited, Lean.ToJson, Lean.FromJson
 
 /-- A TypeScript construct of a fragment: its kind, its span, and whether it is inside the body of
-    a `declare namespace`, `declare module` or `declare global` declaration (ambient, erased
+    a `declare namespace`, `declare module` or `declare global` declaration, or in a declaration of a
+    variable, a function or a class with `declare` or one of its decorators (ambient, erased
     whatever it contains, sec-typescript-early-errors). -/
 structure TsConstruct where
   kind : TsKind

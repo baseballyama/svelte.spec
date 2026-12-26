@@ -358,24 +358,14 @@
 		"note": "For every program and every set of custom renderer components: a use of one gives exactly the comments of any component; the page has the body and the head, without comments, that it has when these components are deleted from the program; with SvelteSSR.ssrTree the same (render_prune_ssr, for instance scripts that do not throw). Hypothesis of render_prune: no parent threw in this render while it evaluated the props for a custom renderer component (event Ev.threw; such an error belongs to the DOM content); the props may be any expressions. Every generated server program satisfies it (checked by the generator). Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-01/server-*."
 	},
 	"renderer.server.hydrate": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.Ext.Hyd.hydL",
-			"SvelteElements.Ext.Hyd.hydrateRoot",
-			"SvelteElements.Ext.crossAll",
-			"SvelteElements.Ext.walkRemove"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers08.Hydrate.hydrate_custom",
+			"SvelteElements.Pkg22CustomRenderers08.Hydrate.hydrate_opens",
+			"SvelteElements.Pkg22CustomRenderers08.Hydrate.hyd_ok",
+			"SvelteElements.Pkg22CustomRenderers08.Hydrate.strip_plain"
 		],
-		"tests": [
-			"90-formal-elements-renderer-ext/hydrate-000",
-			"90-formal-elements-renderer-ext/hydrate-001",
-			"90-formal-elements-renderer-ext/hydrate-002",
-			"90-formal-elements-renderer-ext/hydrate-003",
-			"90-formal-elements-renderer-ext/hydrate-004",
-			"90-formal-elements-renderer-ext/hydrate-005",
-			"90-formal-elements-renderer-ext/hydrate-006",
-			"90-formal-elements-renderer-ext/hydrate-007"
-		],
-		"note": "hydrate_custom_renderer proves that every server node is claimed and that the result is the client mount, for text, elements and components without attributes or blocks; hydrate_root_unmount and hydrate_cross_unmount_any prove that the nodes of the crossings at the top level of the root are removed with it. Missing: the content of a custom renderer component (the model has a crossing node with a number instead of content, created by the definition of hydN), so that it is created as if it were mounted is not stated; teardown_removes_content assumes the content between the markers and is not linked to the unmount of the root. The tests check the content, the adoption of the server nodes and the unmount."
+		"note": "On hyd, for every template whose custom renderer components can have any content (blocks, boundaries, await expressions, further crossings), scope and answers, on the machine of package 07. hydrate_custom: hydration throws what a mount throws; otherwise every node of the server is claimed and keeps its kind and parent, the result is the content of a mount of the same template (same elements, texts, blocks, and crossings with the same connections and contents at the same positions), and after any updates an unmount removes the content, the crossings and their nodes, each crossing ending exactly once. hydrate_opens: the crossings are created by the hydration. The DOM part around the components can have boundaries whose content does not throw when it is rendered first and that have no pending snippet (Calm); it has no await expression. Content of such a boundary that throws in the hydration, and pending snippets, are left to the tests of package 07 (mount) and SvelteSSR. The known reference bug (NOTE of the requirement) is not in the model. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-08/hydrate-*."
 	},
 	"renderer.select.resolution": {
 		"kind": "proved",
@@ -867,5 +857,152 @@
 			"SvelteElements.Pkg22CustomRenderers07.pending_mount"
 		],
 		"note": "For every template (texts, awaited texts, elements, components and snippets of any renderers, if and keyed each blocks, boundaries), scope type, sequence of updates and answers of embed and host, on mount, mk, upd and kill, the functions of the command elements-pkg-22-custom-renderers-07. boundary_states: whenever a boundary shows its template (after every rendering and update without an exception that leaves it: mk_of, upd_of, mk_step, upd_step), its place in the store of its renderer has the content, or pending while something in the content waits and its nodes are in a fragment, or failed in the scope with the exception, and then the marker. boundaries_drawn: so for every boundary at any depth, also in crossings and in other boundaries, after a mount and any updates. boundary_new: pending is shown exactly when there is this snippet and the content waits. boundary_settles: it is replaced by the content, with the same nodes, when nothing waits any more. boundary_mount, boundary_update: failed when an exception is handled. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-07/pending-dom-in-a, pending-a-in-dom, pending-z-in-a, pending-in-guest, pending-rejected-*, pending-unmount, pending-throws-*, error-failed-again-*, error-*, random-*."
+	},
+	"renderer.cross.shared-container": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers08.shared_container_order",
+			"SvelteElements.Pkg22CustomRenderers08.shared_container",
+			"SvelteElements.Pkg22CustomRenderers08.shared_container_step_ends",
+			"SvelteElements.Pkg22CustomRenderers08.shared_container_ends",
+			"SvelteElements.Pkg22CustomRenderers08.seen_length",
+			"SvelteElements.Pkg22CustomRenderers08.precedes_total"
+		],
+		"note": "For every template (texts, elements, components of any renderers, if and keyed each blocks), scope type, answers of embed and host, and sequence of updates and microtasks, on mount, Mounted.steps and settle, the functions of the command elements-pkg-22-custom-renderers-08. shared_container_order: after every step each crossing of the rendered content is registered, all of its content is between its markers in the container, and when the host node of one crossing precedes that of another in the same container (with one host renderer), all of its content is before that of the other. shared_container: whenever code after a microtask or the user effects of an update see the containers, the contents of the crossings of each container (with one host renderer) are laid out in the order of their host nodes in the host tree, also right after the first microtask after the mount. seen_length: there is one such view for every step. precedes_total: two host nodes in one tree are always ordered, so the order is not vacuous. These are about runs that complete; shared_container_step_ends proves that the next step does when the containers of the updated tree are not nested in a cycle, and shared_container_ends that a whole run does. A container that also has a crossing of another host renderer is not ordered, as in the steps of SyncSharedContainer; it is implementation-defined (sec-annex-e-custom-renderers). There are no exceptions or boundaries in this model. Crossings whose host nodes are in different trees are not ordered, as in the spec. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-08/shared-*."
+	},
+	"renderer.cross.shared-container-nested": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers08.shared_container_order",
+			"SvelteElements.Pkg22CustomRenderers08.shared_container",
+			"SvelteElements.Pkg22CustomRenderers08.shared_container_step_ends",
+			"SvelteElements.Pkg22CustomRenderers08.shared_container_ends",
+			"SvelteElements.Pkg22CustomRenderers08.settle_more",
+			"SvelteElements.Pkg22CustomRenderers08.cycle_never_ends"
+		],
+		"note": "On settle, the repetition of SyncSharedContainer for all shared containers, for every template, answers and steps. shared_container: when the repetition ends, every shared container is in the order of its host nodes, however the containers are nested. shared_container_order: the same for the content of all rendered crossings. shared_container_step_ends: when no shared container of the updated tree is nested in itself (Acyclic), the repetition of that step ends; shared_container_ends: with an order of the containers for all answers (Ordered), every run ends, and more rounds change nothing (settle_more). cycle_never_ends: why the requirement excludes a container nested in itself: a program with two containers in a cycle for which content moves in every round; the reference does not return from the update either. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-08/shared-nested-*, shared-random-*; shared-nested-again needs more than one round that moves content."
+	},
+	"renderer.cross.dom-container-events": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg22CustomRenderers08.container_events",
+			"SvelteRender.Pkg22CustomRenderers08.container_events_element",
+			"SvelteRender.Pkg22CustomRenderers08.container_confined",
+			"SvelteRender.Pkg22CustomRenderers08.content_inside"
+		],
+		"note": "On CPage.step, the page of package 12-events-05 with containers that a program creates, connects to any node and disconnects at any time, which the command render-pkg-22-custom-renderers-08 runs. container_events: after any program, an event whose path has an element with an event attribute, in content of a crossing rendered before a completed flush, calls the handler unless a call before it prevented that, for delegated and other events, and without a hypothesis about where the container is. container_confined with content_inside: as long as the container has no parent, an event in its content calls only handlers of nodes in it. Assumed: a crossing whose guest is the DOM makes its container a delegation root as mount does for its target (sec-crossrenderers step 11). Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-08/events-*."
+	},
+	"renderer.interface.operations": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers08.Object.reads_listed",
+			"SvelteElements.Pkg22CustomRenderers08.Object.unlisted_irrelevant",
+			"SvelteElements.Pkg22CustomRenderers08.Object.object_run",
+			"SvelteElements.Pkg22CustomRenderers08.Object.content_no_connect",
+			"SvelteElements.Pkg22CustomRenderers08.Object.boundary_no_connect",
+			"SvelteElements.Pkg22CustomRenderers08.Object.usable_shows",
+			"SvelteElements.Pkg22CustomRenderers08.Object.usable",
+			"SvelteElements.Pkg22CustomRenderers08.Object.domT_eq"
+		],
+		"note": "The renderer is an object with properties by name; execO runs the programs of the implementation (XProg) against it and records which properties are read. reads_listed: every program reads only the methods of the table, and one without a connection neither embed nor host. unlisted_irrelevant: objects that agree on the methods of the table give the same run. object_run: the object of any renderer without embed and host runs a program without a connection as the renderer does, so no call fails. content_no_connect, boundary_no_connect: the programs that mount, update by any blocks, and unmount content of one renderer make no connection. usable: on the object of every lawful renderer without embed and host they show the trees and listeners of the reference. usable_shows: if addEventListener does not throw, the whole life of any content completes without a failing call, and the target shows the last template, or nothing after the unmount; that a reference run completes is not assumed. That the real implementation makes no other call than those of XProg is checked by the generated tests, whose renderers are proxies that record the reads: tests/suite/90-formal-pkg-22-custom-renderers-08/object-* (without embed and host) and all other tests of the package."
+	},
+	"renderer.mount.props-exports": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers09.mount_as_dom",
+			"SvelteElements.Pkg22CustomRenderers09.mount_reactive",
+			"SvelteElements.Pkg22CustomRenderers09.set_reactive",
+			"SvelteElements.Pkg22CustomRenderers09.ops_alike",
+			"SvelteElements.Pkg22CustomRenderers09.mount_alike"
+		],
+		"note": "mount_as_dom: a mount with any renderer, of a component with any renderers in it, and the DOM mount of the same component with DOM components only throw the same exception, or give instances with the same exports; then any sequence of reads and calls of exports, new props, listeners, flushes and destruction gives the same results, console, effect runs, signals, exceptions and content but for the nodes. Hypothesis Works: the renderers connect and take their nodes. mount_reactive: the props are signals with the values of the option, and after a flush every text and if block, across crossings too, shows the current values, and the stores hold that content at the target. set_reactive: a new prop value is the value of its signal. For every component (props, script with state, context, effects, exports and exceptions, template with texts, elements, if blocks and components of any renderers), options, state and sequence of uses, on the functions of the command elements-pkg-22-custom-renderers-09. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-09/life-dom-dom, life-a-a, life-a-dom, life-dom-z, script-throws."
+	},
+	"renderer.mount.context": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers09.mount_context",
+			"SvelteElements.Pkg22CustomRenderers09.context_read",
+			"SvelteElements.Pkg22CustomRenderers09.mk_ctx",
+			"SvelteElements.Pkg22CustomRenderers09.upd_ctx",
+			"SvelteElements.Pkg22CustomRenderers09.mount_context_given"
+		],
+		"note": "mount_context: after a mount with any renderer and after any uses, also in components that an if block creates later and also when something throws, every getContext returned the value of the last setContext of its component before it, else of the nearest ancestor, else of the given Map (Right), in place and across crossings; no Map object that existed before the mount is changed. mount_context_given: an entry of the option is what getContext returns in the instance and in a component at any depth, unless it or a component around it set the key. context_read: the name in the script stands for the recorded value. Hypothesis Sound: the pointers of the state are to objects that exist. For every component (props, script with state, context, effects, exports and exceptions, template with texts, elements, if blocks and components of any renderers), options, state and sequence of uses, on the functions of the command elements-pkg-22-custom-renderers-09. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-09/context-dom-dom-dom, context-a-a-a, context-a-dom-z, context-dom-a-dom, snippet-context-dom-dom-dom, snippet-context-a-a-a, snippet-context-dom-a-dom, snippet-context-a-dom-a, snippet-context-dom-a-z, snippet-context-a-z-dom (they compare the given Map at the end)."
+	},
+	"renderer.mount.identity": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers09.mount_identity",
+			"SvelteElements.Pkg22CustomRenderers09.mount_cannot_cross",
+			"SvelteElements.Pkg22CustomRenderers09.mount_connection_throws",
+			"SvelteElements.Pkg22CustomRenderers09.mk_comp"
+		],
+		"note": "mount_identity: with the renderer option r, the component is in place in the target iff its renderer is r; else it is rendered across a crossing with the host r and the guest the renderer of the component: the target has the node of the crossing at the position, the container has the content, and the crossing was made in this mount. It holds after the mount and any uses. mount_cannot_cross, mount_connection_throws: the exceptions when there is no method, and when embed or host throws. For every component (props, script with state, context, effects, exports and exceptions, template with texts, elements, if blocks and components of any renderers), options, state and sequence of uses, on the functions of the command elements-pkg-22-custom-renderers-09. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-09/life-a-a, life-a-dom, life-dom-z (own renderer, another renderer, a wrapper of the renderer object, a DOM component), connect-dom, connect-embed, connect-host, connect-throws."
+	},
+	"renderer.mount.class-component": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers09.class_component",
+			"SvelteElements.Pkg22CustomRenderers09.class_component_once",
+			"SvelteElements.Pkg22CustomRenderers09.mount_current"
+		],
+		"note": "class_component: createClassComponent is the mount without the renderer option and a flush; a custom renderer component is across a crossing with the host DOM, through embed, at the position in the DOM target, after any uses. class_component_once: this is the only connection when the components in it have the same renderer. mount_current: the renderer that is current at the call does not matter. The reference fails for a call while a custom renderer is current (sec-annex-f-renderer-mount-current; tests in 22-custom-renderers); the generator leaves this case out. For every component (props, script with state, context, effects, exports and exceptions, template with texts, elements, if blocks and components of any renderers), options, state and sequence of uses, on the functions of the command elements-pkg-22-custom-renderers-09. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-09/life-a-a, life-a-dom, connect-embed, connect-host, connect-throws."
+	},
+	"renderer.mount.class-component-new": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers09.class_new",
+			"SvelteElements.Pkg22CustomRenderers09.class_new_quiet",
+			"SvelteElements.Pkg22CustomRenderers09.class_new_as_dom",
+			"SvelteElements.Pkg22CustomRenderers09.class_new_destroy"
+		],
+		"note": "class_new: the instance is that of MountWithRenderer with the renderer of the component, then flushed; the content is in place among the children of the target before the anchor or at the end, in the store of that renderer, after any uses; the renderer of before is current again. class_new_quiet: no connection is made and none is asked for, when the components in it have its renderer. class_new_as_dom: $set, $destroy, $on, exports and flushes give the same results, console, exceptions and content as for the class component of the same component in the DOM. class_new_destroy: $destroy gives the target the children that it had. For every component (props, script with state, context, effects, exports and exceptions, template with texts, elements, if blocks and components of any renderers), options, state and sequence of uses, on the functions of the command elements-pkg-22-custom-renderers-09. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-09/new-a, new-dom-component, new-called-inside."
+	},
+	"renderer.mount.class-component-new-dom-target": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers09.class_new_given",
+			"SvelteElements.Pkg22CustomRenderers09.class_new_target_refused",
+			"SvelteElements.Pkg22CustomRenderers09.class_new_anchor_refused",
+			"SvelteElements.Pkg22CustomRenderers09.class_new_quiet",
+			"SvelteElements.Pkg22CustomRenderers09.mk_used",
+			"SvelteElements.Pkg22CustomRenderers09.upd_used"
+		],
+		"note": "Refuses is any function that says for which nodes a renderer throws. class_new_given: of the nodes that existed before, the operations get only the target, or the anchor when it is given, unchanged, and only the renderer of the component gets it; an exception that a renderer throws for a node is what the constructor throws; an instance that is returned is not across a crossing; the renderer of before is current again in every case. class_new_target_refused: for a refused target no store, log or connection count changes. class_new_anchor_refused: with a refused anchor the constructor returns only when the component inserted nothing. class_new_quiet: no connection, also when it throws. For every component (props, script with state, context, effects, exports and exceptions, template with texts, elements, if blocks and components of any renderers), options, state and sequence of uses, on the functions of the command elements-pkg-22-custom-renderers-09. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-09/new-dom, new-called-inside."
+	},
+	"renderer.ce.crossing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers09.custom_element",
+			"SvelteElements.Pkg22CustomRenderers09.mountW_cur"
+		],
+		"note": "custom_element: for the instance of a custom element with a shadow root or without one, a custom renderer component is across a crossing with the host DOM through embed; the children of the root are those of before, the node of the crossing and the marker, and the content is in the container; the props have the data of the element; after any uses. The creation in a microtask, attributes and slots are in the models of package 19. For every component (props, script with state, context, effects, exports and exceptions, template with texts, elements, if blocks and components of any renderers), options, state and sequence of uses, on the functions of the command elements-pkg-22-custom-renderers-09. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-09/element-shadow-a, element-shadow-dom, element-light-dom, element-light-z."
+	},
+	"renderer.cross.mount-dom-target": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers09.mount_dom_target",
+			"SvelteElements.Pkg22CustomRenderers09.mount_current",
+			"SvelteElements.Pkg22CustomRenderers09.mount_cannot_cross"
+		],
+		"note": "mount_dom_target: without the renderer option a custom renderer component is across a crossing with the host DOM, made by embed, at the end of the DOM target or before the anchor, after the mount and any uses. mount_current: whatever renderer is current at the call. mount_cannot_cross: without embed the mount throws renderer_cannot_cross. The reference fails when a custom renderer is current at the call (sec-annex-f-renderer-mount-current; tests in 22-custom-renderers); the generator leaves this case out. For every component (props, script with state, context, effects, exports and exceptions, template with texts, elements, if blocks and components of any renderers), options, state and sequence of uses, on the functions of the command elements-pkg-22-custom-renderers-09. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-09/life-a-a, life-a-dom, connect-embed, connect-host, connect-throws."
+	},
+	"renderer.cross.mount-dom-component": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers09.mount_dom_component",
+			"SvelteElements.Pkg22CustomRenderers09.mount_dom_component_host"
+		],
+		"note": "mount_dom_component: a DOM component mounted with a renderer is across a crossing whose host is that renderer and whose guest is the DOM, made by host; the target, a node of the renderer, gets the node of the crossing, after the mount and any uses. mount_dom_component_host: without host the mount throws renderer_cannot_cross. For every component (props, script with state, context, effects, exports and exceptions, template with texts, elements, if blocks and components of any renderers), options, state and sequence of uses, on the functions of the command elements-pkg-22-custom-renderers-09. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-09/life-dom-dom, life-dom-z, connect-dom, connect-throws."
+	},
+	"renderer.cross.context": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers09.cross_context",
+			"SvelteElements.Pkg22CustomRenderers09.mount_context",
+			"SvelteElements.Pkg22CustomRenderers09.mount_as_dom",
+			"SvelteElements.Pkg22CustomRenderers09.cross_context_deep",
+			"SvelteElements.Pkg22CustomRenderers09.snippet_context"
+		],
+		"note": "cross_context: in a mounted tree, after any uses, for a component at any depth that set a key, every component directly in its content, across any crossing or in place, gets the last value from getContext unless it set the key itself before, and its own content sees the value too when it does not set the key. cross_context_deep: the same for a component at any depth in the content, through any number of crossings, when no component between them sets the key. snippet_context: a snippet of another renderer is a component with the empty script, which changes nothing in the visible entries, so its crossing is one of these crossings. mount_context: the same for all entries and depths (Right). mount_as_dom: contexts are the same as with DOM components only. For every component (props, script with state, context, effects, exports and exceptions, template with texts, elements, if blocks and components of any renderers), options, state and sequence of uses, on the functions of the command elements-pkg-22-custom-renderers-09. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-09/context-a-dom-z, context-dom-a-dom, context-a-a-a, context-dom-dom-dom, snippet-context-dom-dom-dom, snippet-context-a-a-a, snippet-context-dom-a-dom, snippet-context-a-dom-a, snippet-context-dom-a-z, snippet-context-a-z-dom."
 	}
 }

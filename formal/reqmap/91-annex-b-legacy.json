@@ -272,18 +272,12 @@
 		"note": "target is currentTarget is a flag of the event."
 	},
 	"legacy.on.modifier.trusted": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.innerHandler",
-			"SvelteLegacy.handlerRuns"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy09.trusted_only",
+			"SvelteLegacy.Pkg91AnnexBLegacy09.trusted_accepts"
 		],
-		"tests": [
-			"90-formal-legacy/on-000",
-			"90-formal-legacy/on-010",
-			"90-formal-legacy/on-014",
-			"90-formal-legacy/on-015"
-		],
-		"note": "Every event of the tests is untrusted, so only the rejection is exercised."
+		"note": "An untrusted event calls nothing and has no effect of the other modifiers, in every dispatch; a trusted one that `once` and `self` accept calls the handler. The trusted events of the tests are those of the activation of a checkbox. Generated tests: 90-formal-pkg-91-annex-b-legacy-09/trusted-legacy, 90-formal-pkg-91-annex-b-legacy-09/trusted-runes, 90-formal-pkg-91-annex-b-legacy-09/trusted-once-legacy, 90-formal-pkg-91-annex-b-legacy-09/trusted-once-runes."
 	},
 	"legacy.on.modifier.order": {
 		"kind": "proved",
@@ -295,99 +289,50 @@
 		"note": "For the modifiers of the handler: two directives with the same set of modifiers have the same runs in any source order. capture, passive and nonpassive are options of the listener and are not in the model."
 	},
 	"legacy.on.modifier.duplicate": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.innerHandler",
-			"SvelteLegacy.handlerRuns"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy09.duplicate_same",
+			"SvelteLegacy.Pkg91AnnexBLegacy09.duplicate_once"
 		],
-		"tests": [
-			"90-formal-legacy/on-000",
-			"90-formal-legacy/on-001",
-			"90-formal-legacy/on-010",
-			"90-formal-legacy/on-011",
-			"90-formal-legacy/on-013",
-			"90-formal-legacy/on-016",
-			"90-formal-legacy/on-017",
-			"90-formal-legacy/on-018",
-			"90-formal-legacy/on-020",
-			"90-formal-legacy/on-023",
-			"90-formal-legacy/on-024",
-			"90-formal-legacy/on-025",
-			"90-formal-legacy/on-027"
-		],
-		"note": "handlerRuns_congr proves it for the modifiers of the handler, because only membership counts."
+		"note": "Replacing the modifiers of every directive by lists with the same members gives the same states, listeners, options and calls for every sequence of operations. Generated tests: 90-formal-pkg-91-annex-b-legacy-09/duplicate-legacy, 90-formal-pkg-91-annex-b-legacy-09/duplicate-runes."
 	},
 	"legacy.on.component": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.RBThis.dce",
-			"SvelteLegacy.RBThis.fire",
-			"SvelteLegacy.dispatch",
-			"SvelteLegacy.listenersOf"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy10.child_listeners",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.component_on",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.dispatch_exact",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.dce_exact",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.dom_event",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.dom_not_component",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.exec_good"
 		],
-		"tests": [
-			"90-formal-legacy-rb/this-000",
-			"90-formal-legacy-rb/this-001",
-			"90-formal-legacy-rb/this-002",
-			"90-formal-legacy-rb/this-003",
-			"90-formal-legacy-rb/this-004",
-			"90-formal-legacy-rb/this-005",
-			"90-formal-legacy-rb/this-006",
-			"90-formal-legacy-rb/this-007",
-			"90-formal-legacy-rb/this-008",
-			"90-formal-legacy-rb/this-009"
-		],
-		"note": "listenersOf_add, listenersOf_add_other and dispatch_spec prove the listener map and the dispatch for one instance. Two of the tests (this-000, this-003) log no call."
+		"note": "In every state of an execution the listeners of an instance for a type are those of the directives for the type of its component element, in source order (`child_listeners`). A dispatch that completes calls, for each of them in order, the value that the handler expression has in the state that the listeners before it left, with the event, and nothing else (`component_on`, for every program; `dispatch_exact` gives the list of the calls, also through forwarding, for functions that add and remove no listeners and assign no handler variables). A DOM event whose path has no forwarding directive for its type calls no component event listener (`dom_not_component`). Generated tests: 90-formal-pkg-91-annex-b-legacy-10/component-on, component-on-runes."
 	},
 	"legacy.on.forward-component": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.RBThis.dce",
-			"SvelteLegacy.RBThis.callsOf"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy10.dispatch_exact",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.dce_exact",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.expect_eq",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.expect_bound",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.dispatch_spec",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.child_listeners"
 		],
-		"tests": [
-			"90-formal-legacy-rb/this-000",
-			"90-formal-legacy-rb/this-001",
-			"90-formal-legacy-rb/this-002",
-			"90-formal-legacy-rb/this-003",
-			"90-formal-legacy-rb/this-004",
-			"90-formal-legacy-rb/this-005",
-			"90-formal-legacy-rb/this-006",
-			"90-formal-legacy-rb/this-007",
-			"90-formal-legacy-rb/this-008",
-			"90-formal-legacy-rb/this-009"
-		],
-		"note": "Chains of components with forwards, several per element."
+		"note": "The calls of a dispatch are the list `expect`, in which a forwarding directive stands, in its place, for the calls of the listeners of the enclosing instance for the type of the event, through any number of instances. `dispatch_spec` with `Seg` covers functions that change listeners while they are called. Generated tests: 90-formal-pkg-91-annex-b-legacy-10/forward-chain, forward-event-type, dispatch-throws."
 	},
 	"legacy.dispatcher.dispatch": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.dispatch",
-			"SvelteLegacy.RBThis.fire"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy10.dispatch_spec",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.dce_calls",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.Calls.get",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.Calls.at",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.root_dispatch",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.dispatch_exact",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.dce_completes"
 		],
-		"tests": [
-			"90-formal-elements-r19/once-000",
-			"90-formal-elements-r19/once-001",
-			"90-formal-elements-r19/once-002",
-			"90-formal-elements-r19/once-003",
-			"90-formal-elements-r19/once-004",
-			"90-formal-elements-r19/once-005",
-			"90-formal-elements-r19/once-006",
-			"90-formal-elements-r19/once-007",
-			"90-formal-elements-r19/once-008",
-			"90-formal-elements-r19/once-009",
-			"90-formal-legacy-rb/this-000",
-			"90-formal-legacy-rb/this-001",
-			"90-formal-legacy-rb/this-002",
-			"90-formal-legacy-rb/this-003",
-			"90-formal-legacy-rb/this-004",
-			"90-formal-legacy-rb/this-005",
-			"90-formal-legacy-rb/this-006",
-			"90-formal-legacy-rb/this-007",
-			"90-formal-legacy-rb/this-008",
-			"90-formal-legacy-rb/this-009"
-		],
-		"note": "dispatch_spec proves that each listener of the type is called in order. The tests check the listeners called, their order and their this value; the type, detail, bubbles and cancelable of the event are neither modelled nor checked."
+		"note": "The listeners of the type are called in order, all of them if none throws (the dispatcher throws exactly what the last function called has thrown), with one new event object, whose type, detail, `bubbles` and `cancelable` are those of `newEvent` and never change (`Ev.Le`); without options both flags are false. The list is the one before the first call (`dce_calls`). A `detail` that is undefined is null in the event, as Web IDL converts it. Generated tests: 90-formal-pkg-91-annex-b-legacy-10/dispatch-event, on-during-dispatch, dispatch-throws."
 	},
 	"legacy.dispatcher.result": {
 		"kind": "proved",
@@ -1399,25 +1344,16 @@
 		"note": "set_then_flush holds by unfolding apiSet and apiFlush: the model defines the DOM as a copy of the props that the flush makes. The tests show the old values after $set and the new ones after a flush."
 	},
 	"legacy.api.v4.on": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.RBThis.run",
-			"SvelteLegacy.RBThis.Op",
-			"SvelteLegacy.RBThis.fire"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy10.on_called",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.on_remover",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.off_not_called",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.root_dispatch",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.later_good",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.dead_rule"
 		],
-		"tests": [
-			"90-formal-legacy-rb/this-000",
-			"90-formal-legacy-rb/this-001",
-			"90-formal-legacy-rb/this-002",
-			"90-formal-legacy-rb/this-003",
-			"90-formal-legacy-rb/this-004",
-			"90-formal-legacy-rb/this-005",
-			"90-formal-legacy-rb/this-006",
-			"90-formal-legacy-rb/this-007",
-			"90-formal-legacy-rb/this-008",
-			"90-formal-legacy-rb/this-009"
-		],
-		"note": "Listeners added and removed between dispatches, with the instance as this value."
+		"note": "After `I.$on(ty, f)`, in every later state in which its remover was not called, each dispatch of the type from the instance that completes calls `f` for this listener exactly once, with `I` as this value and the event. After the call of the remover, no later execution makes a call for this listener. Generated tests: 90-formal-pkg-91-annex-b-legacy-10/on-remove, on-during-dispatch, forward-chain."
 	},
 	"legacy.api.v4.destroy": {
 		"kind": "executable",
@@ -1472,38 +1408,24 @@
 		"note": "The body of run is a list of reads and writes. The warning is given exactly when a run writes, with a changed value, a source that its previous run recorded as a dependency (the edge that marks the effect while it runs), and then the effect is neither dirty nor marked for the next batch. The first run has no such edge: it gives no warning and is scheduled once more (run_first_self), as the generated tests show for the reference."
 	},
 	"legacy.api.handlers": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.LegacyFull.handlersCall"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy10.handlers_spec",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.loop_spec",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.Fns.dir",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.microtasks"
 		],
-		"tests": [
-			"90-formal-legacy-full/handlers-000",
-			"90-formal-legacy-full/handlers-001",
-			"90-formal-legacy-full/handlers-002",
-			"90-formal-legacy-full/handlers-003",
-			"90-formal-legacy-full/handlers-004",
-			"90-formal-legacy-full/handlers-005",
-			"90-formal-legacy-full/handlers-006",
-			"90-formal-legacy-full/handlers-007"
-		],
-		"note": "handlers_all and handlers_stop prove which functions are called, in order, the end at stopImmediatePropagation, and that a function that throws does not prevent the others. The this value, the event argument and the microtasks of the rethrown exceptions are not modelled, and no generated test has a function that throws or that reads this."
+		"note": "For all lists of functions and whatever the functions do: the calls are those of the functions that are not null or undefined, in order, each with the this value and the event of the outer call; all are called unless one calls `stopImmediatePropagation()`, which is then the last one; nothing is thrown to the caller, and one microtask per exception is queued, in order, which rethrows it (`microtasks`). Generated tests: 90-formal-pkg-91-annex-b-legacy-10/handlers, handlers-throw."
 	},
 	"legacy.api.create-bubbler": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.LegacyFull.bubbleResult"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy10.create_spec",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.create_in_function",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.create_outside",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.bubble_spec"
 		],
-		"tests": [
-			"90-formal-legacy-full/bubble-000",
-			"90-formal-legacy-full/bubble-001",
-			"90-formal-legacy-full/bubble-002",
-			"90-formal-legacy-full/bubble-003",
-			"90-formal-legacy-full/bubble-004",
-			"90-formal-legacy-full/bubble-005",
-			"90-formal-legacy-full/bubble-006",
-			"90-formal-legacy-full/bubble-007"
-		],
-		"note": "bubble_spec proves the returned value. The tests check the returned value with and without listeners. The error without a component context and the this value of the listeners are neither modelled nor tested."
+		"note": "`create_spec`: the error exactly without a current component context, and otherwise the bubbler of the instance whose context is current. `bubble_spec`: true without listeners, whatever the event is (implementation-defined after listeners were added with `$on` and removed); otherwise the listeners are called in order with the exports as this value and the event, and the value is whether the event is not canceled then. Generated tests: 90-formal-pkg-91-annex-b-legacy-10/bubbler, forward-event-type, create-context, create-in-handler."
 	},
 	"legacy.api.modifiers": {
 		"kind": "proved",
@@ -2233,5 +2155,161 @@
 			"SvelteLegacy.Pkg91AnnexBLegacy08.hasAccessors_iff"
 		],
 		"note": "For a component that is no custom element and is not compiled with `compatibility.componentApi: 4`, which gives accessors in either mode (legacy.api.v4.accessors). The instance has the exports only, and every execution is the same for all values of the option and the attribute. Generated tests: 90-formal-pkg-91-annex-b-legacy-08/accessors-runes."
+	},
+	"legacy.on.element": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy09.on_added",
+			"SvelteLegacy.Pkg91AnnexBLegacy09.on_called",
+			"SvelteLegacy.Pkg91AnnexBLegacy09.on_element"
+		],
+		"note": "For every state that operations can produce and every event: the directive has exactly one listener, on its element; at its turn the value of the handler expression is called once, with the element as this value and the event as the only argument. `on_element` is about an event dispatched on the element, `on_called` about every event that reaches it and every list of modifiers. Hypothesis `NotStopped`: no listener that the DOM invokes before it stopped the event. The this value of an arrow function is lexical (event.handler.arrow-lexical) and not modelled. Generated tests: 90-formal-pkg-91-annex-b-legacy-09/element-legacy, 90-formal-pkg-91-annex-b-legacy-09/element-runes, 90-formal-pkg-91-annex-b-legacy-09/later-listeners-legacy, 90-formal-pkg-91-annex-b-legacy-09/later-listeners-runes."
+	},
+	"legacy.on.binding-order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy09.listeners_source_order",
+			"SvelteLegacy.Pkg91AnnexBLegacy09.turn_order",
+			"SvelteLegacy.Pkg91AnnexBLegacy09.on_before_binding",
+			"SvelteLegacy.Pkg91AnnexBLegacy09.on_after_binding"
+		],
+		"note": "The listeners of an element are those of its directives in source order, for all lists of directives with or without actions, although the directives of elements with actions are processed later. `on_before_binding` and `on_after_binding`: the value of the bound variable at the turn of the handler; `Keeps` says that no other listener assigns the variable in between. Generated tests: 90-formal-pkg-91-annex-b-legacy-09/binding-order-legacy, 90-formal-pkg-91-annex-b-legacy-09/binding-order-runes, 90-formal-pkg-91-annex-b-legacy-09/later-listeners-legacy, 90-formal-pkg-91-annex-b-legacy-09/later-listeners-runes, 90-formal-pkg-91-annex-b-legacy-09/binding-kinds-legacy, 90-formal-pkg-91-annex-b-legacy-09/binding-kinds-runes."
+	},
+	"legacy.on.multiple": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy09.listeners_source_order",
+			"SvelteLegacy.Pkg91AnnexBLegacy09.on_multiple",
+			"SvelteLegacy.Pkg91AnnexBLegacy09.capture_first"
+		],
+		"note": "All listeners are added, and two handlers of one phase are both called, the first one before the turn of the second. capture_first: a directive with `capture` is called before the others whatever the source order. Generated tests: 90-formal-pkg-91-annex-b-legacy-09/multiple-legacy, 90-formal-pkg-91-annex-b-legacy-09/multiple-runes."
+	},
+	"legacy.on.handler-dynamic": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy09.handler_dynamic",
+			"SvelteLegacy.Pkg91AnnexBLegacy09.handler_current"
+		],
+		"note": "The function called is the value of the expression for the variables at the turn of the handler; `handler_current` is the case of an assignment before the dispatch. Handler expressions are variables, conditional expressions and calls of a function that returns its argument. Hypothesis `Prog.fresh`: not an identifier of a variable that is not reactive (not state in runes mode, or of the module script in legacy mode), and no call that reads one, unless the implementation reads it at each dispatch (event.handler.reevaluated, Annex E; the reference keeps the first function in both cases). Generated tests: 90-formal-pkg-91-annex-b-legacy-09/handler-dynamic-legacy, 90-formal-pkg-91-annex-b-legacy-09/handler-dynamic-runes, 90-formal-pkg-91-annex-b-legacy-09/handler-call-legacy, 90-formal-pkg-91-annex-b-legacy-09/handler-call-runes."
+	},
+	"legacy.on.teardown-media": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy09.media_removed"
+		],
+		"note": "After the destruction no operation adds the listener again, and no later event calls the handler, for every sequence of operations. Whether listeners of other elements are removed is a parameter of the model. Generated tests: 90-formal-pkg-91-annex-b-legacy-09/teardown-media-legacy, 90-formal-pkg-91-annex-b-legacy-09/teardown-media-runes."
+	},
+	"legacy.on.special-elements": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy09.special_added",
+			"SvelteLegacy.Pkg91AnnexBLegacy09.special_called",
+			"SvelteLegacy.Pkg91AnnexBLegacy09.special_removed"
+		],
+		"note": "The target of the listener, the call for an event dispatched on the target or bubbling from an element of a live instance, and the removal for every later sequence of operations. Generated tests: 90-formal-pkg-91-annex-b-legacy-09/special-elements-legacy, 90-formal-pkg-91-annex-b-legacy-09/special-elements-runes."
+	},
+	"legacy.on.modifier.capture": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy09.capture_option",
+			"SvelteLegacy.Pkg91AnnexBLegacy09.capture_first",
+			"SvelteLegacy.Pkg91AnnexBLegacy09.not_capture_target",
+			"SvelteLegacy.Pkg91AnnexBLegacy09.plan_capture"
+		],
+		"note": "The listener is one of the capture phase exactly with the modifier; it is then invoked for every event whose path contains its target, before the listeners of inner nodes and before all others. Generated tests: 90-formal-pkg-91-annex-b-legacy-09/capture-legacy, 90-formal-pkg-91-annex-b-legacy-09/capture-runes."
+	},
+	"legacy.on.modifier.passive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy09.passive_option",
+			"SvelteLegacy.Pkg91AnnexBLegacy09.passive_no_effect",
+			"SvelteLegacy.Pkg91AnnexBLegacy09.passive_dispatch"
+		],
+		"note": "The option, that no `preventDefault()` in the listener changes the canceled flag, and `defaultPrevented` after a dispatch to passive listeners only. Generated tests: 90-formal-pkg-91-annex-b-legacy-09/passive-legacy, 90-formal-pkg-91-annex-b-legacy-09/passive-runes."
+	},
+	"legacy.on.modifier.nonpassive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy09.nonpassive_option",
+			"SvelteLegacy.Pkg91AnnexBLegacy09.nonpassive_prevents"
+		],
+		"note": "For every default of the user agent (`Impl.uaPassive` is arbitrary). Hypothesis: no `passive` modifier; both together are an early error on elements (legacy.on.early.passive) but not on svelte:window, svelte:document and svelte:body, where the combination is implementation-defined. jsdom has no passive defaults, so the tests check that the option is false and not absent. Generated tests: 90-formal-pkg-91-annex-b-legacy-09/nonpassive-legacy, 90-formal-pkg-91-annex-b-legacy-09/nonpassive-runes."
+	},
+	"legacy.on.runes-mode": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy09.runes_same",
+			"SvelteLegacy.Pkg91AnnexBLegacy09.Component.run_spec",
+			"SvelteLegacy.Pkg91AnnexBLegacy09.Component.comp_runes_same",
+			"SvelteStatic.Pkg91AnnexBLegacy01.on_accepted"
+		],
+		"note": "Elements and special elements (`runes_same`): the same execution in both modes for every program and every sequence of operations. Component elements and forwarding directives (`run_spec`, `comp_runes_same`): for a chain of components, each in its own mode, the calls are those of OnDirectiveHandler and DispatchComponentEvent, which have no mode. The acceptance of the directives (`on_accepted`) does not depend on the mode. In the models the mode only acts on the evaluation of handler expressions, so the generated tests, which exist in both modes and for components of mixed modes, carry the claim that the reference has no other difference. The hypotheses (`HE.steady`, `Chain.Steady`) exclude expressions that depend on variables that are not reactive in one of the modes, for an implementation that reads them once (Annex E). Generated tests: 90-formal-pkg-91-annex-b-legacy-09/element-legacy, 90-formal-pkg-91-annex-b-legacy-09/element-runes, 90-formal-pkg-91-annex-b-legacy-09/binding-order-legacy, 90-formal-pkg-91-annex-b-legacy-09/binding-order-runes, 90-formal-pkg-91-annex-b-legacy-09/multiple-legacy, 90-formal-pkg-91-annex-b-legacy-09/multiple-runes, 90-formal-pkg-91-annex-b-legacy-09/handler-dynamic-legacy, 90-formal-pkg-91-annex-b-legacy-09/handler-dynamic-runes, 90-formal-pkg-91-annex-b-legacy-09/teardown-media-legacy, 90-formal-pkg-91-annex-b-legacy-09/teardown-media-runes, 90-formal-pkg-91-annex-b-legacy-09/special-elements-legacy, 90-formal-pkg-91-annex-b-legacy-09/special-elements-runes, 90-formal-pkg-91-annex-b-legacy-09/capture-legacy, 90-formal-pkg-91-annex-b-legacy-09/capture-runes, 90-formal-pkg-91-annex-b-legacy-09/passive-legacy, 90-formal-pkg-91-annex-b-legacy-09/passive-runes, 90-formal-pkg-91-annex-b-legacy-09/nonpassive-legacy, 90-formal-pkg-91-annex-b-legacy-09/nonpassive-runes, 90-formal-pkg-91-annex-b-legacy-09/trusted-legacy, 90-formal-pkg-91-annex-b-legacy-09/trusted-runes, 90-formal-pkg-91-annex-b-legacy-09/trusted-once-legacy, 90-formal-pkg-91-annex-b-legacy-09/trusted-once-runes, 90-formal-pkg-91-annex-b-legacy-09/duplicate-legacy, 90-formal-pkg-91-annex-b-legacy-09/duplicate-runes, 90-formal-pkg-91-annex-b-legacy-09/later-listeners-legacy, 90-formal-pkg-91-annex-b-legacy-09/later-listeners-runes, 90-formal-pkg-91-annex-b-legacy-09/binding-kinds-legacy, 90-formal-pkg-91-annex-b-legacy-09/binding-kinds-runes, 90-formal-pkg-91-annex-b-legacy-09/handler-call-legacy, 90-formal-pkg-91-annex-b-legacy-09/handler-call-runes, 90-formal-pkg-91-annex-b-legacy-09/component-listeners-legacy, 90-formal-pkg-91-annex-b-legacy-09/component-listeners-runes, 90-formal-pkg-91-annex-b-legacy-09/component-listeners-runes-parent, 90-formal-pkg-91-annex-b-legacy-09/component-listeners-legacy-parent, 90-formal-pkg-91-annex-b-legacy-09/component-forward-legacy, 90-formal-pkg-91-annex-b-legacy-09/component-forward-runes, 90-formal-pkg-91-annex-b-legacy-09/component-forward-runes-parent, 90-formal-pkg-91-annex-b-legacy-09/component-forward-legacy-parent."
+	},
+	"legacy.on.component-once": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy10.component_once",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.component_once_called",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.once_dir",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.component_on"
+		],
+		"note": "In every execution of every program the log has at most one call for the directive, also when its function dispatches the event again (`component_once`), and exactly one after a dispatch of the type from the instance has completed (`component_once_called`, for a handler expression that is a function). `once_dir` covers forwarding directives, whose own key never appears in the log: a directive that has been called has fired, and one that has fired does nothing. Generated tests: 90-formal-pkg-91-annex-b-legacy-10/component-once, component-on-runes."
+	},
+	"legacy.on.forward": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy10.dom_event",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.path_visit",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.host_calls",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.calls_forward",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.forward_element",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.forward_none",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.dce_exact",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.expect_eq"
+		],
+		"note": "A DOM event visits the elements of its path and calls the functions of their directives in order until one stops it (`dom_event`, `Visit`); a forwarding directive among them makes exactly the calls of the component event listeners of the enclosing instance for the type of the event, with the DOM event and the element as this value (`calls_forward`, `forward_element`), and changes nothing when there are none (`forward_none`). For functions that change listeners while they are called, `Seg` in `host_calls` says that it performs DispatchComponentEvent on the enclosing instance. Generated tests: 90-formal-pkg-91-annex-b-legacy-10/forward-element, forward-chain, forward-throws."
+	},
+	"legacy.on.mount-events": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy10.root_listeners",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.mount_events",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.root_dispatch"
+		],
+		"note": "In every state the listeners of a root for a type begin with the function of the `events` option, and each dispatch that completes calls it with the event, whatever ran before. The model does not distinguish `hydrate` from `mount`; the tests run both. Generated tests: 90-formal-pkg-91-annex-b-legacy-10/mount-events, hydrate-events."
+	},
+	"legacy.dispatcher.options": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy10.dispatch_spec",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.readOpts_log"
+		],
+		"note": "Without listeners the state changes only by the returned true, so the options are not read, also if they are null. With listeners, null throws a TypeError and changes nothing, an object is read before the first call, and a value that is not an object gives the flags false. Generated tests: 90-formal-pkg-91-annex-b-legacy-10/dispatch-options. Whether the options are read when a listener was added and all were removed again is implementation-defined; the model does not read them, the reference does, and no test has the case."
+	},
+	"legacy.dispatcher.outside": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy10.create_spec",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.create_in_function",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.create_outside"
+		],
+		"note": "On the client the creation throws `lifecycle_outside_component` exactly when no component context is current, in a function called by a listener or an event as well as outside of all functions, and the state does not change. The server never throws ([[ref:legacy.dispatcher.server]], see patches). Generated tests: 90-formal-pkg-91-annex-b-legacy-10/create-context, create-in-handler."
+	},
+	"legacy.dispatcher.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy10.server_render",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.server_dispatcher"
+		],
+		"note": "A call of a dispatcher created on the server changes nothing, for every type, detail and options, also null, and rendering any tree of instances on the server calls no function and creates no event. Generated tests: 90-formal-pkg-91-annex-b-legacy-10/server."
+	},
+	"legacy.api.v4.mount-on": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy10.mount_on_called",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.root_dispatch",
+			"SvelteLegacy.Pkg91AnnexBLegacy10.later_fixed"
+		],
+		"note": "After `$on(ty, f)`, in every later state, each dispatch of the type from the instance that completes calls `f` for this listener exactly once, with the event. The model says nothing about the returned value. Generated tests: 90-formal-pkg-91-annex-b-legacy-10/mount-on. The reference throws when the `events` option has a function for the type (90-formal-pkg-91-annex-b-legacy-10/defect-mount-on-same-type)."
 	}
 }

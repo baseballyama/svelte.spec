@@ -32,7 +32,7 @@ The start tag of `<svelte:options>` has the attribute syntax of every element (`
 - [[req:options.element.boolean]] It is a compile error with code `svelte_options_invalid_attribute_value` if the StaticOptionValue ([[ref:sec-staticoptionvalue]]) of a `runes`, `immutable`, `accessors` or `preserveWhitespace` attribute is not a Boolean.
 - [[req:options.element.namespace-value]] It is a compile error with code `svelte_options_invalid_attribute_value` if the StaticOptionValue of a `namespace` attribute is not one of the strings `"html"`, `"svg"`, `"mathml"`, `"http://www.w3.org/2000/svg"` or `"http://www.w3.org/1998/Math/MathML"`.
 - [[req:options.element.css-value]] It is a compile error with code `svelte_options_invalid_attribute_value` if the StaticOptionValue of a `css` attribute is not the string `"injected"`.
-- [[req:options.element.custom-renderer-value]] It is a compile error with code `svelte_options_invalid_attribute_value` if a `customRenderer` attribute is a boolean attribute, or its value is not a single text or a single expression tag whose expression is a string literal or `null`.
+- [[req:options.element.custom-renderer-value]] It is a compile error with code `svelte_options_invalid_attribute_value` if a `customRenderer` attribute is a boolean attribute, or its value is not a single text or a single expression tag whose expression, without any parentheses that enclose it, is a string literal or `null`.
 - [[req:options.element.custom-renderer-disabled]] It is a compile error with code `svelte_options_customrenderer_disabled` if the start tag has a `customRenderer` attribute and the `experimental.customRenderer` compile option is not set ([[ref:sec-custom-renderers]]). The option is **set** if its value is truthy (ToBoolean); an absent option and the empty string `""` (which the option validation accepts, [[ref:options.compile.custom-renderer-value]]) are not set.
 - The value of a `customElement` attribute is validated by [[ref:sec-svelte-options-custom-element]].
 
@@ -58,11 +58,11 @@ StaticOptionValue(attribute)
 4. If chunks has more than one element, return null.
 5. Let c be the only element of chunks.
 6. If c is a text, return its data (with character references decoded).
-7. If the expression of c is a literal (a string, number, Boolean, null, BigInt or regular expression literal), return the value of that literal.
+7. If the expression of c, without any parentheses that enclose it, is a literal (a string, number, Boolean, null, BigInt or regular expression literal), return the value of that literal.
 8. Return null.
 ```
 
-> NOTE: `runes`, `runes={true}` and `runes="{true}"` all have the value true; `runes="true"` has the string value `"true"` and is an error. A quoted value with nothing between the quotes is a single empty text ([[ref:sec-attributes]]), so `runes=""` has the value `""` and is an error too. An identifier, even one bound to a Boolean, is not a static value: `<svelte:options {runes} />` is an error.
+> NOTE: `runes`, `runes={true}` and `runes="{true}"` all have the value true; `runes="true"` has the string value `"true"` and is an error. A quoted value with nothing between the quotes is a single empty text ([[ref:sec-attributes]]), so `runes=""` has the value `""` and is an error too. An identifier, even one bound to a Boolean, is not a static value: `<svelte:options {runes} />` is an error. Parentheses do not matter: `runes={(true)}` has the value true.
 
 ### SvelteOptionsRecord ( element ) {#sec-svelteoptionsrecord}
 

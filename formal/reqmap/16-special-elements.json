@@ -568,23 +568,20 @@
 		"note": "Proved for `step`, `World.fire` and the definitions that `svelte-model special-elements` runs, for an instance mounted in any state that operations produce (`Reach`), followed by any operations of user code, of the runtime for other elements and of other instances. `attribute_called`: every call that the listener makes is a call of the current function value, with the target as the this value and the event as its only argument, by a managed listener on the target itself (never delegated); and an event of the type that reaches the target calls it exactly once unless a handler that was called before stopped the event. `calm_called`: exactly one call when no handler stops the event. `on_document`: for an event dispatched on document and for one that bubbles to it. Generated tests: tests/suite/90-formal-pkg-16-special-elements-04/document, tests/suite/90-formal-pkg-16-special-elements-04/current-handler."
 	},
 	"svelte-element.attributes": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.attrsOf",
-			"SvelteRender.rNode",
-			"SvelteRender.uNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements09.applyTag_dyn",
+			"SvelteRender.Pkg16SpecialElements09.create_like_regular",
+			"SvelteRender.Pkg16SpecialElements09.keep_like_regular",
+			"SvelteRender.Pkg16SpecialElements09.create",
+			"SvelteRender.Pkg16SpecialElements09.applyTag_agree",
+			"SvelteRender.Pkg16SpecialElements09.bind_this_current",
+			"SvelteSSR.Pkg16SpecialElements09.dyn_with_spread",
+			"SvelteSSR.Pkg16SpecialElements09.dyn_spread_eq",
+			"SvelteSSR.Pkg16SpecialElements09.dyn_attrs",
+			"SvelteSSR.Pkg16SpecialElements09.dyn_attr"
 		],
-		"tests": [
-			"90-formal-render/dynamic-000",
-			"90-formal-render/dynamic-002",
-			"90-formal-render/dynamic-006",
-			"90-formal-render/dynamic-013",
-			"90-formal-render/dynamic-015",
-			"90-formal-render/dynamic-016",
-			"90-formal-render/dynamic-024",
-			"90-formal-render/dynamic-029"
-		],
-		"note": "The generated tests of `render` have a data attribute and a class: directive. Order of actions and attachments and bind:this on svelte:element are in 90-formal-render-integration/intro-*. style: directives have no such test here. No theorem compares the result with a regular element."
+		"note": "`applyTag_dyn`: on the client the start tag is applied with the rules of a regular element with a spread attribute, for every start tag. On the server: dynAttrs merges the attributes as for a spread attribute; dyn_with_spread: they are those of the regular element with the same start tag and one more spread attribute, of an object without properties; dyn_attrs and dyn_attr: which attributes the output has, `true` for one without a value, none for a function. The reference server does not do so (sec-annex-f-element-server-attributes; 16-special-elements/element-attribute-no-value, element-attribute-function), so no test is generated. The other theorems compare the element with a regular element without a spread attribute. `applyTag_agree`: ApplySpreadAttributes, which the start tag of a svelte:element uses, and the rules of a regular element leave the same attributes, properties, classes, styles and listeners, or throw the same exception, on a new element and on one that was updated (`KeysOK`). `create_like_regular` and `keep_like_regular`: with the `use:` actions, attachments, `bind:this` and intros, the acts of creating and of updating are those of a regular element. They hold for custom elements too, and for boolean and other property attributes whose values are not Strings, undefined or null (`Plain`). Restriction (`Agree`): each attribute is one on which the two sets of rules agree. Step 3 of [[ref:sec-createdynamicelement]] applies the start tag as with a spread attribute, so the result differs from that of a regular element without one, or the operations do, for: an attribute without a value, a function as value, a name in upper case, `autofocus`, `muted`, `value`, `checked`, `selected`, `defaultValue`, `defaultChecked`, a String or nullish value of a property attribute, undefined on a custom element, a quoted single `class` expression. An action is taken to return `update` and `destroy`. Generated tests: tests/suite/90-formal-pkg-16-special-elements-09 (like-regular, attribute-values, custom-element-like-regular, property-attribute, nested, random-*)."
 	},
 	"svelte-element.bind-this-ok": {
 		"kind": "proved",
@@ -598,26 +595,16 @@
 		"note": "bind_this_adds_nothing: in any component, a bind:this directive at any place of the start tag of a svelte:element adds no error of the rules of the element. bind_this_no_duplicate: bind:this and the attribute this are not duplicates. bind_this_accepted: if the element without bind:this is accepted, then so is the element with it (at the top level or in an if block, in every mode). bind_this_next_to_this: this and bind:this, in both orders, give no compile error. Generated tests: tests/suite/90-formal-pkg-16-special-elements-02."
 	},
 	"svelte-element.create": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rNode",
-			"SvelteRender.normTag",
-			"SvelteRender.creationNs",
-			"SvelteRender.attrsOf"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements09.create",
+			"SvelteRender.Pkg16SpecialElements09.create_like_regular",
+			"SvelteRender.Pkg16SpecialElements09.okN_dyn",
+			"SvelteRender.Pkg16SpecialElements09.run_shows",
+			"SvelteRender.Pkg16SpecialElements09.applyTag_dyn",
+			"SvelteSSR.Pkg16SpecialElements09.dyn_with_spread"
 		],
-		"tests": [
-			"90-formal-render/dynamic-007",
-			"90-formal-render/dynamic-014",
-			"90-formal-render/dynamic-018",
-			"90-formal-render/dynamic-020",
-			"90-formal-render/dynamic-025",
-			"90-formal-render/dynamic-028",
-			"90-formal-render-rows-09-13-21/doc-004",
-			"90-formal-render-rows-09-13-21/doc-007",
-			"90-formal-render-rows-09-13-21/doc-008",
-			"90-formal-render-rows-09-13-21/doc-013"
-		],
-		"note": "kreach_doc proves that a truthy tag shows exactly one element with the current tag and the content of the template in every reachable state. That the name is lowercased and that attributes, directives and content are applied as for a regular element is in the definition of rNode; no generated tag has an uppercase letter."
+		"note": "The requirement speaks of a regular element with a spread attribute: `applyTag_dyn` on the client and `dyn_with_spread` on the server state this for the start tag (see svelte-element.attributes), without the restriction `Agree` below. `create`: when the tag expression gives a truthy String, the instance is one element whose local name is the tag, lowercased in the HTML namespace, with the content of the template in the scope of the last update; if the start tag is one on which the rules agree (`Agree`), the element with its attributes and content is an instance of the regular element of that name (`OkN`). Proved for every page that a run reaches (`run`: a mount, then any updates, assignments and an unmount) and every place of the template that is shown (`Live`; `Both` for a place around which an update keeps the nodes): in regular elements, other svelte:elements, `#if` blocks without else, boundaries and failed snippets, for every evaluation of JavaScript (`RCtx`). `create_like_regular`: the step that creates the element gives the element, content, acts of the directives and exceptions of the regular element; the acts of the directives come before those of the content ([[ref:use.order.svelte-element]]). Not in the model: the `each`, `key` and `await` blocks, components and hydration. `Agree` excludes what [[ref:sec-createdynamicelement]] step 3 applies as with a spread attribute and a regular element does not: see the note of svelte-element.attributes. Generated tests: tests/suite/90-formal-pkg-16-special-elements-09 (names, like-regular, custom-element-like-regular, property-attribute, nested, random-*)."
 	},
 	"svelte-element.expression-no-warning": {
 		"kind": "proved",
@@ -632,7 +619,7 @@
 			"SvelteRender.MotionU.Doc.kreach_doc",
 			"SvelteRender.reach_view"
 		],
-		"note": "kreach_doc: in every reachable state of the machine of blocks and transitions, a svelte:element whose value is falsy shows no unit, so neither the element nor its content. reach_view: after every update the DOM is that of render in the new scope, which is empty for a falsy tag, without evaluating the attributes. Restrictions: ToBoolean is the oracle C.truthy (in kreach_doc the only falsy value is the empty list); an element being removed stays until its outros end. kreach_doc also excludes templates with asynchronous content and each blocks whose body is not made of elements only (DocT)."
+		"note": "kreach_doc: in every reachable state of the machine of blocks and transitions, a svelte:element whose value is falsy shows no unit, so neither the element nor its content. reach_view: after every update the DOM is that of render in the new scope, which is empty for a falsy tag, without evaluating the attributes (for xmlns this is a choice of the model, the requirement leaves it open). Restrictions: ToBoolean is the oracle C.truthy (in kreach_doc the only falsy value is the empty list); an element being removed stays until its outros end. kreach_doc also excludes templates with asynchronous content and each blocks whose body is not made of elements only (DocT)."
 	},
 	"svelte-element.hydrate": {
 		"kind": "executable",
@@ -648,16 +635,14 @@
 		"note": "SpecM.ssr_hydrate_all and SpecM.hydrate_ssr_all prove, for every fragment that the client instantiates in the server context, that the hydration adopts every node, repairs only attributes and gives the DOM of render with its listeners. Not proved: that the directives use: and bind:this and the attachments, which the requirement includes, are applied to the claimed element; they are not in these models. The tests have a data attribute and content, and check that the elements are those of the server."
 	},
 	"svelte-element.intro": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.updL",
-			"SvelteRender.MotionU.intros"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements09.replaced_no_intro",
+			"SvelteRender.Pkg16SpecialElements09.shown_intro",
+			"SvelteRender.Pkg16SpecialElements09.block_like",
+			"SvelteRender.Pkg16SpecialElements09.intro_stepL"
 		],
-		"tests": [
-			"90-formal-render-motion-units/units-000",
-			"90-formal-render-motion-units/units-011"
-		],
-		"note": "updL creates the new element with IntrosEnabled false when it replaces an element. The logs of the tests cover a change of the tag with an intro (units-011) and a change between a falsy value and a String (units-000). No theorem."
+		"note": "`replaced_no_intro`: when the tag changes from one String to another, no intro of the new element or of an element of its content is among the acts of the update. `shown_intro`: when a falsy value becomes a String, the intro of each `in:` or `transition:` directive runs on the new element, local or global. `block_like`: the element, the content and all acts of that step are those of an `#if` block that begins to show the regular element. Proved for every page that a run reaches (`run`: a mount, then any updates, assignments and an unmount) and every place of the template that is shown (`Live`; `Both` for a place around which an update keeps the nodes): in regular elements, other svelte:elements, `#if` blocks without else, boundaries and failed snippets, for every evaluation of JavaScript (`RCtx`). An intro is the act of starting it; its course is not modelled here. Generated tests: tests/suite/90-formal-pkg-16-special-elements-09 (intro, intro-in-block, random-*)."
 	},
 	"svelte-element.invalid-this-warning": {
 		"kind": "proved",
@@ -684,17 +669,21 @@
 		"note": "For every component, all options and all oracle answers: `check` reports svelte_element_missing_this exactly if some svelte:element has no attribute named this (a directive or a spread attribute does not count), or one without a value. The _at_iff form is the statement for one given element, in components whose elements have different spans (DistinctPlaces, true of every parsed component; the generator checks it). Generated tests: tests/suite/90-formal-pkg-16-special-elements-02."
 	},
 	"svelte-element.ns.mathml": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.creationNs",
-			"SvelteRender.Unify.seClsOf",
-			"SvelteRender.Unify.lowerNodeU"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements08.mathml_static",
+			"SvelteRender.Pkg16SpecialElements08.mathml_parent",
+			"SvelteRender.Pkg16SpecialElements08.mathml_xmlns",
+			"SvelteRender.Pkg16SpecialElements08.near_ancNs",
+			"SvelteRender.Pkg16SpecialElements08.static_ns",
+			"SvelteRender.Pkg16SpecialElements08.create_element",
+			"SvelteRender.Pkg16SpecialElements08.update_new",
+			"SvelteRender.Pkg16SpecialElements08.occs_dom",
+			"SvelteRender.Pkg16SpecialElements08.runAll_run",
+			"SvelteRender.Pkg16SpecialElements08.source_at",
+			"SvelteRender.Pkg16SpecialElements08.near_src"
 		],
-		"tests": [
-			"90-formal-render-options/ns-005",
-			"90-formal-render-options/ns-008"
-		],
-		"note": "The tests reach the MathML namespace through the compile option; in client mode they are listed as expected failures of the reference (defect of the NOTE of sec-elementcreationnamespace). A MathML parent element and a text xmlns attribute are not tested."
+		"note": "`mathml_static`: an element whose static namespace is MathML is in the MathML namespace; `mathml_parent` and `mathml_xmlns` are the two cases of the requirement (an enclosing element that was created in the MathML namespace, a text `xmlns`). The tag svg is excluded (step 3 of ElementCreationNamespace). The tests mathml-parent and mathml-xmlns are expected failures of the reference (sec-annex-f-element-mathml). Proved for every state of every run (`Run`: a mount and any updates) of the machine that `svelte-model element-namespaces` runs (`runAll_run`), for every program and every evaluation of JavaScript (`RCtx`). `static_ns`: the namespace that the machine hands down in its context is that of the walk of SvelteElementNamespace over the enclosing constructs, in which each regular element stands with the namespace in which it was created. `create_element` and `update_new`: a truthy String tag creates the element; `occs_dom`: it is in the printed DOM. Not in the model: svelte:component, svelte:self, svelte:fragment, slots and the failed snippet of a boundary; runs that end with an exception have no further states. `source_at`: each shown element is that of a svelte:element of the program with this `xmlns` attribute, whose ancestors in the source, up to the component element, snippet block or root at which step 2 ends, are the regular elements and svelte:elements that the theorems speak about (`At`, a relation on the syntax alone). `near_src`: the enclosing regular element of `Near` is the one that the source has there. Generated tests: tests/suite/90-formal-pkg-16-special-elements-08/mathml-parent [client], tests/suite/90-formal-pkg-16-special-elements-08/mathml-xmlns [client], tests/suite/90-formal-pkg-16-special-elements-08/mathml-hydrate."
 	},
 	"svelte-element.ns.option": {
 		"kind": "proved",
@@ -705,17 +694,17 @@
 		"note": "Every svelte:element that the lowering creates outside the content of an element, at the root, in blocks and boundaries, and in every snippet body and component content, has the resolved namespace as its static namespace, unless it has an xmlns attribute; creationNs gives that namespace for a tag other than svg (svelte-element.ns.svg-tag). Restriction: the attribute of svelte:options, when present, wins over the compile option (options.combine.element-wins). Also restricted: the exception for xmlns is by tag expression, so the theorems say nothing about an element whose tag expression is also that of another svelte:element of the template with an xmlns attribute."
 	},
 	"svelte-element.ns.svg-tag": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.creationNs",
-			"SvelteRender.rNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements08.svg_tag",
+			"SvelteRender.Pkg16SpecialElements08.static_ns",
+			"SvelteRender.Pkg16SpecialElements08.create_element",
+			"SvelteRender.Pkg16SpecialElements08.update_new",
+			"SvelteRender.Pkg16SpecialElements08.occs_dom",
+			"SvelteRender.Pkg16SpecialElements08.runAll_run",
+			"SvelteRender.Pkg16SpecialElements08.source_at"
 		],
-		"tests": [
-			"90-formal-render/dynamic-017",
-			"90-formal-render/dynamic-021",
-			"90-formal-render/dynamic-023"
-		],
-		"note": "The tests give the tag svg in an HTML context. creationNs has the rule as a case; the static namespace MathML is not tested."
+		"note": "`svg_tag`: an element with the tag svg is in the SVG namespace for all enclosing constructs, all `namespace` options and all text `xmlns` attributes. An `xmlns` expression comes first (step 1 of ElementCreationNamespace). Proved for every state of every run (`Run`: a mount and any updates) of the machine that `svelte-model element-namespaces` runs (`runAll_run`), for every program and every evaluation of JavaScript (`RCtx`). `static_ns`: the namespace that the machine hands down in its context is that of the walk of SvelteElementNamespace over the enclosing constructs, in which each regular element stands with the namespace in which it was created. `create_element` and `update_new`: a truthy String tag creates the element; `occs_dom`: it is in the printed DOM. Not in the model: svelte:component, svelte:self, svelte:fragment, slots and the failed snippet of a boundary; runs that end with an exception have no further states. `source_at`: each shown element is that of a svelte:element of the program with this `xmlns` attribute, whose ancestors in the source, up to the component element, snippet block or root at which step 2 ends, are the regular elements and svelte:elements that the theorems speak about (`At`, a relation on the syntax alone). Generated tests: tests/suite/90-formal-pkg-16-special-elements-08/svg-tag, tests/suite/90-formal-pkg-16-special-elements-08/svg-tag-xmlns, tests/suite/90-formal-pkg-16-special-elements-08/foreign-object-svg-names, tests/suite/90-formal-pkg-16-special-elements-08/random-*."
 	},
 	"svelte-element.server": {
 		"kind": "executable",
@@ -734,21 +723,14 @@
 		"note": "ssr_render and ssr_parse prove that the server output of a fragment parses to the DOM of render, so a truthy tag gives the element and a falsy one nothing. The case of a void tag with content is excluded by their hypotheses and is not tested."
 	},
 	"svelte-element.tag-change": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.uNode",
-			"SvelteRender.mNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements09.tag_change",
+			"SvelteRender.Pkg16SpecialElements09.bind_this_replaced",
+			"SvelteRender.Pkg16SpecialElements09.both_step",
+			"SvelteRender.Pkg16SpecialElements09.ids_stepL"
 		],
-		"tests": [
-			"90-formal-render/dynamic-011",
-			"90-formal-render/dynamic-012",
-			"90-formal-render/dynamic-026",
-			"90-formal-render-rows-09-13-21/doc-004",
-			"90-formal-render-rows-09-13-21/doc-007",
-			"90-formal-render-rows-09-13-21/doc-008",
-			"90-formal-render-rows-09-13-21/doc-013"
-		],
-		"note": "dyn_change_new and reach_fresh prove that every node after a change of the tag is new, and update_view that the old ones are gone. The second sentence, that bind:this is updated to the new element, is not modelled for svelte:element, and no generated test covers it."
+		"note": "`tag_change`: in an update in which the tag changes from one String to another, the new element has the name of the new tag, its start tag is applied to a new element and its content is instantiated from nothing; no element of the new instance was used before, no element of the old one is in the page after the update, and the teardowns of the old element and of its content (actions, attachments, `bind:this`) are among the acts of the update. `bind_this_replaced`: the variable of `bind:this` then holds the new element, for a directive that is the only one for its variable. Proved for every page that a run reaches (`run`: a mount, then any updates, assignments and an unmount) and every place of the template that is shown (`Live`; `Both` for a place around which an update keeps the nodes): in regular elements, other svelte:elements, `#if` blocks without else, boundaries and failed snippets, for every evaluation of JavaScript (`RCtx`). Elements are numbers that are never reused. Outros and the DOM insertion of the element are not modelled. Generated tests: tests/suite/90-formal-pkg-16-special-elements-09 (names, nested, bind-null, random-*)."
 	},
 	"svelte-element.tag-same": {
 		"kind": "proved",
@@ -1592,5 +1574,143 @@
 			"SvelteSSR.Pkg16SpecialElements07.glob_server_any"
 		],
 		"note": "Proved for the function `render` that `svelte-model head-hydrate` runs, for every template (elements, `{@html}`, blocks, components, `svelte:head` and title elements, nested without limit) and every oracle, whose evaluations may change a state and throw: the render of a template is that of the template without its `svelte:window`, `svelte:document` and `svelte:body` elements (`glob_server`), with the same body, head and title or the same exception, and the same final state of the user code. So `svelte:body` outputs nothing and none of its expressions (attributes, bindings, actions, attachments) is evaluated. Generated test: tests/suite/90-formal-pkg-16-special-elements-07/body (the log of the evaluated expressions, the body and the head)."
+	},
+	"svelte-element.ns.svg-parent": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements08.svg_parent",
+			"SvelteRender.Pkg16SpecialElements08.near_ancNs",
+			"SvelteRender.Pkg16SpecialElements08.static_ns",
+			"SvelteRender.Pkg16SpecialElements08.create_element",
+			"SvelteRender.Pkg16SpecialElements08.update_new",
+			"SvelteRender.Pkg16SpecialElements08.occs_dom",
+			"SvelteRender.Pkg16SpecialElements08.runAll_run",
+			"SvelteRender.Pkg16SpecialElements08.source_at",
+			"SvelteRender.Pkg16SpecialElements08.near_src",
+			"SvelteRender.Pkg16SpecialElements08.svg_parent_dynamic"
+		],
+		"note": "`svg_parent`: without an `xmlns` attribute, and with an enclosing regular element that was created in the SVG namespace and is not named foreignObject (`Near`: only blocks, boundaries and svelte:elements without a text xmlns are between them), the element is in the SVG namespace, whatever its tag is. Proved for every state of every run (`Run`: a mount and any updates) of the machine that `svelte-model element-namespaces` runs (`runAll_run`), for every program and every evaluation of JavaScript (`RCtx`). `static_ns`: the namespace that the machine hands down in its context is that of the walk of SvelteElementNamespace over the enclosing constructs, in which each regular element stands with the namespace in which it was created. `create_element` and `update_new`: a truthy String tag creates the element; `occs_dom`: it is in the printed DOM. Not in the model: svelte:component, svelte:self, svelte:fragment, slots and the failed snippet of a boundary; runs that end with an exception have no further states. `svg_parent_dynamic`: the same directly in a svelte:element whose static namespace is SVG (step 2.c). `source_at`: each shown element is that of a svelte:element of the program with this `xmlns` attribute, whose ancestors in the source, up to the component element, snippet block or root at which step 2 ends, are the regular elements and svelte:elements that the theorems speak about (`At`, a relation on the syntax alone). `near_src`: the enclosing regular element of `Near` is the one that the source has there. Generated tests: tests/suite/90-formal-pkg-16-special-elements-08/svg-parent, tests/suite/90-formal-pkg-16-special-elements-08/svg-parent-static, tests/suite/90-formal-pkg-16-special-elements-08/component, tests/suite/90-formal-pkg-16-special-elements-08/random-*. No generated test has a regular element whose name does not fit its namespace (`<svg><foo>`, `<div><rect>`): there the static namespace is implementation-defined; the model takes the namespace in which the parent is created."
+	},
+	"svelte-element.ns.foreign-object": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements08.foreign_object",
+			"SvelteRender.Pkg16SpecialElements08.near_ancNs",
+			"SvelteRender.Pkg16SpecialElements08.static_ns",
+			"SvelteRender.Pkg16SpecialElements08.create_element",
+			"SvelteRender.Pkg16SpecialElements08.update_new",
+			"SvelteRender.Pkg16SpecialElements08.occs_dom",
+			"SvelteRender.Pkg16SpecialElements08.runAll_run",
+			"SvelteRender.Pkg16SpecialElements08.foreign_object_src",
+			"SvelteRender.Pkg16SpecialElements08.source_at",
+			"SvelteRender.Pkg16SpecialElements08.near_src"
+		],
+		"note": "`foreign_object`: without an `xmlns` attribute and with foreignObject as the enclosing regular element (`Near`), the element is in the HTML namespace, unless its tag is svg (svelte-element.ns.svg-tag, step 3 of ElementCreationNamespace). Proved for every state of every run (`Run`: a mount and any updates) of the machine that `svelte-model element-namespaces` runs (`runAll_run`), for every program and every evaluation of JavaScript (`RCtx`). `static_ns`: the namespace that the machine hands down in its context is that of the walk of SvelteElementNamespace over the enclosing constructs, in which each regular element stands with the namespace in which it was created. `create_element` and `update_new`: a truthy String tag creates the element; `occs_dom`: it is in the printed DOM. Not in the model: svelte:component, svelte:self, svelte:fragment, slots and the failed snippet of a boundary; runs that end with an exception have no further states. `foreign_object_src`: the same with the enclosing foreignObject taken from the source. `source_at`: each shown element is that of a svelte:element of the program with this `xmlns` attribute, whose ancestors in the source, up to the component element, snippet block or root at which step 2 ends, are the regular elements and svelte:elements that the theorems speak about (`At`, a relation on the syntax alone). `near_src`: the enclosing regular element of `Near` is the one that the source has there. Generated tests: tests/suite/90-formal-pkg-16-special-elements-08/foreign-object, tests/suite/90-formal-pkg-16-special-elements-08/foreign-object-svg-names, tests/suite/90-formal-pkg-16-special-elements-08/random-*."
+	},
+	"svelte-element.ns.xmlns": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements08.xmlns_svg",
+			"SvelteRender.Pkg16SpecialElements08.static_ns",
+			"SvelteRender.Pkg16SpecialElements08.create_element",
+			"SvelteRender.Pkg16SpecialElements08.update_new",
+			"SvelteRender.Pkg16SpecialElements08.occs_dom",
+			"SvelteRender.Pkg16SpecialElements08.runAll_run",
+			"SvelteRender.Pkg16SpecialElements08.source_at"
+		],
+		"note": "`xmlns_svg`: with a text `xmlns` equal to the SVG namespace the element is in the SVG namespace, for all enclosing constructs and all tags. Proved for every state of every run (`Run`: a mount and any updates) of the machine that `svelte-model element-namespaces` runs (`runAll_run`), for every program and every evaluation of JavaScript (`RCtx`). `static_ns`: the namespace that the machine hands down in its context is that of the walk of SvelteElementNamespace over the enclosing constructs, in which each regular element stands with the namespace in which it was created. `create_element` and `update_new`: a truthy String tag creates the element; `occs_dom`: it is in the printed DOM. Not in the model: svelte:component, svelte:self, svelte:fragment, slots and the failed snippet of a boundary; runs that end with an exception have no further states. `source_at`: each shown element is that of a svelte:element of the program with this `xmlns` attribute, whose ancestors in the source, up to the component element, snippet block or root at which step 2 ends, are the regular elements and svelte:elements that the theorems speak about (`At`, a relation on the syntax alone). Generated tests: tests/suite/90-formal-pkg-16-special-elements-08/xmlns, tests/suite/90-formal-pkg-16-special-elements-08/head, tests/suite/90-formal-pkg-16-special-elements-08/random-*."
+	},
+	"svelte-element.ns.xmlns-other": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements08.xmlns_other",
+			"SvelteRender.Pkg16SpecialElements08.static_ns",
+			"SvelteRender.Pkg16SpecialElements08.create_element",
+			"SvelteRender.Pkg16SpecialElements08.update_new",
+			"SvelteRender.Pkg16SpecialElements08.occs_dom",
+			"SvelteRender.Pkg16SpecialElements08.runAll_run",
+			"SvelteRender.Pkg16SpecialElements08.source_at"
+		],
+		"note": "`xmlns_other`: with a text `xmlns` that is neither the SVG nor the MathML namespace the element is in the HTML namespace, for all enclosing constructs, unless its tag is svg. Proved for every state of every run (`Run`: a mount and any updates) of the machine that `svelte-model element-namespaces` runs (`runAll_run`), for every program and every evaluation of JavaScript (`RCtx`). `static_ns`: the namespace that the machine hands down in its context is that of the walk of SvelteElementNamespace over the enclosing constructs, in which each regular element stands with the namespace in which it was created. `create_element` and `update_new`: a truthy String tag creates the element; `occs_dom`: it is in the printed DOM. Not in the model: svelte:component, svelte:self, svelte:fragment, slots and the failed snippet of a boundary; runs that end with an exception have no further states. `source_at`: each shown element is that of a svelte:element of the program with this `xmlns` attribute, whose ancestors in the source, up to the component element, snippet block or root at which step 2 ends, are the regular elements and svelte:elements that the theorems speak about (`At`, a relation on the syntax alone). Generated tests: tests/suite/90-formal-pkg-16-special-elements-08/xmlns-other, tests/suite/90-formal-pkg-16-special-elements-08/svg-tag-xmlns, tests/suite/90-formal-pkg-16-special-elements-08/random-*."
+	},
+	"svelte-element.ns.dynamic-xmlns": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements08.dynamic_xmlns",
+			"SvelteRender.Pkg16SpecialElements08.ids_nodup",
+			"SvelteRender.Pkg16SpecialElements08.update_keep",
+			"SvelteRender.Pkg16SpecialElements08.static_ns",
+			"SvelteRender.Pkg16SpecialElements08.create_element",
+			"SvelteRender.Pkg16SpecialElements08.update_new",
+			"SvelteRender.Pkg16SpecialElements08.occs_dom",
+			"SvelteRender.Pkg16SpecialElements08.runAll_run",
+			"SvelteRender.Pkg16SpecialElements08.source_at"
+		],
+		"note": "`dynamic_xmlns`: the element was created in some state of the run (no earlier state has its identity), and its namespace in every later state is given by the value that the `xmlns` attribute had in that state: HTML for a nullish value, ToString of the value otherwise. `create_element` and `update_new`: that value is the value of the expression in the scope in which the element is created; `update_keep`: an update with the same tag keeps the element and its namespace for every new value. `ids_nodup`: an identity is one node. Also for several chunks and for `xmlns` without a value (true). Proved for every state of every run (`Run`: a mount and any updates) of the machine that `svelte-model element-namespaces` runs (`runAll_run`), for every program and every evaluation of JavaScript (`RCtx`). `static_ns`: the namespace that the machine hands down in its context is that of the walk of SvelteElementNamespace over the enclosing constructs, in which each regular element stands with the namespace in which it was created. `create_element` and `update_new`: a truthy String tag creates the element; `occs_dom`: it is in the printed DOM. Not in the model: svelte:component, svelte:self, svelte:fragment, slots and the failed snippet of a boundary; runs that end with an exception have no further states. `source_at`: each shown element is that of a svelte:element of the program with this `xmlns` attribute, whose ancestors in the source, up to the component element, snippet block or root at which step 2 ends, are the regular elements and svelte:elements that the theorems speak about (`At`, a relation on the syntax alone). Generated tests: tests/suite/90-formal-pkg-16-special-elements-08/dynamic-xmlns-values, tests/suite/90-formal-pkg-16-special-elements-08/dynamic-xmlns-created, tests/suite/90-formal-pkg-16-special-elements-08/dynamic-xmlns-each, tests/suite/90-formal-pkg-16-special-elements-08/dynamic-xmlns-content, tests/suite/90-formal-pkg-16-special-elements-08/random-*."
+	},
+	"svelte-element.bind-this-null": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements09.bind_this_null",
+			"SvelteRender.Pkg16SpecialElements09.bind_this_current",
+			"SvelteRender.Pkg16SpecialElements09.turn_stepL",
+			"SvelteRender.Pkg16SpecialElements09.turn_refs"
+		],
+		"note": "`bind_this_null`: in an update in which the tag expression becomes falsy, the instance shows nothing and the variable of the directive, if it holds the element, is null after the flush. `bind_this_current`: it holds the element on every page of a run in which user code does not assign it. Proved for every page that a run reaches (`run`: a mount, then any updates, assignments and an unmount) and every place of the template that is shown (`Live`; `Both` for a place around which an update keeps the nodes): in regular elements, other svelte:elements, `#if` blocks without else, boundaries and failed snippets, for every evaluation of JavaScript (`RCtx`). Restrictions: the directive is the only one of the template for its variable; removal is immediate (no outros). Generated tests: tests/suite/90-formal-pkg-16-special-elements-09 (bind-null, random-*)."
+	},
+	"svelte-element.custom-element-props": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements09.custom_element_props",
+			"SvelteRender.Pkg16SpecialElements09.applyTag_shown"
+		],
+		"note": "`custom_element_props`: after every mount and update of a run, on the element that is there for the tag now, an attribute whose name has a property setter on a custom element is that property with the value of this scope and no content attribute, and an attribute whose name has no setter on the element is the content attribute. The elements before it, with other tags, do not matter. Proved for every page that a run reaches (`run`: a mount, then any updates, assignments and an unmount) and every place of the template that is shown (`Live`; `Both` for a place around which an update keeps the nodes): in regular elements, other svelte:elements, `#if` blocks without else, boundaries and failed snippets, for every evaluation of JavaScript (`RCtx`). `Generic` excludes the names with a step of their own in [[ref:sec-applyspreadattributes]] (`class`, `style`, `on*`, `value`, `type` ...) and functions. The property setters of an element are an oracle (`World.facts`); the custom element is defined before it is created. Generated tests: tests/suite/90-formal-pkg-16-special-elements-09 (custom-element, custom-element-like-regular, random-*)."
+	},
+	"svelte-element.invalid-name-client": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements09.invalid_name",
+			"SvelteRender.Pkg16SpecialElements09.invalid_name_mount",
+			"SvelteRender.Pkg16SpecialElements09.invalid_name_uncaught",
+			"SvelteRender.Pkg16SpecialElements09.invalid_name_update",
+			"SvelteRender.Pkg16SpecialElements09.invalid_name_boundary",
+			"SvelteRender.Pkg16SpecialElements09.boundary_handles",
+			"SvelteRender.Pkg16SpecialElements09.boundary_rethrows",
+			"SvelteRender.Pkg16SpecialElements09.alike_place",
+			"SvelteRender.Pkg16SpecialElements09.invalid_name_flush",
+			"SvelteRender.Pkg16SpecialElements09.invalid_name_innermost",
+			"SvelteRender.Pkg16SpecialElements09.Reaches.throws"
+		],
+		"note": "`invalid_name`: when the DOM does not accept the tag, the step that would create the element throws the exception of the DOM and makes no element. `invalid_name_mount`: a mount gives the same page as the template in which an expression tag at that place throws the exception, whatever is around it, so the same boundary handles it. `invalid_name_flush`: in an update that gets to the element at any depth (`Reaches`: what is before it and around it succeeds and is shown), without a boundary with a failed snippet around it, the exception leaves the flush; `invalid_name_innermost`: the innermost boundary with a failed snippet shows it with the exception and destroys its content, at the first render and in an update, wherever the element is in its content. `invalid_name_uncaught`, `invalid_name_update` and `invalid_name_boundary` say it for an element that is first in the fragment. Which names are valid is an oracle (`World.valid`); the command uses the definition of a valid element local name of the DOM Standard. `onerror` and `reset` of a boundary are not modelled. Generated tests: tests/suite/90-formal-pkg-16-special-elements-09 (invalid-name, invalid-name-uncaught, invalid-name-uncaught-update)."
+	},
+	"svelte-element.invalid-this-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements09.invalid_this",
+			"SvelteRender.Pkg16SpecialElements09.invalid_this_mount",
+			"SvelteRender.Pkg16SpecialElements09.invalid_this_handled",
+			"SvelteRender.Pkg16SpecialElements09.invalid_this_server",
+			"SvelteRender.Pkg16SpecialElements09.valid_this",
+			"SvelteRender.Pkg16SpecialElements09.invalid_this_reached"
+		],
+		"note": "`invalid_this`: in development mode a first value that is truthy and not a String throws `svelte_element_invalid_this_value` at the instantiation, before any other act; `invalid_this_mount` for a mount, `invalid_this_handled` for every place of a template, `invalid_this_reached` for any place that a mount or an update instantiates for the first time, `invalid_this_server` for server rendering. `valid_this`: no error for a falsy value or a String. Generated tests: tests/suite/90-formal-pkg-16-special-elements-09 (invalid-this, invalid-this-uncaught)."
+	},
+	"svelte-element.void-content-warning": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements09.void_warning",
+			"SvelteRender.Pkg16SpecialElements09.mem_voidActs",
+			"SvelteRender.Pkg16SpecialElements09.void_warning_mount",
+			"SvelteRender.Pkg16SpecialElements09.void_warning_server",
+			"SvelteRender.Pkg16SpecialElements09.void_warning_first",
+			"SvelteRender.Pkg16SpecialElements09.no_warnings",
+			"SvelteRender.Pkg16SpecialElements09.no_warnings_server",
+			"SvelteRender.Pkg16SpecialElements09.void_warning_exact",
+			"SvelteRender.Pkg16SpecialElements09.void_warning_once",
+			"SvelteRender.Pkg16SpecialElements09.void_warning_once_server",
+			"SvelteRender.Pkg16SpecialElements09.no_void_no_warning",
+			"SvelteRender.Pkg16SpecialElements09.no_void_no_warning_server"
+		],
+		"note": "`void_warning` and `mem_voidActs`: the first instantiation of a svelte:element whose tag is a String begins with the warning `dynamic_void_element_content` exactly in development mode for a void element name and a content with at least one node, whether it succeeds or throws; `void_warning_server`: the same for server rendering. `void_warning_exact`: the warnings of the step that creates an element are its own, once, and then those of its content; `void_warning_once`, `void_warning_once_server`: for a content that warns of nothing (`SilentL`) there is exactly one warning if the mode is development, the tag a void element name and the content not empty, and none otherwise. `no_void_no_warning`: no page of any run has a warning if no svelte:element with content gets a void element name. `void_warning_mount`: the log of a mount has the warning when any place shows such an element. `void_warning_first`: no such warning when the element is created later. `no_warnings`, `no_warnings_server`: in production no run and no server rendering has a warning. Generated tests: tests/suite/90-formal-pkg-16-special-elements-09 (void-content, void-content-production)."
 	}
 }

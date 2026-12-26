@@ -121,7 +121,7 @@ UpdateReaction(reaction)
    a. Set reaction.[[HasRun]] to true.
    b. Perform CommitDependencies(reaction, run, completion's value, false). If reaction is an effect, perform WeakenPreviousMarks(reaction, run).
    c. If reaction is an effect, the runes flag is true, run.[[Reads]] is not empty, run.[[Writes]] is not empty, Untracking is false and reaction.[[Status]] is clean, perform ScheduleSelfInvalidation(reaction, run.[[Writes]]).
-   d. If reaction is an effect, reaction.[[Destroyed]] is false, reaction.[[Status]] is clean, and dep.[[Version]] is not version for some (dep, version) of reaction.[[Deps]], perform ScheduleEffect(reaction, dirty).
+   d. If reaction is an effect, reaction.[[Destroyed]] is false, reaction.[[Status]] is clean, and for some (dep, version) of reaction.[[Deps]], dep.[[Version]] is not version and ChangedByOthers(dep, run) is true, perform ScheduleEffect(reaction, dirty).
    e. If the saved ActiveReaction is not null and is not reaction, append the elements of run.[[Writes]] to the [[Writes]] of the saved run record ([[ref:reactivity.set.self-invalidation.nested]]).
 8. Else,
    a. Let error be completion's value.
@@ -130,6 +130,20 @@ UpdateReaction(reaction)
    d. Else, perform CommitDependencies(reaction, run, error, true); let completion be handled.
 9. Restore the values saved in step 1.
 10. Return ? completion.
+```
+
+### ChangedByOthers ( signal, run ) {#sec-changedbyothers}
+
+A run may write the sources that it creates without running again ([[ref:reactivity.owned.effect-sync]]), but such a write can change a derived that the run has read. ChangedByOthers returns whether signal can have changed since the start of run for another reason.
+
+```algorithm
+ChangedByOthers(signal, run)
+1. If signal is a source, or a derived with an assigned value, then
+   a. If signal.[[Version]] is not greater than run.[[Start]], return false.
+   b. If experimental async mode is off and signal is an element of run.[[Owned]], return false.
+   c. Return true.
+2. For each (dep, version) of signal.[[Deps]], if ChangedByOthers(dep, run) is true, return true.
+3. Return false.
 ```
 
 ### WeakenPreviousMarks ( effect, run ) {#sec-weakenpreviousmarks}
@@ -169,7 +183,7 @@ run.[[Disconnected]] is true if reaction is a derived that was disconnected duri
 
 > NOTE: The reference implementation marks the derived `dirty` when it is disconnected (`remove_reaction` in `runtime.js`), but replaces the status when it stores the value of the run, so the next read returns the value of the aborted run ([[ref:sec-annex-f-abort-disconnect-own-run]]).
 
-The version that an effect records for a dependency is the version that the first read of it in the run saw (step 4 of Get); a derived records the version that the dependency has when the run ends. A dependency of an effect that changed during the run after it was read therefore has a version different from the recorded one: IsDirty finds the reaction dirty if a write marked it, and step 7.d of UpdateReaction schedules an effect that nothing marked (for example because the edge did not exist yet, or because a `flushSync()` called by the run processed the write). A derived can change a dependency during its run only in `untrack` ([[ref:reactivity.set.unsafe-mutation.untracked]]) or in code that runs with ActiveReaction null, such as a managed listener. Such a change does not make it run again: the recorded versions are those after the change, and it is evaluated again only when a dependency changes later.
+The version that an effect records for a dependency is the version that the first read of it in the run saw (step 4 of Get); a derived records the version that the dependency has when the run ends. A dependency of an effect that changed during the run after it was read therefore has a version different from the recorded one: IsDirty finds the reaction dirty if a write marked it, and step 7.d of UpdateReaction schedules an effect that nothing marked (for example because the edge did not exist yet, or because a `flushSync()` called by the run processed the write), unless only writes to owned sources of the run changed it. A derived can change a dependency during its run only in `untrack` ([[ref:reactivity.set.unsafe-mutation.untracked]]) or in code that runs with ActiveReaction null, such as a managed listener. Such a change does not make it run again: the recorded versions are those after the change, and it is evaluated again only when a dependency changes later.
 
 In step 3, run.[[ReadVersions]] of an effect has no entry for a signal only if every tracked read of it in the run completed abruptly in step 3 of Get (for example a derived that throws `derived_references_self`, [[ref:reactivity.derived.self-reference]], in a run that catches the exception and goes on, or that ends with it); the version recorded is then the one the signal has when the run ends.
 
@@ -276,7 +290,7 @@ DestroyEffectChildren(effect)
 3. Return unused.
 ```
 
-- [[req:reactivity.effect.teardown-on-destroy]] Destroying an effect MUST run the teardowns of all its descendants and then its own: the children of an effect are destroyed in the order of [[Children]] (creation order), each child's descendants before the child.
+- [[req:reactivity.effect.teardown-on-destroy]] Destroying an effect MUST run the teardowns of all its descendants and then its own: the children of an effect are destroyed in the order of [[Children]] (creation order, except that an each block moves the effects of the items that it moves, [[ref:sec-createeachblock]]), each child's descendants before the child.
 - [[req:reactivity.effect.destroyed-not-run]] A destroyed effect MUST NOT run again, even if it was scheduled before it was destroyed in the same flush, or if the teardowns that precede its next run destroyed it (step 4 of [[ref:sec-runeffect]]).
 
 ## Pausing and resuming {#sec-reactivity-pause}

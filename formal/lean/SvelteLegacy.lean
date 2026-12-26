@@ -35,6 +35,10 @@ import SvelteLegacy.Pkg91AnnexBLegacy07Command
 import SvelteLegacy.Pkg91AnnexBLegacy07Axioms
 import SvelteLegacy.Pkg91AnnexBLegacy08Command
 import SvelteLegacy.Pkg91AnnexBLegacy08Axioms
+import SvelteLegacy.Pkg91AnnexBLegacy09Command
+import SvelteLegacy.Pkg91AnnexBLegacy09Axioms
+import SvelteLegacy.Pkg91AnnexBLegacy10Command
+import SvelteLegacy.Pkg91AnnexBLegacy10Axioms
 
 
 /-!
@@ -58,6 +62,7 @@ namespace SvelteLegacy
     sec-annex-d-legacy-full-executable, and `legacy-ext` (sec-annex-d-legacy-ext), and `legacy-el-int` (sec-annex-d-legacy-el-int). -/
 def commands : List SvelteCore.Command := commandList ++ LegacyFull.commandList ++ [ExtCmd.legacyExt] ++ [ELIntCmd.legacyElInt] ++ [RBCmd.legacyRb] ++ [R1920BCmd.legacyR1920b] ++ [Pkg91AnnexBLegacy05.legacyEachItem] ++ [Pkg91AnnexBLegacy04.legacyState] ++
   [Pkg91AnnexBLegacy06.legacyReactiveBody, Pkg91AnnexBLegacy07.legacyPropValues,
-    Pkg91AnnexBLegacy08.legacyPropForms]
+    Pkg91AnnexBLegacy08.legacyPropForms, Pkg91AnnexBLegacy09.legacyOnListeners,
+    Pkg91AnnexBLegacy09.legacyOnComponents, Pkg91AnnexBLegacy10.legacyComponentEvents]
 
 end SvelteLegacy

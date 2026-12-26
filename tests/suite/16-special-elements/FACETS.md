@@ -262,6 +262,7 @@ Common reasons used below:
 - (1): element-ns-svg-parent, element-ns-svg-tag, element-ns-xmlns, element-ns-mathml (reference defect, see the NOTE), element-ns-option, element-ns-dynamic-xmlns
 - (7) SvelteElementNamespace step 1b (text xmlns equal to the MathML namespace): element-ns-xmlns-mathml (same reference defect); step 1c (other text xmlns, inside svg): element-ns-xmlns-html; step 2a with the html option, rendered inside svg by a parent or by the component receiving the content: element-ns-option-html-in-svg
 - (5) inside an SVG svelte:element, an each block in svg, a block in a foreignObject: element-ns-nested-and-each; in a child component with the svg option and in component content: element-ns-option-in-component
+- (7) parent is a svelte:element (static namespace, not the runtime tag), component content in svg: element-ns-svelte-element-parent; xmlns expression with the tag svg and inside svg: element-ns-dynamic-xmlns-null-svg
 - (6) tag and xmlns change together: element-ns-dynamic-xmlns-change
 - (4) client only for the cases where the HTML parser cannot produce the namespace (described in each test); element-ns-svg-parent, element-ns-svg-tag and element-ns-option-in-component run in all modes
 
@@ -284,6 +285,7 @@ Common reasons used below:
 
 ### svelte-element.attributes
 - (1) attributes, class:, style:, events, use:, attachments, bind:this: element-attributes-directives
+- (2) no value, function as value, as with a spread attribute (reference defects on the server): element-attribute-no-value, element-attribute-function
 - (5) spread and boolean attributes, update and removal: element-spread-update; action update: element-action-update; legacy on:: element-tag-change-attributes-legacy; enumerated attribute: element-textarea-draggable; transition: element-transition-in-block; attachment vs server output: element-attach-server
 - animate: in a keyed each block is specified by 13-transitions (tests 13-transitions/animate-svelte-element-*)
 

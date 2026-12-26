@@ -48,7 +48,7 @@ ComponentRendererModule(component, options)
 
 Step 3 is reached only when option is set: otherwise a `customRenderer` attribute is a compile error.
 
-> NOTE: The reference implementation decides whether the `customRenderer` attribute is allowed by testing the truthiness of the option, so with the empty String as the option every `customRenderer` attribute (including `customRenderer={null}`) is rejected with `svelte_options_customrenderer_disabled`, although the empty String is otherwise accepted as a renderer module. This is implementation-defined (Annex E).
+> NOTE: The reference implementation decides whether the `customRenderer` attribute is allowed by testing the truthiness of the option, so with the empty String as the option every `customRenderer` attribute (including `customRenderer={null}`) is rejected with `svelte_options_customrenderer_disabled`, although the empty String is otherwise accepted as a renderer module. [[ref:options.element.custom-renderer-disabled]] requires this rejection; the other effects of the empty String as the option are implementation-defined (Annex E).
 
 ## The renderer module {#sec-custom-renderer-module}
 

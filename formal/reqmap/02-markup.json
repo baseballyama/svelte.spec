@@ -803,93 +803,80 @@
 		"note": "The warning is reported exactly in runes mode, at an attribute with a quoted value of one expression chunk of a component, `svelte:component`, `svelte:self` or custom element, unless a comment, the `warningFilter` option or a custom renderer suppresses it (`Allowed`; `allowed_source`: for a source text no comment of a script does). The theorems are on `checkMarkup` (run by `svelte-model check-attrs`): `checkAll` with the codes of the package reported by the same rules without legacy slot elements, title elements and the `this` attribute of `svelte:component`; for every component, all options and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-07. `quoted_same`, the last sentence: a regular element is lowered to the same nodes with and without the quotes around the single expressions of its attributes, in both lowerings of the rendering models (`render`; components and server), so both forms give the same DOM and HTML; except for `class`, for which attr.class.quoted-expression requires a difference."
 	},
 	"attr.eval.single-expression": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.attrValue",
-			"SvelteRender.attrString"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup09.single_expression",
+			"SvelteRender.Pkg02Markup09.quotes_same"
 		],
 		"tests": [
-			"90-formal-render/attrs-000",
-			"90-formal-render/attrs-001",
-			"90-formal-render/attrs-010",
-			"90-formal-render/attrs-011",
-			"90-formal-render/klass-024",
-			"90-formal-render/klass-027"
+			"90-formal-pkg-02-markup-09/single-expression"
 		],
-		"note": "`{e}` with null values, and arrays and objects for class."
+		"note": "A value written as one expression, quoted or not, evaluates to the value of the expression; start tags that differ only in such quotes have the same attributes, hence the same element at creation and after every update."
 	},
 	"attr.eval.concatenation": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.textRun",
-			"SvelteRender.attrValue"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup09.concatenation",
+			"SvelteRender.Pkg02Markup09.concatenation_nullish"
 		],
 		"tests": [
-			"90-formal-render/attrs-005",
-			"90-formal-render/attrs-013",
-			"90-formal-render/attrs-018",
-			"90-formal-render/attrs-020",
-			"90-formal-render/attrs-021"
+			"90-formal-pkg-02-markup-09/concatenation"
 		],
-		"note": "Text and expression chunks with strings and numbers; no null chunk."
+		"note": "A value with two or more chunks is the concatenation of the decoded texts and the converted values; a chunk whose value is undefined or null can be left out."
 	},
 	"attr.runtime.static": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.attrStep",
-			"SvelteRender.attrsOf"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup09.static_attr",
+			"SvelteRender.Pkg02Markup09.static_source",
+			"SvelteRender.Pkg02Markup09.static_value",
+			"SvelteRender.Pkg02Markup09.template_look"
 		],
 		"tests": [
-			"90-formal-render/attrs-001",
-			"90-formal-render/attrs-006",
-			"90-formal-render/attrs-007",
-			"90-formal-render/attrs-008",
-			"90-formal-render/attrs-009",
-			"90-formal-render/attrs-023"
+			"90-formal-pkg-02-markup-09/static",
+			"90-formal-pkg-02-markup-09/checked-property",
+			"90-formal-pkg-02-markup-09/value-property"
 		],
-		"note": "`id=\"k\"` and `hidden` without a value; no character reference in the value."
+		"note": "The content attribute has the decoded source text (or the empty String) at creation, after every update and after edits of other parts, unless an expression attribute of the same name follows. Of two static attributes with one name the first stays. Custom elements (step 3 of ApplyAttribute) and elements with a spread attribute have rules of their own."
 	},
 	"attr.runtime.nullish-removed": {
 		"kind": "proved",
 		"theorems": [
 			"SvelteSSR.attrsBy_nullish",
 			"SvelteSSR.cliFold_at",
-			"SvelteElements.Ext.attrPatch_update"
+			"SvelteElements.Ext.attrPatch_update",
+			"SvelteRender.Pkg02Markup09.plain_current",
+			"SvelteRender.Pkg02Markup09.xlink_set",
+			"SvelteRender.Pkg02Markup09.value_update"
 		],
-		"note": "The computed content attribute is absent for an undefined or null value (attrsBy_nullish for every name that does not start with bind:, on an element without a spread; cliFold_at when it is the last attribute of its name), and the update leaves the element with exactly the newly computed attributes (attrPatch_update), so it is removed. The model has no DOM properties, so a name applied through a property is treated as its content attribute. `class` and `style` are the requirements attr.class.nullish and attr.style.nullish, and spreads attr.spread.removed."
+		"note": "The computed content attribute is absent for an undefined or null value (attrsBy_nullish for every name that does not start with bind:, on an element without a spread; cliFold_at when it is the last attribute of its name), and the update leaves the element with exactly the newly computed attributes (attrPatch_update), so it is removed. That model has no DOM properties, so a name applied through a property is treated as its content attribute. In the model with properties (package 02-markup-09): plain_current and xlink_set for the attributes that are set as such, and value_update for the exception of `value`, whose update to undefined or null gives the empty String. `class` and `style` are the requirements attr.class.nullish and attr.style.nullish, and spreads attr.spread.removed."
 	},
 	"attr.runtime.stringified": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.attrStringV",
-			"SvelteRender.attrString"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup09.stringified",
+			"SvelteRender.Pkg02Markup09.plain_current"
 		],
 		"tests": [
-			"90-formal-render/attrs-000",
-			"90-formal-render/attrs-002",
-			"90-formal-render/attrs-006",
-			"90-formal-render/attrs-007",
-			"90-formal-render/attrs-008",
-			"90-formal-ssr/custom-000"
+			"90-formal-pkg-02-markup-09/stringified",
+			"90-formal-pkg-02-markup-09/concatenation"
 		],
-		"note": "Numbers in `data-n={...}` and Booleans in `data-v={f}` (90-formal-ssr/custom-000)."
+		"note": "For a name without a property setter: ToString of the current value, at creation and after every update; absent for undefined and null."
 	},
 	"attr.runtime.update": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.attrsOf",
-			"SvelteRender.uNode",
-			"SvelteSSR.patchAttrs"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup09.current",
+			"SvelteRender.Pkg02Markup09.update_unchanged",
+			"SvelteRender.Pkg02Markup09.update_changed_only",
+			"SvelteRender.Pkg02Markup09.steps_at",
+			"SvelteRender.Pkg02Markup09.value_effect"
 		],
 		"tests": [
-			"90-formal-render/attrs-000",
-			"90-formal-render/attrs-001",
-			"90-formal-render/attrs-002",
-			"90-formal-render/attrs-003",
-			"90-formal-render/attrs-016",
-			"90-formal-render/attrs-027"
+			"90-formal-pkg-02-markup-09/update",
+			"90-formal-pkg-02-markup-09/stringified"
 		],
-		"note": "Content attributes after each step. That an unchanged value (SameValue) is not re-applied, and DOM properties, are not observed."
+		"note": "After any sequence of updates every attribute shows its current value (`current`); an update changes a part of the element only through an attribute whose value is not SameValue to the previous one, so edits of the others stay; the flush runs the effect with the current state (`value_effect`)."
 	},
 	"attr.runtime.hydration-src": {
 		"kind": "proved",
@@ -2141,5 +2128,227 @@
 			"90-formal-pkg-02-markup-08/element-upper-case"
 		],
 		"note": "The element has no children, and its template contents are the DOM nodes of its content in order."
+	},
+	"attr.runtime.static-name-exact": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup09.static_name_exact",
+			"SvelteRender.Pkg02Markup09.static_exact_route",
+			"SvelteRender.Pkg02Markup09.static_select_default",
+			"SvelteRender.Pkg02Markup09.static_attr"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-09/static-name-exact"
+		],
+		"note": "A static attribute is set as a content attribute of its name exactly if it is not one of the four names in that spelling, not `value` of a textarea and not a spelling of defaultValue on a select. Elements with a spread attribute are outside this rule by its last sentence."
+	},
+	"attr.runtime.boolean": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup09.boolean_current",
+			"SvelteRender.Pkg02Markup09.boolean_apply",
+			"SvelteRender.Pkg02Markup09.boolean_empty"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-09/boolean",
+			"90-formal-pkg-02-markup-09/boolean-absent"
+		],
+		"note": "The property of the name (through the alias table) gets the value; a property that reflects a boolean attribute makes it present exactly for a truthy value."
+	},
+	"attr.runtime.property": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup09.property_set",
+			"SvelteRender.Pkg02Markup09.setProp_reflects"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-09/property",
+			"90-formal-pkg-02-markup-09/event-uppercase"
+		],
+		"note": "For every interface description: the property is assigned the value, and the content attribute that it reflects follows. The interfaces of the executable are `htmlIdl`."
+	},
+	"attr.runtime.case": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup09.route_name",
+			"SvelteRender.Pkg02Markup09.template_look",
+			"SvelteRender.Pkg02Markup09.case_insensitive",
+			"SvelteRender.Pkg02Markup09.attr_from"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-09/case",
+			"90-formal-pkg-02-markup-09/static",
+			"90-formal-pkg-02-markup-09/concatenation"
+		],
+		"note": "The names of all content attributes, static and applied, are lowercased on an HTML element and kept on SVG and MathML elements. The server is covered by attr.server.serialize."
+	},
+	"attr.runtime.xlink": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup09.xlink_set",
+			"SvelteRender.Pkg02Markup09.xlink_static",
+			"SvelteRender.Pkg02Markup09.xlink_spread"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-09/xlink"
+		],
+		"note": "An attribute with an expression whose name starts with `xlink:` is set in the XLink namespace with ToString of the value; a static one gets it from the HTML parser, on SVG and MathML elements and for the names of its table. xlink_spread: a spread property with such a name that step 6 of ApplySpreadAttributes sets (step 6.m) is in the XLink namespace too; spreadAttr gives the effect of the step on the element. An undefined or null value removes the attribute; the reference sets its text (02-markup/attr-xlink-nullish, sec-annex-f-xlink-nullish)."
+	},
+	"attr.runtime.value-property": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup09.value_property",
+			"SvelteRender.Pkg02Markup09.value_checked_slots",
+			"SvelteRender.Pkg02Markup09.value_reflecting",
+			"SvelteRender.Pkg02Markup09.default_kept",
+			"SvelteRender.Pkg02Markup09.static_value",
+			"SvelteRender.Pkg02Markup09.value_initial",
+			"SvelteRender.Pkg02Markup09.value_update"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-09/value-property",
+			"90-formal-pkg-02-markup-09/update",
+			"90-formal-pkg-02-markup-09/value-nullish"
+		],
+		"note": "value_property: the value property is the sanitized String of the value, also the empty one; value_initial: a value that is undefined or null at the creation leaves it unset, so the control shows its default value; value_update: an update to undefined or null sets the empty String (the model does so also for a change from undefined to null or back, which is implementation-defined). default_kept: defaultValue stays that of the static attribute. value_reflecting: for the types of `input` whose value reflects the content attribute, the assignment sets the attribute."
+	},
+	"attr.runtime.value-progress": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup09.value_progress",
+			"SvelteRender.Pkg02Markup09.spread_progress",
+			"SvelteSSR.Pkg02Markup09.server_value",
+			"SvelteSSR.Pkg19CustomElements08.spread_html"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-09/value-progress"
+		],
+		"note": "For an element whose value property reflects the content attribute as a number, as those of progress, meter and li do: the content attribute `value` is set for every value that is not undefined or null, 0 included, by the attribute and by step 6 of ApplySpreadAttributes, and it is in the server output. The generated tests have li only by hand (02-markup/attr-value-zero, sec-annex-f-value-zero)."
+	},
+	"attr.runtime.checked-property": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup09.checked_property",
+			"SvelteRender.Pkg02Markup09.value_checked_slots",
+			"SvelteRender.Pkg02Markup09.default_checked_kept"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-09/checked-property",
+			"90-formal-pkg-02-markup-09/update"
+		],
+		"note": "The checked property is the truthiness of the value, and the content attribute is the one of the template."
+	},
+	"attr.runtime.selected": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup09.selected_shows"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-09/selected"
+		],
+		"note": "The content attribute is present exactly if the current value is truthy."
+	},
+	"attr.runtime.default-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup09.default_value",
+			"SvelteRender.Pkg02Markup09.template_value",
+			"SvelteRender.Pkg02Markup09.default_checked",
+			"SvelteRender.Pkg02Markup09.tag_facts",
+			"SvelteRender.Pkg02Markup09.form_routes"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-09/default-value"
+		],
+		"note": "The default is the String (truthiness) of the current value, and the value (checkedness) stays that of the template, for a control whose value is a state of its own. Where the value property reflects the content attribute, both properties are that attribute (value_reflecting of attr.runtime.value-property)."
+	},
+	"attr.runtime.default-value-plain": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup09.default_value_plain",
+			"SvelteRender.Pkg02Markup09.default_checked_plain",
+			"SvelteRender.Pkg02Markup09.default_edited",
+			"SvelteRender.Pkg02Markup09.form_routes"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-09/default-value-plain",
+			"90-formal-pkg-02-markup-09/static-name-exact"
+		],
+		"note": "The default and the value (checkedness) follow the attribute as long as neither the user nor a value (checked) attribute has set the value (checkedness); a control where one has keeps its state."
+	},
+	"attr.runtime.autofocus": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup09.autofocus_focus",
+			"SvelteRender.Pkg02Markup09.autofocus_queued",
+			"SvelteRender.Pkg02Markup09.autofocus_property",
+			"SvelteRender.Pkg02Markup09.form_routes"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-09/autofocus",
+			"90-formal-pkg-02-markup-09/autofocus-other",
+			"90-formal-pkg-02-markup-09/autofocus-falsy"
+		],
+		"note": "The value is that at the creation. After the microtasks the first focusable element that asked for the focus has it, unless another element had it; an element asks exactly for a truthy value; its property is set."
+	},
+	"attr.runtime.muted": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup09.muted_property",
+			"SvelteRender.Pkg02Markup09.form_routes"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-09/muted",
+			"90-formal-pkg-02-markup-09/static-name-exact"
+		],
+		"note": "The property is assigned the current value (reading it gives its truthiness, Web IDL), and `true` for `muted` without a value."
+	},
+	"attr.runtime.event-not-attribute": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup09.event_not_attribute",
+			"SvelteSSR.Pkg02Markup09.server_from",
+			"SvelteRender.Pkg12Events03.key_sets_nothing",
+			"SvelteRender.Pkg12Events03.other_case",
+			"SvelteRender.Pkg12Events03.two_key",
+			"SvelteSSR.Pkg12Events07.server_removed",
+			"SvelteSSR.Pkg12Events07.spread_server_removed"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-09/event-not-attribute",
+			"90-formal-pkg-12-events-03/other-case",
+			"90-formal-pkg-12-events-03/two-letter-upper",
+			"90-formal-pkg-12-events-03/two-letter-capitalized",
+			"90-formal-pkg-12-events-03/two-letter-inverted",
+			"90-formal-pkg-12-events-07/spread-properties"
+		],
+		"note": "An element is created and updated, and serialized, as if its event attributes were not there. The sentences about spread properties are the theorems of 12-events-03 (client; also the two-letter keys) and 12-events-07 (server)."
+	},
+	"attr.runtime.event-uppercase": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup09.event_uppercase",
+			"SvelteRender.Pkg02Markup09.plain_current",
+			"SvelteRender.Pkg02Markup09.property_set",
+			"SvelteSSR.Pkg02Markup09.server_uppercase"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-09/event-uppercase"
+		],
+		"note": "On an HTML element the attribute is a plain one under the lowercased name: a function is assigned to the handler property, another value follows steps 11, 13 and 14, and the server writes ToString of the value. On an SVG or MathML element the name keeps its case (route_name of attr.runtime.case)."
+	},
+	"attr.runtime.alias-case": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup09.alias_case",
+			"SvelteRender.Pkg02Markup09.boolean_apply",
+			"SvelteRender.Pkg02Markup09.form_routes",
+			"SvelteSSR.Pkg02Markup09.server_alias",
+			"SvelteSSR.Pkg02Markup09.server_alias_plain"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-09/alias-case"
+		],
+		"note": "Every spelling of a name of the two tables is applied as the lowercased name, through its property. The server output is that of the lowercased name: `name=\"\"` for a truthy value of a boolean attribute name (server_alias), and the String of the value for the other names (server_alias_plain). The spellings `defaultValue` and `defaultChecked` themselves are serialized by attr.server.default-value and are outside serverAttrs."
 	}
 }

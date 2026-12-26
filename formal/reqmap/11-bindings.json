@@ -227,23 +227,15 @@
 		"note": "In a hydrated page no binding effect and no microtask changes the checked property of a member that differs from its default; the other members show the bound value; the microtasks assign the group exactly once for each member that differs from its default, in member order, the value derived from the DOM: for a checkbox the array that its change event assigns, for a radio button the group value of the first checked member (undefined if none is checked). Radio buttons that the host groups are supposed to have the server checkedness of the bound value; nothing is supposed for the other members. Generated tests: tests/suite/90-formal-pkg-11-bindings-05/{hydrate-group,defect-hydrate-group}."
 	},
 	"bind.this.element": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.thisRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings08.place_holds",
+			"SvelteRender.Pkg11Bindings08.flush_elements",
+			"SvelteRender.Pkg11Bindings08.retag",
+			"SvelteRender.Pkg11Bindings08.create_upd",
+			"SvelteRender.Pkg11Bindings08.update_upd"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/this-000",
-			"90-formal-render-bindings-events/this-001",
-			"90-formal-render-bindings-events/this-002",
-			"90-formal-render-bindings-events/this-003",
-			"90-formal-render-bindings-events/this-004",
-			"90-formal-render-bindings-events/this-005",
-			"90-formal-render-bindings-events/this-006",
-			"90-formal-render-bindings-events/this-007",
-			"90-formal-render-bindings-events/this-008",
-			"90-formal-render-bindings-events/this-009"
-		],
-		"note": "Bindings to elements whose place changes."
+		"note": "On every page that a run reaches (components, if, key and each blocks and svelte:element, nested in any way): after the first render and each flush the place of each directive holds a reference to its element and no other place holds one; retag: another tag gives a new element with new content, and the old one is destroyed. Assumes that no two live elements are bound to one place and that the program does not assign the bound places in between (Reach); setter_calls and exec_log cover these cases per operation, and flush_elements (Run: no assumption about accessors or program) gives the operations. Generated tests: tests/suite/90-formal-pkg-11-bindings-08/{dynamic-element,shared-place,timing,each-nested}."
 	},
 	"bind.this.destroy": {
 		"kind": "proved",
@@ -264,59 +256,38 @@
 		"note": "Holds after the mount and after each step, for a dynamic component without outros: the bound value is the current instance, or null when there is none; finish_order gives the null after outros. The instance is an identity; its exports are not modelled."
 	},
 	"bind.dimensions.element-size": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.dimRun",
-			"SvelteRender.BindEventsExt.dimSets"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings09.element_size",
+			"SvelteRender.Pkg11Bindings09.step_replay"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-int/dim-000",
-			"90-formal-render-bindings-events-int/dim-001",
-			"90-formal-render-bindings-events-int/dim-005"
-		],
-		"note": "clientWidth, clientHeight and offsetHeight (offsetWidth is not tested). The resize notifications are steps of the host. elementSize_tracks proves the last value for a host that reports each change."
+		"note": "The first flush assigns the property of the inserted element, a later one does nothing whatever the program changed (untracked), and a border-box report assigns the property of the element, not of the entry. Generated tests: tests/suite/90-formal-pkg-11-bindings-09/{element-size}."
 	},
 	"bind.dimensions.resize-observer": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.dimRun",
-			"SvelteRender.BindEventsExt.dimSets"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings09.resize_observer",
+			"SvelteRender.Pkg11Bindings09.step_replay"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-int/dim-002",
-			"90-formal-render-bindings-events-int/dim-003",
-			"90-formal-render-bindings-events-int/dim-004"
-		],
-		"note": "contentRect, contentBoxSize and borderBoxSize (devicePixelContentBoxSize is not tested). The notifications are steps of the host. rect_none_before_report and entry_tracks prove parts of it."
+		"note": "For each row of entryTable: the element is observed with exactly this box option, a report with it assigns the property of the entry, and no other step assigns, so nothing before the first report. Generated tests: tests/suite/90-formal-pkg-11-bindings-09/{resize-observer}."
 	},
 	"bind.dimensions.unobserve": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.dimRun",
-			"SvelteRender.BindEventsExt.dimSets"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings09.unobserve"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-int/dim-000",
-			"90-formal-render-bindings-events-int/dim-001",
-			"90-formal-render-bindings-events-int/dim-002",
-			"90-formal-render-bindings-events-int/dim-003",
-			"90-formal-render-bindings-events-int/dim-004",
-			"90-formal-render-bindings-events-int/dim-005"
-		],
-		"note": "The resize notifications are steps of the host."
+		"note": "From every state that a run reaches, also before the first flush: after the destruction no box option is observed and nothing that follows assigns. The reference violates it when the content is destroyed before its effects have run (expected failure defect-destroyed-before-effects). Generated tests: tests/suite/90-formal-pkg-11-bindings-09/{element-size,resize-observer,defect-destroyed-before-effects}."
 	},
 	"bind.open": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.checked",
-			"SvelteRender.Rows1112.checkedMB"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings09.bind_open",
+			"SvelteRender.Pkg11Bindings09.step_replay",
+			"SvelteRender.Pkg11Bindings09.runs_only_on_change",
+			"SvelteRender.Pkg11Bindings09.with_effect",
+			"SvelteRender.Pkg11Bindings09.flush_writes"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/bind-003",
-			"90-formal-render-bindings-events/bind-011",
-			"90-formal-render-bindings-events/bind-019"
-		],
-		"note": "The behavior of a boolean two-way property is proved (bind.property.bidirectional); that bind:open is that binding for the property open with the event toggle is only in the generated tests."
+		"note": "TwoWayOn for the name open, on every state that a run reaches, for any accessors and any host: the bound value is written at the setup and in the flush after each change of it, a toggle event and nothing else assigns the property as it is then. The property is written without conversion (the IDL setter is an argument). runs_only_on_change and flush_writes: a flush in which no signal of the bound value has changed does not run the effect and writes nothing, whatever the host did to the element. Generated tests: tests/suite/90-formal-pkg-11-bindings-09/{two-way-open}."
 	},
 	"bind.focused": {
 		"kind": "proved",
@@ -432,44 +403,25 @@
 		"note": "ro_sets gives the assignment at the setup for each binding with that flag, which roByName sets for every name of the clause; bufStep starts from the assigned ranges. The value is read through a conversion that is a parameter (bind.media.time-ranges)."
 	},
 	"bind.media.event-table": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.roEvents",
-			"SvelteRender.BindEventsExt.roByName",
-			"SvelteRender.BindEventsExt.roRun",
-			"SvelteRender.BindEventsExt.bufStep"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings09.media_table",
+			"SvelteRender.Pkg11Bindings09.buffered_after",
+			"SvelteRender.Pkg11Bindings09.step_replay",
+			"SvelteRender.Pkg11Bindings09.listeners_stay",
+			"SvelteRender.Pkg11Bindings09.silent_after_destroy"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-ext/ro-000",
-			"90-formal-render-bindings-events-ext/ro-001",
-			"90-formal-render-bindings-events-ext/ro-002",
-			"90-formal-render-bindings-events-ext/ro-003",
-			"90-formal-render-bindings-events-ext/ro-004",
-			"90-formal-render-bindings-events-ext/ro-005",
-			"90-formal-render-bindings-events-int/ranges-000",
-			"90-formal-render-bindings-events-int/ranges-001",
-			"90-formal-render-bindings-events-int/ranges-002",
-			"90-formal-render-bindings-events-int/ranges-003",
-			"90-formal-render-bindings-events-int/ranges-004",
-			"90-formal-render-bindings-events-int/ranges-005"
-		],
-		"note": "ro_sets proves that a read-only binding assigns after its listened events and only then, for any table. The table itself is the definition roEvents, compared by the tests."
+		"note": "For each row of the table, which the theorem states as a list of its own (mediaTable), and for buffered: each event of the row assigns the value that the element has then, and no other event or step assigns. The equality of buffered compares with the last array among the recorded assignments. After the destruction the bindings of BindProperty still assign after their event, the others do not. Generated tests: tests/suite/90-formal-pkg-11-bindings-09/{media-event-table,media-destroyed,buffered}."
 	},
 	"bind.media.time-ranges": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.bufStep",
-			"SvelteRender.BindEventsExt.roRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings09.time_ranges",
+			"SvelteRender.Pkg11Bindings09.toArray_spec",
+			"SvelteRender.Pkg11Bindings09.buffered_after",
+			"SvelteRender.Pkg11Bindings09.media_table"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-int/ranges-000",
-			"90-formal-render-bindings-events-int/ranges-001",
-			"90-formal-render-bindings-events-int/ranges-002",
-			"90-formal-render-bindings-events-int/ranges-003",
-			"90-formal-render-bindings-events-int/ranges-004",
-			"90-formal-render-bindings-events-int/ranges-005"
-		],
-		"note": "buffered, seekable and played with changing ranges."
+		"note": "Every value assigned in a run is a time range array (one {start, end} for each range, in order), and all of them are different objects; buffered assigns exactly if the ranges differ from the last assigned array by length, a start or an end. Generated tests: tests/suite/90-formal-pkg-11-bindings-09/{media-event-table,buffered}."
 	},
 	"bind.media.volume": {
 		"kind": "proved",
@@ -494,31 +446,26 @@
 		"note": "The property agrees with the bound value after every flush; a nullish value takes the property at the setup; the event assigns the property. No generated test covers it."
 	},
 	"bind.media.playback-rate": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsInt.rateSetup'",
-			"SvelteRender.BindEventsInt.nStep",
-			"SvelteRender.Rows1112.numMB"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings09.playback_rate",
+			"SvelteRender.Pkg11Bindings09.rate_after_mount",
+			"SvelteRender.Pkg11Bindings09.step_replay",
+			"SvelteRender.Pkg11Bindings09.runs_only_on_change",
+			"SvelteRender.Pkg11Bindings09.with_effect",
+			"SvelteRender.Pkg11Bindings09.flush_writes",
+			"SvelteRender.Pkg11Bindings09.silent_after_destroy"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-int/num-001",
-			"90-formal-render-bindings-events-int/num-003",
-			"90-formal-render-bindings-events-int/num-005",
-			"90-formal-render-bindings-events-int/num-007"
-		],
-		"note": "rate_setup_number, num_quiescent and num_shows_after_flush prove the values. That the write happens in an effect after the insertion of the element (which resets the rate) is not modelled."
+		"note": "What the insertion does to the element is an argument of the model; the write comes after it, then the one assignment, then ratechange events are listened to. An example shows that a write before the insertion is lost. runs_only_on_change and flush_writes: a flush in which no signal of the bound value has changed does not run the effect and writes nothing, whatever the host did to the element. silent_after_destroy: nothing happens after the destruction. The reference violates \"once\" when the setter of the binding reads a signal that changes (expected failure defect-playback-rate-setter-tracked). Generated tests: tests/suite/90-formal-pkg-11-bindings-09/{playback-rate,defect-playback-rate-setter-tracked}."
 	},
 	"bind.natural-size": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.roByName",
-			"SvelteRender.BindEventsExt.roEvents"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings09.natural_size",
+			"SvelteRender.Pkg11Bindings09.step_replay",
+			"SvelteRender.Pkg11Bindings09.listeners_stay"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-ext/ro-006",
-			"90-formal-render-bindings-events-ext/ro-007"
-		],
-		"note": "The behavior of a read-only binding is proved (bind.property.readonly); that these names listen to load is the definition roEvents, compared by the tests."
+		"note": "AssignsAfter for both names: one assignment at the setup, one after each load event, no other step assigns, the getter is never called and the element never written. listeners_stay: the listener stays after the destruction, as BindProperty says. Generated tests: tests/suite/90-formal-pkg-11-bindings-09/{natural-size}."
 	},
 	"bind.form-reset.canceled": {
 		"kind": "proved",
@@ -1306,5 +1253,99 @@
 			"SvelteRender.Pkg11Bindings07.member_removal"
 		],
 		"note": "An element that is not in the document is in no group, and its checked property has no influence on what the others assign; a removal keeps the order of the others. Generated tests: tests/suite/90-formal-pkg-11-bindings-07/{removal,removal-now,order,instances}."
+	},
+	"bind.this.timing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings08.script_reads_initial",
+			"SvelteRender.Pkg11Bindings08.script_reads_no_new",
+			"SvelteRender.Pkg11Bindings08.effect_after_init",
+			"SvelteRender.Pkg11Bindings08.effect_sees_element",
+			"SvelteRender.Pkg11Bindings08.script_reads_start"
+		],
+		"note": "The scripts and first $effect.pre runs come before the insertion of the content and before every assignment and read the initial values. For content that a later flush creates (script_reads_no_new, script_reads_start): no place refers to a new element, and each place that no element was bound to before still has the value from the start of the flush. Among the user effects of every flush the first run of a BindThis comes before the $effect callbacks of the component that contains the directive (effect_after_init, for any accessors and any program), which therefore see the element (effect_sees_element, under the assumptions of Reach). Generated tests: tests/suite/90-formal-pkg-11-bindings-08/{timing}."
+	},
+	"bind.this.function": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings08.setter_calls",
+			"SvelteRender.Pkg11Bindings08.setter_ops",
+			"SvelteRender.Pkg11Bindings08.flush_elements",
+			"SvelteRender.Pkg11Bindings08.exec_log"
+		],
+		"note": "For arbitrary getters and setters (Lean functions of the state): the first run calls the setter with the element exactly when the getter does not return a reference to it (the element or a state proxy of it), and the teardown calls it with null exactly when the getter still returns one; otherwise nothing happens. Each directive has one first run after the insertion and, when it is destroyed, one teardown, on the first render and in every later flush (flush_elements, on Run, thus also for getters and setters that do not denote one place). A getter that throws or has side effects is not modelled. Generated tests: tests/suite/90-formal-pkg-11-bindings-08/{function,function-each,each-same-place,unmount,destroy-timing,shared-place}."
+	},
+	"bind.this.each": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings08.place_holds",
+			"SvelteRender.Pkg11Bindings08.left_null",
+			"SvelteRender.Pkg11Bindings08.flush_elements",
+			"SvelteRender.Pkg11Bindings08.create_shape",
+			"SvelteRender.Pkg11Bindings08.update_shape",
+			"SvelteRender.Pkg11Bindings08.exec_log",
+			"SvelteRender.Pkg11Bindings08.rerun_same_place"
+		],
+		"note": "For keyed blocks and blocks without a key, nested in any way, and any sequence of lists with different keys: Sync (create_shape, update_shape) says that the parts of each directive are the values of the variables of its own items in the current lists; the place that they denote holds the element; a place that was left by a move or a destruction holds null unless another element has been assigned there. exec_log with evs gives the condition for the null at the previous place. rerun_same_place: when the parts change and denote the same place, nothing happens if it holds the element, and it holds the element afterwards also if the program had assigned another value to it. svelte 5.59.2 assigns null there (sec-annex-f-bind-this-same-place), so the test each-same-place is an expected failure. Generated tests: tests/suite/90-formal-pkg-11-bindings-08/{each-index,each-value,each-nested,each-same-place,function-each}."
+	},
+	"bind.this.nullish-object": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings08.nullish_object",
+			"SvelteRender.Pkg11Bindings08.readChain_append",
+			"SvelteRender.Pkg11Bindings08.nullish_assign_throws"
+		],
+		"note": "For every member chain and state: when the value of a proper prefix of the chain is undefined or null, the read gives undefined, the teardown changes nothing (no assignment, no call, no exception), and a run after a change of the parts does nothing but the assignment at the new place. nullish_assign_throws: the first assignment to such a place does throw, as the requirement says. Computed keys that throw are not modelled. Generated tests: tests/suite/90-formal-pkg-11-bindings-08/{nullish-object}."
+	},
+	"bind.this.destroy-timing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings08.null_timing",
+			"SvelteRender.Pkg11Bindings08.update_placed",
+			"SvelteRender.Pkg11Bindings08.destroyTop_under",
+			"SvelteRender.Pkg11Bindings08.destroyF_teardowns",
+			"SvelteRender.Pkg11Bindings08.flush_nullLast",
+			"SvelteRender.Pkg11Bindings08.teardown_sees_element",
+			"SvelteRender.Pkg11Bindings08.null_order",
+			"SvelteRender.Pkg11Bindings08.destroyF_order"
+		],
+		"note": "For every flush and the unmount of a page, any accessors and any program: each null is assigned in the teardown of host (the outermost destroyed branch effect, or the effect of the component that contains the directive if it is further inside), after all operations that destroy its descendants and before its other teardown steps. Gone says from the old content and the new values of the blocks which branch effects are the outermost destroyed ones. null_order: the nulls of several directives in one teardown are in the reverse of the order in which their BindThis effects are destroyed. flush_nullLast: in the whole traversal no onDestroy callback or $effect teardown of the component runs after the null; teardown_sees_element: they see the element (under the assumptions of Reach). Blocks without outros. Known deviation of the reference for snippet content: the test defect-snippet-owner is an expected failure (sec-annex-f-bind-this-snippet-owner). Generated tests: tests/suite/90-formal-pkg-11-bindings-08/{destroy-timing,unmount,timing,function,defect-snippet-owner}."
+	},
+	"bind.indeterminate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings09.bind_indeterminate",
+			"SvelteRender.Pkg11Bindings09.step_replay",
+			"SvelteRender.Pkg11Bindings09.runs_only_on_change",
+			"SvelteRender.Pkg11Bindings09.with_effect",
+			"SvelteRender.Pkg11Bindings09.flush_writes"
+		],
+		"note": "TwoWayOn for the name indeterminate and the event change. runs_only_on_change and flush_writes: a flush in which no signal of the bound value has changed does not run the effect and writes nothing, whatever the host did to the element. Generated tests: tests/suite/90-formal-pkg-11-bindings-09/{two-way-indeterminate}."
+	},
+	"bind.media.current-time": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings09.current_time",
+			"SvelteRender.Pkg11Bindings09.current_time_tracks",
+			"SvelteRender.Pkg11Bindings09.step_replay",
+			"SvelteRender.Pkg11Bindings09.runs_only_on_change",
+			"SvelteRender.Pkg11Bindings09.with_effect",
+			"SvelteRender.Pkg11Bindings09.flush_writes",
+			"SvelteRender.Pkg11Bindings09.silent_after_destroy"
+		],
+		"note": "\"The last value read or written\" is read from the recorded actions. A frame is requested at the setup and by each frame while the media is not paused; a timeupdate cancels the pending request and requests a new one if the media plays. Numbers are up to IsStrictlyEqual (0 and -0 are one value). runs_only_on_change and flush_writes: a flush in which no signal of the bound value has changed does not run the effect and writes nothing, whatever the host did to the element. silent_after_destroy: nothing happens after the destruction. Generated tests: tests/suite/90-formal-pkg-11-bindings-09/{current-time}."
+	},
+	"bind.media.paused": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings09.bind_paused",
+			"SvelteRender.Pkg11Bindings09.paused_tracks",
+			"SvelteRender.Pkg11Bindings09.step_replay",
+			"SvelteRender.Pkg11Bindings09.runs_only_on_change",
+			"SvelteRender.Pkg11Bindings09.with_effect",
+			"SvelteRender.Pkg11Bindings09.flush_writes",
+			"SvelteRender.Pkg11Bindings09.silent_after_destroy"
+		],
+		"note": "Setup, events, the effect after the insertion (the insertion comes first among the actions), play() and pause(), and the rejection of each pending promise, which assigns true and throws the reason again. runs_only_on_change and flush_writes: a flush in which no signal of the bound value has changed does not run the effect and writes nothing, whatever the host did to the element. silent_after_destroy: nothing happens after the destruction except the rejection of a pending play(). Generated tests: tests/suite/90-formal-pkg-11-bindings-09/{paused,paused-rejected}."
 	}
 }

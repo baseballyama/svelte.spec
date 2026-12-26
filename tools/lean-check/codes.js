@@ -255,7 +255,11 @@ export function codesExtras(source, { filename = '/main.svelte', compileOptions 
 			}
 		};
 		const literal = (m, value) => literals.push({ span: span(m.start, m.end), value: wellFormed(value) });
-		const visitNode = (m, ambient) => {
+		// a declaration of a variable, a function or a class with `declare` is ambient, with its decorators;
+		// a class field with `declare` and an enum are not (sec-typescript-early-errors)
+		const declares = (m) => m.declare && /^(Variable|Class|Function)Declaration$|^TSDeclareFunction$/.test(m.type);
+		const visitNode = (m, inherited) => {
+			const ambient = inherited || !!declares(m);
 			const k = `${m.start}:${m.end}`;
 			if (typeof m.start === 'number' && !seen.has(k)) {
 				seen.add(k);

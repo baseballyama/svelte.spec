@@ -168,19 +168,13 @@
 		"note": "The block effect of a dynamic element runs on the reactivity machine of Annex D.1 with the reads of its component name expression. When a signal that the last evaluation read has another value, the next completed flush evaluates the expression again; after every completed flush the element shows the value of the expression for the current values of all signals. Variables that are no signals keep the value of the last evaluation. fragment_dynamic states it for elements in the fragments of if and key blocks. Flushes complete when no expression can throw (flush_completes, render_completes), in particular for all names without a dot (expr_allOk); the state after a flush in which an evaluation throws is outside the statement. Generated tests: tests/suite/90-formal-pkg-15-components-03 (dynamic-*, instantiated-dynamic*)."
 	},
 	"component.dynamic.switch": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Integ.update",
-			"SvelteRender.Integ.dstep",
-			"SvelteRender.Comp.updE"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components10.dynamic_switch",
+			"SvelteRender.Pkg15Components10.outros_unit",
+			"SvelteRender.Pkg15Components10.mem_outrosOf"
 		],
-		"tests": [
-			"90-formal-render-integration/dynamic-000",
-			"90-formal-render-integration/dynamic-001",
-			"90-formal-render-integration/dynamic-003",
-			"90-formal-render-integration/dynamic-005"
-		],
-		"note": "slot_switch and bind_this_no_outro cover the switch without outros; outro_keeps and finish_order the switch with an outro from a state with one branch (new instance created at once with the current props, old branch kept until the outro ends). In the model, whether a branch has outros is one Boolean."
+		"note": "For every dynamic component element of the page whose enclosing blocks stay (At, Guard): if the value becomes a component without a unit, exactly one instance is created in the step; it is in the document and shows the new component with the same props (Shows, argsAt). The runs that hold the removal of the old unit are exactly the outros of TransitionsOf its content (outrosOf); outros_unit reads them from the template of the old component: the directives with an outro that are global or that no #if block of the template encloses, through component elements at any depth. After any further events that do not select the old component again, all elements that the old unit showed, nested blocks included, are in the document while one of these outros has not finished; when all have, none is, with exactly one teardown each, and the element has no unit of the old component. Finished means FinishRun: an outro that is aborted or replaced before its end does not count (Playing, Hn). How long an outro plays is sec-transition-run-requirements. The page is any page that a sequence of events (writes, frames, unmount) reaches, with any nesting of elements, #if blocks, component elements and dynamic component elements. Generated tests: tests/suite/90-formal-pkg-15-components-10 (switch-outros, switch-without-outros, random-*)."
 	},
 	"component.dynamic.nullish": {
 		"kind": "proved",
@@ -193,18 +187,11 @@
 		"note": "undefined and null are the one key `none` of the model, which selects no alternative: no instance of the slot is in the template, a change to it creates nothing, removes the DOM of the current branch and runs its teardowns, in every state after a flush. Without outros."
 	},
 	"component.dynamic.same": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Upd.flushM",
-			"SvelteRender.Comp.updE",
-			"SvelteRender.Integ.dstep"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components10.dynamic_same"
 		],
-		"tests": [
-			"90-formal-render-integration/dynamic-000",
-			"90-formal-render-components/tree-007",
-			"90-formal-render-components/tree-008"
-		],
-		"note": "machine_flush_same proves that a flush after which no key has changed logs nothing, so no instance is created or destroyed, and slot_same that a kept branch is updated in place. The instances of these models have no props that the template of the child reads."
+		"note": "After any events in which the component name expression has the same value, no instance of the element was created, the same instance is shown and not destroyed, its elements outside of nested blocks are the same ones, and its content shows the current values of its arguments. The page is any page that a sequence of events (writes, frames, unmount) reaches, with any nesting of elements, #if blocks, component elements and dynamic component elements. Generated tests: tests/suite/90-formal-pkg-15-components-10 (same, random-*)."
 	},
 	"component.bind.this.dynamic": {
 		"kind": "proved",
@@ -487,33 +474,24 @@
 		"note": "The statements hold in every state that a program of `context-run` can reach (`Reach`, `play_reach`): components, deriveds, effects of every kind, snippets, functions of other modules, lifecycle functions, event handlers and mount calls nested in any way, with any sequence of events. For a mount call without the context option at any place, and any context of the tree at any later time: a key that the tree has not set on the way has, for getContext and hasContext, the value that it has for the component of the initialization or of the reaction (effect, onMount callback, action, attachment) that made the call, and is not set when the call was made by an event handler or a timer callback (mount_context_parent). mount_root, chain_child and chain_later say that the root instance and its descendants are the contexts of the tree. Settled as for context.in-reaction. Generated tests: tests/suite/90-formal-pkg-15-components-07 (mount-initialization, mount-reactions, mount-handler, reaction-late-ancestor, lifecycle-outside, random-*)."
 	},
 	"component.mount.intro": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Motion.mount",
-			"SvelteRender.Motion.instList"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components10.mount_intro",
+			"SvelteRender.Pkg15Components10.mount_no_intro",
+			"SvelteRender.Pkg15Components10.intros_page",
+			"SvelteRender.Pkg15Components10.mem_introsOf"
 		],
-		"tests": [
-			"90-formal-render-motion/motion-000",
-			"90-formal-render-motion/motion-004",
-			"90-formal-render-motion/motion-006",
-			"90-formal-render-motion/motion-007"
-		],
-		"note": "mount_no_intro proves the half with intro false; mount_top_level_intro that the intros of the top-level elements are scheduled with the default. The tests run a mount with the default and a hydration, where the option is false by default; `mount` with intro: false is not generated."
+		"note": "With the default intro option the transition runs of the page after mount are exactly the intros of TransitionsOf the content (introsOf; intros_page states them on the templates: the directives with an intro that are global or that no #if block encloses), in document order, and each has finished or still plays: none was aborted or replaced. With intro: false there is no run and the log is empty. For every program and all initial values. The test mount-intro calls mount without the option. Generated tests: tests/suite/90-formal-pkg-15-components-10 (mount-intro, mount-intro-false, random-*)."
 	},
 	"component.unmount": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Comp.unmount",
-			"SvelteRender.Comp.unmountTarget",
-			"SvelteRender.Upd.unmountM"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components09.unmount_destroys",
+			"SvelteRender.Pkg15Components09.unmount_onDestroy",
+			"SvelteRender.Pkg15Components09.unmount_tears",
+			"SvelteRender.Pkg15Components09.hit_iff"
 		],
-		"tests": [
-			"90-formal-render-components/tree-001",
-			"90-formal-render-components/tree-002",
-			"90-formal-render-components/tree-003",
-			"90-formal-render-components/tree-004"
-		],
-		"note": "machine_unmount_spec proves that unmountM, one operation, logs the removal and then each teardown of the existing user effects once, in post-order. That the DOM nodes leave the target and others stay is unmount_mount (an unmount directly after the mount) and unmount_keeps_other (nodes of other roots, not the nodes that were in the target before), on a list of tagged nodes that is not connected to the machine. No theorem relates the onDestroy statements to the teardowns. The tests have no other nodes in the target."
+		"note": "In the page in which the call returns, every target has lost exactly the nodes of the root and keeps the others in their order (for nodes of others that stand between the nodes of the root this is a choice of the model: the requirement leaves it implementation-defined); the tree of the root is empty; the log has got the teardowns of all instances, one for each run of an effect that returns one, and none for an effect that has not run (TornDown); the other roots have not changed. unmount_onDestroy: after a flush, every onDestroy callback of the instances in the target is called exactly once (not for content that an outro was removing during that flush, whose effects may never have run). The page is any page that a sequence of events reaches. Generated tests: tests/suite/90-formal-pkg-15-components-09 (unmount-keeps-others, unmount-before-flush, random-*)."
 	},
 	"component.directive.invalid": {
 		"kind": "proved",
@@ -973,5 +951,94 @@
 			"SvelteRender.Pkg15Components08.reruns_own"
 		],
 		"note": "The values of a variable of an instance are its initial value, from the script and the props of this instance, and then those that the code of the same instance has assigned; the last is the value (own_state) and what its code reads (own_reads). Two instances share no source, and the code of one changes no variable of another (own_sources, writes_own). Each instance has its own user effects (own_effects), and code of one instance makes no effect of another run again (reruns_own). Its component context depends only on its ancestors and itself (mount_read, machine_store, in the instance tree of sec-annex-d-render-components). The props are constants. The page is any page that a sequence of mount and unmount calls, event handlers, flushes and ends of outros reaches (Reach); the callbacks read and write state. Generated tests: tests/suite/90-formal-pkg-15-components-08 (instances-own-state, random-*)."
+	},
+	"component.mount.target": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components09.mount_target",
+			"SvelteRender.Pkg15Components09.mount_content",
+			"SvelteRender.Pkg15Components09.shown_doc",
+			"SvelteRender.Pkg15Components09.mount_possible"
+		],
+		"note": "After a mount without an anchor the child nodes of the target are the old ones, then the content of the new root, then the empty Text node of mount; the other targets are unchanged. The content has only nodes of the new root, and these show the instances and elements of the template in document order (NewContent, mount_content). mount_possible: no mount without an anchor is excluded, except for the reuse of a name of the model. The page is any page that a sequence of events reaches. Generated tests: tests/suite/90-formal-pkg-15-components-09 (target-append, random-*)."
+	},
+	"component.mount.anchor": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components09.mount_anchor",
+			"SvelteRender.Pkg15Components09.mount_content",
+			"SvelteRender.Pkg15Components09.mount_possible"
+		],
+		"note": "The child nodes are pre ++ content ++ anchor :: post, where pre ++ anchor :: post were the child nodes before the call; the anchor is any node of the target, of the page or of another root. mount_possible: every child node of the target is allowed as the anchor. The page is any page that a sequence of events reaches. Generated tests: tests/suite/90-formal-pkg-15-components-09 (anchor, random-*)."
+	},
+	"component.unmount.no-residue": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components09.no_residue",
+			"SvelteRender.Pkg15Components09.unmount_no_residue",
+			"SvelteRender.Pkg15Components09.gone_clean"
+		],
+		"note": "A sequence of events after which the content of a root is gone gives the same child nodes in every target as the sequence without the calls about this root. Two hypotheses: no other event names a node of the root as an anchor (without the root there is no such node), and the root was created by mount, since hydrate adopts nodes that were there before. gone_clean: without these hypotheses, also for hydrate, no target has any node of the removed root. The page is any page that a sequence of events reaches. Generated tests: tests/suite/90-formal-pkg-15-components-09 (no-residue, promise, random-*)."
+	},
+	"component.unmount.promise": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components09.unmount_promise",
+			"SvelteRender.Pkg15Components09.unmount_pending",
+			"SvelteRender.Pkg15Components09.unmount_returns"
+		],
+		"note": "unmount without outro returns for every argument a new promise that is resolved in the page in which the call returns. unmount_pending: with content that stays for an outro the promise is not resolved then, so the state of the promise is not a constant of the model. unmount_returns: with any options and any argument exactly one new promise is returned. The page is any page that a sequence of events reaches. Generated tests: tests/suite/90-formal-pkg-15-components-09 (promise, random-*)."
+	},
+	"component.unmount.not-mounted": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components09.unmount_not_mounted",
+			"SvelteRender.Pkg15Components09.unmount_no_warning",
+			"SvelteRender.Pkg15Components09.hit_iff"
+		],
+		"note": "If the value is not the exports object of a root that is mounted by the events so far (isMounted, a function of the list of events), unmount changes nothing but the log, which gets the warning in development mode only, and the promises, which get a resolved one. unmount_no_warning: a call for a mounted root does not warn. The page is any page that a sequence of events reaches. Generated tests: tests/suite/90-formal-pkg-15-components-09 (not-mounted, not-mounted-prod)."
+	},
+	"component.mount.returns": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components09.mount_returns",
+			"SvelteRender.Pkg15Components09.hydrate_returns",
+			"SvelteRender.Pkg15Components09.returned_stays",
+			"SvelteRender.Pkg15Components09.call_acts"
+		],
+		"note": "mount and hydrate return the exports object of the root instance, with the names that its component exports; it stays the object of this instance in every later page, and an exported function called through it runs on the state of this instance only. The page is any page that a sequence of events reaches. Generated tests: tests/suite/90-formal-pkg-15-components-09 (returns-exports, returns-exports-hydrate, random-*)."
+	},
+	"component.instance.exports-object": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components09.exports_object",
+			"SvelteRender.Pkg15Components09.exports_distinct",
+			"SvelteRender.Pkg15Components09.call_acts",
+			"SvelteRender.Pkg15Components09.object_stays"
+		],
+		"note": "Every instance of every root has exactly one exports object, also when its component exports nothing (it has no names then), and two instances never have the same. object_stays: it stays the same object with the same names in every later page. The page is any page that a sequence of events reaches. Generated tests: tests/suite/90-formal-pkg-15-components-09 (exports-objects, returns-exports)."
+	},
+	"component.bind.this.dynamic-resume": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components10.dynamic_resume"
+		],
+		"note": "The switch back resumes the unit with the same instance and creates none; the binding holds the other instance while an outro of its unit has not finished and is null when all have, for any events in between, although the resumed instance is shown. The page is any page that a sequence of events (writes, frames, unmount) reaches, with any nesting of elements, #if blocks, component elements and dynamic component elements. Generated tests: tests/suite/90-formal-pkg-15-components-10 (resume-binding, resume-binding-at-once, random-*)."
+	},
+	"component.unmount.outro": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components10.unmount_outro",
+			"SvelteRender.Pkg15Components10.outros_page",
+			"SvelteRender.Pkg15Components10.mem_outrosOf"
+		],
+		"note": "unmount with outro: true requests exactly the outros of TransitionsOf the content of the root: the global ones, and the local ones of elements that no scoping block encloses (outros_page states it on the templates). After any further events: while one has not finished, all content that was shown is in the document and the promise is pending; when all have finished (none counts as finished because it was aborted), the document is empty, each element had one teardown, and the promise is resolved. The page is any page that a sequence of events (writes, frames, unmount) reaches, with any nesting of elements, #if blocks, component elements and dynamic component elements. Generated tests: tests/suite/90-formal-pkg-15-components-10 (unmount-outros, unmount-outros-leaving, random-*)."
+	},
+	"component.unmount.outro-none": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components10.unmount_none"
+		],
+		"note": "If no directive of TransitionsOf the content has an outro, the document is empty, each teardown has run once and the promise is resolved in the page in which the call returns, before any frame. The page is any page that a sequence of events (writes, frames, unmount) reaches, with any nesting of elements, #if blocks, component elements and dynamic component elements. Generated tests: tests/suite/90-formal-pkg-15-components-10 (unmount-none, unmount-none-nested, unmount-none-instant, random-*)."
 	}
 }

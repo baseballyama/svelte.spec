@@ -537,64 +537,61 @@
 		"note": "For both functions and every v that is an object or null, also the prototype that the proxy has: state_prototype_fixed, and nothing changes. For another v, ECMA-262 throws a TypeError before the internal method is called, which the model does too. Generated tests: tests/suite/90-formal-pkg-04-state-07."
 	},
 	"state.array.length": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.pset",
-			"SvelteReactivity.StateExt.extendLen"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State09.index_length",
+			"SvelteReactivity.Pkg04State09.index_reruns",
+			"SvelteReactivity.Pkg04State09.set_index",
+			"SvelteReactivity.Pkg04State09.change_reruns"
 		],
-		"tests": [
-			"90-formal-reactivity-values/proxy-004",
-			"90-formal-reactivity-values/proxy-012",
-			"90-formal-reactivity-values/proxy-025"
-		],
-		"note": "The push theorems cover push; pset_index_len_changes covers one assignment of a primitive to an index without a source, outside reactions, without the re-run. Only proxy-004 has an effect that reads the length and re-runs after an index assignment."
+		"note": "For every array state proxy that holds the contents of an ordinary array (RepR; RepR.new: every new one does), every array index at or beyond the length and every value: length then reads as the Number n + 1, and every effect that read length (or the element) is scheduled. A reaction is an effect of the machine. Generated tests: tests/suite/90-formal-pkg-04-state-09."
 	},
 	"state.array.truncate": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.truncate",
-			"SvelteReactivity.StateExt.truncOne",
-			"SvelteReactivity.StateExt.pset"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State09.truncates",
+			"SvelteReactivity.Pkg04State09.truncate_reruns",
+			"SvelteReactivity.Pkg04State09.set_length"
 		],
-		"tests": [
-			"90-formal-reactivity-values/proxy-005",
-			"90-formal-reactivity-values/proxy-022",
-			"90-formal-reactivity-state-ext/methods-002"
-		],
-		"note": "No theorem over the machine. The first two assign a smaller length; methods-002 truncates through pop and shift."
+		"note": "For every new length that is not larger: every index from it on is absent and reads as undefined, the others are kept, and the effects that read length, or read or tested a removed element, are scheduled. Also for elements that nothing had read before. Generated tests: tests/suite/90-formal-pkg-04-state-09."
 	},
 	"state.array.length-coercion": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.pset",
-			"SvelteReactivity.StateExt.toLen"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State09.length_coercion",
+			"SvelteReactivity.Pkg04State09.length_zero",
+			"SvelteReactivity.Pkg04State09.length_converts",
+			"SvelteReactivity.Pkg04State09.length_fails"
 		],
-		"tests": [
-			"90-formal-reactivity-state-int/length-valueof-throws",
-			"90-formal-reactivity-state-ext/length-000"
-		],
-		"note": "The model has theorems for a failed conversion (no other operation, StateIntRunes); the successful conversion is an oracle, and only one test, a conversion that throws, passes with the reference implementation; the other tests are expected failures."
+		"note": "For every primitive: the length becomes the Number of the converted value and the elements from it on are removed, or a RangeError is thrown and the memory and all sources are as before. For an object, whose conversion runs functions of the program: if the conversion throws, nothing else is done (length_fails); if it gives n, the result is that of length = n on the contents after the conversion (length_converts), when the conversion does not change objects outside the runtime. The reference implementation deviates (Annex F, 04-state/array-length-string and others); the generated test has a conforming String and an object that cannot be converted. Generated tests: tests/suite/90-formal-pkg-04-state-09."
 	},
 	"state.array.methods": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.Rows46.pushA",
-			"SvelteReactivity.StateExt.Rows46.popA",
-			"SvelteReactivity.StateExt.Rows46.spliceA",
-			"SvelteReactivity.StateExt.Rows46.reverseA",
-			"SvelteReactivity.StateExt.Rows46.fillA",
-			"SvelteReactivity.StateExt.Rows46.copyWithinA",
-			"SvelteReactivity.StateExt.Rows46.shiftA",
-			"SvelteReactivity.StateExt.Rows46.unshiftA"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State09.methods_contents",
+			"SvelteReactivity.Pkg04State09.run_sim",
+			"SvelteReactivity.Pkg04State09.methods_rerun",
+			"SvelteReactivity.Pkg04State09.change_reruns",
+			"SvelteReactivity.Pkg04State09.change_seen",
+			"SvelteReactivity.Pkg04State09.methods_rerun_seen",
+			"SvelteReactivity.Pkg04State09.push_eq",
+			"SvelteReactivity.Pkg04State09.pop_eq",
+			"SvelteReactivity.Pkg04State09.empty_eq",
+			"SvelteReactivity.Pkg04State09.shift_eq",
+			"SvelteReactivity.Pkg04State09.unshift_eq",
+			"SvelteReactivity.Pkg04State09.splice_eq",
+			"SvelteReactivity.Pkg04State09.fill_eq",
+			"SvelteReactivity.Pkg04State09.copyWithin_eq",
+			"SvelteReactivity.Pkg04State09.reverse_eq",
+			"SvelteReactivity.Pkg04State09.sort_eq",
+			"SvelteReactivity.Pkg04State09.sort_key",
+			"SvelteReactivity.Pkg04State09.sort_key_reruns",
+			"SvelteReactivity.Pkg04State09.sort_known",
+			"SvelteReactivity.Pkg04State09.isort_perm",
+			"SvelteReactivity.Pkg04State09.isort_sorted",
+			"SvelteReactivity.Pkg04State09.isort_stable"
 		],
-		"tests": [
-			"90-formal-reactivity-state-ext/methods-000",
-			"90-formal-reactivity-state-ext/methods-001",
-			"90-formal-reactivity-state-ext/methods-003",
-			"90-formal-reactivity-state-ext/methods-004",
-			"90-formal-reactivity-rows-04-06-fin/push-contents"
-		],
-		"note": "The tests cover the nine methods. push has theorems on contents and on re-runs of the length; the other methods have none, and sort is not a definition of Rows46Array."
+		"note": "The methods are one transcription of ECMA-262 23.1.3 over the internal methods of an array. For all contents with holes and all arguments: called on the state proxy the method completes, its result stands for that on the ordinary array, and the program then reads the contents of the ordinary array; the *_eq theorems say what these are. Every effect that read a changed element, or the length if it changed, is scheduled; methods_rerun_seen adds the elements that the program reads with another value although the contents are the same up to Img, such as a state proxy that is replaced by another one of the same object (a.fill(o)). Contents are compared up to StrictEquals (0 and -0), and an object may be read as its state proxy, as the requirement and sec-stateproxyset have it. sort: for a comparison that answers for a state proxy as for its target (CmpOk; the comparison without a function and (a, b) => a - b have it); for (a, b) => f(a.k, b.k) with the current values of the property k of the elements, also of those that nothing has read before (sort_key, sort_key_reruns; the elements that are not undefined have k as a data property); and for any other comparison that only reads (sort_known, whose hypothesis Answers says what it answers). Generated tests: tests/suite/90-formal-pkg-04-state-09."
 	},
 	"state.proxy.cycle": {
 		"kind": "proved",
@@ -1638,5 +1635,36 @@
 			"SvelteReactivity.Pkg04State08.Gone.get"
 		],
 		"note": "The value true of the expression, `in` false and undefined afterwards, the objects unchanged, and an assignment that creates an own property again; in every run in which CheckMutation passes. Generated tests: tests/suite/90-formal-pkg-04-state-08."
+	},
+	"state.array.non-mutating": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State09.map_depends",
+			"SvelteReactivity.Pkg04State09.filter_depends",
+			"SvelteReactivity.Pkg04State09.slice_depends",
+			"SvelteReactivity.Pkg04State09.join_depends",
+			"SvelteReactivity.Pkg04State09.iterate_depends",
+			"SvelteReactivity.Pkg04State09.search_depends",
+			"SvelteReactivity.Pkg04State09.find_depends",
+			"SvelteReactivity.Pkg04State09.at_depends",
+			"SvelteReactivity.Pkg04State09.depends",
+			"SvelteReactivity.Pkg04State09.run_path",
+			"SvelteReactivity.Pkg04State09.methods_read",
+			"SvelteReactivity.Pkg04State09.search_reads",
+			"SvelteReactivity.Pkg04State09.find_reads",
+			"SvelteReactivity.Pkg04State09.at_reads",
+			"SvelteReactivity.Pkg04State09.change_reruns"
+		],
+		"note": "After a run whose function performs any steps and then calls the method, the effect depends on length and on each element that the method reads: all of them for map, filter, join and iteration, those between the bounds for slice, those up to the first hit for includes and indexOf, those up to the one where the method stops for find, findIndex, some, every, findLast and findLastIndex with any function that writes no state and may read state (find_depends), one for at. depends covers every program that only reads the array and calls functions that write no state (RP). Generated tests: tests/suite/90-formal-pkg-04-state-09."
+	},
+	"state.array.elements-proxied": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State09.index_proxied",
+			"SvelteReactivity.Pkg04State09.methods_proxied",
+			"SvelteReactivity.Pkg04State09.element_proxied",
+			"SvelteReactivity.Pkg04State09.push_proxied"
+		],
+		"note": "For every value that is a plain object or an array: after an index assignment the source of the index holds a state proxy whose target is the value; after a method the same holds for every such element of the resulting contents, and it is read as this state proxy. Generated tests: tests/suite/90-formal-pkg-04-state-09."
 	}
 }

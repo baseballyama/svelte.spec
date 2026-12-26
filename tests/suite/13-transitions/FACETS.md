@@ -305,6 +305,7 @@ Common n/a reasons:
 
 ### transition.outro.each-group-resume
 - pos: outro-each-group-resume
+- ctx (values that the teardowns of the removed siblings see): outro-each-group-resume-teardown-view
 - alg (finished item selected again while others still run: they stay until their outros finish; last running item selected again removes the finished siblings at once): outro-each-group-resume-mixed
 
 ### transition.outro.teardown-view
@@ -327,6 +328,7 @@ Common n/a reasons:
 
 ### transition.svelte-element.replace
 - pos: svelte-element-replace
+- alg (the element with the new name is still being removed: selected again, none is created): svelte-element-replace-reselect
 - dyn (during an intro; later outro of the new element): svelte-element-replace-during-intro
 - ctx (animate): animate-svelte-element-tag-change; (intros enabled again after a tag change): 16-special-elements/element-intro-on-tag-change
 

@@ -427,6 +427,7 @@ Conventions used below:
 
 ### legacy.on.multiple
 - basic: on-multiple-same-event
+- boundary: on-modifier-capture-same-element (capture listeners of the target first)
 - interaction: dev-events-and-dispatcher (two forwarding directives)
 
 ### legacy.on.handler-dynamic
@@ -469,6 +470,7 @@ Conventions used below:
 
 ### legacy.on.component-once
 - basic: on-component-once
+- boundary: on-forward-component-once (forwarding directive)
 - boundary (wave 3): on-component-once-per-instance (once state per listener: instances of one directive in an each block, two static instances)
 - interaction: on-component-handler-dynamic, svelte-component-once-modifier
 
@@ -508,13 +510,14 @@ Conventions used below:
 
 ### legacy.dispatcher.options
 - basic: dispatcher-detail-and-options (bubbles, non-object options)
-- negative: dispatcher-null-options (TypeError), dispatcher-null-options-no-listener (not read without listeners)
+- negative: dispatcher-null-options (TypeError), dispatcher-null-options-no-listener (not read without listeners), event-type-object-prototype (EF)
 
 ### legacy.dispatcher.outside
 - negative: dispatcher-outside-component (C)
 
 ### legacy.dispatcher.server
 - basic: dispatcher-server (ssr)
+- boundary: dispatcher-server-outside-component (no component context; throws on the client)
 
 ## 05-slots
 
@@ -791,7 +794,7 @@ Conventions used below:
 
 ### legacy.api.v4.mount / mount-on
 - basic: component-api-4-mount, component-api-4-mount-set (C)
-- boundary: component-api-4-mount-set-keys (inherited keys, unknown keys; C/H)
+- boundary: component-api-4-mount-set-keys (inherited keys, unknown keys; C/H), component-api-4-mount-on-events-option (EF)
 
 ### legacy.api.v4.server-render
 - basic: component-api-4-server-render
@@ -808,7 +811,7 @@ Conventions used below:
 
 ### legacy.api.v4.set / v4.on / v4.destroy
 - set: component-api-4-new, as-class-component-set-on (only the given props)
-- on: as-class-component (removal), as-class-component-set-on (order), component-api-4-new
+- on: as-class-component (removal), as-class-component-set-on (order), component-api-4-new, event-type-object-prototype-on (EF)
 - destroy: component-api-4-new, component-api-4-new-options (onDestroy runs)
 
 ### legacy.api.as-class-component

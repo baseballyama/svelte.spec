@@ -382,11 +382,12 @@ Mode conventions:
 
 ### lib.store.writable.shape / lib.store.writable.initial
 - pos (undefined initial value too): writable-shape
-- edge (run sets the store in its first call): writable-set-during-first-run
+- edge (run sets the store in its first call): writable-set-during-first-run; (in start, during a delivery, in an invalidate callback): writable-first-run-set-delivered-later
 - mode (server variant): the same tests, through testServer
 
 ### lib.store.writable.set
 - pos: writable-set-notifies; dyn (after unsubscribe nothing): writable-unsubscribed-not-notified
+- edge (-0 on 0; queue not empty; store not started): writable-set-negative-zero, writable-first-run-set-delivered-later, writable-stop-subscribes-again
 - mode (server variant): the same tests, through testServer
 
 ### lib.store.writable.order
@@ -398,7 +399,7 @@ Mode conventions:
 - mode (server variant): the same tests, through testServer
 
 ### lib.store.writable.idle-set
-- pos: writable-no-subscribers, writable-unsubscribed-not-notified, readable-start-set-update
+- pos: writable-no-subscribers, writable-unsubscribed-not-notified, readable-start-set-update; neg (-0 on 0): writable-set-negative-zero
 - mode (server variant): the same tests, through testServer
 
 ### lib.store.writable.update
@@ -407,11 +408,13 @@ Mode conventions:
 
 ### lib.store.writable.start / lib.store.writable.stop
 - pos, restart: writable-start-stop, writable-start-sets-resubscribe
+- edge (the store is used while its stop function runs, after it threw, or it is not callable): writable-stop-subscribes-again, writable-stop-called-again
 - mode (server variant): the same tests, through testServer
 
 ### lib.store.writable.start-set
 - pos: writable-start-sets, writable-start-sets-resubscribe
 - edge (run sets the store in its first call): writable-set-during-first-run
+- edge (the first subscriber joins in an invalidate callback; start is called by the stop function): writable-first-subscriber-during-invalidate, writable-stop-subscribes-again
 - mode (server variant): the same tests, through testServer
 
 ### lib.store.writable.stop-result
@@ -447,17 +450,19 @@ Mode conventions:
 
 ### lib.store.derived.stopped
 - pos: derived-late-callback
+- edge (stopped by its own cleanup function during a recomputation): derived-cleanup-stops-store
 - mode (server variant): the same tests, through testServer
 
 ### lib.store.derived.glitch-free
 - pos: derived-diamond, derived-unchanged-dependency; bnd (more than 32 dependencies): derived-diamond-many (EF in the client and server modes, the same reference defect)
+- edge (the cleanup function writes a dependency; a dependency sets its value twice): derived-cleanup-writes-dependency, derived-dependency-sets-twice
 - mode (server variant): the same tests, through testServer
 
 ### lib.store.derived.reentrant-write
 - pos (a subscriber of the dependency writes it again while its notification is queued): derived-reentrant-write; mode (server variant): the same test, through testServer
 
 ### lib.store.derived.unequal-paths
-- pos: derived-unequal-paths
+- pos: derived-unequal-paths; near miss (the longer path is recomputed first, or does not change): derived-unequal-paths-recomputed-first
 - mode (server variant): the same tests, through testServer
 
 ### lib.store.derived.restart

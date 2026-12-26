@@ -284,16 +284,20 @@
 		"defs": [
 			"SvelteRender.mount",
 			"SvelteRender.render",
-			"SvelteRender.update"
+			"SvelteRender.update",
+			"SvelteSSR.Pkg00Front11.runClient",
+			"SvelteSSR.Pkg00Front11.mountApp",
+			"SvelteSSR.Pkg00Front11.flushN"
 		],
 		"tests": [
 			"90-formal-render",
 			"90-formal-render-components",
 			"90-formal-render-bindings-events",
 			"90-formal-render-link",
-			"90-formal-reactivity-machine"
+			"90-formal-reactivity-machine",
+			"90-formal-pkg-00-front-11"
 		],
-		"note": "A summary of all client semantics. DOM: mount_view, update_view and dom_after_flush for the core language of SvelteRender; order of side effects: the instance tree and the reactivity machine. These are separate models."
+		"note": "The component language of the machine: `$state`, `$derived`, `$effect`, `$effect.pre`, `onMount`, `onDestroy`, bound props, elements with text and attributes and a click handler, `{#if}`, `{#each}` (keyed or not) and child components, nested without limit. For every such component and every sequence of clicks, writes, flushes and `unmount`: `client_mount` and `client_flush` give the DOM after mount and after each flush that ends, `client_runs` the whole trace (side effects in order, and the DOM) against the relation `Runs`, which does not mention the machine; it needs that effects do not write. With writing effects `client_batch` gives the order of the user effects of a batch and the document that they see. Generated tests: 90-formal-pkg-00-front-11. The theorems are `SvelteSSR.Pkg00Front11.client_mount`, `SvelteSSR.Pkg00Front11.client_flush`, `SvelteSSR.Pkg00Front11.client_unmount`, `SvelteSSR.Pkg00Front11.client_waits`, `SvelteSSR.Pkg00Front11.client_runs`, `SvelteSSR.Pkg00Front11.client_batch`, `SvelteSSR.Pkg00Front11.flush_ev`. The machine is what the document specifies only for the components with `App.ok`, which the command checks: no effect writes a source of a block, no handler reads a derived, no effect reads a derived behind which an effect writes, and arrays are only collections of each blocks. For the core language of SvelteRender: `mount_view`, `update_view` and `dom_after_flush` (DOM), with separate models for the order of side effects."
 	},
 	"conformance.extensions.no-extra-syntax": {
 		"kind": "executable",
@@ -343,25 +347,32 @@
 		"kind": "executable",
 		"defs": [
 			"SvelteSSR.ssr",
-			"SvelteSSR.ssrTree"
+			"SvelteSSR.ssrTree",
+			"SvelteSSR.Pkg00Front11.Core.renderCore",
+			"SvelteSSR.Pkg00Front11.render"
 		],
 		"tests": [
 			"90-formal-ssr",
-			"90-formal-ssr-full"
+			"90-formal-ssr-full",
+			"90-formal-pkg-00-front-11"
 		],
-		"note": "The tests parse the body and the head of render and compare them with the model (90-formal-ssr/head-*). ssr_parse gives the body for the core template language: parsed as HTML it is the DOM of render on the client; ssr_render gives the head as nodes."
+		"note": "`Core.render_profile`: the object of `render` (synchronous and awaited) for an admissible program of the core template language; the parsed body is the DOM of the client, the parsed head the content of `<svelte:head>` with the last title at the end. `Core.render_profile_values` drops the admissibility of attributes and relates their values by SerializeAttribute and ApplyAttribute. `server_html` is the same for the machine of the package. Bindings, `<select>` and `<textarea>` values and styles are not in these models. Generated tests: 90-formal-pkg-00-front-11. The theorems are `SvelteSSR.Pkg00Front11.Core.render_profile`, `SvelteSSR.Pkg00Front11.Core.render_profile_values`, `SvelteSSR.Pkg00Front11.server_html`, `SvelteSSR.Pkg18SsrHydration02.head_string`, `SvelteSSR.Pkg18SsrHydration02.head_order`. As nodes instead of text: `ssr_parse` and `ssr_render`."
 	},
 	"conformance.profile.hydration": {
 		"kind": "executable",
 		"defs": [
 			"SvelteSSR.hydrate",
-			"SvelteSSR.ssr"
+			"SvelteSSR.ssr",
+			"SvelteSSR.Pkg00Front11.runHydrate",
+			"SvelteSSR.Pkg00Front11.hydrateApp",
+			"SvelteSSR.Pkg00Front11.render"
 		],
 		"tests": [
 			"90-formal-ssr",
-			"90-formal-ssr-full"
+			"90-formal-ssr-full",
+			"90-formal-pkg-00-front-11"
 		],
-		"note": "The tests hydrate the server output, compare the adopted DOM and then update. ssr_hydrate, hydrate_mount and hydrate_update state it for the template part: hydration of the parsed body gives the instance that mount creates in the server context, and its updates have the view of render."
+		"note": "The component language of the machine: `$state`, `$derived`, `$effect`, `$effect.pre`, `onMount`, `onDestroy`, bound props, elements with text and attributes and a click handler, `{#if}`, `{#each}` (keyed or not) and child components, nested without limit. For every such component with names and texts that HTML can represent (`App.good`) and every sequence of operations, `hydrate` on the parsed output of `render` with the same props succeeds and gives the side effects and, but for comments, the DOM of the mounted component (`hydrate_html`); `hydrate_runs` allows other nodes around the output. Effects may write. Generated tests: 90-formal-pkg-00-front-11. The theorems are `SvelteSSR.Pkg00Front11.hydrate_html`, `SvelteSSR.Pkg00Front11.hydrate_runs`, `SvelteSSR.Pkg00Front11.hyd_ok`, `SvelteSSR.Pkg00Front11.server_html`, `SvelteSSR.Pkg00Front11.client_runs`, `SvelteSSR.Pkg00Front11.client_flush`. The machine is what the document specifies only for the components with `App.ok`, which the command checks: no effect writes a source of a block, no handler reads a derived, no effect reads a derived behind which an effect writes, and arrays are only collections of each blocks. For the core template language without effects and events: `ssr_hydrate`, `hydrate_mount` and `hydrate_update`."
 	},
 	"conformance.profile.legacy": {
 		"kind": "executable",
@@ -1011,5 +1022,59 @@
 			"SvelteStatic.Pkg00Front09.covered"
 		],
 		"note": "For every sequence of operations of `Case` in development mode, each of the 16 development-only warnings is emitted once for each occurrence of its condition. `Case` relates the run of an operation to the occurrences of the condition of its clause, which do not mention the mode; `covered` gives a run with the warning for each of the 23 codes. It has the four equality operators, bindings by their kind (`BindSite`), the reads of a derived and its checks by a flush, also after a disconnection that aborted its signal, and each attribute and {@html} tag of any hydration, also of one that fails later, besides whole hydrations. What its hypotheses leave out is not required by a clause: a prop that was assigned locally and an {@html} tag that is empty on the client only are implementation-defined; two spellings of one URL, a handler whose value is a function, and a prop whose fallback is in use require no warning. An operation other than hydratable is assumed to complete. The comparison of URLs, IsLooselyEqual and the user functions are parameters. The reference does not emit await_waterfall (an expected failure of 08-async/warn-await-waterfall), so that code has no generated test here. Generated tests: 90-formal-pkg-00-front-09."
+	},
+	"conformance.runtime.exports.core": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg00Front10.core_exports",
+			"SvelteStdlib.Pkg00Front10.runtimes",
+			"SvelteStdlib.Pkg00Front10.depth_suffices"
+		],
+		"note": "The 15 names are exports of `svelte` and denote functions. For every list of export conditions without `types` (which only type checkers set), so for the client and the server runtime (`runtimes` gives the module that each selects) and for any other bundler conditions. The namespace is computed: the specifier is resolved against the conditional `exports` of the package, and the module is linked with ResolveExport and GetExportedNames of ECMA-262 over the export declarations of the source modules. The generator compares the graph and the package with the files of the reference, the table with the text of the clause, and all namespaces with those of Node.js under seven lists of conditions. Generated tests: 90-formal-pkg-00-front-10."
+	},
+	"conformance.runtime.exports.ssr": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg00Front10.ssr_exports",
+			"SvelteStdlib.Pkg00Front10.runtimes",
+			"SvelteStdlib.Pkg00Front10.depth_suffices"
+		],
+		"note": "The package has the module `svelte/server`, and its export `render` denotes a function. For every list of export conditions without `types` (which only type checkers set), so for the client and the server runtime (`runtimes` gives the module that each selects) and for any other bundler conditions. The namespace is computed: the specifier is resolved against the conditional `exports` of the package, and the module is linked with ResolveExport and GetExportedNames of ECMA-262 over the export declarations of the source modules. The generator compares the graph and the package with the files of the reference, the table with the text of the clause, and all namespaces with those of Node.js under seven lists of conditions. Generated tests: 90-formal-pkg-00-front-10."
+	},
+	"conformance.runtime.exports.hydration": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg00Front10.hydration_exports",
+			"SvelteStdlib.Pkg00Front10.runtimes",
+			"SvelteStdlib.Pkg00Front10.depth_suffices"
+		],
+		"note": "`hydrate` is an export of `svelte` and denotes a function. For every list of export conditions without `types` (which only type checkers set), so for the client and the server runtime (`runtimes` gives the module that each selects) and for any other bundler conditions. The namespace is computed: the specifier is resolved against the conditional `exports` of the package, and the module is linked with ResolveExport and GetExportedNames of ECMA-262 over the export declarations of the source modules. The generator compares the graph and the package with the files of the reference, the table with the text of the clause, and all namespaces with those of Node.js under seven lists of conditions. Generated tests: 90-formal-pkg-00-front-10."
+	},
+	"conformance.runtime.exports.legacy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg00Front10.legacy_exports",
+			"SvelteStdlib.Pkg00Front10.runtimes",
+			"SvelteStdlib.Pkg00Front10.depth_suffices"
+		],
+		"note": "The three names of `svelte` and the 13 names of `svelte/legacy` are exports and denote functions. For every list of export conditions without `types` (which only type checkers set), so for the client and the server runtime (`runtimes` gives the module that each selects) and for any other bundler conditions. The namespace is computed: the specifier is resolved against the conditional `exports` of the package, and the module is linked with ResolveExport and GetExportedNames of ECMA-262 over the export declarations of the source modules. The generator compares the graph and the package with the files of the reference, the table with the text of the clause, and all namespaces with those of Node.js under seven lists of conditions. Generated tests: 90-formal-pkg-00-front-10."
+	},
+	"conformance.runtime.exports.experimental-async": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg00Front10.async_exports",
+			"SvelteStdlib.Pkg00Front10.runtimes",
+			"SvelteStdlib.Pkg00Front10.depth_suffices"
+		],
+		"note": "`fork` and `hydratable` are exports of `svelte` and denote functions. For every list of export conditions without `types` (which only type checkers set), so for the client and the server runtime (`runtimes` gives the module that each selects) and for any other bundler conditions. The namespace is computed: the specifier is resolved against the conditional `exports` of the package, and the module is linked with ResolveExport and GetExportedNames of ECMA-262 over the export declarations of the source modules. The generator compares the graph and the package with the files of the reference, the table with the text of the clause, and all namespaces with those of Node.js under seven lists of conditions. Generated tests: 90-formal-pkg-00-front-10."
+	},
+	"conformance.runtime.exports.custom-renderers": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg00Front10.renderer_exports",
+			"SvelteStdlib.Pkg00Front10.runtimes",
+			"SvelteStdlib.Pkg00Front10.depth_suffices"
+		],
+		"note": "The package has the module `svelte/renderer`, and its export `createRenderer` denotes a function. For every list of export conditions without `types` (which only type checkers set), so for the client and the server runtime (`runtimes` gives the module that each selects) and for any other bundler conditions. The namespace is computed: the specifier is resolved against the conditional `exports` of the package, and the module is linked with ResolveExport and GetExportedNames of ECMA-262 over the export declarations of the source modules. The generator compares the graph and the package with the files of the reference, the table with the text of the clause, and all namespaces with those of Node.js under seven lists of conditions. Generated tests: 90-formal-pkg-00-front-10."
 	}
 }

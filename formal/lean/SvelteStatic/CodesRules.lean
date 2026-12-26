@@ -903,7 +903,8 @@ def nsTypesOnly (all : List TsConstruct) : Nat → List TsMember → Bool
     ts.invalid.parameter-property, ts.invalid.decorator, ts.invalid.accessor, and
     ts.invalid.namespace (a namespace without `declare` whose body does not contain type
     declarations only, `nsTypesOnly`); constructs inside the body of a `declare namespace`,
-    `declare module` or `declare global` declaration are ambient and erased. -/
+    `declare module` or `declare global` declaration, or in a `declare` variable, function or class
+    declaration, are ambient and erased. -/
 def tsInvalid (all : List TsConstruct) (t : TsConstruct) : Bool :=
   !t.ambient && match t.kind with
     | .namespace declare ms => !declare && !nsTypesOnly all (all.length + 1) ms

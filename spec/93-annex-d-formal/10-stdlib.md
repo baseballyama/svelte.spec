@@ -989,3 +989,154 @@ The generator `tools/lean-packages/20-stdlib-reactivity-08.js` writes 15 tests. 
 ### Generated tests {#sec-annex-d-stdlib-pkg-spring-tests}
 
 `tools/lean-packages/21-stdlib-motion-07.js` writes 15 tests of one or more programs. After each operation a test compares the result, `current` and `target`, after a `set` the properties that it read from its options, and after the microtasks the states of all promises; the promise of an instant `set` has to be fulfilled when `set` returns. Each test also compares the accessors of `Spring.prototype` with the table `accessor`. The generator also runs these programs and 60 random ones on the reference in a plain process and compares all Numbers bit for bit. A `preserveMomentum` that changes the momentum of a moving spring is left out ([[ref:sec-annex-f-spring-momentum]]).
+
+## writable and readable of svelte/store (package 20-stdlib-reactivity-09) {#sec-annex-d-stdlib-pkg-writable}
+
+`SvelteStdlib/Pkg20StdlibReactivity09*.lean` model [[ref:sec-store-writable-readable]] with the store notification queue ([[ref:sec-store-notification-queue]]) for any code of the callbacks. The command `writable` runs the function `runMain`, which the theorems are about.
+
+### Definitions {#sec-annex-d-stdlib-pkg-writable-definitions}
+
+- `Code` is code of the program: it calls values, creates stores, inspects objects, returns and throws. The functions of the program are any function of the number, the arguments and the log so far, so that a callback may behave differently in each call.
+- `World` has the store records, the subscriber records, the queue, the objects and the log. `Ev` are the events: a call says by its `Why` whether the program, start, stop, the first call of `subscribe`, the invalidation or the delivery of a set, or `update` makes it. A set is identified by the position of its write in the log.
+- `run` performs a `Task`: a call, StoreSet (`set`, `visit` for step 6, `drain` for step 7), StoreSubscribe (`sub`) or an unsubscriber (`unsub`). A bound of the depth makes it total; the theorems are about every bound for which it yields a result.
+- `Reach` are the states of programs. `Steps` is the relation of the changes that the algorithms make, `look` computes the record of a store from the log, and `Legal` says what holds when each event happens (`Pkg20StdlibReactivity09Inv.lean`). `Calm` says that no callback of a store threw, except in the first call of a run callback.
+
+### Theorems {#sec-annex-d-stdlib-pkg-writable-theorems}
+
+- `nested_set`, `outermost_set`, `call_queue` ([[ref:lib.store.queue.reentrant]], [[ref:lib.store.queue.snapshot]]), `late_not_notified` ([[ref:lib.store.queue.snapshot]]).
+- `safeEq_spec`, `strictEq_spec`, `same_value`, `set_same` ([[ref:lib.store.safe-not-equal]]).
+- `writable_shape` ([[ref:lib.store.writable.shape]]), `readable_shape` ([[ref:lib.store.readable]]).
+- `call_set`, `set_notifies`, `quiet_notifies`, `set_plain` ([[ref:lib.store.writable.set]]), `notified_sorted` ([[ref:lib.store.writable.order]]), `delivery_origin` ([[ref:lib.store.writable.invalidate]]), `notified_value` ([[ref:lib.store.writable.invalidate-set]]), `left_not_notified` ([[ref:lib.store.writable.invalidate-unsubscribe]]), `joined_during_set` ([[ref:lib.store.writable.invalidate-subscribe]]).
+- `idle_set` ([[ref:lib.store.writable.idle-set]]), `update_spec` ([[ref:lib.store.writable.update]]).
+- `subscribe_spec`, `first_value`, `first_call_started` ([[ref:lib.store.writable.initial]]), `start_calls` ([[ref:lib.store.writable.start]]), `start_set_silent` ([[ref:lib.store.writable.start-set]]).
+- `stopOr_spec`, `stop_started`, `last_unsubscribe` ([[ref:lib.store.writable.stop-result]]), `unsubscribe_idempotent`, `unsubscribe_again` ([[ref:lib.store.writable.unsubscribe-idempotent]]). `unsubscribe_idempotent` supposes that the stop function of the store is not running and did not throw (`stopping_iff`), because step 6.b of [[ref:sec-storesubscribe]] sets [[Stop]] to null after the call; `unsubscribe_again` says what happens otherwise: the call of the unsubscriber calls the stop function again.
+
+`Pkg20StdlibReactivity09Examples.lean` has programs that satisfy the hypotheses of the theorems, and one in which an unsubscriber calls a stop function again.
+
+### Simplifications {#sec-annex-d-stdlib-pkg-writable-simplifications}
+
+- Values are `undefined`, `null`, booleans, integers, -0, `NaN`, strings and objects; there are no symbols and BigInts. The code of the program cannot change the objects that `writable` and `readable` return.
+- What a set does after a callback threw is implementation-defined. The model leaves the queue as it is, as the reference does; the theorems about notifications suppose that no callback threw (`Calm`).
+- Code of the program is a function of what the log has, so it depends on nothing outside the model.
+
+The generator `tools/lean-packages/20-stdlib-reactivity-09.js` writes 18 tests, one of them with 24 random programs. Its option `--fuzz` compares more random programs. In the random programs of the suite, stop functions do not call functions of stores; the test `stopping` and the programs of `--fuzz` have stop functions that do.
+
+## Springable values and the identity of objects {#sec-annex-d-stdlib-pkg-spring-values}
+
+`SvelteStdlib/Pkg21StdlibMotion08*.lean` extend the machine of [[ref:sec-annex-d-stdlib-pkg-spring]] with the identity of Date objects, Arrays and objects. The command `spring-objects` runs `construct` and `stepW`, the functions that the theorems are about.
+
+### Definitions {#sec-annex-d-stdlib-pkg-spring-values-definitions}
+
+- `Ref` is an ECMAScript value whose objects carry an `Id`: `user n` for one that the program created, and `made f p` for one that the frame number `f` created for the component at the path `p`. Functions, Symbols and BigInts are `Ref.other`. `Ref.erase` forgets the identities, and `Ref.ids` lists them.
+- `stepR` is [[ref:sec-springstep]] on such values; a step that settles returns the target itself, and the steps 1.j, 2 and 3.a create an object. `W`, `set`, `springFrame`, `frame`, `stepW` and `runW` are the object and its programs; `Reach` is the states that a program reaches with values that exist when it passes them (`Ref.old`) and whose objects have distinct keys (`Ref.wf`).
+- `walk` gives the last value, the current value and the target of the component at a path, if SpringStep comes to it. `Component` says what a frame makes of one component.
+
+### Theorems {#sec-annex-d-stdlib-pkg-spring-values-theorems}
+
+- `stepW_st`, `runW_st`, `Reach.st`: without the identities, every operation and every program is one of the machine of [[ref:sec-annex-d-stdlib-pkg-spring]], so its theorems hold here too.
+- `spring_undefined_current`: [[ref:lib.motion.spring.undefined-current]], with every continuation of the program; `spring_undefined_current_target` is the case of an assignment of `target`.
+- `spring_settle_iff`, `spring_settle`: [[ref:lib.motion.spring.settle]]: when a frame stops the spring, which objects `current` then consists of, and that nothing changes it before the next `set`.
+- `spring_compound`: [[ref:lib.motion.spring.compound]], at every depth and with one context.
+- `spring_date`: [[ref:lib.motion.spring.date]]. An example runs the note of [[ref:sec-spring-requirements]]: from 1003 to 1000 the value stops at 998.
+- `spring_invalid_type`: [[ref:lib.motion.spring.invalid-type]], in both directions.
+
+### Simplifications {#sec-annex-d-stdlib-pkg-spring-values-simplifications}
+
+- Those of [[ref:sec-annex-d-stdlib-pkg-spring]], except for the identity of objects. A conversion to Number that throws, such as that of a Symbol as the target, and the TypeError of a subtraction with a BigInt are not modelled.
+- If the target of an Array is no Array, or that of an object or `null` is a primitive value, a function, an Array or a Date object, SpringStep has no result (`Fail.shape`); [[ref:sec-annex-e-stdlib-motion]] leaves these cases to the implementation.
+
+### Generated tests {#sec-annex-d-stdlib-pkg-spring-values-tests}
+
+`tools/lean-packages/21-stdlib-motion-08.js` writes 6 tests of several programs. After each operation a test compares `current` and `target` with the model, checks for every object that it is the one the model names or, if a frame created it, one that has not been seen before, and compares the states of the promises after the microtasks. The generator also runs these programs and 80 random ones on the reference in a plain process and compares all Numbers bit for bit. Targets of another shape than the current value are left out ([[ref:sec-annex-f-spring-shape]]).
+
+## Exports of the public modules (package 00-front-10) {#sec-annex-d-stdlib-pkg-runtime-exports}
+
+`SvelteStdlib/Pkg00Front10*.lean` model what `import` gives for the names of [[ref:sec-conformance-runtime-exports]]. The command `runtime-exports` runs `namespaceOf` and `typeofExport`, which the theorems are about. `SvelteElements/Pkg00Front10Behaviour.lean` joins the exports with the theorems about their models; it imports all libraries, so `Main.lean` imports it.
+
+### Definitions {#sec-annex-d-stdlib-pkg-runtime-exports-definitions}
+
+- `referenceGraph` has the export declarations of the source modules that the 13 public modules consist of, and `referenceExports` the conditional `exports` of the package. The generator compares both with the files of the reference.
+- `target` and `entry` resolve a specifier for a list of conditions, as PACKAGE_TARGET_RESOLVE of Node.js does. `ClientConditions` and `ServerConditions` are the lists that select the client and the server runtime.
+- `resolve`, `exportedNames` and `moduleNs` are ResolveExport, GetExportedNames and GetModuleNamespace of ECMA-262. A binding is a function, a class, an object made with `new`, a property of the global object, or another value; `typeofExport` is `typeof` of it.
+- `table` is the table of the clause, which the generator compares with its text, and `otherModules` the exports that chapters 20 and 21 list.
+- For an export of `specified`, `Behaves` is a structure with one field for each requirement of the clauses of the export; the type of the field is the statement of the theorems that prove the requirement. For any other export it is false. `pending` lists the other exports of the table with the requirements that no theorem states for the side.
+
+### Theorems {#sec-annex-d-stdlib-pkg-runtime-exports-theorems}
+
+- `core_exports`, `ssr_exports`, `hydration_exports`, `legacy_exports`, `async_exports` and `renderer_exports`: under every list of conditions, each export of the profile exists and is a function ([[ref:conformance.runtime.exports.core]], [[ref:conformance.runtime.exports.ssr]], [[ref:conformance.runtime.exports.hydration]], [[ref:conformance.runtime.exports.legacy]], [[ref:conformance.runtime.exports.experimental-async]], [[ref:conformance.runtime.exports.custom-renderers]]).
+- `runtimes`: the module that each specifier selects in the client and in the server runtime. `depth_suffices`: the bound on chains of re-exports cuts none.
+- `table_exports` and `other_exports`: every export of the claimed profiles, and of the profiles they depend on, is provided. `other_agree`: the names are those of the module environments of [[ref:sec-annex-d-stdlib-pkg-objects]] and [[ref:sec-annex-d-stdlib-pkg-modules]].
+- `exports_behave`: 22 exports on the client and 5 on the server are functions whose models satisfy every requirement of their clauses. This is a part of [[ref:conformance.runtime.exports]], which stays open until the clauses of the other exports are proved. `accounted`: on each side, `specified` and `pending` together are the table, so no export is left out.
+
+### Simplifications {#sec-annex-d-stdlib-pkg-runtime-exports-simplifications}
+
+- The condition `types`, which only type checkers set, is excluded.
+- The evaluation of the modules, and the linking of their imports that are not re-exports, are not modelled: that both succeed is checked by the generated tests and by the generator, which compares the namespaces with those of Node.js for seven lists of conditions. The order of the names is not modelled.
+- That the function that a binding denotes is the one that a model describes is the reading of the clause names in `Behaves`, not a theorem.
+
+### Generated tests {#sec-annex-d-stdlib-pkg-runtime-exports-tests}
+
+`tests/suite/90-formal-pkg-00-front-10` has one test for each profile of the table and one for the other public modules.
+
+## derived of svelte/store (package 20-stdlib-reactivity-10) {#sec-annex-d-stdlib-pkg-derived}
+
+`SvelteStdlib/Pkg20StdlibReactivity10*.lean` model `derived` ([[ref:sec-store-derived]]) over `writable` and other derived stores, with StoreSet, StoreSubscribe and the store notification queue, for any code of the callbacks. The command `derived-stores` runs the function `runMain`, which the theorems are about.
+
+### Definitions {#sec-annex-d-stdlib-pkg-derived-definitions}
+
+- `Code` is code of the program: it calls values, creates stores, subscribes, reads the array of the values, returns and throws. A function of the program is any function of its arguments and of what happened before.
+- `World` has the store records, the subscriber records, the periods (one for each performance of DerivedStart, with its values, pending set, unsubscribers and cleanup function), the queue and the log. The events `Ev` say why each function is called.
+- `World.derive` is `derived` itself; `length` gives the length of a callback from its parameters. `run` performs a `Task`, one for each algorithm; a bound of the depth makes it total, and a result does not depend on it (`run_mono`, `run_det`).
+- `Reach` are the states of programs (`main_reach`). `Change` lists the changes that the algorithms make, `Legal` says what precedes each event, and `Inv` links the state and the log (`run_steps`: every run keeps it).
+- `Quiet`: the callbacks that a delivery can call write no store, except that a manual callback may call `set` of its own store once. `Aside`, `Direct`: stores that do not depend on the written store, and derived stores that depend on it directly and otherwise only on such stores. `Settled`: no start of a derived store threw. `Messy`, `Missed`: a store was subscribed, or written, in a function that starts or stops it.
+
+### Theorems {#sec-annex-d-stdlib-pkg-derived-theorems}
+
+- `fn_values`, `single`, `array`, `array_empty` ([[ref:lib.store.derived.single]], [[ref:lib.store.derived.array]]): the arguments of every call of a callback.
+- `derive_kind`, `length_eq`, `auto`, `set_run` ([[ref:lib.store.derived.auto]]); `manual`, `manual_wrote`, `sync_run` ([[ref:lib.store.derived.manual]]): what the result of a callback does.
+- `lazy_subscribe`, `lazy_call`, `lazy_unsubscribe`, `lazy_idle` ([[ref:lib.store.derived.lazy]]); `stopped`, `stopped_call` ([[ref:lib.store.derived.stopped]]); `restart` ([[ref:lib.store.derived.restart]]); `falsy` ([[ref:lib.store.derived.falsy]]).
+- `glitch_free`, for every program, and `once`, for any number of dependencies that are derived directly from the written store, or do not depend on it ([[ref:lib.store.derived.glitch-free]]).
+- `reentrant_write` and `reentrant_queue`, for every program, and `in_order` ([[ref:lib.store.derived.reentrant-write]]); `twice` ([[ref:lib.store.derived.unequal-paths]]).
+- `Pkg20StdlibReactivity10Examples.lean` has programs for which the hypotheses hold, and the examples of the requirements.
+
+### Simplifications {#sec-annex-d-stdlib-pkg-derived-simplifications}
+
+- The dependencies are stores of `svelte/store`; stores with their own `subscribe` are not modelled. User code calls `subscribe` without an invalidate callback.
+- Objects of user code are opaque, functions of user code are numbered, and the array of the values is named by its period, so its identity is that period. User code does not change this array.
+- The theorems are about programs that end. After a start or a delivery that threw, the reference may behave differently from the model, as that is implementation-defined; `once`, `twice` and `in_order` are about calls in which no function throws.
+- The pending set is a set; the reference has a mask of 32 bits, which is a known deviation for more than 32 dependencies.
+
+## The class Tween {#sec-annex-d-stdlib-pkg-tween}
+
+`SvelteStdlib/Pkg21StdlibMotion09*.lean` model frame tasks ([[ref:sec-frame-tasks]]) and a `Tween` ([[ref:sec-tween]]) with its options objects, accessors, movements, promises, and the calls of the functions that the options give. The command `tween-class` runs `construct` and `step`, the functions that the theorems are about.
+
+### Definitions {#sec-annex-d-stdlib-pkg-tween-definitions}
+
+- `Host` is any object with its frame tasks (`Task`: the variables of the callback, [[Active]] and [[Promise]]) and the log of the callbacks that were called. The callback is a parameter that changes the object, may abort tasks, and may throw. `create`, `abort`, `runTask` and `runFrame` are [[ref:sec-createframetask]], [[ref:sec-abortframetask]] and [[ref:sec-runframetasks]]. A frame has a schedule, any list of tasks, since the order of the callbacks is implementation-defined. `HOp` and `hrun` are programs of such operations.
+- `Val` is an ECMAScript value; its Numbers are the doubles of [[ref:sec-annex-d-stdlib-pkg-easing]]. A Date object, Array or object has the identity that the program gave it, or 0 for a new one that an interpolator made. `getInterpolator` is [[ref:sec-getinterpolator]].
+- `Props` is an options object, `spread` the object spread, and `merge` is [[ref:sec-mergetweenoptions]]. An option is `undefined`, `null`, a Number or a function (`Fn`) that may throw.
+- `Slots` are the internal slots of the object, with the properties of the constructor's options object, the log of the calls (`Call`) and the promises that `set` returned. `Move` is the variables of the callback of [[ref:sec-tween-set]] and `Go` those of a movement that has started; `callback` is step 8 and `set` the method. `accessor` is the table of [[ref:sec-tween-accessors]].
+- `Op`, `step` and `run` are programs of calls of `set`, reads and assignments, changes of the constructor's options object, and animation frames. `Reach` is the states that they reach and `Inv` their invariant: [[Tasks]] has the active tasks, only the first of them can have started, and each movement that has started made the calls of its start once.
+- `FirstFrame` is the first frame of a movement at or after its start time, in any program. `MovedAt` says what a frame does with a movement for given `from`, interpolator and duration. `CurrentAt` is the value of `current` when a callback is called in a frame. `Newest` says that no later movement runs in a frame.
+
+### Theorems {#sec-annex-d-stdlib-pkg-tween-theorems}
+
+- `frame_next_frame`, `frame_abort`, `frame_abort_callback`: [[ref:lib.motion.frame.next-frame]] and [[ref:lib.motion.frame.abort]] for frame tasks in general; `tween_next_frame` and `tween_stopped` for a `Tween`.
+- `tween_defaults`, `tween_defaults_run`, `tween_options_merge`, `tween_current_readonly`, `tween_target_setter`: [[ref:lib.motion.tween.defaults]], [[ref:lib.motion.tween.options-merge]], [[ref:lib.motion.tween.current-readonly]], [[ref:lib.motion.tween.target-setter]].
+- `tween_set_target`, `tween_duration_zero`: [[ref:lib.motion.tween.set-target]], [[ref:lib.motion.tween.duration-zero]], with every continuation of the program.
+- `tween_frames`, `tween_end`, `tween_alone`: [[ref:lib.motion.tween.frames]], [[ref:lib.motion.tween.end]]. The interpolator and the duration of the first frame describe every later frame of the movement. A promise is resolved only by the end of its movement.
+- `tween_duration_fn`, `tween_interpolate_option`: [[ref:lib.motion.tween.duration-fn]], [[ref:lib.motion.tween.interpolate-option]]: no call before the first frame, one call in it, and none later.
+- `tween_delay`: [[ref:lib.motion.tween.delay]]. It relates the program with the `set` to the program without it, turn by turn.
+- `tween_supersede`: [[ref:lib.motion.tween.supersede]], for every earlier movement.
+- `tween_continues`: an active movement stops only by its end, by a `set` that takes step 5, or by the start of a later movement. `tween_started_supersedes`: in every reachable state, every movement before one that has started is stopped. `tween_starts`: the calls that the start of a movement makes, whatever else runs in the frame. These have no hypothesis about later movements.
+- `fits_frame`, `tween_numbers`: a frame has a result if no function of the options throws, and a program of Numbers with the default easing and interpolator always has one.
+
+### Simplifications {#sec-annex-d-stdlib-pkg-tween-simplifications}
+
+- A frame in which a callback throws has no result, since Annex E leaves what follows to the implementation. The functions of the options are functions of their arguments: they do not call `set` or change state, so no frame task is created during a frame (whether such a task runs in that frame is implementation-defined). A duration function returns a Number.
+- A program does not pass on an object that an interpolator made as a new target. Symbols, BigInts, sparse Arrays and getters are not modelled, nor are options that are Strings, Booleans or objects.
+- The sources are plain fields: [[ref:lib.motion.tween.reactive]], [[ref:lib.motion.tween.of]] and [[ref:lib.motion.unsafe-mutation]] are not modelled here. A promise is resolved in the frame; the jobs of its reactions are not modelled.
+
+### Generated tests {#sec-annex-d-stdlib-pkg-tween-tests}
+
+`tools/lean-packages/21-stdlib-motion-09.js` writes 14 tests of one or more programs. After each operation a test compares the result, `current` and `target` (with the identity of the objects that the program gave), the calls of the functions of the options, and the states of all promises. The model runs each program with the creation order and with the reverse order of the callbacks in a frame; where the results differ, a test accepts both. The generator also runs these programs and 60 random ones on the reference in a plain process and compares all Numbers bit for bit. A `set` while two movements are active is left out, because the reference stops only the last one (the first note of [[ref:sec-tween-set]]).

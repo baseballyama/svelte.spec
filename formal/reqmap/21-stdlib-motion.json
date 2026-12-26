@@ -116,44 +116,12 @@
 		"note": "The bound is the Number 1000 / 30. After longer pauses the result does not depend on their length. Generated tests: 90-formal-pkg-21-stdlib-motion-07/step, random. The model computes in IEEE 754 doubles with values of every springable type; the generator compares it bit for bit with the reference."
 	},
 	"lib.motion.spring.settle": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.Motion.springStep",
-			"SvelteStdlib.FullSpring.frame"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion08.spring_settle_iff",
+			"SvelteStdlib.Pkg21StdlibMotion08.spring_settle"
 		],
-		"tests": [
-			"90-formal-stdlib/spring-000",
-			"90-formal-stdlib/spring-001",
-			"90-formal-stdlib/spring-002",
-			"90-formal-stdlib/spring-003",
-			"90-formal-stdlib/spring-004",
-			"90-formal-stdlib/spring-005",
-			"90-formal-stdlib/spring-006",
-			"90-formal-stdlib/spring-007",
-			"90-formal-stdlib/spring-008",
-			"90-formal-stdlib/spring-009",
-			"90-formal-stdlib/spring-010",
-			"90-formal-stdlib/spring-011",
-			"90-formal-stdlib/spring-012",
-			"90-formal-stdlib/spring-013",
-			"90-formal-stdlib/spring-014",
-			"90-formal-stdlib/spring-015",
-			"90-formal-stdlib/spring-016",
-			"90-formal-stdlib/spring-017",
-			"90-formal-stdlib/spring-018",
-			"90-formal-stdlib/spring-019",
-			"90-formal-stdlib/spring-020",
-			"90-formal-stdlib/spring-021",
-			"90-formal-stdlib/spring-022",
-			"90-formal-stdlib/spring-023",
-			"90-formal-stdlib/spring-024",
-			"90-formal-stdlib/spring-025",
-			"90-formal-stdlib/spring-026",
-			"90-formal-stdlib/spring-027",
-			"90-formal-stdlib/spring-028",
-			"90-formal-stdlib/spring-029"
-		],
-		"note": "For a Number: `spring_settle` proves that a step that settles returns the target; `spring_converges` and `spring_converges_underdamped` that a spring settles after finitely many frames. The tests check that the value is the target itself and that a later frame does not move it. Date objects, arrays and objects (the last part of the requirement) are not modelled. FullShape.vframe_settle and stepV_settle prove that the value of `current` is that of the target when the animation stops, for values of any shape; that an array or object is a new one, and not the target itself, is not modelled."
+		"note": "spring_settle_iff: a frame stops the spring iff in every Number and Date object on the walk the movement and the distance are below precision (and no component fails). spring_settle: a Number or Date object becomes the target itself, the same object; an Array or object becomes a new one, different from the target and from every object that existed, with the value of the target and its very Date objects, at every depth; no later frame changes it before a set. Generated tests: 90-formal-pkg-21-stdlib-motion-08/settle, compound, random (object identity included). In every state that a program over one Spring reaches, for every time of the frame, in IEEE 754 doubles; the generator compares the model bit for bit with the reference."
 	},
 	"lib.motion.spring.continue": {
 		"kind": "proved",
@@ -170,76 +138,26 @@
 		"note": "For any sequence of assignments while the spring moves. Generated tests: 90-formal-pkg-21-stdlib-motion-07/live-params, random. The model computes in IEEE 754 doubles with values of every springable type; the generator compares it bit for bit with the reference."
 	},
 	"lib.motion.tween.frames": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.FullTween.runTask",
-			"SvelteStdlib.FullTween.frame",
-			"SvelteStdlib.FullTween.set",
-			"SvelteStdlib.Motion.tweenFrame",
-			"SvelteStdlib.Motion.lerp"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_frames",
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_frame",
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_alone",
+			"SvelteStdlib.Pkg21StdlibMotion09.waits_run",
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_continues",
+			"SvelteStdlib.Pkg21StdlibMotion09.fits_frame",
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_numbers"
 		],
-		"tests": [
-			"90-formal-stdlib-full/tween-000",
-			"90-formal-stdlib-full/tween-001",
-			"90-formal-stdlib-full/tween-002",
-			"90-formal-stdlib-full/tween-003",
-			"90-formal-stdlib-full/tween-004",
-			"90-formal-stdlib-full/tween-005",
-			"90-formal-stdlib-full/tween-006",
-			"90-formal-stdlib-full/tween-007",
-			"90-formal-stdlib-full/tween-008",
-			"90-formal-stdlib-full/tween-009",
-			"90-formal-stdlib-full/tween-010",
-			"90-formal-stdlib-full/tween-011",
-			"90-formal-stdlib/tween-000",
-			"90-formal-stdlib/tween-001",
-			"90-formal-stdlib/tween-002",
-			"90-formal-stdlib/tween-003",
-			"90-formal-stdlib/tween-004",
-			"90-formal-stdlib/tween-005",
-			"90-formal-stdlib/tween-006",
-			"90-formal-stdlib/tween-007",
-			"90-formal-stdlib/tween-008",
-			"90-formal-stdlib/tween-009",
-			"90-formal-stdlib/tween-010",
-			"90-formal-stdlib/tween-011",
-			"90-formal-stdlib/tween-012",
-			"90-formal-stdlib/tween-013",
-			"90-formal-stdlib/tween-014",
-			"90-formal-stdlib/tween-015",
-			"90-formal-stdlib/tween-016",
-			"90-formal-stdlib/tween-017",
-			"90-formal-stdlib/tween-018",
-			"90-formal-stdlib/tween-019",
-			"90-formal-stdlib/tween-020",
-			"90-formal-stdlib/tween-021",
-			"90-formal-stdlib/tween-022",
-			"90-formal-stdlib/tween-023",
-			"90-formal-stdlib/tween-024",
-			"90-formal-stdlib/tween-025",
-			"90-formal-stdlib/tween-026",
-			"90-formal-stdlib/tween-027",
-			"90-formal-stdlib/tween-028",
-			"90-formal-stdlib/tween-029"
-		],
-		"note": "Numbers, with easings of the rational families. `tween_start_end` and `tween_between` give the ends of a movement and its bounds."
+		"note": "FirstFrame is the first frame at or after the start time, in any program, with other movements; the interpolator and the duration obtained in it describe every later frame while the movement is active and no later one runs (MovedAt). tween_alone has no hypothesis about the state of the movement when no other set follows. from is the value of current when the callback is called (CurrentAt), since the order of the callbacks is implementation-defined. Frames in which a function of the options throws have no result. tween_continues: an active movement stops only by its end, a set that takes step 5, or the start of a later movement, in any program with other sets. fits_frame and tween_numbers: frames have a result when no function of the options throws, always so for Numbers with the default easing and interpolator. Generated tests: 90-formal-pkg-21-stdlib-motion-09/frames, defaults, delay, random. The model computes in IEEE 754 doubles, with any order of the callbacks in a frame; the generator compares it bit for bit with the reference."
 	},
 	"lib.motion.tween.delay": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.FullTween.set",
-			"SvelteStdlib.FullTween.runTask",
-			"SvelteStdlib.FullTween.frame"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_delay",
+			"SvelteStdlib.Pkg21StdlibMotion09.waits_run",
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_continues"
 		],
-		"tests": [
-			"90-formal-stdlib-full/tween-001",
-			"90-formal-stdlib-full/tween-002",
-			"90-formal-stdlib-full/tween-003",
-			"90-formal-stdlib-full/tween-006",
-			"90-formal-stdlib-full/tween-008",
-			"90-formal-stdlib-full/tween-011"
-		],
-		"note": "The tests listed have a set with a delay while the movement of an earlier set has not ended; only programs on which the reference agrees with this document are generated."
+		"note": "The program with the set and the program without it have the same current, the same calls of the functions of the options and the same earlier movements and promises in every frame before the start time. tween_continues: an active movement stops only by its end, a set that takes step 5, or the start of a later movement, in any program with other sets. Generated tests: 90-formal-pkg-21-stdlib-motion-09/delay, supersede, random. The model computes in IEEE 754 doubles, with any order of the callbacks in a frame; the generator compares it bit for bit with the reference."
 	},
 	"lib.motion.interpolate.number": {
 		"kind": "executable",
@@ -411,18 +329,17 @@
 	"lib.motion.spring.compound": {
 		"kind": "proved",
 		"theorems": [
-			"SvelteStdlib.FullShape.stepArr_get",
-			"SvelteStdlib.FullShape.stepObj_get",
-			"SvelteStdlib.FullShape.stepV_settle"
+			"SvelteStdlib.Pkg21StdlibMotion08.spring_compound"
 		],
-		"note": "As stated, for the values of the model (JV: Numbers, Strings, Booleans, null, undefined, Date objects, arrays and plain objects)."
+		"note": "At every path that SpringStep comes to, the new component is the step of that component alone with one context for all (the same time step), a settled component is that of the target while others move, and the spring stops iff every Number and Date object has settled. For frames that do not throw (spring_invalid_type says when they do). Generated tests: 90-formal-pkg-21-stdlib-motion-08/compound, random. In every state that a program over one Spring reaches, for every time of the frame, in IEEE 754 doubles; the generator compares the model bit for bit with the reference."
 	},
 	"lib.motion.spring.undefined-current": {
 		"kind": "proved",
 		"theorems": [
-			"SvelteStdlib.FullShape.vset_undefined"
+			"SvelteStdlib.Pkg21StdlibMotion08.spring_undefined_current",
+			"SvelteStdlib.Pkg21StdlibMotion08.spring_undefined_current_target"
 		],
-		"note": "As stated, for the values of the model (JV: Numbers, Strings, Booleans, null, undefined, Date objects, arrays and plain objects)."
+		"note": "With any options (none, null, a falsy instant, preserveMomentum) the state and the results of the set and of every further program are those of a set with a truthy instant: target and current are the value itself, the spring rests, the promise is fulfilled, the momentum is not changed. The same holds for an assignment of target. Generated test: 90-formal-pkg-21-stdlib-motion-08/undefined-current. In every state that a program over one Spring reaches, for every time of the frame, in IEEE 754 doubles; the generator compares the model bit for bit with the reference."
 	},
 	"lib.motion.tween.nullish-current": {
 		"kind": "proved",
@@ -435,10 +352,10 @@
 	"lib.motion.tween.set-target": {
 		"kind": "proved",
 		"theorems": [
-			"SvelteStdlib.FullShape.tset_target",
-			"SvelteStdlib.FullShape.tset_nullish"
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_set_target",
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_duration_zero"
 		],
-		"note": "As stated, for the values of the model (JV: Numbers, Strings, Booleans, null, undefined, Date objects, arrays and plain objects)."
+		"note": "For every state and all options; current stays through every program without a frame and without a set with duration 0 or lib.motion.tween.nullish-current, and no function of the options is called. Generated tests: 90-formal-pkg-21-stdlib-motion-09/set-target, accessors, duration-zero. The model computes in IEEE 754 doubles, with any order of the callbacks in a frame; the generator compares it bit for bit with the reference."
 	},
 	"lib.easing.circ": {
 		"kind": "proved",
@@ -937,5 +854,119 @@
 			"SvelteStdlib.Pkg21StdlibMotion07.spring_promise_reject"
 		],
 		"note": "In every reachable state, for every set and assignment of target; a settled promise is not changed, and a rejected one stays so even when the spring arrives later. Generated tests: 90-formal-pkg-21-stdlib-motion-07/promise, instant, target-setter, random. The model computes in IEEE 754 doubles with values of every springable type; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.spring.date": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion08.spring_date"
+		],
+		"note": "A Date object at any depth that does not settle becomes a new Date object, none of those that existed before, whose time value is TimeClip of the old one plus the step d computed on the time values. Generated tests: 90-formal-pkg-21-stdlib-motion-08/date (with the example of the note), random. In every state that a program over one Spring reaches, for every time of the frame, in IEEE 754 doubles; the generator compares the model bit for bit with the reference."
+	},
+	"lib.motion.spring.invalid-type": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion08.spring_invalid_type"
+		],
+		"note": "The frame throws an Error if the current value is undefined, a Boolean, a String, a function, a Symbol or a BigInt, whatever the target is, and, if no component has a target of another kind (an Array and no Array, an object and no object: Annex E), exactly if SpringStep comes to such a component. A component that the target does not have is dropped and does not throw (lib.motion.spring.shape). Generated test: 90-formal-pkg-21-stdlib-motion-08/invalid-type. In every state that a program over one Spring reaches, for every time of the frame, in IEEE 754 doubles; the generator compares the model bit for bit with the reference."
+	},
+	"lib.motion.frame.next-frame": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion09.frame_next_frame",
+			"SvelteStdlib.Pkg21StdlibMotion09.frame_calls",
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_next_frame",
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_set_target"
+		],
+		"note": "For frame tasks in general: any object, any callbacks (which may abort tasks), any program and any schedule that has the active tasks. The new task is called in the next frame with its time, unless it was aborted before its turn, and then it has no call. tween_next_frame: the newest movement of a Tween is always called. Tasks that a callback creates during a frame are not modelled: whether they run in that same frame is implementation-defined (Annex E). Generated tests: 90-formal-pkg-21-stdlib-motion-09/set-target, supersede, defaults. The model computes in IEEE 754 doubles, with any order of the callbacks in a frame; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.frame.abort": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion09.frame_abort",
+			"SvelteStdlib.Pkg21StdlibMotion09.frame_abort_callback",
+			"SvelteStdlib.Pkg21StdlibMotion09.stopped_forever",
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_stopped"
+		],
+		"note": "For any callbacks and every program that follows; also for a task that another callback aborts during a frame. tween_stopped: a movement that was stopped calls no function of the options either. Generated tests: 90-formal-pkg-21-stdlib-motion-09/duration-zero, supersede. The model computes in IEEE 754 doubles, with any order of the callbacks in a frame; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.tween.defaults": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_defaults",
+			"SvelteStdlib.Pkg21StdlibMotion09.default_moves",
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_defaults_run",
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_numbers"
+		],
+		"note": "For every state and each option about which the options say nothing (missing or undefined); tween_defaults_run gives the value of a frame of a new Tween without options. fits_frame and tween_numbers: frames have a result when no function of the options throws, always so for Numbers with the default easing and interpolator. Generated tests: 90-formal-pkg-21-stdlib-motion-09/defaults, options-merge, accessors. The model computes in IEEE 754 doubles, with any order of the callbacks in a frame; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.tween.options-merge": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_options_merge",
+			"SvelteStdlib.Pkg21StdlibMotion09.merge_eq",
+			"SvelteStdlib.Pkg21StdlibMotion09.get_spread"
+		],
+		"note": "The options are objects that are copied as by the object spread; the object of the constructor changes during the program. A property whose value is undefined takes precedence and gives the default. Generated tests: 90-formal-pkg-21-stdlib-motion-09/options-merge, random. The model computes in IEEE 754 doubles, with any order of the callbacks in a frame; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.tween.end": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_end",
+			"SvelteStdlib.Pkg21StdlibMotion09.resolved_by_end",
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_alone",
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_continues",
+			"SvelteStdlib.Pkg21StdlibMotion09.fits_frame"
+		],
+		"note": "current is the value that was given to set, with its identity; the promise is pending before, resolved in the state after that frame, and stays so; and it is resolved in no other way. tween_continues: an active movement stops only by its end, a set that takes step 5, or the start of a later movement, in any program with other sets. Generated tests: 90-formal-pkg-21-stdlib-motion-09/end, defaults, random. The model computes in IEEE 754 doubles, with any order of the callbacks in a frame; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.tween.duration-zero": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_duration_zero",
+			"SvelteStdlib.Pkg21StdlibMotion09.idle_run"
+		],
+		"note": "In every reachable state, whatever the delay and the other options are, and for every program that follows. The case of several active movements, which the reference gets wrong, is in 21-stdlib-motion/tween-duration-zero-all. Generated tests: 90-formal-pkg-21-stdlib-motion-09/duration-zero, accessors, random. The model computes in IEEE 754 doubles, with any order of the callbacks in a frame; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.tween.duration-fn": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_duration_fn",
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_frames",
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_starts"
+		],
+		"note": "No call before the first frame at or after the start time, one call in it with (current, target), and no other in every program that follows. tween_starts: the same calls in every frame, also when later movements run in it; a movement that a later one stops before its turn makes none. Generated tests: 90-formal-pkg-21-stdlib-motion-09/duration-fn, random. The model computes in IEEE 754 doubles, with any order of the callbacks in a frame; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.tween.supersede": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_supersede",
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_frame",
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_stopped",
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_started_supersedes"
+		],
+		"note": "For every earlier movement, running or in its delay. A promise that is pending after the frame stays pending in every program that follows; it can only be resolved in that frame because the duration of its own movement was over, before the callback of the new one ran. The case of several earlier movements, which the reference gets wrong, is in 21-stdlib-motion/tween-supersede-all. tween_started_supersedes: the same in every reachable state, also when a later movement runs in the same frame. Generated tests: 90-formal-pkg-21-stdlib-motion-09/supersede, target-setter, random. The model computes in IEEE 754 doubles, with any order of the callbacks in a frame; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.tween.interpolate-option": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_interpolate_option",
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_frames",
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_starts"
+		],
+		"note": "One call with (current, target) in the first frame at or after the start time and no other; in each frame the function that it returned is called with the eased fraction and gives current. tween_starts: the same calls in every frame, also when later movements run in it; a movement that a later one stops before its turn makes none. Generated tests: 90-formal-pkg-21-stdlib-motion-09/interpolate-option, options-merge, random. The model computes in IEEE 754 doubles, with any order of the callbacks in a frame; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.tween.current-readonly": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_current_readonly"
+		],
+		"note": "The accessors are a table with optional setters: current is the only one without a setter and the only one whose assignment throws; the state and all later results are as without it. The tests also compare the property descriptors of Tween.prototype with the table. Generated tests: 90-formal-pkg-21-stdlib-motion-09/current-readonly, accessors. The model computes in IEEE 754 doubles, with any order of the callbacks in a frame; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.tween.target-setter": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion09.tween_target_setter"
+		],
+		"note": "Same state and same results of every further program as set(v) without options; the theorem also states the effects without a reference to set. Generated tests: 90-formal-pkg-21-stdlib-motion-09/target-setter, accessors, random. The model computes in IEEE 754 doubles, with any order of the callbacks in a frame; the generator compares it bit for bit with the reference."
 	}
 }

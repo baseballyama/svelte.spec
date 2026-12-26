@@ -122,9 +122,9 @@ CreateEachBlock(block, anchor)
          2. Set item.[[Effect]] to CreateEffect(branch, a closure that instantiates the body of block with the context pattern bound to Get(item.[[Value]]) and the index bound to Get(item.[[Index]])).
          3. Append item to items.
    e. If keys contains two elements k1 and k2 at different positions such that SameValueZero(k1, k2) is true, throw a runtime error with code each_key_duplicate.
-   f. For each item of items whose [[Key]] is not SameValueZero to an element of keys, and that is not already paused, do
+   f. For each item of items whose [[Key]] is not SameValueZero to an element of keys, and that is not already paused, in the order of their effects in the [[Children]] of the block effect, do
       i. Perform PauseEffect(item.[[Effect]]). When its outro transitions have finished (immediately if there are none), remove item from items and perform DestroyEffect(item.[[Effect]]).
-   g. Move DOM nodes so that, for the items whose keys are in keys, the content of the items appears before anchor in the order of keys.
+   g. Move DOM nodes so that, for the items whose keys are in keys, the content of the items appears before anchor in the order of keys, and reorder the effects of these items in the [[Children]] of the block effect in the same way.
    h. If length is 0 and block has an else fragment, then
       i. If fallback is empty, set fallback to CreateEffect(branch, a closure that instantiates the else fragment before anchor).
       ii. Else if fallback is paused, perform ResumeEffect(fallback).

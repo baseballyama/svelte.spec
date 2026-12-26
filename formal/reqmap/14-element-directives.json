@@ -176,104 +176,74 @@
 		"note": "attach_multiple: in a page without exceptions, over an oracle whose calls leave no state behind (Subsingleton heap; otherwise attachments can influence each other through what they write), the events of the i-th tag are those of the page with that tag alone; nothing is assumed about the values, so several tags may have the same function. run_at: for every oracle and also with exceptions, the events of each tag follow the rules of its own ApplyAttachment. attach_independent: for every oracle and with exceptions, a flush that changes nothing that the tag reads adds no event to it, whatever the other tags do, except its cleanup when a boundary destroys the element. For every oracle, host element, list of attach tags, scope and sequence of operations (changes, removal, unmount), with or without an error boundary; `runWrites`, which is `run` on the operations that the assignments are, is the function that the subcommand apply-attachment runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-07 (multiple)."
 	},
 	"attach.key": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Integ.spreadAtt",
-			"SvelteRender.Integ.spreadRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives08.key_mount",
+			"SvelteRender.Pkg14ElementDirectives08.kid_runs_as_tag",
+			"SvelteRender.Pkg14ElementDirectives08.key_no_attribute",
+			"SvelteRender.Pkg14ElementDirectives08.component_destroy",
+			"SvelteRender.Pkg14ElementDirectives08.inv_run",
+			"SvelteRender.Pkg14ElementDirectives08.key_spread",
+			"SvelteRender.Pkg14ElementDirectives08.spread_merged",
+			"SvelteRender.Pkg14ElementDirectives08.own_value",
+			"SvelteRender.Pkg14ElementDirectives08.own_missing",
+			"SvelteRender.Pkg14ElementDirectives08.calls_shown"
 		],
-		"tests": [
-			"90-formal-render-integration/attach-000",
-			"90-formal-render-integration/attach-001",
-			"90-formal-render-integration/attach-002",
-			"90-formal-render-integration/attach-003",
-			"90-formal-render-integration/attach-004",
-			"90-formal-render-integration/attach-005",
-			"90-formal-render-integration/attach-006",
-			"90-formal-render-integration/attach-007",
-			"90-formal-render-integration/attach-008",
-			"90-formal-render-integration/attach-009"
-		],
-		"note": "`component_attach_first` proves the first application for an object that is a props object. The tests spread objects with keys of createAttachmentKey."
+		"note": "key_spread: on a mount, the value of an own property of a spread object under an attachment key is called once with the element if it is truthy, unless a later item of the tag has the key; spread_merged, own_value, own_missing: on each page the merged object has the value of the last item with the key; calls_shown: every call happens when the element is in the document. key_mount: on a mount, the value under an attachment key of the merged object is called once with the element if it is truthy; kid_runs_as_tag: a run is that of `runTag` of package 07, the effect of an attach tag, so the returned function is its cleanup (component_destroy: called when the element is destroyed). key_no_attribute: on every page the element is what ApplySpreadAttributes makes from the String-keyed properties alone. For every oracle, template of component tags and elements, scope and sequence of operations, with or without an error boundary; `run` is the function that the subcommand component-attachments runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-08 (key, key-update)."
 	},
 	"attach.key.update": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Integ.spreadAtt",
-			"SvelteRender.Integ.spreadRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives08.key_update_same",
+			"SvelteRender.Pkg14ElementDirectives08.key_update_other",
+			"SvelteRender.Pkg14ElementDirectives08.key_update_falsy",
+			"SvelteRender.Pkg14ElementDirectives08.key_update_throws",
+			"SvelteRender.Pkg14ElementDirectives08.flush_view",
+			"SvelteRender.Pkg14ElementDirectives08.inv_run",
+			"SvelteRender.Pkg14ElementDirectives08.key_update_same_any",
+			"SvelteRender.Pkg14ElementDirectives08.key_update_throws_flush",
+			"SvelteRender.Pkg14ElementDirectives08.spread_merged"
 		],
-		"tests": [
-			"90-formal-render-integration/attach-000",
-			"90-formal-render-integration/attach-001",
-			"90-formal-render-integration/attach-002",
-			"90-formal-render-integration/attach-003",
-			"90-formal-render-integration/attach-004",
-			"90-formal-render-integration/attach-005",
-			"90-formal-render-integration/attach-006",
-			"90-formal-render-integration/attach-007",
-			"90-formal-render-integration/attach-008",
-			"90-formal-render-integration/attach-009"
-		],
-		"note": "`spread_stable` proves that unchanged values are not applied again, when no attachment value of the object changes. The tests also change values and make them falsy or missing."
+		"note": "The values of the merged objects are those of the spread objects (spread_merged). key_update_same_any and key_update_throws_flush: the same value, and a cleanup that always throws, in any flush, also one that throws. A flush of any page (Inv, which inv_run gives for the pages of run): a strictly equal value adds no event, unless a signal that the attachment itself read changed (attach.tracking); another truthy value, also under a key that the previous merged object did not have, is applied after the cleanup; a falsy value or a missing property is only cleaned up; when the cleanup throws, the new value is not called and the element is destroyed or the flush ends. For every oracle, template of component tags and elements, scope and sequence of operations, with or without an error boundary; `run` is the function that the subcommand component-attachments runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-08 (key-update, defect-key-returns)."
 	},
 	"attach.component.prop": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Integ.compProps"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives08.component_prop",
+			"SvelteRender.Pkg14ElementDirectives08.component_keys_instance",
+			"SvelteRender.Pkg14ElementDirectives08.keys_run",
+			"SvelteRender.Pkg14ElementDirectives08.world_old"
 		],
-		"tests": [
-			"90-formal-render-integration/attach-000",
-			"90-formal-render-integration/attach-001",
-			"90-formal-render-integration/attach-002",
-			"90-formal-render-integration/attach-003",
-			"90-formal-render-integration/attach-004",
-			"90-formal-render-integration/attach-005",
-			"90-formal-render-integration/attach-006",
-			"90-formal-render-integration/attach-007",
-			"90-formal-render-integration/attach-008",
-			"90-formal-render-integration/attach-009"
-		],
-		"note": "`compProps` adds one attachment key for each tag; `nodup_att_keys` proves that they are distinct. The tests observe it through the spread; that Object.keys does not list the key is not tested."
+		"note": "On every page the props object of each instance has the value of each attach tag under its own attachment key, distinct for all tags and different from the keys that values of the program have (OldKeys, proved for the oracle of the subcommand: world_old); Object.keys is that of the tag without its attach tags. component_keys_instance: the keys are created once per instance. For every oracle, template of component tags and elements, scope and sequence of operations, with or without an error boundary; `run` is the function that the subcommand component-attachments runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-08 (component-prop, component-dynamic)."
 	},
 	"attach.component.spread": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Integ.compProps",
-			"SvelteRender.Integ.spreadAtt"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives08.component_spread",
+			"SvelteRender.Pkg14ElementDirectives08.component_swap",
+			"SvelteRender.Pkg14ElementDirectives08.component_destroy",
+			"SvelteRender.Pkg14ElementDirectives08.steady_run",
+			"SvelteRender.Pkg14ElementDirectives08.compLaws",
+			"SvelteRender.Pkg14ElementDirectives08.compRefl",
+			"SvelteRender.Pkg14ElementDirectives08.receives_iff",
+			"SvelteRender.Pkg14ElementDirectives08.calls_shown",
+			"SvelteRender.Pkg14ElementDirectives08.wrap_runs_as_tag",
+			"SvelteRender.Pkg14ElementDirectives08.kid_runs_as_tag"
 		],
-		"tests": [
-			"90-formal-render-integration/attach-000",
-			"90-formal-render-integration/attach-001",
-			"90-formal-render-integration/attach-002",
-			"90-formal-render-integration/attach-003",
-			"90-formal-render-integration/attach-004",
-			"90-formal-render-integration/attach-005",
-			"90-formal-render-integration/attach-006",
-			"90-formal-render-integration/attach-007",
-			"90-formal-render-integration/attach-008",
-			"90-formal-render-integration/attach-009"
-		],
-		"note": "`component_attach_first` proves the calls of the first application for a component that spreads its whole props object. The tests spread `$props()` onto an element."
+		"note": "receives_iff: an element receives the property exactly if it has a spread of a view of the props of a component that has it, by the inductive definition Has; kid_runs_as_tag, wrap_runs_as_tag: a run is that of an attach tag of the element, for both forms of the property, also with exceptions; calls_shown: the element is in the document. component_spread: on the mount of the page and of each new instance of a dynamic component (component_swap), the value of the expression is called once with each element that receives the property, through any chain of components that spread the props object, a rest object, $$props or $$restProps; component_destroy: the returned function is called once when the element is destroyed. For every oracle, template of component tags and elements, scope and sequence of operations, with or without an error boundary; `run` is the function that the subcommand component-attachments runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-08 (component-spread, component-dynamic, component-prop)."
 	},
 	"attach.component.stable": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Integ.compProps",
-			"SvelteRender.Integ.spreadAtt",
-			"SvelteRender.Integ.spreadRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives08.component_stable",
+			"SvelteRender.Pkg14ElementDirectives08.component_stable_many",
+			"SvelteRender.Pkg14ElementDirectives08.component_stable_throws",
+			"SvelteRender.Pkg14ElementDirectives08.steady_run",
+			"SvelteRender.Pkg14ElementDirectives08.compLaws",
+			"SvelteRender.Pkg14ElementDirectives08.compRefl",
+			"SvelteRender.Pkg14ElementDirectives08.receives_iff"
 		],
-		"tests": [
-			"90-formal-render-integration/attach-000",
-			"90-formal-render-integration/attach-001",
-			"90-formal-render-integration/attach-002",
-			"90-formal-render-integration/attach-003",
-			"90-formal-render-integration/attach-004",
-			"90-formal-render-integration/attach-005",
-			"90-formal-render-integration/attach-006",
-			"90-formal-render-integration/attach-007",
-			"90-formal-render-integration/attach-008",
-			"90-formal-render-integration/attach-009"
-		],
-		"note": "In each test the prop `x` changes at least once while the attach tags of the component are constants. `component_attach_stable` and `spread_stable` prove that no attachment is run again when the stored values are the same, but that hypothesis is the main step of the requirement: `compProps` takes one list of values for all the props objects, so the theorem would hold for an implementation that evaluates `{@attach () => ...}` again, to a new function, each time a prop changes. No test has an attachment expression that creates a function or reads other state."
+		"note": "receives_iff says which elements receive the property. One assignment, any number of assignments, and flushes that throw: with no change of a signal that the expression reads (nor of one that the attachment itself read, attach.tracking), the events and the effect of the attachment are the same. For every oracle, template of component tags and elements, scope and sequence of operations, with or without an error boundary; `run` is the function that the subcommand component-attachments runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-08 (component-stable, component-prop)."
 	},
 	"class.css": {
 		"kind": "executable",
@@ -445,125 +415,55 @@
 		"note": "For a regular element and for svelte:element, with any content: the actions and attachments of the element run one after the other in the source order of their directives and tags, interleaved (`dirsOf` keeps both kinds in one list). `inst_runs`, and `instL_runs` for a fragment, derive this order from InstantiateRegularElement, CreateDynamicElement, ApplyAction and ApplyAttachment. Restrictions: the order of a flush is the tree order of the effect tree (taken from chapter 07, not run on the reactivity machine for these trees); both assume no bind:this and no transition directive in the template, so an element that has one besides its actions is outside the theorem; templates have elements and components, no block nodes."
 	},
 	"use.order.tree": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Integ.inst",
-			"SvelteRender.Integ.mountEffs",
-			"SvelteRender.BindEvents.DTree.effects",
-			"SvelteRender.BindEvents.applyOrder"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives09.use_order_nested",
+			"SvelteRender.Pkg14ElementDirectives09.order_inside",
+			"SvelteRender.Pkg14ElementDirectives09.use_order_mount",
+			"SvelteRender.Pkg14ElementDirectives09.calls_ordered",
+			"SvelteRender.Pkg14ElementDirectives09.mount_created",
+			"SvelteRender.Pkg14ElementDirectives09.up_created"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/order-000",
-			"90-formal-render-bindings-events/order-001",
-			"90-formal-render-bindings-events/order-002",
-			"90-formal-render-bindings-events/order-003",
-			"90-formal-render-bindings-events/order-004",
-			"90-formal-render-bindings-events/order-005",
-			"90-formal-render-bindings-events/order-006",
-			"90-formal-render-bindings-events/order-007",
-			"90-formal-render-bindings-events/order-008",
-			"90-formal-render-bindings-events/order-009",
-			"90-formal-render-bindings-events/order-010",
-			"90-formal-render-bindings-events/order-011",
-			"90-formal-render-bindings-events/order-012",
-			"90-formal-render-bindings-events/order-013",
-			"90-formal-render-bindings-events/order-014",
-			"90-formal-render-bindings-events/order-015",
-			"90-formal-render-bindings-events/order-016",
-			"90-formal-render-bindings-events/order-017",
-			"90-formal-render-bindings-events/order-018",
-			"90-formal-render-bindings-events/order-019",
-			"90-formal-render-integration/intro-001",
-			"90-formal-render-integration/intro-002",
-			"90-formal-render-integration/intro-005",
-			"90-formal-render-integration/intro-007",
-			"90-formal-render-integration/intro-008",
-			"90-formal-render-integration/intro-009"
-		],
-		"note": "`children_first`, `svelte_element_first` and `inst_runs` give the order for the content and the siblings below an element."
+		"note": "use_order_nested, order_inside: what is inside an element runs before the element, at the mount and in every change. use_order_mount: at the mount, elements that are not nested are in document order. In a change the calls are in the order in which their effects are created (`St.created`, up_created; Examples.not_document_order). For every template (elements, svelte:element, special elements, blocks, components), first scope and sequence of changes, on `run`, `setPage` and `unmountPage`, which the subcommand directive-hosts runs. Expressions do not throw. Generated tests: tests/suite/90-formal-pkg-14-element-directives-09 (tree, creation-order, random-*)."
 	},
 	"use.order.effects": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Integ.inst",
-			"SvelteRender.Integ.mountTrace",
-			"SvelteRender.BindEvents.DTree.effects",
-			"SvelteRender.BindEvents.applyOrder"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives09.use_order_effects",
+			"SvelteRender.Pkg14ElementDirectives09.use_order_pre",
+			"SvelteRender.Pkg14ElementDirectives09.calls_ordered",
+			"SvelteRender.Pkg14ElementDirectives09.comp_not_dyn",
+			"SvelteRender.Pkg14ElementDirectives09.order_inside",
+			"SvelteRender.Pkg14ElementDirectives09.order_component",
+			"SvelteRender.Pkg14ElementDirectives09.new_component"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/order-002",
-			"90-formal-render-bindings-events/order-003",
-			"90-formal-render-bindings-events/order-004",
-			"90-formal-render-bindings-events/order-006",
-			"90-formal-render-bindings-events/order-007",
-			"90-formal-render-bindings-events/order-008",
-			"90-formal-render-bindings-events/order-010",
-			"90-formal-render-bindings-events/order-012",
-			"90-formal-render-bindings-events/order-014",
-			"90-formal-render-bindings-events/order-015",
-			"90-formal-render-bindings-events/order-017",
-			"90-formal-render-integration/intro-002",
-			"90-formal-render-integration/intro-003",
-			"90-formal-render-integration/intro-005"
-		],
-		"note": "`pre_before_dirs` proves the part about $effect.pre, and `children_first` with `inst_runs` the part about the effects of components inside the host element."
+		"note": "In terms of the template: order_inside: an element and a component in its content, at any depth, have hosts for which the $effects of the component run before the calls for the element, or after them for svelte:element; order_component: the calls for a host in the template of a component run before its $effects; new_component: a new component runs all of its $effects, each once. use_order_pre: the log of the mount is all $effect.pre callbacks of all components, then the calls. use_order_effects: the $effects of a component inside the host run before the calls for the host unless svelte:element rendered it, and those of a component that contains the host run after them, in the mount and in every change. For every template (elements, svelte:element, special elements, blocks, components), first scope and sequence of changes, on `run`, `setPage` and `unmountPage`, which the subcommand directive-hosts runs. Expressions do not throw. Generated tests: tests/suite/90-formal-pkg-14-element-directives-09 (effects, random-*)."
 	},
 	"use.order.svelte-element": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Integ.inst",
-			"SvelteRender.Integ.mountEffs",
-			"SvelteRender.BindEvents.DTree.effects",
-			"SvelteRender.BindEvents.applyOrder"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives09.use_order_svelte_element",
+			"SvelteRender.Pkg14ElementDirectives09.calls_ordered",
+			"SvelteRender.Pkg14ElementDirectives09.step_full",
+			"SvelteRender.Pkg14ElementDirectives09.dyn_new",
+			"SvelteRender.Pkg14ElementDirectives09.order_inside",
+			"SvelteRender.Pkg14ElementDirectives09.new_component"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/order-006",
-			"90-formal-render-bindings-events/order-007",
-			"90-formal-render-bindings-events/order-015",
-			"90-formal-render-integration/intro-003"
-		],
-		"note": "`svelte_element_first` and `inst_runs` give the order on mount, also before the effects of components in the content. The tests listed have a svelte:element with directives whose content has directives or a component. Its tag does not change in the tests, and they do not check that the content exists when the directives run."
+		"note": "order_inside: the same in terms of the template, for the elements, special elements and components in the content. In the mount and in every change, so also when the tag changes; the content and the presence in the document are step_full (use.timing). For every template (elements, svelte:element, special elements, blocks, components), first scope and sequence of changes, on `run`, `setPage` and `unmountPage`, which the subcommand directive-hosts runs. Expressions do not throw. Generated tests: tests/suite/90-formal-pkg-14-element-directives-09 (svelte-element, effects, creation-order)."
 	},
 	"use.order.destroy": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Integ.inst",
-			"SvelteRender.Integ.mountEffs",
-			"SvelteRender.BindEvents.DTree.effects",
-			"SvelteRender.BindEvents.destroyOrder"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives09.use_order_destroy",
+			"SvelteRender.Pkg14ElementDirectives09.N.OfBlock.users",
+			"SvelteRender.Pkg14ElementDirectives09.removed_host",
+			"SvelteRender.Pkg14ElementDirectives09.use_order_unmount",
+			"SvelteRender.Pkg14ElementDirectives09.called",
+			"SvelteRender.Pkg14ElementDirectives09.use_kept",
+			"SvelteRender.Pkg14ElementDirectives09.users_ordered",
+			"SvelteRender.Pkg14ElementDirectives09.users_source"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/order-000",
-			"90-formal-render-bindings-events/order-001",
-			"90-formal-render-bindings-events/order-002",
-			"90-formal-render-bindings-events/order-003",
-			"90-formal-render-bindings-events/order-004",
-			"90-formal-render-bindings-events/order-005",
-			"90-formal-render-bindings-events/order-006",
-			"90-formal-render-bindings-events/order-007",
-			"90-formal-render-bindings-events/order-008",
-			"90-formal-render-bindings-events/order-009",
-			"90-formal-render-bindings-events/order-010",
-			"90-formal-render-bindings-events/order-011",
-			"90-formal-render-bindings-events/order-012",
-			"90-formal-render-bindings-events/order-013",
-			"90-formal-render-bindings-events/order-014",
-			"90-formal-render-bindings-events/order-015",
-			"90-formal-render-bindings-events/order-016",
-			"90-formal-render-bindings-events/order-017",
-			"90-formal-render-bindings-events/order-018",
-			"90-formal-render-bindings-events/order-019",
-			"90-formal-render-integration/intro-000",
-			"90-formal-render-integration/intro-001",
-			"90-formal-render-integration/intro-002",
-			"90-formal-render-integration/intro-003",
-			"90-formal-render-integration/intro-004",
-			"90-formal-render-integration/intro-005",
-			"90-formal-render-integration/intro-006",
-			"90-formal-render-integration/intro-007",
-			"90-formal-render-integration/intro-008"
-		],
-		"note": "`destroy_order_derived` and `destroy_order_eq` prove that the teardowns run in the order of application of a first mount, which is the order that the requirement gives, for every template of the model. Elements added later are not covered. The tests also check that the element is no longer connected at each teardown."
+		"note": "use_order_destroy: the teardowns outside the document in a change are those of all effects of the destroyed branches, each once, and every host that the page loses is in exactly one of these; for all branches that one block removes together (`N.OfBlock`; the items that an each block loses, for example) they are in the order of the clause (`Rule`: nesting and document order; `Source`). removed_host: the functions of one lost host, each once, after its removal. use_order_unmount: the whole page. called, use_kept: every action that was called and whose host is on the page is among these effects. For every template (elements, svelte:element, special elements, blocks, components), first scope and sequence of changes, on `run`, `setPage` and `unmountPage`, which the subcommand directive-hosts runs. That the functions for one block are called when that block runs, when several blocks remove elements in one flush, is not a theorem: the example destroy_not_document_order and the test creation-order show it. Expressions do not throw. Generated tests: tests/suite/90-formal-pkg-14-element-directives-09 (destroy, svelte-element, creation-order, random-*)."
 	},
 	"use.update.after-blocks": {
 		"kind": "proved",
@@ -1104,5 +1004,78 @@
 			"SvelteRender.Pkg14ElementDirectives07.attach_cleanup_remove"
 		],
 		"note": "attach_legacy states the rules of the other requirements for runWrites in every mode m. The modes differ only in which assignments notify (legacy_notifies: an object always does in legacy mode); with values that are neither objects nor NaN the pages are equal (attach_modes). attach_legacy_change: in either mode, what an assignment that the expression reads adds to the events, exactly: the evaluation, and for a new value the cleanup and, if it is truthy, one call. The theorems about `step` hold for the pages of both modes (runWrites_snoc). For every oracle, host element, list of attach tags, scope and sequence of operations (changes, removal, unmount), with or without an error boundary; `runWrites`, which is `run` on the operations that the assignments are, is the function that the subcommand apply-attachment runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-07 (all seven, multiple with a component without a runes option)."
+	},
+	"attach.component.update": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives08.component_update",
+			"SvelteRender.Pkg14ElementDirectives08.steady_run",
+			"SvelteRender.Pkg14ElementDirectives08.compLaws",
+			"SvelteRender.Pkg14ElementDirectives08.receives_iff"
+		],
+		"note": "receives_iff says which elements receive the property. For a page Steady (steady_run: every page of run that has no exception): after an assignment that changes a signal of the expression, the cleanup and then the new value on the same element, or only the cleanup for a falsy value, for both forms of the property (the value, or a function that evaluates the expression). A value that is strictly equal to the old one is implementation-defined (Annex E) and excluded. For every oracle, template of component tags and elements, scope and sequence of operations, with or without an error boundary; `run` is the function that the subcommand component-attachments runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-08 (component-update)."
+	},
+	"attach.component.unused": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives08.component_unused",
+			"SvelteRender.Pkg14ElementDirectives08.no_spread",
+			"SvelteRender.Pkg14ElementDirectives08.component_never",
+			"SvelteRender.Pkg14ElementDirectives08.receives_iff"
+		],
+		"note": "component_never: if no element with a spread of the props is in a component that has the property (Has), the log has no event under the key of the tag, on any element of any instance. On every page of run, also after exceptions, an element that does not receive the property has no event of the attachment; no_spread: an element without a spread of a view of the props receives nothing. For every oracle, template of component tags and elements, scope and sequence of operations, with or without an error boundary; `run` is the function that the subcommand component-attachments runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-08 (component-unused, component-dynamic)."
+	},
+	"use.timing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives09.use_timing",
+			"SvelteRender.Pkg14ElementDirectives09.step_full",
+			"SvelteRender.Pkg14ElementDirectives09.new_element",
+			"SvelteRender.Pkg14ElementDirectives09.conf_dom",
+			"SvelteRender.Pkg14ElementDirectives09.step_log"
+		],
+		"note": "use_timing: every call for an element in the whole life of a page has the entry `live = true` and the element with the attributes, class and style state and content that the template denotes in the scope of that moment, the mount and every change included. new_element: the calls are made, each once. step_log: nothing is called before the flush. For every template (elements, svelte:element, special elements, blocks, components), first scope and sequence of changes, on `run`, `setPage` and `unmountPage`, which the subcommand directive-hosts runs. Expressions do not throw. Generated tests: tests/suite/90-formal-pkg-14-element-directives-09 (timing, random-*)."
+	},
+	"use.special-elements": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives09.new_special",
+			"SvelteRender.Pkg14ElementDirectives09.special_mount",
+			"SvelteRender.Pkg14ElementDirectives09.special_calls",
+			"SvelteRender.Pkg14ElementDirectives09.lower_special"
+		],
+		"note": "new_special: every new special element of the page calls the functions of its directives with its target, each once, in source order. special_calls: every call for a target in the life of a page is that of a directive of a special element with that target. lower_special: the lowering of the component takes the directives of the element and its target. For every template (elements, svelte:element, special elements, blocks, components), first scope and sequence of changes, on `run`, `setPage` and `unmountPage`, which the subcommand directive-hosts runs. Expressions do not throw. Generated tests: tests/suite/90-formal-pkg-14-element-directives-09 (special-elements)."
+	},
+	"attach.special-elements": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives09.new_special",
+			"SvelteRender.Pkg14ElementDirectives09.special_mount",
+			"SvelteRender.Pkg14ElementDirectives09.special_calls",
+			"SvelteRender.Pkg14ElementDirectives09.lower_special"
+		],
+		"note": "The same theorems as for use.special-elements: `dirs` has the attach tags too, interleaved. For every template (elements, svelte:element, special elements, blocks, components), first scope and sequence of changes, on `run`, `setPage` and `unmountPage`, which the subcommand directive-hosts runs. Expressions do not throw. Generated tests: tests/suite/90-formal-pkg-14-element-directives-09 (special-elements)."
+	},
+	"use.svelte-element": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives09.dyn_first",
+			"SvelteRender.Pkg14ElementDirectives09.dyn_old",
+			"SvelteRender.Pkg14ElementDirectives09.dyn_new",
+			"SvelteRender.Pkg14ElementDirectives09.dyn_same",
+			"SvelteRender.Pkg14ElementDirectives09.use_kept",
+			"SvelteRender.Pkg14ElementDirectives09.up_stays"
+		],
+		"note": "For a svelte:element whose place stays (`Stays`: the blocks around it show the branch with the same key) and whose tag changes. dyn_old: the old element leaves the page, and every action that was ever called with it is torn down, once, when it is not in the document. dyn_new: a new element with the new tag, with which every action is called once. dyn_same: with the same tag the element stays and no action is called or destroyed. dyn_first: the first element. For every template (elements, svelte:element, special elements, blocks, components), first scope and sequence of changes, on `run`, `setPage` and `unmountPage`, which the subcommand directive-hosts runs. Expressions do not throw. Generated tests: tests/suite/90-formal-pkg-14-element-directives-09 (svelte-element)."
+	},
+	"attach.svelte-element": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives09.dyn_first",
+			"SvelteRender.Pkg14ElementDirectives09.dyn_old",
+			"SvelteRender.Pkg14ElementDirectives09.dyn_new",
+			"SvelteRender.Pkg14ElementDirectives09.up_stays"
+		],
+		"note": "As use.svelte-element: `Old.attachs` says that the attachments that the old element has at the change are among the effects that are torn down, and `wanted` has the attach tags of the new one. For every template (elements, svelte:element, special elements, blocks, components), first scope and sequence of changes, on `run`, `setPage` and `unmountPage`, which the subcommand directive-hosts runs. Expressions do not throw. Generated tests: tests/suite/90-formal-pkg-14-element-directives-09 (svelte-element)."
 	}
 }

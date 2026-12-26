@@ -466,6 +466,7 @@ Tests marked (xfail) fail against the reference implementation and are defect ca
 - component destroyed: inspect-destroyed
 - destroyed while the prop getter would throw: inspect-destroyed-prop-getter-throws
 - `$effect.root` destroyed: inspect-module
+- evaluated when the effect is already destroyed: n/a, implementation-defined (Annex E)
 
 ### inspect.exception
 - throwing expressions, then recovery by a later evaluation that does not throw: inspect-exception
@@ -500,12 +501,14 @@ Tests marked (xfail) fail against the reference implementation and are defect ca
 - nested traced functions, class private state, store: trace-transparent-nested
 - async function (value and rejection): trace-transparent-async
 - null state: trace-transparent-null-state
+- a parameter declared again with var (EF): trace-var-parameter
 - trace output (runtime-runes/inspect-trace*, inspect-trace-circular-reference, inspect-trace-each, inspect-trace-fork): n/a: implementation-defined (Annex E)
 
 ### inspect.trace.label
 - evaluated once per invocation (client), never on the server: trace-label-development
 - async function, exactly once per invocation: trace-label-async
 - throwing body: trace-label-throw
+- state variable in the label (EF): trace-label-state
 
 ### inspect.trace.production
 - no evaluation, no output: trace-production-noop, trace-transparent-production-writes

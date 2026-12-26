@@ -965,7 +965,7 @@ Generated tests of the three parts: `tests/suite/90-formal-pkg-13-transitions-02
 
 ## Failed mounts, failed hydration and recovery {#sec-annex-d-ssr-pkg-18-04}
 
-(Annex D file of SvelteSSR.) `Pkg18SsrHydration04{,Step,Mount,Claim,Hydrate,Server,Command,Examples,Axioms}.lean` (namespace `SvelteSSR.Pkg18SsrHydration04`). The command `hydrate-fail` runs the definitions; `tools/lean-packages/18-ssr-hydration-04.js` generates the tests.
+`Pkg18SsrHydration04{,Step,Mount,Claim,Hydrate,Server,Command,Examples,Axioms}.lean` (namespace `SvelteSSR.Pkg18SsrHydration04`). The command `hydrate-fail` runs the definitions; `tools/lean-packages/18-ssr-hydration-04.js` generates the tests.
 
 **Definitions.** A state `St` has the nodes of the document (`kind`, `kids`), the containers of effects and what was made in each of them (nodes, text effects, listeners of the window, the document and the body, callbacks and intros that wait for the flush, content that waits for async work), the warnings and a log. A template `Tm` has texts, `{@html}`, elements with intros, global listeners, `$effect`, blocks, components, boundaries, waiting content, and exceptions at any step. `inst` instantiates a template step by step, creating nodes or claiming those at a cursor. `St.destroy` is [[ref:sec-destroyeffect]] on the containers under a root; nothing else undoes a failed attempt. `mount`, `hydrateRoot`, `recover` and `hydrate` are [[ref:sec-mount]], [[ref:sec-hydrateroot]] and [[ref:sec-hydrate]]; the component that `hydrate` hydrates and the one that it mounts after a failure are two arguments. `settle` instantiates content whose async work has settled. `evL`, `trL`, `lisL`, `qL`, `cellsL` and `waitsL` give the meaning of a template without a state: its log and exception, the shown tree, the listeners, what the flush runs, the variables read, the waiting content. `srvL` are the trees that a server output of a template can have, `takesL` those that the template claims exactly when given nodes follow them, and `Failed` the three failures after which `hydrate` recovers.
 
@@ -1049,7 +1049,7 @@ The proofs rest on `inst_srv` (the client claims all nodes of the server output,
 
 ## Events on the server and their replay {#sec-annex-d-ssr-pkg-12-events-07}
 
-(Annex D file of SvelteSSR.) `Pkg12Events07.lean` and `Pkg12Events07{Server,Output,Hydrate,Replay,Command,Examples,Axioms}.lean`; command `events-server`; generator `tools/lean-packages/12-events-07.js`.
+`Pkg12Events07.lean` and `Pkg12Events07{Server,Output,Hydrate,Replay,Command,Examples,Axioms}.lean`; command `events-server`; generator `tools/lean-packages/12-events-07.js`.
 
 **Definitions.** `ENode` is the template of [[ref:sec-annex-d-ssr-pkg-11-04]] with the items of a start tag that matter here (`EItem`): attributes, event attributes among them (`isEventAttr`), spread attributes, bindings, `use:` directives and attach tags. `MayReceive` is "may receive load events" of [[ref:sec-event-replay]] and `replayed` the replayed types. A `Recorder` is an implementation's choice of the text of a recording attribute; it may give none (`noRec`). `esrv` renders a program on the server: `lowerP` drops the event attributes, adds the recording attributes, and `bssr` renders the result. `serverEl`, `hydEl` and `clientEl` are the attributes of one element after server rendering, hydration and client rendering, on the attribute model of `Pkg18SsrHydration05`. The replay runs on `rRun` of `SvelteRender/BindEventsIntReplay.lean`, with steps that connect and disconnect the element.
 
@@ -1176,3 +1176,64 @@ Simplifications:
 **Simplifications.** An element has at most one attribute with an expression, a component one prop; components are not recursive, and there are no snippets other than those of boundaries, no `svelte:head`, `onDestroy` or `hydratable`. The output has no markers. `transformError` returns or throws, and does not return a promise. An awaited render waits for all its content before a boundary is replaced by its `failed` snippet and before the render ends; the signal is aborted at that end, while the reference implementation aborts it as soon as the content has failed, which step 10 of [[ref:sec-rendercomponent]] allows. In the same way, the reference implementation does not wait for the other content of a boundary whose content has failed. Which exception counts when several pieces of content fail is a parameter (`Host.pick`); like the waiting for other content of a failed boundary, it is implementation-defined ([[ref:sec-annex-e-async-list]]). So is whether content depends on a script step because it calls a function that references a binding of the step: the model counts the bindings that the step declares or assigns. When the expression of an `{#await}` block contains an `await` ([[ref:async.expr.await-block]]), what its run does after its first `await` is not in the log. In the same way, nothing is said of the script steps that go on after a read has returned.
 
 **Command.** `pkg-08-async-09` runs `step` on programs and happenings given as JSON, and gives the new entries of the log and the signals after each. `tools/lean-packages/08-async-09.js` generates `tests/suite/90-formal-pkg-08-async-09`.
+
+## Hydration of async content at the level of nodes {#sec-annex-d-ssr-pkg-08-async-10}
+
+`SvelteSSR/Pkg08Async10.lean`, `Pkg08Async10Doc.lean`, `Pkg08Async10Shape.lean`, `Pkg08Async10Thm.lean`, `Pkg08Async10Command.lean`, `Pkg08Async10Examples.lean`, `Pkg08Async10Axioms.lean` (namespace `SvelteSSR.Pkg08Async10`) model [[ref:sec-async-hydration]]. The nodes of the document with their identities (`DN`) and the operations on them (`Op`) are those of [[ref:sec-annex-d-ssr-pkg-16-07]].
+
+**Definitions.**
+
+- `Node` is a template: text runs, elements with attributes, blocks, and boundaries with a `pending` snippet. An expression is known or async (`Ex.wait`). The content of a block is a function of the value of its expression, which covers if, each, key and await blocks, const tags, and the content that depends on a script step.
+- `srvL` is the awaited server output, `fullL` what the client shows in the end, and `target` the browser's nodes for the HTML of the output.
+- `claimL` hydrates a template at a cursor. A block whose expression is async is skipped up to the marker that closes it (`cut`) and keeps its range (`Inst.held`). A boundary hydrates its snippet and creates its content in a microtask (`Inst.todo`), apart from the document (`mkL`, `Inst.apart`).
+- `setL` is a settlement: it sets texts and attributes, hydrates a held range, creates content, and reveals a boundary whose content waits for nothing any more (`reveal`). `micL` is the microtask. `World`, `hydrate`, `World.step` and `World.run` are the page and its events, with a log of the operations.
+- `Page` is the hypothesis on the document, `Same` says that the settlements give the values of the server, and `plainL` that a template reaches no boundary with a `pending` snippet.
+- `Now` relates the range of the component in the document to the range that the server rendered, along the template: which nodes are the server's, which blocks still wait, and which boundaries show the snippet or the content. `Shows` says the same of the boundaries in content that the client created: the snippet is shown only while an async expression of the content is pending.
+
+**Theorems.** They hold for every template, all values, and every list of events.
+
+- `claimL_upd`, `setL_upd`, `micL_upd`: also for other values, the operations turn the nodes of the instances in the document into those of the instances afterwards, and change nothing else.
+- `hydrate_resolved`, `hydrate_now`: [[ref:async.hydrate.resolved]].
+- `hydrate_snippet`, `hydrate_pending`: [[ref:async.hydrate.pending]].
+- `page_html`: a target with the serialized server output is a `Page` when the output is one that the HTML parser accepts (`wfList`).
+- `settles_le`: there are at most as many settlements as async expressions that the template reaches. `can_finish`: from every moment, settlements with the values of the server lead to a page without pending runs.
+
+**Command.** `pkg-08-async-10` hydrates a template over its server output and gives the document, the nodes that are kept and the pending runs after each settlement. `tools/lean-packages/08-async-10.js` generates `tests/suite/90-formal-pkg-08-async-10` from it (19 tests, 6 of them pseudorandom); each test hydrates the output once for each of up to five orders of settlement, and compares the HTML, the identities of the nodes and the set of pending runs after each step. An `{@html}` tag and a `svelte:element` whose expression is async are blocks of the model, whose content is the nodes that they give.
+
+**Simplifications.**
+
+- The hydration markers are those of the model, with one before each text run.
+- State does not change during hydration, and expressions do not reject. The values of the expressions that are not async are part of the template. `svelte:head`, listeners, transitions and effects are left out.
+- An attribute with several parts is a text; an attribute that is left out because its value is nullish is not modelled.
+- Runs of the same name that are pending at the same time settle together. A settlement is complete in one step: the batches of [[ref:sec-async-batches]] are not modelled, because the values that they commit are those that the document has already.
+- A mismatch in content that is hydrated later is recorded; the recovery is that of [[ref:sec-annex-d-ssr-pkg-18-04]].
+
+## Whole components (package 00-front-11) {#sec-annex-d-ssr-pkg-front-11}
+
+`SvelteSSR/Pkg00Front11*.lean` run a whole component as one machine: its scripts, template, effects, events and child components, on the client, on the server and in hydration. The theorems are about the definitions that the commands run.
+
+**Definitions.**
+
+- `Tm` and `App` are components: an instance script with `$state`, `$derived`, `$effect`, `$effect.pre`, `onMount`, `onDestroy` and `console.log`, props, which may be bound, and a template of texts, elements with attributes and a click handler, `{#if}`, `{#each}` and components.
+- `mountApp`, `flushN` and `runClient` are `mount`, `flushSync` and a run with a list of operations (`Op`: a click, a write, a flush, `unmount`). An effect runs again when a source that it read has a new version. The result is a trace: for each operation its side effects and the content of the target.
+- `bodyNodes` and `render` are the server output as nodes and as text. `hydrateApp` and `runHydrate` walk over the nodes of the target, check and adopt them.
+- `view` and `effs` are the DOM and the effects of a component for given values of its sources. `Created`, `Flushed` and `Runs` say with them what a run does, without the machine.
+- `Core.renderCore` is `render(component, options)` for the core language of SvelteRender, with the synchronous and the awaited result.
+
+**Theorems.**
+
+- `client_mount`, `client_flush`, `client_unmount`, `client_waits` ([[ref:conformance.runtime.client]]): after `mount` and after each flush that ends, the DOM is `view` for the current sources; a write or an event changes it only at the flush; `unmount` empties the target. Effects may write.
+- `client_runs`: for every component whose effects do not write and every list of operations, the whole trace is one that `Created` and `Runs` allow. `flush_ev` is the case of one flush, which ends after one batch.
+- `client_batch`: for all components, the user effects that run in a batch are in tree order, children before parents, and each sees the finished document.
+- `Core.render_profile` ([[ref:conformance.profile.ssr]]): `render` gives an object whose `body` the HTML parser reads as the DOM of the client, and whose `head` as the content of `<svelte:head>`, with the last `<title>` at the end. `Core.render_profile_values` is for any attributes and relates their values. `server_html` is for the components of the machine.
+- `hydrate_html`, `hydrate_runs` ([[ref:conformance.profile.hydration]]): `hydrate` on the parsed output of `render` succeeds, and for every list of operations gives the side effects and, but for comments, the DOM of the mounted component.
+
+**Simplifications.** The three requirements are about every component, so these theorems do not close them.
+
+- The machine has no `{#key}`, `{#await}`, snippets, special elements, element bindings, actions, attachments, transitions, stores, proxies, nested effects or async. Its values are `undefined`, Booleans, natural numbers, Strings and arrays of numbers. Events are clicks. `$effect.pre` does not write.
+- `App.ok` says for which components the machine is what the document specifies. The commands refuse the others; for them the theorems are only about the machine. It excludes three cases. A user effect writes a source that a block depends on: the specification runs the block before the next user effect ([[ref:sec-runeagerblocks]]). A derived is read between two writes: the specification compares its versions ([[ref:sec-isdirty]]), the machine its values, so a derived that changes and changes back runs nothing in the machine; therefore no handler reads a derived, and no effect reads one behind which an effect writes. An array is more than a collection of an `{#each}`: the machine compares arrays by their items, not by identity.
+- A prop expression is evaluated by each reader. The reference caches it in a derived, which Annex E leaves open. Each item of an `{#each}` with a repeated key is shown once instead of an error.
+- A flush has a bound for its number of batches. Traces are compared without comments, and server output also without empty texts.
+- `server_html` and `hydrate_html` need `App.good`: element and attribute names that HTML can represent, no adjacent texts, no U+0000. `Core.render_profile` needs an output without a `failed` snippet that is well-formed; the command reports this as `covered`. Server output of bindings, `<select>` and `<textarea>`, styles and hydratables are not in `renderCore`.
+
+**Command.** `whole-component` takes a component and operations and gives the server output and both traces. `render-core` takes a program and gives `body` and `head`.

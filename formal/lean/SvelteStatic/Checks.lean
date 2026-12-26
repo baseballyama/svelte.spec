@@ -1285,7 +1285,7 @@ def staticOptionValue (v : AttrValue) : OptionValue :=
   | [] => .bool true
   | [.text _ d _] => .str d
   | [.expression e _] =>
-    match x.syn.shape e with
+    match x.syn.bareShape e with
     | .literal (.string s) => .str s
     | .literal (.boolean b) => .bool b
     | .literal .null => .nullLit
@@ -1312,7 +1312,7 @@ def invalidOptionValue (a : Attribute) : Bool :=
     | v => match v.chunkList with
       | [.text ..] => false
       | [.expression e _] =>
-        !(match x.syn.shape e with | .literal (.string _) | .literal .null => true | _ => false)
+        !(match x.syn.bareShape e with | .literal (.string _) | .literal .null => true | _ => false)
       | _ => true
   else false
 
