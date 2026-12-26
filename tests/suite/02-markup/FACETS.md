@@ -458,6 +458,8 @@ Mode conventions: runtime tests run in client, server and hydrate unless their d
 - a block is reached: autoclose-end-tag-error-block
 - case mismatch: end-tag-case-mismatch
 - lastAutoClosed cleared when its parent closes (HandleEndTag step 5): autoclose-end-tag-error-after-reset
+- lastAutoClosed cleared by the next end tag when a block end closed the parent: autoclose-end-tag-error-after-block-and-end-tag
+- slot and title elements are not regular elements: autoclose-end-tag-error-slot, autoclose-end-tag-error-title
 
 ### html.autoclose.end-tag-error-autoclosed
 - direct: autoclose-end-tag-error-autoclosed
@@ -467,6 +469,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless their d
 ### html.autoclose.warning-end
 - one warning per element closed: autoclose-end-tag
 - no warning for the element named by lastAutoClosed: autoclose-end-tag-error-autoclosed-nested
+- the end tag of a textarea does not clear lastAutoClosed, that of a regular element does: autoclose-raw-text-end-tag, autoclose-regular-end-tag-resets
 - not suppressible by svelte-ignore: autoclose-ignore-not-applied
 - implicitly closed p with `/x` content (EF): self-closing-implicit-close
 

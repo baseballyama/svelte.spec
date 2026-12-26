@@ -1256,3 +1256,110 @@ The files `SvelteElements/Pkg19CustomElements06*.lean` put the host of [[ref:sec
 Hypotheses: `noNested` (no nested call of `mount` while the template is instantiated; what IntrosEnabled is after one is implementation-defined, [[ref:sec-annex-e-transitions-list]]); for the intros of new content, that no transition function throws. `created_keys` assumes that a slot snippet stored under `children` is that of the default slot, which only a program that stores another one could violate.
 
 Simplifications: the instance script throws at its start and the template at its end. The template of the component is a list of texts, props, slots and `{@render children?.()}`; the tree of components, the elements with transitions and the content are separate parts of the component, whose relative order in the document is not modelled. `first_flush` is about a flush directly after the creation; writes in between are only tested. An instance destroyed before its first flush is not in the model of style sheets. With `shadow: "none"`, the reference keeps the anchor of a failed creation in the element, so that a later creation of a component with a default `slot` element receives a slot snippet; the generated tests do not contain this case.
+
+## Events of custom renderer content {#sec-annex-d-elements-pkg-22-05}
+
+The files `SvelteElements/Pkg22CustomRenderers05*.lean` give the elements of [[ref:sec-annex-d-elements-pkg-22-04]] their event listeners, and state [[ref:sec-custom-renderer-events]] and [[ref:sec-custom-renderer-on]].
+
+| File | Contents |
+| --- | --- |
+| `Pkg22CustomRenderers05.lean` | `evsX` (what a start tag says about listeners: event attributes, or the handlers of the merged object, and the actions and attachments), `evRootE` (the tree of a component with this for each element), `elUpd`, `elDel`, `elOff` (the listener calls of an element), `runR` (a run: shown trees and calls of functions that `on` returned) |
+| `Pkg22CustomRenderers05Call.lean` | `Prg`, `World`, `callL`: what a call of a listener does, with the reactive context |
+| `Pkg22CustomRenderers05Trace.lean`, `Pkg22CustomRenderers05Life.lean` | `Life` (what happened to one element), `run_life`, `Attached` (balanced listener calls) |
+| `Pkg22CustomRenderers05Tags.lean` | the names (`target_cases`), start tags, `eval_tags` |
+| `Pkg22CustomRenderers05Reqs.lean` | the requirements |
+| `Pkg22CustomRenderers05Kept.lean` | `same_kept` (elements stay when only handlers change), calls of listeners have a result |
+| `Pkg22CustomRenderers05On.lean` | `Code`, `runO`: `on` anywhere in a program, with the current renderer as state |
+| `Pkg22CustomRenderers05Command.lean`, `Pkg22CustomRenderers05Examples.lean`, `Pkg22CustomRenderers05Axioms.lean` | the subcommand `elements-pkg-22-custom-renderers-05`, satisfiability of the hypotheses, axiom audit |
+| `tools/lean-packages/22-custom-renderers-05.js`, `tests/suite/90-formal-pkg-22-custom-renderers-05/` | the generator and its tests |
+
+- **Event attributes.** `listener_once`: without a spread attribute, exactly one `addEventListener` for each event attribute in the whole life of the element, on the renderer of its content. `target_cases`: the type and the capture option. `listener_current`: the listener calls the handler of the trees shown now. `handler_update`: an update makes no listener call. `same_kept`: the elements themselves are kept when the new trees differ only in handlers, values and texts.
+- **Spread.** `spread_attached`: the calls are balanced, and the attached listeners are those of the properties with a handler. `spread_update`: what an update keeps, removes and adds.
+- **Destruction.** `destroy_no_remove`, `destroyed_for_good`: no call for event attributes when an element is destroyed or later. `remove_only_nullish`: when a listener is removed.
+- **The on function.** `on_run`, `on_off`, `on_called` for actions and attachments. `on_anywhere`, `exec_at`, `turn_at`, `off_anywhere`, `on_anywhere_called` for scripts, effects and content of other renderers inside; `runOps_code` relates the two.
+- **Calls.** `event_called`: a listener calls the current handler with the same this value and arguments. `listener_context`: without a reactive context, whatever the caller is.
+
+Simplifications:
+
+- That a template that is evaluated again with other handlers gives trees of the same shape (the hypothesis of `same_kept`) is checked on an example and by the tests, not proved.
+- In `runO` code does not throw, and effects have no teardown (those of actions and attachments are in `runR`).
+- The simplifications of [[ref:sec-annex-d-elements-pkg-22-04]] apply. Listeners of DOM elements are not modelled.
+- An action or attachment is a list of calls of `on` and of the returned functions, and its teardown a list of the latter. An action runs once; an attachment runs again only when its function changes, not when a signal that it reads changes. Attachments that come from a spread object are not in the model.
+- The listener calls of an element are placed at its creation, update or destruction. The order between elements, and between event attributes and `on`, is not claimed; the tests do not compare it.
+- Omitted `on` options are undefined in the model. The `passive` option of an event attribute (Annex E) is not modelled.
+- No theorem relates the node calls of `runR` to those of `updL` of package 03; the tests compare the resulting trees.
+
+## The profiles of an implementation {#sec-annex-d-elements-profiles}
+
+`SvelteElements/Pkg00Front07*.lean` state the requirements of [[ref:sec-conformance-profiles]] for the profiles legacy, custom-elements, experimental-async and custom-renderers. They are about the compiler as a whole, so that the package combines the models of the static semantics and of Annex B.
+
+**Definitions.** `compile` maps a component, with its syntax trees and compile options, to its mode, its diagnostics (`checkAsync`, every early error and warning of the static semantics) and whether it is accepted. `Accepted` and `RejectedWith` are the two outcomes of the requirements. `ValidValue` is the set of the valid values of the attribute `customElement`, stated without the algorithm of [[ref:sec-readcustomelementoption]]. `LegacyMode` is the case in which [[ref:sec-determinecomponentmode]] returns ~legacy~, stated on the syntax trees. `lower` translates a component of a flat fragment to the legacy components of `SvelteLegacy.Pkg91AnnexBLegacy04`, and `program` is what the accepted component does at run time: the machine of Annex B in legacy mode, and the same machine with every declaration a plain variable in runes mode. `js` and `jsRun` are the meaning of the expressions and handlers in ECMAScript.
+
+The command `pkg-00-front-07` runs `compile` and, for a component of the fragment, `program` for a list of clicks.
+
+**Theorems.**
+
+- `async_gated`, `async_gated_module`: [[ref:conformance.profile.experimental-async.gated]]. `async_accepts`, `async_accepted_iff`: [[ref:conformance.profile.experimental-async]]; the option removes the errors `experimental_async` and no other error.
+- `renderer_gated`: [[ref:conformance.profile.custom-renderers.gated]]. `renderer_attribute_accepted`, `renderer_accepted_iff`: [[ref:conformance.profile.custom-renderers]].
+- `readCustomElement_iff`: the compiler accepts exactly the values in `ValidValue`. `custom_elements_gated`: [[ref:conformance.profile.custom-elements.gated]]. `custom_elements_enabled`: [[ref:conformance.profile.custom-elements]]. Both reduce the acceptance of the component to that of the component without the attribute. `enable_accepts` and `custom_element_accepts`: the option adds no error, so that a component that is accepted without the attribute and without the option is accepted with every valid value, with and without the option.
+- `legacy_mode`, `legacy_mode_iff`, `legacy_profile`, `legacy_statements`: a part of [[ref:conformance.profile.legacy]]. In legacy mode the DOM shows the current values of the bindings in every reachable state, and a click gives the bindings the values of the handler in ECMAScript. The target of a statement `$: x = e` has the value of `e` after `mount` and after every event that invalidated a binding that `e` reads, and otherwise keeps the value that the event gave it. `runes_profile`: in runes mode the DOM of the same component never changes.
+
+**Simplifications.** Acceptance is relative: the theorems say that the option and the attribute add or remove exactly the errors named, not that a component has no other error. The theorems about legacy mode have the acceptance of the component as a hypothesis, and `legacy_statements` also that OrderReactiveStatements succeeds, that no two statements assign the same binding and that none reads the binding that it assigns. How the compile options are read is a hypothesis for the option `customElement` (`h0` and `h1`, evaluated on examples), because the equality of option values does not reduce in the kernel. The fragment of `lower` has declarations with literal values, `export let`, reactive statements `$: x = e`, expressions with numbers, strings, identifiers and `+`, assignments `=` and `+=` in click handlers, `p`, `div`, `span` and `button` elements and expression tags; there is no program for other components. Numbers are integers without a bound. The syntax trees do not record the operator of a binary expression, and `lower` reads it from the source text.
+
+## SetCustomElementData over sequences of values {#sec-annex-d-elements-pkg-19-07}
+
+The files `SvelteElements/Pkg19CustomElements07*.lean` run SetCustomElementData ([[ref:sec-setcustomelementdata]], `setCEData` of `Full/Data.lean`) on a page. A program (`step`) creates elements from start tags, defines classes, gives signals new values, flushes, and changes nodes and handlers. An element has own properties, a prototype chain and an upgrade; each attribute has the `render` effect of [[ref:sec-custom-element-data-client]] with its dependencies; expressions and setters are code (`Prog`) that reads signals, asks `$effect.tracking()` and logs. `Reach` is the set of states that programs reach.
+
+| File | Contents |
+| --- | --- |
+| `Pkg19CustomElements07.lean` | elements, classes, SetterNames, the property assignment, the effects, programs, the calls of a trace |
+| `Pkg19CustomElements07Inv.lean` | the invariant of programs (`Inv`, `inv_reach`) |
+| `Pkg19CustomElements07Reqs.lean` | the requirements but the spread |
+| `Pkg19CustomElements07Land.lean` | where the values arrive: the setter that runs, the own property, static attributes |
+| `Pkg19CustomElements07Is.lean` | an `is` attribute whose value is an expression |
+| `Pkg19CustomElements07Spread.lean` | sequences of applications of ApplySpreadAttributes (`SvelteRender/UnifySpread.lean`) to a custom element |
+| `Pkg19CustomElements07Command.lean`, `Pkg19CustomElements07Examples.lean`, `Pkg19CustomElements07Axioms.lean` | the subcommand `elements-pkg-19-custom-elements-07`, satisfiability of the hypotheses, axiom audit |
+| `tools/lean-packages/19-custom-elements-07.js`, `tests/suite/90-formal-pkg-19-custom-elements-07/` | the generator and its tests |
+
+- **What calls leave**. `applied`: in every state, the values assigned to a property are those of the calls that assign it, in order, and the content attribute is that of the last other call.
+- **Setters** ([[ref:ce.data.setter]]). `defined_setter`, `setter_receives`: every value reaches the setter unchanged. `mem_setterNames` characterizes SetterNames.
+- **Arrival** ([[ref:ce.data.setter]], [[ref:ce.data.undefined-object]], [[ref:ce.data.case]]). `mount_lands`, `flush_lands`: at a creation and at a flush, whatever else runs, the setter named exactly like the attribute is called once with the value, or the own property of that name becomes the value.
+- **Attributes** ([[ref:ce.data.defined-no-setter]], [[ref:ce.data.undefined-object]], [[ref:ce.data.undefined-primitive]]). `defined_no_setter`, `undefined_object`, `object_own`, `undefined_primitive`, `text_values`, and `static_text` (an attribute without a value gives `"true"`).
+- **Names** ([[ref:ce.data.case]]). `written_names`: everything happens under a name of the start tag, with its case.
+- **Updates** ([[ref:ce.data.update]]). `mount_calls`, `flush_calls`, `flush_current`, `only_runs_call`: one call at the creation, and one at a flush exactly when the value changed.
+- **`is`** ([[ref:ce.data.is-attribute]]). `is_calls`, `is_as_name`, `ordinary_not_applied`; `dyn_is`: with an expression, the key of a call is the value that `is` has at that time, or the local name if it has none or the empty String.
+- **Tracking** ([[ref:ce.data.untracked]]). `setter_untracked`, `deps_exact`, `setter_reads_ignored`.
+- **Event attributes** ([[ref:ce.data.event-attribute]]). `event_not_applied`; `event_handled` gives the conclusions of `attribute_called` ([[ref:event.custom-element]]).
+- **Spreads** ([[ref:ce.data.spread]]). `spread_key`: what a key does depends on the values of that key only. `spread_setter`, `spread_no_setter`, `spread_default` (`defaultValue` and `defaultChecked`) and `spread_apply` give the values assigned and the content attribute. Null after undefined for a key that disappears is the choice of the algorithm; it is implementation-defined.
+
+**Simplifications.** Setters do not write state or change the DOM. The value of a derived is given with the values of the state. An element is connected when its class is defined, and the class is applied to it at once. In `step`, `is` is a text; an `is` with an expression is modelled for one element, as the sequence of its calls (`dstep`), without its effects. The TypeError of an assignment to an accessor without a setter is recorded and not propagated. The theorems on content attributes need that no other attribute of the element has the same name in another case, because the DOM lowercases names. The cache of SetterNames is not modelled. The elements are in the HTML namespace. The generated tests avoid the defects of the reference and the implementation-defined cases that the generator lists.
+
+## Crossings between renderers {#sec-annex-d-elements-pkg-22-06}
+
+The files `SvelteElements/Pkg22CustomRenderers06*.lean` state [[ref:sec-crossrenderers]] and the snippets of custom renderers with a small language of components (elements, components with props and children, snippets, render tags, if, each and key blocks, boundaries with `failed` and `onerror`, throwing components). Each renderer has its own store of nodes.
+
+| File | Contents |
+| --- | --- |
+| `Pkg22CustomRenderers06.lean` | the language, `cross` (CrossRenderers), `run` (rendering a content before an anchor), `mount`, `show_` (an if block becomes true), `handle` (boundaries around an update) |
+| `Pkg22CustomRenderers06Sem.lean` | `Sem`: big-step rules for what a content renders, as a tree of instances with how each was rendered; `showL`: that a list of nodes shows this tree |
+| `Pkg22CustomRenderers06Store.lean`, `Pkg22CustomRenderers06Run.lean` | `run_ok`: a run follows the rules, its nodes are before the anchor, and nothing else changes |
+| `Pkg22CustomRenderers06Facts.lean` | `sem_places`, `sem_owner`, `sem_thrown`, `callsL_places`: facts about every instance |
+| `Pkg22CustomRenderers06Reqs.lean` | the requirements, `mount_ok`, `show_ok` |
+| `Pkg22CustomRenderers06Command.lean`, `Pkg22CustomRenderers06Examples.lean`, `Pkg22CustomRenderers06Axioms.lean` | the subcommand `elements-pkg-22-custom-renderers-06`, satisfiability of the hypotheses, axiom audit |
+| `tools/lean-packages/22-custom-renderers-06.js`, `tests/suite/90-formal-pkg-22-custom-renderers-06/` | the generator and its tests |
+
+- **When and how.** `cross_when`: in place if and only if the renderer is the current one. `cross_embed`, `cross_host`: the method, this value and arguments. `calls_of_instances`: one call for each instance that crosses, and no other.
+- **Errors.** `cross_error`, `connection_error`: when a crossing throws, and that nothing is inserted. `boundary_cases`, `mount_ok`, `show_ok`: where the exception goes.
+- **Nodes.** `cross_parent`, `cross_parent_element`, `cross_no_node`, `custom_in_custom`, `component_in_place`.
+- **Snippets.** `sem_owner`: the renderer of the declaring component. `snippet_as_component`: a snippet crosses as a component does. `render_mismatch`, `raw_invalid`, `raw_failed`, `raw_failed_update`: the two errors.
+
+Simplifications:
+
+- A boundary handles an exception at once: it calls `onerror` and renders the `failed` snippet where the exception was thrown, and not in a boundary task as [[ref:svelte-boundary.timing]] requires, when the content after the boundary has been rendered. This changes the order of the calls, which the tests with such a boundary do not compare. When an outer boundary handles another exception afterwards, the reference does not run the task of the inner one ([[ref:svelte-boundary.destroyed-before-handled]]), but the model has already; the random programs in which two boundaries handle an exception in one step therefore compare only the exception and the tree. When nothing handles an exception of a `failed` snippet, it also changes what else has been rendered and, when that throws too, which exception comes first: `mount_ok` then speaks of an exception of `mount`, while `mount` has already returned then. Random programs with a step that ends in an exception after a boundary handled one are left out.
+- An `onerror` function only records its call. It does not throw and does not call the reset function, and the arguments of the `failed` snippet are omitted.
+- The result of a render tag without optional chaining for a nullish value is one `TypeError`; [[ref:render.nullish]] leaves it to the implementation outside development mode, and no test uses it.
+- Snippets have no parameters and see the names around their fragment, not their siblings. A function that is no snippet renders nothing. The HTML of a raw snippet is one element with a text. Attributes are omitted.
+- Connections have a new node and a new container. Shared containers, teardown and `destroy`, delegated events, context and the reactivity of props are not modelled. The content of a crossing that is removed stays in its container.
+- An each block has k items and does not change. The only update is an if block that becomes true.
+- Whether content is in the tree or in a fragment when a crossing is made is a parameter (`Prog.buf`).
+- `show_` and `handle` check that the markers they use are in the tree, and `run` has fuel; otherwise they end with a `model` error, which the theorems exclude and the command reports.

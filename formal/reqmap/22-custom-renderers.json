@@ -282,106 +282,58 @@
 		"note": "For every component, scope, number of updates and configuration (values, evaluation, components), on evRoot and updL, the functions of the command elements-pkg-22-custom-renderers-03. set_iff says exactly when setAttribute is called; run_exact and run_shows: after any run the attributes of every element are the values in the last scope. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-03/nullish, spread-order, values, random-*."
 	},
 	"renderer.event.listener": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.Full.eventOf",
-			"SvelteElements.Full.attrCreate",
-			"SvelteElements.Full.attrUpdate",
-			"SvelteElements.Full.invoke",
-			"SvelteElements.Ext.evsProg"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers05.listener_once",
+			"SvelteElements.Pkg22CustomRenderers05.listener_current",
+			"SvelteElements.Pkg22CustomRenderers05.late_tag",
+			"SvelteElements.Pkg22CustomRenderers05.eval_tags",
+			"SvelteElements.Pkg22CustomRenderers05.shown_ok",
+			"SvelteElements.Pkg22CustomRenderers05.event_called",
+			"SvelteElements.Pkg22CustomRenderers05.shown_tags"
 		],
-		"tests": [
-			"90-formal-elements-full/revents-001",
-			"90-formal-elements-full/revents-004",
-			"90-formal-elements-full/revents-007",
-			"90-formal-elements-renderer-ext/events-000",
-			"90-formal-elements-renderer-ext/events-001",
-			"90-formal-elements-renderer-ext/events-002",
-			"90-formal-elements-renderer-ext/events-003",
-			"90-formal-elements-renderer-ext/events-004",
-			"90-formal-elements-renderer-ext/events-005",
-			"90-formal-elements-renderer-ext/events-006",
-			"90-formal-elements-renderer-ext/events-007"
-		],
-		"note": "attr_listener_once restates the definitions: attrCreate adds one call, attrUpdate adds none and stores the handler, and invoke reads the stored handler. listenerCalls_mountList says that a mount makes the calls that evsProg writes for the listeners given in the template; it says nothing of the handler. The template derived from the client model drops a nullish initial handler and gives every listener capture false (lisOf), which contradicts this requirement, so run_client_store does not help. The tests check the calls, that the listener is a function, and the handler that it runs."
+		"note": "For every template, configuration (values, evaluation, components, renderers, what actions and attachments do) and run (any sequence of shown trees and of calls of functions returned by on), on evRootE and runR, the functions of the command elements-pkg-22-custom-renderers-05. listener_once: for an element without a spread attribute, mounted or destroyed, the calls for its event attributes so far are exactly one addEventListener for each, on the renderer of its content, with the type and options of the name, whatever the handler is. listener_current, event_called: a call of the listener calls the handler that the start tag has in the trees shown now. late_tag, eval_tags: these are the event attributes of a start tag of the template, and Shown holds for evaluated templates (shown_ok). A svelte:element counts as having a spread (renderer.event.spread). shown_tags: the start tags of the mounted elements are those of the trees shown last, in document order, with the renderers of their content. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-05/names, before-flush, handler-update, keyed-move, crossings, random-*."
 	},
 	"renderer.event.capture": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.Full.eventOf"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers05.target_cases",
+			"SvelteElements.Pkg22CustomRenderers05.listener_once",
+			"SvelteElements.Pkg22CustomRenderers05.spread_attached"
 		],
-		"tests": [
-			"90-formal-elements-full/revents-000",
-			"90-formal-elements-full/revents-002",
-			"90-formal-elements-full/revents-003",
-			"90-formal-elements-full/revents-004",
-			"90-formal-elements-full/revents-005",
-			"90-formal-elements-full/revents-006",
-			"90-formal-elements-full/revents-007",
-			"90-formal-elements-renderer-ext/events-000",
-			"90-formal-elements-renderer-ext/events-001",
-			"90-formal-elements-renderer-ext/events-002",
-			"90-formal-elements-renderer-ext/events-003",
-			"90-formal-elements-renderer-ext/events-005",
-			"90-formal-elements-renderer-ext/events-007"
-		],
-		"note": "The rule is the definition eventOf, checked by five #guard examples; attr_listener_once and spread_balanced only pass its result on."
+		"note": "target_cases: for every name on+t, the type and the capture option in both cases of the requirement, with the two exceptions; listener_once and spread_attached: every call for an event attribute has them. Whether options has a passive property is implementation-defined (Annex E) and not modelled. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-05/names, names-spread, random-*."
 	},
 	"renderer.event.handler-update": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.Full.attrUpdate",
-			"SvelteElements.Full.invoke"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers05.handler_update",
+			"SvelteElements.Pkg22CustomRenderers05.listener_once",
+			"SvelteElements.Pkg22CustomRenderers05.listener_current",
+			"SvelteElements.Pkg22CustomRenderers05.same_kept"
 		],
-		"tests": [
-			"90-formal-elements-full/revents-001",
-			"90-formal-elements-full/revents-004",
-			"90-formal-elements-full/revents-007"
-		],
-		"note": "attr_listener_once restates the definition: attrUpdate is written to change the stored handler and to make no call. One attribute of one element; not derived from the client model. The three tests have elements without a spread."
+		"note": "For every template, configuration (values, evaluation, components, renderers, what actions and attachments do) and run (any sequence of shown trees and of calls of functions returned by on), on evRootE and runR, the functions of the command elements-pkg-22-custom-renderers-05. handler_update: an update that keeps an element without a spread makes no addEventListener or removeEventListener call for its event attributes, and the same listeners call the new handlers. same_kept: an update whose trees have the keys, kinds, names and start tags of the mounted ones (sameL, which ignores handlers) keeps every element, so that the listeners do not change by a recreation either, and makes no listener call for event attributes of elements without a spread. That evaluating a template again with other handlers gives such trees is not a theorem: it is shown on an example and by the tests. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-05/handler-update, before-flush, keyed-move, random-*."
 	},
 	"renderer.event.spread": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.Full.spreadSet",
-			"SvelteElements.Full.spreadRun",
-			"SvelteElements.Full.invoke"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers05.spread_attached",
+			"SvelteElements.Pkg22CustomRenderers05.spread_current",
+			"SvelteElements.Pkg22CustomRenderers05.spread_update",
+			"SvelteElements.Pkg22CustomRenderers05.merged_tag",
+			"SvelteElements.Pkg22CustomRenderers05.eval_tags",
+			"SvelteElements.Pkg22CustomRenderers05.shown_tags"
 		],
-		"tests": [
-			"90-formal-elements-full/revents-000",
-			"90-formal-elements-full/revents-002",
-			"90-formal-elements-full/revents-003",
-			"90-formal-elements-full/revents-005",
-			"90-formal-elements-full/revents-006"
-		],
-		"note": "spread_balanced proves, for the values of one property, that additions and removals alternate with the same type, option and listener, and that a listener is attached exactly when the last value is not nullish. Missing: the merge of the event attributes of the element with the spread objects (the requirement is also about these attributes; the merged value is the input of the model), and that the listener calls the current handler of a spread property (proved inside the proof only, not stated). The tests check both on elements with event attributes and a spread."
+		"note": "For every template, configuration (values, evaluation, components, renderers, what actions and attachments do) and run (any sequence of shown trees and of calls of functions returned by on), on evRootE and runR, the functions of the command elements-pkg-22-custom-renderers-05. spread_attached: the calls of an element with a spread are balanced (each removal has the type, options and function of an earlier addition that is still attached), and the attached listeners are one for each property on… whose value is not nullish. spread_update: what one update keeps, removes and adds. spread_current: each listener calls the current handler. merged_tag: the handlers are those of the object merged from the spreads and the attributes, the last value of each key. shown_tags: the start tags of the mounted elements are those of the trees shown last, in document order, with the renderers of their content. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-05/names-spread, spread-update, spread-merge, dynamic-element, random-*."
 	},
 	"renderer.event.no-remove-on-destroy": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.Ext.unmountProg",
-			"SvelteElements.Ext.Blk.removeAll",
-			"SvelteElements.Ext.Blk.updL"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers05.destroy_no_remove",
+			"SvelteElements.Pkg22CustomRenderers05.remove_only_nullish",
+			"SvelteElements.Pkg22CustomRenderers05.destroyed_for_good",
+			"SvelteElements.Pkg22CustomRenderers05.listener_once"
 		],
-		"tests": [
-			"90-formal-elements-full/revents-000",
-			"90-formal-elements-full/revents-001",
-			"90-formal-elements-full/revents-002",
-			"90-formal-elements-full/revents-003",
-			"90-formal-elements-full/revents-004",
-			"90-formal-elements-full/revents-005",
-			"90-formal-elements-full/revents-006",
-			"90-formal-elements-full/revents-007",
-			"90-formal-elements-renderer-ext/events-000",
-			"90-formal-elements-renderer-ext/events-001",
-			"90-formal-elements-renderer-ext/events-002",
-			"90-formal-elements-renderer-ext/events-003",
-			"90-formal-elements-renderer-ext/events-004",
-			"90-formal-elements-renderer-ext/events-005",
-			"90-formal-elements-renderer-ext/events-006",
-			"90-formal-elements-renderer-ext/events-007"
-		],
-		"note": "unmount_keeps_listeners, compiled_mount_destroy and compiled_destroy_keeps_listeners hold because the destruction program of the model has no listener call by definition; they show that the requirement is consistent with the contract. The tests check it on unmount, not for the content of a block that is removed."
+		"note": "For every template, configuration (values, evaluation, components, renderers, what actions and attachments do) and run (any sequence of shown trees and of calls of functions returned by on), on evRootE and runR, the functions of the command elements-pkg-22-custom-renderers-05. destroy_no_remove: an update after which an element is not mounted makes no listener call for its event attributes; the only listener calls are those of functions returned by on that the teardowns of its actions and attachments call. destroyed_for_good: nor in the rest of the run. remove_only_nullish: conversely every removal is of an element that stays, with a spread, whose property has no handler any more. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-05/destroy-blocks, keyed-move, crossings, mount-in-dom, on-attachments, random-*."
 	},
 	"renderer.construct.blocks": {
 		"kind": "proved",
@@ -681,5 +633,168 @@
 			"SvelteElements.Pkg22CustomRenderers04.only_components"
 		],
 		"note": "For every template, scope, sequence of updates and configuration (values, evaluation, components, renderers), on evRootX, itemsX, updL and rcL, the functions of the command elements-pkg-22-custom-renderers-04. wrap_fragment: the name and the style of the wrapper are those for fragNs, the namespace of the fragment that contains the component, computed as for a DOM component. wrap_name: outside the SVG namespace it is created with createElement(\"svelte-css-wrapper\"); wrap_text: its style String begins with display: contents, and wrap_decls: the custom properties follow. inside_svg: the content of an element is in the SVG namespace exactly when the element is an SVG element (sec-issvgelement) other than foreignObject. wrap_in_element, other_not_svg, foreign_html: in foreignObject, or in an element whose name is no SVG element name, whatever is around it, the wrapper is svelte-css-wrapper with display: contents first. only_components: a root or block fragment with only components has the namespace of the namespace option or of the fragment around it. In SVG positions the name and display: contents are parameters (Annex E). Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-04/wrapper-namespace, wrapper-namespace-option, custom-properties-dynamic, random-*."
+	},
+	"renderer.event.arguments": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers05.event_called",
+			"SvelteElements.Pkg22CustomRenderers05.on_called",
+			"SvelteElements.Pkg22CustomRenderers05.listener_context",
+			"SvelteElements.Pkg22CustomRenderers05.listener_call",
+			"SvelteElements.Pkg22CustomRenderers05.execP_quiet",
+			"SvelteElements.Pkg22CustomRenderers05.handler_observes",
+			"SvelteElements.Pkg22CustomRenderers05.callL_some",
+			"SvelteElements.Pkg22CustomRenderers05.callL_plain",
+			"SvelteElements.Pkg22CustomRenderers05.on_anywhere_called"
+		],
+		"note": "For every handler body (Prg: reads, writes, $effect.tracking, $effect, nested listener calls), this value, argument list and state, also when the renderer calls the listener from a running effect or derived: the handler gets the same this value and the same arguments, runs with ActiveReaction and ActiveEffect null, no dependency and no child effect is recorded in the caller, and the caller's context is there again afterwards, also when the handler throws. callL_some, callL_plain: a call has a result exactly when the body of the handler ends, so the hypothesis of event_called excludes nothing else. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-05/on-current, on-current-random, context-effect, context-derived, context-none, handler-update, on-attachments, random-*."
+	},
+	"renderer.event.on": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers05.on_run",
+			"SvelteElements.Pkg22CustomRenderers05.on_off",
+			"SvelteElements.Pkg22CustomRenderers05.on_called",
+			"SvelteElements.Pkg22CustomRenderers05.on_anywhere",
+			"SvelteElements.Pkg22CustomRenderers05.exec_at",
+			"SvelteElements.Pkg22CustomRenderers05.turn_at",
+			"SvelteElements.Pkg22CustomRenderers05.off_anywhere",
+			"SvelteElements.Pkg22CustomRenderers05.on_anywhere_called",
+			"SvelteElements.Pkg22CustomRenderers05.runOps_code"
+		],
+		"note": "For every template, configuration (values, evaluation, components, renderers, what actions and attachments do) and run (any sequence of shown trees and of calls of functions returned by on), on evRootE and runR, the functions of the command elements-pkg-22-custom-renderers-05. on_run: each call of on in an action or attachment makes one addEventListener on the renderer of the element's content, with its type and options, and every removal has the arguments of an addition before it. on_off: the returned function, at any time, makes one removeEventListener on the same renderer with the same arguments. on_called: a call of the listener calls the handler with the same this value and arguments. The reference deviates from on_off and off_anywhere when the renderer of the on call is not current (sec-annex-f-renderer-on-off); the generated tests call the function only while it is current, and the hand-written test 22-custom-renderers/event-on-remove-renderer covers the rest. For every other place where a custom renderer is current (runO, the function of the command: any sequence of code of the host and runs of effects, with calls of on in scripts and effects, nested content of other renderers, and calls of the returned functions): on_anywhere: exactly one addEventListener for each call of on, in order, with its arguments, on the renderer that was current, and each removal has the renderer and arguments of an addition before it; exec_at, turn_at: the renderer that is current is that of the content in which the call is written, also when an effect runs later; off_anywhere: the returned function removes on the renderer of the on call, whatever renderer is current; on_anywhere_called: this value and arguments; runOps_code: the runs of actions and attachments are such code. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-05/on-current, on-current-random, on-actions, on-attachments, crossings, random-*."
+	},
+	"renderer.construct.components": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers06.component_in_place",
+			"SvelteElements.Pkg22CustomRenderers06.cross_when",
+			"SvelteElements.Pkg22CustomRenderers06.run_ok"
+		],
+		"note": "For every program (components with any renderers, snippets, blocks, boundaries, connections answered or refused by the renderers), on run, mount and show_, the functions of the command elements-pkg-22-custom-renderers-06. component_in_place: the nodes of a component whose renderer is the current one, and its marker, are children of the parent of the position, before the anchor, in the store of the current renderer; the calls in the log are only those of the content of its template. cross_when: in place exactly when the renderers are the same. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-06/in-place-dom, in-place-custom, in-place-without-methods, random-*."
+	},
+	"renderer.cross.when": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers06.cross_when",
+			"SvelteElements.Pkg22CustomRenderers06.sem_places",
+			"SvelteElements.Pkg22CustomRenderers06.content_cross",
+			"SvelteElements.Pkg22CustomRenderers06.run_ok",
+			"SvelteElements.Pkg22CustomRenderers06.mount_ok",
+			"SvelteElements.Pkg22CustomRenderers06.show_ok"
+		],
+		"note": "For every program (components with any renderers, snippets, blocks, boundaries, connections answered or refused by the renderers), on run, mount and show_, the functions of the command elements-pkg-22-custom-renderers-06. cross_when: in every run, each instance of a component or snippet is rendered in place if and only if its renderer is the current one; otherwise there is a call for it, or neither renderer has a method. Renderers are compared with their identity, not their methods. mount_ok, show_ok: mounts and updates are such runs. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-06/in-place-dom, in-place-custom, in-place-without-methods, same-methods-other-renderer, pairs-in-dom, pairs-in-a, updates, random-*."
+	},
+	"renderer.cross.embed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers06.cross_embed",
+			"SvelteElements.Pkg22CustomRenderers06.calls_of_instances",
+			"SvelteElements.Pkg22CustomRenderers06.content_cross"
+		],
+		"note": "For every program (components with any renderers, snippets, blocks, boundaries, connections answered or refused by the renderers), on run, mount and show_, the functions of the command elements-pkg-22-custom-renderers-06. cross_embed: method, this value and the exact list of properties (host, parent, anchor). calls_of_instances: the calls in the log are exactly one for each crossing instance, so that host is not called as well. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-06/pairs-in-dom, pairs-in-a, pairs-in-e, pairs-in-h, pairs-in-n, pairs-in-z, random-*."
+	},
+	"renderer.cross.host": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers06.cross_host",
+			"SvelteElements.Pkg22CustomRenderers06.calls_of_instances",
+			"SvelteElements.Pkg22CustomRenderers06.content_cross"
+		],
+		"note": "For every program (components with any renderers, snippets, blocks, boundaries, connections answered or refused by the renderers), on run, mount and show_, the functions of the command elements-pkg-22-custom-renderers-06. cross_host: when the guest has no embed and the host has host, the method, this value and the exact list of properties (guest, parent, anchor). calls_of_instances: there is no other call. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-06/pairs-in-a, pairs-in-e, pairs-in-h, pairs-in-n, pairs-in-z, random-*."
+	},
+	"renderer.cross.error": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers06.cross_error",
+			"SvelteElements.Pkg22CustomRenderers06.cannot_cross",
+			"SvelteElements.Pkg22CustomRenderers06.boundary_cases",
+			"SvelteElements.Pkg22CustomRenderers06.mount_ok",
+			"SvelteElements.Pkg22CustomRenderers06.show_ok"
+		],
+		"note": "For every program (components with any renderers, snippets, blocks, boundaries, connections answered or refused by the renderers), on run, mount and show_, the functions of the command elements-pkg-22-custom-renderers-06. cross_error: the error is thrown exactly when the renderers differ, the guest has no embed and the host has no host; the exception that leaves a run is the first that no boundary in it handled, and a boundary handles the one of its content. boundary_cases: a boundary that has onerror or a truthy failed handles it: onerror is called with it, and the failed snippet, or nothing, is shown; another one passes it on. mount_ok, show_ok: it is thrown by mount, and in an update goes to the boundaries around the block. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-06/cannot-cross-mount, cannot-cross-mount-dom-content, cannot-cross-snippet, cannot-cross-update, cannot-cross-onerror-only, cannot-cross-update-onerror, error-crosses-to-boundary, error-in-failed-snippet, pairs-in-dom, random-*."
+	},
+	"renderer.cross.connection-error": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers06.connection_error",
+			"SvelteElements.Pkg22CustomRenderers06.sem_thrown",
+			"SvelteElements.Pkg22CustomRenderers06.boundary_cases",
+			"SvelteElements.Pkg22CustomRenderers06.mount_ok",
+			"SvelteElements.Pkg22CustomRenderers06.show_ok"
+		],
+		"note": "For every program (components with any renderers, snippets, blocks, boundaries, connections answered or refused by the renderers), on run, mount and show_, the functions of the command elements-pkg-22-custom-renderers-06. connection_error: rendering the content throws the exception of the method, and no store has changed and no node was created. sem_thrown, boundary_cases, mount_ok, show_ok: the exception goes to the nearest boundary that has onerror or a truthy failed, or out of mount. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-06/embed-throws-mount, embed-throws-boundary, embed-throws-update, host-throws-mount, host-throws-boundary-update, second-call-throws, error-crosses-to-boundary."
+	},
+	"renderer.cross.parent": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers06.cross_parent",
+			"SvelteElements.Pkg22CustomRenderers06.cross_parent_element",
+			"SvelteElements.Pkg22CustomRenderers06.crossing"
+		],
+		"note": "For every program (components with any renderers, snippets, blocks, boundaries, connections answered or refused by the renderers), on run, mount and show_, the functions of the command elements-pkg-22-custom-renderers-06. cross_parent: parent is the parent of the anchor in the tree of the host when the crossing is made, which has the anchor as a child at the position of the content. cross_parent_element: for a crossing directly inside an element it is this element, in every content that a run renders. Whether other content is in the tree or in a fragment then is a parameter of the program (Prog.buf), and the theorems hold for both; the tests compare parent only inside elements, and that anchor is a child of parent always. The last sentence of the requirement is about renderers, not the implementation. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-06/parents, pairs-in-dom, pairs-in-a, random-*."
+	},
+	"renderer.cross.per-instance": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers06.calls_of_instances",
+			"SvelteElements.Pkg22CustomRenderers06.each_own_crossing",
+			"SvelteElements.Pkg22CustomRenderers06.callsL_places"
+		],
+		"note": "For every program (components with any renderers, snippets, blocks, boundaries, connections answered or refused by the renderers), on run, mount and show_, the functions of the command elements-pkg-22-custom-renderers-06. calls_of_instances: the calls that a run adds to the log are one for each instance that crosses, in their order, all different, each right before the start of the content. each_own_crossing: k calls for k items of an each block. The tests without a handled exception also check that all calls come before mount returns. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-06/each-instance, snippet-each-render, updates, random-*."
+	},
+	"renderer.cross.custom-in-custom": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers06.custom_in_custom",
+			"SvelteElements.Pkg22CustomRenderers06.crossing"
+		],
+		"note": "For every program (components with any renderers, snippets, blocks, boundaries, connections answered or refused by the renderers), on run, mount and show_, the functions of the command elements-pkg-22-custom-renderers-06. custom_in_custom: for two custom renderers with embed of the guest or host of the host, the call with a non-null host or guest, the node in the store of the host, and the container with the content between two comments in the store of the guest. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-06/custom-in-custom, same-methods-other-renderer, pairs-in-a, pairs-in-e, pairs-in-h."
+	},
+	"renderer.cross.no-node": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers06.cross_no_node"
+		],
+		"note": "For every program (components with any renderers, snippets, blocks, boundaries, connections answered or refused by the renderers), on run, mount and show_, the functions of the command elements-pkg-22-custom-renderers-06. cross_no_node: the node before the anchor is a new empty text node when the host is the DOM, and a new comment when it is a custom renderer. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-06/no-node-in-dom, no-node-in-custom, node-kinds, random-*."
+	},
+	"renderer.snippet.owner": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers06.mount_owner",
+			"SvelteElements.Pkg22CustomRenderers06.show_owner",
+			"SvelteElements.Pkg22CustomRenderers06.sem_owner",
+			"SvelteElements.Pkg22CustomRenderers06.mount_ok",
+			"SvelteElements.Pkg22CustomRenderers06.show_ok"
+		],
+		"note": "For every program (components with any renderers, snippets, blocks, boundaries, connections answered or refused by the renderers), on run, mount and show_, the functions of the command elements-pkg-22-custom-renderers-06. sem_owner: every instance of a snippet, wherever it is rendered (render tag of any component, children, failed snippet), is declared by the template of a component of the program and has its renderer. mount_owner, show_owner: this holds for mounts and all later updates. mount_ok, show_ok with showL: the nodes of its content are in the store of that renderer. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-06/snippet-owner, snippet-children, snippet-failed, random-*."
+	},
+	"renderer.snippet.cross": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers06.snippet_as_component",
+			"SvelteElements.Pkg22CustomRenderers06.cross_when",
+			"SvelteElements.Pkg22CustomRenderers06.calls_of_instances"
+		],
+		"note": "For every program (components with any renderers, snippets, blocks, boundaries, connections answered or refused by the renderers), on run, mount and show_, the functions of the command elements-pkg-22-custom-renderers-06. snippet_as_component: rendering a snippet value is the same run as rendering the content of a component with the renderer that it records. cross_when, calls_of_instances are about both kinds of instances: when it crosses, and one call for each render. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-06/snippet-owner, snippet-children, snippet-failed, snippet-each-render, cannot-cross-snippet, each-instance, random-*."
+	},
+	"renderer.snippet.mismatch": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers06.render_mismatch",
+			"SvelteElements.Pkg22CustomRenderers06.render_no_check"
+		],
+		"note": "For every program (components with any renderers, snippets, blocks, boundaries, connections answered or refused by the renderers), on run, mount and show_, the functions of the command elements-pkg-22-custom-renderers-06. render_mismatch: for every expression of a render tag in a custom renderer component: the error for every value that is neither nullish nor a snippet that records a renderer (a raw snippet, a function, a truthy or falsy value that is no function), nothing for a nullish value with optional chaining. render_no_check: no error in a DOM component. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-06/mismatch-prop, mismatch-computed, mismatch-local, mismatch-nullish, mismatch-other-values, mismatch-falsy-mount, mismatch-boundary, no-check-in-dom."
+	},
+	"renderer.snippet.raw": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers06.raw_invalid",
+			"SvelteElements.Pkg22CustomRenderers06.raw_failed",
+			"SvelteElements.Pkg22CustomRenderers06.raw_failed_update",
+			"SvelteElements.Pkg22CustomRenderers06.prop_passes",
+			"SvelteElements.Pkg22CustomRenderers06.render_no_check"
+		],
+		"note": "For every program (components with any renderers, snippets, blocks, boundaries, connections answered or refused by the renderers), on run, mount and show_, the functions of the command elements-pkg-22-custom-renderers-06. raw_invalid: a raw snippet rendered while a custom renderer is current, other than by a checked render tag, throws and changes nothing. raw_failed, raw_failed_update: as the failed snippet of a boundary, in a mount and in an update. prop_passes, render_no_check: passed through components of any renderers it is the same value, and a DOM component renders it. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-06/raw-failed-custom, raw-failed-outer, raw-failed-update, mismatch-boundary, no-check-in-dom."
 	}
 }

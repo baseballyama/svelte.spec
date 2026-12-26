@@ -1,35 +1,26 @@
 {
 	"a11y.mode-independent": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.A11y.a11yRaw",
-			"SvelteStatic.A11y.a11yWarnings",
-			"SvelteStatic.A11y.a11yCheck",
-			"SvelteStatic.A11y.ignored"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.mode_independent",
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.before_suppression",
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.suppressed_only",
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.dashed_code",
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.raw_a11y_dom",
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.check_mode_independent"
 		],
-		"tests": [
-			"90-formal-static-a11y/options-000",
-			"90-formal-static-a11y/options-001",
-			"90-formal-static-a11y/options-002",
-			"90-formal-static-a11y/options-003",
-			"90-formal-static-a11y/options-004",
-			"90-formal-static-a11y/options-005"
-		],
-		"note": "a11yCheck_options proves that the result is the same for any runes, customElement and experimentalAsync options when no svelte-ignore comment applies to a checked element, and a11yWarnings_mode that the mode enters only through the ignored codes. The tests vary runes, customElement, experimental.async and css. The dev and generate options are not inputs of the model, so their independence is by construction and is not exercised by these tests."
+		"note": "mode_independent, about unifiedLate (check-unified): for any two inputs, with any compile options objects, answers of the JavaScript oracles and filters, the list of the accessibility warnings before suppression is the same. before_suppression: that list is what the check reports with the comments emptied and no filter. suppressed_only: what is reported is a sublist, which depends on the mode and the filter only. dashed_code: a code with dashes suppresses in legacy mode and not in runes mode, for all 42 codes. check_mode_independent: the same for the warnings of check-ignores before suppression. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-05/options-*."
 	},
 	"a11y.warning-filter": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.A11y.a11yReported",
-			"SvelteStatic.A11y.a11yCheck"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.warning_filter",
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.filter_exact",
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.a11yOf_unifiedLate",
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.check_filter_exact",
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.check_warning_filter"
 		],
-		"tests": [
-			"90-formal-static-a11y/filter-000",
-			"90-formal-static-a11y/filter-001",
-			"90-formal-static-a11y/filter-002",
-			"90-formal-static-a11y/filter-003"
-		],
-		"note": "a11yReported is List.filter, and mem_a11yReported only unfolds it; Unified.checkUnified_a11y carries the kept warnings into the unified check (one direction). warningFilter is modelled as a predicate on the code."
+		"note": "filter_exact: the diagnostics with a warningFilter are those without it, in the same order, without the warnings that it rejects. warning_filter: no accessibility warning whose code is rejected is reported, and every other diagnostic is reported as often as without the filter. The function is represented by the codes for which it returns false. check_filter_exact and check_warning_filter: the same for check-ignores. Only the property code of the argument of the function is specified (Annex E). Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-05/filter-* and run-*-filtered."
 	},
 	"a11y.scope.elements": {
 		"kind": "proved",
@@ -42,23 +33,15 @@
 		"note": "Every occurrence (ElemIn, defined independently of the traversal) of a regular element in the template is in checkedElements, whatever its name or namespace, and every rule that holds for a checked element is reported unless ignored. Not stated: that each occurrence is listed only once (the clause says the checks are performed once per element). The notion of regular element is the definition isRegular (sec-element-classification), used in the hypothesis isChecked."
 	},
 	"a11y.scope.svelte-element": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.A11y.Elem.dynamic",
-			"SvelteStatic.A11y.Elem.tag",
-			"SvelteStatic.A11y.isChecked",
-			"SvelteStatic.A11y.checkedElements"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.svelteElement_warnings",
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.svelteElement_dynamic",
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.svelteElement_this",
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.mem_checkedElements",
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.a11yCheck_elements"
 		],
-		"tests": [
-			"90-formal-static-a11y/element-087",
-			"90-formal-static-a11y/handler-000",
-			"90-formal-static-a11y/handler-001",
-			"90-formal-static-a11y/content-000",
-			"90-formal-static-a11y/aria-059",
-			"90-formal-static-a11y/role-013",
-			"90-formal-static-a11y/ancestor-008"
-		],
-		"note": "checkedElements_complete proves that every svelte:element is checked. The tag name svelte:element and the dynamic element flag are the definitions Elem.tag and Elem.dynamic, exercised by the tests."
+		"note": "mem_checkedElements and a11yCheck_elements: a svelte:element is a checked element wherever it occurs, and its checks are performed. svelteElement_warnings: its warnings are exactly those of a regular element with the tag name svelte:element, without the five rules whose condition excludes a dynamic element. svelteElement_this: replacing the value of this changes no warning (hypothesis: toLowerCase maps \"this\" to itself). Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-05/element-*."
 	},
 	"a11y.scope.not-components": {
 		"kind": "proved",
@@ -70,46 +53,30 @@
 		"note": "Every warning is at a checked element, which is a regular element (neither a legacy slot element nor the title element of svelte:head) or a svelte:element, so none comes from a component or another special element; ElemIn descends into the content of every form of element, so their children are checked. svelte:options is not part of the template fragment of the abstract syntax. That a slot element or the title element of svelte:head is excluded is read from the definition of isChecked. Not stated: that the warnings of an element do not depend on the attributes of an enclosing component or special element."
 	},
 	"a11y.scope.custom-renderer": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.A11y.RendererOption",
-			"SvelteStatic.A11y.RendererModule",
-			"SvelteStatic.A11y.rendererModule",
-			"SvelteStatic.A11y.a11yWarnings",
-			"SvelteStatic.A11y.a11yCheck"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.custom_renderer",
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.selects_sound",
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.custom_renderer_attribute",
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.selects_total",
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.check_custom_renderer"
 		],
-		"tests": [
-			"90-formal-static-a11y/renderer-000",
-			"90-formal-static-a11y/renderer-001",
-			"90-formal-static-a11y/renderer-002",
-			"90-formal-static-a11y/renderer-003",
-			"90-formal-static-a11y/renderer-004",
-			"90-formal-static-a11y/renderer-005",
-			"90-formal-static-a11y/renderer-006",
-			"90-formal-static-a11y/renderer-007"
-		],
-		"note": "a11yCheck_renderer_module proves the String option without an attribute, rendererModule_true and rendererModule_unset the true and unset options, and mem_a11yWarnings that a module suppresses every warning and any other result none. The function forms of the option and the customRenderer attribute (String or null) have no theorem; the tests cover them. For the empty String, which the clause leaves implementation-defined, the model makes no check."
+		"note": "Selects is ComponentRendererModule as a relation with one constructor for each result. custom_renderer: with a String no warning of the clause is produced, with null or unset the full list of the checks is. custom_renderer_attribute: the attribute alone decides when the option is set. For the empty String, which is implementation-defined, the model makes no checks and the reference makes them (Annex E); the theorem says so. selects_total: Selects has exactly one result for every component and option that the compiler accepts. check_custom_renderer: the same for check-unified and check-ignores. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-05/renderer-*."
 	},
 	"a11y.ignore": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.A11y.checkedElements",
-			"SvelteStatic.A11y.occNodes",
-			"SvelteStatic.A11y.occNode",
-			"SvelteStatic.A11y.ignored",
-			"SvelteStatic.A11y.a11yWarnings"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.ignore",
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.mem_checkedElements",
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.mem_applyingIgnores",
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.a11yCheck_elements",
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.occurs_content",
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.ignore_figcaption",
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.ignore_figure",
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.check_ignore",
+			"SvelteStatic.Pkg92AnnexCDiagnostics05.check_a11y"
 		],
-		"tests": [
-			"90-formal-static-a11y/ignore-000",
-			"90-formal-static-a11y/ignore-001",
-			"90-formal-static-a11y/ignore-002",
-			"90-formal-static-a11y/ignore-003",
-			"90-formal-static-a11y/ignore-004",
-			"90-formal-static-a11y/ignore-006",
-			"90-formal-static-a11y/ignore-007",
-			"90-formal-static-a11y/ignore-013"
-		],
-		"note": "mem_a11yWarnings proves that a warning is reported exactly when the ignore data recorded for its checked element does not ignore its code, and example_ignore_figure decides the figcaption case. occNodes_split, occNodes_inherit and occElement_children characterize that data for siblings and for the content of elements, but no theorem does so for the comments inside a branch of a block or snippet: they would still hold if a comment of one branch leaked into another branch. ignore-007 has a comment before an if block; none of the named tests has a comment inside a block. Membership only, not counts."
+		"note": "ignore: a diagnostic is reported by a11yCheck if and only if the component renders to the DOM, a rule emits it at a checked element E, and no comment that applies to E has the code. Occurs is an inductive relation that says which comments apply to an element, along the path from the root fragment, without the functions of the model; mem_checkedElements proves that the walk of the model computes it for every template, and mem_applyingIgnores the comments before a node. a11yCheck_elements gives the list with multiplicities, element by element. ignore_figcaption and ignore_figure are the last sentence of the requirement. check_ignore states the requirement for checkIgnores, the function that the tests are generated from: a warning that a rule emits at an element is reported if and only if no comment that applies to a node around the element names its code (hypotheses: the spans of the template are nested, which the generator requires for every case, and the element is not inside JavaScript). The generator also requires that check-unified gives the same warnings at the same elements. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-05/ignore-*."
 	},
 	"a11y.attr.exact-name": {
 		"kind": "proved",
@@ -609,5 +576,38 @@
 			"SvelteStatic.Pkg92AnnexCDiagnostics03.component_same"
 		],
 		"note": "For every tag name that no table and no rule of the clause lists (tagsRead). unlisted_same, unlisted_rename: it is treated like any other such name, on the element, on the elements inside it and on its ancestors. unlisted_no_entry: it has no entry in any table, and only the interaction rules can apply. unlisted_accepted: the component <name></name> has no compile error (check) and no accessibility warning (a11yCheck). prototype_unlisted: the names of the properties of Object.prototype are not listed. The generated tests have a spread, since without one the reference fails (sec-annex-f-a11y-prototype, test 92-diagnostics/prototype-names). component_checked, component_same: two components that differ only in such names have corresponding checked elements and the same warnings, so an element with such a name and its content are checked like any others. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-03/unlisted-*."
+	},
+	"a11y.warning-only": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg92AnnexCDiagnostics05.warning_only",
+			"SvelteSSR.Pkg92AnnexCDiagnostics05.compiles",
+			"SvelteSSR.Pkg92AnnexCDiagnostics05.outcome_silence",
+			"SvelteSSR.Pkg92AnnexCDiagnostics05.lowerCo_mute",
+			"SvelteSSR.Pkg92AnnexCDiagnostics05.errors_eq"
+		],
+		"note": "outcome (the subcommand compile-run) checks the components with checkIgnores, rejects the program when a diagnostic is an error, lowers the templates with the compile options and runs mount, update, ssrTree and hydrate. compiles: accessibility diagnostics never reject a program. warning_only: the same program with a warningFilter that rejects the 42 codes reports none of them and has the same outcome, for all root scopes and every oracle. outcome_silence: the same for any other filter and any other text of the comments, svelte-ignore comments among them; lowerCo_mute is the induction over the lowering. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-05/run-*."
+	},
+	"diag.experimental_async_required.fork": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg92AnnexCDiagnostics06.fork_requires_async",
+			"SvelteAsync.Pkg92AnnexCDiagnostics06.fork_throws",
+			"SvelteAsync.Pkg92AnnexCDiagnostics06.required_only_then",
+			"SvelteAsync.Pkg92AnnexCDiagnostics06.asyncMode_iff",
+			"SvelteAsync.Pkg92AnnexCDiagnostics06.code_iff"
+		],
+		"note": "For the traces of `Code.run`, which `svelte-model pkg-92-annex-c-diagnostics-06` runs. fork_requires_async: in the client runtime, for every program and every call of fork in it (at any depth, in an effect, a component or the function of another call), if no code compiled with experimental.async was loaded before the call, the next event is that the call raises the error, and its function is never called. fork_throws: the program goes on as after that exception, with state, pending changes and forks unchanged. required_only_then: no other call raises it. asyncMode_iff: only such a load puts the runtime in async mode, for good. code_iff: `asyncRequired` is the only error whose code is `experimental_async_required`. In async mode the call is `forkW` of 08-async-05. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-06/off-*, load; on-* are the controls in async mode."
+	},
+	"diag.experimental_async_required.hydratable": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg92AnnexCDiagnostics06.hydratable_requires_async",
+			"SvelteAsync.Pkg92AnnexCDiagnostics06.hydratable_throws",
+			"SvelteAsync.Pkg92AnnexCDiagnostics06.required_only_then",
+			"SvelteAsync.Pkg92AnnexCDiagnostics06.asyncMode_iff",
+			"SvelteAsync.Pkg92AnnexCDiagnostics06.code_iff"
+		],
+		"note": "The same for every call of hydratable, for both runtimes, development and production, and whether or not a render is in progress (a parameter of the call event, over which the theorem quantifies; the examples show both cases, also for hydration and synchronous and awaited server renders). hydratable_throws: the error comes before server_context_required. code_iff: `asyncRequired` is the only error whose code is `experimental_async_required`. In async mode the calls are `hydratableSrv` and `hydratableCli` of SvelteSSR/FullHydratable.lean. Generated tests: tests/suite/90-formal-pkg-92-annex-c-diagnostics-06/off-*, load; on-* are the controls in async mode."
 	}
 }

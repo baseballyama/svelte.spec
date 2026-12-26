@@ -94,7 +94,7 @@ function specFor(family, c) {
 			return { spec: uniq([first, 'html.placement.ancestor', 'html.placement.parent', 'html.text-placement']) };
 		}
 		case 'autoclose':
-			return /<div><[a-z]+>a<[a-z]+>/.test(m) && m.startsWith('<div>') && !m.startsWith('<div><p>a<div>') ? { spec: ['html.autoclose.start-tag', 'html.autoclose.warning-start'], pick: 'all' } : { spec: ['html.autoclose.start-tag', 'html.autoclose.end-tag', 'html.autoclose.warning-start', 'html.autoclose.warning-end'], pick: 'all' };
+			return /<div><[a-z]+>a<[a-z]+>/.test(m) && m.startsWith('<div>') && !m.startsWith('<div><p>a<div>') ? { spec: ['html.autoclose.start-tag', 'html.autoclose.warning-start'], pick: 'all' } : { spec: ['html.autoclose.start-tag', 'html.autoclose.end-tag', 'html.autoclose.warning-start', 'html.autoclose.warning-end', ...(m.includes('{#if') ? ['html.placement.block-warning'] : [])], pick: 'all' };
 		case 'bind': {
 			if (m.includes('<Comp')) return { spec: ['bind.target.component'] };
 			if (m.startsWith('{#each')) return { spec: ['each.bind-rest'] };

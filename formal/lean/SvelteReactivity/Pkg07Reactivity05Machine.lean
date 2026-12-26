@@ -413,8 +413,10 @@ def resolve (st : St V) (acc : Acc) : List Dp := acc.map (fun p => ⟨p.1, p.2.g
 /-- Step 3 of CommitDependencies for effect `e` and its run `F`. -/
 def commitE (e : Nat) (F : Run) (st : St V) : St V := st.setE e { st.effs e with deps := resolve st F.acc }
 
-/-- The same for derived `d`. -/
-def commitD (d : Nat) (F : Run) (st : St V) : St V := st.setD d { st.ders d with deps := resolve st F.acc }
+/-- The same for derived `d`, which records the version that each dependency has when the run ends
+  (step 3 of sec-commitdependencies). -/
+def commitD (d : Nat) (F : Run) (st : St V) : St V :=
+  st.setD d { st.ders d with deps := F.acc.map (fun p => ⟨p.1, st.curVer p.1⟩) }
 
 /-- The innermost run ends (step 9 of sec-updatereaction). -/
 def popRun (st : St V) : St V := { st with runs := st.runs.tail }

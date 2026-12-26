@@ -434,6 +434,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 
 ### store.sub.assign
 - template handler, script, destructured derived: store-sub-assign, store-sub-script-read, store-sub-from-derived-destructure, store-sub-script-compound-top-level
+- the store is read before the right-hand side (`=` and `+=`): store-sub-assign-store-order
 
 ### store.sub.compound
 - `+=`, `**=`, `??=` on a nullish value: store-sub-compound
@@ -460,6 +461,8 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 - runes, member write by bind and handler: store-sub-each-item-mutation
 - legacy, item reassignment and bind of a destructured name: store-sub-each-item-mutation-legacy, store-sub-each-binding-destructured-legacy
 - collection with a logical expression, collection that is a member path: store-sub-each-collection-logical, store-sub-each-collection-member
+- value of the expression (EF): store-sub-each-item-mutation-value
+- store name is null: store-sub-each-item-mutation-nullish; store subscription not evaluated (EF): store-sub-each-item-mutation-unevaluated
 - server: n/a (implementation-defined, Annex E); these tests run client and hydrate only
 
 ### store.sub.bind
@@ -473,6 +476,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 
 ### store.sub.server
 - subscribe once, set, unsubscribe after render: store-sub-server
+- a value equal by SafeEquals to the one before it is returned (-0 after 0): store-sub-server-negative-zero
 - invalid shape in development mode: store-sub-invalid-shape, store-sub-invalid-shape-primitive, store-sub-invalid-shape-subscribe-not-callable (server mode)
 - first value undefined when subscribe does not call run: store-sub-async-first-value (server mode)
 - experimental.async: subscription created after a top-level await is unsubscribed after the render: store-sub-server-async-teardown; read value: store-sub-async-top-level-await

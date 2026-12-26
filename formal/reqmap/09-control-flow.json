@@ -618,22 +618,14 @@
 		"note": "`slotUpd` resumes the unit of the selected key. `SvelteRender.MotionU.Doc.slotUpd_reuse` gives, for one call of `slotUpd`, a shown unit with the updated old content; it is not lifted to the blocks of a reachable state. The tests compare the labels of the elements and the logs of their transitions, not node identities: that the content is kept is visible only in outros that are aborted or reversed from their progress."
 	},
 	"if.update.same-branch": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.uNode",
-			"SvelteRender.uList"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow07.if_same_branch",
+			"SvelteRender.Pkg09ControlFlow07.block_runs_iff",
+			"SvelteRender.Pkg09ControlFlow07.kept_nested",
+			"SvelteRender.Pkg09ControlFlow07.block_idle"
 		],
-		"tests": [
-			"90-formal-render/ifblock-001",
-			"90-formal-render/ifblock-002",
-			"90-formal-render/ifblock-003",
-			"90-formal-render/ifblock-005",
-			"90-formal-render/ifblock-018",
-			"90-formal-render/ifblock-021",
-			"90-formal-render/ifblock-028",
-			"90-formal-render/ifblock-029"
-		],
-		"note": "Proved: `if_same_branch_keeps` (the text nodes and elements that the content owns directly are kept; it applies again to nested blocks) and `update_view` (the DOM is that of the new scope). Not proved: that only the parts that depend on changed state are updated. The tests compare node identities and the DOM, not which parts are written."
+		"note": "`if_same_branch`: when a run of the block selects the branch that is rendered, the block has the same branch after the flush, with a content that is `Kept`: the same nodes, elements, effects, component instances and nested blocks; a text, attribute or effect is updated, once, exactly if a signal that it read has changed. `kept_nested`: a block nested in a kept content is still rendered; if it does not run in the flush, its own content is `Kept` in turn (`block_idle`), otherwise the theorems about its run apply. Generated tests: 90-formal-pkg-09-control-flow-07/kept-if*, mixed-* (identity of the elements and of the text nodes of elements that contain only text; a MutationObserver sees no write elsewhere)."
 	},
 	"if.update.switch": {
 		"kind": "executable",
@@ -655,22 +647,16 @@
 		"note": "Proved without outros: `if_switch_new` with `mount_gen` and `reach_fresh` (all nodes of the new content are new, also when the branch was shown before) and `update_view` (the old content is gone). Not proved: that the outros of the old content are started before it is removed. The `#if` of the units machine has no else branch, so a change from one branch to another with outros is in no theorem and no test."
 	},
 	"key.change": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.uNode",
-			"SvelteRender.MotionU.slotUpd"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow07.key_change",
+			"SvelteRender.Pkg09ControlFlow07.key_change_finish",
+			"SvelteRender.Pkg09ControlFlow07.mount_deep",
+			"SvelteRender.Pkg09ControlFlow07.tears_deep",
+			"SvelteRender.Pkg09ControlFlow07.mount_born",
+			"SvelteRender.Pkg09ControlFlow07.tears_once"
 		],
-		"tests": [
-			"90-formal-elements-blocks/run-000",
-			"90-formal-elements-blocks/run-002",
-			"90-formal-elements-blocks/run-004",
-			"90-formal-elements-blocks/run-005",
-			"90-formal-elements-blocks/run-008",
-			"90-formal-elements-blocks/run-011",
-			"90-formal-render/key-019",
-			"90-formal-render/key-027"
-		],
-		"note": "`key_change_new`, `reach_fresh` and `update_view` prove the recreation of the DOM nodes. The generated tests do not observe effects or the order of teardowns (an $effect.pre of the new content before the teardowns of the old content, its $effects after them; test 09-control-flow/key-change-pre-effect-order)."
+		"note": "`key_change`: when the key is not SameValueZero to the previous one, the content is `Anew`: all its identities are new, its components are instantiated and its `$effect.pre`s run during the mount, then the old content without outros is gone and its teardowns have run once, and the `$effect`s of the new content run after the traversal; in the whole flush each component of the new content is instantiated once and each of its effects runs once (`Node.born`, `Node.bornU`; `tears_once` for the teardowns); old content with outros stays untouched, and `key_change_finish` destroys it when they have finished. The hypothesis `hr` leaves out the case of key.resume-outro. Generated tests: 90-formal-pkg-09-control-flow-07/change-*, kept-key-zero-nan, kept-key-signed-zero, mixed-*."
 	},
 	"key.equality": {
 		"kind": "proved",
@@ -713,22 +699,14 @@
 		"note": "The scenarios select an earlier key while its content is outroing. In the wait tests the logs show the outro aborted or reversed from its progress, which recreated content would not give; live-014 has only an `out:` directive and cannot distinguish kept from recreated content. No test compares node identities. `SvelteRender.MotionU.Doc.slotUpd_reuse` and `slotUpd_doc` state the step for one call of `slotUpd`."
 	},
 	"key.same": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.uNode",
-			"SvelteRender.uList"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow07.key_same",
+			"SvelteRender.Pkg09ControlFlow07.key_rendered",
+			"SvelteRender.Pkg09ControlFlow07.kept_nested",
+			"SvelteRender.Pkg09ControlFlow07.block_idle"
 		],
-		"tests": [
-			"90-formal-render/key-010",
-			"90-formal-render/key-016",
-			"90-formal-render/key-018",
-			"90-formal-render/key-020",
-			"90-formal-render/key-028",
-			"90-formal-render/mixed-012",
-			"90-formal-render/mixed-017",
-			"90-formal-render/mixed-025"
-		],
-		"note": "Proved: `key_same_keeps` (the text nodes and elements that the content owns directly are kept) and `update_view` (the DOM is that of the new scope), in runes mode. Not proved: that only the parts that depend on changed state are updated. The tests compare node identities and the DOM, not which parts are written."
+		"note": "`key_same`: when the block runs and the key is SameValueZero to that of the previous evaluation, the rendered content is `Kept`, as in `if_same_branch`, with the blocks nested in it (`kept_nested`, `block_idle`). In legacy mode the theorem has the hypothesis that the keys are no objects, because key.legacy-object says otherwise for them. Generated tests: 90-formal-pkg-09-control-flow-07/kept-key*, change-objects, legacy-other, mixed-*."
 	},
 	"key.server": {
 		"kind": "proved",
@@ -1011,5 +989,33 @@
 			"SvelteRender.Pkg09ControlFlow06.flush_shows"
 		],
 		"note": "`bind_context` (`item.name`), `bind_context_part` (a member of an identifier of a destructuring context) and `bind_index` (`items[i].name`, with any context that does not declare these names): the set function writes the value to this property of the element at the position of the item; `write_frame`: no other property, object or variable changes; `flush_items`: after every run of the block, item n is bound to element n and has index n, also after a keyed reorder; `bind_context_shows`, `bind_index_shows`: the item then shows the value. `flush_shows`: a run of the block shows these values. Generated tests: bind-*, legacy-bind-* (typing into an input)."
+	},
+	"if.test-order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow07.if_test_order",
+			"SvelteRender.Pkg09ControlFlow07.if_test_order_mount",
+			"SvelteRender.Pkg09ControlFlow07.if_test_order_server",
+			"SvelteRender.Pkg09ControlFlow07.run_log",
+			"SvelteRender.Pkg09ControlFlow07.lt_reached"
+		],
+		"note": "For every template, every reachable state and every reuse policy. `if_test_order_mount`: the first run of an if block evaluates exactly the tests for which every earlier test is falsy, each once, in source order. `if_test_order`: in every later run the numbers of the evaluated tests increase, and a test is evaluated only if every earlier one is falsy now. `if_test_order_server`: the same on the server, for a block anywhere in a template. Generated tests: 90-formal-pkg-09-control-flow-07/tests-*, mixed-* (client, hydration and the log of the server)."
+	},
+	"key.legacy-object": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow07.key_legacy_object",
+			"SvelteRender.Pkg09ControlFlow07.key_legacy_other"
+		],
+		"note": "`key_legacy_object`: in legacy mode, when the key is an object that is not callable, every run of the block creates the content `Anew`, with no hypothesis on the previous key. `key_legacy_other`: a function or a primitive that is equal to the previous key keeps the content. Generated tests: 90-formal-pkg-09-control-flow-07/legacy-object, legacy-array, legacy-other."
+	},
+	"if.test-reevaluation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow07.if_test_reevaluation",
+			"SvelteRender.Pkg09ControlFlow07.if_test_evaluated_iff",
+			"SvelteRender.Pkg09ControlFlow07.chain_must"
+		],
+		"note": "`if_test_reevaluation`: in every run of an if block, whatever the implementation chooses to reuse, a reached test is evaluated if no earlier run evaluated it, or if a signal that its most recent evaluation read has changed since. `if_test_evaluated_iff`: the evaluated tests are exactly these and those that the policy does not reuse. All reads of the machine are tracked. `chain_must` is the statement for one run without any hypothesis on the earlier evaluations or their values, so it also holds for a test that reads other signals inside `untrack` (in a run such a test is an expression in which the untracked values are constants); a test is reached there if the value used for every earlier test, evaluated or reused, is falsy. No generated test has a read inside `untrack`. Generated tests: 90-formal-pkg-09-control-flow-07/tests-*, mixed-*."
 	}
 }

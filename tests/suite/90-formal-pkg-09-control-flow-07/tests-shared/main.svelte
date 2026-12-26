@@ -1,0 +1,24 @@
+<script>
+	let a = $state(1);
+	let b = $state(0);
+	let c = $state(0);
+	const check = (name, value) => {
+		console.log(name);
+		return value;
+	};
+	const steps = [
+		() => { c = 1; },
+		() => { c = 0; },
+		() => { a = 0; },
+		() => { b = 1; },
+		() => { a = 1; },
+		() => { c = 2; },
+		() => { b = 0; },
+		() => { a = 0; c = 0; },
+		() => { a = 3; },
+	];
+	let step = 0;
+</script>
+
+<output>{#if check('t0', (a && b))}<b>branch 0</b>{:else if check('t1', (b || c))}<b>branch 1</b>{:else if check('t2', !a)}<b>branch 2</b>{:else if check('t3', (!c && b))}<b>branch 3</b>{:else}<i>else</i>{/if}</output>
+<button onclick={() => steps[step++]()}>next</button>

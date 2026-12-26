@@ -4478,5 +4478,137 @@
 	{
 		"test": "90-formal-pkg-18-ssr-hydration-04/async-mismatch [hydrate]",
 		"reason": "api.hydrate.mismatch-async, api.hydrate.mismatch-recover: Content that depends on an async expression is hydrated after hydrate has returned, outside the code that recovers from a hydration mismatch. A mismatch in it leaves the content half hydrated: it is visible, but its state changes no longer update it. BUG: The deferred part of async (dom/blocks/async.js) does not catch the hydration error. The issue describes a password manager that inserts an element next to an input. The fix renders the affected block again and keeps the hydrated nodes outside it. See also sec-annex-f-hydrate-async-element-in-text. Upstream: fixed by sveltejs/svelte#19214 (issue sveltejs/svelte#19213), commit 903985277, in svelte 5.61.1. See sec-annex-f-hydrate-async-mismatch."
+	},
+	{
+		"test": "03-scoping/store-sub-each-item-mutation-value [client]",
+		"reason": "store.sub.each-item-mutation: On the client, an assignment or update expression whose target is a context binding of an each block, or a member expression rooted at one, evaluates to undefined when the collection expression references a store subscription and, in legacy mode, for a collection that is legacy state. BUG: 3-transform/client/visitors/EachBlock.js generates a sequence expression whose last element is the call that notifies the store or the signals and returns nothing; the other assignments to store subscriptions, and the same assignment to an item of another collection in runes mode, have their value. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-each-item-value."
+	},
+	{
+		"test": "03-scoping/store-sub-each-item-mutation-value [hydrate]",
+		"reason": "store.sub.each-item-mutation: On the client, an assignment or update expression whose target is a context binding of an each block, or a member expression rooted at one, evaluates to undefined when the collection expression references a store subscription and, in legacy mode, for a collection that is legacy state. BUG: 3-transform/client/visitors/EachBlock.js generates a sequence expression whose last element is the call that notifies the store or the signals and returns nothing; the other assignments to store subscriptions, and the same assignment to an item of another collection in runes mode, have their value. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-each-item-value."
+	},
+	{
+		"test": "91-legacy/state-each-item-assign-value [client]",
+		"reason": "legacy.state.each-item-assign, legacy.state.each-item (LegacyEachItemAssign, step 4): On the client, an assignment or update expression whose target is a context binding of an each block, or a member expression rooted at one, evaluates to undefined when the collection expression references a store subscription and, in legacy mode, for a collection that is legacy state. BUG: 3-transform/client/visitors/EachBlock.js generates a sequence expression whose last element is the call that notifies the store or the signals and returns nothing; the other assignments to store subscriptions, and the same assignment to an item of another collection in runes mode, have their value. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-each-item-value."
+	},
+	{
+		"test": "91-legacy/state-each-item-assign-value [hydrate]",
+		"reason": "legacy.state.each-item-assign, legacy.state.each-item (LegacyEachItemAssign, step 4): On the client, an assignment or update expression whose target is a context binding of an each block, or a member expression rooted at one, evaluates to undefined when the collection expression references a store subscription and, in legacy mode, for a collection that is legacy state. BUG: 3-transform/client/visitors/EachBlock.js generates a sequence expression whose last element is the call that notifies the store or the signals and returns nothing; the other assignments to store subscriptions, and the same assignment to an item of another collection in runes mode, have their value. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-each-item-value."
+	},
+	{
+		"test": "03-scoping/store-sub-each-item-mutation-unevaluated [client]",
+		"reason": "store.sub.each-item-mutation: When the store subscription in the collection expression of an each block has not been evaluated by the component instance, a write to a member of an item is performed and then throws a TypeError. BUG: invalidate_store (client/reactivity/store.js) reads the property store of the record of the store name without testing that the record exists. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-store-each-unevaluated."
+	},
+	{
+		"test": "03-scoping/store-sub-each-item-mutation-unevaluated [hydrate]",
+		"reason": "store.sub.each-item-mutation: When the store subscription in the collection expression of an each block has not been evaluated by the component instance, a write to a member of an item is performed and then throws a TypeError. BUG: invalidate_store (client/reactivity/store.js) reads the property store of the record of the store name without testing that the record exists. Upstream: no issue found. The code is the same on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-store-each-unevaluated."
+	},
+	{
+		"test": "08-async/await-block-operand-overlapping-batches [client]",
+		"reason": "async.expr.await-block-latest, async.expr.await-block: When two open batches have each evaluated the operand of an {#await} block that contains a suspending await, and the later one is committed first, the block keeps the promise of the evaluation of that batch after the other batch is committed too. It then shows a result for state that is no longer current, although nothing is pending. BUG: With a = 1 committed and nothing pending, the block shows the result that was requested for a = 0. A regression of 5.58.1: the test passes on 5.58.0. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-await-block-operand-batches."
+	},
+	{
+		"test": "08-async/batch-new-content-commits-before-later [client]",
+		"reason": "async.batch.overlap, async.batch.commit: When a batch creates content that contains an async expression, and a later batch changes state that the expression reads, the later batch does not count the new run of the expression as its own work. It is merged into the first batch at once, the run of the first batch becomes obsolete, and the state of the first batch is never shown, although its run settles first. BUG: The same updates of content that is already shown are shown one after the other. #skips (reactivity/batch.js) treats a branch that is not in the DOM yet as absent from a later batch whose view includes the batch that created it. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-async-new-content-merged."
+	},
+	{
+		"test": "10-template-tags/snippet-in-element-shares-state [client]",
+		"reason": "snippet.scope.closure, decl.state, decl.evaluate-once, const.lazy: When a snippet block is a child of a regular element that has no declaration tag of its own, the client evaluates the declaration tags and const tags of the fragment around the element a second time in the element. The content of the element has its own copy of the state, and the side effects of the initializers happen twice. BUG: The server output has the declarations once. RegularElement.js (3-transform/client/visitors) shares the list of declarations of the parent fragment with the element and emits it again in the block that a snippet needs. A regression of sveltejs/svelte#18282 (commit 59d3a36f8); the test with a const tag passes on 5.53.0. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-element-snippet-declarations."
+	},
+	{
+		"test": "10-template-tags/snippet-in-element-shares-state [hydrate]",
+		"reason": "snippet.scope.closure, decl.state, decl.evaluate-once, const.lazy: When a snippet block is a child of a regular element that has no declaration tag of its own, the client evaluates the declaration tags and const tags of the fragment around the element a second time in the element. The content of the element has its own copy of the state, and the side effects of the initializers happen twice. BUG: The server output has the declarations once. RegularElement.js (3-transform/client/visitors) shares the list of declarations of the parent fragment with the element and emits it again in the block that a snippet needs. A regression of sveltejs/svelte#18282 (commit 59d3a36f8); the test with a const tag passes on 5.53.0. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-element-snippet-declarations."
+	},
+	{
+		"test": "10-template-tags/snippet-in-element-declarations-once [client]",
+		"reason": "snippet.scope.closure, decl.state, decl.evaluate-once, const.lazy: When a snippet block is a child of a regular element that has no declaration tag of its own, the client evaluates the declaration tags and const tags of the fragment around the element a second time in the element. The content of the element has its own copy of the state, and the side effects of the initializers happen twice. BUG: The server output has the declarations once. RegularElement.js (3-transform/client/visitors) shares the list of declarations of the parent fragment with the element and emits it again in the block that a snippet needs. A regression of sveltejs/svelte#18282 (commit 59d3a36f8); the test with a const tag passes on 5.53.0. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-element-snippet-declarations."
+	},
+	{
+		"test": "10-template-tags/snippet-in-element-declarations-once [hydrate]",
+		"reason": "snippet.scope.closure, decl.state, decl.evaluate-once, const.lazy: When a snippet block is a child of a regular element that has no declaration tag of its own, the client evaluates the declaration tags and const tags of the fragment around the element a second time in the element. The content of the element has its own copy of the state, and the side effects of the initializers happen twice. BUG: The server output has the declarations once. RegularElement.js (3-transform/client/visitors) shares the list of declarations of the parent fragment with the element and emits it again in the block that a snippet needs. A regression of sveltejs/svelte#18282 (commit 59d3a36f8); the test with a const tag passes on 5.53.0. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-element-snippet-declarations."
+	},
+	{
+		"test": "10-template-tags/snippet-in-element-const-once [client]",
+		"reason": "snippet.scope.closure, decl.state, decl.evaluate-once, const.lazy: When a snippet block is a child of a regular element that has no declaration tag of its own, the client evaluates the declaration tags and const tags of the fragment around the element a second time in the element. The content of the element has its own copy of the state, and the side effects of the initializers happen twice. BUG: The server output has the declarations once. RegularElement.js (3-transform/client/visitors) shares the list of declarations of the parent fragment with the element and emits it again in the block that a snippet needs. A regression of sveltejs/svelte#18282 (commit 59d3a36f8); the test with a const tag passes on 5.53.0. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-element-snippet-declarations."
+	},
+	{
+		"test": "10-template-tags/snippet-in-element-const-once [hydrate]",
+		"reason": "snippet.scope.closure, decl.state, decl.evaluate-once, const.lazy: When a snippet block is a child of a regular element that has no declaration tag of its own, the client evaluates the declaration tags and const tags of the fragment around the element a second time in the element. The content of the element has its own copy of the state, and the side effects of the initializers happen twice. BUG: The server output has the declarations once. RegularElement.js (3-transform/client/visitors) shares the list of declarations of the parent fragment with the element and emits it again in the block that a snippet needs. A regression of sveltejs/svelte#18282 (commit 59d3a36f8); the test with a const tag passes on 5.53.0. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-element-snippet-declarations."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-06/closure-element [client]",
+		"reason": "snippet.scope.closure, decl.state, decl.evaluate-once, const.lazy: When a snippet block is a child of a regular element that has no declaration tag of its own, the client evaluates the declaration tags and const tags of the fragment around the element a second time in the element. The content of the element has its own copy of the state, and the side effects of the initializers happen twice. BUG: The server output has the declarations once. RegularElement.js (3-transform/client/visitors) shares the list of declarations of the parent fragment with the element and emits it again in the block that a snippet needs. A regression of sveltejs/svelte#18282 (commit 59d3a36f8); the test with a const tag passes on 5.53.0. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-element-snippet-declarations."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-06/closure-element [hydrate]",
+		"reason": "snippet.scope.closure, decl.state, decl.evaluate-once, const.lazy: When a snippet block is a child of a regular element that has no declaration tag of its own, the client evaluates the declaration tags and const tags of the fragment around the element a second time in the element. The content of the element has its own copy of the state, and the side effects of the initializers happen twice. BUG: The server output has the declarations once. RegularElement.js (3-transform/client/visitors) shares the list of declarations of the parent fragment with the element and emits it again in the block that a snippet needs. A regression of sveltejs/svelte#18282 (commit 59d3a36f8); the test with a const tag passes on 5.53.0. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-element-snippet-declarations."
+	},
+	{
+		"test": "08-async/batch-view-removed-branch-not-evaluated [client]",
+		"reason": "async.expr.untaken-branch, async.batch.view: While an if block keeps its old branch because the update that removes it is pending, a second update of the same state evaluates an async expression of the old branch with the new value. BUG: The batch of the second update includes the writes of the first one, but not the information that the first one skips the old branch (Batch, reactivity/batch.js). Upstream: fixed by sveltejs/svelte#19574 (issue sveltejs/svelte#19109), commit 828af4a17, in svelte 5.61.1. See sec-annex-f-outgoing-branch."
+	},
+	{
+		"test": "12-events/teardown-media-spread",
+		"reason": "event.attach.teardown-media: The managed listeners of a media element with spread attributes, or created by svelte:element, stay when the element is destroyed, so later events on it call the handlers. BUG: sveltejs/svelte#16005 removes the listeners of media elements because browsers dispatch events on removed ones, but set_attributes adds its listeners without that teardown. Upstream: not searched; the code is the same on main. See sec-annex-f-teardown-media-spread."
+	},
+	{
+		"test": "12-events/pointer-listener-after-failed-flush-sync",
+		"reason": "event.managed.pointer-timing: A wheel, pointer or touch listener requested in a flushSync callback that throws is not added at the next microtask checkpoint, nor are listeners of these types that are requested afterwards, until a later Flush. BUG: queue_micro_task schedules nothing while flushSync runs, and later only when its queue is empty; the exception skips the code that empties it. Upstream: not searched; the code is the same on main. See sec-annex-f-pointer-flush-sync-throws."
+	},
+	{
+		"test": "15-components/context-derived-read-by-child [server]",
+		"reason": "context.in-reaction: During server rendering a derived runs with the component context of the component that reads it first instead of that of the component that declares it. BUG: the client uses the context of the declaring component, so server and client render different text. Upstream: not searched; the code is the same on main. See sec-annex-f-derived-context-server."
+	},
+	{
+		"test": "15-components/context-set-in-derived-async-server [server]",
+		"reason": "context.set.after-init: During server rendering in experimental async mode, setContext called by a derived sets the entry instead of throwing set_context_after_init. BUG: the client throws, so server and client render different text. Upstream: not searched; the code is the same on main. See sec-annex-f-set-context-derived-server."
+	},
+	{
+		"test": "15-components/lifecycle-in-template-legacy",
+		"reason": "lifecycle.during-init: In a legacy component whose script registers no lifecycle callback, onMount and onDestroy callbacks registered while the template is created are never called. BUG: they are called in runes mode, and in legacy mode when the script registers another callback. Upstream: not searched; the code is the same on main. See sec-annex-f-lifecycle-template-legacy."
+	},
+	{
+		"test": "16-special-elements/head-nested-hydrate [hydrate]",
+		"reason": "svelte-head.hydrate: Hydration fails when the content of svelte:head has a component with its own svelte:head followed by other content, and the server-rendered copy of the outer content stays in document.head. BUG: the inner head block removes the marker node at which the hydration of the outer content stands. Upstream: not searched; the code is the same on main. See sec-annex-f-head-nested-hydrate."
+	},
+	{
+		"test": "07-reactivity/derived-untracked-write-after-read",
+		"reason": "reactivity.inv.no-lost-updates, reactivity.set.self-invalidation.nested: In the first run of an effect, a write that a derived makes in untrack to a source that the effect has read before is lost, and the effect does not run again. BUG: the active effect during the evaluation is the owner of the derived, so the write is not recorded for the effect, whose edges do not exist yet, and update_dependencies records the version at the end of the run, not the one that was read. Upstream: no issue found. See sec-annex-f-inv-read-version."
+	},
+	{
+		"test": "20-stdlib-reactivity/subscriber-derived-update-nested",
+		"reason": "lib.reactivity.subscriber.update: In the first run of an effect that called subscribe, a call of update that a derived makes in untrack is lost, and the effect does not run again. BUG: the write is not recorded for the effect, whose edges do not exist yet, and update_dependencies records the version at the end of the run, not the one that was read. Upstream: no issue found. See sec-annex-f-inv-read-version."
+	},
+	{
+		"test": "09-control-flow/each-keyed-reselect-outroing-remove-rest",
+		"reason": "each.keyed.remove, each.remove-transition: When an outroing item is selected again while an item removed with it has finished its outro, and the same flush removes another item, that item is not removed and plays no outro. BUG: reconcile destroys the finished items of the outro group before it collects the items to remove, and the collection starts at a destroyed one. Upstream: not looked up. See sec-annex-f-each-reselect-outroing."
+	},
+	{
+		"test": "19-custom-elements/data-same-value-not-reapplied",
+		"reason": "attr.runtime.update: An attribute of a custom element is assigned to the setter again when its expression is evaluated again with the same value. BUG: the effect of the attribute does not compare the value, whereas attributes that are set with setAttribute are compared; a comment in RegularElement.js says that set_custom_element_data may not be idempotent. Upstream: sveltejs/svelte#19138 (open) reports the same for properties of ordinary elements. See sec-annex-f-attr-property-reapplied."
+	},
+	{
+		"test": "19-custom-elements/data-spread-customized-built-in-nullish",
+		"reason": "ce.data.is-attribute, ce.data.spread: When a spread property of a customized built-in element becomes undefined or disappears, the setter that got its earlier value is not called. BUG: set_attributes recognizes a custom element by its tag name only and removes the attribute instead. Upstream: sveltejs/svelte#19034 (open) reports the same function for String values. See sec-annex-f-ce-spread-is."
+	},
+	{
+		"test": "19-custom-elements/data-is-valueless-after-ordinary",
+		"reason": "ce.data.undefined-object: An object is set as an attribute instead of a property of an element with is={undefined} if a number was applied to an ordinary element with the same name before. BUG: set_custom_element_data takes an element whose name is in setters_cache as defined, and the cache is filled for ordinary elements too, so the result depends on unrelated elements. Upstream: not looked up. See sec-annex-f-ce-is-valueless-cache."
+	},
+	{
+		"test": "20-stdlib-reactivity/subscriber-in-derived-after-error",
+		"reason": "lib.reactivity.subscriber.update, reactivity.inv.termination: After an exception of an effect ended an earlier flush, the flush that updates a derived that creates its own subscriber evaluates the derived without end. BUG: the batch of the failed flush stays in the list of batches; without the exception the derived is evaluated once. Upstream: not looked up. See sec-annex-f-subscriber-after-error."
+	},
+	{
+		"test": "22-custom-renderers/event-on-remove-renderer",
+		"reason": "renderer.event.on: The function returned by on() removes the listener with the renderer that is current when it is called, or with the DOM method of the node when there is none, not with the renderer that added it. BUG: create_event captures the renderer because none is current when an event fires; remove_event_listener does not. Upstream: not looked up. See sec-annex-f-renderer-on-off."
+	},
+	{
+		"test": "91-legacy/immutable-mutated-not-assigned [client]",
+		"reason": "legacy.immutable.equality: In an immutable legacy component, a binding that is mutated but never assigned is read as the internal signal object, so the mount throws a TypeError. BUG: is_state_source is false for such a binding although its declaration creates a source; the server and the client without immutable are right. Upstream: not looked up. See sec-annex-f-immutable-mutated."
+	},
+	{
+		"test": "91-legacy/immutable-mutated-not-assigned [hydrate]",
+		"reason": "legacy.immutable.equality: In an immutable legacy component, a binding that is mutated but never assigned is read as the internal signal object, so the hydration throws a TypeError. BUG: is_state_source is false for such a binding although its declaration creates a source; the server and the client without immutable are right. Upstream: not looked up. See sec-annex-f-immutable-mutated."
 	}
 ]

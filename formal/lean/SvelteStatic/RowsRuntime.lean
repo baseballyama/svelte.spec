@@ -47,6 +47,7 @@ import Lean
 import SvelteLegacy.ExtDepth
 import SvelteLegacy.R1920BRun
 import SvelteAsync.ExtSignal
+import SvelteAsync.Pkg92AnnexCDiagnostics06Thm
 import SvelteSSR.FullApi
 import SvelteSSR.FullHydratable
 import SvelteSSR.HydTable
@@ -181,7 +182,7 @@ def catalogue : List Entry := [
   ⟨"server_context_required", .error, "dev, prod", ["api.hydratable.server.context"], .thm ``SvelteSSR.Hydratable.srv_context ``SvelteSSR.Hydratable.hydratableSrv (.rep ``SvelteSSR.Hydratable.SOut.contextRequired) .restates false⟩,
   ⟨"unresolved_hydratable", .warning, "dev, prod", ["api.hydratable.server.unresolved"], .thm ``SvelteSSR.Hydratable.serialize_unresolved ``SvelteSSR.Hydratable.serializeHydratables .literal .restates false⟩,
   ⟨"custom_renderer_unavailable_on_server", .error, "dev, prod", ["renderer.server.module-stub"], .thm ``SvelteElements.Full.create_renderer_resolution ``SvelteElements.Full.createRenderer .literal .restates false⟩,
-  ⟨"experimental_async_required", .error, "dev, prod", ["diag.experimental_async_required.fork", "diag.experimental_async_required.hydratable"], .notModelled⟩,
+  ⟨"experimental_async_required", .error, "dev, prod", ["diag.experimental_async_required.fork", "diag.experimental_async_required.hydratable"], .thm ``SvelteAsync.Pkg92AnnexCDiagnostics06.hydratable_requires_async ``SvelteAsync.Pkg92AnnexCDiagnostics06.traceOf (.rep ``SvelteAsync.Pkg92AnnexCDiagnostics06.Err.asyncRequired) .property true⟩,
   ⟨"invalid_default_snippet", .error, "dev, prod", ["snippet.props.invalid-default", "legacy.let.children-invalid"], .notModelled⟩,
   ⟨"invalid_snippet_arguments", .error, "dev", ["snippet.value.direct-call"], .notModelled⟩,
   ⟨"invariant_violation", .error, "dev", ["sec-diagnostics-implementation-failures"], .implementationFailure⟩,
@@ -270,7 +271,7 @@ def checkCatalogue : CoreM String := do
 -- The codes of the catalogue are distinct.
 #guard (catalogue.map (·.code)).eraseDups.length == catalogue.length
 
-/-- info: "78 runtime codes: property+connected 2, property 4, instance 1, restates 26, defOnly 3, reserved 3, implementationFailure 2, host 1, notModelled 36" -/
+/-- info: "78 runtime codes: property+connected 3, property 4, instance 1, restates 26, defOnly 3, reserved 3, implementationFailure 2, host 1, notModelled 35" -/
 #guard_msgs in #eval checkCatalogue
 
 /-! ## The command -/

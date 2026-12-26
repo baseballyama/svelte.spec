@@ -83,38 +83,21 @@
 		"note": "For every style, parameters object and Numbers t and u, and whatever the styles are when css is called: the text is a CSS text (Spells) of the declarations opacity: t * o (fadeDecls). Spells leaves only the white space and the final semicolon of sec-stdlib-motion-conventions open (spells_text). The functions of src/transition/index.js are data (reference), evaluated by one evaluator in IEEE 754 double arithmetic; the generator compares the terms with the parsed file. Host answers, Number::toString, StringToNumber and the user's functions are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-03/css-fade, 90-formal-pkg-21-stdlib-motion-03/defaults-fade."
 	},
 	"lib.animate.flip.translate": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Motion.flipDx",
-			"SvelteRender.Motion.flipDy",
-			"SvelteRender.Motion.flipTx"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion05.flip_translate",
+			"SvelteRender.Pkg21StdlibMotion05.offset_meaning",
+			"SvelteRender.Pkg21StdlibMotion05.flip_box"
 		],
-		"tests": [
-			"90-formal-render-motion/lib-000",
-			"90-formal-render-motion/lib-002",
-			"90-formal-render-motion/lib-009",
-			"90-formal-render-motion/lib-013",
-			"90-formal-render-motion/lib-014",
-			"90-formal-render-motion/lib-017"
-		],
-		"note": "The two translations of steps 3 to 9. `flip_first` proves for the horizontal axis and a zoom of 1 that the transform puts the element on its old box, and `flip_same` that equal rectangles give no translation. The tests have progress 0 (u = 1) on both axes and a zoom of 1."
+		"note": "At u = 1, for every t, the translation in the text is exactly the offset of steps 3 to 9 (Axis.offset, evaluated in Numbers). In exact arithmetic, for every zoom, client size and size of the new rectangle other than 0: that offset moves the transform origin from its place in the to rectangle to that in the from rectangle (offset_meaning), and the edges of the element at progress t are the interpolation of the old and the new edges (flip_box), on both axes. The theorems are about the evaluation of the source of src/animate/index.js as a term (flipFn), which the generator compares with the parsed file, in IEEE 754 double arithmetic; the host, the user's functions and Number::toString are arbitrary parameters; every parameters argument but null (Annex E). Generated tests: 90-formal-pkg-21-stdlib-motion-05/flip-translate, 90-formal-pkg-21-stdlib-motion-05/flip-css."
 	},
 	"lib.animate.flip.scale": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Motion.flipDsx",
-			"SvelteRender.Motion.flipDsy",
-			"SvelteRender.Motion.flipTx"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion05.flip_scale",
+			"SvelteRender.Pkg21StdlibMotion05.flip_box"
 		],
-		"tests": [
-			"90-formal-render-motion/lib-000",
-			"90-formal-render-motion/lib-002",
-			"90-formal-render-motion/lib-009",
-			"90-formal-render-motion/lib-013",
-			"90-formal-render-motion/lib-014",
-			"90-formal-render-motion/lib-017"
-		],
-		"note": "`flip_first` uses the horizontal scale at u = 1 and `flip_last` gives the identity at progress 1. The vertical scale at a progress t is written in the command (`libCmd`), not in a definition of its own."
+		"note": "For every t and u the scale in the text is t + u * (from.width / to.width) and t + u * (from.height / to.height) in Numbers; flip_box is its meaning together with the translation. The theorems are about the evaluation of the source of src/animate/index.js as a term (flipFn), which the generator compares with the parsed file, in IEEE 754 double arithmetic; the host, the user's functions and Number::toString are arbitrary parameters; every parameters argument but null (Annex E). Generated tests: 90-formal-pkg-21-stdlib-motion-05/flip-css."
 	},
 	"lib.motion.spring.step": {
 		"kind": "executable",
@@ -816,5 +799,138 @@
 			"SvelteRender.Pkg21StdlibMotion03.spells_text"
 		],
 		"note": "For every style, parameters, Number u and later state of the page: css returns a CSS text of stroke-dasharray: len and stroke-dashoffset: u * len, with the length of the clause at the call. The theorems are about the evaluation of the parsed source of src/transition/index.js (Pkg21StdlibMotion03Source.lean) in IEEE 754 double arithmetic; the host, Number::toString, StringToNumber and the functions of the user are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-04/draw-length."
+	},
+	"lib.transition.crossfade.pair": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion05.crossfade_pair",
+			"SvelteRender.Pkg21StdlibMotion05.normKey_num",
+			"SvelteRender.Pkg21StdlibMotion05.normKey_other"
+		],
+		"note": "For every state of the maps: the Array has two functions; a call of either sets the entry of the key in its own map, changes no other entry, returns a deferred configuration, and its list of events (reads of rectangles and computed styles, calls of the user's functions) is empty. normKey_num, normKey_other: keys are compared with SameValueZero. The theorems are about the evaluation of the source of src/transition/index.js as terms (makeTerm, pairTerm, crossfadeFn), which the generator compares with the parsed file; the host, the user's functions and Number::toString are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-05/crossfade-pair."
+	},
+	"lib.transition.crossfade.counterpart": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion05.crossfade_counterpart",
+			"SvelteRender.Pkg21StdlibMotion05.crossfade_flush",
+			"SvelteRender.Pkg21StdlibMotion05.crossfade_key_now"
+		],
+		"note": "For a deferred configuration made by send or receive at any earlier time, in any state with a node of the other function under the key: the result is CrossfadeConfiguration(other, node), that entry is removed and no other changes. crossfade_flush: both nodes of a flush get the configuration from the other one, in either order. Hypothesis: the key of the parameters object is the same as when the function was called (the reference reads it again; Annex E). crossfade_key_now has no such hypothesis: the entries under the key that the object has now are the ones used. The theorems are about the evaluation of the source of src/transition/index.js as terms (makeTerm, pairTerm, crossfadeFn), which the generator compares with the parsed file; the host, the user's functions and Number::toString are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-05/crossfade-counterpart, 90-formal-pkg-21-stdlib-motion-05/crossfade-pair."
+	},
+	"lib.transition.crossfade.css": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion05.crossfade_css",
+			"SvelteRender.Pkg21StdlibMotion03.spells_text"
+		],
+		"note": "For all rectangles, styles and merged parameters: exactly delay, duration, easing and css; the defaults 0, Math.sqrt(d) * 30 and a function equal to cubicOut of the table of the easing chapter; and css, called at any later time, returns a CSS text (Spells) of the three declarations of step 8. The theorems are about the evaluation of the source of src/transition/index.js as terms (makeTerm, pairTerm, crossfadeFn), which the generator compares with the parsed file; the host, the user's functions and Number::toString are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-05/crossfade-css, 90-formal-pkg-21-stdlib-motion-05/crossfade-counterpart."
+	},
+	"lib.transition.crossfade.params": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion05.crossfade_params",
+			"SvelteRender.Pkg21StdlibMotion05.crossfade_merge",
+			"SvelteRender.Pkg21StdlibMotion05.crossfade_css",
+			"SvelteRender.Pkg21StdlibMotion05.crossfade_events"
+		],
+		"note": "For objects with any prototype chains and any enumerability: an enumerable property of the call, own or inherited, wins; then an own enumerable property of the argument of crossfade other than fallback; otherwise the default applies. fallback is read with Get. crossfade_css and crossfade_events: the merged duration, if it is a function, is called exactly once, with d alone, and its result is the duration. The theorems are about the evaluation of the source of src/transition/index.js as terms (makeTerm, pairTerm, crossfadeFn), which the generator compares with the parsed file; the host, the user's functions and Number::toString are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-05/crossfade-params."
+	},
+	"lib.transition.crossfade.fallback": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion05.crossfade_fallback",
+			"SvelteRender.Pkg21StdlibMotion05.crossfade_key_now"
+		],
+		"note": "For send and receive, at any later time and in any state without a node of the other function under the key: the own entry is removed and no other changes, fallback is called exactly once with the node, the parameters object itself and the intro flag, nothing else happens, and the result of the call is returned. Hypothesis: the key of the parameters object is the same as when the function was called (Annex E); crossfade_key_now is without it. The theorems are about the evaluation of the source of src/transition/index.js as terms (makeTerm, pairTerm, crossfadeFn), which the generator compares with the parsed file; the host, the user's functions and Number::toString are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-05/crossfade-fallback."
+	},
+	"lib.transition.crossfade.no-fallback": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion05.crossfade_no_fallback",
+			"SvelteRender.Pkg21StdlibMotion05.no_fallback_falsy"
+		],
+		"note": "For every argument of crossfade whose fallback is falsy, the deferred configuration without a counterpart returns this very value and calls nothing; without a property fallback, own or inherited, the value is undefined. Hypothesis: the key of the parameters object is the same as when the function was called (Annex E). The theorems are about the evaluation of the source of src/transition/index.js as terms (makeTerm, pairTerm, crossfadeFn), which the generator compares with the parsed file; the host, the user's functions and Number::toString are arbitrary parameters. Generated tests: 90-formal-pkg-21-stdlib-motion-05/crossfade-no-fallback."
+	},
+	"lib.animate.flip.config": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion05.flip_config"
+		],
+		"note": "The own properties are exactly delay, duration, easing and css, in this order, css is a function, there is no tick; delay is the parameter or 0 and easing the parameter or a function equal to cubicOut of the table of the easing chapter. The theorems are about the evaluation of the source of src/animate/index.js as a term (flipFn), which the generator compares with the parsed file, in IEEE 754 double arithmetic; the host, the user's functions and Number::toString are arbitrary parameters; every parameters argument but null (Annex E). Generated tests: 90-formal-pkg-21-stdlib-motion-05/flip-config."
+	},
+	"lib.animate.flip.zoom": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion05.flip_zoom",
+			"SvelteRender.Pkg21StdlibMotion05.getZoom_spec",
+			"SvelteRender.Pkg21StdlibMotion05.ancestors_exist",
+			"SvelteRender.Pkg21StdlibMotion05.offset_zoom"
+		],
+		"note": "EffectiveZoom is a relation: currentCSSZoom if the element has the property, otherwise the product over the element and all its ancestors. Every element has one, get_zoom of the source returns it (getZoom_spec), and the ratio in the translation is divided by it for every t and u; in exact arithmetic the translation with zoom z is that with zoom 1 divided by z (offset_zoom). The theorems are about the evaluation of the source of src/animate/index.js as a term (flipFn), which the generator compares with the parsed file, in IEEE 754 double arithmetic; the host, the user's functions and Number::toString are arbitrary parameters; every parameters argument but null (Annex E). Generated tests: 90-formal-pkg-21-stdlib-motion-05/flip-zoom."
+	},
+	"lib.animate.flip.duration": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion05.flip_duration"
+		],
+		"note": "With the length d of the translation: a given function is called exactly once, with d alone, and its result is the duration; without a duration it is Math.sqrt(d) * 120; any other value, null included, is used as given and no function is called. Given: the functions of the modules that are not exported cannot be parameters. The theorems are about the evaluation of the source of src/animate/index.js as a term (flipFn), which the generator compares with the parsed file, in IEEE 754 double arithmetic; the host, the user's functions and Number::toString are arbitrary parameters; every parameters argument but null (Annex E). Generated tests: 90-formal-pkg-21-stdlib-motion-05/flip-duration."
+	},
+	"lib.animate.flip.css": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion05.flip_css",
+			"SvelteRender.Pkg21StdlibMotion03.spells_text"
+		],
+		"note": "For every t and u and any later state of the page: css returns a CSS text (Spells) of exactly one declaration, transform, with the base transform at the call of flip, then the translation, then the scale. The theorems are about the evaluation of the source of src/animate/index.js as a term (flipFn), which the generator compares with the parsed file, in IEEE 754 double arithmetic; the host, the user's functions and Number::toString are arbitrary parameters; every parameters argument but null (Annex E). Generated tests: 90-formal-pkg-21-stdlib-motion-05/flip-css."
+	},
+	"lib.transition.directive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion06.transition_directive",
+			"SvelteRender.Pkg21StdlibMotion06.run_origin",
+			"SvelteRender.Pkg21StdlibMotion06.directive_requested",
+			"SvelteRender.Pkg21StdlibMotion06.directive_called",
+			"SvelteRender.Pkg21StdlibMotion06.directive_kept",
+			"SvelteRender.Pkg21StdlibMotion06.frame_lives",
+			"SvelteRender.Pkg21StdlibMotion06.flush_lives",
+			"SvelteRender.Pkg21StdlibMotion06.reversed_start",
+			"SvelteRender.Pkg21StdlibMotion06.run_follows",
+			"SvelteRender.Pkg21StdlibMotion06.lib_css",
+			"SvelteRender.Pkg21StdlibMotion06.fade_opacity",
+			"SvelteRender.Pkg21StdlibMotion06.fade_element",
+			"SvelteRender.Pkg21StdlibMotion06.parse_spells",
+			"SvelteRender.Pkg21StdlibMotion06.reach_rest"
+		],
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every page, template, parameters objects, user functions, number of keyframes and interpolation; the subcommand `library-directives` runs these definitions. `transition_directive`: every run of a directive that names fade, blur, fly, slide, scale or draw has the configuration that the function (the source of the reference as a term, as in Pkg21StdlibMotion03 and 04) returned for the element, `Follows` sec-transition-run (the delay, the start, the duration times the distance, the styles of `css(0, 1)` while an intro waits, the declarations of the clause of the function (`libDecls`) at (t, 1 - t) for the current progress t at each keyframe and the interpolation of the host between two of them, no styles after an intro or an abort), and is aborted only for a reason of `WhyOk`. `run_origin`: every run was made by a flush for one of its requests. `directive_requested`: a flush makes a run for every directive with `out` of a removed element and with `in` of an inserted one, with the counterpart that the manager has recorded; after the flush it plays on unless it has finished, its element was destroyed, or its deferred configuration threw. `directive_called`: the function is called with the page of the state in which the flush performs the request (`During`, the actual state of the machine), and all later states follow the result. `directive_kept`: a configuration that is not obtained by a call is that of an earlier run of the same directive and element. `frame_lives`: a frame aborts no run for the reasons `moved` and `resumed`. `reversed_start`: a reversed transition starts from the progress of its counterpart. `fade_opacity` and `fade_element` (the value on the element) are the example of the requirement; the hypothesis `PlainNumbers` says that Number::toString writes neither white space nor `;`. `parse_spells`: ParseTransitionCss reads exactly the declarations of the text if they contain no other `;`. The `tick` function is not modeled: no function of the module returns one. When an element is removed after its outros belongs to transition.outro.*; here only the generated tests compare it. Generated tests: 90-formal-pkg-21-stdlib-motion-06/directive-*, 90-formal-pkg-21-stdlib-motion-06/random-*."
+	},
+	"lib.animate.flip.directive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion06.flip_directive",
+			"SvelteRender.Pkg21StdlibMotion06.flip_styles",
+			"SvelteRender.Pkg21StdlibMotion06.flip_lives",
+			"SvelteRender.Pkg21StdlibMotion06.style_of_last",
+			"SvelteRender.Pkg21StdlibMotion06.flush_order",
+			"SvelteRender.Pkg21StdlibMotion06.run_follows",
+			"SvelteRender.Pkg21StdlibMotion06.reach_rest",
+			"SvelteRender.Pkg21StdlibMotion05.flip_css"
+		],
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every page, template, parameters objects, user functions, number of keyframes and interpolation; the subcommand `library-directives` runs these definitions. `flip_directive`: each item that stays in a keyed block with `animate:flip` and whose rectangle in the microtask of the block (`Measures`, the actual state of the machine) is not the one at the beginning of the update of the block gets a run with the configuration that `flip` returns for the element and these two rectangles; after the flush the run plays on unless it has finished, and in all later states its styles are the `transform` declaration of sec-animate-flip step 12 at the current progress. `flip_styles`: every run of `animate:flip` in a reached state is such a run; after its duration, and once it is aborted, it applies no styles. `flip_lives`: it is aborted only when it has finished, its element is destroyed, or a flush updates the block and the item stays. `style_of_last`: the value on the element is that of the last run that sets the property. `flush_order`: after a flush, and in all frames after it, the shown items have the keys of the collection in its order and their elements have this order in the document. Hypothesis `Given`: the parameter `duration` is not the default function of the module itself, which a program cannot name. The layout and the fixed position of leaving items are answers of the host. Generated tests: 90-formal-pkg-21-stdlib-motion-06/flip-*, 90-formal-pkg-21-stdlib-motion-06/random-*."
+	},
+	"lib.transition.crossfade.directive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion06.crossfade_pair",
+			"SvelteRender.Pkg21StdlibMotion06.crossfade_alone",
+			"SvelteRender.Pkg21StdlibMotion06.crossfade_fresh",
+			"SvelteRender.Pkg21StdlibMotion06.directive_requested",
+			"SvelteRender.Pkg21StdlibMotion06.directive_kept",
+			"SvelteRender.Pkg21StdlibMotion06.tasks_clear",
+			"SvelteRender.Pkg21StdlibMotion06.run_follows",
+			"SvelteRender.Pkg21StdlibMotion06.reach_rest",
+			"SvelteRender.Pkg21StdlibMotion05.crossfade_css"
+		],
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every page, template, parameters objects, user functions, number of keyframes and interpolation; the subcommand `library-directives` runs these definitions. `crossfade_pair`, for any flush of any reached state in which the two functions of a `crossfade` call are called for exactly one element each with a key: the run of each one has CrossfadeConfiguration of the other element and its own, computed with the page of the microtask that calls its deferred configuration, after the update of the document, and in all later states its styles are the declarations of step 8 at the current progress. `crossfade_alone`: if the other function is not called with the key, the run has the result of the `fallback` for the element, the parameters object and the direction (or the falsy `fallback`). `kept` is the configuration that a manager has kept, for which the function is not called; `crossfade_fresh`: there is none for `in:` directives, and none for `out:` directives if the implementation does not reuse the configuration of an aborted outro (Annex E). `tasks_clear`: no entry of the maps is left after a flush. Generated tests: 90-formal-pkg-21-stdlib-motion-06/crossfade-*, 90-formal-pkg-21-stdlib-motion-06/flip-crossfade, 90-formal-pkg-21-stdlib-motion-06/random-*."
 	}
 }

@@ -23,7 +23,9 @@ The rules of [[ref:sec-runes-early-errors]] apply. In addition:
 
 Evaluating `$effect(fn)` evaluates `fn` and performs `CreateUserEffect(fn)`; the value of the call expression is `undefined`. Evaluating `$effect.pre(fn)` evaluates `fn` and performs `CreatePreEffect(fn)`.
 
-- [[req:effect.not-callable]] The value of `fn` is not checked when the rune call is evaluated: a `$effect` call whose argument is not callable MUST NOT throw. When the effect runs, Call in step 6 of UpdateReaction ([[ref:sec-updatereaction]]) throws a `TypeError`, which is handled as any exception of an effect function.
+- [[req:effect.not-callable]] Outside development mode, the value of `fn` is not checked when the rune call is evaluated: a `$effect` call whose argument is neither callable nor `null` MUST NOT throw. When the effect runs, Call in step 6 of UpdateReaction ([[ref:sec-updatereaction]]) throws a `TypeError`, which is handled as any exception of an effect function.
+
+In development mode, whether the `TypeError` is thrown by the rune call or when the effect runs, and, in every mode, whether `null` as the argument causes a `TypeError` or has no effect, is implementation-defined (Annex E).
 
 ### ValidateEffectCreation ( rune ) {#sec-validateeffectcreation}
 

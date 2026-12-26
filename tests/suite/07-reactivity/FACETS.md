@@ -304,7 +304,7 @@ Each invariant is covered by the tests of the requirements it restates (see cove
 - no-lost-updates: `derived-reconnect-conditional-read`, `derived-reconnect-guard-branch`, `derived-chain-reader-replaced`, `derived-untracked-read-does-not-reconnect`, `nested-pre-write-reruns-parent-during-commit`, `template-getter-write-new-branch`, and the expected failures listed in Annex F
 - glitch-free, derived-value, memoization: `derived-unequal-paths-glitch-free`, `untrack-derived-read`, `derived-reconnect-*`
 - update-order: `if-guard-check-order`, `effect-write-switches-else-if`, `nested-effect-destroy-order-on-write`
-- no-spurious-reruns, equality-cutoff: `effect-write-unread-source-no-self-rerun`, `teardown-write-seen-by-rerun-no-extra-run`, `version-write-back-derived-cutoff`
+- no-spurious-reruns, equality-cutoff: `effect-write-unread-source-no-self-rerun`, `teardown-write-seen-by-rerun-no-extra-run`, `version-write-back-derived-cutoff`; the exception for a resumed owned effect: `derived-reconnect-owned-effect-no-change`
 - termination, batching, flush-completeness, untracked, teardowns, inert, errors: see the requirements above
 
 ## svelte samples and signals tests reviewed

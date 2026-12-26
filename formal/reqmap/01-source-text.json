@@ -705,30 +705,20 @@
 		"note": "For every parser oracle, source text and accepted options object, on earlyModule: store_invalid_subscription_module is reported at sp iff an unresolved reference $s at sp is no rune name and no name of source.module.dollar-dollar and s is declared at the top level; so not for a nested s, and not for a rune name. Tests: tests/suite/90-formal-pkg-01-source-text-04."
 	},
 	"source.script.context-value": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.checkStructure"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText06.script_context_value"
 		],
-		"tests": [
-			"90-formal-static-codes/structure-004",
-			"90-formal-static-codes/structure-005",
-			"90-formal-static-codes/structure-006",
-			"90-formal-static-codes/structure-009",
-			"90-formal-static-codes/structure-003"
-		],
-		"note": "Three invalid values, an absent value, and the accepted context=\"module\" (structure-003). A value with a character reference is not generated."
+		"note": "Exactly the `context` attributes without a value or with a (decoded) value that is not `module`. The theorems are on `checkIgnores` (run by `svelte-model check-scripts`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-01-source-text-06/context-reference, 90-formal-pkg-01-source-text-06/context-space, 90-formal-pkg-01-source-text-06/context-deprecated, 90-formal-pkg-01-source-text-06/order-context-module, 90-formal-pkg-01-source-text-06/order-context-reserved; the generator also compares about 1300 components with the reference."
 	},
 	"source.script.duplicate": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.checkStructure"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText06.script_duplicate",
+			"SvelteStatic.Pkg01SourceText06.script_duplicate_count",
+			"SvelteStatic.Pkg01SourceText06.isModule_iff"
 		],
-		"tests": [
-			"90-formal-static-codes/structure-000",
-			"90-formal-static-codes/structure-001",
-			"90-formal-static-codes/structure-002"
-		],
-		"note": "The rule is part of checkStructure; the generated components cover the listed cases."
+		"note": "`script_duplicate`: at every script that an earlier script with the same context precedes; `script_duplicate_count`: some error exactly when a context has more than one script; `isModule_iff`: `module` and `context=\"module\"` are the same context. The theorems are on `checkIgnores` (run by `svelte-model check-scripts`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-01-source-text-06/duplicate-module, 90-formal-pkg-01-source-text-06/duplicate-instance; the generator also compares about 1300 components with the reference."
 	},
 	"source.script.eof": {
 		"kind": "executable",
@@ -741,15 +731,12 @@
 		"note": "Only the case in which [[Source]] ends right after the > of the start tag is generated."
 	},
 	"source.script.generics": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.checkStructure",
-			"SvelteStatic.Ctx.checkScriptWarnings"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText06.script_generics",
+			"SvelteStatic.Pkg01SourceText06.checkIgnores_retag"
 		],
-		"tests": [
-			"90-formal-static-codes/structure-015"
-		],
-		"note": "No rule reads the value and checkScriptWarnings knows the name. Only one value (T), without [TS], is generated."
+		"note": "All diagnostics are the same for any values of the `generics` attributes, with or without `lang=\"ts\"`. The theorem keeps the spans of the other nodes, which a longer value moves. The generator also compares the whole output of the reference with that for the component without the attribute. The theorems are on `checkIgnores` (run by `svelte-model check-scripts`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-01-source-text-06/generics, 90-formal-pkg-01-source-text-06/generics-ts, 90-formal-pkg-01-source-text-06/generics-types; the generator also compares about 1300 components with the reference."
 	},
 	"source.script.module-goal": {
 		"kind": "external",
@@ -757,27 +744,18 @@
 		"note": "The requirement fixes the goal symbol (Module) and takes import.meta and strict mode code from ECMA-262. The script parser is an oracle of the models; the code js_parse_error of a rejection is the subject of source.script.js-parse-error."
 	},
 	"source.script.module-value": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.checkStructure"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText06.script_module_value"
 		],
-		"tests": [
-			"90-formal-static-codes/structure-007",
-			"90-formal-static-codes/structure-008"
-		],
-		"note": "The rule is part of checkStructure; the generated components cover the listed cases."
+		"note": "Exactly the `module` attributes with a value, whatever it is. The theorems are on `checkIgnores` (run by `svelte-model check-scripts`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-01-source-text-06/module-value-true, 90-formal-pkg-01-source-text-06/order-module-context, 90-formal-pkg-01-source-text-06/order-module-reserved; the generator also compares about 1300 components with the reference."
 	},
 	"source.script.reserved-attribute": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.checkStructure"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText06.script_reserved_attribute"
 		],
-		"tests": [
-			"90-formal-static-codes/structure-011",
-			"90-formal-static-codes/structure-012",
-			"90-formal-static-codes/structure-013"
-		],
-		"note": "server, default and test (with a value) are generated; client and worker are only in the definition."
+		"note": "Exactly the attributes with one of the five names, with or without a value. The theorems are on `checkIgnores` (run by `svelte-model check-scripts`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-01-source-text-06/reserved-client, 90-formal-pkg-01-source-text-06/reserved-worker, 90-formal-pkg-01-source-text-06/order-reserved-context, 90-formal-pkg-01-source-text-06/order-reserved-module; the generator also compares about 1300 components with the reference."
 	},
 	"source.script.static-attributes": {
 		"kind": "executable",
@@ -793,19 +771,13 @@
 		"note": "structure-008 is the decisive case: module={true} is rejected as an attribute with a value, so the braces are text. structure-006 has context={x}, whose text is not the value module; structure-010 has a quoted value. checkStructure takes the static text as given."
 	},
 	"source.script.svelte-ignore": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.scriptIgnoreComment",
-			"SvelteStatic.Ctx.scriptIgnoreCodes",
-			"SvelteStatic.Ctx.suppressed"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText06.script_svelte_ignore",
+			"SvelteStatic.Pkg01SourceText06.script_svelte_ignore_all",
+			"SvelteStatic.Pkg02Markup05.scriptComment_iff"
 		],
-		"tests": [
-			"90-formal-static/script-ignore-004",
-			"90-formal-static/script-ignore-005",
-			"90-formal-static/script-ignore-006",
-			"90-formal-static/script-ignore-007"
-		],
-		"note": "The comment found by scriptIgnoreComment suppresses the listed codes for the script."
+		"note": "`script_svelte_ignore`: a warning of the analysis in the code of a script is reported exactly when neither ScriptIgnoreComment of the script nor a JavaScript comment suppresses its code. `script_svelte_ignore_all`: with such a comment no warning with a listed code is left anywhere in the script. `SpansNested`, `Outside` and `InCode` say where the spans lie; they are decidable, `check-scripts` evaluates them, and the generator stops if one is false. The theorems are on `checkIgnores` (run by `svelte-model check-scripts`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-01-source-text-06/ignore-none-runes, 90-formal-pkg-01-source-text-06/ignore-all-runes, 90-formal-pkg-01-source-text-06/ignore-none-legacy, 90-formal-pkg-01-source-text-06/ignore-all-legacy (six warnings of runes mode and three of legacy mode, without and with the comment), 90-formal-pkg-01-source-text-06/ignore, 90-formal-pkg-01-source-text-06/ignore-codes, 90-formal-pkg-01-source-text-06/ignore-legacy, 90-formal-pkg-01-source-text-06/scope-style-text; the generator also compares about 1300 components with the reference. The reference does not suppress `store_rune_conflict` (sec-annex-f-store-conflict-ignore), and the generator leaves this code out."
 	},
 	"source.script.unclosed": {
 		"kind": "executable",
@@ -818,27 +790,18 @@
 		"note": "One source text."
 	},
 	"source.script.unknown-attribute": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Ctx.checkScriptWarnings"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText06.script_unknown_attribute"
 		],
-		"tests": [
-			"90-formal-static-codes/structure-010"
-		],
-		"note": "The rule is part of checkScriptWarnings. One generated component (type=\"module\"); a component with several unknown attributes, and a reserved name (an error, no warning), are only in the definition."
+		"note": "The list of these warnings is, in order, one for each attribute of the scripts with another name (none if `warningFilter` drops the code). The theorems are on `checkIgnores` (run by `svelte-model check-scripts`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-01-source-text-06/unknown, 90-formal-pkg-01-source-text-06/unknown-legacy, 90-formal-pkg-01-source-text-06/ignore-parse; the generator also compares about 1300 components with the reference."
 	},
 	"source.static-attribute.duplicate": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Ctx.checkAttributeDuplicates"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText06.attribute_duplicate"
 		],
-		"tests": [
-			"90-formal-static/attr-duplicate-058",
-			"90-formal-static/attr-duplicate-059",
-			"90-formal-static/attr-duplicate-060",
-			"90-formal-static/attr-duplicate-061"
-		],
-		"note": "The generated tests have duplicate attributes on script and style elements. check_attribute_duplicate covers only elements of the template."
+		"note": "Exactly the later one of two attributes with the same name of a script or a style (`StaticRepeats`); the other disjunct has the elements of the template and `svelte:options`, which report the same code. The theorems are on `checkIgnores` (run by `svelte-model check-scripts`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-01-source-text-06/attribute-duplicate-script, 90-formal-pkg-01-source-text-06/attribute-duplicate-style, 90-formal-pkg-01-source-text-06/attribute-no-duplicate; the generator also compares about 1300 components with the reference."
 	},
 	"source.static-attribute.missing-value": {
 		"kind": "executable",
@@ -851,24 +814,23 @@
 		"note": "One source text."
 	},
 	"source.structure.nested-style": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.checkStructure"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText06.nested_style_element",
+			"SvelteStatic.Pkg01SourceText06.nested_style_kept",
+			"SvelteStatic.Pkg01SourceText06.styles_outside",
+			"SvelteStatic.Pkg01SourceText06.nested_style_accepted",
+			"SvelteStatic.Pkg01SourceText06.nested_style_no_count"
 		],
-		"tests": [
-			"90-formal-static-codes/structure-017"
-		],
-		"note": "One generated component has a nested style element beside a top level one and is accepted, so the nested one does not count. That it is rendered as an element of the template is not checked."
+		"note": "`nested_style_element`: on the syntax that the model constructs from a source text (`Pkg02Markup02.construct`), every element whose start tag has the name `style` is a regular element whose content is one raw text. `nested_style_kept`: nothing is left out: where `<style` begins right after the start tag of a regular element, or right after another child of any node, the next child is this element. For the first node of a block or of a `svelte:` element or component no theorem names its place; the tests cover it. `styles_outside`: the styles of the component lie in no node of the template. `nested_style_accepted`, `nested_style_no_count`: only the styles of the component count for `style_duplicate`. The theorems are on `checkIgnores` (run by `svelte-model check-scripts`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-01-source-text-06/nested-style, 90-formal-pkg-01-source-text-06/nested-style-only; the generator also compares about 1300 components with the reference."
 	},
 	"source.style.duplicate": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.checkStructure"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText06.style_duplicate",
+			"SvelteStatic.Pkg01SourceText06.style_duplicate_count"
 		],
-		"tests": [
-			"90-formal-static-codes/structure-016"
-		],
-		"note": "The rule is part of checkStructure; the generated components cover the listed cases."
+		"note": "At every top-level style but the first. The theorems are on `checkIgnores` (run by `svelte-model check-scripts`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-01-source-text-06/style-duplicate; the generator also compares about 1300 components with the reference."
 	},
 	"source.tla.for-await": {
 		"kind": "proved",
@@ -1375,5 +1337,51 @@
 			"SvelteRender.Pkg01SourceText05.module_effects"
 		],
 		"note": "For every program of the model and every run of it (entry, operations: statements of any scope, mount, hydrate, render, flushSync, dynamic import). Every module to which imports lead is evaluated, once, in source order, after the modules that it requests, unless these lead back to it (a cycle); the scripts of the start and of each dynamic import are evaluated exactly in the order of InnerModuleEvaluation, given by the relation Visit on the import declarations; the exports are those of ECMA-262 for the export declarations, with live bindings; a variable of $state, $state.raw or $derived has the value that sec-state and sec-derived give it, and an $effect that the script creates in an effect root outputs its value in the next flush and again after each change of a signal that it reads. Tests: tests/suite/90-formal-pkg-01-source-text-05."
+	},
+	"source.script.attribute-check-order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText06.attribute_check_order",
+			"SvelteStatic.Pkg01SourceText06.Fails.unique",
+			"SvelteStatic.Pkg01SourceText06.structure_checkIgnores"
+		],
+		"note": "`attribute_check_order`: the first error of the attributes in the output is that of the first failing attribute of the first script with one (`FirstError`). `Fails.unique`: one attribute fails at most one of the three checks, so their order within an attribute cannot be observed. The theorem orders the attribute checks only: `attribute_duplicate` and the errors of the content come from other phases. The theorems are on `checkIgnores` (run by `svelte-model check-scripts`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-01-source-text-06/order-context-reserved, 90-formal-pkg-01-source-text-06/order-reserved-context, 90-formal-pkg-01-source-text-06/order-module-context, 90-formal-pkg-01-source-text-06/order-context-module, 90-formal-pkg-01-source-text-06/order-module-reserved, 90-formal-pkg-01-source-text-06/order-reserved-module, 90-formal-pkg-01-source-text-06/order-second-script; the generator also compares about 1300 components with the reference."
+	},
+	"source.script.context-deprecated": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText06.script_context_deprecated",
+			"SvelteStatic.Pkg01SourceText06.script_context_legacy",
+			"SvelteStatic.Pkg01SourceText06.only_base",
+			"SvelteStatic.Pkg01SourceText06.rulesCtx_mode"
+		],
+		"note": "`script_context_deprecated`: reported at a `context` attribute exactly when the mode is runes and the module script has the attribute (and `warningFilter` keeps the code); no comment suppresses it. `script_context_legacy`: never in legacy mode. `SpansNested`, `Outside` and `InCode` say where the spans lie; they are decidable, `check-scripts` evaluates them, and the generator stops if one is false. The theorems are on `checkIgnores` (run by `svelte-model check-scripts`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-01-source-text-06/context-deprecated, 90-formal-pkg-01-source-text-06/context-deprecated-rune, 90-formal-pkg-01-source-text-06/context-legacy, 90-formal-pkg-01-source-text-06/context-module-runes, 90-formal-pkg-01-source-text-06/unknown-legacy, 90-formal-pkg-01-source-text-06/ignore-parse; the generator also compares about 1300 components with the reference."
+	},
+	"source.script.svelte-ignore-parse": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText06.svelte_ignore_parse",
+			"SvelteStatic.Pkg01SourceText06.script_unknown_attribute",
+			"SvelteStatic.Pkg01SourceText06.script_context_deprecated"
+		],
+		"note": "`svelte_ignore_parse`: the warnings `script_unknown_attribute` depend on the scripts and `warningFilter` only, on no node of the template and no comment. `script_context_deprecated` has no condition on the comments either. `SpansNested`, `Outside` and `InCode` say where the spans lie; they are decidable, `check-scripts` evaluates them, and the generator stops if one is false. The theorems are on `checkIgnores` (run by `svelte-model check-scripts`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-01-source-text-06/ignore-parse; the generator also compares about 1300 components with the reference."
+	},
+	"source.script.svelte-ignore-scope": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText06.svelte_ignore_scope",
+			"SvelteStatic.Pkg01SourceText06.svelte_ignore_nearest",
+			"SvelteStatic.Pkg01SourceText06.separated_iff"
+		],
+		"note": "`svelte_ignore_scope`: a script with a separator (`Separated`) keeps every warning that no JavaScript comment suppresses; `svelte_ignore_nearest`: of several comments the last one decides; `separated_iff`: ScriptIgnoreComment is absent exactly when there is a separator or nothing but white space. `SpansNested`, `Outside` and `InCode` say where the spans lie; they are decidable, `check-scripts` evaluates them, and the generator stops if one is false. The theorems are on `checkIgnores` (run by `svelte-model check-scripts`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-01-source-text-06/scope-element, 90-formal-pkg-01-source-text-06/scope-text, 90-formal-pkg-01-source-text-06/scope-comment, 90-formal-pkg-01-source-text-06/scope-block, 90-formal-pkg-01-source-text-06/scope-tag, 90-formal-pkg-01-source-text-06/scope-options, 90-formal-pkg-01-source-text-06/scope-style, 90-formal-pkg-01-source-text-06/scope-script, 90-formal-pkg-01-source-text-06/scope-style-text; the generator also compares about 1300 components with the reference."
+	},
+	"source.style.attributes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText06.style_attributes",
+			"SvelteStatic.Pkg01SourceText06.checkIgnores_retag",
+			"SvelteElements.Pkg01SourceText06.style_attributes_scoping"
+		],
+		"note": "All diagnostics are the same for any attributes of the top-level styles, as long as no name is repeated (source.static-attribute.duplicate). `style_attributes_scoping`: the elements that the style sheet scopes are the same too. The theorems keep the spans of the other nodes. That the generated code is the same is no theorem; the generator compares the client and server JavaScript and the CSS of the reference with those for `<style>` without attributes. The theorems are on `checkIgnores` (run by `svelte-model check-scripts`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-01-source-text-06/style-attributes, 90-formal-pkg-01-source-text-06/attribute-no-duplicate; the generator also compares about 1300 components with the reference."
 	}
 }

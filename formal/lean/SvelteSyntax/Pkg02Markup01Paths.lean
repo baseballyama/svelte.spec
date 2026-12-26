@@ -90,8 +90,9 @@ theorem lastOf_append (L : Option AutoClosed) (a b : List Ev) :
 /-- **lastAutoClosed in terms of the text read** (html.autoclose.end-tag-error-autoclosed,
     sec-closed-by-end-tag): from an empty lastAutoClosed, after the events `es` it is `a` exactly
     when `a` is the last element of `es` that a start tag closed, and no end tag after it left fewer
-    open nodes than there were when `a` was closed, that is, no end tag closed the parent of `a` or
-    a node around it. -/
+    open nodes than there were when `a` was closed, that is, there was no end tag after which the
+    parent of `a` was no longer open. The end of a block is no event: if it closed the parent, the next
+    end tag of any element clears lastAutoClosed. -/
 theorem lastOf_iff (es : List Ev) (a : AutoClosed) :
     lastOf none es = some a ↔ ∃ pre post, es = pre ++ .closed a :: post ∧
       ∀ e ∈ post, ∃ d, e = .ended d ∧ a.depth ≤ d := by

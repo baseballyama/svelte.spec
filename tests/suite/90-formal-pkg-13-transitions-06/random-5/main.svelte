@@ -1,0 +1,32 @@
+<script>
+	import { f0, f1, f2, f3 } from './trace.js';
+
+	let v0 = $state.raw(false);
+	let v1 = $state.raw(true);
+	let v2 = $state.raw([1,2]);
+</script>
+
+<button onclick={() => { v0 = true; }}>set</button>
+<button onclick={() => { v2 = [1]; }}>set</button>
+<button onclick={() => { v1 = false; }}>set</button>
+<button onclick={() => { v1 = true; }}>set</button>
+<button onclick={() => { v0 = false; }}>set</button>
+<button onclick={() => { v1 = false; }}>set</button>
+<button onclick={() => { v1 = true; }}>set</button>
+<button onclick={() => { v2 = [1]; }}>set</button>
+<button onclick={() => { v0 = true; v1 = false; }}>set</button>
+
+<output>
+	{#if v0}
+		<div id="e2" out:f0></div>
+		<div id="e3" out:f0|global>
+			{#if v1}
+				<div id="e5" transition:f2|global></div>
+				<div id="e6" in:f1 out:f3></div>
+			{/if}
+		</div>
+	{/if}
+	{#each v2 as k7 (k7)}
+		<div id={`e8-${k7}`} out:f1></div>
+	{/each}
+</output>

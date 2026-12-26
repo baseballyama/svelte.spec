@@ -131,6 +131,7 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
 ## Form controls (04-form-bindings)
 
 - `bind.form-reset.canceled`: form-reset-canceled
+- `bind.form-reset.pending-flush`: form-reset-after-pending-flush (option value, default value)
 - `bind.value.initial`
   - basic: input-value-two-way; nullish: input-value-nullish; 0, empty String, unicode, later null/undefined/number: input-value-boundary
   - each block: input-value-in-each; if, snippet and key block re-creation: input-value-reinserted; legacy: input-value-legacy
@@ -168,7 +169,7 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
 
 - `bind.select.single`: select-single, select-optgroup, select-in-each, select-implicit-option-value, select-null-placeholder, select-function-binding-derived, select-spread-reapplied
 - `bind.select.no-match`: select-single (after mount), select-undefined-after-mount (undefined after mount), select-late-options (no options yet)
-- `bind.select.initial-undefined`: select-initial-undefined; contrast after mount: select-undefined-after-mount
+- `bind.select.initial-undefined`: select-initial-undefined; option inserted by a block, disabled first option: select-initial-undefined-block-options; contrast after mount: select-undefined-after-mount
 - `bind.select.option-text-value`: select-single
 - `bind.select.value-identity`: select-object-values, select-implicit-option-value (number), select-null-placeholder (null and objects); state proxy against its target, both directions: select-proxy-identity
 - `bind.select.change-event`: select-single, select-change-no-selection (first enabled option), select-change-none-enabled (null: every option disabled, no options), select-in-each, select-optgroup, select-option-added-keeps-choice, select-store, form-bindings-dev
@@ -176,7 +177,7 @@ Runtime tests run in client, server and hydrate unless their `modes` say otherwi
 - `bind.select.multiple-nullish`: select-multiple
 - `bind.select.multiple-invalid`: after setup: select-multiple-invalid-value (dev), select-multiple-invalid-prod (prod); at setup: select-multiple-invalid-initial-dev, select-multiple-invalid-initial-prod (server rendering of a non-array value is not specified, so these run in client and hydrate)
 - `bind.select.multiple-initial-undefined`: select-multiple-initial-undefined (expected failure, Annex F), select-multiple-initial-undefined-none
-- `bind.select.options-change`: insertion: select-options-change, select-late-options, select-option-added-keeps-choice, select-option-inserted-selected (the inserted option has `selected`, so the browser would change the selection); removal of the selected option: select-option-removed, select-option-removed-legacy
+- `bind.select.options-change`: `value` attribute: select-option-value-attribute-changed; insertion: select-options-change, select-late-options, select-option-added-keeps-choice, select-option-inserted-selected (the inserted option has `selected`, so the browser would change the selection); removal of the selected option: select-option-removed, select-option-removed-legacy
 - `bind.select.default-value`: select-form-reset, select-multiple-form-reset, select-server-default-value
 - `bind.select.form-reset`: select-form-reset, select-multiple-form-reset, form-reset-all
 - `bind.select.focused-deferred`: select-focused-deferred; changed by other code while focused, before and after a user change: select-focused-programmatic

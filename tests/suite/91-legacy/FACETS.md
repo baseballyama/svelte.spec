@@ -80,6 +80,7 @@ Conventions used below:
 
 ### legacy.state.each-item-assign
 - basic: state-each-item-assign
+- value of the expression, also of a member assignment (EF): state-each-item-assign-value
 - boundary: state-each-item-assign-destructured, state-each-item-destructured-default-bind (default value in the pattern), state-each-item-shadow-bind (context shadows the collection binding)
 - modes: C/S/H
 - interaction: state-each-item-assign-keyed (keyed each), state-each-item-assign-index (with an index), state-each-item-bind, state-each-item-transitive-bind (`bind:`)

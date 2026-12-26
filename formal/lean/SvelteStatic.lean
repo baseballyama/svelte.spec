@@ -254,6 +254,40 @@ import SvelteStatic.Pkg16SpecialElements04Axioms
 import SvelteStatic.Pkg92AnnexCDiagnostics04
 import SvelteStatic.Pkg92AnnexCDiagnostics04Examples
 import SvelteStatic.Pkg92AnnexCDiagnostics04Axioms
+import SvelteStatic.Pkg92AnnexCDiagnostics05Options
+import SvelteStatic.Pkg92AnnexCDiagnostics05Full
+import SvelteStatic.Pkg92AnnexCDiagnostics05Examples
+import SvelteStatic.Pkg92AnnexCDiagnostics05Axioms
+import SvelteStatic.Pkg01SourceText06Clean
+import SvelteStatic.Pkg01SourceText06
+import SvelteStatic.Pkg01SourceText06Mode
+import SvelteStatic.Pkg01SourceText06Reqs
+import SvelteStatic.Pkg01SourceText06Warn
+import SvelteStatic.Pkg01SourceText06Frame
+import SvelteStatic.Pkg01SourceText06Nested
+import SvelteStatic.Pkg01SourceText06Kept
+import SvelteStatic.Pkg01SourceText06Command
+import SvelteStatic.Pkg01SourceText06Examples
+import SvelteStatic.Pkg01SourceText06Axioms
+import SvelteStatic.Pkg02Markup06
+import SvelteStatic.Pkg02Markup06Clean
+import SvelteStatic.Pkg02Markup06Visits
+import SvelteStatic.Pkg02Markup06Placement
+import SvelteStatic.Pkg02Markup06Rules
+import SvelteStatic.Pkg02Markup06Source
+import SvelteStatic.Pkg02Markup06Warnings
+import SvelteStatic.Pkg02Markup06Scripts
+import SvelteStatic.Pkg02Markup06Command
+import SvelteStatic.Pkg02Markup06Examples
+import SvelteStatic.Pkg02Markup06Axioms
+import SvelteStatic.Pkg12Events06
+import SvelteStatic.Pkg12Events06Quoted
+import SvelteStatic.Pkg12Events06Shorthand
+import SvelteStatic.Pkg12Events06Examples
+import SvelteStatic.Pkg12Events06Axioms
+import SvelteStatic.Pkg00Front08
+import SvelteStatic.Pkg00Front08Examples
+import SvelteStatic.Pkg00Front08Axioms
 
 namespace SvelteStatic
 
@@ -268,6 +302,7 @@ def commands : List SvelteCore.Command := [checkCommand, A11y.a11yCommand, check
   Pkg03Scoping04.commands ++ Pkg10TemplateTags04.commands ++ Pkg10TemplateTags05.commands ++
   [Pkg06Props01.checkPlacementCommand, Pkg08Async01.command, Pkg11Bindings01.bindSyntaxCommand,
     Pkg13Transitions01.checkTransitionsCommand, Pkg14ElementDirectives01.directivesCommand,
-    Pkg09ControlFlow04.checkBlocksCommand, Pkg02Markup05.checkIgnoresCommand]
+    Pkg09ControlFlow04.checkBlocksCommand, Pkg02Markup05.checkIgnoresCommand,
+    Pkg01SourceText06.checkScriptsCommand, Pkg02Markup06.checkStructureCommand]
 
 end SvelteStatic

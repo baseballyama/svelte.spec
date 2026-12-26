@@ -54,7 +54,10 @@ Importing `beforeUpdate` or `afterUpdate` by an import specifier whose imported 
 
 ## Requirements {#sec-lifecycle-requirements}
 
-- [[req:lifecycle.during-init]] `onMount` and `onDestroy` MUST be callable during the initialization of a component instance, directly or through functions of other modules; they apply to the instance being initialized.
+- [[req:lifecycle.during-init]] `onMount` and `onDestroy` MUST be callable during the initialization of a component instance, directly or through functions of other modules; they apply to the instance being initialized. The initialization includes the instantiation of the template (step 4 of [[ref:sec-instantiatecomponent]]), in runes mode and in legacy mode: a callback registered by a function that a template expression calls while the template is created is called like one registered by the instance script.
+
+> NOTE: In a legacy component whose instance script registers no lifecycle callback, the reference implementation never calls an `onMount` or `onDestroy` callback that is registered while the template is created. This is a defect ([[ref:sec-annex-f-lifecycle-template-legacy]]); the test `15-components/lifecycle-in-template-legacy` is an expected failure.
+
 - [[req:lifecycle.outside]] `onMount`, `onDestroy`, `beforeUpdate` and `afterUpdate` MUST throw a runtime error with code `lifecycle_outside_component` when there is no current component context (for example when called in an event handler).
 - [[req:lifecycle.onmount.timing]] An `onMount` callback MUST run after the instance has been initialized and its DOM nodes have been inserted in the document, in the flush that follows the instantiation (not synchronously during `mount`, [[ref:component.mount.effects-deferred]]).
 - [[req:lifecycle.onmount.order]] The `onMount` callbacks of child instances MUST run before those of their parent; those of sibling instances run in document order.

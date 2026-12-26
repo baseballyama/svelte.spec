@@ -121,37 +121,61 @@
 		]
 	},
 	"props.mutate.proxy": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.proxySet",
-			"SvelteReactivity.StateExt.ownMutation",
-			"SvelteReactivity.StateExt.Rows46.childMutate"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props06.proxy_mutation_schedules",
+			"SvelteReactivity.Pkg06Props06.mutation_change_schedules",
+			"SvelteReactivity.Pkg06Props06.proxy_mutation_current",
+			"SvelteReactivity.Pkg06Props06.reader_depends",
+			"SvelteReactivity.Pkg06Props06.pget_records",
+			"SvelteReactivity.Pkg06Props06.proxy_new_key_schedules",
+			"SvelteReactivity.Pkg06Props06.proxy_index_length_schedules",
+			"SvelteReactivity.Pkg06Props06.proxy_length_schedules",
+			"SvelteReactivity.Pkg06Props06.proxy_removed_schedules",
+			"SvelteReactivity.Pkg06Props06.top_changes_schedules"
 		],
+		"note": "In every reachable state, a mutation whose object is a state proxy schedules every live effect that depends on the source of the property, directly or through deriveds, whatever component it belongs to, if StrictEquals finds the stored value different. reader_depends: an effect that reaches the proxy by any reads (the variable of the parent, the prop of the child, a chain of members) and reads the property depends on its source, which the read creates if there is none. The other state that an assignment to a state proxy changes: proxy_new_key_schedules (a property that the object did not have or that was deleted: the readers of the keys, through [[Version]]), proxy_index_length_schedules (an index at or beyond the end: the readers of `length`), proxy_length_schedules and proxy_removed_schedules (`length` assigned a primitive number: its readers, and those of each removed element). `Lengths` is about the oracle of numbers (the lengths below 2^32 are different numbers and ToUint32 keeps them), and is proved for the executable. mutation_change_schedules covers any other source whose value the mutation changes, for example by a setter. proxy_mutation_current: after the flush the effects are clean and have the current values.",
 		"tests": [
-			"90-formal-reactivity-state-int/ownership-mutation",
-			"90-formal-reactivity-state-int/ownership-mutation-bound",
-			"90-formal-reactivity-state-int/ownership-mutation-rest"
-		],
-		"note": "A child mutates a property of the state proxy of the parent; the parent output shows the new value."
+			"90-formal-pkg-06-props-06/unbound",
+			"90-formal-pkg-06-props-06/unbound-not-bindable",
+			"90-formal-pkg-06-props-06/unbound-production",
+			"90-formal-pkg-06-props-06/unbound-array",
+			"90-formal-pkg-06-props-06/unbound-new-property",
+			"90-formal-pkg-06-props-06/unbound-raw-holds-proxy",
+			"90-formal-pkg-06-props-06/bound",
+			"90-formal-pkg-06-props-06/bound-variable",
+			"90-formal-pkg-06-props-06/grandchild-unbound",
+			"90-formal-pkg-06-props-06/absent",
+			"90-formal-pkg-06-props-06/unbound-keys",
+			"90-formal-pkg-06-props-06/unbound-forms",
+			"90-formal-pkg-06-props-06/unbound-destructuring"
+		]
 	},
 	"props.mutate.warning": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.ownWarns",
-			"SvelteReactivity.StateExt.OwnCtx",
-			"SvelteReactivity.StateExt.Rows46.childMutate",
-			"SvelteReactivity.StateExt.Rows46.boundOrUnset",
-			"SvelteReactivity.StateExt.Rows46.propOfLocal"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props06.mutation_warning_iff",
+			"SvelteReactivity.Pkg06Props06.mutation_undefined",
+			"SvelteReactivity.Pkg06Props06.mutation_no_warning",
+			"SvelteReactivity.Pkg06Props06.mutation_bound",
+			"SvelteReactivity.Pkg06Props06.follow_iff",
+			"SvelteReactivity.Pkg06Props06.keepW_plain",
+			"SvelteReactivity.Pkg06Props06.mutation_production_none"
 		],
+		"note": "mutation_warning_iff: compared with the same mutation without the check, exactly one ownership_invalid_mutation is added if all conditions of the requirement hold (`Warns`), and nothing otherwise, for a prop that was not assigned locally. mutation_no_warning and mutation_bound: for an absent or bound prop, production mode, or no parent component, the evaluation is the one of production mode, also after a local assignment. mutation_undefined: none when the props object holds `undefined`, whatever the fallback is. keepW_plain and mutation_production_none: the evaluation itself emits no warning, so production mode emits none. A destructuring assignment, the head of a `for` statement and a logical assignment that short-circuits are implementation-defined and not part of this claim; the first is generated in production mode only. The prop is looked up by its prop name, also when it is renamed; the reference does not (sec-annex-f-ownership-renamed), so renamed props are not generated.",
 		"tests": [
-			"90-formal-reactivity-state-int/ownership-mutation",
-			"90-formal-reactivity-state-int/ownership-mutation-bound",
-			"90-formal-reactivity-state-int/ownership-mutation-rest",
-			"90-formal-reactivity-state-int/ownership-mutation-class",
-			"90-formal-reactivity-rows-04-06-gaps/ownership-after-assign",
-			"90-formal-reactivity-rows-04-06-gaps/ownership-after-assign-bound"
-		],
-		"note": "child_mutation_warns, child_mutation_bound and ownership_assign_warns prove the warning and its absence for a one-level path obj.key = v. A renamed prop is defined (propOfLocal), but its two tests (ownership-renamed-unbound, ownership-renamed-bound-shadowed) are expected failures of the reference (Annex F) and are not listed. Not generated: longer member chains, a prop absent from the props object, production mode and a component without a parent."
+			"90-formal-pkg-06-props-06/unbound",
+			"90-formal-pkg-06-props-06/unbound-not-bindable",
+			"90-formal-pkg-06-props-06/unbound-production",
+			"90-formal-pkg-06-props-06/unbound-no-parent",
+			"90-formal-pkg-06-props-06/unbound-array",
+			"90-formal-pkg-06-props-06/unbound-new-property",
+			"90-formal-pkg-06-props-06/unbound-raw-holds-proxy",
+			"90-formal-pkg-06-props-06/unbound-plain",
+			"90-formal-pkg-06-props-06/absent",
+			"90-formal-pkg-06-props-06/absent-not-bindable",
+			"90-formal-pkg-06-props-06/unbound-forms"
+		]
 	},
 	"props.rest.contents": {
 		"kind": "executable",
@@ -334,19 +358,23 @@
 		]
 	},
 	"bindable.mutation": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.ownWarns",
-			"SvelteReactivity.StateExt.OwnCtx",
-			"SvelteReactivity.StateExt.Rows46.childMutate",
-			"SvelteReactivity.StateExt.Rows46.boundOrUnset",
-			"SvelteReactivity.StateExt.Rows46.propOfLocal"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props06.mutation_bound",
+			"SvelteReactivity.Pkg06Props06.mutation_bound_none",
+			"SvelteReactivity.Pkg06Props06.keepW_plain"
 		],
+		"note": "For a bound prop, every member chain, every assignment and update expression, and every state, the evaluation is the one of production mode: no warning, read or write is added, whether or not the values on the chain are state proxies. mutation_bound_none: the mutation emits no warning at all, if the functions of the program that it calls (getters, setters, conversions) emit none; keepW_plain proves it for the evaluation of the expression.",
 		"tests": [
-			"90-formal-reactivity-state-int/ownership-mutation-bound",
-			"90-formal-reactivity-rows-04-06-gaps/ownership-after-assign-bound"
-		],
-		"note": "child_mutation_bound proves, for one assignment obj.key = v whose StateProxySet completes, that the check adds no warning; ownership_assign_bound gives the same on the machine, only for the state that a parent handler assigning a plain object or an array to the bound variable leaves. For longer member paths there is only own_bound, which restates ownWarns (Annex D does not count it), and the path is an input of OwnCtx, not derived from the mutation. In ownership-after-assign-bound the child does not declare the prop with $bindable. The renamed case (ownership-renamed-bound-shadowed) is an expected failure of the reference and is not listed."
+			"90-formal-pkg-06-props-06/bound",
+			"90-formal-pkg-06-props-06/bound-variable",
+			"90-formal-pkg-06-props-06/bound-not-bindable",
+			"90-formal-pkg-06-props-06/store-bound",
+			"90-formal-pkg-06-props-06/grandchild-unbound",
+			"90-formal-pkg-06-props-06/grandchild-bound",
+			"90-formal-pkg-06-props-06/store-bound-forms",
+			"90-formal-pkg-06-props-06/grandchild-undefined"
+		]
 	},
 	"inspect.early.arguments": {
 		"kind": "proved",
@@ -1810,6 +1838,65 @@
 		"note": "With the key, the assignment of a bindable prop is the [[Set]] of the property of the proxy: its source holds the value with a new version, and no other source changes. Without it, the reference has a [[Local]], and an assignment changes no source of the proxy, so the property stays absent. The keys of the proxy are a function to sources; the presence of a key is the marker of an absent property (sec-createstateproxy).",
 		"tests": [
 			"90-formal-pkg-06-props-05/mount-state-proxy"
+		]
+	},
+	"props.mutate.plain": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props06.plain_mutation",
+			"SvelteReactivity.Pkg06Props06.putMember_plain",
+			"SvelteReactivity.Pkg06Props06.plainFor_ho",
+			"SvelteReactivity.Pkg06Props06.ordSet_read"
+		],
+		"note": "For every member chain, assignment and update expression rooted at a prop, whose object is not a state proxy: the run performs no Set, so every source keeps its value, every derived its status, and every effect of any component its status and its place in the schedule, and an ordinary object has the new property afterwards (ordSet_read: what a read of it gives). `PlainFor` excludes an object outside the runtime that has a setter for the key, such as a class instance with a state field: this is the exception of the text for accessors. `notified ... = none` is the exception of bindable.mutation.notify. The getters of the program and the operator of an update expression write no state (EnvQuiet, Upd.Quiet).",
+		"tests": [
+			"90-formal-pkg-06-props-06/unbound-plain",
+			"90-formal-pkg-06-props-06/constant-plain",
+			"90-formal-pkg-06-props-06/absent-not-bindable",
+			"90-formal-pkg-06-props-06/bound-plain",
+			"90-formal-pkg-06-props-06/store-unbound",
+			"90-formal-pkg-06-props-06/legacy-unbound",
+			"90-formal-pkg-06-props-06/grandchild-plain"
+		]
+	},
+	"props.ownership.binding": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props06.binding_warning_iff",
+			"SvelteReactivity.Pkg06Props06.binding_bound"
+		],
+		"note": "Exactly one ownership_invalid_binding is emitted when the child is created if all conditions of the requirement hold (`BindWarns`), and none otherwise, in every state in which the read of the prop completes; with a prop received with `bind:` the evaluation is the one of production mode. The attribute that the child gets is a binding, so mutation_bound applies to it.",
+		"tests": [
+			"90-formal-pkg-06-props-06/grandchild-unbound",
+			"90-formal-pkg-06-props-06/grandchild-bound",
+			"90-formal-pkg-06-props-06/grandchild-absent",
+			"90-formal-pkg-06-props-06/grandchild-plain",
+			"90-formal-pkg-06-props-06/grandchild-production",
+			"90-formal-pkg-06-props-06/grandchild-undefined"
+		]
+	},
+	"bindable.mutation.notify": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props06.mutate_notified",
+			"SvelteReactivity.Pkg06Props06.mutate_not_notified",
+			"SvelteReactivity.Pkg06Props06.store_notify_schedules",
+			"SvelteReactivity.Pkg06Props06.setSafe_object",
+			"SvelteReactivity.Pkg06Props06.mutate_notified_store",
+			"SvelteReactivity.Pkg06Props06.bindAttr_store"
+		],
+		"note": "mutate_notified: the evaluation is that of the expression, a read of the prop, and one call of the setter with the value read. mutate_notified_store: the same for a prop that is bound to a store subscription through any number of bound bindable props (`ToStore`). mutate_not_notified: with a parent in runes mode and a binding that counts as no store subscription (bindAttr_store says when the binding that a component passes on does), the evaluation is that of the expression alone, and is the same for every setter. store_notify_schedules: for an object that is not a state proxy, the only Set is that of the setter, on a source that uses SafeEquals, and every live effect that depends on it is scheduled, although the object is the same.",
+		"tests": [
+			"90-formal-pkg-06-props-06/store-bound",
+			"90-formal-pkg-06-props-06/store-bound-not-bindable",
+			"90-formal-pkg-06-props-06/store-unbound",
+			"90-formal-pkg-06-props-06/legacy-bound",
+			"90-formal-pkg-06-props-06/legacy-bound-function",
+			"90-formal-pkg-06-props-06/legacy-unbound",
+			"90-formal-pkg-06-props-06/bound",
+			"90-formal-pkg-06-props-06/bound-plain",
+			"90-formal-pkg-06-props-06/grandchild-legacy",
+			"90-formal-pkg-06-props-06/store-bound-forms"
 		]
 	}
 }

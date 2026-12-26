@@ -73,6 +73,21 @@ import SvelteElements.Pkg22CustomRenderers04Command
 import SvelteElements.Pkg22CustomRenderers04Upd
 import SvelteElements.Pkg22CustomRenderers04Examples
 import SvelteElements.Pkg22CustomRenderers04Axioms
+import SvelteElements.Pkg22CustomRenderers05Command
+import SvelteElements.Pkg22CustomRenderers05Examples
+import SvelteElements.Pkg22CustomRenderers05Axioms
+import SvelteElements.Pkg00Front07Profiles
+import SvelteElements.Pkg00Front07Command
+import SvelteElements.Pkg00Front07Examples
+import SvelteElements.Pkg00Front07Axioms
+import SvelteElements.Pkg01SourceText06Style
+import SvelteElements.Pkg19CustomElements07Command
+import SvelteElements.Pkg19CustomElements07Reqs
+import SvelteElements.Pkg19CustomElements07Land
+import SvelteElements.Pkg19CustomElements07Axioms
+import SvelteElements.Pkg22CustomRenderers06Command
+import SvelteElements.Pkg22CustomRenderers06Examples
+import SvelteElements.Pkg22CustomRenderers06Axioms
 
 namespace SvelteElements
 
@@ -84,6 +99,8 @@ def commands : List SvelteCore.Command := [Cmd.elements, Full.Cmd.elementsFull] 
   [Pkg19CustomElements01.command, Pkg22CustomRenderers01.Cmd.command,
     Pkg19CustomElements02.command, Pkg22CustomRenderers02.Cmd.command,
     Pkg19CustomElements04.command, Pkg22CustomRenderers03.Cmd.command,
-    Pkg19CustomElements05.command, Pkg19CustomElements06.command, Pkg22CustomRenderers04.Cmd.command]
+    Pkg19CustomElements05.command, Pkg19CustomElements06.command, Pkg22CustomRenderers04.Cmd.command,
+    Pkg22CustomRenderers05.Cmd.command, Pkg22CustomRenderers06.Cmd.command,
+    Pkg19CustomElements07.command, Pkg00Front07.command]
 
 end SvelteElements

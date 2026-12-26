@@ -139,7 +139,7 @@ RunProgress(r)
 - [[req:transition.run.easing]] While a run plays, and for its keyframes, the progress *t* passed to `css` and `tick` MUST be *t1* + Δ × `easing`(*p*), where *p* is the linear fraction of the run's duration that has elapsed; `easing` defaults to the identity. The other calls have fixed arguments that do not depend on `easing`: 0 and 1 at the beginning of the delay of an intro and for an outro of duration 0, the final progress when a run finishes ([[ref:sec-finishrun]]), and 1 and 0 when an outro is reset ([[ref:sec-resetrun]]).
 - [[req:transition.run.u]] The second argument passed to `css` and `tick` MUST be 1 − *t*.
 - [[req:transition.run.tick]] While a run with a `tick` function plays, `tick` MUST be called on each animation frame with the current progress. When the run finishes, `tick` MUST be called once more with the final progress (1 for an intro or animation, 0 for an outro) before the finish event is dispatched.
-- [[req:transition.run.fill]] When a run with a `css` function finishes, the styles of its last keyframe MUST stay applied until the transition's owner removes them: an intro removes them when it finishes ([[ref:sec-transitionin]]), and an outro keeps them until its target is removed.
+- [[req:transition.run.fill]] When a run with a `css` function finishes, the styles of its last keyframe MUST stay applied until the transition's owner removes them: an intro removes them when it finishes ([[ref:sec-transitionin]]), and an outro keeps them until its target is removed. The exception is an intro that finishes during the delay of the outro that replaces it: it has been deactivated ([[ref:sec-deactivaterun]]), so the styles of its last keyframe stay until that outro starts.
 - [[req:transition.run.zero]] When neither `delay` nor `duration` is non-zero, the run MUST start and finish synchronously when it is requested, within the flush that requested it (for a deferred configuration: when the microtask of that flush calls it, step 2.b of [[ref:sec-runtransition]]). In that case `css` is not called for an intro, and is called once with arguments 0 and 1 for an outro.
 
 ### TransitionKeyframes ( css, easing, t1, delta, d ) {#sec-transitionkeyframes}
@@ -175,7 +175,7 @@ ParseTransitionCss(text)
 
 - [[req:transition.run.css-parse]] Each declaration `property: value` returned by `css` MUST set the CSS property `property` (a property name in CSS syntax, such as `background-color`, or a custom property) of the target to `value`. Declarations after an empty one (such as the empty text after a trailing `;`) are ignored.
 
-The result for a value that contains `:`, and for text that is not a list of declarations, is implementation-defined (Annex E).
+The result for a value that contains `:`, for the name of a property that is not a custom property and contains an upper-case letter (such as `WIDTH`), and for text that is not a list of declarations, is implementation-defined (Annex E).
 
 ## Transition events {#sec-transition-events}
 

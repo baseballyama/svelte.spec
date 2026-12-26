@@ -491,55 +491,53 @@
 		"note": "effect_no_boundary: nothing runs after the throw, the batch is dropped, and the failing effect has the dependencies of its failed run (failed_reads: exactly the signals that it read). Whether a later flush whose batch writes a source of the ended batch runs the other remaining effects is implementation-defined; the theorems state one of the two choices, that they run only when they are scheduled again. idle_flush: a later flush with nothing new runs nothing. next_scheduled, reruns, reruns_derived: an effect runs in the next flush that returns after it is scheduled, or after a dependency of its last run changes. In these three a third outcome is that another exception drops the batch again. An effect that never ran is run by 5.59.2 in a later flush in one case (leftover batch, NOTE in sec-processbatch); the tests avoid it. reruns and reruns_derived are about a Set from outside; write_in_flush is about a write that another effect makes during a flush, and failed_current about any changes, for an effect whose run did not invalidate itself."
 	},
 	"reactivity.get.dynamic": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.execEff",
-			"SvelteReactivity.commitEff",
-			"SvelteReactivity.commitAbrupt",
-			"SvelteReactivity.XM.commitRun",
-			"SvelteReactivity.XM.commitX"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity06.get_dynamic",
+			"SvelteReactivity.Pkg07Reactivity06.run_reads",
+			"SvelteReactivity.Pkg07Reactivity06.ext_run_reads",
+			"SvelteReactivity.Pkg07Reactivity06.derived_records",
+			"SvelteReactivity.Pkg07Reactivity06.derived_deps_ext"
 		],
 		"tests": [
-			"90-formal-reactivity-machine-sim/switch-00",
-			"90-formal-reactivity-machine-sim/switch-01",
-			"90-formal-reactivity-machine-sim/switch-02",
-			"90-formal-reactivity-machine-sim/switch-03",
-			"90-formal-reactivity-machine-sim/switch-04",
-			"90-formal-reactivity-machine-sim/switch-05",
-			"90-formal-reactivity-machine-sim/random-00",
-			"90-formal-reactivity-machine-sim/random-01",
-			"90-formal-reactivity-machine-sim/random-02",
-			"90-formal-reactivity-machine-sim/random-03",
-			"90-formal-reactivity-machine-sim/random-04",
-			"90-formal-reactivity-machine-sim/random-05"
+			"90-formal-pkg-07-reactivity-06/dynamic",
+			"90-formal-pkg-07-reactivity-06/tracks",
+			"90-formal-pkg-07-reactivity-06/random-0",
+			"90-formal-pkg-07-reactivity-06/random-1",
+			"90-formal-pkg-07-reactivity-06/random-2",
+			"90-formal-reactivity-machine/untrack-00",
+			"90-formal-reactivity-machine/untrack-01",
+			"90-formal-reactivity-machine/untrack-02",
+			"90-formal-reactivity-machine/derived-error-00"
 		],
-		"note": "Proved for deriveds (consistency and untracked_not_dep of the extended machine) and for effects over sources only (react_run_deps). For an effect that also reads deriveds, clean_effects_current gives exactly the signals read only if its run reaches no write, untracked read or throw; after the first of them nothing excludes an extra recorded dependency."
+		"note": "Base machine: fixed effect tree, acyclic graph, deriveds whose [[Equals]] relates only identical results (Graph.Std), no flushSync() inside an effect, no derived that throws. In every state that the machine meets, the dependencies of an effect are the signals that its last run read outside untrack, for every function (writes, untracked reads and throws included), and those of a derived the signals that its function reads on the recorded values. A suspended effect has none (reactivity.derived.disconnect-owned-effects). Extended machine (acyclic deriveds, exceptions, untrack inside a derived, effects created in a run, flushSync() in an effect): ext_run_reads and derived_records: the dependencies are the first occurrences of the reads that the function itself made outside untrack; the reads of runs nested in it add nothing, and a derived that throws keeps the reads before the exception. ext_run_reads is about a run that ends normally."
 	},
 	"reactivity.get.tracks": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.execEff",
-			"SvelteReactivity.commitEff",
-			"SvelteReactivity.linkEff",
-			"SvelteReactivity.mark",
-			"SvelteReactivity.affEff",
-			"SvelteReactivity.affDer"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity06.get_tracks",
+			"SvelteReactivity.Pkg07Reactivity06.get_tracks_derived",
+			"SvelteReactivity.Pkg07Reactivity06.write_exact",
+			"SvelteReactivity.Pkg07Reactivity06.run_reads",
+			"SvelteReactivity.Pkg07Reactivity06.setR_eq",
+			"SvelteReactivity.Pkg07Reactivity06.reachable_core",
+			"SvelteReactivity.Pkg07Reactivity06.write_reaches",
+			"SvelteReactivity.Pkg07Reactivity06.Met.linked",
+			"SvelteReactivity.Pkg07Reactivity06.ext_write_tracks",
+			"SvelteReactivity.Pkg07Reactivity06.derived_deps_ext"
 		],
 		"tests": [
-			"90-formal-reactivity-machine-sim/switch-00",
-			"90-formal-reactivity-machine-sim/switch-01",
-			"90-formal-reactivity-machine-sim/switch-02",
-			"90-formal-reactivity-machine-sim/switch-03",
-			"90-formal-reactivity-machine-sim/switch-04",
-			"90-formal-reactivity-machine-sim/switch-05",
-			"90-formal-reactivity-machine-sim/random-00",
-			"90-formal-reactivity-machine-sim/random-01",
-			"90-formal-reactivity-machine-sim/random-02",
-			"90-formal-reactivity-machine-sim/random-03",
-			"90-formal-reactivity-machine-sim/random-04",
-			"90-formal-reactivity-machine-sim/random-05"
+			"90-formal-pkg-07-reactivity-06/tracks",
+			"90-formal-pkg-07-reactivity-06/dynamic",
+			"90-formal-pkg-07-reactivity-06/random-0",
+			"90-formal-pkg-07-reactivity-06/random-1",
+			"90-formal-pkg-07-reactivity-06/random-2",
+			"90-formal-reactivity-machine/untrack-00",
+			"90-formal-reactivity-machine/untrack-01",
+			"90-formal-reactivity-machine/untrack-02",
+			"90-formal-reactivity-machine/nested-flush-00"
 		],
-		"note": "The positive half is proved (propagation_effects, propagation_deriveds, effects_tracked, react_reads_dep). The negative half is not: propagation_exact holds for every state, reachable or not, because the closed form of MarkReactions ignores an element of a [[Reactions]] list that is not a recorded dependency. A RemoveReaction that left a stale entry would break the requirement and leave the theorem true (checked in Lean: Set ignores a stale entry for an effect). That reachable states have no stale entry is not proved (Annex D.1 says so). The tests compare the effects that run in each flush, so they would show an extra run."
+		"note": "Base machine: fixed effect tree, acyclic graph, deriveds whose [[Equals]] relates only identical results (Graph.Std), no flushSync() inside an effect, no derived that throws. For every reachable state and every changing write: MarkReactions, defined by recursion over the [[Reactions]] lists (setR), marks and schedules a live effect exactly if its last run read the source outside untrack, or read so a derived that depends on it; the same for deriveds. write_exact gives the negative half also in the middle of a flush and for a write by a running effect, and write_reaches the positive half (Met.linked: every existing effect is in the lists of what it recorded, in every state that the machine meets). The lists are proved to hold exactly the recorded dependencies (reachable_core), so a stale entry would break the theorems. Excluded: effects dropped by a flush that ended early (held), inert effects and, for the statement by reads, suspended effects. Extended machine (acyclic deriveds, exceptions, untrack inside a derived, effects created in a run, flushSync() in an effect): ext_write_tracks: a write by the program or by the running function makes an up-to-date effect that does not run dirty, and schedules it, exactly if a recorded dependency is the source or a derived that depends on it."
 	},
 	"reactivity.inv.derived-value": {
 		"kind": "proved",
@@ -711,40 +709,33 @@
 		"note": "Base machine: fixed effect tree, acyclic graph, deriveds whose [[Equals]] relates only identical results (Graph.Std). A Set outside or during a run runs no effect and calls no teardown (the log and the lifecycle events are unchanged) and schedules the live dependents. Eager effects and the eager re-run of block effects, which the requirement excepts, are not modelled; the DOM is not modelled, it changes only through effects."
 	},
 	"reactivity.set.self-invalidation": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.selfInval",
-			"SvelteReactivity.siStep",
-			"SvelteReactivity.runEff"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects06.self_invalidation",
+			"SvelteReactivity.Pkg05DerivedEffects06.self_write_dirty",
+			"SvelteReactivity.Pkg07Reactivity06.self_invalidation_derived",
+			"SvelteReactivity.Pkg07Reactivity06.first_read_version",
+			"SvelteReactivity.Pkg07Reactivity06.self_write_ignored",
+			"SvelteReactivity.Pkg05DerivedEffects06.pure_writer",
+			"SvelteReactivity.Pkg05DerivedEffects06.self_invalidation_value"
 		],
 		"tests": [
-			"90-formal-reactivity-machine/self-invalidation-00",
-			"90-formal-reactivity-machine/self-invalidation-01",
-			"90-formal-reactivity-machine/self-invalidation-02",
-			"90-formal-reactivity/pre-effect-self-increment",
-			"90-formal-reactivity-rows-05-07/batches-00",
-			"90-formal-reactivity-rows-05-07/batches-01",
-			"90-formal-reactivity-rows-05-07/batches-02",
-			"90-formal-reactivity-rows-05-07/batches-03",
-			"90-formal-reactivity-rows-05-07/torn-view-00",
-			"90-formal-reactivity-rows-05-07/torn-view-01",
-			"90-formal-reactivity-rows-05-07/torn-view-02",
-			"90-formal-reactivity-rows-05-07/torn-view-03"
+			"90-formal-pkg-07-reactivity-06/self-invalidation",
+			"90-formal-pkg-07-reactivity-06/self-invalidation-derived"
 		],
-		"note": "no_lost_updates implies the positive half at the end of the flush. SvelteReactivity.setBy_status and SvelteReactivity.mem_setBy_sched show that a write by the running effect neither marks nor schedules it; the negative half (no re-run otherwise) and the version seen by the first read have no theorem."
+		"note": "Base machine: fixed effect tree, acyclic graph, deriveds whose [[Equals]] relates only identical results (Graph.Std), no flushSync() inside an effect, no derived that throws. self_invalidation and self_write_dirty: a changed source that is a direct dependency when the run ends, read before or after the write, makes the effect dirty and scheduled, and it runs again in the same flush. self_invalidation_derived: otherwise IsDirty answers true at the end of the run if and only if a dependency, brought up to date, has another version than the recorded one, and then the effect is scheduled; first_read_version: the recorded version is the one that the first read saw. self_write_ignored and pure_writer: a write to a source that the effect does not depend on. The case of a derived that is read again after the write is the known defect sec-annex-f-inv-read-version of the reference (07-reactivity/self-invalidation-read-write-read-through-derived). self_invalidation_value: in a flush that settles, an effect with a dependency (also a derived) whose value at the end of the run differs from the one read runs again in the same flush, or is destroyed, or the value is back to the one read; the last case, in which the version still differs, is covered up to the scheduling (self_invalidation_derived) and not up to the rerun."
 	},
 	"reactivity.set.self-invalidation.nested": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.XM.go",
-			"SvelteReactivity.XM.startRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity06.nested_write_reruns",
+			"SvelteReactivity.Pkg07Reactivity06.nested_write_derived",
+			"SvelteReactivity.Pkg07Reactivity06.go_ws"
 		],
 		"tests": [
-			"90-formal-reactivity-machine/nested-writes-00",
-			"90-formal-reactivity-machine/nested-writes-01",
-			"90-formal-reactivity-machine/nested-writes-02"
+			"90-formal-pkg-07-reactivity-06/nested"
 		],
-		"note": "flush_returns_clean implies that the parent has seen the write in the end; that the write of a nested run counts as a write of the enclosing run is not stated."
+		"note": "Extended machine (acyclic deriveds): exceptions, writable deriveds, effects created during a run, nested flushSync(). go_ws: whatever a run nested at any depth changes is in the [[Writes]] of the enclosing run when it ends normally; nested_write_reruns: if the effect depends on the source at the end of its run and is not destroyed, it is dirty and scheduled in the current batch; nested_write_derived: the same for a dependency through a derived that is not current. Runs of an effect root and runs nested in them have no enclosing run, and an effect that its own flushSync() runs again is not nested in itself (step 7.e of sec-updatereaction)."
 	},
 	"reactivity.set.unsafe-mutation.derived": {
 		"kind": "proved",
@@ -1229,5 +1220,144 @@
 			"SvelteReactivity.Pkg07Reactivity05.suspend_turn"
 		],
 		"note": "reevaluation_keeps: the signal of an owned effect is not aborted by the evaluation, and by step 5 of ExecuteDerived in particular, except for a cause of its own, which the theorem takes from the log together with the reason of the abort (the effect ran again, it was suspended because a derived was disconnected, or the children of a parent were destroyed). suspend_turn: on disconnection the teardown function is called and then the signal is aborted. Generated tests: tests/suite/90-formal-pkg-07-reactivity-05. No function of the machine calls flushSync()."
+	},
+	"reactivity.get.dedupe": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity06.get_dedupe",
+			"SvelteReactivity.Pkg07Reactivity06.runEff_firsts",
+			"SvelteReactivity.Pkg07Reactivity06.nodup_firsts",
+			"SvelteReactivity.Once.flush_runs_once",
+			"SvelteReactivity.Pkg07Reactivity06.ext_run_reads",
+			"SvelteReactivity.Pkg07Reactivity06.derived_records"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-06/dedupe"
+		],
+		"note": "Base machine: fixed effect tree, acyclic graph, deriveds whose [[Equals]] relates only identical results (Graph.Std), no flushSync() inside an effect, no derived that throws. Dependencies and [[Reactions]] lists have no duplicates, in every state that the machine meets; one write schedules an effect at most once; the effects that a flush without writes runs, run once (flush_runs_once). Extended machine (acyclic deriveds, exceptions, untrack inside a derived, effects created in a run, flushSync() in an effect): ext_run_reads and derived_records: each signal is recorded once."
+	},
+	"reactivity.derived.maybe-dirty-check": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity06.maybe_dirty_check",
+			"SvelteReactivity.Pkg07Reactivity06.maybe_dirty_check_derived",
+			"SvelteReactivity.Pkg07Reactivity06.checkAt_iff",
+			"SvelteReactivity.Pkg07Reactivity06.met_out",
+			"SvelteReactivity.Pkg07Reactivity06.check_order_direct"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-06/maybe-dirty",
+			"90-formal-pkg-07-reactivity-06/maybe-dirty-threw",
+			"90-formal-pkg-07-reactivity-06/check-order",
+			"90-formal-pkg-07-reactivity-06/random-0",
+			"90-formal-pkg-07-reactivity-06/random-1",
+			"90-formal-pkg-07-reactivity-06/random-2"
+		],
+		"note": "Base machine: fixed effect tree, acyclic graph, deriveds whose [[Equals]] relates only identical results (Graph.Std), no flushSync() inside an effect, no derived that throws. For a maybe-dirty effect and derived: IsDirty answers true if and only if a recorded dependency, brought up to date, has another version; without one, the visit does not run the effect. The status and the dependencies of an effect that threw are covered: the theorem is about every state that the machine meets. met_out: the theorems also hold for the machine whose outside writes make every scheduled effect maybe-dirty (setOut, step 4 of sec-scheduleeffect). Not proved for deriveds that throw or read inside untrack."
+	},
+	"reactivity.derived.check-order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity06.check_order",
+			"SvelteReactivity.Pkg07Reactivity06.check_order_derived",
+			"SvelteReactivity.Pkg07Reactivity06.checkAt_split",
+			"SvelteReactivity.Pkg07Reactivity06.runEff_firsts",
+			"SvelteReactivity.Pkg07Reactivity06.check_order_direct",
+			"SvelteReactivity.Pkg07Reactivity06.met_out"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-06/check-order",
+			"90-formal-pkg-07-reactivity-06/random-0",
+			"90-formal-pkg-07-reactivity-06/random-1",
+			"90-formal-pkg-07-reactivity-06/random-2"
+		],
+		"note": "Base machine: fixed effect tree, acyclic graph, deriveds whose [[Equals]] relates only identical results (Graph.Std), no flushSync() inside an effect, no derived that throws. The check brings up to date a prefix of the dependencies, in the order of the first reads of the last run, that ends at the first changed one; the state after it is the state after bringing up to date that prefix only. check_order_direct: a direct reader of a source written outside any reaction is maybe-dirty too (setOut, step 4 of sec-scheduleeffect), and its check evaluates the changed deriveds that it read before the source; the model of the tests uses this write. A write by a reaction makes a direct dependent dirty in the machine, also where step 3 of sec-scheduleeffect makes it maybe-dirty. Not proved for deriveds that throw or read inside untrack."
+	},
+	"reactivity.derived.evaluated-by-dependents": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity06.evaluated_by_dependents",
+			"SvelteReactivity.Pkg07Reactivity06.evaluated_in_order",
+			"SvelteReactivity.Pkg07Reactivity06.maybe_dirty_check_derived",
+			"SvelteReactivity.Pkg07Reactivity06.bring_evaluates"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-06/by-dependents",
+			"90-formal-pkg-07-reactivity-06/check-order",
+			"90-formal-pkg-07-reactivity-06/random-0",
+			"90-formal-pkg-07-reactivity-06/random-1",
+			"90-formal-pkg-07-reactivity-06/random-2"
+		],
+		"note": "Base machine: fixed effect tree, acyclic graph, deriveds whose [[Equals]] relates only identical results (Graph.Std), no flushSync() inside an effect, no derived that throws. A write evaluates no derived; the check of a maybe-dirty effect evaluates once each derived with a changed source that it reaches, and through maybe_dirty_check_derived those whose changed dependency is a derived; in a flush every step that evaluates a derived is the check or the run of an effect, and the checks follow the order of the traversal and of RunUserEffects."
+	},
+	"reactivity.derived.unread-not-evaluated": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity06.unread_not_evaluated",
+			"SvelteReactivity.Pkg07Reactivity06.upd_unread",
+			"SvelteReactivity.Pkg07Reactivity06.micro_runs"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-06/unread",
+			"90-formal-pkg-07-reactivity-06/by-dependents",
+			"90-formal-pkg-07-reactivity-06/tracks",
+			"90-formal-pkg-07-reactivity-06/random-0",
+			"90-formal-pkg-07-reactivity-06/random-1",
+			"90-formal-pkg-07-reactivity-06/random-2"
+		],
+		"note": "Base machine: fixed effect tree, acyclic graph, deriveds whose [[Equals]] relates only identical results (Graph.Std), no flushSync() inside an effect, no derived that throws. A write evaluates no derived. Over every sequence of steps of the machine, a derived that no derived has as a dependency at the start, and that in no step is read by the program, by an effect that runs, by an effect that is checked, or by a derived, is not evaluated, whether it had been evaluated before or not."
+	},
+	"reactivity.version.derived-keeps-version": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity06.derived_keeps_version",
+			"SvelteReactivity.Pkg07Reactivity06.equality_cutoff",
+			"SvelteReactivity.Pkg07Reactivity06.write_cutoff",
+			"SvelteReactivity.Pkg07Reactivity06.commitDer_value"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-06/equality-cutoff",
+			"90-formal-pkg-07-reactivity-06/maybe-dirty",
+			"90-formal-pkg-07-reactivity-06/random-0",
+			"90-formal-pkg-07-reactivity-06/random-1",
+			"90-formal-pkg-07-reactivity-06/random-2"
+		],
+		"note": "Base machine: fixed effect tree, acyclic graph, deriveds whose [[Equals]] relates only identical results (Graph.Std), no flushSync() inside an effect, no derived that throws. An evaluation to an equal value keeps the version and the value; a flush does not run an effect, and UpdateDerived does not evaluate a derived, whose other dependencies are unchanged; write_cutoff starts from the write. commitDer_value: the version and the value are kept for any equality function, without Graph.Std."
+	},
+	"reactivity.inv.equality-cutoff": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.set_equal",
+			"SvelteReactivity.Pkg07Reactivity06.derived_keeps_version",
+			"SvelteReactivity.Pkg07Reactivity06.equality_cutoff",
+			"SvelteReactivity.Pkg07Reactivity06.write_cutoff",
+			"SvelteReactivity.Pkg07Reactivity06.commitDer_value"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-06/equality-cutoff",
+			"90-formal-pkg-07-reactivity-06/maybe-dirty-threw"
+		],
+		"note": "Base machine: fixed effect tree, acyclic graph, deriveds whose [[Equals]] relates only identical results (Graph.Std), no flushSync() inside an effect, no derived that throws. set_equal: a write of an equal value leaves the state as it is. The rest as reactivity.version.derived-keeps-version. commitDer_value: for any equality function, without Graph.Std."
+	},
+	"reactivity.inv.no-spurious-reruns": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity06.no_spurious_reruns",
+			"SvelteReactivity.Pkg07Reactivity06.teardown_writes",
+			"SvelteReactivity.Pkg07Reactivity06.reachable_good",
+			"SvelteReactivity.Pkg07Reactivity06.get_dynamic",
+			"SvelteReactivity.Pkg07Reactivity06.rerun_needs_change",
+			"SvelteReactivity.Pkg07Reactivity06.flush_no_spurious",
+			"SvelteReactivity.Pkg07Reactivity06.path_creates",
+			"SvelteReactivity.Pkg07Reactivity06.path_resumed"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-06/no-spurious-reruns",
+			"90-formal-pkg-07-reactivity-06/tracks",
+			"90-formal-pkg-07-reactivity-06/random-0",
+			"90-formal-pkg-07-reactivity-06/random-1",
+			"90-formal-pkg-07-reactivity-06/random-2"
+		],
+		"note": "Base machine: fixed effect tree, acyclic graph, deriveds whose [[Equals]] relates only identical results (Graph.Std), no flushSync() inside an effect, no derived that throws. The runs of every reachable state are those of a history; a run of an effect that already ran since it was created has a signal that the previous run read outside untrack and that got a version after that run started. teardown_writes: the run starts after the teardowns, so their writes do not count. One other cause is in the theorem: an owned effect that was suspended runs when its derived is connected again, which reactivity.derived.disconnect-owned-effects requires and the requirement excepts. rerun_needs_change holds for every history of the state, and flush_no_spurious for every flush: a run that is not the first since the effect was created has the cause that a signal read by the previous run has a newer version. The histories cannot invent causes: path_creates ties the creations to the lifecycle events of the machine, and path_resumed each resumption to an earlier suspension."
 	}
 }

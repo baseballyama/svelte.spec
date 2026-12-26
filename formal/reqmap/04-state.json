@@ -287,44 +287,35 @@
 		"note": "Assignment and deletion throw for a proxy that existed when the run started. unsafe_after states it for assignment after any operations that keep the run; for deletion it follows from unsafe_delete, guarded_same and Tracks.same, without a single theorem. A nested proxy that the run itself creates by the first read of a property of an older proxy is not covered. Outside untrack only (see state.unsafe-mutation.untrack); legacy mode is not modelled."
 	},
 	"state.unsafe-mutation.template": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.checkMutation",
-			"SvelteReactivity.StateExt.react"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State06.template_unsafe",
+			"SvelteReactivity.Pkg04State06.template_reaction_fails",
+			"SvelteReactivity.Pkg04State06.old_source",
+			"SvelteReactivity.Pkg04State06.old_proxy",
+			"SvelteReactivity.Pkg04State06.checkMutation_flag"
 		],
-		"tests": [
-			"90-formal-reactivity-rows-04-06/template-method-copy-within",
-			"90-formal-reactivity-rows-04-06/template-method-push",
-			"90-formal-reactivity-rows-04-06/template-method-reverse"
-		],
-		"note": "react_unsafe_run covers a block reaction that starts by assigning a proxy; assigning a variable and the link from template expressions to block reactions are not proved."
+		"note": "For every program evaluated by a block effect or by an expression tag with a call, in a component whose reactions are checked: if the evaluation arrives, through any calls, getters and branches and outside untrack and try (Reaches), at an assignment, a delete or a push on state that it did not create (Foreign), it ends with state_unsafe_mutation, and the reaction fails on the machine. old_source and old_proxy give the condition of Foreign for all state that existed before the evaluation. Generated tests: tests/suite/90-formal-pkg-04-state-06."
 	},
 	"state.unsafe-mutation.local": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.checkMutation",
-			"SvelteReactivity.StateExt.stateVar",
-			"SvelteReactivity.StateExt.proxify",
-			"SvelteReactivity.StateExt.proxifyO",
-			"SvelteReactivity.StateExt.ownAs"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State06.local_ok",
+			"SvelteReactivity.Pkg04State06.local_check",
+			"SvelteReactivity.Pkg04State06.local_var_ok",
+			"SvelteReactivity.Pkg04State06.local_write_ok",
+			"SvelteReactivity.Pkg04State06.mine_ok"
 		],
-		"tests": [
-			"90-formal-reactivity-state-int/derived-mutation-local-proxy",
-			"90-formal-reactivity-state-int/derived-mutation-local-var"
-		],
-		"note": "proxify_owned, local_proxy_ok and local_var_ok prove that CheckMutation passes for a variable and for a proxy that CreateStateProxy creates directly in the run. A proxy for a nested object of the initial value is created by the first read (proxifyO with ownAs) and no theorem says that the run owns it, so q.a.b = 1 after const q = $state({ a: { b: 0 } }) is neither proved nor tested; that the whole write completes is not stated."
+		"note": "local_write_ok: at every write to state that the run created (Mine: a state variable, a state field, a property of a proxy, delete, push) at which any program arrives, in every kind of reaction, whatever value it writes, the write does not end with state_unsafe_mutation; mine_ok is the same from any memory of the run, and Foreign (state.unsafe-mutation.template) is the other case. local_ok: a whole program that writes only state that it creates (the relation Has) never ends with it, on any path. local_check: CheckMutation passes for the owned sources and for exactly the proxies that the run created. local_var_ok: the assignment stores the value. Generated tests: tests/suite/90-formal-pkg-04-state-06."
 	},
 	"state.unsafe-mutation.untrack": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.untrack",
-			"SvelteReactivity.StateExt.checkMutation"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State06.untrack_ok",
+			"SvelteReactivity.Pkg04State06.untrack_restores",
+			"SvelteReactivity.Pkg04State06.untrack_write_ok"
 		],
-		"tests": [
-			"90-formal-reactivity-state-int/derived-mutation-untrack-proxy",
-			"90-formal-reactivity-state-int/derived-mutation-untrack-var"
-		],
-		"note": "untrack_write covers raw variables only."
+		"note": "untrack_write_ok: every write at which fn arrives, in a run of a reaction that is not an eager effect, passes, also when fn reads deriveds. untrack_ok: no path of untrack(fn) ends with state_unsafe_mutation, whatever fn assigns or deletes, when fn reads no derived that the check applies to. untrack_restores: after it Untracking has its previous value, so the check applies again. Generated tests: tests/suite/90-formal-pkg-04-state-06."
 	},
 	"state.unsafe-mutation.eager": {
 		"kind": "proved",
@@ -1003,15 +994,17 @@
 		"note": "No error is reported at the exported name when the state variable is never reassigned, for every form of export and every initial value; member_no_target: an assignment to a property is not a reassignment. For every occurrence in every program that `check` accepts as input: a Svelte module, or the scripts and the template of a component (script_frag, node_frags; checked after TypeScript erasure, checkTs). not_reassigned_of_no_target: a variable whose name is no target in the program is not reassigned. reports_export_iff: no other name of the program gets the error. Generated tests: tests/suite/90-formal-pkg-04-state-02."
 	},
 	"state.module.declarations": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.Rows46.modTop",
-			"SvelteReactivity.StateExt.stateVar"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State06.module_as_component",
+			"SvelteReactivity.Pkg04State06.later_runs",
+			"SvelteReactivity.Pkg04State06.later_handlers",
+			"SvelteStatic.Pkg04State02.placement_valid",
+			"SvelteStatic.Pkg04State02.placement_declaration",
+			"SvelteStatic.Pkg04State04.field_form",
+			"SvelteStatic.Pkg04State04.constructor_form"
 		],
-		"tests": [
-			"90-formal-reactivity-rows-04-06/module-evaluated-once"
-		],
-		"note": "One test, with a variable at the top level of a module; functions and classes with state fields in a module are not tested."
+		"note": "The theorems of SvelteStatic state that the compiler accepts the declarations, wherever they are. module_as_component: any statements (state variables, functions that declare state, classes with state fields, constants, expressions), evaluated as the top level of a module and as an instance script, leave the same bindings or end with the same exception, perform the same writes and leave memories that differ only in who created a source or a proxy. later_runs and later_handlers: every reaction and event handler that uses them afterwards does the same, with the same dependencies. Generated tests: tests/suite/90-formal-pkg-04-state-06."
 	},
 	"state.module.shared": {
 		"kind": "proved",
@@ -1024,16 +1017,21 @@
 		"note": "For the exported variables of modules evaluated once by the module map: a run of any effect that reads one depends on it, and any program at the top level that changes its source schedules every dependent live effect, not held by a batch (module_shared_runs: the assignment of a primitive). Dependency and write are separate theorems, and a change made inside a reaction is not stated. The module script of a component is treated as a module: that it is evaluated once for all instances is an assumption of the model."
 	},
 	"state.module.import-reactive": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.Rows46.modTop",
-			"SvelteReactivity.StateExt.pget"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State06.prop_read",
+			"SvelteReactivity.Pkg04State06.property_depends",
+			"SvelteReactivity.Pkg04State06.property_reruns",
+			"SvelteReactivity.Pkg04State06.delete_reruns",
+			"SvelteReactivity.Pkg04State06.length_reruns",
+			"SvelteReactivity.Pkg04State06.push_reruns",
+			"SvelteReactivity.Pkg04State06.effect_reruns",
+			"SvelteReactivity.Pkg04State06.prop_changes",
+			"SvelteReactivity.Pkg04State06.delete_changes",
+			"SvelteReactivity.Pkg04State06.length_assign_changes",
+			"SvelteReactivity.Pkg04State06.push_call_changes"
 		],
-		"tests": [
-			"90-formal-reactivity-rows-04-06-gaps/module-first-read-property",
-			"90-formal-reactivity-state-int/module-shared-instances"
-		],
-		"note": "module_first_read_deps covers the first read of a property with a primitive value; the re-run is proved for a write of an existing source."
+		"note": "property_depends: a reaction of any kind that arrives, through any calls, at o.key, where o evaluates to a proxy that existed before, depends on the source of the property and reads its current value. The change re-runs it from any function of any module: an assignment (property_reruns), delete, an assignment of length (also for the indices that it removes), push (length and the index written). effect_reruns: the same when a user effect makes the change, with the *_changes theorems for each kind of change. Properties that are accessors or methods of the target have no source (Sourced). Generated tests: tests/suite/90-formal-pkg-04-state-06."
 	},
 	"state.dev.production": {
 		"kind": "executable",
@@ -1513,5 +1511,67 @@
 			"SvelteReactivity.Pkg04State05.raw_contains_proxy"
 		],
 		"note": "For a raw variable with an object or array that has a state proxy at a key: reading the element gives the proxy itself; an effect that reads a property through it depends on exactly the source of the variable and that of the property; and an assignment through it schedules the dependents of the property if and only if the stored value is not strictly equal to the current one. Generated tests: tests/suite/90-formal-pkg-04-state-05."
+	},
+	"state.unsafe-mutation.effect-ok": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State06.effect_ok",
+			"SvelteReactivity.Pkg04State06.handler_ok",
+			"SvelteReactivity.Pkg04State06.effect_write_ok",
+			"SvelteReactivity.Pkg04State06.handler_write_ok",
+			"SvelteReactivity.Pkg04State06.write_ok"
+		],
+		"note": "effect_write_ok, handler_write_ok: at every write at which a user effect, an event handler or other code outside every reaction arrives, through any calls and getters, the write does not end with state_unsafe_mutation, whatever its target is and whatever deriveds the program reads; write_ok is the same from any memory in which CheckMutation passes, so also for a write in try. effect_ok, handler_ok: no path of a whole program ends with it, when the program reads no derived that the check applies to (a write in such a derived is state.unsafe-mutation.derived). Generated tests: tests/suite/90-formal-pkg-04-state-06."
+	},
+	"state.unsafe-mutation.mode": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State06.mode_irrelevant",
+			"SvelteReactivity.Pkg04State06.mode_runes",
+			"SvelteReactivity.Pkg04State06.mode_legacy",
+			"SvelteReactivity.Pkg04State06.checkMutation_flag"
+		],
+		"note": "mode_irrelevant: a reaction of a runes-mode component is the same reaction whether or not a legacy-mode component is loaded. mode_runes: with or without one, a derived of a runes-mode component that arrives at a write to state that it did not create throws. mode_legacy: a derived of a legacy-mode component never does. The reference deviates for a runes-mode component without a component context (sec-annex-f-unsafe-mutation), so the generated components have an effect. Generated tests: tests/suite/90-formal-pkg-04-state-06."
+	},
+	"state.passing.value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State06.passing_value",
+			"SvelteReactivity.Pkg04State06.param_fixed"
+		],
+		"note": "For every function and every state variable whose value is a primitive or undefined, f(x) has the result, the exception, the writes and the final values of the call with the value of x as a literal, after one Get of x. param_fixed: the parameter evaluates to that value at every later time and reads no source. Generated tests: tests/suite/90-formal-pkg-04-state-06."
+	},
+	"state.passing.proxy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State06.passing_proxy",
+			"SvelteReactivity.Pkg04State06.param_fixed",
+			"SvelteReactivity.Pkg04State06.prop_read",
+			"SvelteReactivity.Pkg04State06.property_depends",
+			"SvelteReactivity.Pkg04State06.property_reruns",
+			"SvelteReactivity.Pkg04State06.delete_reruns",
+			"SvelteReactivity.Pkg04State06.length_reruns",
+			"SvelteReactivity.Pkg04State06.push_reruns",
+			"SvelteReactivity.Pkg04State06.effect_reruns",
+			"SvelteReactivity.Pkg04State06.prop_changes",
+			"SvelteReactivity.Pkg04State06.delete_changes",
+			"SvelteReactivity.Pkg04State06.length_assign_changes",
+			"SvelteReactivity.Pkg04State06.push_call_changes"
+		],
+		"note": "The parameter is bound to the proxy that the variable holds. A later read of a property through it reads the source of the property and gives its current value, a reaction that performs the read depends on it, and every change of the property re-runs the reaction. effect_reruns: the same when a user effect makes the change, with the *_changes theorems for each kind of change. Generated tests: tests/suite/90-formal-pkg-04-state-06."
+	},
+	"state.passing.accessor": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State06.fn_getter",
+			"SvelteReactivity.Pkg04State06.member_getter",
+			"SvelteReactivity.Pkg04State06.accessor_depends",
+			"SvelteReactivity.Pkg04State06.cell_depends",
+			"SvelteReactivity.Pkg04State06.val_written",
+			"SvelteReactivity.Pkg04State06.accessor_reruns",
+			"SvelteReactivity.Pkg04State06.effect_reruns",
+			"SvelteReactivity.Pkg04State06.asg_changes"
+		],
+		"note": "A function, a getter of an object or a class, and a pair of accessors (a state field) return the current value of the variable at each call; a reaction that arrives at such a read at any depth of calls depends on the variable; and an assignment, after which the current value is the one stored, re-runs it, in an event handler (accessor_reruns) and in an effect (effect_reruns with asg_changes). Generated tests: tests/suite/90-formal-pkg-04-state-06."
 	}
 }

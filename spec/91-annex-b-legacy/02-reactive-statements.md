@@ -58,7 +58,7 @@ Only dependencies that are reactive (legacy state, props, implicitly declared bi
 - [[req:legacy.reactive.dependencies]] A reactive statement MUST run again when one of its reactive dependencies changes, and only then. References inside functions defined in the statement are dependencies; state read only inside a function that is defined elsewhere and called by the statement is not. A binding that is only the target of `=` assignments (directly, or reached from a member expression target through member expressions only, including as a computed key such as `key` in `obj[key] = v`) is not a dependency; the target of a compound assignment or update expression is.
 - [[req:legacy.reactive.store]] A store subscription (`$store`) referenced by a reactive statement MUST be a dependency: the statement runs again when the store's value changes.
 - [[req:legacy.reactive.props]] A prop referenced by a reactive statement MUST be a dependency: the statement runs again when the prop changes.
-- [[req:legacy.reactive.dollar-props]] When a reactive statement references `$$props` or `$$restProps`, it MUST run again when any prop of the component changes.
+- [[req:legacy.reactive.dollar-props]] When a reactive statement references `$$props`, it MUST run again when the value of any prop that the parent passes changes. When it references `$$restProps`, it MUST run again when the value of any prop that `$$restProps` contains ([[ref:legacy.props.rest-props]]) changes. (Writes to the two objects are specified by [[ref:legacy.props.dollar-props-write]].)
 
 ### OrderReactiveStatements ( statements ) {#sec-orderreactivestatements}
 

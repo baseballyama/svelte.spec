@@ -47,23 +47,16 @@
 		"note": "For a source with StrictEquals. That the compiler gives this equality to every source of an immutable component is the definition of the model."
 	},
 	"legacy.immutable.props": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.LegacyFull.immutableChanged",
-			"SvelteLegacy.LegacyFull.jsSet",
-			"SvelteLegacy.LegacyFull.verWrite"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy07.immutable_runs_iff",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.immutable_mutation",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.mutable_runs_iff",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.raw_ver_iff",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.child_runs_iff_writes",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.immutable_child_mutation"
 		],
-		"tests": [
-			"90-formal-legacy-full/props-000",
-			"90-formal-legacy-full/props-001",
-			"90-formal-legacy-full/props-002",
-			"90-formal-legacy-full/props-003",
-			"90-formal-legacy-full/props-004",
-			"90-formal-legacy-full/props-005",
-			"90-formal-legacy-full/props-006",
-			"90-formal-legacy-full/props-007"
-		],
-		"note": "The tests observe the prop through the update callbacks of the child, with and without `immutable`."
+		"note": "Stated for every program of the machine that `legacy-prop-values` runs, from any state after a flush (`flush_quiet`, `exec_quiet`). `immutable_runs_iff`: exactly when a passed value is not StrictEquals to the current one; `immutable_mutation` includes the lifecycle callbacks; `mutable_runs_iff` is the last sentence. The requirement is about props that are not bound; for bound ones both values of `Prog.boundDerived` (a derived, or a direct read as in svelte 5.59.2) are allowed, and no generated test has a bound prop whose output depends on the choice. `child_runs_iff_writes`: any number of writes in one handler; `immutable_child_mutation`: a mutation by the immutable child itself runs nothing. Generated tests: 90-formal-pkg-91-annex-b-legacy-07/immutable-child, 90-formal-pkg-91-annex-b-legacy-07/immutable-parent, 90-formal-pkg-91-annex-b-legacy-07/object-change, 90-formal-pkg-91-annex-b-legacy-07/random-*."
 	},
 	"legacy.reactive.cycle": {
 		"kind": "proved",
@@ -98,71 +91,16 @@
 		"note": "The warning is reported at a span exactly in legacy mode, when a reference that stands there in the syntax tree of a reactive statement, at any depth (`ReactiveRead`), resolves to a binding of the module scope that an assignment expression, an update expression (`AssignedByExpr`) or a bind: directive of the component reassigns. The head of a `for`-`in` or `for`-`of` statement is no reassignment (the definition in sec-annex-b-legacy). Second sentence: `never_reassigned_quiet`, for the binding of the one reference. Hypothesis `TreesOk`, evaluated by the generator, with an example. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-03."
 	},
 	"legacy.reactive.dependencies": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.stmtOf",
-			"SvelteLegacy.flush",
-			"SvelteStatic.Ctx.dependencies"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy06.mem_deps_iff",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.mem_reads",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.dependencies_run",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.called_function_reads",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.assign_target_reads",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.module_runs_once"
 		],
-		"tests": [
-			"90-formal-legacy/reactive-000",
-			"90-formal-legacy/reactive-001",
-			"90-formal-legacy/reactive-002",
-			"90-formal-legacy/reactive-003",
-			"90-formal-legacy/reactive-005",
-			"90-formal-legacy/reactive-006",
-			"90-formal-legacy/reactive-007",
-			"90-formal-legacy/reactive-008",
-			"90-formal-legacy/reactive-009",
-			"90-formal-legacy/reactive-010",
-			"90-formal-legacy/reactive-011",
-			"90-formal-legacy/reactive-013",
-			"90-formal-legacy/reactive-014",
-			"90-formal-legacy/reactive-015",
-			"90-formal-legacy/reactive-016",
-			"90-formal-legacy/reactive-017",
-			"90-formal-legacy/reactive-018",
-			"90-formal-legacy/reactive-019",
-			"90-formal-legacy/reactive-020",
-			"90-formal-legacy/reactive-021",
-			"90-formal-legacy/reactive-022",
-			"90-formal-legacy/reactive-023",
-			"90-formal-legacy/reactive-024",
-			"90-formal-legacy/reactive-025",
-			"90-formal-legacy/reactive-026",
-			"90-formal-legacy/reactive-027",
-			"90-formal-legacy/reactive-029",
-			"90-formal-legacy/reactive-030",
-			"90-formal-legacy/reactive-031",
-			"90-formal-legacy/reactive-032",
-			"90-formal-legacy/reactive-033",
-			"90-formal-legacy/reactive-034",
-			"90-formal-legacy/reactive-036",
-			"90-formal-legacy/reactive-037",
-			"90-formal-legacy/reactive-038",
-			"90-formal-legacy/reactive-039",
-			"90-formal-legacy/reactive-040",
-			"90-formal-legacy/reactive-041",
-			"90-formal-legacy/reactive-042",
-			"90-formal-legacy/reactive-043",
-			"90-formal-legacy/reactive-044",
-			"90-formal-legacy/reactive-045",
-			"90-formal-legacy/reactive-047",
-			"90-formal-legacy/reactive-048",
-			"90-formal-legacy/reactive-049",
-			"90-formal-legacy/reactive-050",
-			"90-formal-legacy/reactive-051",
-			"90-formal-legacy/reactive-052",
-			"90-formal-legacy/reactive-053",
-			"90-formal-legacy/reactive-054",
-			"90-formal-legacy/reactive-055",
-			"90-formal-legacy/reactive-057",
-			"90-formal-legacy/reactive-058",
-			"90-formal-legacy/reactive-059",
-			"90-formal-legacy/reactive-060",
-			"90-formal-legacy/reactive-061"
-		],
-		"note": "handler_flush_runs and flush_runs_only_if give \"runs again when a dependency changes, and only then\" for a given set of dependencies."
+		"note": "`mem_deps_iff`: the dependencies that `stmtOf` computes from the syntax are exactly the names of the component with a reference that `DepS` admits (functions defined in the statement count; the target of = and what is reached from it through member expressions does not; compound and update targets do). `dependencies_run`: after every change of such a source the statement has run, and every run but the first has such a change since the previous run. The exception `Late` is a write by a reactive statement of the same component after the statement has already run in that run of the effects (sec-legacy-reactive-client). Stated on every state that `App.mount` and `App.event` reach (`Reach`), which the command `legacy-reactive-body` runs, for every chain of components of the model language; `Settled` (the flush has finished) is satisfiable (`Examples.st1_settled`). `module_runs_once`: a statement whose dependencies are all bindings of the module script, which are not reactive, runs once only. An import whose object is mutated is modelled as a declaration (test dependency-import). Generated tests: 90-formal-pkg-91-annex-b-legacy-06/dependency-module-script, 90-formal-pkg-91-annex-b-legacy-06/dependency-import, 90-formal-pkg-91-annex-b-legacy-06/dependency-references, 90-formal-pkg-91-annex-b-legacy-06/dependency-pattern-target, 90-formal-pkg-91-annex-b-legacy-06/once-later-statement-writes, 90-formal-pkg-91-annex-b-legacy-06/random-*."
 	},
 	"legacy.reactive.topological": {
 		"kind": "proved",
@@ -176,18 +114,13 @@
 		"note": "order_*: for every list of statements for which OrderReactiveStatements succeeds. That the runs of a flush follow the order is flush_in_order (Hyp: no binding is assigned by two statements and a body writes only the bindings it assigns); batch_trace gives tree order for the entries of a batch without that hypothesis."
 	},
 	"legacy.reactive.dependency-order": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.prereqs",
-			"SvelteLegacy.visit",
-			"SvelteLegacy.orderReactiveStatements"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy06.deps_order",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.dependency_order",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.component_dependency_order"
 		],
-		"tests": [
-			"90-formal-legacy/reactive-001",
-			"90-formal-legacy/reactive-025",
-			"90-formal-legacy/reactive-039"
-		],
-		"note": "The tests have a statement with two dependencies assigned by later statements."
+		"note": "The dependencies are in the order of the first references, excluded ones included, and the statement that assigns the first dependency is placed before the one that assigns the second, unless that one is needed for another reason (`Via`: a statement earlier in source order, or an earlier prerequisite, needs it without this statement). The example of the clause is an instance (`Examples`), and another example shows that the condition is needed. Generated tests: 90-formal-pkg-91-annex-b-legacy-06/dependency-order, 90-formal-pkg-91-annex-b-legacy-06/dependency-order-prerequisites."
 	},
 	"legacy.reactive.initial-run": {
 		"kind": "proved",
@@ -220,70 +153,14 @@
 		"note": "The writes of a handler run no entry; in the batch, the statements of a component run before its template entry. The DOM is represented by that entry."
 	},
 	"legacy.reactive.once-per-flush": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.flush",
-			"SvelteLegacy.LegacyFull.batch"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy06.turn_runs",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.event_one_run",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.later_write_reruns",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.batch_runs_dirty"
 		],
-		"tests": [
-			"90-formal-legacy/reactive-000",
-			"90-formal-legacy/reactive-001",
-			"90-formal-legacy/reactive-002",
-			"90-formal-legacy/reactive-003",
-			"90-formal-legacy/reactive-005",
-			"90-formal-legacy/reactive-006",
-			"90-formal-legacy/reactive-007",
-			"90-formal-legacy/reactive-008",
-			"90-formal-legacy/reactive-009",
-			"90-formal-legacy/reactive-010",
-			"90-formal-legacy/reactive-011",
-			"90-formal-legacy/reactive-013",
-			"90-formal-legacy/reactive-014",
-			"90-formal-legacy/reactive-015",
-			"90-formal-legacy/reactive-016",
-			"90-formal-legacy/reactive-017",
-			"90-formal-legacy/reactive-018",
-			"90-formal-legacy/reactive-019",
-			"90-formal-legacy/reactive-020",
-			"90-formal-legacy/reactive-021",
-			"90-formal-legacy/reactive-022",
-			"90-formal-legacy/reactive-023",
-			"90-formal-legacy/reactive-024",
-			"90-formal-legacy/reactive-025",
-			"90-formal-legacy/reactive-026",
-			"90-formal-legacy/reactive-027",
-			"90-formal-legacy/reactive-029",
-			"90-formal-legacy/reactive-030",
-			"90-formal-legacy/reactive-031",
-			"90-formal-legacy/reactive-032",
-			"90-formal-legacy/reactive-033",
-			"90-formal-legacy/reactive-034",
-			"90-formal-legacy/reactive-036",
-			"90-formal-legacy/reactive-037",
-			"90-formal-legacy/reactive-038",
-			"90-formal-legacy/reactive-039",
-			"90-formal-legacy/reactive-040",
-			"90-formal-legacy/reactive-041",
-			"90-formal-legacy/reactive-042",
-			"90-formal-legacy/reactive-043",
-			"90-formal-legacy/reactive-044",
-			"90-formal-legacy/reactive-045",
-			"90-formal-legacy/reactive-047",
-			"90-formal-legacy/reactive-048",
-			"90-formal-legacy/reactive-049",
-			"90-formal-legacy/reactive-050",
-			"90-formal-legacy/reactive-051",
-			"90-formal-legacy/reactive-052",
-			"90-formal-legacy/reactive-053",
-			"90-formal-legacy/reactive-054",
-			"90-formal-legacy/reactive-055",
-			"90-formal-legacy/reactive-057",
-			"90-formal-legacy/reactive-058",
-			"90-formal-legacy/reactive-059",
-			"90-formal-legacy/reactive-060",
-			"90-formal-legacy/reactive-061"
-		],
-		"note": "flush_once proves the first sentence. The second run in the same flush is proved for writes of user effects only (LegacyFull.user_write_reruns, after_update_write_reruns)."
+		"note": "`turn_runs`: one run of the reactive statement effects runs no statement twice, and runs every dirty one. `event_one_run`: after a handler that changed sources that the statement reads, however many and however often, the statement runs in the flush, and only once unless the flush itself changes such a source. `later_write_reruns`: a change made by anything but a statement of the same component (a child that writes a prop bound with bind:, a handler, a script) is followed by a run before the flush ends; `batch_runs_dirty` needs no hypothesis about the end of the flush. Stated on every state that `App.mount` and `App.event` reach (`Reach`), which the command `legacy-reactive-body` runs, for every chain of components of the model language; `Settled` (the flush has finished) is satisfiable (`Examples.st1_settled`). Generated tests: 90-formal-pkg-91-annex-b-legacy-06/once-per-flush, 90-formal-pkg-91-annex-b-legacy-06/once-later-statement-writes, 90-formal-pkg-91-annex-b-legacy-06/random-*."
 	},
 	"legacy.reactive.self-invalidation": {
 		"kind": "proved",
@@ -297,96 +174,14 @@
 		"note": "flush_once, for every program: no statement runs twice in the traversal. Under Hyp (no binding is assigned by two statements and a body writes only the bindings it assigns): the statement is clean afterwards, the later statements that depend on the binding run, and they read its final value. The template entry runs after the statements (tree_batch); that it is made dirty by a write of a statement is not a separate theorem."
 	},
 	"legacy.reactive.server": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.orderReactiveStatements",
-			"SvelteLegacy.LegacyFull.effsOf"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy06.server_events",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.server_inst",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.server_once",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.server_statement"
 		],
-		"tests": [
-			"90-formal-legacy/reactive-000",
-			"90-formal-legacy/reactive-001",
-			"90-formal-legacy/reactive-002",
-			"90-formal-legacy/reactive-003",
-			"90-formal-legacy/reactive-005",
-			"90-formal-legacy/reactive-006",
-			"90-formal-legacy/reactive-007",
-			"90-formal-legacy/reactive-008",
-			"90-formal-legacy/reactive-009",
-			"90-formal-legacy/reactive-010",
-			"90-formal-legacy/reactive-011",
-			"90-formal-legacy/reactive-013",
-			"90-formal-legacy/reactive-014",
-			"90-formal-legacy/reactive-015",
-			"90-formal-legacy/reactive-016",
-			"90-formal-legacy/reactive-017",
-			"90-formal-legacy/reactive-018",
-			"90-formal-legacy/reactive-019",
-			"90-formal-legacy/reactive-020",
-			"90-formal-legacy/reactive-021",
-			"90-formal-legacy/reactive-022",
-			"90-formal-legacy/reactive-023",
-			"90-formal-legacy/reactive-024",
-			"90-formal-legacy/reactive-025",
-			"90-formal-legacy/reactive-026",
-			"90-formal-legacy/reactive-027",
-			"90-formal-legacy/reactive-029",
-			"90-formal-legacy/reactive-030",
-			"90-formal-legacy/reactive-031",
-			"90-formal-legacy/reactive-032",
-			"90-formal-legacy/reactive-033",
-			"90-formal-legacy/reactive-034",
-			"90-formal-legacy/reactive-036",
-			"90-formal-legacy/reactive-037",
-			"90-formal-legacy/reactive-038",
-			"90-formal-legacy/reactive-039",
-			"90-formal-legacy/reactive-040",
-			"90-formal-legacy/reactive-041",
-			"90-formal-legacy/reactive-042",
-			"90-formal-legacy/reactive-043",
-			"90-formal-legacy/reactive-044",
-			"90-formal-legacy/reactive-045",
-			"90-formal-legacy/reactive-047",
-			"90-formal-legacy/reactive-048",
-			"90-formal-legacy/reactive-049",
-			"90-formal-legacy/reactive-050",
-			"90-formal-legacy/reactive-051",
-			"90-formal-legacy/reactive-052",
-			"90-formal-legacy/reactive-053",
-			"90-formal-legacy/reactive-054",
-			"90-formal-legacy/reactive-055",
-			"90-formal-legacy/reactive-057",
-			"90-formal-legacy/reactive-058",
-			"90-formal-legacy/reactive-059",
-			"90-formal-legacy/reactive-060",
-			"90-formal-legacy/reactive-061",
-			"90-formal-legacy-full/lifecycle-000",
-			"90-formal-legacy-full/lifecycle-001",
-			"90-formal-legacy-full/lifecycle-002",
-			"90-formal-legacy-full/lifecycle-004",
-			"90-formal-legacy-full/lifecycle-005",
-			"90-formal-legacy-full/lifecycle-006",
-			"90-formal-legacy-full/lifecycle-007",
-			"90-formal-legacy-full/lifecycle-008",
-			"90-formal-legacy-full/lifecycle-009",
-			"90-formal-legacy-full/lifecycle-010",
-			"90-formal-legacy-full/lifecycle-011",
-			"90-formal-legacy-full/lifecycle-012",
-			"90-formal-legacy-full/lifecycle-013",
-			"90-formal-legacy-full/lifecycle-015",
-			"90-formal-legacy-full/lifecycle-016",
-			"90-formal-legacy-full/lifecycle-017",
-			"90-formal-legacy-full/lifecycle-018",
-			"90-formal-legacy-full/lifecycle-020",
-			"90-formal-legacy-full/lifecycle-021",
-			"90-formal-legacy-full/lifecycle-022",
-			"90-formal-legacy-full/lifecycle-023",
-			"90-formal-legacy-full/lifecycle-024",
-			"90-formal-legacy-full/lifecycle-025",
-			"90-formal-legacy-full/lifecycle-026",
-			"90-formal-legacy-full/lifecycle-027",
-			"90-formal-legacy-full/lifecycle-028"
-		],
-		"note": "The tests compare the server log of every generated component with the initial run of the model."
+		"note": "Stated on `App.server`, which the command runs, for every application. Each instance executes the other statements of its script, then every reactive statement exactly once in the order of OrderReactiveStatements, then its template. The repeated rendering of a parent whose bound props a child changes on the server is not modelled (each rendering creates new instances). Generated tests: 90-formal-pkg-91-annex-b-legacy-06/server, 90-formal-pkg-91-annex-b-legacy-06/random-* without bind:."
 	},
 	"legacy.props.unused": {
 		"kind": "proved",
@@ -406,54 +201,26 @@
 		"note": "For a prop whose parent value is undefined at initialization. The value of the initializer is given data."
 	},
 	"legacy.props.update": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.LegacyFull.effsOf",
-			"SvelteLegacy.LegacyFull.batch",
-			"SvelteLegacy.LegacyFull.external"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy07.prop_update",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.prop_update_ops",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.write_reevaluates",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.prop_update_writes",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.callbacks_run"
 		],
-		"tests": [
-			"90-formal-legacy-full/lifecycle-000",
-			"90-formal-legacy-full/lifecycle-001",
-			"90-formal-legacy-full/lifecycle-002",
-			"90-formal-legacy-full/lifecycle-004",
-			"90-formal-legacy-full/lifecycle-005",
-			"90-formal-legacy-full/lifecycle-006",
-			"90-formal-legacy-full/lifecycle-007",
-			"90-formal-legacy-full/lifecycle-008",
-			"90-formal-legacy-full/lifecycle-009",
-			"90-formal-legacy-full/lifecycle-010",
-			"90-formal-legacy-full/lifecycle-011",
-			"90-formal-legacy-full/lifecycle-012",
-			"90-formal-legacy-full/lifecycle-013",
-			"90-formal-legacy-full/lifecycle-015",
-			"90-formal-legacy-full/lifecycle-016",
-			"90-formal-legacy-full/lifecycle-017",
-			"90-formal-legacy-full/lifecycle-018",
-			"90-formal-legacy-full/lifecycle-020",
-			"90-formal-legacy-full/lifecycle-021",
-			"90-formal-legacy-full/lifecycle-022",
-			"90-formal-legacy-full/lifecycle-023",
-			"90-formal-legacy-full/lifecycle-024",
-			"90-formal-legacy-full/lifecycle-025",
-			"90-formal-legacy-full/lifecycle-026",
-			"90-formal-legacy-full/lifecycle-027",
-			"90-formal-legacy-full/lifecycle-028"
-		],
-		"note": "The children show and log primitive props that the parent passes from its state."
+		"note": "Stated for every program of the machine that `legacy-prop-values` runs, from any state after a flush (`flush_quiet`, `exec_quiet`). `prop_update`: a write of the parent that changes the passed value; `prop_update_ops`: any operations of both components before the flush. `Runs` says that the entry (reactive statement, beforeUpdate, afterUpdate or template expression) runs in the flush and logs the current values. `prop_update_writes`: any number of writes of the parent in one handler; `callbacks_run`: the beforeUpdate and afterUpdate callbacks that do not read the prop. A member assignment by the parent counts when the parent is not immutable and the passed expression references the binding (legacy.immutable.equality, legacy.state.mutation). Generated tests: 90-formal-pkg-91-annex-b-legacy-07/update-kinds, 90-formal-pkg-91-annex-b-legacy-07/update-conditional, 90-formal-pkg-91-annex-b-legacy-07/random-*, 90-formal-pkg-91-annex-b-legacy-07/mutation-in-handler."
 	},
 	"legacy.props.object-change": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.LegacyFull.jsSet",
-			"SvelteLegacy.LegacyFull.external"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy07.object_change",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.parent_mutation",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.mutation_invalidates",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.mutable_runs_iff",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.child_runs_iff_writes"
 		],
-		"tests": [
-			"90-formal-legacy-full/props-003",
-			"90-formal-legacy-full/props-005",
-			"90-formal-legacy-full/props-007"
-		],
-		"note": "The tests in which the parent mutates the passed object and the child is not immutable; the change is observed through the update callbacks of the child."
+		"note": "Stated for every program of the machine that `legacy-prop-values` runs, from any state after a flush (`flush_quiet`, `exec_quiet`). `parent_mutation` is the example of the requirement, a mutation by the parent. `child_runs_iff_writes`: any number of writes in one handler. Generated tests: 90-formal-pkg-91-annex-b-legacy-07/object-change, 90-formal-pkg-91-annex-b-legacy-07/random-*."
 	},
 	"legacy.accessors.option": {
 		"kind": "executable",
@@ -1773,10 +1540,15 @@
 	"legacy.props.default-not-restored": {
 		"kind": "proved",
 		"theorems": [
-			"SvelteLegacy.prop_default_not_restored",
-			"SvelteLegacy.prop_default_not_restored_unread"
+			"SvelteLegacy.Pkg91AnnexBLegacy07.step_fallback",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.steps_fallback",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.default_not_restored",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.default_not_restored_flush",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.default_kept",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.default_not_restored_init",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.bound_default_not_restored"
 		],
-		"note": "One entry per flush."
+		"note": "`Gives` is the third sentence (a value at the end of a flush, read or not, or at a read by the component). `default_not_restored`: over every execution in which the parent has given a value once, the prop is undefined when undefined is passed; `default_kept`: without `Gives` it keeps the default. Both are satisfiable (Examples). Svelte 5.59.2 does not perform step 5 (sec-annex-f-legacy-default-unread); every prop of the generated tests is read. `default_not_restored_init`: a value that the prop has at its initialization, over every later execution, at the next read and at the next flush; `bound_default_not_restored`: the default value written back by step 3.c. Generated tests: 90-formal-pkg-91-annex-b-legacy-07/default-not-restored, 90-formal-pkg-91-annex-b-legacy-07/default-lazy, 90-formal-pkg-91-annex-b-legacy-07/bind-default."
 	},
 	"legacy.state.each-item-assign": {
 		"kind": "proved",
@@ -2200,5 +1972,145 @@
 			"SvelteLegacy.Pkg91AnnexBLegacy04.mem_indirect_iff"
 		],
 		"note": "Stated on `Cfg.mount` and `Cfg.step`, which the command `legacy-state` runs, for every component of the model language, every reachable state and every event; the hypotheses are satisfied in Pkg91AnnexBLegacy04Examples. `select_indirect`: a mutation rooted at the binding of a `select` with bind:value invalidates every other legacy state binding that is referenced inside the `select`, nested scopes included, and that holds an object, and the expressions that read it show the current value. `select_only`: assignments of the binding itself, and mutations of a binding that is not the value of a `select`, change the source of no other binding. The `select` of the model has no attributes besides bind:value. Generated tests: 90-formal-pkg-91-annex-b-legacy-04/select-*."
+	},
+	"legacy.reactive.implicit-declaration": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy06.mem_implicit_iff",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.implicit_source",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.implicit_dependency",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.implicit_runs",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.compound_undefined",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.reactive_assign"
+		],
+		"note": "`mem_implicit_iff` characterizes the declared names (plain, compound and destructuring assignments; not member expressions, blocks, update expressions, names declared in the instance script or the module script, or names with $). Such a binding is a source that is undefined at first, a dependency of the statements that reference it, and assignments to it run them; the template reads the assigned value (`reactive_assign`, which also covers declared names). `compound_undefined`: NaN. The client of the reference fails the compound case (sec-annex-f-implicit-compound), so that test runs on the server. Stated on every state that `App.mount` and `App.event` reach (`Reach`), which the command `legacy-reactive-body` runs, for every chain of components of the model language; `Settled` (the flush has finished) is satisfiable (`Examples.st1_settled`). Generated tests: 90-formal-pkg-91-annex-b-legacy-06/implicit-declarations, 90-formal-pkg-91-annex-b-legacy-06/implicit-compound, 90-formal-pkg-91-annex-b-legacy-06/dependency-pattern-target, 90-formal-pkg-91-annex-b-legacy-06/dependency-module-script."
+	},
+	"legacy.reactive.store": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy06.store_runs",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.mem_deps_iff"
+		],
+		"note": "Whoever changes the store: a handler, a script or a statement of another component. Stated on every state that `App.mount` and `App.event` reach (`Reach`), which the command `legacy-reactive-body` runs, for every chain of components of the model language; `Settled` (the flush has finished) is satisfiable (`Examples.st1_settled`). Generated tests: 90-formal-pkg-91-annex-b-legacy-06/store, 90-formal-pkg-91-annex-b-legacy-06/writes, 90-formal-pkg-91-annex-b-legacy-06/random-*."
+	},
+	"legacy.reactive.props": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy06.prop_runs",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.mem_deps_iff"
+		],
+		"note": "(1) Every change of the prop (for bind:, of the parent's binding) runs the statement. (2) For `p={x}`, every change of the parent's x brings the prop up to date before the flush ends, and if this changes the value of the prop the statement runs after it. Stated on every state that `App.mount` and `App.event` reach (`Reach`), which the command `legacy-reactive-body` runs, for every chain of components of the model language; `Settled` (the flush has finished) is satisfiable (`Examples.st1_settled`). Generated tests: 90-formal-pkg-91-annex-b-legacy-06/props, 90-formal-pkg-91-annex-b-legacy-06/props-object, 90-formal-pkg-91-annex-b-legacy-06/once-per-flush, 90-formal-pkg-91-annex-b-legacy-06/random-*."
+	},
+	"legacy.reactive.dollar-props": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy06.dollar_props_run",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.mem_deps_iff"
+		],
+		"note": "Any prop passed as an expression or with bind:, declared or not. A change is one of the value that the parent passes (legacy.props.dollar-props); an assignment by the component to its own unbound prop does not change `$$props`, and neither the model nor svelte 5.59.2 runs the statement for it. For `$$restProps` the props are those that it contains, which the component does not declare; mem_deps_iff gives the dependencies of a statement, so that no other prop is one. Stated on every state that `App.mount` and `App.event` reach (`Reach`), which the command `legacy-reactive-body` runs, for every chain of components of the model language; `Settled` (the flush has finished) is satisfiable (`Examples.st1_settled`). Generated tests: 90-formal-pkg-91-annex-b-legacy-06/dollar-props, 90-formal-pkg-91-annex-b-legacy-06/rest-props, 90-formal-pkg-91-annex-b-legacy-06/random-*."
+	},
+	"legacy.reactive.statement-kinds": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy06.client_statement",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.server_statement",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.body_as_written"
+		],
+		"note": "`JS` is the execution of a statement on plain variables as ECMA-262 defines it: expression statements, blocks with const, if-else, bounded for loops, break, functions defined and called in place, calls of functions of the script, assignments to identifiers, members and patterns. The run of a statement on sources gives exactly its result, output and values, on the client and on the server. Generated tests: 90-formal-pkg-91-annex-b-legacy-06/statement-kinds, 90-formal-pkg-91-annex-b-legacy-06/random-*."
+	},
+	"legacy.reactive.break": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy06.break_ends_run",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.turn_runs",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.server_events"
+		],
+		"note": "If the execution of a body reaches a `break $;` outside nested functions and loops (`BreakAt`), the output and the values of the run are those at that point, on the client and on the server; `turn_runs` and `server_events` show that the other statements still run. Generated tests: 90-formal-pkg-91-annex-b-legacy-06/break, 90-formal-pkg-91-annex-b-legacy-06/random-*."
+	},
+	"legacy.reactive.writes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy06.reactive_writes_ok",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.reactive_assign",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.check_ok",
+			"SvelteLegacy.Pkg91AnnexBLegacy06.check_untracked"
+		],
+		"note": "Every write goes through CheckMutation (`checkMutation`, sec-checkmutation) with the context of its writer. No reachable state has recorded an error, and an assignment to any binding (state, implicit, prop with or without bind:, store) stores the value, which the template then reads. The same write in a derived or a block of a runes component is an error (`Examples`), and `check_untracked` shows that Untrack alone suffices. Stated on every state that `App.mount` and `App.event` reach (`Reach`), which the command `legacy-reactive-body` runs, for every chain of components of the model language; `Settled` (the flush has finished) is satisfiable (`Examples.st1_settled`). Generated tests: 90-formal-pkg-91-annex-b-legacy-06/writes, 90-formal-pkg-91-annex-b-legacy-06/random-*."
+	},
+	"legacy.props.default-lazy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy07.default_lazy",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.initState_evaluations"
+		],
+		"note": "Counts the evaluations of the initializer in the log of `mount` followed by any operations and flushes: one if the prop is undefined when it is initialized, else none, all before `mount` ends. Generated tests: 90-formal-pkg-91-annex-b-legacy-07/default-lazy, 90-formal-pkg-91-annex-b-legacy-07/default-not-restored."
+	},
+	"legacy.props.equality": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy07.equal_not_evaluated",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.child_runs_iff",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.prop_ver_iff",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.direct_false_of_step6",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.child_runs_iff_writes"
+		],
+		"note": "Stated for every program of the machine that `legacy-prop-values` runs, from any state after a flush (`flush_quiet`, `exec_quiet`). The passed expression may have been evaluated again. The hypothesis `direct = false` holds for every prop that is not bound. NaN is covered for a component that is not immutable, as the requirement says. `child_runs_iff_writes`: any number of writes in one handler; the value at the flush is compared with the one after the previous flush. Generated tests: 90-formal-pkg-91-annex-b-legacy-07/equality, 90-formal-pkg-91-annex-b-legacy-07/update-conditional, 90-formal-pkg-91-annex-b-legacy-07/immutable-child."
+	},
+	"legacy.props.local-assignment": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy07.local_assignment",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.local_value_lasts",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.parent_replaces"
+		],
+		"note": "The value in the child, the unchanged bindings, objects and entries of the parent, how long the local value lasts over any operations and flushes, and its replacement, with or without a flush between the two writes. Generated tests: 90-formal-pkg-91-annex-b-legacy-07/local-assignment, 90-formal-pkg-91-annex-b-legacy-07/random-*. `local_value_lasts` is about a parent that does not invalidate a binding of the passed expression, `parent_replaces` about one that changes the passed value. Between the two, when the expression is evaluated again with an unchanged result, it is implementation-defined whether the local value survives (Annex E); the model lets the parent's value replace it, and no theorem cited here states that."
+	},
+	"legacy.props.bind": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy07.bound_assignment",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.setter_writes"
+		],
+		"note": "Stated for every program of the machine that `legacy-prop-values` runs, from any state after a flush (`flush_quiet`, `exec_quiet`). For `bind:p={x}` and `bind:p={x.k}`: the bound expression has the assigned value, and the entries of the parent that read the binding run. The bound expression is an identifier or `x.k`; other targets (deeper members, stores, function bindings) go through the same setter and belong to bind.component.set and bind.component.function. Generated tests: 90-formal-pkg-91-annex-b-legacy-07/bind, 90-formal-pkg-91-annex-b-legacy-07/random-*."
+	},
+	"legacy.props.bind-default": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy07.mount_bind_default",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.initProp_bound"
+		],
+		"note": "`initProp_bound`: at the initialization of each prop, the default is written to the bound expression, and nothing is written if the prop is not undefined or has no initializer; `mount_bind_default`: over the whole of `mount`, the entries of the parent created before the child run again with the value. Generated tests: 90-formal-pkg-91-annex-b-legacy-07/bind-default, 90-formal-pkg-91-annex-b-legacy-07/default-lazy."
+	},
+	"legacy.props.mutation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy07.bound_mutation",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.bound_mutation_source",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.bound_mutation_in_handler",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.immutable_parent_mutation",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.bound_mutation_direct"
+		],
+		"note": "Stated for every program of the machine that `legacy-prop-values` runs, from any state after a flush (`flush_quiet`, `exec_quiet`). The parent is not immutable. `bound_mutation` is for a child that is not immutable; `bound_mutation_direct` is for every child whose bound prop is read directly (`boundDerived = false`, as in svelte 5.59.2): in an immutable child the requirement excludes the other choice, a derived that compares with StrictEquals. `bound_mutation_in_handler`: the mutation is anywhere in a handler with other writes and reads; `immutable_parent_mutation`: the excluded case, in which no binding is invalidated. Generated tests: 90-formal-pkg-91-annex-b-legacy-07/mutation, 90-formal-pkg-91-annex-b-legacy-07/random-*, 90-formal-pkg-91-annex-b-legacy-07/mutation-in-handler."
+	},
+	"legacy.props.mutation-unbound": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy07.unbound_mutation",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.unbound_mutation_in_handler",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.unbound_mutation_srcs",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.immutable_child_mutation"
+		],
+		"note": "Stated for every program of the machine that `legacy-prop-values` runs, from any state after a flush (`flush_quiet`, `exec_quiet`). Every entry of the child that reads the prop runs, no entry of the parent does, whatever it reads. The child is not immutable, as the requirement says. `unbound_mutation_in_handler`: the mutation is anywhere in a handler with other writes and reads; `immutable_child_mutation`: the excluded case, in which nothing runs. Generated tests: 90-formal-pkg-91-annex-b-legacy-07/mutation-unbound, 90-formal-pkg-91-annex-b-legacy-07/random-*, 90-formal-pkg-91-annex-b-legacy-07/mutation-in-handler."
+	},
+	"legacy.props.bind-runes-child-mutation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy07.runes_child_mutation",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.bound_mutation_source",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.runes_child_mutation_in_handler",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.unbound_mutation_srcs",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.immutable_parent_mutation"
+		],
+		"note": "Stated for every program of the machine that `legacy-prop-values` runs, from any state after a flush (`flush_quiet`, `exec_quiet`). Both halves: with bind: the binding of the parent is invalidated and its readers run; without it, no binding is invalidated and no entry of the parent runs. The parent is not immutable (legacy.immutable.equality). `runes_child_mutation_in_handler` and `unbound_mutation_srcs`: both halves with the mutation anywhere in a handler; `immutable_parent_mutation`: the excluded case, in which no binding is invalidated. Generated tests: 90-formal-pkg-91-annex-b-legacy-07/runes-child-mutation-bound, 90-formal-pkg-91-annex-b-legacy-07/runes-child-mutation-unbound, 90-formal-pkg-91-annex-b-legacy-07/random-*."
 	}
 }

@@ -464,3 +464,45 @@ The modules `Pkg91AnnexBLegacy04*.lean` state the requirements of [[ref:sec-lega
 - The iterations of each blocks are kept by index. Storing an object that is not deeply reactive in one that is would create a proxy: the event then fails in the model.
 - The theorems about events that update nothing assume that no reactive statement was already waiting to run. This holds between events unless a binding that a reactive statement both reads and assigns is assigned by another one (`reach_settled`).
 - State proxies that are nested deeper than one level in objects that are not proxies are read too (`deepReads`), which [[ref:sec-readnestedstate]] allows. A `this` expression is evaluated again for every changed static dependency, also one that its last evaluation did not read ([[ref:sec-annex-e-legacy]]).
+
+## Reactive statements and their bodies (package 91-annex-b-legacy-06) {#sec-annex-d-legacy-reactive-body}
+
+Files `SvelteLegacy/Pkg91AnnexBLegacy06*.lean`; namespace `SvelteLegacy.Pkg91AnnexBLegacy06`; subcommand `legacy-reactive-body`; generator `tools/lean-packages/91-annex-b-legacy-06.js`; tests `tests/suite/90-formal-pkg-91-annex-b-legacy-06`.
+
+**Model.** A component (`Comp`) has declarations, functions, variables of the module script and script statements, some of them labelled `$`, over a statement language (`Stmt`) with blocks, `if`, bounded loops, `break`, `break $`, block constants, functions, destructuring and member assignments. The references of a statement, with the excluded ones, and its assignment targets are computed from the syntax and handed to `stmtOf`, `implicitDeclarations` and `orderReactiveStatements`. An application (`App`) is a chain of instances with stores; a prop is passed as a constant, as `p={x}` or with `bind:`. A binding is a source (`Src`): a bound prop is the source of the parent, `$store` is the store, and an unbound prop has a source of its own that is brought up to date when its instance is reached (`syncProp`). `setSrc` is InternalSet with SafeEquals, `write` performs CheckMutation ([[ref:sec-checkmutation]]) before it, `turn` is one run of the reactive statement effects of an instance (the effects, then the extra effect of [[ref:sec-legacy-reactive-client]]), `batch` visits the instances in tree order, and `flush` repeats batches. The state keeps a trace of the changes, runs and console output. `server` is server rendering.
+
+**Theorems.**
+
+- `mem_deps_iff`, `deps_order`: the dependencies of a statement and their order, from its syntax.
+- `component_dependency_order`: the statements that assign two dependencies are placed in the order of the dependencies, unless the second is needed for another reason (`Via`).
+- `mem_implicit_iff`, `implicit_source`, `implicit_runs`, `compound_undefined`: implicit declarations.
+- `dependencies_run`: in every reached state whose flush has finished, each change of a dependency is followed by a run of the statement (except a change that a statement of the same component makes after it has run, `Late`), and each run but the first follows such a change. Instances: `store_runs`, `prop_runs`, `dollar_props_run`, `later_write_reruns`. They come from the invariant `Inv`, which holds in every reached state (`reach_good`).
+- `module_runs_once`: a statement whose dependencies are all bindings of the module script runs once only.
+- `event_one_run`: the changes that an event handler makes before the flush cause one run of a statement that reads the changed sources, unless the flush changes them again.
+- `turn_runs`, `batch_runs_dirty`: at most one run of a statement in a run of the effects, and every dirty statement runs.
+- `body_as_written`, `client_statement`, `server_statement`: the machine executes a body exactly as `JS`, an inductive definition of its execution on plain variables; `break_ends_run`: `break $` ends the run where it is reached.
+- `reactive_writes_ok`, `reactive_assign`: no assignment of a reactive statement is an error, and it stores the value.
+- `server_events`, `server_inst`, `server_once`: the order of server rendering, and each statement once.
+
+**Simplifications.** Numbers are integers without `-0`; values are undefined, NaN, integers and objects whose properties are primitives. Objects have no identity: a binding owns its object, and an object is used only through member expressions. A member of undefined and an unresolved name do not throw in the model; `App.ok` excludes unresolved names, functions of the script that call other functions, and an instance that both follows a source of its parent through an unbound prop and writes it through a bound one. Block constants are the only local declarations. The tree is a chain, without control-flow blocks; the values that a template shows are computed from the final state (the template effects are the subject of other models), an import is modelled as a declaration whose object is only mutated, and assignments to `$$props` and components with `<svelte:options immutable>` are not modelled. Rendering a parent again on the server because a child changed a bound prop is not modelled.
+
+## Values of legacy props (package 91-annex-b-legacy-07) {#sec-annex-d-legacy-prop-values}
+
+Files `SvelteLegacy/Pkg91AnnexBLegacy07*.lean`; namespace `SvelteLegacy.Pkg91AnnexBLegacy07`; subcommand `legacy-prop-values`; generator `tools/lean-packages/91-annex-b-legacy-07.js`; tests `tests/suite/90-formal-pkg-91-annex-b-legacy-07`.
+
+**Model.** A program (`Prog`) is a legacy parent with bindings and one child, legacy, immutable or in runes mode. A prop is not passed, passed as an expression (`PExpr`: a function of the bindings that it references and of the heap), or bound to `x` or `x.k`. Entries (`Entry`) are the reactive statements, `beforeUpdate` and `afterUpdate` callbacks and template expressions of both components; a run logs the values that it reads. A binding is a source written by `LegacyFull.jsSet`; a prop is a derived (`Cell`) of the getter `propGet` of CreateLegacyProp, compared with SafeEquals or StrictEquals. `assignProp` and `mutateProp` call the setter of a bound prop and otherwise override the derived; `initProp` is CreateLegacyProp; `flush` runs, in tree order, the entries for which a signal that they read has changed since their last run, and then performs step 5 of CreateLegacyProp. `exec` is `mount` followed by any operations.
+
+**Theorems.**
+
+- `mem_flushRuns`, `flush_log`, `flush_quiet`, `runs_iff`: which entries a flush runs, with which values, and that nothing is dirty afterwards.
+- `default_lazy`; `step_fallback`, `default_not_restored`, `default_kept`; `initProp_bound`, `mount_bind_default`: defaults, over whole executions.
+- `prop_update`, `prop_update_ops`, `child_runs_iff`, `equal_not_evaluated`, `object_change`, `parent_mutation`: updates by the parent.
+- `immutable_runs_iff`, `immutable_mutation`, `mutable_runs_iff`: immutable components.
+- `local_assignment`, `local_value_lasts`, `parent_replaces`, `unbound_mutation`: writes of a prop that is not bound.
+- `bound_assignment`, `bound_mutation`, `bound_mutation_direct`, `runes_child_mutation`: writes of a bound prop.
+- `prop_update_writes`, `child_runs_iff_writes`, `callbacks_run`, `bound_mutation_in_handler`, `runes_child_mutation_in_handler`, `unbound_mutation_in_handler`: the same for handlers with any number of writes and reads.
+- `default_not_restored_init`, `bound_default_not_restored`: a value, or the default written back, that the prop has at its initialization counts as passed.
+- `immutable_child_mutation`, `immutable_parent_mutation`: a mutation in an immutable child, or through a bound prop of an immutable parent, invalidates nothing.
+- `runSegs_state`: the subcommand runs the machine of the theorems.
+
+**Simplifications.** Values are undefined, NaN, integers without `-0`, and objects with identity. The value of an initializer is a constant whose evaluation is logged. Entries do not write (writes by reactive statements are in [[ref:sec-annex-d-legacy-reactive-body]]), so a flush is one batch. All deriveds are brought up to date at the start of a flush; since every entry stays mounted, this is not observable. A passed expression depends on every binding that it references. Bound expressions are `x` and `x.k`. A member assignment on a value that is not an object does nothing (the subcommand reports it). The raw values of an immutable child stand for the version of [[ref:sec-legacy-lifecycle-client]]. In a runes-mode child, props are `$bindable()` without fallback, an unbound prop is always read through a derived (as in the reference when the child writes it), and assigned objects do not become state proxies. `Prog.boundDerived` selects the derived of step 6 of CreateLegacyProp for bound props (true) or a direct read of the binding expression (false, svelte 5.59.2); the choice is implementation-defined ([[ref:sec-createlegacyprop]]), except that [[ref:legacy.props.mutation]] needs the direct read in an immutable child.

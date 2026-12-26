@@ -215,6 +215,7 @@ Tests marked (xfail) fail against the reference implementation and are defect ca
 
 ### props.mutate.plain
 - plain object mutation: props-reassign-not-proxied
+- a setter that writes state (class instance): props-mutate-setter
 - bound to `$state.raw` in a runes parent: bindable-bound-raw-state
 - store binding (notify path): bindable-mutation-store
 
@@ -229,6 +230,7 @@ Tests marked (xfail) fail against the reference implementation and are defect ca
 - not in production: props-mutate-state-proxy-production
 - not when bound: props-mutate-bound-no-warning, bindable-bound-proxy-mutation
 - not when absent (fallback): props-mutate-unset-no-warning
+- not when the parent passes undefined (fallback), and again when it passes a state proxy later: props-mutate-undefined-no-warning
 - renamed prop (xfail, defect shared with 04-state): props-mutate-warning-renamed, 04-state/dev-ownership-mutation-renamed
 - component without a parent component (root mounted with a state-proxy prop): 04-state/dev-ownership-mount-root
 - non-proxy intermediate value in a longer member chain: props-mutate-warning-deep-chain, 04-state/dev-ownership-path-non-proxy
@@ -366,6 +368,7 @@ Tests marked (xfail) fail against the reference implementation and are defect ca
 
 ### bindable.mutation.notify
 - store binding: bindable-mutation-store
+- store binding through a component in between: bindable-mutation-store-grandchild
 - legacy parent: bindable-mutation-legacy-parent
 - negative (runes parent, not a store), setter call observed through a function binding: bindable-mutation-function-binding-no-setter
 - negative, raw state (DOM only): bindable-bound-raw-state

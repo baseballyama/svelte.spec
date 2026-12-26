@@ -29,6 +29,10 @@ import SvelteLegacy.Pkg91AnnexBLegacy05Command
 import SvelteLegacy.Pkg91AnnexBLegacy05Axioms
 import SvelteLegacy.Pkg91AnnexBLegacy04Command
 import SvelteLegacy.Pkg91AnnexBLegacy04Axioms
+import SvelteLegacy.Pkg91AnnexBLegacy06Command
+import SvelteLegacy.Pkg91AnnexBLegacy06Axioms
+import SvelteLegacy.Pkg91AnnexBLegacy07Command
+import SvelteLegacy.Pkg91AnnexBLegacy07Axioms
 
 
 /-!
@@ -50,6 +54,7 @@ namespace SvelteLegacy
 /-- The subcommands of `svelte-model` that this library provides (sec-annex-d-core-executable,
     sec-annex-d-legacy-executable): `legacy-reactive` and `legacy-on`, and those of
     sec-annex-d-legacy-full-executable, and `legacy-ext` (sec-annex-d-legacy-ext), and `legacy-el-int` (sec-annex-d-legacy-el-int). -/
-def commands : List SvelteCore.Command := commandList ++ LegacyFull.commandList ++ [ExtCmd.legacyExt] ++ [ELIntCmd.legacyElInt] ++ [RBCmd.legacyRb] ++ [R1920BCmd.legacyR1920b] ++ [Pkg91AnnexBLegacy05.legacyEachItem] ++ [Pkg91AnnexBLegacy04.legacyState]
+def commands : List SvelteCore.Command := commandList ++ LegacyFull.commandList ++ [ExtCmd.legacyExt] ++ [ELIntCmd.legacyElInt] ++ [RBCmd.legacyRb] ++ [R1920BCmd.legacyR1920b] ++ [Pkg91AnnexBLegacy05.legacyEachItem] ++ [Pkg91AnnexBLegacy04.legacyState] ++
+  [Pkg91AnnexBLegacy06.legacyReactiveBody, Pkg91AnnexBLegacy07.legacyPropValues]
 
 end SvelteLegacy

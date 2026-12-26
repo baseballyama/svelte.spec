@@ -13,6 +13,10 @@ The bindings of this clause and of [[ref:sec-bind-select]] register a **reset ha
 
 - [[req:bind.form-reset.canceled]] If any listener prevented the default action of the `reset` event (its `defaultPrevented` attribute is true when its dispatch has finished), the runtime MUST NOT run the reset handlers, so the bound values stay unchanged.
 
+- [[req:bind.form-reset.pending-flush]] A flush whose microtask was queued before the `reset` event was dispatched ([[ref:batch.microtask-order]]) MUST be performed before the reset handlers run: when the program assigns state and then calls `form.reset()` in the same task, the handlers see the options, default values and group members of the updated DOM.
+
+The order of the reset handlers and of a flush that is scheduled after the dispatch has started, for example by an assignment that follows `form.reset()` in the same task, is implementation-defined ([[ref:sec-annex-e-11-bindings]]).
+
 > NOTE: The reference implementation reads `defaultPrevented` in a microtask. In an event that the browser dispatches (a click on a reset button), microtasks run between the listeners, so this is before the listeners of the form are called ([[ref:sec-annex-f-native-reset-cancel]]).
 
 ## bind:value on input and textarea {#sec-bind-value}

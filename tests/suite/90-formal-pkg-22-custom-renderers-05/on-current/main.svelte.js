@@ -1,0 +1,11 @@
+import A from './A.svelte';
+import B from './B.svelte';
+import Dom from './Dom.svelte';
+import a from './a.js';
+import b from './b.js';
+import { COMPONENTS } from './program.svelte.js';
+Object.assign(COMPONENTS, { a: { Component: A, renderer: a }, b: { Component: B, renderer: b }, dom: { Component: Dom } });
+export { exec, start, reset, ELEMENTS } from './program.svelte.js';
+export { take } from './renderer.js';
+export { log, THIS, ARGS } from './functions.js';
+export { programs } from './programs.js';

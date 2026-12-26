@@ -245,7 +245,7 @@
 			"SvelteRender.Upd.machine_flush_reads",
 			"SvelteRender.Integ.mount_flush_log"
 		],
-		"note": "Any depth. The value is that of the last call for the key in the list of the calls of the ancestors, outermost first, then the own earlier calls: the nearest setting. The keys are taken modulo SameValueZero. The tree theorems say what a read gives when it logs a result; that every call of an instance returns is mount_flush_log, for one instance."
+		"note": "Any depth. The value is that of the last call for the key in the list of the calls of the ancestors, outermost first, then the own earlier calls: the nearest setting. The keys are taken modulo SameValueZero. The tree theorems say what a read gives when it logs a result; that every call of an instance returns is mount_flush_log, for one instance. What an ancestor sets after a descendant has called a context function is implementation-defined (the paragraph after sec-context-requirements)."
 	},
 	"context.get.missing": {
 		"kind": "proved",
@@ -316,18 +316,19 @@
 		"note": "xev_expand: the instances of a snippet passed as a value get the contexts of the component whose template has the render tag, for closures of any nesting; xmount_read gives the reads. machine_flush_reads is the case of the instances created by a flush, for templates without snippet values."
 	},
 	"context.in-reaction": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Integ.effStep",
-			"SvelteRender.Integ.flushEffs",
-			"SvelteRender.Integ.doCall"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components07.reaction_context",
+			"SvelteRender.Pkg15Components07.in_reaction",
+			"SvelteRender.Pkg15Components07.in_reaction_map",
+			"SvelteRender.Pkg15Components07.current",
+			"SvelteRender.Pkg15Components07.grow_later",
+			"SvelteRender.Pkg15Components07.effect_context",
+			"SvelteRender.Pkg15Components07.derived_context",
+			"SvelteRender.Pkg15Components07.reaction_reads",
+			"SvelteRender.Pkg15Components07.during_init_anywhere"
 		],
-		"tests": [
-			"90-formal-render-integration/context-000",
-			"90-formal-render-integration/context-001",
-			"90-formal-render-integration/context-002"
-		],
-		"note": "mount_flush_log and get_after_set prove it for the first run of the top-level $effects of an instance mounted while no context is current."
+		"note": "The statements hold in every state that a program of `context-run` can reach (`Reach`, `play_reach`): components, deriveds, effects of every kind, snippets, functions of other modules, lifecycle functions, event handlers and mount calls nested in any way, with any sequence of events. In every run of a derived or an effect, the first or a later one, the current component context is the one that was current in the step that created the reaction (reaction_context); an effect of every kind or a derived that the code of a component creates, during its initialization or after it, has the context of this component, also an $effect of the script, which is created at the end of the initialization (effect_context, derived_context); getContext, hasContext and getAllContexts give what this context and its ancestors have set, without an error (in_reaction, reaction_reads). The hypothesis Settled excludes context that an ancestor sets after its descendant has first called a context function, which is implementation-defined (the paragraph after sec-context-requirements, and Annex E); what it sets before this call is covered; in_reaction_map is the statement without it, for the map that GetContextMap gives. The theorems about deriveds hold for server rendering too; there the reference deviates when another component reads the derived first (sec-annex-f-derived-context-server), so the generated server test reads its deriveds in their own component. Generated tests: tests/suite/90-formal-pkg-15-components-07 (reaction-derived, reaction-effects, reaction-late-ancestor, snippet-server, mount-reactions, random-*)."
 	},
 	"context.outside": {
 		"kind": "proved",
@@ -360,18 +361,18 @@
 		"note": "For mount, mount_read with mount_option_isolation prove that the entries are those of an ancestor and the only inherited ones, and machine_store that no operation changes the record of the root context. The option of hydrate and of render is not modelled."
 	},
 	"lifecycle.during-init": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Comp.stepStmt",
-			"SvelteRender.Comp.inst",
-			"SvelteRender.Upd.stmtM"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components07.during_init",
+			"SvelteRender.Pkg15Components07.call_act",
+			"SvelteRender.Pkg15Components07.hook_runs",
+			"SvelteRender.Pkg15Components07.teardown_registered",
+			"SvelteRender.Pkg15Components07.destroyed_with",
+			"SvelteRender.Pkg15Components07.tears_run",
+			"SvelteRender.Pkg15Components07.during_init_anywhere",
+			"SvelteRender.Pkg15Components07.hook_in_reaction"
 		],
-		"tests": [
-			"90-formal-render-components/tree-001",
-			"90-formal-render-components/tree-002",
-			"90-formal-render-components/tree-003"
-		],
-		"note": "The effect of a call belongs to the instance whose script runs (reach_users_dom, unmount_spec). Only direct calls in the instance script are modelled; a call through a function of another module is not."
+		"note": "The statements hold in every state that a program of `context-run` can reach (`Reach`, `play_reach`): components, deriveds, effects of every kind, snippets, functions of other modules, lifecycle functions, event handlers and mount calls nested in any way, with any sequence of events. A call of onMount or onDestroy in the script of an instance, directly or through functions, in runes mode or legacy mode, does not throw, and from the end of the initialization on there is an effect with this function whose context is that of the instance and whose parent is the effect in which the instance was created (during_init); a call of a function of another module stays part of the same initialization (call_act), so the depth does not matter. The same holds when a derived that is evaluated during the initialization, or an expression or a block of the template, makes the call (during_init_anywhere); in runes mode the effect is then a child of this effect, or of the parent of this derived (hook_in_reaction). In legacy mode the model gives a callback registered by the template an effect of its own; the order relative to `afterUpdate` callbacks (legacy.lifecycle.after-update) is not part of this model. The function runs with the context of the instance (hook_runs), and destroying the instance runs the function of onDestroy (teardown_registered, destroyed_with, tears_run). Calls through a local alias or a tagged template are calls like any other in the model; the reference deviates for them (sec-annex-f-context-omitted), and tests/suite/15-components/lifecycle-alias-call-* and lifecycle-tagged-template-call cover them. Generated tests: tests/suite/90-formal-pkg-15-components-07 (lifecycle-through-modules, lifecycle-in-reactions, lifecycle-legacy-only, random-*)."
 	},
 	"lifecycle.onmount.timing": {
 		"kind": "executable",
@@ -497,20 +498,18 @@
 		"note": "The map of the root context is the option, and every read of the root instance and its descendants starts from it. For mount."
 	},
 	"component.mount.context-parent": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Comp.mount",
-			"SvelteRender.Comp.inherit",
-			"SvelteRender.Upd.mountM",
-			"SvelteRender.Integ.mountW"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components07.mount_context_parent",
+			"SvelteRender.Pkg15Components07.mount_inherits",
+			"SvelteRender.Pkg15Components07.mount_root",
+			"SvelteRender.Pkg15Components07.chain_child",
+			"SvelteRender.Pkg15Components07.chain_later",
+			"SvelteRender.Pkg15Components07.reaction_context",
+			"SvelteRender.Pkg15Components07.current",
+			"SvelteRender.Pkg15Components07.handler_act"
 		],
-		"tests": [
-			"90-formal-render-components/tree-003",
-			"90-formal-render-components/tree-012",
-			"90-formal-render-components/tree-018",
-			"90-formal-render-integration/context-004"
-		],
-		"note": "mount_context_parent proves that a tree mounted without the option reads what a component rendered by the caller would read, for any given chain of caller contexts, and mount_flush_log and mount_read cover the empty chain. Which context is current during an initialization or in an effect, onMount callback, action or attachment is an argument of these theorems, so the cases that the requirement lists are not stated. The tests call mount in an onMount callback and in an event handler."
+		"note": "The statements hold in every state that a program of `context-run` can reach (`Reach`, `play_reach`): components, deriveds, effects of every kind, snippets, functions of other modules, lifecycle functions, event handlers and mount calls nested in any way, with any sequence of events. For a mount call without the context option at any place, and any context of the tree at any later time: a key that the tree has not set on the way has, for getContext and hasContext, the value that it has for the component of the initialization or of the reaction (effect, onMount callback, action, attachment) that made the call, and is not set when the call was made by an event handler or a timer callback (mount_context_parent). mount_root, chain_child and chain_later say that the root instance and its descendants are the contexts of the tree. Settled as for context.in-reaction. Generated tests: tests/suite/90-formal-pkg-15-components-07 (mount-initialization, mount-reactions, mount-handler, reaction-late-ancestor, lifecycle-outside, random-*)."
 	},
 	"component.mount.intro": {
 		"kind": "executable",
@@ -918,5 +917,52 @@
 			"SvelteRender.Pkg15Components06.mount_chain"
 		],
 		"note": "For every program before the mount call, every wrapper code and every point of the execution of the tree. Not to other trees: in a tree that is mounted with the context option or while no component context is current, every entry that can be read was set since this mount call began by the current instance or an ancestor of it in this tree, or is an entry of a context option (mount_isolation); a key that the tree does not set is not set, whatever the wrappers of the trees mounted before it did (mounts_apart); after a mount call the code around it reads what it read before (node_leaves); and an effect of an instance that existed before a mount call (mount_keeps), or before any later code outside of a component (earlier_trees), reads what it read before it. To the instances of the tree: at any depth, a key that no nearer instance has set has the value that it had for the wrapper function (wrapper_visible). A tree that a component mounts without the option also sees the contexts of this component (mount_chain), as component.mount.context-parent requires. Generated tests: tests/suite/90-formal-pkg-15-components-06 (mount-wrappers, mount-in-component, random-page-*, where effects read the context of every instance after all trees are mounted). The trees are those of mount: hydrate and render are not in the programs."
+	},
+	"context.snippet-content": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components07.snippet_content",
+			"SvelteRender.Pkg15Components07.snippet_expression",
+			"SvelteRender.Pkg15Components07.render_snippet",
+			"SvelteRender.Pkg15Components07.current",
+			"SvelteRender.Pkg15Components07.snippet_read"
+		],
+		"note": "The statements hold in every state that a program of `context-run` can reach (`Reach`, `play_reach`): components, deriveds, effects of every kind, snippets, functions of other modules, lifecycle functions, event handlers and mount calls nested in any way, with any sequence of events. `{@render}` gives the content of the snippet the current component context, that of the component that renders it (render_snippet); every statement of the content runs while this context is current, whatever component contains the snippet (snippet_content); a call of a context function in it logs what this component and its ancestors have set, on the client and on the server (snippet_read); an expression, block or attachment of the content reads this context and its ancestors in its first run and in every later one (snippet_expression). Generated tests: tests/suite/90-formal-pkg-15-components-07 (snippet-children, snippet-forwarded, snippet-server, random-*)."
+	},
+	"context.set.after-init": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components07.set_async",
+			"SvelteRender.Pkg15Components07.set_after_init",
+			"SvelteRender.Pkg15Components07.set_during_init",
+			"SvelteRender.Pkg15Components07.set_sync",
+			"SvelteRender.Pkg15Components07.set_outside",
+			"SvelteRender.Pkg15Components07.running_plain",
+			"SvelteRender.Pkg15Components07.initialized"
+		],
+		"note": "The statements hold in every state that a program of `context-run` can reach (`Reach`, `play_reach`): components, deriveds, effects of every kind, snippets, functions of other modules, lifecycle functions, event handlers and mount calls nested in any way, with any sequence of events. In async mode setContext throws set_context_after_init exactly when the instance is initialized or a reaction runs, and then the map of no context changes (set_async). So it throws in every run of an effect or a derived and after an await of the instance script (set_after_init), and not during the initialization (set_during_init). Without async mode the error is never thrown (set_sync). The theorems hold for the client and for server rendering; on the server the reference does not throw in a derived that runs during the initialization (sec-annex-f-set-context-derived-server), so the generated server test has calls after an await only. Generated tests: tests/suite/90-formal-pkg-15-components-07 (async-set-after-init, async-set-after-await, async-set-server, random-3, random-7)."
+	},
+	"lifecycle.outside": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components07.lifecycle_outside",
+			"SvelteRender.Pkg15Components07.handler_act",
+			"SvelteRender.Pkg15Components07.call_act",
+			"SvelteRender.Pkg15Components07.lifecycle_inside",
+			"SvelteRender.Pkg15Components07.current"
+		],
+		"note": "The statements hold in every state that a program of `context-run` can reach (`Reach`, `play_reach`): components, deriveds, effects of every kind, snippets, functions of other modules, lifecycle functions, event handlers and mount calls nested in any way, with any sequence of events. On the client, when the code is part of no initialization, reaction or instance script (`act` = none, which is read off the control stack and not off the current context), each of the four functions throws lifecycle_outside_component and only the log changes. The code of an event handler or a timer callback is such code (handler_act), and so are the functions that it calls (call_act). Generated tests: tests/suite/90-formal-pkg-15-components-07 (lifecycle-outside, random-*)."
+	},
+	"lifecycle.legacy-only": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components07.legacy_only",
+			"SvelteRender.Pkg15Components07.legacy_only_init",
+			"SvelteRender.Pkg15Components07.mode_later",
+			"SvelteRender.Pkg15Components07.server_nothing",
+			"SvelteRender.Pkg15Components07.server_no_effects",
+			"SvelteRender.Pkg15Components07.legacy_registers"
+		],
+		"note": "The statements hold in every state that a program of `context-run` can reach (`Reach`, `play_reach`): components, deriveds, effects of every kind, snippets, functions of other modules, lifecycle functions, event handlers and mount calls nested in any way, with any sequence of events. From the instantiation of a runes mode component on, at every point of its initialization, both functions throw lifecycle_legacy_only and only the log changes (legacy_only_init); in a legacy component they register the callback (legacy_registers). On the server a call returns undefined and only the log changes (server_nothing), and no state of a server render has a registered callback or an effect (server_no_effects). Generated tests: tests/suite/90-formal-pkg-15-components-07 (lifecycle-legacy-only, lifecycle-update-server, random-*)."
 	}
 }

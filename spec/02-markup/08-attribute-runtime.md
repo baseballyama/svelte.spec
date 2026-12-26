@@ -92,7 +92,7 @@ On an element whose property of that name does not reflect the attribute (for ex
 > NOTE: The HTML parser adjusts the case of some attribute names of SVG and MathML elements (for example `viewbox` becomes `viewBox`). Which name an attribute gets when it is written in another case than the adjusted one is implementation-defined (Annex E); conformance tests use the adjusted case.
 
 - [[req:attr.runtime.xlink]] An attribute whose name starts with `xlink:` MUST be set in the XLink namespace.
-- [[req:attr.runtime.update]] When the value of a reactive attribute changes, the attribute (or property) MUST be updated in the next `render` effect execution; an attribute whose evaluated value is unchanged (SameValue for the previous evaluated value) is not re-applied.
+- [[req:attr.runtime.update]] When the value of a reactive attribute changes, the attribute (or property) MUST be updated in the next `render` effect execution; an attribute whose evaluated value is unchanged (SameValue for the previous evaluated value) is not re-applied, except that re-applying `NaN` is allowed ([[ref:sec-annex-e-markup]]).
 - [[req:attr.runtime.value-property]] The `value` attribute of an `input` element MUST be applied to the `value` property (an `undefined` or `null` value sets it to the empty String); a static `value` attribute sets the `value` content attribute, and thereby the default value. A `value` attribute whose value is an expression MUST NOT set the `value` content attribute, so the `defaultValue` property is left unchanged.
 - [[req:attr.runtime.value-progress]] A `value` attribute (or spread property) of a `progress` element MUST be applied to the `value` property also when it is 0, so that the element has a `value` content attribute and is determinate (does not match `:indeterminate`); server rendering outputs `value="0"`.
 - [[req:attr.runtime.checked-property]] The `checked` attribute of an `input` element MUST be applied to the `checked` property when its value is an expression; it then MUST NOT set the `checked` content attribute, so the `defaultChecked` property is left unchanged.
@@ -128,7 +128,7 @@ ApplySpreadAttributes(el, element, previous)
 2. For each attribute or spread attribute a of element, in source order, do
    a. If a is a spread attribute, copy the own enumerable properties of ? Evaluate(a.expression) into next, in order (as by object spread).
    b. Else set next[a.name] to ? EvaluateAttributeValue(a.value).
-3. For each key k of previous that is not a key of next and does not start with `$$`, set next[k] to null.
+3. For each key k of previous that is not a key of next and does not start with `$$`, in an implementation-defined order, set next[k] to null. If previous[k] is undefined, it is implementation-defined whether this is done ([[ref:ce.data.spread]]).
 4. If next.class is truthy, set next.class to ToClassValue(next.class) ([[ref:sec-class-attribute]]).
 5. If el is an `input` element and next has both a `type` key and a `value` key, then before the other keys: if next.type is not SameValue to previous.type (or it is undefined while el has a `type` attribute), apply it as in steps 6.k to 6.m below, and skip the key `type` in step 6.
 6. For each key k of next, in order, do

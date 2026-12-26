@@ -767,78 +767,24 @@
 		"note": "After every update of every run the DOM is that of render in the new scope, which has the element for a truthy String and nothing for a falsy value; kreach_doc states the same for the shown units of the machine with transitions. Restrictions: no boundary shows its failed snippet; an element with outros is removed when they end. kreach_doc has the template restrictions DocT."
 	},
 	"svelte-head.client.insert": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.headL",
-			"SvelteRender.Tree.stripL",
-			"SvelteRender.Comp.headAfter"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements06.mount_head",
+			"SvelteRender.Pkg16SpecialElements06.head_order",
+			"SvelteRender.Pkg16SpecialElements06.head_only",
+			"SvelteRender.Pkg16SpecialElements06.flush_shows"
 		],
-		"tests": [
-			"90-formal-render/head-000",
-			"90-formal-render/head-001",
-			"90-formal-render/head-002",
-			"90-formal-render/head-006",
-			"90-formal-render/head-007",
-			"90-formal-render/head-009",
-			"90-formal-render/head-010",
-			"90-formal-render/head-014",
-			"90-formal-render/head-017",
-			"90-formal-render/head-018",
-			"90-formal-render/head-019",
-			"90-formal-render/head-020",
-			"90-formal-render/head-021",
-			"90-formal-render/head-023",
-			"90-formal-render/head-024",
-			"90-formal-render/head-025"
-		],
-		"note": "render_lowered_heads gives the content, and `stripL` removes it from the target by definition. That it comes after the nodes that document.head contains holds by the definition of headAfter (head_after_mount). The tests compare the generated elements of the head, not their position after other nodes."
+		"note": "Proved for the functions that `svelte-model head-title` runs, for every template (elements, blocks with any keys, components, `svelte:head` and title elements, nested without limit), all values, and every state that operations produce (`Reach`: assignments, mounts, hydrations, unmounts, flushes, insertions by another program, and any order in which a flush traverses the effect trees of the mounts). `mount_head`: a mount puts exactly the content of the `svelte:head` elements after all nodes of `document.head`, and only the other nodes into the target. `head_order`: also in a flush, new `svelte:head` elements come after everything that was put into `document.head`. `head_only`: no node of the content is ever in the target or in an element that the program created. The machine inserts nodes before an anchor, wherever that is, so the place is a theorem. `flush_shows`: from the mount on, after every flush the instance has exactly the head nodes, the other nodes and the title texts that its template gives for the present values, so a `svelte:head` element that an update instantiates has all of its content in `document.head`. Generated tests: tests/suite/90-formal-pkg-16-special-elements-06/mounts, tests/suite/90-formal-pkg-16-special-elements-06/in-place, tests/suite/90-formal-pkg-16-special-elements-06/nested-heads, tests/suite/90-formal-pkg-16-special-elements-06/random-2."
 	},
 	"svelte-head.client.order": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Comp.instHeads",
-			"SvelteRender.Comp.headAfter",
-			"SvelteRender.headL"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements06.head_order",
+			"SvelteRender.Pkg16SpecialElements06.head_before",
+			"SvelteRender.Pkg16SpecialElements06.head_sorted",
+			"SvelteRender.Pkg16SpecialElements06.mount_head"
 		],
-		"tests": [
-			"90-formal-render-components/head-000",
-			"90-formal-render-components/head-001",
-			"90-formal-render-components/head-002",
-			"90-formal-render-components/head-003",
-			"90-formal-render-components/head-004",
-			"90-formal-render-components/head-005",
-			"90-formal-render-components/head-006",
-			"90-formal-render-components/head-007",
-			"90-formal-render-components/head-008",
-			"90-formal-render-components/head-009",
-			"90-formal-render-components/head-010",
-			"90-formal-render-components/head-011",
-			"90-formal-render-components/head-012",
-			"90-formal-render-components/head-013",
-			"90-formal-render-components/head-014",
-			"90-formal-render-components/head-015",
-			"90-formal-render-components/head-016",
-			"90-formal-render-components/head-017",
-			"90-formal-render-components/head-018",
-			"90-formal-render-components/head-019",
-			"90-formal-render-link/head-000",
-			"90-formal-render-link/head-001",
-			"90-formal-render-link/head-002",
-			"90-formal-render-link/head-004",
-			"90-formal-render-link/head-005",
-			"90-formal-render-link/head-006",
-			"90-formal-render-link/head-007",
-			"90-formal-render-link/head-008",
-			"90-formal-render-link/head-009",
-			"90-formal-render-link/head-010",
-			"90-formal-ssr-int/hoist-000",
-			"90-formal-ssr-int/hoist-001",
-			"90-formal-ssr-int/hoist-002",
-			"90-formal-ssr-int/hoist-003",
-			"90-formal-ssr-int/hoist-004",
-			"90-formal-ssr-int/hoist-005"
-		],
-		"note": "render_head and head_after_mount prove the order after the mount for components without blocks, with a hand-written translation. The second part (the content stays in place when updated) has no theorem: `update` gives the document order of the svelte:head elements, which differs from the order of instantiation when a component with svelte:head is created by a later update. The tests are about the mount."
+		"note": "Proved for the functions that `svelte-model head-title` runs, for every template (elements, blocks with any keys, components, `svelte:head` and title elements, nested without limit), all values, and every state that operations produce (`Reach`: assignments, mounts, hydrations, unmounts, flushes, insertions by another program, and any order in which a flush traverses the effect trees of the mounts). `head_before`: in every state the content of a `svelte:head` element instantiated earlier is, as a whole, before that of a later one. `head_order`: each operation leaves the order of what is in `document.head` and changes the content of each element at its place. `mount_head`: within a mount the order is that of the hoisting. Generated tests: tests/suite/90-formal-pkg-16-special-elements-06/in-place, tests/suite/90-formal-pkg-16-special-elements-06/nested-heads, tests/suite/90-formal-pkg-16-special-elements-06/mounts, tests/suite/90-formal-pkg-16-special-elements-06/random-3."
 	},
 	"svelte-head.client.reactive": {
 		"kind": "proved",
@@ -878,7 +824,7 @@
 			"90-formal-ssr-int/hoist-004",
 			"90-formal-ssr-int/hoist-005"
 		],
-		"note": "Proved: hydrating the server output of any fragment adopts its head nodes and leaves the head content once (SpecM.ssr_hydrate_all, SpecM.hydrate_ssr_all, SpecInt.ssr_hydrate_hoisted). Not proved: that later updates apply to those nodes, since hydrate_then_updates is about the body; the tests 90-formal-ssr/head-* check it by one update."
+		"note": "Proved: hydrating the server output of any fragment adopts its head nodes and leaves the head content once (SpecM.ssr_hydrate_all, SpecM.hydrate_ssr_all, SpecInt.ssr_hydrate_hoisted). Not proved: that later updates apply to those nodes, since hydrate_then_updates is about the body; the tests 90-formal-ssr/head-* check it by one update. The reference fails for nested heads followed by other content (sec-annex-f-head-nested-hydrate)."
 	},
 	"svelte-head.server": {
 		"kind": "proved",
@@ -900,47 +846,32 @@
 		"note": "For every template that renders, the head is the content of its own svelte:head elements, then that of its other nodes; for every instance of a program, its own head content comes before that of the components it renders; Head.render_head adds the last title after the other content. Restriction: the program is given in hoisted form (hoistP), which is the form of the lowering by Unify.render_lowered_heads."
 	},
 	"svelte-head.title.client": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Cmd.titlesOf",
-			"SvelteRender.Cmd.nextTitle"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements06.title_mount",
+			"SvelteRender.Pkg16SpecialElements06.title_current",
+			"SvelteRender.Pkg16SpecialElements06.title_updated",
+			"SvelteRender.Pkg16SpecialElements06.title_shown",
+			"SvelteRender.Pkg16SpecialElements06.title_alone",
+			"SvelteRender.Pkg16SpecialElements06.title_mount_clean",
+			"SvelteRender.Pkg16SpecialElements06.flush_shows"
 		],
-		"tests": [
-			"90-formal-render/head-003",
-			"90-formal-render/head-004",
-			"90-formal-render/head-012",
-			"90-formal-render/head-016",
-			"90-formal-render/head-026",
-			"90-formal-render/head-027"
-		],
-		"note": "`nextTitle` is defined on the instances; the tests compare document.title after the mount and after each step. render_title is about the mount and a hand-written translation of head templates."
+		"note": "Proved for the functions that `svelte-model head-title` runs, for every template (elements, blocks with any keys, components, `svelte:head` and title elements, nested without limit), all values, and every state that operations produce (`Reach`: assignments, mounts, hydrations, unmounts, flushes, insertions by another program, and any order in which a flush traverses the effect trees of the mounts). `title_mount`: the flush after a mount or hydration runs the effect of every title element of the new instance. `title_current`: after every flush, the last assignment by the effect of each title element in the page is its title text now. `title_updated`: if that text differs from the last one it assigned, the flush runs the effect, which assigns it. `title_shown`, `title_alone`: `document.title` is the text of the effect that ran last, so with one title element its title text. `title_mount_clean`: with nothing else to run, `document.title` is that of the server output. `flush_shows`: from the mount on, after every flush the instance has exactly the head nodes, the other nodes and the title texts that its template gives for the present values, so title elements that updates instantiate are among those of the other theorems. Generated tests: tests/suite/90-formal-pkg-16-special-elements-06/text-change, tests/suite/90-formal-pkg-16-special-elements-06/mounts, tests/suite/90-formal-pkg-16-special-elements-06/random-1."
 	},
 	"svelte-head.title.client-several": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Cmd.titlesOf",
-			"SvelteRender.Cmd.nextTitle",
-			"SvelteRender.Comp.lastTitle",
-			"SvelteRender.Comp.instHeads"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements06.title_mount",
+			"SvelteRender.Pkg16SpecialElements06.title_mount_clean",
+			"SvelteRender.Pkg16SpecialElements06.first_runs",
+			"SvelteRender.Pkg16SpecialElements06.first_runs_pending",
+			"SvelteRender.Pkg16SpecialElements06.first_runs_new",
+			"SvelteRender.Pkg16SpecialElements06.title_shown",
+			"SvelteRender.Pkg16SpecialElements06.title_updated",
+			"SvelteRender.Pkg16SpecialElements06.Ex.late_order",
+			"SvelteRender.Pkg16SpecialElements06.Ex.other_tree_last"
 		],
-		"tests": [
-			"90-formal-render/head-008",
-			"90-formal-render/head-013",
-			"90-formal-render-components/head-001",
-			"90-formal-render-components/head-003",
-			"90-formal-render-components/head-004",
-			"90-formal-render-components/head-008",
-			"90-formal-render-components/head-010",
-			"90-formal-render-components/head-011",
-			"90-formal-render-components/head-015",
-			"90-formal-render-components/head-018",
-			"90-formal-render-link/head-000",
-			"90-formal-render-link/head-002",
-			"90-formal-render-link/head-006",
-			"90-formal-render-link/head-008",
-			"90-formal-render-link/head-010"
-		],
-		"note": "render_title proves, for components without blocks, that the last title of the DOM of render is that of the title element instantiated last. Not proved: titles in blocks, that this is the title that server rendering outputs, and the part about later runs of the effects."
+		"note": "For the functions that `svelte-model head-title` runs, every template, all values and every state that operations produce (`Reach`, with any order in which a flush traverses the effect trees). `title_mount_clean`: after a mount or hydration in a page with nothing to run, and the flush that follows, the runs are those of all title elements of the new instance, in the order of instantiation, which is that of the server output, and `document.title` is what `serverTitle` gives, for every order of the trees. `title_mount`: the same after what other instances have to run, if the new tree is traversed last. `first_runs_pending`: if no block has to change, the title elements that have not run do so for each mount in the order of instantiation. `first_runs_new`, `first_runs`: those that a flush instantiates run in it, in that order. `title_shown`, `title_updated`: `document.title` is the text of the element whose effect ran last. `Ex.late_order`, `Ex.other_tree_last`: examples of the two cases that the requirement excepts. Generated tests: tests/suite/90-formal-pkg-16-special-elements-06/several, tests/suite/90-formal-pkg-16-special-elements-06/several-in-head, tests/suite/90-formal-pkg-16-special-elements-06/new-title-first-run, tests/suite/90-formal-pkg-16-special-elements-06/mounts, tests/suite/90-formal-pkg-16-special-elements-06/pending-blocks."
 	},
 	"svelte-head.title.server": {
 		"kind": "executable",
@@ -1592,5 +1523,41 @@
 			"SvelteRender.Pkg16SpecialElements05.content_tracks"
 		],
 		"note": "Proved on the reactivity machine of Annex D.1 for the functions that `svelte-model window-bindings` runs, for every well-formed program (`App.WF`: any graph of deriveds, effects and teardowns that assign variables; each binding has a variable of its own) and every reachable state (`Reach`). From any texts rendered by the server, any initial values and any properties: after the first completed flush the text nodes that show a bound variable show the value read from `window`, as after a client-side mount, and a scroll binding has not scrolled the window; after any steps the state is one of which all theorems of the package speak, and an event followed by a flush updates the content. `hydrate_content`: the same for content of any kind (attributes, conditions of blocks, effects; read directly or through deriveds): after the first completed flush, every live effect that did not fail has last run with the value read from `window`. Listeners of event attributes are those of the package 16-special-elements-04; the claiming of server-rendered nodes is not modelled here (the server renders nothing for the element). Generated tests: tests/suite/90-formal-pkg-16-special-elements-05/sizes, tests/suite/90-formal-pkg-16-special-elements-05/scroll-initial, tests/suite/90-formal-pkg-16-special-elements-05/random-1, tests/suite/90-formal-pkg-16-special-elements-05/instantiation-order, tests/suite/90-formal-pkg-16-special-elements-05/content."
+	},
+	"svelte-head.title.client-unchanged": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements06.title_unchanged",
+			"SvelteRender.Pkg16SpecialElements06.step_log"
+		],
+		"note": "Proved for the functions that `svelte-model head-title` runs, for every template (elements, blocks with any keys, components, `svelte:head` and title elements, nested without limit), all values, and every state that operations produce (`Reach`: assignments, mounts, hydrations, unmounts, flushes, insertions by another program, and any order in which a flush traverses the effect trees of the mounts). For any sequence of operations in which no variable that the evaluation of the title text reads gets another value, the effect makes no assignment, whichever expression tags it reads directly and whichever through a derived. The first sentence of the requirement leaves a choice to the implementation; the model has it as a parameter of each tag (`memo`), all theorems hold for both choices, and the tests compare only what both give. Generated tests: tests/suite/90-formal-pkg-16-special-elements-06/unchanged, tests/suite/90-formal-pkg-16-special-elements-06/text-change."
+	},
+	"svelte-head.title.nullish": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements06.title_nullish",
+			"SvelteRender.Pkg16SpecialElements06.titleText_nullish",
+			"SvelteRender.Pkg16SpecialElements06.titleText_value"
+		],
+		"note": "Proved for the functions that `svelte-model head-title` runs, for every template (elements, blocks with any keys, components, `svelte:head` and title elements, nested without limit), all values, and every state that operations produce (`Reach`: assignments, mounts, hydrations, unmounts, flushes, insertions by another program, and any order in which a flush traverses the effect trees of the mounts). `title_nullish`: after a flush the text that the effect assigned last is that of the parts before and after the tag, at any position. `titleText_value`: another value contributes its String, so the empty String is not given for false, 0 or an empty object. Generated tests: tests/suite/90-formal-pkg-16-special-elements-06/nullish, tests/suite/90-formal-pkg-16-special-elements-06/nullish-only."
+	},
+	"svelte-head.title.no-reset": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements06.unmount_title",
+			"SvelteRender.Pkg16SpecialElements06.flush_title_kept",
+			"SvelteRender.Pkg16SpecialElements06.destroyed_silent",
+			"SvelteRender.Pkg16SpecialElements06.title_shown"
+		],
+		"note": "Proved for the functions that `svelte-model head-title` runs, for every template (elements, blocks with any keys, components, `svelte:head` and title elements, nested without limit), all values, and every state that operations produce (`Reach`: assignments, mounts, hydrations, unmounts, flushes, insertions by another program, and any order in which a flush traverses the effect trees of the mounts). `unmount_title`: neither an unmount nor the flush that follows changes `document.title`. `flush_title_kept`: a flush that destroys instances in blocks does not either, unless a title element that is left has to run. `destroyed_silent`: a destroyed title element never assigns again. Generated tests: tests/suite/90-formal-pkg-16-special-elements-06/destroy, tests/suite/90-formal-pkg-16-special-elements-06/pending-title, tests/suite/90-formal-pkg-16-special-elements-06/new-title-first-run."
+	},
+	"svelte-head.client.destroy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg16SpecialElements06.unmount_head",
+			"SvelteRender.Pkg16SpecialElements06.flush_destroy",
+			"SvelteRender.Pkg16SpecialElements06.flush_shows"
+		],
+		"note": "Proved for the functions that `svelte-model head-title` runs, for every template (elements, blocks with any keys, components, `svelte:head` and title elements, nested without limit), all values, and every state that operations produce (`Reach`: assignments, mounts, hydrations, unmounts, flushes, insertions by another program, and any order in which a flush traverses the effect trees of the mounts). `unmount_head`: an unmount removes from `document.head` exactly the nodes of the `svelte:head` elements in the instance, with their anchors, and leaves the others in order. `flush_destroy`: when a block destroys a component instance, no node that was in it is in `document.head` afterwards. `flush_shows`: from the mount on, after every flush the instance has exactly the head nodes, the other nodes and the title texts that its template gives for the present values, so what an update destroys leaves nothing. Generated tests: tests/suite/90-formal-pkg-16-special-elements-06/destroy, tests/suite/90-formal-pkg-16-special-elements-06/nested-heads, tests/suite/90-formal-pkg-16-special-elements-06/random-4."
 	}
 }

@@ -455,14 +455,15 @@ export function InternalSet(source, value, origin) {
 	if (isDerived(source)) source.Assigned = true;
 	// 7. Perform MarkReactions(source, dirty, origin).
 	MarkReactions(source, 'dirty', origin);
-	// 8. If the runes flag is true, ActiveEffect is not null, ActiveEffect is not a branch or root effect, and
-	//    ActiveEffect.[[Status]] is `clean`, then
-	const ae = agent.ActiveEffect;
-	if (agent.RunesFlag && ae !== null && ae.Kind !== 'branch' && ae.Kind !== 'root' && ae.Status === 'clean') {
+	// 8. If the runes flag is true, then
+	if (agent.RunesFlag) {
 		// a. Let run be the run record of the innermost UpdateReaction in progress, if any.
 		const run = agent.CurrentRun;
-		// b. If run is not null, append source to run.[[Writes]].
-		if (run !== null) run.Writes.push(source);
+		// b. If run is not null, and either run.[[Reaction]] is a derived, or ActiveEffect is not null, is not a
+		//    branch or root effect and has the [[Status]] `clean`, append source to run.[[Writes]].
+		const ae = agent.ActiveEffect;
+		const recorded = ae !== null && ae.Kind !== 'branch' && ae.Kind !== 'root' && ae.Status === 'clean';
+		if (run !== null && (isDerived(run.Reaction) || recorded)) run.Writes.push(source);
 	}
 	// 9. Return value.
 	return value;
@@ -931,10 +932,11 @@ export function CommitDependencies(reaction, run, value, isError) {
 	// 2. Let old be the signals of reaction.[[Deps]].
 	const old = reaction.Deps.map((d) => d.signal);
 	// 3. Set reaction.[[Deps]] to the List of (s, v) for each s of run.[[Reads]], in order, where v is
-	//    run.[[ReadVersions]][s] if run.[[ReadVersions]] has an entry for s, and s.[[Version]] otherwise.
+	//    run.[[ReadVersions]][s] if reaction is an effect and run.[[ReadVersions]] has an entry for s, and
+	//    s.[[Version]] otherwise.
 	reaction.Deps = run.Reads.map((s) => ({
 		signal: s,
-		version: variants['versions-at-commit'] ? s.Version : (run.ReadVersions.get(s) ?? s.Version)
+		version: variants['versions-at-commit'] || isDerived(reaction) ? s.Version : (run.ReadVersions.get(s) ?? s.Version)
 	}));
 	// 4. If reaction is connected, then
 	if (isConnected(reaction)) {

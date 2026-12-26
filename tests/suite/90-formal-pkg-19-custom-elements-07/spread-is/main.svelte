@@ -1,0 +1,27 @@
+<script module>
+	const o1 = { a: 1 };
+	const o2 = { a: 2 };
+	const a1 = [1, 2];
+	const f1 = () => 1;
+	const f2 = () => 2;
+	const codes = new Map([[o1, 'o:1'], [o2, 'o:2'], [a1, 'a:1:1,2'], [f1, 'f:1'], [f2, 'f:2']]);
+	const code = (v) =>
+		codes.get(v) ?? (v === undefined ? 'u' : v === null ? 'n' : { boolean: 'b:', number: 'i:', string: 's:' }[typeof v] + v);
+	const define = () => customElements.define('x-f1907spreadis-s', class extends (class extends HTMLButtonElement {
+			set foo(v) { console.log('foo=' + code(v)); }
+		}) {
+		}, { extends: 'button' });
+	define();
+</script>
+
+<script>
+	let props = $state.raw({ "foo": o1, "bar": o1 });
+	export const steps = [
+		() => { props = { "foo": f1, "bar": f1 }; },
+		() => { props = { "foo": 3, "bar": 3 }; },
+		() => { props = { "foo": o2 }; },
+		() => { props = { "foo": a1, "bar": a1 }; },
+	];
+</script>
+
+<button is="x-f1907spreadis-s" {...props}></button>

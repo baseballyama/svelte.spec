@@ -47,7 +47,9 @@ def ECode.severity : ECode → Severity
 
 /-- The name of a code as Annex C writes it (sec-diagnostics-catalogue). -/
 def ECode.name (c : ECode) : String :=
-  (Lean.toJson c).compress.replace "\"" ""
+  match Lean.toJson c with
+  | .str s => s
+  | _ => ""
 
 /-- A diagnostic of this file: a code and the span of the node it is reported for. -/
 structure EDiag where

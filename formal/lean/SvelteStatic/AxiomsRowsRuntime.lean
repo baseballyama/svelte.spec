@@ -104,3 +104,5 @@ import SvelteStatic.RowsRuntime
 /-- info: 'SvelteReactivity.StateExt.snapshot_warn' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteReactivity.StateExt.snapshot_warn
 
+/-- info: 'SvelteAsync.Pkg92AnnexCDiagnostics06.hydratable_requires_async' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteAsync.Pkg92AnnexCDiagnostics06.hydratable_requires_async

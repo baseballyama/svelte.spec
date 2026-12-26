@@ -98,6 +98,7 @@ Not a requirement; each step is observable through the requirements of the block
 
 ### if.test-reevaluation
 - changed signal re-evaluates, unchanged may be reused (only the required part asserted): if-test-reevaluation
+- signal read inside `untrack`: if-test-untracked-read
 - newly reached test: if-short-circuit-dependency, if-derived-test-dependencies
 
 ### if.update.same-branch

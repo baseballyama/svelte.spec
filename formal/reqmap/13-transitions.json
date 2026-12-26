@@ -110,25 +110,18 @@
 		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template of the model, all configurations and easing functions and any number of keyframes; the command `transition-log` computes these states. `run_delay`: before every start event in the log there is the request of the same run, at least `delay` earlier on the clock. `run_starts`: a run that waits and is not aborted was requested less than its `delay` ago, so runs do start. Generated tests: tests/suite/90-formal-pkg-13-transitions-05/delay, tests/suite/90-formal-pkg-13-transitions-05/reversal-waiting, tests/suite/90-formal-pkg-13-transitions-05/deferred, tests/suite/90-formal-pkg-13-transitions-05/reversal-later, tests/suite/90-formal-pkg-13-transitions-05/random-*."
 	},
 	"transition.run.intro-initial-state": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.runTransition",
-			"SvelteRender.Motion.runTransition",
-			"SvelteRender.MotionU.styledEls"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions06.intro_waits",
+			"SvelteRender.Pkg13Transitions06.intro_replaces",
+			"SvelteRender.Pkg13Transitions06.outro_waits",
+			"SvelteRender.Pkg13Transitions06.runValue_aborted",
+			"SvelteRender.Pkg13Transitions06.elValue_run",
+			"SvelteRender.Pkg13Transitions06.elValue_own",
+			"SvelteRender.Pkg13Transitions06.replaced_gone",
+			"SvelteRender.Pkg13Transitions06.elValue_only"
 		],
-		"tests": [
-			"90-formal-render-motion-units/units-002",
-			"90-formal-render-motion-units/units-025",
-			"90-formal-render-motion/motion-002",
-			"90-formal-render-motion/motion-004",
-			"90-formal-render-motion/motion-006",
-			"90-formal-render-motion/motion-007",
-			"90-formal-render-motion/motion-009",
-			"90-formal-render-motion/motion-014",
-			"90-formal-render-motion/motion-016",
-			"90-formal-render-motion/motion-024"
-		],
-		"note": "Found by reading the expected observations: delayed intros with `tick 0` at the request and transition styles during the delay, and delayed outros without styles. Styles are a flag (the tests look whether `opacity` is set, not its value), and the second argument 1 of `tick` is not observed. An intro that replaces a finished outro, for which the requirement excludes the initial tick and styles, is not in these tests (test 13-transitions/run-delay-intro-after-finished-outro)."
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template of the model, all configurations and easing functions and any number of keyframes, and `H` is any `css` function and any interpolation of two values that gives the values at the ends; the command `transition-styles` computes these states and styles. `intro_waits`: the log of an intro that waits without a counterpart is its request followed, at the same time and in the same step, by `tick(0, 1)` and `css(0, 1)` for the functions that it has, and its styles are those of `css(0, 1)`; the state directly after the flush is one of these states. `intro_replaces`: an intro that waits with a counterpart has done nothing but its request and gives no styles, and the counterpart is an outro of the same element that is not aborted, so that `run_css` and `run_fill` give its styles, running or finished. `outro_waits`: an outro that waits gives no styles and has called nothing. `elValue_run`, `elValue_own`: the styles of the element from those of its runs. `replaced_gone`: the effect of a replaced run ends when the run that replaces it has started, also with duration 0. `elValue_only`: when no other run of the element gives the property a value, the element has the value of the run. Generated tests: tests/suite/90-formal-pkg-13-transitions-06/delay, tests/suite/90-formal-pkg-13-transitions-06/replace-running, tests/suite/90-formal-pkg-13-transitions-06/replace-finished, tests/suite/90-formal-pkg-13-transitions-06/each-group, tests/suite/90-formal-pkg-13-transitions-06/animate, tests/suite/90-formal-pkg-13-transitions-06/random-*."
 	},
 	"transition.run.easing": {
 		"kind": "proved",
@@ -150,25 +143,18 @@
 		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template of the model, all configurations and easing functions and any number of keyframes; the command `transition-log` computes these states. `run_tick`: an animation frame at T adds to a run exactly one call of `tick` for the frame, with the progress at T, if the run plays after it, has a `tick` and is not aborted, and none otherwise. `run_tick_end`: a run that played before the frame is aborted, still plays with its end after T, or its end was due and the only call of `tick` that the frame adds is the final one (target, 1 - target). `run_final`: the log of a run with a `tick`, however it finishes (also with duration 0 or deactivated), has no call by FinishRun before it has finished and exactly one afterwards, with the target, after the start event. `events_order`: the final call comes directly before the finish event, at the same time. Generated tests: tests/suite/90-formal-pkg-13-transitions-05/tick, tests/suite/90-formal-pkg-13-transitions-05/delay, tests/suite/90-formal-pkg-13-transitions-05/in-out, tests/suite/90-formal-pkg-13-transitions-05/animate, tests/suite/90-formal-pkg-13-transitions-05/reversal-later, tests/suite/90-formal-pkg-13-transitions-05/same-flush, tests/suite/90-formal-pkg-13-transitions-05/random-*."
 	},
 	"transition.run.fill": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.finishRun",
-			"SvelteRender.MotionU.abortRun",
-			"SvelteRender.MotionU.styledEls"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions06.run_fill",
+			"SvelteRender.Pkg13Transitions06.intro_gone",
+			"SvelteRender.Pkg13Transitions06.outro_stays",
+			"SvelteRender.Pkg13Transitions06.runValue_aborted",
+			"SvelteRender.Pkg13Transitions06.elValue_own",
+			"SvelteRender.Pkg13Transitions06.intro_fin",
+			"SvelteRender.Pkg13Transitions06.replaced_gone",
+			"SvelteRender.Pkg13Transitions06.elValue_only"
 		],
-		"tests": [
-			"90-formal-render-motion-int/group-000",
-			"90-formal-render-motion-int/group-001",
-			"90-formal-render-motion-units/group-000",
-			"90-formal-render-motion-units/units-025",
-			"90-formal-render-motion-units/units-034",
-			"90-formal-render-motion/motion-000",
-			"90-formal-render-motion/motion-010",
-			"90-formal-render-motion/motion-011",
-			"90-formal-render-motion/motion-028",
-			"90-formal-render-motion/motion-033"
-		],
-		"note": "Found by reading the expected observations: an element keeps transition styles after its `outroend` while it waits for other outros, and has none after `introend`. Styles are a flag; that they are those of the last keyframe is not observed. The overlay theorems of `Transitions.lean` restate its definition."
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template of the model, all configurations and easing functions and any number of keyframes, and `H` is any `css` function and any interpolation of two values that gives the values at the ends; the command `transition-styles` computes these states and styles. `run_fill`: a finished run that is not aborted keeps the styles of `css(t, 1 - t)` for the progress t at its end (those of `css(0, 1)` for an outro of duration 0). `intro_gone`: an intro whose [[OnFinish]] has been called gives no styles in any later state. `outro_stays`: for each unit of the tree that is being removed, each transition of it that takes part has a last outro run that is not aborted, so that the styles stay as long as the unit is in the tree and is not selected again (the hypothesis `failed = false` excludes a transition function that has thrown). An intro that was deactivated before it finished keeps its last keyframe until the outro that replaces it starts (`run_fill`). `intro_fin`: an intro that has finished gives a value only if an outro that has it as its counterpart still waits, so that every other finished intro has removed its styles; `replaced_gone`: that outro removes them when it starts. `elValue_only`: when no other run of the element gives the property a value, the element has the value of the run. Generated tests: tests/suite/90-formal-pkg-13-transitions-06/fill, tests/suite/90-formal-pkg-13-transitions-06/replace-finished, tests/suite/90-formal-pkg-13-transitions-06/each-group, tests/suite/90-formal-pkg-13-transitions-06/delay, tests/suite/90-formal-pkg-13-transitions-06/in-out, tests/suite/90-formal-pkg-13-transitions-06/play, tests/suite/90-formal-pkg-13-transitions-06/random-*."
 	},
 	"transition.run.zero": {
 		"kind": "proved",
@@ -1119,5 +1105,35 @@
 			"SvelteRender.Pkg13Transitions05.events_order"
 		],
 		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template of the model, all configurations and easing functions and any number of keyframes; the command `transition-log` computes these states. Before any call of `tick` in the log of a run there is its start event, or the call has the progress 1 - target; the end event is after the start event and, with a `tick`, directly after the final call; only ResetRun calls `tick` after it. Generated tests: tests/suite/90-formal-pkg-13-transitions-05/tick, tests/suite/90-formal-pkg-13-transitions-05/in-out, tests/suite/90-formal-pkg-13-transitions-05/reversal, tests/suite/90-formal-pkg-13-transitions-05/zero, tests/suite/90-formal-pkg-13-transitions-05/same-flush, tests/suite/90-formal-pkg-13-transitions-05/random-*."
+	},
+	"transition.run.css": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions06.run_css",
+			"SvelteRender.Pkg13Transitions06.run_css_identity",
+			"SvelteRender.Pkg13Transitions06.keyframeValue_at",
+			"SvelteRender.Pkg13Transitions06.keyframeValue_between",
+			"SvelteRender.Pkg13Transitions06.keyframeValue_none",
+			"SvelteRender.Pkg13Transitions06.elValue_run",
+			"SvelteRender.Pkg13Transitions06.elValue_only"
+		],
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template of the model, all configurations and easing functions and any number of keyframes, and `H` is any `css` function and any interpolation of two values that gives the values at the ends; the command `transition-styles` computes these states and styles. `run_css`: while a run that started at s from t1 with the duration d plays, s <= now < s + d, and each property has the value of the keyframe effect for the results of `css(t, 1 - t)`, t = t1 + delta * easing(k / n), at the fraction (now - s) / d. `run_css_identity`: with identity easing the value at the time of a keyframe is that of `css(t, 1 - t)` for t = t1 + delta * e / d, and between two keyframes it is the interpolation of their values. `keyframeValue_at`, `keyframeValue_between`: the keyframe effect itself. How two values are interpolated is left to Web Animations (`Host.mix`). `elValue_only`: when no other run of the element gives the property a value, the element has the value of the run. Generated tests: tests/suite/90-formal-pkg-13-transitions-06/play, tests/suite/90-formal-pkg-13-transitions-06/easing, tests/suite/90-formal-pkg-13-transitions-06/delay, tests/suite/90-formal-pkg-13-transitions-06/replace-running, tests/suite/90-formal-pkg-13-transitions-06/each-group, tests/suite/90-formal-pkg-13-transitions-06/in-out, tests/suite/90-formal-pkg-13-transitions-06/animate, tests/suite/90-formal-pkg-13-transitions-06/random-*."
+	},
+	"transition.run.css-upfront": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions06.css_upfront",
+			"SvelteRender.Pkg13Transitions06.css_no_later"
+		],
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template of the model, all configurations and easing functions and any number of keyframes, and `H` is any `css` function and any interpolation of two values that gives the values at the ends; the command `transition-styles` computes these states and styles. `css_upfront`: every call of `css` in the log has the time and the step of the start of its run, or, for an intro without a counterpart, the time and the step of its request. `css_no_later`: whatever flushes and frames follow, a run that has started gets no more calls of `css`. Generated tests: tests/suite/90-formal-pkg-13-transitions-06/play, tests/suite/90-formal-pkg-13-transitions-06/easing, tests/suite/90-formal-pkg-13-transitions-06/delay, tests/suite/90-formal-pkg-13-transitions-06/replace-running, tests/suite/90-formal-pkg-13-transitions-06/fill, tests/suite/90-formal-pkg-13-transitions-06/in-out, tests/suite/90-formal-pkg-13-transitions-06/animate, tests/suite/90-formal-pkg-13-transitions-06/random-*."
+	},
+	"transition.run.css-parse": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions06.parse_decls",
+			"SvelteRender.Pkg13Transitions06.parse_lookup",
+			"SvelteRender.Pkg13Transitions06.lookup_setAll"
+		],
+		"note": "`parseTransitionCss` is ParseTransitionCss on the characters of the text. `parse_decls`: for any declarations `property: value` with any white space around the names and values, joined by `;`, and followed by nothing or by an empty declaration and any text, the result is the mapping that these declarations set, in order; the text after the empty declaration has no effect. `parse_lookup`: the value of a property is that of its last declaration. Names and values have no `:` or `;` (a value with `:` is implementation-defined). Names are compared exactly; the result holds for names in lower case and custom properties, and the effect of another name with an upper-case letter is implementation-defined (Annex E). Generated tests: tests/suite/90-formal-pkg-13-transitions-06/parse."
 	}
 }

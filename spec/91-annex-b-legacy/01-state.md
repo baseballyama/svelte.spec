@@ -24,12 +24,12 @@ IsLegacyState(binding, component)
 
 > NOTE: The reference implementation (svelte 5.59.2) fails this requirement for class declarations, which is a bug. The declaration of a class is never compiled to a source, but a class referenced in the collection expression of an each block whose item is updated is turned into legacy state, so it is read as a source and the component throws when the collection expression is evaluated on the client; the server renders it. The same defect was acknowledged and fixed for imports (sveltejs/svelte#13876, fixed by sveltejs/svelte#13892, commit 4cf2d4a90) and function declarations (sveltejs/svelte#17393, fixed by sveltejs/svelte#17431, commit ac7c7646b), and Svelte 4 renders such a component. Step 4 excludes class declarations; making them sources, as Svelte 4 did, would be another remedy, so only the crash is a violation ([[ref:legacy.state.each-item-class]]). A class declaration that is itself updated (step 3), as by `Counter.n += 1` with a reference in the template, is classified in other code, which those two changes do not concern, but its declaration is not compiled to a source either and the component throws on the client ([[ref:legacy.state.mutated-class]], test `91-legacy/state-mutated-class`); whether it is to become reactive as in Svelte 4 is the same open question.
 
-An instance binding for which IsLegacyState is true is **legacy state**. A module-script binding is never legacy state, and neither is a binding declared inside a function of the instance script.
+An instance binding for which IsLegacyState is true is **legacy state**. Apart from the store names of [[ref:store.sub.legacy-reassigned-let]], which are legacy state also when they are declared in the module script and when no step above applies, a module-script binding is never legacy state, and neither is a binding declared inside a function of the instance script.
 
 - [[req:legacy.state.assignment]] Assigning a binding that is legacy state (with `=`, a compound assignment operator or an update expression) MUST update every part of the template and every reactive statement that depends on it, at the next flush.
 - [[req:legacy.state.classification]] An instance binding that is not legacy state MUST NOT be reactive: assigning it (for example inside a function of the instance script, when the binding is referenced neither in the template nor in a reactive statement) causes no update, no `beforeUpdate` or `afterUpdate` callback and no reactive statement to run.
 - [[req:legacy.state.const-mutation]] A `const` binding that is mutated in the component (an assignment or update expression whose target is a member expression rooted at it) and referenced in the template is legacy state: the mutation MUST update the template.
-- [[req:legacy.state.module-script]] Bindings of the module script MUST NOT be reactive in legacy mode: assigning them, even from the template, does not update the template.
+- [[req:legacy.state.module-script]] Bindings of the module script, other than the store names of [[ref:store.sub.legacy-reassigned-let]], MUST NOT be reactive in legacy mode: assigning them, even from the template, does not update the template.
 
 > NOTE: Whether a binding is legacy state depends only on static analysis of the component. A variable that is assigned only inside a function of the instance script and read only by other functions of the instance script is not legacy state even when those functions are called from the template.
 
@@ -106,7 +106,9 @@ LegacyEachItemAssign(binding, value)
 4. Return value.
 ```
 
-A mutation whose target is rooted at a context binding of *b* (for example `item.n += 1`) performs step 3 of LegacyEachItemAssign after the mutation.
+A mutation whose target is rooted at a context binding of *b* (for example `item.n += 1`) performs step 3 of LegacyEachItemAssign after the mutation, and evaluates to the value of the mutation.
+
+> NOTE: In the reference implementation both evaluate to `undefined`, because the call that performs step 3 is the last element of the generated sequence expression. This is a defect ([[ref:sec-annex-f-each-item-value]]).
 
 A binding declared by a rest element of the context pattern is not the value of a place in the item but a new object ([[ref:each.bind-rest]]). Assigning or mutating it writes nothing to the collection. Whether later reads of the binding yield the written value is implementation-defined (Annex E).
 
@@ -158,10 +160,12 @@ Whether state is also read that is nested more deeply in objects that are not st
 
 A legacy component is **immutable** when its `svelte:options` element has the attribute `immutable` with the value `true` (or no value) ([[ref:sec-svelte-options]]), or when it has no such attribute and the `immutable` compile option is `true` ([[ref:sec-compile-options]]). An `immutable` attribute takes precedence over the compile option ([[ref:options.combine.element-wins]]), so `immutable={false}` makes the component not immutable whatever the option. Runes-mode components behave as if immutable; the option has no other effect on them.
 
-- [[req:legacy.immutable.equality]] In an immutable component, the sources of legacy state bindings and of implicitly declared reactive bindings MUST use StrictEquals: assigning the same object does not invalidate the binding, and a mutation (which sets the same object) does not either.
+- [[req:legacy.immutable.equality]] In an immutable component, the sources of legacy state bindings and of implicitly declared reactive bindings MUST use StrictEquals: assigning the same object does not invalidate the binding, and a mutation (which sets the same object) does not either. This includes a mutation that a child component makes through `bind:`.
+
+> NOTE: The reference implementation crashes, or renders nothing, when an immutable component mutates a binding that it never assigns. This is a defect ([[ref:sec-annex-f-immutable-mutated]]); the test `91-legacy/immutable-mutated-not-assigned` is an expected failure.
 
 A mutation that did not invalidate the binding can become visible later: a template expression that is evaluated again for another reason reads the current value of the object. Whether a change of an unrelated binding causes such an evaluation, as when the implementation updates several expressions of a fragment together, is implementation-defined (Annex E).
 
 - [[req:legacy.immutable.svelte-options]] `<svelte:options immutable />` MUST have the same effect as the `immutable` compile option, and `<svelte:options immutable={false} />` MUST make the component not immutable when the compile option is `true`.
-- [[req:legacy.immutable.props]] In an immutable component, a prop MUST be considered changed only when the parent passes a value that is not StrictEquals to the previous one; a mutation of the object by the parent does not change the prop. Without `immutable`, a prop whose value is an object is considered changed whenever the parent invalidates it ([[ref:legacy.props.object-change]]).
+- [[req:legacy.immutable.props]] In an immutable component, a prop that the parent did not bind MUST be considered changed only when the parent passes a value that is not StrictEquals to the previous one; a mutation of the object, by the parent or by the component itself, does not change the prop. (For a bound prop, see [[ref:sec-createlegacyprop]].) Without `immutable`, a prop whose value is an object is considered changed whenever the parent invalidates it ([[ref:legacy.props.object-change]]).
 - [[req:legacy.immutable.deprecated]] The compiler MUST emit the warning `options_deprecated_immutable` when the `immutable` attribute of `svelte:options` is present in a component in runes mode. A `svelte-ignore` comment before the `svelte:options` element does not suppress the warning, because the element is not a node of the root fragment ([[ref:sec-svelte-ignore-scope]]). (The `immutable` compile option itself is warned about by option validation, [[ref:sec-compile-options]].)

@@ -316,20 +316,16 @@
 		"note": "The tests compare the DOM after each step and, in `90-formal-render`, the identity of the inserted text nodes. `html_change_new` with `reach_fresh` proves that another value gives new nodes, and `reach_view` the DOM after an update. `html_same_keeps` proves only that a strictly equal value keeps the identity of the tag's node: its conclusion is `∃ s, x' = .raw id v s`, so it leaves the markup `s` open and does not state that the DOM is unchanged. `SvelteSSR.html_update_keeps` states it only for a tag whose nodes the hydration state records."
 	},
 	"render.args-reactive": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rNode",
-			"SvelteRender.mNode",
-			"SvelteRender.uNode",
-			"SvelteRender.snippetScope",
-			"SvelteRender.snippetBinds"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags06.flush_in_place",
+			"SvelteRender.Pkg10TemplateTags06.uL_get",
+			"SvelteRender.Pkg10TemplateTags06.update_shows",
+			"SvelteRender.Pkg10TemplateTags06.core_update",
+			"SvelteRender.Pkg10TemplateTags06.component_in_place",
+			"SvelteRender.Pkg10TemplateTags06.flush_at"
 		],
-		"tests": [
-			"90-formal-render/snippet-012",
-			"90-formal-render/snippet-025",
-			"90-formal-render/snippet-028"
-		],
-		"note": "The tests check the values and the identity of the elements."
+		"note": "flush_in_place: after any changes of the state, when the callee still evaluates to the same snippet, the tag has the same instance of the body: the same scope, state cells, DOM nodes and effects (fixedL), and it shows the present values of the arguments. component_in_place: the same for a flush of the whole component and a render tag at any depth, when every block around it shows what it showed (Stay; flush_at). Generated tests: tests/suite/90-formal-pkg-10-template-tags-06 (callee-same, reactive, reactive-expressions, parameter-patterns, reactive-nested)."
 	},
 	"render.call-apply-bind": {
 		"kind": "proved",
@@ -406,39 +402,26 @@
 		"note": "The callee is a conditional expression with `null` or `undefined` as one arm."
 	},
 	"render.renders": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rNode",
-			"SvelteRender.mNode",
-			"SvelteRender.uNode",
-			"SvelteRender.snippetScope",
-			"SvelteRender.snippetBinds"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags06.tag_renders",
+			"SvelteRender.Pkg10TemplateTags06.frag_shows",
+			"SvelteRender.Pkg10TemplateTags06.reach_shows",
+			"SvelteRender.Pkg10TemplateTags06.core_tag",
+			"SvelteRender.Pkg10TemplateTags06.core_mount",
+			"SvelteRender.Pkg10TemplateTags06.core_update"
 		],
-		"tests": [
-			"90-formal-render/snippet-000",
-			"90-formal-render/snippet-001",
-			"90-formal-render/snippet-005",
-			"90-formal-render/snippet-007",
-			"90-formal-render/snippet-009",
-			"90-formal-render/snippet-016",
-			"90-formal-render/snippet-017",
-			"90-formal-render/snippet-019"
-		],
-		"note": "`mount_view` and `update_view` give the DOM of `render`, whose definition contains the rule; no theorem states the rule itself. Identifier callees only."
+		"note": "Every statement is about a reachable instance (Reach): the instantiation, then any number of steps that assign any values to any state cells and flush; it holds for the runs that complete. tag_renders: in every fragment of the instance, at any depth, a render tag whose callee, any expression, now evaluates to a snippet shows an instance of the body of this snippet in the scope of the arguments, and its DOM is between that of the nodes before and after the tag. core_tag, core_mount and core_update say the place for the core semantics. Generated tests: tests/suite/90-formal-pkg-10-template-tags-06 (place, callee, callee-same, closure-lexical)."
 	},
 	"render.server": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSSR.sNode",
-			"SvelteSSR.sRender"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags06.server_tag",
+			"SvelteRender.Pkg10TemplateTags06.server_client",
+			"SvelteRender.Pkg10TemplateTags06.mount_server",
+			"SvelteSSR.Pkg10TemplateTags06.ssr_tag"
 		],
-		"tests": [
-			"90-formal-ssr/snippet-002",
-			"90-formal-ssr/snippet-003",
-			"90-formal-ssr/snippet-004",
-			"90-formal-ssr/snippet-006"
-		],
-		"note": "`SvelteSSR.ssr_render` relates the server output to the client view in general, but does not name the rule."
+		"note": "server_tag: the output of the tag is that of the body of the snippet that the callee evaluates to, in the snippet scope of the arguments, at the position of the tag, and empty for an optional tag with a nullish callee. server_client: the output is the DOM that the client instantiates. ssr_tag: the same in the model with hydration markers. Generated tests: tests/suite/90-formal-pkg-10-template-tags-06 (place, callee, missing-argument)."
 	},
 	"render.special.unknown-tag": {
 		"kind": "proved",
@@ -536,35 +519,27 @@
 		"note": "General theorems over template programs, which include snippet blocks, snippet props and render tags with an identifier callee (`RNode.render`); none names snippets. `hydrate_ssr_all` with `sRender_shape` starts from the server's nodes, `ssr_hydrate_all` also from their serialized text, which excludes output with `{@html}` markup (`wfList`). Restrictions: the same scope on both sides, no boundary showing its `failed` snippet, separated empty texts (`tsepL`); `hydrate_update` states the later updates (new parameter values) on the instance, not on DOM operations. Other callees, parameter defaults and snippets of `createRawSnippet` are not in the model."
 	},
 	"snippet.params.reactive": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rNode",
-			"SvelteRender.mNode",
-			"SvelteRender.uNode",
-			"SvelteRender.snippetScope",
-			"SvelteRender.snippetBinds"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags06.flush_in_place",
+			"SvelteRender.Pkg10TemplateTags06.param_value",
+			"SvelteRender.Pkg10TemplateTags06.update_shows",
+			"SvelteRender.Pkg10TemplateTags06.reach_shows",
+			"SvelteRender.Pkg10TemplateTags06.component_in_place",
+			"SvelteRender.Pkg10TemplateTags06.flush_at",
+			"SvelteRender.Pkg10TemplateTags06.effect_current"
 		],
-		"tests": [
-			"90-formal-render/snippet-012",
-			"90-formal-render/snippet-025",
-			"90-formal-render/snippet-028"
-		],
-		"note": "The same tests as render.args-reactive; the parameters are identifiers."
+		"note": "flush_in_place: after any changes of the state every part of the body shows the present values of the parameters (ShF), and the DOM nodes, the effects and the state cells of the body are those before the flush. param_value: a parameter reads what its argument evaluates to at the time of the read. component_in_place: the same for a flush of the whole component and a render tag at any depth, when every block around it shows what it showed (Stay; flush_at). effect_current: the last event of every attachment in the body is a run with the present value of its expression, so the effects that read a parameter have run again. Generated tests: tests/suite/90-formal-pkg-10-template-tags-06 (reactive, reactive-expressions, instances-each, parameter-patterns, reactive-nested)."
 	},
 	"snippet.params.values": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rNode",
-			"SvelteRender.mNode",
-			"SvelteRender.uNode",
-			"SvelteRender.snippetScope",
-			"SvelteRender.snippetBinds"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags06.param_value",
+			"SvelteRender.Pkg10TemplateTags06.ident_read",
+			"SvelteRender.Pkg10TemplateTags06.param_read",
+			"SvelteRender.Pkg10TemplateTags06.tag_renders"
 		],
-		"tests": [
-			"90-formal-render/snippet-004",
-			"90-formal-render/snippet-014"
-		],
-		"note": "A parameter without a corresponding argument is not tested."
+		"note": "param_value: in the scope in which tag_renders shows the body, the parameter number i reads as the evaluation of the argument number i in the scope of the render tag, with the present values of the state, and as undefined without an argument. param_read: the same for the names of a parameter with a default value or a destructuring pattern. Generated tests: tests/suite/90-formal-pkg-10-template-tags-06 (missing-argument, parameter-scope, parameter-patterns, recursion-shadowed)."
 	},
 	"snippet.props.children": {
 		"kind": "executable",
@@ -657,44 +632,29 @@
 		"note": "The child renders the snippet `row` only while its prop is greater than 3; in each listed test it does so in at least one step."
 	},
 	"snippet.render.body": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rNode",
-			"SvelteRender.mNode",
-			"SvelteRender.uNode",
-			"SvelteRender.snippetScope",
-			"SvelteRender.snippetBinds"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags06.tag_renders",
+			"SvelteRender.Pkg10TemplateTags06.frag_shows",
+			"SvelteRender.Pkg10TemplateTags06.reach_shows",
+			"SvelteRender.Pkg10TemplateTags06.core_tag",
+			"SvelteRender.Pkg10TemplateTags06.core_mount"
 		],
-		"tests": [
-			"90-formal-render/snippet-002",
-			"90-formal-render/snippet-003",
-			"90-formal-render/snippet-006",
-			"90-formal-render/snippet-008",
-			"90-formal-render/snippet-010",
-			"90-formal-render/snippet-011",
-			"90-formal-render/snippet-013",
-			"90-formal-render/snippet-018",
-			"90-formal-render/snippet-021",
-			"90-formal-render/snippet-024"
-		],
-		"note": "`mount_view` and `update_view` give the DOM of `render`, whose definition contains the rule; no theorem states the rule itself."
+		"note": "Every statement is about a reachable instance (Reach): the instantiation, then any number of steps that assign any values to any state cells and flush; it holds for the runs that complete. tag_renders: the DOM of the fragment is that of the nodes before the render tag, then that of an instance of the body, then that of the nodes after the tag. Generated tests: tests/suite/90-formal-pkg-10-template-tags-06 (place)."
 	},
 	"snippet.render.instances": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rNode",
-			"SvelteRender.mNode",
-			"SvelteRender.uNode",
-			"SvelteRender.snippetScope",
-			"SvelteRender.snippetBinds"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags06.instances_separate",
+			"SvelteRender.Pkg10TemplateTags06.state_separate",
+			"SvelteRender.Pkg10TemplateTags06.reach_distinct",
+			"SvelteRender.Pkg10TemplateTags06.reach_sep",
+			"SvelteRender.Pkg10TemplateTags06.update_events",
+			"SvelteRender.Pkg10TemplateTags06.component_separate",
+			"SvelteRender.Pkg10TemplateTags06.reach_logged",
+			"SvelteRender.Pkg10TemplateTags06.effect_current"
 		],
-		"tests": [
-			"90-formal-render/snippet-015",
-			"90-formal-render/snippet-023",
-			"90-formal-render/snippet-026",
-			"90-formal-render/snippet-027"
-		],
-		"note": "The tests check separate DOM nodes; separate effects and separate state of declaration tags are not exercised."
+		"note": "Every statement is about a reachable instance (Reach): the instantiation, then any number of steps that assign any values to any state cells and flush; it holds for the runs that complete. instances_separate: two render tags of a fragment have no DOM node, no effect and no state cell of a declaration tag in common, whatever they show; all of an instance are different. state_separate: when a handler assigns state that one of them created, the flush leaves the other one as it is, runs no effect of it and keeps its state. Its hypothesis excludes only a snippet that closes over the assigned state and is passed to the other render tag. component_separate: the same for a flush of the whole component and a fragment at any depth; that the blocks around the fragment stay is a conclusion, not a hypothesis. reach_logged, effect_current: every instance has effects of its own that have run. Generated tests: tests/suite/90-formal-pkg-10-template-tags-06 (instances, instances-each, instances-nested, instances-destroyed, recursion-mutual, reactive-nested)."
 	},
 	"snippet.rest-parameter": {
 		"kind": "proved",
@@ -713,33 +673,27 @@
 		]
 	},
 	"snippet.scope.closure": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rNode",
-			"SvelteRender.mNode",
-			"SvelteRender.uNode",
-			"SvelteRender.snippetScope",
-			"SvelteRender.snippetBinds"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags06.within_read",
+			"SvelteRender.Pkg10TemplateTags06.closure_read",
+			"SvelteRender.Pkg10TemplateTags06.binding_read",
+			"SvelteRender.Pkg10TemplateTags06.frag_shows",
+			"SvelteRender.Pkg10TemplateTags06.renders_declared"
 		],
-		"tests": [
-			"90-formal-render/snippet-014",
-			"90-formal-render/snippet-022"
-		],
-		"note": "Each body reads an instance script binding whose value changes; each contexts, const tags of enclosing fragments and nested snippets are not exercised."
+		"note": "within_read: a name that is not declared again in between reads in the body of a snippet, wherever it is rendered, as in every scope around its block, with the values that the state cells have at the time of the read; the scope can be that of the instance script, of an item of an each block or of a fragment with const tags. binding_read: what these bindings read as. frag_shows: the body shows these values after every flush. Generated tests: tests/suite/90-formal-pkg-10-template-tags-06 (closure, closure-element, closure-lexical, closure-passed, instances-nested, parameter-scope)."
 	},
 	"snippet.server": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSSR.sNode",
-			"SvelteSSR.sRender"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags06.server_tag",
+			"SvelteRender.Pkg10TemplateTags06.param_value",
+			"SvelteRender.Pkg10TemplateTags06.param_read",
+			"SvelteRender.Pkg10TemplateTags06.mount_server",
+			"SvelteRender.Pkg10TemplateTags06.server_client",
+			"SvelteSSR.Pkg10TemplateTags06.ssr_tag"
 		],
-		"tests": [
-			"90-formal-ssr/snippet-000",
-			"90-formal-ssr/snippet-001",
-			"90-formal-ssr/snippet-005",
-			"90-formal-ssr/snippet-007"
-		],
-		"note": "`SvelteSSR.ssr_render` relates the server output to the client view in general, but does not name the rule."
+		"note": "server_tag: the output of a render tag is the output of the body in the snippet scope of the arguments, whose parameters are given by param_value (undefined without an argument) and param_read (default values and destructuring), the same scope as on the client; mount_server: the output is the DOM of the client. Generated tests: tests/suite/90-formal-pkg-10-template-tags-06 (missing-argument, parameter-patterns, place, closure, hoisting, recursion)."
 	},
 	"snippet.syntax.parameters-required": {
 		"kind": "proved",
@@ -1364,5 +1318,24 @@
 			"90-formal-pkg-10-template-tags-05/warn-reads-2",
 			"90-formal-pkg-10-template-tags-05/warn-root"
 		]
+	},
+	"snippet.scope.hoisting": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags06.renders_declared",
+			"SvelteRender.Pkg10TemplateTags06.snippet_read",
+			"SvelteRender.Pkg10TemplateTags06.Cmd.frag_snippet",
+			"SvelteRender.Pkg10TemplateTags06.init_reads_snippet"
+		],
+		"note": "renders_declared: a render tag anywhere in the fragment of a snippet block, or in a fragment nested in it, shows the body of the block; the hypothesis on the position of the block is only that it is a node of the fragment. snippet_read: any expression reads the name as the snippet. frag_snippet: every snippet block of the abstract syntax, at any position, gives such a node. init_reads_snippet: the expressions of const tags and declaration tags at any position, so also before the block, read the same snippet. Generated tests: tests/suite/90-formal-pkg-10-template-tags-06 (hoisting, hoisting-declarations)."
+	},
+	"snippet.scope.recursion": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags06.renders_itself",
+			"SvelteRender.Pkg10TemplateTags06.renders_declared",
+			"SvelteRender.Pkg15Components05.recursion_terminates"
+		],
+		"note": "renders_itself: in every instance of the body of a snippet y of a fragment, a render tag of a snippet x of the same fragment shows the body of x; x can be y. renders_declared gives it for a render tag in a fragment nested in the body, for example in an if block that ends the recursion. recursion_terminates (core semantics): rendering has a result when every chain of instantiations ends. Generated tests: tests/suite/90-formal-pkg-10-template-tags-06 (recursion, recursion-mutual, recursion-shadowed)."
 	}
 }

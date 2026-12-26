@@ -403,6 +403,7 @@ Facets that are `n/a` for the whole chapter, unless a requirement says otherwise
 
 ### effect.pending.outside
 - `effect-pending-outside-reaction`
+- boundary (0 in a derived created without a current effect, which has an active reaction): `effect-pending-unowned-derived`
 
 ## Tests for requirements of other chapters
 

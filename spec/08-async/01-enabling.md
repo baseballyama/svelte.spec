@@ -76,8 +76,8 @@ The following rules apply to every suspending await expression of a component (a
 
 ## Runtime semantics: the runtime async mode {#sec-async-runtime-mode}
 
-Code compiled in async mode marks the runtime as being in async mode when it is loaded. Once marked, the runtime stays in async mode for the rest of the program. The client behaviors specified in this chapter, and the differences of async mode listed in [[ref:sec-async-order]], apply when the runtime is in async mode.
+Code compiled in async mode marks the runtime as being in async mode when it is loaded. Once marked, the runtime stays in async mode for the rest of the program. Whether a Svelte module compiled in async mode marks the runtime when no component compiled in async mode is loaded is implementation-defined ([[ref:sec-annex-e-05-derived-effects]]). The client behaviors specified in this chapter, and the differences of async mode listed in [[ref:sec-async-order]], apply when the runtime is in async mode.
 
-If the runtime is not in async mode, `fork(fn)` and `hydratable(...)` MUST throw a runtime error with code `experimental_async_required`.
+If the runtime is not in async mode, `fork(fn)` in the client runtime and `hydratable(...)` in both runtimes MUST throw a runtime error with code `experimental_async_required`. (The `fork` of the server runtime throws `lifecycle_function_unavailable` in either case, [[ref:async.fork.server]].)
 
-> NOTE: Since the mode is a property of the whole runtime instance, a program that mixes components compiled with and without `experimental.async` runs all of them in async mode once any async component has been loaded. The conformance suite cannot test `experimental_async_required`, because its tests share a runtime instance per process.
+> NOTE: Since the mode is a property of the whole runtime instance, a program that mixes components compiled with and without `experimental.async` runs all of them in async mode once any async component has been loaded. The tests of `experimental_async_required` run in a process of their own, because other tests share a runtime instance per process.

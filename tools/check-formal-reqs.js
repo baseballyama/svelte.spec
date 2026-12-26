@@ -108,15 +108,17 @@ if (fs.existsSync(MAP_DIR)) {
 if (args.lean) {
 	const names = new Set();
 	for (const e of entries.values()) for (const n of [...(e.theorems ?? []), ...(e.defs ?? [])]) names.add(n);
+	// `Main` imports the modules that no library root can import (they use several libraries)
+	const roots = [...LIBS, 'Main'];
 	const file = path.join(LEAN_DIR, `.reqmap-check-${process.pid}.lean`);
 	const sorted = [...names].sort();
-	fs.writeFileSync(file, LIBS.map((l) => `import ${l}\n`).join('') + sorted.map((n) => `#check @${n}\n`).join(''));
+	fs.writeFileSync(file, roots.map((l) => `import ${l}\n`).join('') + sorted.map((n) => `#check @${n}\n`).join(''));
 	try {
 		execFileSync('lake', ['env', 'lean', file], { cwd: LEAN_DIR, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28 });
 	} catch (e) {
 		const out = String(e.stdout ?? '') + String(e.stderr ?? '');
 		const bad = new Set();
-		for (const m of out.matchAll(/\.reqmap-check-\d+\.lean:(\d+):\d+: error/g)) bad.add(sorted[Number(m[1]) - LIBS.length - 1]);
+		for (const m of out.matchAll(/\.reqmap-check-\d+\.lean:(\d+):\d+: error/g)) bad.add(sorted[Number(m[1]) - roots.length - 1]);
 		if (bad.size === 0) errors.push(`lean: ${out.slice(0, 2000)}`);
 		for (const n of bad) errors.push(`lean: unknown name ${n}`);
 	} finally {

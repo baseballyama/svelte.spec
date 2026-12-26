@@ -10,6 +10,11 @@
  * directory, which is compared file by file with the directory in the suite. Exit status 1 if a
  * generated test is missing, extra or different.
  *
+ * The output of a generator can depend on more than the model: tools/gen-lean-static-codes-tests.js
+ * takes the requirement ids of a test from the requirements of spec/, the catalogue of Annex C and the
+ * hand-written tests of tests/suite that expect the code. A change there while this script runs, or after
+ * the tests were generated, shows as "out of date"; run the generator again.
+ *
  * Besides the table below, every file tools/lean-packages/<key>.js is a generator, found without
  * being listed anywhere: it writes tests/suite/90-formal-pkg-<key>, and with `--check` it writes
  * nothing and exits with a status other than 0 if a file of that directory is missing, extra or

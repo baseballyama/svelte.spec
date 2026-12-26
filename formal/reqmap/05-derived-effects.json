@@ -390,34 +390,16 @@
 		"note": "From every state, the user effects that run in one round run in strictly increasing tree order, each at most once; the numbers of the machine are the tree order (Preorder); an effect created in phase 2 does not run in that phase, and runs in a later round unless it is destroyed (order_rounds). The model collects an effect once per round, as step 2.d of TraverseEffectTree does; svelte 5.59.2 collects an effect that the traversal creates twice (sec-annex-f-effect-collected-twice). The flush is that of the package (`flush`), for every effect tree, every number of rounds, and whichever clean user effects the batch had also collected (`Q`, which `Cmd.queued` computes in the executable). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-06."
 	},
 	"effect.pending": {
-		"kind": "executable",
-		"defs": [
-			"SvelteAsync.Full.pendingSpecS",
-			"SvelteAsync.Full.pendingIn"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects07.pending_position",
+			"SvelteReactivity.Pkg05DerivedEffects07.pending_zero",
+			"SvelteReactivity.Pkg05DerivedEffects07.pending_result",
+			"SvelteAsync.Full.Pkg08Async02.effect_pending_count",
+			"SvelteAsync.Full.Pkg08Async02.effect_pending_root",
+			"SvelteReactivity.Pkg05DerivedEffects07.pending_unowned"
 		],
-		"tests": [
-			"90-formal-async-ext/pending-01-000",
-			"90-formal-async-ext/pending-01-001",
-			"90-formal-async-ext/pending-01-002",
-			"90-formal-async-ext/pending-01-003",
-			"90-formal-async-ext/pending-01-004",
-			"90-formal-async-ext/pending-01-005",
-			"90-formal-async-ext/pending-01-006",
-			"90-formal-async-ext/pending-01-007",
-			"90-formal-async-ext/pending-01-008",
-			"90-formal-async-ext/pending-01-009",
-			"90-formal-async-ext/pending-01-010",
-			"90-formal-async-ext/pending-01-011",
-			"90-formal-async-ext/pending-01-012",
-			"90-formal-async-ext/pending-01-013",
-			"90-formal-async-ext/pending-01-014",
-			"90-formal-async-ext/pending-01-015",
-			"90-formal-async-ext/pending-01-016",
-			"90-formal-async-ext/pending-01-017",
-			"90-formal-async-ext/pending-01-018",
-			"90-formal-async-ext/pending-01-019"
-		],
-		"note": "$effect.pending() in templates, including phases where the count is 0 and content outside boundaries. In a derived, in an effect and in a script it is not exercised; the tests cite async.effect-pending.count."
+		"note": "pending_position: in the function of an effect of any kind ($effect, $effect.pre, template expression, instance script) and of a derived with an owner, also inside untrack, the value is the number of pending works whose nearest boundary is that of the current effect; pending_zero: it is 0 if there are none, and without a boundary. pending_unowned: in a derived that was declared where there was no current effect it is 0, whatever reads the derived. pending_result: the program receives that value. The theorems of SvelteAsync state the count for async expressions. An initializer is an expression like any other for the machine; the reference drops such a declaration, and throws a TypeError in an instance script while nothing tracks the count (expected failures 05-derived-effects/effect-pending-declaration and effect-pending-untracked). The test component-pending-settles compares the count 0, 1, 0 of a boundary, and the 0 of the boundary around it, with the reference. Generated tests: tests/suite/90-formal-pkg-05-derived-effects-07."
 	},
 	"effect.placement": {
 		"kind": "proved",
@@ -637,22 +619,14 @@
 		"note": "teardown_writes: an assignment in a teardown gives the source the assigned value at once (or changes nothing if the equality function finds the values equal), whatever the teardown read. For every flush from every reachable state, however it ends: if a teardown writes a source and nothing writes it later in the flush, every later read of a teardown in the flush, of the source or of a derived, computes with the written value, and the source has that value after the flush, whatever was written before the flush and whatever the teardown read. (A later write of a user effect of course replaces the value.) The flush is that of the package (`flush`), for every effect tree, every number of rounds, and whichever clean user effects the batch had also collected (`Q`, which `Cmd.queued` computes in the executable). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-06."
 	},
 	"effect.tracking": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.XM.go"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects07.tracking_position",
+			"SvelteReactivity.Pkg05DerivedEffects07.tracking_somewhere",
+			"SvelteReactivity.Pkg05DerivedEffects07.await_later",
+			"SvelteReactivity.Pkg05DerivedEffects07.later_callback"
 		],
-		"tests": [
-			"90-formal-reactivity-machine/tracking-00",
-			"90-formal-reactivity-machine/tracking-01",
-			"90-formal-reactivity-machine/tracking-02",
-			"90-formal-reactivity-machine-unify/root-untracked-00",
-			"90-formal-reactivity-machine-unify/root-untracked-01",
-			"90-formal-reactivity-machine-unify/root-untracked-02",
-			"90-formal-reactivity-machine-unify/tracking-after-nested-00",
-			"90-formal-reactivity-machine-unify/tracking-after-nested-01",
-			"90-formal-reactivity-machine-unify/tracking-after-nested-02"
-		],
-		"note": "Effects, pre effects, roots, untrack and calls after a nested run or flush. Templates, deriveds, event handlers of a component and async functions are not exercised."
+		"note": "tracking_position: the call returns true if and only if the execution it is in is the function of a $effect or $effect.pre, a template expression or a derived, whatever executes around it; so false in instance scripts, roots, untrack, teardown functions and callbacks. tracking_somewhere: every call is in such a position. await_later and later_callback: the code after an await is a callback. The tests cover template expressions in text, attributes, {#if}, {#each}, {#key} and {@html}. Generated tests: tests/suite/90-formal-pkg-05-derived-effects-07."
 	},
 	"effect.update-depth": {
 		"kind": "proved",
@@ -1044,5 +1018,76 @@
 			"SvelteReactivity.Pkg05DerivedEffects05.field_init_is_lazy"
 		],
 		"note": "For every expression, scope and pattern. declaration_is_lazy: the declaration completes normally, whatever the expression is (also with uninitialized names), and evaluates nothing. field_init_is_lazy: the same for a $derived field. expression_at_first_read, expression_at_read: each evaluation is that of the whole expression in the scope of the declaration and in the state of the read. callee_at_read: the first read of `$derived(f())` calls the function that f holds then. callee_evaluated: a ReferenceError is thrown only if f is uninitialized at the evaluation. derived_is_arrow: the function is that of the arrow function `() => e` created at the declaration. The reference violates it for calls without arguments (sec-annex-f-derived-unthunk, listed)."
+	},
+	"effect.not-callable": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects07.create_any",
+			"SvelteReactivity.Pkg05DerivedEffects07.not_callable_run",
+			"SvelteReactivity.Pkg05DerivedEffects07.run_throws",
+			"SvelteReactivity.Pkg05DerivedEffects07.visit_throws",
+			"SvelteReactivity.Pkg05DerivedEffects07.loop_throws",
+			"SvelteReactivity.Pkg05DerivedEffects07.flushSync_throws",
+			"SvelteReactivity.Pkg05DerivedEffects07.create_same",
+			"SvelteReactivity.Pkg05DerivedEffects07.create_waits",
+			"SvelteReactivity.Pkg05DerivedEffects07.not_callable_visit"
+		],
+		"note": "The requirement leaves `null` as the argument, and development mode, to the implementation; the theorems are about a machine that checks no argument at the call and in which `null` is not callable, which is one of the allowed choices for `null`. create_any: for every argument, callable or not, a `$effect` call that may create an effect goes on with a new effect that waits for a flush. not_callable_run: the run of an effect whose function is not callable ends with a TypeError and stays recorded as run; run_throws, visit_throws, loop_throws, flushSync_throws: this is what the run of a function that throws does, and the exception ends the flush and reaches the caller of flushSync. The way through error boundaries is that of any exception (chapter 07, 12). The generated tests pass no `null`, which the reference ignores, and do not run in development mode. create_same: in every context, whether the `$effect` call throws does not depend on its argument (effects created in a derived are outside this machine). create_waits, not_callable_visit: the new effect waits, and when the flush comes to it the run throws the TypeError and the effects after it do not run. Generated tests: tests/suite/90-formal-pkg-05-derived-effects-07."
+	},
+	"effect.teardown.non-function": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects07.teardown_returned",
+			"SvelteReactivity.Pkg05DerivedEffects07.non_function_ignored"
+		],
+		"note": "For every reachable log: a teardown function of an effect is called only if the most recent run that has ended returned a callable value; and a run that returns a value that is not callable (undefined, null, a number, a string, a promise) ends normally, leaves no teardown function, and its result does not depend on the value. Generated tests: tests/suite/90-formal-pkg-05-derived-effects-07."
+	},
+	"effect.teardown.this": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects07.teardown_this",
+			"SvelteReactivity.Pkg05DerivedEffects07.teardown_receives"
+		],
+		"note": "For every reachable log and every reason of the call (new run, destruction with the parent, destruction of a root): `this` is null and the argument list is empty, and the code that runs is what the function does for that call. Generated tests: tests/suite/90-formal-pkg-05-derived-effects-07."
+	},
+	"effect.deps.sync": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects07.deps_sync",
+			"SvelteReactivity.Pkg05DerivedEffects07.direct_iff",
+			"SvelteReactivity.Pkg05DerivedEffects07.inner_not_read",
+			"SvelteReactivity.Pkg05DerivedEffects07.await_later",
+			"SvelteReactivity.Pkg05DerivedEffects07.later_callback",
+			"SvelteReactivity.Pkg05DerivedEffects07.fresh_not_run",
+			"SvelteReactivity.Pkg05DerivedEffects07.not_dependency"
+		],
+		"note": "deps_sync: in every reachable state the dependencies of an effect that is not destroyed are exactly the signals that its most recent run read directly in its execution (the effect function and the functions it calls), with the versions of that time. Executions inside the run are not direct (inner_not_read); code after an await and callbacks are executions of their own (await_later, later_callback), and so are teardown functions, so their reads are dependencies of no effect. A source that the run itself created is excepted (derived.deps.created-in-reaction). not_dependency, fresh_not_run: a write to a source that no dependency uses, directly or through deriveds, leaves nothing to do for the effect, and the flush passes over it. Generated tests: tests/suite/90-formal-pkg-05-derived-effects-07."
+	},
+	"effect.timing.microtask": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects07.run_in_flush",
+			"SvelteReactivity.Pkg05DerivedEffects07.ran_of_call",
+			"SvelteReactivity.Pkg05DerivedEffects07.write_runs_nothing",
+			"SvelteReactivity.Pkg05DerivedEffects07.change_schedules",
+			"SvelteReactivity.Pkg05DerivedEffects07.write_schedules",
+			"SvelteReactivity.Pkg05DerivedEffects07.reach_live",
+			"SvelteReactivity.Pkg05DerivedEffects07.job_settles",
+			"SvelteReactivity.Pkg05DerivedEffects07.drained_settled",
+			"SvelteReactivity.Pkg05DerivedEffects07.flushSync_settles",
+			"SvelteReactivity.Pkg05DerivedEffects07.write_queues",
+			"SvelteReactivity.Pkg05DerivedEffects07.armed_kept",
+			"SvelteReactivity.Pkg05DerivedEffects07.reruns"
+		],
+		"note": "run_in_flush, ran_of_call: an effect that has run before, and a $effect in any case, is called only directly by a flush, which flushSync() or the host (in a microtask, when nothing else executes) started. write_runs_nothing: the code after a write runs next. change_schedules, write_schedules: after every host operation, if a dependency has changed, a flush is in the queue of microtasks. job_settles, drained_settled, flushSync_settles: after that flush, or after flushSync(), every effect has run since the last change. These three assume that no flush has thrown an exception (field bad). write_queues, armed_kept: a changed value puts a flush into the queue also after an exception. reruns: if a source that the last run of an effect read directly has changed, the flush in the microtask, if it throws nothing itself, calls the function of the effect again, unless the effect is destroyed; earlier flushes may have thrown. The machine does not identify batches: after a flushSync() the microtask of the flushed batch may flush a later write, one microtask earlier than sec-ensurebatch; the order among microtasks is batch.microtask-order. Generated tests: tests/suite/90-formal-pkg-05-derived-effects-07."
+	},
+	"effect.pending.outside": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg05DerivedEffects07.pending_throws_iff",
+			"SvelteReactivity.Pkg05DerivedEffects07.pending_position",
+			"SvelteReactivity.Pkg05DerivedEffects07.pending_result"
+		],
+		"note": "For every reachable log: the call throws if and only if the execution it is in has neither a current effect nor an active reaction (callbacks: event handlers, timers, code after an await), and the program receives effect_pending_outside_reaction. Generated tests: tests/suite/90-formal-pkg-05-derived-effects-07."
 	}
 }

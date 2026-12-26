@@ -848,5 +848,117 @@
 			"SvelteStdlib.Pkg03Scoping05.other_records"
 		],
 		"note": "Two instances with the same store have two open subscriptions, and no evaluation changes a record of another instance. Generated test: 90-formal-pkg-03-scoping-05/instances."
+	},
+	"store.sub.assign": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping06.assign_store",
+			"SvelteStdlib.Pkg03Scoping06.assign_store_throws",
+			"SvelteStdlib.Pkg03Scoping06.setStore_sets",
+			"SvelteStdlib.Pkg03Scoping06.read_after_sets"
+		],
+		"note": "For any right-hand side, mode and state in which the store name holds an object with a callable `subscribe`: one call `set(v)`, after which only code of the store runs, and the value v (or the exception of `set`); if the right-hand side throws, no call. `read_after_sets`: for `writable`, the next evaluation gives v, if no `set` during a derived has thrown. Generated tests: 90-formal-pkg-03-scoping-06/assign, server."
+	},
+	"store.sub.compound": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping06.compound_store",
+			"SvelteStdlib.Pkg03Scoping06.compound_store_throws",
+			"SvelteStdlib.Pkg03Scoping06.logical_store",
+			"SvelteStdlib.Pkg03Scoping06.logical_store_short"
+		],
+		"note": "The value is read before the right-hand side runs. The operators are an oracle (ECMA-262). A short circuit evaluates to the current value; the call of `set` then depends on `Env.shortSet` (implementation-defined, not tested). Generated tests: 90-formal-pkg-03-scoping-06/compound, logical."
+	},
+	"store.sub.update-expression": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping06.update_store",
+			"SvelteStdlib.Pkg03Scoping06.update_store_throws",
+			"SvelteStdlib.Pkg03Scoping06.update_types"
+		],
+		"note": "ToNumeric with ToPrimitive and StringToNumber as oracles; Number or BigInt arithmetic by the type of the old value. Generated test, on Numbers, null, undefined and booleans only (svelte 5.59.2 applies no ToNumeric to strings and BigInts, a defect in Annex F): 90-formal-pkg-03-scoping-06/update."
+	},
+	"store.sub.mutate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping06.mutate_store",
+			"SvelteStdlib.Pkg03Scoping06.mutate_same",
+			"SvelteStdlib.Pkg03Scoping06.mutate_untracked",
+			"SvelteStdlib.Pkg03Scoping06.assignMem_eq",
+			"SvelteStdlib.Pkg03Scoping06.get_put"
+		],
+		"note": "For every operator and path: the write, then one call of `set` with the value read again without a dependency, and the value of the assignment. `mutate_same`: that value is the mutated object. `assignMem_eq`, `get_put`: the write changes this property and no other. `mutate_untracked`: the dependencies are those of the assignment itself, of the store name, and of the code of `set`. Generated tests: 90-formal-pkg-03-scoping-06/mutate, mutate-untracked, server. If the assignment itself assigns the store name, the result is implementation-defined; the model then calls `set` of the store that the name held first."
+	},
+	"store.sub.assign-pattern": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping06.destr_store",
+			"SvelteStdlib.Pkg03Scoping06.destr_value",
+			"SvelteStdlib.Pkg03Scoping06.assignPat_calls",
+			"SvelteStdlib.Pkg03Scoping06.Pat.vals_names",
+			"SvelteStdlib.Pkg03Scoping06.assignPat_order",
+			"SvelteStdlib.Pkg03Scoping06.for_head_store",
+			"SvelteStdlib.Pkg03Scoping06.for_head_calls",
+			"SvelteStdlib.Pkg03Scoping06.tgt_assign",
+			"SvelteStdlib.Pkg03Scoping06.iterates_obj",
+			"SvelteStdlib.Pkg03Scoping06.for_statement_calls"
+		],
+		"note": "`tgt_assign`: a target is assigned by the code of `target = value`, for any store name and state. The calls of `set` are those of AssignedNames, once for each, in the order and with the values of ECMA-262 (`Pat.vals`, for targets that are identifiers and literal defaults); `assignPat_order` gives the order also with member targets and defaults that read anything. The store names in these theorems are constants. `for_statement_calls`: a whole `for` statement. Heads of `for-of` and `for-in`: proved, not tested, since svelte 5.59.2 fails there (Annex F). Generated tests: 90-formal-pkg-03-scoping-06/pattern, server."
+	},
+	"store.sub.each-item-mutation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping06.each_item_store",
+			"SvelteStdlib.Pkg03Scoping06.each_item_refs",
+			"SvelteStdlib.Pkg03Scoping06.each_item_plain",
+			"SvelteStdlib.Pkg03Scoping06.each_item_nullish"
+		],
+		"note": "For every operator, for `bind:` and for every path from the context binding: first the write (assignMem), then one call of `set` with the current value of `$name`; the value of the expression is that of the write (`Sets`). `each_item_nullish`: if the store name holds `undefined` or `null`, nothing follows the write, and the value is the same. If the store subscription was not evaluated before the write, whether `set` is called is implementation-defined; the model calls it, which is one of the allowed choices, and no generated test has this case (hand-written tests in tests/suite/03-scoping). The reference evaluates an assignment of the binding itself to `undefined` (sec-annex-f-each-item-value). `each_item_refs`: the store is that of the store subscription that the collection expression references, at any place; `each_item_plain`: without one, only the write happens. An empty path is the assignment of the binding itself, which only legacy mode allows. Generated tests: 90-formal-pkg-03-scoping-06/each-member, each-collection-member, each-legacy-collection-member, each-legacy, each-legacy-pattern."
+	},
+	"store.sub.bind": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping06.bind_store",
+			"SvelteStdlib.Pkg03Scoping06.bind_store_member",
+			"SvelteStdlib.Pkg03Scoping06.bind_component"
+		],
+		"note": "A write by the element or component to `$name` or to a member. Generated tests: 90-formal-pkg-03-scoping-06/bind-element, bind-component."
+	},
+	"store.sub.bind-component-mutation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping06.prop_mutate_store",
+			"SvelteStdlib.Pkg03Scoping06.sets_updates",
+			"SvelteStdlib.Pkg03Scoping06.reader_depends",
+			"SvelteStdlib.Pkg03Scoping06.prop_mutate_plain",
+			"SvelteStdlib.Pkg03Scoping06.prop_mutate_plain_updates_nothing"
+		],
+		"note": "`set` is called with the value of the prop; with `writable`, the next flush runs every effect that has read `$form`, at any place of its code (`Reads`). For a prop that is bound to something else (raw state, a member `$form.k`) only the property is written, and a flush of an up-to-date world runs nothing. Generated test: 90-formal-pkg-03-scoping-06/bind-component-mutation."
+	},
+	"store.sub.legacy-reassigned-let": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping06.legacy_let_is_state",
+			"SvelteStdlib.Pkg03Scoping06.legacy_state_only",
+			"SvelteStdlib.Pkg03Scoping06.runes_no_state",
+			"SvelteStdlib.Pkg03Scoping06.Pat.assigns_names",
+			"SvelteStdlib.Pkg03Scoping06.name_assign",
+			"SvelteStdlib.Pkg03Scoping06.reader_depends_name",
+			"SvelteStdlib.Pkg03Scoping06.legacy_reassign_updates",
+			"SvelteStdlib.Pkg03Scoping06.legacy_switch",
+			"SvelteStdlib.Pkg03Scoping06.runes_reassign_inert"
+		],
+		"note": "Classification for the instance and the module script, also when the template uses only `$S`; the assignment of another store makes the next flush run every effect that has read `$S`, at any place of its code (`Reads`); after it there is a subscription to the new store, and each earlier one to another store has been ended by exactly one call. Runes mode: nothing is run. Generated tests: 90-formal-pkg-03-scoping-06/legacy-reassigned, legacy-reassigned-module, runes-reassigned."
+	},
+	"store.sub.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg03Scoping06.server_read",
+			"SvelteStdlib.Pkg03Scoping06.server_once",
+			"SvelteStdlib.Pkg03Scoping06.server_unsubscribed",
+			"SvelteStdlib.Pkg03Scoping06.server_shape",
+			"SvelteStdlib.Pkg03Scoping06.server_assign"
+		],
+		"note": "For rendering code of any shape, with child instances. `server_read`: one call of `subscribe` when the store of the record changes, none otherwise, and the last value passed. `server_unsubscribed`: when the rendering has finished, each subscription has been ended by exactly one call. `server_shape`: both directions. A rendering that throws is not covered by the requirement (`server_unsubscribed_throw` for an implementation that unsubscribes then). Generated tests: 90-formal-pkg-03-scoping-06/server, server-store-change."
 	}
 }

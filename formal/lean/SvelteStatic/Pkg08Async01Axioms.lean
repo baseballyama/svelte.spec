@@ -107,13 +107,13 @@ import SvelteStatic.Pkg08Async01Examples
 /-- info: 'SvelteStatic.Pkg08Async01.suspending_cases' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SvelteStatic.Pkg08Async01.suspending_cases
 
-/-- info: 'SvelteStatic.Pkg08Async01.name_experimental' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'SvelteStatic.Pkg08Async01.name_experimental' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteStatic.Pkg08Async01.name_experimental
 
-/-- info: 'SvelteStatic.Pkg08Async01.name_legacy' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'SvelteStatic.Pkg08Async01.name_legacy' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteStatic.Pkg08Async01.name_legacy
 
-/-- info: 'SvelteStatic.Pkg08Async01.name_illegal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'SvelteStatic.Pkg08Async01.name_illegal' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms SvelteStatic.Pkg08Async01.name_illegal
 
 /-- info: 'SvelteStatic.Pkg08Async01.mem_suspendingSpans' depends on axioms: [propext, Classical.choice, Quot.sound] -/

@@ -48,7 +48,10 @@ structure DataMemo where
 
 /-- The key of a custom element (sec-setcustomelementdata step 2, ce.data.is-attribute): its `is`
     attribute when it has one, its local name otherwise. -/
-def ceKey (localName : String) (isAttr : Option String) : String := isAttr.getD localName
+def ceKey (localName : String) (isAttr : Option String) : String :=
+  match isAttr with
+  | some k => if k = "" then localName else k
+  | none => localName
 
 /-- The action of SetCustomElementData (sec-setcustomelementdata steps 3 to 7): `known` is
     whether the key is defined or was found defined before (step 3), `setters` is SetterNames(el)

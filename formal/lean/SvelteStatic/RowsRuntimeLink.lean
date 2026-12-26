@@ -85,7 +85,7 @@ def checkLinks : CoreM String := do
   if !errs.isEmpty then throwError (String.intercalate "\n" errs.toList)
   return s!"{ok.size} codes with a connected model: " ++ String.intercalate ", " ok.toList
 
-/-- info: "10 codes with a connected model: each_key_duplicate, effect_update_depth_exceeded, get_abort_signal_after_await, get_abort_signal_outside_reaction, state_descriptors_fixed, state_prototype_fixed, state_unsafe_mutation, legacy_recursive_reactive_block, select_multiple_invalid_value, state_snapshot_uncloneable" -/
+/-- info: "11 codes with a connected model: each_key_duplicate, effect_update_depth_exceeded, get_abort_signal_after_await, get_abort_signal_outside_reaction, state_descriptors_fixed, state_prototype_fixed, state_unsafe_mutation, legacy_recursive_reactive_block, select_multiple_invalid_value, experimental_async_required, state_snapshot_uncloneable" -/
 #guard_msgs in #eval checkLinks
 
 end SvelteStatic.RowsRuntime

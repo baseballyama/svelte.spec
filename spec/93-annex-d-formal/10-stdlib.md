@@ -813,3 +813,112 @@ With `Cfg.fixed` the model is [[ref:sec-storeget]]; without it, it is the algori
 - A reaction is found out of date by comparing the versions of its dependencies at each visit of a flush. Effects are visited in the order of their numbers, and a derived reads only deriveds with smaller numbers. A destroyed block names the effects and instances that it destroys.
 - After a call of [[Unsubscribe]] the record has none, also if the call threw, and the destruction of an instance calls the other unsubscribers after one has thrown.
 - The value -0 passed after 0 is not stored, as SafeEquals takes them for equal; the theorems about values identify the two.
+
+## Programs over createSubscriber (package 20-stdlib-reactivity-06) {#sec-annex-d-stdlib-pkg-subscriber}
+
+`SvelteStdlib/Pkg20StdlibReactivity06*.lean` run [[ref:sec-createsubscriber-function]] on an executable part of the reactivity model of chapter 7, for arbitrary user code. The command `create-subscriber` runs `step`, the function that the theorems are about.
+
+### Definitions {#sec-annex-d-stdlib-pkg-subscriber-definitions}
+
+- `Code` is user code as a tree: each operation (read or write of a state variable, read of a derived, read or assignment of a variable that is not reactive, *subscribe*, a call of a value, `untrack`, return, throw) is followed by a function of its result. Every operation gives its exception to the code that follows, so `try` statements are covered. `Env` holds the start functions, the deriveds, the variant, the depth of the call stack and the round limit.
+- `Core` is the state of the agent: [[Count]], [[Stop]] and the version of [[VersionSource]] of each record, the live and the suspended render effects, the queued tasks, state variables, deriveds, effects, the stack of run records, Untracking. `St` adds the trace of events (`Ev`): beginnings and ends of runs, calls of *subscribe* and *update* with the states before and after, calls of `start` and of the stop function.
+- `subscribe`, `update`, `getDerived`, `checkDeps` ([[ref:sec-isdirty]]), `refresh` ([[ref:sec-updatederived]]), `evaluate` ([[ref:sec-executederived]]), `connect` ([[ref:sec-reconnect]]), `runEff`, `runTasks` and `flush` are the algorithms. `lvl` gives them the call stack: at its end, a call throws.
+- `Steps` lists the elementary changes of the state. Every function is a sequence of them (`lvl_ok`, `run_steps`), and the invariants (`inv_steps`, `ph_steps`, `hit_steps`, `keep_steps`) are proved by induction over `Steps`.
+
+### Theorems {#sec-annex-d-stdlib-pkg-subscriber-theorems}
+
+- `subscribe_untracked` ([[ref:lib.reactivity.subscriber.untracked]]).
+- `subscribe_starts`, `subscribe_starts_exactly_once` ([[ref:lib.reactivity.subscriber.start]]), `subscribe_shares` ([[ref:lib.reactivity.subscriber.shared]]). `idle_count`: [[Count]] is the number of live render effects and queued tasks of the record. `subscribe_starts_exactly_once` supposes that `start` reaches no derived that calls *subscribe* of the same record (`Avoids`): from such a derived `start` is called again, because [[Count]] is still 0. It is proved with an invariant of whole programs (`Scoped`, `run_once`), since a derived that is connected again runs its suspended render effects without a call of *subscribe*. `subscribe_starts_once` is the special case of a `start` that reads no derived.
+- `start_untracked`, `commit_dependencies` ([[ref:lib.reactivity.subscriber.start-untracked]]).
+- `update_reruns_effect`, `update_before_subscribe_reruns`, `update_reruns_derived` (for an *update* while no evaluation in progress had read the derived), `update_reread_derived` (the next read, for every *update*), `update_in_evaluation_kept`, `reevaluation_cause` ([[ref:lib.reactivity.subscriber.update]]).
+- `update_unsafe`, `update_safe`, `update_in_untrack` ([[ref:lib.reactivity.subscriber.update-unsafe]]).
+- `resubscribe_reevaluates`, `resubscribe_program` ([[ref:lib.reactivity.subscriber.resubscribe-derived]]).
+- `server_never_starts` ([[ref:lib.reactivity.subscriber.server]]).
+
+`Pkg20StdlibReactivity06Examples.lean` has programs that satisfy the hypotheses of the theorems.
+
+### Simplifications {#sec-annex-d-stdlib-pkg-subscriber-simplifications}
+
+- Effects are user effects in effect roots of their own, created and destroyed outside every reaction; their exceptions are recorded and end nothing. Deriveds have no [[Owner]], and records and deriveds are not created by code. Batches, forks and asynchronous work are not modeled.
+- There are no statuses: a reaction is dirty if a version that it recorded is not the current one. An effect records, for a source, the version at the start of its run, and for a derived the version that its first read saw, which gives [[ref:reactivity.set.self-invalidation]]. A derived records the versions at the end of its evaluation. So in the model a derived is also evaluated again after it called *update* for a derived that it had read, where [[ref:sec-commitdependencies]] leaves it clean and [[ref:lib.reactivity.subscriber.update]] has an exception. The theorem about the end of a flush has a hypothesis that excludes this case, `updated_evaluated_again` is the fact about the model without it, and the generated tests leave the case out.
+- A derived that reads itself throws `derived_references_self`, as in development mode; in production mode the reference implementation recurses until the call stack is full. The generated tests have no such program.
+- RemoveReaction is computed in closed form after each run (`settle`): the deriveds that no effect and no run in progress reaches are disconnected.
+- In a flush, the queued tasks run before the next round over the effects, and the effects run in the order of their creation. Both orders are implementation-defined; the generated tests do not depend on them.
+- A result of `start` that is not a function is ignored; step 2.c.iii.1.b.i would throw for it in a microtask.
+- The run of the render effect has no run record while `start` runs: `start` is untracked, so none could be observed.
+
+The generator `tools/lean-packages/20-stdlib-reactivity-06.js` writes 9 tests, one of them with 24 random programs. Its option `--fuzz` compares more programs: 900 random programs (seeds from 300000) agreed with svelte 5.59.2, and so did 200 programs whose start function reads deriveds that subscribe to the other record.
+
+## Assignments to store subscriptions (package 03-scoping-06) {#sec-annex-d-stdlib-store-assignments}
+
+`SvelteStdlib/Pkg03Scoping06*.lean` extend the machine of [[ref:sec-annex-d-stdlib-store-subscriptions]] with values, objects and the expressions that assign store subscriptions ([[ref:sec-store-subscription-assignment]]), with reassigned store names in legacy mode, and with server rendering. The command `store-assignments` runs `runProg`, the function that the theorems are about.
+
+### Definitions {#sec-annex-d-stdlib-store-assignments-definitions}
+
+- `JV` are the values: `undefined`, `null`, booleans, Numbers, BigInts, strings and objects. `Obj` is an ordinary object or an array. `Js` has the oracles of ECMA-262: the binary operators, StringToNumber, ToPrimitive and the addition of Numbers.
+- `Expr` has assignments with every kind of operator, update expressions, destructuring assignments (`Pat`) and `for-of` and `for-in` heads, whose targets (`Root`) are store subscriptions, variables, state, store names, context bindings of each blocks and props, with a path of properties; and reads, calls of `set`, each blocks and component instances.
+- `eval` evaluates an expression in a world `W`: a state of the machine, the objects, the variables and the effects. Every read of a store subscription is `storeGet`, every call of `set` is `callSet`.
+- `Sets E md s v x w r` says that from `w` the result `r` is reached by one call `set(v)` of the store `s`, after which only code of the store runs, and that the value is `x`, or the exception of `set`.
+- `Comp.isLegacyState` is step 3 of IsLegacyState ([[ref:sec-islegacystate]]) with the case of [[ref:store.sub.legacy-reassigned-let]].
+- `Reads E md n e w u` says that the evaluation of `e` from `w` evaluates `$n` in the world `u`, at any place of `e`.
+- `collStore` is the store subscription that the collection expression of an each block references; `Env.items` gives it to the context bindings of the block.
+- `flush` visits the effects and runs those with a dependency of an older version.
+
+### Theorems {#sec-annex-d-stdlib-store-assignments-theorems}
+
+- `assign_store`, `assign_store_throws`, `read_after_sets` ([[ref:store.sub.assign]]); `compound_store`, `logical_store`, `logical_store_short` ([[ref:store.sub.compound]]); `update_store`, `update_types` ([[ref:store.sub.update-expression]]).
+- `mutate_store`, `mutate_same`, `mutate_untracked`, `assignMem_eq` ([[ref:store.sub.mutate]]); `each_item_store`, `each_item_nullish`, `each_item_refs`, `each_item_plain` ([[ref:store.sub.each-item-mutation]]).
+- `destr_store`, `destr_value`, `assignPat_calls`, `assignPat_order`, `tgt_assign`, `for_head_store`, `for_head_calls`, `for_statement_calls` ([[ref:store.sub.assign-pattern]]).
+- `bind_store`, `bind_store_member`, `bind_component` ([[ref:store.sub.bind]]); `prop_mutate_store`, `sets_updates`, `reader_depends`, `prop_mutate_plain`, `prop_mutate_plain_updates_nothing` ([[ref:store.sub.bind-component-mutation]]).
+- `legacy_let_is_state`, `legacy_state_only`, `runes_no_state`, `legacy_reassign_updates`, `legacy_switch`, `runes_reassign_inert` ([[ref:store.sub.legacy-reassigned-let]]).
+- `server_read`, `server_once`, `server_unsubscribed`, `server_shape`, `server_assign` ([[ref:store.sub.server]]).
+
+### Tests {#sec-annex-d-stdlib-store-assignments-tests}
+
+`tools/lean-packages/03-scoping-06.js` writes 20 tests. After each step a test compares the calls of `subscribe`, of unsubscribers and of `set`, and the logged values. The generator checks that no expected result depends on a choice that the specification leaves open. Update expressions on strings and BigInts and store subscriptions in the head of a `for` statement are proved but not tested, because the reference fails there (Annex F). The value of an assignment to a context binding of an each block is not tested either: the reference evaluates it to `undefined` ([[ref:sec-annex-f-each-item-value]]).
+
+### Simplifications {#sec-annex-d-stdlib-store-assignments-simplifications}
+
+- Numbers are the integers, -0 and `NaN`. The oracles have no side effects, and property names are constants.
+- Objects have no accessors and are no proxies; strings have no properties. Only arrays are iterable, and a `for` loop takes the elements when it starts.
+- The code of a store does not access the objects of the component. Reads of context bindings record no dependency.
+- `Pat.vals` gives the values for patterns whose targets are identifiers and whose defaults are literals; the order is proved for the others too, if the defaults only read. Both are proved for store names that are constants.
+- Shadowing and the classification of names are in `SvelteStatic`; an each block has at most one store subscription in its collection expression.
+- Of IsLegacyState only step 3 is modelled, since a store name is no collection. Assignments that a component makes to a store name are those of its expressions.
+- Server rendering is synchronous. It uses the same `storeGet` as the client.
+
+## MediaQuery and the values of svelte/reactivity/window (package 20-stdlib-reactivity-07) {#sec-annex-d-stdlib-pkg-media}
+
+`SvelteStdlib/Pkg20StdlibReactivity07*.lean` model [[ref:sec-mediaquery]] and [[ref:sec-svelte-reactivity-window]] in programs with effects and deriveds. They extend the model of createSubscriber of [[ref:sec-annex-d-stdlib-pkg-subscriber]] by a browser. The command `media-query` runs the statements of `Prog.stmts`, which the theorems are about; the command `media-query-normalize` runs `normalize`.
+
+### Definitions {#sec-annex-d-stdlib-pkg-media-definitions}
+
+- `Host` is the part of the browser that is observed: the properties of `window`, the media query lists with `matches`, the registered callbacks (listeners and animation frame requests), and the `MediaQuery` objects. `HostOp` are its operations. Each one is recorded in the trace, with the state before it.
+- `normalize` is NormalizeMediaQuery ([[ref:sec-normalizemediaquery]]) on UTF-16 code units. `Parenthesized` and `WholeWord` state its conditions without the algorithm.
+- `UCode` is user code that also constructs `MediaQuery` objects, reads `current`, and, for the browser, changes a property or `matches` and dispatches events. `UCode.code` translates it to the code of the model of createSubscriber: `constructCode` ([[ref:sec-mediaquery-constructor]]), `currentCode` with `getter` ([[ref:sec-mediaquery-current]], [[ref:sec-createreactivevalue]]), `startCode` (the start functions, by the table `wants`), `watchCode` ([[ref:sec-watchresolution]]), `fireCode` (the callbacks of a dispatched event, called without an active reaction as in [[ref:sec-addmanagedlistener]]).
+- `Prog` is a program with its variant, deriveds and browser; `runP` first evaluates the module `svelte/reactivity/window` (`bootCode`).
+- `HostOK` and `WI` are the invariant: the registered callbacks of a record are those of `wants` while its [[Count]] is positive, and none otherwise; [[Stop]] removes exactly them.
+
+### Theorems {#sec-annex-d-stdlib-pkg-media-theorems}
+
+- `normalize_spec`, `normalize_unchanged` ([[ref:lib.reactivity.mediaquery.normalize]]).
+- `matchMedia_calls`, `construct_once`, `constructed` ([[ref:lib.reactivity.mediaquery.construct]]).
+- `current_matches` ([[ref:lib.reactivity.mediaquery.current]]).
+- `change_reruns_effect`, `change_reruns_derived` ([[ref:lib.reactivity.mediaquery.reactive]]). `event_reruns_effect` and `event_reruns_derived` state the same for every event and every record, so also for the exports of `svelte/reactivity/window` whose start function adds listeners. `change_reread_derived` and `event_reread_derived`: a derived that no effect reads is evaluated again at its next read after the event.
+- `one_listener`, `listener_added`, `listener_removed`, `listener_removed_derived`, `listener_kept` ([[ref:lib.reactivity.mediaquery.listener]]). `listener_removed_derived` is about a derived that no effect reads any longer and that keeps its [[Deps]]; it rests on the invariant `Held` (`run_held`): a derived whose [[Connected]] is true is reached from an effect or a run in progress, and one whose [[Connected]] is false owns no render effect of the record, unless it called *subscribe* while it was not connected.
+- `mediaquery_server` ([[ref:lib.reactivity.mediaquery.server]]).
+- `window_value` ([[ref:lib.window.value]]), `window_server`, `server_no_listener` ([[ref:lib.window.server]]).
+
+`Pkg20StdlibReactivity07Examples.lean` has programs that satisfy the hypotheses of the theorems.
+
+### Simplifications {#sec-annex-d-stdlib-pkg-media-simplifications}
+
+- Those of [[ref:sec-annex-d-stdlib-pkg-subscriber]]. `current_matches` and `window_value` suppose that the call stack is not full, and the theorems about events that the program has no stack overflow. The theorems about a flush suppose that it ends normally.
+- A browser changes `matches` and dispatches `change` by operations of the program, so that programs with a changed value and no event, and the converse, are covered too. A callback that throws ends only itself, as with the host's exception reporting.
+- The callbacks of an event are called as in `untrack`, not with ActiveReaction null. Their writes behave the same: CheckMutation does not throw, and they read no signals.
+- A request of the next animation frame that the function check makes stands for the one that called it.
+- ToString of the ratio of the resolution query is parametric in what the program gives; it occurs in no theorem but as the argument of a call that WatchResolution makes.
+- `matchMedia` does not throw and returns a new list at each call.
+- When a derived dispatches `change` during its evaluation after it read another derived that depends on the list, the model evaluates both again before the flush ends; by [[ref:sec-commitdependencies]] the outer derived is clean, and the inner one is evaluated again at its next read, as the exception of [[ref:lib.reactivity.mediaquery.reactive]] says. The hypothesis of `change_reruns_derived` and `event_reruns_derived` on evaluations in progress excludes this case, and the generated tests leave it out.
+
+The generator `tools/lean-packages/20-stdlib-reactivity-07.js` writes 8 tests: one for each group of requirements, one with random programs, one with 60 queries. Its option `--fuzz` compares more programs: 80 random segments agreed with svelte 5.59.2.

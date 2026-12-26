@@ -12,6 +12,13 @@
  * `check-ignores` (sec-svelte-ignore, SvelteStatic/Pkg02Markup05Check.lean) where the reference parser
  * accepts the source text: there the comments and the literals of the JavaScript are the syntax of
  * js-facts.js, and Lean decides what they suppress and what bidirectional control characters they have.
+ * With `events: true`, the three codes of event attributes (EVENT_CODES) are those of `check-events`
+ * (sec-event-attributes-early-errors, sec-event-attributes-warnings, SvelteStatic/Pkg12Events06.lean):
+ * `check`, which `check-unified` uses, is only approximate for them, and every other code of
+ * `check-events` is that of `check` (`checkEvents_other`). A warning that `check-ignores` suppresses
+ * stays suppressed. With `closing: true`, a source text that the grammar matches and for which
+ * HandleEndTag throws an error (`closing` of SvelteStatic/Pkg02Markup06.lean, `check-structure`) is a
+ * rejected one: its code is set in `syntax`.
  *
  * `unifiedModules(rows, { warnings })`: for each `{ source, co, filename }`, the tree of acorn
  * (es.js), the side table and the compile options that the harness passes to `compileModule`
@@ -142,8 +149,11 @@ function styleContent(source, pos) {
 	return null;
 }
 
+/** The codes that `check-events` decides (`EventCode`, SvelteStatic/Pkg12Events06.lean). */
+const EVENT_CODES = new Set(['attribute_invalid_event_handler', 'mixed_event_handler_syntaxes', 'attribute_global_event_reference']);
+
 /** `ast-int`, then `check-unified`, for components (see the file comment). */
-export async function unifiedComponents(comps, { warnings, a11y, ignores = false }) {
+export async function unifiedComponents(comps, { warnings, a11y, ignores = false, events = false, closing = false }) {
 	const items = comps.map((r) => {
 		let conv = null;
 		try {
@@ -214,6 +224,25 @@ export async function unifiedComponents(comps, { warnings, a11y, ignores = false
 		});
 		const res = list.length ? run('check-ignores', list.map((e) => e.input)) : [];
 		res.forEach((o, k) => (list[k].row.out = o.error ? o : { ...list[k].row.out, diagnostics: o.diagnostics }));
+	}
+	if (closing) {
+		const res = inputs.length ? run('check-structure', inputs) : [];
+		res.forEach((o, j) => {
+			if (o.closing?.error) comps[idx[j]].syntax = { code: o.closing.error };
+		});
+	}
+	if (events) {
+		const place = (/** @type {any} */ d) => `${d.code}:${d.span.start}:${d.span.stop}`;
+		const res = inputs.length ? run('check-events', inputs) : [];
+		res.forEach((o, j) => {
+			const row = comps[idx[j]];
+			if (o.error || row.out.error) return;
+			const kept = new Set(row.out.diagnostics.map(place));
+			const suppressed = new Set(outs[j].diagnostics.map(place).filter((/** @type {string} */ p) => !kept.has(p)));
+			const filtered = new Set(inputs[j].filtered ?? []);
+			const decided = o.diagnostics.filter((/** @type {any} */ d) => EVENT_CODES.has(d.code) && !suppressed.has(place(d)) && !(d.severity === 'warning' && filtered.has(d.code)));
+			row.out = { ...row.out, diagnostics: [...row.out.diagnostics.filter((/** @type {any} */ d) => !EVENT_CODES.has(d.code)), ...decided] };
+		});
 	}
 	return comps;
 }

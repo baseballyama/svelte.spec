@@ -94,6 +94,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 ### snippet.scope.closure
 - instance state, each context, const tag, current values after updates: snippet-closure
 - each context through a snippet prop of a component: 03-scoping/snippet-in-component-sees-each-item
+- snippet in an element, state of a declaration tag around the element (EF): snippet-in-element-shares-state
 
 ### snippet.scope.not-outside
 - element (client): snippet-scope-not-outside
@@ -456,7 +457,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 - legacy: const-legacy-order, const-legacy-destructuring, const-legacy-branches, const-legacy-closure-invalidate, const-legacy-shadowing, const-legacy-iife-dependency, const-legacy-each-item-mutation, const-legacy-slot
 
 ### const.lazy
-- evaluated once per change (client): const-lazy
+- evaluated once per change (client): const-lazy; an element with a snippet block in the fragment (EF): snippet-in-element-const-once
 - server: n/a, the server evaluates eagerly (const.server)
 
 ### const.before-use
@@ -544,7 +545,7 @@ Mode conventions: runtime tests run in client, server and hydrate unless restric
 - unmarked legacy (EF server, hydrate): decl-const-order-unmarked
 
 ### decl.evaluate-once
-- once, not reactive: decl-evaluate-once
+- once, not reactive: decl-evaluate-once; an element with a snippet block in the fragment (EF): snippet-in-element-declarations-once
 - per instance (key block): decl-reevaluated-per-instance
 - branch re-creation reads the current value: decl-state-if-recreated
 - server: decl-server

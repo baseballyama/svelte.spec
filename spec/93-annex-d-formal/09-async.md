@@ -161,7 +161,7 @@ These are the simplifications of the base model. The extended model ([[ref:sec-a
 - **Batches.** Each update is one batch with its writes; writes inside effects, `flushSync()`, `tick()` and microtask timing are not modelled. Every input is followed by a complete validation and settlement, where the reference implementation validates a pending batch only when it processes it.
 - **Dependencies.** A run's dependencies are the signals its request reads in the view of its batch, and whether a batch re-evaluates an expression is decided by the dependencies of its committed value in the batch's own view; the dependency graph of the reference implementation, shared by all views, is not modelled ([[ref:sec-annex-d-async-tests]]). The model follows the reference implementation only where the tests above show it. Equality of values is decidable equality of `V`, not the equality of deriveds of [[ref:sec-derived]].
 - **Abort signals** are events of the log, not `AbortSignal` objects; `getAbortSignal()` and its errors are not modelled.
-- **`fork()`.** Its errors (`fork_timing`, `experimental_async_required`, `fork_discarded`), a throwing `fn`, the promise of `commit()` and committing a fork twice are not modelled. A `commit()` or `discard()` of a fork that is not pending is ignored.
+- **`fork()`.** Its errors (`fork_timing`, `experimental_async_required`, `fork_discarded`; see [[ref:sec-annex-d-async-pkg-08-async-05]] and [[ref:sec-annex-d-async-pkg-92-annex-c-diagnostics-06]]), a throwing `fn`, the promise of `commit()` and committing a fork twice are not modelled. A `commit()` or `discard()` of a fork that is not pending is ignored.
 - **Server and hydration.** Asynchronous server rendering and hydration ([[ref:sec-async-server]]) are not modelled.
 - **Executable.** Values are integers and expressions are those of the executable's small language; the theorems do not use this instance.
 
@@ -1163,3 +1163,57 @@ The files `SvelteAsync/Pkg08Async06*.lean` (namespace `SvelteAsync.Full.Pkg08Asy
 ### Generated tests {#sec-annex-d-async-pkg-08-async-06-tests}
 
 `tools/lean-packages/08-async-06.js` writes `tests/suite/90-formal-pkg-08-async-06` (31 tests). The programs are written by hand, one for each kind of situation, and the expectations are those of the model. A test compares, after the mount and after each input, the DOM, the runs of the effects with their values and the aborts of their signals, in one list with their order, and the aborted signals of deriveds that async expressions read; `context-*` compares the contexts and the owners of declarations, and `order-*` the runs of the blocks and effects of a flush in both modes. Random programs (effects in up to three boundaries, forks, signals, counts, and trees of blocks in both modes) were compared with svelte 5.59.2 as well and are not kept as tests: the trees agreed in all runs, and the differences of the other programs that were examined are the simplifications above, those of [[ref:sec-annex-d-async-pkg-08-async-03]], known defects of `$effect.pending()` ([[ref:sec-annex-f-effect-pending-const]]), and aspects that [[ref:sec-annex-e-async-list]] leaves to the implementation.
+
+## Blocks that create and destroy async content {#sec-annex-d-async-pkg-08-async-07}
+
+The files `SvelteAsync/Pkg08Async07*.lean` (namespace `SvelteAsync.Full.Pkg08Async07`) prove [[ref:async.expr.untaken-branch]], [[ref:async.expr.destroyed]], [[ref:async.expr.await-block]], [[ref:async.batch.new-content]], [[ref:async.pending.destroyed-work]] and [[ref:async.abort.destroy]]. The other machines of the library have a fixed set of async expressions; here the set is a function of the values of the signals. The command `pkg-08-async-07` of `svelte-model` runs the definitions of the theorems. `AxiomsPkg08Async07.lean` audits the theorems, and `Pkg08Async07Examples.lean` shows that the hypotheses are satisfiable in reachable states.
+
+### Definitions {#sec-annex-d-async-pkg-08-async-07-defs}
+
+- `T`: templates: expression tags, `{await q(id, request)}`, elements, `{#if}`, `{#each}` (keyed or not), `{#await}`, `svelte:boundary` with or without a `pending` snippet, components with an `$effect`, and `{$effect.pending()}`. `App`: a component, with its deriveds and what JavaScript does with conditions and collections as parameters.
+- `walk`, `Selected`: the instances of the content that the blocks select for given values. An instance is identified by its place (`Path`): the position with the branches and items on the way. Nothing says when an effect is created or destroyed: it exists while some world has its instance.
+- `St`: the committed writes and runs, the latest evaluations of the operands of await blocks, the boundaries that show their content, the effects that have run, and the open batches with their writes and runs.
+- `step`: an update, which creates a batch, or the settlement of a promise. `validate` gives every open batch a run for the instances of its view that need one, and withdraws the others; `advance` merges or commits; `post` shows boundaries and runs effects. `Reach`: the states after the mount and any inputs.
+- `latestOp`, `stale`: an await block uses the promise of its latest evaluation as long as the block exists, also when the batch that made it no longer has the block; and a batch evaluates the operand again when the run it would use has been superseded by a later evaluation that is not of another open batch.
+- `begun`, `Passes`: the state in which an input is recorded, and the states that its settlement passes. `unmount`: the state after `unmount`.
+- `dom`: the DOM. `srvInit`, `srvBody`: the runs and the body of a server render.
+- `Gone`: no world has an async expression at the place.
+
+### Theorems {#sec-annex-d-async-pkg-08-async-07-theorems}
+
+- `reach_inv`: the invariants of every reachable state: every run belongs to an instance that exists, and every instance has a valid run.
+- `untaken_blocks`, `untaken_started`, `untaken_validate`, `untaken_runs`, `untaken_server`: only selected async expressions are evaluated, on the client and on the server.
+- `destroyed_ignored`: the outcome of a run whose content is gone changes nothing, however late it comes.
+- `destroyed_aborted`: the signals of removed content are aborted, and stay aborted. `unmount_destroys`: `unmount` aborts the signals of all evaluations, and later outcomes change nothing.
+- `outcome_iff`: a run is pending exactly while its promise has not settled, and its outcome is that of its promise.
+- `open_waits`, `unit_shows_iff`, `counted_exists`, `await_not_pending`: a batch waits for a pending async expression of its view, a boundary for one of its own content, and `$effect.pending()` counts them; never the operand of an await block, nor a run of removed content.
+- `withdrawn_shows`, `effects_deferred`, `effects_only_shown`, `effects_run`: a boundary whose remaining work is withdrawn shows its content, and its deferred effects have run.
+- `new_content_runs`, `begun_same`, `content_waits`, `update_kept`, `commit_dom`, `commit_no_snippet`, `dom_values`: new content is evaluated in the batch that creates it. Nothing of the batch shows before its commit, which happens only when all expressions of its view whose boundaries show have settled; then the new content appears complete, with the other changes. No write is lost.
+- `await_latest`, `await_current`, `await_settles`, `await_server`: what an await block shows for a suspending operand: the state of the promise of its latest evaluation, which is the one for the committed values unless an open batch made a later one.
+
+### Simplifications {#sec-annex-d-async-pkg-08-async-07-simplifications}
+
+- Conditions, collections and requests read signals and the items of the enclosing `{#each}` blocks, not the values of other async expressions; these are in the models of the files `Full*.lean`.
+- Each branch of an await block is one token with the value: it has no content of its own. If the block has no pending branch, its token stands for nothing.
+- An async expression whose promise rejected is a token that says that it throws. What a boundary does with the error is modelled in `Row08Fail.lean`.
+- When a merge or a commit changes the runs of a batch, svelte 5.59.2 sometimes evaluates the operand of an await block again with the same request, where the model keeps the run (implementation-defined, [[ref:sec-annex-e-async]]); the generated tests avoid these inputs.
+- The signals of runs of async expressions that an update withdraws from another open batch are aborted when the batches are validated. svelte 5.59.2 aborts some of them only when that batch is committed; the moment is implementation-defined ([[ref:sec-annex-e-async]]).
+- Updates while the mount or an outer boundary is still waiting are handled as batches like later ones; the generated tests avoid interleavings for which the order is implementation-defined.
+- Transitions, forks, `$state.eager` and the teardowns of effects are not modelled here.
+
+## Async mode of the runtime {#sec-annex-d-async-pkg-92-annex-c-diagnostics-06}
+
+`Pkg92AnnexCDiagnostics06.lean` and `Pkg92AnnexCDiagnostics06Thm.lean` (package 92-annex-c-diagnostics-06) model a runtime instance with its async mode ([[ref:sec-async-runtime-mode]]) and the calls that it gates ([[ref:sec-diagnostics-async-required]]).
+
+**Definitions.** `Code` is a program: it loads code, reads and writes state, runs code in effects, in components that are mounted or hydrated and in server renders, and calls `fork(fn)` and `hydratable(key, fn)`, where `fn` is a program too; the continuation of a call receives its result or its exception. `St` is a runtime instance: the flag `asyncMode`, which only `St.load` sets, the world of [[ref:sec-annex-d-async-pkg-08-async-05]], the hydratable table of the current render, and a trace of events (`Ev`): loads, calls, errors that a call raises, entries of the functions of calls. `Code.run` runs a program for a runtime (`Side`) and a mode (`dev`). In async mode, `fork` is `forkW` and `hydratable` is `hydratableSrv` or `hydratableCli` ([[ref:sec-annex-d-ssr-full-hydratable]]). `traceOf` is the trace of a program on a new instance.
+
+**Theorems.**
+
+- `fork_requires_async`, `hydratable_requires_async`: in the trace of any program, a call of `fork` in the client runtime, or of `hydratable` in either runtime, before which no code compiled with `experimental.async` was loaded, is followed at once by its error `experimental_async_required`, and its function is never called.
+- `fork_throws`, `hydratable_throws`: the program continues as after an exception at the place of the call; state, pending changes, forks and the hydratable table are unchanged. The check comes before those for `fork_timing` and `server_context_required`.
+- `required_only_then`: no other call raises the error. `asyncMode_iff`: the runtime is in async mode if and only if such code has been loaded. `code_iff`: `Err.asyncRequired` is the only error of the model whose code is `experimental_async_required`.
+- `run_seg`: the induction over programs from which these follow. `hydStart_client`: the start of `hydratable` agrees with `hydratableCli` for every result of the function.
+
+**Simplifications.** A program does not wait: a load runs the code of the file at once, and every load is of a file that has not been loaded before. An effect runs at its place in the program; the generated tests create the effect of a component last. The program does not commit forks. The comparisons that the server runtime makes in development mode for a second call with the same key ([[ref:api.hydratable.server.clobbering]]) are not kept, since they concern the result of the render. `mount` and `hydrate` throw in the server runtime; a render in the client runtime is not meaningful. Whether a Svelte module compiled with the option puts the runtime in async mode when no component does is implementation-defined ([[ref:sec-annex-e-05-derived-effects]]): `load true` stands for a file that does, so the theorems hold for both choices.
+
+**Generated tests.** `tools/lean-packages/92-annex-c-diagnostics-06.js` writes `tests/suite/90-formal-pkg-92-annex-c-diagnostics-06` (8 tests) from the subcommand `pkg-92-annex-c-diagnostics-06`: the same calls without the option (`off-*`) and with it (`on-*`), in a module and in a component that is mounted, hydrated and rendered on the server, each in a worker process of its own, and calls before and after an async component is loaded (`load`). A test compares the whole log, so a function that is called, a write that is applied or another code is found.

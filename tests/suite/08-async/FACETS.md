@@ -71,6 +71,7 @@ For each requirement of `spec/08-async`, the facets that apply and the tests tha
   - const tags in untaken branches: `expr-if-branch-const`
   - each body for empty collection, else of non-empty each: `expr-each-untaken-body-not-evaluated`
 - synchronous server read succeeds: `ssr-sync-render-untaken-branch`
+- branch removed in the view of a later batch, still in the DOM (EF): `batch-view-removed-branch-not-evaluated`
 
 ### async.expr.concurrent
 - client: `expr-concurrent`; server: `ssr-order-concurrent` (under `async.ssr.concurrent`)
@@ -99,6 +100,10 @@ For each requirement of `spec/08-async`, the facets that apply and the tests tha
 ### async.expr.await-block
 - client/hydrate and server: `await-block-await-expression`, `ssr-await-block-await-expression`
 - not pending work of a boundary (pending snippet not shown, `$effect.pending()` stays 0): `await-block-await-expression-in-boundary`
+
+### async.expr.await-block-latest
+- latest evaluation, before its batch is committed, and after a later open batch removed the block: `await-block-operand-shown-before-commit`
+- no open batch, evaluations of two independent batches (EF): `await-block-operand-overlapping-batches`
 
 ### async.expr.context-restored
 - template, derived, several segments: `expr-tracks-after-await`, `derived-tracks-after-await`, `expr-nested-awaits`
@@ -218,6 +223,7 @@ For each requirement of `spec/08-async`, the facets that apply and the tests tha
 
 ### async.batch.overlap
 - `batch-resolve-in-order`, `batch-child-sync-updates-wait`, `eager-state-several-updates`; the exception for runs that requested an abort signal: `abort-signal-rerun-earlier-batch-waits`
+- content created by the earlier batch (EF): `batch-new-content-commits-before-later`
 
 ### async.batch.supersede
 - the merged changes wait for the other work of the earlier batch, not for the replaced run: `batch-supersede-waits-earlier-work`, `batch-view-includes-overlapping`, replaced by an aborting run: `abort-signal-rerun-earlier-batch-waits`
@@ -291,6 +297,7 @@ For each requirement of `spec/08-async`, the facets that apply and the tests tha
 
 ### async.abort.destroy
 - `abort-signal-destroy`, effect without dependencies `abort-signal-effect-without-dependencies`, during a failing run `abort-signal-effect-destroyed-while-running`, derived (handler writes state) `abort-signal-derived-destroy-writes-state`
+- content removed before it was shown (moment not asserted): `abort-signal-destroy-uncommitted-content`
 
 ### async.abort.effect
 - `abort-signal-destroy`, `abort-signal-effect-rerun`, `abort-signal-same-evaluation`, `abort-signal-effect-without-dependencies`, `abort-signal-derived-destroy-writes-state`, `abort-signal-async-derived-by`

@@ -1,134 +1,87 @@
 {
 	"use.call": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.actionRun",
-			"SvelteRender.BindEvents.actionUpdates",
-			"SvelteRender.BindEvents.applyOrder"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives05.use_call",
+			"SvelteRender.Pkg14ElementDirectives05.use_call_throws",
+			"SvelteRender.Pkg14ElementDirectives05.use_call_sources",
+			"SvelteRender.Pkg14ElementDirectives05.actionLaws",
+			"SvelteRender.Pkg14ElementDirectives05.use_applied"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/action-000",
-			"90-formal-render-bindings-events/action-001",
-			"90-formal-render-bindings-events/action-002",
-			"90-formal-render-bindings-events/action-003",
-			"90-formal-render-bindings-events/action-004",
-			"90-formal-render-bindings-events/action-005",
-			"90-formal-render-bindings-events/action-006",
-			"90-formal-render-bindings-events/action-007",
-			"90-formal-render-bindings-events/action-008",
-			"90-formal-render-bindings-events/action-009",
-			"90-formal-render-bindings-events/order-000",
-			"90-formal-render-bindings-events/order-006"
-		],
-		"note": "`action_called_once`: a run calls the action once, first. The tests of the family action check one call for a directive with a value; the actions of the order tests log their second argument (the value) and use the first as an element at the teardown. The case without a value, the number of arguments, the this value and exceptions are not in the model or in the tests."
+		"note": "The function is called once in the whole life of the page, with « el » without a value and « el, v » with one, and with the this value of the last access. An exception of the parameter expression, of the reference or of the action is the exception of the user effect: later directives are not applied, and it is thrown by the flush or handled by the boundary after the element has been removed and the applied actions destroyed. use_applied: the flush of the mount gets to every directive, unless the user effect of an earlier one threw, so the hypothesis `Reached` holds. For every oracle, start tag, scope, sequence of operations (changes, removal with or without outros, resumption, unmount), with or without an error boundary; `run` is the function that the subcommand apply-action runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-05 (call, names)."
 	},
 	"use.untracked": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.actionRun",
-			"SvelteRender.BindEvents.actionUpdates"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg14ElementDirectives06.use_untracked",
+			"SvelteReactivity.Pkg14ElementDirectives06.use_untracked_effect",
+			"SvelteReactivity.Pkg14ElementDirectives06.exec_untracked"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/action-000",
-			"90-formal-render-bindings-events/action-001",
-			"90-formal-render-bindings-events/action-002",
-			"90-formal-render-bindings-events/action-003",
-			"90-formal-render-bindings-events/action-004",
-			"90-formal-render-bindings-events/action-005",
-			"90-formal-render-bindings-events/action-006",
-			"90-formal-render-bindings-events/action-007",
-			"90-formal-render-bindings-events/action-008",
-			"90-formal-render-bindings-events/action-009"
-		],
-		"note": "`action_called_once` gives one call whatever the re-evaluations, by construction of `actionRun`. In the tests the parameter expression reads state that changes; state read by the action itself is not in the tests."
+		"note": "The effect that calls the action has no dependency, whatever the reference, the parameter expression and the action read, and in the whole life of the page the action is called at most once. For every acyclic graph of deriveds, host functions, list of directives of the element and sequence of operations of the page (event handlers, flushes, removal), on the functions that the subcommand pkg-14-element-directives-06 runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-06 (untracked, random)."
 	},
 	"use.multiple": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.DTree.effects",
-			"SvelteRender.BindEvents.applyOrder",
-			"SvelteRender.Integ.inst"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives05.use_multiple",
+			"SvelteRender.Pkg14ElementDirectives05.life",
+			"SvelteRender.Pkg14ElementDirectives05.use_applied"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/order-002",
-			"90-formal-render-bindings-events/order-004",
-			"90-formal-render-bindings-events/order-005",
-			"90-formal-render-bindings-events/order-006",
-			"90-formal-render-bindings-events/order-009",
-			"90-formal-render-bindings-events/order-010",
-			"90-formal-render-bindings-events/order-011",
-			"90-formal-render-bindings-events/order-012",
-			"90-formal-render-integration/intro-008"
-		],
-		"note": "The tests have two use:act directives on one element and check that both are applied and destroyed. `children_first` and `svelte_element_first` give one run for each directive. Independent updates are not tested."
+		"note": "use_multiple: in a page without exceptions, over an oracle whose calls leave no state behind (Subsingleton heap; otherwise actions can influence each other through what they write), the events of the i-th directive are those of the page with that directive alone. life: for every oracle and also with exceptions, the events of each directive follow its own application, whatever its name is and whatever the others are. use_applied: each directive of the start tag is applied, unless the user effect of an earlier one threw. For every oracle, start tag, scope, sequence of operations (changes, removal with or without outros, resumption, unmount), with or without an error boundary; `run` is the function that the subcommand apply-action runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-05 (multiple, update)."
 	},
 	"use.update": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.actionRun",
-			"SvelteRender.BindEvents.actionUpdates"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg14ElementDirectives06.use_update",
+			"SvelteReactivity.Pkg14ElementDirectives06.use_update_history",
+			"SvelteReactivity.Pkg14ElementDirectives06.update_of_payload",
+			"SvelteReactivity.Pkg14ElementDirectives06.use_update_throws",
+			"SvelteReactivity.Pkg14ElementDirectives06.flush_fails",
+			"SvelteReactivity.Pkg14ElementDirectives06.fail_handles",
+			"SvelteReactivity.Pkg14ElementDirectives06.flush_settled",
+			"SvelteReactivity.Pkg14ElementDirectives06.use_update_only",
+			"SvelteReactivity.Pkg14ElementDirectives06.use_update_tracked",
+			"SvelteReactivity.Pkg14ElementDirectives06.use_update_settled",
+			"SvelteReactivity.Pkg14ElementDirectives06.flush_next",
+			"SvelteReactivity.Pkg14ElementDirectives06.initUpd_reads",
+			"SvelteReactivity.Pkg14ElementDirectives06.rerunUpd_reads"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/action-001",
-			"90-formal-render-bindings-events/action-002",
-			"90-formal-render-bindings-events/action-003",
-			"90-formal-render-bindings-events/action-005",
-			"90-formal-render-bindings-events/action-006",
-			"90-formal-render-bindings-events/action-007",
-			"90-formal-render-bindings-events/action-008",
-			"90-formal-render-bindings-events/action-009"
-		],
-		"note": "`action_first_update` and `action_update_iff` decide each re-evaluation. The tests change the state read by the parameter expression and check the values passed to `update`. The method call, the single argument and exceptions of `update` are not modelled."
+		"note": "use_update: when a dependency of the update effect has changed, a flush that does not fail evaluates the parameter expression again and calls update with the new value, subject to use.update.comparison (`trace`). update_of_payload: update comes from the object that the action returned. use_update_history: there is no call of update on mount. use_update_only: no call without a change. use_update_throws, flush_fails and fail_handles: an exception of update ends the flush and goes to the error boundary, or out of the flush. use_update_tracked, initUpd_reads and rerunUpd_reads: the dependencies are the signals that the parameter expression, the deep read and update read. use_update_settled: the same as use_update for a signal of any kind, also a derived whose sources have changed (it has no new version yet when the flush begins) or a signal that an effect changes during the flush: it asks only that at the end of a flush that ends normally the signal has another value than the one that was read. flush_next: use_update_throws applies to every round. For every acyclic graph of deriveds, host functions, list of directives of the element and sequence of operations of the page (event handlers, flushes, removal), on the functions that the subcommand pkg-14-element-directives-06 runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-06 (update, random)."
 	},
 	"use.update.comparison": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.actionRun",
-			"SvelteRender.BindEvents.actionUpdates"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives05.use_update_comparison",
+			"SvelteRender.Pkg14ElementDirectives05.use_update_first",
+			"SvelteRender.Pkg14ElementDirectives05.use_update_object",
+			"SvelteRender.Pkg14ElementDirectives05.safeEq_object",
+			"SvelteRender.Pkg14ElementDirectives05.use_update_only",
+			"SvelteRender.Pkg14ElementDirectives05.use_update_called"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/action-001",
-			"90-formal-render-bindings-events/action-002",
-			"90-formal-render-bindings-events/action-003",
-			"90-formal-render-bindings-events/action-005",
-			"90-formal-render-bindings-events/action-006",
-			"90-formal-render-bindings-events/action-007",
-			"90-formal-render-bindings-events/action-008",
-			"90-formal-render-bindings-events/action-009"
-		],
-		"note": "`action_first_update` and `action_update_iff` unfold one step of `actionUpdates`; SafeEquals is an oracle, so the sentence about objects and functions is only tested (states with new objects). No test re-evaluates to the value of the call before the first `update` call."
+		"note": "A re-evaluation to v is followed at once by Invoke(payload, \"update\", « v ») exactly when v is not SafeEquals to the value of the last `update` call; always before the first one and always for an object or function; and `update` is invoked only for a re-evaluation. An `update` that throws counts as a call. use_update_called: the Invoke calls the property if it is callable then. For every oracle, start tag, scope, sequence of operations (changes, removal with or without outros, resumption, unmount), with or without an error boundary; `run` is the function that the subcommand apply-action runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-05 (update)."
 	},
 	"use.update.absent": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.actionRun",
-			"SvelteRender.BindEvents.actionUpdates"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives05.use_update_absent_value",
+			"SvelteRender.Pkg14ElementDirectives05.use_update_absent_property"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/action-000",
-			"90-formal-render-bindings-events/action-004"
-		],
-		"note": "The case `hasUpdate = false` of `actionUpdates`; the tests have an action that returns only `destroy`. A directive without a value is not in the model."
+		"note": "Without a value, or with an `update` property that is falsy when the action returns, `update` is never invoked, whatever the property is later. For every oracle, start tag, scope, sequence of operations (changes, removal with or without outros, resumption, unmount), with or without an error boundary; `run` is the function that the subcommand apply-action runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-05 (no-action, multiple)."
 	},
 	"use.destroy": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.actionRun",
-			"SvelteRender.BindEvents.actionUpdates"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives05.use_destroy",
+			"SvelteRender.Pkg14ElementDirectives05.use_destroy_iff",
+			"SvelteRender.Pkg14ElementDirectives05.use_destroy_outros",
+			"SvelteRender.Pkg14ElementDirectives05.remove_log",
+			"SvelteRender.Pkg14ElementDirectives05.use_destroy_throws",
+			"SvelteRender.Pkg14ElementDirectives05.use_destroy_read",
+			"SvelteRender.Pkg14ElementDirectives05.use_destroy_removal",
+			"SvelteRender.Pkg14ElementDirectives05.use_destroy_mount",
+			"SvelteRender.Pkg14ElementDirectives05.use_destroy_own",
+			"SvelteRender.Pkg14ElementDirectives05.step_boundary"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/action-000",
-			"90-formal-render-bindings-events/action-001",
-			"90-formal-render-bindings-events/action-002",
-			"90-formal-render-bindings-events/action-003",
-			"90-formal-render-bindings-events/action-004",
-			"90-formal-render-bindings-events/action-005",
-			"90-formal-render-bindings-events/action-006",
-			"90-formal-render-bindings-events/action-007",
-			"90-formal-render-bindings-events/action-008",
-			"90-formal-render-bindings-events/action-009"
-		],
-		"note": "`action_destroy_last`: nothing before the last entry of a run is the `destroy` call. The tests check one call at the end; the order tests of use.order.destroy check that the element is no longer connected. Outros, the method call and exceptions are not covered."
+		"note": "With a truthy `destroy`, Invoke(payload, \"destroy\", « ») happens once, after the removal of the element, which follows the end of the last outro, and never before; it is left out only after an exception of an earlier teardown that no boundary handled (reactivity.error.teardown-no-boundary). With a boundary the exception is handled and the other teardowns run. use_destroy_read: the property is read once, after step 1.c. use_destroy_removal and use_destroy_mount: only an exception of the operation that removes the element can keep `destroy` from being invoked, not one of an earlier operation, and the Invoke calls the property if it is callable then. use_destroy_own: the teardown runs when those of the earlier directives ended, also if it throws. step_boundary: with a boundary no operation except the unmount throws an exception of user code. For every oracle, start tag, scope, sequence of operations (changes, removal with or without outros, resumption, unmount), with or without an error boundary; `run` is the function that the subcommand apply-action runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-05 (destroy)."
 	},
 	"attach.fragment": {
 		"kind": "proved",
@@ -221,24 +174,14 @@
 		"note": "`attach_to_falsy` and `attach_same` give no call for a falsy value; ToBoolean is an oracle. The tests pass 0, `false` and `undefined` to attach tags on a component, and falsy or missing values in a spread object."
 	},
 	"attach.change": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.attachStep",
-			"SvelteRender.BindEvents.attachRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg14ElementDirectives06.attach_change",
+			"SvelteReactivity.Pkg14ElementDirectives06.attach_change_dep",
+			"SvelteReactivity.Pkg14ElementDirectives06.attach_deps",
+			"SvelteReactivity.Pkg14ElementDirectives06.attach_change_settled"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/attach-000",
-			"90-formal-render-bindings-events/attach-001",
-			"90-formal-render-bindings-events/attach-002",
-			"90-formal-render-bindings-events/attach-003",
-			"90-formal-render-bindings-events/attach-004",
-			"90-formal-render-bindings-events/attach-005",
-			"90-formal-render-bindings-events/attach-006",
-			"90-formal-render-bindings-events/attach-007",
-			"90-formal-render-bindings-events/attach-008",
-			"90-formal-render-bindings-events/attach-009"
-		],
-		"note": "`attach_change` gives the cleanup and then the call for one step. The tests change the value of the expression through state."
+		"note": "When a signal that the attachment expression read has changed, a flush that does not fail evaluates it again. If the value is not IsStrictlyEqual to the previous one, the effects and the cleanup of the previous attachment are run down first and then a truthy value is called with the host element in an effect with a new identity. attach_change_settled: also for a derived whose sources have changed and for changes made during the flush. For every acyclic graph of deriveds, host functions, list of directives of the element and sequence of operations of the page (event handlers, flushes, removal), on the functions that the subcommand pkg-14-element-directives-06 runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-06 (attach-change, random)."
 	},
 	"attach.same": {
 		"kind": "executable",
@@ -270,21 +213,14 @@
 		"note": "`attach_to_falsy`: the cleanup runs, nothing is called, no attachment is active."
 	},
 	"attach.tracking": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.attachStep",
-			"SvelteRender.BindEvents.attachRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg14ElementDirectives06.attach_tracking",
+			"SvelteReactivity.Pkg14ElementDirectives06.attach_tracking_dep",
+			"SvelteReactivity.Pkg14ElementDirectives06.attach_independent",
+			"SvelteReactivity.Pkg14ElementDirectives06.attach_tracking_settled"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/attach-000",
-			"90-formal-render-bindings-events/attach-001",
-			"90-formal-render-bindings-events/attach-002",
-			"90-formal-render-bindings-events/attach-004",
-			"90-formal-render-bindings-events/attach-005",
-			"90-formal-render-bindings-events/attach-007",
-			"90-formal-render-bindings-events/attach-009"
-		],
-		"note": "The event `rerun`: the cleanup, then the call. In the tests the attachments read a state variable that changes. Two attach tags on one element are not in these tests."
+		"note": "When a signal that the attachment read has changed, its cleanup runs and it is called again with the host element; attach_independent: an attach tag whose own signals are unchanged has no event, whatever the other tags do. attach_tracking_settled: also for a derived whose sources have changed and for changes made during the flush. For every acyclic graph of deriveds, host functions, list of directives of the element and sequence of operations of the page (event handlers, flushes, removal), on the functions that the subcommand pkg-14-element-directives-06 runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-06 (attach-tracking, random)."
 	},
 	"attach.multiple": {
 		"kind": "executable",
@@ -1099,5 +1035,118 @@
 			"SvelteRender.Pkg14ElementDirectives04.style_svelte_element_run"
 		],
 		"note": "When the tag is a truthy String, the element that a step renders (kept or newly created) has the properties of its directives and those of its base; a falsy tag renders no element. style_svelte_element_run states it after mounting and any sequence of tags. Without a spread attribute, and without an object that is converted to the empty String, the inline style is the one that `render` gives. For every template of elements and svelte:element, all values and every sequence of updates (`run`, which the subcommand style-directives runs), for start tags whose directives have different CSS names (distinct_css_names; equal ones are implementation-defined) and for directive values that are valid for their property (other values end the run of the model; the specification leaves them implementation-defined). Generated tests: tests/suite/90-formal-pkg-14-element-directives-04 (svelte-element, no-attribute, values)."
+	},
+	"use.name.member": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives05.name_member",
+			"SvelteRender.Pkg14ElementDirectives05.refOf_dot",
+			"SvelteRender.Pkg14ElementDirectives05.use_member_called",
+			"SvelteRender.Pkg14ElementDirectives05.refOf_actionRef"
+		],
+		"note": "A name of identifier parts separated by `.` is the chain of property accesses in that order; the value is Get(o, k) on the value o of the rest of the name and the this value of the call is o. refOf_actionRef links it to the reference of use.name.scope. For every oracle, start tag, scope, sequence of operations (changes, removal with or without outros, resumption, unmount), with or without an error boundary; `run` is the function that the subcommand apply-action runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-05 (names)."
+	},
+	"use.name.optional": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives05.refOf_opt",
+			"SvelteRender.Pkg14ElementDirectives05.chain_ends",
+			"SvelteRender.Pkg14ElementDirectives05.use_optional_nullish"
+		],
+		"note": "The access after `?.` evaluates to undefined without a Get when the object is undefined or null, and the rest of the chain is skipped; otherwise it is the access of use.name.member. On the page: no exception, no call, no update and no destroy. For every oracle, start tag, scope, sequence of operations (changes, removal with or without outros, resumption, unmount), with or without an error boundary; `run` is the function that the subcommand apply-action runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-05 (names)."
+	},
+	"use.name.computed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives05.name_computed",
+			"SvelteRender.Pkg14ElementDirectives05.isAsciiName_spec",
+			"SvelteRender.Pkg14ElementDirectives05.refExpr_access",
+			"SvelteRender.Pkg14ElementDirectives05.use_computed_called"
+		],
+		"note": "A part that is not an IdentifierName of ASCII letters, digits, `_` and `$` is a computed access with the String of the part as the key, also in the middle of a name and after `?.`. For every oracle, start tag, scope, sequence of operations (changes, removal with or without outros, resumption, unmount), with or without an error boundary; `run` is the function that the subcommand apply-action runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-05 (names)."
+	},
+	"use.nullish": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives05.use_nullish"
+		],
+		"note": "The user effect ends without an exception and the only event of the directive in the whole life of the page is one evaluation of the parameter expression, if there is one. For every oracle, start tag, scope, sequence of operations (changes, removal with or without outros, resumption, unmount), with or without an error boundary; `run` is the function that the subcommand apply-action runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-05 (no-action, names)."
+	},
+	"use.not-callable": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives05.use_not_callable"
+		],
+		"note": "The user effect throws a TypeError without calling anything; the flush throws it, or the boundary handles it. For every oracle, start tag, scope, sequence of operations (changes, removal with or without outros, resumption, unmount), with or without an error boundary; `run` is the function that the subcommand apply-action runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-05 (call)."
+	},
+	"use.return.ignored": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives05.use_return_ignored"
+		],
+		"note": "After a falsy return value, or one with falsy `update` and `destroy`, the call is the last event of the directive. For every oracle, start tag, scope, sequence of operations (changes, removal with or without outros, resumption, unmount), with or without an error boundary; `run` is the function that the subcommand apply-action runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-05 (no-action)."
+	},
+	"use.modifiers": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives05.use_modifiers",
+			"SvelteRender.Pkg14ElementDirectives05.use_modifiers_rules"
+		],
+		"note": "Ignored: changing the modifiers of all `use:` directives of the start tag changes neither the page nor the exceptions. Accepted: the diagnostics of the element rules, the fragments, the references and the duplicate key are the same for every list of modifiers. For every oracle, start tag, scope, sequence of operations (changes, removal with or without outros, resumption, unmount), with or without an error boundary; `run` is the function that the subcommand apply-action runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-05 (multiple)."
+	},
+	"use.not-reapplied": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg14ElementDirectives06.use_not_reapplied"
+		],
+		"note": "The action reference may read any source, so a reassignment of the binding is one of the operations: no later operation calls an action for the directive, and the applied function, its update and its destroy stay until the removal, which runs destroy. For every acyclic graph of deriveds, host functions, list of directives of the element and sequence of operations of the page (event handlers, flushes, removal), on the functions that the subcommand pkg-14-element-directives-06 runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-06 (not-reapplied, random)."
+	},
+	"use.update.deep": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg14ElementDirectives06.use_update_deep",
+			"SvelteReactivity.Pkg14ElementDirectives06.deep_covers",
+			"SvelteReactivity.Pkg14ElementDirectives06.alters_changes",
+			"SvelteReactivity.Pkg14ElementDirectives06.deep_ignores",
+			"SvelteReactivity.Pkg14ElementDirectives06.deep_ignored",
+			"SvelteReactivity.Pkg14ElementDirectives06.lift_exec",
+			"SvelteReactivity.Pkg14ElementDirectives06.use_update_only",
+			"SvelteReactivity.Pkg14ElementDirectives06.handlers_ok"
+		],
+		"note": "On the memory model of state proxies of StateExt. deep_covers: the deep read reads the [[Version]] and the source of every own String property (also length) of every state proxy that it reaches, at any depth. alters_changes: an assignment to a property, an addition, a deletion and a change of length change one of these. use_update_deep: such an operation of an event handler makes the next flush evaluate the parameter expression again and call update with the same object. deep_ignored: for an array that is not a proxy and for a function the deep read reads nothing. Stated for properties whose key is a String: a change of the value of an existing Symbol property is not covered, and the requirement does not ask for it. In the model an exception of a nested deep read (a proxy trap that throws, a structure deeper than the bound) ends the whole deep read, where step 4 of sec-deepread ignores it; the theorems assume that the deep read completes, and then the two are the same, so a value with such a property is not covered. Assumes also that the getters which it calls only read (EnvReads), and that the proxies were not created by the same run. Other handlers may run between the change and the flush (`cs`, handlers_ok). For every acyclic graph of deriveds, host functions, list of directives of the element and sequence of operations of the page (event handlers, flushes, removal), on the functions that the subcommand pkg-14-element-directives-06 runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-06 (deep-proxy, deep-object, random)."
+	},
+	"use.update.tracked": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg14ElementDirectives06.use_update_tracked",
+			"SvelteReactivity.Pkg14ElementDirectives06.rerunUpd_reads",
+			"SvelteReactivity.Pkg14ElementDirectives06.needs_same",
+			"SvelteReactivity.Pkg14ElementDirectives06.use_update_settled"
+		],
+		"note": "Every signal that the call of update read is a dependency of the update effect; when one has changed, a flush that does not fail evaluates the parameter expression again and calls update again for an object, and not for the primitive value of the last call. use_update_settled: also for deriveds and for changes made during the flush. For every acyclic graph of deriveds, host functions, list of directives of the element and sequence of operations of the page (event handlers, flushes, removal), on the functions that the subcommand pkg-14-element-directives-06 runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-06 (update-tracked, random)."
+	},
+	"use.effect-context": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg14ElementDirectives06.use_effect_active",
+			"SvelteReactivity.Pkg14ElementDirectives06.use_effect_created",
+			"SvelteReactivity.Pkg14ElementDirectives06.use_effect_destroyed",
+			"SvelteReactivity.Pkg14ElementDirectives06.use_effect_runs",
+			"SvelteReactivity.Pkg14ElementDirectives06.exec_inactive",
+			"SvelteReactivity.Pkg14ElementDirectives06.remove_dead",
+			"SvelteReactivity.Pkg14ElementDirectives06.effects_settled"
+		],
+		"note": "The action runs with an active effect, so $effect never throws effect_orphan in it (exec_inactive: without one it does), and each $effect of the action creates a child effect. The effects run and re-run while the element lives, and each is destroyed when the element is removed and never runs again. effects_settled: the re-runs also for deriveds. For every acyclic graph of deriveds, host functions, list of directives of the element and sequence of operations of the page (event handlers, flushes, removal), on the functions that the subcommand pkg-14-element-directives-06 runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-06 (use-effects, random)."
+	},
+	"attach.effect-context": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg14ElementDirectives06.attach_effect_active",
+			"SvelteReactivity.Pkg14ElementDirectives06.attach_effect_destroyed",
+			"SvelteReactivity.Pkg14ElementDirectives06.attach_effect_independent",
+			"SvelteReactivity.Pkg14ElementDirectives06.kill_attach",
+			"SvelteReactivity.Pkg14ElementDirectives06.effects_settled"
+		],
+		"note": "The attachment runs with an active effect and its $effect calls create children of the effect of the attachment. A child re-runs without a new call of the attachment, and is destroyed when the attachment is cleaned up or the element removed. effects_settled: the re-runs also for deriveds. For every acyclic graph of deriveds, host functions, list of directives of the element and sequence of operations of the page (event handlers, flushes, removal), on the functions that the subcommand pkg-14-element-directives-06 runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-06 (attach-effects, random)."
 	}
 }

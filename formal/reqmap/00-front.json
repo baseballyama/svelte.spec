@@ -256,18 +256,13 @@
 		"note": "The same tests; many expect the empty list. A test compares the warnings only when it has a warnings field, and then as the exact multiset (apart from the once per compiler instance warnings): all of 90-formal-static-a11y, 813 of 90-formal-static-codes, 134 of 90-formal-static-es, 42 of 90-formal-static-unified, but only 42 of the 330 tests of 90-formal-static. Undecided or decided outside the unified check: css_unused_selector (SvelteStyle), and [TS] is an input. Many rules are transcriptions of the clauses, checked by tests and the differential test."
 	},
 	"conformance.compiler.no-implementation-warnings": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Unified.checkUnifiedFull",
-			"SvelteStatic.warningCodes"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg00Front08.component_warnings_defined",
+			"SvelteStatic.Pkg00Front08.module_warnings_defined",
+			"SvelteStatic.Pkg00Front08.early_codes_defined"
 		],
-		"tests": [
-			"90-formal-static",
-			"90-formal-static-codes",
-			"90-formal-static-a11y",
-			"90-formal-static-unified"
-		],
-		"note": "The model can only report the codes of UCode, and the tests with a warnings field compare the whole multiset at the reference level (at the diagnostic level the harness ignores codes that the document does not define). In 90-formal-static only 42 of 330 tests have the field."
+		"note": "For every component, module, options and answers of the oracles, each warning of the functions that check-unified and check-module-unified run has a code of the table of compile warnings of Annex C (which the generator compares with the annex). css_unused_selector, the one code of the selector analysis of SvelteStyle, enters through the parameter `unused`, an arbitrary list, so the theorem holds for the selectors that SvelteStyle reports (Pkg17Styling05.reported); the test warnings-styles takes them from there. The model is connected to the reference by tests at the reference level that compare whole multisets of codes, with 79 of the 81 codes; the others are options_renamed_ssr_dom (the harness sets `generate`; a #guard has it for the model) and the reserved a11y_incorrect_aria_attribute_type_id. Generated tests: 90-formal-pkg-00-front-08."
 	},
 	"conformance.compiler.module": {
 		"kind": "executable",
@@ -318,38 +313,31 @@
 		"note": "The same content as conformance.compiler.reject. Test of an unknown block keyword: 90-formal-syntax/block-unknown-type. The syntax half is notation.grammar.whole-input."
 	},
 	"conformance.profile.experimental-async.gated": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Ctx.checkAwait",
-			"SvelteStatic.Unified.checkModuleFull"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg00Front07.async_gated",
+			"SvelteElements.Pkg00Front07.async_gated_module"
 		],
-		"tests": [
-			"90-formal-static",
-			"90-formal-static-unified"
-		],
-		"note": "await without experimental.async gives experimental_async: at the top level of the instance script (90-formal-static/for-await-001), in bind: (bind-await-003) and in $derived in a module (90-formal-static-unified/module--derived-await--top). No generated test has a plain await in a template expression, the example of the requirement; checkAwait has the rule (tmplTla)."
+		"note": "Without `experimental.async`, a component with a suspending `await` (`Suspends`: outside every function in the instance script or in a template expression, or in the argument of `$derived`) is rejected with `experimental_async` at that `await`, which is also the first error of the rules for `await`; the same for `$derived(await ...)` in a Svelte module. Stated on `compile`, which the command runs. Generated tests: 90-formal-pkg-00-front-07."
 	},
 	"conformance.profile.custom-renderers.gated": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.checkOptionsAttributes",
-			"SvelteElements.Full.componentRendererModule"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg00Front07.renderer_gated",
+			"SvelteElements.Pkg00Front07.renderer_disabled_iff"
 		],
-		"tests": [
-			"90-formal-static-codes",
-			"90-formal-elements-full"
-		],
-		"note": "Tests: 90-formal-static-codes/renderer-000, 90-formal-elements-full/select-025 and select-026."
+		"note": "The attribute `customRenderer` of `<svelte:options>`, whatever its value, is rejected with `svelte_options_customrenderer_disabled` at the attribute exactly when the option is not set. Generated tests: 90-formal-pkg-00-front-07."
 	},
 	"conformance.profile.custom-elements.gated": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.checkOptionsAttributes"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg00Front07.custom_elements_gated",
+			"SvelteElements.Pkg00Front07.invalid_rejected",
+			"SvelteElements.Pkg00Front07.warning_iff",
+			"SvelteElements.Pkg00Front07.readCustomElement_iff",
+			"SvelteElements.Pkg00Front07.custom_element_accepts"
 		],
-		"tests": [
-			"90-formal-static-codes"
-		],
-		"note": "Test: 90-formal-static-codes/ce-option-000 (option not set) and ce-option-004 (option false). A value that is not valid is an error whatever the option is: checkOptionsAttributes reports the error of the value before it looks at the option."
+		"note": "`ValidValue` states sec-readcustomelementoption without the algorithm, and `readCustomElement_iff` proves that the compiler accepts exactly these values. Without the compile option, a component whose `customElement` has a valid value is accepted exactly when it is without the attribute, with the warning `options_missing_custom_element` (unless it is filtered or ignored); any other value is rejected, whether or not the option is set. `custom_element_accepts` compares with the plain component: accepted without the attribute and without the option, it is accepted with every valid value, with and without the option (its hypothesis `hcls` leaves out class expressions named like a `$` reference). Generated tests: 90-formal-pkg-00-front-07."
 	},
 	"conformance.profile.ssr": {
 		"kind": "executable",
@@ -378,39 +366,32 @@
 	"conformance.profile.legacy": {
 		"kind": "executable",
 		"defs": [
-			"SvelteStatic.determineMode",
-			"SvelteStatic.effectiveRunes"
+			"SvelteElements.Pkg00Front07.compile",
+			"SvelteElements.Pkg00Front07.program",
+			"SvelteElements.Pkg00Front07.lower"
 		],
 		"tests": [
-			"90-formal-static",
-			"90-formal-legacy",
-			"90-formal-legacy-full"
+			"90-formal-pkg-00-front-07"
 		],
-		"note": "The choice of the mode is determineMode; the semantics of Annex B are the models of SvelteLegacy, whose tests are components without runes. 90-formal-static/for-await-* and legacy-* check the mode through its early errors."
+		"note": "The selection of the mode is proved for every component (`legacy_mode`, `legacy_mode_iff`). The semantics of Annex B are proved only for the flat fragment of `lower` (literal declarations, `export let`, `$: x = e`, click handlers with `=` and `+=`, expression tags): `program_legacy`, `legacy_profile` (the DOM shows the current values, a click has the effect of the handler in ECMAScript), `legacy_statements` (a reactive statement runs at mount and exactly when a dependency was invalidated) and, for contrast, `runes_profile`. That a component in legacy mode is accepted is a hypothesis there, checked by the generated tests."
 	},
 	"conformance.profile.custom-elements": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.checkOptionsAttributes",
-			"SvelteStatic.XCtx.readCustomElement"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg00Front07.custom_elements_enabled",
+			"SvelteElements.Pkg00Front07.accepted_iff",
+			"SvelteElements.Pkg00Front07.custom_element_accepts",
+			"SvelteElements.Pkg00Front07.enable_accepts"
 		],
-		"tests": [
-			"90-formal-static-codes",
-			"90-formal-elements"
-		],
-		"note": "Accepted with customElement: true: 90-formal-static-codes/ce-tag-000 and ce-value-001; 90-formal-elements/host-* run such components."
+		"note": "With `customElement: true`, a component whose `customElement` has a valid value is accepted exactly when it is without the attribute, without the warning; any other value is rejected. `custom_element_accepts` compares with the plain component: accepted without the attribute and without the option, it is accepted with every valid value, with and without the option (its hypothesis `hcls` leaves out class expressions named like a `$` reference). Generated tests: 90-formal-pkg-00-front-07."
 	},
 	"conformance.profile.custom-renderers": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.Full.componentRendererModule",
-			"SvelteStatic.XCtx.checkOptionsAttributes"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg00Front07.renderer_attribute_accepted",
+			"SvelteElements.Pkg00Front07.renderer_accepted_iff"
 		],
-		"tests": [
-			"90-formal-static-codes",
-			"90-formal-elements-full"
-		],
-		"note": "Accepted with the option: 90-formal-static-codes/renderer-001. select_attribute says that the selection succeeds for every valid option and attribute, by cases on its definition."
+		"note": "With an accepted value of the option, a component with `customRenderer=\"...\"` that uses only constructs allowed for a custom renderer is accepted exactly when the same component without the option has no error other than `svelte_options_customrenderer_disabled` and the errors from which custom renderer components are exempt. `renderer_accepted_iff` is the general case, with `null` and with the restricted constructs. Generated tests: 90-formal-pkg-00-front-07."
 	},
 	"notation.external.pattern.comments": {
 		"kind": "proved",
@@ -955,5 +936,24 @@
 			"SvelteSyntax.Pkg00Front06.cssEnd_eq"
 		],
 		"note": "`styleSheet` tries the occurrences of `</style` in order: it is the first at which `Css`, matched in the source text, ends; the one before which the content is a complete style sheet by itself (`WellFormedSheet`), which is unique; and never one inside a construct that `Css` reads (`Contains`: a comment, a string, a URL, a block). That a complete sheet before an occurrence that no earlier one ends makes the style sheet end there needs no hypothesis (second part of `style_first_complete`). `style_first_well_formed`: conversely, the end is the first occurrence before which the content is a complete style sheet, where no `CssValue` of the content reaches over it; without that hypothesis the lookahead of `CssBlockItem` can read past the end tag (`p{a/*b: c;}</style>*/;`, example and test sheet-lookahead). The last part of `style_first_complete` gives the match of the `style` element of the grammar by it. The command writes the result of `styleSheet`, and the generator compares it with grammar/externals.js. Generated tests: 90-formal-pkg-00-front-06."
+	},
+	"conformance.profile.experimental-async": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg00Front07.async_accepts",
+			"SvelteElements.Pkg00Front07.async_accepted_iff",
+			"SvelteElements.Pkg00Front07.await_mode_runes"
+		],
+		"note": "With the option, no rule for `await` rejects the component exactly when every `await` of a template expression is where one is allowed (`AwaitsAllowed`: not in the parameters of `use:`, `transition:`, ... and not in a function of a `bind:`). `async_accepted_iff`: such a component is accepted exactly when the same component without the option has no error except `experimental_async` (and no invalid reference to a const tag, which only async mode checks); its hypothesis `hcls` excludes components that reference the name of a class expression as `$name`. `await_mode_runes`: an `await` selects runes mode unless the `runes` option is false. Generated tests: 90-formal-pkg-00-front-07."
+	},
+	"conformance.diag.code-form": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg00Front08.every_code_form",
+			"SvelteStatic.Pkg00Front08.early_codes_form",
+			"SvelteStatic.Pkg00Front08.checks_form",
+			"SvelteStatic.Pkg00Front08.codeForm_iff"
+		],
+		"note": "allCodes is the first column of the eight tables of Annex C; the generator tools/lean-packages/00-front-08.js stops if it is not (same codes, same order). The tables were compared once, by a script outside the generator, with the code of svelte 5.59.2 (errors.js and warnings.js of the compiler and of the runtime): the same sets. CodeForm states the regular expression on the characters, and the generator compares codeForm with the regular expression itself on all codes and on 19 near misses. In addition, for every input, the codes of the static checks and of syntaxErrorInt have the form; the codes that the separate command css-code chooses for a style sheet are covered only as codes of the table. Generated tests: 90-formal-pkg-00-front-08."
 	}
 }

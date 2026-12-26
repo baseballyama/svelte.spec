@@ -163,7 +163,7 @@
 			"SvelteElements.Pkg19CustomElements03.other_prop_passes",
 			"SvelteElements.Pkg19CustomElements03.setProp_bound"
 		],
-		"note": "other_prop_passes: after any program on a new element, a declared prop set to v reads v, or a value it held that its equality does not distinguish from v. Two exceptions, both from the assignment that follows the write: undefined gives the fallback in runes mode (ce.compile.accessor-fallback), and an array or plain object set on an unbound prop with $bindable() is stored as a state proxy (localV, sec-writepropreference step 3, bindable.assign.proxy); see the spec problem of the package. The tests compare the identity of arrays."
+		"note": "other_prop_passes: after any program on a new element, a declared prop set to v reads v, or a value it held that its equality does not distinguish from v. Two exceptions, both from the assignment that follows the write: undefined gives the fallback in runes mode (ce.compile.accessor-fallback), and an array or plain object set on an unbound prop with $bindable() is stored as a state proxy (localV, sec-writepropreference step 3, bindable.assign.proxy), as the requirement says. The tests compare the identity of arrays."
 	},
 	"ce.prop.expando": {
 		"kind": "proved",
@@ -530,83 +530,70 @@
 		"note": "The instance is created with the listeners added since the last creation and not removed since. The reference implementation differs (Annex F)."
 	},
 	"ce.data.setter": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.CE.Full.setCEData",
-			"SvelteElements.CE.Full.ceAct"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements07.defined_setter",
+			"SvelteElements.Pkg19CustomElements07.setter_receives",
+			"SvelteElements.Pkg19CustomElements07.mem_setterNames",
+			"SvelteElements.Pkg19CustomElements07.define_registers",
+			"SvelteElements.Pkg19CustomElements07.mount_calls",
+			"SvelteElements.Pkg19CustomElements07.flush_calls",
+			"SvelteElements.Pkg19CustomElements07.mount_lands",
+			"SvelteElements.Pkg19CustomElements07.flush_lands"
 		],
-		"tests": [
-			"90-formal-ssr-int/ce-000",
-			"90-formal-ssr-int/ce-001",
-			"90-formal-ssr-int/ce-003",
-			"90-formal-ssr-int/ce-004",
-			"90-formal-elements-ext/data-001"
-		],
-		"note": "data_setter unfolds the definition. The tests compare the values that the setters receive."
+		"note": "For every state that a program reaches from an empty page (creation of elements with any start tag, definitions, new values of the signals, flushes, node operations, new handlers), with any setters. When the key was registered and SetterNames contained the name at every call, the values assigned are those of the calls, unchanged, and there is no content attribute; the setter runs with the value itself. An own property that an object left before the definition hides the setter from the assignment (mount_lands, flush_lands and setter_receives need that the nearest property is the setter). mount_lands and flush_lands: at a creation and at a flush the setter is called once with the value, whatever the other attributes and elements do."
 	},
 	"ce.data.defined-no-setter": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.CE.Full.setCEData",
-			"SvelteElements.CE.Full.ceAct"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements07.defined_no_setter",
+			"SvelteElements.Pkg19CustomElements07.applied",
+			"SvelteElements.Pkg19CustomElements07.static_text"
 		],
-		"tests": [
-			"90-formal-elements-full/data-002",
-			"90-formal-ssr-int/ce-001",
-			"90-formal-ssr-int/ce-004"
-		],
-		"note": "data_defined_no_setter unfolds the definition."
+		"note": "For every state that a program reaches from an empty page (creation of elements with any start tag, definitions, new values of the signals, flushes, node operations, new handlers), with any setters. The content attribute after the last call is ToString of its value, or absent for undefined and null, whatever happened before. Needs that no other attribute of the element has the same name in another case (Alone), since the DOM lowercases names."
 	},
 	"ce.data.undefined-object": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.CE.Full.setCEData",
-			"SvelteElements.CE.Full.ceAct"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements07.undefined_object",
+			"SvelteElements.Pkg19CustomElements07.object_own",
+			"SvelteElements.Pkg19CustomElements07.applied",
+			"SvelteElements.Pkg19CustomElements07.mount_lands",
+			"SvelteElements.Pkg19CustomElements07.flush_lands"
 		],
-		"tests": [
-			"90-formal-elements-full/data-001",
-			"90-formal-elements-full/data-007",
-			"90-formal-elements-ext/data-005",
-			"90-formal-elements-ext/data-006"
-		],
-		"note": "data_undefined_object unfolds the definition; data_object_before_define composes it with the upgrade of a Svelte element."
+		"note": "For every state that a program reaches from an empty page (creation of elements with any start tag, definitions, new values of the signals, flushes, node operations, new handlers), with any setters. undefined_object gives the value assigned and the unchanged content attribute; mount_lands, flush_lands and object_own the own property, for an element without an accessor of that name."
 	},
 	"ce.data.undefined-primitive": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.CE.Full.setCEData",
-			"SvelteElements.CE.Full.ceAct"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements07.undefined_primitive",
+			"SvelteElements.Pkg19CustomElements07.text_values",
+			"SvelteElements.Pkg19CustomElements07.applied",
+			"SvelteElements.Pkg19CustomElements07.static_text"
 		],
-		"tests": [
-			"90-formal-elements-full/data-001",
-			"90-formal-elements-full/data-003",
-			"90-formal-elements-full/data-007"
-		],
-		"note": "data_undefined_primitive unfolds the definition; data_set_after_remove proves one sequence (x, null, x)."
+		"note": "For every state that a program reaches from an empty page (creation of elements with any start tag, definitions, new values of the signals, flushes, node operations, new handlers), with any setters. A function is not an object here (typeof). static_text: an attribute without a value gives the content attribute \"true\" in every state (typeof and ToString of true are ECMA-262 facts of World). Same hypothesis Alone."
 	},
 	"ce.data.case": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.CE.Full.setCEData"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements07.written_names",
+			"SvelteElements.Pkg19CustomElements07.object_own",
+			"SvelteElements.Pkg19CustomElements07.mount_calls",
+			"SvelteElements.Pkg19CustomElements07.flush_calls",
+			"SvelteElements.Pkg19CustomElements07.mount_lands",
+			"SvelteElements.Pkg19CustomElements07.flush_lands"
 		],
-		"tests": [
-			"90-formal-elements-full/data-001",
-			"90-formal-elements-full/data-003"
-		],
-		"note": "camelBar is used on an element that is not defined, as a property and as an attribute. The model passes the name through; no setter with uppercase letters is generated on a defined element."
+		"note": "For every state that a program reaches from an empty page (creation of elements with any start tag, definitions, new values of the signals, flushes, node operations, new handlers), with any setters. Every call, assignment, setter run and attribute change is under a name written in the start tag; mount_calls and flush_calls say that each one is applied, and mount_lands and flush_lands that the setter or own property with exactly that name gets the value."
 	},
 	"ce.data.update": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.CE.Full.setCEData"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements07.flush_calls",
+			"SvelteElements.Pkg19CustomElements07.flush_current",
+			"SvelteElements.Pkg19CustomElements07.only_runs_call",
+			"SvelteElements.Pkg19CustomElements07.flush_lands"
 		],
-		"tests": [
-			"90-formal-elements-full/data-001",
-			"90-formal-elements-full/data-002",
-			"90-formal-elements-full/data-003",
-			"90-formal-elements-full/data-007"
-		],
-		"note": "The tests change the values and compare each step. data_update_rewrites describes one second call."
+		"note": "For every state that a program reaches from an empty page (creation of elements with any start tag, definitions, new values of the signals, flushes, node operations, new handlers), with any setters. A flush performs exactly one call when the value differs from that of the last call and none otherwise; after it every attribute was last applied with its current value; no other operation but a creation performs a call. Comparison is equality of values, for SameValue."
 	},
 	"ce.data.svelte-element": {
 		"kind": "proved",
@@ -619,17 +606,15 @@
 		"note": "For an element whose class is defined and a prop of its definition: the template action is the property assignment of the unchanged value, which reaches the instance (at the creation or synchronously), for values of any type. HostPropSet still coerces for type Boolean and gives the fallback for undefined. setProp_before with reconnect_creates covers a value applied before the element is connected, as a template does at the mount."
 	},
 	"ce.data.spread": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.CE.Full.spreadCE"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements07.Spread.spread_key",
+			"SvelteElements.Pkg19CustomElements07.Spread.spread_setter",
+			"SvelteElements.Pkg19CustomElements07.Spread.spread_no_setter",
+			"SvelteElements.Pkg19CustomElements07.Spread.spread_apply",
+			"SvelteElements.Pkg19CustomElements07.Spread.spread_default"
 		],
-		"tests": [
-			"90-formal-elements-full/data-000",
-			"90-formal-elements-full/data-004",
-			"90-formal-elements-full/data-005",
-			"90-formal-elements-full/data-006"
-		],
-		"note": "Lowercase names only; the tests cover setters with values of every kind, and String and nullish values without a setter. A function or an object without a setter is not generated. spread_object_attr covers one branch."
+		"note": "On the executable ApplySpreadAttributes of SvelteRender/UnifySpread.lean, for every sequence of attributes and spread objects, with any setters at each application (so also over a definition), and every key in any case but class, style, autofocus, event keys and $$ keys, which have clauses of their own. spread_default: defaultValue and defaultChecked, with or without a setter. The order in which null is applied for keys that disappear together, and whether it is applied when the last value was undefined, are implementation-defined (Annex E); the theorems speak of one key, and they describe the choice of the algorithm, which applies null after undefined.  (spread_default is covered by the hand-written test 19-custom-elements/data-spread-default-value.)"
 	},
 	"ce.data.hydration": {
 		"kind": "executable",
@@ -673,7 +658,7 @@
 			"SvelteElements.Pkg19CustomElements03.assign_bound",
 			"SvelteElements.Pkg19CustomElements03.bound_reads_record"
 		],
-		"note": "prop_record: after any program from the creation of the instance, for the assignment of the component and for the accessor: the record is written exactly when the prop is bindable (always in legacy mode) and the record had a property for it when the instance was created (sec-initializeprop step 2); otherwise the whole record is unchanged and the prop has the assigned value (MaybeProxy of it for a prop with $bindable(), localV). assign_bound, bound_reads_record: a bound prop reads what the record holds, after any program on a new element. That the property must be there at the creation is the reading of the reference; see the spec problem of the package."
+		"note": "prop_record: after any program from the creation of the instance, for the assignment of the component and for the accessor: the record is written exactly when the prop is bindable (always in legacy mode) and the record had a property for it when the instance was created (sec-initializeprop step 2); otherwise the whole record is unchanged and the prop has the assigned value (MaybeProxy of it for a prop with $bindable(), localV). assign_bound, bound_reads_record: a bound prop reads what the record holds, after any program on a new element. That the property must be there at the creation is part of the requirement."
 	},
 	"ce.compile.config-scope": {
 		"kind": "proved",
@@ -879,5 +864,32 @@
 			"SvelteElements.Pkg19CustomElements06.host_value"
 		],
 		"note": "For every state that a program reaches from a new element (attributes, property writes, assignments, connections, disconnections, flushSync(), single microtasks, child node changes, writes of the component to its state). In every state with an instance, $host() is the element, also with a stored value named $$host."
+	},
+	"ce.data.is-attribute": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements07.is_calls",
+			"SvelteElements.Pkg19CustomElements07.is_as_name",
+			"SvelteElements.Pkg19CustomElements07.ordinary_not_applied",
+			"SvelteElements.Pkg19CustomElements07.dyn_is"
+		],
+		"note": "For every state that a program reaches from an empty page (creation of elements with any start tag, definitions, new values of the signals, flushes, node operations, new handlers), with any setters. is_calls: the attributes are applied at the creation and at the flushes, with the registry asked for the value of is. is_as_name: a call depends on the start tag only through the key. These are about an is attribute that is a text. dyn_is: an is attribute with any value, at any place among the attributes, over any sequence of calls and definitions: the key of a call is the value that is has then, and the local name when it has none or the empty String (`ceKey`)."
+	},
+	"ce.data.untracked": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements07.setter_untracked",
+			"SvelteElements.Pkg19CustomElements07.deps_exact",
+			"SvelteElements.Pkg19CustomElements07.setter_reads_ignored"
+		],
+		"note": "For every state that a program reaches from an empty page (creation of elements with any start tag, definitions, new values of the signals, flushes, node operations, new handlers), with any setters. $effect.tracking() is false in every setter; the dependencies of an effect are the signals that its expression reads; a change of a signal that only setters read causes no call. Setters read state, ask $effect.tracking() and log; they do not write state."
+	},
+	"ce.data.event-attribute": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg19CustomElements07.event_not_applied",
+			"SvelteElements.Pkg19CustomElements07.event_handled"
+		],
+		"note": "For every state that a program reaches from an empty page (creation of elements with any start tag, definitions, new values of the signals, flushes, node operations, new handlers), with any setters. No call, assignment, setter run or attribute change for an event attribute, whatever the registry and the setters contain; the element is on the page of SvelteRender/Pkg12Events03.lean with its event attributes, so its handler is called exactly by the events of the type."
 	}
 }

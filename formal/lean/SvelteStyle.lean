@@ -116,6 +116,21 @@ import SvelteStyle.Pkg17Styling05Ignore
 import SvelteStyle.Pkg17Styling05Command
 import SvelteStyle.Pkg17Styling05Examples
 import SvelteStyle.Pkg17Styling05Axioms
+import SvelteStyle.Pkg17Styling06Template
+import SvelteStyle.Pkg17Styling06Search
+import SvelteStyle.Pkg17Styling06Siblings
+import SvelteStyle.Pkg17Styling06Analysis
+import SvelteStyle.Pkg17Styling06Marks
+import SvelteStyle.Pkg17Styling06Render
+import SvelteStyle.Pkg17Styling06Sound
+import SvelteStyle.Pkg17Styling06Page
+import SvelteStyle.Pkg17Styling06
+import SvelteStyle.Pkg17Styling06Scope
+import SvelteStyle.Pkg17Styling06Unfit
+import SvelteStyle.Pkg17Styling06Any
+import SvelteStyle.Pkg17Styling06Command
+import SvelteStyle.Pkg17Styling06Examples
+import SvelteStyle.Pkg17Styling06Axioms
 
 namespace SvelteStyle
 
@@ -130,5 +145,6 @@ def commands : List SvelteCore.Command := [cssCommand, cssFullCommand, Integ.css
   ++ [Pkg17Styling03.errorsCommand] -- `css-errors`: sec-style-early-errors-list
   ++ [Pkg17Styling04.simpleCommand] -- `css-simple`: sec-relativeselectormightapply, sec-attributemightmatch
   ++ [Pkg17Styling05.unusedCommand] -- `css-unused`: sec-css-unused-selector, css.scope.mark
+  ++ [Pkg17Styling06.structCommand] -- `css-structure`: sec-css-analysis-template, sec-scoped-styles
 
 end SvelteStyle

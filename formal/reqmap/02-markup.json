@@ -108,26 +108,17 @@
 		"note": "`bidi_ignored`: any comment before the text node in its fragment, whatever stands between them, or a comment that applies to an enclosing node. `bidi_iff` with `TextIgnored` has the converse. The theorems are on `checkIgnores` (run by `svelte-model check-ignores`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-05/bidi-ignore, 90-formal-pkg-02-markup-05/bidi-ignore-fails, 90-formal-pkg-02-markup-05/bidi-ignore-legacy; the generator also compares the warnings of about 2800 components with the reference."
 	},
 	"html.text-placement": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.textPlacement",
-			"SvelteStatic.XCtx.significantText",
-			"SvelteStatic.XCtx.textParents"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup06.text_placement",
+			"SvelteStatic.Pkg02Markup06.node_invalid_placement_iff",
+			"SvelteStatic.Pkg02Markup06.visits_iff",
+			"SvelteStatic.Pkg02Markup06.reach_iff",
+			"SvelteStatic.Pkg02Markup06.reach_split",
+			"SvelteStatic.Pkg02Markup06.textPlacement_iff",
+			"SvelteStatic.Pkg02Markup06.significantText_iff"
 		],
-		"tests": [
-			"90-formal-static-codes/placement-tree-016",
-			"90-formal-static-codes/placement-tree-017",
-			"90-formal-static-codes/placement-tree-019",
-			"90-formal-static-codes/placement-tree-020",
-			"90-formal-static-codes/placement-tree-021",
-			"90-formal-static-codes/placement-tree-022",
-			"90-formal-static-codes/placement-tree-023",
-			"90-formal-static-codes/placement-tree-024",
-			"90-formal-static-codes/placement-tree-025",
-			"90-formal-static-codes/placement-tree-026",
-			"90-formal-static-codes/placement-tree-027"
-		],
-		"note": "Text and an expression tag, also below a block, with white space and accepted parents as negative cases."
+		"note": "A text node with a code point other than the four white space characters, or an expression tag, has the error exactly when its nearest enclosing regular element is one of the nine elements. The theorems are on `checkAll` (run by `svelte-model check-codes`, `check-unified` and `check-structure`), for every component, all options and all answers of the oracles; `FragAt` gives the fragments of the template with the constructs around them (`visits_iff`), and `Reach` is the walk of sec-content-restrictions (`reach_iff`). Generated tests: 90-formal-pkg-02-markup-06/text-table, 90-formal-pkg-02-markup-06/text-tag, 90-formal-pkg-02-markup-06/text-block, 90-formal-pkg-02-markup-06/text-nbsp, 90-formal-pkg-02-markup-06/text-white-space, 90-formal-pkg-02-markup-06/text-accepted. The generator also compares about 22600 components with the reference, including the places of the diagnostics."
 	},
 	"text.server.escape": {
 		"kind": "proved",
@@ -562,23 +553,21 @@
 		"note": "`nested_whole`: a node (element, block, component) inside an element is read as a whole: the element does not end in it, whatever start tags are in it. `no_closing_child`: a start tag that closes a child does not also close its parent. `elementAt_accepted` and `component_accepted` (for every answer of the external nonterminals that respects sec-external-nonterminals-conventions): an element with its content, and a source text of such nodes, described by the text down to the leaves (`ElementAt`, `NodesAt`, `TopAt`), are read so and have an abstract syntax; no match of a content is assumed. The theorems are on `Build.construct` (run by `svelte-model ast`), for every source text, every regular element or node at any depth of a component and all answers of the external nonterminals. Generated tests: 90-formal-pkg-02-markup-03 (DOM trees); the generator also compares the spans (or the error codes) of 3093 trees with `parse` of the reference."
 	},
 	"html.autoclose.warning-start": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.autoClosed",
-			"SvelteStatic.XCtx.checkAutoClosed",
-			"SvelteStatic.closesByStartTag"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup06.warning_start",
+			"SvelteStatic.Pkg02Markup06.start_tag_warning",
+			"SvelteStatic.Pkg02Markup06.warning_implicit",
+			"SvelteStatic.Pkg02Markup06.source_warnings",
+			"SvelteStatic.Pkg02Markup06.closing_eq",
+			"SvelteStatic.Pkg02Markup06.closing_of_construct",
+			"SvelteStatic.Pkg02Markup06.handleStartTag_closes",
+			"SvelteStatic.Pkg02Markup06.handleStartTag_cases",
+			"SvelteStatic.Pkg02Markup06.element_implicitly_closed_iff",
+			"SvelteStatic.Pkg02Markup06.warning_reported",
+			"SvelteStatic.Pkg02Markup06.closes_table"
 		],
-		"tests": [
-			"90-formal-static-codes/autoclose-000",
-			"90-formal-static-codes/autoclose-001",
-			"90-formal-static-codes/autoclose-002",
-			"90-formal-static-codes/autoclose-003",
-			"90-formal-static-codes/autoclose-004",
-			"90-formal-static-codes/autoclose-005",
-			"90-formal-static-codes/autoclose-006",
-			"90-formal-static-codes/autoclose-007"
-		],
-		"note": "As for html.autoclose.start-tag."
+		"note": "`source_warnings`: for every source text that the grammar matches, the warnings of `checkAutoClosed` are those that HandleStartTag and HandleEndTag, stated as in the specification (`handleStartTag`, `handleEndTag`), emit over the tags of the template. `warning_start`: a start tag that closes the innermost open element gives the warning for it; `start_tag_warning` says the same on the abstract syntax. `element_implicitly_closed_iff`: `checkAll` reports these warnings, unless they are filtered out. Generated tests: 90-formal-pkg-02-markup-06/start-list, 90-formal-pkg-02-markup-06/start-p, 90-formal-pkg-02-markup-06/start-td, 90-formal-pkg-02-markup-06/start-nested, 90-formal-pkg-02-markup-06/start-none. The generator also compares about 22600 components with the reference, including the places of the diagnostics. `warning_reported`: for every source text that the grammar matches, `checkAll` reports each of these warnings, whatever the comments say, and only the `warningFilter` option removes it (hypotheses: `ExtSound`, and the oracle `ignores` has no comment for an element of the template). `closes_table` writes ClosesByStartTag out. Also 90-formal-pkg-02-markup-06/end-ignored."
 	},
 	"html.autoclose.end-tag": {
 		"kind": "proved",
@@ -600,9 +589,12 @@
 			"SvelteSyntax.Pkg02Markup01.endTag_at_element",
 			"SvelteSyntax.Pkg02Markup01.code_is_error",
 			"SvelteSyntax.Pkg02Markup01.code_unique",
-			"SvelteSyntax.Pkg02Markup01.rejected_of_stops"
+			"SvelteSyntax.Pkg02Markup01.rejected_of_stops",
+			"SvelteStatic.Pkg02Markup06.closing_error_iff",
+			"SvelteStatic.Pkg02Markup06.handleEndTag_error",
+			"SvelteStatic.Pkg02Markup06.error_irregular"
 		],
-		"note": "endTag_step is one step of the process on an open regular element, endTag_at_node its end at a node that is not a regular element, and endTag_error the code there. StopsInEndTag names the end tag that the failing paths read; that all of them read the same one with the same lastAutoClosed is a hypothesis. The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
+		"note": "endTag_step is one step of the process on an open regular element, endTag_at_node its end at a node that is not a regular element, and endTag_error the code there. StopsInEndTag names the end tag that the failing paths read; that all of them read the same one with the same lastAutoClosed is a hypothesis. The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01. An end tag that would close a legacy slot element or a title element of `svelte:head` implicitly is matched by the grammar, and rejected by HandleEndTag on the tags of the template (`closing`, run by `svelte-model check-structure`): `closing_error_iff` says for every template that this error is thrown exactly when, for the first such end tag, the process reaches a node that is no regular element before an element with its name, and with which code; `error_irregular`: in a source text that the grammar matches, this happens only for these elements. That every source text with such an element is an error is not a separate theorem; the generator compares about 40000 components with the reference. Generated tests: 90-formal-pkg-02-markup-06/error-*."
 	},
 	"html.autoclose.end-tag-error-autoclosed": {
 		"kind": "proved",
@@ -611,27 +603,26 @@
 			"SvelteSyntax.Pkg02Markup01.lastOf_iff",
 			"SvelteSyntax.Pkg02Markup01.code_is_error",
 			"SvelteSyntax.Pkg02Markup01.code_unique",
-			"SvelteSyntax.Pkg02Markup01.rejected_of_stops"
+			"SvelteSyntax.Pkg02Markup01.rejected_of_stops",
+			"SvelteStatic.Pkg02Markup06.closing_error_iff"
 		],
-		"note": "The path to the end tag has read a start tag that closed the element, and since then no end tag that closed its parent (events of the path); the end of a block is no event. The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
+		"note": "The path to the end tag has read a start tag that closed the element, and since then no end tag after which its parent was no longer open (events of the path); the end of a block is no event, so after a block that closed the parent the next end tag of any element clears lastAutoClosed. The model gives the codes of the hand-written tests 02-markup/autoclose-end-tag-error-autoclosed-after-block and -after-block-and-end-tag. The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01. For the end tags that the grammar matches (html.autoclose.end-tag-error) the code is that of closing_error_iff; test 90-formal-pkg-02-markup-06/error-slot-autoclosed."
 	},
 	"html.autoclose.warning-end": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.autoClosed",
-			"SvelteStatic.XCtx.checkAutoClosed"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup06.warning_end",
+			"SvelteStatic.Pkg02Markup06.source_warnings",
+			"SvelteStatic.Pkg02Markup06.handleEndTag_iff",
+			"SvelteStatic.Pkg02Markup06.last_iff",
+			"SvelteStatic.Pkg02Markup06.warning_implicit",
+			"SvelteStatic.Pkg02Markup06.closing_eq",
+			"SvelteStatic.Pkg02Markup06.closing_of_construct",
+			"SvelteStatic.Pkg02Markup06.element_implicitly_closed_iff",
+			"SvelteStatic.Pkg02Markup06.warning_reported",
+			"SvelteStatic.Pkg02Markup06.closes_table"
 		],
-		"tests": [
-			"90-formal-static-codes/autoclose-009",
-			"90-formal-static-codes/autoclose-014",
-			"90-formal-static-codes/autoclose-015",
-			"90-formal-static-codes/autoclose-016",
-			"90-formal-static-codes/autoclose-017",
-			"90-formal-static-codes/autoclose-018",
-			"90-formal-static-codes/autoclose-019",
-			"90-formal-static-codes/autoclose-051"
-		],
-		"note": "Elements closed by an end tag of another name."
+		"note": "`warning_end`: each element that an end tag closes without naming it has the warning, unless the end tag names the element most recently closed by a start tag (`LastClosed`, `last_iff`); then the end tag adds none. The hypothesis `RegularImplicit` leaves out the components that html.autoclose.end-tag-error rejects because the process reaches a legacy slot element or a title element; `Encoded` is sec-source-text-encoding. Generated tests: 90-formal-pkg-02-markup-06/end-one, 90-formal-pkg-02-markup-06/end-many, 90-formal-pkg-02-markup-06/end-named, 90-formal-pkg-02-markup-06/end-named-reset, 90-formal-pkg-02-markup-06/end-named-inside, 90-formal-pkg-02-markup-06/end-named-whole. The generator also compares about 22600 components with the reference, including the places of the diagnostics. `warning_reported`: for every source text that the grammar matches, `checkAll` reports each of these warnings, whatever the comments say, and only the `warningFilter` option removes it (hypotheses: `ExtSound`, and the oracle `ignores` has no comment for an element of the template). `closes_table` writes ClosesByStartTag out. Also 90-formal-pkg-02-markup-06/end-ignored."
 	},
 	"html.autoclose.unclosed": {
 		"kind": "proved",
@@ -654,98 +645,78 @@
 		"note": "The error for an invalid parent without a block between, and no error when every enclosing element is behind a block. Stated on XCtx.checkPlacement and XCtx.elementPlacement (checkPlacement is one of the rule lists of checkAll), with IsValidChild as the function isValidChild; legacy slot elements are excluded, as they are not regular elements."
 	},
 	"html.placement.ancestor": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.isValidDescendant",
-			"SvelteStatic.XCtx.elementPlacement",
-			"SvelteStatic.XCtx.enclosingRegulars"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup06.ancestor_error",
+			"SvelteStatic.Pkg02Markup06.node_invalid_placement_iff",
+			"SvelteStatic.Pkg02Markup06.misplaced_element",
+			"SvelteStatic.Pkg02Markup06.mem_elementPlacement",
+			"SvelteStatic.Pkg02Markup06.reach_iff",
+			"SvelteStatic.Pkg02Markup06.reach_split",
+			"SvelteStatic.Pkg02Markup06.visits_iff",
+			"SvelteStatic.Pkg02Markup06.violates_table"
 		],
-		"tests": [
-			"90-formal-static-codes/placement-tree-005",
-			"90-formal-static-codes/placement-tree-007",
-			"90-formal-static-codes/placement-tree-008",
-			"90-formal-static-codes/placement-tree-009",
-			"90-formal-static-codes/placement-tree-011",
-			"90-formal-static-codes/placement-tree-012",
-			"90-formal-static-codes/placement-tree-013",
-			"90-formal-static-codes/placement-tree-015"
-		],
-		"note": "Ancestor pairs with and without reset elements."
+		"note": "`node_invalid_placement_iff`: the error is reported at an element exactly when IsValidChild is false for its parent, or IsValidDescendant for the names from the parent to an element further outwards, with no block and no boundary on the way. The theorems are on `checkAll` (run by `svelte-model check-codes`, `check-unified` and `check-structure`), for every component, all options and all answers of the oracles; `FragAt` gives the fragments of the template with the constructs around them (`visits_iff`), and `Reach` is the walk of sec-content-restrictions (`reach_iff`). Generated tests: 90-formal-pkg-02-markup-06/ancestor-form, 90-formal-pkg-02-markup-06/ancestor-far, 90-formal-pkg-02-markup-06/ancestor-block-inside, 90-formal-pkg-02-markup-06/ancestor-accepted. The generator also compares about 22600 components with the reference, including the places of the diagnostics. `violates_table` writes IsValidDescendant and the `descendant` entries of the content model table out."
 	},
 	"html.placement.block-warning": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.placementDiag",
-			"SvelteStatic.XCtx.elementPlacement"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup06.node_invalid_placement_ssr_iff",
+			"SvelteStatic.Pkg02Markup06.block_downgrades",
+			"SvelteStatic.Pkg02Markup06.node_invalid_placement_iff",
+			"SvelteStatic.Pkg02Markup06.reach_split",
+			"SvelteStatic.Pkg02Markup06.visits_iff",
+			"SvelteStatic.Pkg02Markup06.ssr_reported"
 		],
-		"tests": [
-			"90-formal-static-codes/placement-tree-000",
-			"90-formal-static-codes/placement-tree-001",
-			"90-formal-static-codes/placement-tree-003",
-			"90-formal-static-codes/placement-tree-006"
-		],
-		"note": "if, each and await blocks."
+		"note": "The warning is reported exactly for an element with an offending element behind an `if`, `each`, `await` or `key` block, unless it is ignored or filtered out; `block_downgrades`: there is no error if every offending element is behind a block. The theorems are on `checkAll` (run by `svelte-model check-codes`, `check-unified` and `check-structure`), for every component, all options and all answers of the oracles; `FragAt` gives the fragments of the template with the constructs around them (`visits_iff`), and `Reach` is the walk of sec-content-restrictions (`reach_iff`). Generated tests: 90-formal-pkg-02-markup-06/block-if, 90-formal-pkg-02-markup-06/block-each, 90-formal-pkg-02-markup-06/block-await, 90-formal-pkg-02-markup-06/block-key, 90-formal-pkg-02-markup-06/block-inner, 90-formal-pkg-02-markup-06/block-parent-error. The generator also compares about 22600 components with the reference, including the places of the diagnostics. `ssr_reported`: for a source text, no comment of a script takes part."
 	},
 	"html.placement.custom-elements": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.isValidChild",
-			"SvelteStatic.isValidDescendant"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup06.custom_child",
+			"SvelteStatic.Pkg02Markup06.custom_parent",
+			"SvelteStatic.Pkg02Markup06.custom_between",
+			"SvelteStatic.Pkg02Markup06.reset_entries",
+			"SvelteStatic.Pkg02Markup06.node_invalid_placement_iff",
+			"SvelteStatic.Pkg02Markup06.node_invalid_placement_ssr_iff",
+			"SvelteStatic.Pkg02Markup06.violates_table"
 		],
-		"tests": [
-			"90-formal-static-codes/placement-020",
-			"90-formal-static-codes/placement-045",
-			"90-formal-static-codes/placement-069",
-			"90-formal-static-codes/placement-093",
-			"90-formal-static-codes/placement-119",
-			"90-formal-static-codes/placement-145",
-			"90-formal-static-codes/placement-171",
-			"90-formal-static-codes/placement-195",
-			"90-formal-static-codes/placement-tree-014"
-		],
-		"note": "Pairs with a custom element name and the reset for dt and dd."
+		"note": "`custom_child` and `custom_parent`: a name with `-` causes no diagnostic. `custom_between`: a name with `-` between an element and its ancestor makes a difference exactly for the ancestors `dt` and `dd`. The theorems are on `checkAll` (run by `svelte-model check-codes`, `check-unified` and `check-structure`), for every component, all options and all answers of the oracles; `FragAt` gives the fragments of the template with the constructs around them (`visits_iff`), and `Reach` is the walk of sec-content-restrictions (`reach_iff`). Generated tests: 90-formal-pkg-02-markup-06/custom-parent, 90-formal-pkg-02-markup-06/custom-child, 90-formal-pkg-02-markup-06/custom-reset, 90-formal-pkg-02-markup-06/custom-no-reset, 90-formal-pkg-02-markup-06/custom-no-reset-block. The generator also compares about 22600 components with the reference, including the places of the diagnostics. `violates_table` writes the forbidden descendants out."
 	},
 	"html.placement.template": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.isValidChild"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup06.template_parent",
+			"SvelteStatic.Pkg02Markup06.template_children",
+			"SvelteStatic.Pkg02Markup06.template_only",
+			"SvelteStatic.Pkg02Markup06.node_invalid_placement_iff",
+			"SvelteStatic.Pkg02Markup06.node_invalid_placement_ssr_iff"
 		],
-		"tests": [
-			"90-formal-static-codes/placement-624",
-			"90-formal-static-codes/placement-625",
-			"90-formal-static-codes/placement-626",
-			"90-formal-static-codes/placement-627",
-			"90-formal-static-codes/placement-628",
-			"90-formal-static-codes/placement-629",
-			"90-formal-static-codes/placement-630",
-			"90-formal-static-codes/placement-631"
-		],
-		"note": "Every restricted child name with the parent template."
+		"note": "A child of a `template` is checked only against the elements around the `template`, by IsValidDescendant. The theorems are on `checkAll` (run by `svelte-model check-codes`, `check-unified` and `check-structure`), for every component, all options and all answers of the oracles; `FragAt` gives the fragments of the template with the constructs around them (`visits_iff`), and `Reach` is the walk of sec-content-restrictions (`reach_iff`). Generated tests: 90-formal-pkg-02-markup-06/template-children, 90-formal-pkg-02-markup-06/template-ancestor, 90-formal-pkg-02-markup-06/template-grandchild. The generator also compares about 22600 components with the reference, including the places of the diagnostics."
 	},
 	"html.placement.top-level": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.enclosingRegulars",
-			"SvelteStatic.XCtx.checkPlacement"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup06.top_level",
+			"SvelteStatic.Pkg02Markup06.root_element",
+			"SvelteStatic.Pkg02Markup06.node_invalid_placement_iff",
+			"SvelteStatic.Pkg02Markup06.node_invalid_placement_ssr_iff",
+			"SvelteStatic.Pkg02Markup06.reach_nearest"
 		],
-		"tests": [
-			"90-formal-static-codes/placement-tree-014",
-			"90-formal-static-codes/placement-tree-019"
-		],
-		"note": "A root dt and thead without a diagnostic."
+		"note": "An element without a nearest enclosing regular element has neither diagnostic. The theorems are on `checkAll` (run by `svelte-model check-codes`, `check-unified` and `check-structure`), for every component, all options and all answers of the oracles; `FragAt` gives the fragments of the template with the constructs around them (`visits_iff`), and `Reach` is the walk of sec-content-restrictions (`reach_iff`). Generated tests: 90-formal-pkg-02-markup-06/top-level, 90-formal-pkg-02-markup-06/top-level-blocks. The generator also compares about 22600 components with the reference, including the places of the diagnostics."
 	},
 	"html.placement.boundary": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.endsWalk",
-			"SvelteStatic.XCtx.enclosingRegulars"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup06.boundary_ends",
+			"SvelteStatic.Pkg02Markup06.boundary_inside",
+			"SvelteStatic.Pkg02Markup06.boundary_text",
+			"SvelteStatic.Pkg02Markup06.reach_boundary",
+			"SvelteStatic.Pkg02Markup06.endsWalk_iff",
+			"SvelteStatic.Pkg02Markup06.node_invalid_placement_iff",
+			"SvelteStatic.Pkg02Markup06.node_invalid_placement_ssr_iff"
 		],
-		"tests": [
-			"90-formal-static-codes/placement-tree-004",
-			"90-formal-static-codes/placement-tree-029",
-			"90-formal-static-codes/placement-tree-030"
-		],
-		"note": "Snippet block, svelte:element and component; svelte:fragment is not tested."
+		"note": "Nothing beyond a component, `svelte:component`, `svelte:self`, `svelte:element`, `svelte:fragment` or a snippet block is reached. The theorems are on `checkAll` (run by `svelte-model check-codes`, `check-unified` and `check-structure`), for every component, all options and all answers of the oracles; `FragAt` gives the fragments of the template with the constructs around them (`visits_iff`), and `Reach` is the walk of sec-content-restrictions (`reach_iff`). Generated tests: 90-formal-pkg-02-markup-06/boundary, 90-formal-pkg-02-markup-06/boundary-fragment, 90-formal-pkg-02-markup-06/boundary-fragment-inside, 90-formal-pkg-02-markup-06/boundary-inside, 90-formal-pkg-02-markup-06/text-accepted. The generator also compares about 22600 components with the reference, including the places of the diagnostics."
 	},
 	"attr.syntax.shorthand-invalid": {
 		"kind": "proved",
@@ -1582,17 +1553,15 @@
 		"note": "foreignObject, and `Title` on an HTML element. No attribute with uppercase letters on an SVG element and no uppercase HTML tag name."
 	},
 	"html.template.no-placement-check": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.isValidChild"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup06.template_parent",
+			"SvelteStatic.Pkg02Markup06.template_children",
+			"SvelteStatic.Pkg02Markup06.template_only",
+			"SvelteStatic.Pkg02Markup06.node_invalid_placement_iff",
+			"SvelteStatic.Pkg02Markup06.node_invalid_placement_ssr_iff"
 		],
-		"tests": [
-			"90-formal-static-codes/placement-624",
-			"90-formal-static-codes/placement-625",
-			"90-formal-static-codes/placement-626",
-			"90-formal-static-codes/placement-627"
-		],
-		"note": "The same rule as html.placement.template."
+		"note": "The same rule as html.placement.template. The theorems are on `checkAll` (run by `svelte-model check-codes`, `check-unified` and `check-structure`), for every component, all options and all answers of the oracles; `FragAt` gives the fragments of the template with the constructs around them (`visits_iff`), and `Reach` is the walk of sec-content-restrictions (`reach_iff`). Generated tests: 90-formal-pkg-02-markup-06/template-children, 90-formal-pkg-02-markup-06/template-ancestor, 90-formal-pkg-02-markup-06/template-grandchild. The generator also compares about 22600 components with the reference, including the places of the diagnostics."
 	},
 	"markup.error.expression-runs-on": {
 		"kind": "proved",

@@ -254,17 +254,17 @@
 		"note": "sub_start: a call in a reaction calls start only when [[Count]] is 0; held_iff_active: in every execution a subscription is held exactly while [[Count]] is positive. One state record; reactions are counted, not identified. No generated test calls createSubscriber itself."
 	},
 	"lib.reactivity.subscriber.update": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.Subscriber.step",
-			"SvelteStdlib.FullWindow.dispatch"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity06.update_reruns_effect",
+			"SvelteStdlib.Pkg20StdlibReactivity06.update_before_subscribe_reruns",
+			"SvelteStdlib.Pkg20StdlibReactivity06.update_reruns_derived",
+			"SvelteStdlib.Pkg20StdlibReactivity06.update_in_evaluation_kept",
+			"SvelteStdlib.Pkg20StdlibReactivity06.reevaluation_cause",
+			"SvelteStdlib.Pkg20StdlibReactivity06.outdated",
+			"SvelteStdlib.Pkg20StdlibReactivity06.update_reread_derived"
 		],
-		"tests": [
-			"90-formal-stdlib-full/window-000",
-			"90-formal-stdlib-full/window-004",
-			"90-formal-stdlib-full/window-006"
-		],
-		"note": "Tested through svelte/reactivity/window: the listener added by start calls update and the effect that read current runs again. One effect per test; createSubscriber is not called directly."
+		"note": "For every program that ends with a flush that ends normally. update_reruns_effect: an effect that called subscribe and is alive begins to run again after a later call of update, also if the effect itself, start or another reaction made that call while it was running. update_before_subscribe_reruns: the same if the call came earlier in the same run. update_reruns_derived: a derived that called subscribe and that an effect reaches, directly or through deriveds, is evaluated again, if no evaluation in progress had read it when update was called (InProgressAbove). update_reread_derived: whoever called update, the next read of the derived evaluates it. The exception for the evaluation itself: update_in_evaluation_kept (an update during the evaluation of a derived does not make a later read evaluate it again) and reevaluation_cause (it is evaluated again only after a later change of a dependency). Generated tests: 90-formal-pkg-20-stdlib-reactivity-06/update, update-in-run, random-programs. Simplification: after an update by a derived for a derived that it read, the model also evaluates the outer derived again, which the requirement excepts; no theorem cited here says so, and the generated programs leave this case out (hand-written test 20-stdlib-reactivity/subscriber-update-in-derived-dependency). They also leave out an update by a derived that an effect evaluates, where svelte 5.59.2 has a defect."
 	},
 	"lib.reactivity.subscriber.stop": {
 		"kind": "proved",
@@ -631,7 +631,7 @@
 			"SvelteStdlib.Pkg20StdlibReactivity05.shared_not_inert",
 			"SvelteStdlib.Pkg20StdlibReactivity05.rerun_exact"
 		],
-		"note": "shared_observed, call_observed: the statement below, for the last run of each live reaction and for each read outside. It is stated on the program and its observations only: dateAfter is the time value of a plain Date after the same writing methods, lastRun what a reaction saw last. For every program, whichever reaction, effect or derived, calls the method first, also when it is destroyed, and wherever the date was created: after a flush every live reaction has seen, for each of its reads, the host's result on the current time value or one IsStrictlyEqual to it; so has every read outside reactions at any time; no method derived goes inert. PROVED FOR Rule.fixed, the algorithm of sec-sveltedate-reading WITH THE CORRECTION OF PATCH 1 (the entry must not be used without it): written_destroyed and written_created_in_derived prove that the algorithm as printed breaks the requirement, and the reference does too. The run that created the date does not depend on it (sec-createinstancesource); patch 1 says so in the requirement. Its reads change the date as reads outside reactions do, so the other readers are covered. Programs are those of WOp: writing methods, reads outside reactions, creation and destruction of effects and deriveds, flushes, run by runW (command date-world). HLaws (IsStrictlyEqual on time values implies identity; on results it is symmetric and transitive; toString and valueOf return no Object) holds for every host of the command (tableHost_laws). Generated tests: 90-formal-pkg-20-stdlib-reactivity-05/shared-* (four of them are expected failures of the reference), random-*."
+		"note": "shared_observed, call_observed: the statement below, for the last run of each live reaction and for each read outside. It is stated on the program and its observations only: dateAfter is the time value of a plain Date after the same writing methods, lastRun what a reaction saw last. For every program, whichever reaction, effect or derived, calls the method first, also when it is destroyed, and wherever the date was created: after a flush every live reaction has seen, for each of its reads, the host's result on the current time value or one IsStrictlyEqual to it; so has every read outside reactions at any time; no method derived goes inert. Proved for Rule.fixed, the algorithm of sec-sveltedate-reading. written_destroyed and written_created_in_derived prove that Rule.written, the algorithm of the reference, breaks the requirement. The run that created the date does not depend on it (sec-createinstancesource), as the requirement says. Its reads change the date as reads outside reactions do, so the other readers are covered. Programs are those of WOp: writing methods, reads outside reactions, creation and destruction of effects and deriveds, flushes, run by runW (command date-world). HLaws (IsStrictlyEqual on time values implies identity; on results it is symmetric and transitive; toString and valueOf return no Object) holds for every host of the command (tableHost_laws). Generated tests: 90-formal-pkg-20-stdlib-reactivity-05/shared-* (four of them are expected failures of the reference), random-*."
 	},
 	"lib.reactivity.date.setter-returns": {
 		"kind": "proved",
@@ -949,5 +949,125 @@
 			"SvelteStdlib.Pkg20StdlibReactivity04.write_no_dependency"
 		],
 		"note": "parWrite_no_read: append, delete, set and sort record no dependency, on [[VersionSource]] or any other source, for any run in progress. write_no_dependency: in every program, a run whose calls on an instance are all calls of writing methods has no dependency on a source of that instance. Satisfiable: Examples. Generated tests: 90-formal-pkg-20-stdlib-reactivity-04/params-write-only-*."
+	},
+	"lib.reactivity.subscriber.untracked": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity06.subscribe_untracked",
+			"SvelteStdlib.Pkg20StdlibReactivity06.active_none"
+		],
+		"note": "In every program of the command create-subscriber, a call of subscribe outside every reaction or in untrack does nothing (no event happens during it, in particular no call of start), returns undefined and leaves the whole state unchanged, so no run gets a dependency. active_none: that is exactly IsTrackingContext() = false. Generated tests: 90-formal-pkg-20-stdlib-reactivity-06/untracked, random-programs."
+	},
+	"lib.reactivity.subscriber.start": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity06.subscribe_starts",
+			"SvelteStdlib.Pkg20StdlibReactivity06.subscribe_starts_exactly_once",
+			"SvelteStdlib.Pkg20StdlibReactivity06.idle_count"
+		],
+		"note": "subscribe_starts: a tracked call of subscribe while no subscription is active (no live render effect of the record and no queued teardown task) calls start during the call, with update as its only argument, as the last thing that happens in it. subscribe_starts_exactly_once: that is the only call of start of the record during it, for every start function that does not reach a derived that calls the same subscribe (Avoids: a closed set of deriveds and records; start may read deriveds that subscribe to other records, also ones that are connected again). A start that does reach one is the last sentence of the requirement: subscribe_starts holds for every call, also for one during start, and there no subscription is active, since the render effect is counted only after start has returned (effectFn); so the nested call calls start again (example in Pkg20StdlibReactivity06Examples, confirmed on 5.59.2). idle_count: [[Count]] is 0 exactly if no subscription is active. Generated tests: 90-formal-pkg-20-stdlib-reactivity-06/start (also start that throws, and start that reads deriveds), random-programs."
+	},
+	"lib.reactivity.subscriber.start-untracked": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity06.start_untracked",
+			"SvelteStdlib.Pkg20StdlibReactivity06.commit_dependencies"
+		],
+		"note": "The call of start runs with Untracking = true, and after the call of subscribe the run records of ActiveReaction and of all enclosing runs are those from before with the dependency on [[VersionSource]] added and no other, for every start function (reads of state, of deriveds, of deriveds that subscribe themselves). commit_dependencies: the signals that a reaction depends on after a run are exactly the [[Reads]] of the run. Generated tests: 90-formal-pkg-20-stdlib-reactivity-06/start-untracked, random-programs."
+	},
+	"lib.reactivity.subscriber.update-unsafe": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity06.update_unsafe",
+			"SvelteStdlib.Pkg20StdlibReactivity06.update_safe",
+			"SvelteStdlib.Pkg20StdlibReactivity06.update_in_untrack"
+		],
+		"note": "update_unsafe: a call of update while the innermost run is the evaluation of a runes derived and Untracking is false throws unsafeMutation (state_unsafe_mutation) and changes nothing. update_safe: in untrack, in an effect, outside every reaction and in a derived without runes it returns undefined and increments [[VersionSource]], so that the theorems of lib.reactivity.subscriber.update apply. update_in_untrack: untrack(() => update()) returns undefined in every state. Generated tests: 90-formal-pkg-20-stdlib-reactivity-06/update-unsafe (checks the code), update-in-run."
+	},
+	"lib.reactivity.subscriber.resubscribe-derived": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity06.resubscribe_reevaluates",
+			"SvelteStdlib.Pkg20StdlibReactivity06.resubscribe_program",
+			"SvelteStdlib.Pkg20StdlibReactivity06.read_outdated"
+		],
+		"note": "If a derived called subscribe and that evaluation ended, and then the subscription ended (released, step 2.c.iii.1.b, with or without a stop function), the next read of the derived evaluates it again; resubscribe_program states it for a program followed by code that reads the derived, for every call stack of at least two levels. Generated tests: 90-formal-pkg-20-stdlib-reactivity-06/resubscribe-derived, random-programs."
+	},
+	"lib.reactivity.subscriber.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity06.server_never_starts"
+		],
+		"note": "In the server variant no program has a call of start, and every call of subscribe returns undefined and does nothing. Generated test: 90-formal-pkg-20-stdlib-reactivity-06/server."
+	},
+	"lib.reactivity.mediaquery.normalize": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity07.normalize_spec",
+			"SvelteStdlib.Pkg20StdlibReactivity07.normalize_unchanged",
+			"SvelteStdlib.Pkg20StdlibReactivity07.constructed"
+		],
+		"note": "normalize_spec: for every query (a list of UTF-16 code units), normalize returns it unchanged if it contains a parenthesized part (a \"(\" , at least one code unit that is no line terminator, a \")\") or one of the seven words between separators or the ends, and otherwise in parentheses; Parenthesized and WholeWord are stated without the algorithm. constructed: after every program the i-th object holds a list that matchMedia returned for the normalized query of the i-th call of the constructor. Generated tests: 90-formal-pkg-20-stdlib-reactivity-07/normalize (60 queries), construct."
+	},
+	"lib.reactivity.mediaquery.construct": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity07.matchMedia_calls",
+			"SvelteStdlib.Pkg20StdlibReactivity07.construct_once",
+			"SvelteStdlib.Pkg20StdlibReactivity07.constructed"
+		],
+		"note": "For every program of the command media-query. matchMedia_calls: the calls of matchMedia are exactly one for each call of the constructor and one for each performance of WatchResolution (the module svelte/reactivity/window); none in the server variant. construct_once: the call of the constructor is followed by its call and by no second one. Generated tests: 90-formal-pkg-20-stdlib-reactivity-07/construct, random-programs."
+	},
+	"lib.reactivity.mediaquery.current": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity07.current_matches"
+		],
+		"note": "In every state (in a run of a reaction, in untrack, outside every reaction), with a call stack that is not full, a read of current of an object with [[List]] continues with matches of that list at that time. Generated tests: 90-formal-pkg-20-stdlib-reactivity-07/current (also matches that changed without an event), random-programs."
+	},
+	"lib.reactivity.mediaquery.reactive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity07.change_reruns_effect",
+			"SvelteStdlib.Pkg20StdlibReactivity07.change_reruns_derived",
+			"SvelteStdlib.Pkg20StdlibReactivity07.event_reruns_effect",
+			"SvelteStdlib.Pkg20StdlibReactivity07.event_reruns_derived",
+			"SvelteStdlib.Pkg20StdlibReactivity07.change_reread_derived",
+			"SvelteStdlib.Pkg20StdlibReactivity07.event_reread_derived"
+		],
+		"note": "For every program without a stack overflow whose last flush ends normally. An effect that read current of the object and is alive at the end begins to run again after a change event of its list, whoever dispatched it, also if the effect itself dispatched it in the run that read current (the first run included, where svelte 5.59.2 has the known defect sec-annex-f-inv-read-version). A derived whose evaluation read current and ended before the event, and that an effect reaches at the end, is evaluated again, if no evaluation in progress had read it when the event was dispatched. change_reread_derived, event_reread_derived: without a flush and without an effect, a derived that read current is evaluated again after the event at the latest during its next read, by code outside every reaction and by any other code. The hypotheses that the evaluation ended and on evaluations in progress are the exceptions of the requirement. Generated tests: 90-formal-pkg-20-stdlib-reactivity-07/reactive, random-programs (the first-run case is the hand-written expected failure 20-stdlib-reactivity/mediaquery-change-in-first-run). The generated programs leave out a derived that dispatches the event after it read another derived that depends on the list: there chapter 7 and 5.59.2 keep the outer derived, and the model evaluates it again (hand-written test 20-stdlib-reactivity/mediaquery-change-in-derived-dependency)."
+	},
+	"lib.reactivity.mediaquery.listener": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity07.one_listener",
+			"SvelteStdlib.Pkg20StdlibReactivity07.listener_added",
+			"SvelteStdlib.Pkg20StdlibReactivity07.listener_removed",
+			"SvelteStdlib.Pkg20StdlibReactivity07.listener_kept",
+			"SvelteStdlib.Pkg20StdlibReactivity07.listener_removed_derived"
+		],
+		"note": "one_listener: after every program the list of an object has exactly one change listener while a subscription is active and none otherwise. listener_added: a read in a reaction while no subscription is active finds no listener and has added one when subscribe returns. listener_removed: after a flush, if no reaction depends on current of the object, there is no listener. listener_removed_derived: the same if a derived still has current among its [[Deps]] but no effect reaches it, directly or through deriveds, provided that the deriveds read current only in evaluations for an effect (a derived evaluated for a read outside every effect keeps its subscription, as in 5.59.2). listener_kept: while an effect depends on it, directly or through deriveds, there is one. Generated tests: 90-formal-pkg-20-stdlib-reactivity-07/listener, construct, random-programs."
+	},
+	"lib.reactivity.mediaquery.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity07.mediaquery_server"
+		],
+		"note": "After every program of the server variant, a read of current of the i-th object returns the fallback argument of the i-th call of the constructor, or false if it is undefined, and changes nothing in the browser. (null is kept.) Generated test: 90-formal-pkg-20-stdlib-reactivity-07/server."
+	},
+	"lib.window.value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity07.window_value"
+		],
+		"note": "For each of the ten exports and every state of a browser (inside and outside a reaction, in untrack), with a call stack that is not full, a read of current continues with the live value of the property at that time. Generated tests: 90-formal-pkg-20-stdlib-reactivity-07/window, random-programs."
+	},
+	"lib.window.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity07.window_server",
+			"SvelteStdlib.Pkg20StdlibReactivity07.server_no_listener"
+		],
+		"note": "window_server: in the server variant current of each of the ten exports continues with undefined. server_no_listener: no program of the server variant adds a listener or requests an animation frame, or calls matchMedia. Generated test: 90-formal-pkg-20-stdlib-reactivity-07/server."
 	}
 }

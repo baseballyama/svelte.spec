@@ -77,6 +77,11 @@ import SvelteSSR.Pkg18SsrHydration05Reqs
 import SvelteSSR.Pkg18SsrHydration05Command
 import SvelteSSR.Pkg18SsrHydration05Examples
 import SvelteSSR.Pkg18SsrHydration05Axioms
+import SvelteSSR.Pkg92AnnexCDiagnostics05Command
+import SvelteSSR.Pkg92AnnexCDiagnostics05Examples
+import SvelteSSR.Pkg92AnnexCDiagnostics05Axioms
+import SvelteSSR.Pkg10TemplateTags06
+import SvelteSSR.Pkg10TemplateTags06Axioms
 
 namespace SvelteSSR
 

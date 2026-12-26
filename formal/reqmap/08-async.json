@@ -59,37 +59,16 @@
 		"note": "Every write of the history is in an open batch, and there every shown expression whose committed evaluation read a value that differs in the batch has a run in that batch, whose start is in the ledger with the request of the batch's view, or which waits for a pending async derived; or the write is applied, and the DOM shows the value of an evaluation that read only current values. `expr_update_source` instantiates it for an update that writes a source which the shown value read. Content that does not show yet is evaluated in the real world (documented simplification of the extended model)."
 	},
 	"async.expr.destroyed": {
-		"kind": "executable",
-		"defs": [
-			"SvelteAsync.Full.Row08.withdraw",
-			"SvelteAsync.Full.Row08.zstep",
-			"SvelteAsync.Full.Row08.domZ"
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async07.destroyed_ignored",
+			"SvelteAsync.Full.Pkg08Async07.held_exists",
+			"SvelteAsync.Full.Pkg08Async07.unmount_destroys",
+			"SvelteAsync.Full.Row08.row08_fail_withdrawn",
+			"SvelteAsync.Full.Row08.row08_fail_obsolete",
+			"SvelteAsync.Full.Row08.row08_fail_shown"
 		],
-		"tests": [
-			"90-formal-async-row08/fail-01-001",
-			"90-formal-async-row08/fail-01-004",
-			"90-formal-async-row08/fail-01-008",
-			"90-formal-async-row08/fail-01-017",
-			"90-formal-async-row08/fail-01-024",
-			"90-formal-async-row08/fail-01-032",
-			"90-formal-async-row08/fail-01-034",
-			"90-formal-async-row08/fail-01-035",
-			"90-formal-async-row08/fail-01-037",
-			"90-formal-async-row08/fail-01-041",
-			"90-formal-async-row08/fail-01-042",
-			"90-formal-async-row08/fail-01-043",
-			"90-formal-async-row08/fail-01-046",
-			"90-formal-async-row08/fail-01-052",
-			"90-formal-async-row08/fail-01-053",
-			"90-formal-async-row08/fail-01-057",
-			"90-formal-async-row08b/destroy-01-135",
-			"90-formal-async-row08b/nest-01-033",
-			"90-formal-async-row08b/nest-01-038",
-			"90-formal-async-row08b/nest-01-063",
-			"90-formal-async-row08b/nest-01-075",
-			"90-formal-async-row08b/nest-01-086"
-		],
-		"note": "Destruction is modelled only for the content of failed boundaries: row08_fail_withdrawn, row08_fail_obsolete and row08_fail_shown prove that outcomes of withdrawn runs change nothing there. Blocks that destroy content are not modelled."
+		"note": "Blocks: for every reachable state and every run that has started and whose place no world has any more, its settlement, a value or a rejection, at any later time and also after the branch was created again, leaves the whole state unchanged: DOM, batches, boundaries, effects, and the log, where a settlement that an error boundary could handle would be recorded. `unmount_destroys`: the same after `unmount`. `row08_fail_*`: the same for the content of a failed boundary. Tests 90-formal-pkg-08-async-07/destroyed-*, unmount-*, 90-formal-async-row08/fail-*."
 	},
 	"async.error.boundary": {
 		"kind": "proved",
@@ -338,44 +317,22 @@
 		"note": "A unit waits for exactly the async expressions whose nearest unit it is; App.TmplOK (part of App.WF) ties that unit to the position in the template. The work of an inner boundary with a snippet delays neither an outer boundary nor a batch."
 	},
 	"async.pending.destroyed-work": {
-		"kind": "executable",
-		"defs": [
-			"SvelteAsync.Full.Row08.withdraw",
-			"SvelteAsync.Full.Row08.rounds",
-			"SvelteAsync.Full.Row08.zstep",
-			"SvelteAsync.Full.pendingIn"
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async07.held_exists",
+			"SvelteAsync.Full.Pkg08Async07.counted_exists",
+			"SvelteAsync.Full.Pkg08Async07.unit_shows_iff",
+			"SvelteAsync.Full.Pkg08Async07.withdrawn_shows",
+			"SvelteAsync.Full.Pkg08Async07.open_waits",
+			"SvelteAsync.Full.Pkg08Async07.outcome_iff",
+			"SvelteAsync.Full.Pkg08Async07.effects_run",
+			"SvelteAsync.Full.Pkg08Async07.effects_deferred",
+			"SvelteAsync.Full.Pkg08Async07.effects_only_shown",
+			"SvelteAsync.Full.Row08.row08_fail_withdrawn",
+			"SvelteAsync.Full.Row08.row08_fail_pending_live",
+			"SvelteAsync.Full.Row08.row08_fail_waits_live"
 		],
-		"tests": [
-			"90-formal-async-row08/fail-01-001",
-			"90-formal-async-row08/fail-01-004",
-			"90-formal-async-row08/fail-01-008",
-			"90-formal-async-row08/fail-01-017",
-			"90-formal-async-row08/fail-01-024",
-			"90-formal-async-row08/fail-01-032",
-			"90-formal-async-row08/fail-01-034",
-			"90-formal-async-row08/fail-01-035",
-			"90-formal-async-row08/fail-01-037",
-			"90-formal-async-row08/fail-01-041",
-			"90-formal-async-row08/fail-01-042",
-			"90-formal-async-row08/fail-01-043",
-			"90-formal-async-row08/fail-01-046",
-			"90-formal-async-row08/fail-01-052",
-			"90-formal-async-row08/fail-01-053",
-			"90-formal-async-row08/fail-01-057",
-			"90-formal-async-row08b/nest-01-010",
-			"90-formal-async-row08b/nest-01-012",
-			"90-formal-async-row08b/nest-01-033",
-			"90-formal-async-row08b/nest-01-038",
-			"90-formal-async-row08b/nest-01-053",
-			"90-formal-async-row08b/nest-01-058",
-			"90-formal-async-row08b/nest-01-063",
-			"90-formal-async-row08b/nest-01-064",
-			"90-formal-async-row08b/nest-01-075",
-			"90-formal-async-row08b/nest-01-086",
-			"90-formal-async-row08b/nest-01-098",
-			"90-formal-async-row08b/nest-01-102"
-		],
-		"note": "For the content of failed boundaries row08_fail_withdrawn, row08_fail_pending_live and row08_fail_waits_live prove that destroyed work is withdrawn, not counted and not waited for. Other causes of destruction and deferred effects are not modelled."
+		"note": "For every reachable state, so after the very input that removes the content. `counted_exists`: `$effect.pending()` counts no run of removed content. `withdrawn_shows`, `unit_shows_iff`: a boundary that waits only for such runs shows its content, although their promises have not settled (`outcome_iff`); `open_waits`: nor does a batch wait for them. `effects_deferred`, `effects_only_shown`, `effects_run`: effects run only when their content shows, and then all have run. `row08_fail_*`: withdrawal for the content of failed boundaries. Tests 90-formal-pkg-08-async-07/withdraw-*, 90-formal-async-row08/fail-*."
 	},
 	"async.effect-pending.count": {
 		"kind": "proved",
@@ -428,27 +385,15 @@
 		"note": "Every run that the fork holds has its abort event in the log after the input `discard`, for every state. Restrictions: signals are events of the log, for every run whether or not it requested a signal; only async expressions are evaluations of the model (not synchronous deriveds or effects in the view of the fork). The aborts are appended by the definition of `discard`; the theorem adds only that they are in the log at the end of the same input. No generated test compares these aborts."
 	},
 	"async.abort.destroy": {
-		"kind": "executable",
-		"defs": [
-			"SvelteAsync.Full.Row08.destroyedBy",
-			"SvelteAsync.Full.Row08.yAborts",
-			"SvelteAsync.Full.Row08.ystep"
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async07.destroyed_aborted",
+			"SvelteAsync.Full.Pkg08Async07.unmount_destroys",
+			"SvelteAsync.Full.Row08.row08_destroy_abort",
+			"SvelteAsync.Full.Row08.row08_destroy_nest",
+			"SvelteAsync.Full.Pkg08Async06.effect_signal_iff"
 		],
-		"tests": [
-			"90-formal-async-row08b/destroy-01-003",
-			"90-formal-async-row08b/destroy-01-024",
-			"90-formal-async-row08b/destroy-01-025",
-			"90-formal-async-row08b/destroy-01-039",
-			"90-formal-async-row08b/destroy-01-045",
-			"90-formal-async-row08b/destroy-01-046",
-			"90-formal-async-row08b/destroy-01-054",
-			"90-formal-async-row08b/destroy-01-099",
-			"90-formal-async-row08b/destroy-01-109",
-			"90-formal-async-row08b/destroy-01-118",
-			"90-formal-async-row08b/destroy-01-130",
-			"90-formal-async-row08b/destroy-01-135"
-		],
-		"note": "For the content of failed boundaries row08_destroy_abort, row08_destroy_only and row08_destroy_nest prove it for every order of settlement. For effects destroyed with their parent in the synchronous machine, SvelteReactivity.XM.destroy_aborts."
+		"note": "`destroyed_aborted`: async expressions and operands of await blocks whose block branch or item is removed: in every reachable state, every evaluation that requested a signal and whose place no world has any more is aborted, whether it had settled or not, and stays aborted. `unmount_destroys`: `unmount` aborts the signal of every evaluation. `row08_destroy_*`: content of failed boundaries. `effect_signal_iff`: for `$effect`, `$effect.pre`, template expressions and deriveds that they read, the signal is aborted if and only if the reaction ran again or was destroyed. A synchronous derived that only an async expression reads is part of that expression (test abort-04). Tests 90-formal-pkg-08-async-07/abort-*, unmount-*, await-03, 90-formal-pkg-08-async-06/abort-effect-destroy, 90-formal-async-row08b/destroy-*. The moment for content that is removed before it was shown is implementation-defined (Annex E); the model aborts when the batches are validated."
 	},
 	"async.abort.effect": {
 		"kind": "executable",
@@ -1044,5 +989,54 @@
 			"SvelteAsync.Full.Pkg08Async06.effects_current"
 		],
 		"note": "The requirement is about `$effect`; an `$effect.pre` runs when it is created. `deferred_waits`, `deferred_not_run`: for every program and state, an `$effect` runs only when the content of the nearest boundary with a `pending` snippet around it, and of all such boundaries around that, is shown. `effects_current`: when content is shown, all its effects have run with the current values, whatever other boundaries still show their snippets. Generated tests: 90-formal-pkg-08-async-06/deferred-*."
+	},
+	"async.expr.untaken-branch": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async07.untaken_blocks",
+			"SvelteAsync.Full.Pkg08Async07.untaken_started",
+			"SvelteAsync.Full.Pkg08Async07.untaken_validate",
+			"SvelteAsync.Full.Pkg08Async07.untaken_runs",
+			"SvelteAsync.Full.Pkg08Async07.untaken_server"
+		],
+		"note": "For every template with nested `{#if}`, `{#each}` and `{#await}` blocks and boundaries, and every reachable state. `untaken_blocks`: what the blocks select. `untaken_started`, `untaken_validate`: every evaluation that has ever started was of an expression all of whose enclosing branches were selected for the values it was evaluated for, those of the view of an open batch after the mount; so an expression in a branch that the batch removes is not evaluated for the batch, although the branch is still in the DOM. `untaken_runs`: no world has a run, so no outcome to await or reject, of an unselected expression, and every selected one has a run. `untaken_server`: the same for a server render. Tests 90-formal-pkg-08-async-07/untaken-*, server-00."
+	},
+	"async.expr.await-block": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async07.open_waits",
+			"SvelteAsync.Full.Pkg08Async07.unit_shows_iff",
+			"SvelteAsync.Full.Pkg08Async07.counted_exists",
+			"SvelteAsync.Full.Pkg08Async07.await_not_pending",
+			"SvelteAsync.Full.Pkg08Async07.await_latest",
+			"SvelteAsync.Full.Pkg08Async07.await_current",
+			"SvelteAsync.Full.Pkg08Async07.outcome_iff",
+			"SvelteAsync.Full.Pkg08Async07.await_settles",
+			"SvelteAsync.Full.Pkg08Async07.await_server"
+		],
+		"note": "`open_waits`, `unit_shows_iff`, `counted_exists`, `await_not_pending`: a batch, a boundary and `$effect.pending()` wait for or count only runs of async expressions, whatever the outcomes of the operands of await blocks are. `await_latest`: the block shows the state of the promise of the latest evaluation of its operand, pending first. `await_current`: this is the run for the committed values, or one of a batch that is still open; so with no batch open, the block shows the promise for the current values. `outcome_iff`: a run is pending exactly while its promise has not settled, and has the outcome of its promise. `await_settles`: the settlement shows the then or catch branch at once and commits nothing, also if an open batch no longer has the block. `await_server`: the server does not wait for the operand and renders the pending branch. The token of the pending branch stands for nothing if the block has none (tests await-05, server-02). Tests 90-formal-pkg-08-async-07/await-*, server-01, server-02."
+	},
+	"async.batch.new-content": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async07.new_content_runs",
+			"SvelteAsync.Full.Pkg08Async07.open_waits",
+			"SvelteAsync.Full.Pkg08Async07.begun_same",
+			"SvelteAsync.Full.Pkg08Async07.content_waits",
+			"SvelteAsync.Full.Pkg08Async07.update_kept",
+			"SvelteAsync.Full.Pkg08Async07.commit_dom",
+			"SvelteAsync.Full.Pkg08Async07.dom_values",
+			"SvelteAsync.Full.Pkg08Async07.commit_no_snippet"
+		],
+		"note": "`new_content_runs`: the batch that creates an async expression, or an earlier batch that its view includes, has its run. `begun_same`: recording an input commits nothing and does not change what shows. `content_waits`: every later step of the processing of the input either leaves the real world as it is or commits a batch `c`, and then every expression of the view of `c` whose boundary shows, also in the new content, has a settled run for the values of the view, and the DOM becomes the template for the view: the new content and all other changes at once. `update_kept`: every write of an update is committed, or is in an open batch that waits for a pending expression of its view. `dom_values`: the DOM has a value for every shown expression. `commit_no_snippet`: a commit shows no snippet of a boundary that had shown its content. Tests 90-formal-pkg-08-async-07/content-*."
+	},
+	"async.expr.await-block-latest": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Full.Pkg08Async07.await_latest",
+			"SvelteAsync.Full.Pkg08Async07.await_current",
+			"SvelteAsync.Full.Pkg08Async07.await_settles"
+		],
+		"note": "In every reachable state. `await_latest`: the block shows the state of the promise of the latest evaluation of its operand, in whatever view it was made, as long as the block exists. `await_current`: this is the run for the committed values, or one of a batch that is still open; so with no batch open, the block shows the promise for the committed values. `await_settles`: a settlement shows the then or catch branch at once, also if an open batch no longer has the block. Tests 90-formal-pkg-08-async-07/await-*."
 	}
 }

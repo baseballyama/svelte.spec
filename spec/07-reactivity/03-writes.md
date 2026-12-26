@@ -51,9 +51,9 @@ InternalSet(source, value, origin)
 5. Set source.[[Value]] to value, source.[[IsError]] to false and source.[[Version]] to NewVersion().
 6. If source is a derived, mark the value as assigned (it holds until a dependency of the derived changes, [[ref:sec-derived]]).
 7. Perform MarkReactions(source, dirty, origin).
-8. If the runes flag is true, ActiveEffect is not null, ActiveEffect is not a branch or root effect, and ActiveEffect.[[Status]] is `clean`, then
+8. If the runes flag is true, then
    a. Let run be the run record of the innermost UpdateReaction in progress ([[ref:sec-updatereaction]]), if any.
-   b. If run is not null, append source to run.[[Writes]] ([[ref:sec-scheduleselfinvalidation]]).
+   b. If run is not null, and either run.[[Reaction]] is a derived, or ActiveEffect is not null, is not a branch or root effect and has the [[Status]] `clean`, append source to run.[[Writes]] ([[ref:sec-scheduleselfinvalidation]]).
 9. Return value.
 ```
 

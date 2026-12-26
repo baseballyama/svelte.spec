@@ -417,4 +417,4 @@ Conventions that apply to every `a11y.*` requirement, stated once here:
 - outside a render, client and server runtime, prod, the function is not called: async-required-hydratable
 - dev: async-required-hydratable-dev-fn-not-called
 - during a render (a component compiled without `experimental.async` calls it while mounted in a jsdom document, and while server-rendered): async-required-hydratable-during-render
-- during hydration: not covered: hydration needs the server-rendered HTML of a component that calls hydratable, whose server render throws in a runtime that is not in async mode, and the HTML cannot be written by hand because hydration markers are implementation-defined; the mount in async-required-hydratable-during-render shows the client check during a render
+- during hydration: 90-formal-pkg-92-annex-c-diagnostics-06/off-component and off-component-dev (the component catches the error, so that its server render succeeds)

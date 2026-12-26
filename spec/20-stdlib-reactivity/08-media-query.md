@@ -47,10 +47,10 @@ In the client variant, a `MediaQuery` instance has an accessor property `current
 
 In the server variant, `new MediaQuery(query, fallback)` creates an object whose own data property `current` has the value fallback, or false if fallback is undefined; `window.matchMedia` is not called.
 
-- [[req:lib.reactivity.mediaquery.normalize]] The constructor MUST pass to `window.matchMedia` the query wrapped in parentheses, unless it already contains a parenthesized part or one of the words `all`, `print`, `screen`, `and`, `or`, `not`, `only` (as a whole word separated by white space or commas), in which case it MUST pass the query unchanged.
+- [[req:lib.reactivity.mediaquery.normalize]] The constructor MUST pass to `window.matchMedia` the query wrapped in parentheses, unless it already contains a parenthesized part (as defined by step 1 of [[ref:sec-normalizemediaquery]]: `()` is not one) or one of the words `all`, `print`, `screen`, `and`, `or`, `not`, `only` (as a whole word separated by white space or commas), in which case it MUST pass the query unchanged.
 - [[req:lib.reactivity.mediaquery.construct]] `window.matchMedia` MUST be called once, by the constructor.
 - [[req:lib.reactivity.mediaquery.current]] `current` MUST return the `matches` property of the media query list, also outside a reaction.
-- [[req:lib.reactivity.mediaquery.reactive]] A reaction that read `current` MUST re-run when the media query list fires a `change` event, also when the event is fired during the run that read `current`. A derived that is being evaluated when the event is fired is excepted, as in [[ref:lib.reactivity.subscriber.update]].
+- [[req:lib.reactivity.mediaquery.reactive]] A reaction that read `current` MUST re-run when the media query list fires a `change` event, also when the event is fired during the run that read `current`. A derived that is being evaluated when the event is fired is excepted, whether it read `current` itself or read a derived that did, as in [[ref:lib.reactivity.subscriber.update]]; a derived that it read is evaluated again when it is next read.
 
 > NOTE: When the first run of an effect reads `current` and then makes the list fire `change`, the reference implementation does not run the effect again; in later runs it does. This is a defect ([[ref:sec-annex-f-inv-read-version]]); the test `20-stdlib-reactivity/mediaquery-change-in-first-run` is an expected failure.
 

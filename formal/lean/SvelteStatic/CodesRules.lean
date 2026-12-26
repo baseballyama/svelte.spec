@@ -502,21 +502,68 @@ def childFragments : Node → List (List Node)
   | .snippetBlock b => [b.body]
   | _ => []
 
+/-- A fragment of a node is smaller than the node. -/
+theorem childFragments_size {n : Node} {f : List Node} (h : f ∈ childFragments n) :
+    sizeOf f < sizeOf n := by
+  have opt : ∀ {o : Option (List Node)}, f ∈ o.toList → sizeOf f < sizeOf o := by
+    intro o ho
+    cases o with
+    | none => cases ho
+    | some g => cases List.mem_singleton.mp ho; simp
+  have clause : ∀ {o : Option AwaitClause}, f ∈ o.toList.map (·.body) → sizeOf f < sizeOf o := by
+    intro o ho
+    cases o with
+    | none => cases ho
+    | some g => cases List.mem_singleton.mp ho; cases g; simp; omega
+  cases n with
+  | element e => cases List.mem_singleton.mp h; cases e; simp; omega
+  | ifBlock b =>
+    obtain ⟨brs, alt, sp⟩ := b
+    rcases List.mem_append.mp h with h | h
+    · obtain ⟨br, hb, rfl⟩ := List.mem_map.mp h
+      have := List.sizeOf_lt_of_mem hb
+      cases br; simp at this ⊢; omega
+    · have := opt h
+      simp at this ⊢; omega
+  | eachBlock b =>
+    obtain ⟨e, c, i, k, body, fb, sp⟩ := b
+    rcases List.mem_append.mp h with h | h
+    · cases List.mem_singleton.mp h; simp; omega
+    · have := opt h
+      simp at this ⊢; omega
+  | awaitBlock b =>
+    obtain ⟨e, p, t, c, sp⟩ := b
+    rcases List.mem_append.mp h with h | h
+    · rcases List.mem_append.mp h with h | h
+      · have := opt h
+        simp at this ⊢; omega
+      · have := clause h
+        simp at this ⊢; omega
+    · have := clause h
+      simp at this ⊢; omega
+  | keyBlock b => cases List.mem_singleton.mp h; cases b; simp; omega
+  | snippetBlock b => cases List.mem_singleton.mp h; cases b; simp; omega
+  | _ => cases h
+
+/-- Whether an element is a nested raw text element or a `textarea` (sec-raw-text-elements): its
+    content and its end tag, which is no `EndTag`, are read together with its start tag, so it is
+    never an open node of HandleStartTag and HandleEndTag (sec-closed-by-end-tag). -/
+def readWhole (e : Element) : Bool :=
+  e.form == .regular && ["script", "style", "textarea"].contains e.name
+
 /-- HandleStartTag and HandleEndTag (sec-closed-by-end-tag) over the abstract syntax, in source
     order: the warnings `element_implicitly_closed` (html.autoclose.warning-start,
     html.autoclose.warning-end) and the state *lastAutoClosed* (`last`). `depth` is the number of
     entries of the stack of open nodes that enclose the nodes of the fragment (the root counts as
     one). An element is closed by a start tag when its content is closed implicitly and the next
     node of its fragment is an element whose name closes it (ClosesByStartTag); otherwise its
-    content is closed by the end tag that follows its span. The walk is bounded by `fuel`, which
-    the caller sets to the length of the source text, an upper bound of the nesting depth. -/
-def autoClosed (src : String) : Nat → Nat → Option (String × Nat) → List Node →
-    List Span × Option (String × Nat)
-  | 0, _, last, _ => ([], last)
-  | _, _, last, [] => ([], last)
-  | fuel + 1, depth, last, n :: ns =>
-    let (inner, last1) := (childFragments n).foldl (fun (acc, l) frag =>
-      let (ds, l') := autoClosed src fuel (depth + 1) l frag
+    content is closed by the end tag that follows its span. -/
+def autoClosed (src : String) (depth : Nat) (last : Option (String × Nat)) :
+    List Node → List Span × Option (String × Nat)
+  | [] => ([], last)
+  | n :: ns =>
+    let (inner, last1) := (childFragments n).attach.foldl (fun (acc, l) frag =>
+      let (ds, l') := autoClosed src (depth + 1) l frag.1
       (acc ++ ds, l')) ([], last)
     let next := match ns.head? with
       | some (.element f) => some f.name
@@ -524,7 +571,8 @@ def autoClosed (src : String) : Nat → Nat → Option (String × Nat) → List 
     let (own, last2) := match n with
       | .element e =>
         match e.ending with
-        | .endTag => ([], if last1.any (fun l => depth < l.2) then none else last1)
+        | .endTag =>
+          ([], if !readWhole e && last1.any (fun l => depth < l.2) then none else last1)
         | .implicit =>
           if e.form == .regular && next.any (closesByStartTag e.name) then
             ([e.span], some (e.name, depth))
@@ -533,15 +581,19 @@ def autoClosed (src : String) : Nat → Nat → Option (String × Nat) → List 
             (if e.form == .regular && !last1.any (·.1 == name) then [e.span] else [], last1)
         | _ => ([], last1)
       | _ => ([], last1)
-    let (rest, last3) := autoClosed src (fuel + 1) depth last2 ns
+    let (rest, last3) := autoClosed src depth last2 ns
     (inner ++ own ++ rest, last3)
-termination_by fuel _ _ l => (fuel, l.length)
+termination_by ns => sizeOf ns
+decreasing_by
+  · have := childFragments_size frag.2
+    simp; omega
+  · simp; omega
 
 /-- html.autoclose.warning-start and html.autoclose.warning-end for the template. The warning is
     emitted while parsing, so `svelte-ignore` comments do not suppress it
     (markup.ignore.parse-warnings). -/
 def checkAutoClosed : List XDiagnostic :=
-  (autoClosed y.x.c.source (y.x.c.source.length + 1) 1 none y.x.c.fragment).1.map
+  (autoClosed y.x.c.source 1 none y.x.c.fragment).1.map
     (xdiag .element_implicitly_closed)
 
 /-! ### Elements and attributes (chapter 02) -/

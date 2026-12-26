@@ -23,7 +23,7 @@
 			"SvelteRender.Rows1112All.select_setup_none",
 			"SvelteRender.Rows1112All.sreach_breach"
 		],
-		"note": "The setup assigns the value of the initially selected option, and the first run of the effect then leaves the selection. The initial selection, which HTML decides, is a parameter of the host. The option values are pairwise distinct and none is null; without a selected option, none is undefined. The case of an option whose value is undefined is not covered."
+		"note": "The setup assigns the value of the initially selected option, and the first run of the effect then leaves the selection. The initial selection, which HTML decides and which is implementation-defined when blocks insert the options (Annex E), is a parameter of the host. The option values are pairwise distinct and none is null; without a selected option, none is undefined. The case of an option whose value is undefined is not covered."
 	},
 	"bind.select.value-identity": {
 		"kind": "proved",
@@ -37,48 +37,22 @@
 		"note": "Option values are of an arbitrary type, objects included, and are compared themselves (\"the same\", or SameValueZero for multiple). The value that a change event assigns is the same as the value of the selected option and of no other option (selectSingle_laws); a conversion to a string would break that law. For multiple, the elements of the assigned array are the option values themselves (mem_selVals). The option values are pairwise distinct. The tests have strings and numbers only."
 	},
 	"bind.select.change-event": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.selectSingle",
-			"SvelteRender.Rows1112All.selRead"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings06.change_event",
+			"SvelteRender.Pkg11Bindings06.readSel_pick"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/bind-007",
-			"90-formal-render-bindings-events/bind-015",
-			"90-formal-render-rows-11-12/select-000",
-			"90-formal-render-rows-11-12/select-001",
-			"90-formal-render-rows-11-12/select-002",
-			"90-formal-render-rows-11-12/select-003",
-			"90-formal-render-rows-11-12/select-setup-000",
-			"90-formal-render-rows-11-12/select-setup-001",
-			"90-formal-render-rows-11-12/select-setup-002",
-			"90-formal-render-rows-11-12/select-setup-003"
-		],
-		"note": "Change events of a single select with a selected option. The branches without a selected option are neither modelled (the model reads null) nor tested."
+		"note": "In every page without an error: a change event of a single select makes exactly one assignment, characterized by the three cases of the requirement. 'Not disabled' is the disabled attribute of the option itself (sec-bindselectvalue step 2). Generated tests: tests/suite/90-formal-pkg-11-bindings-06/{change-single,option-text}."
 	},
 	"bind.select.multiple": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.selectMultiple",
-			"SvelteRender.Rows1112All.multiTW"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings06.multiple_match",
+			"SvelteRender.Pkg11Bindings06.multiple_change",
+			"SvelteRender.Pkg11Bindings06.after_born",
+			"SvelteRender.Pkg11Bindings06.reach_born"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-ext/selmulti-000",
-			"90-formal-render-bindings-events-ext/selmulti-001",
-			"90-formal-render-bindings-events-ext/selmulti-002",
-			"90-formal-render-bindings-events-ext/selmulti-003",
-			"90-formal-render-bindings-events-ext/selmulti-004",
-			"90-formal-render-bindings-events-ext/selmulti-005",
-			"90-formal-render-rows-11-12/multi-000",
-			"90-formal-render-rows-11-12/multi-001",
-			"90-formal-render-rows-11-12/multi-002",
-			"90-formal-render-rows-11-12/multi-003",
-			"90-formal-render-rows-11-12/multi-setup-000",
-			"90-formal-render-rows-11-12/multi-setup-001",
-			"90-formal-render-rows-11-12/multi-setup-002",
-			"90-formal-render-rows-11-12/multi-setup-003"
-		],
-		"note": "Selection from an array and array from a selection."
+		"note": "multiple_match: after a mount, any steps (assignments, edits, choices, resets, flushes) and a tick, an option is selected exactly if the bound array includes its value. Hypotheses (Fair): the option values change only through value attributes (Steady, the changes that the runtime observes), no choice without a change event in that select, and new arrays are new objects. multiple_change: a change event assigns a new array, strictly equal to no value of the page, in tree order. Generated tests: tests/suite/90-formal-pkg-11-bindings-06/{multiple}."
 	},
 	"bind.select.multiple-nullish": {
 		"kind": "proved",
@@ -89,20 +63,14 @@
 		"note": "A nullish value (or one that is not an array) leaves the selection unchanged, in every reachable state. The options are static."
 	},
 	"bind.select.multiple-invalid": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.selectMultipleWarns",
-			"SvelteRender.Rows1112All.multiTW"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings06.multiple_invalid",
+			"SvelteRender.Pkg11Bindings06.multiple_invalid_mount",
+			"SvelteRender.Pkg11Bindings06.selectOptions_warns",
+			"SvelteRender.Pkg11Bindings06.multiple_invalid_mount_sel"
 		],
-		"tests": [
-			"90-formal-render-rows-11-12/multi-001",
-			"90-formal-render-rows-11-12/multi-002",
-			"90-formal-render-rows-11-12/multi-003",
-			"90-formal-render-rows-11-12/multi-setup-000",
-			"90-formal-render-rows-11-12/multi-setup-001",
-			"90-formal-render-rows-11-12/multi-setup-003"
-		],
-		"note": "The tests assert the warning select_multiple_invalid_value and the unchanged selection. The warning has no theorem."
+		"note": "For any value of the development flag: by the tick after an assignment the select has emitted the warning exactly if the value is neither nullish nor an array, and then its selection is unchanged if its options did not change; multiple_invalid_mount: the same warning for the value at the mount; multiple_invalid_mount_sel: the mount then leaves the selection that the options and the default value of the created select give (no other control bound to the variable, options independent of bound variables). The number of warnings at a mount is not stated: the reference repeats the warning when it observes the value attributes that the mount sets. Generated tests: tests/suite/90-formal-pkg-11-bindings-06/{multiple,multiple-invalid-initial}."
 	},
 	"bind.select.multiple-initial-undefined": {
 		"kind": "proved",
@@ -556,9 +524,10 @@
 		"kind": "proved",
 		"theorems": [
 			"SvelteRender.BindEventsExt.reset_any_listener",
-			"SvelteRender.BindEventsExt.reset_canceled"
+			"SvelteRender.BindEventsExt.reset_canceled",
+			"SvelteRender.Pkg11Bindings06.form_reset_canceled"
 		],
-		"note": "resetRun with the flag read after the dispatch; the wait for the end of the dispatch is the definition of afterDispatch."
+		"note": "resetRun with the flag read after the dispatch; form_reset_canceled: in a page with all kinds of bindings, a reset that any listener prevents changes no control, and by the next tick no binding has assigned anything. Generated tests: tests/suite/90-formal-pkg-11-bindings-06/{reset-canceled}."
 	},
 	"bind.value.initial": {
 		"kind": "proved",
@@ -616,17 +585,14 @@
 		"note": "Holds for any getter and setter, so also for a setter that changes or drops the value; resync_needed shows that the effect alone is not enough."
 	},
 	"bind.value.form-reset": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.resetRun",
-			"SvelteRender.BindEventsExt.resetValue"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings06.value_form_reset",
+			"SvelteRender.Pkg11Bindings06.reset_once",
+			"SvelteRender.Pkg11Bindings06.idle_after",
+			"SvelteRender.Pkg11Bindings06.due_reset"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-ext/reset-000",
-			"90-formal-render-bindings-events-ext/reset-001",
-			"90-formal-render-bindings-events-ext/reset-004"
-		],
-		"note": "Text and number inputs with a defaultValue."
+		"note": "By the next tick the binding has assigned the default value once, converted as for an input event; the variable has it if no other member of the form is bound to it. Not for a checkbox in development mode (bind.value.checkbox). These theorems are for a reset while no flush is due; due_reset is the same for a reset directly after assignments, edits and choices (idle_after), where the handlers see the page after the flush. Generated tests: tests/suite/90-formal-pkg-11-bindings-06/{reset-inputs,reset-pending}."
 	},
 	"bind.value.focused-deferred": {
 		"kind": "executable",
@@ -679,17 +645,14 @@
 		"note": "The change event assigns the checked state to the bound value; the element still shows it after the flush."
 	},
 	"bind.checked.form-reset": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.resetRun",
-			"SvelteRender.BindEventsExt.resetValue"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings06.checked_form_reset",
+			"SvelteRender.Pkg11Bindings06.reset_once",
+			"SvelteRender.Pkg11Bindings06.idle_after",
+			"SvelteRender.Pkg11Bindings06.due_reset"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-ext/reset-001",
-			"90-formal-render-bindings-events-ext/reset-003",
-			"90-formal-render-bindings-events-ext/reset-004"
-		],
-		"note": "Checkboxes with defaultChecked."
+		"note": "As bind.value.form-reset, with the defaultChecked property. These theorems are for a reset while no flush is due; due_reset is the same for a reset directly after assignments, edits and choices (idle_after), where the handlers see the page after the flush. Generated tests: tests/suite/90-formal-pkg-11-bindings-06/{reset-inputs,reset-pending}."
 	},
 	"bind.group.radio": {
 		"kind": "proved",
@@ -738,17 +701,14 @@
 		"note": "Group values are of an arbitrary type, objects included, and are compared themselves. The value that a radio button assigns is the same as its group value and as no other one (radioGroup_laws); the elements of the array that a checkbox group assigns are the group values themselves (mem_selVals). The group values are pairwise distinct. The tests have strings and numbers only."
 	},
 	"bind.group.form-reset": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.resetRun",
-			"SvelteRender.BindEventsExt.resetValue"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings06.group_form_reset",
+			"SvelteRender.Pkg11Bindings06.group_member_reset",
+			"SvelteRender.Pkg11Bindings06.idle_after",
+			"SvelteRender.Pkg11Bindings06.due_reset"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-ext/reset-000",
-			"90-formal-render-bindings-events-ext/reset-001",
-			"90-formal-render-bindings-events-ext/reset-003"
-		],
-		"note": "Checkbox and radio groups."
+		"note": "For any members of the group in the form and any default checkedness: every member assigns null or a new empty array, and the bound value is one after the tick. These theorems are for a reset while no flush is due; due_reset is the same for a reset directly after assignments, edits and choices (idle_after), where the handlers see the page after the flush. Generated tests: tests/suite/90-formal-pkg-11-bindings-06/{reset-inputs,reset-pending}."
 	},
 	"bind.files": {
 		"kind": "proved",
@@ -1256,5 +1216,61 @@
 			"SvelteRender.Pkg11Bindings05.serverEl_checked"
 		],
 		"note": "hydrated_removes: after the microtasks of the hydration of a page, an input with one of the bindings and without defaultValue and defaultChecked has no checked attribute and no value attribute, and the value and checked properties of all elements are as before; its hypotheses are only about the page before the hydration. strip_server, strip_server_checked: the attributes are then those of a client mount, for a type with a value of its own and for a checkbox or radio button. For a type whose value property reflects the attribute the attribute cannot go while the property stays: it keeps the value (strip_spec). Generated tests: tests/suite/90-formal-pkg-11-bindings-05/{hydrate-input,hydrate-group}."
+	},
+	"bind.select.option-text-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings06.option_text_value"
+		],
+		"note": "Without hypothesis on the steps: after a mount, any steps (assignments, edits, choices, resets, flushes) and a tick, the element of every option without a value attribute and without a single expression tag has as option value its text with ASCII whitespace stripped and collapsed, and choosing it in a single select assigns that String. Generated tests: tests/suite/90-formal-pkg-11-bindings-06/{option-text}."
+	},
+	"bind.select.options-change": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings06.options_change",
+			"SvelteRender.Pkg11Bindings06.wanted_single",
+			"SvelteRender.Pkg11Bindings06.selection_match"
+		],
+		"note": "After any run: if assignments change the options (one is inserted, removed or moved, or a value attribute changes), then by the next tick the options of the new state are there, those that match the current value are selected, no binding has assigned anything, and the variables are as the program set them. selection_match: the same selection after any run (Fair), so also when an event or a reset of another control changes the options. A change of only the text of an option is not among the changes that the requirement names. Generated tests: tests/suite/90-formal-pkg-11-bindings-06/{options-change}."
+	},
+	"bind.select.default-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings06.default_marks",
+			"SvelteRender.Pkg11Bindings06.default_precedence",
+			"SvelteRender.Pkg11Bindings06.default_initial",
+			"SvelteRender.Pkg11Bindings06.selection_match"
+		],
+		"note": "default_marks: after a mount, any steps (assignments, edits, choices, resets, flushes) and a tick, an option has the selected attribute exactly if it matches the default value. default_precedence and default_initial: the bound value and the selection after the mount, for a variable that no other control is bound to; default_initial supposes that the template gives no option a selected attribute, and that the options do not depend on bound variables. Generated tests: tests/suite/90-formal-pkg-11-bindings-06/{default-value}."
+	},
+	"bind.select.form-reset": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings06.select_form_reset",
+			"SvelteRender.Pkg11Bindings06.reset_once",
+			"SvelteRender.Pkg11Bindings06.idle_after",
+			"SvelteRender.Pkg11Bindings06.ResetOf.of_settled",
+			"SvelteRender.Pkg11Bindings06.due_reset"
+		],
+		"note": "In every page after a tick (ResetOf.of_settled), for any reset that no listener prevents: by the next tick the binding has made exactly one assignment, that of ReadSelection with the options that have the selected attribute, for a single select and with multiple. Generated tests: tests/suite/90-formal-pkg-11-bindings-06/{reset-select}. With assignments that wait for a flush: due_reset, due_reset_options."
+	},
+	"bind.files.form-reset": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings06.files_form_reset",
+			"SvelteRender.Pkg11Bindings06.ResetOf.of_settled",
+			"SvelteRender.Pkg11Bindings06.due_reset"
+		],
+		"note": "With DataTransfer the input and the variable have a new empty FileList after the tick, which no variable and no input had before; without it the binding assigns the files that the host left. Generated tests: tests/suite/90-formal-pkg-11-bindings-06/{reset-files,reset-files-no-transfer}. With assignments that wait for a flush: due_reset."
+	},
+	"bind.form-reset.pending-flush": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings06.due_reset",
+			"SvelteRender.Pkg11Bindings06.due_reset_options",
+			"SvelteRender.Pkg11Bindings06.micro_run",
+			"SvelteRender.Pkg11Bindings06.micro_reset_tick"
+		],
+		"note": "`micro` is the order of the microtasks: a flush that is due when a form is reset (`due`: a variable has changed or an effect is scheduled) is performed at the next tick before the reset handlers. due_reset: in the page that this flush leaves no update waits, and by the end of the tick every member of the form has assigned what this page gives (SeenVal: the default value, the default checkedness, the options with the selected attribute, a new array or FileList); these are the only assignments. due_reset_options: the options of a select in that page are those of the current state. micro_run: every such run is a run with flushes inserted, so the theorems about `run` hold of it. A flush that is scheduled by the listeners of the reset or after it comes after the handlers in the model (implementation-defined). Generated tests: tests/suite/90-formal-pkg-11-bindings-06/{reset-pending,reset-pending-options}."
 	}
 }

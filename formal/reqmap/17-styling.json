@@ -29,18 +29,20 @@
 		"note": "global-005, -009 and -014 are expected failures of the reference (the comment of a removed selector with :global(...))."
 	},
 	"css.scope.only-own-elements": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.scopeCxFix",
-			"SvelteStyle.Integ.documentI",
-			"SvelteStyle.applied"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling06.any_page_only_own",
+			"SvelteStyle.Pkg17Styling06.any_page_bears",
+			"SvelteStyle.Pkg17Styling06.rule_only_own",
+			"SvelteStyle.Pkg17Styling06.eff_bears"
 		],
 		"tests": [
-			"90-formal-style-int/wrap-000",
-			"90-formal-style-int/wrap-008",
-			"90-formal-style-int/markup-009"
+			"90-formal-pkg-17-styling-06/own-instances",
+			"90-formal-pkg-17-styling-06/own-instances-adjacent",
+			"90-formal-pkg-17-styling-06/child-component",
+			"90-formal-pkg-17-styling-06/html-tag"
 		],
-		"note": "Elements of the markup of the child that match the selector as written (`p ~ span`, `.a + div`) do not get the property. Elements created by {@html} appear in other tests, but no selector there matches them; elements of a parent component are not modelled."
+		"note": "any_page_only_own: for every selector with the scope requirement in its subject (also through :is(...) and :where(...)), on every page (AnyPage). rule_only_own, eff_bears: the effective selector of every used plain selector is one of these. That the elements of other components do not bear the scope (Other) is css.scope.per-component."
 	},
 	"css.scope.descendant": {
 		"kind": "executable",
@@ -822,18 +824,19 @@
 		"note": "Every at-rule `-global-k` of the sheet, at any depth, has the name `k` in the effective style sheet, whatever the scoped names. That animations in the whole document can use it is CSS. Tests: 90-formal-style-full/keyframes-*."
 	},
 	"css.analysis.child-component": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.elements",
-			"SvelteStyle.prune",
-			"SvelteStyle.Integ.documentI",
-			"SvelteStyle.Integ.pruneSlot"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling06.elements_iff",
+			"SvelteStyle.Pkg17Styling06.any_page_bears",
+			"SvelteStyle.Pkg17Styling06.foreign_render",
+			"SvelteStyle.Pkg17Styling06.absent_unused"
 		],
 		"tests": [
-			"90-formal-style-int/wrap-000",
-			"90-formal-style-int/markup-009"
+			"90-formal-pkg-17-styling-06/child-component",
+			"90-formal-pkg-17-styling-06/child-component-shapes",
+			"90-formal-pkg-17-styling-06/own-instances"
 		],
-		"note": "wrap-000: `p ~ span`, which only the `span` of the child could match, is reported as unused; markup-009: the `div` of the child does not bear the scope although `.a + div` matches it. The model analyzes one template, in which a component is a node with children; the markup of the child is added only in the document. No theorem states the requirement."
+		"note": "elements_iff: the analyzed elements are exactly the element nodes of the template. any_page_bears: on every page (AnyPage: any number of instances at any places) an element is an instance of one of them or stands for none. foreign_render: a component without children and snippets renders no element instance. absent_unused: for a selector of any shape in any rule (pseudo-classes with arguments, :global(...), &, nested rules, rules with nested rules), if one of its compound selectors that the analysis compares (Unfit: not global, and with a type, id, class or attribute selector) fits no element of the template, the selector is unused and reported, whatever other components render. Not covered: a selector that starts with & in a rule whose parent has a global selector, which is always used (IsNestedInGlobalParent)."
 	},
 	"css.analysis.type": {
 		"kind": "proved",
@@ -1728,5 +1731,109 @@
 			"90-formal-pkg-17-styling-05/ignore-text"
 		],
 		"note": "With the comment nothing is reported, without it every warning is. comment_iff: the model finds exactly the comment before the style element with only white space between. topBefore_eq: the nodes before the style element, for a component without svelte:options. A top-level script between the comment and the style element is not a node of the template, as for ScriptIgnoreComment. The model of the generator has no scripts, so no generated test covers it."
+	},
+	"css.analysis.html-tag": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling06.elements_iff",
+			"SvelteStyle.Pkg17Styling06.foreign_render",
+			"SvelteStyle.Pkg17Styling06.any_page_bears",
+			"SvelteStyle.Pkg17Styling06.absent_unused"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-06/html-tag",
+			"90-formal-pkg-17-styling-06/child-component-shapes"
+		],
+		"note": "foreign_render: nothing that an {@html ...} tag renders, at any depth, is an element instance; any_page_bears and absent_unused as for css.analysis.child-component."
+	},
+	"css.analysis.svelte-head": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling06.head_not_compared",
+			"SvelteStyle.Pkg17Styling06.head_unused",
+			"SvelteStyle.Pkg17Styling06.head_unmarked",
+			"SvelteStyle.Pkg17Styling06.head_never"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-06/svelte-head",
+			"90-formal-pkg-17-styling-06/svelte-head-shapes",
+			"90-formal-pkg-17-styling-06/svelte-head-snippet"
+		],
+		"note": "Without the condition of the requirement the second sentence is false (Pkg17Styling06Examples.notApart). head_not_compared: PruneStyleSheet compares no element inside svelte:head (no hypothesis). Under HeadApart (no snippet block and no render site of a snippet of the component inside svelte:head): head_unused, for a selector of any shape in any rule (pseudo-classes with arguments, :global(...), &, nested rules, rules with nested rules), if one of its compound selectors fits only elements inside svelte:head, it is unused and reported; head_unmarked, none of these elements gets the scope; head_never, no selector with the scope requirement in its subject matches an instance of one, on any page with its head."
+	},
+	"css.analysis.snippet": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling06.snippet_analyzed",
+			"SvelteStyle.Pkg17Styling06.fit_marked",
+			"SvelteStyle.Pkg17Styling06.applied_bears"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-06/snippet-unrendered",
+			"90-formal-pkg-17-styling-06/snippet-sites",
+			"90-formal-pkg-17-styling-06/snippet-in-component"
+		],
+		"note": "snippet_analyzed: every element at any depth in a snippet block at any position of the template is analyzed, with no hypothesis on render sites. fit_marked: a plain compound selector that fits it is used and marks it. applied_bears: the same for a selector of any shape in any rule (pseudo-classes with arguments, :global(...), &, nested rules, rules with nested rules) to which ApplySelector succeeds at the element."
+	},
+	"css.analysis.descendant": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling06.ancestors_iff",
+			"SvelteStyle.Pkg17Styling06.descendant_iff",
+			"SvelteStyle.Pkg17Styling06.page_ancestors"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-06/descendant",
+			"90-formal-pkg-17-styling-06/snippet-sites",
+			"90-formal-pkg-17-styling-06/snippet-in-component",
+			"90-formal-pkg-17-styling-06/snippet-unresolved"
+		],
+		"note": "ancestors_iff: AncestorElements finds exactly `Up` (rules without the parameter seen), also for snippets that render each other. descendant_iff: ApplyCombinator compares the rest of the selector with exactly these. page_ancestors: the element instances around an element instance on every possible page are among them. The clones of selectedcontent (step 2.b.i) are left out."
+	},
+	"css.analysis.sibling": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling06.siblings_iff",
+			"SvelteStyle.Pkg17Styling06.sibling_iff",
+			"SvelteStyle.Pkg17Styling06.page_siblings"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-06/sibling-blocks",
+			"90-formal-pkg-17-styling-06/sibling-each",
+			"90-formal-pkg-17-styling-06/sibling-components",
+			"90-formal-pkg-17-styling-06/sibling-forward",
+			"90-formal-pkg-17-styling-06/snippet-unresolved"
+		],
+		"note": "siblings_iff: PossibleElementSiblings, in both directions, with and without adjacentOnly, finds exactly `Beyond` and `Found`. sibling_iff: ApplyCombinator compares the rest with exactly these. page_siblings: element instances that are siblings on a possible page are found from each other, adjacent ones with adjacentOnly. A possible page shows at most one content of a component (its children or one snippet) among the children of one element (NOTE of sec-css-selector-analysis)."
+	},
+	"css.scope.own-elements": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling06.any_page_bears",
+			"SvelteStyle.Pkg17Styling06.any_page_own",
+			"SvelteStyle.Pkg17Styling06.own_elements"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-06/own-instances",
+			"90-formal-pkg-17-styling-06/own-instances-adjacent",
+			"90-formal-pkg-17-styling-06/snippet-sites",
+			"90-formal-pkg-17-styling-06/snippet-in-component",
+			"90-formal-pkg-17-styling-06/sibling-each"
+		],
+		"note": "any_page_bears: on every page, with any number of instances of the component at any places (also side by side, inside each other and in the head of the document) and with elements of any attributes, an element bears the scope exactly if it is an instance of a marked element, so the scope requirement of an effective selector of any shape is met by every instance alike. any_page_own: a rule with one plain compound selector applies to every element instance outside svelte:head that the selector matches. own_elements: the same for plain selectors with combinators, on the pages Page (two instances are not side by side or inside each other, because the analysis does not look from one instance into another). any_page_own and own_elements: rules that are not nested, selector lists without pseudo-class arguments (Top, NoArgs), and elements without spread attributes and directives (AttrsHypG). Which selectors of other shapes match before scoping and are kept is the subject of css.unused.* and css.analysis.is-where, css.analysis.has, css.analysis.not and css.analysis.nesting."
+	},
+	"css.nested-style.element": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling06.nested_style",
+			"SvelteStyle.Pkg17Styling06.applied_bears",
+			"SvelteStyle.Pkg17Styling06.elements_iff"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-06/nested-style",
+			"90-formal-pkg-17-styling-06/nested-style-shapes",
+			"90-formal-pkg-17-styling-06/nested-style-unmatched"
+		],
+		"note": "A style element at any position of the template is analyzed. applied_bears: for a selector of any shape in any rule (pseudo-classes with arguments, :global(...), &, nested rules, rules with nested rules), if ApplySelector succeeds at the element, it is used and every instance of the element on any page bears the scope. nested_style: a plain compound selector that fits the element is such a selector. Elements inside svelte:head are excluded by css.analysis.svelte-head."
 	}
 }

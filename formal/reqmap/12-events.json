@@ -143,17 +143,16 @@
 		"note": "The merged object has the last value of a name, and the handler of the key on the element is the value of the merged object. forward_handler with no declared prop is the direct statement: the last item named k, with any items before and none of that name after, gives the handler (for a value that is not nullish). spread_handler_reach and forward_handler assume that no other key of the element normalizes to the key."
 	},
 	"event.component.no-listener": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.propScope",
-			"SvelteRender.attrValue",
-			"SvelteRender.render"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events06.unused_prop",
+			"SvelteRender.Pkg12Events06.never_called",
+			"SvelteRender.Pkg12Events06.unreached_never_called",
+			"SvelteRender.Pkg12Events06.log_in_program",
+			"SvelteRender.Pkg12Events06.call_has_use",
+			"SvelteRender.Pkg12Events06.other_type_never_called"
 		],
-		"tests": [
-			"90-formal-render-rows-1112/comp-000",
-			"90-formal-render-rows-1112/comp-003"
-		],
-		"note": "comp_unused_prop_no_listener proves that a function received only through props that the template does not use is the listener of no rendered element (hypotheses Local on the evaluation oracle, met by comp_unused_prop_example; no boundary with a failed snippet). The requirement excepts a component whose own handler calls the prop, as the Stepper example of sec-event-callback-props does; the theorem is about props that the template does not use at all."
+		"note": "For all programs of the model of `svelte-model component-events`, all sequences of events and all flags: if no expression of a component uses a prop (as an event attribute, by a spread attribute with rest props that can contain it, by calling it, by passing it to other code or another component, or by showing it), then nothing that a run shows depends on what is passed as this prop (`unused_prop`), and a function that is passed only as this prop is called by no event on any element (`never_called`); `unreached_never_called` extends this to components that only hand the prop on. `call_has_use` is about components that do use the prop, one call at a time: everything that a dispatch does is done by an element on the path of the event, with an attribute for the type of this event, in the template of a component instance, and the attribute does it by its own statement, by a use of a prop in this attribute, or by spread rest props that contain the function. So a use on one element for one type gives no call for other elements or types (`other_type_never_called` is the case that only looks at the text of the program). The exceptions are examples, checked by the kernel, and tests. Tests: run-*."
 	},
 	"event.component.forward": {
 		"kind": "proved",
@@ -219,39 +218,23 @@
 		"note": "Proved for `estep` and `ES.run`, which `svelte-model event-elements` runs, for every page of elements that operations produce (`EReach`), every event, target and handlers. `custom_event`: for every String t that does not end with `capture` and is not a delegated event type, the attribute `on` + t listens to t; no list of known types is used. Tests: 90-formal-pkg-12-events-03/types, types-spread, custom-element (events made with new Event and new CustomEvent)."
 	},
 	"event.attach.before-actions": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Integ.inst",
-			"SvelteRender.Integ.mountTrace",
-			"SvelteRender.Integ.mountEffs"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events05.before_actions",
+			"SvelteRender.Pkg12Events05.attached_before_actions",
+			"SvelteRender.Pkg12Events05.attr_reached"
 		],
-		"tests": [
-			"90-formal-render-integration/intro-001",
-			"90-formal-render-integration/intro-002",
-			"90-formal-render-integration/intro-005",
-			"90-formal-render-integration/intro-006",
-			"90-formal-render-integration/intro-007",
-			"90-formal-render-integration/intro-008"
-		],
-		"note": "listen_before_dirs proves the order for every element of a mounted template, but mountTrace places the synchronous listeners before the runs of the flush by definition, only the first mount is covered, and the delay of pointer, touch and wheel listeners is not modelled. AddManagedListener permits that delay only until the actions of the element run; the reference delays longer (expected failure 12-events/wheel-dispatched-by-action)."
+		"note": "Proved for `Page.step`, which `svelte-model event-timing` runs, for every program (`Reach`), every component tree of the model and every choice of the types whose listeners the implementation delays (`dl`). `before_actions`: every event that an action or attachment dispatches on its element, of the type of an event attribute of the element, calls the handler, or a call before it prevented that (`Reached`), also for a delayed type. `attached_before_actions`: at every such dispatch, no listener of any event attribute of any live unit is still to be added, also not those of special elements, and an event on any node reaches them. The actions of the model are on regular elements. A delegated type needs a bubbling event (event.delegate.bubbles-only). The reference deviates (sec-annex-f-pointer-deferred). Tests: 90-formal-pkg-12-events-05/before-actions*, random-*."
 	},
 	"event.attach.timing": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.eventPath",
-			"SvelteRender.dispatch",
-			"SvelteRender.mount",
-			"SvelteRender.update"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events05.attach_timing",
+			"SvelteRender.Pkg12Events05.attach_timing_element",
+			"SvelteRender.Pkg12Events05.flushed",
+			"SvelteRender.Pkg12Events05.fire_records"
 		],
-		"tests": [
-			"90-formal-render/events-000",
-			"90-formal-render/events-001",
-			"90-formal-render/events-002",
-			"90-formal-render/events-006",
-			"90-formal-render/events-007",
-			"90-formal-render/events-019"
-		],
-		"note": "After the mount and after each update and flush the tests click every element, new ones included, and compare the handlers. eventPath_update covers the listeners after an update; the type is always click. The tests cite event.special.after-delegated and event.attr.type."
+		"note": "Proved for `Page.step`, which `svelte-model event-timing` runs, for every program (`Reach`), every component tree of the model and every choice of the types whose listeners the implementation delays (`dl`). `attach_timing`: from the end of the next completed Flush, alone or at a microtask checkpoint, and after any later operations, as long as the unit is live, an event calls the handler, or a call before it prevented that. A delegated type needs a bubbling event (event.delegate.bubbles-only). A Flush in which an update throws is excluded. Tests: 90-formal-pkg-12-events-05/timing-*, random-*."
 	},
 	"event.server.omitted": {
 		"kind": "executable",
@@ -319,31 +302,28 @@
 		"note": "Proved for `estep` and `ES.run`, which `svelte-model event-elements` runs, for every page of elements that operations produce (`EReach`), every event, target and handlers. `other_case`: no event calls the value of a key that does not start with exactly `on`; `key_sets_nothing`: there is no operation for a key of more than two code points that starts with `On`, `ON` or `oN`. `two_key`: the content attribute of `On`, `ON` or `oN` is the value of the key after every update, and is absent for undefined and null; it assumes that the element has no property setter of that name and that no other of these three keys was applied to it (`On` and `ON` together are one attribute of an HTML element); `touches_two` shows that no other key can change that attribute. A function is not set, as for any key. Tests: 90-formal-pkg-12-events-03/other-case, two-letter-*."
 	},
 	"event.component.prop": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.propScope",
-			"SvelteRender.attrValue",
-			"SvelteRender.render"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg15Components04.attribute_prop",
+			"SvelteReactivity.Pkg15Components04.attribute_prop_once",
+			"SvelteReactivity.Pkg15Components04.attribute_key",
+			"SvelteReactivity.Pkg15Components04.attr_text",
+			"SvelteReactivity.Pkg15Components04.attr_expression",
+			"SvelteRender.Rows1112.comp_listeners_from_bodies",
+			"SvelteRender.Pkg12Events06.prop_value",
+			"SvelteRender.Pkg12Events06.component_is_body",
+			"SvelteStatic.Pkg12Events06.event_code_cause"
 		],
-		"tests": [
-			"90-formal-render-rows-1112/comp-000",
-			"90-formal-render-rows-1112/comp-001",
-			"90-formal-render-rows-1112/comp-002",
-			"90-formal-render-rows-1112/comp-003"
-		],
-		"note": "comp_listeners_from_bodies proves the branch \"no listener is added\". That the value reaches the component as an ordinary prop, a text value included, is in propScope and tested."
+		"note": "`attribute_prop` (for every name, `onclick` included): reading the prop is evaluating the attribute as sec-attributepropdefinition says, a text as a String. `comp_listeners_from_bodies`: no attribute of a component element adds a listener. `event_code_cause`: none of the codes of event attributes is about an attribute or directive of a component, so its value is not restricted to expressions. `prop_value`, `component_is_body`: the same for `run`, which gives the runtime tests. Tests: run-values, run-unused, run-used, valid-names, valid-legacy, global-other-expressions."
 	},
 	"event.special.parent-first": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.targetDataI",
-			"SvelteRender.idLe",
-			"SvelteRender.Lower.lowerSpecials"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events05.parent_first",
+			"SvelteRender.Pkg12Events05.parent_listeners_first",
+			"SvelteRender.Pkg12Events05.request_order"
 		],
-		"tests": [
-			"90-formal-render/events-019"
-		],
-		"note": "targetDataI sorts the listeners by the creation of their special elements, by definition; targetDataI_perm only says that it is a permutation. One test cites it, with a parent and children in blocks; one object (window) and the type click."
+		"note": "Proved for `Page.step`, which `svelte-model event-timing` runs, for every program (`Reach`), every component tree of the model and every choice of the types whose listeners the implementation delays (`dl`). `parent_listeners_first`: AddManagedListener is performed for every special element of an instance before anything that the instance renders is instantiated, whatever its position, also for components that an if block instantiates later; step 2 of it may be delayed for some types, which keeps the order. `parent_first`: in every dispatch, for one node and phase, the handlers of the ancestor run first. Tests: 90-formal-pkg-12-events-05/parent-first*, random-*."
 	},
 	"event.replay.attributes-removed": {
 		"kind": "executable",
@@ -623,5 +603,122 @@
 			"SvelteRender.Pkg12Events04.svelte_element_evaluation"
 		],
 		"note": "Proved for `step`, `flush` and `go`, which `svelte-model event-handlers` runs, for every program, every element with a merged object (`MadeM`) and every state reached. For a svelte:element: one listener per event key, delegated exactly for a delegated type without the capture suffix, managed otherwise; `on` has the empty type, a managed listener, and no event key is ever set as an attribute. Tests: 90-formal-pkg-12-events-04/svelte-element-kinds, svelte-element-evaluation-*."
+	},
+	"event.attach.teardown-media": {
+		"kind": "executable",
+		"defs": [
+			"SvelteRender.Pkg12Events05.build",
+			"SvelteRender.Pkg12Events05.attach",
+			"SvelteRender.Pkg12Events05.destroy",
+			"SvelteRender.Pkg12Events05.upd",
+			"SvelteRender.Pkg12Events05.Page.step"
+		],
+		"tests": [
+			"90-formal-pkg-12-events-05"
+		],
+		"note": "Proved for the listeners that are added when the element or instance is created: teardown_media, teardown_unit, attr_tear, tear_units, unmount_destroys, if_destroys, destroyed_forever (SvelteRender.Pkg12Events05). `teardown_unit`: after the effect of a media element or of an instance with special elements is destroyed, no managed listener of any of its event attributes is requested or on a node, and no later dispatch calls one. Not modelled: a listener that a later update of an element with spread attributes, or of a `svelte:element`, adds (steps 3 to 7 of sec-applyspreadeventhandler). The requirement names these listeners, so the entry is not proved. The reference deviates there (Annex F)."
+	},
+	"event.managed.pointer-timing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events05.listener_added",
+			"SvelteRender.Pkg12Events05.on_reached",
+			"SvelteRender.Pkg12Events05.removed_never",
+			"SvelteRender.Pkg12Events05.only_delayed",
+			"SvelteRender.Pkg12Events05.before_actions",
+			"SvelteRender.Pkg12Events05.teardown_media"
+		],
+		"note": "Proved for `Page.step`, which `svelte-model event-timing` runs, for every program (`Reach`), every component tree of the model and every choice of the types whose listeners the implementation delays (`dl`). `listener_added`: each managed listener that was requested before a microtask checkpoint or a completed Flush, and was not removed, is on its node afterwards. `on_reached`: so events call it. `removed_never`: after the function that `on` returned is called, no dispatch calls the listener, also when it had not been added. `before_actions`: before the actions of the element. The model has no `flushSync` whose callback throws: this case of the requirement is covered by the hand-written test 12-events/pointer-listener-after-failed-flush-sync, where the reference deviates (sec-annex-f-pointer-flush-sync-throws). Tests: 90-formal-pkg-12-events-05/on-*, timing-microtask, random-*."
+	},
+	"event.special.failed-mount-teardown": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events05.failed_mount",
+			"SvelteRender.Pkg12Events05.not_mounted",
+			"SvelteRender.Pkg12Events05.mounted_once",
+			"SvelteRender.Pkg12Events05.built_exact",
+			"SvelteRender.Pkg12Events05.abandon_ms"
+		],
+		"note": "Proved for `Page.step`, which `svelte-model event-timing` runs, for every program (`Reach`), every component tree of the model and every choice of the types whose listeners the implementation delays (`dl`). `failed_mount`: after `mount` or `hydrate` threw, every node that existed before has exactly the managed listeners that it had before. `not_mounted`: the same for every call after which nothing more is mounted, whether or not an error was reported. `mounted_once`: after a mount, a hydration, or a recovery from a mismatch, the Window, the document and the body have the listeners from before and exactly one for each event attribute of a special element of the mounted instances (`Exact`). Tests: 90-formal-pkg-12-events-05/failed-*, recover."
+	},
+	"event.attach.after-bindings": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg12Events05.after_bindings",
+			"SvelteRender.Pkg12Events05.observes_binding",
+			"SvelteRender.Pkg12Events05.binding_listens"
+		],
+		"note": "Proved for `Page.step`, which `svelte-model event-timing` runs, for every program (`Reach`), every component tree of the model and every choice of the types whose listeners the implementation delays (`dl`). `after_bindings`: in every dispatch, no call of an event attribute without a `capture` suffix comes before a call of a binding's listener on the same node, delegated or not. `observes_binding`: for an event that the program dispatches, the handler sees the value of the bound property at the dispatch in the variable of the binding. The bindings of `svelte:window` and `svelte:document` are outside the requirement (sec-instantiatewindowelement). The reference deviates for types that are not delegated (sec-annex-f-attach-order). Tests: 90-formal-pkg-12-events-05/after-bindings*, random-*."
+	},
+	"event.attr.case-sensitive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg12Events06.isEvent_iff",
+			"SvelteStatic.Pkg12Events06.other_case",
+			"SvelteStatic.Pkg12Events06.other_case_rules",
+			"SvelteStatic.Pkg12Events06.mixed_iff",
+			"SvelteRender.Pkg12Events06.other_case_lower"
+		],
+		"note": "IsEventAttribute as `checkEvents` tests it holds exactly for the names that start with the code points `o`, `n` and a value that is a single expression (`isEvent_iff`), so for no name that starts with On, ON or oN (`other_case`). Such an attribute has none of the rules of event attributes on any element, in any scope and mode (`other_case_rules`), is not counted for event.early.mixed (`mixed_iff`, which counts `EventAttribute`s only), and is lowered for rendering to an ordinary attribute with its name and value (`other_case_lower`). Tests: valid-names, window-text, mixed-attributes-not-counted, run-other-case."
+	},
+	"event.attr.quoted": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg12Events06.checkEvents_unquoted",
+			"SvelteStatic.Pkg12Events06.check_unquoted",
+			"SvelteStatic.Pkg12Events06.mode_unquoted",
+			"SvelteStatic.Pkg12Events06.quoted_event",
+			"SvelteRender.Pkg12Events06.lowerComponent_unquoted",
+			"SvelteReactivity.Pkg15Components04.unquote_create",
+			"SvelteReactivity.Pkg15Components04.unquote_instance",
+			"SvelteRender.Pkg12Events06.event_lower"
+		],
+		"note": "`unquote c` is the component c without the quotes around the single expression of every attribute whose name starts with `on`, at any depth. For every component, all options and all answers of the oracles, both have the same mode and the same list of diagnostics (`check`, `checkEvents`), and the same lowered template (`lowerComponent_unquoted`), which is all that the client model (`render`) and the server model (`ssr`) read of the template. `event_lower`: for both forms this is a listener for the rest of the name with the handler expression. On components: Pkg15Components04. The exception of the requirement, the warning `attribute_quoted` (attr.warning.quoted) for quoted values on custom elements and components in runes mode, is a code of `SvelteStatic/CodesRules.lean` and not of `check`. Tests: run-quoted, run-quoted-props, global-quoted, mixed-quoted."
+	},
+	"event.attr.shorthand": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg12Events06.shorthand_name",
+			"SvelteStatic.Pkg12Events06.shorthand_event",
+			"SvelteStatic.Pkg12Events06.shorthand_accepted",
+			"SvelteStatic.Pkg12Events06.checkEvents_longhand",
+			"SvelteRender.Pkg12Events06.event_lower",
+			"SvelteRender.Pkg12Events06.lowerComponent_longhand"
+		],
+		"note": "For every accepted source text and every element at any depth: an attribute that begins with `{` has the text of an identifier as its name and a single expression with the same text as its value; if the name starts with `on` it is an event attribute with this handler expression, which is the identifier when the ECMAScript parser reads the text as one. `shorthand_accepted`: start tags with `{name}`, with any white space inside the braces, are accepted with this attribute. `checkEvents_longhand`: the same diagnostics as `name={name}`; `lowerComponent_longhand`: the same lowered template, which the client and server models read; `event_lower`: on an element this is a listener with the handler expression. Hypotheses on the external nonterminals (`ExtSound`, `Unicode`, `Letters`) as in Pkg02Markup04, satisfied in Pkg12Events06Examples. Tests: global-shorthand, global-special, declared-*, and at run time run-state."
+	},
+	"event.early.invalid-handler": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg12Events06.invalid_handler_iff",
+			"SvelteStatic.Pkg12Events06.no_expression_iff",
+			"SvelteStatic.Pkg12Events06.checkEvents_other"
+		],
+		"note": "Both directions, for every component, both modes and all answers of the oracles: `checkEvents` reports the code at a span exactly when it is the span of an attribute of a regular element or svelte:element at any depth whose name starts with `on` and has more code points and whose value is not a single expression, except for an unquoted sequence in runes mode, which has the error of attr.unquoted-sequence. `no_expression_iff` lists these values. Tests: invalid-*, sequence-runes, valid-*."
+	},
+	"event.early.mixed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg12Events06.mixed_iff",
+			"SvelteStatic.Pkg12Events06.mixed_at",
+			"SvelteStatic.Pkg12Events06.mem_elementsOf",
+			"SvelteStatic.Pkg12Events06.plain_not_other",
+			"SvelteStatic.Pkg12Events06.event_code_cause"
+		],
+		"note": "Both directions, for every component and both modes: the code is reported exactly when an event attribute (also one named `on`) and an `on:` directive are on regular elements or svelte:elements of the template, at any two places; the span is that of one of these directives. Component elements, svelte:window, svelte:document and svelte:body are none of these elements. Tests: mixed-*, boundary."
+	},
+	"event.warn.global-reference": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg12Events06.global_reference_iff",
+			"SvelteStatic.Pkg12Events06.undeclared_iff",
+			"SvelteStatic.Pkg12Events06.declared_scope",
+			"SvelteStatic.Pkg12Events06.place_scopes",
+			"SvelteStatic.Pkg12Events06.declared_let",
+			"SvelteStatic.Pkg12Events06.visits_place",
+			"SvelteStatic.Pkg12Events06.place_visits",
+			"SvelteStatic.Pkg12Events06.event_code_cause"
+		],
+		"note": "Both directions, for every component and both modes: the warning is at exactly the event attributes of the clause whose handler expression is the identifier with the name of the attribute, in any number of parentheses, where no scope around the start tag declares the name and no svelte-ignore comment suppresses it. `PlaceAt` defines the places of the template with their scopes without the walk of the model; `visits_place` and `place_visits` prove that the walk has the same. `declared_scope` and `place_scopes`: names of the scripts and of each blocks, snippets, const and declaration tags and await blocks around the element count; `declared_let`: names of `let:` directives of the element. Tests: global-*, declared-*, boundary, ignored."
 	}
 }

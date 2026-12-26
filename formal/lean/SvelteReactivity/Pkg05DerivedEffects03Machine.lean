@@ -263,7 +263,9 @@ def runP (c : Cfg V X) (rd : Reader V X) (trk : Bool) (ae : Option Nat) :
     runP c rd trk ae (k st.nd) acc (if c.async || !trk then own else own ++ [st.nd]) (createD fn ae st)
   | .say v next, acc, own, st => runP c rd trk ae next acc own (st.emit (.say v))
 
-/-- Step 3 of CommitDependencies (sec-commitdependencies). -/
+/-- Step 3 of CommitDependencies (sec-commitdependencies) for a derived. The recorded version is the one that the
+  dependency has when the run ends; no code of this machine writes, so the version that the run read, if it
+  has one, is that version. -/
 def resolve (st : St V X) (acc : Acc) : List Dp := acc.map (fun p => ⟨p.1, p.2.getD (st.curVer p.1)⟩)
 
 /-- Step 2 of SetDerivedValue (sec-setderivedvalue): whether the new result keeps the value. -/
