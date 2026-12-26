@@ -223,19 +223,16 @@
 		"note": "Stated for every program of the machine that `legacy-prop-values` runs, from any state after a flush (`flush_quiet`, `exec_quiet`). `parent_mutation` is the example of the requirement, a mutation by the parent. `child_runs_iff_writes`: any number of writes in one handler. Generated tests: 90-formal-pkg-91-annex-b-legacy-07/object-change, 90-formal-pkg-91-annex-b-legacy-07/random-*."
 	},
 	"legacy.accessors.option": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.LegacyFull.apiAssign",
-			"SvelteLegacy.LegacyFull.apiFlush"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy08.hasAccessors_iff",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.mem_keys",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.accessor",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.prop_no_property",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.no_accessor_set",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.accessor_parent"
 		],
-		"tests": [
-			"90-formal-legacy-full/api-002",
-			"90-formal-legacy-full/api-005",
-			"90-formal-legacy-full/api-009",
-			"90-formal-legacy-full/api-011",
-			"90-formal-legacy-full/api-013"
-		],
-		"note": "accessor_sync proves that the DOM is current after a setter, by unfolding the definitions. The tests assign the props with and without accessors; none reads a prop through the getter."
+		"note": "Getter, setter, the property names, and that every reader of the child shows the current values when the setter returns. The template of the parent is updated too when the setter returns (`accessor_parent`). `hasAccessors_iff` covers the attribute, the option, custom elements and `compatibility.componentApi: 4`; the methods `$set` and `$on` that the last one adds are not listed by the model (legacy.api.v4.set, legacy.api.v4.on), and custom elements are not in the tests of this package. Generated tests: 90-formal-pkg-91-annex-b-legacy-08/accessors, 90-formal-pkg-91-annex-b-legacy-08/accessors-attribute, 90-formal-pkg-91-annex-b-legacy-08/accessors-none, 90-formal-pkg-91-annex-b-legacy-08/accessors-api4."
 	},
 	"legacy.on.modifier.prevent-default": {
 		"kind": "proved",
@@ -2112,5 +2109,129 @@
 			"SvelteLegacy.Pkg91AnnexBLegacy07.immutable_parent_mutation"
 		],
 		"note": "Stated for every program of the machine that `legacy-prop-values` runs, from any state after a flush (`flush_quiet`, `exec_quiet`). Both halves: with bind: the binding of the parent is invalidated and its readers run; without it, no binding is invalidated and no entry of the parent runs. The parent is not immutable (legacy.immutable.equality). `runes_child_mutation_in_handler` and `unbound_mutation_srcs`: both halves with the mutation anywhere in a handler; `immutable_parent_mutation`: the excluded case, in which no binding is invalidated. Generated tests: 90-formal-pkg-91-annex-b-legacy-07/runes-child-mutation-bound, 90-formal-pkg-91-annex-b-legacy-07/runes-child-mutation-unbound, 90-formal-pkg-91-annex-b-legacy-07/random-*."
+	},
+	"legacy.props.declare": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy08.mem_props",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.declared_prop",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.prop_follows",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.created_value",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.mount_value",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.default_lasts"
+		],
+		"note": "`mem_props` classifies the declarations. In every state that a program reaches, a prop with a passed value other than undefined has the current value of the property named by its prop name (`declared_prop`), it follows each new value of that property and no other property (`prop_follows`), and it has the value of the property or its initializer when it is created (`created_value`, `mount_value`). Generated tests: 90-formal-pkg-91-annex-b-legacy-08/declare."
+	},
+	"legacy.props.specifier": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy08.mem_props",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.specifier_prop",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.export_var_prop",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.declared_prop",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.prop_follows"
+		],
+		"note": "A specifier of a `let` or `var` binding gives the prop with the exported name; the local name reads that property and an assignment to it writes the bound binding of the parent or the local value. Hypothesis `WF`: a binding is declared as one prop only. It leaves out a binding with several export specifiers, whose prop name is that of the last one (hand-written test 91-legacy/props-specifier-several). Generated tests: 90-formal-pkg-91-annex-b-legacy-08/specifier."
+	},
+	"legacy.props.destructuring": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy08.mem_props",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.export_var_prop",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.destructured_prop",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.created_value",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.declValue_reaches",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.Pat.bind_spec",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.passed_absent",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.default_lasts",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.destructured_default"
+		],
+		"note": "`Reaches` gives the value at the end of the path of an identifier in object and array patterns with defaults, holes and rest elements; `Pat.bind_spec` proves BindingInitialization of the model against it. `destructured_default`: in every state reached, whatever else the parent binds, a leaf that the parent never passes keeps this value until it is assigned. `destructured_prop` (passed or not, after `mount`) is for a parent without `bind:`. Generated tests: 90-formal-pkg-91-annex-b-legacy-08/destructuring."
+	},
+	"legacy.props.specifier-class": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy08.mem_exports",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.specifier_class"
+		],
+		"note": "Svelte 5.59.2 fails it (sec-annex-f-export-class): the generated test is an expected failure. Generated tests: 90-formal-pkg-91-annex-b-legacy-08/defect-specifier-class."
+	},
+	"legacy.props.exports": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy08.mem_exports",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.export_property",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.declared_function",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.declared_const",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.prop_no_property",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.mem_keys",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.declared_import"
+		],
+		"note": "For every program and every state reached: the value read in the component and on the instance is the one of the declaration, whatever the attributes pass; the exported name is no prop name; without accessors no prop name is a property. Generated tests: 90-formal-pkg-91-annex-b-legacy-08/exports, 90-formal-pkg-91-annex-b-legacy-08/accessors-none."
+	},
+	"legacy.props.exports-bind": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy08.bind_export"
+		],
+		"note": "After `mount` and after each new creation of the child. The bound expression is an identifier that is bound under no other name. Generated tests: 90-formal-pkg-91-annex-b-legacy-08/exports-bind."
+	},
+	"legacy.props.exports-bind.destroy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy08.bind_export_destroy"
+		],
+		"note": "In every state reached; bindings that receive no export keep their value. Generated tests: 90-formal-pkg-91-annex-b-legacy-08/exports-bind."
+	},
+	"legacy.props.dollar-props": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy08.dollar_props",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.reserved_absent",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.view_content",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.view_order",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.mem_propKeys",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.passed_attr",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.passed_bound",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.readers_current"
+		],
+		"note": "For a key that the component neither assigned nor deleted; the assigned and deleted keys are the subject of dollar-props-write and rest-props-delete. The readers show the current values after every flush. Generated tests: 90-formal-pkg-91-annex-b-legacy-08/dollar-props, 90-formal-pkg-91-annex-b-legacy-08/rest-props."
+	},
+	"legacy.props.rest-props": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy08.rest_props",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.view_order",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.view_content",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.readers_current"
+		],
+		"note": "The excluded names are computed from the script (`Prog.props`, `Prog.exports`). Generated tests: 90-formal-pkg-91-annex-b-legacy-08/rest-props."
+	},
+	"legacy.props.dollar-props-write": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy08.view_write",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.override_lasts",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.parent_replaces",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.statement_write",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.statement_write_runs"
+		],
+		"note": "The override, its end, the runs of the readers of the view, and that the other view does not change (for `$$restProps` after an assignment to `$$props` this is one of the choices that the requirement leaves to the implementation; svelte 5.59.2 makes another one); the same runs after an assignment by a reactive statement (`statement_write_runs`). For a key that the view does not leave out and that is not deleted; that a key which the view leaves out still reads as undefined after an assignment is checked by the hand-written test 91-legacy/rest-props-write-left-out only. Generated tests: 90-formal-pkg-91-annex-b-legacy-08/props-write, 90-formal-pkg-91-annex-b-legacy-08/rest-props-write, 90-formal-pkg-91-annex-b-legacy-08/write-statement, 90-formal-pkg-91-annex-b-legacy-08/write-statement-compound."
+	},
+	"legacy.props.rest-props-delete": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy08.view_delete",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.view_delete_absent"
+		],
+		"note": "Permanent through all later operations while the instance lives, assignments to the key included; a second deletion changes nothing. What view_delete says about `$$restProps` after a deletion of a key of `$$props` is one of the choices that the text leaves to the implementation. The deletion of a key that the parent has not passed yet is checked by the hand-written test 91-legacy/rest-props-delete-not-passed only. Generated tests: 90-formal-pkg-91-annex-b-legacy-08/rest-props-delete, 90-formal-pkg-91-annex-b-legacy-08/props-delete."
+	},
+	"legacy.accessors.runes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy08.runes_no_accessors",
+			"SvelteLegacy.Pkg91AnnexBLegacy08.hasAccessors_iff"
+		],
+		"note": "For a component that is no custom element and is not compiled with `compatibility.componentApi: 4`, which gives accessors in either mode (legacy.api.v4.accessors). The instance has the exports only, and every execution is the same for all values of the option and the attribute. Generated tests: 90-formal-pkg-91-annex-b-legacy-08/accessors-runes."
 	}
 }

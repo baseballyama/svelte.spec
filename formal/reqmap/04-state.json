@@ -343,15 +343,14 @@
 		"note": "Every object of kind plain or array gives a state proxy whose target is the object (proxify_target outside reactions only). That the proxy is new is proved in the model of Values*.lean only (proxify_plain). Whether the target is extensible or frozen is not a hypothesis, so frozen objects are included. The prototype condition is the oracle kind of the model, whose array kind is an Array exotic object: an object that is not an array and has Array.prototype as its prototype is not covered."
 	},
 	"state.proxy.idempotent": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.proxify",
-			"SvelteReactivity.StateExt.isStateProxy"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State07.proxy_kept",
+			"SvelteReactivity.Pkg04State07.stored_state",
+			"SvelteReactivity.Pkg04State07.stored_assign",
+			"SvelteReactivity.Pkg04State07.stored_prop"
 		],
-		"tests": [
-			"90-formal-reactivity-rows-04-06-gaps/identity-same-proxy"
-		],
-		"note": "One test: storing a proxy and comparing."
+		"note": "For every state proxy and memory: CreateStateProxy returns it and does nothing, and a $state variable, an assigned variable and an assigned property hold the proxy itself. Generated tests: tests/suite/90-formal-pkg-04-state-07."
 	},
 	"state.proxy.identity": {
 		"kind": "proved",
@@ -361,44 +360,37 @@
 		"note": "In a well-formed memory (an invariant of the reachable states) no proxy is StrictEquals to the target of a proxy. It rests on the representation of proxies and targets as different values and on the invariant that no target is a proxy."
 	},
 	"state.proxy.get-deep": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.pget",
-			"SvelteReactivity.StateExt.proxify"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State07.get_deep",
+			"SvelteReactivity.Pkg04State07.get_deep_assigned"
 		],
-		"tests": [
-			"90-formal-reactivity-values/proxy-000",
-			"90-formal-reactivity-values/proxy-020",
-			"90-formal-reactivity-values/proxy-039"
-		],
-		"note": "That repeated reads return the same proxy is not proved."
+		"note": "The first read of a data property with a proxyable value, in the target or assigned, gives a state proxy that did not exist, and every read after any operations that do not assign or delete the property gives the same one and does nothing else; the operations between may read the property too, in any reaction. Generated tests: tests/suite/90-formal-pkg-04-state-07."
 	},
 	"state.proxy.get-tracking": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.pget",
-			"SvelteReactivity.StateExt.pset",
-			"SvelteReactivity.StateExt.react"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State08.get_depends",
+			"SvelteReactivity.Pkg04State08.other_quiet",
+			"SvelteReactivity.Pkg04State08.set_reruns",
+			"SvelteReactivity.Pkg04State08.get_reads",
+			"SvelteReactivity.Pkg04State08.get_depends_at",
+			"SvelteReactivity.Pkg04State08.length_quiet"
 		],
-		"tests": [
-			"90-formal-reactivity-state-ext/accessor-000",
-			"90-formal-reactivity-state-ext/symbols-001",
-			"90-formal-reactivity-values/proxy-015"
-		],
-		"note": "pget_spec, pget_src and react_run_deps prove that a read depends on the source of its key only. xset_exact proves that assigning another key does not re-run the reader only if that key already has a source with a value and the new value is stored as it is: assigning a property that nothing has read, a new property, or an object is not covered (xperform_exact leaves the written sources as a hypothesis)."
+		"note": "After a run that reads o[k], first (get_depends) or after any other steps (get_depends_at), [[Deps]] of the effect has the source of k, and nothing else when it reads nothing else; an assignment of any other property, with any value, does not schedule the effect. The two properties of an array that change with others are excluded by hypotheses: a new index may change length, and a smaller length removes indices (length_reruns); length_quiet is the quiet half for an assignment of length. The assignment of an accessor property is excluded, because its setter may write the property. A reaction is an effect of the machine. Generated tests: tests/suite/90-formal-pkg-04-state-08."
 	},
 	"state.proxy.get-missing": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.pget",
-			"SvelteReactivity.StateExt.pset"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State08.get_missing",
+			"SvelteReactivity.Pkg04State08.get_depends",
+			"SvelteReactivity.Pkg04State08.hit_missing",
+			"SvelteReactivity.Pkg04State08.set_reruns",
+			"SvelteReactivity.Pkg04State08.define_reruns",
+			"SvelteReactivity.Pkg04State08.get_depends_at",
+			"SvelteReactivity.Pkg04State08.set_reruns_setter"
 		],
-		"tests": [
-			"90-formal-reactivity-state-ext/symbols-000",
-			"90-formal-reactivity-values/proxy-004",
-			"90-formal-reactivity-values/proxy-015"
-		],
-		"note": "pget_missing_fresh and treact_missing_dep prove the value undefined and the dependency (for an effect whose body is that read). The re-run is proved only when the added value is a primitive and the assignment is at the top level (proxy_write_reruns); adding an object or array is not covered. In the tests an effect reads a missing key that is then added (with an object in proxy-004); the last two do not cite this id."
+		"note": "The value is undefined and the one source read is that of the property; adding the property later by an assignment or a definition, with every value, schedules the effect, also when the target has it as an accessor that was deleted (set_reruns_setter). Generated tests: tests/suite/90-formal-pkg-04-state-08."
 	},
 	"state.proxy.get-accessor": {
 		"kind": "proved",
@@ -409,166 +401,140 @@
 		"note": "The read is exactly the call of the getter with the proxy as this, so the dependencies of an effect are those of the getter. For an own accessor with a getter and a key without a source (a key that was deleted or defined through the proxy has one)."
 	},
 	"state.proxy.set-deep": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.pset",
-			"SvelteReactivity.StateExt.proxify"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State08.set_deep",
+			"SvelteReactivity.Pkg04State08.Wrote.made",
+			"SvelteReactivity.Pkg04State08.set_reruns"
 		],
-		"tests": [
-			"90-formal-reactivity-values/proxy-000",
-			"90-formal-reactivity-values/proxy-020",
-			"90-formal-reactivity-values/proxy-039"
-		],
-		"note": "The tests assign nested objects and read them in effects."
+		"note": "For every value and every property that is stored: o[k] is then a state proxy that did not exist before and whose target is the value, exactly when the value is proxyable. Generated tests: tests/suite/90-formal-pkg-04-state-08."
 	},
 	"state.proxy.set-notify": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.pset",
-			"SvelteReactivity.StateExt.bumpVersion"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State08.set_reruns",
+			"SvelteReactivity.Pkg04State08.hit_missing",
+			"SvelteReactivity.Pkg04State08.get_depends",
+			"SvelteReactivity.Pkg04State08.has_depends",
+			"SvelteReactivity.Pkg04State08.keys_depends",
+			"SvelteReactivity.Pkg04State08.length_reruns",
+			"SvelteReactivity.Pkg04State08.other_quiet",
+			"SvelteReactivity.Pkg04State08.set_reruns_setter",
+			"SvelteReactivity.Pkg04State08.untracked_none"
 		],
-		"tests": [
-			"90-formal-reactivity-values/proxy-000",
-			"90-formal-reactivity-values/proxy-020",
-			"90-formal-reactivity-values/proxy-039"
-		],
-		"note": "proxy_write_reruns covers readers of an existing key with a primitive; readers of the keys and of in for a new key are not covered for assignment."
+		"note": "The readers of the property when the value differs (step 1 of InternalSet), and those of the keys and of `in` when the property is new; also length of an array, and the indices that it removes; also a property with a source that the target has as an accessor, whatever its setter does (the readers of the keys when the assignment completes). An effect that read or tested a property that is not tracked depends on nothing (untracked_none), so a later assignment of an inherited name does not run it again (the exception for untracked properties in the requirement). Generated tests: tests/suite/90-formal-pkg-04-state-08."
 	},
 	"state.proxy.set-accessor": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.pset",
-			"SvelteReactivity.StateExt.proxySet"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State08.set_accessor"
 		],
-		"tests": [
-			"90-formal-reactivity-state-ext/accessor-001",
-			"90-formal-reactivity-state-ext/accessor-003",
-			"90-formal-reactivity-state-ext/accessor-004"
-		],
-		"note": "No theorem about setters. In these tests a write to an accessor runs a setter that writes another property through this."
+		"note": "Without a source the assignment is the call of the setter with the proxy as this and the value; with a source (after a definition or a deletion) the value is also stored first, as step 7 says. For every setter. Generated tests: tests/suite/90-formal-pkg-04-state-08."
 	},
 	"state.proxy.set-non-writable": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.proxySet",
-			"SvelteReactivity.StateExt.sameValue"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State08.set_non_writable",
+			"SvelteReactivity.Pkg04State08.set_ignored",
+			"SvelteReactivity.Pkg04State08.set_non_writable_defined"
 		],
-		"tests": [
-			"90-formal-reactivity-state-ext/frozen-003"
-		],
-		"note": "One test: a different value assigned to a property of a frozen object throws a TypeError. pset_nonwritable proves that nothing is written; the invariant that throws is an oracle parameter, and the case that does not throw is not tested."
+		"note": "For a property without a source the run is given as a whole: nothing is read, created or changed, and a TypeError exactly for a non-configurable property and a value that is not SameValue. After a definition or a deletion through the proxy the property has a source, and the assignment stores the value (set_non_writable_defined), as the requirement says. The invariants are those of ECMA-262 10.5 (ecma). Generated tests: tests/suite/90-formal-pkg-04-state-08."
 	},
 	"state.proxy.set-inherited-key": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.pset",
-			"SvelteReactivity.StateExt.inhIgnored"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State08.set_inherited",
+			"SvelteReactivity.Pkg04State08.set_inherited_ignored",
+			"SvelteReactivity.Pkg04State08.inherited_iff"
 		],
-		"tests": [
-			"90-formal-reactivity-state-ext/inherited-000",
-			"90-formal-reactivity-state-ext/inherited-003",
-			"90-formal-reactivity-state-ext/inherited-005"
-		],
-		"note": "The definition follows the requirement. Every generated test that cites it is an expected failure of the reference implementation, which deviates from the requirement."
+		"note": "On an extensible target the assignment creates an own property: value, in, key and descriptor. On a target that is not extensible it has no effect. The reference deviates (sec-annex-f-inherited-key); the conforming half and the assignment after a deletion are tested here, the other half in 04-state/proxy-set-inherited-key and 90-formal-reactivity-state-ext/inherited-*. Generated tests: tests/suite/90-formal-pkg-04-state-08."
 	},
 	"state.proxy.has": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.phas"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State08.has_depends",
+			"SvelteReactivity.Pkg04State08.has_reads",
+			"SvelteReactivity.Pkg04State08.has_untracked",
+			"SvelteReactivity.Pkg04State08.set_reruns",
+			"SvelteReactivity.Pkg04State08.delete_reruns",
+			"SvelteReactivity.Pkg04State08.has_depends_at",
+			"SvelteReactivity.Pkg04State08.set_reruns_setter",
+			"SvelteReactivity.Pkg04State08.define_reruns"
 		],
-		"tests": [
-			"90-formal-reactivity-state-ext/symbols-000",
-			"90-formal-reactivity-values/proxy-016",
-			"90-formal-reactivity-values/proxy-037"
-		],
-		"note": "An effect tests a key with in; the key is then added (all three) and deleted (symbols-000)."
+		"note": "For a property that has a source, that the target has as an own writable data property, or that no object has: the dependency, wherever the test is in the effect, and the new run after an addition or a deletion. For the others step 4 of StateProxyHas creates no source and has_untracked says that nothing is read (the exception for untracked properties in the requirement). Generated tests: tests/suite/90-formal-pkg-04-state-08."
 	},
 	"state.proxy.descriptor": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.pgop"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State08.descriptor",
+			"SvelteReactivity.Pkg04State08.Wrote.descriptor",
+			"SvelteReactivity.Pkg04State08.descriptor_readded",
+			"SvelteReactivity.Pkg04State08.descriptor_closed"
 		],
-		"tests": [
-			"90-formal-reactivity-state-ext/define-001",
-			"90-formal-reactivity-state-ext/define-004",
-			"90-formal-reactivity-state-ext/inherited-000"
-		],
-		"note": "An effect reads the descriptor of an added property. Every generated test that adds the property is an expected failure of the reference implementation because of other requirements (define-value, set-inherited-key); the frozen-* tests read only descriptors of the target."
+		"note": "At any time while the property is present, and right after the assignment or definition that adds it; the value is what o[k] gives. descriptor_readded: also for a property of the target that was deleted and added again, when the target has it as writable, enumerable and configurable, or as a configurable accessor. On a target that is not extensible the operation throws a TypeError (descriptor_closed), as the note of sec-stateproxyset says. Generated tests: tests/suite/90-formal-pkg-04-state-08."
 	},
 	"state.proxy.define-fixed": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.pdefine",
-			"SvelteReactivity.StateExt.DIn"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State08.define_fixed",
+			"SvelteReactivity.Pkg04State08.fixed_iff",
+			"SvelteReactivity.Pkg04State08.freeze_throws"
 		],
-		"tests": [
-			"90-formal-reactivity-state-ext/define-000",
-			"90-formal-reactivity-state-ext/define-002",
-			"90-formal-reactivity-state-ext/define-004"
-		],
-		"note": "pdefine_fixed only unfolds step 1; Object.freeze is not covered. Every generated test that cites it is an expected failure of the reference implementation, which deviates from the requirement."
+		"note": "For every property, proxy and descriptor. Object.freeze of a proxy with at least one key throws; the error is state_descriptors_fixed when the keys are those of the target and the first one is configurable, and a TypeError of the [[OwnPropertyKeys]] invariant when a key was added or deleted, as the requirement says. Generated tests: tests/suite/90-formal-pkg-04-state-08."
 	},
 	"state.proxy.define-value": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.pdefine",
-			"SvelteReactivity.StateExt.DIn"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State08.define_value",
+			"SvelteReactivity.Pkg04State08.define_run",
+			"SvelteReactivity.Pkg04State08.define_reruns",
+			"SvelteReactivity.Pkg04State08.Wrote.made",
+			"SvelteReactivity.Pkg04State08.define_length_run",
+			"SvelteReactivity.Pkg04State08.define_length_reruns"
 		],
-		"tests": [
-			"90-formal-reactivity-rows-04-06-gaps/define-object-stored-as-proxy",
-			"90-formal-reactivity-rows-04-06-fin/define-replaces-accessor",
-			"90-formal-reactivity-rows-04-06-fin/define-present-key"
-		],
-		"note": "The theorems of Rows46Define, Rows46GapDefine and Rows46FinDefine cover primitives and existing keys on the machine; an object for a key without a source, and the replacement of an accessor, are not proved."
+		"note": "The stored value, `in` and the keys after a definition with every accepted descriptor, also over an accessor, whose setter is not called; a new key schedules the readers of the keys. define_length_run and define_length_reruns: the length of an array (step 2), for primitive values, with the Sets of the assignment. Generated tests: tests/suite/90-formal-pkg-04-state-08."
 	},
 	"state.proxy.delete": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.pdelete",
-			"SvelteReactivity.StateExt.vDelete"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State08.delete_absent_after",
+			"SvelteReactivity.Pkg04State08.Gone.keys",
+			"SvelteReactivity.Pkg04State08.Gone.has",
+			"SvelteReactivity.Pkg04State08.Gone.get",
+			"SvelteReactivity.Pkg04State08.delete_reruns",
+			"SvelteReactivity.Pkg04State08.delete_not_extensible"
 		],
-		"tests": [
-			"90-formal-reactivity-state-ext/symbols-000",
-			"90-formal-reactivity-values/proxy-035",
-			"90-formal-reactivity-values/proxy-039"
-		],
-		"note": "The theorems about delete are for a single Set of an existing source. The new requirement state.proxy.delete-inherited-key (HasProperty in pdelete) has no entry yet."
+		"note": "Absent for `in`, reads and the keys, the other keys unchanged and in order, the target unchanged; the readers of the property, of `in` and of the keys are scheduled. The two exceptions of the requirement: a property that the target has as an accessor or non-writable, without a source, has no readers to run again (see state.proxy.has); and an own property of a target that is not extensible, also a configurable one, is not deleted without a TypeError (delete_not_extensible). Generated tests: tests/suite/90-formal-pkg-04-state-08."
 	},
 	"state.proxy.delete-non-configurable": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.pdelete",
-			"SvelteReactivity.StateExt.vDelete"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State08.delete_non_configurable",
+			"SvelteReactivity.Pkg04State08.delete_not_extensible"
 		],
-		"tests": [
-			"90-formal-reactivity-state-ext/frozen-000",
-			"90-formal-reactivity-state-ext/frozen-005"
-		],
-		"note": "Tested with frozen objects."
+		"note": "A TypeError after steps 3 and 4: the memory and the sources of the exception are those of the deletion. The same for every own property of a target that is not extensible. Generated tests: tests/suite/90-formal-pkg-04-state-08."
 	},
 	"state.proxy.ownkeys": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.pownKeys"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State08.keys_depends",
+			"SvelteReactivity.Pkg04State08.keys_first",
+			"SvelteReactivity.Pkg04State08.set_reruns",
+			"SvelteReactivity.Pkg04State08.define_reruns",
+			"SvelteReactivity.Pkg04State08.delete_reruns",
+			"SvelteReactivity.Pkg04State08.length_reruns",
+			"SvelteReactivity.Pkg04State08.keys_depends_at",
+			"SvelteReactivity.Pkg04State08.set_reruns_setter"
 		],
-		"tests": [
-			"90-formal-reactivity-state-ext/symbols-000",
-			"90-formal-reactivity-values/proxy-006",
-			"90-formal-reactivity-values/proxy-015"
-		],
-		"note": "pownKeys_tracked shows that the version is read and nothing else; the re-run after adding or deleting is not proved for every operation."
+		"note": "Every enumeration starts with [[OwnPropertyKeys]] (keys_first for Object.keys; for...in, spread and JSON.stringify are algorithms of ECMA-262, which the generated tests run), whose only Get is that of [[Version]]; the addition or deletion of a property changes [[Version]] and schedules the effect, also a truncation of an array and the assignment of a deleted accessor property. Generated tests: tests/suite/90-formal-pkg-04-state-08."
 	},
 	"state.proxy.prototype-fixed": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.psetProto"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State07.prototype_fixed",
+			"SvelteReactivity.Pkg04State07.prototype_fixed_run"
 		],
-		"tests": [
-			"90-formal-reactivity-state-ext/define-001",
-			"90-formal-reactivity-state-ext/define-003",
-			"90-formal-reactivity-state-ext/define-005"
-		],
-		"note": "psetProto throws for every argument by definition. Every generated test that cites it is an expected failure of the reference implementation, which deviates from the requirement. The tests call Object.setPrototypeOf with null only."
+		"note": "For both functions and every v that is an object or null, also the prototype that the proxy has: state_prototype_fixed, and nothing changes. For another v, ECMA-262 throws a TypeError before the internal method is called, which the model does too. Generated tests: tests/suite/90-formal-pkg-04-state-07."
 	},
 	"state.array.length": {
 		"kind": "executable",
@@ -631,17 +597,12 @@
 		"note": "The tests cover the nine methods. push has theorems on contents and on re-runs of the length; the other methods have none, and sort is not a definition of Rows46Array."
 	},
 	"state.proxy.cycle": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.Values.pset",
-			"SvelteReactivity.Values.pget"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State07.cycle",
+			"SvelteReactivity.Pkg04State07.cycle_self"
 		],
-		"tests": [
-			"90-formal-reactivity-values/proxy-005",
-			"90-formal-reactivity-values/proxy-015",
-			"90-formal-reactivity-values/proxy-039"
-		],
-		"note": "The tests assign references inside the proxy and compare them."
+		"note": "For every set of links between state proxies and every path along them, of any length: the read returns the assigned proxy, changes nothing and creates no proxy, also after operations that do not assign the links. Generated tests: tests/suite/90-formal-pkg-04-state-07."
 	},
 	"state.field.constructor-position": {
 		"kind": "proved",
@@ -871,7 +832,7 @@
 			"90-formal-reactivity-state-int/snapshot-date",
 			"90-formal-reactivity-state-int/snapshot-date-nested"
 		],
-		"note": "The time value is an oracle; the theorem snapshot_date only unfolds."
+		"note": "The time value is an oracle; the theorem snapshot_date only unfolds. The model does not perform the read of the Date (step 1.f of Clone), which can throw and reads the signals of a SvelteDate; the hand-written test 04-state/snapshot-date-tracking covers the reads."
 	},
 	"state.snapshot.tojson": {
 		"kind": "executable",
@@ -1573,5 +1534,109 @@
 			"SvelteReactivity.Pkg04State06.asg_changes"
 		],
 		"note": "A function, a getter of an object or a class, and a pair of accessors (a state field) return the current value of the variable at each call; a reaction that arrives at such a read at any depth of calls depends on the variable; and an assignment, after which the current value is the one stored, re-runs it, in an event handler (accessor_reruns) and in an effect (effect_reruns with asg_changes). Generated tests: tests/suite/90-formal-pkg-04-state-06."
+	},
+	"state.proxy.idempotent-wrapper": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State07.wrapper_kept",
+			"SvelteReactivity.Pkg04State07.wrapper_plain",
+			"SvelteReactivity.Pkg04State07.stored_state",
+			"SvelteReactivity.Pkg04State07.stored_assign",
+			"SvelteReactivity.Pkg04State07.stored_prop"
+		],
+		"note": "For every user Proxy without a has trap whose target is a state proxy, CreateStateProxy returns it and does nothing, and $state, an assignment and a property then hold it. A user Proxy over a proxyable object of the host heap gets a new state proxy with the user Proxy as its target, with a has trap too unless the trap answers true for the marker. Generated tests: tests/suite/90-formal-pkg-04-state-07."
+	},
+	"state.proxy.non-proxyable": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State07.non_proxyable",
+			"SvelteReactivity.Pkg04State07.kept_iff",
+			"SvelteReactivity.Pkg04State07.proxifyO_steps",
+			"SvelteReactivity.Pkg04State07.stored_state",
+			"SvelteReactivity.Pkg04State07.stored_assign",
+			"SvelteReactivity.Pkg04State07.stored_prop"
+		],
+		"note": "For every value of the listed forms (primitives, objects with [[Call]], null prototype, any prototype other than the two, also a state proxy or an object of the program): CreateStateProxy returns it and does nothing. kept_iff is the exact condition; proxifyO_steps ties the executable to the steps of the algorithm, with the kind of an object computed from its structure. Generated tests: tests/suite/90-formal-pkg-04-state-07."
+	},
+	"state.proxy.component-exports": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State07.exports_kept",
+			"SvelteReactivity.Pkg04State07.stored_state",
+			"SvelteReactivity.Pkg04State07.stored_assign",
+			"SvelteReactivity.Pkg04State07.stored_prop"
+		],
+		"note": "For every object marked as the exports object of a component instance, whatever its prototype; the mark is a set of objects in the model. A user Proxy whose [[HasProperty]] answers for a marked object, which step 3 of CreateStateProxy also returns unchanged, is not in the theorem; the hand-written test 04-state/proxy-component-exports-wrapper covers it. What mount returns is an input of the model, and the generated test uses mount. Generated tests: tests/suite/90-formal-pkg-04-state-07."
+	},
+	"state.proxy.distinct": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State07.distinct_proxies",
+			"SvelteReactivity.Pkg04State07.independent",
+			"SvelteReactivity.Pkg04State07.distinct_states",
+			"SvelteReactivity.Pkg04State07.independent_quiet",
+			"SvelteReactivity.Pkg04State07.independent_unread",
+			"SvelteReactivity.Pkg04State07.distinct_unread"
+		],
+		"note": "Two calls, with any operations between them, give proxies without a common source; any statements on paths from one proxy change no value read on a path of data properties through the other: a path read before gives the same value (independent), and a path read for the first time gives what the target has (independent_unread; also absent properties and the length of arrays). On the machine they schedule no effect that depends only on the other. Assumes that the target objects hold no state proxies, that assigned values are no state proxies (otherwise state is shared by the program), and that user functions return none. Generated tests: tests/suite/90-formal-pkg-04-state-07."
+	},
+	"state.proxy.target-unchanged": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State07.target_unchanged"
+		],
+		"note": "For every sequence of reads, assignments, deletions and push through state proxies, assignments of variables and runs of reactions: an ordinary object that the program does not write itself keeps its properties and its length. Objects outside the runtime do not change in the model by definition; the theorem is about the objects and arrays that the program creates. Generated tests: tests/suite/90-formal-pkg-04-state-07."
+	},
+	"state.proxy.shared-initial": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State07.shared_initial"
+		],
+		"note": "For every two properties of a target that refer to one proxyable object: the reads give two different proxies with that target, each the same at later reads. Generated tests: tests/suite/90-formal-pkg-04-state-07."
+	},
+	"state.proxy.prototype": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State07.proto_target",
+			"SvelteReactivity.Pkg04State07.proto_kept"
+		],
+		"note": "For every state proxy of a reachable memory, also through a user Proxy around it, and for $state(v) after any operations. Object.create(Array.prototype) is proxied and is no array. Generated tests: tests/suite/90-formal-pkg-04-state-07."
+	},
+	"state.proxy.get-deep-tracked": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State07.nested_read",
+			"SvelteReactivity.Pkg04State07.nested_depends",
+			"SvelteReactivity.Pkg04State07.nested_push_reruns"
+		],
+		"note": "On the machine: an effect that is the first to read o.k.k' of a proxy that it did not create has the source of k' in its dependencies after the run, whatever else it does; a push to the nested array schedules every live effect that depends on its length. Generated tests: tests/suite/90-formal-pkg-04-state-07."
+	},
+	"state.proxy.set-assignment-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State08.set_assignment_value",
+			"SvelteReactivity.Pkg04State08.set_deep"
+		],
+		"note": "For all operand expressions: when o[k] = e completes, its value is that of e. Generated tests: tests/suite/90-formal-pkg-04-state-08."
+	},
+	"state.proxy.ownkeys-order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State08.ownkeys_order",
+			"SvelteReactivity.Pkg04State08.Wrote.keys_new",
+			"SvelteReactivity.Pkg04State08.Wrote.keys_same",
+			"SvelteReactivity.Pkg04State08.Gone.keys",
+			"SvelteReactivity.Pkg04State08.uniq_program"
+		],
+		"note": "The result is the keys of the target whose property the proxy has, in its order, followed by exactly the keys that the target does not have; how each write changes the list. The hypothesis Uniq, that [[Sources]] has each key once, holds after every program of the executable (uniq_program; keyed_evalP for the programs from any later memory). Generated tests: tests/suite/90-formal-pkg-04-state-08."
+	},
+	"state.proxy.delete-inherited-key": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State08.delete_inherited",
+			"SvelteReactivity.Pkg04State08.Gone.has",
+			"SvelteReactivity.Pkg04State08.Gone.get"
+		],
+		"note": "The value true of the expression, `in` false and undefined afterwards, the objects unchanged, and an assignment that creates an own property again; in every run in which CheckMutation passes. Generated tests: tests/suite/90-formal-pkg-04-state-08."
 	}
 }

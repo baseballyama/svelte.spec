@@ -47,5 +47,5 @@ In the requirements below, the reaction is the effect of an async expression or 
 
 ## Runtime semantics: server {#sec-async-abort-signal-server}
 
-- [[req:async.ssr.abort-signal]] During server rendering, `getAbortSignal()` MUST NOT throw when called outside a reaction. Called while a component is being rendered, it returns a signal shared by the whole render that is not aborted while rendering and is aborted when the render has finished (successfully or not).
+- [[req:async.ssr.abort-signal]] During server rendering, `getAbortSignal()` MUST NOT throw when called outside a reaction. Called while a component is being rendered, it returns a signal shared by the whole render that is not aborted before the content of the render has been produced or has failed, and that is aborted when the render has finished (successfully or not). Async work that is still pending at that time, because the render has failed ([[ref:sec-rendercomponent]], step 10) or because a `failed` snippet has replaced the content that contains it, can continue after the abort and then sees an aborted signal.
 - [[req:async.ssr.abort-signal-outside-render]] On the server, `getAbortSignal()` called outside any render MUST return an `AbortSignal` that is not aborted.

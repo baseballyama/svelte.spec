@@ -529,17 +529,13 @@
 		"note": "store-021 has the example of the requirement (store 1 derived from store 0, store 2 derived from both) and a longer chain: one set of store 0 calls fn first with the old value of the derived dependency and then with the new one."
 	},
 	"lib.store.readonly": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.ELIntReadonly.Handle",
-			"SvelteStdlib.ELIntReadonly.lower",
-			"SvelteStdlib.Store.subscribe"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity08.Objects.readonly_keys",
+			"SvelteStdlib.Pkg20StdlibReactivity08.Objects.readonly_subscribe",
+			"SvelteStdlib.Pkg20StdlibReactivity08.Objects.readonly_returns"
 		],
-		"tests": [
-			"90-formal-stdlib-r1920b/later-000",
-			"90-formal-stdlib-r1920b/later-001"
-		],
-		"note": "The tests check that subscribe is the only own property and that subscriptions, get and derived stores through the readonly object give the log of the store."
+		"note": "On a heap of ECMAScript objects with prototypes and accessors, for any user code. readonly_keys: the only own property is subscribe. readonly_subscribe: a call of it with any this value and any arguments, in every later state in which the function object is what it was, is the call of the subscribe that the store had with the store as this and the same arguments. readonly_returns: it returns for every store whose subscribe is a function. Hypothesis: the bind that this function has is the intrinsic one. Generated tests: 90-formal-pkg-20-stdlib-reactivity-08/objects-readonly (client and server)."
 	},
 	"lib.store.tostore.initial": {
 		"kind": "proved",
@@ -556,20 +552,16 @@
 		"note": "For every program in which the store is started while the parent effect is not destroyed, the calls of get and the values delivered are those of the same program without the destructions and re-runs of that effect. That a store without such an effect delivers each change at the next flush is lib.store.tostore.update, which is executable only. One parent effect, one source."
 	},
 	"lib.store.tostore.update": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.FullStore.twrite",
-			"SvelteStdlib.FullStore.tflush",
-			"SvelteStdlib.FullStore.tset",
-			"SvelteStdlib.FullStore.tunsub"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity08.To.update",
+			"SvelteStdlib.Pkg20StdlibReactivity08.To.outdated_iff",
+			"SvelteStdlib.Pkg20StdlibReactivity08.To.value_delivered",
+			"SvelteStdlib.Pkg20StdlibReactivity08.To.write_log",
+			"SvelteStdlib.Pkg20StdlibReactivity08.To.stopped",
+			"SvelteStdlib.Pkg20StdlibReactivity08.To.refresh_spec"
 		],
-		"tests": [
-			"90-formal-stdlib-full/tostore-001",
-			"90-formal-stdlib-full/tostore-006",
-			"90-formal-stdlib-full/tostore-011",
-			"90-formal-stdlib-ext/tostore-000"
-		],
-		"note": "Subscriptions, writes (several before one flush too) and flushes; tostore-000 of ext also writes and flushes after the last unsubscription. tostore_update proves the step under the hypothesis that the root effect is alive, which no theorem derives from the store having subscribers. The requirement now says that a value equal to that of the store notifies nobody."
+		"note": "get is any function that reads signals, sources and deriveds (which can read other deriveds), in an order that can depend on their values. update: after every program whose starts happen while the parent effect is not destroyed, if the store has subscribers, a flush calls get exactly once if a signal that the last call of get read has changed since (outdated_iff says this over the log), and then each subscriber once with the new value unless it is safe-equal to the value of the store, which is the last value that each subscriber got (value_delivered). refresh_spec, write_log: which changes the log has: a write of another value, and a derived whose new value is not IsStrictlyEqual to its old one; the flush brings every derived up to date first. stopped: without subscribers, no writes, flushes, re-runs or destructions call get. Left out: a run callback that writes a signal which get reads (get then runs again in the same flush, as the requirement says), and a get that throws. Generated tests: 90-formal-pkg-20-stdlib-reactivity-08/to-store-update, to-store-derived, to-store-parent, to-store-random."
 	},
 	"lib.store.tostore.server": {
 		"kind": "proved",
@@ -1069,5 +1061,99 @@
 			"SvelteStdlib.Pkg20StdlibReactivity07.server_no_listener"
 		],
 		"note": "window_server: in the server variant current of each of the ten exports continues with undefined. server_no_listener: no program of the server variant adds a listener or requests an animation frame, or calls matchMedia. Generated test: 90-formal-pkg-20-stdlib-reactivity-07/server."
+	},
+	"lib.store.get": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity08.Sub.get_object",
+			"SvelteStdlib.Pkg20StdlibReactivity08.Sub.get_nullish",
+			"SvelteStdlib.Pkg20StdlibReactivity08.From.get_spec"
+		],
+		"note": "get_object: for every store (any code that keeps state, reads and writes signals, passes values and throws), every state and every mode (derived, effect, outside), get calls subscribe once, ends the subscription once, and returns the last value passed, or undefined; it throws what subscribe or the unsubscriber throws. get_nullish: undefined and null give undefined and nothing is called. get_spec: the same in programs with effects and deriveds, where the subscribers of all stores are the same afterwards. Generated tests: 90-formal-pkg-20-stdlib-reactivity-08/consume-get, from-untracked, from-server, from-random."
+	},
+	"lib.store.subscribe-to-store": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity08.Sub.get_object",
+			"SvelteStdlib.Pkg20StdlibReactivity08.Sub.target_method",
+			"SvelteStdlib.Pkg20StdlibReactivity08.Sub.closeAll_spec",
+			"SvelteStdlib.Pkg20StdlibReactivity08.Sub.derived_start",
+			"SvelteStdlib.Pkg20StdlibReactivity08.Sub.derived_current",
+			"SvelteStdlib.Pkg20StdlibReactivity08.Sub.derived_stop",
+			"SvelteStdlib.Pkg20StdlibReactivity08.Sub.derived_accepts",
+			"SvelteStdlib.Pkg20StdlibReactivity08.Sub.derived_ends"
+		],
+		"note": "get_object: get ends the subscription through target, which target_method evaluates: the method unsubscribe with the returned object as this, also if the object is a function. derived_start, derived_current, derived_stop: for all programs and stores, a derived store subscribes once to each dependency, has the last value that each passed, and when it stops calls each unsubscriber once, in order, with the this value of target. derived_accepts, derived_ends: if the methods of the stores do not throw, the start and the stop do not either, whatever kind of object subscribe returned. Generated tests: 90-formal-pkg-20-stdlib-reactivity-08/consume-get, consume-derived."
+	},
+	"lib.store.untracked-subscribe": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity08.Sub.subTo_deps",
+			"SvelteStdlib.Pkg20StdlibReactivity08.Sub.subscribe_writes",
+			"SvelteStdlib.Pkg20StdlibReactivity08.Sub.get_deps",
+			"SvelteStdlib.Pkg20StdlibReactivity08.Sub.openAll_spec",
+			"SvelteStdlib.Pkg20StdlibReactivity08.Sub.derived_start",
+			"SvelteStdlib.Pkg20StdlibReactivity08.From.get_spec"
+		],
+		"note": "subTo_deps: SubscribeToStore adds no dependency, whatever subscribe reads. subscribe_writes: no write of a signal by the code of subscribe (which includes a start function that it calls) throws, also in a derived. get_deps: the dependencies that get adds come from the unsubscriber only. openAll_spec, derived_start: a derived store that starts adds none. An example shows that the same subscribe without Untrack has a refused write and a dependency. Generated tests: 90-formal-pkg-20-stdlib-reactivity-08/consume-get, consume-derived (each signal is written after each operation, to see whether the reaction runs again), from-untracked."
+	},
+	"lib.store.tostore.readable": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity08.Objects.tostore_readable",
+			"SvelteStdlib.Pkg20StdlibReactivity08.Objects.tostore_returns"
+		],
+		"note": "For every argument set for which ToBoolean gives false, in every state. tostore_returns: the object is returned for all arguments. Generated tests: 90-formal-pkg-20-stdlib-reactivity-08/objects-to-store (client and server)."
+	},
+	"lib.store.tostore.writable": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity08.Objects.tostore_writable",
+			"SvelteStdlib.Pkg20StdlibReactivity08.Objects.update_user",
+			"SvelteStdlib.Pkg20StdlibReactivity08.Objects.tostore_returns"
+		],
+		"note": "tostore_writable: the own properties are set, update and subscribe, set is the argument itself, and a call of update with any this value calls get, then fn with its result, then set with the result of fn, with their exceptions (updates). update_user: the same spelled out for functions of user code. tostore_returns: the object is returned for all arguments. Generated tests: 90-formal-pkg-20-stdlib-reactivity-08/objects-to-store (client and server)."
+	},
+	"lib.store.fromstore.untracked": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity08.From.current_is_get",
+			"SvelteStdlib.Pkg20StdlibReactivity08.From.untracked_read",
+			"SvelteStdlib.Pkg20StdlibReactivity08.From.get_spec"
+		],
+		"note": "current_is_get: where IsTrackingContext() is false, reading current is get(store), for every continuation. untracked_read: after every program, a read outside every reaction runs subscribe of the store, returns the last value passed, and leaves the registrations of all stores as they were. Generated tests: 90-formal-pkg-20-stdlib-reactivity-08/from-untracked, from-random."
+	},
+	"lib.store.fromstore.reactive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity08.From.delivery_reruns_effect",
+			"SvelteStdlib.Pkg20StdlibReactivity08.From.delivery_reruns_derived",
+			"SvelteStdlib.Pkg20StdlibReactivity08.From.delivery_reread_derived",
+			"SvelteStdlib.Pkg20StdlibReactivity08.From.current_tracked",
+			"SvelteStdlib.Pkg20StdlibReactivity08.From.delivered_value",
+			"SvelteStdlib.Pkg20StdlibReactivity08.From.at_most_one",
+			"SvelteStdlib.Pkg20StdlibReactivity08.From.subscribed_while_read",
+			"SvelteStdlib.Pkg20StdlibReactivity08.From.unsubscribed_after",
+			"SvelteStdlib.Pkg20StdlibReactivity08.From.unsubscribed_after_derived",
+			"SvelteStdlib.Pkg20StdlibReactivity08.From.subscribed_or_outdated"
+		],
+		"note": "For all programs of effects, deriveds and stores. After a flush, an effect or a derived that an effect needs, which read current before a delivery, has begun to run again after it; a derived that no effect needs is evaluated at its next read. current_tracked, delivered_value: the read gives the value delivered last. subscribed_while_read, at_most_one: exactly one subscription while a live effect depends on current, directly or through deriveds. subscribed_or_outdated: after every program, and also for a derived evaluated outside every effect, there is one subscription, or the reaction that read current is out of date. unsubscribed_after, unsubscribed_after_derived: none afterwards. Left out by hypothesis: a delivery directly in the evaluation of a derived in runes mode, where update throws state_unsafe_mutation. Generated tests: 90-formal-pkg-20-stdlib-reactivity-08/from-reactive, from-subscription, from-assign, from-random."
+	},
+	"lib.store.fromstore.setter": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity08.Objects.fromstore_property",
+			"SvelteStdlib.Pkg20StdlibReactivity08.Objects.fromstore_assign",
+			"SvelteStdlib.Pkg20StdlibReactivity08.Objects.fromstore_returns"
+		],
+		"note": "fromstore_property: current is the only own property, an accessor property, without a setter exactly if the store has no property set, its own or inherited. fromstore_assign: with a setter, an assignment of v is the call of set of the store with the store as this and v, with its exception; without one it throws a TypeError and changes nothing. fromstore_returns: the object is returned for every store that is an object. Generated tests: 90-formal-pkg-20-stdlib-reactivity-08/objects-from-store (client and server), from-assign."
+	},
+	"lib.store.fromstore.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg20StdlibReactivity08.From.current_is_get",
+			"SvelteStdlib.Pkg20StdlibReactivity08.From.get_spec"
+		],
+		"note": "current_is_get holds in every state of the server variant, also while a derived is evaluated. Generated tests: 90-formal-pkg-20-stdlib-reactivity-08/from-server."
 	}
 }

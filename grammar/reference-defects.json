@@ -152,6 +152,22 @@
 		"tests/suite/92-diagnostics/prototype-names-child-element/main.svelte": {
 			"clause": "sec-closesbystarttag",
 			"reason": "The reference looks up the name of the element in a plain object, finds an inherited function, and throws an internal TypeError for an element named like a property of Object.prototype that contains another element (sec-annex-f-autoclose-prototype)."
+		},
+		"tests/suite/03-scoping/assign-compound-pattern-parenthesized-ts/main.svelte": {
+			"clause": "sec-assignments-early-errors",
+			"reason": "The reference accepts an array pattern as the target of `+=` in parentheses when the script has `lang=\"ts\"`, and then fails without an error code (sec-annex-f-ts-parenthesized-target)."
+		},
+		"tests/suite/03-scoping/assign-strict-eval-argument-ts/main.svelte": {
+			"clause": "sec-assignments-early-errors",
+			"reason": "The reference accepts an assignment to `eval` in an argument list when the script has `lang=\"ts\"` (sec-annex-f-ts-parenthesized-target)."
+		},
+		"tests/suite/03-scoping/assign-strict-eval-parenthesized-ts/main.svelte": {
+			"clause": "sec-assignments-early-errors",
+			"reason": "The reference accepts an assignment to `eval` in parentheses when the script has `lang=\"ts\"` (sec-annex-f-ts-parenthesized-target)."
+		},
+		"tests/suite/03-scoping/expr-strict-eval-parenthesized-ts/main.svelte": {
+			"clause": "sec-template-expressions-static",
+			"reason": "The reference accepts an assignment to `eval` in parentheses in a template expression when the script has `lang=\"ts\"` (sec-annex-f-ts-parenthesized-target)."
 		}
 	}
 }

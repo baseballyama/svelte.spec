@@ -154,6 +154,27 @@ import SvelteStdlib.Pkg20StdlibReactivity07Held
 import SvelteStdlib.Pkg20StdlibReactivity07Command
 import SvelteStdlib.Pkg20StdlibReactivity07Examples
 import SvelteStdlib.Pkg20StdlibReactivity07Axioms
+import SvelteStdlib.Pkg20StdlibReactivity08
+import SvelteStdlib.Pkg20StdlibReactivity08Open
+import SvelteStdlib.Pkg20StdlibReactivity08Inv
+import SvelteStdlib.Pkg20StdlibReactivity08Rel
+import SvelteStdlib.Pkg20StdlibReactivity08Held
+import SvelteStdlib.Pkg20StdlibReactivity08Proofs
+import SvelteStdlib.Pkg20StdlibReactivity08Sub
+import SvelteStdlib.Pkg20StdlibReactivity08Objects
+import SvelteStdlib.Pkg20StdlibReactivity08To
+import SvelteStdlib.Pkg20StdlibReactivity08Command
+import SvelteStdlib.Pkg20StdlibReactivity08Examples
+import SvelteStdlib.Pkg20StdlibReactivity08Axioms
+import SvelteStdlib.Pkg21StdlibMotion07
+import SvelteStdlib.Pkg21StdlibMotion07Inv
+import SvelteStdlib.Pkg21StdlibMotion07Proofs
+import SvelteStdlib.Pkg21StdlibMotion07Frames
+import SvelteStdlib.Pkg21StdlibMotion07Zero
+import SvelteStdlib.Pkg21StdlibMotion07Reads
+import SvelteStdlib.Pkg21StdlibMotion07Command
+import SvelteStdlib.Pkg21StdlibMotion07Examples
+import SvelteStdlib.Pkg21StdlibMotion07Axioms
 
 /-!
   Annex D: the library SvelteStdlib of the Lean models of the language, for the standard library

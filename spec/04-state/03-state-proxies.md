@@ -37,9 +37,9 @@ The `[[Has]]` internal method of a state proxy returns true for the marker key (
 
 ```algorithm
 CreateStateProxy(value)
-1. If value is not an Object, return value.
+1. If value is not an Object, or IsCallable(value) is true, return value.
 2. If ? IsStateProxy(value) is true, return value.
-3. If value is the exports object of a component instance (the value returned by mount or hydrate, or bound with bind:this to a component), return value.
+3. If ? HasProperty(value, componentMarker) is true, where componentMarker is the private property key that the implementation uses to recognize the exports object of a component instance (the value returned by mount or hydrate, or bound with bind:this to a component), return value.
 4. Let proto be ! value.[[GetPrototypeOf]]().
 5. If proto is not %Object.prototype% and proto is not %Array.prototype%, return value.
 6. Let P be a new state proxy with [[Target]] value, an empty [[Sources]], [[Version]] CreateSource(0), and [[IsArray]] true if value is an Array exotic object and false otherwise.
@@ -49,8 +49,8 @@ CreateStateProxy(value)
 ```
 
 - [[req:state.proxy.proxyable]] `CreateStateProxy` MUST return a new state proxy for an object whose prototype is `Object.prototype` or `Array.prototype` (object literals, array literals, `JSON.parse` results), including frozen objects.
-- [[req:state.proxy.non-proxyable]] `CreateStateProxy` MUST return its argument unchanged for primitives, `null`, class instances, objects created with `Object.create` with another prototype (including `Object.create(null)`), and built-in objects such as `Date`, `Map`, `Set`, functions and DOM nodes.
-- [[req:state.proxy.component-exports]] `CreateStateProxy` MUST return its argument unchanged for the exports object of a component instance.
+- [[req:state.proxy.non-proxyable]] `CreateStateProxy` MUST return its argument unchanged for primitives, `null`, class instances, objects created with `Object.create` with another prototype (including `Object.create(null)`), and built-in objects such as `Date`, `Map`, `Set`, functions (whatever their prototype) and DOM nodes.
+- [[req:state.proxy.component-exports]] `CreateStateProxy` MUST return its argument unchanged for the exports object of a component instance, and for a user `Proxy` of it whose handler does not define `has` (step 3).
 - [[req:state.proxy.idempotent]] `CreateStateProxy(p)` MUST return `p` when `p` is a state proxy. Consequently `$state(p)` and assigning `p` to a `$state` variable or to a property of a state proxy store `p` itself.
 - [[req:state.proxy.distinct]] Each call of `CreateStateProxy` with a proxyable object creates a new state proxy: two `$state` declarations initialized with the same object hold two different proxies with independent sources, and changes made through one are not observed through the other.
 - [[req:state.proxy.target-unchanged]] Writing a property of a state proxy, adding one or deleting one MUST NOT modify the target object.
@@ -75,7 +75,7 @@ IsTrackedOwnProperty(P, key)
 2. Return true if desc is not undefined and desc.[[Writable]] is true, and false otherwise.
 ```
 
-A property of the target that is inherited, an accessor property, or a non-writable data property is not tracked: it has no source, reads are forwarded to the target, and writes do not create a source. The two exceptions concern an inherited property: assigning it creates an own property of the proxy ([[ref:state.proxy.set-inherited-key]]), and deleting it hides it ([[ref:state.proxy.delete-inherited-key]]); both create a source.
+A property of the target that is inherited, an accessor property, or a non-writable data property is an **untracked property** until a source is created for its key: reads are forwarded to the target and record no dependency on the property (the getter of an accessor property records its own), and assignments do not create a source. A source is created, and the property is tracked from then on, when the property is deleted ([[ref:state.proxy.delete]], [[ref:state.proxy.delete-inherited-key]]) or defined with `Object.defineProperty` ([[ref:state.proxy.define-value]]), and when an inherited property is assigned ([[ref:state.proxy.set-inherited-key]]).
 
 ## Proxy internal methods {#sec-state-proxy-internal-methods}
 
@@ -160,9 +160,9 @@ In steps 5, 6, 7 and 10, `Set` on sources owned by `P` does not perform `CheckMu
 > NOTE: Steps 5.a to 5.d convert the new length as `ArraySetLength` does for an ordinary array ([ECMA-262](https://tc39.es/ecma262/#sec-arraysetlength)). The reference implementation omits them: it stores the assigned value itself as the length, although its own code types the length source as `Source<number>`, and clears the indices by counting from that value with `+= 1`, although its comment (40c295638, sveltejs/svelte#10268) says "clear all signals with index >= value". So `a.length = '0'` makes `a.length` the string `'0'` and leaves index 1 present (the counter becomes `'01'`, a string concatenation), and `a.length = 1.5` stores `1.5` without throwing and clears no index, `a.length = NaN` stores `NaN`, and `a.length = -1` stores `-1` without throwing and removes every element. The array is then inconsistent (`1 in a` while the length is zero), and the server, where the array is an ordinary one, behaves differently. No upstream issue was found. The tests `04-state/array-length-string` and `04-state/array-length-negative-throws` (client mode; it assigns `-1` and `NaN`) are expected failures of the reference implementation.
 
 - [[req:state.proxy.set-deep]] A plain object or array assigned to a property of a state proxy is stored as a state proxy (`CreateStateProxy`), so it is deeply reactive.
-- [[req:state.proxy.set-notify]] Assigning a property re-runs the reactions that read that property, and, if the property did not exist, the reactions that enumerated the keys of the proxy or tested for the property with `in`.
+- [[req:state.proxy.set-notify]] Assigning a property re-runs the reactions that read that property, and, if the property did not exist, the reactions that enumerated the keys of the proxy or tested for the property with `in`. A reaction that read or tested the property while it was an untracked property ([[ref:sec-istrackedownproperty]]), such as an inherited one, does not depend on it and is not re-run.
 - [[req:state.proxy.set-accessor]] Assigning an accessor property of the target calls its setter with the proxy as `this`.
-- [[req:state.proxy.set-non-writable]] Assigning a non-writable data property of the target has no effect. If that property is also non-configurable (for example a property of a frozen object) and the assigned value is not SameValue to its current value, the `true` returned by step 11 violates an invariant of the `[[Set]]` internal method of Proxy objects ([ECMA-262](https://tc39.es/ecma262/#sec-proxy-object-internal-methods-and-internal-slots-set-p-v-receiver)) and the assignment throws a `TypeError`; otherwise the assignment does not throw.
+- [[req:state.proxy.set-non-writable]] Assigning a non-writable data property of the target has no effect while the property is untracked ([[ref:sec-istrackedownproperty]]). Once the property was defined or deleted through the proxy it has a source, and an assignment stores the value. If that property is also non-configurable (for example a property of a frozen object) and the assigned value is not SameValue to its current value, the `true` returned by step 11 violates an invariant of the `[[Set]]` internal method of Proxy objects ([ECMA-262](https://tc39.es/ecma262/#sec-proxy-object-internal-methods-and-internal-slots-set-p-v-receiver)) and the assignment throws a `TypeError`; otherwise the assignment does not throw.
 - [[req:state.proxy.set-assignment-value]] An assignment expression whose target is a property of a state proxy evaluates to its right operand, as in ECMAScript, even though the stored value is a state proxy.
 - [[req:state.proxy.set-inherited-key]] Assigning a property whose name is the name of an inherited writable data property (for example `toString` or `constructor` on an object, `map` on an array) MUST create an own property of the proxy, as for an ordinary object, unless the target is not extensible.
 
@@ -200,7 +200,7 @@ StateProxyHas(P, key)
 5. Return has.
 ```
 
-- [[req:state.proxy.has]] `key in proxy` evaluated in a reaction makes the reaction depend on `key`, so that adding or deleting that property re-runs it.
+- [[req:state.proxy.has]] `key in proxy` evaluated in a reaction makes the reaction depend on `key`, so that adding or deleting that property re-runs it, unless `key` names an untracked property ([[ref:sec-istrackedownproperty]]) at that time.
 
 ### StateProxyGetOwnProperty ( P, key ) {#sec-stateproxygetownproperty}
 
@@ -219,7 +219,7 @@ StateProxyGetOwnProperty(P, key)
 5. Return desc.
 ```
 
-- [[req:state.proxy.descriptor]] The property descriptor of a property added through the proxy is a data descriptor that is writable, enumerable and configurable, with the current value.
+- [[req:state.proxy.descriptor]] The property descriptor of a property added through the proxy is a data descriptor that is writable, enumerable and configurable, with the current value. If the target is not extensible, getting the descriptor throws a `TypeError` instead: that result violates an invariant of the `[[GetOwnProperty]]` internal method of Proxy objects (see the note of [[ref:sec-stateproxyset]]).
 
 ### StateProxyDefineOwnProperty ( P, key, desc ) {#sec-stateproxydefineownproperty}
 
@@ -240,7 +240,7 @@ StateProxyDefineOwnProperty(P, key, desc)
 9. Return true.
 ```
 
-- [[req:state.proxy.define-fixed]] `Object.defineProperty` on a state proxy with an accessor descriptor, or with a descriptor whose `configurable`, `enumerable` or `writable` field is `false`, MUST throw a runtime error with code `state_descriptors_fixed`. `Object.freeze(proxy)` on a proxy that has at least one property therefore throws this error. Absent fields are not `false`.
+- [[req:state.proxy.define-fixed]] `Object.defineProperty` on a state proxy with an accessor descriptor, or with a descriptor whose `configurable`, `enumerable` or `writable` field is `false`, MUST throw a runtime error with code `state_descriptors_fixed`. `Object.freeze(proxy)` on a proxy that has at least one property therefore throws this error, or a `TypeError` if the own properties of the proxy and of the target differ because one was added or deleted through the proxy: `Object.freeze` first makes the target not extensible, and the keys of the proxy then violate an invariant of the `[[OwnPropertyKeys]]` internal method of Proxy objects. Absent fields are not `false`.
 - [[req:state.proxy.define-value]] `Object.defineProperty` on a state proxy with a data descriptor that is not rejected by step 1 MUST store the descriptor's value as an assignment does: the value is stored as a state proxy if proxyable, and a new key re-runs the reactions that enumerate the keys of the proxy. Unlike an assignment, it replaces an accessor property of the target without calling its setter.
 
 > NOTE: The reference implementation stores the descriptor's value without `CreateStateProxy` when the key has no source yet, but with it when it has one (both since sveltejs/svelte#12916, 0812b1010), so whether the stored value is reactive depends on whether the property was read before. It does not increment `[[Version]]` when the key is new, nor when the key was deleted and its source holds the deleted marker, so `Object.keys` readers are not re-run (a fix for both is proposed in sveltejs/svelte#19065, open), and it does not update the length of an array when an index beyond it is defined. It also has no step 2: defining `length` on an array state proxy (`Object.defineProperty(a, 'length', { value: 1 })`) only stores the new value in the length source, so the length and the readers of the length are updated, but the elements at the removed indices stay present (`1 in a` is true, `a[2]` is the old element and `Object.keys(a)` still lists them). Step 3 was added by sveltejs/svelte#19405 (c47729b81), which treats a definition as a write like any other. The tests `04-state/proxy-define-property-as-set` and `04-state/proxy-define-property-array-length-removes` are expected failures of the reference implementation; the tests `04-state/proxy-define-property-existing-key`, `04-state/proxy-define-property-replaces-accessor` and `04-state/proxy-define-property-array-length` cover the cases where it conforms.
@@ -263,12 +263,12 @@ StateProxyDelete(P, key)
 5. Return true.
 ```
 
-- [[req:state.proxy.delete]] Deleting an own property of the proxy that is not a non-configurable property of the target makes it absent (`in` is false, it is not enumerated, reading it returns `undefined`) and re-runs the reactions that read it, tested it with `in`, or enumerated the keys of the proxy. The target is unchanged.
+- [[req:state.proxy.delete]] Deleting an own property of the proxy, other than the properties of [[ref:state.proxy.delete-non-configurable]], makes it absent (`in` is false, it is not enumerated, reading it returns `undefined`) and re-runs the reactions that read it, tested it with `in`, or enumerated the keys of the proxy, except those that read or tested it while it was an untracked property ([[ref:sec-istrackedownproperty]]). The target is unchanged.
 - [[req:state.proxy.delete-inherited-key]] Deleting a property that the target only inherits (for example `toString` of an object or `at` of an array) MUST hide it: `in` is false and reading it returns `undefined` until the property is assigned. The prototype is unchanged, and `delete` evaluates to `true`.
 
 > NOTE: This differs from an ordinary object, on which deleting an inherited property has no effect, and therefore from the server, where the object is an ordinary one: step 3.a uses HasProperty, not `[[GetOwnProperty]]`. In the same way, deleting an own property that shadows an inherited one leaves `undefined`, not the inherited value. A reaction that read the inherited property before is not re-run by the deletion, because the property was not tracked. Whether the reference implementation intends this is not known: the check `prop in target` of its `deleteProperty` trap was last changed by sveltejs/svelte#13008 (cb4f82f81), which only makes the deletion of a missing property succeed; this document specifies the behavior of the reference.
 
-- [[req:state.proxy.delete-non-configurable]] Deleting a property that is a non-configurable own property of the target (for example a property of a frozen object) throws a `TypeError`: the `true` returned by step 5 violates an invariant of the `[[Delete]]` internal method of Proxy objects ([ECMA-262](https://tc39.es/ecma262/#sec-proxy-object-internal-methods-and-internal-slots-delete-p)). The effects of steps 3 and 4 have already happened when the error is thrown; how the proxy behaves for that key afterwards is implementation-defined ([[ref:sec-annex-e-04-state]]).
+- [[req:state.proxy.delete-non-configurable]] Deleting a non-configurable own property of the target, or any own property of a target that is not extensible (for example a property of a frozen object, or of `Object.preventExtensions({ a: 1 })`), throws a `TypeError`: the `true` returned by step 5 violates an invariant of the `[[Delete]]` internal method of Proxy objects ([ECMA-262](https://tc39.es/ecma262/#sec-proxy-object-internal-methods-and-internal-slots-delete-p)). The effects of steps 3 and 4 have already happened when the error is thrown; how the proxy behaves for that key afterwards is implementation-defined ([[ref:sec-annex-e-04-state]]).
 
 ### StateProxyOwnKeys ( P ) {#sec-stateproxyownkeys}
 
@@ -299,7 +299,7 @@ StateProxySetPrototypeOf(P, V)
 1. Throw a runtime error with code state_prototype_fixed.
 ```
 
-- [[req:state.proxy.prototype-fixed]] `Object.setPrototypeOf(proxy, v)` and `Reflect.setPrototypeOf(proxy, v)` MUST throw a runtime error with code `state_prototype_fixed`, for every `v`.
+- [[req:state.proxy.prototype-fixed]] `Object.setPrototypeOf(proxy, v)` and `Reflect.setPrototypeOf(proxy, v)` MUST throw a runtime error with code `state_prototype_fixed`, for every `v` that is an Object or `null`. (For any other `v` these functions throw a `TypeError` themselves, before the internal method is called.)
 - [[req:state.proxy.prototype]] `Object.getPrototypeOf(proxy)` is the prototype of the target, and `Array.isArray(proxy)` is true if and only if the target is an array.
 
 ## Arrays {#sec-state-proxy-arrays}

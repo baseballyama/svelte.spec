@@ -805,26 +805,20 @@
 		"note": "Client: for every fragment that the lowering accepts and every evaluation in which render succeeds, the head content is that of the svelte:head elements of the fragment, wherever they are in the source, followed by that of the nodes in place, which include every component of the fragment. Server: ssr_render says that the head of the output is the head content of render for the same lowered fragment; comp_hoisted states it for each instance of a program in hoisted form. Restrictions: ssr_render has its hypotheses (admissible fragment, no failed boundary); the position in document.head relative to other nodes is not in these theorems."
 	},
 	"svelte-head.hydrate": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSSR.claimHeads",
-			"SvelteSSR.findHead",
-			"SvelteSSR.hydrate"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg16SpecialElements07.svelte_head_hydrate",
+			"SvelteSSR.Pkg16SpecialElements07.hydrate_page",
+			"SvelteSSR.Pkg16SpecialElements07.Live.once",
+			"SvelteSSR.Pkg16SpecialElements07.Live.shows",
+			"SvelteSSR.Pkg16SpecialElements07.Live.update",
+			"SvelteSSR.Pkg16SpecialElements07.Live.updates",
+			"SvelteSSR.Pkg16SpecialElements07.Live.keeps",
+			"SvelteSSR.Pkg16SpecialElements07.claimL_spec",
+			"SvelteSSR.Pkg16SpecialElements07.updL_spec",
+			"SvelteSSR.Pkg16SpecialElements07.ops_gentle"
 		],
-		"tests": [
-			"90-formal-ssr/head-000",
-			"90-formal-ssr/head-001",
-			"90-formal-ssr/head-002",
-			"90-formal-ssr/head-006",
-			"90-formal-ssr/head-007",
-			"90-formal-ssr-int/hoist-000",
-			"90-formal-ssr-int/hoist-001",
-			"90-formal-ssr-int/hoist-002",
-			"90-formal-ssr-int/hoist-003",
-			"90-formal-ssr-int/hoist-004",
-			"90-formal-ssr-int/hoist-005"
-		],
-		"note": "Proved: hydrating the server output of any fragment adopts its head nodes and leaves the head content once (SpecM.ssr_hydrate_all, SpecM.hydrate_ssr_all, SpecInt.ssr_hydrate_hoisted). Not proved: that later updates apply to those nodes, since hydrate_then_updates is about the body; the tests 90-formal-ssr/head-* check it by one update. The reference fails for nested heads followed by other content (sec-annex-f-head-nested-hydrate)."
+		"note": "Proved for `hydrate` and `World.update` of the model, whose document has nodes with identities that only operations change, for every template and all values. `Page true` is the hypothesis: the target has the body nodes of `render` between other nodes, and `document.head` has, for each component, the head blocks of the server output in their order, among other nodes and blocks of other components in any order. `svelte_head_hydrate`: no warning; every node that was there is at its place with its data and attributes, except the markers that open the head blocks (`leaveF`); no slot of `document.head` is new and it has each content exactly once (`Live.once`); the `title` element is the one that was there; after any flushes the document shows what the template renders for the last values in the same slots (`Live.shows`). `Live.keeps`: a flush keeps each node except those of an `{@html}` tag whose value changes and of a branch whose key is gone, so updates apply to the server-rendered nodes. Restrictions: the hydration markers are those of the model (Annex E); that the HTML parser gives the nodes of the server output is a hypothesis; the client values are those of the server. The reference violates the requirement in the cases sec-annex-f-head-nested-hydrate and sec-annex-f-head-each, which the generated tests avoid. Generated tests: tests/suite/90-formal-pkg-16-special-elements-07/hydrate-* (node identities after hydration and after updates), missing-instance, missing-component."
 	},
 	"svelte-head.server": {
 		"kind": "proved",
@@ -874,27 +868,14 @@
 		"note": "For the functions that `svelte-model head-title` runs, every template, all values and every state that operations produce (`Reach`, with any order in which a flush traverses the effect trees). `title_mount_clean`: after a mount or hydration in a page with nothing to run, and the flush that follows, the runs are those of all title elements of the new instance, in the order of instantiation, which is that of the server output, and `document.title` is what `serverTitle` gives, for every order of the trees. `title_mount`: the same after what other instances have to run, if the new tree is traversed last. `first_runs_pending`: if no block has to change, the title elements that have not run do so for each mount in the order of instantiation. `first_runs_new`, `first_runs`: those that a flush instantiates run in it, in that order. `title_shown`, `title_updated`: `document.title` is the text of the element whose effect ran last. `Ex.late_order`, `Ex.other_tree_last`: examples of the two cases that the requirement excepts. Generated tests: tests/suite/90-formal-pkg-16-special-elements-06/several, tests/suite/90-formal-pkg-16-special-elements-06/several-in-head, tests/suite/90-formal-pkg-16-special-elements-06/new-title-first-run, tests/suite/90-formal-pkg-16-special-elements-06/mounts, tests/suite/90-formal-pkg-16-special-elements-06/pending-blocks."
 	},
 	"svelte-head.title.server": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSSR.Head.partsOf",
-			"SvelteSSR.Head.titleOut",
-			"SvelteSSR.Head.headOf"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg16SpecialElements07.title_server",
+			"SvelteSSR.Pkg16SpecialElements07.title_server_values",
+			"SvelteSSR.Pkg16SpecialElements07.title_escaped",
+			"SvelteSSR.Pkg16SpecialElements07.title_text"
 		],
-		"tests": [
-			"90-formal-ssr-full/head-000",
-			"90-formal-ssr-full/head-001",
-			"90-formal-ssr-full/head-002",
-			"90-formal-ssr-full/head-003",
-			"90-formal-ssr-full/head-004",
-			"90-formal-ssr-full/head-005",
-			"90-formal-ssr-full/head-006",
-			"90-formal-ssr-full/head-007",
-			"90-formal-ssr-full/head-008",
-			"90-formal-ssr-full/head-009",
-			"90-formal-ssr-full/head-010",
-			"90-formal-ssr-full/head-011"
-		],
-		"note": "title_last_wins, title_none and render_head prove, for a tree of instances with their head parts, that only the last title is output, after the other head content. The parts are given: the model does not derive them from a template, and it takes the title text as already escaped."
+		"note": "Proved for `render`, for every template and every oracle. `title_server`: the head is the content of the `svelte:head` elements, in which title elements output nothing, and then `<title>`, the escaped text of the last title element that the render reached (`SSt.hist`, a log that nothing reads), and `</title>`; none without a title element. `title_server_values`: for expressions with values, the title elements are rendered in the order of sec-svelte-head-order (`Out.titles`: head content of a component before its other nodes, title elements of a fragment after its other nodes), each with the ToString concatenation. `title_text`: the escaped text is read as exactly the characters of the title text; `title_escaped`: it has no `<`, so nothing in it ends the element. A title element in a `svelte:element` is modeled with the content of the `svelte:element` as a block with one key. Generated tests: tests/suite/90-formal-pkg-16-special-elements-07/title-*."
 	},
 	"svelte-window.bind.device-pixel-ratio": {
 		"kind": "proved",
@@ -1559,5 +1540,57 @@
 			"SvelteRender.Pkg16SpecialElements06.flush_shows"
 		],
 		"note": "Proved for the functions that `svelte-model head-title` runs, for every template (elements, blocks with any keys, components, `svelte:head` and title elements, nested without limit), all values, and every state that operations produce (`Reach`: assignments, mounts, hydrations, unmounts, flushes, insertions by another program, and any order in which a flush traverses the effect trees of the mounts). `unmount_head`: an unmount removes from `document.head` exactly the nodes of the `svelte:head` elements in the instance, with their anchors, and leaves the others in order. `flush_destroy`: when a block destroys a component instance, no node that was in it is in `document.head` afterwards. `flush_shows`: from the mount on, after every flush the instance has exactly the head nodes, the other nodes and the title texts that its template gives for the present values, so what an update destroys leaves nothing. Generated tests: tests/suite/90-formal-pkg-16-special-elements-06/destroy, tests/suite/90-formal-pkg-16-special-elements-06/nested-heads, tests/suite/90-formal-pkg-16-special-elements-06/random-4."
+	},
+	"svelte-head.hydrate.missing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg16SpecialElements07.svelte_head_hydrate_missing",
+			"SvelteSSR.Pkg16SpecialElements07.svelte_head_hydrate_missing_any",
+			"SvelteSSR.Pkg16SpecialElements07.label_nodup",
+			"SvelteSSR.Pkg16SpecialElements07.label_out",
+			"SvelteSSR.Pkg16SpecialElements07.PageAny.page",
+			"SvelteSSR.Pkg16SpecialElements07.hydrate_page",
+			"SvelteSSR.Pkg16SpecialElements07.Live.once",
+			"SvelteSSR.Pkg16SpecialElements07.Live.shows",
+			"SvelteSSR.Pkg16SpecialElements07.Live.unmount",
+			"SvelteSSR.Pkg16SpecialElements07.newL_spec",
+			"SvelteSSR.Pkg16SpecialElements07.claimH_spec"
+		],
+		"note": "Proved for `hydrate`, `World.update` and `World.unmount`, for every template and all values. `svelte_head_hydrate_missing_any`: whatever head content of the server output is in the document, in any order (`PageAny`), with markers that identify the instance (`label`: the place of the component element and the keys of the blocks around it; the identities of a render are different by `label_nodup`, and nothing else of the output changes by `label_out`; each component has at most one `svelte:head`, svelte-head.duplicate). `svelte_head_hydrate_missing`: with any markers, such as those of the reference that identify the component only, when for each component the blocks in the document are those of its first instances (`Page false`). Both give: no warning; all nodes of the target and of `document.head` stay except opening markers; the missing content is in new slots after all nodes of `document.head`, and `document.head` has each content once; flushes change it in place; `unmount` leaves exactly the other nodes. The requirement leaves out a document that has the head content of a later instance of a component but not that of an earlier one (implementation-defined, Annex E: in svelte 5.59.2 the earlier instance claims the block of the later one), so `svelte_head_hydrate_missing` covers what is required and `svelte_head_hydrate_missing_any` is stronger. Generated tests: tests/suite/90-formal-pkg-16-special-elements-07/missing-all, missing-instance, missing-component (development mode, so a warning would fail them)."
+	},
+	"svelte-window.no-output": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg16SpecialElements07.no_output",
+			"SvelteSSR.Pkg16SpecialElements07.mkL_drop",
+			"SvelteSSR.Pkg16SpecialElements07.claimL_drop",
+			"SvelteSSR.Pkg16SpecialElements07.updL_drop",
+			"SvelteSSR.Pkg16SpecialElements07.glob_server"
+		],
+		"note": "Proved for `mount`, `hydrate`, `World.update` and `render`: two templates that differ only in `svelte:window`, `svelte:document` and `svelte:body` elements, at any depth, give the same document, node by node with the same identities, after a mount or a hydration (successful or not) and any flushes, and the same server output (`no_output`). Generated tests: tests/suite/90-formal-pkg-16-special-elements-07/no-output (mount and hydration), window, document, body."
+	},
+	"svelte-window.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg16SpecialElements07.glob_server",
+			"SvelteSSR.Pkg16SpecialElements07.glob_server_any"
+		],
+		"note": "Proved for the function `render` that `svelte-model head-hydrate` runs, for every template (elements, `{@html}`, blocks, components, `svelte:head` and title elements, nested without limit) and every oracle, whose evaluations may change a state and throw: the render of a template is that of the template without its `svelte:window`, `svelte:document` and `svelte:body` elements (`glob_server`), with the same body, head and title or the same exception, and the same final state of the user code. So `svelte:window` outputs nothing and none of its expressions (attributes, bindings, actions, attachments) is evaluated. Generated test: tests/suite/90-formal-pkg-16-special-elements-07/window (the log of the evaluated expressions, the body and the head)."
+	},
+	"svelte-document.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg16SpecialElements07.glob_server",
+			"SvelteSSR.Pkg16SpecialElements07.glob_server_any"
+		],
+		"note": "Proved for the function `render` that `svelte-model head-hydrate` runs, for every template (elements, `{@html}`, blocks, components, `svelte:head` and title elements, nested without limit) and every oracle, whose evaluations may change a state and throw: the render of a template is that of the template without its `svelte:window`, `svelte:document` and `svelte:body` elements (`glob_server`), with the same body, head and title or the same exception, and the same final state of the user code. So `svelte:document` outputs nothing and none of its expressions (attributes, bindings, actions, attachments) is evaluated. Generated test: tests/suite/90-formal-pkg-16-special-elements-07/document (the log of the evaluated expressions, the body and the head)."
+	},
+	"svelte-body.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg16SpecialElements07.glob_server",
+			"SvelteSSR.Pkg16SpecialElements07.glob_server_any"
+		],
+		"note": "Proved for the function `render` that `svelte-model head-hydrate` runs, for every template (elements, `{@html}`, blocks, components, `svelte:head` and title elements, nested without limit) and every oracle, whose evaluations may change a state and throw: the render of a template is that of the template without its `svelte:window`, `svelte:document` and `svelte:body` elements (`glob_server`), with the same body, head and title or the same exception, and the same final state of the user code. So `svelte:body` outputs nothing and none of its expressions (attributes, bindings, actions, attachments) is evaluated. Generated test: tests/suite/90-formal-pkg-16-special-elements-07/body (the log of the evaluated expressions, the body and the head)."
 	}
 }

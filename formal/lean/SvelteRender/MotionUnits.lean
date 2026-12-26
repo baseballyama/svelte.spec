@@ -548,7 +548,8 @@ def seen (S : UState F) (view : List (Nat × Val)) (w : Nat) : Val :=
 def infoOf (S : UState F) (iid : Nat) : Nat × List Nat × Option Nat := S.info.getD iid (0, [], none)
 
 /-- The destruction of an element instance (sec-destroyeffect with StopTransitions,
-    sec-stoptransitions, and transition.stop): its managers abort their runs and cease to exist,
+    sec-stoptransitions, and transition.stop): its managers abort [[IntroRun]] and [[OutroRun]] (not an
+    earlier run that these still wait to replace, which sec-stoptransitions aborts too) and cease to exist,
     a running animation is aborted, its teardown runs with the teardown view `view`, and it
     leaves the document. -/
 def destroyEl (S : UState F) (view : List (Nat × Val)) (iid : Nat) (ms : List Nat) : UState F :=

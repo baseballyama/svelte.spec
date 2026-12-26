@@ -45,98 +45,101 @@
 		"note": "any_page_only_own: for every selector with the scope requirement in its subject (also through :is(...) and :where(...)), on every page (AnyPage). rule_only_own, eff_bears: the effective selector of every used plain selector is one of these. That the elements of other components do not bear the scope (Other) is css.scope.per-component."
 	},
 	"css.scope.descendant": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.scopeCxFix",
-			"SvelteStyle.needsScopeFix",
-			"SvelteStyle.matchesWith",
-			"SvelteStyle.applied"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling07.scope_descendant",
+			"SvelteStyle.Pkg17Styling07.scope_descendant_any",
+			"SvelteStyle.Pkg17Styling07.might_scoped",
+			"SvelteStyle.Pkg17Styling07.eff_matches",
+			"SvelteStyle.Pkg17Styling07.kept_applies"
 		],
 		"tests": [
-			"90-formal-style-int/wrap-000",
-			"90-formal-style-int/markup-009"
+			"90-formal-pkg-17-styling-07/descendant",
+			"90-formal-pkg-17-styling-07/descendant-pseudo",
+			"90-formal-pkg-17-styling-07/nesting-implicit"
 		],
-		"note": "wrap-000: the `span` of the child before an own `p` does not make `span + p` apply; markup-009 checks the subject. Only the sibling combinators are tested, not `div p` with a foreign `div`. scope_matches_fix proves the requirement for rules without a parent rule and selectors without :is, :where, :has or :not with arguments (Rel.scopeFrag); nested rules and those pseudo-classes, which the requirement covers, are outside the theorem."
+		"note": "`elems` gives the elements that a complex selector denotes (compound by compound, with the scope requirement, `:global`, `&` and pseudo-class arguments), `effSel` the effective selectors that `effItemsG` (command `css-match`) computes; eff_matches proves that the effective selectors match exactly these elements, for every selector, parent selector list, set of marks, document and interpretation of other pseudo-classes, and kept_applies that the rules of the effective style sheet apply to exactly these. scope_descendant: in `A r B`, a relative selector `r` that receives the scope requirement is matched by an element that bears the scope, stands in the relation of its combinator to a match of `A`, and leads to the subject by `B`; it applies again to `B`, so to every such relative selector. might_scoped: with the marks of PruneStyleSheet, every ordinary relative selector with a type, class, id or attribute selector, without `&`, of a selector that might match an element of the component receives the requirement."
 	},
 	"css.global.fn": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.scopeCx",
-			"SvelteStyle.scopeGlobalRel",
-			"SvelteStyle.applied"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling07.global_fn",
+			"SvelteStyle.Pkg17Styling07.global_fn_marks",
+			"SvelteStyle.Pkg17Styling07.global_fn_list",
+			"SvelteStyle.Pkg17Styling07.after_like",
+			"SvelteStyle.Pkg17Styling07.silent_unmarked",
+			"SvelteStyle.Pkg17Styling07.eff_matches",
+			"SvelteStyle.Pkg17Styling07.kept_applies",
+			"SvelteStyle.Pkg17Styling07.global_fn_args"
 		],
 		"tests": [
-			"90-formal-style-named/lead-001",
-			"90-formal-style-named/lead-002",
-			"90-formal-style/global-005",
-			"90-formal-style/global-010",
-			"90-formal-style/global-012"
+			"90-formal-pkg-17-styling-07/fn",
+			"90-formal-pkg-17-styling-07/fn-args"
 		],
-		"note": "lead-001 and -002: `:global(main) ...` matches the `main` element outside the component. global_matches, scope_global_eq and scope_matches prove it for :global(...) around one compound selector in a rule without a parent rule. An argument with combinators (`:global(.a .b)`) is another branch of step 2.a, without theorem or behavior test. global-005 is an expected failure of the reference."
+		"note": "`elems` gives the elements that a complex selector denotes (compound by compound, with the scope requirement, `:global`, `&` and pseudo-class arguments), `effSel` the effective selectors that `effItemsG` (command `css-match`) computes; eff_matches proves that the effective selectors match exactly these elements, for every selector, parent selector list, set of marks, document and interpretation of other pseudo-classes, and kept_applies that the rules of the effective style sheet apply to exactly these. global_fn, and global_fn_marks for the marks of the analysis: at any place of a selector of a rule at any depth, `:global(X)` followed by pseudo-elements and unscoped pseudo-classes gives the elements of `X` as written, in plain CSS, that what follows allows; the relative selectors before and after keep their requirements. A selector that is only `:global(X)` is global_fn_list. Hypotheses: `Unique` (syntax ids, checked by the command) and no bare `:global` in the pseudo-class arguments that follow. The model removes every `:global(...)` of `:global(.a):global(.b)`, as the requirement says; the algorithm text (step 2.a.ii) and svelte 5.59.2 leave the second one (see patches). global_fn_args: the same for the relative selectors in the arguments of pseudo-classes, at any depth (`p:is(:global(.a) b)`, `p:has(> :global(i))`)."
 	},
 	"css.global.fn-compound": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.scopeCxFix",
-			"SvelteStyle.unwrapGlobals",
-			"SvelteStyle.needsScopeFix"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling07.global_fn_compound",
+			"SvelteStyle.Pkg17Styling07.might_scoped",
+			"SvelteStyle.Pkg17Styling07.eff_matches",
+			"SvelteStyle.Pkg17Styling07.kept_applies"
 		],
 		"tests": [
-			"90-formal-style/global-005",
-			"90-formal-style/global-009",
-			"90-formal-style-full/scope-root-global"
+			"90-formal-pkg-17-styling-07/fn-compound"
 		],
-		"note": "`*:global(.b)`, `.a:global(.a)` and `:root:global(.x):has(p)`. scope_matches_fix proves it for compounds without :is, :where, :has or :not with arguments and rules without a parent rule. A compound such as `:global(.x):has(.y)`, which the requirement covers, is outside the theorem. global-005 and -009 are expected failures of the reference (because of another selector of the sheet)."
+		"note": "`elems` gives the elements that a complex selector denotes (compound by compound, with the scope requirement, `:global`, `&` and pseudo-class arguments), `effSel` the effective selectors that `effItemsG` (command `css-match`) computes; eff_matches proves that the effective selectors match exactly these elements, for every selector, parent selector list, set of marks, document and interpretation of other pseudo-classes, and kept_applies that the rules of the effective style sheet apply to exactly these. global_fn_compound: a compound selector with `:global(X)`, `X` a compound selector, that receives the scope requirement is matched by an element exactly if it bears the scope, matches `X` as written and is allowed by every other simple selector. might_scoped: the compound does receive it, with the marks of the analysis, if it has a type, class, id or attribute selector beside `:global(...)`. With only pseudo-classes beside it, only the arguments are scoped (Examples.globalHas): the exception of the requirement, which is limited to the selector list of a rule. In arguments with several relative selectors the analysis marks such a compound selector, and it is scoped (`p:not(:global(.x):has(b) .a)` is `p.S:not(:where(.S).x:has(b) .a:where(.S))`)."
 	},
 	"css.global.root": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.rootHostOnly",
-			"SvelteStyle.scopeCxFix",
-			"SvelteStyle.Env.globalLike",
-			"SvelteStyle.effectiveFix"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling07.global_root",
+			"SvelteStyle.Pkg17Styling07.root_has_scoped",
+			"SvelteStyle.Pkg17Styling07.root_marked",
+			"SvelteStyle.Pkg17Styling07.root_specificity",
+			"SvelteStyle.Pkg17Styling07.might_scoped",
+			"SvelteStyle.Pkg17Styling07.scope_descendant",
+			"SvelteStyle.Pkg17Styling07.eff_matches",
+			"SvelteStyle.Pkg17Styling07.kept_applies",
+			"SvelteStyle.Pkg17Styling07.root_has_anywhere"
 		],
 		"tests": [
-			"90-formal-style-full/scope-root-global",
-			"90-formal-style-named/lead-003",
-			"90-formal-style-root/lead-000",
-			"90-formal-style-root/trail-000",
-			"90-formal-style-row17/pair-000"
+			"90-formal-pkg-17-styling-07/root",
+			"90-formal-pkg-17-styling-07/root-foreign-argument",
+			"90-formal-pkg-17-styling-07/host"
 		],
-		"note": "`:root` with every combinator and `:root:global(.x):has(p)`. `:host` and the view-transition pseudo-elements are not tested, and \"gains no specificity\" is not modelled (the model gives `:where(.S)` inside :has)."
+		"note": "`elems` gives the elements that a complex selector denotes (compound by compound, with the scope requirement, `:global`, `&` and pseudo-class arguments), `effSel` the effective selectors that `effItemsG` (command `css-match`) computes; eff_matches proves that the effective selectors match exactly these elements, for every selector, parent selector list, set of marks, document and interpretation of other pseudo-classes, and kept_applies that the rules of the effective style sheet apply to exactly these. global_root: a relative selector with `:root` or `:host`, or that begins with a view-transition pseudo-element and has only pseudo-classes and pseudo-elements, receives no scope requirement (step 2.c.iii of ScopeComplexSelector; `b::view-transition-old(root)` is scoped), whatever the marks are, and is matched also by an element without the scope. might_scoped: `p` in `:root p` receives it. root_has_scoped: for the marks of the analysis, the ordinary relative selectors of every argument of `:has(...)` in `:root:has(...)` that might match receive it. root_specificity: the specificity of every selector that begins with such a marked relative selector is the one without any scope requirement. Svelte 5.59.2 adds the scope in `:root.x:has(p)` and `:not(:root.x .a)` (sec-annex-f-css-root-scoped). `:host` is tested outside a shadow tree only. root_has_anywhere: in a selector that might match, `p` in `:root:has(p)` receives the requirement wherever `:root:has(p)` stands (`:root:has(p) q`)."
 	},
 	"css.nesting.scope": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.Rel.getsScope",
-			"SvelteStyle.scopeCx",
-			"SvelteStyle.desugar"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling07.nesting_scope",
+			"SvelteStyle.Pkg17Styling07.amp_some",
+			"SvelteStyle.Pkg17Styling07.eff_matches",
+			"SvelteStyle.Pkg17Styling07.kept_applies",
+			"SvelteStyle.Pkg17Styling07.nested_applies"
 		],
 		"tests": [
-			"90-formal-style/nesting-003",
-			"90-formal-style/nesting-007",
-			"90-formal-style/nesting-009",
-			"90-formal-style/nesting-013",
-			"90-formal-style/nesting-014"
+			"90-formal-pkg-17-styling-07/nesting-scope"
 		],
-		"note": "`& { }`, `&.b`, `&.c` and `& + *`, each applied to at least one element. `&` with a pseudo-class is not tested."
+		"note": "`elems` gives the elements that a complex selector denotes (compound by compound, with the scope requirement, `:global`, `&` and pseudo-class arguments), `effSel` the effective selectors that `effItemsG` (command `css-match`) computes; eff_matches proves that the effective selectors match exactly these elements, for every selector, parent selector list, set of marks, document and interpretation of other pseudo-classes, and kept_applies that the rules of the effective style sheet apply to exactly these. nesting_scope: a relative selector with `&` receives no scope requirement, whatever the marks are, and is matched exactly by the elements that match the effective selector list of the parent rule, scoped or not, and that the other simple selectors allow. nested_applies: in the effective style sheet that the executable computes, `P` is the selector list of the rule that the parent rule gives, at any depth."
 	},
 	"css.nesting.implicit": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStyle.desugar",
-			"SvelteStyle.effective",
-			"SvelteStyle.applied"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling07.nesting_implicit",
+			"SvelteStyle.Pkg17Styling07.might_scoped",
+			"SvelteStyle.Pkg17Styling07.scope_descendant",
+			"SvelteStyle.Pkg17Styling07.eff_matches",
+			"SvelteStyle.Pkg17Styling07.kept_applies",
+			"SvelteStyle.Pkg17Styling07.nested_applies"
 		],
 		"tests": [
-			"90-formal-style/nesting-002",
-			"90-formal-style/nesting-011",
-			"90-formal-style-row17/nest-003",
-			"90-formal-style-row17/nest-006",
-			"90-formal-style-row17/nest-007",
-			"90-formal-style-row17/lead-000"
+			"90-formal-pkg-17-styling-07/nesting-implicit",
+			"90-formal-pkg-17-styling-07/descendant-pseudo"
 		],
-		"note": "Nested selectors without `&` that apply to at least one element. The prune_sound_nest theorems prove that the analysis keeps such selectors, not that the effective rule matches as the clause says."
+		"note": "`elems` gives the elements that a complex selector denotes (compound by compound, with the scope requirement, `:global`, `&` and pseudo-class arguments), `effSel` the effective selectors that `effItemsG` (command `css-match`) computes; eff_matches proves that the effective selectors match exactly these elements, for every selector, parent selector list, set of marks, document and interpretation of other pseudo-classes, and kept_applies that the rules of the effective style sheet apply to exactly these. nesting_implicit: a nested selector without `&` is matched from an element that is a descendant of an element of the parent rule (or related by its leading combinator), and that bears the scope if its first relative selector receives the requirement, which might_scoped proves for the marks of the analysis; the rest is scope_descendant. nested_applies: in the effective style sheet that the executable computes, `P` is the selector list of the rule that the parent rule gives, at any depth."
 	},
 	"css.custom-property.nullish": {
 		"kind": "proved",
@@ -1486,7 +1489,7 @@
 			"SvelteStyle.Pkg17Styling08.scope_gain",
 			"SvelteStyle.Pkg17Styling08.wf_of_sheetErrors"
 		],
-		"note": "scope_specificity: with (0,1,0) outside, the arguments add nothing. scope_specificity_is: a complex selector whose only place of scope requirements is one `:is`, `:has` or `:not`, with each argument scoped, gains exactly (0,1,0). scoped_arguments_specificity: each scoped argument gets (0,1,0) once and the pseudo-class counts as its most specific argument. scope_gain: for all selectors, the gain is at most k times (0,1,0), k the number of counting `.S`, and exactly that if `.S` counts equally often in all arguments; `Examples.twice_gains_two` is the case k = 2. Hypotheses: `wfCx` and `headOk`, which hold for every style sheet that the syntax gives with unique ids (`synItems`) and that has no early error (`sheetErrors`), by wf_of_sheetErrors; `css-specificity` checks `synItems` and `wfItems`. Generated tests: 90-formal-pkg-17-styling-08/is-*, random-*."
+		"note": "scope_specificity: with (0,1,0) outside, the arguments add nothing. scope_specificity_is: a complex selector whose only place of scope requirements is one `:is`, `:has` or `:not`, with each argument scoped, gains exactly (0,1,0); an argument whose first scoped relative selector contains `:root` or `:host` gains nothing (css.global.root; `bumpedAfter` sets the state there without adding `.S`), which the counting of `.S` includes. scoped_arguments_specificity: each scoped argument gets (0,1,0) once and the pseudo-class counts as its most specific argument. scope_gain: for all selectors, the gain is at most k times (0,1,0), k the number of counting `.S`, and exactly that if `.S` counts equally often in all arguments; `Examples.twice_gains_two` is the case k = 2. Hypotheses: `wfCx` and `headOk`, which hold for every style sheet that the syntax gives with unique ids (`synItems`) and that has no early error (`sheetErrors`), by wf_of_sheetErrors; `css-specificity` checks `synItems` and `wfItems`. Generated tests: 90-formal-pkg-17-styling-08/is-*, random-*."
 	},
 	"css.global.nested-rules": {
 		"kind": "proved",
@@ -1835,5 +1838,82 @@
 			"90-formal-pkg-17-styling-06/nested-style-unmatched"
 		],
 		"note": "A style element at any position of the template is analyzed. applied_bears: for a selector of any shape in any rule (pseudo-classes with arguments, :global(...), &, nested rules, rules with nested rules), if ApplySelector succeeds at the element, it is used and every instance of the element on any page bears the scope. nested_style: a plain compound selector that fits the element is such a selector. Elements inside svelte:head are excluded by css.analysis.svelte-head."
+	},
+	"css.global.fn-list": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling07.global_fn_list",
+			"SvelteStyle.Pkg17Styling07.eff_matches",
+			"SvelteStyle.Pkg17Styling07.kept_applies",
+			"SvelteStyle.Pkg17Styling07.global_fn_list_args"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-07/fn-list",
+			"90-formal-pkg-17-styling-07/fn-args"
+		],
+		"note": "`elems` gives the elements that a complex selector denotes (compound by compound, with the scope requirement, `:global`, `&` and pseudo-class arguments), `effSel` the effective selectors that `effItemsG` (command `css-match`) computes; eff_matches proves that the effective selectors match exactly these elements, for every selector, parent selector list, set of marks, document and interpretation of other pseudo-classes, and kept_applies that the rules of the effective style sheet apply to exactly these. global_fn_list: the effective selectors of a selector that is a single `:global(...)` are its arguments as written, one complex selector each, whatever the marks and the state are, and an element is matched exactly if it matches one of them; in a nested rule each argument is related to the parent rule by the combinator before `:global(...)`. global_fn_list_args: the same in the arguments of `:is`, `:where`, `:not` and `:has`."
+	},
+	"css.global.block": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling07.global_block",
+			"SvelteStyle.Pkg17Styling07.effSel_plain",
+			"SvelteStyle.Pkg17Styling07.scC_clean",
+			"SvelteStyle.Pkg17Styling07.eff_matches",
+			"SvelteStyle.Pkg17Styling07.lone_applies"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-07/block",
+			"90-formal-pkg-17-styling-07/block-in-block"
+		],
+		"note": "`elems` gives the elements that a complex selector denotes (compound by compound, with the scope requirement, `:global`, `&` and pseudo-class arguments), `effSel` the effective selectors that `effItemsG` (command `css-match`) computes; eff_matches proves that the effective selectors match exactly these elements, for every selector, parent selector list, set of marks, document and interpretation of other pseudo-classes, and kept_applies that the rules of the effective style sheet apply to exactly these. global_block: for the marks of the analysis, at any depth, a lone global block gives exactly the rules that plain CSS nesting (`cssItems`) gives for its block, without any scope requirement, at every depth of the block and in at-rules. A lone global block in the block counts as its contents (step 3 of sec-effective-style-sheet). lone_applies: these rules are in the effective style sheet, for a lone global block at the top level and for one in a kept rule at any depth."
+	},
+	"css.global.block-prefixed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling07.global_block_prefixed",
+			"SvelteStyle.Pkg17Styling07.global_block",
+			"SvelteStyle.Pkg17Styling07.might_scoped",
+			"SvelteStyle.Pkg17Styling07.eff_matches",
+			"SvelteStyle.Pkg17Styling07.kept_block"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-07/block-prefixed",
+			"90-formal-pkg-17-styling-07/block-in-block"
+		],
+		"note": "`elems` gives the elements that a complex selector denotes (compound by compound, with the scope requirement, `:global`, `&` and pseudo-class arguments), `effSel` the effective selectors that `effItemsG` (command `css-match`) computes; eff_matches proves that the effective selectors match exactly these elements, for every selector, parent selector list, set of marks, document and interpretation of other pseudo-classes, and kept_applies that the rules of the effective style sheet apply to exactly these. global_block_prefixed: a used global block rule `X :global` gives the rule itself, with the elements that `X` denotes with its scope requirements, and then exactly the rules that plain CSS nesting gives for the block in a rule with that selector list. might_scoped: the relative selectors of `X` receive the requirement. kept_block: for a global block rule in the block of a kept rule, the list `Q` is the selector list of the rule that the parent rule gives."
+	},
+	"css.global.block-nested": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling07.global_block_nested",
+			"SvelteStyle.Pkg17Styling07.block_nested",
+			"SvelteStyle.Pkg17Styling07.global_block",
+			"SvelteStyle.Pkg17Styling07.dR_plain",
+			"SvelteStyle.Pkg17Styling07.eff_matches",
+			"SvelteStyle.Pkg17Styling07.kept_applies",
+			"SvelteStyle.Pkg17Styling07.nested_applies",
+			"SvelteStyle.Pkg17Styling07.lone_applies"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-07/block-nested"
+		],
+		"note": "`elems` gives the elements that a complex selector denotes (compound by compound, with the scope requirement, `:global`, `&` and pseudo-class arguments), `effSel` the effective selectors that `effItemsG` (command `css-match`) computes; eff_matches proves that the effective selectors match exactly these elements, for every selector, parent selector list, set of marks, document and interpretation of other pseudo-classes, and kept_applies that the rules of the effective style sheet apply to exactly these. global_block_nested: for the marks of the analysis, `:global.x B` in a nested rule matches the elements to which `B` leads, without marks, from the elements that match the effective selector list of the parent rule and that `x` allows. `div { :global { ... } }` is global_block with the parent's selector list. nested_applies and lone_applies: in the effective style sheet that the executable computes, the parent list in both is the selector list of the rule that the parent rule gives, at any depth."
+	},
+	"css.global.block-inline": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStyle.Pkg17Styling07.global_block_inline",
+			"SvelteStyle.Pkg17Styling07.block_inline",
+			"SvelteStyle.Pkg17Styling07.silent_unmarked",
+			"SvelteStyle.Pkg17Styling07.dR_plain",
+			"SvelteStyle.Pkg17Styling07.might_scoped",
+			"SvelteStyle.Pkg17Styling07.eff_matches",
+			"SvelteStyle.Pkg17Styling07.kept_applies"
+		],
+		"tests": [
+			"90-formal-pkg-17-styling-07/block-inline"
+		],
+		"note": "`elems` gives the elements that a complex selector denotes (compound by compound, with the scope requirement, `:global`, `&` and pseudo-class arguments), `effSel` the effective selectors that `effItemsG` (command `css-match`) computes; eff_matches proves that the effective selectors match exactly these elements, for every selector, parent selector list, set of marks, document and interpretation of other pseudo-classes, and kept_applies that the rules of the effective style sheet apply to exactly these. global_block_inline: for the marks of the analysis and a rule at any depth, `X :global.y Y` matches the elements to which `Y` leads, without marks, from the elements of `X` (with its requirements) that `y` allows; dR_plain: this is plain CSS if `Y` has no further `:global`. So `X :global.y` is `X.y`. Hypothesis `Unique`: checked by the command. The theorem is about the selectors of rules; in pseudo-class arguments a bare `:global` starts no global block: the other simple selectors of its compound selector are not scoped (`p:is(:global(.a) :global.c)` is `p.S:is(.a.c)`), and the relative selectors after it are."
 	}
 }

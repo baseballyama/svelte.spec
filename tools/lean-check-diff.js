@@ -37,14 +37,17 @@
  * component with a `svelte-ignore` comment or a bidirectional control character, a difference in these
  * two passes is listed and does not fail; a last pass compares all codes of every such component but
  * `css_unused_selector` with those of `check-ignores` (sec-svelte-ignore, sec-text-warnings,
- * tools/lean-check/unified-run.js), and a disagreement there fails.
+ * tools/lean-check/unified-run.js), and a disagreement there fails. The same holds for a component with a `slot` or
+ * `title` element or a `this` attribute: `check-codes` applies the rules for the attributes of regular elements to them
+ * too, and the last pass takes the codes of elements and attributes from `check-attrs` (sec-attributes-warnings)
+ * and the errors of HandleEndTag from `check-structure`.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parse } from 'svelte/compiler';
-import { rekey, unifiedComponents } from './lean-check/unified-run.js';
+import { decidedByMarkup, rekey, unifiedComponents } from './lean-check/unified-run.js';
 import { decidedByIgnores } from './lean-check/js-facts.js';
 import { convert, metaPlaceholderSource, Unsupported } from './lean-check/convert.js';
 import { astItem, runAst, astCommand } from './lean-syntax/front.js';
@@ -423,10 +426,10 @@ async function main() {
 	const { codesPass, hasCodes, warningCodes } = await import('./lean-check/codes.js');
 	const known = new Map();
 	const skip = (/** @type {string} */ source) => {
-		if (!known.has(source)) known.set(source, decidedByIgnores(source));
+		if (!known.has(source)) known.set(source, decidedByIgnores(source) || decidedByMarkup(source));
 		return known.get(source);
 	};
-	/** The components that `check-ignores` decides. */
+	/** The components that `check-ignores` and `check-attrs` decide. */
 	let ignoreRows = [];
 	if (fs.existsSync(a11yExe) && hasCodes(a11yExe)) {
 		const cp = await codesPass(rows, { exe: a11yExe, leanDir: LEAN, suite: SUITE, root: ROOT, verbose: flag('--verbose'), filter, skip });
@@ -457,24 +460,24 @@ async function main() {
 			process.exitCode = 1;
 		}
 	}
-	// The components with svelte-ignore comments or bidirectional control characters
-	// (`svelte-model check-ignores`, sec-svelte-ignore).
+	// The components with svelte-ignore comments, bidirectional control characters, slot or title elements or `this`
+	// attributes (`svelte-model check-ignores`, sec-svelte-ignore, and `check-attrs`, sec-attributes-warnings).
 	if (ignoreRows.length) {
 		const { compareCodes } = await import('./lean-check/es.js');
 		const { a11yCodes } = await import('./lean-check/a11y.js');
 		const warnings = warningCodes(ROOT);
 		const comps = ignoreRows.map((/** @type {any} */ r) => ({ rel: r.rel, kind: r.kind, expectedError: r.expectedError, expectedWarnings: r.expectedWarnings, source: r.source, co: r.co ?? {}, filename: path.join(SUITE, r.rel, 'main.svelte') }));
-		await unifiedComponents(comps, { warnings, a11y: a11yCodes(LEAN), ignores: true });
+		await unifiedComponents(comps, { warnings, a11y: a11yCodes(LEAN), ignores: true, markup: true, closing: true });
 		const all = { has: (/** @type {string} */ c) => c !== 'css_unused_selector' };
 		const bad = [];
 		for (const r of comps) {
-			const why = r.syntax ? `syntax error ${r.syntax.code}` : r.out.error ?? compareCodes(r.kind, r.expectedError, r.expectedWarnings, r.out.diagnostics, all);
+			const why = r.syntax ? (r.kind === 'compile-error' && r.syntax.code === r.expectedError ? null : `syntax error ${r.syntax.code}`) : r.out.error ?? compareCodes(r.kind, r.expectedError, r.expectedWarnings, r.out.diagnostics, all);
 			if (why) bad.push({ test: r.rel, why });
 		}
-		console.log(`components with svelte-ignore comments or bidirectional control characters (svelte-model check-ignores): ${comps.length} tests, agreement ${comps.length - bad.length}`);
+		console.log(`components with svelte-ignore comments, bidirectional control characters, slot or title elements or this attributes (svelte-model check-ignores and check-attrs): ${comps.length} tests, agreement ${comps.length - bad.length}`);
 		for (const d of bad) console.log('  ' + JSON.stringify(d).slice(0, 600));
 		if (flag('--strict') && bad.length > 0) {
-			console.error(`lean-check-diff: ${bad.length} disagreement(s) of check-ignores`);
+			console.error(`lean-check-diff: ${bad.length} disagreement(s) of check-ignores and check-attrs`);
 			process.exitCode = 1;
 		}
 	}

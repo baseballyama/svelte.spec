@@ -14,6 +14,8 @@ export default defineTest({
 	spec: ["effect.deps.sync","effect.not-callable"],
 	description: "a nested $effect.pre that throws a TypeError, caught by the effect: the reads before and after it are dependencies (generated from the Lean model; client only, since effects do not run on the server)",
 	kind: 'runtime',
+	// a worker of its own: the exception of the flush leaves a batch of the reference behind, which runs in later tests
+	isolate: true,
 	modes: ['client'],
 	async test({ module, assert, logs }) {
 		const { steps } = module;

@@ -1,0 +1,1 @@
+<p title={() => { with (Math) max(1); }}></p>

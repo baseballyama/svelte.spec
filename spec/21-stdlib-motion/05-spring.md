@@ -14,7 +14,7 @@ A `Spring` object has the internal slots:
 | `[[Stiffness]]`, `[[Damping]]`, `[[Precision]]` | sources with values `0.15`, `0.8`, `0.01` | The spring parameters. |
 | `[[LastValue]]` | `undefined` | The current value before the last frame. |
 | `[[LastTime]]` | `0` | The time of the last frame. |
-| `[[InverseMass]]` | `1` | The inverse of the mass of the spring, from 0 to 1. |
+| `[[InverseMass]]` | `1` | The inverse of the mass of the spring: from 0 to 1, unless a `preserveMomentum` option was not a positive Number. |
 | `[[Momentum]]` | `0` | The last `preserveMomentum` option, in milliseconds. |
 | `[[Task]]` | empty | The running frame task. |
 | `[[Deferred]]` | empty | The promise capability of the last `set` that started or continued an animation. |
@@ -37,6 +37,8 @@ Spring(value, options)
 8. Let precision be ? Get(options, "precision"). If precision is a Number, set S.[[Precision]].[[Value]] to precision.
 9. Return S.
 ```
+
+Steps 6 to 8, and steps 3 and 4 of [[ref:sec-spring-set]], read each option once; how many times an implementation reads an option is implementation-defined (Annex E).
 
 - [[req:lib.motion.spring.defaults]] A new `Spring` MUST have `current` and `target` equal to the constructor's first argument, `stiffness` `0.15`, `damping` `0.8` and `precision` `0.01`.
 - [[req:lib.motion.spring.options]] The options `stiffness`, `damping` and `precision` MUST be used when they are Numbers and ignored otherwise; `stiffness` and `damping` MUST be clamped to the interval from 0 to 1, and `precision` MUST NOT be clamped.
@@ -146,7 +148,7 @@ SpringStep(ctx, last, current, target)
 - [[req:lib.motion.spring.undefined-current]] When `current` is `undefined`, `set` MUST behave as an instant set.
 - [[req:lib.motion.spring.step]] In each animation frame while the spring is moving, `current` MUST become the result of SpringStep with the time step computed from the current time and the time of the previous frame (or of the `set` that started the animation, for the first frame).
 - [[req:lib.motion.spring.dt-clamp]] The elapsed time used for a frame MUST be at most 1000/30 milliseconds, however long the time since the previous frame.
-- [[req:lib.motion.spring.dt-zero]] When a frame runs at the same time as the previous frame (a time step of 0), the velocity MUST be computed with a time step of 1/60 and the step *d* MUST be 0: the value does not move, unless the spring settles in that frame because the distance to the target is below `precision`, in which case `current` becomes the target.
+- [[req:lib.motion.spring.dt-zero]] When a frame runs at the same time as the previous frame (a time step of 0), the velocity MUST be computed with a time step of 1/60 and, if the sum of the velocity and the acceleration is finite, the step *d* MUST be 0: the value does not move, unless the spring settles in that frame because the distance to the target is below `precision`, in which case `current` becomes the target. If the sum is not finite (by overflow, or because `stiffness` or `damping` is NaN), *d* is NaN, and so is the new value.
 - [[req:lib.motion.spring.settle]] When both the movement of a frame and the distance to the target are smaller than `precision`, the animation MUST stop and `current` MUST become the target: for a Number or a Date object, the target value itself (the same value, not a copy); for an Array or an object, a new Array or object whose components are the settled target components ([[ref:lib.motion.spring.compound]]), so that `current` is not the same value as `target`.
 - [[req:lib.motion.spring.continue]] Calling `set` while the spring is moving MUST NOT restart the animation: the next frame continues from the current value with the current velocity (computed from the value before the last frame) towards the new target.
 - [[req:lib.motion.spring.live-params]] Changes to `stiffness`, `damping` and `precision` while the spring is moving MUST apply from the next frame.

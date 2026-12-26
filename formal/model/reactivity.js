@@ -1462,7 +1462,9 @@ export function TraverseEffectTree(root, effects, batch) {
 		else if (e.Kind === 'user') {
 			if (variants['collect-twice'] || !effects.includes(e)) effects.push(e);
 		}
-		// e. Else (a block, render or pre effect), if ? IsDirty(e) is true, perform ? RunEffect(e).
+		// e. Else (a block, render or pre effect) that is not an action update effect that has already run, if ? IsDirty(e)
+		//    is true, perform ? RunEffect(e). If this makes a block effect select a branch b that is in batch.[[Skipped]],
+		//    perform UnskipBranch(batch, b). (The blocks of the model select no branches.)
 		else if (IsDirty(e) === true) {
 			RunEffect(e);
 		}

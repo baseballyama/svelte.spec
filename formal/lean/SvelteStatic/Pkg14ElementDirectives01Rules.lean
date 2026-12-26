@@ -149,14 +149,14 @@ theorem style_modifier_iff (hdi : DistinctItems c) {e : Element} (he : InTemplat
 /-! ## style.duplicate -/
 
 /-- **style.duplicate**, the error half: the later of two `style:` directives of one start tag with
-    the same name is rejected with `attribute_duplicate`. There is no hypothesis on the
+    the same name other than `this` is rejected with `attribute_duplicate`. There is no hypothesis on the
     modifiers and on the values (or their absence), which therefore do not matter. -/
 theorem style_duplicate {e : Element} (he : InTemplate c e) {l r : List AttrItem}
     {d d' : Directive} (hs : e.attributes = l ++ .directive d :: r) (hd' : .directive d' ∈ l)
-    (hk : d.kind = .style) (hk' : d'.kind = .style) (hn : d'.name = d.name) :
+    (hk : d.kind = .style) (hk' : d'.kind = .style) (hn : d'.name = d.name) (ht : d.name ≠ "this") :
     diag .attribute_duplicate d.span ∈ check syn st o c :=
   (mem_check_iff syn st o c _ rfl).mpr
-    (.duplicate (i := .directive d) (.inl he) ⟨l, r, hs, _, hd', .style hk' hk hn⟩)
+    (.duplicate (i := .directive d) (.inl he) ⟨l, r, hs, _, hd', .style hk' hk hn (hn ▸ ht)⟩)
 
 /-- **attr.duplicate, style.duplicate**, both directions: `check` reports `attribute_duplicate`
     for an item of a start tag exactly when an item before it in the same start tag has its name
@@ -184,7 +184,7 @@ theorem duplicate_iff (hdi : DistinctItems c) {e : Element} (he : InTemplate c e
   | _ => cases hdg
 
 /-- **style.duplicate**: `check` reports `attribute_duplicate` for a `style:` directive exactly
-    when a `style:` directive before it in the same start tag has the same name. Names are Strings,
+    when a `style:` directive before it in the same start tag has the same name and the name is not `this`. Names are Strings,
     so the comparison is case-sensitive, and nothing else of the two directives is compared; no
     other kind of item, in particular not the `style` attribute, conflicts with it. -/
 theorem style_duplicate_iff (hdi : DistinctItems c) {e : Element} (he : InTemplate c e)
@@ -192,7 +192,7 @@ theorem style_duplicate_iff (hdi : DistinctItems c) {e : Element} (he : InTempla
     (ht : NotAtTopLevelTag c (.directive d)) :
     diag .attribute_duplicate d.span ∈ check syn st o c ↔
       ∃ l r, e.attributes = l ++ .directive d :: r ∧
-        ∃ d', .directive d' ∈ l ∧ d'.kind = .style ∧ d'.name = d.name := by
+        ∃ d', .directive d' ∈ l ∧ d'.kind = .style ∧ d'.name = d.name ∧ d.name ≠ "this" := by
   rw [show d.span = itemSpan (.directive d) from rfl, duplicate_iff syn st o c hdi he hd ht]
   constructor
   · rintro ⟨l, r, hs, i', hi', hk'⟩
@@ -201,10 +201,10 @@ theorem style_duplicate_iff (hdi : DistinctItems c) {e : Element} (he : InTempla
       obtain ⟨_, ⟨_, h, _⟩ | ⟨_, h, hb, _⟩⟩ := h
       · cases h
       · cases h; rw [hk] at hb; cases hb
-    | class_ _ h _ => rw [hk] at h; cases h
-    | style h1 _ hn => exact ⟨l, r, hs, _, hi', h1, hn⟩
-  · rintro ⟨l, r, hs, d', hd', h1, hn⟩
-    exact ⟨l, r, hs, _, hd', .style h1 hk hn⟩
+    | class_ _ h _ _ => rw [hk] at h; cases h
+    | style h1 _ hn hthis => exact ⟨l, r, hs, _, hi', h1, hn, hn ▸ hthis⟩
+  · rintro ⟨l, r, hs, d', hd', h1, hn, hthis⟩
+    exact ⟨l, r, hs, _, hd', .style h1 hk hn (hn ▸ hthis)⟩
 
 /-- **style.duplicate, case**: a start tag whose only `style:` directives have different names, for
     example names that differ only in case (`style:color` and `style:COLOR`), is not rejected for
@@ -216,7 +216,7 @@ theorem style_case (hdi : DistinctItems c) {e : Element} (he : InTemplate c e)
     (honce : ∀ l r, e.attributes = l ++ .directive d :: r → .directive d ∉ l) :
     diag .attribute_duplicate d.span ∉ check syn st o c := by
   rw [style_duplicate_iff syn st o c hdi he hd hk ht]
-  rintro ⟨l, r, hs, d', hd', h1, hn⟩
+  rintro ⟨l, r, hs, d', hd', h1, hn, _⟩
   refine hdiff d' (hs ▸ List.mem_append_left _ hd') h1 ?_ hn
   rintro rfl; exact honce l r hs hd'
 

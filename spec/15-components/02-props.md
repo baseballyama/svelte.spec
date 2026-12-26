@@ -16,7 +16,7 @@ The props object is an exotic object whose observable internal methods are:
 
 - **[[Get]](key)**: for each layer from the last to the first, if the layer has *key* (for a spread layer: its current value is an object and *key* is in it, as by the `in` operator), return the value of *key* in that layer (calling the getter of a getter definition). If no layer has *key*, return undefined.
 - **[[HasProperty]](key)**: true if some layer has *key*.
-- **[[OwnPropertyKeys]]()**: the keys of all layers, each listed once, in the order of its first occurrence when the layers are visited from the first to the last (for a spread layer: its own enumerable string-keyed properties, in the order of EnumerableOwnProperties). The position in that List of keys that are array indices ([ECMA-262](https://tc39.es/ecma262/#array-index)) is implementation-defined (Annex E).
+- **[[OwnPropertyKeys]]()**: the keys of all layers, each listed once, in the order of its first occurrence when the layers are visited from the first to the last (for a spread layer: its own enumerable string-keyed properties, in the order of EnumerableOwnProperties). The position in that List of keys that are array indices ([ECMA-262](https://tc39.es/ecma262/#array-index)) or Symbols is implementation-defined (Annex E).
 - **[[Set]](key, value)**: for each layer from the last to the first, if the layer defines *key* with a setter, call the setter with *value* and return true. Otherwise return false.
 
 > NOTE: A spread layer contributes its properties as they are when the layer is consulted. Null and undefined spread values contribute nothing.

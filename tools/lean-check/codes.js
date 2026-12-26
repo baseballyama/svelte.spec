@@ -681,7 +681,7 @@ export async function codesPass(rows, { exe, leanDir, suite, root, verbose = fal
 		for (const w of r.expectedWarnings ?? []) if (C.has(w)) expected.add(w);
 		const c = compare(r, o, C);
 		if (!c.ok && other) {
-			inc('differs, and check-ignores decides');
+			inc('differs, and check-ignores or check-attrs decides');
 			superseded.push(r.rel);
 			return;
 		}
@@ -694,7 +694,7 @@ export async function codesPass(rows, { exe, leanDir, suite, root, verbose = fal
 	for (const [k, v] of Object.entries(stats).sort()) console.log(`  ${k}: ${v}`);
 	const agree = items.length - disagreements.length - superseded.length;
 	console.log(`  agreement: ${agree} of ${items.length - superseded.length}`);
-	if (superseded.length) console.log(`  differs, compared with check-ignores below: ${superseded.join(', ')}`);
+	if (superseded.length) console.log(`  differs, compared with check-ignores and check-attrs below: ${superseded.join(', ')}`);
 	// the tests generated from the Lean models (90-formal-*) are not independent of the model
 	const formal = items.filter(({ r }) => r.rel.startsWith('90-formal-'));
 	const own = formal.filter(({ r }) => r.rel.startsWith('90-formal-static-codes'));

@@ -153,22 +153,14 @@
 		"note": "Into any element or fragment, the mount program leaves the old children followed by the top-level nodes of the content, still so after every later update, on the reference store; x_exec_corr carries it to every renderer that satisfies the contract. The program of renderer calls is the one that the model derives from the instances of the client model, not the one of the reference; marker comments are not in the store. The listener calls of the renderer are assumed not to throw."
 	},
 	"renderer.mount.anchor": {
-		"kind": "executable",
-		"defs": [
-			"SvelteElements.Ext.mountList",
-			"SvelteElements.Store.insertX"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers07.mount_anchor",
+			"SvelteElements.Pkg22CustomRenderers07.life_step",
+			"SvelteElements.Pkg22CustomRenderers07.mk_step",
+			"SvelteElements.Pkg22CustomRenderers07.life_of"
 		],
-		"tests": [
-			"90-formal-elements-renderer-ext/events-000",
-			"90-formal-elements-renderer-ext/events-001",
-			"90-formal-elements-renderer-ext/events-002",
-			"90-formal-elements-renderer-ext/events-003",
-			"90-formal-elements-renderer-ext/events-004",
-			"90-formal-elements-renderer-ext/events-005",
-			"90-formal-elements-renderer-ext/events-006",
-			"90-formal-elements-renderer-ext/events-007"
-		],
-		"note": "The tests compare a mount before an anchor with the program that mounts into a fragment and inserts it with the anchor. mountList_ref and run_client_store are for the end of the target only; insert_cross is about one node."
+		"note": "For every template (texts, awaited texts, elements, components and snippets of any renderers, if and keyed each blocks, boundaries), scope type, sequence of updates and answers of embed and host, on mount, mk, upd and kill, the functions of the command elements-pkg-22-custom-renderers-07. mount_anchor: with the children pre, anchor, post, the target has pre, the nodes of the content, the anchor and post after mount and any updates, the content is that of the template in the last scope, no other node of any store changes, and the unmount gives the target of before; also when rendering or an update throws. life_step: the same as a step of the region, also without an anchor. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-07/anchor-dom, anchor-in-place, anchor-dom-component, no-anchor, random-*."
 	},
 	"renderer.mount.unmount": {
 		"kind": "proved",
@@ -796,5 +788,84 @@
 			"SvelteElements.Pkg22CustomRenderers06.render_no_check"
 		],
 		"note": "For every program (components with any renderers, snippets, blocks, boundaries, connections answered or refused by the renderers), on run, mount and show_, the functions of the command elements-pkg-22-custom-renderers-06. raw_invalid: a raw snippet rendered while a custom renderer is current, other than by a checked render tag, throws and changes nothing. raw_failed, raw_failed_update: as the failed snippet of a boundary, in a mount and in an update. prop_passes, render_no_check: passed through components of any renderers it is the same value, and a DOM component renders it. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-06/raw-failed-custom, raw-failed-outer, raw-failed-update, mismatch-boundary, no-check-in-dom."
+	},
+	"renderer.cross.container": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers07.container_content",
+			"SvelteElements.Pkg22CustomRenderers07.container_appended",
+			"SvelteElements.Pkg22CustomRenderers07.good_conts",
+			"SvelteElements.Pkg22CustomRenderers07.cross_step"
+		],
+		"note": "For every template (texts, awaited texts, elements, components and snippets of any renderers, if and keyed each blocks, boundaries), scope type, sequence of updates and answers of embed and host, on mount, mk, upd and kill, the functions of the command elements-pkg-22-custom-renderers-07. container_content: at every time, for every crossing at any depth, the children of the container are the nodes that it had before, unchanged, the start marker, the guest content and the end marker, in the store of the guest. container_appended: the same for any existing container with any children. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-07/container-dom-in-a, container-a-in-dom, container-z-in-a, random-*."
+	},
+	"renderer.cross.node": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers07.node_inserted",
+			"SvelteElements.Pkg22CustomRenderers07.node_moved",
+			"SvelteElements.Pkg22CustomRenderers07.kill_ends",
+			"SvelteElements.Pkg22CustomRenderers07.update_ends",
+			"SvelteElements.Pkg22CustomRenderers07.mk_crosses",
+			"SvelteElements.Pkg22CustomRenderers07.item_moved",
+			"SvelteElements.Pkg22CustomRenderers07.cross_stays"
+		],
+		"note": "For every template (texts, awaited texts, elements, components and snippets of any renderers, if and keyed each blocks, boundaries), scope type, sequence of updates and answers of embed and host, on mount, mk, upd and kill, the functions of the command elements-pkg-22-custom-renderers-07. node_inserted: the node of the connection is inserted between pre and the anchor in the host store. node_moved: after an update of a keyed each block the nodes are in the order of the new collection, and an item that stays keeps its crossings, with the same nodes and containers, none of which ends. kill_ends, update_ends: the node is removed with the content, and is in removed content when destroy is called. cross_stays, item_moved: a crossing in blocks and boundaries of an item too stays the same, and does not end, when nothing around it changes (Kept: same branches, key still there, no exception). Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-07/keyed-dom-in-a, keyed-a-in-dom, keyed-z-in-a, keyed-nested, keyed-blocks-*, container-*, random-*."
+	},
+	"renderer.cross.teardown": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers07.root_ends",
+			"SvelteElements.Pkg22CustomRenderers07.update_ends",
+			"SvelteElements.Pkg22CustomRenderers07.kill_ends",
+			"SvelteElements.Pkg22CustomRenderers07.Step.ends",
+			"SvelteElements.Pkg22CustomRenderers07.fin_ok"
+		],
+		"note": "For every template (texts, awaited texts, elements, components and snippets of any renderers, if and keyed each blocks, boundaries), scope type, sequence of updates and answers of embed and host, on mount, mk, upd and kill, the functions of the command elements-pkg-22-custom-renderers-07. root_ends: over a mount, updates and the unmount, the crossings that end are exactly those that were made, each once, and in the stores at the time of each destroy call (Gone) the container has only the nodes that it had before the crossing and the way up from the node, through containers of crossings that end too, ends at a removed node that is not the target. update_ends: in an update, a crossing ends if and only if it is not in the content any more, and the removed nodes on the way up from its node are not in the content after the update. All of this also when something throws. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-07/teardown-nested, no-anchor, keyed-*, pending-unmount, error-*, random-*."
+	},
+	"renderer.cross.reactivity": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers07.cross_reactive",
+			"SvelteElements.Pkg22CustomRenderers07.updates_reactive",
+			"SvelteElements.Pkg22CustomRenderers07.upd_of",
+			"SvelteElements.Pkg22CustomRenderers07.upd_unused",
+			"SvelteElements.Pkg22CustomRenderers07.mk_unused",
+			"SvelteElements.Pkg22CustomRenderers07.kill_unused",
+			"SvelteElements.Pkg22CustomRenderers07.cross_stays"
+		],
+		"note": "For every template (texts, awaited texts, elements, components and snippets of any renderers, if and keyed each blocks, boundaries), scope type, sequence of updates and answers of embed and host, on mount, mk, upd and kill, the functions of the command elements-pkg-22-custom-renderers-07. cross_reactive: after an update the same crossing shows its content for the props in the new scope, in the container and in the store of the guest, and the store of every renderer to which no part of the content belongs, the host among them, is the same function as before. updates_reactive, upd_of: at any depth, on both sides of every crossing, the content is that of the template in the last scope. cross_stays: an update makes no new crossing in place of one around which nothing changes. upd_unused: an update uses only the renderers of the content. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-07/props-dom-in-a, props-a-in-dom, props-z-in-a, keyed-*, keyed-blocks-*, random-*."
+	},
+	"renderer.cross.boundary": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers07.boundary_mount",
+			"SvelteElements.Pkg22CustomRenderers07.boundary_update",
+			"SvelteElements.Pkg22CustomRenderers07.caught_handled",
+			"SvelteElements.Pkg22CustomRenderers07.caught_passed",
+			"SvelteElements.Pkg22CustomRenderers07.life_in_place",
+			"SvelteElements.Pkg22CustomRenderers07.mk_pure",
+			"SvelteElements.Pkg22CustomRenderers07.upd_pure_both",
+			"SvelteElements.Pkg22CustomRenderers07.pending_mount",
+			"SvelteElements.Pkg22CustomRenderers07.pending_update"
+		],
+		"note": "For every template (texts, awaited texts, elements, components and snippets of any renderers, if and keyed each blocks, boundaries), scope type, sequence of updates and answers of embed and host, on mount, mk, upd and kill, the functions of the command elements-pkg-22-custom-renderers-07. boundary_mount, boundary_update: an exception from anywhere in the content of a boundary, on either side of a crossing and also from the connection, when it is rendered or updated, is handled by the boundary when it has onerror or a truthy failed, whichever renderer it belongs to: every crossing of the content ends once, removed before (Handled), onerror is called and failed is rendered in the renderer of the boundary; otherwise the exception goes on, with the content, to the next boundary. pending_mount: the same for an exception of the rendering of the pending snippet; pending_update: one of an update of this snippet goes to the next boundary around. life_in_place: content with crossings that connect shows the same, with the same state and exception of every boundary, as the content with everything in one renderer, and the same exception leaves both. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-07/error-mount-*, error-update-*, error-inner-boundary, error-onerror-only, error-connect, error-no-boundary, pending-rejected-*, pending-throws-*, error-failed-again-*, random-*."
+	},
+	"renderer.construct.boundary": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg22CustomRenderers07.boundary_states",
+			"SvelteElements.Pkg22CustomRenderers07.boundary_new",
+			"SvelteElements.Pkg22CustomRenderers07.boundary_settles",
+			"SvelteElements.Pkg22CustomRenderers07.boundary_mount",
+			"SvelteElements.Pkg22CustomRenderers07.boundary_update",
+			"SvelteElements.Pkg22CustomRenderers07.mk_of",
+			"SvelteElements.Pkg22CustomRenderers07.upd_of",
+			"SvelteElements.Pkg22CustomRenderers07.mk_step",
+			"SvelteElements.Pkg22CustomRenderers07.upd_step",
+			"SvelteElements.Pkg22CustomRenderers07.boundaries_drawn",
+			"SvelteElements.Pkg22CustomRenderers07.pending_mount"
+		],
+		"note": "For every template (texts, awaited texts, elements, components and snippets of any renderers, if and keyed each blocks, boundaries), scope type, sequence of updates and answers of embed and host, on mount, mk, upd and kill, the functions of the command elements-pkg-22-custom-renderers-07. boundary_states: whenever a boundary shows its template (after every rendering and update without an exception that leaves it: mk_of, upd_of, mk_step, upd_step), its place in the store of its renderer has the content, or pending while something in the content waits and its nodes are in a fragment, or failed in the scope with the exception, and then the marker. boundaries_drawn: so for every boundary at any depth, also in crossings and in other boundaries, after a mount and any updates. boundary_new: pending is shown exactly when there is this snippet and the content waits. boundary_settles: it is replaced by the content, with the same nodes, when nothing waits any more. boundary_mount, boundary_update: failed when an exception is handled. Generated tests: tests/suite/90-formal-pkg-22-custom-renderers-07/pending-dom-in-a, pending-a-in-dom, pending-z-in-a, pending-in-guest, pending-rejected-*, pending-unmount, pending-throws-*, error-failed-again-*, error-*, random-*."
 	}
 }

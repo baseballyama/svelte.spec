@@ -1,0 +1,1 @@
+<p {@attach () => { delete x; }}></p>

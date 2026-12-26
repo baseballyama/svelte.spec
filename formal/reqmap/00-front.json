@@ -955,5 +955,61 @@
 			"SvelteStatic.Pkg00Front08.codeForm_iff"
 		],
 		"note": "allCodes is the first column of the eight tables of Annex C; the generator tools/lean-packages/00-front-08.js stops if it is not (same codes, same order). The tables were compared once, by a script outside the generator, with the code of svelte 5.59.2 (errors.js and warnings.js of the compiler and of the runtime): the same sets. CodeForm states the regular expression on the characters, and the generator compares codeForm with the regular expression itself on all codes and on 19 near misses. In addition, for every input, the codes of the static checks and of syntaxErrorInt have the form; the codes that the separate command css-code chooses for a style sheet are covered only as codes of the table. Generated tests: 90-formal-pkg-00-front-08."
+	},
+	"conformance.runtime.no-implementation-warnings": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg00Front09.no_implementation_warnings",
+			"SvelteStatic.Pkg00Front09.trace_allowed",
+			"SvelteStatic.Pkg00Front09.run_allowed"
+		],
+		"note": "`Run` has one constructor for each operation of the models that can emit a runtime warning (24 constructors; the 23 codes are not one to one with them), with what the model computes and no condition on the state except that the model can reach it; user functions called by an operation are assumed to emit no warning of their own (their warnings belong to their own runs). For every list of runs, in both modes, each code is one of the tables of runtime warnings of Annex C (the generator compares the table of the model with the annex). The tests are at the reference level and compare whole multisets of codes. Generated tests: 90-formal-pkg-00-front-09."
+	},
+	"conformance.diag.runtime-warning": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg00Front09.runtime_warning",
+			"SvelteStatic.Pkg00Front09.code_of_warning",
+			"SvelteStatic.Pkg00Front09.read_trace"
+		],
+		"note": "Every warning of every trace of `Run` is carried out as one call of console.warn, and `codeOfWarning`, which gets only the arguments, gives the code, in both modes and for every message. The formatting (`warnArgs`) is the one that the clause describes for the reference; Annex E leaves it open. Generated tests: 90-formal-pkg-00-front-09."
+	},
+	"conformance.diag.runtime-warning.dev-only": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg00Front09.dev_only",
+			"SvelteStatic.Pkg00Front09.devOnly_prod",
+			"SvelteStatic.Pkg00Front09.hydrate_quiet",
+			"SvelteStatic.Pkg00Front09.waterfall_quiet"
+		],
+		"note": "`Run` has one constructor for each operation of the models that can emit a runtime warning (24 constructors; the 23 codes are not one to one with them), with what the model computes and no condition on the state except that the model can reach it; user functions called by an operation are assumed to emit no warning of their own (their warnings belong to their own runs). With production mode no list of runs has a code that Annex C gives as development-only; the generator compares `devOnly` with the annex. For hydration this holds over any nodes of the document, also when it fails. Generated tests: 90-formal-pkg-00-front-09."
+	},
+	"conformance.diag.runtime-error": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg00Front09.runtime_error",
+			"SvelteStatic.Pkg00Front09.code_of_error",
+			"SvelteStatic.Pkg00Front09.errors_form"
+		],
+		"note": "For each of the runtime errors of Annex C, each side (client, shared, server), both modes and every message, `codeOfError`, which gets only the thrown object, gives the code. The object is the one of the NOTE of the clause; Annex E leaves the representation open. All 55 error functions and 23 warning functions of the sources of 5.59.2 have these forms (compared once with a script). Generated tests: 90-formal-pkg-00-front-09 throws one error of each side in both modes."
+	},
+	"conformance.runtime.warning-code": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg00Front09.warning_code",
+			"SvelteStatic.Pkg00Front09.exact",
+			"SvelteStatic.Pkg00Front09.program_exact",
+			"SvelteStatic.Pkg00Front09.covered"
+		],
+		"note": "For every sequence of operations of `Case`, each code that is reported in the mode is emitted as often as its condition occurs. `Case` relates the run of an operation to the occurrences of the condition of its clause, which do not mention the mode; `covered` gives a run with the warning for each of the 23 codes. It has the four equality operators, bindings by their kind (`BindSite`), the reads of a derived and its checks by a flush, also after a disconnection that aborted its signal, and each attribute and {@html} tag of any hydration, also of one that fails later, besides whole hydrations. What its hypotheses leave out is not required by a clause: a prop that was assigned locally and an {@html} tag that is empty on the client only are implementation-defined; two spellings of one URL, a handler whose value is a function, and a prop whose fallback is in use require no warning. An operation other than hydratable is assumed to complete. The comparison of URLs, IsLooselyEqual and the user functions are parameters. Generated tests: 90-formal-pkg-00-front-09."
+	},
+	"conformance.profile.dev-diagnostics": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg00Front09.dev_diagnostics",
+			"SvelteStatic.Pkg00Front09.devOnly_dev",
+			"SvelteStatic.Pkg00Front09.covered"
+		],
+		"note": "For every sequence of operations of `Case` in development mode, each of the 16 development-only warnings is emitted once for each occurrence of its condition. `Case` relates the run of an operation to the occurrences of the condition of its clause, which do not mention the mode; `covered` gives a run with the warning for each of the 23 codes. It has the four equality operators, bindings by their kind (`BindSite`), the reads of a derived and its checks by a flush, also after a disconnection that aborted its signal, and each attribute and {@html} tag of any hydration, also of one that fails later, besides whole hydrations. What its hypotheses leave out is not required by a clause: a prop that was assigned locally and an {@html} tag that is empty on the client only are implementation-defined; two spellings of one URL, a handler whose value is a function, and a prop whose fallback is in use require no warning. An operation other than hydratable is assumed to complete. The comparison of URLs, IsLooselyEqual and the user functions are parameters. The reference does not emit await_waterfall (an expected failure of 08-async/warn-await-waterfall), so that code has no generated test here. Generated tests: 90-formal-pkg-00-front-09."
 	}
 }

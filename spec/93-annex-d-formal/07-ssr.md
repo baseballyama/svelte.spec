@@ -450,7 +450,7 @@ The suite holds the 30 tests of seed 1 (`--count 12`). With `node tests/harness/
 
 - **Abstract algorithms.** The API (`renderComponent`, `hydrateApi`, `mountApi`, `recoverDoc`), hydratable values and the order of asynchronous output are models of their algorithms over parameters, not of the core language. Only `hydrate` is connected to the core language (`hydrate_is_api`), and asynchronous rendering through `SCtx.awaited`; the rendering of the root instance by `render`, serialization, the execution of the script and the settlement of promises are parameters. `hydrateApi` and `recoverDoc` are separate functions: the outcome of `hydrate` and its effect on the document are not one algorithm.
 - **Hydratable values.** `Ser.Lawful.run_enc` assumes that the escape `escLt` keeps the meaning of the encoded text. Whether `fn` is called again for a key in production mode is not expressed, since `fn` is a completion.
-- **Asynchronous rendering.** The client's asynchronous work is not modelled: `async_ssr_hydrate` assumes a client that instantiates the fragment in the awaited context. Script steps ([[ref:async.ssr.script]]) are not modelled.
+- **Asynchronous rendering.** The client's asynchronous work is not modelled: `async_ssr_hydrate` assumes a client that instantiates the fragment in the awaited context. Script steps ([[ref:async.ssr.script]]) are not modelled here, but in [[ref:sec-annex-d-async-pkg-08-async-08]].
 - **The head model.** `CTree` is not derived from `sRender`: the head of the core language is the content of `svelte:head` in document order ([[ref:sec-annex-d-ssr-simplifications]]), and the head theorems are about the tree of instances. Hoisting is the definition of `partsOf`.
 - **Custom elements.** Only [[ref:ce.server.no-css]] and [[ref:ce.server.ordinary]], for the head, are modelled. Spread attributes are not in the core language, so [[ref:ce.data.server-spread-case]] is not modelled, and [[ref:ce.data.hydration]] is not modelled either.
 - **Updates after hydration.** `realize` uses the client attributes at hydration as the previous ones, so it gives the DOM after the first update; the state after an update, for the next one, is not computed. That the DOM after an update is the view is proved only for a hydration that kept nothing (`update_realize_clean`); with kept values, the attribute and `{@html}` theorems hold. The state for the head content is not built. `hydrate_state` needs distinct node identities (`hn`), which is not proved for `mount`; the executable checks it for each step.
@@ -1010,3 +1010,169 @@ The proofs rest on `inst_srv` (the client claims all nodes of the server output,
 **Simplifications.** The model starts from the parsed server output; that parsing gives these nodes is proved for the core language (`RoundTrip.lean`). There are no `{#each}`, `{#key}` and `{#await}` blocks, no snippets and no `svelte:` elements; the condition of a block is a variable. The content of an `{@html}` value is one opaque node. `class` with an array or an object, `class:` and `style:` directives, the `value` of `select`, `option` and `progress`, event handlers, `defaultValue`, `muted`, `autofocus`, the attributes that are set through another property (such as `translate`) and the value sanitization of an `input` are left out; a boolean attribute is taken to reflect its property. A `style` value is taken as a String that the browser does not change. The text that the server renders in a `textarea` is its `value` property and not a child; the client removes it. A `value` or `checked` property that is `undefined` or `null` is the empty String or `false`, also with a spread attribute, as [[ref:hydrate.attribute.repair]] says; the reference keeps the server's value ([[ref:sec-annex-f-hydrate-nullish-property]]). `src` values are compared as Strings, not as URLs, and there are no `svelte-ignore` comments. Expressions are literals, variables and the constant of `$props.id()`; callbacks read and write no state, and there is no `$effect.pre`. A change after hydration (`App.update`) is modelled for texts only (the others are in `FullUpdate.lean`). A text is split between code points. An `{@html}` value that is empty on the client only keeps the server content, which is implementation-defined; a hydration mismatch gives `none`, and the recovery is in [[ref:sec-annex-d-ssr]] (package 18-ssr-hydration-04).
 
 **Command.** `hydrate-repair` hydrates or mounts a component given as JSON over its server output, with other values on the client. `tools/lean-packages/18-ssr-hydration-05.js` generates `tests/suite/90-formal-pkg-18-ssr-hydration-05`.
+
+## Server rendering of blocks and hydration of other lists {#sec-annex-d-ssr-pkg-09-control-flow-08}
+
+`SvelteSSR/Pkg09ControlFlow08.lean` adds to the server renderer a log of what it does. `Pkg09ControlFlow08Blocks.lean` has the theorems about if, each, key and await blocks on the server. `Pkg09ControlFlow08Lower.lean` states them for the blocks of the source, through lowering. `Pkg09ControlFlow08Hydrate.lean` and `Pkg09ControlFlow08Shape.lean` prove that a template hydrates over the server output of other values. `Pkg09ControlFlow08Axioms.lean` audits every theorem; `Pkg09ControlFlow08Examples.lean` has build-time checks and examples that satisfy the hypotheses.
+
+### Definitions {#sec-annex-d-ssr-pkg-09-control-flow-08-defs}
+
+- `Ev`: an event of server rendering: the evaluation of an expression, of the attributes of an element, a value that an await block renders, and a call of `then` with its two arguments (`Arg`: null or the function that does nothing).
+- `ThenStep`, `TCtx.thenBody`: what the method `then` of a thenable does while it is called: calls of its first and second argument, and an exception.
+- `lRender`, `lSsr`: `sRender` and `ssr` with the log. The calls of `then` can throw.
+- `noKeys`: a template without the keys of its each and key blocks.
+- `Settle`, `derived`, `Unhandled`: what becomes of a promise, of the promise that `then` returns, and an unhandled rejection, as in ECMA-262.
+- `Of`: an instance of a template: its constructs, with any branches, items and values. `Agrees`: two instances show the same snippets and `svelte:element` tags at the places that both have. `Still`: a program without render tags and `svelte:element`.
+- `Like`: the hydrated nodes are the client's, except the attributes and the nodes of HTML tags whose server value hydration keeps.
+
+### Theorems {#sec-annex-d-ssr-pkg-09-control-flow-08-theorems}
+
+- `lRender_snd`, `lSsr_snd`: without the log, the renderer is `sRender` and `ssr`, when every call of `then` returns.
+- `if_server_selected`, `if_server_else`, `if_server_throws` ([[ref:if.server]]): the tests are evaluated in order up to the first truthy one, and its fragment, or the else fragment, is the output.
+- `lower_if`, `if_block_server` ([[ref:if.server]]): lowering keeps the branches in source order and gives no nodes for a missing else fragment, and the same statement for a block of the source.
+- `lower_await`, `await_block_pending_none` ([[ref:await.server.pending]]), `await_block_value_none` ([[ref:await.server.value]]): a source block without the selected clause has no output.
+- `await_server_expr_throws`, `await_server_pattern_throws`: an exception of the expression, or of the pattern of the then clause, is that of the block.
+- `server_ignores_keys`, `ssr_ignores_keys` ([[ref:each.server.key]], [[ref:key.server.no-evaluation]]): the keys can be replaced by any others without a change of the log and of the result.
+- `await_server_pending`, `await_server_unsettled` ([[ref:await.server.pending]]) and `await_server_value` ([[ref:await.server.value]]): a thenable gives the pending fragment, whether it is settled or not, and another value the then clause.
+- `then_called_once`, `await_server_then_throws`, `await_server_calls_first`, `no_unhandled_rejection` ([[ref:await.server.rejection]]).
+- `each_hydrate_count`, `each_hydrate_count_agrees`, `hydrate_other_values` ([[ref:each.hydrate.count]]): the client's values and the server's are arbitrary. The hypotheses are on the template (`neat`: no two text runs next to each other in a fragment, and attributes with a name; lowering joins consecutive texts, also around const tags, but it is not proved that every lowered template is `neat`, and one with an optional render tag between two texts is not) and on the render tags and `svelte:element`s (`Still`, or `Agrees`).
+
+### The command `ssr-blocks` and generated tests {#sec-annex-d-ssr-pkg-09-control-flow-08-tests}
+
+`svelte-model ssr-blocks` renders a program for each set of values and gives the HTML or the exception with the log, and hydrates the output of one set of values with another. `tools/lean-packages/09-control-flow-08.js` writes `tests/suite/90-formal-pkg-09-control-flow-08` (8 tests, 2 of them pseudorandom). In the server tests every expression of the template records its evaluation and the thenables record the receiver and the arguments of `then`. All pass against the reference implementation.
+
+### Simplifications {#sec-annex-d-ssr-pkg-09-control-flow-08-simplifications}
+
+- Initializers of const tags, default values in patterns, and props are evaluated but not logged.
+- A thenable calls its arguments only while `then` is called; a later call is that of a native promise (`derived`).
+- Hydration over a render tag that shows another snippet, or a `svelte:element` with another tag, is not covered. The reference does not compare the nodes there.
+
+## Events on the server and their replay {#sec-annex-d-ssr-pkg-12-events-07}
+
+(Annex D file of SvelteSSR.) `Pkg12Events07.lean` and `Pkg12Events07{Server,Output,Hydrate,Replay,Command,Examples,Axioms}.lean`; command `events-server`; generator `tools/lean-packages/12-events-07.js`.
+
+**Definitions.** `ENode` is the template of [[ref:sec-annex-d-ssr-pkg-11-04]] with the items of a start tag that matter here (`EItem`): attributes, event attributes among them (`isEventAttr`), spread attributes, bindings, `use:` directives and attach tags. `MayReceive` is "may receive load events" of [[ref:sec-event-replay]] and `replayed` the replayed types. A `Recorder` is an implementation's choice of the text of a recording attribute; it may give none (`noRec`). `esrv` renders a program on the server: `lowerP` drops the event attributes, adds the recording attributes, and `bssr` renders the result. `serverEl`, `hydEl` and `clientEl` are the attributes of one element after server rendering, hydration and client rendering, on the attribute model of `Pkg18SsrHydration05`. The replay runs on `rRun` of `SvelteRender/BindEventsIntReplay.lean`, with steps that connect and disconnect the element.
+
+**Theorems.** Those on `esrv` are for every program, host, scope and recorder.
+
+- `server_omitted`, `server_removed`: [[ref:event.server.omitted]]. Other handler expressions change neither the output, nor the exception, nor the calls; without recording, the output is that of the program without event attributes.
+- `spread_server`, `spread_server_removed`: [[ref:event.spread.server]]. Properties with event handler names have no influence, whatever their values.
+- `replay_server_others`, `server_element`: [[ref:event.replay.server]]. Every element of the output comes from a start tag of the program (`FromTag`); it has recording attributes only if it is a load/error element that may receive load events, and then for its replayed types.
+- `server_names`: an attribute of the output whose name is an event handler name is an ordinary attribute of the source with that name (such as `ONCLICK="x"`) or a recording attribute.
+- `hydrated_as_unrecorded`, `no_recording_attribute`, `attributes_removed`, `attributes_differ`: [[ref:event.replay.attributes-removed]]. The last is for values that differ between the server and the client; it excepts the attributes of [[ref:attr.runtime.hydration-src]]. An example shows that the restriction to elements that are not conflicting is needed.
+- `disconnected_run`, `replay_iff`: [[ref:event.replay.disconnected]].
+
+`Pkg12Events07Examples.lean` shows that the hypotheses are satisfiable, with the host of the command.
+
+**Simplifications.** The names of the recording attributes are `onload` and `onerror`; their text is arbitrary. An implementation that records with other names is outside the model, but not outside the generated tests. Hydration of attributes is stated for one element; its spread objects have no function values, and an attribute `class` or `style` with directives is one attribute with the merged value. For `src={x} SRC={y}` the model gives the last value on both sides; the reference keeps the first at hydration, because of [[ref:attr.runtime.hydration-src]]. The replay is that of one element. An attribute `ONCLICK="x"` next to a spread attribute is serialized by the model, but not by the reference, which follows [[ref:attr.server.spread]]. A successful render is assumed for `server_element` and `server_names`.
+
+**Generated tests.** `tests/suite/90-formal-pkg-12-events-07` has 13 tests. Two are expected failures ([[ref:sec-annex-f-event-select-server]]).
+
+## Head content and elements without output: server and hydration {#sec-annex-d-ssr-pkg-16-07}
+
+The modules `SvelteSSR/Pkg16SpecialElements07*.lean` (package 16-special-elements-07) model the server output and the hydration of `svelte:head` ([[ref:sec-svelte-head-server]], [[ref:sec-svelte-head-hydration]]), title elements ([[ref:sec-svelte-head-title-server]]), and `svelte:window`, `svelte:document` and `svelte:body`. `svelte-model head-hydrate` runs the definitions below; `tools/lean-packages/16-special-elements-07.js` generates `90-formal-pkg-16-special-elements-07` from it (20 tests).
+
+**Definitions.**
+
+- `Node` is a template: text runs, elements, `{@html}` tags, title elements, blocks that have a branch for each key that an expression gives (if, each, key, render tag), components with their identity, `svelte:head`, and `glob` for the three elements without output.
+- `srvN`, `srvL`, `srvH` and `render` are the server. An oracle (`Orc`) answers the expressions; an evaluation may change the state of the user code and throw. A title element assigns the title of the render, which is output after the head content.
+- `DN` is a node of the document with an identity, and `Op` an operation on nodes that it names by identity: set a text or attributes, remove, insert before or after a node, append to `document.head`. The client changes the document only by operations.
+- `mkN` creates an instance, `claimN` hydrates it over the server-rendered nodes, and `updI` runs its effects for new values. For a `svelte:head`, `claimH` looks in `document.head` for the first marker of its component, removes it and claims the nodes after it; without one, `newL` creates the content, which is appended.
+- `mount`, `hydrate`, `World.update` and `World.unmount` are the functions of a page (`World`).
+- `Page full` is the hypothesis on the document before hydration: it has the nodes of the server output among other nodes, with all head blocks (`full`), or with those of the first instances of each component. `Live` says that a document shows an instance: its nodes are in the target between other nodes, and each content of a `svelte:head` element is in one of the slots of `document.head`.
+
+**Theorems.** They hold for every template and all values.
+
+- `title_server`, `title_server_values`, `title_text`, `title_escaped` ([[ref:svelte-head.title.server]]): the head is the head content without title elements, followed by the title element rendered last; its escaped text is read as the characters of the title text.
+- `glob_server` ([[ref:svelte-window.server]], [[ref:svelte-document.server]], [[ref:svelte-body.server]]): a template and the template without these elements have the same render for every oracle, with the same state afterwards; so none of their expressions is evaluated.
+- `no_output` ([[ref:svelte-window.no-output]]): templates that differ only in these elements give the same document, with the same identities, when mounted or hydrated and after any flushes.
+- `svelte_head_hydrate` ([[ref:svelte-head.hydrate]]): hydration emits no warning, keeps every node except the opening markers of the head blocks, adds no content to `document.head`, and keeps the `title` element. After any flushes the document shows what the template renders for the last values in the same slots. `Live.once`: `document.head` has each content exactly once. `Live.keeps`: a flush removes only nodes of an `{@html}` tag whose value changes and of a branch whose key its block no longer gives.
+- `svelte_head_hydrate_missing` ([[ref:svelte-head.hydrate.missing]]): when head content is missing, for all instances or some, hydration emits no warning and keeps the body; the missing content is created once, after all nodes of `document.head`, is updated in place, and is removed by `unmount` (`Live.unmount`), which leaves the other nodes.
+- `svelte_head_hydrate_missing_any`: the same for any choice of the missing contents, when the markers identify the instance. `label` gives each component element the identity of its place, with the keys of the blocks around it; it changes nothing else of the output (`label_out`), and the identities of a render are different (`label_nodup`).
+
+`Pkg16SpecialElements07Examples.lean` has pages that satisfy `Page` with all, some and none of the head blocks, among other nodes, and one that satisfies `PageAny`, where only the head content of the second of two instances is there.
+
+**Simplifications.**
+
+- The hydration markers are those of the model ([[ref:sec-svelte-head-hydration]] leaves them to the implementation): one before each text run and around each block, component, `{@html}` value and head content. The marker of head content is given by the identity in the template. The command uses the name of the component, as the reference uses a hash; then an instance claims the first block of its component, and `svelte_head_hydrate_missing` takes the blocks that are there to be those of the first instances. With the identities of `label` there is no such restriction. The requirement leaves out a document with the head content of a later instance of a component and without that of an earlier one (Annex E), so `svelte_head_hydrate_missing` covers what is required, and `svelte_head_hydrate_missing_any` is stronger.
+- Components in head content that is missing still look for their own head content in `document.head`; the reference then creates it.
+- A title element occurs directly in `svelte:head` content or in a block; the content of a `svelte:element` with a title element is taken as a block with one key.
+- The nodes that the HTML parser makes of the server output are a hypothesis of `Page`. The `title` element is kept apart from the other children of `document.head`.
+- The head content of a component inside `svelte:head` content comes after that of the outer element in the output; the reference writes it inside, which is the defect [[ref:sec-annex-f-head-nested-hydrate]].
+- The client hydrates with the values of the server; repairs are the subject of [[ref:sec-hydration-repairs]]. A mismatch is any node other than the expected one, and the page is then mounted again.
+- Attributes are written as a whole, `{@html}` values are given as nodes without comments, and raw text elements, namespaces and bindings are left out. A block updates its branches before it creates and removes some, and branches that stay are taken out and put back.
+
+## Ordinary instances of custom element components, and custom elements in server output {#sec-annex-d-ssr-pkg-19-08}
+
+The files `SvelteSSR/Pkg19CustomElements08*.lean` render, mount and hydrate programs of components with `slot` elements that are compiled with or without the custom element option, and with spread attributes. The option changes the module (`compile`): the names that a rest element of `$props()` leaves out, and the style sheets. The code of a slot element is the same; it creates a native `slot` element when its instance has a host with a shadow root ([[ref:sec-instantiatehostedslot]]).
+
+| File | Contents |
+| --- | --- |
+| `Pkg19CustomElements08.lean` | the language (`Node`), compilation, start tags on both sides (`srvTag`, `cliTag`), slot maps, instances (`run`, `start`), `renderApp`, `mountApp`, `hydrateApp`, the calls on custom elements (`perform`, `claim`) |
+| `Pkg19CustomElements08Slots.lean` | ordinary instances and slots |
+| `Pkg19CustomElements08Names.lean` | the names of spread attributes on the server |
+| `Pkg19CustomElements08Data.lean` | custom elements during hydration |
+| `Pkg19CustomElements08Command.lean`, `Pkg19CustomElements08Examples.lean`, `Pkg19CustomElements08Axioms.lean` | the subcommand `ssr-pkg-19-custom-elements-08`, satisfiability of the hypotheses and examples, axiom audit |
+| `tools/lean-packages/19-custom-elements-08.js` | generates the 36 tests of `tests/suite/90-formal-pkg-19-custom-elements-08` |
+
+- `run_modules`, `mount_ordinary`, `hydrate_ordinary` ([[ref:ce.slot.regular-instance]]): what a program renders does not depend on which of its components are custom element components. `no_native_slot`: such instances have no native `slot` element of the runtime at any depth. `slot_content`, `slot_snippet`, `slot_fallback` with `comp_instance`: the slot element of a child component renders the passed content, the snippet block, or its fallback, in place. `hosted_slot`: with a host, the same code creates the native element.
+- `render_ordinary`, `render_same` ([[ref:ce.server.ordinary]]): `render` gives the same HTML, or throws the same exception, with and without the option; the head lacks only the style sheets of the custom element components.
+- `spread_attrs` ([[ref:ce.data.server-spread-case]]): the attributes of a start tag with a spread attribute are the entries of the merged object that are kept, each under the name `spreadName`. `spread_custom_element`, `spread_html`, `spread_foreign`: that name is the key on a custom element and in SVG and MathML, and the key in lower case on other HTML elements. `custom_element_names`, `html_names`: every attribute name of the output is one of these. `html_attr`: the attribute is in the text of the start tag under that name.
+- `hydrate_data` ([[ref:ce.data.hydration]]): hydration of any children of the target performs the calls of a mount: for each custom element, in document order, one call for each attribute, in source order, with the value of the client. Each call assigns the property, removes the attribute or sets it (`firstAct`); it never does nothing because of what the server rendered. `el_data`, `ce_calls`: every custom element of a template has these calls, and for which attributes. `hydrated_attrs`, `hydrated_attr_value`: an attribute for which no property is assigned ends in the state of the client, whatever the server rendered; it is removed when the client value is undefined or null.
+
+The `data-*` tests hydrate the output of the server itself, for values other than those of the client. The defined elements record the attributes that the parser sets and then the calls of the client, so the tests check both sides of the model and that the elements are kept. The `slots-*` tests also compare the DOM after an update of the props with the model for the new props.
+
+Simplifications:
+
+- **Constructs.** There are no `await` and key blocks, `svelte:element`, `svelte:head`, bindings, transitions or component exports. Special rules for `input`, `textarea`, `select` and `option` are not modelled; the tests do not use these elements. The model renders for given props, and has no updates of its own (that the DOM after an update is the one for the new props is only tested): slot props are values, not signals, and they are evaluated only when the slot is filled.
+- **Names.** Only ASCII letters of the name of a spread attribute are converted to lower case; whether other letters are is implementation-defined ([[ref:attr.server.serialize]]). Prop names that start with `$$` are reserved: `$$host` is a key of its own (`Key`). A `children` attribute, and a `children` snippet next to implicit content (a compile error), are not excluded. Of two groups of content for one slot the first is used.
+- **Hosts.** A host is only the information whether it has a shadow root. For a host without one, the slot map is empty; the slots object of [[ref:sec-custom-element-lifecycle]] is that of the packages on hosts.
+- **Order.** The merged object keeps an entry at the position of its last write, so the order of attributes in the output is not that of ECMAScript objects; the tests compare sorted attributes.
+- **Client attributes.** On an element that is not a custom element, a value that is not a String, on a name other than `data-*` and `aria-*`, is outside the model (`{ "model": ... }` in the output of the subcommand), as in `SvelteRender`. Listeners in spread objects are not attached.
+- **The key.** The `is` attribute gives the key only when it is static text ([[ref:sec-annex-d-elements-pkg-19-07]] has the others).
+- **Hydration.** A different number of items of an each block is a mismatch, where hydration would repair it. After a mismatch the trace has the calls on the new elements only, not those made before the mismatch on elements that are then removed.
+- **Earlier model.** `Pkg11Bindings04` lowercases spread names on every HTML element, custom elements included; its theorems on spread attributes are about names in lower case there, and this package has the rule for custom elements.
+
+## Deriveds and effects during server rendering {#sec-annex-d-ssr-pkg-05-09}
+
+`Pkg05DerivedEffects09.lean`, `Pkg05DerivedEffects09Effects.lean`, `Pkg05DerivedEffects09Value.lean`, `Pkg05DerivedEffects09Trace.lean`, `Pkg05DerivedEffects09Later.lean`, `Pkg05DerivedEffects09Reqs.lean`, `Pkg05DerivedEffects09Replay.lean`, `Pkg05DerivedEffects09Calls.lean`, `Pkg05DerivedEffects09Examples.lean`, `Pkg05DerivedEffects09Command.lean`.
+
+**Definitions.** A program (`Exp`, `Prog`) is an expression with a table of the code of its functions: state variables, deriveds declared at any place (module, component, function, class, other derived), functions and objects as values, assignments, exceptions, components, texts of templates, and the rune calls `$effect`, `$effect.pre`, `$effect.root` and `$effect.tracking` as expressions at any position. `eval` runs it on a store of cells, with a bound on the depth, and writes a trace (`Ev`): creations, writes, reads, assignments, and calls of the functions of deriveds. A derived (`Cell.der`) has its function, whether it was created during a render, an assigned value and a kept result; `readC` is a read ([[ref:sec-derived-runtime-server]]). Whether an exception is kept is a parameter ([[ref:sec-annex-e-05-derived-effects]]). `value` and `den` give the value of a derived and of an expression in a store without a runtime. `createdIn`, `assignedIn`, `keptIn`, `openIn` and `currentIn` read a trace, and `Ok` says which event may follow a trace. `strip` replaces the rune calls of effects by constants, and `mapArgs` replaces their arguments.
+
+**Theorems.**
+
+- `eval_strip`, `run_strip`, `run_mapArgs`, `root_noop`, `root_stop`: a program runs exactly as the program without rune calls of effects, and the arguments of these calls have no influence ([[ref:effect.server]], [[ref:effect.server.arguments]], [[ref:effect.root.server]]).
+- `eval_inv`: the trace of every run consists of allowed events. From it follow, for every program: `first_read_calls`, `read_result`, `called_by_read`, `never_read`, `state_current` ([[ref:derived.server]]); `memo_read`, `memo_once` ([[ref:derived.server.memo]]); `override_read` ([[ref:derived.server.override]]); `outside_read_calls` ([[ref:derived.server.outside-render]]).
+- `declaration`, `due_read_runs`, `first_read_runs`, `outside_read_runs`: a call in the trace is a run of the function that the declaration of the derived gave, in the store of the time of the read, and its completion is the result of the read, for every function ([[ref:derived.server]], [[ref:derived.server.outside-render]]).
+- `eval_agrees`, `read_value`, `outside_read_value`: an expression that only reads completes with its value in the current store, although the runtime keeps results.
+- `eval_kept`, `error_later`: while nothing that a derived reads is changed, every read gives the same result, over any code. `eval_alike`, `error_again`: the completion of any code depends only on the results of its reads, so an exception comes again when the function reads the same values ([[ref:derived.server.error]]).
+
+**Simplifications.**
+
+- A function has one parameter, `p`, and a scope has the names declared before it, so a function cannot name a variable declared after it. Fields are declared by the constructor in order, and `this` is available in initializers as the fields before.
+- `value` and `den` exist only for code that writes and declares nothing; the theorems over traces and `eval_alike` have no such condition. `eval_alike` takes an oracle whose operators do not depend on the names of cells.
+- A derived that reads itself throws an exception of the host ([[ref:derived.self-reference]]). An assigned value of a derived created outside a render is kept after writes, which is implementation-defined.
+- Update expressions on deriveds are in [[ref:sec-annex-d-lean-pkg-05-derived-effects-02]]. Asynchronous rendering, `onDestroy` and stores are not in this model.
+
+**Generated tests.** `tools/lean-packages/05-derived-effects-09.js` runs `ssr-deriveds` and writes `tests/suite/90-formal-pkg-05-derived-effects-09`. `defect-override-nullish` is an expected failure of the reference ([[ref:sec-annex-f-override-undefined]]).
+
+## Render results with async content {#sec-annex-d-ssr-pkg-08-async-09}
+
+`Pkg08Async09.lean`, `Pkg08Async09Sync.lean`, `Pkg08Async09Ends.lean`, `Pkg08Async09World.lean`, `Pkg08Async09Calls.lean`, `Pkg08Async09Command.lean`, `Pkg08Async09Examples.lean`, `Pkg08Async09Axioms.lean` (namespace `SvelteSSR.Pkg08Async09`).
+
+**Definitions.** A template `T` (text, tags, elements with an attribute, `{#if}`, `{#each}`, `{#await}`, components with a prop and an instance script, boundaries with `failed` and `pending` snippets) has one meaning, `den`: a process `Proc` of concurrent pieces of content that evaluate expressions (`evalE`), run the statements of scripts (`runStmts`), wait for promises, and end with nodes or an exception. A name that a script step sets stands in the template for the computation of its value (`scope`). Reading the result runs this process from top to bottom without waiting (`Proc.sync`, in which `await_invalid` is an exception of the content that would have to wait); awaiting it lets every piece go on as far as the settled promises allow (`Proc.adv`). `step` and `run` are the server: renders side by side that end through `Api.renderComponent`, settlements of promises, and calls of `getAbortSignal()` outside any render, with a log. The relations `Reaches`, `Stops`, `Escapes`, `May` and `At` say on the source what the theorems need: which async content a read reaches, which expressions throw, which exceptions leave a template or can be its reason to fail, and which part is rendered where.
+
+**Theorems.**
+
+- `invalid_iff`, `read_invalid`, `boundary_invalid`: [[ref:async.ssr.sync-invalid]].
+- `cut_sync`, `strict_sync`, `cut_sync_reached`, `read_independent`, `read_independent_reached`, `read_independent_ok`: [[ref:async.ssr.sync-independent-step]].
+- `quiet_calm`, `read_pending`: [[ref:async.ssr.sync-pending]].
+- `den_map`, `effect_pending`: [[ref:async.ssr.effect-pending]].
+- `stops_iff`, `boundary_failed`, `boundary_failed_some`, `at_inside`, `await_waits`, `await_failed`, `await_failed_some`: [[ref:async.ssr.error-failed]].
+- `ends_error`, `escapes_fails`, `await_rejects`: [[ref:async.ssr.error-rejects]].
+- `abort_signal`, `signal_value`: [[ref:async.ssr.abort-signal]]; `abort_signal_outside`: [[ref:async.ssr.abort-signal-outside-render]].
+- `calls_throws`, `fork_script`, `fork_template`, `fork_read`, `fork_read_script`, `fork_awaited`: [[ref:async.fork.server]].
+
+**Simplifications.** An element has at most one attribute with an expression, a component one prop; components are not recursive, and there are no snippets other than those of boundaries, no `svelte:head`, `onDestroy` or `hydratable`. The output has no markers. `transformError` returns or throws, and does not return a promise. An awaited render waits for all its content before a boundary is replaced by its `failed` snippet and before the render ends; the signal is aborted at that end, while the reference implementation aborts it as soon as the content has failed, which step 10 of [[ref:sec-rendercomponent]] allows. In the same way, the reference implementation does not wait for the other content of a boundary whose content has failed. Which exception counts when several pieces of content fail is a parameter (`Host.pick`); like the waiting for other content of a failed boundary, it is implementation-defined ([[ref:sec-annex-e-async-list]]). So is whether content depends on a script step because it calls a function that references a binding of the step: the model counts the bindings that the step declares or assigns. When the expression of an `{#await}` block contains an `await` ([[ref:async.expr.await-block]]), what its run does after its first `await` is not in the log. In the same way, nothing is said of the script steps that go on after a read has returned.
+
+**Command.** `pkg-08-async-09` runs `step` on programs and happenings given as JSON, and gives the new entries of the log and the signals after each. `tools/lean-packages/08-async-09.js` generates `tests/suite/90-formal-pkg-08-async-09`.

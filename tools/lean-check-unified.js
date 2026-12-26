@@ -18,7 +18,8 @@
  * the fragments of the Lean abstract syntax; the syntax trees of the groups from es.js; the side
  * table from unified.js (pipeline in tools/lean-check/unified-run.js). `check-unified` then gives every code, and `check-ignores`
  * those that `svelte-ignore` comments leave, with the warnings about bidirectional control characters; the three codes
- * of event attributes come from `check-events` (Pkg12Events06.lean), which is exact for them. An end tag that
+ * of event attributes come from `check-events` (Pkg12Events06.lean) and those of the elements and attributes from
+ * `check-attrs` (Pkg02Markup07.lean), which are exact for them. An end tag that
  * would close a legacy slot element or a title element of `svelte:head` implicitly is an error of `closing`
  * (`check-structure`, Pkg02Markup06.lean): the grammar alone accepts it. A Svelte module is read by acorn
  * (a source text that acorn rejects is a `js_parse_error`), and `check-module-unified` gives every
@@ -111,7 +112,7 @@ async function main() {
 	const inc = (k) => (stats[k] = (stats[k] ?? 0) + 1);
 	const disagreements = [];
 	const t0 = Date.now();
-	await unifiedComponents(comps, { warnings, a11y, ignores: true, events: true, closing: true });
+	await unifiedComponents(comps, { warnings, a11y, ignores: true, events: true, markup: true, closing: true });
 	const secs = ((Date.now() - t0) / 1000).toFixed(1);
 	for (const r of comps) {
 		const group = r.rel.startsWith('90-formal-') ? 'generated' : 'independent';

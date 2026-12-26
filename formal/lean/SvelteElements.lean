@@ -88,6 +88,12 @@ import SvelteElements.Pkg19CustomElements07Axioms
 import SvelteElements.Pkg22CustomRenderers06Command
 import SvelteElements.Pkg22CustomRenderers06Examples
 import SvelteElements.Pkg22CustomRenderers06Axioms
+import SvelteElements.Pkg22CustomRenderers07Command
+import SvelteElements.Pkg22CustomRenderers07Examples
+import SvelteElements.Pkg22CustomRenderers07Axioms
+import SvelteElements.Pkg02Markup08Destroy
+import SvelteElements.Pkg02Markup08Examples
+import SvelteElements.Pkg02Markup08Axioms
 
 namespace SvelteElements
 
@@ -101,6 +107,6 @@ def commands : List SvelteCore.Command := [Cmd.elements, Full.Cmd.elementsFull] 
     Pkg19CustomElements04.command, Pkg22CustomRenderers03.Cmd.command,
     Pkg19CustomElements05.command, Pkg19CustomElements06.command, Pkg22CustomRenderers04.Cmd.command,
     Pkg22CustomRenderers05.Cmd.command, Pkg22CustomRenderers06.Cmd.command,
-    Pkg19CustomElements07.command, Pkg00Front07.command]
+    Pkg19CustomElements07.command, Pkg00Front07.command, Pkg22CustomRenderers07.Cmd.command]
 
 end SvelteElements

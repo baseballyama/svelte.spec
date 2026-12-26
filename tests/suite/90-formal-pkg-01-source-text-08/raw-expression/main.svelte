@@ -1,0 +1,1 @@
+<p>{'<script lang="ts">'.length as number}</p>

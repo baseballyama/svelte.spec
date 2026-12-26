@@ -614,24 +614,20 @@
 			"SvelteElements.Pkg19CustomElements07.Spread.spread_apply",
 			"SvelteElements.Pkg19CustomElements07.Spread.spread_default"
 		],
-		"note": "On the executable ApplySpreadAttributes of SvelteRender/UnifySpread.lean, for every sequence of attributes and spread objects, with any setters at each application (so also over a definition), and every key in any case but class, style, autofocus, event keys and $$ keys, which have clauses of their own. spread_default: defaultValue and defaultChecked, with or without a setter. The order in which null is applied for keys that disappear together, and whether it is applied when the last value was undefined, are implementation-defined (Annex E); the theorems speak of one key, and they describe the choice of the algorithm, which applies null after undefined.  (spread_default is covered by the hand-written test 19-custom-elements/data-spread-default-value.)"
+		"note": "On the executable ApplySpreadAttributes of SvelteRender/UnifySpread.lean, for every sequence of attributes and spread objects, with any setters at each application (so also over a definition), and every key in any case but class, style, autofocus, event keys and $$ keys, which have clauses of their own. spread_default: defaultValue and defaultChecked, with or without a setter. The order in which null is applied for keys that disappear together, and whether it is applied when the last value was undefined, are implementation-defined (Annex E); the theorems speak of one key, and they describe the choice of the algorithm, which applies null after undefined. The theorems start from an element that the client has created, without attributes. On a hydrated element an undefined value is applied when the element still has the attribute (step 6.c of ApplySpreadAttributes), which Pkg19CustomElements08Data and the hand-written tests cover.  (spread_default is covered by the hand-written test 19-custom-elements/data-spread-default-value.)"
 	},
 	"ce.data.hydration": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSSR.ceRun",
-			"SvelteSSR.ceHydrate",
-			"SvelteSSR.ceMount"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg19CustomElements08.hydrate_data",
+			"SvelteSSR.Pkg19CustomElements08.claimL_trace",
+			"SvelteSSR.Pkg19CustomElements08.el_data",
+			"SvelteSSR.Pkg19CustomElements08.ce_calls",
+			"SvelteSSR.Pkg19CustomElements08.perform_calls",
+			"SvelteSSR.Pkg19CustomElements08.hydrated_attrs",
+			"SvelteSSR.Pkg19CustomElements08.hydrated_attr_value"
 		],
-		"tests": [
-			"90-formal-ssr-int/ce-000",
-			"90-formal-ssr-int/ce-001",
-			"90-formal-ssr-int/ce-002",
-			"90-formal-ssr-int/ce-003",
-			"90-formal-ssr-int/ce-004",
-			"90-formal-ssr-int/ce-005"
-		],
-		"note": "ceHydrate_prop, ceHydrate_attr and ceHydrate_as_client compare hydration with a client mount; the last is rfl."
+		"note": "For every program, registry and any children of the target: a successful hydrate performs on every custom element, in document order, one call of SetCustomElementData for each attribute it applies to, in source order, with the value of the client; the calls are those of mount. CallsOf states each call: the property is assigned, the attribute is removed or it is set, never nothing, whatever the server rendered (firstAct). el_data and ce_calls: every custom element of the template has these calls, for exactly its attributes other than class, style, autofocus and events. hydrated_attr_value: an attribute for which no property is assigned ends with ToString of the client value, or removed for undefined and null. After a mismatch the component is mounted and the calls are those on the new elements; calls made on abandoned nodes are not in the trace. Reference 5.59.2 deviates: an attribute without a setter whose client value is undefined keeps the value of the server (defect-hydration-undefined)."
 	},
 	"ce.server.no-css": {
 		"kind": "proved",
@@ -891,5 +887,48 @@
 			"SvelteElements.Pkg19CustomElements07.event_handled"
 		],
 		"note": "For every state that a program reaches from an empty page (creation of elements with any start tag, definitions, new values of the signals, flushes, node operations, new handlers), with any setters. No call, assignment, setter run or attribute change for an event attribute, whatever the registry and the setters contain; the element is on the page of SvelteRender/Pkg12Events03.lean with its event attributes, so its handler is called exactly by the events of the type."
+	},
+	"ce.slot.regular-instance": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg19CustomElements08.run_modules",
+			"SvelteSSR.Pkg19CustomElements08.mount_ordinary",
+			"SvelteSSR.Pkg19CustomElements08.hydrate_ordinary",
+			"SvelteSSR.Pkg19CustomElements08.render_ordinary",
+			"SvelteSSR.Pkg19CustomElements08.no_native_slot",
+			"SvelteSSR.Pkg19CustomElements08.comp_instance",
+			"SvelteSSR.Pkg19CustomElements08.slot_fallback",
+			"SvelteSSR.Pkg19CustomElements08.slot_content",
+			"SvelteSSR.Pkg19CustomElements08.slot_snippet",
+			"SvelteSSR.Pkg19CustomElements08.hosted_slot"
+		],
+		"note": "For every program of components with slots, every choice of which components are custom element components, all props, and for hydration any children of the target: the nodes that mount and hydrate give, the calls on custom elements and the HTML of render are those of the program without the option (exceptions included), and no native slot element is created at any depth. comp_instance, slot_fallback, slot_content and slot_snippet: a slot element of a child renders the passed content or snippet, or else its fallback, in place. hosted_slot is the contrast: the same code in an instance of an element with a shadow root creates the native slot element. The theorems are about the nodes for given props; the generated tests also check that after an update of the props the DOM is that of the model for the new props."
+	},
+	"ce.server.ordinary": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg19CustomElements08.render_ordinary",
+			"SvelteSSR.Pkg19CustomElements08.render_same",
+			"SvelteSSR.Pkg19CustomElements08.run_modules",
+			"SvelteSSR.Pkg19CustomElements08.slot_content",
+			"SvelteSSR.Pkg19CustomElements08.slot_snippet",
+			"SvelteSSR.Pkg19CustomElements08.slot_fallback"
+		],
+		"note": "For every program and all props, render with some components compiled as custom element components throws exactly when it does without the option, with the same exception, and otherwise the body is the same, character by character. The head differs only by the style sheets of these components (ce.server.no-css); render_same gives equality of the whole result when no such sheet exists or css is not injected."
+	},
+	"ce.data.server-spread-case": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg19CustomElements08.spread_custom_element",
+			"SvelteSSR.Pkg19CustomElements08.spread_html",
+			"SvelteSSR.Pkg19CustomElements08.custom_element_names",
+			"SvelteSSR.Pkg19CustomElements08.html_names",
+			"SvelteSSR.Pkg19CustomElements08.spread_attrs",
+			"SvelteSSR.Pkg19CustomElements08.server_spread",
+			"SvelteSSR.Pkg19CustomElements08.spread_foreign",
+			"SvelteSSR.Pkg19CustomElements08.dnode_attr",
+			"SvelteSSR.Pkg19CustomElements08.html_attr"
+		],
+		"note": "For any start tag, whatever stands before and after the spread attribute: a property that is not omitted and not overridden by a later one of the same key is written under its key on a custom element (a name with '-', or an is attribute) and under the key in lower case on another HTML element. custom_element_names and html_names: conversely, every attribute of the output has such a name; spread_attrs is the exact characterization. class and style are merged separately and have these names. The order of the attributes in the output is not that of the reference (implementation-defined). html_attr: the text of the HTML has the attribute under this name in the start tag. Lower case is ASCII lower case (attr.server.serialize); reference 5.59.2 also lowercases other letters (defect-names-non-ascii)."
 	}
 }

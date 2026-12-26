@@ -16,7 +16,10 @@
  * (sec-event-attributes-early-errors, sec-event-attributes-warnings, SvelteStatic/Pkg12Events06.lean):
  * `check`, which `check-unified` uses, is only approximate for them, and every other code of
  * `check-events` is that of `check` (`checkEvents_other`). A warning that `check-ignores` suppresses
- * stays suppressed. With `closing: true`, a source text that the grammar matches and for which
+ * stays suppressed. With `markup: true`, the codes of the elements and attributes (MARKUP_CODES) are those
+ * of `check-attrs` (sec-attributes-early-errors, sec-attributes-warnings, SvelteStatic/Pkg02Markup07.lean)
+ * in the same way: `check-codes` and `check-unified` also apply these rules to legacy slot elements and title
+ * elements and to the `this` attribute of `svelte:element` and `svelte:component`. With `closing: true`, a source text that the grammar matches and for which
  * HandleEndTag throws an error (`closing` of SvelteStatic/Pkg02Markup06.lean, `check-structure`) is a
  * rejected one: its code is set in `syntax`.
  *
@@ -152,8 +155,22 @@ function styleContent(source, pos) {
 /** The codes that `check-events` decides (`EventCode`, SvelteStatic/Pkg12Events06.lean). */
 const EVENT_CODES = new Set(['attribute_invalid_event_handler', 'mixed_event_handler_syntaxes', 'attribute_global_event_reference']);
 
+/** The codes that `check-attrs` decides (`markupCode` and `attribute_duplicate`, SvelteStatic/Pkg02Markup07.lean). */
+const MARKUP_CODES = new Set([
+	'attribute_unquoted_sequence', 'attribute_invalid_sequence_expression', 'attribute_avoid_is', 'textarea_invalid_content',
+	'attribute_invalid_name', 'attribute_illegal_colon', 'attribute_invalid_property_name', 'attribute_quoted',
+	'element_invalid_self_closing_tag', 'component_name_lowercase', 'svelte_meta_invalid_tag', 'attribute_duplicate'
+]);
+
+/**
+ * Whether `check-attrs` can differ from `check-codes` for a component: it has a `slot` or `title` element or a
+ * `this` attribute (sec-classifyelement, sec-svelte-element-static-semantics).
+ * @param {string} source
+ */
+export const decidedByMarkup = (source) => /<(?:slot|title)[\s/>]|\sthis\s*=/.test(source);
+
 /** `ast-int`, then `check-unified`, for components (see the file comment). */
-export async function unifiedComponents(comps, { warnings, a11y, ignores = false, events = false, closing = false }) {
+export async function unifiedComponents(comps, { warnings, a11y, ignores = false, events = false, markup = false, closing = false }) {
 	const items = comps.map((r) => {
 		let conv = null;
 		try {
@@ -167,7 +184,7 @@ export async function unifiedComponents(comps, { warnings, a11y, ignores = false
 	// the codes of the syntax errors: `component-code`, and `css-code` for the content of a style element,
 	// the functions of the theorems about the codes (sec-annex-d-syntax-errors-int)
 	const rejected = comps.map((_, i) => i).filter((i) => !asts[i].ok);
-	const codes = rejected.length ? run('component-code', { items: rejected.map((i) => ({ ...items[i], selfClosing: selfClosing(comps[i].source) })) }) : [];
+	const codes = rejected.length ? run('source-code', { items: rejected.map((i) => ({ ...items[i], selfClosing: selfClosing(comps[i].source) })) }).map((/** @type {any} */ o) => o.code) : [];
 	const syntaxCode = new Map(rejected.map((i, k) => [i, codes[k]]));
 	const sheets = rejected.filter((i) => asts[i].error.stack?.includes('StyleElement') && styleContent(comps[i].source, asts[i].error.pos));
 	const css = sheets.length ? run('css-code', sheets.map((i) => styleContent(comps[i].source, asts[i].error.pos))) : [];
@@ -231,19 +248,22 @@ export async function unifiedComponents(comps, { warnings, a11y, ignores = false
 			if (o.closing?.error) comps[idx[j]].syntax = { code: o.closing.error };
 		});
 	}
-	if (events) {
+	/** The codes `decides` of `row.out` are replaced by those of the command `cmd`. */
+	const replace = (/** @type {string} */ cmd, /** @type {Set<string>} */ decides) => {
 		const place = (/** @type {any} */ d) => `${d.code}:${d.span.start}:${d.span.stop}`;
-		const res = inputs.length ? run('check-events', inputs) : [];
+		const res = inputs.length ? run(cmd, inputs) : [];
 		res.forEach((o, j) => {
 			const row = comps[idx[j]];
 			if (o.error || row.out.error) return;
 			const kept = new Set(row.out.diagnostics.map(place));
 			const suppressed = new Set(outs[j].diagnostics.map(place).filter((/** @type {string} */ p) => !kept.has(p)));
 			const filtered = new Set(inputs[j].filtered ?? []);
-			const decided = o.diagnostics.filter((/** @type {any} */ d) => EVENT_CODES.has(d.code) && !suppressed.has(place(d)) && !(d.severity === 'warning' && filtered.has(d.code)));
-			row.out = { ...row.out, diagnostics: [...row.out.diagnostics.filter((/** @type {any} */ d) => !EVENT_CODES.has(d.code)), ...decided] };
+			const decided = o.diagnostics.filter((/** @type {any} */ d) => decides.has(d.code) && !suppressed.has(place(d)) && !(d.severity === 'warning' && filtered.has(d.code)));
+			row.out = { ...row.out, diagnostics: [...row.out.diagnostics.filter((/** @type {any} */ d) => !decides.has(d.code)), ...decided] };
 		});
-	}
+	};
+	if (events) replace('check-events', EVENT_CODES);
+	if (markup) replace('check-attrs', MARKUP_CODES);
 	return comps;
 }
 

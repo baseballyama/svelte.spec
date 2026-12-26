@@ -38,7 +38,7 @@ If a shorthand directive's property name is not an IdentifierName, or is a reser
 - [[req:style.modifier.invalid]] It is a compile error with code `style_directive_invalid_modifier` if a `style:` directive has more than one modifier, or a modifier other than `important` (including an empty modifier, as in `style:color|`).
 - [[req:style.component]] It is a compile error with code `component_invalid_directive` if a `style:` directive is placed on a component ([[ref:sec-component-elements]]), including `<svelte:component>` and `<svelte:self>`.
 
-- [[req:style.duplicate]] It is a compile error with code `attribute_duplicate` ([[ref:attr.duplicate]]) if two `style:` directives of one element have the same property name, whatever their modifiers and values (including a shorthand directive and a directive with a value). Property names are compared case-sensitively: `style:color` and `style:COLOR` do not conflict. A `style:` directive and a `style` attribute do not conflict.
+- [[req:style.duplicate]] It is a compile error with code `attribute_duplicate` ([[ref:attr.duplicate]]) if two `style:` directives of one element have the same property name, whatever their modifiers and values (including a shorthand directive and a directive with a value), except the name `this` ([[ref:attr.duplicate]]). Property names are compared case-sensitively: `style:color` and `style:COLOR` do not conflict. A `style:` directive and a `style` attribute do not conflict.
 
 The result of two `style:` directives of one element whose CSS names are equal (property names that differ only in case) is implementation-defined (Annex E).
 

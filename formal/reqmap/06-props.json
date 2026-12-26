@@ -178,35 +178,64 @@
 		]
 	},
 	"props.rest.contents": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.restGet",
-			"SvelteReactivity.StateExt.restHas",
-			"SvelteReactivity.StateExt.restKeys"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props07.rest_exposes",
+			"SvelteReactivity.Pkg06Props07.rest_hides",
+			"SvelteReactivity.Pkg06Props07.visible_name",
+			"SvelteReactivity.Pkg06Props07.numeric_hidden",
+			"SvelteReactivity.Pkg06Props07.rest_keys_iff",
+			"SvelteReactivity.Pkg06Props07.rest_keys_layers",
+			"SvelteReactivity.Pkg06Props07.objectKeys_iff",
+			"SvelteReactivity.Pkg06Props07.copyRest_iff",
+			"SvelteReactivity.Pkg06Props07.reserved_get",
+			"SvelteReactivity.Pkg06Props07.reserved_has",
+			"SvelteReactivity.Pkg06Props07.reserved_keys",
+			"SvelteReactivity.Pkg06Props07.rest_bind_live",
+			"SvelteRender.Pkg06Props07.snippet_exposed"
 		],
+		"note": "For every props object, pattern and list of reserved keys: the traps get, has and getOwnPropertyDescriptor of a visible key are the operations of the props object, those of a hidden key give undefined, false and no descriptor and read nothing, and the own keys are the visible keys of the props object in its order (for a component element: each once, at its first occurrence in the layers). A key is hidden exactly when it is PropNameOf of a key of the pattern (identifier, string or number, so `1` hides \"1\") or reserved; layers for reserved keys change nothing. Object.keys and object spread are derived from the traps; `Keeps`, that a listed key is still there when its descriptor is read, holds for every element without spread attributes (static_keeps). snippet_exposed: the snippet blocks of the content are properties of it; rest_bind_live: so is a prop passed with bind:.",
 		"tests": [
-			"90-formal-reactivity-state-int/rest-hidden-visible",
-			"90-formal-reactivity-rows-04-06-fin/rest-hidden-key-only",
-			"90-formal-reactivity-rows-04-06-fin/rest-hidden-and-visible-key",
-			"90-formal-reactivity-rows-04-06/rest-bound-reactive"
-		],
-		"note": "rest_hidden, rest_visible and rest_keys give the contents and the order for an arbitrary props object and list of hidden keys, but they evaluate the traps, and Annex D does not count them. The tests cover contents, `in`, order and the absence of a dependency."
+			"90-formal-pkg-06-props-07/contents-keys",
+			"90-formal-pkg-06-props-07/contents-numeric",
+			"90-formal-pkg-06-props-07/contents-string-number",
+			"90-formal-pkg-06-props-07/contents-bind",
+			"90-formal-pkg-06-props-07/contents-content",
+			"90-formal-pkg-06-props-07/contents-children-excluded",
+			"90-formal-pkg-06-props-07/contents-children-snippet",
+			"90-formal-pkg-06-props-07/contents-hidden-getter"
+		]
 	},
 	"props.rest.reactive": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.PropsObj",
-			"SvelteReactivity.StateExt.restGet",
-			"SvelteReactivity.StateExt.restHas",
-			"SvelteReactivity.StateExt.Rows46.propsOf",
-			"SvelteReactivity.StateExt.Rows46.argGet"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props07.rest_same_run",
+			"SvelteReactivity.Pkg06Props07.hidden_same_run",
+			"SvelteReactivity.Pkg06Props07.rest_attribute_live",
+			"SvelteReactivity.Pkg06Props07.rest_state_live",
+			"SvelteReactivity.Pkg06Props07.rest_bind_live",
+			"SvelteReactivity.Pkg06Props07.rest_spread_live",
+			"SvelteReactivity.Pkg06Props07.rest_mount_live",
+			"SvelteReactivity.Pkg06Props07.rest_keys_live",
+			"SvelteReactivity.Pkg06Props07.rest_spread_keys_live",
+			"SvelteReactivity.Pkg06Props07.rest_state_updates",
+			"SvelteReactivity.Pkg06Props07.rest_property_updates",
+			"SvelteReactivity.Pkg06Props07.rest_removal_updates",
+			"SvelteReactivity.Pkg06Props07.rest_keys_update",
+			"SvelteReactivity.Pkg06Props07.rest_read_after"
 		],
+		"note": "A reaction that reads a visible key through the object is the same function as the one that reads the props object, so it has the same dependencies in every state. The theorems then state them: every source that the expression of the attribute reads (rest_state_live: whatever the implementation evaluates once, provided that it reads no source), or that the expression of a bind: directive reads, the source of the key of a spread state proxy or of the state proxy passed to mount, also of a key that is added later, and [[Version]] for Object.keys. An assignment of the parent, or the addition or removal of a property, that changes such a source schedules the reader, which has current values after a completed flush, while the instance is kept. rest_read_after: a read gives the value of the attribute in the state at the time of the read, flushed or not.",
 		"tests": [
-			"90-formal-reactivity-state-int/rest-hidden-visible",
-			"90-formal-reactivity-rows-04-06/rest-bound-reactive",
-			"90-formal-reactivity-rows-04-06-fin/rest-hidden-and-visible-key"
-		],
-		"note": "rest_visible (the get and has traps of a visible key are those of the props object) unfolds step 2.a of CreateRestProps, and Annex D does not count it. child_rest_dep, parent_write_reruns_child, identity_change_child, treach_child_rest_mixed_quiet and child_rest_visible_reruns prove the dependency and the re-run on the machine, but only for an attribute that is a state variable or a bind: of one, a write of a primitive or of a $state.raw object. The attribute kinds that props.read.reactive includes (other expressions, spread attributes, properties acquired later) are not defined, and the tests read the rest object, not the identifier form."
+			"90-formal-pkg-06-props-07/reactive-rest",
+			"90-formal-pkg-06-props-07/reactive-keys-rest",
+			"90-formal-pkg-06-props-07/reactive-mount-rest",
+			"90-formal-pkg-06-props-07/reactive-time-rest",
+			"90-formal-pkg-06-props-07/reactive-identifier",
+			"90-formal-pkg-06-props-07/reactive-keys-identifier",
+			"90-formal-pkg-06-props-07/reactive-mount-identifier",
+			"90-formal-pkg-06-props-07/reactive-time-identifier",
+			"90-formal-pkg-06-props-07/contents-bind"
+		]
 	},
 	"props.id.unique": {
 		"kind": "proved",
@@ -408,42 +437,52 @@
 		"note": "For every call in the syntax trees of a component (checkCalls) or of a Svelte module (the theorems _module, checkModuleCalls), at every position and for every argument list. The hypotheses TreesWF and Shaped are evaluated by the command on every input. Which calls are rune calls is proved for all seven runes: the scope analysis records the name of every such call (analyze_records06), so in a Svelte module it is one exactly when no scope of its path declares the name (moduleCall06_iff), and in a component when it resolves to no binding (componentCall06). A call without an argument is reported also when it is the object of .with(...); with an argument the code can only come from the call of with. No spread code for an argument of $inspect and none of the placement codes of any rune (isPlacementCode, isForeignCode) at any position; rune_invalid_arguments is not reported either."
 	},
 	"inspect.with.init": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.inspectFn",
-			"SvelteReactivity.StateExt.invokeInspector"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props08.with_init",
+			"SvelteReactivity.Pkg06Props08.Completes.evs"
 		],
+		"note": "For every program, thunk, callback expression and memory: if the first evaluation completes, the evaluation of the statement calls the callback exactly once, with \"init\" and the copies of the values in order, before the continuation runs and without a flush. A first evaluation that throws is the subject of inspect.exception.",
 		"tests": [
-			"90-formal-reactivity-state-int/inspect-update-sync",
-			"90-formal-reactivity-state-int/inspect-update-deep",
-			"90-formal-reactivity-state-int/inspect-no-tojson"
-		],
-		"note": "The first run of the eager effect has initial = true and calls the callback with \"init\" and the values. The tests do not log anything after the $inspect statement, so they do not show that the call comes before the next statement."
+			"90-formal-pkg-06-props-08/init",
+			"90-formal-pkg-06-props-08/exception-first"
+		]
 	},
 	"inspect.with.update": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.eagerSet",
-			"SvelteReactivity.StateExt.inspectFn",
-			"SvelteReactivity.StateExt.invokeInspector"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props08.with_update",
+			"SvelteReactivity.Pkg06Props08.op_runs",
+			"SvelteReactivity.Pkg06Props08.update_from_then_on",
+			"SvelteReactivity.Pkg06Props08.changing_stale"
 		],
+		"note": "For every operation that changes a signal that the last run read (or that a derived value that it read depends on, if its value changes): the callback is called once, with \"update\" and the copies of the new values, before the continuation of the operation, and no effect runs in between. The type is \"update\" from the first completed evaluation on (update_from_then_on); before it, the type is \"init\" (inspect.exception). For the call with the new values when other $inspect run first, they are assumed not to write (CalmOthers); the order in which several $inspect run after one change is implementation-defined (Annex E), and the model has the order of creation.",
 		"tests": [
-			"90-formal-reactivity-state-int/inspect-update-sync",
-			"90-formal-reactivity-state-int/inspect-update-deep"
-		],
-		"note": "inspect_update_sync proves that a Set that changes a source on which the eager effect depends runs it once before the Set returns, with the dependencies of the new values; that the callback receives \"update\" and the new values is only in the tests. inspect-mutation-local is an expected failure of the reference (Annex F) and is not listed."
+			"90-formal-pkg-06-props-08/update-handler",
+			"90-formal-pkg-06-props-08/update-effect",
+			"90-formal-pkg-06-props-08/update-derived",
+			"90-formal-pkg-06-props-08/update-several"
+		]
 	},
 	"inspect.deep": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.inspectSnap",
-			"SvelteReactivity.StateExt.cloneI",
-			"SvelteReactivity.StateExt.inspectReads"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props08.inspect_deep",
+			"SvelteReactivity.Pkg06Props08.deep_update",
+			"SvelteReactivity.Pkg06Props08.assign_changes",
+			"SvelteReactivity.Pkg06Props08.add_changes",
+			"SvelteReactivity.Pkg06Props08.extend_changes",
+			"SvelteReactivity.Pkg06Props08.remove_changes"
 		],
+		"note": "Every signal of every state proxy, array, plain object, iterated Map or Set and Date that an inspected value reaches (Reach, Sig: any depth) is a dependency of the run, and an assignment, a new property, a new element beyond the end of an array and a deletion change such a signal, so the callback is called. This is the requirement with the wording of the required patch (state that Clone reads): state in a class field, a non-index property of an array and state inside an entry of a Map or Set is not read, by the algorithm and by 5.59.2. The inspected expressions are assumed to have created no state during the run (Ok) and the getters of the objects only to read (GettersRead); the callback may do anything.",
 		"tests": [
-			"90-formal-reactivity-state-int/inspect-update-deep"
-		],
-		"note": "inspect_deps proves that the dependencies of the eager effect are exactly what the inspected expressions and the deep copy read; the test changes state at depth 3."
+			"90-formal-pkg-06-props-08/deep-object",
+			"90-formal-pkg-06-props-08/deep-array",
+			"90-formal-pkg-06-props-08/deep-assigned",
+			"90-formal-pkg-06-props-08/deep-literal",
+			"90-formal-pkg-06-props-08/deep-map",
+			"90-formal-pkg-06-props-08/deep-date"
+		]
 	},
 	"inspect.unchanged": {
 		"kind": "proved",
@@ -453,32 +492,35 @@
 		"note": "When [[Equals]] finds the new value equal, the Set with the eager effects is the identity on every state of the machine, whatever the eager effects are, so none runs and no callback is called. It follows from step 1 of sec-internalset. Restriction: eagerSet is one Set at the top level; the Sets of programs, effects and flushes run no eager effect in the model, changed or not. The case is also in the test inspect-update-sync."
 	},
 	"inspect.snapshot.no-tojson": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.cloneI",
-			"SvelteReactivity.StateExt.inspectSnapL",
-			"SvelteReactivity.StateExt.inspectSnap"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props08.no_tojson",
+			"SvelteReactivity.Pkg06Props08.instance_copy",
+			"SvelteReactivity.Pkg06Props08.same_copy",
+			"SvelteReactivity.Pkg06Props08.new_copy"
 		],
+		"note": "InspectSnapshot gives the same result and the same reads whatever toJSON methods the objects have; an instance of a class is passed as its structured clone; the same array or plain object passed twice is one copy, any other copied object a new one for each occurrence.",
 		"tests": [
-			"90-formal-reactivity-state-int/inspect-no-tojson"
-		],
-		"note": "The test passes an instance of a class with toJSON and the same plain object twice. That another object passed twice gives two copies is defined but not generated."
+			"90-formal-pkg-06-props-08/no-tojson-instance",
+			"90-formal-pkg-06-props-08/no-tojson-plain",
+			"90-formal-pkg-06-props-08/no-tojson-builtin"
+		]
 	},
 	"inspect.unsafe-mutation": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.checkMutation",
-			"SvelteReactivity.StateExt.untrack",
-			"SvelteReactivity.StateExt.startRun",
-			"SvelteReactivity.StateExt.inspectFn",
-			"SvelteReactivity.StateExt.invokeInspector"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props08.unsafe_anywhere",
+			"SvelteReactivity.Pkg06Props08.unsafe_in_thunk",
+			"SvelteReactivity.Pkg06Props08.unsafe_in_callback",
+			"SvelteReactivity.Pkg06Props08.unsafe_in_expression",
+			"SvelteReactivity.Pkg06Props08.unsafe_init",
+			"SvelteReactivity.Pkg06Props08.unsafe_update"
 		],
+		"note": "For every assignment (a variable, or a [[Set]], [[Delete]] or [[DefineOwnProperty]] that writes a signal) of a source that the run did not create: it throws state_unsafe_mutation in the inspected expressions, in the callback expression and in the callback, under Untrack too, in the first run and in every later one.",
 		"tests": [
-			"90-formal-reactivity-state-int/inspect-mutation-proxy",
-			"90-formal-reactivity-state-int/inspect-mutation-var",
-			"90-formal-reactivity-state-int/inspect-mutation-untrack-var"
-		],
-		"note": "inspect_unsafe has the hypothesis that the active reaction is an eager effect (h.rx = some .eager), which is the first half of the requirement: no theorem says that the inspected expressions and the callback run in such a memory after the operations before the assignment, so it would still hold if the callback ran outside the effect. Its conclusion covers the assignment of a proxy property and of a state variable. The tests assign in the callback; an assignment in an inspected expression is not generated."
+			"90-formal-pkg-06-props-08/unsafe-callback",
+			"90-formal-pkg-06-props-08/unsafe-expression"
+		]
 	},
 	"inspect.no-referenced-locally": {
 		"kind": "proved",
@@ -498,15 +540,19 @@
 		]
 	},
 	"inspect.exception": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.inspectFn",
-			"SvelteReactivity.StateExt.eagerRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props08.exception_stays",
+			"SvelteReactivity.Pkg06Props08.exception_first",
+			"SvelteReactivity.Pkg06Props08.exception_recovers"
 		],
+		"note": "A run whose thunk throws makes no call and completes normally, so the operation that caused it goes on; the next run that completes calls the callback. If no evaluation has completed before, that call has the type \"init\" (exception_first), as step 3.e of EvaluateInspect says.",
 		"tests": [
-			"90-formal-reactivity-state-int/inspect-exception"
-		],
-		"note": "inspect_exception and inspect_exception_run prove that the run completes normally, without calling the inspector, and does not leave the effect failed; inspect_deps gives the dependencies that make a later write run it again."
+			"90-formal-pkg-06-props-08/exception-later",
+			"90-formal-pkg-06-props-08/exception-first",
+			"90-formal-pkg-06-props-08/exception-getter",
+			"90-formal-pkg-06-props-08/unsafe-expression"
+		]
 	},
 	"inspect.trace.early.placement": {
 		"kind": "proved",
@@ -1865,7 +1911,7 @@
 			"SvelteReactivity.Pkg06Props06.binding_warning_iff",
 			"SvelteReactivity.Pkg06Props06.binding_bound"
 		],
-		"note": "Exactly one ownership_invalid_binding is emitted when the child is created if all conditions of the requirement hold (`BindWarns`), and none otherwise, in every state in which the read of the prop completes; with a prop received with `bind:` the evaluation is the one of production mode. The attribute that the child gets is a binding, so mutation_bound applies to it.",
+		"note": "Exactly one ownership_invalid_binding is emitted when the child is created if all conditions of the requirement hold (`BindWarns`), and none otherwise, in every state in which the read of the prop completes; with a prop received with `bind:` the evaluation is the one of production mode. The attribute that the child gets is a binding, so mutation_bound applies to it. The theorems are about a binding of the prop itself. For `bind:` of a member expression whose innermost object is the prop, where the value of the whole expression counts, there is no theorem; the hand-written tests 04-state/dev-ownership-binding-member and dev-ownership-binding-member-ok cover it.",
 		"tests": [
 			"90-formal-pkg-06-props-06/grandchild-unbound",
 			"90-formal-pkg-06-props-06/grandchild-bound",
@@ -1897,6 +1943,107 @@
 			"90-formal-pkg-06-props-06/bound-plain",
 			"90-formal-pkg-06-props-06/grandchild-legacy",
 			"90-formal-pkg-06-props-06/store-bound-forms"
+		]
+	},
+	"props.identifier.contents": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props07.identifier_exposes",
+			"SvelteReactivity.Pkg06Props07.identifier_exactly",
+			"SvelteRender.Pkg06Props07.snippet_exposed",
+			"SvelteRender.Pkg06Props07.children_exposed",
+			"SvelteReactivity.Pkg06Props07.rest_exposes",
+			"SvelteReactivity.Pkg06Props07.rest_keys_iff"
+		],
+		"note": "For every props object and every list of reserved names that start with `$$`: every other name is read, tested and listed as in the props object, and the reserved names are not exposed. children_exposed: when a direct child of the component element counts as content and there is no attribute `children`, the object gives the snippet for `children`, has the key and lists it, whatever spread attributes and bindings the start tag has. identifier_exactly: the same for every key, Symbols and names that start with `$$` but are not reserved included. snippet_exposed: a snippet block of the content, `children` included, is a property too.",
+		"tests": [
+			"90-formal-pkg-06-props-07/identifier-contents",
+			"90-formal-pkg-06-props-07/identifier-content",
+			"90-formal-pkg-06-props-07/identifier-no-content",
+			"90-formal-pkg-06-props-07/identifier-children-snippet",
+			"90-formal-pkg-06-props-07/identifier-children-attribute",
+			"90-formal-pkg-06-props-07/identifier-mount"
+		]
+	},
+	"props.rest.readonly": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props07.assign_throws",
+			"SvelteReactivity.Pkg06Props07.write_throws",
+			"SvelteReactivity.Pkg06Props07.assign_updates_nothing"
+		],
+		"note": "For every props object (also with a property that has a setter), key (visible, hidden or absent) and value: [[Set]] returns false in production mode, the assignment throws props_rest_readonly in development mode and a TypeError in production mode, the memory is unchanged and no operation on a source is performed; an update expression or compound assignment never completes and throws the same exception after its reads. On the machine no source, derived status, effect status or schedule changes.",
+		"tests": [
+			"90-formal-pkg-06-props-07/readonly-rest-dev",
+			"90-formal-pkg-06-props-07/readonly-rest-production",
+			"90-formal-pkg-06-props-07/readonly-identifier-dev",
+			"90-formal-pkg-06-props-07/readonly-identifier-production"
+		]
+	},
+	"props.rest.reassign": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props07.assignVar_only",
+			"SvelteReactivity.Pkg06Props07.assigned_read",
+			"SvelteReactivity.Pkg06Props07.reassign_updates_nothing",
+			"SvelteReactivity.Pkg06Props07.reassign_flush",
+			"SvelteReactivity.Pkg06Props07.variable_no_dependency",
+			"SvelteReactivity.Pkg06Props07.reader_not_updated",
+			"SvelteStatic.Pkg06Props07.reassign_allowed",
+			"SvelteStatic.Pkg06Props07.reassign_no_update_warning",
+			"SvelteStatic.Pkg06Props07.reassign_no_local_warning"
+		],
+		"note": "An assignment to the variable performs no operation on a source and changes only the slot of the variable; the next read gives the assigned value; no derived or effect changes its status, and the flush after it runs no effect; a read of the variable is no dependency. reader_not_updated: an effect that read the variable in its last run keeps its status and its place in the schedule, without a hypothesis that it does not depend on the variable (only that the rest of its function does not read the memory cell of the model). Static: every form of assignment to a let or var binding of `$props()` has no diagnostic of the assignment rules, non_reactive_update is never emitted for the variable, and state_referenced_locally is not emitted at the left operand of an assignment or the operand of an update. A name inside a destructuring assignment pattern or in the head of a for-of or for-in statement at the top level of the script does get state_referenced_locally, as state.warn.referenced-locally says.",
+		"tests": [
+			"90-formal-pkg-06-props-07/reassign-rest",
+			"90-formal-pkg-06-props-07/reassign-identifier",
+			"90-formal-pkg-06-props-07/reassign-rest-compile",
+			"90-formal-pkg-06-props-07/reassign-identifier-compile"
+		]
+	},
+	"inspect.snapshot": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props08.snapshot_copies",
+			"SvelteReactivity.Pkg06Props08.snapshot_isolated"
+		],
+		"note": "Each argument is a deep copy of the value at its position, to any depth (IsCopy): it has the properties of the value and no other, holes stay holes, and a Map, Set, Date or instance is a new object. No sequence of reads and writes through the arguments, starting from arrays and plain objects, reaches an object of the state or changes the signals. This is the requirement with the wording of the required patch: entries of a Map or Set, an EventTarget and uncloneable values are passed as they are. The inspected expressions are assumed to have created no state during the run (Ok) and getters only to read (GettersRead).",
+		"tests": [
+			"90-formal-pkg-06-props-08/snapshot-mutate",
+			"90-formal-pkg-06-props-08/snapshot-cycle",
+			"90-formal-pkg-06-props-08/deep-literal"
+		]
+	},
+	"inspect.with.callback-evaluation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props08.callback_evaluation",
+			"SvelteReactivity.Pkg06Props08.callback_paired",
+			"SvelteReactivity.Pkg06Props08.callback_untracked"
+		],
+		"note": "In the trace of every program, each call of a callback comes directly after one evaluation of its callback expression, which comes after the evaluation of the inspected expressions of the same run, for \"init\" and \"update\"; neither the expression nor the callback adds a dependency.",
+		"tests": [
+			"90-formal-pkg-06-props-08/callback-expression"
+		]
+	},
+	"inspect.array-method": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg06Props08.method_quiet",
+			"SvelteReactivity.Pkg06Props08.method_ends",
+			"SvelteReactivity.Pkg06Props08.method_once",
+			"SvelteReactivity.Pkg06Props08.method_once_derived",
+			"SvelteReactivity.Pkg06Props08.method_none"
+		],
+		"note": "For every body of a deferred region, so for every method and every function that it calls: no $inspect runs before the method has returned or thrown; then each $inspect that depends on a source that changed (method_once), or on a derived whose value is another one at the end (method_once_derived), runs once, with the final state, also after a throw; the others do not run; later operations run it as usual. The reference departs from this after a throw and for reentrant calls (sec-annex-f-inspect-array-method, sec-annex-f-inspect-reentrant), so those cases have no generated test.",
+		"tests": [
+			"90-formal-pkg-06-props-08/array-grow",
+			"90-formal-pkg-06-props-08/array-shrink",
+			"90-formal-pkg-06-props-08/array-reorder",
+			"90-formal-pkg-06-props-08/array-callback",
+			"90-formal-pkg-06-props-08/array-effect",
+			"90-formal-pkg-06-props-08/array-derived-changed",
+			"90-formal-pkg-06-props-08/array-derived-same"
 		]
 	}
 }

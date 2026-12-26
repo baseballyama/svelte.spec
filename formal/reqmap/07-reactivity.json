@@ -194,23 +194,19 @@
 		"note": "The automaton accepts a run only of an effect that exists, for all runs of a flush, so also for an effect scheduled before its destruction."
 	},
 	"reactivity.effect.invalidated-during-user-effects": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.commit",
-			"SvelteReactivity.visit",
-			"SvelteReactivity.userRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity07.reached_by_user",
+			"SvelteReactivity.Pkg07Reactivity07.invalidated_by_user",
+			"SvelteReactivity.Pkg07Reactivity07.clean_stays",
+			"SvelteReactivity.Pkg07Reactivity07.due_user_any",
+			"SvelteReactivity.Pkg07Reactivity07.due_user",
+			"SvelteReactivity.Pkg07Reactivity07.write_reaches"
 		],
 		"tests": [
-			"90-formal-reactivity-rows-05-07/batches-00",
-			"90-formal-reactivity-rows-05-07/batches-01",
-			"90-formal-reactivity-rows-05-07/batches-02",
-			"90-formal-reactivity-rows-05-07/batches-03",
-			"90-formal-reactivity-rows-05-07/teardown-writes-00",
-			"90-formal-reactivity-rows-05-07/teardown-writes-01",
-			"90-formal-reactivity-rows-05-07/teardown-writes-02",
-			"90-formal-reactivity-rows-05-07/teardown-writes-03"
+			"90-formal-pkg-07-reactivity-07/users"
 		],
-		"note": "no_lost_updates_batch says that the effect is scheduled in the next batch or clean, not that it does not run in this one."
+		"note": "Machine of Pkg07Reactivity07Machine (one effect tree that the runs build, blocks that select branches by key, deriveds of MachineDerived). For every state in which a flush of a program processes a batch (batch_pi) and every batch that does not run out of fuel. A user effect that is clean when a user effect before it writes a source on which it depends (directly or through deriveds) does not run in the batch, whatever the other user effects write (clean_stays); the next batch is not null and the effect waits in it (reached_by_user), and has its turn there after the traversals (due_user_any), where it runs if IsDirty says so, always for a direct dependency (due_user)."
 	},
 	"reactivity.effect.order-mount": {
 		"kind": "proved",
@@ -220,56 +216,42 @@
 		"note": "Machine of component templates and user effects: in every flush from a reachable state, the first after mount included, the callbacks of user effects run in post-order of the instances (PostOrd: the effects of one instance in creation order, descendants before ancestors, siblings in document order). The effects of this machine write no source and create no effects, so a flush is one batch."
 	},
 	"reactivity.effect.order-update": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.pass",
-			"SvelteReactivity.commit",
-			"SvelteReactivity.visit",
-			"SvelteReactivity.travList"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity07.batch_log",
+			"SvelteReactivity.Pkg07Reactivity07.traversal_order",
+			"SvelteReactivity.Pkg07Reactivity07.vlog_run",
+			"SvelteReactivity.Pkg07Reactivity07.trace_log",
+			"SvelteReactivity.Pkg07Reactivity07.due_visit",
+			"SvelteReactivity.Pkg07Reactivity07.user_order",
+			"SvelteReactivity.Pkg07Reactivity07.due_user_any",
+			"SvelteReactivity.Pkg07Reactivity07.due_user",
+			"SvelteReactivity.Pkg07Reactivity07.uvisit_log",
+			"SvelteReactivity.Pkg07Reactivity07.uturns_log",
+			"SvelteReactivity.Pkg07Reactivity07.batch_pi",
+			"SvelteReactivity.Pkg07Reactivity07.created_first",
+			"SvelteReactivity.Pkg07Reactivity07.block_new_first"
 		],
 		"tests": [
-			"90-formal-reactivity-rows-05-07-once/random-tree-00",
-			"90-formal-reactivity-rows-05-07-once/random-tree-01",
-			"90-formal-reactivity-rows-05-07-once/random-tree-02",
-			"90-formal-reactivity-rows-05-07-once/random-tree-03",
-			"90-formal-reactivity-rows-05-07-once/pre-chain-00",
-			"90-formal-reactivity-rows-05-07-once/pre-chain-01",
-			"90-formal-reactivity-rows-05-07-once/pre-chain-02",
-			"90-formal-reactivity-rows-05-07-once/pre-chain-03",
-			"90-formal-reactivity-rows-05-07-once/user-below-pre-00",
-			"90-formal-reactivity-rows-05-07-once/user-below-pre-01",
-			"90-formal-reactivity-rows-05-07-once/user-below-pre-02",
-			"90-formal-reactivity-rows-05-07-once/user-below-pre-03",
-			"90-formal-reactivity-rows-05-07-once/derived-tree-00",
-			"90-formal-reactivity-rows-05-07-once/derived-tree-01",
-			"90-formal-reactivity-rows-05-07-once/derived-tree-02",
-			"90-formal-reactivity-rows-05-07-once/derived-tree-03",
-			"90-formal-reactivity-rows-05-07-once/recreate-00",
-			"90-formal-reactivity-rows-05-07-once/recreate-01",
-			"90-formal-reactivity-rows-05-07-once/recreate-02",
-			"90-formal-reactivity-rows-05-07-once/recreate-03",
-			"90-formal-reactivity-rows-05-07/batches-00",
-			"90-formal-reactivity-rows-05-07/batches-01",
-			"90-formal-reactivity-rows-05-07/batches-02",
-			"90-formal-reactivity-rows-05-07/batches-03"
+			"90-formal-pkg-07-reactivity-07/order",
+			"90-formal-pkg-07-reactivity-07/order-traversed-again",
+			"90-formal-pkg-07-reactivity-07/order-created",
+			"90-formal-pkg-07-reactivity-07/order-created-again",
+			"90-formal-pkg-07-reactivity-07/update-order"
 		],
-		"note": "round_at_most_once states the order only for graphs whose effects are all top-level effects."
+		"note": "Machine of Pkg07Reactivity07Machine (one effect tree that the runs build, blocks that select branches by key, deriveds of MachineDerived). For every state in which a flush of a program processes a batch (batch_pi) and every batch that does not run out of fuel. batch_log: the log of a batch is that of the visits of its traversals, in order, then the teardowns of the commit, then the turns of the collected user effects; no user effect runs in a traversal. traversal_order: the visits of a traversal are in tree order, each effect once; vlog_run: a visit calls the function exactly if IsDirty is true. due_visit, due_user_any: every effect that waits in the batch is visited while it is not clean or has its turn, or is destroyed or deselected. user_order: tree order, except as Ord says: a user effect that the run of an effect b creates comes before those below b that existed before if b is a block and before those that later visits below b create (the exceptions of the requirement). Ord only allows these exceptions; created_first and block_new_first prove the order in them: a user effect that a run creates is collected before those created later and before those below the block that existed at the start of the traversal."
 	},
 	"reactivity.effect.pre-during-init": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.XM.go",
-			"SvelteReactivity.XM.startRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity07.pre_at_creation",
+			"SvelteReactivity.Pkg07Reactivity07.component_pres",
+			"SvelteReactivity.Pkg07Reactivity07.UFn.els"
 		],
 		"tests": [
-			"90-formal-reactivity-machine/nested-writes-00",
-			"90-formal-reactivity-machine/nested-writes-01",
-			"90-formal-reactivity-machine/nested-writes-02",
-			"90-formal-reactivity-machine-unify/fuel-nested-pre-00",
-			"90-formal-reactivity-machine-unify/fuel-nested-pre-01",
-			"90-formal-reactivity-machine-unify/fuel-nested-pre-02"
+			"90-formal-pkg-07-reactivity-07/mount"
 		],
-		"note": "The machine runs a pre effect in its creation; no theorem states it. That the DOM does not exist yet is only in the component models of SvelteRender."
+		"note": "Machine of Pkg07Reactivity07Machine (one effect tree that the runs build, blocks that select branches by key, deriveds of MachineDerived). For every state in which a flush of a program processes a batch (batch_pi) and every batch that does not run out of fuel. pre_at_creation: for every function, the new pre effect is called before the rest of the function that creates it. component_pres: the function of a component comes to a state in which every top-level $effect.pre has been created and called, and no element has been created, before it creates its elements. An effect whose parent is a block does not occur (sec-reactivity-effect-kinds: a block has only branches)."
 	},
 	"reactivity.effect.resume": {
 		"kind": "proved",
@@ -386,16 +368,15 @@
 		"note": "Extended machine, client, creation returns normally: the new effect is the last child after its first run."
 	},
 	"reactivity.equality.nan": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.Graph.srcEquals",
-			"SvelteReactivity.set",
-			"SvelteReactivity.Examples.strictEq"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity08.Equality.nan_write",
+			"SvelteReactivity.Pkg07Reactivity08.Equality.nan_derived",
+			"SvelteReactivity.Pkg07Reactivity08.Equality.other_write",
+			"SvelteReactivity.Pkg05DerivedEffects02.nan_changes",
+			"SvelteReactivity.Pkg04State05.equality_nan"
 		],
-		"tests": [
-			"90-formal-reactivity/equality-nan-source"
-		],
-		"note": "Only a #guard example on a small value type and the general Set."
+		"note": "nan_write: when a source of $state or $state.raw holds NaN and NaN is written, the source gets a new version, every effect that depends on it runs in the next flush, and every up-to-date derived that depends on it is evaluated by its next read. The only fact used about NaN is that IsStrictlyEqual(NaN, NaN) is false (ECMA-262). nan_derived, nan_changes: the same for a derived whose new result is NaN. Generated tests: tests/suite/90-formal-pkg-07-reactivity-08."
 	},
 	"reactivity.equality.object-identity": {
 		"kind": "proved",
@@ -421,19 +402,23 @@
 		"note": "For every [[Equals]] and one derived over sources: an evaluation whose result is equal to the held value keeps value and version, and the held value is what reads return. That StrictEquals relates +0 and -0 is a law of the oracle (SignedZeroLaws). The graph machine excludes deriveds that can return both zeros (std_iff_no_signed_zero)."
 	},
 	"reactivity.equality.strict": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.Graph.srcEquals",
-			"SvelteReactivity.set",
-			"SvelteReactivity.Examples.strictEq"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity08.Equality.same_write",
+			"SvelteReactivity.Pkg07Reactivity08.Equality.same_write_unobservable",
+			"SvelteReactivity.Pkg07Reactivity08.Equality.same_write_flush",
+			"SvelteReactivity.Pkg07Reactivity08.Equality.other_write",
+			"SvelteReactivity.Pkg07Reactivity08.Equality.assignVar_state",
+			"SvelteReactivity.Pkg07Reactivity08.Equality.plain_object_changes",
+			"SvelteReactivity.Pkg07Reactivity08.Equality.same_override",
+			"SvelteReactivity.Pkg07Reactivity08.Equality.derived_equality",
+			"SvelteReactivity.Pkg05DerivedEffects02.version_iff",
+			"SvelteReactivity.Pkg05DerivedEffects02.derived_reruns_iff",
+			"SvelteReactivity.Pkg04State05.equality_strict_variable",
+			"SvelteReactivity.Pkg07Reactivity08.equal_write",
+			"SvelteReactivity.Pkg07Reactivity08.unequal_write"
 		],
-		"tests": [
-			"90-formal-reactivity/equality-nan-source",
-			"90-formal-reactivity/equality-object-identity",
-			"90-formal-reactivity/equality-signed-zero-source",
-			"90-formal-reactivity/derived-signed-zero-kept"
-		],
-		"note": "set_equal proves that a write equal by the [[Equals]] of the source changes nothing, but that $state, $state.raw, $derived and $derived.by use StrictEquals is a choice of the graph parameter."
+		"note": "For $state and $state.raw, any program and any history: same_write, same_write_unobservable: writing a value that is === to the current value leaves the whole state the same, so every later operation has the effects that it has without the write (nothing is scheduled, no effect runs, no derived is evaluated); equal_write, unequal_write (machine of package 05-derived-effects-07, with the queue of microtasks): in an event handler, an effect, or untrack in a derived, a write of the value that the source holds leaves the queue and everything else the same, and any other value puts a flush into it. other_write: a value that is not === is stored, runs every effect that depends on the source and makes every derived that depends on it be evaluated. So the equality is StrictEquals and no other. For $state the value is the one after CreateStateProxy (plain_object_changes: a plain object is always another value); assignVar_state: the assignment is that of the machine for event handlers and effects. derived_equality, version_iff, derived_reruns_iff: for $derived and $derived.by, an evaluation runs what depends on the derived exactly if its result is not === to the old value; same_override: an assignment of an equal value to a derived changes nothing. Generated tests: tests/suite/90-formal-pkg-07-reactivity-08."
 	},
 	"reactivity.error.creation": {
 		"kind": "proved",
@@ -807,38 +792,33 @@
 		"note": "Base machine: fixed effect tree, acyclic graph, deriveds whose [[Equals]] relates only identical results (Graph.Std). new_version compares with the versions recorded by deriveds; for effects, propagation_effects marks and schedules the reader after the first change, and no_lost_updates gives the value it sees. Effects dropped by an earlier flush (held) are excluded. That the effect re-runs follows because a clean effect has the current version of each dependency (clean_effects_current) and the version recorded before the writes is smaller."
 	},
 	"untrack.inv.untracked": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.XM.readE",
-			"SvelteReactivity.XM.tracksTop"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity08.dependency_origin",
+			"SvelteReactivity.Pkg07Reactivity08.no_reaction",
+			"SvelteReactivity.Pkg07Reactivity08.untracked_inv",
+			"SvelteReactivity.Pkg07Reactivity08.untracked_inv_derived",
+			"SvelteReactivity.Pkg07Reactivity08.write_reaches_iff",
+			"SvelteReactivity.Pkg07Reactivity08.callback_no_rerun",
+			"SvelteReactivity.Pkg07Reactivity08.untracked_derived",
+			"SvelteReactivity.Pkg05DerivedEffects07.fresh_not_run",
+			"SvelteReactivity.Pkg05DerivedEffects07.not_dependency",
+			"SvelteReactivity.getU_ok",
+			"SvelteReactivity.XM.consistency"
 		],
-		"tests": [
-			"90-formal-reactivity-machine/untrack-00",
-			"90-formal-reactivity-machine/untrack-01",
-			"90-formal-reactivity-machine/untrack-02",
-			"90-formal-reactivity-machine-unify/root-untracked-00",
-			"90-formal-reactivity-machine-unify/root-untracked-01",
-			"90-formal-reactivity-machine-unify/root-untracked-02",
-			"90-formal-reactivity-machine-unify/tracking-after-nested-00",
-			"90-formal-reactivity-machine-unify/tracking-after-nested-01",
-			"90-formal-reactivity-machine-unify/tracking-after-nested-02"
-		],
-		"note": "root_untracked, untracked_not_dep and Quiet.untrack_noGet prove it for root effects, deriveds and quiet functions; branch effects, handlers, timers and code after an await are not modelled as sites of a read."
+		"note": "dependency_origin, no_reaction: such reads are dependencies of nothing. untracked_inv, untracked_inv_derived, for any code that runs in untrack or without an active reaction, also code that writes or creates effects: every effect and derived that was up to date and uses no signal that the code wrote keeps its dependencies and has nothing to do, and a later write to any source reaches and invalidates it exactly if it would have done so without that code. callback_no_rerun: the same for a callback of the host, and if it changes nothing, no effect has anything to do after it; fresh_not_run: a flush passes over such effects; not_dependency: a later write to a source that is read only this way does not run the effect. untracked_derived, getU_ok, consistency: the derived is up to date after the read, and then has the value of its function on the current values (reactivity.inv.derived-value). The theorems are about reactions that are up to date when the read is made. A read of a stale derived between two writes gives it a new version and can so be the reason for a run, which the clause excepts (reactivity.version.derived-keeps-version; example in Pkg07Reactivity08Examples.lean and test stale-derived, on which the reference and the machine agree). Generated tests: tests/suite/90-formal-pkg-07-reactivity-08."
 	},
 	"untrack.reads": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.getU",
-			"SvelteReactivity.execEff",
-			"SvelteReactivity.XM.readE",
-			"SvelteReactivity.XM.runX"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity08.no_reaction",
+			"SvelteReactivity.Pkg07Reactivity08.dependency_origin",
+			"SvelteReactivity.Pkg07Reactivity08.untracked_records_nothing",
+			"SvelteReactivity.Pkg07Reactivity08.untracked_places",
+			"SvelteReactivity.Pkg07Reactivity08.untracked_derived",
+			"SvelteReactivity.Pkg07Reactivity08.evaluation_deps"
 		],
-		"tests": [
-			"90-formal-reactivity-machine/untrack-00",
-			"90-formal-reactivity-machine/untrack-01",
-			"90-formal-reactivity-machine/untrack-02"
-		],
-		"note": "Proved for deriveds (untracked_not_dep, get_ok) and for bodies over sources in the proxy model (Quiet.untrack_noGet). For an effect that reads a derived inside untrack there is no theorem, and the generated tests read only sources inside untrack in effects."
+		"note": "no_reaction with the innermost execution untrack, and untracked_records_nothing: nothing that fn does or calls, with any reads of sources and deriveds, adds to the recorded reads; no dependency of any reaction comes from these reads. evaluation_deps: also a derived that is evaluated has only the direct reads of that evaluation as dependencies. untracked_derived: an untracked read of a derived gives its value or error, records nothing, and, if nothing is written meanwhile, leaves it up to date, so it was evaluated if it was stale. A reaction that is created or evaluated inside fn tracks its own reads. Generated tests: tests/suite/90-formal-pkg-07-reactivity-08."
 	},
 	"batch.microtask": {
 		"kind": "proved",
@@ -1359,5 +1339,202 @@
 			"90-formal-pkg-07-reactivity-06/random-2"
 		],
 		"note": "Base machine: fixed effect tree, acyclic graph, deriveds whose [[Equals]] relates only identical results (Graph.Std), no flushSync() inside an effect, no derived that throws. The runs of every reachable state are those of a history; a run of an effect that already ran since it was created has a signal that the previous run read outside untrack and that got a version after that run started. teardown_writes: the run starts after the teardowns, so their writes do not count. One other cause is in the theorem: an owned effect that was suspended runs when its derived is connected again, which reactivity.derived.disconnect-owned-effects requires and the requirement excepts. rerun_needs_change holds for every history of the state, and flush_no_spurious for every flush: a run that is not the first since the effect was created has the cause that a signal read by the previous run has a newer version. The histories cannot invent causes: path_creates ties the creations to the lifecycle events of the machine, and path_resumed each resumption to an earlier suspension."
+	},
+	"reactivity.inv.effect-order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity07.batch_log",
+			"SvelteReactivity.Pkg07Reactivity07.traversal_order",
+			"SvelteReactivity.Pkg07Reactivity07.user_order",
+			"SvelteReactivity.Pkg07Reactivity07.user_sees_dom",
+			"SvelteReactivity.Pkg07Reactivity07.children_first",
+			"SvelteReactivity.Pkg07Reactivity07.effOps_comp",
+			"SvelteReactivity.Pkg07Reactivity07.reach_blt",
+			"SvelteReactivity.Pkg07Reactivity07.batch_blt",
+			"SvelteReactivity.Pkg07Reactivity07.nested_user",
+			"SvelteReactivity.Pkg07Reactivity07.mounted_user",
+			"SvelteReactivity.Pkg07Reactivity07.pre_at_creation",
+			"SvelteReactivity.Pkg07Reactivity07.created_first",
+			"SvelteReactivity.Pkg07Reactivity07.block_new_first",
+			"SvelteReactivity.Pkg07Reactivity07.component_updates"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-07/order",
+			"90-formal-pkg-07-reactivity-07/mount",
+			"90-formal-pkg-07-reactivity-07/users",
+			"90-formal-pkg-07-reactivity-07/nested-users",
+			"90-formal-pkg-07-reactivity-07/old-dom"
+		],
+		"note": "Machine of Pkg07Reactivity07Machine (one effect tree that the runs build, blocks that select branches by key, deriveds of MachineDerived). For every state in which a flush of a program processes a batch (batch_pi) and every batch that does not run out of fuel. The order as for effect.order-update; user_sees_dom: when the user effects run, every waiting render effect has been visited or is destroyed. children_first: in a component that compile instantiates, the effects of its child components and blocks, at any depth, come before its top-level $effects in tree order; the effects of a branch are those of its operations in order in every reachable state (reach_blt, batch_blt). A new user effect waits for the next batch or flush (nested_user, mounted_user; one that a traversal creates is collected by the batch), a new pre effect runs when it is created (pre_at_creation). Ord only allows these exceptions; created_first and block_new_first prove the order in them: a user effect that a run creates is collected before those created later and before those below the block that existed at the start of the traversal. component_updates: after the visit of a template effect that runs, and still at the end of that traversal, the texts of its component show the values of their expressions."
+	},
+	"reactivity.inv.update-order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity07.ancestors_first",
+			"SvelteReactivity.Pkg07Reactivity07.check_stops",
+			"SvelteReactivity.Pkg07Reactivity07.isDirty_stale",
+			"SvelteReactivity.Pkg07Reactivity07.rerun_drops",
+			"SvelteReactivity.Pkg07Reactivity07.dead_not_run",
+			"SvelteReactivity.Pkg07Reactivity07.trace_nodup",
+			"SvelteReactivity.Pkg07Reactivity06.check_order",
+			"SvelteReactivity.Pkg07Reactivity06.check_order_derived",
+			"SvelteReactivity.Pkg07Reactivity06.unread_not_evaluated"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-07/update-order",
+			"90-formal-pkg-07-reactivity-07/order"
+		],
+		"note": "Machine of Pkg07Reactivity07Machine (one effect tree that the runs build, blocks that select branches by key, deriveds of MachineDerived). For every state in which a flush of a program processes a batch (batch_pi) and every batch that does not run out of fuel. ancestors_first: when a traversal runs an effect, all effects around it have been visited before in the same traversal, and it is not destroyed; rerun_drops: a re-run of an effect that is not a block destroys its children; dead_not_run: a destroyed effect never runs. check_stops: IsDirty evaluates no dependency after the first that changed, on the definitions of this machine; the theorems of package 06 say the same for every state of the base machine, also for deriveds."
+	},
+	"reactivity.effect.invalidated-during-traversal": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity07.invalidated_same_traversal",
+			"SvelteReactivity.Pkg07Reactivity07.later_same_traversal",
+			"SvelteReactivity.Pkg07Reactivity07.invalidated_next_batch",
+			"SvelteReactivity.Pkg07Reactivity07.visited_next_batch",
+			"SvelteReactivity.Pkg07Reactivity07.visited_not_again",
+			"SvelteReactivity.Pkg07Reactivity07.write_reaches",
+			"SvelteReactivity.Pkg07Reactivity07.Fr.got",
+			"SvelteReactivity.Pkg07Reactivity07.hit_spec",
+			"SvelteReactivity.Pkg07Reactivity07.invalidated_later"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-07/traversal",
+			"90-formal-pkg-07-reactivity-07/traversal-derived",
+			"90-formal-pkg-07-reactivity-07/order-traversed-again",
+			"90-formal-pkg-07-reactivity-07/skips-clean-branches"
+		],
+		"note": "Machine of Pkg07Reactivity07Machine (one effect tree that the runs build, blocks that select branches by key, deriveds of MachineDerived). For every state in which a flush of a program processes a batch (batch_pi) and every batch that does not run out of fuel. write_reaches: a write reaches every live effect that depends on the source, directly or through deriveds, and is not dirty already. invalidated_same_traversal: such an effect that comes later in tree order, in branches that are not clean, is visited later in the same traversal and runs if IsDirty says so (always for a direct dependency: later_same_traversal). invalidated_next_batch: one that has no visit any more (visited_not_again) does not run in the rest of the batch and is visited in the next batch. The second part is for the last traversal of the batch: when a self-invalidation makes the batch traverse the tree again, the effect may run in that traversal, as the requirement says. A block effect may also be re-run by a user effect in between (eager-block). invalidated_later states the second part for every traversal of the batch: a later traversal of the batch visits the effect, or it does not run before the user effects, nor (if it is not a block effect) during them, and it waits in the next batch."
+	},
+	"reactivity.effect.traversal-skips-clean-branches": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity07.skips_clean",
+			"SvelteReactivity.Pkg07Reactivity07.resolve_only",
+			"SvelteReactivity.Pkg07Reactivity07.invalidated_next_batch",
+			"SvelteReactivity.Pkg07Reactivity07.visited_next_batch",
+			"SvelteReactivity.Pkg07Reactivity07.invalidated_later"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-07/skips-clean-branches"
+		],
+		"note": "Machine of Pkg07Reactivity07Machine (one effect tree that the runs build, blocks that select branches by key, deriveds of MachineDerived). For every state in which a flush of a program processes a batch (batch_pi) and every batch that does not run out of fuel. skips_clean: a traversal visits no effect below a branch below which nothing is scheduled at its start, whatever its runs write; invalidated_next_batch: an effect there that a write of the traversal invalidates does not run in the batch and is visited in the next one. invalidated_later: the same for a traversal that is not the last one of the batch."
+	},
+	"reactivity.effect.nested-user-order": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity07.nested_user",
+			"SvelteReactivity.Pkg07Reactivity07.due_user"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-07/nested-users"
+		],
+		"note": "Machine of Pkg07Reactivity07Machine (one effect tree that the runs build, blocks that select branches by key, deriveds of MachineDerived). For every state in which a flush of a program processes a batch (batch_pi) and every batch that does not run out of fuel. A user effect created in the turn of a user effect (by it, by its children or by a block that re-runs) does not run in the rest of the batch, waits in the next batch, which is not null, and is dirty, so it runs there (due_user), unless it is destroyed or deselected before."
+	},
+	"reactivity.effect.user-after-mount": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity07.created_user",
+			"SvelteReactivity.Pkg07Reactivity07.mounted_user",
+			"SvelteReactivity.Pkg07Reactivity07.waits_write",
+			"SvelteReactivity.Pkg07Reactivity07.user_sees_dom",
+			"SvelteReactivity.Pkg07Reactivity07.due_user",
+			"SvelteReactivity.Pkg07Reactivity07.component_updates",
+			"SvelteReactivity.Pkg07Reactivity07.template_updates"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-07/mount",
+			"90-formal-pkg-07-reactivity-07/nested-users"
+		],
+		"note": "Machine of Pkg07Reactivity07Machine (one effect tree that the runs build, blocks that select branches by key, deriveds of MachineDerived). For every state in which a flush of a program processes a batch (batch_pi) and every batch that does not run out of fuel. created_user: whatever function runs in whatever state, a user effect that it creates is not run, is dirty and waits. mounted_user, waits_write: after mount and writes it waits in the batch that the next flush processes. user_sees_dom: it runs after the traversals of its batch, in which every waiting render effect is visited (or it is destroyed). component_updates: the texts of a component whose template effect a traversal runs show the values of their expressions for the sources as they are at that visit, and still do so at the end of the traversal."
+	},
+	"reactivity.effect.pre-sees-old-dom": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity07.pre_sees_old",
+			"SvelteReactivity.Pkg07Reactivity07.trace_txt",
+			"SvelteReactivity.Pkg07Reactivity07.exec_txt",
+			"SvelteReactivity.Pkg07Reactivity07.look_txt",
+			"SvelteReactivity.Pkg07Reactivity07.effOps_comp",
+			"SvelteReactivity.Pkg07Reactivity07.batch_blt"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-07/old-dom",
+			"90-formal-pkg-07-reactivity-07/mount"
+		],
+		"note": "Machine of Pkg07Reactivity07Machine (one effect tree that the runs build, blocks that select branches by key, deriveds of MachineDerived). For every state in which a flush of a program processes a batch (batch_pi) and every batch that does not run out of fuel. For a component instantiated by compile, also a child component: when a traversal visits one of its top-level pre effects, the texts of its elements are those at the start of the traversal, and its template effect, its blocks and its child components have not been visited. look_txt: the texts are what an effect reads from the document. The DOM of the model is the texts of elements and which branches are in place; in a second traversal of a batch the texts are those after the first."
+	},
+	"reactivity.effect.eager-block": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity07.eager_turn_any",
+			"SvelteReactivity.Pkg07Reactivity07.eager_turn",
+			"SvelteReactivity.Pkg07Reactivity07.turn_log",
+			"SvelteReactivity.Pkg07Reactivity07.eager_select",
+			"SvelteReactivity.Pkg07Reactivity07.deselected_not_run",
+			"SvelteReactivity.Pkg07Reactivity07.commit_dead",
+			"SvelteReactivity.Pkg07Reactivity07.dead_not_run",
+			"SvelteReactivity.Pkg07Reactivity07.commit_view",
+			"SvelteReactivity.Pkg07Reactivity07.commit_teardowns",
+			"SvelteReactivity.Pkg07Reactivity07.early_spec",
+			"SvelteReactivity.Pkg07Reactivity07.batch_ran",
+			"SvelteReactivity.Pkg07Reactivity07.batch_view",
+			"SvelteReactivity.Pkg07Reactivity07.deselected_stays"
+		],
+		"tests": [
+			"90-formal-pkg-07-reactivity-07/eager",
+			"90-formal-pkg-07-reactivity-07/eager-nested",
+			"90-formal-pkg-07-reactivity-07/eager-each",
+			"90-formal-pkg-07-reactivity-07/eager-selected-again",
+			"90-formal-pkg-07-reactivity-07/eager-deselected"
+		],
+		"note": "Machine of Pkg07Reactivity07Machine (one effect tree that the runs build, blocks that select branches by key, deriveds of MachineDerived). For every state in which a flush of a program processes a batch (batch_pi) and every batch that does not run out of fuel. eager_turn_any: a block effect that a write of a user effect reaches (directly or through deriveds; one that is dirty already is not reached, step 1.a of MarkReactions, and waits for the next batch: the first exception of the requirement) runs within the turn of that user effect (turn_log), so before the next one, unless it is destroyed or in a deselected branch by then. eager_select: the re-run destroys nothing, takes no branch away and changes no text of an existing branch, and exactly the branches whose keys it did not select are deselected. deselected_not_run: no effect in a deselected branch runs; commit_dead: if the branch is still deselected when the next batch commits, it is destroyed before the user effects of that batch. If the block selects it again before, it stays (the second exception; UnskipBranch, `revalid` in the machine, schedules its effects again). commit_view, commit_teardowns, early_spec: the teardowns see, for a source that the batch wrote, the value from before the writes of the batch, or the last value that a user effect before the writing one gave it, and the current value of other sources. deselected_stays: if the block does not run again before the next batch commits, no effect of the deselected branch runs from the re-run to the end of that commit, the branch stays in place until then, and the commit destroys it."
+	},
+	"reactivity.get.no-reaction": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity08.dependency_origin",
+			"SvelteReactivity.Pkg07Reactivity08.no_reaction",
+			"SvelteReactivity.Pkg07Reactivity08.inner_unique",
+			"SvelteReactivity.Pkg07Reactivity08.read_invisible",
+			"SvelteReactivity.Pkg07Reactivity08.not_reaction_iff",
+			"SvelteReactivity.Pkg07Reactivity08.untracked_records_nothing",
+			"SvelteReactivity.Pkg07Reactivity08.untracked_places",
+			"SvelteReactivity.Pkg05DerivedEffects07.later_callback",
+			"SvelteReactivity.Pkg05DerivedEffects07.await_later",
+			"SvelteReactivity.Pkg07Reactivity08.evaluation_deps"
+		],
+		"note": "For every program, history and amount of host resources. dependency_origin: each dependency of an effect or derived was read when the innermost execution was the function of that effect (a $effect, $effect.pre or template expression) or derived. no_reaction, read_invisible: a read whose innermost execution is anything else leaves the dependencies of every effect as if it had not been made, and no dependency of a derived comes from it; not_reaction_iff lists these executions: callbacks (event handlers, timers, promise callbacks, the top level of a module), flushes, teardown functions, untrack, and the functions of roots, branches (instance scripts, block contents) and boundaries. evaluation_deps: the dependencies that an evaluation of a derived records were read directly in that evaluation, and not only in an earlier one. untracked_records_nothing, untracked_places: the same for the agent state of the machine. later_callback, await_later: timers, promise callbacks and code after an await run as callbacks. Generated tests: tests/suite/90-formal-pkg-07-reactivity-08."
+	},
+	"untrack.returns": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity08.untrack_once",
+			"SvelteReactivity.Pkg07Reactivity08.untrack_result",
+			"SvelteReactivity.Pkg07Reactivity08.stateExt_untrack"
+		],
+		"note": "untrack_once: a call of untrack is exactly one execution of fn, with this undefined and an empty argument list, and nothing else before the code that follows continues with its completion. untrack_result: the result is that of fn. stateExt_untrack: the same on the machine with state proxies for results of any type (functions, objects), with the same operations on the sources in the same order. Generated tests: tests/suite/90-formal-pkg-07-reactivity-08."
+	},
+	"untrack.nested": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity08.nested_inner",
+			"SvelteReactivity.Pkg07Reactivity08.nested_log",
+			"SvelteReactivity.Pkg07Reactivity08.untrack_restores",
+			"SvelteReactivity.Pkg07Reactivity08.stateExt_nested"
+		],
+		"note": "nested_inner, nested_log: whatever an inner call did, and whether it returned or threw, the reads after it and before the end of the outer call are not recorded. untrack_restores, nested_log: after the outermost call, in a reaction, the next read is recorded (a signal that the run itself created is excepted: derived.deps.created-in-reaction). stateExt_nested: the same for the variable Untracking, which is saved and restored as in the reference. Generated tests: tests/suite/90-formal-pkg-07-reactivity-08."
+	},
+	"untrack.throws": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg07Reactivity08.untrack_once",
+			"SvelteReactivity.Pkg07Reactivity08.untrack_result",
+			"SvelteReactivity.Pkg07Reactivity08.untrack_restores",
+			"SvelteReactivity.Pkg07Reactivity08.stateExt_untrack",
+			"SvelteReactivity.Pkg07Reactivity08.stateExt_nested"
+		],
+		"note": "untrack_once, untrack_result: when fn throws x, the code that called untrack receives x (untrack throws it, and a try statement around it may catch it). untrack_restores, stateExt_untrack, stateExt_nested: the tracking state after it is the one from before the call, so in a reaction the next read is recorded. Generated tests: tests/suite/90-formal-pkg-07-reactivity-08."
 	}
 }

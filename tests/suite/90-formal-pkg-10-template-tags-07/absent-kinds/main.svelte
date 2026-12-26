@@ -1,0 +1,5 @@
+<script>
+	import Has from './Has.svelte';
+	import Self from './Self.svelte';
+</script><output><Has n="comment"> <!-- c --> </Has><Has n="element"> <p slot="s">p</p></Has><Has n="dynamic element"><svelte:element this={'p'} slot="s">p</svelte:element></Has><Has n="component"><Has n="inner" slot="s" /></Has><Has n="dynamic component"><svelte:component this={Has} n="inner" slot="s" /></Has><Has n="in a block">{#if true}<p>p</p>{/if}<p slot="s">p</p></Has><Has n="fragment"><svelte:fragment slot="s">f</svelte:fragment></Has><Has n="all">&#32;
+<!-- c -->{#snippet row()}r{/snippet}<p slot="s">p</p>	<b slot="t">b</b></Has><Has n="with text"><p slot="s">p</p>t</Has><Has n="with U+00A0"><!-- c --><p slot="s">p</p>&nbsp;</Has><svelte:component this={Has} n="svelte:component"> <!-- c -->{#snippet row()}r{/snippet}<p slot="s">p</p></svelte:component><svelte:component this={Has} n="svelte:component with a tag"> {@const q = 1} </svelte:component><Self /></output>

@@ -302,54 +302,16 @@
 		"note": "The children are destroyed before the new run, and the effects that the run creates are its children. Effect roots are excepted (effect.root.independent). destroyKids_kills has the alternative that the machine stopped with an exception (a teardown that throws, or no fuel)."
 	},
 	"effect.order.component": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Upd.flushM",
-			"SvelteRender.Upd.MReach"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg05DerivedEffects08.order_component",
+			"SvelteRender.Pkg05DerivedEffects08.script_nested",
+			"SvelteRender.Pkg05DerivedEffects08.mount_runs",
+			"SvelteRender.Pkg05DerivedEffects08.mount_nested",
+			"SvelteRender.Pkg05DerivedEffects08.reach_rep",
+			"SvelteRender.Pkg05DerivedEffects08.created_nested"
 		],
-		"tests": [
-			"90-formal-render-rows-10-14-15-16/update-000",
-			"90-formal-render-rows-10-14-15-16/update-001",
-			"90-formal-render-rows-10-14-15-16/update-002",
-			"90-formal-render-rows-10-14-15-16/update-003",
-			"90-formal-render-rows-10-14-15-16/update-004",
-			"90-formal-render-rows-10-14-15-16/update-005",
-			"90-formal-render-rows-10-14-15-16/update-006",
-			"90-formal-render-rows-10-14-15-16/update-007",
-			"90-formal-render-rows-10-14-15-16/update-008",
-			"90-formal-render-rows-10-14-15-16/update-009",
-			"90-formal-render-rows-10-14-15-16/update-010",
-			"90-formal-render-rows-10-14-15-16/update-011",
-			"90-formal-render-rows-10-14-15-16/update-012",
-			"90-formal-render-rows-10-14-15-16/update-013",
-			"90-formal-render-rows-10-14-15-16/update-014",
-			"90-formal-render-rows-10-14-15-16/update-015",
-			"90-formal-render-rows-10-14-15-16/update-016",
-			"90-formal-render-rows-10-14-15-16/update-017",
-			"90-formal-render-rows-10-14-15-16/update-018",
-			"90-formal-render-rows-10-14-15-16/update-019",
-			"90-formal-render-rows-10-14-15-16/update-020",
-			"90-formal-render-rows-10-14-15-16/update-021",
-			"90-formal-render-rows-10-14-15-16/update-022",
-			"90-formal-render-rows-10-14-15-16/update-023",
-			"90-formal-render-rows-10-14-15-16/update-024",
-			"90-formal-render-rows-10-14-15-16/update-025",
-			"90-formal-render-rows-10-14-15-16/update-026",
-			"90-formal-render-rows-10-14-15-16/update-027",
-			"90-formal-render-rows-10-14-15-16/update-028",
-			"90-formal-render-rows-10-14-15-16/update-029",
-			"90-formal-render-rows-10-14-15-16/update-030",
-			"90-formal-render-rows-10-14-15-16/update-031",
-			"90-formal-render-rows-10-14-15-16/update-032",
-			"90-formal-render-rows-10-14-15-16/update-033",
-			"90-formal-render-rows-10-14-15-16/update-034",
-			"90-formal-render-rows-10-14-15-16/update-035",
-			"90-formal-render-rows-10-14-15-16/update-036",
-			"90-formal-render-rows-10-14-15-16/update-037",
-			"90-formal-render-rows-10-14-15-16/update-038",
-			"90-formal-render-rows-10-14-15-16/update-039"
-		],
-		"note": "Component trees with $effect, on mount, on updates and with new branches."
+		"note": "order_component: in the user effects of every round of every flush of every reachable state, nothing of a component below p runs after a top-level `$effect` of p, and nothing that the script of p created at once (in a function of `$effect.root` or `$effect.pre`) runs after a top-level `$effect` of p or after an effect of a component below p. script_nested: such an effect is created immediately, not deferred. mount_runs, mount_nested: on mount all these effects do run in the first round; created_nested, with created_runs of effect.timing.mount: and in the round that creates the component. In the model only the functions of `$effect` write sources (sec-annex-d-render-pkg-05-derived-effects-08). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-08."
 	},
 	"effect.order.pre-before-user": {
 		"kind": "proved",
@@ -425,48 +387,13 @@
 		"note": "spawn_runs_now: in every good state of the extended machine (a function of an effect, a root or an event handler is running, during a flush or not), creating an effect that is not a user effect emits its creation, the start of its run and, if nothing throws, the end of that run before the creation returns, and the running effect is restored. nested_pre_first: a live pre effect with a changed dependency runs in phase 1, before any user effect of the round, and runs again in phase 2 only after a user effect that is running creates it. The nested effect is the last child of its creator (spawn_last_child), and a re-run of the creator destroys it (destroyKids_kills). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-06."
 	},
 	"effect.pre.init": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Upd.flushM",
-			"SvelteRender.Upd.MReach"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg05DerivedEffects08.pre_init",
+			"SvelteRender.Pkg05DerivedEffects08.code_evs",
+			"SvelteRender.Pkg05DerivedEffects08.start_evs"
 		],
-		"tests": [
-			"90-formal-render-rows-10-14-15-16/update-000",
-			"90-formal-render-rows-10-14-15-16/update-001",
-			"90-formal-render-rows-10-14-15-16/update-002",
-			"90-formal-render-rows-10-14-15-16/update-003",
-			"90-formal-render-rows-10-14-15-16/update-004",
-			"90-formal-render-rows-10-14-15-16/update-005",
-			"90-formal-render-rows-10-14-15-16/update-007",
-			"90-formal-render-rows-10-14-15-16/update-008",
-			"90-formal-render-rows-10-14-15-16/update-009",
-			"90-formal-render-rows-10-14-15-16/update-010",
-			"90-formal-render-rows-10-14-15-16/update-011",
-			"90-formal-render-rows-10-14-15-16/update-012",
-			"90-formal-render-rows-10-14-15-16/update-014",
-			"90-formal-render-rows-10-14-15-16/update-015",
-			"90-formal-render-rows-10-14-15-16/update-016",
-			"90-formal-render-rows-10-14-15-16/update-017",
-			"90-formal-render-rows-10-14-15-16/update-018",
-			"90-formal-render-rows-10-14-15-16/update-019",
-			"90-formal-render-rows-10-14-15-16/update-020",
-			"90-formal-render-rows-10-14-15-16/update-021",
-			"90-formal-render-rows-10-14-15-16/update-022",
-			"90-formal-render-rows-10-14-15-16/update-023",
-			"90-formal-render-rows-10-14-15-16/update-024",
-			"90-formal-render-rows-10-14-15-16/update-026",
-			"90-formal-render-rows-10-14-15-16/update-030",
-			"90-formal-render-rows-10-14-15-16/update-031",
-			"90-formal-render-rows-10-14-15-16/update-032",
-			"90-formal-render-rows-10-14-15-16/update-033",
-			"90-formal-render-rows-10-14-15-16/update-034",
-			"90-formal-render-rows-10-14-15-16/update-035",
-			"90-formal-render-rows-10-14-15-16/update-036",
-			"90-formal-render-rows-10-14-15-16/update-037",
-			"90-formal-render-rows-10-14-15-16/update-038",
-			"90-formal-render-rows-10-14-15-16/update-039"
-		],
-		"note": "Components whose instance scripts call $effect.pre between log statements; the model has no pre effect here, but a statement that logs at once, which the generator writes as $effect.pre; only the directories with such a call are listed."
+		"note": "pre_init: for every script with the code `a; $effect.pre(fn); b`, also in functions and constructors that it calls and in the functions of `$effect.root` and of other `$effect.pre`s that run at once (Code), the events are those of a, the start of the function and all that it does, then those of b, and all of them come before those of the template; start_evs: mount and hydrate instantiate in this way. Generated tests: tests/suite/90-formal-pkg-05-derived-effects-08."
 	},
 	"effect.pre.like-effect": {
 		"kind": "proved",
@@ -521,16 +448,14 @@
 		"note": "In every good state of the extended machine, a live root effect stays live through every task (a run, a flush, the destruction or re-run of any other effect, its creator included), except the destruction of the root itself; and through every list of operations that does not call its destroy function. Generated tests: tests/suite/90-formal-pkg-05-derived-effects-06."
 	},
 	"effect.root.server": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.XM.go"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg05DerivedEffects09.run_strip",
+			"SvelteSSR.Pkg05DerivedEffects09.root_noop",
+			"SvelteSSR.Pkg05DerivedEffects09.root_stop",
+			"SvelteSSR.Pkg05DerivedEffects09.run_mapArgs"
 		],
-		"tests": [
-			"90-formal-reactivity-machine-unify/server-effects-00",
-			"90-formal-reactivity-machine-unify/server-effects-01",
-			"90-formal-reactivity-machine-unify/server-effects-02"
-		],
-		"note": "The function of $effect.root is not called on the server; the returned function is called in server-effects-00 and does nothing. That it returns undefined, the argument expression and the position of the call are not exercised."
+		"note": "Every $effect.root(e) behaves as the function () => {}, at every position (run_strip); calling it returns undefined and changes nothing (root_noop, root_stop); e is not evaluated (run_mapArgs). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-09."
 	},
 	"effect.root.untracked": {
 		"kind": "proved",
@@ -555,16 +480,14 @@
 		"note": "A run that changes a source that it read (before or after the write) leaves the effect dirty and scheduled, and if the flush settles, the rest of the flush runs it again or destroys it; a dependency whose value differs from the recorded one at the end of the run, also through a derived, is not lost; a run that changes only sources that the effect does not depend on leaves it clean, and it runs again only when a later round of the flush visits it in a state in which a dependency has another version (`Ended`, `VisitedAt`). A change is a new version of the source; a read in untrack records no dependency. The flush is that of the package (`flush`), for every effect tree, every number of rounds, and whichever clean user effects the batch had also collected (`Q`, which `Cmd.queued` computes in the executable). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-06."
 	},
 	"effect.server": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.XM.go"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg05DerivedEffects09.run_strip",
+			"SvelteSSR.Pkg05DerivedEffects09.eval_strip",
+			"SvelteSSR.Pkg05DerivedEffects09.strip_no_rune",
+			"SvelteSSR.Pkg05DerivedEffects09.run_mapArgs"
 		],
-		"tests": [
-			"90-formal-reactivity-machine-unify/server-effects-00",
-			"90-formal-reactivity-machine-unify/server-effects-01",
-			"90-formal-reactivity-machine-unify/server-effects-02"
-		],
-		"note": "The server mode of the machine: no function of $effect, $effect.pre or $effect.root is called. $effect.tracking() on the server is not in the tests."
+		"note": "Every program runs exactly (result, output, reads, writes, evaluations, in order) as the program without rune calls of effects in which $effect(e) and $effect.pre(e) are undefined, $effect.root(e) is () => {} and $effect.tracking() is false (run_strip). The arguments can be replaced by any others without changing the run (run_mapArgs), so neither an effect function nor its teardown function is called. Generated tests: tests/suite/90-formal-pkg-05-derived-effects-09."
 	},
 	"effect.teardown.destroy": {
 		"kind": "proved",
@@ -1089,5 +1012,143 @@
 			"SvelteReactivity.Pkg05DerivedEffects07.pending_result"
 		],
 		"note": "For every reachable log: the call throws if and only if the execution it is in has neither a current effect nor an active reaction (callbacks: event handlers, timers, code after an await), and the program receives effect_pending_outside_reaction. Generated tests: tests/suite/90-formal-pkg-05-derived-effects-07."
+	},
+	"effect.pre.timing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg05DerivedEffects08.pre_timing",
+			"SvelteRender.Pkg05DerivedEffects08.deps_read",
+			"SvelteRender.Pkg05DerivedEffects08.round_ord",
+			"SvelteRender.Pkg05DerivedEffects08.round_pre",
+			"SvelteRender.Pkg05DerivedEffects08.next_round",
+			"SvelteRender.Pkg05DerivedEffects08.flush_settles"
+		],
+		"note": "pre_timing: when a source that the function read in its last run (deps_read) changes, and other sources possibly after it, the function runs in the first round of the next flush, in the traversal; no template update of the same component or of one below stands before it, and no `$effect` function runs before it. next_round: the same for a change that a `$effect` function makes during a flush, in the next round of this flush, which exists (flush_settles) unless the bound of effect.update-depth is reached; round_pre: in any round. The hypothesis metN says that no effect or block that contains the effect destroys it first. A write that phase 1 makes after it has passed the effect, or that the function itself makes, is excepted by the patch: the function then runs after template updates, as reactivity.effect.invalidated-during-traversal and reactivity.set.self-invalidation say. In the model only the functions of `$effect` write sources (sec-annex-d-render-pkg-05-derived-effects-08); the traversal with writes of `$effect.pre` functions is in package 07-reactivity-07 (invalidated_same_traversal, visited_next_batch). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-08."
+	},
+	"effect.timing.mount": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg05DerivedEffects08.mount_quiet",
+			"SvelteRender.Pkg05DerivedEffects08.mount_runs",
+			"SvelteRender.Pkg05DerivedEffects08.created_runs",
+			"SvelteRender.Pkg05DerivedEffects08.instN_quiet",
+			"SvelteRender.Pkg05DerivedEffects08.created_nested"
+		],
+		"note": "mount_quiet: mount and hydrate run no `$effect`, and when they return the document shows the content. mount_runs: after any writes, the first round of the next flush runs the function of every `$effect` of the script of every rendered component, with the whole rendering in the document. created_runs: in every round of every flush, the `$effect`s of each component that was not in the tree before the round run in the round, with the new content in the document; created_nested: also those created in a function of `$effect.root` or `$effect.pre`. In the model only the functions of `$effect` write sources (sec-annex-d-render-pkg-05-derived-effects-08). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-08."
+	},
+	"effect.timing.update": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg05DerivedEffects08.update_dom",
+			"SvelteRender.Pkg05DerivedEffects08.update_runs",
+			"SvelteRender.Pkg05DerivedEffects08.travN_doc",
+			"SvelteRender.Pkg05DerivedEffects08.userN_doc",
+			"SvelteRender.Pkg05DerivedEffects08.next_round"
+		],
+		"note": "update_dom: whenever a `$effect` function runs, the document is the rendering of the template with the sources at the start of the round. update_runs: an effect with a changed dependency re-runs in the first round of the next flush, and the document then shows all changes made before the flush. next_round: the same for the changes that the user effects of a round make, in the next round. Changes made in the same round (by an earlier user effect, or by a `$effect.pre` during the traversal) are in the document only in the next round, as effect.order.rounds.observed-write and reactivity.effect.invalidated-during-traversal say; the current text does not except them. In the model only the functions of `$effect` write sources (sec-annex-d-render-pkg-05-derived-effects-08); for writes of `$effect.pre` functions, package 07-reactivity-07 has user_sees_dom. Generated tests: tests/suite/90-formal-pkg-05-derived-effects-08."
+	},
+	"effect.class": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg05DerivedEffects08.class_child",
+			"SvelteRender.Pkg05DerivedEffects08.class_destroyed",
+			"SvelteRender.Pkg05DerivedEffects08.class_unmount",
+			"SvelteRender.Pkg05DerivedEffects08.execL_runs"
+		],
+		"note": "class_child: every `$effect` and `$effect.pre` that a script calls, directly or in functions and constructors at any depth (Runs), is an effect of the instance as long as the instance is in the tree. class_destroyed: when the template renders the component no more, the round destroys its effects (teardowns are called), none of its `$effect`s runs, and the instance is gone. class_unmount: the same for unmount. Generated tests: tests/suite/90-formal-pkg-05-derived-effects-08."
+	},
+	"derived.component-context": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg05DerivedEffects08.derived_start",
+			"SvelteRender.Pkg05DerivedEffects08.derived_context",
+			"SvelteRender.Pkg05DerivedEffects08.derived_first_read",
+			"SvelteRender.Pkg05DerivedEffects08.Creates.of_init",
+			"SvelteRender.Pkg05DerivedEffects08.Creates.of_reaction"
+		],
+		"note": "On the machine of package 15-components-07. derived_start: whenever UpdateReaction starts a derived that was created while the component context c was current (Creates; of_init: by the code of the initialization of c; of_reaction: by the function of a `$effect.pre` or of another derived of c), at any later time, its function is called and the current component context is c. derived_context: context functions in every run read the map of c. derived_first_read: the case of a handler without a context that reads the derived first. Generated tests: tests/suite/90-formal-pkg-05-derived-effects-08."
+	},
+	"derived.override.binding": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg05DerivedEffects08.Bind.input_overrides",
+			"SvelteRender.Pkg05DerivedEffects08.Bind.input_reset",
+			"SvelteRender.Pkg05DerivedEffects08.Bind.input_reset_source",
+			"SvelteRender.Pkg05DerivedEffects08.Bind.reflects",
+			"SvelteRender.Pkg05DerivedEffects08.Bind.run_inv"
+		],
+		"note": "On the deriveds of the extended machine of Annex D.1, for every acyclic graph. input_overrides: after an input event with w, the derived and, after a flush, the element have the value w, whatever sources change on which the derived does not depend. input_reset, input_reset_source: when a dependency (a source or another derived) has changed, the derived has the value of its function on the current values, and the element shows it. reflects: after every flush the element shows the value of the derived. The tests bind an input directly and through a bindable property of a component. Hypothesis: strict equality is identity (it holds for the graphs of the command, graph_strict). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-08."
+	},
+	"derived.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg05DerivedEffects09.first_read_calls",
+			"SvelteSSR.Pkg05DerivedEffects09.read_result",
+			"SvelteSSR.Pkg05DerivedEffects09.called_by_read",
+			"SvelteSSR.Pkg05DerivedEffects09.never_read",
+			"SvelteSSR.Pkg05DerivedEffects09.state_current",
+			"SvelteSSR.Pkg05DerivedEffects09.read_value",
+			"SvelteSSR.Pkg05DerivedEffects09.value_fresh",
+			"SvelteSSR.Pkg05DerivedEffects09.declaration",
+			"SvelteSSR.Pkg05DerivedEffects09.IsDer.eval",
+			"SvelteSSR.Pkg05DerivedEffects09.IsDer.started",
+			"SvelteSSR.Pkg05DerivedEffects09.due_first",
+			"SvelteSSR.Pkg05DerivedEffects09.due_read_runs",
+			"SvelteSSR.Pkg05DerivedEffects09.first_read_runs"
+		],
+		"note": "Over the trace of every run of every program: the first read of a derived to which nothing was assigned calls its function (first_read_calls) and gives its completion (read_result); every read of a state variable, also in that function, gives the value written last before it (state_current); a function of a derived is called only by a read, so one that is never read is not evaluated (called_by_read, never_read). read_value with value_fresh gives the result as the value of the expression in the store at the time of the read, for functions that write and declare nothing. The call events of the trace are runs of the declared function: a declaration calls nothing and stores its function (declaration), no code changes it (IsDer.eval, IsDer.started), and from the declaration, over any code, the first unassigned read runs it in the store of that time and gives its completion, for any function (due_first, due_read_runs, first_read_runs). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-09."
+	},
+	"derived.server.memo": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg05DerivedEffects09.memo_read",
+			"SvelteSSR.Pkg05DerivedEffects09.memo_once",
+			"SvelteSSR.Pkg05DerivedEffects09.read_value",
+			"SvelteSSR.Pkg05DerivedEffects09.Good.den"
+		],
+		"note": "Over the trace of every run: for a derived created during a render, no call of the function starts after one that completed normally (memo_once), and every later unassigned read gives the same value at once, whatever was written (memo_read). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-09."
+	},
+	"derived.server.error": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg05DerivedEffects09.read_result",
+			"SvelteSSR.Pkg05DerivedEffects09.error_again",
+			"SvelteSSR.Pkg05DerivedEffects09.known_exception",
+			"SvelteSSR.Pkg05DerivedEffects09.error_later",
+			"SvelteSSR.Pkg05DerivedEffects09.read_same_values",
+			"SvelteSSR.Pkg05DerivedEffects09.eval_alike",
+			"SvelteSSR.Pkg05DerivedEffects09.due_read_runs"
+		],
+		"note": "The read that calls the function throws what the function threw (read_result). error_again: for every function, also one that declares variables, creates objects and deriveds and writes state, when the function reads the same values as in the read that threw, a later read of the unassigned derived throws the same value; known_exception is the case of an implementation that keeps the exception. error_later: for a function that only reads, over any code that runs in between, every read before the first change of what the function reads (directly or through deriveds) throws the same value, for both choices of the implementation-defined aspect. The exception is that of a run of the function of the derived (due_read_runs). Generated tests: tests/suite/90-formal-pkg-05-derived-effects-09."
+	},
+	"derived.server.override": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg05DerivedEffects09.override_read",
+			"SvelteSSR.Pkg05DerivedEffects09.assignment_event",
+			"SvelteSSR.Pkg05DerivedEffects09.field_assignment_event"
+		],
+		"note": "Over the trace of every run: after an assignment of any value, undefined and null included, every read gives that value until the next assignment to the same derived, whatever is written, read, evaluated or rendered in between. The reference discards undefined and null (test defect-override-nullish, an expected failure, sec-annex-f-override-undefined). Assignments to variables (assignment_event) and to fields (field_assignment_event) are such assignments. Generated tests: tests/suite/90-formal-pkg-05-derived-effects-09."
+	},
+	"derived.server.outside-render": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg05DerivedEffects09.outside_read_calls",
+			"SvelteSSR.Pkg05DerivedEffects09.outside_read_value",
+			"SvelteSSR.Pkg05DerivedEffects09.state_current",
+			"SvelteSSR.Pkg05DerivedEffects09.read_result",
+			"SvelteSSR.Pkg05DerivedEffects09.due_outside",
+			"SvelteSSR.Pkg05DerivedEffects09.due_read_runs",
+			"SvelteSSR.Pkg05DerivedEffects09.outside_read_runs"
+		],
+		"note": "Over the trace of every run: every read of an unassigned derived created outside a render calls its function (outside_read_calls), which reads the current values of the state (state_current), and gives its completion (read_result). outside_read_value: in every state of a run the result is the value of the expression in the current store, through graphs of deriveds. outside_read_runs: for any function, also one that declares variables and writes state, and after any code, an unassigned read runs the declared function in the current store and gives its completion. Generated tests: tests/suite/90-formal-pkg-05-derived-effects-09."
+	},
+	"effect.server.arguments": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg05DerivedEffects09.run_mapArgs",
+			"SvelteSSR.Pkg05DerivedEffects09.run_strip"
+		],
+		"note": "The arguments of all rune calls of $effect, $effect.pre and $effect.root, at every position of a program and in all its functions, can be replaced by any expressions: the run, with all its events, is the same. Generated tests: tests/suite/90-formal-pkg-05-derived-effects-09."
 	}
 }

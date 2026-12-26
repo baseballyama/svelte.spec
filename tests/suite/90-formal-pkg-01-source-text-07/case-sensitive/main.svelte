@@ -1,0 +1,1 @@
+<sCRIPT type="a">x = ;</sCRIPT><p>b</p><sTYLE media="none">c d</sTYLE>

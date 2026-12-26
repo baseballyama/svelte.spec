@@ -7,7 +7,7 @@ In async mode, the instance script of a component may contain suspending await e
 
 ## Static semantics: script steps {#sec-async-script-steps}
 
-If the instance script contains a top-level suspending await expression or an async derived, the compiler splits the top-level statements into an ordered list of steps. A new step begins at each top-level statement that contains a suspending await expression. The statements before the first such statement, and the template, are not part of any step. Template nodes that read a binding declared or assigned in a step depend on that step.
+If the instance script contains a top-level suspending await expression or an async derived, the compiler splits the top-level statements into an ordered list of steps. A new step begins at each top-level statement that contains a suspending await expression. The statements before the first such statement, and the template, are not part of any step. Template nodes that read a binding declared or assigned in a step depend on that step. Whether template nodes also depend on a step because it contains a call that could change the value of a binding that they read, for example a call with the binding as an argument, is implementation-defined (Annex E).
 
 > NOTE: How statements are grouped into steps is not observable beyond the ordering rules below, and is implementation-defined.
 
@@ -38,6 +38,9 @@ Template content that depends on a step is created only after that step's promis
 - [[req:async.script.set-context]] Calling `setContext` after a top-level await of the instance script, on the client or on the server, MUST throw a runtime error with code `set_context_after_init`. (On the client, an error thrown by a step propagates as specified in step 4 of [[ref:sec-runscriptsteps]]; without an error boundary it is reported as an unhandled rejection.)
 - [[req:async.script.destroyed]] When the component is destroyed while its instance script is suspended, the remaining steps MUST NOT be evaluated, and an error MUST NOT be reported for them, even when the awaited promise settles later.
 - [[req:async.script.exports]] An export of the instance script (`export function`, `export const`, ...) declared in a step MUST be available on the component instance (the value returned by `mount` or `hydrate`, or bound with `bind:this`) once that step has run; exports declared before the first step are available as in a synchronous script.
+
+> NOTE: In production mode, the reference implementation copies the value of an exported constant when the script is suspended, so a constant declared in a step is undefined on the instance for ever; in development mode, and for `let`, it exports a getter. This is a defect; the test `08-async/script-export-const-after-await-production` is an expected failure.
+
 - [[req:async.script.function-context-lost]] The context is restored only at top-level suspension points. Inside an async function called by the script, the code after an `await` of that function runs without a component context or active effect: creating an effect there MUST throw the error `effect_orphan` ([[ref:sec-effects]]), while effects created before the function's first `await` are created normally.
 
 > NOTE: The context functions themselves are specified in [[ref:sec-context]].

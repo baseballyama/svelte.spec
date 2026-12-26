@@ -636,3 +636,69 @@ The command `parts-note` runs `Pkg00Front04.note` with `partsExt`. Its output al
 - `parts_note`: the same for the output of `parts-note`.
 
 **Simplifications.** The grammars of *AssignmentExpression*, of types and of *ModuleItemList*, and the early errors of ECMA-262, are parameters. `ScriptAt`, the place of a script, is a hypothesis of the theorems about the code of a rejection. It is proved for a source text that begins with `<script>` (`script_at_start`), and `script_at_run` derives it, for a start tag with attributes and for a script after other items, from a run of the interpreter on the source text, which the kernel computes in the examples. `declaration_match` takes a declaration without an early error, and only white space between the declaration and the `}`: a comment there is not part of the declaration, and the tag is rejected, as the reference does. In a single-line comment an end tag ends a script whose content can be complete, so that the content does not fail to parse. The generator tools/lean-packages/00-front-06.js reads the tables from the parsers of the reference, for source texts in ASCII, and compares the ends that the model computes with grammar/externals.js.
+
+## Start tags, contents and end tags of scripts, styles and options {#sec-annex-d-syntax-pkg-01-source-text-07}
+
+`SvelteSyntax/Pkg01SourceText07*.lean` prove the requirements of [[ref:sec-component-syntax]], [[ref:sec-script-element]] and [[ref:sec-style-element]] on the text of the elements, and [[ref:options.element.eof]] and [[ref:options.element.unclosed]]. `SvelteStatic/Pkg01SourceText07.lean` adds the part about the scripts of a component. `svelte-model source-code` runs the definitions.
+
+**Definitions.** `NameAt`, `ValueAt` and `AttrAt` describe the texts of the productions of a static attribute without the grammar; `Head S tag t u` says that the start tag of a `script` or `style` element at `t` has been read without an error up to `u`; `Broken` lists the errors of a static attribute. `readAttrs`, `contentCode`, `tagCode` and `optionsCode` read the element and give its code. `sourceCode` is the code of a component: that of the element where the match of `Component` stops if this is a `script`, `style` or `<svelte:options>` element, with the retry of [[ref:notation.syntax-error.ts-retry]], and otherwise `componentSyntaxCode`. `bounded` restricts the answers of the parser of `@Program` to the first end tag. `AttrsRead` relates the attributes of the syntax tree to their texts. `OptionsCut` says that the source text ends in the start tag of a `<svelte:options>` element.
+
+**Theorems.**
+
+- `name_iff`, `value_iff`, `attr_iff`, `start_iff`, `script_iff`: the productions match exactly these texts. `sourceCode_isSome`: `sourceCode` rejects the same source texts as `markupSyntaxCode`. `source_tag`, `source_options_cut`, `source_options_open`: the error of the element is the code of the component, for every position that the items of the component reach.
+- `static_attribute_eof`, `script_eof`, `style_eof`, `static_missing_value`, `static_quote`, `static_space_before_equals`, `script_self_closing`, `style_self_closing`, `script_unclosed`, `script_js_parse_error`, `style_unclosed`, `style_invalid_content`, `options_eof`, `options_unclosed`, `options_other_end`: the codes, one theorem for each requirement and one for an end tag that does not close the `<svelte:options>` element. `script_accepted` is the converse for a script that the parser accepts.
+- `script_source`: every script of a component is read from its text, with its content up to the first end tag. `static_text`, `value_mismatched`, `static_value_mismatched`: the values of static attributes. `case_sensitive`, `script_here`, `style_here`: which start tags begin a script or a style. `style_end_tag`, `style_end_text`: the optional `>` of `</style`.
+- `script_export_undeclared` ([[ref:source.script.export-undeclared]]), with `instance_specifier_not_undefined`, `instance_name_resolved` and `instance_name_binding` for the static semantics.
+- `nested_script_element`, `nested_script_kept`, `scripts_outside`, `nested_script_accepted` ([[ref:source.structure.nested-script]]), `mismatched_context` ([[ref:source.static-attribute.value-quotes]]).
+
+**Simplifications.**
+
+- The ECMAScript parser is a parameter. The hypothesis `SameItems` of the theorems with the code `expected_token` says that the items before the element also match with [TS] true; it holds without a retry.
+- An end tag in the content of `<svelte:options>` that names no open element (`<svelte:options></p>`) gets `expected_token` from `componentSyntaxCode` instead of `element_invalid_closing_tag` ([[ref:html.autoclose.end-tag-error]]). No theorem of this section is about that source text.
+
+`tools/lean-packages/01-source-text-07.js` compares the command with the reference on about 5,400 source texts, among them every prefix of three components, and generates the tests `90-formal-pkg-01-source-text-07`.
+
+## Detection of TypeScript and the byte order mark {#sec-annex-d-syntax-pkg-01-source-text-08}
+
+`SvelteSyntax/Pkg01SourceText08*.lean` prove the requirements of [[ref:sec-typescript-parameter]] and the requirements about U+FEFF of [[ref:sec-source-preprocessing]]. `svelte-model component-front` runs the definitions.
+
+**Definitions.** `front` is the front end of a component: PreprocessComponentSource, IsTypeScriptSource over [[Text]] (`isTs`), the match of the grammar with the answers of the parsers for that value of [TS], the construction of the abstract syntax, and the code of a syntax error (`noteCode`). `Parsers` holds the answers for both values of [TS]. `ParsedAs` says that a component is parsed with one value of [TS]. `R` is the regular expression of [[ref:sec-typescript-parameter]] and `Re.run` matches with backtracking. `Decides` is the search for the first match; `Passes` are the texts in which nothing decides; `LangTag` are the start tags whose value of `lang` *R* captures.
+
+**Theorems.**
+
+- `isTs_eq`: the function that the models run is the search with the regular expression. `isTs_iff`, `first_match_iff`: it is true exactly when `Decides` ends at the value `ts`.
+- `decided`: for every source text, the component is parsed with the value of [TS] that the first match gives, or with [TS] false when there is none.
+- `lang_attribute`, `first_match`, `other_value`, `no_ts_value`, `comment_ignored`, `raw_text`, `no_space`, `case_sensitive`: the requirements, for every text before and after the start tag. `ts_text`: what a component with [TS] true contains.
+- `ParsedAs.typescript`, `ParsedAs.javascript`: the codes of the syntax errors for each value.
+- `bom_leading`, `bom_once`: a leading U+FEFF. `bom_kept_iff`, `bom_not_elsewhere`, `bom_begins_text`, `bom_in_text`: any other U+FEFF is kept, and is character data of the text nodes. `bom_inside`, `bom_element`: also inside elements and blocks. `decode_ordinary`: decoding character references splits at every code point that is no part of one.
+
+**Simplifications.**
+
+- The parsers of ECMAScript and TypeScript are parameters.
+- `front` takes the code of a syntax error from the classifier of [[ref:sec-grammar-notation-syntax-errors]]. It gives `unexpected_eof` for a static attribute whose value begins with a quotation mark that is not closed, and at the end of the source text after `=`; `sourceCode` ([[ref:sec-annex-d-syntax-pkg-01-source-text-07]]) refines these codes. [TS] does not depend on them.
+
+`tools/lean-packages/01-source-text-08.js` compares the command with the reference on about 2,800 source texts, compares [TS] with the search of the regular expression of the reference on 6,000 more, and generates the tests `90-formal-pkg-01-source-text-08`.
+
+## The JavaScript of a component from its source text (package 03-scoping-08) {#sec-annex-d-syntax-typescript-source}
+
+`SvelteSyntax/Pkg03Scoping08*.lean` determine the syntax error of a component from its source text, with the choice between ECMAScript and TypeScript and with the early errors of ECMA-262 ([[ref:sec-typescript-syntax]], [[ref:sec-template-expressions-static]], [[ref:sec-assignments]]). The command `typescript-source` runs `codeOf`, the function that the theorems are about, and `blockCodeOf`.
+
+### Definitions {#sec-annex-d-syntax-typescript-source-definitions}
+
+- `Silent p` says that `p` has no `script` start tag with a `lang` attribute outside HTML comments; `LangTag z v` that `z` is the text of the attributes of a start tag with one `lang` attribute, whose value is `v`.
+- `Side` is what one parser answers: the external nonterminals, declarations and parameter lists by the grammar alone, and `Findings`, the constructs and assignments that it found in each match.
+- `Rule.applies` says for which code a rule of ECMA-262 is an early error, and `moduleCode` is the code of a component. `Target` is the target of an assignment, and `Allowed` states the targets that ECMA-262 allows for each operator. `applyEarly` and `parserEarly` are the answers of the parser with the early errors.
+- `codeOf` computes [TS], takes the answers of that parser for every external nonterminal, and gives the code of the syntax error (`Pkg00Front04.note`).
+- `JsPlace` are the places where JavaScript is required, `Component` is an accepted source text with the answers in its match. `Violation` is an early error in a text, `Clean` its absence, and `ReadFrom` where the parser begins to read in a match.
+
+### Theorems {#sec-annex-d-syntax-typescript-source-theorems}
+
+- `one_parser`, `ts_lang` ([[ref:ts.lang]]); `first_lang_decides`, `no_lang_false`, `lang_decides` ([[ref:ts.lang-any-script]]); `not_accepted`, `ts_syntax_code` ([[ref:ts.no-lang]]).
+- `applyEarly_iff`, `ok_iff`, `invalid_targets`; `early_error`: an early error at a place of JavaScript gives `js_parse_error`; `accepted_clean`: no script, expression, pattern, parameter list or declaration of an accepted component contains one ([[ref:scope.expr.strict]], [[ref:scope.assign.invalid-target]]).
+- `tag_start`, `tag_start_close`, `parenthesized` ([[ref:scope.expr.tag-start]]).
+
+### Simplifications {#sec-annex-d-syntax-typescript-source-simplifications}
+
+- The parser is an oracle. Which constructs a text contains is its answer; which of them are errors in a component is decided by the model.
+- For an attribute, a spread attribute and an attach tag, `JsPlace.reached` has the hypotheses that the source text stops being matchable there and that this is its only error condition ([[ref:sec-grammar-notation-syntax-errors]]). For the other places, expression tags and scripts included, there is no condition.
+- `LangTag` does not cover a start tag in which a value with `>` and an attribute without a value both precede `lang`: *R* does not match it ([[ref:sec-istypescriptsource]]).

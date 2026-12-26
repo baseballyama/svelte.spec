@@ -88,7 +88,7 @@ On an element whose property of that name does not reflect the attribute (for ex
 > NOTE: The reference keeps the server-rendered attribute during hydration, so `<div disabled={v}>` with a truthy `v` has a `disabled` attribute after hydration and none after `mount`. Svelte 4 set the attribute with `setAttribute` on elements to which the attribute does not apply. Whether the client is to set the attribute on such elements is an open question ([[ref:sec-annex-f-unclear]]).
 
 - [[req:attr.runtime.property]] For an attribute whose name has a property setter on the element (for example `hidden`, `title`, `translate`, `draggable`, `spellcheck`) and whose value is not a String, the corresponding DOM property MUST be set to the value, so that the attribute reflects the property (for example `translate={false}` produces `translate="no"` and `hidden={false}` produces no attribute).
-- [[req:attr.runtime.case]] On an element that is neither an SVG nor a MathML element, attribute names MUST be ASCII-lowercased; on SVG and MathML elements the case MUST be preserved (`viewBox`).
+- [[req:attr.runtime.case]] On an element that is neither an SVG nor a MathML element, attribute names MUST be ASCII-lowercased; on SVG and MathML elements the case MUST be preserved (`viewBox`). For letters that are not ASCII see [[ref:attr.server.serialize]].
 > NOTE: The HTML parser adjusts the case of some attribute names of SVG and MathML elements (for example `viewbox` becomes `viewBox`). Which name an attribute gets when it is written in another case than the adjusted one is implementation-defined (Annex E); conformance tests use the adjusted case.
 
 - [[req:attr.runtime.xlink]] An attribute whose name starts with `xlink:` MUST be set in the XLink namespace.
@@ -183,7 +183,7 @@ isBoolean is true when the element is in the HTML namespace and the name is a bo
 
 Before SerializeAttribute is performed for an attribute covered by [[ref:attr.runtime.boolean]] (a value that is not text-only, on an HTML element that is not a custom element and has no spread attribute), a value that is the empty String is replaced by null.
 
-- [[req:attr.server.serialize]] Server rendering MUST serialize each attribute with SerializeAttribute, using the attribute name ASCII-lowercased for elements that are neither SVG nor MathML elements.
+- [[req:attr.server.serialize]] Server rendering MUST serialize each attribute with SerializeAttribute, using the attribute name ASCII-lowercased for elements that are neither SVG nor MathML elements. Whether letters of the name that are not ASCII are converted to lower case too is implementation-defined (Annex E).
 - [[req:attr.server.boolean]] A boolean attribute whose value is not a literal MUST be serialized as `name=""` when its value makes the attribute present on the client, or would make it present if the property of the element reflected it ([[ref:attr.runtime.boolean]], [[ref:attr.spread.boolean-string]]), and omitted otherwise. When the value is a literal, the attribute MUST be omitted when the literal is falsy and present otherwise; the serialized value of a present attribute is then unspecified.
 - [[req:attr.server.nullish]] An attribute whose value is `undefined` or `null` MUST be omitted.
 - [[req:attr.server.escape]] Attribute values MUST be escaped so that `"`, `&` and `<` cannot break out of the value.

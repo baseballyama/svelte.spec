@@ -1,0 +1,1 @@
+<script module lang="a b">const b: number = 1;</script><script lang="ts">let a: number = 1;</script><p>{a as number}</p>

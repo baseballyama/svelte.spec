@@ -40,24 +40,16 @@
 		"note": "For every two different branches of the block, so both directions between the pending fragment and the then clause, for all marker texts that satisfy `Markers.Spec`; hydration does not fail and the result, without markers, is the DOM of the client branch. The statement is about claiming one block (`claimNode`): the nodes after the block are left for the rest of the component; that the whole `hydrate` succeeds with a mismatch inside other content is not stated."
 	},
 	"await.non-thenable": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rNode",
-			"SvelteRender.uNode",
-			"SvelteRender.ctxOf",
-			"SvelteRender.isThenable"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow09.start_shows",
+			"SvelteRender.Pkg09ControlFlow09.flush_reruns_shows",
+			"SvelteRender.Pkg09ControlFlow09.runBlock_shows",
+			"SvelteRender.Pkg09ControlFlow09.absent_doc",
+			"SvelteRender.Pkg09ControlFlow09.flush_creates_shows",
+			"SvelteRender.Pkg09ControlFlow09.flush_tasks_shows"
 		],
-		"tests": [
-			"90-formal-render/await-002",
-			"90-formal-render/await-011",
-			"90-formal-render/await-017",
-			"90-formal-render/await-021",
-			"90-formal-render/await-023",
-			"90-formal-render/await-027",
-			"90-formal-render/await-028",
-			"90-formal-render/await-029"
-		],
-		"note": "The tests have non-thenable values with a then clause and check that it is shown after the flush."
+		"note": "For every value that is not a thenable (`Immediate.value`): when `mount` or `hydrate` returns, and at the end of the flush in which the expression changed, the block shows the then clause with the value, evaluated in the new state of the component, and the log has no creation of another clause. The same holds for the flush that creates the block (`flush_creates_shows`) and for a flush in which the task of an earlier run still waits, such as the first one after `mount` (`flush_tasks_shows`). Without a then clause nothing is rendered (`absent_doc`). `Calm` supposes that no boundary inside a clause has failed; it is proved for clauses without boundaries, components, render tags and each blocks (`calm_of_plain`), and the command accepts no others (`sysOf_calm`). Generated tests: 90-formal-pkg-09-control-flow-09/create-in-flush, values, clauses, pending, random-*."
 	},
 	"await.pending-kept": {
 		"kind": "proved",
@@ -67,20 +59,15 @@
 		"note": "For the branch 0 (pending) shown and a new value whose state is pending, whatever the value: the content is updated in place and keeps the text nodes and elements that it owns directly. The state of the value is `RCtx.awaitState`. No generated test covers it."
 	},
 	"await.server.value": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSSR.sNode",
-			"SvelteSSR.SCtx.srv"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg09ControlFlow08.await_server_value",
+			"SvelteSSR.Pkg09ControlFlow08.lFrag_nil",
+			"SvelteSSR.Pkg09ControlFlow08.lower_await",
+			"SvelteSSR.Pkg09ControlFlow08.await_block_value_none",
+			"SvelteSSR.Pkg09ControlFlow08.await_server_pattern_throws"
 		],
-		"tests": [
-			"90-formal-ssr/key-await-000",
-			"90-formal-ssr/key-await-002",
-			"90-formal-ssr/key-await-003",
-			"90-formal-ssr/key-await-004",
-			"90-formal-ssr/key-await-006",
-			"90-formal-ssr/key-await-007"
-		],
-		"note": "The tests have non-thenable values with a then clause; a block without a then clause is not generated."
+		"note": "For every value that is not a thenable: the output is that of the then clause with its pattern bound to the value, or nothing, and no `then` is called. `await_block_value_none`: a source block without a then clause has no output, whatever its other clauses. `await_server_pattern_throws`: when the pattern cannot bind the value, its exception is that of the block. Generated tests: 90-formal-pkg-09-control-flow-08/await-values, server-random."
 	},
 	"await.then-update": {
 		"kind": "proved",
@@ -276,15 +263,14 @@
 		"note": "`mount_view` and `update_view` prove that the else fragment is the content exactly for an empty list and is gone otherwise, without outros."
 	},
 	"each.hydrate.count": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSSR.claimItems",
-			"SvelteSSR.blockWith"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg09ControlFlow08.each_hydrate_count",
+			"SvelteSSR.Pkg09ControlFlow08.each_hydrate_count_agrees",
+			"SvelteSSR.Pkg09ControlFlow08.hydrate_other_values",
+			"SvelteSSR.Pkg09ControlFlow08.Like.texts_eq"
 		],
-		"tests": [
-			"90-formal-ssr/each-001"
-		],
-		"note": "`SvelteSSR.SpecM.hydrate_each_fewer` and `hydrate_each_more` prove it when the common items are identical on the server and the client. The test hydrates one server item with a list of two; fewer client items than server items are not generated."
+		"note": "`each_hydrate_count`: an each block that the server rendered with any items, and the client with any others, hydrates without an exception to the client's nodes of the client's items, in list order, with arbitrary other values, branches and lists in the common items. The nodes are the client's except for what hydration keeps (`Like`: hydrate.html.kept, attr.runtime.hydration-src). `each_hydrate_count_agrees` allows render tags and `svelte:element` whose snippet and tag are the same on both sides at the places that both render. All have the hypothesis `neat` on the template (no two text runs next to each other, which the command checks for each program; an optional render tag between two texts is excluded). `hydrate_other_values`: the same for `hydrate` of a whole component. Generated tests: 90-formal-pkg-09-control-flow-08/count, count-random."
 	},
 	"each.hydrate.mismatch": {
 		"kind": "proved",
@@ -571,21 +557,16 @@
 		"note": "`render` is the denotation of the block (its content as a function of the scope); mounting and every update give exactly its DOM, and with transitions the units that are not being removed are the selected ones on every reachable state. JavaScript evaluation is the oracle `RCtx`. An `{:else if}` chain is a nested `ifb` in the alternative; that the lowering of the branches does this is by definition. The update theorem needs an instance whose boundaries have not failed."
 	},
 	"if.server": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSSR.sNode",
-			"SvelteSSR.ssr"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg09ControlFlow08.if_server_selected",
+			"SvelteSSR.Pkg09ControlFlow08.if_server_else",
+			"SvelteSSR.Pkg09ControlFlow08.if_server_throws",
+			"SvelteSSR.Pkg09ControlFlow08.lRender_snd",
+			"SvelteSSR.Pkg09ControlFlow08.lower_if",
+			"SvelteSSR.Pkg09ControlFlow08.if_block_server"
 		],
-		"tests": [
-			"90-formal-ssr/if-000",
-			"90-formal-ssr/if-001",
-			"90-formal-ssr/if-002",
-			"90-formal-ssr/if-004",
-			"90-formal-ssr/if-005",
-			"90-formal-ssr/if-006",
-			"90-formal-ssr/if-007"
-		],
-		"note": "`SvelteSSR.ssr_render` proves the selection part: the server output is the DOM that the client `render` gives in the server context. The evaluation order of the tests is not in the model."
+		"note": "For every chain of tests, scope and program, wherever the block is: server rendering evaluates the tests in source order up to the first truthy one, each once, then renders the fragment of that test and nothing else, or the else fragment (nothing if there is none); an exception of a test is that of the block. The log is that of the renderer `lRender`, which is `sRender` without the log (`lRender_snd`, `lSsr_snd`). `if_block_server` states it for an if block of the source: lowering keeps the tests in source order, each with its own fragment, and gives no nodes for a missing else fragment (`lower_if`). Generated tests: 90-formal-pkg-09-control-flow-08/if-chain, server-random."
 	},
 	"if.truthiness": {
 		"kind": "proved",
@@ -1017,5 +998,158 @@
 			"SvelteRender.Pkg09ControlFlow07.chain_must"
 		],
 		"note": "`if_test_reevaluation`: in every run of an if block, whatever the implementation chooses to reuse, a reached test is evaluated if no earlier run evaluated it, or if a signal that its most recent evaluation read has changed since. `if_test_evaluated_iff`: the evaluated tests are exactly these and those that the policy does not reuse. All reads of the machine are tracked. `chain_must` is the statement for one run without any hypothesis on the earlier evaluations or their values, so it also holds for a test that reads other signals inside `untrack` (in a run such a test is an expression in which the untracked values are constants); a test is reached there if the value used for every earlier test, evaluated or reused, is falsy. No generated test has a read inside `untrack`. Generated tests: 90-formal-pkg-09-control-flow-07/tests-*, mixed-*."
+	},
+	"each.server.key": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg09ControlFlow08.server_ignores_keys",
+			"SvelteSSR.Pkg09ControlFlow08.ssr_ignores_keys"
+		],
+		"note": "Two programs that differ only in the keys of each and key blocks, at any depth, with or without a key, have the same log of evaluations and the same HTML or exception, for arbitrary operations: a key that throws, has an effect or is a duplicate changes nothing. Generated tests: 90-formal-pkg-09-control-flow-08/keys (keys that log, throw and are duplicates), server-random."
+	},
+	"key.server.no-evaluation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg09ControlFlow08.server_ignores_keys",
+			"SvelteSSR.Pkg09ControlFlow08.ssr_ignores_keys"
+		],
+		"note": "As for each.server.key: the expression of a key block can be replaced by any other without a change of the log or of the result. Generated tests: 90-formal-pkg-09-control-flow-08/keys, server-random."
+	},
+	"await.server.pending": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg09ControlFlow08.await_server_pending",
+			"SvelteSSR.Pkg09ControlFlow08.await_server_unsettled",
+			"SvelteSSR.Pkg09ControlFlow08.lFrag_nil",
+			"SvelteSSR.Pkg09ControlFlow08.lower_await",
+			"SvelteSSR.Pkg09ControlFlow08.await_block_pending_none"
+		],
+		"note": "`await_server_pending`: for a thenable whose `then` returns, the output of the block is that of the pending fragment, or nothing. `await_server_unsettled`: the log and the result of a render do not depend on whether the thenables are settled. `await_block_pending_none`: a source block without a pending fragment has no output, whatever its other clauses (`lower_await`). Generated tests: 90-formal-pkg-09-control-flow-08/await-thenables, await-promises (pending, fulfilled and rejected promises), server-random."
+	},
+	"await.server.rejection": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg09ControlFlow08.then_called_once",
+			"SvelteSSR.Pkg09ControlFlow08.await_server_pending",
+			"SvelteSSR.Pkg09ControlFlow08.await_server_then_throws",
+			"SvelteSSR.Pkg09ControlFlow08.await_server_calls_first",
+			"SvelteSSR.Pkg09ControlFlow08.no_unhandled_rejection"
+		],
+		"note": "`then_called_once`: in every render, also one that throws, the calls of `then` are one for each thenable that an await block renders, in order, with null and the function that does nothing. An exception of the call is that of the render (`await_server_then_throws`), and a thenable that calls its first argument gives a TypeError (`await_server_calls_first`). `no_unhandled_rejection`: with the reactions of ECMA-262, neither the thenables nor the promises that the calls return are rejected without a handler. Generated tests: 90-formal-pkg-09-control-flow-08/await-thenables (receiver, arguments, order and number of the calls), await-promises (no unhandled rejection), server-random."
+	},
+	"await.thenable": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow09.thenable_iff",
+			"SvelteRender.Pkg09ControlFlow09.then_called_once",
+			"SvelteRender.Pkg09ControlFlow09.runs_distinct"
+		],
+		"note": "`thenable_iff`: IsThenable is true exactly for a value that is neither undefined nor null and whose property `then`, read with GetV, is callable. `then_called_once`: in every state that a mount or a hydration and any schedule reach, the calls of `then` are, in order, one for each evaluation of the expression whose value is a thenable, with the two callbacks of that run, and none for other values; `runs_distinct`: each evaluation is a run of its own. Generated tests: 90-formal-pkg-09-control-flow-09/values, then-calls, getter-throws, sync, random-*."
+	},
+	"await.pending": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow09.pending",
+			"SvelteRender.Pkg09ControlFlow09.pending_after_flush",
+			"SvelteRender.Pkg09ControlFlow09.flush_no_check"
+		],
+		"note": "In every reachable state after a flush (`pending_after_flush`), and in every one in which no task of the block waits (`pending`), a block whose latest evaluation gave a thenable that has not called a callback shows the pending fragment and nothing else, with the content that the fragment denotes for the state of the component, at its place in the DOM. Hypothesis `Clean`: no exception has left the runtime since the latest evaluation of the expression (the pending fragment itself can throw); earlier exceptions, such as the reason of an earlier rejection that nothing handled, are allowed. `Calm` supposes that no boundary inside a clause has failed; it is proved for clauses without boundaries, components, render tags and each blocks (`calm_of_plain`), and the command accepts no others (`sysOf_calm`). Generated tests: 90-formal-pkg-09-control-flow-09/create-in-flush, reject-uncaught, pending, promises, then-calls, clauses, random-*."
+	},
+	"await.fulfilled": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow09.fulfilled",
+			"SvelteRender.Pkg09ControlFlow09.settled_shows",
+			"SvelteRender.Pkg09ControlFlow09.settled_throws",
+			"SvelteRender.Pkg09ControlFlow09.dom_render",
+			"SvelteRender.Pkg09ControlFlow09.reaction_shows"
+		],
+		"note": "In every reachable state, when the current run's fulfilment callback is called with a value, then as soon as the call returns the block shows the then clause with that value, the DOM is the DOM of the component with it, and no write is waiting. The hypotheses: the clause denotes a document (it does not throw; `settled_throws` says that otherwise the exception is an error of the block), the write that waits, if any, is not one of a value of the expression or of an if block around the block (then the flush in the callback replaces the clause; test settle-flush). `reaction_shows`: the same for a promise, when the microtask of its reaction has run. `dom_render`: the DOM of the machine is `render` of the whole template. `Calm` supposes that no boundary inside a clause has failed; it is proved for clauses without boundaries, components, render tags and each blocks (`calm_of_plain`), and the command accepts no others (`sysOf_calm`). Generated tests: 90-formal-pkg-09-control-flow-09/fulfil, settle-flush, promises, clauses, random-*."
+	},
+	"await.rejected": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow09.rejected",
+			"SvelteRender.Pkg09ControlFlow09.settled_shows",
+			"SvelteRender.Pkg09ControlFlow09.settled_throws",
+			"SvelteRender.Pkg09ControlFlow09.dom_render",
+			"SvelteRender.Pkg09ControlFlow09.reaction_shows"
+		],
+		"note": "As for await.fulfilled, for the rejection callback and the catch clause with the reason (`reaction_shows` for a promise). `Calm` supposes that no boundary inside a clause has failed; it is proved for clauses without boundaries, components, render tags and each blocks (`calm_of_plain`), and the command accepts no others (`sysOf_calm`). Generated tests: 90-formal-pkg-09-control-flow-09/reject, settle-flush, promises, clauses, random-*."
+	},
+	"await.rejected-without-catch": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow09.rejected_without_catch",
+			"SvelteRender.Pkg09ControlFlow09.rejected_reported",
+			"SvelteRender.Pkg09ControlFlow09.rejected_uncaught",
+			"SvelteRender.Pkg09ControlFlow09.reportAt_handled",
+			"SvelteRender.Pkg09ControlFlow09.reaction_rejects",
+			"SvelteRender.Pkg09ControlFlow09.start_rejects",
+			"SvelteRender.Pkg09ControlFlow09.flush_rejects",
+			"SvelteRender.Pkg09ControlFlow09.flush_creates_rejects",
+			"SvelteRender.Pkg09ControlFlow09.start_rejects_uncaught",
+			"SvelteRender.Pkg09ControlFlow09.flush_rejects_uncaught"
+		],
+		"note": "For every chain of constructs around the block: a rejection of the current run without a catch clause destroys the content of the nearest boundary with a `failed` snippet, the block with it, and shows the snippet with the reason in its place; the boundaries without the snippet are passed over (`rejected_without_catch`, for a snippet that renders; `rejected_reported`, without that hypothesis, says that this boundary takes the reason). Without such a boundary the callback throws the reason and the block shows nothing (`rejected_uncaught`). `reaction_rejects`: the same for a promise, when the microtask of its reaction has run. For a thenable that rejects within `then`: `start_rejects` (mount and hydration), `flush_rejects` (update) and `flush_creates_rejects` (a flush creates the block) with a boundary, `start_rejects_uncaught` and `flush_rejects_uncaught` without one, where `mount` or the flush throws the reason; the reference loses it (test defect-sync-uncaught, expected failure). Generated tests: 90-formal-pkg-09-control-flow-09/create-in-flush, defect-sync-uncaught, reject-boundary, reject-uncaught, promises, clauses, sync-update, random-*."
+	},
+	"await.sync-settle": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow09.sync_never_pending",
+			"SvelteRender.Pkg09ControlFlow09.start_shows",
+			"SvelteRender.Pkg09ControlFlow09.flush_reruns_shows",
+			"SvelteRender.Pkg09ControlFlow09.hydrate_start",
+			"SvelteRender.Pkg09ControlFlow09.flush_creates_shows",
+			"SvelteRender.Pkg09ControlFlow09.flush_tasks_shows",
+			"SvelteRender.Pkg09ControlFlow09.start_rejects",
+			"SvelteRender.Pkg09ControlFlow09.flush_rejects",
+			"SvelteRender.Pkg09ControlFlow09.flush_creates_rejects"
+		],
+		"note": "`sync_never_pending`: after a mount or a hydration and any schedule, a run whose thenable called a callback from within `then` has settled and its pending fragment has never been created. `start_shows` (mount and hydration) and `flush_reruns_shows` (update): the clause with the value or the reason is there when `mount`, `hydrate` or the flush returns (`Immediate.settled`). `hydrate_start`: hydration ends in the state of a mount followed by a flush. `flush_creates_shows`: the same in a flush that creates the block; `flush_tasks_shows`: also while the task of an earlier run waits. These theorems are for a thenable that calls one callback within `then`; `sync_never_pending` is for every one that starts with a call. Without a catch clause: `start_rejects`, `flush_rejects`, `flush_creates_rejects`. The reference has defects here (tests defect-sync-stuck, defect-sync-same-clause and defect-sync-uncaught, expected failures). `Calm` supposes that no boundary inside a clause has failed; it is proved for clauses without boundaries, components, render tags and each blocks (`calm_of_plain`), and the command accepts no others (`sysOf_calm`). Generated tests: 90-formal-pkg-09-control-flow-09/sync, sync-update, create-in-flush, random-*, defect-sync-uncaught, defect-sync-stuck, defect-sync-same-clause; hydration is tested in 09-control-flow/await-sync-thenable."
+	},
+	"await.destroyed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow09.destroyed_ignored",
+			"SvelteRender.Pkg09ControlFlow09.reaction_ignored",
+			"SvelteRender.Pkg09ControlFlow09.not_current_forever",
+			"SvelteRender.Pkg09ControlFlow09.destroyed_by_unmount",
+			"SvelteRender.Pkg09ControlFlow09.destroyed_by_if",
+			"SvelteRender.Pkg09ControlFlow09.rejected_without_catch"
+		],
+		"note": "`destroyed_ignored`: once the block is destroyed, a call of a callback of any run so far, after any further schedule (also one that creates the block again), is the identity on the state: DOM, log, boundaries and exceptions. `reaction_ignored`: a reaction of a promise that has been queued already does nothing. The block is destroyed by unmount, by a flush in which the test of an if block around it became falsy, and by the failure of a boundary around it. Generated tests: 90-formal-pkg-09-control-flow-09/destroyed, reject-boundary, promises, hydrate, random-*."
+	},
+	"await.latest": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow09.earlier_ignored",
+			"SvelteRender.Pkg09ControlFlow09.not_current_forever",
+			"SvelteRender.Pkg09ControlFlow09.reaction_ignored"
+		],
+		"note": "In every reachable state, if the expression has been evaluated again since run r, a call of a callback of run r, then or after any further schedule, is the identity on the state; so is a queued reaction of its promise. Generated tests: 90-formal-pkg-09-control-flow-09/latest, then-calls, promises, random-*."
+	},
+	"await.missing-clauses": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg09ControlFlow09.missing_shows",
+			"SvelteRender.Pkg09ControlFlow09.missing_pending",
+			"SvelteRender.Pkg09ControlFlow09.missing_then",
+			"SvelteRender.Pkg09ControlFlow09.absent_doc",
+			"SvelteRender.Pkg09ControlFlow09.rejected_without_catch",
+			"SvelteRender.Pkg09ControlFlow09.rejected_uncaught",
+			"SvelteRender.Pkg09ControlFlow09.lower_absent"
+		],
+		"note": "A state whose clause is absent denotes nothing, and when the block goes to it (pending after a flush, a fulfilment, a value that is not a thenable) the DOM of the component is that of the constructs around it with nothing at the place of the block; a rejection without a catch clause empties the block and is reported. `lower_absent`: a clause that the source does not have is an absent clause of the block. `Calm` supposes that no boundary inside a clause has failed; it is proved for clauses without boundaries, components, render tags and each blocks (`calm_of_plain`), and the command accepts no others (`sysOf_calm`). Generated tests: 90-formal-pkg-09-control-flow-09/clauses, hydrate, reject-uncaught, random-*."
+	},
+	"await.hydrate.pending": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg09ControlFlow09.hydrate_pending",
+			"SvelteSSR.Pkg09ControlFlow09.start_pending",
+			"SvelteSSR.Pkg09ControlFlow09.hydrate_continues",
+			"SvelteRender.Pkg09ControlFlow09.hydrate_start"
+		],
+		"note": "`hydrate_pending`: when the expression gives a thenable that calls no callback within `then`, the server output of the block is the pending fragment between the markers of the pending branch, the hydrating block selects the pending fragment in its first run (`start_pending`: no task waits), and hydration of the block from these nodes succeeds with actions that all adopt a node; the nodes without markers are the DOM of the fragment. `hydrate_continues`: every schedule after it gives the state that it gives after a mount and a flush, so the settlement theorems apply. The hypotheses are those of `ssr_hydrate`: an admissible program, no failed boundary and no empty text next to a text in the pending fragment. Generated tests: 90-formal-pkg-09-control-flow-09/hydrate, hydrate-random."
 	}
 }

@@ -347,13 +347,14 @@ theorem class_style_never (hdi : DistinctItems c) {e : Element} (he : InTemplate
   · exact h h1 h2
 
 /-- **bind.early.duplicate, the last sentence**: a `class:` or `style:` directive is not reported
-    for a `bind:` directive or an attribute before it: only a directive of its own kind counts. -/
+    for a `bind:` directive or an attribute before it: only a directive of its own kind counts, and
+    none counts for the name `this` (attr.duplicate). -/
 theorem class_style_after (hdi : DistinctItems c) {e : Element} (he : InTemplate c e) {d : Directive}
     (hd : .directive d ∈ e.attributes) (hk : d.kind = .class_ ∨ d.kind = .style)
     (ht : NotAtTopLevelTag c (.directive d)) :
     diag .attribute_duplicate d.span ∈ check syn st o c ↔
       ∃ l r, e.attributes = l ++ .directive d :: r ∧
-        ∃ d', .directive d' ∈ l ∧ d'.kind = d.kind ∧ d'.name = d.name := by
+        ∃ d', .directive d' ∈ l ∧ d'.kind = d.kind ∧ d'.name = d.name ∧ d.name ≠ "this" := by
   rw [show d.span = itemSpan (.directive d) from rfl,
     Pkg14ElementDirectives01.duplicate_iff syn st o c hdi he hd ht]
   constructor
@@ -363,11 +364,11 @@ theorem class_style_after (hdi : DistinctItems c) {e : Element} (he : InTemplate
       obtain ⟨_, ⟨_, h, _⟩ | ⟨_, h, hb, _⟩⟩ := h
       · cases h
       · cases h; rcases hk with hk | hk <;> rw [hk] at hb <;> cases hb
-    | class_ h1 h2 hn | style h1 h2 hn => exact ⟨l, r, hs, _, hi, h1.trans h2.symm, hn⟩
-  · rintro ⟨l, r, hs, d', hd', h1, hn⟩
+    | class_ h1 h2 hn ht | style h1 h2 hn ht => exact ⟨l, r, hs, _, hi, h1.trans h2.symm, hn, hn ▸ ht⟩
+  · rintro ⟨l, r, hs, d', hd', h1, hn, ht⟩
     rcases hk with hk | hk
-    · exact ⟨l, r, hs, _, hd', .class_ (h1.trans hk) hk hn⟩
-    · exact ⟨l, r, hs, _, hd', .style (h1.trans hk) hk hn⟩
+    · exact ⟨l, r, hs, _, hd', .class_ (h1.trans hk) hk hn (hn ▸ ht)⟩
+    · exact ⟨l, r, hs, _, hd', .style (h1.trans hk) hk hn (hn ▸ ht)⟩
 
 /-! ## bind.early.expression, bind.early.function-arity, bind.early.parens -/
 

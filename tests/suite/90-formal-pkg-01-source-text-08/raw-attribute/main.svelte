@@ -1,0 +1,1 @@
+<p title='<script lang="ts">'>{1 as number}</p>

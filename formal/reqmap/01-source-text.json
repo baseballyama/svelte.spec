@@ -590,26 +590,27 @@
 		"note": "The value true or false decides the mode of every component without a runes attribute, the attribute wins, and a function is called with { filename } for each component. Generated tests: tests/suite/90-formal-pkg-01-source-text-01 (option-*, function-*, function-files-*)."
 	},
 	"source.bom.leading": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSyntax.preprocess"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText08.bom_leading",
+			"SvelteSyntax.Pkg01SourceText08.bom_once"
 		],
-		"tests": [
-			"90-formal-syntax/bom-leading",
-			"90-formal-syntax/bom-twice"
-		],
-		"note": "preprocess removes one leading U+FEFF before the grammar is applied. preprocess_text only restates that definition, so it is not counted."
+		"note": "`bom_leading`: the front end gives the same [TS], [[Source]], code and abstract syntax, with all text nodes and positions, for a source text with and without a leading U+FEFF. `bom_once`: exactly the text after the first U+FEFF is parsed, so only one is ignored. Generated tests: 90-formal-pkg-01-source-text-08/bom-leading, 90-formal-pkg-01-source-text-08/bom-script, 90-formal-pkg-01-source-text-08/bom-twice."
 	},
 	"source.bom.not-elsewhere": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSyntax.preprocess"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText08.bom_not_elsewhere",
+			"SvelteSyntax.Pkg01SourceText08.bom_kept_iff",
+			"SvelteSyntax.Pkg01SourceText08.bom_begins_text",
+			"SvelteSyntax.Pkg01SourceText08.bom_top",
+			"SvelteSyntax.Pkg01SourceText08.bom_in_text",
+			"SvelteSyntax.Pkg01SourceText08.bom_second",
+			"SvelteSyntax.Pkg01SourceText08.decode_ordinary",
+			"SvelteSyntax.Pkg01SourceText08.bom_inside",
+			"SvelteSyntax.Pkg01SourceText08.bom_element"
 		],
-		"tests": [
-			"90-formal-syntax/bom-inside-text",
-			"90-formal-syntax/bom-twice"
-		],
-		"note": "preprocess_not_elsewhere gives the [[Text]] half (nothing but the first code point is removed). The character data half is only tested. The exception for the white space that ends the source text is step 3 (source.trailing-whitespace)."
+		"note": "`bom_kept_iff`: a code point after the first one is in [[Source]], at its place, if and only if it is not in the white space that ends the source text. `bom_not_elsewhere`: every such U+FEFF is, in the abstract syntax, in a top-level text or in an item that begins with `<` or `{`, and in the data of every text node that contains it, at any depth, between the values of the text before and after it. `bom_inside`, `bom_element`: inside elements and blocks, at any depth, the nodes follow each other without a gap, so each U+FEFF of the content of an element, also directly after its start tag and before its end tag, is in the data of a text or in a child that begins with `<` or `{`. `bom_begins_text`: where a node is read, U+FEFF begins a text, it is not skipped as white space. `decode_ordinary`: the same of the decoding for every code point that is no part of a character reference. The hypothesis on the table of names (`tableOk`) is that of Pkg02Markup02. Generated tests: 90-formal-pkg-01-source-text-08/bom-before-end, 90-formal-pkg-01-source-text-08/bom-between, 90-formal-pkg-01-source-text-08/bom-twice, 90-formal-pkg-01-source-text-08/bom-block, 90-formal-pkg-01-source-text-08/bom-children."
 	},
 	"source.export.snippet": {
 		"kind": "proved",
@@ -721,14 +722,11 @@
 		"note": "`script_duplicate`: at every script that an earlier script with the same context precedes; `script_duplicate_count`: some error exactly when a context has more than one script; `isModule_iff`: `module` and `context=\"module\"` are the same context. The theorems are on `checkIgnores` (run by `svelte-model check-scripts`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-01-source-text-06/duplicate-module, 90-formal-pkg-01-source-text-06/duplicate-instance; the generator also compares about 1300 components with the reference."
 	},
 	"source.script.eof": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSyntax.Int.syntaxErrorInt"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText07.script_eof"
 		],
-		"tests": [
-			"90-formal-syntax/trailing-whitespace-script-eof"
-		],
-		"note": "Only the case in which [[Source]] ends right after the > of the start tag is generated."
+		"note": "The source text ends where the start tag (`Head`: name, white space and static attributes) has been read without an error, or right after its `>`. On `sourceCode` (`svelte-model source-code`), for every source text, every position that the items of the component reach, and all answers of the ECMAScript parser. An open quoted value is an unquoted value for the grammar, so `<script lang=\"ts` is covered. Generated tests: 90-formal-pkg-01-source-text-07/script-eof-name, 90-formal-pkg-01-source-text-07/script-eof-quoted, 90-formal-pkg-01-source-text-07/script-eof-open-quote, 90-formal-pkg-01-source-text-07/script-eof-after-tag, 90-formal-pkg-01-source-text-07/script-eof-white-space."
 	},
 	"source.script.generics": {
 		"kind": "proved",
@@ -758,17 +756,13 @@
 		"note": "Exactly the attributes with one of the five names, with or without a value. The theorems are on `checkIgnores` (run by `svelte-model check-scripts`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-01-source-text-06/reserved-client, 90-formal-pkg-01-source-text-06/reserved-worker, 90-formal-pkg-01-source-text-06/order-reserved-context, 90-formal-pkg-01-source-text-06/order-reserved-module; the generator also compares about 1300 components with the reference."
 	},
 	"source.script.static-attributes": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.checkStructure",
-			"SvelteStatic.Ctx.checkScriptWarnings"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText07.script_source",
+			"SvelteSyntax.Pkg01SourceText07.static_text",
+			"SvelteSyntax.Pkg01SourceText07.decoded_plain"
 		],
-		"tests": [
-			"90-formal-static-codes/structure-006",
-			"90-formal-static-codes/structure-010",
-			"90-formal-static-codes/structure-008"
-		],
-		"note": "structure-008 is the decisive case: module={true} is rejected as an attribute with a value, so the braces are text. structure-006 has context={x}, whose text is not the value module; structure-010 has a quoted value. checkStructure takes the static text as given."
+		"note": "`script_source`: the attributes of every script are read from the text of its start tag (`AttrsRead`). `static_text`: a value is a part of the source text, whatever it contains, with character references decoded; without `&` it is that text itself, braces included. On `Build.construct`, which `svelte-model source-code` runs for the accepted source texts. Generated tests: 90-formal-pkg-01-source-text-07/static-text."
 	},
 	"source.script.svelte-ignore": {
 		"kind": "proved",
@@ -780,14 +774,11 @@
 		"note": "`script_svelte_ignore`: a warning of the analysis in the code of a script is reported exactly when neither ScriptIgnoreComment of the script nor a JavaScript comment suppresses its code. `script_svelte_ignore_all`: with such a comment no warning with a listed code is left anywhere in the script. `SpansNested`, `Outside` and `InCode` say where the spans lie; they are decidable, `check-scripts` evaluates them, and the generator stops if one is false. The theorems are on `checkIgnores` (run by `svelte-model check-scripts`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-01-source-text-06/ignore-none-runes, 90-formal-pkg-01-source-text-06/ignore-all-runes, 90-formal-pkg-01-source-text-06/ignore-none-legacy, 90-formal-pkg-01-source-text-06/ignore-all-legacy (six warnings of runes mode and three of legacy mode, without and with the comment), 90-formal-pkg-01-source-text-06/ignore, 90-formal-pkg-01-source-text-06/ignore-codes, 90-formal-pkg-01-source-text-06/ignore-legacy, 90-formal-pkg-01-source-text-06/scope-style-text; the generator also compares about 1300 components with the reference. The reference does not suppress `store_rune_conflict` (sec-annex-f-store-conflict-ignore), and the generator leaves this code out."
 	},
 	"source.script.unclosed": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSyntax.Int.syntaxErrorInt"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText07.script_unclosed"
 		],
-		"tests": [
-			"90-formal-syntax/script-unclosed"
-		],
-		"note": "One source text."
+		"note": "At least one code point follows the start tag, and nowhere after it is a `</script`, optional white space and `>`. On `sourceCode` (`svelte-model source-code`), for every source text, every position that the items of the component reach, and all answers of the ECMAScript parser. Generated tests: 90-formal-pkg-01-source-text-07/script-unclosed, 90-formal-pkg-01-source-text-07/script-unclosed-attribute."
 	},
 	"source.script.unknown-attribute": {
 		"kind": "proved",
@@ -804,14 +795,12 @@
 		"note": "Exactly the later one of two attributes with the same name of a script or a style (`StaticRepeats`); the other disjunct has the elements of the template and `svelte:options`, which report the same code. The theorems are on `checkIgnores` (run by `svelte-model check-scripts`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-01-source-text-06/attribute-duplicate-script, 90-formal-pkg-01-source-text-06/attribute-duplicate-style, 90-formal-pkg-01-source-text-06/attribute-no-duplicate; the generator also compares about 1300 components with the reference."
 	},
 	"source.static-attribute.missing-value": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSyntax.Int.syntaxErrorInt"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText07.static_missing_value",
+			"SvelteSyntax.Pkg01SourceText07.missing_value_iff"
 		],
-		"tests": [
-			"90-formal-syntax/static-attribute-value-missing"
-		],
-		"note": "One source text."
+		"note": "`missing_value_iff`: no `ComponentStaticAttributeValue` follows exactly when the source text ends or a `>` is there. On `sourceCode` (`svelte-model source-code`), for every source text, every position that the items of the component reach, and all answers of the ECMAScript parser. Generated tests: 90-formal-pkg-01-source-text-07/missing-value-script, 90-formal-pkg-01-source-text-07/missing-value-space, 90-formal-pkg-01-source-text-07/missing-value-eof."
 	},
 	"source.structure.nested-style": {
 		"kind": "proved",
@@ -1383,5 +1372,216 @@
 			"SvelteElements.Pkg01SourceText06.style_attributes_scoping"
 		],
 		"note": "All diagnostics are the same for any attributes of the top-level styles, as long as no name is repeated (source.static-attribute.duplicate). `style_attributes_scoping`: the elements that the style sheet scopes are the same too. The theorems keep the spans of the other nodes. That the generated code is the same is no theorem; the generator compares the client and server JavaScript and the CSS of the reference with those for `<style>` without attributes. The theorems are on `checkIgnores` (run by `svelte-model check-scripts`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-01-source-text-06/style-attributes, 90-formal-pkg-01-source-text-06/attribute-no-duplicate; the generator also compares about 1300 components with the reference."
+	},
+	"source.script.end-tag": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText07.script_source",
+			"SvelteSyntax.Pkg01SourceText07.script_end_inside",
+			"SvelteSyntax.Pkg01SourceText07.script_module_iff",
+			"SvelteSyntax.Pkg01SourceText07.bounded_parts",
+			"SvelteSyntax.Pkg01SourceText07.bounded_iff"
+		],
+		"note": "`script_source`: the content of every script of a component is the text from the `>` of its start tag to the first `</script`, optional white space and `>` (`FirstEnd`). `script_end_inside`: a first end tag inside a string, template literal or comment gives a content that is no module, so the code is `js_parse_error`. `script_module_iff`: only the text before the first end tag decides whether the script is accepted. `bounded` lets the command use the answers of a parser only up to the first end tag, and `bounded_parts` shows that the parser of Pkg00Front06 answers so already. On `Build.construct`, which `svelte-model source-code` runs for the accepted source texts. Generated tests: 90-formal-pkg-01-source-text-07/script-end-tag-comment, 90-formal-pkg-01-source-text-07/script-end-tag-string, 90-formal-pkg-01-source-text-07/script-unclosed-attribute."
+	},
+	"source.script.export-undeclared": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText07.script_export_undeclared",
+			"SvelteStatic.Pkg01SourceText07.instance_specifier_not_undefined",
+			"SvelteStatic.Pkg01SourceText07.instance_name_resolved",
+			"SvelteStatic.Pkg01SourceText07.instance_name_binding",
+			"SvelteStatic.Pkg01SourceText03.undefined_iff"
+		],
+		"note": "`script_export_undeclared`: a script (of either kind) whose tokens are module items with no early error but undeclared exported names is accepted, although it is no *Module* of ECMA-262. `instance_specifier_not_undefined`: `export_undefined` is never reported for the instance script; `instance_name_resolved`: its names are resolved in the scope of the instance script, then in the module scope; `instance_name_binding` gives the three cases (declared by the instance script, by the module script only, by neither). `undefined_iff`: when the module script is reported. Generated tests of the module script: 90-formal-pkg-01-source-text-03. Generated tests: 90-formal-pkg-01-source-text-07/export-undeclared, 90-formal-pkg-01-source-text-07/export-names (the values of the exports)."
+	},
+	"source.script.js-parse-error": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText07.script_js_parse_error",
+			"SvelteSyntax.Pkg01SourceText07.script_accepted",
+			"SvelteSyntax.Pkg01SourceText07.script_module_iff"
+		],
+		"note": "The code is `js_parse_error` when the parser, with [TS] or without, does not accept the text up to the first end tag, and the items go on after the end tag when it does. The parser is a parameter; `script_module_iff` states it for the parser of Pkg00Front06 (`contentOk`). On `sourceCode` (`svelte-model source-code`), for every source text, every position that the items of the component reach, and all answers of the ECMAScript parser. Generated tests: 90-formal-pkg-01-source-text-07/script-js-parse-error, 90-formal-pkg-01-source-text-07/script-js-parse-error-ts, 90-formal-pkg-01-source-text-07/script-end-tag-string."
+	},
+	"source.script.self-closing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText07.script_self_closing"
+		],
+		"note": "For any static attributes and whatever follows the `/>`. On `sourceCode` (`svelte-model source-code`), for every source text, every position that the items of the component reach, and all answers of the ECMAScript parser. Generated tests: 90-formal-pkg-01-source-text-07/script-self-closing, 90-formal-pkg-01-source-text-07/script-self-closing-end-tag."
+	},
+	"source.static-attribute.eof": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText07.static_attribute_eof"
+		],
+		"note": "For `script` and `style`, after the name or after any static attributes and white space, read without an error. The end after an `=` is source.static-attribute.missing-value. On `sourceCode` (`svelte-model source-code`), for every source text, every position that the items of the component reach, and all answers of the ECMAScript parser. Generated tests: 90-formal-pkg-01-source-text-07/script-eof-quoted, 90-formal-pkg-01-source-text-07/script-eof-open-quote, 90-formal-pkg-01-source-text-07/style-eof-attribute, 90-formal-pkg-01-source-text-07/script-eof-after-error."
+	},
+	"source.static-attribute.quote": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText07.static_quote"
+		],
+		"note": "A quote right after a name, or right after a value. On `sourceCode` (`svelte-model source-code`), for every source text, every position that the items of the component reach, and all answers of the ECMAScript parser. Generated tests: 90-formal-pkg-01-source-text-07/quote-after-name, 90-formal-pkg-01-source-text-07/quote-after-value."
+	},
+	"source.static-attribute.space-before-equals": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText07.static_space_before_equals"
+		],
+		"note": "Also proves that no attribute name begins at the `=`. On `sourceCode` (`svelte-model source-code`), for every source text, every position that the items of the component reach, and all answers of the ECMAScript parser. Generated tests: 90-formal-pkg-01-source-text-07/space-before-equals-script, 90-formal-pkg-01-source-text-07/space-before-equals-style."
+	},
+	"source.static-attribute.value-quotes": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText07.static_text",
+			"SvelteSyntax.Pkg01SourceText07.value_mismatched",
+			"SvelteSyntax.Pkg01SourceText07.static_value_mismatched",
+			"SvelteStatic.Pkg01SourceText07.mismatched_context"
+		],
+		"note": "`static_text`: the value is the matched text, without its first and last code points when the first is a quote. `value_mismatched`: with a first quote that does not occur again in the source text, the matched text ends at white space or `>`. `static_value_mismatched`, `mismatched_context`: from the source text, `<script context=\"module'>` gives the value `module` and a module script (`scriptIsModule`). On `Build.construct`, which `svelte-model source-code` runs for the accepted source texts. Generated tests: 90-formal-pkg-01-source-text-07/value-mismatched-quotes, 90-formal-pkg-01-source-text-07/value-later-quote."
+	},
+	"source.structure.case-sensitive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText07.case_sensitive",
+			"SvelteSyntax.Pkg01SourceText07.script_here",
+			"SvelteSyntax.Pkg01SourceText07.style_here"
+		],
+		"note": "`case_sensitive`: a top-level start tag whose name is `script` or `style` in another case begins an element of the template with that name, and no script or style of the component. `script_here`, `style_here`: the exact names do begin a script or a style. On `Build.construct`, which `svelte-model source-code` runs for the accepted source texts. Generated tests: 90-formal-pkg-01-source-text-07/case-sensitive, 90-formal-pkg-01-source-text-07/case-sensitive-capital."
+	},
+	"source.structure.nested-script": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText07.nested_script_element",
+			"SvelteStatic.Pkg01SourceText07.nested_script_kept",
+			"SvelteStatic.Pkg01SourceText07.scripts_outside",
+			"SvelteStatic.Pkg01SourceText07.nested_script_accepted"
+		],
+		"note": "`nested_script_element`: at any depth a start tag `<script` begins a regular element with one text; `nested_script_kept`: the element is there wherever a child begins with `<script`; `scripts_outside`: the scripts of the component lie outside every node of the template; `nested_script_accepted`: `script_duplicate` counts only them (`checkIgnores`, `svelte-model check-scripts`). Generated tests: 90-formal-pkg-01-source-text-07/nested-script."
+	},
+	"source.style.end-tag-gt": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText07.style_end_tag",
+			"SvelteSyntax.Pkg01SourceText07.style_end_text",
+			"SvelteSyntax.Pkg01SourceText07.style_here"
+		],
+		"note": "`style_end_tag`: the element ends after the `>` that follows `</style` and optional white space, and otherwise, also at the end of the source text, right after `</style`; the items of the component go on there. `style_end_text`: what follows is a text node of the template from right after `</style` to the next `<` or `{`. On `Build.construct`, which `svelte-model source-code` runs for the accepted source texts. Generated tests: 90-formal-pkg-01-source-text-07/style-end-tag-text, 90-formal-pkg-01-source-text-07/style-end-tag-space, 90-formal-pkg-01-source-text-07/style-end-tag-eof."
+	},
+	"source.style.eof": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText07.style_eof"
+		],
+		"note": "The source text ends where the start tag has been read without an error. On `sourceCode` (`svelte-model source-code`), for every source text, every position that the items of the component reach, and all answers of the ECMAScript parser. Generated tests: 90-formal-pkg-01-source-text-07/style-eof-name, 90-formal-pkg-01-source-text-07/style-eof-attribute."
+	},
+	"source.style.self-closing": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText07.style_self_closing"
+		],
+		"note": "For any static attributes and whatever follows the `/>`. On `sourceCode` (`svelte-model source-code`), for every source text, every position that the items of the component reach, and all answers of the ECMAScript parser. Generated tests: 90-formal-pkg-01-source-text-07/style-self-closing."
+	},
+	"source.style.unclosed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText07.style_unclosed"
+		],
+		"note": "`Css` matches the text after the start tag up to the end of the source text, also the empty text. On `sourceCode` (`svelte-model source-code`), for every source text, every position that the items of the component reach, and all answers of the ECMAScript parser. Generated tests: 90-formal-pkg-01-source-text-07/style-unclosed, 90-formal-pkg-01-source-text-07/style-unclosed-empty."
+	},
+	"source.style.unclosed-invalid-content": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText07.style_invalid_content"
+		],
+		"note": "Where `Css` matches neither up to the end of the source text nor up to a `</style`, the code is that of the style sheet (`cssCode`, whose rules are proved in Pkg17Styling02). On `sourceCode` (`svelte-model source-code`), for every source text, every position that the items of the component reach, and all answers of the ECMAScript parser. Generated tests: 90-formal-pkg-01-source-text-07/style-unclosed-markup."
+	},
+	"options.element.eof": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText07.options_eof"
+		],
+		"note": "`OptionsCut`: the source text ends after items of the start tag, or after the `=` or in the quoted value of an attribute or directive. An end inside an expression tag, a spread or an attach tag has the code of markup.error.unexpected-eof and its exceptions. On `sourceCode` (`svelte-model source-code`), for every source text, every position that the items of the component reach, and all answers of the ECMAScript parser. Generated tests: 90-formal-pkg-01-source-text-07/options-eof-name, 90-formal-pkg-01-source-text-07/options-eof-quoted, 90-formal-pkg-01-source-text-07/options-eof-equals, 90-formal-pkg-01-source-text-07/options-eof-shorthand."
+	},
+	"options.element.unclosed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText07.options_unclosed",
+			"SvelteSyntax.Pkg01SourceText07.options_other_end"
+		],
+		"note": "For any content that the template grammar reads up to the end of the source text, also the empty one. With an error in the content, such as an unclosed element, the code is that of the content. options_other_end: an end tag after the content that does not close the element gives the code of an end tag that closes nothing (test 01-source/options-unclosed-other-end-tag). On `sourceCode` (`svelte-model source-code`), for every source text, every position that the items of the component reach, and all answers of the ECMAScript parser. Generated tests: 90-formal-pkg-01-source-text-07/options-unclosed, 90-formal-pkg-01-source-text-07/options-unclosed-content, 90-formal-pkg-01-source-text-07/options-unclosed-element."
+	},
+	"source.ts.lang-attribute": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText08.decided",
+			"SvelteSyntax.Pkg01SourceText08.lang_attribute",
+			"SvelteSyntax.Pkg01SourceText08.LangTag.captured",
+			"SvelteSyntax.Pkg01SourceText08.ParsedAs.typescript",
+			"SvelteSyntax.Pkg01SourceText08.parsed_as",
+			"SvelteSyntax.Pkg01SourceText08.isTs_eq",
+			"SvelteSyntax.Pkg01SourceText08.first_match_iff"
+		],
+		"note": "`decided`: for every source text, when the first match of R outside comments captures the value `ts` (`Decides`), the component is parsed with [TS] true. `lang_attribute`, for a start tag in the text: a component with a start tag `<script ... lang=\"ts\" ...>`, `lang='ts'`, or `lang=ts` before U+0020 or `>`, first or after any text in which nothing decides (`Passes`: markup, HTML comments, scripts without `lang`, such as `<script context=\"module\">`), is parsed with [TS] true (`ParsedAs`): acceptance, abstract syntax and codes come from the answers of the parsers for [TS] true, in the scripts and in the template. `LangTag` has the case of a `>` in a quoted value before `lang` (`generics=\"...\"`). `isTs_eq`: `isTs`, which `front` runs, is the search of the regular expression R with backtracking. The requirement as written is false for a `lang=` later in the same start tag and for a `>` before `lang` that R does not step over (theorem `notes`); the theorem states it with the condition of the clause that R captures the value of this attribute. Generated tests: 90-formal-pkg-01-source-text-08/lang-double, 90-formal-pkg-01-source-text-08/lang-generics, 90-formal-pkg-01-source-text-08/lang-line-feeds, 90-formal-pkg-01-source-text-08/lang-module-only, 90-formal-pkg-01-source-text-08/lang-second-script, 90-formal-pkg-01-source-text-08/lang-single, 90-formal-pkg-01-source-text-08/lang-template, 90-formal-pkg-01-source-text-08/lang-unquoted, 90-formal-pkg-01-source-text-08/lang-unquoted-space, 90-formal-pkg-01-source-text-08/lang-after-context, 90-formal-pkg-01-source-text-08/lang-comment-in-string, 90-formal-pkg-01-source-text-08/lang-hidden, 90-formal-pkg-01-source-text-08/lang-later-value."
+	},
+	"source.ts.first-match": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText08.first_match",
+			"SvelteSyntax.Pkg01SourceText08.first_match_iff",
+			"SvelteSyntax.Pkg01SourceText08.first_decides",
+			"SvelteSyntax.Pkg01SourceText08.Decides.unique",
+			"SvelteSyntax.Pkg01SourceText08.isTs_iff",
+			"SvelteSyntax.Pkg01SourceText08.decided"
+		],
+		"note": "`decided`: the value that the first match outside comments captures, or that there is none, gives [TS], for every source text. `first_match`: the first start tag that R captures decides, for every text after it. `first_match_iff`: [TS] is true if and only if the search over the text (`Decides`: skip a comment, stop at a captured start tag, otherwise go on by one code point) ends at the value `ts`; `Decides.unique`: the search has one result. Generated tests: 90-formal-pkg-01-source-text-08/first-js, 90-formal-pkg-01-source-text-08/first-ts, 90-formal-pkg-01-source-text-08/lang-module-only, 90-formal-pkg-01-source-text-08/lang-second-script, 90-formal-pkg-01-source-text-08/raw-string-js."
+	},
+	"source.ts.other-values": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText08.decided",
+			"SvelteSyntax.Pkg01SourceText08.other_value",
+			"SvelteSyntax.Pkg01SourceText08.no_ts_value",
+			"SvelteSyntax.Pkg01SourceText08.ts_text",
+			"SvelteSyntax.Pkg01SourceText08.ParsedAs.javascript"
+		],
+		"note": "`decided`: when the first match captures another value than `ts`, or when there is no match, [TS] is false, for every source text. `other_value`: another captured value gives [TS] false, whatever follows. `no_ts_value`: when no `lang=` of the component has the value `ts` (it can be empty or contain white space, which R does not capture), [TS] is false. `ParsedAs.javascript`: a source text that is not accepted with [TS] false gets `js_parse_error` when the match with [TS] true succeeds and contains TypeScript syntax, and otherwise the code of the original error. For a value that R does not capture before a script with `lang=\"ts\"` the code is another one, as the clause says (theorem `notes`). Generated tests: 90-formal-pkg-01-source-text-08/case-value, 90-formal-pkg-01-source-text-08/first-js, 90-formal-pkg-01-source-text-08/other-empty, 90-formal-pkg-01-source-text-08/other-js, 90-formal-pkg-01-source-text-08/other-prefix, 90-formal-pkg-01-source-text-08/other-space, 90-formal-pkg-01-source-text-08/other-template, 90-formal-pkg-01-source-text-08/other-typescript, 90-formal-pkg-01-source-text-08/other-empty-first, 90-formal-pkg-01-source-text-08/other-space-first."
+	},
+	"source.ts.comment": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText08.comment_ignored",
+			"SvelteSyntax.Pkg01SourceText08.comment_of"
+		],
+		"note": "`comment_ignored`: for every comment, with any content up to the first `-->`, [TS] is that of the text after the comment, when nothing before it decides. Generated tests: 90-formal-pkg-01-source-text-08/comment-ends, 90-formal-pkg-01-source-text-08/comment-js, 90-formal-pkg-01-source-text-08/comment-ts, 90-formal-pkg-01-source-text-08/lang-comment-in-string."
+	},
+	"source.ts.raw-text": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText08.raw_text",
+			"SvelteSyntax.Pkg01SourceText08.first_decides",
+			"SvelteSyntax.Pkg01SourceText08.Passes.plain"
+		],
+		"note": "`raw_text`: `<script`, white space, any text without `>`, `lang=` and a value decide after every text `pre` in which nothing decides. `pre` can end inside a string literal, an expression tag, an attribute value or an element, and the text before `lang=` can end in the first part of a name such as `data-`. Generated tests: 90-formal-pkg-01-source-text-08/raw-attribute, 90-formal-pkg-01-source-text-08/raw-data-lang, 90-formal-pkg-01-source-text-08/raw-expression, 90-formal-pkg-01-source-text-08/raw-nested, 90-formal-pkg-01-source-text-08/raw-string, 90-formal-pkg-01-source-text-08/raw-string-js, 90-formal-pkg-01-source-text-08/lang-later-value."
+	},
+	"source.ts.no-space-after-equals": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText08.no_space",
+			"SvelteSyntax.Pkg01SourceText08.captured_space",
+			"SvelteSyntax.Pkg01SourceText08.no_ts_value",
+			"SvelteSyntax.Pkg01SourceText08.ParsedAs.javascript"
+		],
+		"note": "`no_space`: for a start tag with white space after `lang=`, [TS] is that of the text after the tag when the white space is U+0020 (the tag is no match of R), and false for other white space (R captures it as the value). The attributes before and after `lang` can have values. `no_ts_value`: without `lang=` directly before a value `ts` in the text, [TS] is false. So the tag never makes [TS] true, and [TS] is false unless a later match decides. `ParsedAs.javascript` gives the syntax error. Generated tests: 90-formal-pkg-01-source-text-08/line-feed-after, 90-formal-pkg-01-source-text-08/space-after, 90-formal-pkg-01-source-text-08/space-after-context, 90-formal-pkg-01-source-text-08/space-first."
+	},
+	"source.ts.case-sensitive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg01SourceText08.case_sensitive",
+			"SvelteSyntax.Pkg01SourceText08.ts_text"
+		],
+		"note": "`case_sensitive`: a start tag whose name is `script` in another case does not count: [TS] is that of the text after it. `ts_text`: when [TS] is true, the text contains `<script`, white space and later `lang=` with the value `ts`, letter for letter. Generated tests: 90-formal-pkg-01-source-text-08/case-lang, 90-formal-pkg-01-source-text-08/case-script, 90-formal-pkg-01-source-text-08/case-value."
 	}
 }

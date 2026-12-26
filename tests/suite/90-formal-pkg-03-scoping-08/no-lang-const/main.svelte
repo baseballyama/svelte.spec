@@ -1,0 +1,1 @@
+{#if true}{@const a: number = 1}{a}{/if}

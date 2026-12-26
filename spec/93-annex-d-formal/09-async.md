@@ -1217,3 +1217,50 @@ The files `SvelteAsync/Pkg08Async07*.lean` (namespace `SvelteAsync.Full.Pkg08Asy
 **Simplifications.** A program does not wait: a load runs the code of the file at once, and every load is of a file that has not been loaded before. An effect runs at its place in the program; the generated tests create the effect of a component last. The program does not commit forks. The comparisons that the server runtime makes in development mode for a second call with the same key ([[ref:api.hydratable.server.clobbering]]) are not kept, since they concern the result of the render. `mount` and `hydrate` throw in the server runtime; a render in the client runtime is not meaningful. Whether a Svelte module compiled with the option puts the runtime in async mode when no component does is implementation-defined ([[ref:sec-annex-e-05-derived-effects]]): `load true` stands for a file that does, so the theorems hold for both choices.
 
 **Generated tests.** `tools/lean-packages/92-annex-c-diagnostics-06.js` writes `tests/suite/90-formal-pkg-92-annex-c-diagnostics-06` (8 tests) from the subcommand `pkg-92-annex-c-diagnostics-06`: the same calls without the option (`off-*`) and with it (`on-*`), in a module and in a component that is mounted, hydrated and rendered on the server, each in a worker process of its own, and calls before and after an async component is loaded (`load`). A test compares the whole log, so a function that is called, a write that is applied or another code is found.
+
+## Instance scripts with steps {#sec-annex-d-async-pkg-08-async-08}
+
+The files `SvelteAsync/Pkg08Async08*.lean` (namespace `SvelteAsync.Pkg08Async08`) prove [[ref:async.script.suspend]], [[ref:async.script.context-restored]], [[ref:async.script.set-context]], [[ref:async.script.destroyed]], [[ref:async.script.exports]], [[ref:async.derived.in-step]], [[ref:async.derived.orphan]], [[ref:async.derived.server-module]] and [[ref:async.ssr.script]]. The other machines of the library take the steps of a script as given; here a script is code, whose steps, calls and exceptions follow from its execution. The command `pkg-08-async-08` of `svelte-model` runs the definitions of the theorems. `AxiomsPkg08Async08.lean` audits the theorems, and `Pkg08Async08Examples.lean` shows that the hypotheses are satisfiable in reachable states.
+
+### Definitions {#sec-annex-d-async-pkg-08-async-08-defs}
+
+- `Code`: the code of a script, a function, an event handler or a module, by its effects on Svelte: logging, reading and setting variables, `throw`, `getContext`, `setContext`, `await load(p)`, `$derived(await load(p, s))`, and calls of async functions with and without `await`. What follows an operation is an arbitrary function of its result.
+- `exec`: the synchronous execution of code until it ends, throws or suspends. It depends on the global variables of the runtime (`Amb`): the current component context, and whether a step is running.
+- `Thread`: a suspended execution, with the frames of the functions that await each other. `resume`: its continuation; a script gets its captured context back, unless its component is destroyed (sec-runscriptsteps).
+- `Prog`: the components, with their scripts, templates (texts and child components, with the variables on which they depend) and exports, on the client or on the server.
+- `Ev`, `step`: the mount, the creation of a node, the settlement of a promise, the resumption of a thread, a run of an event handler or module, a write of state, the destruction of a component, and the display of the content. `Reach`: the states after any events in any order.
+- The log records what was done, by whom, and in which synchronous execution (`Pos`); nothing in the machine depends on it. `Path`: the runs of a script.
+- `Returns`: the values that code can return, whatever it reads and awaits. `DoneAfter`: a function has returned a value after the last action of a script.
+- `Inl`: two scripts that differ in that one awaits functions which create an async derived (`Creates`) where the other has their statements (`Code.bind`).
+
+### Theorems {#sec-annex-d-async-pkg-08-async-08-theorems}
+
+- `script_follows`, `resumes_after`, `await_value`, `called_value`, `suspended_goes_on`, `awaited_goes_on`: a script runs its steps in order; what follows an await runs after the fulfillment of the awaited promise, with its value, which is the value that the function returned if the script awaits a function.
+- `content_after`, `text_value`, `text_rendered`, `reveal_waits`: content is created after the variables on which it depends are set, has their values, and is not shown while a script is suspended.
+- `get_context`, `context_found`, `set_context_before`, `set_context_throws`, `set_context_reported`: the context functions before and after awaits.
+- `destroyed_silent`: after the destruction of a component, its script does nothing and reports nothing.
+- `instance_eq`, `export_available`, `export_early`: the exports on the instance.
+- `created_as_declared`, `create_in_step`, `created_by_step`, `step_not_refused`, `derived_follows`: an async derived that a function creates in a step is that of the declaration in the script.
+- `orphan_iff`, `exec_orphan`, `orphan_handler`, `orphan_module`, `orphan_script`, `orphan_after_await`, `orphan_rejects`: no other code creates one on the client.
+- `server_module`, `module_goes_on`, `server_not_refused`: async deriveds of modules on the server.
+- `server_as_client`: a server render goes through the states of the client.
+
+### Simplifications {#sec-annex-d-async-pkg-08-async-08-simplifications}
+
+- JavaScript enters only as the functions in `Code`. Every declaration with an await is a step of its own; the statements between two of them run without an interruption.
+- The context is restored for all code after an await of the script. svelte 5.59.2 does not restore it for the rest of the statement that contains the await ([[ref:sec-annex-f-script-await-context]]).
+- An exception of a script destroys the whole tree: there is one error boundary, around the root. Its handler and the `failed` snippet are not modelled.
+- Expressions of async deriveds read at most one source, and an async derived keeps the outcome of its latest call; batches, views and outdated runs are those of the other machines of the library. The texts are the current values, also while an evaluation is pending; the tests do not compare them then.
+- The order in which nodes are created, promises settle and threads resume is arbitrary in the theorems. The executable resumes threads in the order of their suspension and creates nodes in document order.
+- The template has no blocks other than those that the destruction of a component stands for, and components have no props.
+- `getContext` stands for the functions that read context; one test uses `hasContext` and `getAllContexts` instead.
+- There are no declaration tags. While one is evaluated, an async derived can be created as in a step ([[ref:sec-async-derived-runtime]]).
+
+### Findings {#sec-annex-d-async-pkg-08-async-08-findings}
+
+- In production mode, a constant that is exported after a top-level await is never available on the instance ([[ref:sec-annex-f-exports-const-after-await]]).
+- A component that is destroyed while its script waits for an async derived keeps the boundary around it pending ([[ref:sec-annex-f-pending-const-destroyed]]).
+
+### Generated tests {#sec-annex-d-async-pkg-08-async-08-tests}
+
+`tools/lean-packages/08-async-08.js` writes `tests/suite/90-formal-pkg-08-async-08` (23 tests). The programs are written by hand, one for each kind of situation, and the expectations are those of the model: after the mount and after each input, a test compares what the code has logged, called and thrown, in order, the texts of the document, and the exports of the instance. Two of the tests are expected failures (`defect-*`).

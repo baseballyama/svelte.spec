@@ -922,3 +922,70 @@ The generator `tools/lean-packages/20-stdlib-reactivity-06.js` writes 9 tests, o
 - When a derived dispatches `change` during its evaluation after it read another derived that depends on the list, the model evaluates both again before the flush ends; by [[ref:sec-commitdependencies]] the outer derived is clean, and the inner one is evaluated again at its next read, as the exception of [[ref:lib.reactivity.mediaquery.reactive]] says. The hypothesis of `change_reruns_derived` and `event_reruns_derived` on evaluations in progress excludes this case, and the generated tests leave it out.
 
 The generator `tools/lean-packages/20-stdlib-reactivity-07.js` writes 8 tests: one for each group of requirements, one with random programs, one with 60 queries. Its option `--fuzz` compares more programs: 80 random segments agreed with svelte 5.59.2.
+
+## get, readonly, derived, toStore and fromStore of svelte/store (package 20-stdlib-reactivity-08) {#sec-annex-d-stdlib-pkg-bridges}
+
+`SvelteStdlib/Pkg20StdlibReactivity08*.lean` model [[ref:sec-store-get]], [[ref:sec-store-readonly]], [[ref:sec-subscribetostore]], [[ref:sec-store-tostore]] and [[ref:sec-store-fromstore]] in four parts, each with a command: `from-store`, `store-consumers`, `store-objects` and `to-store`. The theorems are about the functions that the commands run.
+
+### Definitions {#sec-annex-d-stdlib-pkg-bridges-definitions}
+
+- `From`: stores are code (`SCode`) that runs on the model of createSubscriber of [[ref:sec-annex-d-stdlib-pkg-subscriber]]. The callbacks that are subscribed to a store are registrations of its `Host`. `World.get` is `get`, `World.current` and `World.assign` are the getter and the setter of `current`, `runP` runs a program of effects, deriveds, code outside them and flushes.
+- `Sub`: `subTo` is SubscribeToStore, `getStore` is `get`, `openAll` and `closeAll` are steps 7 and 10.a of [[ref:sec-derivedstart]], for the stores of the model of store subscriptions (`Pkg03Scoping05.lean`). An operation runs in a `Mode` (a derived, an effect, outside) and yields the dependencies that the reaction gets. `target` says how a subscription is ended.
+- `Objects`: a heap of ECMAScript objects with prototypes, data and accessor properties and functions, with Call, Get and Set; user code is any function of the `this` value, the arguments and the heap. `readonly`, `toStoreObject` and `fromStoreObject` are the algorithms.
+- `To`: `Get` is a function that reads sources and deriveds, that of `get` or of a derived, `refresh` brings the deriveds up to date, `run` runs subscriptions, writes, flushes, and re-runs and the destruction of the effect that was active when `toStore` was called. A derived reads sources and the deriveds before it. `outdated` says of a log that a signal which the last call of get read has changed since.
+
+### Theorems {#sec-annex-d-stdlib-pkg-bridges-theorems}
+
+- `get_object`, `get_nullish`, `get_spec` ([[ref:lib.store.get]]).
+- `target_method`, `closeAll_spec`, `derived_start`, `derived_current`, `derived_stop`, `derived_accepts`, `derived_ends` ([[ref:lib.store.subscribe-to-store]]).
+- `subTo_deps`, `subscribe_writes`, `get_deps`, `openAll_spec` ([[ref:lib.store.untracked-subscribe]]).
+- `readonly_returns`, `readonly_keys`, `readonly_subscribe` ([[ref:lib.store.readonly]]).
+- `tostore_returns`, `tostore_readable` ([[ref:lib.store.tostore.readable]]), `tostore_writable`, `update_user` ([[ref:lib.store.tostore.writable]]).
+- `update`, `refresh_spec`, `outdated_iff`, `value_delivered`, `write_log`, `stopped` ([[ref:lib.store.tostore.update]]).
+- `current_is_get`, `untracked_read` ([[ref:lib.store.fromstore.untracked]], [[ref:lib.store.fromstore.server]]).
+- `delivery_reruns_effect`, `delivery_reruns_derived`, `delivery_reread_derived`, `current_tracked`, `delivered_value`, `at_most_one`, `subscribed_while_read`, `subscribed_or_outdated`, `unsubscribed_after`, `unsubscribed_after_derived` ([[ref:lib.store.fromstore.reactive]]).
+- `fromstore_returns`, `fromstore_property`, `fromstore_assign` ([[ref:lib.store.fromstore.setter]]).
+
+`Pkg20StdlibReactivity08Examples.lean` has programs that satisfy the hypotheses of the theorems.
+
+### Simplifications {#sec-annex-d-stdlib-pkg-bridges-simplifications}
+
+- `From` has the simplifications of [[ref:sec-annex-d-stdlib-pkg-subscriber]]. The theorems about a flush suppose that it ends normally. IsTrackingContext() is a call of *subscribe* of a record whose start function throws. RemoveReaction in closed form leaves one case out: when a derived that has become connected stops reading a derived that was evaluated outside every effect, [[ref:sec-commitdependencies]] suspends the effects of the latter, which ends its subscriptions, and the model keeps them. That is implementation-defined ([[ref:lib.store.fromstore.reactive]] requires the subscription only while an effect depends on *current*), and the generated tests leave this case out.
+- In `Sub` a derived store has at most one subscriber and an automatic callback, its dependencies do not call the invalidate callback, and an element of its array for which no value was passed is `undefined`. What it does after a start or a stop that threw is not modeled. The model accepts dependencies that are `undefined` or `null`, which `derived` does not ([[ref:lib.store.derived.falsy]]).
+- In `Objects`, objects have no symbol keys, and prototypes are not proxies. The command does not call the getter of `current` or `subscribe` of `toStore`, which the other parts model.
+- In `To`, get only reads signals and does not throw, and a run callback does nothing that the store sees; if it writes a signal that get reads, get runs again in the same flush. The flush brings all deriveds up to date, not only those that get reads, and their evaluations are not in the log.
+
+The generator `tools/lean-packages/20-stdlib-reactivity-08.js` writes 15 tests. Its option `--fuzz` compares more random programs.
+
+## The class Spring {#sec-annex-d-stdlib-pkg-spring}
+
+`SvelteStdlib/Pkg21StdlibMotion07*.lean` model a `Spring` ([[ref:sec-spring]]) with its constructor, accessors, options objects, frame tasks and promises. The command `spring-class` runs `construct` and `step`, the functions that the theorems are about.
+
+### Definitions {#sec-annex-d-stdlib-pkg-spring-definitions}
+
+- `Val` is an ECMAScript value; its Numbers are the doubles of [[ref:sec-annex-d-stdlib-pkg-easing]], with signed zeros, infinities and NaN. `Js` is ToNumber of Strings, functions, Arrays and objects, a parameter. `Arg` is an options argument: `undefined`, `null`, or a value with any function as its Get.
+- `stepV` is [[ref:sec-springstep]] for Numbers, Date objects, Arrays and objects, with the division by 0 of IEEE 754; `ctxAt` and `springFrame` are [[ref:sec-springframe]].
+- `St` is the object with the list of its frame tasks, each with [[Active]] and the promises that wait for it, the list of the promises that `set` has returned, and the queued microtasks. `set`, `update`, `runTask`, `frame` and `microtasks` are [[ref:sec-spring-set]], [[ref:sec-springupdate]], [[ref:sec-runframetasks]] and step 8 of `set`.
+- `accessor` is the table of [[ref:sec-spring-accessors]], with optional setters. `Op`, `step` and `run` are programs of calls of `set`, reads and assignments, animation frames and microtasks, in any order.
+- `setAsk` is `set` as a program that performs Get on its options (`Ask`), and `setReads` gives the properties that it reads.
+- `Inv` is the invariant: only the task in [[Task]] is active, a pending promise is that of [[Deferred]], and the task of a moving spring will resolve it.
+- `Since` gives the time of the previous frame, or of the `set` that started the animation, and the value before it, from the history of the program. `FrameIs` says that a frame makes `current` the result of SpringStep for given arguments.
+
+### Theorems {#sec-annex-d-stdlib-pkg-spring-theorems}
+
+- `spring_defaults`, `spring_options`, `clamp_spec`, `spring_accessors`, `spring_current_readonly`, `spring_target_setter`, `spring_target_assigned`: [[ref:lib.motion.spring.defaults]], [[ref:lib.motion.spring.options]], [[ref:lib.motion.spring.accessors]], [[ref:lib.motion.spring.current-readonly]], [[ref:lib.motion.spring.target-setter]].
+- `spring_set_options`, `spring_set_reads`, `spring_set_target`, `spring_instant`: [[ref:lib.motion.spring.set-options]], [[ref:lib.motion.spring.set-target]], [[ref:lib.motion.spring.instant]], with every continuation of the program.
+- `spring_promise`, `spring_promise_reject`: [[ref:lib.motion.spring.promise]], [[ref:lib.motion.spring.promise-reject]]. A `set` between the frame that settles and the microtasks still rejects the promise.
+- `spring_step`, `spring_dt_clamp`, `spring_continue`, `spring_live_params`: [[ref:lib.motion.spring.step]], [[ref:lib.motion.spring.dt-clamp]], [[ref:lib.motion.spring.continue]], [[ref:lib.motion.spring.live-params]], for every state in which the spring moves and every time of the next frame.
+- `spring_dt_zero_finite`: [[ref:lib.motion.spring.dt-zero]], in every component of an Array or object (`stepV_comp`) for which the sum of the velocity and the acceleration is finite; `stepD_dt_zero` says that the step is NaN otherwise. `spring_dt_zero` gives bounds that suffice: Numbers up to 2 ** 1000 in magnitude, momenta that are not negative, parameters that are not NaN. An example shows that without the time step of 1/60 the step is NaN.
+- `spring_momentum`, `spring_momentum_persist`: [[ref:lib.motion.spring.momentum]], [[ref:lib.motion.spring.momentum-persist]]. The inverse mass is the number of recoveries since the last momentum, one for each frame that moved the spring; `step_deviation` says in exact arithmetic that the step differs from the previous movement by the acceleration times the inverse mass.
+
+### Simplifications {#sec-annex-d-stdlib-pkg-spring-simplifications}
+
+- Object identity is not modelled, nor are sparse Arrays, properties with integer keys out of order, getters, and conversions to Number that throw. If the current value and the target are not both Arrays or both objects, SpringStep has no result (`Fail.shape`).
+- The sources are plain fields: [[ref:lib.motion.spring.reactive]] and [[ref:lib.motion.unsafe-mutation]] are not modelled here.
+- An animation frame runs RunFrameTasks once. After a callback that throws the task stays active, which Annex E leaves to the implementation.
+
+### Generated tests {#sec-annex-d-stdlib-pkg-spring-tests}
+
+`tools/lean-packages/21-stdlib-motion-07.js` writes 15 tests of one or more programs. After each operation a test compares the result, `current` and `target`, after a `set` the properties that it read from its options, and after the microtasks the states of all promises; the promise of an instant `set` has to be fulfilled when `set` returns. Each test also compares the accessors of `Spring.prototype` with the table `accessor`. The generator also runs these programs and 60 random ones on the reference in a plain process and compares all Numbers bit for bit. A `preserveMomentum` that changes the momentum of a moving spring is left out ([[ref:sec-annex-f-spring-momentum]]).

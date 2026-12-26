@@ -1,0 +1,1 @@
+<p>{(1 as number) + a!}</p><script lang="ts">let a = 2;</script>

@@ -334,7 +334,9 @@ theorem Sole.split {n : String} {os : List Element} {a : Attribute} (h : Sole n 
         have hd : d.name = n := hc.2
         simp only [hk, hd, beq_self_eq_true, Bool.and_self] at this
         cases this
-      all_goals (cases hk; try simp)
+      all_goals first
+        | (split at hk <;> cases hk <;> simp; done)
+        | (cases hk; try simp; done)
     | _ => cases hk
 
 /-- attr.duplicate for the options element without the attribute. -/

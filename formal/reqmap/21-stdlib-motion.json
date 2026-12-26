@@ -100,86 +100,20 @@
 		"note": "For every t and u the scale in the text is t + u * (from.width / to.width) and t + u * (from.height / to.height) in Numbers; flip_box is its meaning together with the translation. The theorems are about the evaluation of the source of src/animate/index.js as a term (flipFn), which the generator compares with the parsed file, in IEEE 754 double arithmetic; the host, the user's functions and Number::toString are arbitrary parameters; every parameters argument but null (Annex E). Generated tests: 90-formal-pkg-21-stdlib-motion-05/flip-css."
 	},
 	"lib.motion.spring.step": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.FullSpring.frame",
-			"SvelteStdlib.FullSpring.set",
-			"SvelteStdlib.Motion.springStep",
-			"SvelteStdlib.Motion.springD"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion07.spring_step",
+			"SvelteStdlib.Pkg21StdlibMotion07.since_exists",
+			"SvelteStdlib.Pkg21StdlibMotion07.since_fields"
 		],
-		"tests": [
-			"90-formal-stdlib-full/spring-000",
-			"90-formal-stdlib-full/spring-001",
-			"90-formal-stdlib-full/spring-002",
-			"90-formal-stdlib-full/spring-003",
-			"90-formal-stdlib-full/spring-004",
-			"90-formal-stdlib-full/spring-005",
-			"90-formal-stdlib-full/spring-006",
-			"90-formal-stdlib-full/spring-007",
-			"90-formal-stdlib-full/spring-008",
-			"90-formal-stdlib-full/spring-009",
-			"90-formal-stdlib-full/spring-010",
-			"90-formal-stdlib-full/spring-011",
-			"90-formal-stdlib/spring-000",
-			"90-formal-stdlib/spring-001",
-			"90-formal-stdlib/spring-002",
-			"90-formal-stdlib/spring-003",
-			"90-formal-stdlib/spring-004",
-			"90-formal-stdlib/spring-005",
-			"90-formal-stdlib/spring-006",
-			"90-formal-stdlib/spring-007",
-			"90-formal-stdlib/spring-008",
-			"90-formal-stdlib/spring-009",
-			"90-formal-stdlib/spring-010",
-			"90-formal-stdlib/spring-011",
-			"90-formal-stdlib/spring-012",
-			"90-formal-stdlib/spring-013",
-			"90-formal-stdlib/spring-014",
-			"90-formal-stdlib/spring-015",
-			"90-formal-stdlib/spring-016",
-			"90-formal-stdlib/spring-017",
-			"90-formal-stdlib/spring-018",
-			"90-formal-stdlib/spring-019",
-			"90-formal-stdlib/spring-020",
-			"90-formal-stdlib/spring-021",
-			"90-formal-stdlib/spring-022",
-			"90-formal-stdlib/spring-023",
-			"90-formal-stdlib/spring-024",
-			"90-formal-stdlib/spring-025",
-			"90-formal-stdlib/spring-026",
-			"90-formal-stdlib/spring-027",
-			"90-formal-stdlib/spring-028",
-			"90-formal-stdlib/spring-029"
-		],
-		"note": "Numbers only. The tests of 90-formal-stdlib have frames at a fixed interval, those of 90-formal-stdlib-full varying ones, a second set and changes of the parameters. `springD_general` gives the closed form of the step for inverse mass 1."
+		"note": "Since defines the previous frame (or the set that started the animation) from the program alone; it exists whenever the spring moves. The frame is SpringStep on values of all types. If SpringStep throws, current stays (what follows is implementation-defined). Generated tests: 90-formal-pkg-21-stdlib-motion-07/step, random. The model computes in IEEE 754 doubles with values of every springable type; the generator compares it bit for bit with the reference."
 	},
 	"lib.motion.spring.dt-clamp": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.FullSpring.frame"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion07.spring_dt_clamp"
 		],
-		"tests": [
-			"90-formal-stdlib-full/spring-000",
-			"90-formal-stdlib-full/spring-001",
-			"90-formal-stdlib-full/spring-002",
-			"90-formal-stdlib-full/spring-003",
-			"90-formal-stdlib-full/spring-004",
-			"90-formal-stdlib-full/spring-005",
-			"90-formal-stdlib-full/spring-006",
-			"90-formal-stdlib-full/spring-007",
-			"90-formal-stdlib-full/spring-008",
-			"90-formal-stdlib-full/spring-010",
-			"90-formal-stdlib/spring-000",
-			"90-formal-stdlib/spring-004",
-			"90-formal-stdlib/spring-010",
-			"90-formal-stdlib/spring-014",
-			"90-formal-stdlib/spring-015",
-			"90-formal-stdlib/spring-018",
-			"90-formal-stdlib/spring-021",
-			"90-formal-stdlib/spring-023",
-			"90-formal-stdlib/spring-024"
-		],
-		"note": "Step 2 of SpringFrame. The tests listed have frames more than 1000/30 ms apart while the spring moves (in spring-009 and spring-011 of 90-formal-stdlib-full, which cite the requirement, such frames come only after it has stopped)."
+		"note": "The bound is the Number 1000 / 30. After longer pauses the result does not depend on their length. Generated tests: 90-formal-pkg-21-stdlib-motion-07/step, random. The model computes in IEEE 754 doubles with values of every springable type; the generator compares it bit for bit with the reference."
 	},
 	"lib.motion.spring.settle": {
 		"kind": "executable",
@@ -222,35 +156,18 @@
 		"note": "For a Number: `spring_settle` proves that a step that settles returns the target; `spring_converges` and `spring_converges_underdamped` that a spring settles after finitely many frames. The tests check that the value is the target itself and that a later frame does not move it. Date objects, arrays and objects (the last part of the requirement) are not modelled. FullShape.vframe_settle and stepV_settle prove that the value of `current` is that of the target when the animation stops, for values of any shape; that an array or object is a new one, and not the target itself, is not modelled."
 	},
 	"lib.motion.spring.continue": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.FullSpring.set",
-			"SvelteStdlib.FullSpring.frame"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion07.spring_continue"
 		],
-		"tests": [
-			"90-formal-stdlib-full/spring-000",
-			"90-formal-stdlib-full/spring-001",
-			"90-formal-stdlib-full/spring-002",
-			"90-formal-stdlib-full/spring-004",
-			"90-formal-stdlib-full/spring-005",
-			"90-formal-stdlib-full/spring-006",
-			"90-formal-stdlib-full/spring-007",
-			"90-formal-stdlib-full/spring-008"
-		],
-		"note": "`set` with a running task changes only the target, by definition; the tests have a second plain set, or one with preserveMomentum, while the spring moves. The value of the next frame shows the velocity from the last value. In spring-009, which cites the requirement, the second set comes after the spring has settled."
+		"note": "In every state in which the spring moves (Since), for every set that is not instant and every time of the next frame; with preserveMomentum only the inverse mass differs. Generated tests: 90-formal-pkg-21-stdlib-motion-07/continue, random. The model computes in IEEE 754 doubles with values of every springable type; the generator compares it bit for bit with the reference."
 	},
 	"lib.motion.spring.live-params": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.FullSpring.step",
-			"SvelteStdlib.FullSpring.frame"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion07.spring_live_params"
 		],
-		"tests": [
-			"90-formal-stdlib-full/spring-002",
-			"90-formal-stdlib-full/spring-003",
-			"90-formal-stdlib-full/spring-006"
-		],
-		"note": "The event `params` between two frames of a moving spring. The three parameters change together, with values in range. spring-010 and spring-011 cite the requirement, but change the parameters of a spring that never moves again."
+		"note": "For any sequence of assignments while the spring moves. Generated tests: 90-formal-pkg-21-stdlib-motion-07/live-params, random. The model computes in IEEE 754 doubles with values of every springable type; the generator compares it bit for bit with the reference."
 	},
 	"lib.motion.tween.frames": {
 		"kind": "executable",
@@ -465,17 +382,21 @@
 	"lib.motion.spring.momentum": {
 		"kind": "proved",
 		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion07.spring_momentum",
+			"SvelteStdlib.Pkg21StdlibMotion07.recover_spec",
+			"SvelteStdlib.Pkg21StdlibMotion07.step_deviation",
 			"SvelteStdlib.FullSpring.momentum_recovers",
 			"SvelteStdlib.FullSpring.spring_inertial"
 		],
-		"note": "Numbers only, m > 0; that the first frames keep the velocity is spring_inertial."
+		"note": "In every reachable state, moving or not; the inverse mass in each later frame is the number of recoveries by 1000 / (m * 60), up to 1, for every truthy m. In exact arithmetic it is min(n * 1000 / (m * 60), 1) (momentum_recovers), and the step differs from the movement of the previous frame by the acceleration times the inverse mass (step_deviation). Generated tests: 90-formal-pkg-21-stdlib-motion-07/momentum (on a moving spring only with the momentum that the spring has already: Annex F); 90-formal-stdlib-full/spring-000, -005 and -008 have the case that the reference gets wrong. The model computes in IEEE 754 doubles with values of every springable type; the generator compares it bit for bit with the reference."
 	},
 	"lib.motion.spring.momentum-persist": {
 		"kind": "proved",
 		"theorems": [
-			"SvelteStdlib.FullSpring.momentum_persists"
+			"SvelteStdlib.Pkg21StdlibMotion07.spring_momentum_persist",
+			"SvelteStdlib.Pkg21StdlibMotion07.momentum_frames"
 		],
-		"note": "As stated, for the values of the model (JV: Numbers, Strings, Booleans, null, undefined, Date objects, arrays and plain objects)."
+		"note": "For every program without a new momentum; the first frame after a later set that starts an animation recovers from the value reached. Generated tests: 90-formal-pkg-21-stdlib-motion-07/momentum-persist, random. The model computes in IEEE 754 doubles with values of every springable type; the generator compares it bit for bit with the reference."
 	},
 	"lib.motion.spring.shape": {
 		"kind": "proved",
@@ -932,5 +853,89 @@
 			"SvelteRender.Pkg21StdlibMotion05.crossfade_css"
 		],
 		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every page, template, parameters objects, user functions, number of keyframes and interpolation; the subcommand `library-directives` runs these definitions. `crossfade_pair`, for any flush of any reached state in which the two functions of a `crossfade` call are called for exactly one element each with a key: the run of each one has CrossfadeConfiguration of the other element and its own, computed with the page of the microtask that calls its deferred configuration, after the update of the document, and in all later states its styles are the declarations of step 8 at the current progress. `crossfade_alone`: if the other function is not called with the key, the run has the result of the `fallback` for the element, the parameters object and the direction (or the falsy `fallback`). `kept` is the configuration that a manager has kept, for which the function is not called; `crossfade_fresh`: there is none for `in:` directives, and none for `out:` directives if the implementation does not reuse the configuration of an aborted outro (Annex E). `tasks_clear`: no entry of the maps is left after a flush. Generated tests: 90-formal-pkg-21-stdlib-motion-06/crossfade-*, 90-formal-pkg-21-stdlib-motion-06/flip-crossfade, 90-formal-pkg-21-stdlib-motion-06/random-*."
+	},
+	"lib.motion.spring.defaults": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion07.spring_defaults"
+		],
+		"note": "For every value and every options argument whose three properties are no Numbers (omitted options included). Object identity is not modelled. Generated test: 90-formal-pkg-21-stdlib-motion-07/defaults. The model computes in IEEE 754 doubles with values of every springable type; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.spring.options": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion07.spring_options",
+			"SvelteStdlib.Pkg21StdlibMotion07.clamp_spec"
+		],
+		"note": "For every value and every options object; clamp_spec says what Clamp gives for every Number (NaN stays NaN). Generated tests: 90-formal-pkg-21-stdlib-motion-07/options, defaults. The model computes in IEEE 754 doubles with values of every springable type; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.spring.accessors": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion07.spring_accessors",
+			"SvelteStdlib.Pkg21StdlibMotion07.clamp_spec"
+		],
+		"note": "In every reachable state, and after any further program that does not assign the same property. Assigned values of other types are converted with ToNumber (a parameter for Strings and objects). Generated test: 90-formal-pkg-21-stdlib-motion-07/accessors. The model computes in IEEE 754 doubles with values of every springable type; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.spring.current-readonly": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion07.spring_current_readonly"
+		],
+		"note": "The accessors are a table with optional setters: current is the only one without a setter and the only one whose assignment throws; the state and all later results are as without it. The tests also compare the property descriptors of Spring.prototype with the table. Generated test: 90-formal-pkg-21-stdlib-motion-07/current-readonly. The model computes in IEEE 754 doubles with values of every springable type; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.spring.target-setter": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion07.spring_target_setter",
+			"SvelteStdlib.Pkg21StdlibMotion07.spring_target_assigned"
+		],
+		"note": "Same state, promises included, and same results of every further program, in every state; since that follows from the table of accessors by definition, spring_target_assigned also states the effects without a reference to set. Generated test: 90-formal-pkg-21-stdlib-motion-07/target-setter. The model computes in IEEE 754 doubles with values of every springable type; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.spring.set-options": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion07.spring_set_options",
+			"SvelteStdlib.Pkg21StdlibMotion07.spring_set_reads"
+		],
+		"note": "set is a function of the options instant and preserveMomentum alone, null is as undefined, and for all stiffness and damping a set that is not instant leaves current. spring_set_reads: as a program that performs Get, set reads instant, then preserveMomentum unless it is instant, and nothing else. The tests pass the options through a Proxy and compare the properties read (as a set: the reference reads a truthy preserveMomentum twice). Generated test: 90-formal-pkg-21-stdlib-motion-07/set-options. The model computes in IEEE 754 doubles with values of every springable type; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.spring.set-target": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion07.spring_set_target"
+		],
+		"note": "In every state and with all options; current stays through any further operations that are neither a frame nor an instant set. Generated tests: 90-formal-pkg-21-stdlib-motion-07/set-options, continue, instant. The model computes in IEEE 754 doubles with values of every springable type; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.spring.instant": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion07.spring_instant"
+		],
+		"note": "In every reachable state; no frame task is active afterwards, and in every further program without a set, frames included, the values and the fulfilled promise stay. The tests require that the promise is fulfilled when set returns, not some microtasks later. Generated tests: 90-formal-pkg-21-stdlib-motion-07/instant, promise. The model computes in IEEE 754 doubles with values of every springable type; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.spring.dt-zero": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion07.spring_dt_zero_finite",
+			"SvelteStdlib.Pkg21StdlibMotion07.stepD_dt_zero",
+			"SvelteStdlib.Pkg21StdlibMotion07.spring_dt_zero",
+			"SvelteStdlib.Pkg21StdlibMotion07.stepV_comp"
+		],
+		"note": "In IEEE 754 arithmetic, where 0 / 0 is NaN: the velocity is computed with 1 / 60, d is a zero, and every component keeps its value or is the target. spring_dt_zero_finite holds after every program, where the sum of the velocity and the acceleration is finite; otherwise d is NaN (stepD_dt_zero), as the requirement says. spring_dt_zero has bounds that imply it: values up to 2 ** 1000 in magnitude, momenta that are not negative, stiffness and damping that are not NaN. That the divisor is 1 / 60 and not another finite one cannot be observed. Generated tests: 90-formal-pkg-21-stdlib-motion-07/dt-zero, random. The model computes in IEEE 754 doubles with values of every springable type; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.spring.promise": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion07.spring_promise"
+		],
+		"note": "Pending while the spring moves; it can stop only in a frame, and is fulfilled when the microtasks have run after that frame, in every further program without a set. Generated tests: 90-formal-pkg-21-stdlib-motion-07/promise, random. The model computes in IEEE 754 doubles with values of every springable type; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.spring.promise-reject": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion07.spring_promise_reject"
+		],
+		"note": "In every reachable state, for every set and assignment of target; a settled promise is not changed, and a rejected one stays so even when the spring arrives later. Generated tests: 90-formal-pkg-21-stdlib-motion-07/promise, instant, target-setter, random. The model computes in IEEE 754 doubles with values of every springable type; the generator compares it bit for bit with the reference."
 	}
 }

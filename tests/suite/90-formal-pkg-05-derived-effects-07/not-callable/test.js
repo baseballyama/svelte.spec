@@ -18,6 +18,8 @@ export default defineTest({
 	spec: ["effect.not-callable"],
 	description: "$effect with an argument that is not callable does not throw; the TypeError comes from the flush that runs the effect, which is not run again (generated from the Lean model; client only, since effects do not run on the server)",
 	kind: 'runtime',
+	// a worker of its own: the exception of the flush leaves a batch of the reference behind, which runs in later tests
+	isolate: true,
 	modes: ['client'],
 	async test({ module, assert, logs }) {
 		const { steps } = module;

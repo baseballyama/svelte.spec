@@ -1241,18 +1241,29 @@ theorem style_shorthand_reference (syn : JsSyntax) (v : FragVisit) (el : Element
 /-- **attr.duplicate for `style:` directives**: when `check` reports no `attribute_duplicate`, and no
     two of its `style:` directives have names that differ only in case (or, for custom properties,
     are different, which is no restriction), the CSS names of the directives of an element are
-    different, the hypothesis of the theorems. With names that differ only in case the result is
+    different, the hypothesis of the theorems, provided that at most one of them is named `this`, the
+    name that attr.duplicate exempts. With names that differ only in case the result is
     implementation-defined (sec-style-directive-early-errors). -/
 theorem distinct_css_names (syn : JsSyntax) (st : JsStatic) (o : CheckOptions) (c : Component)
     (hc : ∀ sp, diag .attribute_duplicate sp ∉ check syn st o c) {v : FragVisit} (hv : v ∈ fragVisits st c)
     {e : Element} (he : Node.element e ∈ v.nodes)
+    (hthis : ((styleDirs e.attributes).map (·.name)).count "this" ≤ 1)
     (hcase : ∀ d ∈ styleDirs e.attributes, ∀ d' ∈ styleDirs e.attributes, cssName d.name = cssName d'.name →
       d.name = d'.name) : (cssNames e.attributes).Nodup := by
   have hraw : ((styleDirs e.attributes).map (·.name)).Nodup := by
     rw [List.Nodup, List.pairwise_iff_forall_sublist]
     intro a b hs hab
     subst hab
-    have h1 : (styleDirs e.attributes).map (·.name) =
+    have hne : (a != "this") = true := by
+      rcases Classical.em (a = "this") with rfl | h
+      · have h2 := hs.count_le "this"
+        simp only [List.count_cons, List.count_nil, beq_self_eq_true, ite_true] at h2
+        omega
+      · simpa using h
+    replace hs : List.Sublist [a, a] (((styleDirs e.attributes).map (·.name)).filter (· != "this")) := by
+      have h2 := hs.filter (· != "this")
+      simpa only [List.filter_cons, hne, ite_true, List.filter_nil] using h2
+    have h1 : ((styleDirs e.attributes).map (·.name)).filter (· != "this") =
         ((e.attributes.filterMap Ctx.attrKey).filter (fun k => k.1 == 2)).map (·.2.1) := by
       generalize e.attributes = items
       induction items with
@@ -1274,7 +1285,11 @@ theorem distinct_css_names (syn : JsSyntax) (st : JsStatic) (o : CheckOptions) (
             first
             | exact ih
             | (rw [h0 _ _ (by simp)]; exact ih)
-            | (rw [List.filter_cons_of_pos (by rfl), List.map_cons, ih]; rfl)
+            | (by_cases hn : (d.name == "this") = true
+               · simp only [hn, ite_true]; rw [List.map_cons, List.filter_cons_of_neg (by simpa using hn)]; exact ih
+               · simp only [hn, ite_false, Bool.false_eq_true]
+                 rw [List.map_cons, List.filter_cons_of_pos (by simpa using hn), List.filter_cons_of_pos (by rfl),
+                   List.map_cons, ih])
             | (by_cases hn : (d.name == "this") = true
                · simp only [hn, ite_true]; exact ih
                · simp only [hn, ite_false, Bool.false_eq_true]

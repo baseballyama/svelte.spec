@@ -1,0 +1,1 @@
+<script lang="">let a: number = 1;</script>

@@ -1,25 +1,13 @@
 {
 	"transition.direction": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.UDir",
-			"SvelteRender.MotionU.schedulesIntro",
-			"SvelteRender.MotionU.transitionIn",
-			"SvelteRender.MotionU.transitionOut"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions07.direction",
+			"SvelteRender.Pkg13Transitions07.provides",
+			"SvelteRender.Pkg13Transitions07.intro_to_outro",
+			"SvelteRender.Pkg13Transitions07.outro_to_intro"
 		],
-		"tests": [
-			"90-formal-render-motion-int/group-000",
-			"90-formal-render-motion-int/group-001",
-			"90-formal-render-motion-int/group-002",
-			"90-formal-render-motion-live/live-000",
-			"90-formal-render-motion-live/live-001",
-			"90-formal-render-motion-live/live-002",
-			"90-formal-render-motion-units/anim-006",
-			"90-formal-render-motion-units/anim-009",
-			"90-formal-render-rows-091321/fixed-000",
-			"90-formal-render-rows-091321/fixed-001"
-		],
-		"note": "The kind of the directive is given to the machine as the two flags of `UDir`. `Motion.intro_out_only` proves that an `out:` directive schedules no intro, and `Rows091321.reach_reverse` and `reach_counterpart` that a run with a counterpart continues from its progress."
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template of the model and all configurations and easing functions; the command `transition-reversal` computes these states. `UDir` has the directions that a directive gives (`transition:` both, `in:` and `out:` one). `provides`: when an intro (an outro) is asked for, a directive with this direction requests a run with it, which replaces the run in the other direction that its manager holds, and a directive without it requests none. `direction`: every run of a directive has one of its directions, and only a run of a `transition:` replaces another one. That a run in progress is reversed and not restarted is `intro_to_outro` and `outro_to_intro`. Generated tests: tests/suite/90-formal-pkg-13-transitions-07/direction, tests/suite/90-formal-pkg-13-transitions-07/intro-to-outro, tests/suite/90-formal-pkg-13-transitions-07/outro-to-intro, tests/suite/90-formal-pkg-13-transitions-07/continue, tests/suite/90-formal-pkg-13-transitions-07/restart, tests/suite/90-formal-pkg-13-transitions-07/random-*."
 	},
 	"transition.name.lazy": {
 		"kind": "proved",
@@ -175,107 +163,73 @@
 		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template of the model, all configurations and easing functions and any number of keyframes; the command `transition-log` computes these states. `deactivated_no_end`: whatever flushes and frames follow, a run that is aborted or deactivated gets no end event, and has none at all if it had not finished. `reversed_no_end`: after the request of a run with a counterpart (same element and transition, other direction) the log has no end event of the counterpart; with a deferred configuration, which deactivates the counterpart in the microtask that calls it (sec-runtransition step 2.b), such an event can only have the time and step of the request (the counterpart finished before it was deactivated and had dispatched its end event, as the requirement allows), or the new run was aborted before its configuration was called. `reversed_no_end_plain`: none at all when the configuration is not deferred. `reversal_counterpart`: TransitionOut and TransitionIn request a run with the current run of the other direction as its counterpart. Generated tests: tests/suite/90-formal-pkg-13-transitions-05/reversal, tests/suite/90-formal-pkg-13-transitions-05/reversal-waiting, tests/suite/90-formal-pkg-13-transitions-05/in-out, tests/suite/90-formal-pkg-13-transitions-05/each-group, tests/suite/90-formal-pkg-13-transitions-05/deferred, tests/suite/90-formal-pkg-13-transitions-05/reversal-later, tests/suite/90-formal-pkg-13-transitions-05/same-flush, tests/suite/90-formal-pkg-13-transitions-05/random-*."
 	},
 	"transition.reverse.intro-to-outro": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.transitionOut",
-			"SvelteRender.MotionU.startRun",
-			"SvelteRender.MotionU.progressOf",
-			"SvelteRender.Motion.startTiming"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions07.intro_to_outro",
+			"SvelteRender.Pkg13Transitions07.reversal",
+			"SvelteRender.Pkg13Transitions07.aborted_silent",
+			"SvelteRender.Pkg13Transitions05.run_easing",
+			"SvelteRender.Pkg13Transitions05.run_starts",
+			"SvelteRender.Pkg13Transitions06.replaced_gone"
 		],
-		"tests": [
-			"90-formal-render-motion-int/group-001",
-			"90-formal-render-motion-int/group-002",
-			"90-formal-render-motion-live/live-001",
-			"90-formal-render-motion-live/live-002",
-			"90-formal-render-motion-units/group-000",
-			"90-formal-render-motion-units/group-001",
-			"90-formal-render-motion/motion-003",
-			"90-formal-render-motion/motion-011",
-			"90-formal-render-rows-091321/fixed-003",
-			"90-formal-render-rows-091321/reverse-001"
-		],
-		"note": "Proved parts: `Rows091321.reach_reverse` (a playing run with a counterpart starts from the progress of the counterpart at that time, which is aborted, and lasts duration × |target − progress|), `reach_counterpart`, `Motion.reverse_intro_to_outro_dur` (duration × |p| for every progress)."
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template of the model and all configurations and easing functions; the command `transition-reversal` computes these states. `Removing S m`: the transition is one of TransitionsOf of a unit that is being removed. `intro_to_outro`: when the last intro of such a transition has not finished, an outro has been requested with it as its counterpart; in every later state, once the outro has started, the intro is aborted and the outro started from the progress p that the intro had at that time, for the duration of its configuration times |p|, for every p; the log of the intro never gets `introend`. `reversal`: it starts after its delay (`run_starts`: and not later than the first step after it). `run_easing`: the progress of the outro goes from p to 0. `aborted_silent`, `replaced_gone`: the intro does nothing more after its abort and gives no styles. Generated tests: tests/suite/90-formal-pkg-13-transitions-07/intro-to-outro, tests/suite/90-formal-pkg-13-transitions-07/reverse-easing, tests/suite/90-formal-pkg-13-transitions-07/each, tests/suite/90-formal-pkg-13-transitions-07/random-*."
 	},
 	"transition.reverse.outro-to-intro": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.transitionIn",
-			"SvelteRender.MotionU.resumeUnit",
-			"SvelteRender.MotionU.startRun",
-			"SvelteRender.Motion.startTiming"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions07.outro_to_intro",
+			"SvelteRender.Pkg13Transitions07.flush_kept",
+			"SvelteRender.Pkg13Transitions07.shown_stays",
+			"SvelteRender.Pkg13Transitions07.reversal",
+			"SvelteRender.Pkg13Transitions07.aborted_silent",
+			"SvelteRender.Pkg13Transitions05.run_easing",
+			"SvelteRender.Pkg13Transitions05.reversed_no_end",
+			"SvelteRender.Pkg13Transitions06.replaced_gone"
 		],
-		"tests": [
-			"90-formal-render-motion-int/group-000",
-			"90-formal-render-motion-int/group-006",
-			"90-formal-render-motion-live/live-001",
-			"90-formal-render-motion-live/live-002",
-			"90-formal-render-motion-units/group-000",
-			"90-formal-render-motion-units/group-001",
-			"90-formal-render-motion/motion-003",
-			"90-formal-render-motion/motion-011",
-			"90-formal-render-rows-091321/fixed-002",
-			"90-formal-render-rows-091321/fixed-003"
-		],
-		"note": "Proved parts: `Rows091321.reach_reverse`, `Motion.reverse_outro_to_intro_dur` (duration × |1 − p| for every progress), `Motion.resume_never_removes` (the cancelled removal never removes the branch, on the `#if` machine) and `Doc.slotUpd_reuse` (one update keeps the content)."
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template of the model and all configurations and easing functions; the command `transition-reversal` computes these states. `Sel val t l iid ms`: the values select the content around the element `iid`, whether its units are shown or being removed; `Shn`: the element is in shown content. `flush_kept`, for every state: a flush keeps the elements that the new values select, with their transitions, in shown content; `shown_stays`: animation frames keep them. `outro_to_intro`: when such an element was being removed, each of its `transition:` directives has after the flush a new intro whose counterpart is the outro that was in progress; once it has started, the outro is aborted and the intro started from the progress p that the outro had at that time, for the duration of its configuration times |1 - p|; the outro dispatches no `outroend` from the flush on (`reversed_no_end`: from the request on). Generated tests: tests/suite/90-formal-pkg-13-transitions-07/outro-to-intro, tests/suite/90-formal-pkg-13-transitions-07/reverse-easing, tests/suite/90-formal-pkg-13-transitions-07/each, tests/suite/90-formal-pkg-13-transitions-07/random-*."
 	},
 	"transition.reverse.delay": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.runTransition",
-			"SvelteRender.MotionU.startRun",
-			"SvelteRender.MotionU.Rows091321.settleF",
-			"SvelteRender.MotionU.Rows091321.tickRuns"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions07.reverse_delay",
+			"SvelteRender.Pkg13Transitions07.reversal",
+			"SvelteRender.Pkg13Transitions07.play_dur",
+			"SvelteRender.Pkg13Transitions05.run_tick",
+			"SvelteRender.Pkg13Transitions05.run_tick_end",
+			"SvelteRender.Pkg13Transitions05.run_starts",
+			"SvelteRender.Pkg13Transitions06.intro_replaces",
+			"SvelteRender.Pkg13Transitions07.delay_keeps",
+			"SvelteRender.Pkg13Transitions07.flush_plays",
+			"SvelteRender.Pkg13Transitions07.frame_plays"
 		],
-		"tests": [
-			"90-formal-render-motion/motion-002",
-			"90-formal-render-rows-091321/reverse-000",
-			"90-formal-render-rows-091321/reverse-001",
-			"90-formal-render-rows-091321/reverse-008",
-			"90-formal-render-rows-091321/reverse-010"
-		],
-		"note": "Found by reading the expected logs: a reversing run that starts later than its request while the reversed run goes on ticking. `Rows091321.reach_reverse` proves that the reversing run starts from the progress of its counterpart at its own start time."
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template of the model and all configurations and easing functions; the command `transition-reversal` computes these states. `reverse_delay`: on every animation frame after which a run still waits to replace another one, the other one is not aborted; if it played, it plays with the same start and duration, with the call of `tick` for its progress at this time, or it has come to its end. (`Done` is a run without delay and duration that finished in the flush that requested it.) `reversal`: the waiting run starts when the delay since its request has elapsed, from the progress that the other run has at this start. `delay_keeps`: while a run waits, in every reachable state, the run that it replaces is not aborted, any flush leaves its playback as it is, and a frame ends it only when its end is due, also without `tick` (`flush_plays` and `frame_plays`: the same for every run that plays). Generated tests: tests/suite/90-formal-pkg-13-transitions-07/other-flushes, tests/suite/90-formal-pkg-13-transitions-07/reverse-delay, tests/suite/90-formal-pkg-13-transitions-07/intro-to-outro, tests/suite/90-formal-pkg-13-transitions-07/outro-to-intro, tests/suite/90-formal-pkg-13-transitions-07/random-*."
 	},
 	"transition.inout.continue": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.transitionOut",
-			"SvelteRender.MotionU.finishRun",
-			"SvelteRender.MotionU.tOfL"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions07.in_continues",
+			"SvelteRender.Pkg13Transitions07.out_leaves_in",
+			"SvelteRender.Pkg13Transitions07.end_event",
+			"SvelteRender.Pkg13Transitions05.run_tick",
+			"SvelteRender.Pkg13Transitions05.run_tick_end",
+			"SvelteRender.Pkg13Transitions07.in_untouched",
+			"SvelteRender.Pkg13Transitions07.in_frames",
+			"SvelteRender.Pkg13Transitions07.flush_plays",
+			"SvelteRender.Pkg13Transitions07.frame_plays"
 		],
-		"tests": [
-			"90-formal-render-motion/motion-019",
-			"90-formal-render-motion/motion-026",
-			"90-formal-render-motion/motion-032",
-			"90-formal-render-motion-units/units-010",
-			"90-formal-render-motion-units/units-012",
-			"90-formal-render-motion-units/units-026",
-			"90-formal-render-motion-units/units-030",
-			"90-formal-render-rows-091321/reverse-007",
-			"90-formal-render-rows-091321/reverse-009"
-		],
-		"note": "Found by reading the expected logs: elements with `in:` and `out:` whose `introend` comes after an `outrostart` that was dispatched during the intro."
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template of the model and all configurations and easing functions; the command `transition-reversal` computes these states. `in_continues`: while the element of an `in:` directive is in the tree, also in a unit that is being removed, the last run of the directive is an intro that is neither deactivated nor aborted before it has finished, and when it has finished, its log has `introend`. `out_leaves_in`: TransitionOut, which the removal performs, changes no run of an `in:` directive and requests none, so the intro in progress stays the last run. The outro of an `out:` directive belongs to another manager; `run_tick` and `run_tick_end` say what a run that plays does on each frame. `in_untouched`: any flush that does not destroy the element, also the one that removes its content, requests no other run of the directive, does not deactivate or abort the intro, and leaves its playback as it is; `in_frames`: a frame requests none either; `frame_plays`: the playback ends only when it is due. Generated tests: tests/suite/90-formal-pkg-13-transitions-07/other-flushes, tests/suite/90-formal-pkg-13-transitions-07/continue, tests/suite/90-formal-pkg-13-transitions-07/direction, tests/suite/90-formal-pkg-13-transitions-07/each, tests/suite/90-formal-pkg-13-transitions-07/random-*."
 	},
 	"transition.inout.restart": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.MotionU.transitionIn",
-			"SvelteRender.MotionU.abortRun",
-			"SvelteRender.MotionU.resumeUnit"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg13Transitions07.inout_restart",
+			"SvelteRender.Pkg13Transitions07.flush_kept",
+			"SvelteRender.Pkg13Transitions07.aborted_silent",
+			"SvelteRender.Pkg13Transitions05.run_easing",
+			"SvelteRender.Pkg13Transitions07.in_one",
+			"SvelteRender.Pkg13Transitions05.run_starts"
 		],
-		"tests": [
-			"90-formal-render-motion/motion-001",
-			"90-formal-render-motion/motion-011",
-			"90-formal-render-motion/motion-013",
-			"90-formal-render-motion/motion-018",
-			"90-formal-render-motion/motion-023",
-			"90-formal-render-motion-units/units-010",
-			"90-formal-render-motion-units/units-012",
-			"90-formal-render-motion-units/units-030",
-			"90-formal-render-motion-units/units-037",
-			"90-formal-render-rows-091321/reverse-002",
-			"90-formal-render-rows-091321/reverse-009"
-		],
-		"note": "Found by reading the expected logs: outros of `out:` that are aborted (`tick 1`, no `outroend`) and `in:` intros that start again. The styles of elements whose `in:` and `out:` both have `css` are not compared."
+		"note": "`Reach C S` is any state after `mount` and any flushes and animation frames, for every template of the model and all configurations and easing functions; the command `transition-reversal` computes these states. `inout_restart`: for an element that the values after a flush select (`Sel`) and that was being removed, after the flush the element is the same and in shown content; the outro in progress of an `out:` directive is aborted, gives no property a value from then on, its log has got `tick(1, 0)` in this flush, and later gets no call of `tick` on a frame and no event; an `in:` directive has a new intro without a counterpart, which starts from progress 0 and lasts the whole duration of its configuration. `in_one`: at most one intro of an `in:` directive is in progress, so the earlier one is aborted. `run_starts`: the new intro waits no longer than its delay. Generated tests: tests/suite/90-formal-pkg-13-transitions-07/restart, tests/suite/90-formal-pkg-13-transitions-07/each, tests/suite/90-formal-pkg-13-transitions-07/random-*."
 	},
 	"transition.intro.global": {
 		"kind": "executable",
@@ -617,7 +571,7 @@
 			"90-formal-render-motion/motion-022",
 			"90-formal-render-motion/motion-037"
 		],
-		"note": "Found by reading the expected logs: elements that leave the document in a flush while a run is in progress and have no later entry. The removal of the styles of an element that is out of the document is not observed."
+		"note": "In the machine, StopTransitions aborts the last intro and outro of each manager only (`stop_held`); a waiting run that the last one replaces, and the run that this one waits to replace, go on, which the clause forbids. Found by reading the expected logs: elements that leave the document in a flush while a run is in progress and have no later entry. The removal of the styles of an element that is out of the document is not observed."
 	},
 	"transition.svelte-element.replace": {
 		"kind": "executable",

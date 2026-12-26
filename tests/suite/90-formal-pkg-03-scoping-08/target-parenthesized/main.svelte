@@ -1,0 +1,1 @@
+{#snippet f(a = (([b]) = c))}{/snippet}

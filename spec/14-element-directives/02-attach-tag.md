@@ -43,7 +43,7 @@ ApplyAttachment(el, getAttachment)
    a. Let fn be ? getAttachment().
    b. If IsStrictlyEqual(fn, current) is true, return undefined.
    c. Set current to fn.
-   d. If child is not null, perform DestroyEffect(child) and set child to null.
+   d. If child is not null, perform ? DestroyEffect(child) and set child to null. Then, if the effect of step 3 has been destroyed (an error boundary that handled an exception of the cleanup destroyed the element), return undefined.
    e. If ToBoolean(fn) is true, then
       i. Set child to CreateEffect(branch, a closure with no parameters that performs CreateEffect(user, runFn)), where runFn is a closure with no parameters that performs the following steps when called:
          1. Return ? Call(fn, undefined, « el »).
@@ -53,12 +53,14 @@ ApplyAttachment(el, getAttachment)
 
 The `block` effect of step 3 tracks the signals read while evaluating the attachment expression, and re-runs when one of them changes. The `user` effect of step 3.e.i tracks the signals read synchronously by the attachment itself; when one of them changes it re-runs, which first runs its teardown (the function returned by the previous call, if it is callable, [[ref:sec-runeffect]]). Destroying the host element destroys these effects, which runs the teardown.
 
+> NOTE: The reference implementation does not have the check at the end of step 3.d, nor the one of step 2.b.i of [[ref:sec-applyspreadattachments]]. It calls the new attachment with the element that has been removed, and never calls the function that this call returns. This is a defect ([[ref:sec-annex-f-attach-after-cleanup-throw]]); the tests `14-element-directives/attach-change-cleanup-throws`, `attach-change-cleanup-throws-not-callable` and `attach-key-update-cleanup-throws` are expected failures.
+
 - [[req:attach.call]] On mount, an attachment MUST be called once, as a function (with `undefined` as this value), with the host element as its only argument, in a `user` effect: when it is called, the host element is in the document, with its attributes, directives and content applied.
 - [[req:attach.cleanup]] If the attachment returns a function, that function MUST be called, with no arguments, before the attachment is called again and when the host element is destroyed (after its removal from the document, [[ref:use.order.destroy]]). An exception thrown by that function is handled as an error thrown by a teardown function ([[ref:reactivity.error.teardown]]).
 - [[req:attach.return.ignored]] A return value that is not callable MUST be ignored.
 - [[req:attach.falsy]] If the attachment expression evaluates to a falsy value (`false`, `undefined`, `null`, `0`, `NaN`, `""`, ...), no attachment is applied and no error is thrown.
 - [[req:attach.not-callable]] If the attachment expression evaluates to a truthy value that is not callable, a `TypeError` MUST be thrown from the effect that applies the attachment (and is handled as an error of that effect, [[ref:sec-handleerror]]).
-- [[req:attach.change]] When a signal read by the attachment expression changes and the expression evaluates to a value that is not the same value (IsStrictlyEqual) as the previous one, the cleanup of the previous attachment (if any) MUST run, and then the new value, if it is truthy, MUST be called with the host element, in a new effect.
+- [[req:attach.change]] When a signal read by the attachment expression changes and the expression evaluates to a value that is not the same value (IsStrictlyEqual) as the previous one, the cleanup of the previous attachment (if any) MUST run, and then the new value, if it is truthy, MUST be called with the host element, in a new effect. If that cleanup throws and an error boundary that handles the exception destroys the host element, the new value MUST NOT be called.
 - [[req:attach.same]] When the attachment expression is re-evaluated to the same function, the attachment MUST NOT be cleaned up nor called again.
 - [[req:attach.to-falsy]] When the attachment expression changes to a falsy value, the cleanup of the previous attachment MUST run and no attachment is applied until the expression evaluates to a function again.
 - [[req:attach.tracking]] Reads of signals made synchronously by the attachment function MUST be tracked: when one of them changes, the cleanup of the attachment MUST run and the attachment MUST be called again with the host element. Each attach tag of an element is re-run independently.
@@ -87,13 +89,13 @@ ApplySpreadAttachments(el, next, previous, effects)
 2. For each own Symbol-keyed property s of next, in property order, do
    a. Let n be next[s].
    b. If s is an attachment key and (previous is undefined or IsStrictlyEqual(n, previous[s]) is false), then
-      i. If effects has an entry for s, perform DestroyEffect(effects[s]).
+      i. If effects has an entry for s, perform ? DestroyEffect(effects[s]). Then, if the effect that applies the attributes of el has been destroyed (an error boundary that handled an exception of the cleanup destroyed the element), return unused.
       ii. Set effects[s] to CreateEffect(branch, a closure with no parameters that performs ApplyAttachment(el, a closure with no parameters that returns n)).
 3. Return unused.
 ```
 
 - [[req:attach.key]] A property of a spread object whose key is an attachment key MUST be applied as an attachment of the element ([[ref:sec-applyattachment]]): the value is called with the element, and a returned function is its cleanup. It is not set as an attribute.
-- [[req:attach.key.update]] When the merged object is recomputed and the value under an attachment key is the same value as before, the attachment MUST NOT be re-run; when it is a different value, the previous attachment MUST be cleaned up and the new value applied; when it is falsy or the property is missing, the previous attachment MUST be cleaned up.
+- [[req:attach.key.update]] When the merged object is recomputed and the value under an attachment key is the same value as before, the attachment MUST NOT be re-run; when it is a different value, the previous attachment MUST be cleaned up and the new value applied (unless an exception of that cleanup destroys the element, as in [[ref:attach.change]]); when it is falsy or the property is missing, the previous attachment MUST be cleaned up.
 - [[req:attach.key.server]] Server rendering MUST ignore Symbol-keyed properties of spread objects: they produce no attribute, and attachments are not called.
 
 ### Attachments on components {#sec-attach-component}

@@ -1,0 +1,1 @@
+{#await function await() {}}{/await}

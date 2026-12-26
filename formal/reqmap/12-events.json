@@ -237,25 +237,14 @@
 		"note": "Proved for `Page.step`, which `svelte-model event-timing` runs, for every program (`Reach`), every component tree of the model and every choice of the types whose listeners the implementation delays (`dl`). `attach_timing`: from the end of the next completed Flush, alone or at a microtask checkpoint, and after any later operations, as long as the unit is live, an event calls the handler, or a call before it prevented that. A delegated type needs a bubbling event (event.delegate.bubbles-only). A Flush in which an update throws is excluded. Tests: 90-formal-pkg-12-events-05/timing-*, random-*."
 	},
 	"event.server.omitted": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSSR.srvStep",
-			"SvelteSSR.srvData"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg12Events07.server_omitted",
+			"SvelteSSR.Pkg12Events07.server_removed",
+			"SvelteSSR.Pkg12Events07.server_element",
+			"SvelteSSR.Pkg12Events07.server_names"
 		],
-		"tests": [
-			"90-formal-ssr-rows-18-22/rep-000",
-			"90-formal-ssr-rows-18-22/rep-001",
-			"90-formal-ssr-rows-18-22/rep-002",
-			"90-formal-ssr-rows-18-22/rep-004",
-			"90-formal-ssr-rows-18-22/rep-005",
-			"90-formal-ssr-rows-18-22/rep-006",
-			"90-formal-ssr-rows-18-22/rep-007",
-			"90-formal-ssr-rows-18-22/rep-008",
-			"90-formal-ssr-rows-18-22/rep-009",
-			"90-formal-ssr-rows-18-22/rep-010",
-			"90-formal-ssr-rows-18-22/rep-011"
-		],
-		"note": "srvStep ignores an event attribute. srvData_eq says that the server gives the attributes of the client without listeners, for admissible attributes whose client evaluation succeeds, so it does not say that the handler expression is not evaluated. The tests compare the server DOM of elements with onx={h}; none has a handler expression whose evaluation could be observed."
+		"note": "For every component tree, host and scope: replacing the handler expression of every event attribute changes neither the output, nor the exception, nor the calls (server_omitted), and without recording the output is that of the program without its event attributes (server_removed). Every element of the output has the attributes of its start tag and, only if it may receive load events, recording attributes for its replayed types (server_element); server_names says the same for the attribute names that are event handler names. svelte 5.59.2 violates it for select and option elements. Generated tests: tests/suite/90-formal-pkg-12-events-07/{omitted-elements,omitted-places,recorded,defect-select,defect-option}."
 	},
 	"event.delegate.managed-boundary": {
 		"kind": "proved",
@@ -326,36 +315,22 @@
 		"note": "Proved for `Page.step`, which `svelte-model event-timing` runs, for every program (`Reach`), every component tree of the model and every choice of the types whose listeners the implementation delays (`dl`). `parent_listeners_first`: AddManagedListener is performed for every special element of an instance before anything that the instance renders is instantiated, whatever its position, also for components that an if block instantiates later; step 2 of it may be delayed for some types, which keeps the order. `parent_first`: in every dispatch, for one node and phase, the handlers of the ancestor run first. Tests: 90-formal-pkg-12-events-05/parent-first*, random-*."
 	},
 	"event.replay.attributes-removed": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsInt.rStep",
-			"SvelteRender.BindEventsInt.rInit"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg12Events07.hydrated_as_unrecorded",
+			"SvelteSSR.Pkg12Events07.no_recording_attribute",
+			"SvelteSSR.Pkg12Events07.attributes_removed",
+			"SvelteSSR.Pkg12Events07.attributes_differ"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-int/replay-000",
-			"90-formal-render-bindings-events-int/replay-001",
-			"90-formal-render-bindings-events-int/replay-002",
-			"90-formal-render-bindings-events-int/replay-003",
-			"90-formal-render-bindings-events-int/replay-004",
-			"90-formal-render-bindings-events-int/replay-005",
-			"90-formal-render-bindings-events-int/replay-006",
-			"90-formal-render-bindings-events-int/replay-007"
-		],
-		"note": "no_attrs_after_hydration restates the hydrate step, which empties the list of recording attributes; that the other attributes are those of client rendering is not in this model."
+		"note": "For every load/error element that is not conflicting, all items, values and recorded texts: after hydration it has no recording attribute, also when the values of server and client differ. With the same values each attribute is that of client rendering, also when names of the start tag differ only in case (attributes_removed); with other values, each attribute that the client applies is, except for those of attr.runtime.hydration-src (attributes_differ). Generated tests: tests/suite/90-formal-pkg-12-events-07/{hydrated-attributes,hydrated-differ}."
 	},
 	"event.replay.disconnected": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsInt.rStep",
-			"SvelteRender.BindEventsInt.elemCalls"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg12Events07.disconnected_run",
+			"SvelteSSR.Pkg12Events07.replay_iff"
 		],
-		"tests": [
-			"90-formal-render-bindings-events-int/replay-000",
-			"90-formal-render-bindings-events-int/replay-003",
-			"90-formal-render-bindings-events-int/replay-005",
-			"90-formal-render-bindings-events-int/replay-007"
-		],
-		"note": "replay_disconnected is one step of the machine and restates its test of connected. The tests listed remove the element right after hydration."
+		"note": "On the machine of the command (SvelteRender.BindEventsInt.rRun): when the element is not connected when the microtask of the replay runs, no event is dispatched again and the only calls are those of events fired after hydration, also if the element is connected again later (disconnected_run); replay_iff adds the other direction. Generated tests: tests/suite/90-formal-pkg-12-events-07/{replay-disconnected,replay-connected}."
 	},
 	"event.delegate.late-registration": {
 		"kind": "proved",
@@ -720,5 +695,23 @@
 			"SvelteStatic.Pkg12Events06.event_code_cause"
 		],
 		"note": "Both directions, for every component and both modes: the warning is at exactly the event attributes of the clause whose handler expression is the identifier with the name of the attribute, in any number of parentheses, where no scope around the start tag declares the name and no svelte-ignore comment suppresses it. `PlaceAt` defines the places of the template with their scopes without the walk of the model; `visits_place` and `place_visits` prove that the walk has the same. `declared_scope` and `place_scopes`: names of the scripts and of each blocks, snippets, const and declaration tags and await blocks around the element count; `declared_let`: names of `let:` directives of the element. Tests: global-*, declared-*, boundary, ignored."
+	},
+	"event.spread.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg12Events07.spread_server",
+			"SvelteSSR.Pkg12Events07.spread_server_removed",
+			"SvelteSSR.Pkg12Events07.server_names"
+		],
+		"note": "For every program and host: two spread objects that differ only in properties whose lowercased key starts with \"on\" and has more than two code points, whatever their values, give the same output, exception and calls (spread_server); the output is that of the objects without them (spread_server_removed). Generated tests: tests/suite/90-formal-pkg-12-events-07/{spread-properties,spread-select,recorded}."
+	},
+	"event.replay.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg12Events07.replay_server_others",
+			"SvelteSSR.Pkg12Events07.server_element",
+			"SvelteSSR.Pkg12Events07.server_names"
+		],
+		"note": "For an arbitrary implementation-defined text of the recording attributes: the output does not depend on what the implementation would record on elements that may not receive load events (replay_server_others), and every element of the output that has recording attributes comes from a start tag of a load/error element that may receive load events (server_element). Generated tests: tests/suite/90-formal-pkg-12-events-07/{others-tags,others-items,recorded}."
 	}
 }

@@ -1,0 +1,1 @@
+{#if true}{@const y = delete x}{/if}

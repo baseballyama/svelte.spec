@@ -61,21 +61,18 @@
 		"note": "closes_at: nothing that ends a regular element matches at a `{`, so a block tag never closes one. The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
 	},
 	"markup.fragment.order": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rList",
-			"SvelteRender.render",
-			"SvelteRender.mount"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup08.fragment_order",
+			"SvelteRender.Pkg02Markup08.mount_order",
+			"SvelteRender.Pkg02Markup08.update_order",
+			"SvelteRender.Pkg02Markup08.clean_order"
 		],
 		"tests": [
-			"90-formal-render/mixed-000",
-			"90-formal-render/mixed-001",
-			"90-formal-render/mixed-002",
-			"90-formal-render/mixed-003",
-			"90-formal-render/mixed-004",
-			"90-formal-render/mixed-005"
+			"90-formal-pkg-02-markup-08/fragment-order",
+			"90-formal-pkg-02-markup-08/comment-preserved"
 		],
-		"note": "The whole DOM is compared after mounting and after each step."
+		"note": "The DOM nodes of a fragment, after a mount and after every update in a scope, are the concatenation in source order of the DOM nodes of each node or run of the cleaned fragment, all evaluated in the scope of that mount or update (`Pieces`), and cleaning keeps the source order. The statement is about any fragment: the root, the content of an element, of a block, of a snippet."
 	},
 	"text.warning.bidi": {
 		"kind": "proved",
@@ -298,75 +295,77 @@
 		"note": "The tag is never an ExpressionTag; as a node it is exactly what Block, else SpecialTag, matches, and otherwise no node. The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
 	},
 	"markup.expression-tag.stringify": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.textRun",
-			"SvelteRender.rNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup08.run_string",
+			"SvelteRender.Pkg02Markup08.stringify_value",
+			"SvelteRender.Pkg02Markup08.mount_order",
+			"SvelteRender.Pkg02Markup08.update_order",
+			"SvelteRender.Pkg02Markup08.runRd_eval"
 		],
 		"tests": [
-			"90-formal-render/text-000",
-			"90-formal-render/text-001",
-			"90-formal-render/text-005",
-			"90-formal-render/text-011"
+			"90-formal-pkg-02-markup-08/text-run-strings"
 		],
-		"note": "Strings, numbers and Booleans in runs with text."
+		"note": "The String of a run is the concatenation of the texts and of the converted values; the conversion is StringifyTextValue for every oracle of ECMA-262 (`stringify_value`); it is the data of the `Text` node of the run after a mount and after an update, in the scope of that mount or update (`Piece.run`)."
 	},
 	"markup.expression-tag.nullish": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.textRun",
-			"SvelteRender.ctxOf"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup08.run_nullish"
 		],
 		"tests": [
-			"90-formal-render/text-002",
-			"90-formal-render/text-007",
-			"90-formal-render/text-015",
-			"90-formal-ssr/text-001"
+			"90-formal-pkg-02-markup-08/text-run-strings"
 		],
-		"note": "null values, on the client and the server."
+		"note": "For every oracle of ECMA-262: a run with an expression whose value is undefined or null is the run without that expression."
 	},
 	"markup.expression-tag.no-html": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rNode",
-			"SvelteSSR.sNode",
-			"SvelteSSR.serNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup08.run_is_text",
+			"SvelteSSR.Pkg02Markup08.run_no_tag",
+			"SvelteSSR.Pkg02Markup08.escText_no_lt"
 		],
 		"tests": [
-			"90-formal-ssr/text-001"
+			"90-formal-pkg-02-markup-08/text-run-strings"
 		],
-		"note": "The value `a<b` in server output and after hydration."
+		"note": "The DOM of a run is one `Text` node whatever the String; its server output is the escaped String, without `<`."
 	},
 	"markup.expression-tag.update": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.uNode",
-			"SvelteRender.uList",
-			"SvelteRender.textRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup08.run_again",
+			"SvelteRender.Pkg02Markup08.text_update",
+			"SvelteRender.Pkg02Markup08.text_written",
+			"SvelteRender.Pkg02Markup08.runRd_eval",
+			"SvelteRender.Pkg02Markup08.run_effect",
+			"SvelteRender.Pkg02Markup08.run_dependency_change"
 		],
 		"tests": [
-			"90-formal-render/text-000",
-			"90-formal-render/text-001",
-			"90-formal-render/text-002",
-			"90-formal-render/text-005",
-			"90-formal-render/text-007",
-			"90-formal-render/text-011",
-			"90-formal-render/text-015"
+			"90-formal-pkg-02-markup-08/text-run-effects",
+			"90-formal-pkg-02-markup-08/text-run-strings"
 		],
-		"note": "The text after each step, and the identity of the Text node of each element whose only content is a text run. SvelteRender.dom_after_flush and dom_after_flush_current prove the new text (the DOM after a flush is the render of the current state)."
+		"note": "When a dependency of the effect of the run has another value after a flush, that flush ran the effect (`run_again`), and the String that it computed is that of the current state (`run_effect`); an update keeps the `Text` node and gives it the new String, and writes its data exactly when the String differs. The test observes the evaluations, the identity of the nodes and the writes."
 	},
 	"markup.expression-tag.throws": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.mNode",
-			"SvelteRender.uNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup08.run_throws",
+			"SvelteRender.Pkg02Markup08.raises_mount",
+			"SvelteRender.Pkg02Markup08.raises_update",
+			"SvelteRender.Pkg02Markup08.boundary_mount",
+			"SvelteRender.Pkg02Markup08.boundary_update",
+			"SvelteRender.Pkg02Markup08.boundary_failed_update"
 		],
 		"tests": [
-			"90-formal-render/boundary-000",
-			"90-formal-render/boundary-001",
-			"90-formal-render/boundary-002"
+			"90-formal-pkg-02-markup-08/throws-create",
+			"90-formal-pkg-02-markup-08/throws-update",
+			"90-formal-pkg-02-markup-08/throws-fallback",
+			"90-formal-pkg-02-markup-08/throws-dynamic",
+			"90-formal-pkg-02-markup-08/throws-failed",
+			"90-formal-pkg-02-markup-08/throws-boundary-create",
+			"90-formal-pkg-02-markup-08/throws-boundary-update"
 		],
-		"note": "Expression `{o.t}` with o null, caught by a boundary."
+		"note": "A mount or an update that reaches a run with an expression that throws `w`, at any depth, ends with `w`. `Raises` and `URaises` follow every node of the core language that has content, in kept and in new content, the else fragment of an each block and the `failed` snippet of a boundary included. A boundary with a `failed` snippet catches it."
 	},
 	"markup.expression-tag.server": {
 		"kind": "executable",
@@ -383,17 +382,14 @@
 		"note": "Text runs of server output, checked through hydration."
 	},
 	"markup.classify.special": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.checkElements",
-			"SvelteStatic.Ctx.elementDiags"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup07.svelte_form",
+			"SvelteStatic.Pkg02Markup07.unknown_svelte",
+			"SvelteStatic.Pkg02Markup07.svelte_meta_invalid_tag_source",
+			"SvelteStatic.Pkg02Markup07.svelte_meta_invalid_tag_iff"
 		],
-		"tests": [
-			"90-formal-static-codes/markup-029",
-			"90-formal-static-codes/markup-030",
-			"90-formal-static-codes/markup-031"
-		],
-		"note": "Two unknown names and one known name."
+		"note": "For the abstract syntax of every source text that the grammar matches: an element whose tag name begins with `svelte:` is the special element (or the options element) of its name if the name is one of the ten, and has the form `special unknown` otherwise; `svelte_meta_invalid_tag` is reported exactly for the elements with a `svelte:` name that is none of the ten. The theorems are on `checkMarkup` (run by `svelte-model check-attrs`): `checkAll` with the codes of the package reported by the same rules without legacy slot elements, title elements and the `this` attribute of `svelte:component`; for every component, all options and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-07."
 	},
 	"markup.name.invalid": {
 		"kind": "proved",
@@ -418,17 +414,14 @@
 		"note": "tag_invalid_name is reported at an element exactly when its name has neither form, and ValidName lists the forms of the clause (ASCII, one prefix, custom element, `!`), so such a name gets no such error; earlyUnified_tagInvalid starts from a source text that the grammar matches. Unicode identifier classes are an oracle."
 	},
 	"markup.warning.component-name-lowercase": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.checkElements",
-			"SvelteStatic.checkAll"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup07.component_name_lowercase_iff",
+			"SvelteStatic.Pkg02Markup07.mem_markupDiags",
+			"SvelteStatic.Pkg02Markup07.mem_checkMarkup",
+			"SvelteStatic.Pkg02Markup07.allowed_source"
 		],
-		"tests": [
-			"90-formal-static-codes/markup-035",
-			"90-formal-static-codes/markup-036",
-			"90-formal-static-codes/markup-037"
-		],
-		"note": "An unreferenced import, and a function as a negative case."
+		"note": "The warning is reported exactly for a regular element whose name resolves, in the scope of the element, to an import binding of the instance script or module script to which no reference refers, unless a comment, the `warningFilter` option or a custom renderer suppresses it (`Allowed`; `allowed_source`: for a source text no comment of a script does). The theorems are on `checkMarkup` (run by `svelte-model check-attrs`): `checkAll` with the codes of the package reported by the same rules without legacy slot elements, title elements and the `this` attribute of `svelte:component`; for every component, all options and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-07."
 	},
 	"markup.void.end-tag": {
 		"kind": "proved",
@@ -445,25 +438,17 @@
 		"note": "endTag_name_not_void: Match never reads the end tag of a regular element whose name is a void element name (or !doctype in any case), so such an end tag closes nothing; endTag_void: its code, whatever lastAutoClosed is. For the end tag at which the source text stops (StopsInEndTag). The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
 	},
 	"markup.warning.self-closing": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.elementDiags",
-			"SvelteStatic.XCtx.stripPrefixes",
-			"SvelteStatic.isVoidName"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup07.element_invalid_self_closing_tag_iff",
+			"SvelteStatic.Pkg02Markup07.mem_markupDiags",
+			"SvelteStatic.Pkg02Markup07.mem_checkMarkup",
+			"SvelteStatic.Pkg02Markup07.stripPrefixes_unprefixed",
+			"SvelteStatic.Pkg02Markup07.unprefixed_unique",
+			"SvelteStatic.Pkg02Markup07.notSelfClosable_iff",
+			"SvelteStatic.Pkg02Markup07.allowed_source"
 		],
-		"tests": [
-			"90-formal-static-codes/markup-020",
-			"90-formal-static-codes/markup-021",
-			"90-formal-static-codes/markup-022",
-			"90-formal-static-codes/markup-023",
-			"90-formal-static-codes/markup-024",
-			"90-formal-static-codes/markup-025",
-			"90-formal-static-codes/markup-026",
-			"90-formal-static-codes/markup-027",
-			"90-formal-static-codes/markup-028",
-			"90-formal-static-codes/markup-033"
-		],
-		"note": "Positive and negative cases; no name with a prefix."
+		"note": "The warning is reported exactly for a self-closing regular element whose name without the prefixes `[a-zA-Z-]*:` (`Unprefixed`, which determines one name) is no void, SVG or MathML element name, unless a comment, the `warningFilter` option or a custom renderer suppresses it (`Allowed`; `allowed_source`: for a source text no comment of a script does). The theorems are on `checkMarkup` (run by `svelte-model check-attrs`): `checkAll` with the codes of the package reported by the same rules without legacy slot elements, title elements and the `this` attribute of `svelte:component`; for every component, all options and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-07."
 	},
 	"markup.raw-text.unterminated": {
 		"kind": "proved",
@@ -489,32 +474,30 @@
 		"note": "The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
 	},
 	"markup.element.create": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.mNode",
-			"SvelteRender.uNode",
-			"SvelteRender.rNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup08.element_create",
+			"SvelteRender.Pkg02Markup08.local_name",
+			"SvelteRender.Pkg02Markup08.fragment_order"
 		],
 		"tests": [
-			"90-formal-render/mixed-000",
-			"90-formal-render/mixed-001",
-			"90-formal-ssr/ns-002",
-			"90-formal-render-bindings-events-ext/ns-004"
+			"90-formal-pkg-02-markup-08/element-create",
+			"90-formal-pkg-02-markup-08/element-upper-case"
 		],
-		"note": "Tag, namespace and content; all generated tags are lowercase or SVG names, so the lowercase clause is not exercised."
+		"note": "A regular element gives one DOM element with its local name, its namespace, its attributes and the DOM nodes of its content, in the scope of the mount or of the last update; `noscript` on the client is markup.element.noscript."
 	},
 	"markup.element.destroy": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.uNode",
-			"SvelteRender.update"
+		"kind": "proved",
+		"theorems": [
+			"SvelteElements.Pkg02Markup08.destroyed_removed",
+			"SvelteElements.Pkg02Markup08.destroys_gone",
+			"SvelteElements.Pkg02Markup08.unmount_removes"
 		],
 		"tests": [
-			"90-formal-render/ifblock-000",
-			"90-formal-render/ifblock-001",
-			"90-formal-render/each-000"
+			"90-formal-pkg-02-markup-08/element-destroy",
+			"90-formal-pkg-02-markup-08/throws-boundary-update"
 		],
-		"note": "Elements of a branch or an item that goes away."
+		"note": "`Destroys` says which fragment instances an update destroys (branches, items, fallbacks, key blocks, await branches, snippets, dynamic elements, boundary contents, at any depth); no node of such an instance is among the nodes of the DOM after the update, for every state reached by a mount and updates. `unmount_removes`: after the unmount of a root the target has none of its nodes. A `failed` snippet that is instantiated again with an exception equal to the one before is not in `Destroys`."
 	},
 	"markup.element.server": {
 		"kind": "executable",
@@ -767,82 +750,57 @@
 		"note": "quoted_eof: a quoted value that reaches the end does not match; startTagEnd_eof: after an unquoted one nothing ends the start tag. Quoted and unquoted values. Where the text ends after a complete expression in a value (`<div a={x`), markup.error.expected-token applies (brace_missing), as in the reference. The code theorems hold for every source text and all answers of the external nonterminals, on `syntaxCode`; `svelte-model syntax-code` runs `markupSyntaxCode`, which differs only by the exception of markup.error.expression-runs-on. The place of the construct is a path of Match (`Reaches`); `StopsAt` is the position where the source text stops being matchable (proved, not assumed, at the end of the source text); `OneError` says that no other error is met at that position (a text with several errors has an implementation-defined code), and, only for an error at the end of the source text, that the grammar rejects the text; before the end, rejection is proved (rejected_of_stops). code_is_error and code_unique say the same without the order of the rules. `withRetry` is the [TS] retry of notation.syntax-error.ts-retry. The hypotheses are satisfied in Pkg02Markup01Examples.lean. Generated tests: 90-formal-pkg-02-markup-01."
 	},
 	"attr.duplicate": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.Ctx.attrKey",
-			"SvelteStatic.Ctx.laterDups",
-			"SvelteStatic.Ctx.checkAttributeDuplicates"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup07.attribute_duplicate_iff",
+			"SvelteStatic.Pkg02Markup07.mem_base",
+			"SvelteStatic.Pkg02Markup07.inTemplate_at"
 		],
-		"tests": [
-			"90-formal-static/attr-duplicate-000",
-			"90-formal-static/attr-duplicate-001",
-			"90-formal-static/attr-duplicate-002",
-			"90-formal-static/attr-duplicate-003",
-			"90-formal-static/attr-duplicate-005",
-			"90-formal-static/attr-duplicate-006",
-			"90-formal-static/attr-duplicate-007",
-			"90-formal-static/attr-duplicate-011",
-			"90-formal-static/attr-duplicate-014",
-			"90-formal-static/attr-duplicate-017"
-		],
-		"note": "Two attributes, bind: with an attribute, class: and style: against the other kinds, and spread attributes. SvelteStatic.check_attribute_duplicate proves one direction (the later duplicate is rejected); that names in another case, other kinds, spread attributes and `this` are not reported is only in the definition of attrKey, and the tests have no name in another case."
+		"note": "The error is reported exactly at an item that repeats the name of an earlier item of the same start tag (`Repeats`, `SameKey`): attributes and `bind:` directives with one name, two `class:` directives, or two `style:` directives, each with a name other than `this`; names are compared as Strings. No statement for spread attributes and other directives is needed: `SameKey` has no case for them. The theorems are on `checkMarkup` (run by `svelte-model check-attrs`): `checkAll` with the codes of the package reported by the same rules without legacy slot elements, title elements and the `this` attribute of `svelte:component`; for every component, all options and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-07."
 	},
 	"attr.name.invalid": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.invalidAttrName",
-			"SvelteStatic.XCtx.elementDiags"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup07.attribute_invalid_name_iff",
+			"SvelteStatic.Pkg02Markup07.mem_markupDiags",
+			"SvelteStatic.Pkg02Markup07.mem_checkMarkup",
+			"SvelteStatic.Pkg02Markup07.invalidName_iff"
 		],
-		"tests": [
-			"90-formal-static-codes/markup-003",
-			"90-formal-static-codes/markup-004",
-			"90-formal-static-codes/markup-005",
-			"90-formal-static-codes/markup-006"
-		],
-		"note": "A digit and `-` at the start, and two accepted names; the listed characters inside a name are not tested."
+		"note": "The error is reported exactly at an attribute of a regular element or `svelte:element` whose name starts with a digit, `-` or `.`, or contains one of the 19 listed characters (`InvalidName`). The theorems are on `checkMarkup` (run by `svelte-model check-attrs`): `checkAll` with the codes of the package reported by the same rules without legacy slot elements, title elements and the `this` attribute of `svelte:component`; for every component, all options and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-07."
 	},
 	"attr.warning.illegal-colon": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.elementDiags"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup07.attribute_illegal_colon_iff",
+			"SvelteStatic.Pkg02Markup07.mem_markupDiags",
+			"SvelteStatic.Pkg02Markup07.mem_checkMarkup",
+			"SvelteStatic.Pkg02Markup07.illegalColon_iff",
+			"SvelteStatic.Pkg02Markup07.allowed_source"
 		],
-		"tests": [
-			"90-formal-static-codes/markup-007",
-			"90-formal-static-codes/markup-008",
-			"90-formal-static-codes/markup-009",
-			"90-formal-static-codes/markup-010"
-		],
-		"note": "With xlink: as the negative case."
+		"note": "The warning is reported exactly at an attribute of a regular element, `svelte:element`, component, `svelte:component` or `svelte:self` whose name contains `:` and starts with none of `xmlns:`, `xlink:` and `xml:`, unless a comment, the `warningFilter` option or a custom renderer suppresses it (`Allowed`; `allowed_source`: for a source text no comment of a script does). The theorems are on `checkMarkup` (run by `svelte-model check-attrs`): `checkAll` with the codes of the package reported by the same rules without legacy slot elements, title elements and the `this` attribute of `svelte:component`; for every component, all options and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-07."
 	},
 	"attr.warning.property-name": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.elementDiags"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup07.attribute_invalid_property_name_iff",
+			"SvelteStatic.Pkg02Markup07.mem_markupDiags",
+			"SvelteStatic.Pkg02Markup07.mem_checkMarkup",
+			"SvelteStatic.Pkg02Markup07.allowed_source"
 		],
-		"tests": [
-			"90-formal-static-codes/markup-011",
-			"90-formal-static-codes/markup-012",
-			"90-formal-static-codes/markup-013",
-			"90-formal-static-codes/markup-014",
-			"90-formal-static-codes/markup-034"
-		],
-		"note": "Both names, another case and a custom element."
+		"note": "The warning is reported exactly at an attribute named `className` or `htmlFor` of a regular element or `svelte:element`, unless a comment, the `warningFilter` option or a custom renderer suppresses it (`Allowed`; `allowed_source`: for a source text no comment of a script does). The theorems are on `checkMarkup` (run by `svelte-model check-attrs`): `checkAll` with the codes of the package reported by the same rules without legacy slot elements, title elements and the `this` attribute of `svelte:component`; for every component, all options and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-07."
 	},
 	"attr.warning.quoted": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.XCtx.elementDiags",
-			"SvelteStatic.XCtx.isCustomElementTag"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup07.attribute_quoted_iff",
+			"SvelteStatic.Pkg02Markup07.mem_markupDiags",
+			"SvelteStatic.Pkg02Markup07.mem_checkMarkup",
+			"SvelteStatic.Pkg02Markup07.customTag_iff",
+			"SvelteStatic.Pkg02Markup07.allowed_source",
+			"SvelteRender.Pkg02Markup07.quoted_same",
+			"SvelteRender.Pkg02Markup07.dropQuotes_quoted"
 		],
-		"tests": [
-			"90-formal-static-codes/markup-015",
-			"90-formal-static-codes/markup-016",
-			"90-formal-static-codes/markup-017",
-			"90-formal-static-codes/markup-018",
-			"90-formal-static-codes/markup-019",
-			"90-formal-static-codes/markup-032"
-		],
-		"note": "Component, custom element, regular element and legacy mode."
+		"note": "The warning is reported exactly in runes mode, at an attribute with a quoted value of one expression chunk of a component, `svelte:component`, `svelte:self` or custom element, unless a comment, the `warningFilter` option or a custom renderer suppresses it (`Allowed`; `allowed_source`: for a source text no comment of a script does). The theorems are on `checkMarkup` (run by `svelte-model check-attrs`): `checkAll` with the codes of the package reported by the same rules without legacy slot elements, title elements and the `this` attribute of `svelte:component`; for every component, all options and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-07. `quoted_same`, the last sentence: a regular element is lowered to the same nodes with and without the quotes around the single expressions of its attributes, in both lowerings of the rendering models (`render`; components and server), so both forms give the same DOM and HTML; except for `class`, for which attr.class.quoted-expression requires a difference."
 	},
 	"attr.eval.single-expression": {
 		"kind": "executable",
@@ -2016,5 +1974,172 @@
 			"SvelteStatic.Pkg02Markup05.mem_checkIgnores"
 		],
 		"note": "`parse_warnings`: the three warnings are reported whatever the comments say. The theorems are on `checkIgnores` (run by `svelte-model check-ignores`), for every component and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-05/parse-warnings; the generator also compares the warnings of about 2800 components with the reference."
+	},
+	"markup.classify.slot-shadowroot": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup07.slot_regular_iff",
+			"SvelteStatic.Pkg02Markup07.slot_not_reported",
+			"SvelteStatic.Pkg02Markup07.mem_slotElements",
+			"SvelteRender.Pkg02Markup07.slot_creates"
+		],
+		"note": "An element named `slot` is a regular element exactly when a regular element with an attribute named `shadowrootmode` is around it; the four codes about slot elements are reported only for the others; `slot_creates`: the lowering of the element is an element node `slot`, and every mount of it creates one DOM element with the tag name `slot`. The theorems are on `checkMarkup` (run by `svelte-model check-attrs`): `checkAll` with the codes of the package reported by the same rules without legacy slot elements, title elements and the `this` attribute of `svelte:component`; for every component, all options and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-07."
+	},
+	"markup.textarea.value-conflict": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup07.textarea_invalid_content_iff",
+			"SvelteStatic.Pkg02Markup07.mem_markupDiags",
+			"SvelteStatic.Pkg02Markup07.mem_checkMarkup"
+		],
+		"note": "The error is reported exactly for a `textarea` element with children and an attribute named `value`, except in a component of a custom renderer (renderer.static.textarea). The theorems are on `checkMarkup` (run by `svelte-model check-attrs`): `checkAll` with the codes of the package reported by the same rules without legacy slot elements, title elements and the `this` attribute of `svelte:component`; for every component, all options and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-07."
+	},
+	"attr.unquoted-sequence": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup07.attribute_unquoted_sequence_iff",
+			"SvelteStatic.Pkg02Markup07.mem_markupDiags",
+			"SvelteStatic.Pkg02Markup07.mem_checkMarkup"
+		],
+		"note": "The error is reported exactly in runes mode, at an attribute of a regular element, `svelte:element` or component whose unquoted value has more than one chunk; so never in legacy mode. The theorems are on `checkMarkup` (run by `svelte-model check-attrs`): `checkAll` with the codes of the package reported by the same rules without legacy slot elements, title elements and the `this` attribute of `svelte:component`; for every component, all options and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-07."
+	},
+	"attr.sequence-expression": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup07.attribute_invalid_sequence_expression_iff",
+			"SvelteStatic.Pkg02Markup07.mem_markupDiags",
+			"SvelteStatic.Pkg02Markup07.mem_checkMarkup",
+			"SvelteStatic.Pkg02Markup07.several_chunks",
+			"SvelteStatic.Pkg15Components02.sequenceValue_iff"
+		],
+		"note": "The error is reported exactly in runes mode, at an attribute whose value is one expression, quoted or not, that is an unparenthesized sequence expression (and at attach tags of components); `several_chunks`: a value with another number of chunks is not checked. The theorems are on `checkMarkup` (run by `svelte-model check-attrs`): `checkAll` with the codes of the package reported by the same rules without legacy slot elements, title elements and the `this` attribute of `svelte:component`; for every component, all options and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-07."
+	},
+	"attr.warning.avoid-is": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg02Markup07.attribute_avoid_is_iff",
+			"SvelteStatic.Pkg02Markup07.mem_markupDiags",
+			"SvelteStatic.Pkg02Markup07.mem_checkMarkup",
+			"SvelteStatic.Pkg02Markup07.allowed_source"
+		],
+		"note": "The warning is reported exactly at an attribute named `is` of a regular element or `svelte:element`, unless a comment, the `warningFilter` option or a custom renderer suppresses it (`Allowed`; `allowed_source`: for a source text no comment of a script does). The theorems are on `checkMarkup` (run by `svelte-model check-attrs`): `checkAll` with the codes of the package reported by the same rules without legacy slot elements, title elements and the `this` attribute of `svelte:component`; for every component, all options and all answers of the oracles. Generated tests: 90-formal-pkg-02-markup-07."
+	},
+	"text.runtime.node": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup08.text_node",
+			"SvelteRender.Pkg02Markup08.clean_order",
+			"SvelteRender.Pkg02Markup08.fragment_order"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-08/fragment-order"
+		],
+		"note": "A text of the cleaned fragment is in exactly one run, the run is one `Text` node between the nodes before and after it, and a run that is the text alone has its value as data."
+	},
+	"markup.comment.removed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup08.comments_removed",
+			"SvelteRender.Pkg02Markup08.comments_first",
+			"SvelteRender.Pkg02Markup08.progOf_noC",
+			"SvelteSSR.Pkg02Markup08.server_comments",
+			"SvelteSSR.Pkg02Markup08.sRender_marks"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-08/comment-removed"
+		],
+		"note": "For every program: no comment in the DOM at any depth after mount and update; cleaning a fragment is cleaning it without its comments; every comment of the server output is a hydration marker."
+	},
+	"markup.comment.preserved": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup08.comment_node",
+			"SvelteRender.Pkg02Markup08.comments_kept",
+			"SvelteRender.Pkg02Markup08.fragment_order"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-08/comment-preserved"
+		],
+		"note": "Every comment of a fragment survives cleaning, in its place, and gives one `Comment` node with its data between the nodes before and after it. Client only, as the note of sec-comments says."
+	},
+	"markup.expression-tag.static": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup08.runRd_static",
+			"SvelteRender.Pkg02Markup08.run_static"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-08/text-run-effects"
+		],
+		"note": "The effect of a run whose expressions read no signal has no dependency; whatever is written, every run of it that a flush adds is the first since its creation, and a visit after it ran does not run it."
+	},
+	"markup.void.command": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup08.command_following",
+			"SvelteRender.Pkg02Markup08.update_order",
+			"SvelteSSR.Pkg02Markup08.void_start_tag",
+			"SvelteSSR.Pkg02Markup08.command_void"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-08/command-client",
+			"90-formal-pkg-02-markup-08/command-server"
+		],
+		"note": "The nodes that follow a `command` element are rendered in order after it, in the scope of the mount or of the last update, so an update gives them the current state; the tree order is the same when they are its children, which the clause also allows; the server output of the element is its start tag alone. In the reference, dynamic nodes after `command` fail on the client (sec-annex-f-void-command), so the client test has static ones."
+	},
+	"markup.element.lowercase": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup08.local_name",
+			"SvelteRender.Pkg02Markup08.element_create"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-08/element-create",
+			"90-formal-pkg-02-markup-08/element-upper-case"
+		],
+		"note": "The local name is the ASCII lowercase form in the HTML namespace and the name as written in the SVG namespace."
+	},
+	"markup.element.noscript": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup08.element_noscript"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-08/element-noscript"
+		],
+		"note": "On the client: one element without attributes, classes, styles, listeners and children, whatever its start tag and its content are."
+	},
+	"markup.element.is-static": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup08.element_is",
+			"SvelteRender.Pkg02Markup08.staticIs_mem",
+			"SvelteRender.Pkg02Markup08.staticIs_expand"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-08/element-is"
+		],
+		"note": "The created element has the text-only value of `is` as its `is` value, whatever spread attributes the start tag has. That such an element becomes the customized built-in element is the HTML standard; the test defines the elements and checks it. During hydration the HTML parser creates the element."
+	},
+	"markup.element.script": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup08.element_script"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-08/element-script"
+		],
+		"note": "For an element named exactly `script` (sec-raw-text-elements): its only child is a `Text` node with the raw text, without white space processing. An element such as `sCRIPT` has a fragment as its content (test element-upper-case)."
+	},
+	"html.template.content": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup08.element_template"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-08/template-content",
+			"90-formal-pkg-02-markup-08/element-upper-case"
+		],
+		"note": "The element has no children, and its template contents are the DOM nodes of its content in order."
 	}
 }

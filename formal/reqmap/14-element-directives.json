@@ -92,86 +92,42 @@
 		"note": "For every source text and every position where a node of a fragment is read (`Open`: the root and the content of blocks, their clauses, elements, components and special elements, in any nesting): if `{`, any white space and `@attach` are there, all three classifiers (`syntax-code`, `ast`, `ast-blocks`) give expected_tag, whatever follows. The one syntax error reported is the first one, so the source text before the tag has none (`Quiet`). Generated tests: tests/suite/90-formal-pkg-14-element-directives-02 (fragment-*)."
 	},
 	"attach.call": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.attachStep",
-			"SvelteRender.BindEvents.attachRun",
-			"SvelteRender.Integ.spreadAtt",
-			"SvelteRender.Integ.compProps"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives07.attach_call",
+			"SvelteRender.Pkg14ElementDirectives07.attach_call_all",
+			"SvelteRender.Pkg14ElementDirectives07.host_dom",
+			"SvelteRender.Pkg14ElementDirectives07.attach_call_throws",
+			"SvelteRender.Pkg14ElementDirectives07.fail_spec",
+			"SvelteRender.Pkg14ElementDirectives07.attachLaws"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/attach-000",
-			"90-formal-render-bindings-events/attach-001",
-			"90-formal-render-bindings-events/attach-002",
-			"90-formal-render-bindings-events/attach-003",
-			"90-formal-render-bindings-events/attach-004",
-			"90-formal-render-bindings-events/attach-005",
-			"90-formal-render-bindings-events/attach-006",
-			"90-formal-render-bindings-events/attach-007",
-			"90-formal-render-bindings-events/attach-008",
-			"90-formal-render-bindings-events/attach-009",
-			"90-formal-render-integration/attach-000",
-			"90-formal-render-integration/attach-001",
-			"90-formal-render-integration/attach-002",
-			"90-formal-render-integration/attach-003",
-			"90-formal-render-integration/attach-004",
-			"90-formal-render-integration/attach-005",
-			"90-formal-render-integration/attach-006",
-			"90-formal-render-integration/attach-007",
-			"90-formal-render-integration/attach-008",
-			"90-formal-render-integration/attach-009"
-		],
-		"note": "One call with a truthy value on mount; `component_attach_first` proves it for attachments applied by a spread. Only the tests of 90-formal-render-integration check that the argument is the element (its tag name)."
+		"note": "The mount calls the value of the expression once, with undefined as this value and « el », when the element is in the document and is what `render` gives for it, with all attributes, directives and content (host_dom). attach_call_all: a mount without an exception gets to every tag, so the hypothesis ReachedAtMount holds. An exception of the attachment is the exception of the user effect (fail_spec). For every oracle, host element, list of attach tags, scope and sequence of operations (changes, removal, unmount), with or without an error boundary; `runWrites`, which is `run` on the operations that the assignments are, is the function that the subcommand apply-attachment runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-07 (call)."
 	},
 	"attach.cleanup": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.attachStep",
-			"SvelteRender.BindEvents.attachRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives07.attach_cleanup",
+			"SvelteRender.Pkg14ElementDirectives07.attach_cleanup_destroy",
+			"SvelteRender.Pkg14ElementDirectives07.destroy_steps",
+			"SvelteRender.Pkg14ElementDirectives07.attach_result",
+			"SvelteRender.Pkg14ElementDirectives07.attach_cleanup_throws",
+			"SvelteRender.Pkg14ElementDirectives07.pass_err",
+			"SvelteRender.Pkg14ElementDirectives07.attach_cleanup_throws_boundary",
+			"SvelteRender.Pkg14ElementDirectives07.attach_cleanup_throws_destroy",
+			"SvelteRender.Pkg14ElementDirectives07.attach_cleanup_remove",
+			"SvelteRender.Pkg14ElementDirectives07.attach_change_exact"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/attach-000",
-			"90-formal-render-bindings-events/attach-001",
-			"90-formal-render-bindings-events/attach-002",
-			"90-formal-render-bindings-events/attach-003",
-			"90-formal-render-bindings-events/attach-004",
-			"90-formal-render-bindings-events/attach-005",
-			"90-formal-render-bindings-events/attach-006",
-			"90-formal-render-bindings-events/attach-007",
-			"90-formal-render-bindings-events/attach-008",
-			"90-formal-render-bindings-events/attach-009",
-			"90-formal-render-integration/attach-000",
-			"90-formal-render-integration/attach-001",
-			"90-formal-render-integration/attach-002",
-			"90-formal-render-integration/attach-003",
-			"90-formal-render-integration/attach-004",
-			"90-formal-render-integration/attach-005",
-			"90-formal-render-integration/attach-006",
-			"90-formal-render-integration/attach-007",
-			"90-formal-render-integration/attach-008",
-			"90-formal-render-integration/attach-009"
-		],
-		"note": "`attach_alternates` and `attach_balanced` prove that calls and cleanups alternate and that none is left after the destruction, when every attachment returns a function."
+		"note": "A callable return value is called without arguments before the next call and at the destruction, when the element is not in the document any more, once for each call that returned it. The exception in the statement: an operation threw. When the cleanup of the previous attachment throws in a boundary, the boundary destroys the element and the new attachment is not called (step 3.d of ApplyAttachment, attach_cleanup_throws_boundary); svelte 5.59.2 calls it (sec-annex-f-attach-after-cleanup-throw, the expected failure defect-cleanup-replaced). Exceptions of the cleanup go to a live boundary and the destruction goes on, or out of the operation. attach_cleanup_remove: also after earlier exceptions, and also when the removal throws, unless the cleanup of an earlier tag threw the exception that ends the removal. For every oracle, host element, list of attach tags, scope and sequence of operations (changes, removal, unmount), with or without an error boundary; `runWrites`, which is `run` on the operations that the assignments are, is the function that the subcommand apply-attachment runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-07 (cleanup)."
 	},
 	"attach.falsy": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.attachStep",
-			"SvelteRender.Integ.applyAtt",
-			"SvelteRender.Integ.spreadAtt"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives07.attach_falsy",
+			"SvelteRender.Pkg14ElementDirectives07.attach_falsy_no_error",
+			"SvelteRender.Pkg14ElementDirectives07.attach_falsy_mount",
+			"SvelteRender.Pkg14ElementDirectives07.attach_falsy_change"
 		],
-		"tests": [
-			"90-formal-render-integration/attach-000",
-			"90-formal-render-integration/attach-001",
-			"90-formal-render-integration/attach-002",
-			"90-formal-render-integration/attach-003",
-			"90-formal-render-integration/attach-004",
-			"90-formal-render-integration/attach-005",
-			"90-formal-render-integration/attach-007",
-			"90-formal-render-integration/attach-008",
-			"90-formal-render-integration/attach-009"
-		],
-		"note": "`attach_to_falsy` and `attach_same` give no call for a falsy value; ToBoolean is an oracle. The tests pass 0, `false` and `undefined` to attach tags on a component, and falsy or missing values in a spread object."
+		"note": "While all values are falsy the only events of the tag are evaluations; the block effect and the flush throw nothing for the tag. attach_falsy_mount and attach_falsy_change: with falsy expressions the whole mount and each whole change throw nothing, no boundary handles anything, and the element is in the document. For every oracle, host element, list of attach tags, scope and sequence of operations (changes, removal, unmount), with or without an error boundary; `runWrites`, which is `run` on the operations that the assignments are, is the function that the subcommand apply-attachment runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-07 (falsy)."
 	},
 	"attach.change": {
 		"kind": "proved",
@@ -184,33 +140,20 @@
 		"note": "When a signal that the attachment expression read has changed, a flush that does not fail evaluates it again. If the value is not IsStrictlyEqual to the previous one, the effects and the cleanup of the previous attachment are run down first and then a truthy value is called with the host element in an effect with a new identity. attach_change_settled: also for a derived whose sources have changed and for changes made during the flush. For every acyclic graph of deriveds, host functions, list of directives of the element and sequence of operations of the page (event handlers, flushes, removal), on the functions that the subcommand pkg-14-element-directives-06 runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-06 (attach-change, random)."
 	},
 	"attach.same": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.attachStep",
-			"SvelteRender.BindEvents.attachRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives07.attach_same",
+			"SvelteRender.Pkg14ElementDirectives07.attach_change_exact"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/attach-001",
-			"90-formal-render-bindings-events/attach-005",
-			"90-formal-render-bindings-events/attach-009"
-		],
-		"note": "`attach_same`: a value strictly equal to `current` changes nothing. The tests write an index that selects the same function."
+		"note": "A change in which the expression evaluates to a value strictly equal to the previous one adds nothing but this evaluation to the events of the tag, except for the cleanup when an exception makes the boundary destroy the element in the same flush. Hypothesis: nothing that the attachment itself read has changed (attach.tracking). attach_change_exact: in a flush without an exception the evaluation is exactly the one event. For every oracle, host element, list of attach tags, scope and sequence of operations (changes, removal, unmount), with or without an error boundary; `runWrites`, which is `run` on the operations that the assignments are, is the function that the subcommand apply-attachment runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-07 (same)."
 	},
 	"attach.to-falsy": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.attachStep",
-			"SvelteRender.BindEvents.attachRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives07.attach_to_falsy",
+			"SvelteRender.Pkg14ElementDirectives07.attach_change_exact"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/attach-000",
-			"90-formal-render-bindings-events/attach-002",
-			"90-formal-render-bindings-events/attach-003",
-			"90-formal-render-bindings-events/attach-006",
-			"90-formal-render-bindings-events/attach-007",
-			"90-formal-render-bindings-events/attach-008"
-		],
-		"note": "`attach_to_falsy`: the cleanup runs, nothing is called, no attachment is active."
+		"note": "A new falsy value is followed at once by the cleanup, and there is no call until the expression evaluates to a truthy value. attach_change_exact: in a flush without an exception the events are exactly the evaluation and the cleanup, and the next truthy value is called again. For every oracle, host element, list of attach tags, scope and sequence of operations (changes, removal, unmount), with or without an error boundary; `runWrites`, which is `run` on the operations that the assignments are, is the function that the subcommand apply-attachment runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-07 (falsy)."
 	},
 	"attach.tracking": {
 		"kind": "proved",
@@ -223,31 +166,14 @@
 		"note": "When a signal that the attachment read has changed, its cleanup runs and it is called again with the host element; attach_independent: an attach tag whose own signals are unchanged has no event, whatever the other tags do. attach_tracking_settled: also for a derived whose sources have changed and for changes made during the flush. For every acyclic graph of deriveds, host functions, list of directives of the element and sequence of operations of the page (event handlers, flushes, removal), on the functions that the subcommand pkg-14-element-directives-06 runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-06 (attach-tracking, random)."
 	},
 	"attach.multiple": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.DTree.effects",
-			"SvelteRender.BindEvents.applyOrder",
-			"SvelteRender.Integ.inst",
-			"SvelteRender.Integ.spreadAtt",
-			"SvelteRender.Integ.compProps"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives07.attach_multiple",
+			"SvelteRender.Pkg14ElementDirectives07.run_at",
+			"SvelteRender.Pkg14ElementDirectives07.attach_call_all",
+			"SvelteRender.Pkg14ElementDirectives07.attach_independent"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/order-004",
-			"90-formal-render-bindings-events/order-005",
-			"90-formal-render-bindings-events/order-006",
-			"90-formal-render-bindings-events/order-007",
-			"90-formal-render-bindings-events/order-009",
-			"90-formal-render-bindings-events/order-018",
-			"90-formal-render-integration/attach-000",
-			"90-formal-render-integration/attach-001",
-			"90-formal-render-integration/attach-002",
-			"90-formal-render-integration/attach-003",
-			"90-formal-render-integration/attach-004",
-			"90-formal-render-integration/attach-005",
-			"90-formal-render-integration/attach-006",
-			"90-formal-render-integration/attach-009"
-		],
-		"note": "One run for each attach tag (`children_first`, `component_attach_first`); the tests have several tags on one element or component. No test uses the same function twice."
+		"note": "attach_multiple: in a page without exceptions, over an oracle whose calls leave no state behind (Subsingleton heap; otherwise attachments can influence each other through what they write), the events of the i-th tag are those of the page with that tag alone; nothing is assumed about the values, so several tags may have the same function. run_at: for every oracle and also with exceptions, the events of each tag follow the rules of its own ApplyAttachment. attach_independent: for every oracle and with exceptions, a flush that changes nothing that the tag reads adds no event to it, whatever the other tags do, except its cleanup when a boundary destroys the element. For every oracle, host element, list of attach tags, scope and sequence of operations (changes, removal, unmount), with or without an error boundary; `runWrites`, which is `run` on the operations that the assignments are, is the function that the subcommand apply-attachment runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-07 (multiple)."
 	},
 	"attach.key": {
 		"kind": "executable",
@@ -440,7 +366,7 @@
 			"SvelteStatic.Pkg14ElementDirectives01.style_attribute_no_conflict",
 			"SvelteStatic.Pkg14ElementDirectives01.duplicate_iff"
 		],
-		"note": "`check` reports attribute_duplicate for a style: directive exactly when a style: directive before it in the same start tag has the same name (equality of Strings, so case-sensitive), whatever the values and modifiers of both. A style attribute is not reported for style: directives, nor the reverse. NotAtTopLevelTag: no script, style or svelte:options start tag has an item at the same span. Generated tests: tests/suite/90-formal-pkg-14-element-directives-01 (duplicate-*)."
+		"note": "`check` reports attribute_duplicate for a style: directive exactly when a style: directive before it in the same start tag has the same name (equality of Strings, so case-sensitive) and the name is not `this` (attr.duplicate), whatever the values and modifiers of both. A style attribute is not reported for style: directives, nor the reverse. NotAtTopLevelTag: no script, style or svelte:options start tag has an item at the same span. Generated tests: tests/suite/90-formal-pkg-14-element-directives-01 (duplicate-*)."
 	},
 	"style.set": {
 		"kind": "proved",
@@ -1148,5 +1074,35 @@
 			"SvelteReactivity.Pkg14ElementDirectives06.effects_settled"
 		],
 		"note": "The attachment runs with an active effect and its $effect calls create children of the effect of the attachment. A child re-runs without a new call of the attachment, and is destroyed when the attachment is cleaned up or the element removed. effects_settled: the re-runs also for deriveds. For every acyclic graph of deriveds, host functions, list of directives of the element and sequence of operations of the page (event handlers, flushes, removal), on the functions that the subcommand pkg-14-element-directives-06 runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-06 (attach-effects, random)."
+	},
+	"attach.return.ignored": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives07.attach_return_ignored",
+			"SvelteRender.Pkg14ElementDirectives07.attach_result"
+		],
+		"note": "After a return value that is not callable the next event of the tag, other than evaluations, is not a cleanup, and the run throws nothing. For every oracle, host element, list of attach tags, scope and sequence of operations (changes, removal, unmount), with or without an error boundary; `runWrites`, which is `run` on the operations that the assignments are, is the function that the subcommand apply-attachment runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-07 (return-ignored)."
+	},
+	"attach.not-callable": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives07.attach_not_callable",
+			"SvelteRender.Pkg14ElementDirectives07.attach_not_callable_mount",
+			"SvelteRender.Pkg14ElementDirectives07.fail_spec",
+			"SvelteRender.Pkg14ElementDirectives07.attach_not_callable_change"
+		],
+		"note": "The user effect of the flush throws a TypeError and calls nothing; the mount or the flush throws it, or the boundary handles it. attach_not_callable_change: the same from the evaluation of the expression on, in a change of a mounted page, after the cleanup of the previous attachment. For every oracle, host element, list of attach tags, scope and sequence of operations (changes, removal, unmount), with or without an error boundary; `runWrites`, which is `run` on the operations that the assignments are, is the function that the subcommand apply-attachment runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-07 (not-callable)."
+	},
+	"attach.legacy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg14ElementDirectives07.attach_legacy",
+			"SvelteRender.Pkg14ElementDirectives07.legacy_notifies",
+			"SvelteRender.Pkg14ElementDirectives07.attach_modes",
+			"SvelteRender.Pkg14ElementDirectives07.attach_legacy_change",
+			"SvelteRender.Pkg14ElementDirectives07.attach_not_callable_change",
+			"SvelteRender.Pkg14ElementDirectives07.attach_cleanup_remove"
+		],
+		"note": "attach_legacy states the rules of the other requirements for runWrites in every mode m. The modes differ only in which assignments notify (legacy_notifies: an object always does in legacy mode); with values that are neither objects nor NaN the pages are equal (attach_modes). attach_legacy_change: in either mode, what an assignment that the expression reads adds to the events, exactly: the evaluation, and for a new value the cleanup and, if it is truthy, one call. The theorems about `step` hold for the pages of both modes (runWrites_snoc). For every oracle, host element, list of attach tags, scope and sequence of operations (changes, removal, unmount), with or without an error boundary; `runWrites`, which is `run` on the operations that the assignments are, is the function that the subcommand apply-attachment runs. Generated tests: tests/suite/90-formal-pkg-14-element-directives-07 (all seven, multiple with a component without a runes option)."
 	}
 }

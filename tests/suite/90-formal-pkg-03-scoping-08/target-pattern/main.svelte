@@ -1,0 +1,1 @@
+{#if true}{@const y = ({ a: b() } = c)}{/if}

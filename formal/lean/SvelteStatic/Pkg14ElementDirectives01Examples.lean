@@ -124,7 +124,7 @@ example : diag .attribute_duplicate ⟨67, 80⟩ ∈ check syn st {} comp ∧
     diag .attribute_duplicate ⟨17, 28⟩ ∉ check syn st {} comp := by
   refine ⟨style_duplicate syn st {} comp inT (d := again) (d' := color)
     (l := [.directive color, .directive upper, .attribute attr, .directive useA, .attach att ⟨55, 66⟩])
-    (r := [.directive classN]) rfl (by simp) rfl rfl rfl, ?_⟩
+    (r := [.directive classN]) rfl (by simp) rfl rfl rfl (by decide), ?_⟩
   refine style_case syn st {} comp distinct inT (d := upper) (by simp [elem]) rfl (notTop _) ?_ ?_
   · intro d' hd' _ hne
     simp only [elem, List.mem_cons, AttrItem.directive.injEq, reduceCtorEq, List.not_mem_nil,

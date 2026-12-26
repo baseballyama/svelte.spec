@@ -103,20 +103,15 @@
 		"note": "In both directions. es_arguments_iff is on the syntax trees: the reference is free in its fragment and no function declaration, function expression or method contains it (InFunction, on the tree). template_references says which expressions of the template are read. module_arguments_tree_iff is the same for a module. The js_parse_error of ECMA-262 for class fields and static blocks is given before the check, by the parser. NoClassNameAt, DistinctSpans, TemplateNamesApart, Covering, Inside and TreesWF say that one token is one occurrence and that the trees belong to the fragments; the subcommand scope-errors evaluates them, and the generator requires them on every case. Generated tests: tests/suite/90-formal-pkg-03-scoping-02 (arguments-*)."
 	},
 	"scope.resolution": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStatic.RefOcc.binding",
-			"SvelteStatic.resolve",
-			"SvelteStatic.refOccs",
-			"SvelteStatic.Rows.constRefSpans"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping07.run_reads",
+			"SvelteStatic.Pkg03Scoping07.resolved_reference",
+			"SvelteStatic.Pkg03Scoping07.resolution_order",
+			"SvelteStatic.Pkg03Scoping07.module_reference",
+			"SvelteStatic.Pkg03Scoping07.chainLook_resolve"
 		],
-		"tests": [
-			"90-formal-static-rows/const-ref-component-decl-const-direct-async",
-			"90-formal-static-rows/const-ref-component-decl-const-param-async",
-			"90-formal-static-rows/const-ref-component-decl-const-local-async",
-			"90-formal-static-rows/const-ref-component-decl-let-if-async"
-		],
-		"note": "The static half is proved: resolve is ResolveBinding (resolve_iff, Resolves.unique) and the references of the scope analysis are resolved with it (Rows.analysis_refOcc, for the instance script and the template). The run-time half, that a reference denotes the variable of the binding, is not. No listed test has a reference before its declaration."
+		"note": "For every read that a run of any program records: ResolveBinding from the scope of the fragment gives the binding, the variable that was read is that of the binding, and the value is the one written to it last. The order of the declarations does not matter. Generated tests: 90-formal-pkg-03-scoping-07/reference-before-declaration, innermost-variable."
 	},
 	"scope.dollar.binding": {
 		"kind": "proved",
@@ -230,16 +225,13 @@
 		"note": "Which expressions are allowed is the ECMAScript production Expression, and their value is the one ECMA-262 defines. The models take both as oracles: the external nonterminal @Expression of the grammar and SvelteCore.JsOracle.evaluate."
 	},
 	"scope.expr.tag-start": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSyntax.Generated.grammar",
-			"SvelteSyntax.Int.syntaxErrorInt"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg03Scoping08.tag_start",
+			"SvelteSyntax.Pkg03Scoping08.tag_start_close",
+			"SvelteSyntax.Pkg03Scoping08.parenthesized"
 		],
-		"tests": [
-			"90-formal-syntax/close-at-root",
-			"90-formal-syntax/special-unknown"
-		],
-		"note": "ExpressionTag has the lookahead !ExpressionTagReservedStart in the generated grammar, and the classifier gives block_unexpected_close for a closing tag with no open block. The tests: {/each} with no open block, and {@htm \"a\"}, which is read as a special tag (expected_tag). No generated test starts an expression with a regular expression literal or a comment, or has the parenthesized form."
+		"note": "A tag that begins with #, :, @ or / (not // or /*) is never an ExpressionTag and is read as what Block or SpecialTag matches; {/ where the innermost open construct is no block gives block_unexpected_close, whatever the parser reads there; a tag that begins with ( or a comment is an ExpressionTag. Generated tests: 90-formal-pkg-03-scoping-08/tag-start-regexp, tag-start-element, tag-start-hash, tag-start-colon, tag-start-at, tag-start-accepted."
 	},
 	"scope.expr.scope": {
 		"kind": "proved",
@@ -258,23 +250,15 @@
 		"note": "The references that check reads in the template are exactly those of RefAt: each expression of a node or start tag, in the scope of the fragment in which it occurs, or for the tags of each, await and snippet blocks the scope of the block that Tag gives; each is resolved by ResolveBinding from that scope. InTemplate, Tag, InItem and RefAt are defined on the structure of the template. fragTargets_complete: the references of a fragment are exactly the identifier references of its syntax trees inside its span, those of nested functions and classes included; scopes_output: what the command scopes prints, and the tests use, is what check resolves, when 'covered' holds, which scopes evaluates on every test. Generated tests: tests/suite/90-formal-pkg-03-scoping-01 (expr-*, name-*, matrix-*)."
 	},
 	"scope.expr.evaluation": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.render",
-			"SvelteRender.mount",
-			"SvelteRender.update",
-			"SvelteRender.Tiny.evaluate",
-			"SvelteRender.Tiny.ctx"
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping07.resolved_reference",
+			"SvelteStatic.Pkg03Scoping07.global_reference",
+			"SvelteStatic.Pkg03Scoping07.run_reads",
+			"SvelteStatic.Pkg03Scoping07.run_globals",
+			"SvelteStatic.Pkg03Scoping07.resolved_typeof"
 		],
-		"tests": [
-			"90-formal-render/text-000",
-			"90-formal-render/text-001",
-			"90-formal-render/attrs-019",
-			"90-formal-render/consttag-000",
-			"90-formal-render/ifblock-000",
-			"90-formal-render/component-000"
-		],
-		"note": "The model evaluates each expression with the current values of its scope, through an oracle; the tests use a small evaluator for a subset of ECMAScript and compare the DOM after each change of state. Global references are not covered."
+		"note": "In every state of a run and every environment of a template expression, a resolved reference evaluates to the current value of its variable (`resolved_typeof` for `typeof`), a global reference to the property. The model evaluates the part of ECMAScript of `Expr` and `Stmt`; when an expression is evaluated again is outside the requirement. Generated tests: 90-formal-pkg-03-scoping-07/template-places, innermost-variable, fragment-instances, assignment-in-tag."
 	},
 	"scope.assign.const": {
 		"kind": "proved",
@@ -960,5 +944,135 @@
 			"SvelteStdlib.Pkg03Scoping06.server_assign"
 		],
 		"note": "For rendering code of any shape, with child instances. `server_read`: one call of `subscribe` when the store of the record changes, none otherwise, and the last value passed. `server_unsubscribed`: when the rendering has finished, each subscription has been ended by exactly one call. `server_shape`: both directions. A rendering that throws is not covered by the requirement (`server_unsubscribed_throw` for an implementation that unsubscribes then). Generated tests: 90-formal-pkg-03-scoping-06/server, server-store-change."
+	},
+	"scope.top-level-snippet": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping07.snippet_visible",
+			"SvelteStatic.Pkg03Scoping07.dollar_snippet_invisible",
+			"SvelteStatic.Pkg03Scoping07.snippet_before_script",
+			"SvelteStatic.Pkg03Scoping07.instantiate_new",
+			"SvelteStatic.Pkg03Scoping07.snippet_not_store",
+			"SvelteStatic.Pkg03Scoping07.snippet_in_template",
+			"SvelteStatic.Pkg03Scoping07.snippet_store_template",
+			"SvelteStatic.Pkg03Scoping07.snippet_store_script"
+		],
+		"note": "Static half for every accepted component: the instance script resolves the name to the snippet, a store name never does; `$name` in the template gives store_invalid_scoped_subscription and in the instance script global_reference_invalid. The two errors are stated for names that are no rune names (or with runes: false), and the second for a name that the module script does not declare, as in the clause. For a name that the module script declares too, snippet_not_store says only how ClassifyDollarReferences classifies `$name` in the instance script; what it evaluates to is implementation-defined (Annex E: svelte 5.59.2 subscribes to the function of the snippet and throws). Run time: when `setup` has made an instance, before its script runs, the name evaluates to the snippet of this instance. Generated tests: 90-formal-pkg-03-scoping-07/top-level-snippet, store-in-template, store-in-nested-fragment, store-in-script, store-of-module."
+	},
+	"scope.global": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping07.global_reference",
+			"SvelteStatic.Pkg03Scoping07.run_globals",
+			"SvelteStatic.Pkg03Scoping07.global_update"
+		],
+		"note": "Read, typeof, call, `++`, `+=` and assignment, with and without the property of the global object; `run_globals` for whole runs. Store subscriptions and rune names are outside this model (package 03-scoping-04 classifies them). Generated tests: 90-formal-pkg-03-scoping-07/global-reference, global-missing, global-missing-handler."
+	},
+	"scope.hygiene": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping07.hygiene",
+			"SvelteStatic.Pkg03Scoping07.hygiene_reference",
+			"SvelteStatic.Pkg03Scoping07.hygiene_generated",
+			"SvelteStatic.Pkg03Scoping07.emit_hygienic"
+		],
+		"note": "For every program without reserved names, the run of the emitted code, with the names that `emit` generates, is equal to the run without generated names; `run_both` proves it for any choice of names that satisfies `Hygienic`. The example with `emitNaive` shows that the property fails without distinct names. Generated tests, which the generator accepts only if `emitNaive` fails on them: 90-formal-pkg-03-scoping-07/hygiene-scripts, hygiene-template, hygiene-component-name."
+	},
+	"scope.hygiene-globals": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping07.hygiene",
+			"SvelteStatic.Pkg03Scoping07.hygiene_reference",
+			"SvelteStatic.Pkg03Scoping07.global_reference",
+			"SvelteStatic.Pkg03Scoping07.emit_hygienic"
+		],
+		"note": "`userNames` contains the names of global references, so that no generated name captures them. Generated tests: 90-formal-pkg-03-scoping-07/hygiene-globals, hygiene-component-name."
+	},
+	"scope.per-instance": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping07.instantiation_fresh",
+			"SvelteStatic.Pkg03Scoping07.activation_fresh",
+			"SvelteStatic.Pkg03Scoping07.activations_apart",
+			"SvelteStatic.Pkg03Scoping07.owner_of_look",
+			"SvelteStatic.Pkg03Scoping07.run_owner",
+			"SvelteStatic.Pkg03Scoping07.instance_write",
+			"SvelteStatic.Pkg03Scoping07.run_shared"
+		],
+		"note": "New cells for every binding of the instance scope and of each template scope; no two activations of a run share one; a name found outside the module scope denotes a variable of the instance, one found in the module scope a variable of the single activation of the module. `run_shared`: any two reads of a run of one name in one component read the same variable if both find it in the module scope, and different ones if an instance or template scope declares it and the instances are different. Generated tests: 90-formal-pkg-03-scoping-07/instances, fragment-instances."
+	},
+	"scope.assign.template-runtime": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping07.assign_sets",
+			"SvelteStatic.Pkg03Scoping07.template_assignment",
+			"SvelteStatic.Pkg03Scoping07.update_sets",
+			"SvelteStatic.Pkg03Scoping07.compound_sets"
+		],
+		"note": "`assign_sets`: the variable of the binding of the target, and nothing else, gets the value (for any right-hand side). `update_sets` and `compound_sets` say the same for ++/-- and +=, with the value of the expression. `template_assignment`: in the template and in the instance script the same expression has the same value and gives the same state, if both places see the same declarations of its names; it is stated for expressions without a function in them, since a function value contains its place. Plain assignment, += and ++/--. The generator translates ||=, &&=, ??=, `-=` with an integer and destructuring of array and object literals to these, as ECMA-262 defines them. Generated tests: 90-formal-pkg-03-scoping-07/assignment, assignment-operators, assignment-in-tag."
+	},
+	"scope.expr.strict": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg03Scoping08.early_error",
+			"SvelteSyntax.Pkg03Scoping08.accepted_clean",
+			"SvelteSyntax.Pkg03Scoping08.applyEarly_iff",
+			"SvelteSyntax.Pkg03Scoping08.violation_none"
+		],
+		"note": "The parser reports by the grammar alone which constructs it found (with, legacy octals, delete of an identifier, equal parameter names, eval and arguments as bindings, reserved words, await, errors of all code); the model decides that all rules for strict mode and module code apply. An error gives js_parse_error, with [TS] true or false, and in an accepted component no script, expression, pattern, parameter list or declaration has one (accepted_clean). Places: expression tags, blocks, else-if, keys, special tags, patterns, snippet parameters and declaration tags in every open construct, and scripts at the top level, without further conditions; an attribute, a spread attribute and an attach tag (JsPlace.reached) under the hypotheses that the source text stops there and that this is its only error condition (with more than one, the specification allows the code of any of them). Generated tests: 90-formal-pkg-03-scoping-08/strict-*."
+	},
+	"scope.assign.invalid-target": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg03Scoping08.early_error",
+			"SvelteSyntax.Pkg03Scoping08.accepted_clean",
+			"SvelteSyntax.Pkg03Scoping08.ok_iff",
+			"SvelteSyntax.Pkg03Scoping08.invalid_targets"
+		],
+		"note": "Allowed states the targets of ECMA-262 for each operator; ok_iff: the model accepts exactly these; an assignment with another target gives js_parse_error, and every assignment of an accepted component is allowed. Places: expression tags, blocks, else-if, keys, special tags, patterns, snippet parameters and declaration tags in every open construct, and scripts at the top level, without further conditions; an attribute, a spread attribute and an attach tag (JsPlace.reached) under the hypotheses that the source text stops there and that this is its only error condition (with more than one, the specification allows the code of any of them). Generated tests: 90-formal-pkg-03-scoping-08/target-*."
+	},
+	"ts.lang": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg03Scoping08.ts_lang",
+			"SvelteSyntax.Pkg03Scoping08.one_parser"
+		],
+		"note": "With [TS] true the component is accepted exactly if the grammar matches it with the TypeScript parser for every external nonterminal of the match, and the answers of the ECMAScript parser do not matter. Which TypeScript syntax the parser reads is its answer (implementation-defined beyond the chapter). Generated tests: 90-formal-pkg-03-scoping-08/lang-everywhere, strict-typescript, target-typescript."
+	},
+	"ts.lang-any-script": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg03Scoping08.lang_decides",
+			"SvelteSyntax.Pkg03Scoping08.first_lang_decides",
+			"SvelteSyntax.Pkg03Scoping08.no_lang_false",
+			"SvelteSyntax.Pkg03Scoping08.one_parser"
+		],
+		"note": "The first script start tag with lang outside comments decides for both scripts and the template, whatever follows. LangTag asks that, before lang, no value contains > or all attributes have values, as in the clause. Generated tests: 90-formal-pkg-03-scoping-08/lang-module-only, lang-instance-only, lang-js-first, lang-ts-first, lang-comment, lang-after-comment."
+	},
+	"ts.no-lang": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSyntax.Pkg03Scoping08.ts_syntax_code",
+			"SvelteSyntax.Pkg03Scoping08.not_accepted",
+			"SvelteSyntax.Pkg03Scoping08.first_lang_decides"
+		],
+		"note": "With [TS] false only the ECMAScript parser is used; the code of TypeScript syntax is js_parse_error where the parser rejects the text (JsPlace) and where it stops before the TypeScript syntax and the second match with [TS] true contains it (Typed). Type parameters of a snippet alone give expected_token by notation.external.snippet-parameters.no-ts-type-parameters. lang=\"typescript\" gives [TS] false. Generated tests: 90-formal-pkg-03-scoping-08/no-lang-*."
+	},
+	"ts.module-file": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg01SourceText04.parse_iff",
+			"SvelteStatic.Pkg01SourceText04.ts_never"
+		],
+		"note": "The early phase of a module (command module-source) never asks the TypeScript parser, and a text that is no ECMAScript Module gives js_parse_error. Generated tests: 90-formal-pkg-03-scoping-08/module-annotation, module-lang, module-as, and 90-formal-pkg-01-source-text-04/syntax-as, syntax-type-annotation, syntax-type-declaration, syntax-type-export."
+	},
+	"ts.generics": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStatic.Pkg03Scoping08.generics_ignored",
+			"SvelteStatic.Pkg01SourceText06.script_generics",
+			"SvelteStatic.Pkg01SourceText06.script_unknown_attribute"
+		],
+		"note": "A component with generics attributes, at most one for each script, has exactly the diagnostics of the component without them, for every value, all compile options and both values of [TS]; the hypothesis is needed because two of them are attribute_duplicate. Generated tests: 90-formal-pkg-03-scoping-08/generics, generics-ts, generics-no-value, and 90-formal-pkg-01-source-text-06/generics, generics-ts, generics-types."
 	}
 }

@@ -1237,16 +1237,16 @@ def checkTemplate : List Diagnostic :=
 
 /-- What an item of a start tag is compared as, for attr.duplicate: an attribute or a `bind:`
     directive (class 0), a `class:` directive (class 1) or a `style:` directive (class 2), with
-    its name; an attribute or binding named `this`, spread attributes, attachments and the other
-    directives are not compared (attr.duplicate, bind.early.duplicate, style.duplicate,
+    its name; an item named `this`, spread attributes, attachments and the other directives are
+    not compared (attr.duplicate, bind.early.duplicate, style.duplicate,
     component.attr.duplicate). -/
 def attrKey : AttrItem → Option (Nat × String × Span)
   | .attribute a => if a.name == "this" then none else some (0, a.name, a.span)
   | .directive d =>
     match d.kind with
     | .bind => if d.name == "this" then none else some (0, d.name, d.span)
-    | .class_ => some (1, d.name, d.span)
-    | .style => some (2, d.name, d.span)
+    | .class_ => if d.name == "this" then none else some (1, d.name, d.span)
+    | .style => if d.name == "this" then none else some (2, d.name, d.span)
     | _ => none
   | _ => none
 

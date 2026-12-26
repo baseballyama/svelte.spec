@@ -1,0 +1,1 @@
+{#if false}<SCRIPT lang="ts"></SCRIPT>{/if}<script>let a: number = 1;</script>

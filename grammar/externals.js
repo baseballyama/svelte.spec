@@ -10,7 +10,7 @@
 // (Annex F), the implementation follows the clause; the corpus files on which the
 // two then differ are listed in reference-defects.json.
 
-import { acorn, JSParser, TSParser, compiler } from './reference.js';
+import { acorn, JSParser, TSParser as ReferenceTSParser, compiler } from './reference.js';
 
 /**
  * @typedef {{
@@ -96,6 +96,28 @@ export const RESERVED_WORDS = new Set([
 	'null', 'package', 'private', 'protected', 'public', 'return', 'static', 'super', 'switch',
 	'this', 'throw', 'true', 'try', 'typeof', 'var', 'void', 'while', 'with', 'yield'
 ]);
+
+/**
+ * The TypeScript parser with the early errors of ECMA-262 for assignment targets that
+ * acorn-typescript does not report in parentheses and in an argument list (Annex F,
+ * sec-annex-f-ts-parenthesized-target; scope.expr.strict, scope.assign.invalid-target): `eval` and
+ * `arguments` in strict mode code, and a pattern as the target of an operator other than `=`.
+ */
+const TSParser = /** @type {typeof ReferenceTSParser} */ (
+	class extends /** @type {any} */ (ReferenceTSParser) {
+		/** @param {any} node @param {string} type */
+		finishNode(node, type) {
+			if (type === 'AssignmentExpression') {
+				let target = node.left;
+				while (target.type === 'ParenthesizedExpression') target = target.expression;
+				const restricted = target.type === 'Identifier' && (target.name === 'eval' || target.name === 'arguments');
+				const pattern = /^(Array|Object)(Pattern|Expression)$/.test(target.type) && node.operator !== '=';
+				if (restricted || pattern) /** @type {any} */ (this).raise(target.start, 'Assigning to rvalue');
+			}
+			return super.finishNode(node, type);
+		}
+	}
+);
 
 class ParseFailure extends Error {
 	/** @param {string} message @param {number} pos */

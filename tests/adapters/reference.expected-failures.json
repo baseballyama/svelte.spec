@@ -4610,5 +4610,189 @@
 	{
 		"test": "91-legacy/immutable-mutated-not-assigned [hydrate]",
 		"reason": "legacy.immutable.equality: In an immutable legacy component, a binding that is mutated but never assigned is read as the internal signal object, so the hydration throws a TypeError. BUG: is_state_source is false for such a binding although its declaration creates a source; the server and the client without immutable are right. Upstream: not looked up. See sec-annex-f-immutable-mutated."
+	},
+	{
+		"test": "04-state/proxy-ownkeys-inherited-name [client]",
+		"reason": "state.proxy.ownkeys-order, state.proxy.set-inherited-key: Reflect.ownKeys and Object.keys of a state proxy leave out a key that was added through the proxy when the target inherits a property with that name, although `in`, the descriptor and a read give the property. BUG: the ownKeys trap of proxy.js tests `!(key in target)`, which is false for inherited properties too, where it means the own properties of the target. Upstream: no issue found. The code is the same on main at commit b7d22d3f1. See sec-annex-f-inherited-own-key."
+	},
+	{
+		"test": "90-formal-pkg-04-state-08/defect-ownkeys-inherited-name [client]",
+		"reason": "state.proxy.ownkeys-order, state.proxy.set-inherited-key: Reflect.ownKeys and Object.keys of a state proxy leave out a key that was added through the proxy when the target inherits a property with that name, although `in`, the descriptor and a read give the property. BUG: the ownKeys trap of proxy.js tests `!(key in target)`, which is false for inherited properties too, where it means the own properties of the target. Upstream: no issue found. The code is the same on main at commit b7d22d3f1. See sec-annex-f-inherited-own-key."
+	},
+	{
+		"test": "10-template-tags/raw-snippet-empty-dev [client]",
+		"reason": "snippet.raw.single-element: In development mode a raw snippet whose trimmed HTML is empty throws a TypeError instead of emitting invalid_raw_snippet_render. BUG: createRawSnippet calls get_next_sibling on the first child of the fragment, which is null, in the condition of the warning. Upstream: no issue found. The code is the same on main at commit b7d22d3f1. See sec-annex-f-raw-snippet-empty."
+	},
+	{
+		"test": "03-scoping/assign-strict-eval-parenthesized-ts",
+		"reason": "scope.assign.invalid-target: With lang=\"ts\", an assignment in parentheses or in an argument list is not checked for a valid target. BUG: @sveltejs/acorn-typescript skips checkLValPattern and checkLValSimple where the text could be the parameters of an arrow function and does not make the check when no `=>` follows; without lang=\"ts\" the code is js_parse_error. Upstream: no issue found (sveltejs/acorn-typescript#149 is related). See sec-annex-f-ts-parenthesized-target."
+	},
+	{
+		"test": "03-scoping/assign-strict-eval-argument-ts",
+		"reason": "scope.assign.invalid-target: With lang=\"ts\", an assignment in parentheses or in an argument list is not checked for a valid target. BUG: @sveltejs/acorn-typescript skips checkLValPattern and checkLValSimple where the text could be the parameters of an arrow function and does not make the check when no `=>` follows; without lang=\"ts\" the code is js_parse_error. Upstream: no issue found (sveltejs/acorn-typescript#149 is related). See sec-annex-f-ts-parenthesized-target."
+	},
+	{
+		"test": "03-scoping/expr-strict-eval-parenthesized-ts",
+		"reason": "scope.expr.strict, scope.assign.invalid-target: With lang=\"ts\", an assignment in parentheses or in an argument list is not checked for a valid target. BUG: @sveltejs/acorn-typescript skips checkLValPattern and checkLValSimple where the text could be the parameters of an arrow function and does not make the check when no `=>` follows; without lang=\"ts\" the code is js_parse_error. Upstream: no issue found (sveltejs/acorn-typescript#149 is related). See sec-annex-f-ts-parenthesized-target."
+	},
+	{
+		"test": "03-scoping/assign-compound-pattern-parenthesized-ts",
+		"reason": "scope.assign.invalid-target: With lang=\"ts\", an assignment in parentheses or in an argument list is not checked for a valid target; for a compound assignment to an array literal the compiler then throws an internal error without a code. BUG: @sveltejs/acorn-typescript skips checkLValPattern and checkLValSimple where the text could be the parameters of an arrow function and does not make the check when no `=>` follows; without lang=\"ts\" the code is js_parse_error. Upstream: no issue found (sveltejs/acorn-typescript#149 is related). See sec-annex-f-ts-parenthesized-target."
+	},
+	{
+		"test": "03-scoping/assign-parenthesized-target-snippet-default",
+		"reason": "notation.external.snippet-parameters.arrow: A default value of a snippet parameter that assigns or updates a target in parentheses makes the compiler throw an internal error without a code. BUG: the parameters are parsed with preserveParens, and the ParenthesizedExpression nodes are not removed as they are for every other expression. Upstream: fixed by sveltejs/svelte#19686 (commit a3bf48c1c, svelte 5.61.1). See sec-annex-f-snippet-default-parentheses."
+	},
+	{
+		"test": "90-formal-pkg-11-bindings-07/defect-keyed-items",
+		"reason": "bind.group.each: The binding group of an item of a keyed each block is chosen by the index that the item has when the group binding is set up. When items are inserted before others, or removed before others are appended, a new item gets the index that an older item had at its setup, and the two items share a binding group: a click in one item assigns the values that are checked in both. BUG: BindDirective of the client transform passes each.metadata.index to $.bind_group, which reads it once and keeps the array binding_group[index] (dom/elements/bindings/input.js). Upstream: sveltejs/svelte#19300 (open) proposes a correction for the same program. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-group-keyed-items."
+	},
+	{
+		"test": "90-formal-pkg-11-bindings-07/defect-shadowed-item",
+		"reason": "bind.group.each, bind.group.identity: Whether an each block contributes to a binding group is decided by the names of its bindings, not by the bindings. When a declaration tag in a block between the each block and the input declares the name again, the binding expression does not reference the each block, but each item gets its own binding group. BUG: BindDirective of the analysis (phases/2-analyze/visitors/BindDirective.js) tests parent.metadata.declarations.has(id.name). Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-group-shadowed-each."
+	},
+	{
+		"test": "90-formal-pkg-11-bindings-07/defect-key-path-strings",
+		"reason": "bind.group.identity: The key path of a binding expression is serialized without escaping, so that a String key with the characters of the separators can give the key path of another expression, and the inputs share a binding group. BUG: extract_all_identifiers_from_expression (compiler/utils/ast.js) pushes [\"${node.value}\"] and joins the parts with .. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-group-key-path."
+	},
+	{
+		"test": "90-formal-pkg-11-bindings-07/defect-each-else",
+		"reason": "bind.group.each: An input in the else branch of an each block, whose binding expression uses a name that is the context of this block and of an outer one, is taken for a member of an item of the block. The generated program reads the index of that item, which is not declared in the else branch, and throws a ReferenceError. BUG: The loop over context.path in phases/2-analyze/visitors/BindDirective.js does not tell the body of an each block from its fallback, and compares names only. Upstream: no issue found (sveltejs/svelte#10017, closed, reported the same exception for another program). The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-group-each-else."
+	},
+	{
+		"test": "08-async/script-export-const-after-await-production",
+		"reason": "async.script.exports: In production mode, a constant exported by a script step stays undefined on the component instance after the step has run. BUG: transform-client.js emits a plain property initialized with the value that the constant has when the script is suspended; development mode, and let, use a getter. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-exports-const-after-await."
+	},
+	{
+		"test": "90-formal-pkg-08-async-08/defect-exports-const",
+		"reason": "async.script.exports: In production mode, a constant exported by a script step stays undefined on the component instance after the step has run. BUG: transform-client.js emits a plain property initialized with the value that the constant has when the script is suspended; development mode, and let, use a getter. Upstream: no issue found. The tests fail in the same way on main at commit b7d22d3f1 (after svelte 5.61.1). See sec-annex-f-exports-const-after-await."
+	},
+	{
+		"test": "90-formal-pkg-09-control-flow-09/defect-sync-same-clause",
+		"reason": "await.sync-settle: When the expression of an await block changes, in a flushSync, to a thenable that settles while then is called and the block already shows the same clause, the clause keeps the old value. BUG: The same change is rendered when a microtask flushes it. Upstream: fixed by sveltejs/svelte#19556 (issue sveltejs/svelte#19555), commit ba40277f3, in svelte 5.60.2. See sec-annex-f-await-sync-batch."
+	},
+	{
+		"test": "90-formal-pkg-09-control-flow-09/defect-sync-stuck",
+		"reason": "await.sync-settle: After a thenable that settles while then is called when an await block is created, the block ignores every later value of its expression, and a boundary does not show the reason of a rejection without a catch clause. BUG: Later values are rendered when the thenable settles later. Upstream: fixed by sveltejs/svelte#19556 (issue sveltejs/svelte#19555), commit ba40277f3, in svelte 5.60.2. See sec-annex-f-await-sync-batch."
+	},
+	{
+		"test": "90-formal-pkg-09-control-flow-09/defect-sync-uncaught",
+		"reason": "await.rejected-without-catch: Without a catch clause and a boundary, the reason of a thenable that rejects while then is called is lost: neither mount nor flushSync throws it. BUG: A thenable that rejects later throws the reason from its callback. Upstream: fixed by sveltejs/svelte#19556 (issue sveltejs/svelte#19555), commit ba40277f3, in svelte 5.60.2. See sec-annex-f-await-sync-batch."
+	},
+	{
+		"test": "07-reactivity/eager-deselected-branch-selected-in-traversal",
+		"reason": "reactivity.inv.no-lost-updates: A branch that a user effect deselects and a pre effect of the next batch selects again stays in the document, but its user effect does not run with the new value. BUG: BranchManager.ensure (dom/blocks/branches.js) does not call unskip_effect when it selects a branch in the traversal, so the branch stays skipped. Upstream: fixed by sveltejs/svelte#19656 (issue sveltejs/svelte#19634), commit eebb426e0, in svelte 5.61.0. See sec-annex-f-skipped-branch."
+	},
+	{
+		"test": "08-async/pending-destroyed-script-derived",
+		"reason": "async.pending.destroyed-work: A component destroyed while its script waits for the first value of an async derived keeps the boundary around it on its pending snippet for ever. BUG: The teardown of an async expression rejects its runs but not the promise of its initialization. Upstream: fixed by sveltejs/svelte#19353 (issue sveltejs/svelte#19352), commit 9aac31104, in svelte 5.60.2. See sec-annex-f-pending-const-destroyed."
+	},
+	{
+		"test": "90-formal-pkg-08-async-08/defect-destroyed-derived",
+		"reason": "async.pending.destroyed-work: A component destroyed while its script waits for the first value of an async derived keeps the boundary around it on its pending snippet for ever. BUG: The teardown of an async expression rejects its runs but not the promise of its initialization. Upstream: fixed by sveltejs/svelte#19353 (issue sveltejs/svelte#19352), commit 9aac31104, in svelte 5.60.2. See sec-annex-f-pending-const-destroyed."
+	},
+	{
+		"test": "08-async/ssr-abort-signal-in-statement-after-await",
+		"reason": "async.ssr.abort-signal: During server rendering, getAbortSignal() called after the await of the same top-level statement returns a new signal that is never aborted instead of the signal of the render. BUG: The statement is emitted without the code that restores the context after each await. Upstream: fixed by sveltejs/svelte#19674 (issue sveltejs/svelte#19665), commit d22aa10ba, in svelte 5.61.1. See sec-annex-f-script-await-context."
+	},
+	{
+		"test": "12-events/server-omits-event-attributes-select-option",
+		"reason": "event.server.omitted: The handler expressions of option elements, and of select elements with a value, bind:value or a spread attribute, are evaluated during server rendering. BUG: the server leaves event attributes out for every other element; the object built for select and option (sveltejs/svelte#16821) does not. Upstream: not searched; the code is the same on main. See sec-annex-f-event-select-server."
+	},
+	{
+		"test": "90-formal-pkg-12-events-07/defect-select",
+		"reason": "event.server.omitted: The handler expressions of option elements, and of select elements with a value, bind:value or a spread attribute, are evaluated during server rendering. BUG: the server leaves event attributes out for every other element; the object built for select and option (sveltejs/svelte#16821) does not. Upstream: not searched; the code is the same on main. See sec-annex-f-event-select-server."
+	},
+	{
+		"test": "90-formal-pkg-12-events-07/defect-option",
+		"reason": "event.server.omitted: The handler expressions of option elements, and of select elements with a value, bind:value or a spread attribute, are evaluated during server rendering. BUG: the server leaves event attributes out for every other element; the object built for select and option (sveltejs/svelte#16821) does not. Upstream: not searched; the code is the same on main. See sec-annex-f-event-select-server."
+	},
+	{
+		"test": "13-transitions/stop-waiting-reversals [client]",
+		"reason": "transition.stop: After two reversals within the delay, destroying the content aborts only the two waiting runs, and the run that plays goes on calling tick for the removed element. BUG: stop() is meant to end the transitions of destroyed content, and the manager has lost the reference to the running one. Upstream: not searched; the code is the same on main. See sec-annex-f-stop-waiting-reversal."
+	},
+	{
+		"test": "13-transitions/stop-waiting-reversals [hydrate]",
+		"reason": "transition.stop: After two reversals within the delay, destroying the content aborts only the two waiting runs, and the run that plays goes on calling tick for the removed element. BUG: stop() is meant to end the transitions of destroyed content, and the manager has lost the reference to the running one. Upstream: not searched; the code is the same on main. See sec-annex-f-stop-waiting-reversal."
+	},
+	{
+		"test": "13-transitions/stop-waiting-reversals-several [client]",
+		"reason": "transition.stop: After two reversals within the delay, destroying the content aborts only the two waiting runs, and the run that plays goes on calling tick for the removed element. BUG: stop() is meant to end the transitions of destroyed content, and the manager has lost the reference to the running one. Upstream: not searched; the code is the same on main. See sec-annex-f-stop-waiting-reversal."
+	},
+	{
+		"test": "13-transitions/stop-waiting-reversals-several [hydrate]",
+		"reason": "transition.stop: After two reversals within the delay, destroying the content aborts only the two waiting runs, and the run that plays goes on calling tick for the removed element. BUG: stop() is meant to end the transitions of destroyed content, and the manager has lost the reference to the running one. Upstream: not searched; the code is the same on main. See sec-annex-f-stop-waiting-reversal."
+	},
+	{
+		"test": "14-element-directives/attach-change-cleanup-throws [client]",
+		"reason": "attach.change: When the cleanup of the previous attachment throws and a boundary destroys the element, the new attachment is called with the removed element and is never cleaned up; a TypeError of that call escapes and the boundary loses the first exception. BUG: the effect that creates the new attachment has already been destroyed. Upstream: not searched; the code is the same on main. See sec-annex-f-attach-after-cleanup-throw."
+	},
+	{
+		"test": "14-element-directives/attach-change-cleanup-throws [hydrate]",
+		"reason": "attach.change: When the cleanup of the previous attachment throws and a boundary destroys the element, the new attachment is called with the removed element and is never cleaned up; a TypeError of that call escapes and the boundary loses the first exception. BUG: the effect that creates the new attachment has already been destroyed. Upstream: not searched; the code is the same on main. See sec-annex-f-attach-after-cleanup-throw."
+	},
+	{
+		"test": "14-element-directives/attach-change-cleanup-throws-not-callable [client]",
+		"reason": "attach.change: When the cleanup of the previous attachment throws and a boundary destroys the element, the new attachment is called with the removed element and is never cleaned up; a TypeError of that call escapes and the boundary loses the first exception. BUG: the effect that creates the new attachment has already been destroyed. Upstream: not searched; the code is the same on main. See sec-annex-f-attach-after-cleanup-throw."
+	},
+	{
+		"test": "14-element-directives/attach-change-cleanup-throws-not-callable [hydrate]",
+		"reason": "attach.change: When the cleanup of the previous attachment throws and a boundary destroys the element, the new attachment is called with the removed element and is never cleaned up; a TypeError of that call escapes and the boundary loses the first exception. BUG: the effect that creates the new attachment has already been destroyed. Upstream: not searched; the code is the same on main. See sec-annex-f-attach-after-cleanup-throw."
+	},
+	{
+		"test": "14-element-directives/attach-key-update-cleanup-throws [client]",
+		"reason": "attach.change: When the cleanup of the previous attachment throws and a boundary destroys the element, the new attachment is called with the removed element and is never cleaned up; a TypeError of that call escapes and the boundary loses the first exception. BUG: the effect that creates the new attachment has already been destroyed. Upstream: not searched; the code is the same on main. See sec-annex-f-attach-after-cleanup-throw."
+	},
+	{
+		"test": "14-element-directives/attach-key-update-cleanup-throws [hydrate]",
+		"reason": "attach.change: When the cleanup of the previous attachment throws and a boundary destroys the element, the new attachment is called with the removed element and is never cleaned up; a TypeError of that call escapes and the boundary loses the first exception. BUG: the effect that creates the new attachment has already been destroyed. Upstream: not searched; the code is the same on main. See sec-annex-f-attach-after-cleanup-throw."
+	},
+	{
+		"test": "17-styling/global-fn-several [client]",
+		"reason": "css.global.fn: A second :global(...) in a compound selector whose simple selectors are all global stays in the output, which makes the rule invalid CSS. BUG: the wrappers of p:global(.a):global(.b) are all removed. Upstream: not searched; the code is the same on main. See sec-annex-f-css-global-several."
+	},
+	{
+		"test": "17-styling/global-fn-several [hydrate]",
+		"reason": "css.global.fn: A second :global(...) in a compound selector whose simple selectors are all global stays in the output, which makes the rule invalid CSS. BUG: the wrappers of p:global(.a):global(.b) are all removed. Upstream: not searched; the code is the same on main. See sec-annex-f-css-global-several."
+	},
+	{
+		"test": "17-styling/global-root-class-has [client]",
+		"reason": "css.global.root: A compound selector with :root and a class or attribute selector gets the scoping class in front of :has(...) and in the arguments of :not(...), so it does not match the document element. BUG: a comment in the analysis (sveltejs/svelte#14229) says that the class in :root.y:has(.x) is unscoped. Upstream: not searched; the code is the same on main. See sec-annex-f-css-root-scoped."
+	},
+	{
+		"test": "17-styling/global-root-class-has [hydrate]",
+		"reason": "css.global.root: A compound selector with :root and a class or attribute selector gets the scoping class in front of :has(...) and in the arguments of :not(...), so it does not match the document element. BUG: a comment in the analysis (sveltejs/svelte#14229) says that the class in :root.y:has(.x) is unscoped. Upstream: not searched; the code is the same on main. See sec-annex-f-css-root-scoped."
+	},
+	{
+		"test": "17-styling/global-root-class-in-not [client]",
+		"reason": "css.global.root: A compound selector with :root and a class or attribute selector gets the scoping class in front of :has(...) and in the arguments of :not(...), so it does not match the document element. BUG: a comment in the analysis (sveltejs/svelte#14229) says that the class in :root.y:has(.x) is unscoped. Upstream: not searched; the code is the same on main. See sec-annex-f-css-root-scoped."
+	},
+	{
+		"test": "17-styling/global-root-class-in-not [hydrate]",
+		"reason": "css.global.root: A compound selector with :root and a class or attribute selector gets the scoping class in front of :has(...) and in the arguments of :not(...), so it does not match the document element. BUG: a comment in the analysis (sveltejs/svelte#14229) says that the class in :root.y:has(.x) is unscoped. Upstream: not searched; the code is the same on main. See sec-annex-f-css-root-scoped."
+	},
+	{
+		"test": "16-special-elements/head-nested-hydrate-own-content [hydrate]",
+		"reason": "svelte-head.hydrate: A component inside svelte:head that has a svelte:head and other nodes of its own makes hydration fail; the application is rendered again and the server-rendered copy of these nodes stays in document.head. BUG: the same defect as in 16-special-elements/head-nested-hydrate; the inner svelte:head is hoisted, so the other nodes follow it. Upstream: not searched; the code is the same on main. See sec-annex-f-head-nested-hydrate."
+	},
+	{
+		"test": "19-custom-elements/data-hydrate-undefined [hydrate]",
+		"reason": "hydrate.attribute.repair, ce.data.hydration, ce.data.spread: Hydration keeps an attribute that the server rendered on a custom element when its client value is undefined, also for a spread property. BUG: set_custom_element_data and set_attributes turn hydration mode off before set_attribute, whose record of the last value is then empty, so undefined compares equal and the attribute is not removed; null removes it, and so does undefined on other elements. Introduced by sveltejs/svelte#15217. Upstream: no issue found. See sec-annex-f-ce-hydration-undefined."
+	},
+	{
+		"test": "90-formal-pkg-19-custom-elements-08/defect-hydration-undefined [hydrate]",
+		"reason": "hydrate.attribute.repair, ce.data.hydration, ce.data.undefined-primitive: Hydration keeps an attribute that the server rendered on a custom element when its client value is undefined and no setter is called. BUG: set_custom_element_data turns hydration mode off before set_attribute, whose record of the last value is then empty, so undefined compares equal and the attribute is not removed; null removes it. Introduced by sveltejs/svelte#15217. Upstream: no issue found. See sec-annex-f-ce-hydration-undefined."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-08/defect-specifier-class",
+		"reason": "legacy.props.specifier-class: class Foo {} export { Foo } becomes a prop, and instantiating the component throws. BUG: A regression of 5.0.0-next.142 (sveltejs/svelte#11794); Svelte 4 exported the class. Upstream: no issue found. See sec-annex-f-export-class."
+	},
+	{
+		"test": "90-formal-pkg-05-derived-effects-09/defect-override-nullish",
+		"reason": "derived.server.override: During server rendering, a derived that was assigned undefined or null is evaluated again and yields the computed value. BUG: The server derived returns updated_value ?? get_value(). Introduced for variables by sveltejs/svelte#17674, which states that it preserves the previous behavior, and for class fields by sveltejs/svelte#15964. Upstream: no issue found. See sec-annex-f-override-undefined."
+	},
+	{
+		"test": "90-formal-pkg-14-element-directives-07/defect-cleanup-replaced",
+		"reason": "attach.cleanup, attach.change: When the cleanup of the previous attachment throws and a boundary destroys the element, the new attachment is called with the removed element and is never cleaned up; a TypeError of that call escapes and the boundary loses the first exception. BUG: the effect that creates the new attachment has already been destroyed. Upstream: not searched; the code is the same on main. See sec-annex-f-attach-after-cleanup-throw."
 	}
 ]

@@ -174,7 +174,7 @@ A start tag that ends with `/>` is **self-closing**. The `/` must be immediately
 
 - [[req:markup.self-closing.empty]] A self-closing regular element MUST have empty content and no end tag, whatever its name.
 - [[req:markup.self-closing.space]] A start tag ending in `/` followed by white space and `>` is a syntax error (compile error `expected_token`).
-- [[req:markup.warning.self-closing]] The compiler MUST emit the warning `element_invalid_self_closing_tag` for a self-closing regular element unless its tag name, with every prefix matching `[a-zA-Z-]*:` removed, is a void element name, an SVG element name ([[ref:sec-namespaces]]) or a MathML element name.
+- [[req:markup.warning.self-closing]] The compiler MUST emit the warning `element_invalid_self_closing_tag` for a self-closing regular element unless its tag name, with every prefix matching `[a-zA-Z-]*:` removed, is a void element name, an SVG element name ([[ref:sec-namespaces]]) or a MathML element name. It is not emitted in a component with a custom renderer ([[ref:renderer.static.no-self-closing-warning]]).
 
 > NOTE: The reference decides whether an element is self-closing by testing whether the code point two positions before the end of the element in the source text is `/` (sveltejs/svelte#11114, commit 42ce8d74e). For an element closed implicitly ([[ref:sec-implicitly-closed-elements]]), the end of the element is the start of the following tag, so an implicitly closed element whose content ends with `/` followed by one code point (for example the `p` in `<div><p>x/y</div>`) also gets the warning. This is a defect of the reference: such an element has no self-closing tag, which is what the warning and its documentation are about.
 
@@ -193,7 +193,7 @@ A regular element named exactly `textarea` has **escapable raw text** content.
 - [[req:markup.textarea.decoding]] When the content of a `textarea` contains an expression tag, its text chunks MUST be decoded with DecodeCharacterReferences(raw, true) (as attribute values are). The decoding of content that is a single text node follows the host HTML parser on the client and is otherwise implementation-defined (Annex E).
 - [[req:markup.textarea.block]] It is a compile error with code `block_invalid_placement` if an expression tag in `textarea` content starts with `{#`, and with code `tag_invalid_placement` if it starts with `{@`.
 - [[req:markup.textarea.eof]] If the content is not followed by an end tag, it is a syntax error (compile error `unexpected_eof`).
-- [[req:markup.textarea.value-conflict]] It is a compile error with code `textarea_invalid_content` if a `textarea` element has both non-empty content and an attribute named `value`.
+- [[req:markup.textarea.value-conflict]] It is a compile error with code `textarea_invalid_content` if a `textarea` element has both non-empty content and an attribute named `value`, except in a component with a custom renderer ([[ref:renderer.static.textarea]]).
 
 The runtime semantics of `textarea` content are in [[ref:sec-textarea-value]].
 

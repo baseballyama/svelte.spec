@@ -161,3 +161,5 @@ Whether the handlers of other elements are called for events dispatched on the e
 ## Runtime semantics: server {#sec-event-attributes-server}
 
 - [[req:event.server.omitted]] Server rendering MUST NOT serialize event attributes, and MUST NOT evaluate their handler expressions. The only attributes that server rendering adds for events are those of [[ref:sec-event-replay]].
+
+> NOTE: The reference implementation evaluates the handler expressions of an `option` element, and of a `select` element with a `value` or `defaultValue` attribute, `bind:value` or a spread attribute, during server rendering. This is a defect ([[ref:sec-annex-f-event-select-server]]); the test `12-events/server-omits-event-attributes-select-option` is an expected failure.

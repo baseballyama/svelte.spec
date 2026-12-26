@@ -11,6 +11,8 @@ export default defineTest({
 	spec: ["effect.not-callable"],
 	description: "an effect creates an effect whose argument is not callable: it goes on, and the flush throws after the teardown function and the effects before it (generated from the Lean model; client only, since effects do not run on the server)",
 	kind: 'runtime',
+	// a worker of its own: the exception of the flush leaves a batch of the reference behind, which runs in later tests
+	isolate: true,
 	modes: ['client'],
 	async test({ module, assert, logs }) {
 		const { steps } = module;

@@ -131,6 +131,18 @@ import SvelteStyle.Pkg17Styling06Any
 import SvelteStyle.Pkg17Styling06Command
 import SvelteStyle.Pkg17Styling06Examples
 import SvelteStyle.Pkg17Styling06Axioms
+import SvelteStyle.Pkg17Styling07
+import SvelteStyle.Pkg17Styling07Match
+import SvelteStyle.Pkg17Styling07Req
+import SvelteStyle.Pkg17Styling07Global
+import SvelteStyle.Pkg17Styling07Marks
+import SvelteStyle.Pkg17Styling07Root
+import SvelteStyle.Pkg17Styling07Sheet
+import SvelteStyle.Pkg17Styling07Has
+import SvelteStyle.Pkg17Styling07Rules
+import SvelteStyle.Pkg17Styling07Command
+import SvelteStyle.Pkg17Styling07Examples
+import SvelteStyle.Pkg17Styling07Axioms
 
 namespace SvelteStyle
 
@@ -146,5 +158,6 @@ def commands : List SvelteCore.Command := [cssCommand, cssFullCommand, Integ.css
   ++ [Pkg17Styling04.simpleCommand] -- `css-simple`: sec-relativeselectormightapply, sec-attributemightmatch
   ++ [Pkg17Styling05.unusedCommand] -- `css-unused`: sec-css-unused-selector, css.scope.mark
   ++ [Pkg17Styling06.structCommand] -- `css-structure`: sec-css-analysis-template, sec-scoped-styles
+  ++ [Pkg17Styling07.matchCommand] -- `css-match`: css.scope.descendant, sec-scoped-styles-global, sec-scoped-styles-nesting
 
 end SvelteStyle

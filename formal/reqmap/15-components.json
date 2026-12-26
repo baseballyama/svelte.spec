@@ -375,19 +375,15 @@
 		"note": "The statements hold in every state that a program of `context-run` can reach (`Reach`, `play_reach`): components, deriveds, effects of every kind, snippets, functions of other modules, lifecycle functions, event handlers and mount calls nested in any way, with any sequence of events. A call of onMount or onDestroy in the script of an instance, directly or through functions, in runes mode or legacy mode, does not throw, and from the end of the initialization on there is an effect with this function whose context is that of the instance and whose parent is the effect in which the instance was created (during_init); a call of a function of another module stays part of the same initialization (call_act), so the depth does not matter. The same holds when a derived that is evaluated during the initialization, or an expression or a block of the template, makes the call (during_init_anywhere); in runes mode the effect is then a child of this effect, or of the parent of this derived (hook_in_reaction). In legacy mode the model gives a callback registered by the template an effect of its own; the order relative to `afterUpdate` callbacks (legacy.lifecycle.after-update) is not part of this model. The function runs with the context of the instance (hook_runs), and destroying the instance runs the function of onDestroy (teardown_registered, destroyed_with, tears_run). Calls through a local alias or a tagged template are calls like any other in the model; the reference deviates for them (sec-annex-f-context-omitted), and tests/suite/15-components/lifecycle-alias-call-* and lifecycle-tagged-template-call cover them. Generated tests: tests/suite/90-formal-pkg-15-components-07 (lifecycle-through-modules, lifecycle-in-reactions, lifecycle-legacy-only, random-*)."
 	},
 	"lifecycle.onmount.timing": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Comp.mount",
-			"SvelteRender.Comp.flushL",
-			"SvelteRender.Upd.mountM",
-			"SvelteRender.Upd.flushM"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components08.onMount_runs",
+			"SvelteRender.Pkg15Components08.callback_in_document",
+			"SvelteRender.Pkg15Components08.only_flush_runs",
+			"SvelteRender.Pkg15Components08.mount_defers",
+			"SvelteRender.Pkg15Components08.nodes_together"
 		],
-		"tests": [
-			"90-formal-render-components/tree-001",
-			"90-formal-render-components/tree-002",
-			"90-formal-render-components/tree-003"
-		],
-		"note": "machine_d1_mount and machine_flush_phases prove that the log has the instance scripts first and then the callbacks of the flush, and machine_render_mount that each callback that runs belongs to an instance whose marker is in the DOM of render. Not proved: that a registered callback runs at all, and that the DOM is in the document at that time (the insertion is no event of the model); that the instantiation runs no callback is definitional (inst_no_run). The tests compare the order of the log and the DOM after the flush; no onMount callback looks at the DOM."
+		"note": "For the onMount statements of the scripts: after a flush, the callback of every instance in the document has run exactly once, also for an instance that the flush has created (onMount_runs; an instance that is in the document only until an outro ends is excepted, because its effects are paused). Every run in the log comes after the end of the initialization and while the nodes of the instance are in the document: its marker and every element that its template has in no block (callback_in_document; nodes_together says the same of every page). No other event than a flush runs a callback (only_flush_runs). The page is any page that a sequence of mount and unmount calls, event handlers, flushes and ends of outros reaches (Reach); the callbacks read and write state. Generated tests: tests/suite/90-formal-pkg-15-components-08 (mount-runs-no-callback, callback-shows-instance, random-*)."
 	},
 	"lifecycle.onmount.order": {
 		"kind": "proved",
@@ -407,35 +403,23 @@
 		"note": "The case of one instance in PostOrd: statements in the order in which the script registers them, for onMount, onDestroy and top-level $effect. The theorems order the callbacks that run; that each statement registers a callback is the definition of the model, not a theorem (see lifecycle.onmount.timing)."
 	},
 	"lifecycle.onmount.cleanup": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Comp.UKind.teardown",
-			"SvelteRender.Comp.stepStmt",
-			"SvelteRender.Comp.tdL",
-			"SvelteRender.Upd.destroyL"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components08.onMount_cleanup",
+			"SvelteRender.Pkg15Components08.cleans_eq"
 		],
-		"tests": [
-			"90-formal-render-components/tree-001",
-			"90-formal-render-components/tree-002",
-			"90-formal-render-components/tree-004"
-		],
-		"note": "unmount_spec, machine_unmount_spec, machine_ops_lifetime and slot_switch prove that the teardowns that run are those of the user effects that exist and have one, each once. That an onMount statement creates such an effect is the definition of stepStmt, and no theorem relates the statements to the teardowns. Whether the callback returned a function is a Boolean of the statement; an async callback or another return value is not generated."
+		"note": "After the flush that has run the callback: no call of the returned function while the instance is in the document, exactly one when it has been destroyed, and none for undefined, a number or a promise. The page is any page that a sequence of mount and unmount calls, event handlers, flushes and ends of outros reaches (Reach); the callbacks read and write state. Generated tests: tests/suite/90-formal-pkg-15-components-08 (returned-values, random-*)."
 	},
 	"lifecycle.ondestroy": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Comp.UKind.teardown",
-			"SvelteRender.Comp.stepStmt",
-			"SvelteRender.Comp.tdL",
-			"SvelteRender.Upd.destroyL"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components08.onDestroy_once",
+			"SvelteRender.Pkg15Components08.never_called",
+			"SvelteRender.Pkg15Components08.destroyed_before_flush",
+			"SvelteRender.Pkg15Components08.cleans_eq",
+			"SvelteRender.Pkg15Components08.not_run_not_cleaned"
 		],
-		"tests": [
-			"90-formal-render-components/tree-002",
-			"90-formal-render-components/tree-004",
-			"90-formal-render-integration/dynamic-000",
-			"90-formal-render-integration/dynamic-002"
-		],
-		"note": "unmount_spec, machine_unmount_spec, machine_ops_lifetime and slot_switch prove that each teardown of the user effects that exist runs exactly once, for instances that a flush has seen. That an onDestroy statement creates such an effect is the definition of stepStmt, and no theorem relates the statements to the callbacks. unmount_before_flush proves that an instance destroyed before its first flush calls no callback."
+		"note": "onDestroy_once: after the flush that runs the effects of the instance, the callback has been called exactly once if the instance has been destroyed and not at all before. destroyed_before_flush: it is never called if the instance is destroyed between mount and the next flush; never_called: the same when a flush destroys the instance before it runs its effects. cleans_eq and not_run_not_cleaned: in every page, also for an instance that the same flush creates, runs and destroys, a destroyed instance has had one call for the run of its effect and none without a run. The page is any page that a sequence of mount and unmount calls, event handlers, flushes and ends of outros reaches (Reach); the callbacks read and write state. Generated tests: tests/suite/90-formal-pkg-15-components-08 (destroyed-before-flush, destroyed-after-removal, destroyed-after-outro, random-*)."
 	},
 	"lifecycle.ondestroy.order": {
 		"kind": "proved",
@@ -448,22 +432,13 @@
 		"note": "Post-order of the instances with the registration order inside one, for unmount and for the destruction of a branch. The theorems order the teardowns that run (see lifecycle.ondestroy)."
 	},
 	"lifecycle.ondestroy.after-removal": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Comp.unmount",
-			"SvelteRender.Comp.destroyBranch",
-			"SvelteRender.Upd.unmountM",
-			"SvelteRender.Upd.destroyBr",
-			"SvelteRender.Integ.destroyBr"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components08.called_after_removal",
+			"SvelteRender.Pkg15Components08.destroy_order",
+			"SvelteRender.Pkg15Components08.cleans_eq"
 		],
-		"tests": [
-			"90-formal-render-components/tree-001",
-			"90-formal-render-components/tree-002",
-			"90-formal-render-components/tree-003",
-			"90-formal-render-integration/dynamic-000",
-			"90-formal-render-integration/dynamic-001"
-		],
-		"note": "The models write the event `removed` before the teardowns: unmount is `.removed [] :: tdL effs`, destroyBranch and destroyBr have the same form, so unmount_spec, machine_unmount_spec, slot_switch and finish_order restate this definition for the order of removal and teardowns. The tests check it: each teardown logs whether the marker of its instance is still in the document, and dynamic-001 does so after an outro."
+		"note": "called_after_removal: every onMount cleanup and onDestroy callback in the log finds no node of its instance in the document, neither its marker nor any element of its template, in a block or not, for unmount, blocks, nested instances and the end of an outro. destroy_order: all nodes of the destroyed branch are gone in the document that its teardowns find. cleans_eq: while an outro plays, nothing has been called. The page is any page that a sequence of mount and unmount calls, event handlers, flushes and ends of outros reaches (Reach); the callbacks read and write state. Generated tests: tests/suite/90-formal-pkg-15-components-08 (destroyed-after-removal, destroyed-after-outro, random-*)."
 	},
 	"lifecycle.onmount.server": {
 		"kind": "executable",
@@ -964,5 +939,39 @@
 			"SvelteRender.Pkg15Components07.legacy_registers"
 		],
 		"note": "The statements hold in every state that a program of `context-run` can reach (`Reach`, `play_reach`): components, deriveds, effects of every kind, snippets, functions of other modules, lifecycle functions, event handlers and mount calls nested in any way, with any sequence of events. From the instantiation of a runes mode component on, at every point of its initialization, both functions throw lifecycle_legacy_only and only the log changes (legacy_only_init); in a legacy component they register the callback (legacy_registers). On the server a call returns undefined and only the log changes (server_nothing), and no state of a server render has a registered callback or an effect (server_no_effects). Generated tests: tests/suite/90-formal-pkg-15-components-07 (lifecycle-legacy-only, lifecycle-update-server, random-*)."
+	},
+	"lifecycle.onmount.untracked": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components08.onMount_once",
+			"SvelteRender.Pkg15Components08.onMount_stays",
+			"SvelteRender.Pkg15Components08.never_called",
+			"SvelteRender.Pkg15Components08.destroyed_before_flush",
+			"SvelteRender.Pkg15Components08.not_run_not_cleaned"
+		],
+		"note": "At most once in every page (onMount_once), exactly once after the flush, whatever state the callback reads or writes and whatever changes later (onMount_stays), and not at all if the instance is removed before a flush has run it (never_called, destroyed_before_flush). Only the reads of $effect and attachments become dependencies, by the same code (runUser). The page is any page that a sequence of mount and unmount calls, event handlers, flushes and ends of outros reaches (Reach); the callbacks read and write state. Generated tests: tests/suite/90-formal-pkg-15-components-08 (onmount-untracked, destroyed-before-flush, callback-hides-instance, random-*)."
+	},
+	"component.mount.effects-deferred": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components08.mount_defers",
+			"SvelteRender.Pkg15Components08.mount_flush_runs",
+			"SvelteRender.Pkg15Components08.only_flush_runs"
+		],
+		"note": "mount_defers: when mount returns, the created nodes are those that the template shows, all are in the document, and no callback of a $effect, onMount, action or attachment and no teardown has run. mount_flush_runs: after the next flush each has run, if its node is still in the document. The page is any page that a sequence of mount and unmount calls, event handlers, flushes and ends of outros reaches (Reach); the callbacks read and write state. Generated tests: tests/suite/90-formal-pkg-15-components-08 (mount-runs-no-callback compares the log directly after mount returns; random-*)."
+	},
+	"component.instance.independent": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg15Components08.own_state",
+			"SvelteRender.Pkg15Components08.own_reads",
+			"SvelteRender.Pkg15Components08.own_sources",
+			"SvelteRender.Pkg15Components08.writes_own",
+			"SvelteRender.Pkg15Components08.own_effects",
+			"SvelteRender.Comp.mount_read",
+			"SvelteRender.Upd.machine_store",
+			"SvelteRender.Pkg15Components08.reruns_own"
+		],
+		"note": "The values of a variable of an instance are its initial value, from the script and the props of this instance, and then those that the code of the same instance has assigned; the last is the value (own_state) and what its code reads (own_reads). Two instances share no source, and the code of one changes no variable of another (own_sources, writes_own). Each instance has its own user effects (own_effects), and code of one instance makes no effect of another run again (reruns_own). Its component context depends only on its ancestors and itself (mount_read, machine_store, in the instance tree of sec-annex-d-render-components). The props are constants. The page is any page that a sequence of mount and unmount calls, event handlers, flushes and ends of outros reaches (Reach); the callbacks read and write state. Generated tests: tests/suite/90-formal-pkg-15-components-08 (instances-own-state, random-*)."
 	}
 }

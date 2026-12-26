@@ -72,13 +72,15 @@ def Plain (i : AttrItem) (n : String) : Prop :=
 
 /-- Two items that attr.duplicate compares and that have the same name (attr.duplicate,
     style.duplicate): two attributes or `bind:` directives with one name other than `this`, two
-    `class:` directives with one name, or two `style:` directives with one name. The names are
-    compared as Strings, so case-sensitively. -/
+    `class:` directives with one name other than `this`, or two `style:` directives with one name
+    other than `this`. The names are compared as Strings, so case-sensitively. -/
 inductive SameKey : AttrItem → AttrItem → Prop where
   | plain {i i' : AttrItem} {n : String} : Plain i n → Plain i' n → SameKey i i'
   | class_ {d d' : Directive} : d.kind = .class_ → d'.kind = .class_ → d.name = d'.name →
+      d.name ≠ "this" →
       SameKey (.directive d) (.directive d')
   | style {d d' : Directive} : d.kind = .style → d'.kind = .style → d.name = d'.name →
+      d.name ≠ "this" →
       SameKey (.directive d) (.directive d')
 
 /-- The item `i` of the start tag of `e` repeats the name of an item before it (attr.duplicate,
@@ -490,16 +492,18 @@ theorem sameKey_iff (i i' : AttrItem) :
     · simp [Ctx.attrKey, hn, itemSpan]
     · simp [Ctx.attrKey, hn, hk, itemSpan]
   constructor
-  · rintro (⟨h, h'⟩ | ⟨h, h', hn⟩ | ⟨h, h', hn⟩)
+  · rintro (⟨h, h'⟩ | ⟨h, h', hn, ht⟩ | ⟨h, h', hn, ht⟩)
     · exact ⟨_, _, plain _ _ h, plain _ _ h', by simp⟩
-    · exact ⟨(1, _, _), (1, _, _), by simp only [Ctx.attrKey, h]; rfl,
-        by simp only [Ctx.attrKey, h']; rfl, by simp [hn]⟩
-    · exact ⟨(2, _, _), (2, _, _), by simp only [Ctx.attrKey, h]; rfl,
-        by simp only [Ctx.attrKey, h']; rfl, by simp [hn]⟩
+    · rename_i d d'
+      exact ⟨(1, d.name, d.span), (1, d'.name, d'.span), by simp [Ctx.attrKey, h, ht],
+        by simp [Ctx.attrKey, h', hn ▸ ht], by simp [hn]⟩
+    · rename_i d d'
+      exact ⟨(2, d.name, d.span), (2, d'.name, d'.span), by simp [Ctx.attrKey, h, ht],
+        by simp [Ctx.attrKey, h', hn ▸ ht], by simp [hn]⟩
   · rintro ⟨a, b, ha, hb, hab⟩
     have inv : ∀ j k, Ctx.attrKey j = some k → (k.1 = 0 ∧ Plain j k.2.1) ∨
-        (∃ d, j = .directive d ∧ k.1 = 1 ∧ d.kind = .class_ ∧ d.name = k.2.1) ∨
-        ∃ d, j = .directive d ∧ k.1 = 2 ∧ d.kind = .style ∧ d.name = k.2.1 := by
+        (∃ d, j = .directive d ∧ k.1 = 1 ∧ d.kind = .class_ ∧ d.name = k.2.1 ∧ d.name ≠ "this") ∨
+        ∃ d, j = .directive d ∧ k.1 = 2 ∧ d.kind = .style ∧ d.name = k.2.1 ∧ d.name ≠ "this" := by
       intro j k h
       cases j with
       | «attribute» a =>
@@ -514,20 +518,26 @@ theorem sameKey_iff (i i' : AttrItem) :
           split at h
           · cases h
           · rename_i hn; cases h; exact .inl ⟨rfl, by simpa using hn, .inr ⟨d, rfl, hk, rfl⟩⟩
-        · rename_i hk; cases h; exact .inr (.inl ⟨d, rfl, rfl, hk, rfl⟩)
-        · rename_i hk; cases h; exact .inr (.inr ⟨d, rfl, rfl, hk, rfl⟩)
+        · rename_i hk
+          split at h
+          · cases h
+          · rename_i hn; cases h; exact .inr (.inl ⟨d, rfl, rfl, hk, rfl, by simpa using hn⟩)
+        · rename_i hk
+          split at h
+          · cases h
+          · rename_i hn; cases h; exact .inr (.inr ⟨d, rfl, rfl, hk, rfl, by simpa using hn⟩)
         · cases h
       | spread _ _ => cases h
       | attach _ _ => cases h
     simp only [Bool.and_eq_true, beq_iff_eq] at hab
     obtain ⟨h1, h2⟩ := hab
-    rcases inv _ _ ha with ⟨e, p⟩ | ⟨d, rfl, e, k, n⟩ | ⟨d, rfl, e, k, n⟩ <;>
-    rcases inv _ _ hb with ⟨e', p'⟩ | ⟨d', rfl, e', k', n'⟩ | ⟨d', rfl, e', k', n'⟩ <;>
+    rcases inv _ _ ha with ⟨e, p⟩ | ⟨d, rfl, e, k, n, nt⟩ | ⟨d, rfl, e, k, n, nt⟩ <;>
+    rcases inv _ _ hb with ⟨e', p'⟩ | ⟨d', rfl, e', k', n', _⟩ | ⟨d', rfl, e', k', n', _⟩ <;>
     first
       | (exfalso; omega)
       | exact .plain p (h2 ▸ p')
-      | exact .class_ k k' (by rw [n, n', h2])
-      | exact .style k k' (by rw [n, n', h2])
+      | exact .class_ k k' (by rw [n, n', h2]) nt
+      | exact .style k k' (by rw [n, n', h2]) nt
 
 theorem attrKey_span {i : AttrItem} {k : Nat × String × Span} (h : Ctx.attrKey i = some k) :
     k.2.2 = itemSpan i := by
@@ -536,8 +546,9 @@ theorem attrKey_span {i : AttrItem} {k : Nat × String × Span} (h : Ctx.attrKey
   | directive d =>
     simp only [Ctx.attrKey] at h
     split at h
-    · split at h <;> cases h; rfl
-    all_goals (cases h; try rfl)
+    all_goals first
+      | (split at h <;> cases h; rfl)
+      | cases h
   | spread _ _ => cases h
   | attach _ _ => cases h
 

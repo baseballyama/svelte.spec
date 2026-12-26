@@ -455,7 +455,7 @@ export default defineTest({
 	spec: ${JSON.stringify(c.spec)},
 	description: ${JSON.stringify(`${c.description} (generated from the Lean model; client only, since effects do not run on the server)`)},
 	kind: 'runtime',
-	modes: ['client'],
+${/after-throw$|^not-callable(-nested)?$/.test(c.name) ? '\t// a worker of its own: the exception of the flush leaves a batch of the reference behind, which runs in later tests\n\tisolate: true,\n' : ''}	modes: ['client'],
 ${c.comp && usesAsync(c.comp) ? '\tcompileOptions: { experimental: { async: true } },\n' : ''}	async test({ ${c.comp ? 'target' : 'module'}, assert, logs }) {
 		${settles ? 'await new Promise((r) => setTimeout(r, 0));\n\t\t' : ''}${c.comp ? 'assert.deepEqual(logs.slice(), expected.shift(), \'mount\');\n\t\t' : 'const { steps } = module;\n\t\t'}for (const [i, step] of steps.entries()) {
 			const l = logs.length;

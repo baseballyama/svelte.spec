@@ -542,61 +542,40 @@
 		"note": "param_value: in the scope in which tag_renders shows the body, the parameter number i reads as the evaluation of the argument number i in the scope of the render tag, with the present values of the state, and as undefined without an argument. param_read: the same for the names of a parameter with a default value or a destructuring pattern. Generated tests: tests/suite/90-formal-pkg-10-template-tags-06 (missing-argument, parameter-scope, parameter-patterns, recursion-shadowed)."
 	},
 	"snippet.props.children": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rNode",
-			"SvelteRender.mNode",
-			"SvelteRender.uNode",
-			"SvelteRender.snippetScope",
-			"SvelteRender.snippetBinds",
-			"SvelteRender.propScope"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags07.origin_of",
+			"SvelteRender.Pkg10TemplateTags07.props_computed",
+			"SvelteRender.Pkg10TemplateTags07.implicit_children",
+			"SvelteRender.Pkg10TemplateTags07.children_iff",
+			"SvelteRender.Pkg10TemplateTags07.inChildren_iff",
+			"SvelteRender.Pkg10TemplateTags07.children_live",
+			"SvelteRender.Pkg15Components05.content_wins",
+			"SvelteRender.Pkg10TemplateTags07.children_live_anywhere"
 		],
 		"tests": [
-			"90-formal-render/component-000",
-			"90-formal-render/component-005",
-			"90-formal-render/component-007",
-			"90-formal-render/component-010",
-			"90-formal-render/component-011",
-			"90-formal-render/component-013",
-			"90-formal-render/component-015",
-			"90-formal-render/component-017",
-			"90-formal-render/component-018",
-			"90-formal-render/component-019",
-			"90-formal-render/component-021",
-			"90-formal-render/component-023",
-			"90-formal-render/component-024",
-			"90-formal-render/component-026",
-			"90-formal-render/component-027",
-			"90-formal-render/component-029"
+			"90-formal-pkg-10-template-tags-07/children-forms",
+			"90-formal-pkg-10-template-tags-07/absent-kinds",
+			"90-formal-pkg-10-template-tags-07/comments-option",
+			"90-formal-pkg-10-template-tags-07/names-spread",
+			"90-formal-pkg-10-template-tags-07/children-anywhere"
 		],
-		"note": "The child renders `{@render children?.()}`."
+		"note": "The statements are about every component node of the program that `snippet-props` runs, at any depth and in every snippet body; it comes from a component, `svelte:component` or `svelte:self` element of a template (origin_of, prep_origin). `componentSnippetProps` is ComponentSnippetProps step by step, and the program computes it (props_computed). implicit_children: with a node of the implicit content (IsChild) and no attribute `children`, the prop is a snippet without parameters whose body is the content, closed over the scope of the element; children_live: its render tag gives the DOM of the content. content_wins: also next to spread attributes and bindings. The content keeps the white space between its nodes, which is processed as in any fragment (step 4.b of ComponentSnippetProps). A child with `slot=\"default\"` is content, as component.props.children says. The `this` of `svelte:component` names a component of the program (component.dynamic.* has the switching). `svelte:fragment` without a `slot` attribute for a named slot and `slot` elements are nodes of the content for componentSnippetProps, but the lowering rejects them. Whether content of only empty `svelte:fragment` elements gives a `children` prop is implementation-defined (Annex E): svelte 5.59.2 passes none on the client and one on the server for `<C><svelte:fragment></svelte:fragment></C>`."
 	},
 	"snippet.props.children-reactive": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rNode",
-			"SvelteRender.mNode",
-			"SvelteRender.uNode",
-			"SvelteRender.snippetScope",
-			"SvelteRender.snippetBinds",
-			"SvelteRender.propScope"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags07.origin_of",
+			"SvelteRender.Pkg10TemplateTags07.props_computed",
+			"SvelteRender.Pkg10TemplateTags07.implicit_children",
+			"SvelteRender.Pkg10TemplateTags07.children_live",
+			"SvelteRender.Pkg10TemplateTags07.children_live_anywhere"
 		],
 		"tests": [
-			"90-formal-render/component-000",
-			"90-formal-render/component-005",
-			"90-formal-render/component-007",
-			"90-formal-render/component-010",
-			"90-formal-render/component-011",
-			"90-formal-render/component-015",
-			"90-formal-render/component-018",
-			"90-formal-render/component-019",
-			"90-formal-render/component-023",
-			"90-formal-render/component-024",
-			"90-formal-render/component-026",
-			"90-formal-render/component-027",
-			"90-formal-render/component-029"
+			"90-formal-pkg-10-template-tags-07/children-forms",
+			"90-formal-pkg-10-template-tags-07/children-anywhere"
 		],
-		"note": "The content reads state of the parent that changes in at least one step of each listed test."
+		"note": "The statements are about every component node of the program that `snippet-props` runs, at any depth and in every snippet body; it comes from a component, `svelte:component` or `svelte:self` element of a template (origin_of, prep_origin). `componentSnippetProps` is ComponentSnippetProps step by step, and the program computes it (props_computed). children_live: there is one body, the lowered content, such that for every scope of the parent, after the creation and after an update from any earlier scope, the DOM at the render tag, between any other nodes of the child, is what this body renders in the scope of the element. children_live_anywhere: the same for a render tag at any place of the child (a block, an element, a snippet, the content of another component): in every scope of the child in which `children` is the prop it renders this body in the scope of the element, and the DOM of the instance after an update is that of a new instance."
 	},
 	"snippet.props.const-reference-async": {
 		"kind": "proved",
@@ -607,29 +586,21 @@
 		"note": "Both directions: the diagnostic is reported at a span exactly when `experimental.async` is enabled and `Violation` holds there. `Violation` names the element, the snippet block and the tag by the structure of the template (not by the walk of the checker), but the references and what they resolve to are those of `check`; references inside JavaScript fragments are answers of the syntax oracle. References of a component nested in the snippet prop, which are implementation-defined, are rejected by the model. Exercised by 90-formal-static-rows/const-ref-*-async."
 	},
 	"snippet.props.named": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rNode",
-			"SvelteRender.mNode",
-			"SvelteRender.uNode",
-			"SvelteRender.snippetScope",
-			"SvelteRender.snippetBinds",
-			"SvelteRender.propScope"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags07.origin_of",
+			"SvelteRender.Pkg10TemplateTags07.props_computed",
+			"SvelteRender.Pkg10TemplateTags07.named_prop",
+			"SvelteRender.Pkg10TemplateTags07.render_arguments",
+			"SvelteRender.Pkg10TemplateTags07.lookup_block",
+			"SvelteRender.Pkg15Components05.snippet_wins"
 		],
 		"tests": [
-			"90-formal-render/component-000",
-			"90-formal-render/component-005",
-			"90-formal-render/component-011",
-			"90-formal-render/component-013",
-			"90-formal-render/component-015",
-			"90-formal-render/component-017",
-			"90-formal-render/component-019",
-			"90-formal-render/component-020",
-			"90-formal-render/component-026",
-			"90-formal-render/component-027",
-			"90-formal-render/component-028"
+			"90-formal-pkg-10-template-tags-07/named-forms",
+			"90-formal-pkg-10-template-tags-07/shadowing-forms",
+			"90-formal-pkg-10-template-tags-07/names-spread"
 		],
-		"note": "The child renders the snippet `row` only while its prop is greater than 3; in each listed test it does so in at least one step."
+		"note": "The statements are about every component node of the program that `snippet-props` runs, at any depth and in every snippet body; it comes from a component, `svelte:component` or `svelte:self` element of a template (origin_of, prep_origin). `componentSnippetProps` is ComponentSnippetProps step by step, and the program computes it (props_computed). named_prop: the child sees under the name of a direct snippet block the snippet of this block (parameters, body, scope of the element), whatever attributes there are; only for the name `children` this needs that the content is not passed (snippet.props.children-override). render_arguments: a render tag in any scope of the child renders the body with the parameters bound to its arguments. snippet_wins: the same next to spread attributes and bindings, which the lowering does not accept. The `this` of `svelte:component` names a component of the program (component.dynamic.* has the switching)."
 	},
 	"snippet.render.body": {
 		"kind": "proved",
@@ -1337,5 +1308,93 @@
 			"SvelteRender.Pkg15Components05.recursion_terminates"
 		],
 		"note": "renders_itself: in every instance of the body of a snippet y of a fragment, a render tag of a snippet x of the same fragment shows the body of x; x can be y. renders_declared gives it for a render tag in a fragment nested in the body, for example in an if block that ends the recursion. recursion_terminates (core semantics): rendering has a result when every chain of instantiations ends. Generated tests: tests/suite/90-formal-pkg-10-template-tags-06 (recursion, recursion-mutual, recursion-shadowed)."
+	},
+	"snippet.props.children-whitespace": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags07.origin_of",
+			"SvelteRender.Pkg10TemplateTags07.props_computed",
+			"SvelteRender.Pkg10TemplateTags07.children_iff",
+			"SvelteRender.Pkg10TemplateTags07.inChildren_iff",
+			"SvelteRender.Pkg10TemplateTags07.no_children",
+			"SvelteRender.Pkg10TemplateTags07.no_children_default",
+			"SvelteRender.Pkg10TemplateTags07.preserved_option",
+			"SvelteRender.Pkg10TemplateTags07.preserved_pre",
+			"SvelteRender.Pkg15Components05.children_only_from"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-07/absent-kinds",
+			"90-formal-pkg-10-template-tags-07/comments-option",
+			"90-formal-pkg-10-template-tags-07/override-white-space",
+			"90-formal-pkg-10-template-tags-07/override-options-element",
+			"90-formal-pkg-10-template-tags-07/override-pre-nested"
+		],
+		"note": "The statements are about every component node of the program that `snippet-props` runs, at any depth and in every snippet body; it comes from a component, `svelte:component` or `svelte:self` element of a template (origin_of, prep_origin). `componentSnippetProps` is ComponentSnippetProps step by step, and the program computes it (props_computed). no_children_default is the clause for the default options: content of white space, comments, other snippet blocks and nodes for named slots gives no prop, and the child sees undefined or its default value. children_iff is the exact condition, with `preserveWhitespace`, `pre` elements and `preserveComments`. children_only_from: with spread attributes the prop can only come from one of them."
+	},
+	"snippet.props.children-explicit": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags07.origin_of",
+			"SvelteRender.Pkg10TemplateTags07.props_computed",
+			"SvelteRender.Pkg10TemplateTags07.explicit_children",
+			"SvelteRender.Pkg10TemplateTags07.render_arguments",
+			"SvelteRender.Pkg10TemplateTags07.dynamic_shadowing"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-07/explicit-arguments",
+			"90-formal-pkg-10-template-tags-07/shadowing-forms"
+		],
+		"note": "The statements are about every component node of the program that `snippet-props` runs, at any depth and in every snippet body; it comes from a component, `svelte:component` or `svelte:self` element of a template (origin_of, prep_origin). `componentSnippetProps` is ComponentSnippetProps step by step, and the program computes it (props_computed). explicit_children: a direct snippet block named `children` is the prop when no other child is content, with its parameters; render_arguments: the parameters are bound to the values of the arguments of the render tag. Content next to it is snippet.props.conflict or snippet.props.children-override."
+	},
+	"snippet.props.children-attribute": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags07.origin_of",
+			"SvelteRender.Pkg10TemplateTags07.props_computed",
+			"SvelteRender.Pkg10TemplateTags07.children_attribute",
+			"SvelteRender.Pkg10TemplateTags07.children_iff"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-07/attribute-forms",
+			"90-formal-pkg-10-template-tags-07/names-spread"
+		],
+		"note": "The statements are about every component node of the program that `snippet-props` runs, at any depth and in every snippet body; it comes from a component, `svelte:component` or `svelte:self` element of a template (origin_of, prep_origin). `componentSnippetProps` is ComponentSnippetProps step by step, and the program computes it (props_computed). children_attribute: the prop is the value of the attribute in the scope of the element for every content, the default value of the child when this is undefined, and no snippet prop is named `children`."
+	},
+	"snippet.props.children-override": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags07.origin_of",
+			"SvelteRender.Pkg10TemplateTags07.props_computed",
+			"SvelteRender.Pkg10TemplateTags07.children_override",
+			"SvelteRender.Pkg10TemplateTags07.preserved_option",
+			"SvelteRender.Pkg10TemplateTags07.preserved_pre",
+			"SvelteRender.Pkg10TemplateTags07.children_iff"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-07/override-comment",
+			"90-formal-pkg-10-template-tags-07/override-white-space",
+			"90-formal-pkg-10-template-tags-07/override-pre",
+			"90-formal-pkg-10-template-tags-07/override-options-element",
+			"90-formal-pkg-10-template-tags-07/override-pre-nested"
+		],
+		"note": "The statements are about every component node of the program that `snippet-props` runs, at any depth and in every snippet body; it comes from a component, `svelte:component` or `svelte:self` element of a template (origin_of, prep_origin). `componentSnippetProps` is ComponentSnippetProps step by step, and the program computes it (props_computed). children_override: next to a text node where white space is preserved, or to a comment with `preserveComments`, the prop is the content and no prop is the snippet block. preserved_option and preserved_pre: white space is preserved with the option, and below a `pre` element at any depth."
+	},
+	"snippet.props.shadowing-dynamic": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg10TemplateTags07.origin_of",
+			"SvelteRender.Pkg10TemplateTags07.props_computed",
+			"SvelteRender.Pkg10TemplateTags07.dynamic_shadowing",
+			"SvelteRender.Pkg10TemplateTags07.kept_iff",
+			"SvelteRender.Pkg10TemplateTags07.named_prop",
+			"SvelteRender.Pkg15Components05.snippet_wins",
+			"SvelteStatic.Pkg10TemplateTags05.snippet_shadowing_iff"
+		],
+		"tests": [
+			"90-formal-pkg-10-template-tags-07/shadowing-forms",
+			"90-formal-pkg-10-template-tags-07/shadowing-children-preserved",
+			"90-formal-pkg-10-template-tags-07/names-spread"
+		],
+		"note": "The statements are about every component node of the program that `snippet-props` runs, at any depth and in every snippet body; it comes from a component, `svelte:component` or `svelte:self` element of a template (origin_of, prep_origin). `componentSnippetProps` is ComponentSnippetProps step by step, and the program computes it (props_computed). dynamic_shadowing: an attribute or `bind:` directive with the name of a direct snippet block gives no prop, and the child sees the snippet; for the name `children` also when white space or comments are preserved. That it is no error is `SvelteStatic.Pkg10TemplateTags05.snippet_shadowing_iff`, which excludes the two elements. snippet_wins: also with spread attributes. The `this` of `svelte:component` names a component of the program (component.dynamic.* has the switching)."
 	}
 }

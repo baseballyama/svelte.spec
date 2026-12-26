@@ -15,6 +15,7 @@ export default defineTest({
 	description: "An exception of an outro without a boundary around the block is thrown by flushSync(), although the removed content has a boundary (generated from the Lean model)",
 	kind: 'runtime',
 	modes: ['client'],
+	isolate: true, // the exception leaves the flush of svelte 5.59.2, which leaves its batch behind and runs it in later tests
 
 	test({ target, document, instance, assert, flushSync, raf, logs }) {
 		let start = 0;

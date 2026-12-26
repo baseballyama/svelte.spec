@@ -1038,5 +1038,191 @@
 			"SvelteAsync.Full.Pkg08Async07.await_settles"
 		],
 		"note": "In every reachable state. `await_latest`: the block shows the state of the promise of the latest evaluation of its operand, in whatever view it was made, as long as the block exists. `await_current`: this is the run for the committed values, or one of a batch that is still open; so with no batch open, the block shows the promise for the committed values. `await_settles`: a settlement shows the then or catch branch at once, also if an open batch no longer has the block. Tests 90-formal-pkg-08-async-07/await-*."
+	},
+	"async.script.suspend": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg08Async08.script_follows",
+			"SvelteAsync.Pkg08Async08.resumes_after",
+			"SvelteAsync.Pkg08Async08.await_value",
+			"SvelteAsync.Pkg08Async08.called_value",
+			"SvelteAsync.Pkg08Async08.settle_once",
+			"SvelteAsync.Pkg08Async08.suspended_goes_on",
+			"SvelteAsync.Pkg08Async08.awaited_goes_on",
+			"SvelteAsync.Pkg08Async08.content_after",
+			"SvelteAsync.Pkg08Async08.text_value",
+			"SvelteAsync.Pkg08Async08.reveal_waits"
+		],
+		"note": "For every program of components (scripts are arbitrary `Code`), every initial state, and every order of events (`Reach`). `script_follows`: what a script has done is a run of its code in which every await is followed by the rest of the code with its value, and the script has ended, thrown, or is suspended there. `resumes_after`, `await_value`, `settle_once`: whatever the script does after an await comes after the fulfillment of the awaited promise in the log, and the await has that fulfillment value. `called_value`: for `await f()`, a function returned that value after the call and before the script went on, and it is a value that the code of `f` returns. `suspended_goes_on`, `awaited_goes_on`: once what it waits for has fulfilled, the script goes on with the value, unless a function that it awaits is suspended again or throws. Whether a call of a function that refers to a variable makes a node depend on it is implementation-defined (Annex E); the model counts references only. `content_after`: a node that depends on a variable is created only after an assignment of the variable; `text_value`: every text in the document is the value of such an assignment; `reveal_waits`: content does not replace the `pending` snippet while a script is suspended. Tests 90-formal-pkg-08-async-08/suspend-*."
+	},
+	"async.script.context-restored": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg08Async08.get_context",
+			"SvelteAsync.Pkg08Async08.context_found",
+			"SvelteAsync.Pkg08Async08.set_context_before"
+		],
+		"note": "For every program of components (scripts are arbitrary `Code`), every initial state, and every order of events (`Reach`). `get_context`: every `getContext(key)` that returns, in a script or in the synchronous part of a function that it calls, before or after any await, gives the value that the component last set, or else that of the closest ancestor that set the key, and that is the final value of the ancestor: everything that it sets before its first await is visible to the children. `context_found`: a script never gets `lifecycle_outside_component`, also after an await; only code after an await of a function, a handler or a module does. The other functions that read context (`hasContext`, `getAllContexts`) read the same map of the same component context. The test context-all reads the contexts with them. Tests context-*."
+	},
+	"async.script.set-context": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg08Async08.set_context_throws",
+			"SvelteAsync.Pkg08Async08.set_context_reported",
+			"SvelteAsync.Pkg08Async08.set_context_before"
+		],
+		"note": "`set_context_throws`: on the client and on the server, code that reaches `setContext` after the synchronous initialisation, whatever it does before and at any depth of the synchronous calls, ends with `set_context_after_init`, and no context changes. `set_context_reported`: in every reachable state, a script that resumes and reaches it ends there, and the error is reported as the error of the component, as step 4 of sec-runscriptsteps says. `set_context_before`: in every reachable state, a successful `setContext` was before any resumption of the script of that component. Tests set-context-*, server-set-context."
+	},
+	"async.script.destroyed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg08Async08.destroyed_silent"
+		],
+		"note": "For every program and every state in which the component `c` is destroyed, and for `c` and every descendant: whatever events follow, in any order, including the fulfillment or rejection of everything that the script waits for (a promise, an async derived or a function), the top level of the script does nothing more and no error of it is reported. Tests destroyed-*."
+	},
+	"async.script.exports": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg08Async08.instance_eq",
+			"SvelteAsync.Pkg08Async08.export_available",
+			"SvelteAsync.Pkg08Async08.export_early"
+		],
+		"note": "For every program of components (scripts are arbitrary `Code`), every initial state, and every order of events (`Reach`). `instance_eq`: the component instance has an export exactly when an assignment of it has been executed, with the value of the last one; `export_available`: so it is available once its step has run; `export_early`: an export declared before the first top-level await is available as soon as the instance exists. Tests exports-steps (development mode, the instance that `mount` returns) and exports-bind (production mode, exported functions, `bind:this`); in production mode svelte 5.59.2 violates this for constants (defect-exports-const, an expected failure)."
+	},
+	"async.derived.in-step": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg08Async08.created_as_declared",
+			"SvelteAsync.Pkg08Async08.create_in_step",
+			"SvelteAsync.Pkg08Async08.created_by_step",
+			"SvelteAsync.Pkg08Async08.step_not_refused",
+			"SvelteAsync.Pkg08Async08.derived_follows"
+		],
+		"note": "`created_as_declared`: replace, at any places of the scripts of a program, `await f()` for a function `f` that creates an async derived before its first await by the statements of `f`. For every sequence of events, both programs then have the same async deriveds with the same owners, calls and values, the same variables, contexts, exports and content, and the same log of what user code does, except for the call and the return of `f`. `create_in_step`: the same at any depth of calls, for functions that the step does not await as well. `step_not_refused`: in no reachable state has a creation in a step been refused. `created_by_step`, `derived_follows`: the async derived belongs to the component of the step, is evaluated again when its state changes, and is not after the component is destroyed. Tests in-step-*."
+	},
+	"async.derived.orphan": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg08Async08.orphan_iff",
+			"SvelteAsync.Pkg08Async08.exec_orphan",
+			"SvelteAsync.Pkg08Async08.orphan_handler",
+			"SvelteAsync.Pkg08Async08.orphan_module",
+			"SvelteAsync.Pkg08Async08.orphan_after_await",
+			"SvelteAsync.Pkg08Async08.orphan_script",
+			"SvelteAsync.Pkg08Async08.orphan_rejects"
+		],
+		"note": "On the client, in every reachable state: `orphan_iff`: every async derived was created by code that ran synchronously in a step of a script, and `async_derived_orphan` was never thrown there. `exec_orphan`: code that runs while no step does and reaches such a declaration throws `async_derived_orphan` at it, and nothing after it runs. The cases of the requirement: `orphan_handler` (event handlers, also while a script is suspended), `orphan_module` (the top level of a module), `orphan_script` (functions called by a script that has no top-level await, or before its first step), and `orphan_after_await` (after an await of a function); the promise of the function is rejected with the error (`orphan_rejects`). Declaration tags, which can also create async deriveds, are not in the programs of the model; their own evaluation is not concerned by the requirement. In the test orphan-effect, the code of the handler is called by an effect. Tests orphan-*."
+	},
+	"async.derived.server-module": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg08Async08.server_module",
+			"SvelteAsync.Pkg08Async08.module_goes_on",
+			"SvelteAsync.Pkg08Async08.server_not_refused"
+		],
+		"note": "On the server, in every reachable state: `server_module`: a module that reaches the declaration does not throw, calls the function and waits; `module_goes_on`: it does nothing while the async derived has no value, goes on when the call has fulfilled, and the derived then holds the fulfillment value; `server_not_refused`: no creation of an async derived is ever refused. Test server-module."
+	},
+	"async.ssr.script": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteAsync.Pkg08Async08.server_as_client",
+			"SvelteAsync.Pkg08Async08.script_not_refused",
+			"SvelteAsync.Pkg08Async08.script_follows",
+			"SvelteAsync.Pkg08Async08.resumes_after",
+			"SvelteAsync.Pkg08Async08.called_value",
+			"SvelteAsync.Pkg08Async08.get_context",
+			"SvelteAsync.Pkg08Async08.set_context_throws",
+			"SvelteAsync.Pkg08Async08.set_context_reported",
+			"SvelteAsync.Pkg08Async08.text_value",
+			"SvelteAsync.Pkg08Async08.text_rendered"
+		],
+		"note": "`server_as_client`: for every program and every sequence of the events of a server render, the server goes through the same states as the client: the same steps in the same order with the same values, the same contexts and errors, and the same content, as long as the client refuses no async derived, and it never refuses one of a script (`script_not_refused`). The theorems about steps, awaited values and context functions hold for programs on the server directly. `text_value`, `text_rendered`: the texts of the rendered content are exactly the created texts, with the values of the variables that the scripts have set. Tests server-steps, server-set-context."
+	},
+	"async.ssr.sync-invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg08Async09.read_invalid",
+			"SvelteSSR.Pkg08Async09.invalid_iff"
+		],
+		"note": "In every state of the server (`run`, any sequence of renders, settlements and calls outside renders), a read of a render result throws `await_invalid` if and only if the rendering reaches (`Reaches`) an async expression of a template, or content that depends on a binding declared or assigned in a script step, outside the content of boundaries with a `pending` snippet. `Reaches` is an inductive relation on the source: through elements, the branches and items that the blocks select, components and snippets; what comes before has been rendered without an exception. `await_invalid` is then an exception of the content like any other: a boundary around it with a `failed` snippet handles it when `transformError` is given (`boundary_invalid`, test read-invalid-handled), and otherwise the read throws it. Whether a call of a function that refers to the bindings of a step makes content depend on it is implementation-defined (Annex E); the model counts declared and assigned bindings only. Tests 90-formal-pkg-08-async-09/read-invalid, read-reached."
+	},
+	"async.ssr.sync-independent-step": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg08Async09.read_independent",
+			"SvelteSSR.Pkg08Async09.read_independent_ok",
+			"SvelteSSR.Pkg08Async09.cut_sync",
+			"SvelteSSR.Pkg08Async09.read_independent_reached",
+			"SvelteSSR.Pkg08Async09.cut_sync_reached"
+		],
+		"note": "`read_independent`: when no content outside pending boundaries is asynchronous or depends on a script step, the read never throws `await_invalid`, whatever the scripts wait for, and has the result of the program without its script steps. `StepsStart` (no step throws before its first suspension) is needed for the equality only. `read_independent_reached`: the same equality for every program whose rendering does not reach async or dependent content, also when branches that are not rendered have such content. `strict_sync`: a render that throws at the first async expression and one that does not are the same when none is reached. Dependence by calls is implementation-defined (Annex E); the model counts declared and assigned bindings only. `read_independent_ok`: if nothing throws, the read succeeds with the HTML of the template. Tests 90-formal-pkg-08-async-09/read-independent."
+	},
+	"async.ssr.sync-pending": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg08Async09.read_pending",
+			"SvelteSSR.Pkg08Async09.read_independent"
+		],
+		"note": "For every template whose async expressions, script steps and dependent content are all in the content of boundaries with a `pending` snippet: the read never throws `await_invalid`, and if the program throws nothing (`Host.Total`, `T.quiet`), it succeeds, with the result that awaiting gives at once. The requirement says 'inside boundaries'; async work in the `pending` snippet itself is rendered and does make the read fail. Tests 90-formal-pkg-08-async-09/read-pending."
+	},
+	"async.ssr.effect-pending": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg08Async09.effect_pending",
+			"SvelteSSR.Pkg08Async09.den_map"
+		],
+		"note": "Replace every `$effect.pending()` of every program (scripts, tags, attributes, blocks, props, snippets) by the constant 0: for every sequence of happenings, the log of what the programs do, the results and the signals are the same, also while other content waits. Tests 90-formal-pkg-08-async-09/effect-pending."
+	},
+	"async.ssr.error-failed": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg08Async09.await_failed",
+			"SvelteSSR.Pkg08Async09.boundary_failed",
+			"SvelteSSR.Pkg08Async09.await_waits",
+			"SvelteSSR.Pkg08Async09.stops_iff",
+			"SvelteSSR.Pkg08Async09.await_failed_some",
+			"SvelteSSR.Pkg08Async09.boundary_failed_some"
+		],
+		"note": "For every awaited render that has ended, in every state (any order of settlements, other renders beside it): a boundary at any depth (`At`) with a `failed` snippet, whose content fails with `r` (an async expression, a script step or another exception, at any depth: `Escapes`) and with nothing else, has as its HTML that of its `failed` snippet with the value of `transformError` for `r`; and it can fail only with the exceptions of the snippet. `await_failed_some`, `boundary_failed_some`: without the condition that `r` is the only exception, the boundary is the `failed` snippet for one of the exceptions of its content (which one is implementation-defined, Annex E). `await_waits`: a render that has not ended waits for an unsettled promise. `stops_iff`: exactly which expressions reject. Tests 90-formal-pkg-08-async-09/failed-snippet, failed-nested."
+	},
+	"async.ssr.error-rejects": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg08Async09.await_rejects",
+			"SvelteSSR.Pkg08Async09.escapes_fails",
+			"SvelteSSR.Pkg08Async09.ends_error",
+			"SvelteSSR.Pkg08Async09.stops_iff",
+			"SvelteSSR.Pkg08Async09.await_waits"
+		],
+		"note": "For every awaited render that has ended, in every state: an exception that leaves the template (no boundary around it has a `failed` snippet, or `transformError` is not given: `Escapes`) makes the promise reject; the reason is always an exception that no boundary turned into a `failed` snippet (`May`), so it is the rejection reason if there is only one. Which of several reasons counts is a parameter of the model (`Host.pick`), since it is implementation-defined (Annex E), and so is whether the render waits for discarded content; the model waits. Tests 90-formal-pkg-08-async-09/rejects, failed-nested, await-block."
+	},
+	"async.ssr.abort-signal": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg08Async09.abort_signal",
+			"SvelteSSR.Pkg08Async09.signal_value",
+			"SvelteSSR.Pkg08Async09.log_grows"
+		],
+		"note": "`abort_signal`: in every state, every call of `getAbortSignal()` made by a render, wherever and whenever it is made, has returned the signal of this render, not aborted at that time, and the signal of a render is aborted exactly when the render has ended, with a result or an exception; so it can be aborted while work of a failed render or of replaced content is pending only if the render ends before that work, which is implementation-defined (Annex E) and does not happen in the model. `signal_value`: no call throws: with the calls replaced by the signal as a constant, reads have the same result and awaited renders end in the same ways. Tests 90-formal-pkg-08-async-09/signal-renders, signal-failed."
+	},
+	"async.ssr.abort-signal-outside-render": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg08Async09.abort_signal_outside",
+			"SvelteSSR.Pkg08Async09.abort_signal"
+		],
+		"note": "In every state, also while renders wait, a call outside any render returns a new signal that is not aborted, and no later happening aborts it. Tests 90-formal-pkg-08-async-09/signal-renders."
+	},
+	"async.fork.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg08Async09.calls_throws",
+			"SvelteSSR.Pkg08Async09.fork_script",
+			"SvelteSSR.Pkg08Async09.fork_template",
+			"SvelteSSR.Pkg08Async09.fork_read",
+			"SvelteSSR.Pkg08Async09.fork_awaited",
+			"SvelteSSR.Pkg08Async09.fork_read_script"
+		],
+		"note": "`calls_throws`: every expression whose evaluation during a render reaches a call of `fork` ends with `lifecycle_function_unavailable`. `fork_script` (before the steps or in one of them, after any awaits), `fork_template`, `fork_read` and `fork_awaited` carry this to the component, a tag, a read and the promise of the render. The model has only the mode of the server, so the outcome does not depend on async mode (sec-async-fork-server, 01-enabling.md). `fork_read_script`: a read of a component whose script calls `fork` before its steps throws it. Tests 90-formal-pkg-08-async-09/fork, fork-not-async (compiled without `experimental.async`)."
 	}
 }

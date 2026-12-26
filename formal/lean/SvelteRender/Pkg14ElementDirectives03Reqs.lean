@@ -1014,14 +1014,25 @@ theorem class_modifiers_rules {d : Directive} (hk : d.kind = .class_) (ms : List
 /-! ## Where the hypotheses come from -/
 
 /-- **attr.duplicate for `class:` directives**: when `check` reports no `attribute_duplicate`, the
-    `class:` directives of every element of the template have different names (`TagOK.distinct`). -/
+    `class:` directives of every element of the template have different names (`TagOK.distinct`),
+    provided that at most one of them is named `this`, the name that attr.duplicate exempts. -/
 theorem distinct_names (syn : JsSyntax) (st : JsStatic) (o : CheckOptions) (c : Component)
     (hc : ∀ sp, diag .attribute_duplicate sp ∉ check syn st o c) {v : FragVisit} (hv : v ∈ fragVisits st c)
-    {e : Element} (he : Node.element e ∈ v.nodes) : (classNames e.attributes).Nodup := by
+    {e : Element} (he : Node.element e ∈ v.nodes) (hthis : (classNames e.attributes).count "this" ≤ 1) :
+    (classNames e.attributes).Nodup := by
   rw [List.Nodup, List.pairwise_iff_forall_sublist]
   intro a b hs hab
   subst hab
-  have h1 : classNames e.attributes =
+  have hne : (a != "this") = true := by
+    rcases Classical.em (a = "this") with rfl | h
+    · have h2 := hs.count_le "this"
+      simp only [List.count_cons, List.count_nil, beq_self_eq_true, ite_true] at h2
+      omega
+    · simpa using h
+  replace hs : List.Sublist [a, a] ((classNames e.attributes).filter (· != "this")) := by
+    have h2 := hs.filter (· != "this")
+    simpa only [List.filter_cons, hne, ite_true, List.filter_nil] using h2
+  have h1 : (classNames e.attributes).filter (· != "this") =
       ((e.attributes.filterMap Ctx.attrKey).filter (fun k => k.1 == 1)).map (·.2.1) := by
     generalize e.attributes = items
     induction items with
@@ -1043,7 +1054,11 @@ theorem distinct_names (syn : JsSyntax) (st : JsStatic) (o : CheckOptions) (c : 
           first
           | exact ih
           | (rw [h0 _ _ (by simp)]; exact ih)
-          | (rw [List.filter_cons_of_pos (by rfl), List.map_cons, ih])
+          | (by_cases hn : (d.name == "this") = true
+             · simp only [hn, ite_true]; rw [List.filter_cons_of_neg (by simpa using hn)]; exact ih
+             · simp only [hn, ite_false, Bool.false_eq_true]
+               rw [List.filter_cons_of_pos (by simpa using hn), List.filter_cons_of_pos (by rfl),
+                 List.map_cons, ih])
           | (by_cases hn : (d.name == "this") = true
              · simp only [hn, ite_true]; exact ih
              · simp only [hn, ite_false, Bool.false_eq_true]

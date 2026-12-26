@@ -39,7 +39,7 @@ Clone(value, cloned, path, uncloned, original)
       ii. Add an entry value → copy to cloned, and an entry original → copy if original is not null.
       iii. For each key k of ? EnumerableOwnProperties(value, key), perform ! CreateDataPropertyOrThrow(copy, k, ? Clone(? Get(value, k), cloned, path + "." + k, uncloned, null)); a key `__proto__` thus becomes an own property and does not set the prototype.
       iv. Return copy.
-   f. If value has a [[DateValue]] internal slot, return a new Date with the same time value.
+   f. If value has a [[DateValue]] internal slot, perform ? Invoke(value, "getTime") (which reads the signals of a `SvelteDate`, [[ref:sec-sveltedate]]) and return a new Date with the same time value.
    g. If IsCallable(? Get(value, "toJSON")) is true, then
       i. Return Clone(? Invoke(value, "toJSON"), cloned, path + ".toJSON()", uncloned, value).
 2. If value is an EventTarget, return value.

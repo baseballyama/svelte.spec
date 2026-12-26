@@ -522,7 +522,7 @@ export default defineTest({
 	description: ${js(`${s.description} (generated from the Lean model)`)},
 	kind: 'runtime',
 	modes: ['client'],
-
+${steps.some((/** @type {any} */ x) => x.throws) ? '\tisolate: true, // the exception leaves the flush of svelte 5.59.2, which leaves its batch behind and runs it in later tests\n' : ''}
 	test({ target, document, instance, assert, flushSync, raf, logs }) {
 		let start = 0;
 		let now = 0;

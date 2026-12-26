@@ -1,0 +1,1 @@
+<script generics="T extends Map<string, number>" lang="ts">let { a = 1 }: { a?: T | number } = $props();</script><p>{a}</p>

@@ -16,6 +16,8 @@ export default defineTest({
 	spec: ["effect.not-callable","effect.teardown.this"],
 	description: "a flush throws the TypeError of a function that is not callable, and calls no teardown function of another effect: that is called with this = null and no arguments by its next run, and by the destruction of its root (generated from the Lean model; client only, since effects do not run on the server)",
 	kind: 'runtime',
+	// a worker of its own: the exception of the flush leaves a batch of the reference behind, which runs in later tests
+	isolate: true,
 	modes: ['client'],
 	async test({ module, assert, logs }) {
 		const { steps } = module;

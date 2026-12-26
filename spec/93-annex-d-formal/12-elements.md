@@ -1363,3 +1363,38 @@ Simplifications:
 - An each block has k items and does not change. The only update is an if block that becomes true.
 - Whether content is in the tree or in a fragment when a crossing is made is a parameter (`Prog.buf`).
 - `show_` and `handle` check that the markers they use are in the tree, and `run` has fuel; otherwise they end with a `model` error, which the theorems exclude and the command reports.
+
+## Life of content across renderers {#sec-annex-d-elements-pkg-22-07}
+
+The files `SvelteElements/Pkg22CustomRenderers07*.lean` state how content that belongs to several renderers is mounted before an anchor, updated, moved, and destroyed, and what boundaries do with its exceptions. A template has texts, texts with an `await` expression, elements, components and snippets with a renderer, if blocks, keyed each blocks and boundaries with `onerror`, `failed` and `pending`. Its expressions are functions of a scope of any type. Each renderer has its own store of nodes, and an operation of a renderer reads and changes only this store.
+
+| File | Contents |
+| --- | --- |
+| `Pkg22CustomRenderers07.lean` | templates `Tm`, instances `Inst`, `mk` (rendering before an anchor), `upd` (an update), `kill` (destroying), `mount` |
+| `Pkg22CustomRenderers07Step.lean` | `Good`: the stores hold an instance; `Gone`: what holds when `destroy` is called; `Step`: a change of one region of a parent that accounts for every node and every crossing |
+| `Pkg22CustomRenderers07Ops.lean`, `Pkg22CustomRenderers07Run.lean`, `Pkg22CustomRenderers07Update.lean` | `kill_step`, `mk_step`, `upd_step`: destroying, rendering and updating are such steps, also when they throw |
+| `Pkg22CustomRenderers07Shows.lean` | `Of`: an instance is the content of a template in a scope; `mk_of`, `upd_of` |
+| `Pkg22CustomRenderers07Pure.lean`, `Pkg22CustomRenderers07InPlace.lean` | rendering and updating without stores and renderers; `life_in_place` |
+| `Pkg22CustomRenderers07Uses.lean` | a renderer to which no part of the content belongs is not used |
+| `Pkg22CustomRenderers07Reqs.lean` | the requirements |
+| `Pkg22CustomRenderers07Deep.lean` | `Kept`: the crossings that an update has no reason to end; `Part`: a part of the content at any depth, with its template, scope, renderer and parent; exceptions of `pending` snippets |
+| `Pkg22CustomRenderers07Command.lean`, `Pkg22CustomRenderers07Examples.lean`, `Pkg22CustomRenderers07Axioms.lean` | the subcommand `elements-pkg-22-custom-renderers-07`, satisfiability of the hypotheses, axiom audit |
+| `tools/lean-packages/22-custom-renderers-07.js`, `tests/suite/90-formal-pkg-22-custom-renderers-07/` | the generator and its tests |
+
+The theorems hold for every template, sequence of updates and answer of `embed` and `host`, and unless they say otherwise also when an exception is thrown.
+
+- **Anchor.** `mount_anchor` ([[ref:renderer.mount.anchor]]): the content is between the children before the anchor and the anchor, no other node changes, and an unmount gives the target of before.
+- **Container and node.** `container_content`, `container_appended` ([[ref:renderer.cross.container]]); `node_inserted`, `node_moved`, `item_moved`, `cross_stays`, `kill_ends` ([[ref:renderer.cross.node]]).
+- **Teardown.** `root_ends`, `update_ends` ([[ref:renderer.cross.teardown]]): every crossing ends exactly once, and `Gone` holds in the stores at the time of the call of `destroy`.
+- **Updates.** `updates_reactive`, `cross_reactive`, `cross_stays`, `upd_unused` ([[ref:renderer.cross.reactivity]]).
+- **Boundaries.** `boundary_mount`, `boundary_update`, `pending_mount`, `pending_update`, `life_in_place` ([[ref:renderer.cross.boundary]]); `boundary_states`, `boundaries_drawn`, `boundary_new`, `boundary_settles` ([[ref:renderer.construct.boundary]]).
+
+Simplifications:
+
+- A crossing inside the content of another one ends while its node is still in the container of the outer crossing, whose own node is already removed. This is the order of the reference implementation, and the case "by removing host content that contains it" of [[ref:renderer.cross.teardown]]; `Off` therefore follows the way up through the containers.
+- A boundary handles an exception at once, and not later in the flush ([[ref:svelte-boundary.timing]]). The order of crossings that are made, and of `destroy` calls, can differ then; the tests do not compare the order of `destroy` calls in steps where a boundary handles an exception and in random programs.
+- When new content throws while an update renders it (a branch, an item, a `failed` snippet) and no boundary handles the exception, the part that was rendered stays in the model until the unmount; the reference implementation destroys it at once. The tests do not compare this case.
+- An update evaluates all expressions of the content again, in template order, where an implementation evaluates those whose dependencies changed. Expressions have no side effects.
+- A renderer returns a new container for each crossing, which can have nodes already. That a container is used by several crossings at the same time is covered only by `container_appended`, for rendering, and not by updates and teardown.
+- `pending` is shown when the content waits at its first rendering. Content that waits again in a later update stays visible. `life_in_place` assumes that the renderers connect.
+- Components are inlined, so that a template is not recursive. Attributes, `{#key}` blocks, `{:else}` of each blocks, effects, transitions, and an `onerror` function that throws or resets the boundary are left out.

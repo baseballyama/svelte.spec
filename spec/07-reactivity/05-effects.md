@@ -163,6 +163,8 @@ CommitDependencies(reaction, run, value, isError)
 5. If reaction is a derived, perform SetDerivedValue(reaction, value, isError). Then, if run.[[Disconnected]] is true, set reaction.[[Status]] to dirty.
 ```
 
+If reaction is a derived that is not connected, step 4 is not performed. It is implementation-defined whether RemoveReaction(s, reaction) is then performed for each signal s of old that is not in run.[[Reads]] (Annex E). This is observable only when s is a derived that no reaction in [[Reactions]] depends on: its owned effects are suspended and the abort signal of its last run is aborted.
+
 run.[[Disconnected]] is true if reaction is a derived that was disconnected during the run, after the run had requested an abort signal (step 2.b of [[ref:sec-removereaction]]). The value of the run is stored, but its signal is aborted, so the next read evaluates the derived again.
 
 > NOTE: The reference implementation marks the derived `dirty` when it is disconnected (`remove_reaction` in `runtime.js`), but replaces the status when it stores the value of the run, so the next read returns the value of the aborted run ([[ref:sec-annex-f-abort-disconnect-own-run]]).

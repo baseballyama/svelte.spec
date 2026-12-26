@@ -1334,3 +1334,125 @@ The theorems about a flush assume that it does not fail; those named `*_settled`
 - Each operation on state proxies is a run of its own for the ownership of new state, so proxies created by the run that reads them are not covered.
 - The depth of the deep read is bounded by a parameter; the reference overflows the stack instead. An exception of a nested DeepRead ends the whole deep read, where step 4 of [[ref:sec-deepread]] ignores it; the theorems assume that the deep read completes, and then the two are the same.
 - Getters that the deep read calls are assumed to only read signals. Ordinary objects of the memory have only data properties; inherited keys and getters of prototypes are an oracle.
+
+## Package 04-state-07: identity of state proxies {#sec-annex-d-lean-pkg-04-state-07}
+
+The modules `SvelteReactivity/Pkg04State07*.lean` prove requirements of [[ref:sec-createstateproxy]], [[ref:sec-stateproxyget]] and [[ref:sec-state-proxy-cycles]] on the machine with state proxies of this annex ([[ref:sec-annex-d-lean-state-ext]]).
+
+**Definitions.** `Host` and `Heap` describe the objects outside the runtime by their structure: prototype, Array exotic object, [[Call]], exports object of a component instance, target and `has` trap of a user Proxy. `Heap.kind` computes the kind of an object from it, and `Heap.mark` is HasProperty of the marker key of [[ref:sec-isstateproxy]]. `getProto`, `isArray` and `setProtoOf` are `Object.getPrototypeOf`, `Array.isArray` and the two functions `setPrototypeOf`. `Act` is an operation of a program on state, `Avoids` says that a sequence of operations does not assign or delete a property (it may read it), and `Foot` bounds the part of the memory that an operation changes. `walk` reads a path, and `RawPath` is a path of the target objects. `Ex`, `Sm` and `evalP` are the programs of the generated tests.
+
+**Theorems.**
+
+- `proxifyO_steps`: the executable is the algorithm of [[ref:sec-createstateproxy]]. `kept_iff`: when it returns its argument. `non_proxyable` ([[ref:state.proxy.non-proxyable]]), `exports_kept` ([[ref:state.proxy.component-exports]]), `proxy_kept` ([[ref:state.proxy.idempotent]]), `wrapper_kept`, `wrapper_plain` ([[ref:state.proxy.idempotent-wrapper]]); `stored_state`, `stored_assign` and `stored_prop`: `$state`, an assignment and a property hold such a value itself.
+- `target_unchanged` ([[ref:state.proxy.target-unchanged]]): any sequence of operations.
+- `distinct_proxies`, `independent`, `distinct_states`, `independent_quiet` ([[ref:state.proxy.distinct]]): new proxies, equal reads through the one before and after any statements through the other, and no scheduled effect. `independent_unread`, `distinct_unread`: a path that is read for the first time after the statements gives what the target objects have.
+- `get_deep`, `get_deep_assigned` ([[ref:state.proxy.get-deep]]), `shared_initial` ([[ref:state.proxy.shared-initial]]), `cycle`, `cycle_self` ([[ref:state.proxy.cycle]]).
+- `nested_read`, `nested_depends`, `nested_push_reruns` ([[ref:state.proxy.get-deep-tracked]]).
+- `proto_target`, `proto_kept` ([[ref:state.proxy.prototype]]); `prototype_fixed`, `prototype_fixed_run` ([[ref:state.proxy.prototype-fixed]]).
+
+**Simplifications.** The objects outside the runtime do not change, and refer only to objects created before them. Of the traps of a user Proxy only `has` is modelled, and not around a state proxy; every state proxy has one user Proxy around it and one object that inherits from it, which has no own properties and is only compared, not written. The operations of `Act` are reads, assignments, deletions, `push`, assignments and declarations of variables, new objects, and starts and ends of runs; `in`, `Object.keys` and the other array methods are not among them. Setting the prototype of an ordinary object has no effect. User functions neither write nor create state (`EnvOk`), and in the theorems about two proxies of one object they return no state proxy (`Plain`); there the target objects and the assigned values hold no state proxies, since a program that stores one proxy in both shares its state. The theorems on `push` assume that it completes.
+
+## The rest object and the identifier-form object {#sec-annex-d-reactivity-rest-object}
+
+`Pkg06Props07.lean`, `Pkg06Props07Contents.lean` and `Pkg06Props07Reqs.lean` (package 06-props-07) define the object that a rest property or the identifier form of `$props()` binds, over the props objects of package 15-components-04. `SvelteStatic/Pkg06Props07.lean` has the static part of [[ref:props.rest.reassign]], and `SvelteRender/Pkg06Props07Children.lean` the prop `children`. The subcommand `pkg-06-props-07` (`SvelteRender/Pkg06Props07Command.lean`) runs a parent and a child, given as JSON.
+
+**Definitions.** `Target` is the target of the declaration; `excludedPropNames` applies PropNameOf ([[ref:sec-propnameof]]) to each key of the pattern, and `hidden` adds the reserved keys, which are a parameter. `createRest` is CreateRestProps ([[ref:sec-createrestprops]]), given by its five traps, and `restOf` the object of a declaration. `objectKeys` and `copyRest` are `Object.keys` and object spread, `putValue` and `write` assignments and update expressions on a property in strict mode code. The variable is a slot of the memory that is not a source: `declareVar`, `readVar`, `assignVar`.
+
+**Theorems.**
+
+- `rest_exposes`, `rest_hides`, `visible_name`, `numeric_hidden`: which properties the object has, and that their operations are those of the props object ([[ref:props.rest.contents]]); `rest_keys_iff`, `rest_keys_layers`, `objectKeys_iff`, `copyRest_iff`: its keys and their order; `reserved_get`, `reserved_has`, `reserved_keys`: reserved keys that the implementation adds change nothing.
+- `identifier_exposes`, `identifier_exactly`, `children_exposed`, `snippet_exposed`: the identifier form, with the snippet of the content and the snippet blocks ([[ref:props.identifier.contents]]).
+- `rest_same_run`, `hidden_same_run`, `rest_attribute_live`, `rest_state_live` (for every choice of what is evaluated once that Annex E allows), `rest_bind_live`, `rest_spread_live`, `rest_mount_live`, `rest_keys_live`, `rest_spread_keys_live`: what a reaction that reads the object depends on; `rest_state_updates`, `rest_property_updates`, `rest_removal_updates`, `rest_keys_update`: a change reaches it; `rest_read_after`: a read sees the state at the time of the read ([[ref:props.rest.reactive]]).
+- `assign_throws`, `write_throws`, `assign_updates_nothing`: an assignment to a property ([[ref:props.rest.readonly]]).
+- `assignVar_only`, `assigned_read`, `reassign_updates_nothing`, `reassign_flush`, `variable_no_dependency`, `reader_not_updated`, and the static `reassign_allowed`, `reassign_no_update_warning`, `reassign_no_local_warning`: an assignment to the variable ([[ref:props.rest.reassign]]).
+
+**Simplifications.** The layers of a component element list String keys only: the Symbol keys of attachments are not listed, although `rest_keys_iff` holds for every props object. The invariants of Proxy objects are not checked (the target has no properties). `objectKeys_iff` and `copyRest_iff` assume that a listed key still exists when its descriptor is read (`Keeps`); `static_keeps` proves this for elements without spread attributes. The machine theorems about unchanged statuses exclude reactions that depend on the memory cell, which no program does; `reader_not_updated` derives this for a reader of the variable from its last run. The static theorem on `state_referenced_locally` is about the left operand of an assignment and the operand of an update expression: a name in a destructuring assignment pattern or in the head of a `for`-`of` or `for`-`in` statement at the top level of the script does get the warning ([[ref:state.warn.referenced-locally]]). The tests avoid two known defects of the client of the reference: a numeric key, and a non-computed member read of the variable after an assignment to it.
+
+## Package 07-reactivity-07: the order of the effects in a flush {#sec-annex-d-lean-pkg-07-reactivity-07}
+
+The modules `SvelteReactivity/Pkg07Reactivity07*.lean` prove the requirements on the order in which a flush runs effects, for programs whose runs build the effect tree: components with `$effect`, `$effect.pre`, texts, and blocks that select branches.
+
+**Definitions.** `Fn` is the function of an effect; it reads, writes, logs, reads and sets texts, creates effects (`spawn`) and, for a block effect, selects branches by key (`pick`). `exec` and `rerun` are RunEffect with CreateEffect, `write` and `mark` InternalSet with MarkReactions and ScheduleEffect, `resolve`, `tstep` and `round` steps 5.a to 5.d of [[ref:sec-processbatch]] with [[ref:sec-traverseeffecttree]], `process` ProcessBatch, `userVisit`, `estep` and `eagerLoop` [[ref:sec-runusereffects]] and [[ref:sec-runeagerblocks]], `viewSrc` the teardown view. The deriveds and IsDirty are those of the machine with deriveds (`XM`). `Comp` is a component, and `compile` gives the function of the branch that instantiates it. `path` is the position of an effect, and `Prec` the tree order; `preorder_sorted` proves that it is the depth-first order of [[ref:sec-reactivity-effect-records]]. `Reach` are the states between the operations of a program and `Batch` those in which a flush processes a batch. `trace` lists the visits of a traversal with their states, `uturns` the turns of the user effects, and `eturns` those of the blocks in RunEagerBlocks. `Fr` states what a step can change; `WF`, `RI`, `UI` and `PI` are the invariants of the tree, of a round, of the user effects and of a batch.
+
+**Theorems.**
+
+- `batch_log`, `traversal_order`, `vlog_run`, `due_visit`, `user_order`, `created_first`, `block_new_first`, `due_user` ([[ref:reactivity.effect.order-update]]); with `children_first` and `user_sees_dom` ([[ref:reactivity.inv.effect-order]]).
+- `ancestors_first`, `check_stops`, `rerun_drops`, `dead_not_run` ([[ref:reactivity.inv.update-order]]), with `check_order` and `unread_not_evaluated` of package 07-reactivity-06.
+- `write_reaches`, `invalidated_same_traversal`, `invalidated_next_batch`, `invalidated_later` ([[ref:reactivity.effect.invalidated-during-traversal]]); `skips_clean` ([[ref:reactivity.effect.traversal-skips-clean-branches]]).
+- `reached_by_user`, `invalidated_by_user` ([[ref:reactivity.effect.invalidated-during-user-effects]]); `nested_user` ([[ref:reactivity.effect.nested-user-order]]); `created_user`, `mounted_user`, `component_updates` ([[ref:reactivity.effect.user-after-mount]]).
+- `pre_at_creation`, `component_pres` ([[ref:reactivity.effect.pre-during-init]]); `pre_sees_old` ([[ref:reactivity.effect.pre-sees-old-dom]]).
+- `eager_turn_any`, `eager_select`, `deselected_stays`, `deselected_not_run`, `commit_dead`, `commit_view`, `early_spec` ([[ref:reactivity.effect.eager-block]]).
+
+`Examples` and `Examples2` have programs that satisfy the hypotheses, and `Axioms` the axioms of every theorem. `svelte-model pkg-07-reactivity-07` prints what the effects, teardowns and texts of a program log at the mount and in each flush, and the texts of the document; `tools/lean-packages/07-reactivity-07.js` generates the tests from it.
+
+**Simplifications.** One effect tree without a root effect inside it (the order between trees is implementation-defined); no exception of an effect; no `flushSync()` inside an effect; no paused effect; a teardown does not write; a block effect has only branches as children, in the order of their keys. The document is the texts of the elements and which branches are in place. The loops have fuel, and the theorems on a batch are about batches that do not run out of it. When a deselected branch is selected again before the commit, the model schedules the effects below it that are not `clean` (`revalid`), as the reference does in an eager re-run; the algorithms do not say so. The tests leave out writes in blocks and in teardowns, and what the reference is known to do otherwise ([[ref:sec-annex-f-skipped-branch]]).
+
+## Package 04-state-08: the internal methods of state proxies {#sec-annex-d-lean-pkg-04-state-08}
+
+The modules `SvelteReactivity/Pkg04State08*.lean` prove the requirements of [[ref:sec-state-proxy-internal-methods]] about reads, assignments, `in`, `Object.defineProperty`, `delete` and the keys, on the machine with state proxies of this annex ([[ref:sec-annex-d-lean-state-ext]]).
+
+**Definitions.** `setY` is [[ref:sec-stateproxyset]] and `defineY` [[ref:sec-stateproxydefineownproperty]], built from the same steps; the reads and `delete` are those of the state extension. `ecma` and `defineOk` are the invariants of Proxy objects (ECMA-262 10.5), and `freezeY` is `Object.freeze`. `Does`, `Ends` and `Reads` describe a run: its result, the memory and the values after it, the sources that it may write, and those that it reads with Get. `Wrote` and `Gone` are the states after an assignment or a definition, and after a deletion; `keysNow` is the list of keys. `Reader` says that an effect depends on a property, or on the keys, of a proxy. `Ex`, `Sm` and `evalP` are the programs of the generated tests.
+
+**Theorems.**
+
+- Runs: `set_run`, `define_run`, `delete_run`, `length_run`, `get_reads`, `has_reads`, `has_untracked`, `keys_run`.
+- One operation: `get_missing` ([[ref:state.proxy.get-missing]]), `set_deep` ([[ref:state.proxy.set-deep]]), `set_accessor` ([[ref:state.proxy.set-accessor]]), `set_non_writable` ([[ref:state.proxy.set-non-writable]]), `set_assignment_value` ([[ref:state.proxy.set-assignment-value]]), `set_inherited`, `set_inherited_ignored` ([[ref:state.proxy.set-inherited-key]]), `descriptor` ([[ref:state.proxy.descriptor]]), `define_fixed`, `freeze_throws` ([[ref:state.proxy.define-fixed]]), `define_value` ([[ref:state.proxy.define-value]]), `delete_absent_after` ([[ref:state.proxy.delete]]), `delete_non_configurable` ([[ref:state.proxy.delete-non-configurable]]), `delete_inherited` ([[ref:state.proxy.delete-inherited-key]]), `ownkeys_order` ([[ref:state.proxy.ownkeys-order]]).
+- Dependencies: `get_depends` ([[ref:state.proxy.get-tracking]]), `has_depends` ([[ref:state.proxy.has]]), `keys_depends` ([[ref:state.proxy.ownkeys]]).
+- Reads anywhere in a reaction: `get_depends_at`, `has_depends_at`, `keys_depends_at`. `untracked_none`: a reaction that only reads a property that is not tracked depends on nothing.
+- Running again: `set_reruns`, `set_reruns_setter` (an accessor that has a source), `length_reruns` ([[ref:state.proxy.set-notify]]), `define_reruns`, `define_length_reruns`, `delete_reruns`; `other_quiet` and `length_quiet`: the assignment of another property schedules nothing.
+- Other cases: `set_non_writable_defined`, `descriptor_readded`, `descriptor_closed`, `define_length_run`, `delete_not_extensible` (a target that is not extensible).
+- `uniq_program`, `keyed_evalP`: `[[Sources]]` has each key once after every program.
+
+**Simplifications.** The objects outside the runtime do not change; that `Object.freeze` makes the target non-extensible is seen by the rest of the call only. The receiver of a setter is the state proxy itself, also through a user Proxy. `length_run` and `define_length_run` are for a primitive length. The invariants of `[[Get]]` and `[[HasProperty]]` of Proxy objects are not modelled: they matter only for a target that is not extensible or has a non-configurable property. A theorem about an effect says that it is scheduled or not; the flush is that of the base machine.
+
+**Generated tests.** `tools/lean-packages/04-state-08.js` writes 42 tests to `tests/suite/90-formal-pkg-04-state-08`; `defect-ownkeys-inherited-name` is an expected failure ([[ref:sec-annex-f-inherited-own-key]]).
+
+## The calls of `$inspect` {#sec-annex-d-reactivity-inspect-calls}
+
+`Pkg06Props08.lean` (package 06-props-08) defines EvaluateInspect, CreateEagerEffect and InspectSnapshot ([[ref:sec-evaluateinspect]]) over the memory with state proxies of `StateExt`. The theorems are in `Pkg06Props08Calls.lean`, `Pkg06Props08Reqs.lean`, `Pkg06Props08Deep.lean`, `Pkg06Props08Clone.lean`, `Pkg06Props08Snap.lean`, `Pkg06Props08Iso.lean` and `Pkg06Props08Unsafe.lean`, and `Pkg06Props08Examples.lean` has an example for each nontrivial hypothesis. The subcommand `pkg-06-props-08` (`Pkg06Props08Command.lean`) runs an instance script and event handlers, given as JSON, on the same definitions.
+
+**Definitions.** `cloneC` and `cloneL` are Clone without the `toJSON` step, with one map for all the values, and `snapC` is InspectSnapshot. `inspRun` is the function *fn* of step 3 and returns its dependencies. `Code` is a program of operations, `$inspect` statements, effects, flushes and deferred regions (the mutating Array methods), and `runCode` and `flushN` run it on the system `W`, which has the memory, the inspectors, the effects and a trace of events. `runDirty` runs the inspectors whose dependencies changed, after each operation or at the end of a deferred region. `Reach` relates an inspected value to the values that it reaches at any depth, and `Sig` a value to its signals.
+
+**Theorems.**
+
+- `with_init` ([[ref:inspect.with.init]]); `with_update`, `op_runs`, `update_from_then_on` ([[ref:inspect.with.update]]): the calls, their type, their values and their place before the continuation and before any flush.
+- `inspect_deep`, `deep_update`, `assign_changes`, `add_changes`, `extend_changes`, `remove_changes` ([[ref:inspect.deep]]): a run depends on every signal that `Reach` and `Sig` give, and the operations on a proxy change such a signal.
+- `snapshot_copies`, `snapshot_isolated` ([[ref:inspect.snapshot]]): the arguments are deep copies, with the properties of the originals and no other, and what the callback does through them does not touch the state.
+- `no_tojson`, `instance_copy`, `same_copy`, `new_copy` ([[ref:inspect.snapshot.no-tojson]]).
+- `callback_evaluation`, `callback_paired`, `callback_untracked` ([[ref:inspect.with.callback-evaluation]]): in the trace of every program, each call follows one evaluation of the callback expression.
+- `unsafe_anywhere`, `unsafe_in_thunk`, `unsafe_in_callback`, `unsafe_in_expression`, `unsafe_init`, `unsafe_update` ([[ref:inspect.unsafe-mutation]]).
+- `exception_stays`, `exception_first`, `exception_recovers` ([[ref:inspect.exception]]).
+- `method_quiet`, `method_once`, `method_once_derived`, `method_ends`, `method_none` ([[ref:inspect.array-method]]).
+
+**Simplifications.**
+
+- `Reach` goes through state proxies, arrays and plain objects. What iterating over a Map or Set, or the time value of a Date, reads is a parameter (`Ctx.iter`), so a `SvelteMap` or `SvelteDate` is covered for the signals that the parameter lists, but its contents are not modelled. State in class fields and non-index properties of arrays are not reached, because Clone does not read them.
+- `snapshot_isolated` is about accesses that start from the copied arrays and plain objects; the entries of a Map or Set, an EventTarget and the values that StructuredClone returns are outside. `snapshot_copies` does not say which value the copy holds for an accessor property (the result of the getter).
+- The theorems on depth and copies assume that the inspected expressions created no state in the run (`Ok`) and that the getters of the objects only read (`GettersRead`); they assume nothing about the callback. `with_update` assumes that the inspectors that run before it do not write (`CalmOthers`) where it states the new values.
+- Derived values are compared by value with those of the last run. Inspectors run in the order of their creation; the specification does not define the order, and the reference uses the order in which the change marked them. Several signals that one operation other than an Array method changes cause one run.
+- An effect that writes state that it reads is not run again, an inspector inside an effect is not destroyed when the effect runs again ([[ref:inspect.destroy]] is not a part of this package), and the additional evaluations that Annex E allows do not occur. Clone has a bound on the depth, after which it throws a `RangeError`.
+
+**Tests.** `tools/lean-packages/06-props-08.js` generates `tests/suite/90-formal-pkg-06-props-08` from the subcommand: each test compares every call of every callback, with its arguments, and what the program prints, in order. The cases avoid the defects of [[ref:sec-annex-f-inspect-array-method]] and [[ref:sec-annex-f-inspect-reentrant]].
+
+## Package 07-reactivity-08: untracked reads and the equality of declarations {#sec-annex-d-lean-pkg-07-reactivity-08}
+
+Modules `SvelteReactivity/Pkg07Reactivity08*.lean`; command `svelte-model pkg-07-reactivity-08`; tests `tests/suite/90-formal-pkg-07-reactivity-08`.
+
+**Definitions.** The untracked reads are on the machine of package 05-derived-effects-07 (programs with `untrack`, exceptions, `try`, deriveds, effects of all kinds, teardown functions, callbacks, `await`, and a log of what happened). `Inner l l1 f`: after the events `l`, the innermost execution is the one of `f`, which started after `l1`. `untrack f k` is a call of `untrack(f)` followed by `k`, which receives the completion. `Reaches st i e`: a dependency of effect `e` is source `i`, or a derived that depends on it. `EffFresh`: an effect has run and its dependencies are up to date. `Kept st st' p`: no source that dependency `p` uses was written between the two states. `K` (`Pkg07Reactivity08Frame.lean`) relates the states before and after any operation. The equality is on the machine of package 05-derived-effects-02 (JavaScript values with objects and state proxies). `assignVar` is an assignment to a `$state` or `$state.raw` variable, `VOp` and `runV` are histories with it.
+
+**Theorems.**
+
+- `dependency_origin`, `no_reaction`, `read_invisible`: a dependency was read directly by the function of its reaction; any other read leaves the dependencies of all reactions as if it had not been made (`reactivity.get.no-reaction`, `untrack.reads`, `untrack.inv.untracked`).
+- `untrack_once`, `untrack_result`, `untrack_restores`, `nested_inner`, `nested_log`: one call of the function without arguments, its result or exception, the tracking state after it, and nested calls (`untrack.returns`, `untrack.throws`, `untrack.nested`). `stateExt_untrack` and `stateExt_nested` say the same of `StateExt.untrack`, for results of any type.
+- `evaluation_deps`: the dependencies that an evaluation of a derived records were read directly in that evaluation.
+- `go_k`: whatever an operation does, it evaluates no derived and runs no effect that is up to date and uses no signal that the operation writes. With it, `untracked_inv`, `untracked_inv_derived` and `callback_no_rerun`: untracked code causes no re-run and does not change what a later write reaches (`untrack.inv.untracked`).
+- `equal_write`, `unequal_write`: a write of the value that the source holds leaves the whole state the same, with the queue of microtasks; any other value puts a flush into the queue (`reactivity.equality.strict`).
+- `same_write`, `same_write_unobservable`, `other_write`, `derived_equality`: a write of a strictly equal value leaves the state the same, and any other write is a change (`reactivity.equality.strict`). `nan_write`, `nan_derived`: `NaN` over `NaN` is a change (`reactivity.equality.nan`).
+
+**Simplifications.**
+
+- Those of the two machines. In the first one a call has no function or object as its result (`stateExt_untrack` has), and teardown functions read the current values, not the teardown view.
+- `untracked_inv` is about effects that are up to date before the untracked code. A read of a stale derived between two writes gives the derived a new version, and can so be the reason for a run (test `stale-derived`; the reference does the same).
+- That a derived is up to date after an untracked read (the last part of `untracked_derived`) is stated for a read during which nothing is written (`Calm`).
+- `same_write` is about code that is not the function of a derived. A derived writes only sources that it created, for which the machine records no version. It assumes that an object held by the variable exists in the heap.
+- In histories, `$state.raw` variables are assigned by event handlers; `assignVar` itself is defined for every state.

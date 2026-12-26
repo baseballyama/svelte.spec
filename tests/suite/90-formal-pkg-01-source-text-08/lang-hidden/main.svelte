@@ -1,0 +1,1 @@
+<script generics="T extends Map<string, number>" module lang="ts">const a: number = 1;</script>

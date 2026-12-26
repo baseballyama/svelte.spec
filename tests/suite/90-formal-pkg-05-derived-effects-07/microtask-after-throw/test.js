@@ -17,6 +17,8 @@ export default defineTest({
 	spec: ["effect.timing.microtask"],
 	description: "a flush throws the exception of an effect; a later write to a dependency of another effect still puts a flush into the queue, which runs it, and flushSync() runs it earlier (generated from the Lean model; client only, since effects do not run on the server)",
 	kind: 'runtime',
+	// a worker of its own: the exception of the flush leaves a batch of the reference behind, which runs in later tests
+	isolate: true,
 	modes: ['client'],
 	async test({ module, assert, logs }) {
 		const { steps } = module;

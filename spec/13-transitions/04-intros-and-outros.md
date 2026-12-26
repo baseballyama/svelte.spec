@@ -136,7 +136,15 @@ TransitionOut(manager, done)
 
 ### StopTransitions ( manager ) {#sec-stoptransitions}
 
-When content is destroyed without PauseTransitions (because it is removed together with an enclosing unit whose removal does not wait for it, or because its component is unmounted), the implementation performs StopTransitions(*M*) for each transition manager *M* of the destroyed content: AbortRun(*M*.[[IntroRun]]) and AbortRun(*M*.[[OutroRun]]) for those that are not empty.
+When content is destroyed without PauseTransitions (because it is removed together with an enclosing unit whose removal does not wait for it, or because its component is unmounted), the implementation performs StopTransitions(*M*) for each transition manager *M* of the destroyed content:
+
+```algorithm
+StopTransitions(manager)
+1. For each transition run r that TransitionIn or TransitionOut has created for manager, perform AbortRun(r) ([[ref:sec-abortrun]]).
+2. Return unused.
+```
+
+These are not only manager.[[IntroRun]] and manager.[[OutroRun]], which are the latest runs. When a transition is reversed twice during its delay, both of these are waiting, and an earlier run still plays. AbortRun has no observable effect on a run that has already been aborted, or that has finished and whose styles have been removed.
 
 ### Requirements {#sec-outros-requirements}
 
@@ -158,7 +166,9 @@ When content is destroyed without PauseTransitions (because it is removed togeth
 > NOTE: A source written by the batch that started the removal is seen with its value from before that batch even if it has been written again since. This differs from other teardowns that run outside a flush ([[ref:reactivity.effect.teardown-current-values-outside-flush]]), which see current values.
 - [[req:transition.outro.resume-removed]] When a unit is selected again while it is being removed, content nested in it whose own removal started before the removal of the unit (and was not reverted) MUST NOT be selected again by that: its outros continue and it is removed when they finish, unless its own construct selects it again.
 - [[req:transition.outro.nested-global-resume]] When a unit is selected again while it is being removed, the global transitions of elements in scoping blocks nested in it MUST also play their intros.
-- [[req:transition.stop]] When content with running transitions is destroyed without waiting for them, the runs MUST be aborted: their styles are removed, and no further `tick` calls and transition events occur for them.
+- [[req:transition.stop]] When content with running transitions is destroyed without waiting for them, the runs MUST be aborted: their styles are removed, and no further `tick` calls and transition events occur for them. This includes a run that a waiting run was to replace.
+
+> NOTE: The reference implementation aborts only the two runs that the manager holds, so after two reversals during the delay the run that plays goes on: its styles stay, and `tick` is called until its end. This is a defect ([[ref:sec-annex-f-stop-waiting-reversal]]); the tests `13-transitions/stop-waiting-reversals` and `13-transitions/stop-waiting-reversals-several` are expected failures.
 
 ## Elements of svelte:element {#sec-transition-svelte-element}
 

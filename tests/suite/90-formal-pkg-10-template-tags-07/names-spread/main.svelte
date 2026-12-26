@@ -1,0 +1,5 @@
+<script>
+	import Pick from './Pick.svelte';
+	const o = { children: 'spread', row: 'spread' };
+	let bound = $state('bound');
+</script><output><svelte:component this={Pick} {...o} /><svelte:component this={Pick} {...o}>content</svelte:component><svelte:component this={Pick} {...o}>{#snippet row()}content{/snippet} <!-- c --></svelte:component><svelte:component this={Pick} row="attribute" {...o}>{#snippet row()}content{/snippet}content</svelte:component><svelte:component this={Pick} {...o} bind:row={bound}>{#snippet row()}content{/snippet}</svelte:component><svelte:component this={Pick} bind:children={bound} {...o}>{#snippet children()}content{/snippet}</svelte:component><svelte:component this={Pick} bind:children={bound}>content</svelte:component><svelte:component this={Pick} {...o} children="attribute">content{#snippet row()}content{/snippet}</svelte:component></output>

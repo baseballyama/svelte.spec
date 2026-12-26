@@ -676,19 +676,13 @@
 		"note": "The members and their values are static, with pairwise distinct values; the order of the array is bind.group.order. A nullish value counts as an empty array through the oracle includes (memberEffectX_ok)."
 	},
 	"bind.group.order": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEvents.checkboxGroup"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings07.group_order",
+			"SvelteRender.Pkg11Bindings07.pend_micro",
+			"SvelteRender.Pkg11Bindings07.pend_render"
 		],
-		"tests": [
-			"90-formal-render-bindings-events/bind-006",
-			"90-formal-render-bindings-events/bind-014",
-			"90-formal-render-rows-11-12/group-000",
-			"90-formal-render-rows-11-12/group-001",
-			"90-formal-render-rows-11-12/group-002",
-			"90-formal-render-rows-11-12/group-003"
-		],
-		"note": "Static members only."
+		"note": "For every run, once a microtask has run after an addition to the group: moves of members without an addition are allowed before that addition, and excluded after it only (implementation-defined). Generated tests: tests/suite/90-formal-pkg-11-bindings-07/{order,order-after-moves,each-items}."
 	},
 	"bind.group.value-identity": {
 		"kind": "proved",
@@ -1272,5 +1266,45 @@
 			"SvelteRender.Pkg11Bindings06.micro_reset_tick"
 		],
 		"note": "`micro` is the order of the microtasks: a flush that is due when a form is reset (`due`: a variable has changed or an effect is scheduled) is performed at the next tick before the reset handlers. due_reset: in the page that this flush leaves no update waits, and by the end of the tick every member of the form has assigned what this page gives (SeenVal: the default value, the default checkedness, the options with the selected attribute, a new array or FileList); these are the only assignments. due_reset_options: the options of a select in that page are those of the current state. micro_run: every such run is a run with flushes inserted, so the theorems about `run` hold of it. A flush that is scheduled by the listeners of the reset or after it comes after the handlers in the model (implementation-defined). Generated tests: tests/suite/90-formal-pkg-11-bindings-06/{reset-pending,reset-pending-options}."
+	},
+	"bind.group.identity": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings07.share_iff",
+			"SvelteRender.Pkg11Bindings07.group_identity",
+			"SvelteRender.Pkg11Bindings07.group_outside_each",
+			"SvelteRender.Pkg11Bindings07.key_eq_iff"
+		],
+		"note": "On every page that a run reaches (members inserted, removed and moved in any way): two group bindings are members of one group exactly when they satisfy the definition of the clause; different static groups never share, and the same expression with the same bindings outside each blocks always does. Generated tests: tests/suite/90-formal-pkg-11-bindings-07/{static-groups,static-snippet,each-siblings}."
+	},
+	"bind.group.per-instance": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings07.per_instance"
+		],
+		"note": "Members of two instances never share a group, also when they are bound to one place; the array that a click assigns is made of the values of checked members of the instance and does not depend on the checked properties in others. Generated tests: tests/suite/90-formal-pkg-11-bindings-07/{instances}."
+	},
+	"bind.group.each": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings07.each_item",
+			"SvelteRender.Pkg11Bindings07.share_iff",
+			"SvelteRender.Pkg11Bindings07.mem_contrib"
+		],
+		"note": "If the expression references a name of the each block, members of one group are in one item of it, and otherwise equal members share a group exactly when their items are equal; mem_contrib proves that the computed contributing blocks are those of the clause. Generated tests: tests/suite/90-formal-pkg-11-bindings-07/{each-items,each-keyed,each-nested,each-siblings,each-snippet}."
+	},
+	"bind.group.no-duplicates": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings07.no_duplicates"
+		],
+		"note": "No hypothesis of distinct group values; SvzLaws (SameValueZero is an equivalence) is proved for the values of the executable. The value of a member that has just been unchecked is left out even if another checked member has it (step 3.b of sec-bindgroup). Generated tests: tests/suite/90-formal-pkg-11-bindings-07/{duplicates,duplicates-same-value-zero}."
+	},
+	"bind.group.member-removal": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg11Bindings07.member_removal"
+		],
+		"note": "An element that is not in the document is in no group, and its checked property has no influence on what the others assign; a removal keeps the order of the others. Generated tests: tests/suite/90-formal-pkg-11-bindings-07/{removal,removal-now,order,instances}."
 	}
 }
