@@ -21,12 +21,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import * as acorn from 'acorn';
-import { tsPlugin } from '@sveltejs/acorn-typescript';
 import { parse } from 'svelte/compiler';
 import { extractGrammar } from '../../grammar/extract.js';
 import { externals, preprocess } from '../../grammar/externals.js';
 import { compileGrammar } from '../../grammar/peg.js';
+import { TSParser } from '../../grammar/reference.js';
 import { BIN, namedReferences } from '../lean-syntax/front.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -159,7 +158,6 @@ const { productions, errors } = extractGrammar(path.join(ROOT, 'spec'));
 if (errors.length) throw new Error(errors.map((e) => e.message).join('\n'));
 const grammar = compileGrammar(productions, recording);
 
-const TSParser = /** @type {any} */ (acorn.Parser.extend(tsPlugin()));
 /** The text around one match of an external nonterminal, for the parser of TypeScript. @type {Record<string, [string, string]>} */
 const AROUND = { Expression: ['(', '\n)'], EachBlockExpression: ['(', '\n)'], Pattern: ['(', '\n) => 0'], Program: ['', ''] };
 
