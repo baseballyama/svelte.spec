@@ -1,0 +1,5 @@
+<script>
+	import { fail, handler, name, record, say } from './lib.js';
+</script>
+
+<svelte:boundary onerror={handler('h')}><svelte:boundary onerror={handler('h1')}>{#if true}{$effect.tracking() ? say('content a') : fail('a')}{/if}{#snippet failed(v318, v319)}<i>one {name(v318)}{#if true}{record(v318, v319)}{/if}</i>{/snippet}</svelte:boundary><svelte:boundary><svelte:boundary onerror={handler('h2', 'x')}>{#if true}{$effect.tracking() ? say('content b') : fail('b')}{/if}{#snippet failed(v320, v321)}<i>two {name(v320)}{#if true}{record(v320, v321)}{/if}</i>{/snippet}</svelte:boundary></svelte:boundary><svelte:boundary onerror={handler('h3')}>{#if true}{$effect.tracking() ? say('content c') : fail('c')}{/if}{#snippet failed(v324, v325)}<i>three {name(v324)}{#if true}{record(v324, v325)}{/if}</i>{/snippet}</svelte:boundary>{#snippet failed(v326, v327)}<i>outer {name(v326)}{#if true}{record(v326, v327)}{/if}</i>{/snippet}</svelte:boundary><svelte:boundary onerror={handler('h4')}>{#if true}{$effect.tracking() ? say('content d') : fail('d')}{/if}{#snippet failed(v328, v329)}<i>four {name(v328)}{#if true}{record(v328, v329)}{/if}</i>{/snippet}</svelte:boundary>

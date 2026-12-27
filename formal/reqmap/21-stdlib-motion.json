@@ -185,39 +185,25 @@
 		"note": "The second value for every t. start_snap: with any other movements, current has the value of the target right after the callback in which the movement starts (set_task: the task that set makes). tween_snap: for a Tween without another active movement, also after the whole frame, and current is unchanged before it. Reached is the walk of the recursion, so each statement holds for the two arguments and at every depth, for all values of the model (doubles with NaN and infinities, Strings, Booleans, BigInts, Symbols, functions, and objects with identity, inherited properties and holes) and every t. Generated tests: 90-formal-pkg-21-stdlib-motion-10/snap, 90-formal-pkg-21-stdlib-motion-10/movements, 90-formal-pkg-21-stdlib-motion-10/random."
 	},
 	"lib.events.on.order": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.FullEvents.onListener",
-			"SvelteStdlib.FullEvents.dispatchDelegated",
-			"SvelteStdlib.FullEvents.dispatch",
-			"SvelteRender.BindEvents.managedPre",
-			"SvelteRender.BindEvents.ddel"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion13.on_order",
+			"SvelteRender.Pkg21StdlibMotion13.on_order_called",
+			"SvelteRender.Pkg21StdlibMotion13.managed_before",
+			"SvelteRender.Pkg21StdlibMotion13.managed_after_inner"
 		],
-		"tests": [
-			"90-formal-stdlib-full/on-000",
-			"90-formal-stdlib-full/on-001",
-			"90-formal-stdlib-full/on-002",
-			"90-formal-stdlib-full/on-005",
-			"90-formal-stdlib-full/on-007",
-			"90-formal-stdlib-full/on-011"
-		],
-		"note": "The tests listed have a delegated handler of a node inside the ancestor that has the listener added with `on`. Proved up to the first call that stops propagation, on every path: full_log_thr (under NoGlobalSkip), stop_managed_boundary, nostop_managed_boundary and bnd_le of SvelteRender. Missing: the branch in which a native listener of the ancestor stopped propagation before the listener added with `on` runs (at most the innermost delegated handler runs first, event.delegate.managed-boundary). `on_order_bounded` is an exhaustive check up to three nodes."
+		"note": "On the world of Pkg21StdlibMotion13, where handlers add and remove listeners, abort signals and dispatch events during a dispatch, for every world that a program reaches. For every dispatch: after a call of a bubble-phase listener no delegated handler of a node nearer to the event target is called, whatever stops propagation or throws, also when a native listener of the node stopped propagation before. on_order_called: when the listener is called and propagation was not stopped before, every node between the event target and its node that has a delegated handler for the type, and is not disabled or is the event target, has had it called (not for the global document and the Window, event.delegate.nested-roots, nor across a closed shadow root). Generated tests: 90-formal-pkg-21-stdlib-motion-13/order-delegated, order-capture, order-native-stop, listener-throws and random-1 to random-8, which compare every call, this value, argument, active reaction and effect, effect run and defaultPrevented with the reference."
 	},
 	"lib.events.on.stop": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.FullEvents.onListener",
-			"SvelteStdlib.FullEvents.dispatchDelegated",
-			"SvelteStdlib.FullEvents.dispatch",
-			"SvelteRender.BindEvents.managedCall",
-			"SvelteRender.BindEvents.ddel"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion13.on_stop",
+			"SvelteRender.Pkg21StdlibMotion13.on_stop_only",
+			"SvelteRender.Pkg21StdlibMotion13.on_stop_excepted",
+			"SvelteRender.Pkg21StdlibMotion13.stop_ancestors",
+			"SvelteRender.Pkg21StdlibMotion13.stop_ancestors_only"
 		],
-		"tests": [
-			"90-formal-stdlib-full/on-000",
-			"90-formal-stdlib-full/on-008",
-			"90-formal-stdlib-full/on-009"
-		],
-		"note": "The tests listed have a delegated handler that stops propagation and a listener added with `on` further out. When the first call that stops is that of a delegated handler, stop_managed_skipped and stop_confines of SvelteRender prove that no bubble-phase managed listener of its boundary is called and that nothing further out runs. The requirement now has that condition: when an earlier listener of the ancestor stopped first, the managed listener is called, and `domDispatch` gives native, delegated (stops), managed (evaluated in Lean, not a theorem; the reference does the same, test 21-stdlib-motion/events-on-stop-after-native-stop)."
+		"note": "On the world of Pkg21StdlibMotion13, where handlers add and remove listeners, abort signals and dispatch events during a dispatch, for every world that a program reaches. on_stop: if a delegated handler is the first to stop propagation, no bubble-phase listener of a node that contains its node is called. on_stop_only: if any delegated handler stops propagation and such a listener is called, propagation was already stopped, by a call that is not of a delegated handler, and the delegated handler was run by a listener of that same node. on_stop_excepted: in that case the listener is called, right after at most one delegated handler, unless that one throws. Generated tests: 90-formal-pkg-21-stdlib-motion-13/stop-delegated, stop-already, stop-already-order, stop-immediate and random-1 to random-8, which compare every call, this value, argument, active reaction and effect, effect run and defaultPrevented with the reference."
 	},
 	"lib.events.on.capture": {
 		"kind": "proved",
@@ -228,18 +214,13 @@
 		"note": "On every path and with any stops, the calls of the capture phase, none of which is a delegated handler, precede all others (capture_first, without hypotheses); `rlogT` has the call of every capture listener of the type, managed ones included, up to the first call that stops propagation (full_log_thr, under NoGlobalSkip). Restriction: the phase is the flag of the managed listener, which stands for the option `capture`; that `on` passes the options object on, and the conversion of a truthy value, are not modelled. Generated tests call `on` with { capture: true } (90-formal-render-rows-11-12/log-006, 90-formal-render-rows-11-12-thr/thr-009 and thr-010), but in none of them does a delegated handler of an element run in the same dispatch."
 	},
 	"lib.attachments.from-action.no-update": {
-		"kind": "executable",
-		"defs": [
-			"SvelteStdlib.FullEvents.aStep",
-			"SvelteStdlib.FullEvents.aRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg21StdlibMotion14.from_action_no_update",
+			"SvelteReactivity.Pkg21StdlibMotion14.no_update_life",
+			"SvelteReactivity.Pkg21StdlibMotion14.method_none"
 		],
-		"tests": [
-			"90-formal-stdlib-full/from-action-000",
-			"90-formal-stdlib-full/from-action-001",
-			"90-formal-stdlib-full/from-action-003",
-			"90-formal-stdlib-full/from-action-011"
-		],
-		"note": "`fromAction_counts` gives no call of fn after the application when the result has no update. The tests have actions that return an object without update and check that the first fn is the last one."
+		"note": "With a result that is undefined, null or has no truthy update, fn was called once, before the action, and after any operations there is no other event than the cleanup. For every page that mount and any operations give, with arbitrary code as the functions and any acyclic graph of deriveds. Generated tests: 90-formal-pkg-21-stdlib-motion-14/untracked, 90-formal-pkg-21-stdlib-motion-14/result."
 	},
 	"lib.attachments.from-action.update-after-blocks": {
 		"kind": "proved",
@@ -1094,5 +1075,233 @@
 			"SvelteStdlib.Pkg21StdlibMotion11Tweened.stopped_run"
 		],
 		"note": "The promise is pending while the movement is active, resolved by its last frame and in no other way. In every reachable state every movement before one that has started is stopped, is not called again, and its pending promise stays pending. The case of several active movements, which the reference gets wrong, is in 21-stdlib-motion/legacy-tweened-supersede-all. Generated tests: 90-formal-pkg-21-stdlib-motion-11/tweened-promise, tweened-immediate-stops, tweened-random. The model computes in IEEE 754 doubles; the generator compares it bit for bit with the reference."
+	},
+	"lib.motion.unsafe-mutation": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion12.spring_set_unsafe",
+			"SvelteStdlib.Pkg21StdlibMotion12.tween_set_unsafe",
+			"SvelteStdlib.Pkg21StdlibMotion12.spring_set_inner",
+			"SvelteStdlib.Pkg21StdlibMotion12.tween_set_inner",
+			"SvelteStdlib.Pkg21StdlibMotion12.spring_set_untracked",
+			"SvelteStdlib.Pkg21StdlibMotion12.tween_set_untracked"
+		],
+		"note": "On the reactivity machine of 07-reactivity-09, for every program, at any point of the function of any derived, for every value and options: set throws state_unsafe_mutation if the evaluation did not create the object, no source has changed, and the uncaught exception is the result of the derived; if the evaluation created the object, set completes and does what set of the class does. The error is for calls outside untrack, as for every write (CheckMutation step 2); spring_set_untracked and tween_set_untracked: inside untrack the calls complete. No program uses $inspect (NoInspect) and none awaits (experimental async). Hypotheses are satisfied in Pkg21StdlibMotion12Examples.lean. Generated tests: 90-formal-pkg-21-stdlib-motion-12/derived-write."
+	},
+	"lib.motion.unsafe-mutation.accessors": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion12.spring_assign_unsafe",
+			"SvelteStdlib.Pkg21StdlibMotion12.tween_assign_unsafe",
+			"SvelteStdlib.Pkg21StdlibMotion12.spring_assign_untracked",
+			"SvelteStdlib.Pkg21StdlibMotion12.tween_set_untracked"
+		],
+		"note": "For every accessor property with a setter, every value and every point of the function of any derived; no source has changed. Inside untrack the assignments complete (spring_assign_untracked; target of a Tween calls set, tween_set_untracked). No program uses $inspect (NoInspect) and none awaits (experimental async). Hypotheses are satisfied in Pkg21StdlibMotion12Examples.lean. Generated tests: 90-formal-pkg-21-stdlib-motion-12/derived-write."
+	},
+	"lib.motion.unsafe-mutation.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion12.spring_set_server",
+			"SvelteStdlib.Pkg21StdlibMotion12.tween_set_server",
+			"SvelteStdlib.Pkg21StdlibMotion12.spring_assign_server",
+			"SvelteStdlib.Pkg21StdlibMotion12.tween_assign_server",
+			"SvelteStdlib.Pkg21StdlibMotion12.spring_instant_server",
+			"SvelteStdlib.Pkg21StdlibMotion12.spring_set_outside",
+			"SvelteStdlib.Pkg21StdlibMotion12.tween_set_outside",
+			"SvelteStdlib.Pkg21StdlibMotion12.spring_assign_outside"
+		],
+		"note": "On a server machine for the same programs, which records the deriveds being evaluated: in every state, whatever they are, the calls complete and change the slots by the relation SpringSetDone/TweenSetDone that spring_set_outside/tween_set_outside prove for calls outside every reaction on the client; SpringAssigned and spring_assign_outside likewise for the accessor properties. spring_instant_server is the example of the requirement for every value: a derived that sets at once and reads current gets the new value. Hypotheses are satisfied in Pkg21StdlibMotion12Examples.lean. Generated tests: 90-formal-pkg-21-stdlib-motion-12/server."
+	},
+	"lib.motion.spring.reactive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion12.spring_get_depends",
+			"SvelteStdlib.Pkg21StdlibMotion12.changed_reruns",
+			"SvelteStdlib.Pkg21StdlibMotion12.tag_shows",
+			"SvelteStdlib.Pkg21StdlibMotion12.spring_template",
+			"SvelteStdlib.Pkg21StdlibMotion12.frame_template",
+			"SvelteStdlib.Pkg21StdlibMotion12.expr_shows",
+			"SvelteStdlib.Pkg21StdlibMotion12.expr_template",
+			"SvelteStdlib.Pkg21StdlibMotion12.expr_current_derived"
+		],
+		"note": "spring_get_depends: for each of the five properties and any reaction whose run did not create the Spring, the source is in the dependencies of the reaction in all later states with that run. changed_reruns: a changed source runs a live effect again by the next flush that completes. spring_template: in every reachable state, after a frame with any frame tasks and the flush after it, the text of an expression over the properties is that of their values, and the effect has run again if current changed; for runes mode and unmarked legacy components, for an effect that was not destroyed and whose last run did not throw. tag_shows and frame_template are for expressions with fixed reads; expr_shows and expr_template for every expression that decides from the values what it reads. expr_current_derived, on the machine of Annex D.1 for every acyclic graph: an expression that reads the properties through deriveds, as one with a call does, has been evaluated with the current values. No program uses $inspect (NoInspect) and none awaits (experimental async). Hypotheses are satisfied in Pkg21StdlibMotion12Examples.lean. Generated tests: 90-formal-pkg-21-stdlib-motion-12/template-runes, template-legacy, derived-read."
+	},
+	"lib.motion.tween.reactive": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion12.tween_get_depends",
+			"SvelteStdlib.Pkg21StdlibMotion12.changed_reruns",
+			"SvelteStdlib.Pkg21StdlibMotion12.tag_shows",
+			"SvelteStdlib.Pkg21StdlibMotion12.tween_template",
+			"SvelteStdlib.Pkg21StdlibMotion12.frame_template",
+			"SvelteStdlib.Pkg21StdlibMotion12.expr_shows",
+			"SvelteStdlib.Pkg21StdlibMotion12.expr_template",
+			"SvelteStdlib.Pkg21StdlibMotion12.expr_current_derived"
+		],
+		"note": "As lib.motion.spring.reactive, for current and target of a Tween. tag_shows and frame_template are for expressions with fixed reads; expr_shows and expr_template for every expression that decides from the values what it reads. expr_current_derived, on the machine of Annex D.1 for every acyclic graph: an expression that reads the properties through deriveds, as one with a call does, has been evaluated with the current values. No program uses $inspect (NoInspect) and none awaits (experimental async). Hypotheses are satisfied in Pkg21StdlibMotion12Examples.lean. Generated tests: 90-formal-pkg-21-stdlib-motion-12/template-runes, template-legacy, derived-read."
+	},
+	"lib.motion.spring.of": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion12.spring_of_call",
+			"SvelteStdlib.Pkg21StdlibMotion12.spring_of_initial",
+			"SvelteStdlib.Pkg21StdlibMotion12.of_last",
+			"SvelteStdlib.Pkg21StdlibMotion12.of_current",
+			"SvelteStdlib.Pkg21StdlibMotion12.of_reruns",
+			"SvelteStdlib.Pkg21StdlibMotion12.of_current_derived",
+			"SvelteStdlib.Pkg21StdlibMotion12.of_ends",
+			"SvelteStdlib.Pkg21StdlibMotion12.dead_never_runs",
+			"SvelteStdlib.Pkg21StdlibMotion12.kill_under",
+			"SvelteStdlib.Pkg21StdlibMotion12.of_current_expr"
+		],
+		"note": "spring_of_call: for every fn and options, the object is the one that the constructor gives for the value of fn(), and its effect, below the active effect, has called set with fn(). of_last, of_reruns and of_ends hold for every function fn, also one that reads deriveds; of_reruns: a changed source that fn read makes the effect call fn and set again by the next flush that completes; of_current: when fn returns any function of the values of sources, the last set was with its value for the current sources. of_current_expr: the same when fn decides from the values what it reads. of_current_derived, on the machine of Annex D.1 for every acyclic graph: when fn reads deriveds, the value of fn in the last run is its value for the current values. of_ends and dead_never_runs: after the active effect (or one above it) is destroyed, no run of the effect starts; kill_under also covers an active effect that runs again. An effect that threw or was dropped by a flush that threw is excluded. No program uses $inspect (NoInspect) and none awaits (experimental async). Hypotheses are satisfied in Pkg21StdlibMotion12Examples.lean. Generated tests: 90-formal-pkg-21-stdlib-motion-12/of."
+	},
+	"lib.motion.spring.of-options": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion12.spring_of_call",
+			"SvelteStdlib.Pkg21StdlibMotion12.spring_of_initial"
+		],
+		"note": "For every fn and options: the slots of the returned object are those that the constructor of the class (Pkg21StdlibMotion07.construct) computes from the value and these options; a TypeError of the constructor leaves no object. No program uses $inspect (NoInspect) and none awaits (experimental async). Hypotheses are satisfied in Pkg21StdlibMotion12Examples.lean. Generated tests: 90-formal-pkg-21-stdlib-motion-12/of."
+	},
+	"lib.motion.tween.of": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteStdlib.Pkg21StdlibMotion12.tween_of_call",
+			"SvelteStdlib.Pkg21StdlibMotion12.tween_of_initial",
+			"SvelteStdlib.Pkg21StdlibMotion12.of_last",
+			"SvelteStdlib.Pkg21StdlibMotion12.of_current",
+			"SvelteStdlib.Pkg21StdlibMotion12.of_reruns",
+			"SvelteStdlib.Pkg21StdlibMotion12.of_current_derived",
+			"SvelteStdlib.Pkg21StdlibMotion12.of_ends",
+			"SvelteStdlib.Pkg21StdlibMotion12.dead_never_runs",
+			"SvelteStdlib.Pkg21StdlibMotion12.kill_under",
+			"SvelteStdlib.Pkg21StdlibMotion12.of_current_expr"
+		],
+		"note": "tween_of_call: the slots of the returned Tween are those that the constructor of the class computes from the value of fn() and the options, which are the defaults of every later set. of_last, of_reruns and of_ends hold for every function fn, also one that reads deriveds; of_reruns: a changed source that fn read makes the effect call fn and set again by the next flush that completes; of_current: when fn returns any function of the values of sources, the last set was with its value for the current sources. of_current_expr: the same when fn decides from the values what it reads. of_current_derived, on the machine of Annex D.1 for every acyclic graph: when fn reads deriveds, the value of fn in the last run is its value for the current values. of_ends and dead_never_runs: after the active effect (or one above it) is destroyed, no run of the effect starts; kill_under also covers an active effect that runs again. An effect that threw or was dropped by a flush that threw is excluded. No program uses $inspect (NoInspect) and none awaits (experimental async). Hypotheses are satisfied in Pkg21StdlibMotion12Examples.lean. Generated tests: 90-formal-pkg-21-stdlib-motion-12/of."
+	},
+	"lib.events.on.listener": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion13.on_adds",
+			"SvelteRender.Pkg21StdlibMotion13.on_called_exact",
+			"SvelteRender.Pkg21StdlibMotion13.on_called",
+			"SvelteRender.Pkg21StdlibMotion13.on_called_other",
+			"SvelteRender.Pkg21StdlibMotion13.on_call",
+			"SvelteRender.Pkg12Events05.on_reached"
+		],
+		"note": "On the world of Pkg21StdlibMotion13, where handlers add and remove listeners, abort signals and dispatch events during a dispatch, for every world that a program reaches. on_adds: the target, any one, has the listener after the call, unless the signal is aborted. on_called_exact: an event of the type whose path has the target in the phase of the listener calls the handler exactly once with the target as this and the event as its only argument, whatever the functions called before do (they may add and remove listeners, dispatch events and throw), unless propagation is stopped, a delegated handler throws, or the listener is removed and so gone after the dispatch. on_called: when every function called only reads signals, and none stops propagation or throws, the handler is called. on_called_other: as on_called, without any condition on the path for a target that is not a node. on_call: every call of a listener comes from a call of on with that target, type, function and options. The microtask delay for pointer, touch and wheel types is that of event.managed.pointer-timing (Pkg12Events05.on_reached). Generated tests: 90-formal-pkg-21-stdlib-motion-13/listener-targets, listener-twice, listener-throws, listener-disturbed, add-during and random-1 to random-8, which compare every call, this value, argument, active reaction and effect, effect run and defaultPrevented with the reference."
+	},
+	"lib.events.on.remove": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion13.on_remove",
+			"SvelteRender.Pkg21StdlibMotion13.removed_during",
+			"SvelteRender.Pkg12Events05.removed_never"
+		],
+		"note": "On the world of Pkg21StdlibMotion13, where handlers add and remove listeners, abort signals and dispatch events during a dispatch, for every world that a program reaches. on_remove: after the function was called no target has the listener, whatever its options; no later step of any program calls it; the function changes nothing when it is called again at any later time; and every other listener stays. removed_during: when the listener is removed inside a handler, the rest of the running dispatch does not call it. For a pointer, touch or wheel type, whose listener may not have been added yet: Pkg12Events05.removed_never. Generated tests: 90-formal-pkg-21-stdlib-motion-13/remove-again, remove-options, remove-during, listener-twice and random-1 to random-8, which compare every call, this value, argument, active reaction and effect, effect run and defaultPrevented with the reference."
+	},
+	"lib.events.on.options": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion13.on_call",
+			"SvelteRender.Pkg21StdlibMotion13.on_remove",
+			"SvelteRender.Pkg21StdlibMotion13.on_once",
+			"SvelteRender.Pkg21StdlibMotion13.on_signal",
+			"SvelteRender.Pkg21StdlibMotion13.on_signal_aborted",
+			"SvelteRender.Pkg21StdlibMotion13.on_passive"
+		],
+		"note": "On the world of Pkg21StdlibMotion13, where handlers add and remove listeners, abort signals and dispatch events during a dispatch, for every world that a program reaches. on_call: the listener has the options object of the call. on_once: at most one call in the whole run, nested dispatches included, and the listener is gone after it. on_signal: aborting removes the listeners of the signal, and nothing calls them later. on_signal_aborted: nothing is added with an aborted signal. on_passive: preventDefault() has no effect exactly in passive listeners, so defaultPrevented is true if and only if a listener that is not passive called it on a cancelable event. on_remove holds for every options object, so the options reach removeEventListener. Generated tests: 90-formal-pkg-21-stdlib-motion-13/options-once, options-passive, options-signal, remove-options, order-capture and random-1 to random-8, which compare every call, this value, argument, active reaction and effect, effect run and defaultPrevented with the reference."
+	},
+	"lib.events.on.untracked": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion13.on_untracked",
+			"SvelteRender.Pkg21StdlibMotion13.on_context",
+			"SvelteRender.Pkg21StdlibMotion13.dispatch_reads",
+			"SvelteRender.Pkg21StdlibMotion13.effect_reads"
+		],
+		"note": "On the world of Pkg21StdlibMotion13, where handlers add and remove listeners, abort signals and dispatch events during a dispatch, for every world that a program reaches. on_untracked: every call of a handler added with on, and of a delegated one, has no active reaction and no active effect. on_context: the listener leaves both as they were, also when the handler throws. dispatch_reads and effect_reads: an effect that reads signals, dispatches an event and reads signals has exactly its own reads as dependencies, unless the dispatch calls a listener added with addEventListener. Generated tests: 90-formal-pkg-21-stdlib-motion-13/untracked-effect, untracked-native, untracked-delegated, untracked-throws, untracked-nested and random-1 to random-8, which compare every call, this value, argument, active reaction and effect, effect run and defaultPrevented with the reference."
+	},
+	"lib.attachments.key.symbol": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion14.key_symbol",
+			"SvelteRender.Pkg21StdlibMotion14.key_symbols_differ"
+		],
+		"note": "In any program of calls of createAttachmentKey, Symbol and Symbol.for, over any Symbols and registry that existed before: the result is a Symbol that did not exist, and no call before or after returns it (Symbol.for with the same description neither). A new Symbol is the next number of the realm. Generated tests: 90-formal-pkg-21-stdlib-motion-14/key."
+	},
+	"lib.attachments.key.spread": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg21StdlibMotion14.spread_key",
+			"SvelteRender.Pkg21StdlibMotion14.spread_key_no_attribute",
+			"SvelteRender.Pkg14ElementDirectives08.key_update_other",
+			"SvelteRender.Pkg14ElementDirectives08.key_update_falsy"
+		],
+		"note": "The page model of attach.key, for objects whose keys are the Symbols of the realm in which createAttachmentKey ran: when the page is mounted, the function under the returned key has been called exactly once with the element, and on every page the attributes come from the String keys. The hypothesis on the later spread attributes says that none of them has the key, since then its value counts. Generated tests: 90-formal-pkg-21-stdlib-motion-14/key."
+	},
+	"lib.attachments.from-action.call": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg21StdlibMotion14.from_action_call",
+			"SvelteReactivity.Pkg21StdlibMotion14.flush_applied",
+			"SvelteReactivity.Pkg21StdlibMotion14.history"
+		],
+		"note": "Once per life of an attachment, after fn, with the element and the value of fn() (undefined without fn); not at all if fn threw or if the attachment was cleaned up before its effect ran. history: the hypothesis holds of every page. flush_applied: a flush without an exception runs it. For every page that mount and any operations give, with arbitrary code as the functions and any acyclic graph of deriveds. Generated tests: 90-formal-pkg-21-stdlib-motion-14/life, 90-formal-pkg-21-stdlib-motion-14/change, 90-formal-pkg-21-stdlib-motion-14/throw."
+	},
+	"lib.attachments.from-action.untracked": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg21StdlibMotion14.from_action_untracked",
+			"SvelteReactivity.Pkg21StdlibMotion14.from_action_not_reapplied",
+			"SvelteReactivity.Pkg21StdlibMotion14.from_action_one_call",
+			"SvelteReactivity.Pkg21StdlibMotion14.from_action_stays",
+			"SvelteReactivity.Pkg21StdlibMotion14.Kept.no_call"
+		],
+		"note": "The effect that calls fn and the action has no dependency, and after any operations that leave the signals of the attachment expression unchanged the attachment is the same one, with only later runs of its render effect. from_action_stays: also when the expression is evaluated again, the attachment is the same one unless the element is gone or an evaluation gave a value that is not strictly equal. For every page that mount and any operations give, with arbitrary code as the functions and any acyclic graph of deriveds. Generated tests: 90-formal-pkg-21-stdlib-motion-14/untracked, 90-formal-pkg-21-stdlib-motion-14/change, 90-formal-pkg-21-stdlib-motion-14/effects."
+	},
+	"lib.attachments.from-action.update": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg21StdlibMotion14.from_action_update",
+			"SvelteReactivity.Pkg21StdlibMotion14.from_action_update_settled",
+			"SvelteReactivity.Pkg21StdlibMotion14.update_reads",
+			"SvelteReactivity.Pkg21StdlibMotion14.update_registered",
+			"SvelteReactivity.Pkg21StdlibMotion14.update_not_at_first",
+			"SvelteReactivity.Pkg21StdlibMotion14.update_current"
+		],
+		"note": "The signals that the last call of fn read are recorded (update_reads); if one has another version, or, also for deriveds, another value at the end of a flush that settles, the flush calls fn again and update with its value as the only argument, unless the attachment was cleaned up first. update is not called on application. When fn gives an equal value the model calls update, as the algorithm does, but Annex E leaves that open; the tests do not check it. update_current: at the end of a flush that settles, all signals that the last call of fn read have the values that it read, so that no change is left out, whatever the flush itself wrote. For every page that mount and any operations give, with arbitrary code as the functions and any acyclic graph of deriveds. Generated tests: 90-formal-pkg-21-stdlib-motion-14/life, 90-formal-pkg-21-stdlib-motion-14/update, 90-formal-pkg-21-stdlib-motion-14/effects, 90-formal-pkg-21-stdlib-motion-14/throw."
+	},
+	"lib.attachments.from-action.destroy": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg21StdlibMotion14.from_action_destroy",
+			"SvelteReactivity.Pkg21StdlibMotion14.from_action_destroy_when",
+			"SvelteReactivity.Pkg21StdlibMotion14.from_action_expr_runs",
+			"SvelteReactivity.Pkg21StdlibMotion14.destroy_registered",
+			"SvelteReactivity.Pkg21StdlibMotion14.from_action_destroy_settled",
+			"SvelteReactivity.Pkg21StdlibMotion14.seen",
+			"SvelteReactivity.Pkg21StdlibMotion14.from_action_stays"
+		],
+		"note": "After any operations either the attachment is still there, with the same value of the expression, and destroy was not called, or it was cleaned up and destroy was called exactly once without arguments; the removal of the element and a run of the block effect with another value call it at once. An exception of destroy itself is not propagated in the model. from_action_destroy_settled: at the end of a flush that settles, if the expression has another value for the current signals, also through deriveds, destroy has been called (seen: its hypothesis holds of every page). from_action_stays: there is no other cause for the cleanup. For every page that mount and any operations give, with arbitrary code as the functions and any acyclic graph of deriveds. Generated tests: 90-formal-pkg-21-stdlib-motion-14/life, 90-formal-pkg-21-stdlib-motion-14/change, 90-formal-pkg-21-stdlib-motion-14/effects, 90-formal-pkg-21-stdlib-motion-14/throw."
+	},
+	"lib.attachments.from-action.not-method": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg21StdlibMotion14.from_action_not_method",
+			"SvelteReactivity.Pkg21StdlibMotion14.methods_of_result"
+		],
+		"note": "The functions are the properties of the object that the action returned, and the this value of every call is undefined or null, so never that object. Which of the two is implementation-defined; the tests check only that it is not the object. For every page that mount and any operations give, with arbitrary code as the functions and any acyclic graph of deriveds. Generated tests: 90-formal-pkg-21-stdlib-motion-14/life, 90-formal-pkg-21-stdlib-motion-14/change."
+	},
+	"lib.attachments.from-action.result": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg21StdlibMotion14.from_action_result",
+			"SvelteReactivity.Pkg21StdlibMotion14.from_action_result_nothing",
+			"SvelteReactivity.Pkg21StdlibMotion14.method_none",
+			"SvelteReactivity.Pkg21StdlibMotion14.no_update_life"
+		],
+		"note": "undefined, null, and an object whose update and destroy are missing or falsy: the application does not throw, registers nothing, and no function is called afterwards; also for primitives, on which Get finds neither property. For every page that mount and any operations give, with arbitrary code as the functions and any acyclic graph of deriveds. Generated tests: 90-formal-pkg-21-stdlib-motion-14/result."
 	}
 }

@@ -51,9 +51,19 @@ RenderHtmlTag(tag, anchor, namespace)
 - [[req:html-tag.tostring]] A value that is not a String, not a Symbol and not nullish MUST be converted with ToString (for example a number, or an object with a `toString` method).
 - [[req:html-tag.siblings]] The inserted nodes MUST be siblings of the other nodes of the containing fragment, between the nodes that precede and follow the tag; they are not wrapped in an element.
 - [[req:html-tag.update]] When the value of the expression changes, the nodes inserted for the previous value MUST be removed and the nodes for the new value inserted in their place. When the new value is strictly equal (`===`) to the previous one, the DOM is not changed.
-- [[req:html-tag.namespace]] Inside an SVG element (or a fragment in the SVG namespace), the HTML MUST be parsed in the SVG namespace, so that the inserted elements are SVG elements; likewise in the MathML namespace.
+- [[req:html-tag.namespace]] When *namespace* is the SVG namespace, as inside an SVG element other than `foreignObject`, the HTML MUST be parsed in the SVG namespace, so that the inserted elements are SVG elements, except the elements that the HTML parser creates in another namespace ([[ref:sec-html-tag-foreign-content]]); likewise in the MathML namespace.
 - [[req:html-tag.only-child]] When the HTML tag is sole, its value MUST be parsed with its parent as the fragment parsing context, and an update MUST replace all children of the parent, including nodes that were inserted into the parent other than by the HTML tag (for example by editing a `contenteditable` element). Otherwise the value MUST be parsed in a `template` element (or an `svg` or `math` element in those namespaces). The difference is observable: `<table>{@html '<tr>...</tr>'}</table>` produces an implicit `tbody`, while the same tag followed by a sibling, inside a `svelte:element`, or with an asynchronous expression, inserts the `tr` directly.
 - [[req:html-tag.scripts]] `script` elements inserted by an HTML tag MUST NOT be executed.
+
+### HTML elements in SVG and MathML markup {#sec-html-tag-foreign-content}
+
+In an SVG or MathML fragment, the HTML parser decides the namespace of each element of the value ([HTML, the rules for parsing tokens in foreign content](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inforeign)). It creates HTML elements in these cases:
+
+1. for a tag that leaves foreign content, such as `<div>` or `<p>` (the names of case 3 of [[ref:sec-namespace-foreign-breakout]]), and for the content of the element that it creates. The parser first closes the SVG and MathML elements of the value that are open, up to an integration point, so in an `svg` element the value `<g><div></div><rect></rect></g>` inserts the siblings `g`, `div` and `rect`, of which only `div` is an HTML element;
+2. for the content of an integration point in the value: `foreignObject`, `desc`, `title`, `annotation-xml` with an HTML encoding, and `mi`, `mo`, `mn`, `ms` and `mtext` except for `mglyph` and `malignmark`;
+3. for the elements at the top level of the value, if the tag is sole and its parent is such an integration point, because the parent is the parsing context. If the tag is not sole, the context is an `svg` or `math` element, and this case does not apply.
+
+The nodes that hydration adopts were created by the HTML parser from the server output, where the context is always the element around the tag. So these are implementation-defined (Annex E): the namespace, after hydration, of the elements of a tag that is not sole and whose enclosing element is an integration point; and, when a value contains a tag that leaves foreign content (case 1), whether hydration adopts the nodes or creates them again, and where they are placed.
 
 ## Runtime semantics: server {#sec-html-tag-server}
 
@@ -63,7 +73,7 @@ The result for a Symbol value is implementation-defined (Annex E). On the client
 
 ## Runtime semantics: hydration {#sec-html-tag-hydration}
 
-- [[req:html-tag.hydrate.adopt]] When hydrating, an HTML tag MUST adopt the nodes that server rendering produced for it, without parsing its value again.
+- [[req:html-tag.hydrate.adopt]] When hydrating, an HTML tag MUST adopt the nodes that server rendering produced for it, without parsing its value again, except in the case that [[ref:sec-html-tag-foreign-content]] leaves implementation-defined.
 - [[req:html-tag.hydrate.mismatch]] When the value computed on the client differs from the value rendered on the server and its string value on the client is not empty, the server-rendered nodes MUST be kept (the client value is ignored); the DOM changes only when the value changes after hydration, and then as on the client ([[ref:hydrate.html.kept]], [[ref:hydrate.html.update]]).
 - [[req:html-tag.hydrate.warning]] In development mode (both the server rendering and the client), when the client value differs from the server value and its string value on the client is not empty, hydration MUST emit a runtime warning with code `hydration_html_changed`, unless the HTML tag is covered by a `svelte-ignore hydration_html_changed` comment ([[ref:sec-svelte-ignore]]).
 

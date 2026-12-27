@@ -1,0 +1,1 @@
+<svelte:options namespace="svg" /><script>let { v } = $props();</script><p></p>{v} {v}

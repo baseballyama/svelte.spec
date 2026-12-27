@@ -1,0 +1,3 @@
+<script>
+	let { v } = $props();
+</script><div><rect></rect><g></g><foo></foo><mi></mi><svg><g><foo></foo><math></math><svg><rect></rect></svg><foreignObject><p>{v}</p><rect></rect><g></g><math><mrow><mi>x</mi><svg></svg><foo></foo></mrow></math><svg><circle></circle></svg></foreignObject><text>{v}</text><linearGradient><stop></stop></linearGradient><clipPath><path></path></clipPath></g></svg><math><msup><mi>{v}</mi><mn>2</mn></msup><g></g><rect></rect></math></div>

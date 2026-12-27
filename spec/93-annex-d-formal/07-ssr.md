@@ -1416,3 +1416,103 @@ The files `SvelteSSR/Pkg04State12*.lean` (namespace `SvelteSSR.Pkg04State12`) pr
 **Simplifications.** There are no exceptions. The template has text, expression tags, elements with attributes, if blocks and each blocks over arrays, `null` and `undefined`, without index and key; the items of an each block are the elements that the array has when the block is reached. A program that the model does not describe has no result: an undeclared name, a property of a value that is no object, a hole in an array, an assignment to the length of an array, or recursion deeper than the bound. A snapshot has no Map, Set, Date, EventTarget or `toJSON`. The code of a class uses `this` and its parameter only. A private name is a property whose key begins with `#`. State is given back as the value itself, not as a proxy (implementation-defined, [[ref:sec-annex-e-04-state]]).
 
 **Generated tests.** The generator of [[ref:sec-annex-d-async-pkg-04-state-12]] writes 6 tests from this command, which compare the HTML of a server render. `server-snapshot-declaration` is an expected failure ([[ref:sec-annex-f-snapshot-server]]).
+
+## The HTML tag {#sec-annex-d-ssr-pkg-10-template-tags-13}
+
+The modules `SvelteSSR/Pkg10TemplateTags13*.lean` (package 10-template-tags-13) are about the HTML tag ([[ref:sec-html-tag]]) on the client, on the server and in hydration, with parsed markup. The subcommand `html-tag` runs the definitions on the abstract syntax of components.
+
+**Definitions.**
+
+- `Parser`: the HTML fragment parsing algorithm, an oracle of the context element and the String. `D`: DOM nodes with identities and the "already started" flag. `setInner`: `innerHTML`, which sets the flag; `inserted`: an insertion into the document, which runs the `script` elements without it.
+- `runTag`: one run of the effect of [[ref:sec-renderhtmltag]], step by step, on the list of the children of the parent.
+- `T`: templates; `mL` and `uL`: mount and update, in which every HTML tag runs `runTag`; `editL`: other code sets the children of the parent of a sole tag. `viewL`: what a template shows, with an HTML tag as the parsed nodes of its String.
+- `srvL`, `out`: the server output and its text. `hydL`: hydration, with a digest of the server value in the marker of a tag.
+- `lowerF`: the lowering from the abstract syntax, with the namespace of a fragment, white space processing and `svelte-ignore` comments of the existing models; `container`, `soleTag` and `covered` decide the context, whether a tag is sole, and whether a comment covers it.
+
+**Theorems.** They hold for every template, every place in it, all values and all answers of the parser.
+
+- `runTag_eq`, `runTag_sole`: a run of the effect on any list of children ([[ref:html-tag.siblings]], [[ref:html-tag.update]], [[ref:html-tag.only-child]]).
+- `dom_view`, `inserted_nodes`, `sole_nodes`: the DOM after a mount and any updates ([[ref:html-tag.insert]], [[ref:html-tag.nullish]], [[ref:html-tag.tostring]], [[ref:html-tag.siblings]]).
+- `update_any`: what an update does to every tag after any operations, also after other code changed the children of the parent of a sole tag ([[ref:html-tag.update]], [[ref:html-tag.only-child]]).
+- `lower_element`, `async_iff`: when a tag is sole ([[ref:html-tag.only-child]]). `lower_tag`, `svg_content`, `mathml_content`, `block_content`, `root_content`, `namespace_elements`: the container of a tag ([[ref:html-tag.namespace]]).
+- `fragment_dom`, `fragment_namespace`, `sole_dom`: from the abstract syntax to the DOM after a mount and any updates: in which context the markup of a tag was parsed, and the namespace of the inserted elements ([[ref:html-tag.only-child]], [[ref:html-tag.namespace]]).
+- `runTag_ran`, `mountL_ran`, `updateL_ran`, `no_script_runs`: [[ref:html-tag.scripts]].
+- `server_tag`, `server_sole`: [[ref:html-tag.server]].
+- `hydrateL_ok`, `warning_emitted`, `warning_ignored`, `covered_iff`: [[ref:html-tag.hydrate.warning]].
+
+**Simplifications.**
+
+- Templates have texts, elements with static attributes, `svelte:element`, if blocks and components without props. There are no `{#each}`, `{#key}` and `{#await}` blocks, no snippets and no `svelte:head`. The elements `script`, `style`, `textarea`, `title`, `select`, `option` and `noscript` are not lowered.
+- Every update runs the effects of all HTML tags. An implementation runs only those whose dependencies changed; the two differ only for a value that is not strictly equal to itself (`NaN`).
+- What the static analysis says about `await` and asynchronous bindings is an argument (`Facts`), and an asynchronous tag is shown with its settled value.
+- ToString of a value does not change during a run, except for `update_any`, which does not need it. `TrustedHTML` objects are not modelled. A Symbol is an exception on both sides.
+- That an element of the namespace of the context is created in foreign content (`Foreign`) is the rule of the HTML standard, without the start tags that leave foreign content and without integration points as the context ([[ref:sec-html-tag-foreign-content]]).
+- Hydration starts from the server output as data; its markup is parsed in the context of the tag. The digest in the marker distinguishes all values. An empty client value keeps the server nodes and gives no warning, which is implementation-defined; a block with another branch is created again.
+
+## Server rendering of select, option and textarea {#sec-annex-d-ssr-pkg-02-14}
+
+`Pkg02Markup14.lean` and `Pkg02Markup14{Command,Examples,Axioms}.lean`; command `form-ssr`; generator `tools/lean-packages/02-markup-14.js`.
+
+**Definitions.** The renderer is `bssr` of package 11-bindings-04. `areaNode` turns the content of a `textarea` into its value with the function `lower` that the client uses. `optionText` decodes the source text of an `option` and processes its white space. `ReadsAs` says that a text is the escaped and guarded String of a value and that the HTML tokenizer and the rule for a leading line feed give the value back.
+
+**Theorems.** `area_attribute` and `area_content` ([[ref:html.textarea.server]]), `area_default_value` ([[ref:html.textarea.server-default-value]]), `select_value` and `select_without_value` ([[ref:html.select.server]]), `select_default` ([[ref:html.select.default-value]]), and `option_attribute`, `option_expression` and `option_text` ([[ref:html.select.server-compare]]) hold for every start tag without a binding in which the attribute in question is given once, next to any other attributes and spread attributes.
+
+**Simplifications.** The table of named character references is a parameter. The source text of an `option` is one text node without comments.
+
+## Boundaries in server rendering and hydration {#sec-annex-d-lean-pkg-16-special-elements-14}
+
+The modules `SvelteSSR/Pkg16SpecialElements14*.lean` (package 16-special-elements-14) model `<svelte:boundary>` in server rendering ([[ref:sec-svelte-boundary-server]]) and in hydration ([[ref:sec-svelte-boundary-hydration]]). `svelte-model pkg-16-special-elements-14` runs the definitions below; `tools/lean-packages/16-special-elements-14.js` generates `90-formal-pkg-16-special-elements-14` from it.
+
+**Definitions.**
+
+- `Host` is what JavaScript and the implementation provide: evaluation of expressions, text, thenables, calls of `onerror`, runtime errors, and the serialization of the value in the marker of a `failed` snippet.
+- `T` is a template on the server: text, expression tags and `{#if}` blocks (awaited or not), elements, `svelte:head`, `title`, components with a script, and boundaries. `create` runs it from top to bottom, and `collect` waits for its asynchronous work in document order. `handled` is the handling of an exception, with `transformError`; `render` composes head and body.
+- `sem` is the result of both parts, and `In` the way of an exception from a part of a template up to a template around it, through boundaries that do not handle it.
+- `C` is a template on the client and `Inst` an instance of it. `mk` creates it and `claim` hydrates it over any list of server nodes, with a result (`Claim`) that is an instance, a mismatch or a user exception. `St` is what a boundary shows and the task that it still has.
+- `round` performs the tasks of an instance; microtasks and `flushSync()` are rounds (`drain`), `settle` settles promises, and `hydrate` is the algorithm of [[ref:sec-hydrate]].
+- `asks` lists the calls of `onerror` that hydrated `failed` snippets still ask for, and `calls` those in a log.
+
+**Theorems.**
+
+- `content_output`, `content_in_place` ([[ref:svelte-boundary.server.content]]); `pending_output`, `pending_content` ([[ref:svelte-boundary.server.pending]]); `pending_nullish` ([[ref:svelte-boundary.server.pending-nullish]]).
+- `no_failed`, `no_failed_render` ([[ref:svelte-boundary.server.no-failed]]); `nested` ([[ref:svelte-boundary.server.nested]]); `default_rethrow` ([[ref:svelte-boundary.server.default-rethrow]]).
+- `failed_shown`, `content_discarded`, `onerror_unused` ([[ref:svelte-boundary.server.failed]]); `failed_head` ([[ref:svelte-boundary.server.failed-head]]); `failed_throws`, `failed_throws_outer`, `failed_throws_render` ([[ref:svelte-boundary.server.failed-throws]]).
+- `transform_throws`, `transform_throws_silent`, `transform_throws_outer`, `transform_throws_render` ([[ref:svelte-boundary.server.transform-throws]]); `transform_promise` ([[ref:svelte-boundary.server.transform-promise]]).
+- `failed_onerror`, `failed_onerror_or_destroyed`, `failed_onerror_once`, `claim_failed` ([[ref:svelte-boundary.hydrate.failed-onerror]]): the call is made once, in the first microtask or flush after `hydrate`, unless a boundary around it takes an exception before and destroys the boundary (`Safe`). Without this condition, a boundary that is still there after them has made its call.
+- `mismatch`, `user_exception` ([[ref:svelte-boundary.hydrate.mismatch]]).
+- `claim_pending`, `claim_old`, `load_step`, `apart_step`, `pending_ready`, `pending_shown` ([[ref:svelte-boundary.hydrate.pending]]).
+
+**Simplifications.** The names of variables are different everywhere, so a snippet uses the environment at its boundary. The values of the properties of a boundary do not change on the client, and `transformError` returns no thenable there ([[ref:sec-annex-d-lean-pkg-16-special-elements-12]] has both). Calls of a reset function after hydration are not modelled. Every difference in structure is a mismatch in `claim`; which ones are is implementation-defined. The log of `collect` has the work that decides how the render ends, in document order; the tests do not compare the order of other concurrent work. The value of an exception that `JSON.stringify` cannot serialize is left to the host.
+
+**Generated tests.** 29 tests: programs for each requirement, and random programs for server rendering and hydration. The random programs have no exceptions of `onerror` except where no task is queued after it ([[ref:sec-annex-f-boundary-task-lost]]).
+
+## The Svelte 4 component API in the server build (package 91-annex-b-legacy-15) {#sec-annex-d-ssr-legacy-component-api}
+
+Files `SvelteSSR/Pkg91AnnexBLegacy15*.lean`; namespace `SvelteSSR.Pkg91AnnexBLegacy15`; subcommand `legacy-render`; generator `tools/lean-packages/91-annex-b-legacy-15.js`; tests `tests/suite/90-formal-pkg-91-annex-b-legacy-15`.
+
+**Model.** Components, contexts, boundaries, hydratable values and RenderInstance are those of package 18-ssr-hydration-02. An `App` is a root component whose script may also have `await p` for a promise of the program; `App.at` is the component that it stands for once promises have settled, and `waitsFor` the promise for which its rendering waits. `renderCsp` is RenderComponent with the `csp` option, and `perform` one rendering. A server (`Srv`) has the state of the modules, the promises and the objects that calls returned; an operation (`Op`) is a call of `render` of `svelte/server`, of the static method `render` of a component with `componentApi: 4` or of a constructor returned by `asClassComponent` (`Kind`), a read of `html`, `head` or `css`, a call of `then`, an `await`, or the settling of a promise. `run` executes a program of operations, and the log has what it observes. `Export.call` is the server build of the functions of `svelte/legacy`.
+
+**Theorems.**
+
+- `static_reads`, `static_obj`, `static_props`, `static_context`, `reads_one_render`: what the objects of both static methods give, in every later state of every program.
+- `as_class_css`, `as_class_then`, `as_class_then_fails`, `as_class_then_quiet`: `css`, and `then` without asynchronous work.
+- `as_class_csp_invalid`, `as_class_transform`, `as_class_hashes`: the options `csp` and `transformError`.
+- `then_async`, `as_class_then_async`, `complete_final`, `waitsFor_awaits`: in async mode, `then` waits for the complete rendering and calls one function, once. They follow from an invariant of all programs (`run_inv`).
+- `v4_then`, `v4_then_async`: `then` of the objects of `componentApi: 4`.
+- `as_class_then_same`: in async mode, for a component without asynchronous work whose render does not depend on module variables, every read and every call of `then` of every program gives the same output.
+- `quiet_modes`: a component without `await` and `hydratable` renders the same in both modes.
+- `stubs_do_nothing`, `stubs_replaced`: the event helpers on the server.
+
+**Simplifications.** `await` occurs only in the script of the root, as `const v = await p`, and the template begins with something that reads the first awaited value, so a synchronous read throws `await_invalid`. When both the script and template content that does not depend on it fail, the model reports the failure of the script; which one is reported is implementation-defined ([[ref:sec-annex-e-async-list]]), and the tests avoid it. What a script did before the promise for which it waits is not visible until the rendering goes on. The functions given to `then` are called as soon as the rendering completes, without a microtask in between, and what they return is not modelled. `idPrefix` and development mode are not modelled. Whether `then` throws or calls `onrejected` when a render fails without async mode is a parameter (`Host.thenThrows`), because it is implementation-defined ([[ref:legacy.api.render]]). The static method of `componentApi: 4` passes only `context`, as [[ref:legacy.api.v4.server-render]] names no other option. That awaiting an object calls its `then` is part of the model.
+
+## Server output and hydration of elements {#sec-annex-d-ssr-pkg-02-15}
+
+`Pkg02Markup15.lean` and `Pkg02Markup15{Attrs,Nodes,Hydrate,Warn,Ignore,Dev,Command,Examples,Axioms}.lean`; commands `markup-server-hydrate`, `ignore-flags` and `placement-ssr-dev`; generator `tools/lean-packages/02-markup-15.js`.
+
+**Definitions.** A template (`Nd`) has comments, text runs, elements with attributes, spread attributes and directives without server output, `{@html}` tags and `{#if}` blocks. `sL` is its server output as a tree and `out` the text of that tree; `tagAttrs` writes the attributes of a start tag one by one (`emitP`), or those of the merged object (`emitM`). `loadL` is the DOM that the host makes of the tree, with an identity and the form state (`Pkg11Bindings05.El`) of each element. `hydrate` adopts it with the values of the client, and records each adopted element and HTML tag with the directives that it applies and the codes of the `svelte-ignore` comments that apply; `warnings` are the runtime warnings. `Dev.render` adds the `script` elements of the reports of [[ref:sec-annex-d-lean-pkg-16-special-elements-10]] to the head output. `SerializeAttribute`, `Writes`, `WritesKey`, `Omitted`, `Controlled`, `Differs`, `Meets` and `Violation` state the clauses without the functions.
+
+`caseNs` says for which elements attribute names are in lower case: by the classification of the element, not by its namespace.
+
+**Theorems.** `serialize` (dynamic attributes), `serialize_static` (the text of a static one), `piece` and `spread_text` ([[ref:attr.server.serialize]], [[ref:attr.server.spread]]): one piece of text for each attribute in source order, or for each key of the merged object. `boolean_iff`, `boolean_static`, `boolean_custom`, `boolean_spread` and `boolean_client`, which compares with the client DOM of `Pkg02Markup09` ([[ref:attr.server.boolean]]). `spread_keys` ([[ref:attr.server.spread]]). `default_value`, `default_other` and `default_value_spread` ([[ref:attr.server.default-value]]). `text_server` ([[ref:markup.expression-tag.server]]), `element_server` and `noscript_server` ([[ref:markup.element.server]]), `raw_server` for the HTML namespace and `raw_server_foreign` for SVG and MathML, where the text is escaped and the tokenizer gives it back ([[ref:markup.element.server-raw]]), `ns_case` and `ns_case_spread` ([[ref:ns.server-case]]). `hyd_fine`: hydration of the server output claims all of it without a mismatch if the `{#if}` blocks outside `noscript` take the same branches; `noscript_hydrate` ([[ref:markup.element.noscript-hydrate]]). `input_defaults`, `input_keeps` and `textarea_text` ([[ref:attr.runtime.hydration-remove-defaults]]). `adopted_iff`, `src_warning` and `src_warning_each` ([[ref:attr.runtime.hydration-src-warning]]) and `html_warning`; `hydration_ignored`, `snapshot_ignored`, `mutation_ignored`, `binding_ignored`, `non_reactive_ignored`, `loss_ignored`, `for_loss_ignored` and `waterfall_ignored`, one for each runtime warning that a comment can ignore ([[ref:markup.ignore.runtime]]). `placement_dev`, `script_reports` and `placement_prod` ([[ref:html.placement.ssr-dev]]).
+
+**Simplifications.** `class` and `style`, the options that the value or default of a `select` selects, the `defaultValue` of a `textarea` as its content, a `script` or `style` element written in another case, and content of a void element name in another case give a model error. The namespace of each element is part of the template; an `a` or `title` element is classified as SVG exactly in the SVG namespace. A key of a spread attribute with a control character is written, which is implementation-defined ([[ref:attr.server.spread]]). A merged object keeps its keys in the order of insertion (JavaScript puts integer keys first). `loadL` builds the DOM from the tree and not from the text, so it does not have the defect of svelte 5.59.2 that the HTML parser reads the text of a `style` or `script` element in SVG or MathML as markup ([[ref:sec-annex-f-raw-text-foreign]]); a leading line feed of a `pre` or `textarea` and U+000D are not treated. The type that decides the value mode of an input is the one of the server output. Hydration has `{#if}` as its only block, no event handlers, directives only as names, and only its synchronous result; that the default attributes are removed in a later microtask is not modelled, and neither is what follows a mismatch. A nullish `value` of the client is not applied. The URL parser and the value sanitization are oracles. For the six runtime warnings that are not warnings of hydration, the comments that apply are a hypothesis; `flag` computes from them what the compiler passes to the runtime.

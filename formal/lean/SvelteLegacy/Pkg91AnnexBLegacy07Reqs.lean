@@ -380,7 +380,9 @@ theorem immutable_mutation (st : St) (hq : Quiet P st) (hi : P.child = .legacy t
     (hprop : ∀ r ∈ e.reads,
       strictEquals O (received P (writeSrc P st x path w) r.1) (propVal P st r.1) = true)
     (hraw : ∀ j, j < P.props.length →
-      strictEquals O (passedVal P (writeSrc P st x path w) j) (st.cells true j).val.1 = true) :
+      strictEquals O (passedVal P (writeSrc P st x path w) j) (st.cells true j).val.1 = true)
+    (hown : ∀ j, j < P.props.length → (P.prop j).passed.isBind = false →
+      strictEquals O (received P (writeSrc P st x path w) j) (st.cells false j).val.1 = true) :
     ¬ Runs P (writeSrc P st x path w) i e := by
   obtain ⟨hl, hcs, _⟩ := writeSrc_last P st x path w
   have hstrict : P.strict = true := by simp [Prog.strict, hi]
@@ -397,11 +399,15 @@ theorem immutable_mutation (st : St) (hq : Quiet P st) (hi : P.child = .legacy t
     simp only [hstrict, legacyEquals, ite_true] at hne
     rw [hsame] at hne; cases hne
   · split at hs
-    · simp only [updateSigs, hc, hi, Bool.not_true, Bool.false_eq_true, ite_false, List.mem_map,
-        List.mem_range] at hs
-      obtain ⟨j, hj, rfl⟩ := hs
-      have hne := ((raw_ver_iff hq hcs j).mp hv).2
-      rw [hraw j hj] at hne; cases hne
+    · simp only [updateSigs, ownSigs, hc, hi, Bool.not_true, Bool.false_eq_true, ite_false, List.mem_append,
+        List.mem_map, List.mem_filter, List.mem_range, Bool.not_eq_true'] at hs
+      rcases hs with ⟨j, hj, rfl⟩ | ⟨j, ⟨hj, hb⟩, rfl⟩
+      · have hne := ((raw_ver_iff hq hcs j).mp hv).2
+        rw [hraw j hj] at hne; cases hne
+      · have hne := ((prop_ver_iff hq hcs j).mp hv).2
+        have hsame := hown j hj hb
+        simp only [hstrict, legacyEquals, ite_true] at hne
+        rw [hsame] at hne; cases hne
     · cases hs
 
 /-- **Not immutable** (legacy.immutable.props, last sentence). In a legacy child that is not

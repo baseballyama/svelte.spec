@@ -688,6 +688,41 @@ import SvelteRender.Pkg10TemplateTags12Scopes
 import SvelteRender.Pkg10TemplateTags12Command
 import SvelteRender.Pkg10TemplateTags12Examples
 import SvelteRender.Pkg10TemplateTags12Axioms
+import SvelteRender.Pkg02Markup13
+import SvelteRender.Pkg02Markup13Infer
+import SvelteRender.Pkg02Markup13Dom
+import SvelteRender.Pkg02Markup13Reqs
+import SvelteRender.Pkg02Markup13Parser
+import SvelteRender.Pkg02Markup13Breakout
+import SvelteRender.Pkg02Markup13Fragment
+import SvelteRender.Pkg02Markup13Command
+import SvelteRender.Pkg02Markup13Examples
+import SvelteRender.Pkg02Markup13Axioms
+import SvelteRender.Pkg21StdlibMotion13
+import SvelteRender.Pkg21StdlibMotion13Order
+import SvelteRender.Pkg21StdlibMotion13Static
+import SvelteRender.Pkg21StdlibMotion13Run
+import SvelteRender.Pkg21StdlibMotion13Inv
+import SvelteRender.Pkg21StdlibMotion13Called
+import SvelteRender.Pkg21StdlibMotion13Reqs
+import SvelteRender.Pkg21StdlibMotion13Exact
+import SvelteRender.Pkg21StdlibMotion13Command
+import SvelteRender.Pkg21StdlibMotion13Examples
+import SvelteRender.Pkg21StdlibMotion13Axioms
+import SvelteRender.Pkg02Markup14
+import SvelteRender.Pkg02Markup14Select
+import SvelteRender.Pkg02Markup14Rules
+import SvelteRender.Pkg02Markup14Default
+import SvelteRender.Pkg02Markup14Kept
+import SvelteRender.Pkg02Markup14Area
+import SvelteRender.Pkg02Markup14Rich
+import SvelteRender.Pkg02Markup14Command
+import SvelteRender.Pkg02Markup14Examples
+import SvelteRender.Pkg02Markup14Axioms
+import SvelteRender.Pkg21StdlibMotion14
+import SvelteRender.Pkg21StdlibMotion14Command
+import SvelteRender.Pkg21StdlibMotion14Examples
+import SvelteRender.Pkg21StdlibMotion14Axioms
 
 namespace SvelteRender
 
@@ -736,6 +771,7 @@ def commands : List SvelteCore.Command := [Cmd.renderCommand] ++ [Motion.Cmd.mot
     Pkg22CustomRenderers08.Cmd.command,
     Pkg10TemplateTags11.Cmd.command, Pkg10TemplateTags12.Cmd.command, Pkg11Bindings10.Cmd.command,
     Pkg11Bindings11.Exe.command, Pkg13Transitions10.itemsCommand, Pkg16SpecialElements11.Cmd.command,
-    Pkg91AnnexBLegacy11.Cmd.command, Pkg91AnnexBLegacy12.Cmd.command]
+    Pkg91AnnexBLegacy11.Cmd.command, Pkg91AnnexBLegacy12.Cmd.command,
+    Pkg21StdlibMotion13.Cmd.command, Pkg02Markup14.Cmd.controlsCommand]
 
 end SvelteRender

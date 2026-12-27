@@ -172,13 +172,14 @@ def fragNs (c : ClsCtx) (inh : Ns) (parent : PKind) (nodes : List Node) : Ns :=
   | .fixed ns => ns
 
 /-- ElementNamespace (sec-elementnamespace, ns.element, ns.svg-root-element, ns.nested-foreign):
-    `encl` says whether the element has an enclosing regular element in its component. -/
-def elemNs (name : String) (fns : Ns) (encl : Bool) : Ns := ofM (Markup.elementNs name (toM fns) encl)
+    `encl` is the name of the nearest enclosing regular element of the element in its component. -/
+def elemNs (name : String) (fns : Ns) (encl : Option String) : Ns :=
+  ofM (Markup.elementNs name (toM fns) encl.isSome (encl == some "annotation-xml"))
 
 /-! ## The lowering -/
 
 /-- The context of a fragment for the lowering (sec-annex-d-render-unify): the inherited namespace
-    (the namespace of the enclosing fragment), the classification context, whether there is an
+    (the namespace of the enclosing fragment), the classification context, the name of the nearest
     enclosing regular element in the component (`encl`, ElementNamespace), the static namespace
     that a `svelte:element` would take here (step 2 of SvelteElementNamespace, `seNs`), the
     namespace of the `namespace` option (`optNs`), whether white space is preserved (inside `pre`
@@ -188,7 +189,7 @@ def elemNs (name : String) (fns : Ns) (encl : Bool) : Ns := ofM (Markup.elementN
 structure FCtx where
   inh : Ns := .html
   cls : ClsCtx := {}
-  encl : Bool := false
+  encl : Option String := none
   seNs : Ns := .html
   optNs : Ns := .html
   preserve : Bool := false
@@ -221,7 +222,7 @@ def FCtx.resetC (f : FCtx) (fns : Ns) : FCtx :=
 def FCtx.inside (f : FCtx) (name : String) (ens fns : Ns) : FCtx where
   inh := fns
   cls := ClsCtx.inside f.cls name
-  encl := true
+  encl := some name
   seNs := if name == "foreignObject" then .html else ens
   optNs := f.optNs
   preserve := f.preserve || name == "pre" || name == "textarea"

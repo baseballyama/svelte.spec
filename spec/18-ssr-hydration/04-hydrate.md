@@ -17,7 +17,7 @@ const app = hydrate(App, {
 
 ## hydrate ( component, options ) {#sec-hydrate}
 
-The options are those of `mount` ([[ref:sec-mount]]), except that `anchor` and `renderer` are not used, `intro` defaults to false ([[ref:transition.intro.hydrate-option]]), also for the mount of step 9, and the option `recover` is added:
+The options are those of `mount` ([[ref:sec-mount]]), except that `renderer` is not used, that `anchor` is not an option of `hydrate` (hydration may remove the children of the target; what `hydrate` does with an `anchor` is implementation-defined), that `intro` defaults to false ([[ref:transition.intro.hydrate-option]]), also for the mount of step 9, and that the option `recover` is added:
 
 | Option | Meaning | Default |
 |---|---|---|

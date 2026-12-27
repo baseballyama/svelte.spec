@@ -1,0 +1,1 @@
+<script>let { on } = $props();</script><g></g>text{on}{#if on}<rect></rect>{/if}

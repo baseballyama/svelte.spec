@@ -1,0 +1,5 @@
+<script>
+	import { called, fail, handler, promise } from './lib.js';
+</script>
+
+<svelte:boundary><b>gone</b><svelte:boundary onerror={handler('h')}>gone{await promise('one', false, 'one')}</svelte:boundary>{await promise('gone', true, 'gone')}{#snippet failed(v130, v131)}<i>outer {v130} {called(v131)}</i>{/snippet}</svelte:boundary><svelte:boundary>gone<svelte:boundary onerror={handler('h')} failed={false}>{#if await promise('x', true, 'x')}gone<svelte:boundary>{fail('two')}{#snippet failed(v132, v133)}<i>in {v132} {called(v133)}</i>{/snippet}</svelte:boundary>{fail('three')}{/if}</svelte:boundary>{#snippet failed(v136, v137)}<i>second {v136} {called(v137)}</i>{/snippet}</svelte:boundary><svelte:boundary>{await promise('late', false, 'late')}{await promise('later', false, 'later')}{fail('first')}{#snippet failed(v138, v139)}<i>third {v138} {called(v139)}</i>{/snippet}</svelte:boundary><svelte:boundary>{await promise('four', false, 'four')}{await promise('five', false, 'five')}{#snippet failed(v140, v141)}<i>fourth {v140} {called(v141)}</i>{/snippet}</svelte:boundary>

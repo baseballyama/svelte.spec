@@ -343,12 +343,18 @@ def propSigs (j : Nat) : List Sig :=
 
 /-- The update signals of the component of a lifecycle entry (sec-legacy-lifecycle-client): the state
     of the parent; for a legacy child, the signals that the properties of its props object read, or
-    their raw cells if it is immutable. An `$effect` of a runes-mode child has none. -/
+    their raw cells if it is immutable, and the deriveds of the props that the parent did not bind
+    (`ownSigs`), which an assignment by the child itself changes. An `$effect` of a runes-mode child has
+    none. -/
+def ownSigs : List Sig :=
+  ((List.range P.props.length).filter fun j => !(P.prop j).passed.isBind).map .prop
+
+@[inherit_doc ownSigs]
 def updateSigs (child : Bool) : List Sig :=
   if !child then (List.range P.nsrc).map .src
   else match P.child with
-    | .legacy false => (List.range P.props.length).flatMap fun j => (P.prop j).passed.deps.map .src
-    | .legacy true => (List.range P.props.length).map .raw
+    | .legacy false => ((List.range P.props.length).flatMap fun j => (P.prop j).passed.deps.map .src) ++ ownSigs P
+    | .legacy true => (List.range P.props.length).map .raw ++ ownSigs P
     | .runes => []
 
 /-- The signals that an entry depends on: the roots of the expressions that it reads, and for a

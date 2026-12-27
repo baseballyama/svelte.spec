@@ -991,125 +991,145 @@
 		"note": "property_depends: a reaction of any kind that arrives, through any calls, at o.key, where o evaluates to a proxy that existed before, depends on the source of the property and reads its current value. The change re-runs it from any function of any module: an assignment (property_reruns), delete, an assignment of length (also for the indices that it removes), push (length and the index written). effect_reruns: the same when a user effect makes the change, with the *_changes theorems for each kind of change. Properties that are accessors or methods of the target have no source (Sourced). Generated tests: tests/suite/90-formal-pkg-04-state-06."
 	},
 	"state.dev.production": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.Rows46.consoleCall"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State13.production_none",
+			"SvelteReactivity.Pkg04State13.production_exec_none",
+			"SvelteReactivity.Pkg04State13.production_bind_none"
 		],
+		"note": "For every expression, every list of statements and every creation of a child component with a `bind:` directive, in every context and from every state, the list of warnings stays as it was in production mode, and on the server, also if the evaluation throws. The functions that the program calls (getters, setters, conversions, methods of the host) emit no warning themselves (`Quiet`, proved for the executable).",
 		"tests": [
-			"90-formal-reactivity-rows-04-06-gaps/console-after-assign-production"
-		],
-		"note": "One test, for console_log_state only."
+			"90-formal-pkg-04-state-13/production"
+		]
 	},
 	"state.dev.equality-operator": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.devStrictEq",
-			"SvelteReactivity.StateExt.unwrap"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State13.equality_operator",
+			"SvelteReactivity.Pkg04State13.strict_equality",
+			"SvelteReactivity.Pkg04State13.strict_equality_target"
 		],
+		"note": "`equality_operator`: for all operand expressions, the four operators and every state, the value of the expression is the result of the operator, and exactly one warning is added if the code is compiled by Svelte in development mode on the client and the operator gives another result for `Unwrap(left)` and `Unwrap(right)`; none otherwise. `strict_equality` states the condition for `===` and `!==` in a well-formed memory: the values are not StrictEquals and their unwrapped values are. ToPrimitive of an object is an operation that may read state. The functions that the program calls (getters, setters, conversions, methods of the host) emit no warning themselves (`Quiet`, proved for the executable). An array state proxy compared with its source array is not generated (sec-annex-f-equality-array).",
 		"tests": [
-			"90-formal-reactivity-state-int/equality-proxy-target"
-		],
-		"note": "One test, comparing a proxy with its target; == and != are not modelled apart."
+			"90-formal-pkg-04-state-13/equality-strict",
+			"90-formal-pkg-04-state-13/equality-loose",
+			"90-formal-pkg-04-state-13/equality-loose-changed",
+			"90-formal-pkg-04-state-13/equality-modules",
+			"90-formal-pkg-04-state-13/equality-wrapper"
+		]
 	},
 	"state.dev.equality-array-methods": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.Rows46Gap.searchA",
-			"SvelteReactivity.StateExt.Rows46.scanned",
-			"SvelteReactivity.StateExt.Rows46.devSearch"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State13.array_method",
+			"SvelteReactivity.Pkg04State13.array_method_expression",
+			"SvelteReactivity.Pkg04State13.array_method_elements",
+			"SvelteReactivity.Pkg04State13.elements_ordinary",
+			"SvelteReactivity.Pkg04State13.elements_proxy"
 		],
+		"note": "For every array-like value, item, `fromIndex` and state, and every implementation of the native method: the call returns the result of the method in every mode, and exactly one warning is added if `SearchWarns` holds (development mode, client, after a mount, nothing found, an element read at a scanned index unwraps to the item), none otherwise. `array_method` does not depend on who calls; `array_method_expression` is the call as an expression. `array_method_elements` states the condition with the elements of the array, which `elements_ordinary` and `elements_proxy` give for an ordinary array and for a state proxy whose elements have been read. The functions that the program calls (getters, setters, conversions, methods of the host) emit no warning themselves (`Quiet`, proved for the executable). `array_method` holds also when reading the array or one of its elements in the scan throws: the call returns its result, and that element is not a match (`Finds`). Before the first mount the model emits nothing, which is implementation-defined (Annex E) and not tested.",
 		"tests": [
-			"90-formal-reactivity-rows-04-06/includes-target-element",
-			"90-formal-reactivity-rows-04-06-gaps/search-includes-0-element-0",
-			"90-formal-reactivity-rows-04-06-gaps/search-includes-1-element-0"
-		],
-		"note": "The theorems prove when the warning is emitted for the target of an element with integer fromIndex on array proxies, not for every array and item."
+			"90-formal-pkg-04-state-13/search-includes",
+			"90-formal-pkg-04-state-13/search-indexOf",
+			"90-formal-pkg-04-state-13/search-lastIndexOf",
+			"90-formal-pkg-04-state-13/search-modules",
+			"90-formal-pkg-04-state-13/search-wrapper"
+		]
 	},
 	"state.dev.equality-array-methods-range": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.Rows46.scanned",
-			"SvelteReactivity.StateExt.Rows46Gap.fromStart",
-			"SvelteReactivity.StateExt.Rows46Gap.methodRange"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State13.scanned_iff",
+			"SvelteReactivity.Pkg04State13.scanned_ascending",
+			"SvelteReactivity.Pkg04State13.array_method_elements"
 		],
+		"note": "`scanned_iff`: membership in the scanned indices is the condition of the text, for every length and every integer or absent `fromIndex`; `array_method_elements` and `array_method` use exactly this list for the warning. `undefined` and `null` count as absent for the scan. A `fromIndex` that is not an integer, which is implementation-defined, is not modelled.",
 		"tests": [
-			"90-formal-reactivity-rows-04-06/includes-target-element",
-			"90-formal-reactivity-rows-04-06-gaps/search-indexOf-4-element-0",
-			"90-formal-reactivity-rows-04-06-gaps/search-lastIndexOf-none-element-2"
-		],
-		"note": "scanned is the definition of the range itself."
+			"90-formal-pkg-04-state-13/search-includes",
+			"90-formal-pkg-04-state-13/search-indexOf",
+			"90-formal-pkg-04-state-13/search-lastIndexOf",
+			"90-formal-pkg-04-state-13/search-modules"
+		]
 	},
 	"state.dev.console-log": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.Rows46.consoleCall",
-			"SvelteReactivity.StateExt.Rows46.isConsoleCall"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State13.console_call",
+			"SvelteReactivity.Pkg04State13.isConsoleCall_iff"
 		],
+		"note": "For every call with a member expression as its callee, all arguments (also spread ones) and every state: after the evaluation of the arguments exactly one warning is added if the code is compiled by Svelte in development mode on the client, the call is a console call and an argument is a state proxy, none otherwise; then the original call happens with the original arguments, and the expression ends as it does, with a value or an exception. The additional log of a snapshot, which is implementation-defined, is not modelled, and the tests ignore it. Optional chains (`console?.log(x)`), which are console calls too, are not in the model; the test 04-state/dev-console-log-optional-chain has them.",
 		"tests": [
-			"90-formal-reactivity-rows-04-06/console-state-and-snapshot",
-			"90-formal-reactivity-rows-04-06-gaps/console-after-assign",
-			"90-formal-reactivity-rows-04-06-gaps/console-after-assign-production"
-		],
-		"note": "The proved case is one variable that an event handler assigned."
+			"90-formal-pkg-04-state-13/console-methods",
+			"90-formal-pkg-04-state-13/console-modules",
+			"90-formal-pkg-04-state-13/console-syntactic",
+			"90-formal-pkg-04-state-13/console-wrapper"
+		]
 	},
 	"state.dev.console-log-syntactic": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.Rows46.isConsoleCall",
-			"SvelteReactivity.StateExt.Rows46.Callee"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State13.isConsoleCall_iff",
+			"SvelteReactivity.Pkg04State13.console_not_syntactic",
+			"SvelteReactivity.Pkg04State13.console_indirect"
 		],
+		"note": "`isConsoleCall_iff`: the model finds exactly the calls of the definition, from the expression and the scope. `console_not_syntactic`: a call of a method of `console` whose callee is another member expression (`console['log'](p)`, `other.log(p)`, a method that is not listed, a `console` that is a binding) is the original call and adds no warning, whatever its arguments are; `console_indirect`: the same for every callee that is not a member expression (`log(p)`). The functions that the program calls (getters, setters, conversions, methods of the host) emit no warning themselves (`Quiet`, proved for the executable). `console_indirect` assumes that the callee is not a member expression, which `Ex.call` leaves open. Optional chaining (`console?.log(p)`) is not in the language of the model.",
 		"tests": [
-			"90-formal-reactivity-rows-04-06/console-state-and-snapshot"
-		],
-		"note": "The theorem on isConsoleCall evaluates the listed forms; one test."
+			"90-formal-pkg-04-state-13/console-syntactic",
+			"90-formal-pkg-04-state-13/console-modules"
+		]
 	},
 	"state.dev.console-log-no-proxy": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.Rows46.consoleCall"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State13.console_no_proxy",
+			"SvelteReactivity.Pkg04State13.console_call"
 		],
+		"note": "For every call and state: when no argument is a state proxy, the call is the original call from the state in which its arguments were evaluated, with no warning added. An argument that contains a state proxy is not one.",
 		"tests": [
-			"90-formal-reactivity-rows-04-06/console-state-and-snapshot",
-			"90-formal-reactivity-rows-04-06-fin/snapshot-log-after-assign"
-		],
-		"note": "Tests log a snapshot."
+			"90-formal-pkg-04-state-13/console-no-proxy"
+		]
 	},
 	"state.dev.ownership-mutation": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.ownWarns",
-			"SvelteReactivity.StateExt.ownMutation",
-			"SvelteReactivity.StateExt.allProxies"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State13.ownership_mutation",
+			"SvelteReactivity.Pkg04State13.follow_all",
+			"SvelteReactivity.Pkg04State13.ownership_no_parent",
+			"SvelteReactivity.Pkg04State13.eval_mutates"
 		],
+		"note": "For every mutating expression `e` with the target `o.k` (`Mutates`: an assignment with any operator, or `++` or `--` before or after the target), every chain, prop (renamed or not), pattern and state: exactly one warning is added if `Owns` holds after the assignment, none otherwise. `Owns` lists the conditions of the text; its last one, `AllProxies`, says that the value that the parent passes and every value that the chain reaches from it, except the last, is a state proxy. A computed key other than an identifier or a literal, and a prop that was assigned locally, are implementation-defined (props.mutate.warning), and so are a logical assignment that short-circuits, which the model checks like the others, and the state in which the path is read when the mutation itself changes it: the model reads it after the assignment. The functions that the program calls (getters, setters, conversions, methods of the host) emit no warning themselves (`Quiet`, proved for the executable). A renamed prop is not generated: the reference has a defect (sec-annex-f-ownership-renamed), and other tests have the expected failures.",
 		"tests": [
-			"90-formal-reactivity-rows-04-06-gaps/ownership-after-assign",
-			"90-formal-reactivity-state-int/ownership-mutation"
-		],
-		"note": "Theorems cover a child with one prop and a parent that assigned the object; the general path is a definition."
+			"90-formal-pkg-04-state-13/ownership-unbound",
+			"90-formal-pkg-04-state-13/ownership-undefined",
+			"90-formal-pkg-04-state-13/ownership-mount",
+			"90-formal-pkg-04-state-13/ownership-not-proxy"
+		]
 	},
 	"state.dev.ownership-rest": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.ownWarns",
-			"SvelteReactivity.StateExt.Rows46.propOfLocal"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State13.ownership_rest",
+			"SvelteReactivity.Pkg04State13.ownership_rest_warnings"
 		],
+		"note": "For a chain of any length whose innermost object is the rest property (or the identifier of `let props = $props()`), in every mode and state, an assignment or an update expression is the one without the check: the same values, reads, writes and warnings.",
 		"tests": [
-			"90-formal-reactivity-state-int/ownership-mutation-rest"
-		],
-		"note": "One test; child_mutation_rest covers one mutation through the rest object."
+			"90-formal-pkg-04-state-13/ownership-rest"
+		]
 	},
 	"state.dev.ownership-mutation-bound": {
-		"kind": "executable",
-		"defs": [
-			"SvelteReactivity.StateExt.ownWarns",
-			"SvelteReactivity.StateExt.ownMutation"
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State13.ownership_bound_or_unset",
+			"SvelteReactivity.Pkg04State13.ownership_not_proxy",
+			"SvelteReactivity.Pkg04State13.ownership_mutation"
 		],
+		"note": "`ownership_bound_or_unset`: with a prop passed with `bind:` (an expression or a function binding), or not passed, an assignment or update expression has no check, for every chain and state. `ownership_not_proxy`: when the object whose property is written is not a state proxy, no warning is added, whatever the other objects of the chain are. The functions that the program calls (getters, setters, conversions, methods of the host) emit no warning themselves (`Quiet`, proved for the executable). A class instance is an object outside the runtime in the model; the generated tests use a `$state.raw` object, and 04-state/dev-ownership-path-non-proxy a class instance.",
 		"tests": [
-			"90-formal-reactivity-rows-04-06-gaps/ownership-after-assign-bound",
-			"90-formal-reactivity-state-int/ownership-mutation-bound",
-			"90-formal-reactivity-state-int/ownership-mutation-class"
-		],
-		"note": "Tests with bind: and with a class instance."
+			"90-formal-pkg-04-state-13/ownership-bound",
+			"90-formal-pkg-04-state-13/ownership-function-binding",
+			"90-formal-pkg-04-state-13/ownership-absent",
+			"90-formal-pkg-04-state-13/ownership-not-proxy"
+		]
 	},
 	"state.rune.optional-call": {
 		"kind": "proved",
@@ -1939,5 +1959,64 @@
 			"SvelteAsync.Pkg04State12.once_signal"
 		],
 		"note": "For every reachable state and every update whose batch does not wait after the flush: a reaction that read directly a source whose value the update changes, and that is still there, has run exactly once, with the new value both directly and through `$state.eager`. `once_signal`: the same for every input and every signal read directly, deriveds included. `at_most_once`: no input runs a reaction twice. Svelte 5.59.2 violates it, with and without experimental.async (sec-annex-f-eager-duplicate-run). Generated tests: tests/suite/90-formal-pkg-04-state-12/eager-once, eager-once-async (expected failures). These tests pass with a later svelte (main at b7d22d3f1, compiler 5.61.1)."
+	},
+	"state.rune.outside-svelte": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State13.rune_outside",
+			"SvelteReactivity.Pkg04State13.rune_outside_iff",
+			"SvelteReactivity.Pkg04State13.rune_not_loaded",
+			"SvelteReactivity.Pkg04State13.reads_eq"
+		],
+		"note": "For every list of steps (loads of the module, assignments to global variables, reads) with a load in development mode on the client, and a global object that did not have the property: a read of one of the six names gives the value assigned last, before or after the load, and throws `rune_outside_svelte` exactly if none, or `undefined`, was assigned last. `rune_not_loaded`: without such a load, and for every other name, the read is one of an ordinary global variable. `reads_eq`: the reads of a whole program are of this form. In svelte 5.59.2 a name that a program assigned before the load stays an ordinary global variable, so a later assignment of `undefined` does not restore the exception; the model follows the clause, and no test has this case.",
+		"tests": [
+			"90-formal-pkg-04-state-13/rune-globals"
+		]
+	},
+	"state.dev.assignment-value-stale": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State13.assignment_value_stale",
+			"SvelteReactivity.Pkg04State13.assignment_statement"
+		],
+		"note": "For every operator, target, right operand and state: the expression has the value of the assignment in every mode, and exactly one warning is added if `Stale` holds after it (compiled code in development mode on the client, the value is used, one of the four operators, and the property, read untracked, has a state proxy as its value that is not the value of the expression), none otherwise; the only other warnings that follow are those of the ownership check. The functions that the program calls (getters, setters, conversions, methods of the host) emit no warning themselves (`Quiet`, proved for the executable). Attributes of component elements are implementation-defined and not in the model. For a target that does not start with a binding, or that starts with a prop, a derived, a store subscription or an each item, and for a primitive right operand, the warning is implementation-defined; the theorem is stronger there, and these cases are not generated.",
+		"tests": [
+			"90-formal-pkg-04-state-13/stale",
+			"90-formal-pkg-04-state-13/stale-modules"
+		]
+	},
+	"state.dev.ownership-binding": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State13.ownership_binding",
+			"SvelteReactivity.Pkg04State13.ownership_function_binding",
+			"SvelteReactivity.Pkg04State13.bound_in_child",
+			"SvelteReactivity.Pkg04State13.ownership_binding_iff"
+		],
+		"note": "For every bound expression, a prop or a member expression with any keys, and every state: the creation of the child adds exactly one warning if `Binds` holds (the conditions of the text, with the value of the whole expression), none otherwise. `ownership_binding_iff`: for every form of the directive, the code is emitted exactly if the directive has an expression for which `Binds` holds, so never for a function binding. `bound_in_child`: a component that received the prop with `bind:` does not warn when it passes it on. For a renamed prop the warning is implementation-defined; the model does not emit it. The functions that the program calls (getters, setters, conversions, methods of the host) emit no warning themselves (`Quiet`, proved for the executable).",
+		"tests": [
+			"90-formal-pkg-04-state-13/binding-unbound",
+			"90-formal-pkg-04-state-13/binding-bound",
+			"90-formal-pkg-04-state-13/binding-absent",
+			"90-formal-pkg-04-state-13/binding-mount",
+			"90-formal-pkg-04-state-13/binding-function"
+		]
+	},
+	"state.dev.ownership-ignore": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg04State13.ignored_statement",
+			"SvelteReactivity.Pkg04State13.ignored_expression",
+			"SvelteReactivity.Pkg04State13.not_ignored",
+			"SvelteReactivity.Pkg04State13.ignored_binding",
+			"SvelteReactivity.Pkg04State13.ignored_none",
+			"SvelteReactivity.Pkg04State13.mem_ignoredBy"
+		],
+		"note": "When one of the comments before a statement, before an expression inside another one (`f(/* ... */ o.k++)`), or before the child component, is a `svelte-ignore` comment (IgnoreText) that lists the code (Listed, sec-svelteignorecodes in runes mode, the functions of SvelteStatic), the evaluation of the whole statement or expression, or the creation of the child, adds no warning with that code, in every context and state. The functions that the program calls (getters, setters, conversions, methods of the host) emit no warning themselves (`Quiet`, proved for the executable). `not_ignored`: comments that do not list the code leave the condition of the warning (`Owns`) as it is.",
+		"tests": [
+			"90-formal-pkg-04-state-13/ownership-ignore-mutation",
+			"90-formal-pkg-04-state-13/binding-ignored",
+			"90-formal-pkg-04-state-13/binding-ignored-other"
+		]
 	}
 }

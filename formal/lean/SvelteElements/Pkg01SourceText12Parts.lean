@@ -62,7 +62,7 @@ def DynIn (sc : EScope V) (e : Element) (n : Ns) (a : List (Tok V)) : Prop :=
         a = .open_ (qn n t.toList) items :: (k ++ [.close]))
 
 theorem dyn_shown {f : FCtx} {fns : Ns} {sc : EScope V} {e : Element} {a : List (Tok V)}
-    (hf : e.form = .special .element) (he : f.encl = false) (h : SOne cfg co W f fns sc (.element e) a) :
+    (hf : e.form = .special .element) (he : f.encl = none) (h : SOne cfg co W f fns sc (.element e) a) :
     DynIn cfg sc e f.optNs a := by
   cases h with
   | hidden _ _ _ _ h =>
@@ -76,7 +76,7 @@ theorem dyn_shown {f : FCtx} {fns : Ns} {sc : EScope V} {e : Element} {a : List 
 
 /-- **A `svelte:element` of a fragment without an enclosing regular element is created in the namespace of the option
     of its component** (options.namespace). -/
-theorem part_dyn {q : Part V} {es : List (Tok V)} (hq : q.f.parentPre = false) (he : q.f.encl = false)
+theorem part_dyn {q : Part V} {es : List (Tok V)} (hq : q.f.parentPre = false) (he : q.f.encl = none)
     (h : SFrag cfg co W q es) {e : Element} (hm : .element e ∈ q.body) (hf : e.form = .special .element) :
     ∃ sc l a r, fragSc cfg (q.f.resetC (partNs q)) q.sc q.body = .ok sc ∧ es = l ++ (a ++ r) ∧
       DynIn cfg sc e q.f.optNs a := by

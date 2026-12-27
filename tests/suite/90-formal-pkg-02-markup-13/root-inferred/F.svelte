@@ -1,0 +1,1 @@
+<script>let { on } = $props();</script><math></math>{#if on}<svg><g></g></svg>{/if}

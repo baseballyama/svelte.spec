@@ -474,17 +474,16 @@
 		"note": "For a component element without a `children` attribute. Whether a node renders something (white space, comments) is an input flag."
 	},
 	"legacy.svelte-component.static-elements": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.LegacyFull.staticRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy13.Dyn.legacy_static",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.Dyn.static_instantiated",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.Dyn.step_keeps",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.Dyn.static_never_replaced",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.Dyn.static_first",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.Dyn.run_current"
 		],
-		"tests": [
-			"90-formal-legacy-full/dynamic-001",
-			"90-formal-legacy-full/dynamic-008",
-			"90-formal-legacy-full/dynamic-010",
-			"90-formal-legacy-full/dynamic-011"
-		],
-		"note": "The tests reassign the variable of a component element."
+		"note": "In a legacy component every element except svelte:component is static; it instantiates the component that is the value of the variable at that moment (`static_instantiated`), and after any sequence of assignments in any instances it shows the same instance, at every depth (`static_never_replaced`, `Fixed`); inside an if block it is kept as long as the block shows its branch (`step_keeps`). Its props stay current (`run_current`). Generated tests: 90-formal-pkg-91-annex-b-legacy-13/static-elements, static-elements-runes-child."
 	},
 	"legacy.svelte-component.early.missing-this": {
 		"kind": "proved",
@@ -504,26 +503,14 @@
 		"note": "For every component, all options (both modes) and all answers of the oracles: svelte_component_invalid_this is reported exactly at the svelte:component elements whose `this` attribute is not a single expression; `not_oneExpression_iff` lists the rejected values, and a quoted single expression is not among them. `checkSlots_other` carries the statement over to `checkSlots`, the function of the subcommand check-slots. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-02."
 	},
 	"legacy.svelte-component.render": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.LegacyFull.dynRun",
-			"SvelteLegacy.LegacyFull.dynStep"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy13.Dyn.run_current",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.Dyn.dyn_current",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.Dyn.dyn_as_component",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.Dyn.ssr_eq_mount"
 		],
-		"tests": [
-			"90-formal-legacy-full/dynamic-000",
-			"90-formal-legacy-full/dynamic-001",
-			"90-formal-legacy-full/dynamic-002",
-			"90-formal-legacy-full/dynamic-003",
-			"90-formal-legacy-full/dynamic-004",
-			"90-formal-legacy-full/dynamic-005",
-			"90-formal-legacy-full/dynamic-006",
-			"90-formal-legacy-full/dynamic-007",
-			"90-formal-legacy-full/dynamic-008",
-			"90-formal-legacy-full/dynamic-009",
-			"90-formal-legacy-full/dynamic-010",
-			"90-formal-legacy-full/dynamic-011"
-		],
-		"note": "The rendered instance follows the value of the expression."
+		"note": "After mount and after every sequence of assignments each svelte:component element of each live instance shows an instance of the component that is the value of its expression, with the props of its attributes for the current values; it creates what a component element that names the component creates, and the server renders the same HTML. Generated tests: 90-formal-pkg-91-annex-b-legacy-13/falsy-values, component-props, static-elements."
 	},
 	"legacy.svelte-component.switch": {
 		"kind": "proved",
@@ -535,26 +522,15 @@
 		"note": "Creation before destruction of the previous instance. Outro transitions, which delay the destruction, are not modelled."
 	},
 	"legacy.svelte-component.falsy": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.LegacyFull.dynStep",
-			"SvelteLegacy.LegacyFull.dynServer"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy13.Dyn.run_current",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.Dyn.dyn_current",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.Dyn.toBool_false_iff",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.Dyn.ssr_falsy",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.Dyn.ssr_eq_mount"
 		],
-		"tests": [
-			"90-formal-legacy-full/dynamic-000",
-			"90-formal-legacy-full/dynamic-001",
-			"90-formal-legacy-full/dynamic-002",
-			"90-formal-legacy-full/dynamic-003",
-			"90-formal-legacy-full/dynamic-004",
-			"90-formal-legacy-full/dynamic-005",
-			"90-formal-legacy-full/dynamic-006",
-			"90-formal-legacy-full/dynamic-007",
-			"90-formal-legacy-full/dynamic-008",
-			"90-formal-legacy-full/dynamic-009",
-			"90-formal-legacy-full/dynamic-010",
-			"90-formal-legacy-full/dynamic-011"
-		],
-		"note": "dyn_falsy and dyn_invariant prove the client part; the server part is the definition of dynServer and the server half of the tests."
+		"note": "For the falsy values (undefined, null, false, 0, NaN, the empty string) the element shows nothing on the client in every reachable state, and the server output is that of the nodes after it. Generated tests: 90-formal-pkg-91-annex-b-legacy-13/falsy-values."
 	},
 	"legacy.svelte-self.early.placement": {
 		"kind": "proved",
@@ -566,40 +542,14 @@
 		"note": "For every component, all options (both modes) and all answers of the oracles: svelte_self_invalid_placement is reported exactly at the svelte:self elements without an ancestor that is an if block, an each block, a snippet block or a component element; `self_placement_other`: key blocks, await blocks, svelte:boundary and regular elements do not count. The reference does not accept svelte:component as this ancestor (sec-annex-f-self-in-svelte-component); the generated tests leave that case out. `checkSlots_other` carries the statement over to `checkSlots`, the function of the subcommand check-slots. Generated tests: tests/suite/90-formal-pkg-91-annex-b-legacy-02."
 	},
 	"legacy.svelte-self.render": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.LegacyFull.renderSelf",
-			"SvelteLegacy.LegacyFull.ELIntServer.rTop"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy13.Dyn.self_eq_component",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.Dyn.self_current",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.Dyn.self_created",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.Dyn.run_current"
 		],
-		"tests": [
-			"90-formal-legacy-el-int/server-000",
-			"90-formal-legacy-el-int/server-001",
-			"90-formal-legacy-el-int/server-002",
-			"90-formal-legacy-el-int/server-003",
-			"90-formal-legacy-el-int/server-004",
-			"90-formal-legacy-el-int/server-005",
-			"90-formal-legacy-el-int/server-006",
-			"90-formal-legacy-el-int/server-007",
-			"90-formal-legacy-el-int/server-008",
-			"90-formal-legacy-el-int/server-009",
-			"90-formal-legacy-el-int/server-010",
-			"90-formal-legacy-el-int/server-011",
-			"90-formal-legacy-full/self-001",
-			"90-formal-legacy-full/self-002",
-			"90-formal-legacy-full/self-003",
-			"90-formal-legacy-full/self-004",
-			"90-formal-legacy-full/self-005",
-			"90-formal-legacy-full/self-006",
-			"90-formal-legacy-full/self-007",
-			"90-formal-legacy-full/self-008",
-			"90-formal-legacy-full/self-009",
-			"90-formal-legacy-full/self-010",
-			"90-formal-legacy-full/self-011",
-			"90-formal-legacy-full/self-012",
-			"90-formal-legacy-full/self-014",
-			"90-formal-legacy-full/self-015"
-		],
-		"note": "self_unfold and server_self are partial: components with one numeric prop."
+		"note": "Replacing every svelte:self by a component element that imports the containing component, with the same attributes, changes neither mount nor any later state nor server rendering (`self_eq_component`); in every live instance the element shows an instance of the containing component with the props of its attributes (`self_current`). Generated tests: 90-formal-pkg-91-annex-b-legacy-13/self-recursion, self-as-import."
 	},
 	"legacy.lifecycle.before-update": {
 		"kind": "proved",
@@ -651,63 +601,37 @@
 		"note": "For component elements outside blocks; the reads of each entry are given."
 	},
 	"legacy.lifecycle.triggers": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.LegacyFull.batch",
-			"SvelteLegacy.LegacyFull.external",
-			"SvelteLegacy.LegacyFull.effsOf"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy13.triggers_state",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.triggers_state_value",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.triggers_prop",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.triggers_prop_value",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.immutable_new",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.triggers_not",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.triggers_cause",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.not_state_raw",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.states_reach",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.prop_current",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.triggers_own",
+			"SvelteLegacy.Pkg91AnnexBLegacy07.own_write_callbacks"
 		],
-		"tests": [
-			"90-formal-legacy-full/lifecycle-000",
-			"90-formal-legacy-full/lifecycle-001",
-			"90-formal-legacy-full/lifecycle-002",
-			"90-formal-legacy-full/lifecycle-004",
-			"90-formal-legacy-full/lifecycle-005",
-			"90-formal-legacy-full/lifecycle-006",
-			"90-formal-legacy-full/lifecycle-007",
-			"90-formal-legacy-full/lifecycle-008",
-			"90-formal-legacy-full/lifecycle-009",
-			"90-formal-legacy-full/lifecycle-010",
-			"90-formal-legacy-full/lifecycle-011",
-			"90-formal-legacy-full/lifecycle-012",
-			"90-formal-legacy-full/lifecycle-013",
-			"90-formal-legacy-full/lifecycle-015",
-			"90-formal-legacy-full/lifecycle-016",
-			"90-formal-legacy-full/lifecycle-017",
-			"90-formal-legacy-full/lifecycle-018",
-			"90-formal-legacy-full/lifecycle-020",
-			"90-formal-legacy-full/lifecycle-021",
-			"90-formal-legacy-full/lifecycle-022",
-			"90-formal-legacy-full/lifecycle-023",
-			"90-formal-legacy-full/lifecycle-024",
-			"90-formal-legacy-full/lifecycle-025",
-			"90-formal-legacy-full/lifecycle-026",
-			"90-formal-legacy-full/lifecycle-027",
-			"90-formal-legacy-full/lifecycle-028",
-			"90-formal-legacy-full/props-000",
-			"90-formal-legacy-full/props-001",
-			"90-formal-legacy-full/props-002",
-			"90-formal-legacy-full/props-003",
-			"90-formal-legacy-full/props-004",
-			"90-formal-legacy-full/props-005",
-			"90-formal-legacy-full/props-006",
-			"90-formal-legacy-full/props-007"
-		],
-		"note": "external_stale_iff and batch_runs_stale prove the positive part. Variables that are not legacy state are not in the components of the model."
+		"note": "For every program and reachable state: an event that changes the source or the value of a legacy state variable, or of the variable of an attribute `n={x}` or `n={x.k}` of the instance (`triggers_prop`), or the value of any attribute without member expressions (`triggers_prop_value`), calls every callback of both lists in the next flush (for an immutable component: if the value of a prop is another one, `immutable_new`); an event that assigns only `let` variables that are not legacy state (IsLegacyState computed from the syntax) calls nothing and changes no template; `triggers_cause` says that they run for no other reason than a change of a recorded signal, and `prop_current` that the props of a child have the values of its attributes in every reachable state. `triggers_own`: an event that changes a declared prop of the instance itself, such as an assignment or a mutation in a function of the component, calls every callback too (svelte 5.59.2 calls none, sec-annex-f-lifecycle-own-prop); `own_write_callbacks` is the same in the program model of package 91-annex-b-legacy-07. If a signal in an attribute expression other than an identifier or a member expression changes and the value stays the same primitive, the behavior is implementation-defined; no mapped theorem speaks about this case. Generated tests: 90-formal-pkg-91-annex-b-legacy-13/triggers-state, triggers-not-in-template, triggers-props, imported-object, local-prop-write, immutable-chain."
 	},
 	"legacy.lifecycle.store": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.LegacyFull.batch",
-			"SvelteLegacy.LegacyFull.effsOf"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy13.store_after",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.store_before",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.store_before_runs",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.store_before_not",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.store_template_only",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.store_after_rerun",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.sub_exists",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.triggers_cause",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.silent_no_run"
 		],
-		"tests": [
-			"90-formal-legacy-full/store-000",
-			"90-formal-legacy-full/store-001",
-			"90-formal-legacy-full/store-002",
-			"90-formal-legacy-full/store-003"
-		],
-		"note": "A subscription first read by the template or by the script."
+		"note": "afterUpdate runs for every change of a subscription, wherever the component subscribes. The beforeUpdate effect becomes dirty if and only if the subscription existed at the last run of the callbacks (`store_before`); at the first run it does not exist if only the template reads the store (`store_template_only`), and after any later run it does (`store_after_rerun`). `store_before_not` states that no callback is called, for programs whose effects change nothing else; in other programs `triggers_cause` names the other change. Generated tests: 90-formal-pkg-91-annex-b-legacy-13/store-template, store-script, store-written-by-callback."
 	},
 	"legacy.lifecycle.update-signals": {
 		"kind": "executable",
@@ -723,196 +647,93 @@
 		"note": "The tests have stores that exist or do not exist when the callbacks run."
 	},
 	"legacy.lifecycle.immutable-props": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.LegacyFull.immutableChanged",
-			"SvelteLegacy.LegacyFull.jsSet"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy13.immutable_mutation",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.immutable_same",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.immutable_new",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.mutation_runs",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.triggers_prop_value",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.prev_current"
 		],
-		"tests": [
-			"90-formal-legacy-full/props-000",
-			"90-formal-legacy-full/props-001",
-			"90-formal-legacy-full/props-002",
-			"90-formal-legacy-full/props-003",
-			"90-formal-legacy-full/props-004",
-			"90-formal-legacy-full/props-005",
-			"90-formal-legacy-full/props-006",
-			"90-formal-legacy-full/props-007"
-		],
-		"note": "mutable_props_run (not immutable), immutable_mutation_no_run and immutable_new_object_runs (immutable) state which entries are dirty after the writes of the parent. What the callbacks read (the props recursively, or only a version that changes with the props) is a hypothesis of these theorems, and it is what distinguishes the two cases."
+		"note": "Immutable child: an event that mutates objects of variables of the parent calls no callback of the child (`immutable_mutation`), and more generally no event that leaves the values of the attributes does, also if the object is itself a prop of the parent (`immutable_same`); both for programs whose effects make no other changes, attributes without member expressions, a child that does not write its props, and no NaN. If a prop has another value after the flush, all callbacks were called (every program). Child that is not immutable: a mutation in a parent that is not immutable, and a different value, call all callbacks. A mutation in an immutable parent invalidates nothing (legacy.immutable.equality) and runs nothing. Generated tests: 90-formal-pkg-91-annex-b-legacy-13/immutable-props, immutable-parent, immutable-chain, nested-state."
 	},
 	"legacy.lifecycle.self-write": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.LegacyFull.batch",
-			"SvelteLegacy.LegacyFull.runEff"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy13.self_write",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.self_write_once",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.self_write_before_twice",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.self_write_after",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.template_current"
 		],
-		"tests": [
-			"90-formal-legacy-full/lifecycle-000",
-			"90-formal-legacy-full/lifecycle-002",
-			"90-formal-legacy-full/lifecycle-004",
-			"90-formal-legacy-full/lifecycle-005",
-			"90-formal-legacy-full/lifecycle-007",
-			"90-formal-legacy-full/lifecycle-008",
-			"90-formal-legacy-full/lifecycle-009",
-			"90-formal-legacy-full/lifecycle-010",
-			"90-formal-legacy-full/lifecycle-012",
-			"90-formal-legacy-full/lifecycle-013",
-			"90-formal-legacy-full/lifecycle-015",
-			"90-formal-legacy-full/lifecycle-016",
-			"90-formal-legacy-full/lifecycle-017",
-			"90-formal-legacy-full/lifecycle-020",
-			"90-formal-legacy-full/lifecycle-021",
-			"90-formal-legacy-full/lifecycle-022",
-			"90-formal-legacy-full/lifecycle-023",
-			"90-formal-legacy-full/lifecycle-025",
-			"90-formal-legacy-full/lifecycle-026",
-			"90-formal-legacy-full/lifecycle-027",
-			"90-formal-legacy-full/lifecycle-028"
-		],
-		"note": "after_update_write_reruns covers the extra run of beforeUpdate after a write of an afterUpdate callback."
+		"note": "For every program, between two runs of a list in one flush a run of another effect (a reactive statement, a template or another list; the deriveds of the props are not effects) changed a signal that the list had recorded, so its own writes never cause a run, also not through its props or the version of the props (`self_write`). If no other effect writes, each callback of the list is called at most once per flush, for every instance of the tree, immutable or not (`self_write_once`), and each beforeUpdate callback at most twice if the afterUpdate callbacks of some instance write (`self_write_before_twice`). If a run of the afterUpdate callbacks changes legacy state, the beforeUpdate callbacks and, if it shows the variable, the template run later in the same flush (`self_write_after`), and when a flush has ended every text without member expressions shows the current value (`template_current`). A write that makes a reactive statement change another update signal does run the list again, in the model and in the reference (tests self-write-both, self-write-props-store), as the clause says. Generated tests: 90-formal-pkg-91-annex-b-legacy-13/self-write-before, self-write-after, self-write-both, self-write-props-after, self-write-props-before, self-write-props-store."
 	},
 	"legacy.lifecycle.server": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.LegacyFull.ELIntServer.odOf",
-			"SvelteLegacy.LegacyFull.ELIntServer.rTop"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy13.server_none",
+			"SvelteLegacy.Pkg91AnnexBLegacy13.server_regs"
 		],
-		"tests": [
-			"90-formal-legacy-el-int/server-000",
-			"90-formal-legacy-el-int/server-001",
-			"90-formal-legacy-el-int/server-002",
-			"90-formal-legacy-el-int/server-003",
-			"90-formal-legacy-el-int/server-004",
-			"90-formal-legacy-el-int/server-005",
-			"90-formal-legacy-el-int/server-006",
-			"90-formal-legacy-el-int/server-008",
-			"90-formal-legacy-el-int/server-009",
-			"90-formal-legacy-el-int/server-011",
-			"90-formal-legacy-full/lifecycle-000",
-			"90-formal-legacy-full/lifecycle-001",
-			"90-formal-legacy-full/lifecycle-002",
-			"90-formal-legacy-full/lifecycle-004",
-			"90-formal-legacy-full/lifecycle-005",
-			"90-formal-legacy-full/lifecycle-006",
-			"90-formal-legacy-full/lifecycle-007",
-			"90-formal-legacy-full/lifecycle-008",
-			"90-formal-legacy-full/lifecycle-009",
-			"90-formal-legacy-full/lifecycle-010",
-			"90-formal-legacy-full/lifecycle-011",
-			"90-formal-legacy-full/lifecycle-012",
-			"90-formal-legacy-full/lifecycle-013",
-			"90-formal-legacy-full/lifecycle-015",
-			"90-formal-legacy-full/lifecycle-016",
-			"90-formal-legacy-full/lifecycle-017",
-			"90-formal-legacy-full/lifecycle-018",
-			"90-formal-legacy-full/lifecycle-020",
-			"90-formal-legacy-full/lifecycle-021",
-			"90-formal-legacy-full/lifecycle-022",
-			"90-formal-legacy-full/lifecycle-023",
-			"90-formal-legacy-full/lifecycle-024",
-			"90-formal-legacy-full/lifecycle-025",
-			"90-formal-legacy-full/lifecycle-026",
-			"90-formal-legacy-full/lifecycle-027",
-			"90-formal-legacy-full/lifecycle-028"
-		],
-		"note": "The logs of the server tests contain no line of a beforeUpdate or afterUpdate callback."
+		"note": "For every program the calls of the lifecycle functions during server rendering write and register nothing, there is no entry for a list of callbacks, and the only logged calls are those of the instance scripts. Generated tests: 90-formal-pkg-91-annex-b-legacy-13/triggers-state, triggers-props, store-script, self-write-both."
 	},
 	"legacy.api.v4.new": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.LegacyFull.createInst"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy14.new_eq",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.new_options",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.create_dom",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.create_effects_ran",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.place_spec",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.intros_iff",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.createInst_isOk"
 		],
-		"tests": [
-			"90-formal-legacy-full/api-004",
-			"90-formal-legacy-full/api-007",
-			"90-formal-legacy-full/api-008"
-		],
-		"note": "Only target and props are generated; anchor, context, intro, hydrate and recover are not."
+		"note": "For every component compiled with componentApi 4, every page and every options object without a `component` property, `new C(options)` is the call of `createClassComponent` with an object that has these options and the component (`new_eq`), and every option of the requirement is the one read from the object (`new_options`). When the constructor returns, the nodes are in the target before the anchor (or are the ones that the server rendered, with `hydrate`), they show the current values of the props, the state and the context (`create_dom`, `place_spec`), and every effect has run, also the `onMount` callbacks (`create_effects_ran`). The flush is assumed to complete (`Settled`; otherwise it throws, batch.depth-limit). Custom renderer components are not modelled (renderer.mount.class-component-new). Generated tests: 90-formal-pkg-91-annex-b-legacy-14/new, new-runes, hydrate, hydrate-recover. A call with both `anchor` and `hydrate: true` is implementation-defined."
 	},
 	"legacy.api.v4.accessors": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.LegacyFull.apiAssign",
-			"SvelteLegacy.LegacyFull.apiFlush"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy14.accessors",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.reachable",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.Good.step",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.settled_quiet"
 		],
-		"tests": [
-			"90-formal-legacy-full/api-000",
-			"90-formal-legacy-full/api-001",
-			"90-formal-legacy-full/api-003",
-			"90-formal-legacy-full/api-004",
-			"90-formal-legacy-full/api-006",
-			"90-formal-legacy-full/api-007",
-			"90-formal-legacy-full/api-008",
-			"90-formal-legacy-full/api-010",
-			"90-formal-legacy-full/api-012",
-			"90-formal-legacy-full/export-000",
-			"90-formal-legacy-full/export-001",
-			"90-formal-legacy-full/export-002",
-			"90-formal-legacy-full/export-003",
-			"90-formal-legacy-full/export-004",
-			"90-formal-legacy-full/export-005",
-			"90-formal-legacy-full/export-006",
-			"90-formal-legacy-full/export-007"
-		],
-		"note": "accessor_sync proves the synchronous update by the setter, by unfolding apiAssign and apiFlush. The tests observe the setter through assignments and $set; the getter is exercised by none of them."
+		"note": "For a component compiled with componentApi 4, in either mode and whatever the `accessors` option is, in every state: the object has every declared prop, the getter returns the value of the prop in the component, and when the setter returns the prop has the assigned value (unless an effect of the component assigned it in the flush) and the root elements show the current values. The DOM is what the last run of the template read, so the last part depends on the flush of the setter. Generated tests: 90-formal-pkg-91-annex-b-legacy-14/new, new-runes, props-written, mount-set."
 	},
 	"legacy.api.v4.mount": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.LegacyFull.mountSet",
-			"SvelteLegacy.LegacyFull.mountSet1"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy14.set_mounted",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.forIn_mem",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.forIn_nodup",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.mounted_has",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.setKeys_has"
 		],
-		"tests": [
-			"90-formal-legacy-full/api-000",
-			"90-formal-legacy-full/api-001",
-			"90-formal-legacy-full/api-003",
-			"90-formal-legacy-full/api-006",
-			"90-formal-legacy-full/api-010",
-			"90-formal-legacy-full/api-012",
-			"90-formal-legacy-full/export-000",
-			"90-formal-legacy-full/export-001",
-			"90-formal-legacy-full/export-002",
-			"90-formal-legacy-full/export-003",
-			"90-formal-legacy-full/export-004",
-			"90-formal-legacy-full/export-005",
-			"90-formal-legacy-full/export-006",
-			"90-formal-legacy-full/export-007"
-		],
-		"note": "mountSet_sync proves the synchronous update for one declared prop, and mountSet_export the value of an export for a list of keys. The generated keys include some that are not on the object."
+		"note": "For every object `next` with a prototype chain and every key of its `for`-`in` enumeration (the own and the inherited enumerable keys, `forIn_mem`): a declared prop is assigned through its accessor, whose flush has updated the DOM before the next key is assigned; for another property of the object the value is replaced and neither the props nor the DOM change; other keys are ignored. `mounted_has`: `$set`, `$on`, the exports and the declared props are properties of the object, and `$set` is not without the option. What `$on` does is legacy.api.v4.mount-on. Generated tests: 90-formal-pkg-91-annex-b-legacy-14/mount-set, mount-set-runes, mount-without-option, hydrate."
 	},
 	"legacy.api.create-class-component": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.LegacyFull.createInst",
-			"SvelteLegacy.LegacyFull.apiSet",
-			"SvelteLegacy.LegacyFull.apiDestroy"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy14.create_dom",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.create_effects_ran",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.createInst_isOk",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.place_ok",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.set_class",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.destroy_spec",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.destroy_created"
 		],
-		"tests": [
-			"90-formal-legacy-full/api-002",
-			"90-formal-legacy-full/api-005",
-			"90-formal-legacy-full/api-009",
-			"90-formal-legacy-full/api-011",
-			"90-formal-legacy-full/api-013"
-		],
-		"note": "set_then_flush proves the part of $set."
+		"note": "When the call returns, the target has the nodes of the component, which show the current values, and every effect has run; no other container changes. `$set` changes nothing in the DOM before the next flush, after which the DOM shows the new values (`set_class`), and `$destroy` unmounts (`destroy_spec`). Generated tests: 90-formal-pkg-91-annex-b-legacy-14/create-class-component, accessors, hydrate."
 	},
 	"legacy.api.v4.set": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.LegacyFull.apiSet",
-			"SvelteLegacy.LegacyFull.apiFlush"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy14.set_class",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.set_given",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.set_same",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.reachable",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.linked_step"
 		],
-		"tests": [
-			"90-formal-legacy-full/api-002",
-			"90-formal-legacy-full/api-004",
-			"90-formal-legacy-full/api-005",
-			"90-formal-legacy-full/api-007",
-			"90-formal-legacy-full/api-008",
-			"90-formal-legacy-full/api-009",
-			"90-formal-legacy-full/api-011",
-			"90-formal-legacy-full/api-013"
-		],
-		"note": "set_then_flush holds by unfolding apiSet and apiFlush: the model defines the DOM as a copy of the props that the flush makes. The tests show the old values after $set and the new ones after a flush."
+		"note": "In every state: `$set` runs nothing and changes no node; each given prop has the given value and the others are unchanged; after the next flush the DOM shows the current values. `set_given`: this holds at any time, whatever ran before, for a prop that was given in `options.props` and whose assignments reach the props object (every prop of a legacy component). Exception, from step 5.b of createClassComponent: a value that the props object already has changes nothing when the component has a value of its own for the prop (hypothesis `hl` of `set_class`; `set_same` states what happens then, as the clause does). Generated tests: 90-formal-pkg-91-annex-b-legacy-14/new, create-class-component, props-written, set-own-value, set-own-value-legacy."
 	},
 	"legacy.api.v4.on": {
 		"kind": "proved",
@@ -927,48 +748,26 @@
 		"note": "After `I.$on(ty, f)`, in every later state in which its remover was not called, each dispatch of the type from the instance that completes calls `f` for this listener exactly once, with `I` as this value and the event. After the call of the remover, no later execution makes a call for this listener. Generated tests: 90-formal-pkg-91-annex-b-legacy-10/on-remove, on-during-dispatch, forward-chain."
 	},
 	"legacy.api.v4.destroy": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.LegacyFull.apiDestroy"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy14.destroy_spec",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.place_spec",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.destroy_created"
 		],
-		"tests": [
-			"90-formal-legacy-full/api-002",
-			"90-formal-legacy-full/api-004",
-			"90-formal-legacy-full/api-005",
-			"90-formal-legacy-full/api-007",
-			"90-formal-legacy-full/api-008",
-			"90-formal-legacy-full/api-009",
-			"90-formal-legacy-full/api-011",
-			"90-formal-legacy-full/api-013"
-		],
-		"note": "destroy_final proves that nothing happens to the instance afterwards."
+		"note": "`$destroy()` removes the nodes of the instance and no others, calls the functions that the `onMount` callbacks which have run have returned, and afterwards no sequence of operations runs an effect, changes the page or calls such a function again. `destroy_created` is this for an instance of `createClassComponent` after any flushes, assignments and calls of `$set`. Generated tests: 90-formal-pkg-91-annex-b-legacy-14/new, create-class-component, mount-set-runes."
 	},
 	"legacy.api.run": {
-		"kind": "executable",
-		"defs": [
-			"SvelteLegacy.LegacyFull.R1920B.creationX",
-			"SvelteLegacy.LegacyFull.R1920B.flushX",
-			"SvelteLegacy.LegacyFull.R1920B.runRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy14.Run.run_mount",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.Run.run_again",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.Run.run_not_again",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.Run.run_current",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.Run.run_server",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.Reads.reads_again",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.Reads.reads_current"
 		],
-		"tests": [
-			"90-formal-legacy-r1920b/run-000",
-			"90-formal-legacy-r1920b/run-001",
-			"90-formal-legacy-r1920b/run-002",
-			"90-formal-legacy-r1920b/run-003",
-			"90-formal-legacy-r1920b/run-004",
-			"90-formal-legacy-r1920b/run-005",
-			"90-formal-legacy-r1920b/run-006",
-			"90-formal-legacy-r1920b/run-007",
-			"90-formal-legacy-r1920b/run-008",
-			"90-formal-legacy-r1920b/run-009",
-			"90-formal-legacy-r1920b/run-010",
-			"90-formal-legacy-r1920b/run-011",
-			"90-formal-legacy-r1920b/run-012",
-			"90-formal-legacy-r1920b/run-013",
-			"90-formal-legacy-r1920b/run-014",
-			"90-formal-legacy-r1920b/run-015"
-		],
-		"note": "Components with run and writes, on the client. The server half (fn is called once, immediately) is neither modelled nor in a generated test."
+		"note": "Client: `mount` calls `fn` exactly once, at its place in the script, before the template is created (`run_mount`). In every later state, when assignments change a variable that `fn` read, the next flush calls it, before the template is updated in that flush (`run_again`); when nothing that it read changes, it does not (`run_not_again`); and after every flush that completes its last call has read the current values, also when an effect made the change (`run_current`). The other effects are assumed not to assign what they read (`Tame`). In these theorems the variables that a function reads are the same in every run; `reads_again` and `reads_current` say the same for functions whose reads depend on the values (the variables that the last run read count), on a machine that records the reads of each run. Server: `fn` is called once, immediately, and effects are not called (`run_server`). Generated tests: 90-formal-pkg-91-annex-b-legacy-14/run, run-after-effect, run-reads, run-reads-after-effect."
 	},
 	"legacy.api.run-recursive": {
 		"kind": "proved",
@@ -2170,5 +1969,84 @@
 			"90-formal-pkg-91-annex-b-legacy-12/interop-children-legacy"
 		],
 		"note": "With default content and no `let:` directives, a render tag of `children` at any place of the template shows the content in the scope of the parent, whatever the modes of the two components are."
+	},
+	"legacy.api.create-class-component-sync": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy14.create_no_sync",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.create_dom"
+		],
+		"note": "With `sync: false` exactly the effects before the template and the template have run when the call returns, none of the `onMount` callbacks, `$effect`s and intros has, and the next flush runs each of them. The reference fails the generated test (sec-annex-f-create-class-sync). Generated tests: 90-formal-pkg-91-annex-b-legacy-14/defect-sync-false."
+	},
+	"legacy.api.as-class-component": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteLegacy.Pkg91AnnexBLegacy14.as_class_eq",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.new_options",
+			"SvelteLegacy.Pkg91AnnexBLegacy14.spread_lookup"
+		],
+		"note": "For every component, page and options object without a `component` property, the call of the constructor is the call of `createClassComponent` with an object that has these options and the component, whatever the order of its properties. Generated tests: 90-formal-pkg-91-annex-b-legacy-14/as-class-component, hydrate-recover."
+	},
+	"legacy.api.v4.server-render": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg91AnnexBLegacy15.step_render",
+			"SvelteSSR.Pkg91AnnexBLegacy15.static_obj",
+			"SvelteSSR.Pkg91AnnexBLegacy15.static_reads",
+			"SvelteSSR.Pkg91AnnexBLegacy15.static_context",
+			"SvelteSSR.Pkg91AnnexBLegacy15.static_props",
+			"SvelteSSR.Pkg91AnnexBLegacy15.reads_one_render",
+			"SvelteSSR.Pkg91AnnexBLegacy15.then_async",
+			"SvelteSSR.Pkg91AnnexBLegacy15.v4_then",
+			"SvelteSSR.Pkg91AnnexBLegacy15.v4_then_async"
+		],
+		"note": "For every component with componentApi 4, all props and options, and every program: the call returns an object, and in every later state reading `html` gives the body, and `head` the head, of the result of RenderComponent with the given props and `options.context` (`static_reads`), or throws what the render throws; both are of one render (`reads_one_render`). `static_context`, `static_props`: the instances read the entries of `options.context` and the root receives `props`. The object is also the thenable of a render result: `v4_then` without async mode, `v4_then_async` with it (head, body and hashes of the complete output, or the reason). The method ignores the other options. Generated tests: 90-formal-pkg-91-annex-b-legacy-15/v4-render, v4-render-async, v4-await, v4-await-async, v4-option."
+	},
+	"legacy.api.render": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg91AnnexBLegacy15.static_obj",
+			"SvelteSSR.Pkg91AnnexBLegacy15.static_reads",
+			"SvelteSSR.Pkg91AnnexBLegacy15.static_context",
+			"SvelteSSR.Pkg91AnnexBLegacy15.static_props",
+			"SvelteSSR.Pkg91AnnexBLegacy15.reads_one_render",
+			"SvelteSSR.Pkg91AnnexBLegacy15.as_class_css",
+			"SvelteSSR.Pkg91AnnexBLegacy15.as_class_then",
+			"SvelteSSR.Pkg91AnnexBLegacy15.as_class_then_fails",
+			"SvelteSSR.Pkg91AnnexBLegacy15.as_class_then_quiet",
+			"SvelteSSR.Pkg91AnnexBLegacy15.as_class_then_same"
+		],
+		"note": "The same for the constructors of `asClassComponent`; `css` is `{ code: '', map: null }` in every state (`as_class_css`), and `then` calls its function once with the `html`, `head` and `css` that reading the object gives: without async mode for every component (`as_class_then`), in async mode for components without asynchronous work and `hydratable` (`as_class_then_quiet`; `as_class_then_same`: in every program, for all calls and reads in any order, when the render does not depend on module variables, since reading and awaiting may render twice, Annex E; for components with asynchronous work a synchronous read throws or misses the hydratable values, and legacy.api.render.async applies). `as_class_then_fails`: if the rendering fails, awaiting rejects with the exception; whether a direct call of `then` outside async mode throws it or calls `onrejected` is implementation-defined, the parameter `Host.thenThrows`. `map: null` is checked by the tests; the record of the model has only `code`. Generated tests: 90-formal-pkg-91-annex-b-legacy-15/class-render, class-render-fails, class-render-async-mode, v4-option."
+	},
+	"legacy.api.render.options": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg91AnnexBLegacy15.as_class_csp_invalid",
+			"SvelteSSR.Pkg91AnnexBLegacy15.as_class_transform",
+			"SvelteSSR.Pkg91AnnexBLegacy15.boundary_no_transform",
+			"SvelteSSR.Pkg91AnnexBLegacy15.as_class_hashes",
+			"SvelteSSR.Pkg91AnnexBLegacy15.static_reads"
+		],
+		"note": "The call itself throws `invalid_csp` exactly when `options.csp` has a truthy `hash` and a truthy `nonce`, and renders nothing (`as_class_csp_invalid`). In either mode a boundary with a `failed` snippet gives the snippet the value of `options.transformError`, throws what it throws, and lets the exception propagate without it (`as_class_transform`). The nonce and the hash of a valid `csp` reach the script element and the hashes of the render (`as_class_hashes`). Generated tests: 90-formal-pkg-91-annex-b-legacy-15/options-csp-invalid, options-csp-invalid-async, options-transform, await-hashes."
+	},
+	"legacy.api.render.async": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg91AnnexBLegacy15.then_async",
+			"SvelteSSR.Pkg91AnnexBLegacy15.as_class_then_async",
+			"SvelteSSR.Pkg91AnnexBLegacy15.complete_final",
+			"SvelteSSR.Pkg91AnnexBLegacy15.waitsFor_awaits",
+			"SvelteSSR.Pkg91AnnexBLegacy15.as_class_hashes",
+			"SvelteSSR.Pkg91AnnexBLegacy15.static_obj"
+		],
+		"note": "For every program in async mode, in every state and for every call of `then`: no function of the call has been called while the rendering waits for a promise that has not settled; afterwards exactly one has been called, once: `onfulfilled` with the body, the head, the css record and the CSP hashes of the result of RenderComponent, or `onrejected` with the reason. `complete_final`: the outcome does not depend on promises that settle later, so the output is complete. `await` is modelled in the script of the root component; await-waits-nested runs the same programs with the awaits in a child. Generated tests: 90-formal-pkg-91-annex-b-legacy-15/await-waits, await-waits-nested, await-rejects, await-hashes, class-render-async-mode."
+	},
+	"legacy.api.server-stubs": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg91AnnexBLegacy15.stubs_do_nothing",
+			"SvelteSSR.Pkg91AnnexBLegacy15.stubs_replaced"
+		],
+		"note": "For each of the ten names, all lists of arguments (values and functions that throw or have effects) and every state, with or without a component: the call returns undefined, throws nothing, calls no argument and changes nothing. The definition is the table of the exports of the server module, in which `run` calls its argument (`Export.call`). Generated tests: 90-formal-pkg-91-annex-b-legacy-15/stubs."
 	}
 }

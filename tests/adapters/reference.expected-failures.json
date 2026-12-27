@@ -5426,5 +5426,253 @@
 	{
 		"test": "90-formal-pkg-91-annex-b-legacy-12/defect-let-slot-default [hydrate]",
 		"reason": "legacy.let.named-slot: A let: directive on an element with slot=\"default\" gives undefined on the client, because the content is passed as the children snippet. BUG: Generated from the Lean model (sec-annex-d-lean-pkg-91-annex-b-legacy-12). The server renders the slot prop, as Svelte 4 did. Upstream: no issue found. See sec-annex-f-let-default-slot."
+	},
+	{
+		"test": "02-markup/ns-annotation-xml-integration-point [client]",
+		"reason": "ns.foreign-breakout.render: Dynamic content of an annotation-xml element that is an HTML integration point throws a TypeError on mount. BUG: the encoding attribute is set after the element has been created from a template without it (the hyphenated name is taken for a custom element), so the HTML parser moves the content out of math. Upstream: no issue found. See sec-annex-f-ns-annotation-xml."
+	},
+	{
+		"test": "02-markup/ns-nested-foreign-fragments-tree [client]",
+		"reason": "ns.nested-foreign, options.fragments: With fragments: \"tree\", math inside svg and svg inside math are created in their own namespace instead of that of the enclosing content. BUG: fragment_from_tree maps the two names at every depth, unlike the HTML parser and fragments: \"html\". Upstream: no issue found. See sec-annex-f-ns-fragments-tree."
+	},
+	{
+		"test": "02-markup/attr-server-default-value-other-elements",
+		"reason": "attr.server.default-value: Server rendering writes defaultvalue and defaultchecked attributes for a spread on an element other than input and for a select with a value, and omits the defaults of an input written with upper-case letters. BUG: the properties do not exist as attributes, as a comment in the server visitor says; attributes() knows them for input only, and the tag name is compared as written. Upstream: related to sveltejs/svelte#19072 (open). See sec-annex-f-server-default-names."
+	},
+	{
+		"test": "02-markup/attr-server-default-value-input-case [server]",
+		"reason": "attr.server.default-value: Server rendering writes defaultvalue and defaultchecked attributes for a spread on an element other than input and for a select with a value, and omits the defaults of an input written with upper-case letters. BUG: the properties do not exist as attributes, as a comment in the server visitor says; attributes() knows them for input only, and the tag name is compared as written. Upstream: related to sveltejs/svelte#19072 (open). See sec-annex-f-server-default-names."
+	},
+	{
+		"test": "02-markup/attr-hydration-src-invalid-url [hydrate]",
+		"reason": "attr.runtime.hydration-src, attr.runtime.hydration-src-warning: In development mode, a changed src that is not a valid URL, or a changed srcset on an element without a srcset property, makes hydration throw, and the component is mounted anew. BUG: the check calls new URL and reads element.srcset without a guard; in production mode the server value is kept. Upstream: no issue found. See sec-annex-f-hydrate-src-check-throws."
+	},
+	{
+		"test": "02-markup/attr-hydration-srcset-other-element [hydrate]",
+		"reason": "attr.runtime.hydration-src, attr.runtime.hydration-src-warning: In development mode, a changed src that is not a valid URL, or a changed srcset on an element without a srcset property, makes hydration throw, and the component is mounted anew. BUG: the check calls new URL and reads element.srcset without a guard; in production mode the server value is kept. Upstream: no issue found. See sec-annex-f-hydrate-src-check-throws."
+	},
+	{
+		"test": "04-state/dev-assignment-value-null [client]",
+		"reason": "state.dev.assignment-value-stale: In development mode, an assignment whose value is used throws a TypeError when the property reads null afterwards. BUG: compare in client/dev/assign.js tests typeof b === 'object' && STATE_SYMBOL in b without excluding null; in production mode the value is the right operand. Upstream: no issue found. See sec-annex-f-stale-check-null."
+	},
+	{
+		"test": "04-state/dev-equality-last-index-of-undefined [client]",
+		"reason": "state.dev.equality-array-methods: In development mode, lastIndexOf with a fromIndex of undefined or null searches the whole array, and the check after a search without a result reads other elements, whose exceptions leave the call. BUG: the replaced methods are to return what ECMAScript defines, as in production mode (sveltejs/svelte#11756 reported the same kind of change); the replacement passes from_index ?? this.length - 1. Upstream: no issue found; sveltejs/svelte#19960 (open) changes the scan. See sec-annex-f-array-search-result."
+	},
+	{
+		"test": "04-state/dev-equality-scan-throws [client]",
+		"reason": "state.dev.equality-array-methods: In development mode, lastIndexOf with a fromIndex of undefined or null searches the whole array, and the check after a search without a result reads other elements, whose exceptions leave the call. BUG: the replaced methods are to return what ECMAScript defines, as in production mode (sveltejs/svelte#11756 reported the same kind of change); the replacement passes from_index ?? this.length - 1. Upstream: no issue found; sveltejs/svelte#19960 (open) changes the scan. See sec-annex-f-array-search-result."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-14/argument-proto",
+		"reason": "debug.log, debug.server: An argument named __proto__ is not a property of the object that a debug tag logs, on the client and on the server. BUG: Both DebugTag.js visitors write __proto__: value in an object literal, which sets the prototype of the object. The same confusion affects props and class directives (sec-annex-f-proto-name). Upstream: sveltejs/svelte#19302 (open) is about such keys in generated object literals; fails on main at commit b7d22d3f1. See sec-annex-f-debug-proto."
+	},
+	{
+		"test": "10-template-tags/debug-no-arguments-static-element [client]",
+		"reason": "debug.log: On the client, a debug tag without arguments in an element whose other content is static does not log. BUG: RegularElement.js discards the code of the children of a fragment that the analysis did not mark as dynamic (sveltejs/svelte#12849), and nothing marks it for a debug tag without identifiers; the server logs, and so does the client elsewhere. Upstream: not searched; fails on main at commit b7d22d3f1. See sec-annex-f-debug-empty-static."
+	},
+	{
+		"test": "10-template-tags/debug-no-arguments-static-element [hydrate]",
+		"reason": "debug.log: On the client, a debug tag without arguments in an element whose other content is static does not log. BUG: RegularElement.js discards the code of the children of a fragment that the analysis did not mark as dynamic (sveltejs/svelte#12849), and nothing marks it for a debug tag without identifiers; the server logs, and so does the client elsewhere. Upstream: not searched; fails on main at commit b7d22d3f1. See sec-annex-f-debug-empty-static."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-14/hydrate-static [hydrate]",
+		"reason": "api.hydrate.adopt, debug.log: When the children of an element other than a debug tag, snippet block or declaration tag are static and at least two, the client advances the hydration cursor from the element itself and not from its first child. Hydration fails and the component is mounted again, so the debug tag logs twice. BUG: hydration must adopt the server output; sveltejs/svelte#17477 corrected the same failure for one static child. Upstream: not searched; fails on main at commit b7d22d3f1. See sec-annex-f-static-children-next."
+	},
+	{
+		"test": "10-template-tags/snippet-hydrate-static-siblings [hydrate]",
+		"reason": "api.hydrate.adopt: When the children of an element other than a debug tag, snippet block or declaration tag are static and at least two, the client advances the hydration cursor from the element itself and not from its first child. Hydration fails and the component is mounted again, so the server-rendered elements are replaced. BUG: hydration must adopt the server output; sveltejs/svelte#17477 corrected the same failure for one static child. Upstream: not searched; fails on main at commit b7d22d3f1. See sec-annex-f-static-children-next."
+	},
+	{
+		"test": "10-template-tags/decl-hydrate-static-siblings [hydrate]",
+		"reason": "api.hydrate.adopt, decl.evaluate-once: When the children of an element other than a debug tag, snippet block or declaration tag are static and at least two, the client advances the hydration cursor from the element itself and not from its first child. Hydration fails and the component is mounted again, so the initializer of the declaration tag is evaluated twice. BUG: hydration must adopt the server output; sveltejs/svelte#17477 corrected the same failure for one static child. Upstream: not searched; fails on main at commit b7d22d3f1. See sec-annex-f-static-children-next."
+	},
+	{
+		"test": "90-formal-pkg-10-template-tags-14/legacy-rerun",
+		"reason": "debug.legacy-rerun: In legacy mode the debug tag reads its arguments untracked, so it logs only once and not again when an argument is reassigned or mutated. BUG (decided by a Svelte maintainer): the untrack of sveltejs/svelte#13690 (commit ad578a5da, svelte 5.0.5) was meant only for deep changes inside the snapshot, not for a reassignment of the argument; the documentation says the values are logged whenever they change. Upstream: no issue found. See sec-annex-f-debug-legacy."
+	},
+	{
+		"test": "16-special-elements/boundary-exception-content-twice [client]",
+		"reason": "svelte-boundary.remove-content, svelte-boundary.failed: After the reset functions of two exceptions of a boundary were called, its content is there twice, and an exception that the boundary handles removes only the content created last; the other one stays next to the failed snippet and its effects are not destroyed. BUG: #render overwrites #main_effect and #handle_error destroys only that effect (dom/blocks/boundary.js). The documentation says that the existing content is removed. Whether the second reset is to add content is open, but every answer gives the expected result. Unchanged on main (b7d22d3f1). Upstream: no issue found. See sec-annex-f-boundary-content-twice."
+	},
+	{
+		"test": "16-special-elements/boundary-exception-content-twice [hydrate]",
+		"reason": "svelte-boundary.remove-content, svelte-boundary.failed: After the reset functions of two exceptions of a boundary were called, its content is there twice, and an exception that the boundary handles removes only the content created last; the other one stays next to the failed snippet and its effects are not destroyed. BUG: #render overwrites #main_effect and #handle_error destroys only that effect (dom/blocks/boundary.js). The documentation says that the existing content is removed. Whether the second reset is to add content is open, but every answer gives the expected result. Unchanged on main (b7d22d3f1). Upstream: no issue found. See sec-annex-f-boundary-content-twice."
+	},
+	{
+		"test": "16-special-elements/boundary-hydrate-failed-effect-error [hydrate]",
+		"reason": "svelte-boundary.failed-effect-error: An exception of an effect in a failed snippet that was hydrated from the server output is handled by the next enclosing boundary instead of the boundary of the snippet, which handles it after mount. BUG: #hydrate_failed_content (sveltejs/svelte#17672) creates the branch of the snippet without the boundary and the BOUNDARY_EFFECT flag that sveltejs/svelte#17719 gives it in #handle_error (dom/blocks/boundary.js). Unchanged on main (b7d22d3f1). Upstream: no issue found. See sec-annex-f-boundary-hydrated-failed-owner."
+	},
+	{
+		"test": "16-special-elements/boundary-hydrate-pending-throws [hydrate]",
+		"reason": "svelte-boundary.catch.update: An exception thrown while the pending snippet of a boundary is hydrated is handled by the next enclosing boundary instead of the boundary itself, which handles it when the snippet is first rendered after mount. BUG: #hydrate_pending_content (dom/blocks/boundary.js) creates the snippet without a try statement; #render and #hydrate_resolved_content have one. Unchanged on main (b7d22d3f1). Upstream: no issue found. See sec-annex-f-boundary-hydrated-pending-throws."
+	},
+	{
+		"test": "91-legacy/lifecycle-own-prop-assignment [client]",
+		"reason": "legacy.lifecycle.triggers, legacy.lifecycle.update-signals: When a component assigns its own prop, which the parent did not bind, its beforeUpdate and afterUpdate callbacks do not run, although its template is updated. BUG: A regression of 5.35.0 (sveltejs/svelte#16270, a refactoring that replaced the source of the local value, which was registered for these callbacks, by a derived that is not); Svelte 4 and svelte 5.34.9 run them. Upstream: no issue found. See sec-annex-f-lifecycle-own-prop."
+	},
+	{
+		"test": "91-legacy/lifecycle-own-prop-assignment [hydrate]",
+		"reason": "legacy.lifecycle.triggers, legacy.lifecycle.update-signals: When a component assigns its own prop, which the parent did not bind, its beforeUpdate and afterUpdate callbacks do not run, although its template is updated. BUG: A regression of 5.35.0 (sveltejs/svelte#16270, a refactoring that replaced the source of the local value, which was registered for these callbacks, by a derived that is not); Svelte 4 and svelte 5.34.9 run them. Upstream: no issue found. See sec-annex-f-lifecycle-own-prop."
+	},
+	{
+		"test": "91-legacy/lifecycle-own-prop-mutation [client]",
+		"reason": "legacy.lifecycle.triggers, legacy.lifecycle.update-signals: When a component mutates the value of its own prop, which the parent did not bind, its beforeUpdate and afterUpdate callbacks do not run, although its template is updated. BUG: A regression of 5.35.0 (sveltejs/svelte#16270, a refactoring that replaced the source of the local value, which was registered for these callbacks, by a derived that is not); Svelte 4 and svelte 5.34.9 run them. Upstream: no issue found. See sec-annex-f-lifecycle-own-prop."
+	},
+	{
+		"test": "91-legacy/lifecycle-own-prop-mutation [hydrate]",
+		"reason": "legacy.lifecycle.triggers, legacy.lifecycle.update-signals: When a component mutates the value of its own prop, which the parent did not bind, its beforeUpdate and afterUpdate callbacks do not run, although its template is updated. BUG: A regression of 5.35.0 (sveltejs/svelte#16270, a refactoring that replaced the source of the local value, which was registered for these callbacks, by a derived that is not); Svelte 4 and svelte 5.34.9 run them. Upstream: no issue found. See sec-annex-f-lifecycle-own-prop."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-14/defect-sync-false",
+		"reason": "legacy.api.create-class-component-sync: createClassComponent with sync: false flushes, contrary to the comment next to the condition. BUG: The option was added by sveltejs/svelte#12970 so that the flush can be omitted (for sveltejs/kit#12248); a later comment there reports the inverted condition. Upstream: no issue found. See sec-annex-f-create-class-sync."
+	},
+	{
+		"test": "90-formal-pkg-02-markup-14/defect-multiple-dynamic [client]",
+		"reason": "html.select.multiple-dynamic: A select with a dynamic multiple attribute is created without it, so it has lost all but one selected option before the attribute is set. BUG. See sec-annex-f-select-multiple-dynamic."
+	},
+	{
+		"test": "90-formal-pkg-02-markup-14/defect-multiple-invalid-dev [client]",
+		"reason": "html.select.multiple-invalid: A value that is no array deselects every option of a multiple select through the assignment to the value property. BUG. See sec-annex-f-select-multiple-value."
+	},
+	{
+		"test": "90-formal-pkg-02-markup-14/defect-multiple-invalid-dev [hydrate]",
+		"reason": "html.select.multiple-invalid: A value that is no array deselects every option of a multiple select through the assignment to the value property. BUG. See sec-annex-f-select-multiple-value."
+	},
+	{
+		"test": "90-formal-pkg-02-markup-14/defect-multiple-invalid-prod [client]",
+		"reason": "html.select.multiple-invalid: A value that is no array deselects every option of a multiple select through the assignment to the value property. BUG. See sec-annex-f-select-multiple-value."
+	},
+	{
+		"test": "90-formal-pkg-02-markup-14/defect-multiple-invalid-prod [hydrate]",
+		"reason": "html.select.multiple-invalid: A value that is no array deselects every option of a multiple select through the assignment to the value property. BUG. See sec-annex-f-select-multiple-value."
+	},
+	{
+		"test": "90-formal-pkg-02-markup-14/defect-multiple-nullish [client]",
+		"reason": "html.select.multiple-nullish: null or undefined deselects every option of a multiple select through the assignment to the value property. BUG. See sec-annex-f-select-multiple-value."
+	},
+	{
+		"test": "90-formal-pkg-02-markup-14/defect-multiple-nullish [hydrate]",
+		"reason": "html.select.multiple-nullish: null or undefined deselects every option of a multiple select through the assignment to the value property. BUG. See sec-annex-f-select-multiple-value."
+	},
+	{
+		"test": "90-formal-pkg-02-markup-14/defect-option-implicit-spread [client]",
+		"reason": "html.option.implicit-value: The client does not remember the value of the single expression tag of an option with a spread attribute. BUG. See sec-annex-f-option-implicit-spread."
+	},
+	{
+		"test": "90-formal-pkg-02-markup-14/defect-option-implicit-spread [hydrate]",
+		"reason": "html.option.implicit-value: The client does not remember the value of the single expression tag of an option with a spread attribute. BUG. See sec-annex-f-option-implicit-spread."
+	},
+	{
+		"test": "90-formal-pkg-02-markup-14/defect-server-option-text [server]",
+		"reason": "html.select.server-compare: The text of an option is compared in its escaped form. BUG. See sec-annex-f-server-double-escape."
+	},
+	{
+		"test": "90-formal-pkg-02-markup-14/defect-server-option-undefined [server]",
+		"reason": "html.select.server: An option whose value is undefined gets the selected attribute in a select without a value. BUG. See sec-annex-f-option-undefined-server."
+	},
+	{
+		"test": "90-formal-pkg-02-markup-14/defect-server-textarea-default [server]",
+		"reason": "html.textarea.server-default-value: defaultValue of a textarea is not rendered. BUG. See sec-annex-f-textarea-default-value."
+	},
+	{
+		"test": "90-formal-pkg-02-markup-14/defect-server-textarea-newline [server]",
+		"reason": "html.textarea.server: The line feed that protects a leading line feed is added only for static text. BUG. See sec-annex-f-textarea-newline."
+	},
+	{
+		"test": "90-formal-pkg-02-markup-14/defect-server-textarea-spread [server]",
+		"reason": "html.textarea.server, html.textarea.server-default-value: value and defaultValue of a spread attribute are rendered as attributes. BUG. See sec-annex-f-server-spread-defaults."
+	},
+	{
+		"test": "90-formal-pkg-02-markup-14/defect-server-value-case [server]",
+		"reason": "html.textarea.server: The value attribute of a textarea is recognized only in lower case, so Value={x} is rendered as an attribute. BUG. See sec-annex-f-textarea-value-case."
+	},
+	{
+		"test": "90-formal-pkg-02-markup-14/defect-spread-value-undefined [client]",
+		"reason": "html.select.value-update, html.select.spread: The value property of a spread attribute that becomes undefined is remembered as null, so later changes of the options select an option whose value is null and none whose value is undefined. BUG. See sec-annex-f-select-spread-undefined."
+	},
+	{
+		"test": "90-formal-pkg-02-markup-14/defect-spread-value-undefined [hydrate]",
+		"reason": "html.select.value-update, html.select.spread: The value property of a spread attribute that becomes undefined is remembered as null, so later changes of the options select an option whose value is null and none whose value is undefined. BUG. See sec-annex-f-select-spread-undefined."
+	},
+	{
+		"test": "90-formal-pkg-02-markup-14/defect-value-update-text [client]",
+		"reason": "html.select.value-update: The selection is not matched again when the text or the expression of an option without a value attribute changes. BUG. See sec-annex-f-select-option-text-update."
+	},
+	{
+		"test": "90-formal-pkg-02-markup-14/defect-value-update-text [hydrate]",
+		"reason": "html.select.value-update: The selection is not matched again when the text or the expression of an option without a value attribute changes. BUG. See sec-annex-f-select-option-text-update."
+	},
+	{
+		"test": "90-formal-pkg-16-special-elements-13/reset-after-onerror-throws",
+		"reason": "svelte-boundary.reset-after-onerror-throws: After an onerror that threw, the saved reset always throws svelte_boundary_reset_onerror. BUG: The flag (sveltejs/svelte#16171) describes calls made during onerror; it is not cleared on a throw. Upstream: no issue found. See sec-annex-f-boundary-reset."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-07/bind [client]",
+		"reason": "legacy.lifecycle.triggers, legacy.lifecycle.update-signals: When a component assigns its own prop, which the parent did not bind, its beforeUpdate and afterUpdate callbacks do not run, although its template is updated. BUG: A regression of 5.35.0 (sveltejs/svelte#16270, a refactoring that replaced the source of the local value, which was registered for these callbacks, by a derived that is not); Svelte 4 and svelte 5.34.9 run them. Upstream: no issue found. See sec-annex-f-lifecycle-own-prop."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-07/bind [hydrate]",
+		"reason": "legacy.lifecycle.triggers, legacy.lifecycle.update-signals: When a component assigns its own prop, which the parent did not bind, its beforeUpdate and afterUpdate callbacks do not run, although its template is updated. BUG: A regression of 5.35.0 (sveltejs/svelte#16270, a refactoring that replaced the source of the local value, which was registered for these callbacks, by a derived that is not); Svelte 4 and svelte 5.34.9 run them. Upstream: no issue found. See sec-annex-f-lifecycle-own-prop."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-07/immutable-child [client]",
+		"reason": "legacy.lifecycle.triggers, legacy.lifecycle.update-signals: When a component assigns its own prop, which the parent did not bind, its beforeUpdate and afterUpdate callbacks do not run, although its template is updated. BUG: A regression of 5.35.0 (sveltejs/svelte#16270, a refactoring that replaced the source of the local value, which was registered for these callbacks, by a derived that is not); Svelte 4 and svelte 5.34.9 run them. Upstream: no issue found. See sec-annex-f-lifecycle-own-prop."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-07/immutable-child [hydrate]",
+		"reason": "legacy.lifecycle.triggers, legacy.lifecycle.update-signals: When a component assigns its own prop, which the parent did not bind, its beforeUpdate and afterUpdate callbacks do not run, although its template is updated. BUG: A regression of 5.35.0 (sveltejs/svelte#16270, a refactoring that replaced the source of the local value, which was registered for these callbacks, by a derived that is not); Svelte 4 and svelte 5.34.9 run them. Upstream: no issue found. See sec-annex-f-lifecycle-own-prop."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-07/local-assignment [client]",
+		"reason": "legacy.lifecycle.triggers, legacy.lifecycle.update-signals: When a component assigns its own prop, which the parent did not bind, its beforeUpdate and afterUpdate callbacks do not run, although its template is updated. BUG: A regression of 5.35.0 (sveltejs/svelte#16270, a refactoring that replaced the source of the local value, which was registered for these callbacks, by a derived that is not); Svelte 4 and svelte 5.34.9 run them. Upstream: no issue found. See sec-annex-f-lifecycle-own-prop."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-07/local-assignment [hydrate]",
+		"reason": "legacy.lifecycle.triggers, legacy.lifecycle.update-signals: When a component assigns its own prop, which the parent did not bind, its beforeUpdate and afterUpdate callbacks do not run, although its template is updated. BUG: A regression of 5.35.0 (sveltejs/svelte#16270, a refactoring that replaced the source of the local value, which was registered for these callbacks, by a derived that is not); Svelte 4 and svelte 5.34.9 run them. Upstream: no issue found. See sec-annex-f-lifecycle-own-prop."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-07/mutation-unbound [client]",
+		"reason": "legacy.lifecycle.triggers, legacy.lifecycle.update-signals: When a component assigns its own prop, which the parent did not bind, its beforeUpdate and afterUpdate callbacks do not run, although its template is updated. BUG: A regression of 5.35.0 (sveltejs/svelte#16270, a refactoring that replaced the source of the local value, which was registered for these callbacks, by a derived that is not); Svelte 4 and svelte 5.34.9 run them. Upstream: no issue found. See sec-annex-f-lifecycle-own-prop."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-07/mutation-unbound [hydrate]",
+		"reason": "legacy.lifecycle.triggers, legacy.lifecycle.update-signals: When a component assigns its own prop, which the parent did not bind, its beforeUpdate and afterUpdate callbacks do not run, although its template is updated. BUG: A regression of 5.35.0 (sveltejs/svelte#16270, a refactoring that replaced the source of the local value, which was registered for these callbacks, by a derived that is not); Svelte 4 and svelte 5.34.9 run them. Upstream: no issue found. See sec-annex-f-lifecycle-own-prop."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-07/random-03 [client]",
+		"reason": "legacy.lifecycle.triggers, legacy.lifecycle.update-signals: When a component assigns its own prop, which the parent did not bind, its beforeUpdate and afterUpdate callbacks do not run, although its template is updated. BUG: A regression of 5.35.0 (sveltejs/svelte#16270, a refactoring that replaced the source of the local value, which was registered for these callbacks, by a derived that is not); Svelte 4 and svelte 5.34.9 run them. Upstream: no issue found. See sec-annex-f-lifecycle-own-prop."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-07/random-03 [hydrate]",
+		"reason": "legacy.lifecycle.triggers, legacy.lifecycle.update-signals: When a component assigns its own prop, which the parent did not bind, its beforeUpdate and afterUpdate callbacks do not run, although its template is updated. BUG: A regression of 5.35.0 (sveltejs/svelte#16270, a refactoring that replaced the source of the local value, which was registered for these callbacks, by a derived that is not); Svelte 4 and svelte 5.34.9 run them. Upstream: no issue found. See sec-annex-f-lifecycle-own-prop."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-07/random-13 [client]",
+		"reason": "legacy.lifecycle.triggers, legacy.lifecycle.update-signals: When a component assigns its own prop, which the parent did not bind, its beforeUpdate and afterUpdate callbacks do not run, although its template is updated. BUG: A regression of 5.35.0 (sveltejs/svelte#16270, a refactoring that replaced the source of the local value, which was registered for these callbacks, by a derived that is not); Svelte 4 and svelte 5.34.9 run them. Upstream: no issue found. See sec-annex-f-lifecycle-own-prop."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-07/random-13 [hydrate]",
+		"reason": "legacy.lifecycle.triggers, legacy.lifecycle.update-signals: When a component assigns its own prop, which the parent did not bind, its beforeUpdate and afterUpdate callbacks do not run, although its template is updated. BUG: A regression of 5.35.0 (sveltejs/svelte#16270, a refactoring that replaced the source of the local value, which was registered for these callbacks, by a derived that is not); Svelte 4 and svelte 5.34.9 run them. Upstream: no issue found. See sec-annex-f-lifecycle-own-prop."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-07/random-20 [client]",
+		"reason": "legacy.lifecycle.triggers, legacy.lifecycle.update-signals: When a component assigns its own prop, which the parent did not bind, its beforeUpdate and afterUpdate callbacks do not run, although its template is updated. BUG: A regression of 5.35.0 (sveltejs/svelte#16270, a refactoring that replaced the source of the local value, which was registered for these callbacks, by a derived that is not); Svelte 4 and svelte 5.34.9 run them. Upstream: no issue found. See sec-annex-f-lifecycle-own-prop."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-07/random-20 [hydrate]",
+		"reason": "legacy.lifecycle.triggers, legacy.lifecycle.update-signals: When a component assigns its own prop, which the parent did not bind, its beforeUpdate and afterUpdate callbacks do not run, although its template is updated. BUG: A regression of 5.35.0 (sveltejs/svelte#16270, a refactoring that replaced the source of the local value, which was registered for these callbacks, by a derived that is not); Svelte 4 and svelte 5.34.9 run them. Upstream: no issue found. See sec-annex-f-lifecycle-own-prop."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-13/immutable-chain [client]",
+		"reason": "legacy.lifecycle.triggers, legacy.lifecycle.update-signals: When a component assigns its own prop, which the parent did not bind, its beforeUpdate and afterUpdate callbacks do not run, although its template is updated. BUG: A regression of 5.35.0 (sveltejs/svelte#16270, a refactoring that replaced the source of the local value, which was registered for these callbacks, by a derived that is not); Svelte 4 and svelte 5.34.9 run them. Upstream: no issue found. See sec-annex-f-lifecycle-own-prop."
+	},
+	{
+		"test": "90-formal-pkg-91-annex-b-legacy-13/local-prop-write [client]",
+		"reason": "legacy.lifecycle.triggers, legacy.lifecycle.update-signals: When a component assigns its own prop, which the parent did not bind, its beforeUpdate and afterUpdate callbacks do not run, although its template is updated. BUG: A regression of 5.35.0 (sveltejs/svelte#16270, a refactoring that replaced the source of the local value, which was registered for these callbacks, by a derived that is not); Svelte 4 and svelte 5.34.9 run them. Upstream: no issue found. See sec-annex-f-lifecycle-own-prop."
+	},
+	{
+		"test": "90-formal-pkg-02-markup-15/server-raw-foreign [server]",
+		"reason": "markup.element.server-raw, markup.raw-text.content: The text of a style or script element inside SVG or MathML is written as it is into the client template and the server output. The HTML parser does not treat these elements as raw text in foreign content, so it decodes character references in the text and reads < as markup. BUG: The same element in HTML content keeps its text, and so does the client output with fragments: 'tree' (read in the compiled output, not run). For script in SVG and style in MathML only the server output was checked. Upstream: no issue found. See sec-annex-f-raw-text-foreign."
 	}
 ]

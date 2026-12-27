@@ -368,18 +368,14 @@
 		"note": "A mount or an update that reaches a run with an expression that throws `w`, at any depth, ends with `w`. `Raises` and `URaises` follow every node of the core language that has content, in kept and in new content, the else fragment of an each block and the `failed` snippet of a boundary included. A boundary with a `failed` snippet catches it."
 	},
 	"markup.expression-tag.server": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSSR.sNode",
-			"SvelteSSR.serNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg02Markup15.text_server"
 		],
 		"tests": [
-			"90-formal-ssr/text-000",
-			"90-formal-ssr/text-001",
-			"90-formal-ssr/text-003",
-			"90-formal-ssr/text-004"
+			"90-formal-pkg-02-markup-15/server-text"
 		],
-		"note": "Text runs of server output, checked through hydration."
+		"note": "The output of a text run between any nodes is escText of EvaluateTextRun. Generated tests: tests/suite/90-formal-pkg-02-markup-15/{server-text}."
 	},
 	"markup.classify.special": {
 		"kind": "proved",
@@ -500,18 +496,18 @@
 		"note": "`Destroys` says which fragment instances an update destroys (branches, items, fallbacks, key blocks, await branches, snippets, dynamic elements, boundary contents, at any depth); no node of such an instance is among the nodes of the DOM after the update, for every state reached by a mount and updates. `unmount_removes`: after the unmount of a root the target has none of its nodes. A `failed` snippet that is instantiated again with an exception equal to the one before is not in `Destroys`."
 	},
 	"markup.element.server": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSSR.sNode",
-			"SvelteSSR.serNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg02Markup15.element_server",
+			"SvelteSSR.Pkg02Markup15.noscript_server",
+			"SvelteSSR.Pkg02Markup15.output_split"
 		],
 		"tests": [
-			"90-formal-ssr/custom-000",
-			"90-formal-ssr/custom-001",
-			"90-formal-ssr/custom-002",
-			"90-formal-ssr/ns-001"
+			"90-formal-pkg-02-markup-15/server-elements",
+			"90-formal-pkg-02-markup-15/server-attributes",
+			"90-formal-pkg-02-markup-15/server-raw"
 		],
-		"note": "Start tag, attributes, content and end tag. Uppercase tag names, void elements and noscript are not exercised by these tests."
+		"note": "Start tag, attributes, content, and an end tag unless the name in the output is the one of a void element, in every namespace. An element with a void element name in another case and content (`<bR>x</bR>`), whose output is implementation-defined, is outside the model. Generated tests: tests/suite/90-formal-pkg-02-markup-15/{server-elements,server-attributes,server-raw}."
 	},
 	"html.autoclose.start-tag": {
 		"kind": "proved",
@@ -946,35 +942,39 @@
 		"note": "The step of a function or of a name that starts with `$$` changes nothing, and every content attribute comes from another property, on the client and on the server (there apart from `class` and `style`). The model follows the requirement where steps 6.b, 6.g and 6.l would apply a function. The reference assigns a function to a property such as `title`, and to `class`; the client test has functions only for names without a property."
 	},
 	"attr.server.serialize": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSSR.serializeAttr",
-			"SvelteSSR.srvAttrVal",
-			"SvelteSSR.srvStep"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg02Markup15.serialize",
+			"SvelteSSR.Pkg02Markup15.piece",
+			"SvelteSSR.Pkg02Markup15.tagAttrs_plain",
+			"SvelteSSR.Pkg02Markup15.spread_text",
+			"SvelteSSR.Pkg02Markup15.ser_spec",
+			"SvelteSSR.Pkg02Markup15.serialize_static"
 		],
 		"tests": [
-			"90-formal-ssr-full/attrs-000",
-			"90-formal-ssr-full/attrs-003",
-			"90-formal-ssr-full/attrs-004",
-			"90-formal-ssr-full/attrs-011",
-			"90-formal-ssr/attrs-005"
+			"90-formal-pkg-02-markup-15/server-attributes",
+			"90-formal-pkg-02-markup-15/server-spread",
+			"90-formal-pkg-02-markup-15/server-case",
+			"90-formal-pkg-02-markup-15/server-boolean-custom"
 		],
-		"note": "Names (with `Title` on an HTML element) and values of the server output. SvelteSSR.srvStep_name proves the lowercased name, and SvelteSSR.srvFold_at the value of the last attribute of a server name."
+		"note": "`SerializeAttribute` states the steps; the text of a start tag is one piece for each attribute in source order, also for two spellings of one name. `serialize` is the piece of a dynamic attribute, `serialize_static` that of a static one: its text. A start tag with `class` or `style`, which have clauses of their own, is outside the model. Generated tests: tests/suite/90-formal-pkg-02-markup-15/{server-attributes,server-static,server-spread,server-case,server-boolean-custom}."
 	},
 	"attr.server.boolean": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSSR.serializeAttr",
-			"SvelteSSR.isBooleanAttr",
-			"SvelteSSR.srvStep"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg02Markup15.boolean_iff",
+			"SvelteSSR.Pkg02Markup15.boolean_static",
+			"SvelteSSR.Pkg02Markup15.boolean_custom",
+			"SvelteSSR.Pkg02Markup15.boolean_client",
+			"SvelteSSR.Pkg02Markup15.boolean_spread"
 		],
 		"tests": [
-			"90-formal-ssr-full/attrs-001",
-			"90-formal-ssr-full/attrs-002",
-			"90-formal-ssr-full/attrs-003",
-			"90-formal-ssr-full/attrs-008"
+			"90-formal-pkg-02-markup-15/server-boolean",
+			"90-formal-pkg-02-markup-15/server-boolean-literal",
+			"90-formal-pkg-02-markup-15/server-boolean-custom",
+			"90-formal-pkg-02-markup-15/server-boolean-spread"
 		],
-		"note": "disabled, required, readonly and open with String and null values."
+		"note": "`boolean_iff` covers literals and other expressions, `boolean_static` static attributes, which are written with their text, `boolean_custom` custom elements, where the empty String makes the attribute present; `boolean_client` relates the output to the client DOM of Pkg02Markup09. The empty String on an element without a spread attribute is a known defect of the reference (Annex F) and is not tested. Generated tests: tests/suite/90-formal-pkg-02-markup-15/{server-boolean,server-static,server-boolean-literal,server-boolean-custom,server-boolean-spread}."
 	},
 	"attr.server.nullish": {
 		"kind": "proved",
@@ -999,9 +999,11 @@
 		"theorems": [
 			"SvelteSSR.serializeAttr_hidden_until_found",
 			"SvelteSSR.serializeAttr_hidden_boolean",
-			"SvelteSSR.srvFold_at"
+			"SvelteSSR.srvFold_at",
+			"SvelteSSR.Pkg02Markup15.serialize_static",
+			"SvelteSSR.Pkg02Markup15.serialize"
 		],
-		"note": "Both branches of step 1 of SerializeAttribute, carried to the attribute list by srvFold_at."
+		"note": "Both branches of step 1 of SerializeAttribute, carried to the attribute list by `srvFold_at` and, for a dynamic attribute, by `serialize`. A static `hidden` attribute has its text (`serialize_static`); the model of `srvFold_at` serializes it like a dynamic one, so that theorem counts for dynamic attributes only. Generated test for the static case: tests/suite/90-formal-pkg-02-markup-15/server-static."
 	},
 	"attr.server.translate": {
 		"kind": "proved",
@@ -1273,211 +1275,180 @@
 		"note": "The client and the server run one program; the texts of every client instance and of the server output of a fragment are the same Strings, run by run, over the same nodes. `hydrates`: the hydration of the parsed server output adopts every node, for the programs that satisfy the hypotheses of `ssr_hydrate`."
 	},
 	"ns.svg-names": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Unify.clsU",
-			"SvelteStatic.svgElementNames"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup13.svg_names",
+			"SvelteRender.Pkg02Markup13.cls_svg"
 		],
 		"tests": [
-			"90-formal-render-bindings-events-ext/ns-000",
-			"90-formal-render-bindings-events-ext/ns-006",
-			"90-formal-render-unify/ns-002"
+			"90-formal-pkg-02-markup-13/svg-names",
+			"90-formal-pkg-02-markup-13/children"
 		],
-		"note": "g, rect, text, foreignObject and circle; no name in another case."
+		"note": "The classification of the lowering is IsSvgElement (`cls_svg`). A name of the table is an SVG element wherever it is, and its content is in the SVG namespace; another name, also one that differs only in case, is not, unless it is `a` or `title`. The generated test takes the names from the table of the specification. `Frag` is every fragment at any depth of every component of every program of `compile`, which the command `namespaces` runs; `Creates` says that in every instance, after a mount and after every update, the element has one DOM element in this namespace, at its place, with its content."
 	},
 	"ns.svg-a-title": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Unify.svgByAnc",
-			"SvelteRender.Unify.clsU"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup13.svg_a_title",
+			"SvelteRender.Pkg02Markup13.cls_svg",
+			"SvelteRender.Pkg02Markup13.svg_through"
 		],
 		"tests": [
-			"90-formal-render-unify/ns-000",
-			"90-formal-render-unify/ns-001",
-			"90-formal-render-unify/ns-002",
-			"90-formal-render-unify/ns-006",
-			"90-formal-render-unify/ns-007"
+			"90-formal-pkg-02-markup-13/a-title"
 		],
-		"note": "a and title directly and below blocks."
+		"note": "`Nearest` goes through blocks, snippet blocks, components and special elements, but not out of `svelte:head`. For `title` it is an equivalence. `Frag` is every fragment at any depth of every component of every program of `compile`, which the command `namespaces` runs; `Creates` says that in every instance, after a mount and after every update, the element has one DOM element in this namespace, at its place, with its content."
 	},
 	"ns.svg-a-children": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Unify.clsU"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup13.svg_a_children",
+			"SvelteRender.Pkg02Markup13.cls_svg",
+			"SvelteRender.Pkg02Markup13.isSvg_iff"
 		],
 		"tests": [
-			"90-formal-render-unify/ns-005",
-			"90-formal-render-unify/ns-008",
-			"90-formal-render-unify/ns-009"
+			"90-formal-pkg-02-markup-13/a-children"
 		],
-		"note": "A root `a` of a component with SVG and HTML children."
+		"note": "An equivalence for `a`: by the enclosing element (ns.svg-a-title), or by a child when `Restricted` does not hold. `Frag` is every fragment at any depth of every component of every program of `compile`, which the command `namespaces` runs; `Creates` says that in every instance, after a mount and after every update, the element has one DOM element in this namespace, at its place, with its content."
 	},
 	"ns.mathml-names": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.Unify.clsU",
-			"SvelteStatic.mathmlElementNames"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup13.mathml_names",
+			"SvelteRender.Pkg02Markup13.cls_mathml"
 		],
 		"tests": [
-			"90-formal-render-bindings-events-ext/ns-005",
-			"90-formal-render-bindings-events-ext/ns-008",
-			"90-formal-render-bindings-events-ext/ns-009",
-			"90-formal-ssr/ns-000"
+			"90-formal-pkg-02-markup-13/mathml-names"
 		],
-		"note": "mrow, mfrac, msup, mi and mn."
+		"note": "An equivalence; the content of the element is in the MathML namespace. `Frag` is every fragment at any depth of every component of every program of `compile`, which the command `namespaces` runs; `Creates` says that in every instance, after a mount and after every update, the element has one DOM element in this namespace, at its place, with its content."
 	},
 	"ns.element": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.Markup.inferNs",
-			"SvelteRender.BindEventsExt.Markup.elementNs",
-			"SvelteRender.BindEventsExt.Markup.childNs"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup13.element_created",
+			"SvelteRender.Pkg02Markup13.infer_ns",
+			"SvelteRender.Pkg02Markup13.infer_unique",
+			"SvelteRender.Pkg02Markup13.root_params",
+			"SvelteRender.Pkg02Markup13.step_params",
+			"SvelteRender.Pkg02Markup13.creates"
 		],
 		"tests": [
-			"90-formal-render-bindings-events-ext/ns-000",
-			"90-formal-render-bindings-events-ext/ns-004",
-			"90-formal-render-bindings-events-ext/ns-006",
-			"90-formal-render-bindings-events-ext/ns-007",
-			"90-formal-render-bindings-events-ext/ns-009"
+			"90-formal-pkg-02-markup-13/children",
+			"90-formal-pkg-02-markup-13/children-blocks",
+			"90-formal-pkg-02-markup-13/root-inferred",
+			"90-formal-pkg-02-markup-13/root-element-html"
 		],
-		"note": "The namespaces of all elements of a template."
+		"note": "`element_created`: `InferNs` is InferFragmentNamespace (all steps) and `ElementNs` ElementNamespace, as relations on the source text that do not use the lowering; `infer_unique`: the first has at most one result; `root_params` and `step_params`: its inputs (the inherited namespace, and the static namespace of a `svelte:element` for its content) from the root down. The theorem is stronger than the clause, which leaves the namespace of elements outside foreign content, of those after them and of the children of an element whose classification is not its namespace to the implementation. `ElementNs` has the rule for `svg` directly in `annotation-xml`. The program rejects content of `svelte:head` that has only SVG or only MathML elements: the lowering takes this fragment as HTML, the algorithm and the reference do not. `Frag` is every fragment at any depth of every component of every program of `compile`, which the command `namespaces` runs; `Creates` says that in every instance, after a mount and after every update, the element has one DOM element in this namespace, at its place, with its content."
 	},
 	"ns.children-svg": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.Markup.inferNs",
-			"SvelteRender.BindEventsExt.Markup.elementNs",
-			"SvelteRender.BindEventsExt.Markup.childNs"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup13.children_svg",
+			"SvelteRender.Pkg02Markup13.children_layout"
 		],
 		"tests": [
-			"90-formal-ssr/ns-001",
-			"90-formal-ssr/ns-006",
-			"90-formal-ssr/ns-007",
-			"90-formal-render-unify/ns-002"
+			"90-formal-pkg-02-markup-13/children",
+			"90-formal-pkg-02-markup-13/children-blocks"
 		],
-		"note": "Children of svg and g, without elements outside foreign content."
+		"note": "`children_svg`: every regular child in the DOM of the program. `children_layout`: the children that are not outside foreign content also keep the namespace when the HTML parser lays the DOM out, unless an element before them closed the parent, which the clause excepts too. In `children_layout`, `CaseOk` holds for lowercase names and the names of the two tables (`caseOk_of`). `Frag` is every fragment at any depth of every component of every program of `compile`, which the command `namespaces` runs; `Creates` says that in every instance, after a mount and after every update, the element has one DOM element in this namespace, at its place, with its content."
 	},
 	"ns.foreign-object": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.Markup.inferNs",
-			"SvelteRender.BindEventsExt.Markup.elementNs",
-			"SvelteRender.BindEventsExt.Markup.childNs"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup13.foreign_object"
 		],
 		"tests": [
-			"90-formal-ssr/ns-002",
-			"90-formal-ssr/ns-003",
-			"90-formal-ssr/ns-005"
+			"90-formal-pkg-02-markup-13/children"
 		],
-		"note": "A div in foreignObject. The exception for svg and math is elementNs."
+		"note": "The exception for `svg` and `math` is part of the statement. `Frag` is every fragment at any depth of every component of every program of `compile`, which the command `namespaces` runs; `Creates` says that in every instance, after a mount and after every update, the element has one DOM element in this namespace, at its place, with its content."
 	},
 	"ns.children-mathml": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.Markup.inferNs",
-			"SvelteRender.BindEventsExt.Markup.elementNs",
-			"SvelteRender.BindEventsExt.Markup.childNs"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup13.children_mathml",
+			"SvelteRender.Pkg02Markup13.children_layout"
 		],
 		"tests": [
-			"90-formal-ssr/ns-000",
-			"90-formal-ssr/ns-004",
-			"90-formal-render-bindings-events-ext/ns-008"
+			"90-formal-pkg-02-markup-13/children",
+			"90-formal-pkg-02-markup-13/children-blocks"
 		],
-		"note": "Children of math."
+		"note": "As ns.children-svg. Both theorems have the exception of the clause, an `svg` element in an `annotation-xml` element, which is an SVG element (ns.nested-foreign). In `children_layout`, `CaseOk` holds for lowercase names and the names of the two tables (`caseOk_of`). `Frag` is every fragment at any depth of every component of every program of `compile`, which the command `namespaces` runs; `Creates` says that in every instance, after a mount and after every update, the element has one DOM element in this namespace, at its place, with its content."
 	},
 	"ns.children-html": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.Markup.inferNs",
-			"SvelteRender.BindEventsExt.Markup.elementNs",
-			"SvelteRender.BindEventsExt.Markup.childNs"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup13.children_html"
 		],
 		"tests": [
-			"90-formal-render-bindings-events-ext/ns-004",
-			"90-formal-render-bindings-events-ext/ns-010"
+			"90-formal-pkg-02-markup-13/children",
+			"90-formal-pkg-02-markup-13/children-blocks"
 		],
-		"note": "A rect inside a span is an HTML element. The exception for svg and math is elementNs."
+		"note": "The exception for `svg` and `math` is part of the statement. `Frag` is every fragment at any depth of every component of every program of `compile`, which the command `namespaces` runs; `Creates` says that in every instance, after a mount and after every update, the element has one DOM element in this namespace, at its place, with its content."
 	},
 	"ns.root-inferred": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.Markup.inferNs",
-			"SvelteRender.BindEventsExt.Markup.walk",
-			"SvelteRender.BindEventsExt.Markup.inferTop"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup13.root_inferred",
+			"SvelteRender.Pkg02Markup13.branch_inferred",
+			"SvelteRender.Pkg02Markup13.leaves_eq"
 		],
 		"tests": [
-			"90-formal-render-bindings-events-ext/ns-001",
-			"90-formal-render-bindings-events-ext/ns-003",
-			"90-formal-render-bindings-events-ext/ns-007",
-			"90-formal-render-bindings-events-ext/ns-011",
-			"90-formal-render-unify/opts-003",
-			"90-formal-render-options/ns-000",
-			"90-formal-render-options/ns-002"
+			"90-formal-pkg-02-markup-13/root-inferred",
+			"90-formal-pkg-02-markup-13/root-element-tag",
+			"90-formal-pkg-02-markup-13/root-element-html",
+			"90-formal-pkg-02-markup-13/svg-names",
+			"90-formal-pkg-02-markup-13/mathml-names",
+			"90-formal-pkg-02-markup-13/children-blocks",
+			"90-formal-pkg-02-markup-13/a-children"
 		],
-		"note": "Roots with SVG, HTML and mixed elements, block branches and svelte:element."
+		"note": "`root_inferred`: the root of a component, component children and snippet bodies, by the elements that the walk reaches (`reachL`), where `Counts` gives a `svelte:element` its static namespace. `branch_inferred`: block branches, by their own regular elements. When only blocks have elements, a text that is not blank (`isEsWs`, ECMAScript WhiteSpace and LineTerminator) leaves the fragment undecided (ns.option), as in the algorithm. `Frag` is every fragment at any depth of every component of every program of `compile`, which the command `namespaces` runs; `Creates` says that in every instance, after a mount and after every update, the element has one DOM element in this namespace, at its place, with its content."
 	},
 	"ns.option": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.Markup.inferNs",
-			"SvelteRender.BindEventsExt.Markup.inferTop",
-			"SvelteRender.Rows.resolveRun"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup13.ns_option",
+			"SvelteRender.Pkg02Markup13.block_inherits"
 		],
 		"tests": [
-			"90-formal-render-options/ns-005",
-			"90-formal-render-options/ns-006",
-			"90-formal-render-options/ns-007",
-			"90-formal-render-options/ns-008",
-			"90-formal-render-options/ns-009",
-			"90-formal-render-unify/opts-003",
-			"90-formal-render-unify/opts-006"
+			"90-formal-pkg-02-markup-13/option",
+			"90-formal-pkg-02-markup-13/svelte-options"
 		],
-		"note": "The compile option and the namespace attribute with svelte:element at the root and in blocks. SvelteRender.BindEventsExt.Markup.infer_inherited proves the case without any regular element, also below blocks; SvelteRender.Rows.lowerCo_namespace proves the namespace of svelte:element nodes outside element content."
+		"note": "`Undecided` is stated on the template; `resolveRun` combines the compile option and `svelte:options`. The option is the namespace exactly then: a fragment that is not undecided does not depend on it. A text is blank if `String.prototype.trim` of it is empty (`isEsWs`: ECMAScript WhiteSpace and LineTerminator, so also U+00A0). `Frag` is every fragment at any depth of every component of every program of `compile`, which the command `namespaces` runs; `Creates` says that in every instance, after a mount and after every update, the element has one DOM element in this namespace, at its place, with its content."
 	},
 	"ns.svg-root-element": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.Markup.inferNs",
-			"SvelteRender.BindEventsExt.Markup.elementNs",
-			"SvelteRender.BindEventsExt.Markup.childNs"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup13.svg_root_element"
 		],
 		"tests": [
-			"90-formal-render-bindings-events-ext/ns-001",
-			"90-formal-render-bindings-events-ext/ns-004",
-			"90-formal-render-bindings-events-ext/ns-008",
-			"90-formal-render-bindings-events-ext/ns-009"
+			"90-formal-pkg-02-markup-13/children",
+			"90-formal-pkg-02-markup-13/children-blocks",
+			"90-formal-pkg-02-markup-13/root-inferred"
 		],
-		"note": "svg inside a div and math at the root."
+		"note": "For any namespace of the fragment when there is no enclosing regular element. `Frag` is every fragment at any depth of every component of every program of `compile`, which the command `namespaces` runs; `Creates` says that in every instance, after a mount and after every update, the element has one DOM element in this namespace, at its place, with its content."
 	},
 	"ns.nested-foreign": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.BindEventsExt.Markup.inferNs",
-			"SvelteRender.BindEventsExt.Markup.elementNs",
-			"SvelteRender.BindEventsExt.Markup.childNs"
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup13.nested_foreign"
 		],
 		"tests": [
-			"90-formal-render-bindings-events-ext/ns-006",
-			"90-formal-render-bindings-events-ext/ns-008",
-			"90-formal-render-bindings-events-ext/ns-009"
+			"90-formal-pkg-02-markup-13/children"
 		],
-		"note": "svg inside msup is a MathML element (ns-009). In ns-006 and ns-008 the result does not depend on the rule; math inside svg is not tested."
+		"note": "In general for an enclosed fragment that is not HTML, and for the direct children of SVG and MathML elements; the second conjunct is the exception: an `svg` element whose nearest enclosing regular element is an `annotation-xml` element is in the SVG namespace. `Frag` is every fragment at any depth of every component of every program of `compile`, which the command `namespaces` runs; `Creates` says that in every instance, after a mount and after every update, the element has one DOM element in this namespace, at its place, with its content."
 	},
 	"ns.server-case": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSSR.serNode",
-			"SvelteSSR.srvStep",
-			"SvelteRender.normTag"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg02Markup15.ns_case",
+			"SvelteSSR.Pkg02Markup15.ns_case_spread",
+			"SvelteSSR.Pkg02Markup15.tagName_cased",
+			"SvelteSSR.Pkg02Markup15.srvName_cased"
 		],
 		"tests": [
-			"90-formal-ssr/ns-002",
-			"90-formal-ssr/ns-003",
-			"90-formal-ssr/ns-005",
-			"90-formal-ssr-full/attrs-000",
-			"90-formal-ssr-full/attrs-003"
+			"90-formal-pkg-02-markup-15/server-case",
+			"90-formal-pkg-02-markup-15/server-elements"
 		],
-		"note": "foreignObject, and `Title` on an HTML element. No attribute with uppercase letters on an SVG element and no uppercase HTML tag name."
+		"note": "Tag names by the namespace of the element, attribute names by its classification (`caseNs`): ASCII lower case for HTML, as written for SVG and MathML. `a` and `title` elements count as SVG elements exactly in the SVG namespace, since the model does not see their ancestors and children. Generated tests: tests/suite/90-formal-pkg-02-markup-15/{server-case,server-elements}."
 	},
 	"html.template.no-placement-check": {
 		"kind": "proved",
@@ -2491,5 +2462,444 @@
 			"90-formal-pkg-02-markup-12/pre-newline-value"
 		],
 		"note": "On the client in every scope, so after the instantiation and after every update. On the server the HTML has a second line feed, and the HTML parser of the model gives the content back; this holds for the server output of the model, the text of the reference is implementation-defined, so the test has no server mode."
+	},
+	"ns.foreign-breakout": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup13.foreign_breakout",
+			"SvelteRender.Pkg02Markup13.children_layout",
+			"SvelteRender.Pkg02Markup13.outside_html",
+			"SvelteRender.Pkg02Markup13.inside_stays"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-13/integration-points",
+			"90-formal-pkg-02-markup-13/breakout-static",
+			"90-formal-pkg-02-markup-13/breakout-dynamic"
+		],
+		"note": "`OutsideOf` is the definition of the clause. An element outside foreign content is an HTML element when the HTML parser lays the DOM out (`parseL`), so ns.children-svg and ns.children-mathml, which hold for it in the program, do not hold for every implementation; for the other children they hold in both layouts (`children_layout`), unless an element before them closed the parent: the elements after an element of case 3 and the descendants are excepted as well. The tests compare only the document order of such elements. `Frag` is every fragment at any depth of every component of every program of `compile`, which the command `namespaces` runs; `Creates` says that in every instance, after a mount and after every update, the element has one DOM element in this namespace, at its place, with its content."
+	},
+	"ns.foreign-breakout.render": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup13.breakout_render",
+			"SvelteRender.Pkg02Markup13.orderL_parse"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-13/integration-points",
+			"90-formal-pkg-02-markup-13/breakout-static",
+			"90-formal-pkg-02-markup-13/breakout-dynamic"
+		],
+		"note": "After a mount and after an update from any instance the DOM has the nodes before the element, the element with its current attributes and content, and the nodes after it, in the current scope; the parser layout has the same nodes in the same document order. Dynamic content of case 3 is tested with `fragments: 'tree'`, because the reference throws with `fragments: 'html'` (sec-annex-f-ns-foreign-breakout). `Frag` is every fragment at any depth of every component of every program of `compile`, which the command `namespaces` runs; `Creates` says that in every instance, after a mount and after every update, the element has one DOM element in this namespace, at its place, with its content."
+	},
+	"html.textarea.static-content": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup14.area_static"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-14/textarea",
+			"90-formal-pkg-02-markup-14/textarea-default"
+		],
+		"note": "In every run of the page (assignments, edits, resets, flushes) the element has the text without a leading line feed as its content and default value, and as its value unless the user edits it. Generated tests: tests/suite/90-formal-pkg-02-markup-14/{textarea,textarea-default}."
+	},
+	"html.textarea.dynamic-content": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup14.area_dynamic",
+			"SvelteRender.Pkg02Markup14.area_dynamic_value",
+			"SvelteRender.Pkg02Markup14.area_value"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-14/textarea",
+			"90-formal-pkg-02-markup-14/textarea-default"
+		],
+		"note": "In every run the element is that of a value attribute with the same chunks, the first without its line feed, and its value is their concatenation after each flush. `area_value` is the value of a single expression tag. Generated tests: tests/suite/90-formal-pkg-02-markup-14/{textarea,textarea-default}."
+	},
+	"html.textarea.value-attribute": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup14.area_value",
+			"SvelteRender.Pkg02Markup14.area_changed",
+			"SvelteRender.Pkg02Markup14.area_nullish"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-14/textarea",
+			"90-formal-pkg-02-markup-14/textarea-default"
+		],
+		"note": "The value property is the String of the value after each flush, also over an edit when the value changes, and there is no DOM attribute. A value that is undefined or null from the creation on is not applied (sec-applyattribute, step 6.b), so a defaultValue shows (`area_nullish`). Generated tests: tests/suite/90-formal-pkg-02-markup-14/{textarea,textarea-default}."
+	},
+	"html.textarea.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg02Markup14.area_attribute",
+			"SvelteSSR.Pkg02Markup14.area_content",
+			"SvelteSSR.Pkg02Markup14.readsAs"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-14/defect-server-textarea-newline",
+			"90-formal-pkg-02-markup-14/defect-server-textarea-spread",
+			"90-formal-pkg-02-markup-14/defect-server-value-case",
+			"90-formal-pkg-02-markup-14/server-textarea"
+		],
+		"note": "For every start tag, next to other attributes and spread attributes: the text between the tags is the escaped String of the value with the guarding line feed, and the HTML parser reads the value back from it (`ReadsAs`). The tests defect-server-textarea-newline, -spread and defect-server-value-case are defects of the reference. Generated tests: tests/suite/90-formal-pkg-02-markup-14/{defect-server-textarea-newline,defect-server-textarea-spread,defect-server-value-case,server-textarea}."
+	},
+	"html.textarea.server-default-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg02Markup14.area_default_value",
+			"SvelteRender.Pkg02Markup14.area_default"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-14/defect-server-textarea-default",
+			"90-formal-pkg-02-markup-14/defect-server-textarea-spread"
+		],
+		"note": "`area_default` is the client side. The reference omits the value (sec-annex-f-textarea-default-value). Generated tests: tests/suite/90-formal-pkg-02-markup-14/{defect-server-textarea-default,defect-server-textarea-spread}."
+	},
+	"html.option.value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup14.option_value",
+			"SvelteRender.Pkg02Markup14.option_at"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-14/option-value"
+		],
+		"note": "In every page that a run reaches, each option of the last flushed state has the value for matching, unconverted, and its String as the value property, empty for undefined and null. Generated tests: tests/suite/90-formal-pkg-02-markup-14/{option-value}."
+	},
+	"html.option.implicit-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup14.option_implicit",
+			"SvelteSSR.Pkg02Markup14.option_expression"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-14/defect-option-implicit-spread",
+			"90-formal-pkg-02-markup-14/option-value",
+			"90-formal-pkg-02-markup-14/server-option-value"
+		],
+		"note": "The value for matching is that of the expression, the text its String, and there is no value attribute. The reference client ignores it when the option has a spread attribute (defect-option-implicit-spread, a new defect). Generated tests: tests/suite/90-formal-pkg-02-markup-14/{defect-option-implicit-spread,option-value,server-option-value}."
+	},
+	"html.select.value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup14.select_initial",
+			"SvelteRender.Pkg02Markup14.select_undefined",
+			"SvelteRender.Pkg02Markup14.selects_wanted",
+			"SvelteRender.Pkg02Markup14.Selects.none",
+			"SvelteRender.Pkg02Markup14.dom_attrs",
+			"SvelteRender.Pkg02Markup14.select_options_undefined"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-14/option-value",
+			"90-formal-pkg-02-markup-14/select-value",
+			"90-formal-pkg-02-markup-14/select-value-proxy",
+			"90-formal-pkg-02-markup-14/spread",
+			"90-formal-pkg-02-markup-14/value-update",
+			"90-formal-pkg-02-markup-14/value-update-undefined"
+		],
+		"note": "`Selects` says that exactly the first matching option is selected, and none without a match. `select_undefined` is a value that becomes undefined or whose spread property goes away. Generated tests: tests/suite/90-formal-pkg-02-markup-14/{option-value,select-value,select-value-proxy,spread,value-update,value-update-undefined}."
+	},
+	"html.select.value-update": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup14.select_updated",
+			"SvelteRender.Pkg02Markup14.select_options",
+			"SvelteRender.Pkg02Markup14.select_always",
+			"SvelteRender.Pkg02Markup14.select_options_undefined"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-14/defect-spread-value-undefined",
+			"90-formal-pkg-02-markup-14/defect-value-update-text",
+			"90-formal-pkg-02-markup-14/select-value",
+			"90-formal-pkg-02-markup-14/value-update",
+			"90-formal-pkg-02-markup-14/value-update-undefined"
+		],
+		"note": "`select_updated`: after the flush of a change, whatever the host and the user have selected. `select_options`: after a tick in which options were added, removed, moved or given another value. `select_always`: after every tick of a run without choices of the user. The reference does not notice that an option without a value attribute has another text (defect-value-update-text). `select_options_undefined`: a change of the options while the value is one that has become undefined (for a spread attribute the reference remembers null instead, defect-spread-value-undefined). Whether a change between +0 and -0 is a change is implementation-defined; the values of the model have no -0. Generated tests: tests/suite/90-formal-pkg-02-markup-14/{defect-spread-value-undefined,defect-value-update-text,select-value,value-update,value-update-undefined}."
+	},
+	"html.select.multiple-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup14.select_initial",
+			"SvelteRender.Pkg02Markup14.select_updated",
+			"SvelteRender.Pkg02Markup14.select_options",
+			"SvelteRender.Pkg02Markup14.selects_wanted"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-14/multiple-value"
+		],
+		"note": "With `multiple`, `Selects` says that an option is selected exactly when the array includes its value. Generated tests: tests/suite/90-formal-pkg-02-markup-14/{multiple-value}."
+	},
+	"html.select.multiple-nullish": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup14.multiple_nullish_initial",
+			"SvelteRender.Pkg02Markup14.multiple_nullish",
+			"SvelteRender.Pkg02Markup14.multiple_nullish_flush"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-14/defect-multiple-nullish",
+			"90-formal-pkg-02-markup-14/multiple-undefined",
+			"90-formal-pkg-02-markup-14/multiple-warning-dev",
+			"90-formal-pkg-02-markup-14/multiple-warning-prod"
+		],
+		"note": "The initial selection is that of the selected attributes; later the options keep their selection (`keptSel`) and there is no warning. The reference deselects the options (sec-annex-f-select-multiple-value). `multiple_nullish_flush`: at every flush of every template, also next to a default value. Generated tests: tests/suite/90-formal-pkg-02-markup-14/{defect-multiple-nullish,multiple-undefined,multiple-warning-dev,multiple-warning-prod}."
+	},
+	"html.select.multiple-invalid": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup14.multiple_invalid_initial",
+			"SvelteRender.Pkg02Markup14.multiple_invalid",
+			"SvelteRender.Pkg02Markup14.multiple_invalid_flush"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-14/defect-multiple-invalid-dev",
+			"90-formal-pkg-02-markup-14/defect-multiple-invalid-prod",
+			"90-formal-pkg-02-markup-14/multiple-warning-dev",
+			"90-formal-pkg-02-markup-14/multiple-warning-prod"
+		],
+		"note": "As for nullish values, but with the warning. The model has no development mode: the tests compare the warnings in both modes. `multiple_invalid_flush`: at every flush of every template, also next to a default value, and the warning is emitted exactly once. Generated tests: tests/suite/90-formal-pkg-02-markup-14/{defect-multiple-invalid-dev,defect-multiple-invalid-prod,multiple-warning-dev,multiple-warning-prod}."
+	},
+	"html.select.spread": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup14.select_initial",
+			"SvelteRender.Pkg02Markup14.select_updated",
+			"SvelteRender.Pkg02Markup14.select_undefined",
+			"SvelteRender.Pkg02Markup14.no_value",
+			"SvelteRender.Pkg02Markup14.noValue_after",
+			"SvelteRender.Pkg02Markup14.inserted_selected"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-14/defect-multiple-dynamic",
+			"90-formal-pkg-02-markup-14/defect-spread-value-undefined",
+			"90-formal-pkg-02-markup-14/multiple-value",
+			"90-formal-pkg-02-markup-14/no-value",
+			"90-formal-pkg-02-markup-14/spread"
+		],
+		"note": "`Item` has attributes and spread attributes in any order, so the theorems on the value hold for both; `select_updated` also covers an update of another attribute after a choice of the user. `no_value`: without a value, or with one that stays undefined, the selection is that of the algorithms of HTML, at the creation and when options change; that an update in which the value of a spread attribute stays undefined keeps the selection is a choice of the model (implementation-defined). `inserted_selected`: an option with the `selected` attribute that is added later is selected, wherever it is inserted. This is the rule of HTML; jsdom keeps the last selected option instead, so no test inserts such an option before the selected one. Generated tests: tests/suite/90-formal-pkg-02-markup-14/{defect-multiple-dynamic,defect-spread-value-undefined,multiple-value,no-value,spread}."
+	},
+	"html.select.multiple-dynamic": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup14.multiple_same",
+			"SvelteRender.Pkg02Markup14.multiple_initial",
+			"SvelteRender.Pkg02Markup14.multiple_later",
+			"SvelteRender.Pkg02Markup14.multiple_change"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-14/defect-multiple-dynamic",
+			"90-formal-pkg-02-markup-14/multiple-dynamic"
+		],
+		"note": "`multiple_same`: the element is created as one whose attribute has the same truth value in any other form. `multiple_later`: a change of the attribute selects no option that was not selected, except the first enabled one when a select without multiple would have none (HTML). `multiple_change`: the same for every template, also next to a default value. Generated tests: tests/suite/90-formal-pkg-02-markup-14/{defect-multiple-dynamic,multiple-dynamic}."
+	},
+	"html.select.default-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup14.default_marks",
+			"SvelteRender.Pkg02Markup14.default_initial",
+			"SvelteRender.Pkg02Markup14.default_change",
+			"SvelteRender.Pkg02Markup14.default_reset",
+			"SvelteRender.Pkg02Markup14.default_inserted",
+			"SvelteRender.Pkg02Markup14.default_inserted_multiple",
+			"SvelteRender.Pkg02Markup14.default_not_inserted",
+			"SvelteRender.Pkg02Markup14.dom_attrs",
+			"SvelteSSR.Pkg02Markup14.select_default",
+			"SvelteRender.Pkg02Markup14.default_marks_flush",
+			"SvelteRender.Pkg02Markup14.default_initial_single",
+			"SvelteRender.Pkg02Markup14.default_initial_multiple"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-14/default-value",
+			"90-formal-pkg-02-markup-14/default-value-inserted",
+			"90-formal-pkg-02-markup-14/default-value-options",
+			"90-formal-pkg-02-markup-14/default-value-selected",
+			"90-formal-pkg-02-markup-14/server-select-default"
+		],
+		"note": "An inserted option that matches is selected also after a choice of the user, as HTML does it and as the reference intends (sveltejs/svelte#18719); the choice stays when no matching option is inserted. `default_marks_flush`: the marks right after a flush. `default_initial_single` and `default_initial_multiple`: options with `selected` attributes of their own; the one case that they exclude (each matching option and also another one have the attribute, without `multiple`) is implementation-defined. After a change of `multiple` alone the model applies the default value again, which is implementation-defined too. Generated tests: tests/suite/90-formal-pkg-02-markup-14/{default-value,default-value-inserted,default-value-options,default-value-selected,server-select-default}."
+	},
+	"html.select.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg02Markup14.select_value",
+			"SvelteSSR.Pkg02Markup14.select_without_value",
+			"SvelteSSR.Pkg02Markup14.select_tag"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-14/defect-server-option-undefined",
+			"90-formal-pkg-02-markup-14/server-select",
+			"90-formal-pkg-02-markup-14/server-select-content",
+			"90-formal-pkg-02-markup-14/server-select-multiple"
+		],
+		"note": "For every option in the output, at any depth. The test defect-server-option-undefined is the known defect sec-annex-f-option-undefined-server. Generated tests: tests/suite/90-formal-pkg-02-markup-14/{defect-server-option-undefined,server-select,server-select-content,server-select-multiple}."
+	},
+	"html.select.server-compare": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg02Markup14.option_attribute",
+			"SvelteSSR.Pkg02Markup14.option_expression",
+			"SvelteSSR.Pkg02Markup14.option_text",
+			"SvelteSSR.Pkg02Markup14.select_value",
+			"SvelteSSR.Pkg11Bindings04.matches_iff"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-14/defect-server-option-text",
+			"90-formal-pkg-02-markup-14/server-option-value",
+			"90-formal-pkg-02-markup-14/server-select",
+			"90-formal-pkg-02-markup-14/server-select-multiple"
+		],
+		"note": "`matches_iff` is the comparison with IsStrictlyEqual and SameValueZero. The reference compares a text with character references in its escaped form (defect-server-option-text). Generated tests: tests/suite/90-formal-pkg-02-markup-14/{defect-server-option-text,server-option-value,server-select,server-select-multiple}."
+	},
+	"html.customizable-select.rich": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup14.rich_created",
+			"SvelteRender.Pkg02Markup14.rich_hydrated",
+			"SvelteRender.Pkg02Markup14.option_stripped",
+			"SvelteRender.Pkg02Markup14.not_rich_ok"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-14/rich"
+		],
+		"note": "For every content and both kinds of hosts, the mount creates the described nodes and hydration of the parsed server output gives the same nodes; `isRich` is the definition of rich content: expression tags, blank texts and nodes that render nothing are not rich, and `svelte:boundary` counts as a block. `option_stripped` shows that the parser alone would lose the elements. Generated tests: tests/suite/90-formal-pkg-02-markup-14/{rich}."
+	},
+	"html.customizable-select.selectedcontent": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteRender.Pkg02Markup14.selected_clone",
+			"SvelteRender.Pkg02Markup14.selected_plain"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-14/selectedcontent"
+		],
+		"note": "`selected_clone` is a host with support, `selected_plain` one without. The test environment (jsdom) has no support, so the tests check only the latter. Generated tests: tests/suite/90-formal-pkg-02-markup-14/{selectedcontent}."
+	},
+	"markup.ignore.runtime": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg02Markup15.hydration_ignored",
+			"SvelteSSR.Pkg02Markup15.src_warning",
+			"SvelteSSR.Pkg02Markup15.html_warning",
+			"SvelteSSR.Pkg02Markup15.src_warning_each",
+			"SvelteSSR.Pkg02Markup15.adopted_iff",
+			"SvelteSSR.Pkg02Markup15.snapshot_ignored",
+			"SvelteSSR.Pkg02Markup15.mutation_ignored",
+			"SvelteSSR.Pkg02Markup15.binding_ignored",
+			"SvelteSSR.Pkg02Markup15.non_reactive_ignored",
+			"SvelteSSR.Pkg02Markup15.loss_ignored",
+			"SvelteSSR.Pkg02Markup15.for_loss_ignored",
+			"SvelteSSR.Pkg02Markup15.waterfall_ignored"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-15/warn-ignore-runes",
+			"90-formal-pkg-02-markup-15/warn-ignore-legacy",
+			"90-formal-pkg-02-markup-15/warn-spread",
+			"90-formal-pkg-02-markup-15/ignore-state-snapshot-uncloneable",
+			"90-formal-pkg-02-markup-15/ignore-ownership-invalid-mutation",
+			"90-formal-pkg-02-markup-15/ignore-ownership-invalid-binding",
+			"90-formal-pkg-02-markup-15/ignore-binding-property-non-reactive",
+			"90-formal-pkg-02-markup-15/ignore-await-reactivity-loss",
+			"90-formal-pkg-02-markup-15/ignore-await-waterfall"
+		],
+		"note": "One theorem for each of the eight codes. The flag comes from the comments (`Ignoring`); for the two hydration codes `Meets` says which comments apply to a node or a node around it, for the other six the comments are a hypothesis and the theorems use the models of their clauses. The generated tests cover all eight codes; for the six others the model computes `flag` from the comments of each site, in scripts and in markup. Generated tests: tests/suite/90-formal-pkg-02-markup-15/{warn-ignore-runes,warn-ignore-legacy,warn-spread,ignore-state-snapshot-uncloneable,ignore-ownership-invalid-mutation,ignore-ownership-invalid-binding,ignore-binding-property-non-reactive,ignore-await-reactivity-loss,ignore-await-waterfall}."
+	},
+	"markup.element.noscript-hydrate": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg02Markup15.noscript_hydrate",
+			"SvelteSSR.Pkg02Markup15.noscript_step"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-15/hydrate-noscript"
+		],
+		"note": "For any nodes before and after it: no mismatch, the element with its identity, attributes and content is in the result, and hydration of the next nodes starts after it. Nothing is assumed of its attributes, directives and content on the client; `noscript_step` also says that hydration records no applied directive and no warning for it (the tests count the calls of actions). Generated tests: tests/suite/90-formal-pkg-02-markup-15/{hydrate-noscript}."
+	},
+	"markup.element.server-raw": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg02Markup15.raw_server",
+			"SvelteSSR.Pkg02Markup15.raw_server_foreign"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-15/server-raw"
+		],
+		"note": "`raw_server`: in the HTML namespace the text between the tags is the raw text of the source. `raw_server_foreign`: in the SVG and MathML namespaces it is escaped, and the tokenizer of the HTML parser gives the raw text back; other escapes that do so are allowed by the clause. The reference writes it verbatim there (sec-annex-f-raw-text-foreign). Generated tests: tests/suite/90-formal-pkg-02-markup-15/{server-raw,server-raw-foreign}."
+	},
+	"html.placement.ssr-dev": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg02Markup15.Dev.placement_dev",
+			"SvelteSSR.Pkg02Markup15.Dev.script_reports",
+			"SvelteSSR.Pkg02Markup15.Dev.message_code",
+			"SvelteSSR.Pkg02Markup15.Dev.placement_prod",
+			"SvelteSSR.Pkg16SpecialElements10.reports_iff"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-15/placement-components",
+			"90-formal-pkg-02-markup-15/placement-snippets",
+			"90-formal-pkg-02-markup-15/placement-prod"
+		],
+		"note": "The head output has a script for each violation of IsValidChild or IsValidDescendant among the rendered elements, through components and snippets, and no other; the same messages go to the console of the server; each script calls console.error with a literal whose value contains the code. Generated tests: tests/suite/90-formal-pkg-02-markup-15/{placement-components,placement-snippets,placement-prod}."
+	},
+	"attr.runtime.hydration-remove-defaults": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg02Markup15.input_defaults",
+			"SvelteSSR.Pkg02Markup15.input_keeps",
+			"SvelteSSR.Pkg02Markup15.textarea_text"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-15/hydrate-input-defaults",
+			"90-formal-pkg-02-markup-15/hydrate-input-keeps",
+			"90-formal-pkg-02-markup-15/hydrate-textarea",
+			"90-formal-pkg-02-markup-15/hydrate-input-client"
+		],
+		"note": "`Controlled` and `Defaulted` are the conditions of the clause. The removal is observed after hydration; that the reference defers it to a microtask is not modelled. The defect of a static checked attribute (Annex F) is avoided. Generated tests: tests/suite/90-formal-pkg-02-markup-15/{hydrate-input-defaults,hydrate-input-keeps,hydrate-textarea,hydrate-input-client}."
+	},
+	"attr.runtime.hydration-src-warning": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg02Markup15.src_warning",
+			"SvelteSSR.Pkg02Markup15.src_warning_each",
+			"SvelteSSR.Pkg02Markup15.changed_iff",
+			"SvelteSSR.Pkg02Markup15.adopted_iff"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-15/warn-src-a",
+			"90-formal-pkg-02-markup-15/warn-src-b",
+			"90-formal-pkg-02-markup-15/warn-srcset",
+			"90-formal-pkg-02-markup-15/warn-spread",
+			"90-formal-pkg-02-markup-15/warn-ignore-runes",
+			"90-formal-pkg-02-markup-15/warn-prod"
+		],
+		"note": "`src_warning_each`: one warning for each attribute that differs. If and only if, for every template and DOM: development mode, a kept attribute whose URLs (or srcset candidates, one by one) differ, and no comment with the code. URL resolution is an oracle; two different Strings of which one cannot be resolved differ, as the clause says. Generated tests: tests/suite/90-formal-pkg-02-markup-15/{warn-src-a,warn-src-b,warn-srcset,warn-spread,warn-ignore-runes,warn-prod}."
+	},
+	"attr.server.spread": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg02Markup15.spread_text",
+			"SvelteSSR.Pkg02Markup15.spread_keys",
+			"SvelteSSR.Pkg02Markup15.spread_piece",
+			"SvelteSSR.Pkg02Markup15.badKey_iff",
+			"SvelteSSR.Pkg02Markup15.merged_keys"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-15/server-spread",
+			"90-formal-pkg-02-markup-15/server-spread-names",
+			"90-formal-pkg-02-markup-15/server-boolean-spread"
+		],
+		"note": "One piece for each key of the merged object, empty for functions and exactly the `Omitted` names. A merged object with `class` or `style` is outside the model. A key with a control character other than white space is written, which is implementation-defined. Generated tests: tests/suite/90-formal-pkg-02-markup-15/{server-spread,server-spread-names,server-boolean-spread}."
+	},
+	"attr.server.default-value": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg02Markup15.default_value",
+			"SvelteSSR.Pkg02Markup15.default_other",
+			"SvelteSSR.Pkg02Markup15.default_value_spread"
+		],
+		"tests": [
+			"90-formal-pkg-02-markup-15/server-default-value",
+			"90-formal-pkg-02-markup-15/server-default-value-spread"
+		],
+		"note": "With and without a spread attribute, for the names written exactly so in the source and in any case in a spread attribute. `default_other` includes `select` and `textarea`. For custom elements, an `input` with `is` included, the clause leaves the output to the implementation, so the theorems are stronger there. A `value` or `checked` that is the empty String is given (neither undefined nor null), so the default is omitted. The nullish case and the empty String for `checked` are known defects of the reference and are not tested. Generated tests: tests/suite/90-formal-pkg-02-markup-15/{server-default-value,server-default-value-spread}."
 	}
 }

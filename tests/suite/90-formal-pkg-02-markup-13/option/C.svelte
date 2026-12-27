@@ -1,0 +1,1 @@
+<script>let { v } = $props();</script>{#key v}{v} {v}{/key}

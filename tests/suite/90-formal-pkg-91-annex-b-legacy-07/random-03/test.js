@@ -18,7 +18,7 @@ export default defineTest({
 		// read p1; read p0
 		phase(['b0', 'b1'], [['read', 1, '#2'], ['read', 0, '#0']]);
 		// p0 = H[3]
-		phase(['b2'], [[5, 4]]);
+		phase(['b2'], [[4, 3, '#2'], [5, 4]]);
 		// x2 = 1; x0.o = H[2]
 		phase(['b3', 'b4'], [[0, 1, 3], [8, 3, '#0']]);
 		// p1.n = 101; x0.o.n = 102

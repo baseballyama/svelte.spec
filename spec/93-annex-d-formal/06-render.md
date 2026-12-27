@@ -3912,3 +3912,62 @@ The modules `SvelteRender/Pkg10TemplateTags12*.lean` (package 10-template-tags-1
 - Every text has its own effect. The reference updates the texts of a fragment together, so a text of a `let` binding without a rune can show a new value when another text of the fragment is updated.
 - Each blocks have no key. A `$derived` declarator with a pattern is one derived.
 - Where const tags are evaluated lazily, the read of a later const tag gives its value instead of an unspecified one.
+
+## Namespaces {#sec-annex-d-render-namespaces}
+
+`SvelteRender/Pkg02Markup13*.lean` prove the requirements of [[ref:sec-namespaces]] on the client. `svelte-model namespaces` prints, for the mount and each update, the DOM with the namespaces, the layout that the HTML parser gives it, and its elements and texts in document order.
+
+**Definitions.** `Nearest`, `Enclosed`, `Restricted`, `SvgByAncestry`, `IsSvgElement` and `IsMathMLElement` state [[ref:sec-namespace-classification]] as relations on the nodes that enclose an element. `compile` is the program of the command, and `Frag` a fragment of one of its components at any depth, with the nodes that enclose it. `reachL` lists the nodes that the walk of [[ref:sec-inferfragmentnamespace]] step 2.b reaches, `Counts` says as what an element counts in it, and `Undecided` that no element decides the namespace; a text is blank there if `String.prototype.trim` leaves nothing of it. `InferNs` states all steps of [[ref:sec-inferfragmentnamespace]] as a relation on the template, and `ElementNs` [[ref:sec-elementnamespace]]. `Creates` says that every instance of the fragment, after a mount and after every update, has one DOM element for the element, in the given namespace, between the DOM nodes of the nodes before and after it, with its content. `OutsideOf` is the definition of an element outside foreign content ([[ref:sec-namespace-foreign-breakout]]), and `parseL` the layout that the HTML parser gives a DOM with such elements.
+
+**Theorems.**
+
+- `cls_svg`, `cls_mathml` and `cls_html`: the lowering classifies elements as the relations do. `svg_names` ([[ref:ns.svg-names]]), `svg_a_title` ([[ref:ns.svg-a-title]]), `svg_a_children` ([[ref:ns.svg-a-children]]), `mathml_names` ([[ref:ns.mathml-names]]).
+- `infer_ns`: the lowering computes `InferNs`, for every fragment at any depth. `infer_unique`: it has at most one result. `root_params` and `step_params`: its inputs, the inherited namespace and the static namespace of a `svelte:element`.
+- `leaves_eq` and `walk_eq`: the walk of the lowering is that of `reachL`. `root_inferred` and `branch_inferred` ([[ref:ns.root-inferred]]), `ns_option` and `block_inherits` ([[ref:ns.option]]).
+- `creates` and `element_created` ([[ref:ns.element]]), `svg_root_element` ([[ref:ns.svg-root-element]]), `nested_foreign` ([[ref:ns.nested-foreign]]), `children_svg` ([[ref:ns.children-svg]]), `children_mathml` ([[ref:ns.children-mathml]]), `foreign_object` ([[ref:ns.foreign-object]]), `children_html` ([[ref:ns.children-html]]). An `svg` element in an `annotation-xml` element is an SVG element (second part of `nested_foreign`), which `children_mathml` and `children_layout` except.
+- `orderL_parse`: the parser layout has the same nodes in the same document order. `outside_html` and `foreign_breakout` ([[ref:ns.foreign-breakout]]): an element outside foreign content is an HTML element there. `inside_stays` and `children_layout`: the other children keep the namespace of the parent in both layouts. `breakout_render` ([[ref:ns.foreign-breakout.render]]).
+
+**Simplifications.** `compile` rejects a template of more than 100000 nodes, whose walk the lowering would cut off, and a regular element with the name of a special element. It also rejects content of `svelte:head` that has only SVG or only MathML elements: the lowering takes the namespace of this fragment as HTML, while [[ref:sec-inferfragmentnamespace]] and the reference give SVG or MathML. For content of `svelte:head` without an element it is HTML too, instead of the inherited namespace, which only white space depends on; `infer_ns` leaves this case out. `parseL` models only the rules for foreign content: implied end tags, tables, void elements and the parsing of attributes are left out. A `font` element whose `color`, `face` and `size` attributes are all dynamic and absent in a state does not close foreign content in that state (`Unset`).
+
+## `on` of `svelte/events` {#sec-annex-d-lean-pkg-21-stdlib-motion-13}
+
+`SvelteRender/Pkg21StdlibMotion13*.lean` models `on` ([[ref:sec-svelte-events]]) in programs whose handlers add and remove listeners, abort signals and dispatch events while an event is dispatched. It extends the listeners, event paths and delegated handlers of the packages 12-events-01 and 12-events-02.
+
+**Definitions.**
+
+- `W` is the world: the document, the event targets that are not nodes, the calls of `on` (`Reg`), the aborted signals, ActiveReaction and ActiveEffect, the effects with their dependencies, and the trace of all calls (`Obs`). `Act` is a statement of user code and `Prog` gives each function its statements and what it does to the event.
+- `addEventListener`, `removeEventListener`, `abort`: the operations of the DOM with the options `capture`, `once`, `passive` and `signal`. `on` and `off`: AddManagedListener ([[ref:sec-addmanagedlistener]]) and the function that it returns.
+- `wdispatch`: the dispatch of the DOM. A target invokes the listeners that it has when the event comes to it, except those removed in the meantime (`present`). `wddel` is DispatchDelegated ([[ref:sec-dispatchdelegated]]). `disp` bounds the depth of nested dispatches; the theorems hold for every bound.
+- `wstep`: a step of a program, and `WReach` the worlds that programs reach.
+
+**Theorems.**
+
+- `run_static`: the calls of a dispatch are those of `Pkg12Events01.dispatch` with the listeners that were still there at their turn.
+- `reach_inv`: the invariant of the listeners and of the trace (`LInv`, `TInv`).
+- `on_adds`, `on_called`, `on_called_exact`, `on_called_other` and `on_call` ([[ref:lib.events.on.listener]]).
+- `on_remove` and `removed_during` ([[ref:lib.events.on.remove]]).
+- `on_order` and `on_order_called` ([[ref:lib.events.on.order]]): no delegated handler of an inner node is called after the listener, and, unless propagation was stopped before, those that are not disabled have been called before it (not for the document and the Window, nor across a closed shadow root).
+- `on_stop`, `on_stop_only` and `on_stop_excepted` ([[ref:lib.events.on.stop]]): the rule, the only case in which a listener is called all the same, and that it is called then.
+- `on_once`, `on_signal`, `on_signal_aborted` and `on_passive` ([[ref:lib.events.on.options]]).
+- `on_untracked`, `on_context`, `dispatch_reads` and `effect_reads` ([[ref:lib.events.on.untracked]]).
+
+**Simplifications.**
+
+- `on` adds its listener at once. The delay for pointer, touch and wheel types ([[ref:event.managed.pointer-timing]]) is modelled by the package 12-events-05.
+- User code is a list of statements without conditions. A function does the same at each call, calls `preventDefault()` and stops propagation after its statements, and throws last.
+- `on_called_exact` leaves open three dispatches: propagation is stopped (the theorems of [[ref:lib.events.on.stop]] are about them), a delegated handler throws, or the listener is removed; in the last case it says that the listener is not called and that no target has it afterwards, not which function removed it.
+- The only reactions that run are effects. `on_context` holds for any ActiveReaction, but a dispatch while a derived is computed is not a step of a program.
+- An effect runs when it is created and again after each assignment to one of its dependencies. Handlers do not assign to signals, and effects have no teardown functions and are not destroyed.
+- The slots of the event are empty at the start of each dispatch: an Event object is dispatched once.
+
+**Command.** `svelte-model events-on` runs a program; `tools/lean-packages/21-stdlib-motion-13.js` generates `tests/suite/90-formal-pkg-21-stdlib-motion-13` from its output.
+
+## Values of form controls from attributes {#sec-annex-d-render-pkg-02-14}
+
+`Pkg02Markup14.lean` and `Pkg02Markup14{Select,Rules,Default,Kept,Area,Rich,Command,Examples,Axioms}.lean`; command `form-controls`; generator `tools/lean-packages/02-markup-14.js`.
+
+**Definitions.** The options, the selectedness algorithms of HTML, `selectOptions` and `applyDefault` are those of [[ref:sec-annex-d-render-pkg-11-06]]. A `SelT` is a `select` of the template: attributes and spread attributes in source order (`Item`), and options that are a function of the state. `mountSel` creates it, `updateSel` applies an update (options, `multiple`, default value, value), and `observe` is the microtask after the options have changed; `mount`, `flush`, `tick`, `Step` and `after` are the page. An `AreaT` is a `textarea`; `lower` says what its content or `value` attribute gives, and `mountArea`, `updateArea` and `aafter` are its machine. An `RNode` is a node of rich content; `isRich` is the definition of [[ref:html.customizable-select.rich]], in which expression tags, blank texts and nodes that render nothing are not rich; `parseL` is what the HTML parser of a host with or without support keeps, `createL` a client mount and `hydL` hydration. `srun` adds a `selectedcontent` element to the page of a `select`.
+
+**Theorems.** On every page that a mount and a run reach: `option_value` ([[ref:html.option.value]]), `option_implicit` ([[ref:html.option.implicit-value]]), `select_initial`, `select_updated`, `select_undefined`, `select_options` and `select_always` ([[ref:html.select.value]], [[ref:html.select.value-update]], [[ref:html.select.multiple-value]], [[ref:html.select.spread]]), `no_value` ([[ref:html.select.spread]]), `multiple_nullish_initial` and `multiple_nullish` ([[ref:html.select.multiple-nullish]]), `multiple_invalid_initial` and `multiple_invalid` ([[ref:html.select.multiple-invalid]]), `multiple_same`, `multiple_initial` and `multiple_later` ([[ref:html.select.multiple-dynamic]]), and `default_marks`, `default_initial`, `default_change`, `default_reset`, `default_inserted`, `default_inserted_multiple` and `default_not_inserted` ([[ref:html.select.default-value]]). For templates in which the attributes occur together: `multiple_nullish_flush`, `multiple_invalid_flush`, `multiple_change`, `select_options_undefined` ([[ref:html.select.value-update]]), `inserted_selected` ([[ref:html.select.spread]]), `default_marks_flush`, `default_initial_single` and `default_initial_multiple` ([[ref:html.select.default-value]]). `dom_attrs`: neither `value` nor `defaultValue` is a DOM attribute. `area_static`, `area_dynamic`, `area_dynamic_value`, `area_value`, `area_changed` and `area_nullish` are the clauses of [[ref:sec-textarea-value]]. `rich_created` and `rich_hydrated` ([[ref:html.customizable-select.rich]]) and `selected_clone` and `selected_plain` ([[ref:html.customizable-select.selectedcontent]]) hold for every content.
+
+**Simplifications.** Each control is a machine of its own. The values of the executable have neither NaN nor -0 and no proxies; `same` and `includes` stand for the comparison of the underlying values, and a mutation of an array that is the value is not modelled. At the mount and after options were inserted or moved, the host runs its selectedness algorithm once, on all options; before that, an inserted option that is selected deselects the options that were there (`arrive`). A change of `multiple` also applies the default value again, which is implementation-defined ([[ref:html.select.default-value]]). The options with a text-only `value` attribute do not follow later option changes (implementation-defined). A property that disappears from a spread attribute counts as null. A reset sets the attributes of HTML only; bindings are in [[ref:sec-annex-d-render-pkg-11-06]]. Rich content has no hydration markers, adjacent texts are not merged, and its updates are not modelled.

@@ -644,3 +644,6 @@ import SvelteLegacy.Pkg91AnnexBLegacy07Handlers
 
 /-- info: 'SvelteLegacy.Pkg91AnnexBLegacy07.bound_mutation_direct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SvelteLegacy.Pkg91AnnexBLegacy07.bound_mutation_direct
+
+/-- info: 'SvelteLegacy.Pkg91AnnexBLegacy07.own_write_callbacks' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SvelteLegacy.Pkg91AnnexBLegacy07.own_write_callbacks

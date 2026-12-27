@@ -166,7 +166,7 @@
 			"SvelteSSR.sRender_shape",
 			"SvelteSSR.SpecM.hydrate_html_kept"
 		],
-		"note": "`sRender_shape`: the server output has the same `{@html}` markup as the client's instance in the same scope; `hydrate_ssr_all`: hydrating a target with that output keeps the markup and only claims nodes (or repairs attributes), so nothing is created from the client value. `hydrate_html_kept` is the claim of one tag with a non-empty client value. The content is one opaque markup node: 'without parsing again' is stated as claiming without creating. That the browser parses the server's text to that node is not covered: `ssr_hydrate_all` cannot be used, because its hypothesis `wfList` is false for any output with `{@html}` markup. Restrictions: `Markers.Spec`, separated empty texts (`tsepL`)."
+		"note": "`sRender_shape`: the server output has the same `{@html}` markup as the client's instance in the same scope; `hydrate_ssr_all`: hydrating a target with that output keeps the markup and only claims nodes (or repairs attributes), so nothing is created from the client value. `hydrate_html_kept` is the claim of one tag with a non-empty client value. The content is one opaque markup node: 'without parsing again' is stated as claiming without creating. That the browser parses the server's text to that node is not covered: `ssr_hydrate_all` cannot be used, because its hypothesis `wfList` is false for any output with `{@html}` markup. The models take the server nodes as given, so they do not have the case that sec-html-tag-foreign-content leaves to the implementation. Restrictions: `Markers.Spec`, separated empty texts (`tsepL`)."
 	},
 	"html-tag.hydrate.mismatch": {
 		"kind": "proved",
@@ -178,125 +178,92 @@
 		"note": "All three theorems are about one HTML tag whose content is opaque markup. For a non-empty client string, claiming the tag returns the server's nodes for any server value (also the empty one) and creates nothing; any number of updates with strictly equal values keeps the recorded nodes, and the first other value replaces them. The update theorems take as a hypothesis that the state records the kept nodes under the identity of the tag; `stOf` records them by definition. No theorem about a whole program has differing values on the two sides. Exercised by 90-formal-ssr-renderer-ext/update-*."
 	},
 	"html-tag.insert": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rNode",
-			"SvelteRender.mNode",
-			"SvelteRender.uNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg10TemplateTags13.inserted_nodes",
+			"SvelteSSR.Pkg10TemplateTags13.sole_nodes",
+			"SvelteSSR.Pkg10TemplateTags13.dom_view",
+			"SvelteSSR.Pkg10TemplateTags13.runTag_eq",
+			"SvelteSSR.Pkg10TemplateTags13.mountL_ok",
+			"SvelteSSR.Pkg10TemplateTags13.relL_view"
 		],
+		"note": "inserted_nodes: after a mount and any updates, at any place of the template that is instantiated, the DOM has the nodes that the parser gives for the String of the value, between the nodes of the siblings; sole_nodes for a sole tag. dom_view: the DOM of the operational model (previous value, removal, container, anchor) is the view, in which a tag is the parse of its String. The HTML parser and the evaluation of expressions are oracles (`Parser`, `Env`); `Laws` says that the parser gives no node for the empty String and that a value strictly equal to '' has the String ''; `Stable` that strictly equal values have the same String (both satisfiable, see Examples). Templates have texts, elements with static attributes, `svelte:element`, if blocks and components without props; for a tag in another construct, `runTag_eq` holds for any children of the parent before and after the tag. ",
 		"tests": [
-			"90-formal-render/html-000",
-			"90-formal-render/html-002",
-			"90-formal-render/html-003",
-			"90-formal-render/html-004",
-			"90-formal-render/html-011",
-			"90-formal-render/html-013",
-			"90-formal-render/html-014",
-			"90-formal-render/html-016",
-			"90-formal-render/html-020",
-			"90-formal-render/html-021",
-			"90-formal-render/html-022",
-			"90-formal-render/html-025",
-			"90-formal-render/html-027",
-			"90-formal-render/html-029",
-			"90-formal-ssr/html-001",
-			"90-formal-ssr/html-003",
-			"90-formal-ssr/html-004",
-			"90-formal-ssr/html-005",
-			"90-formal-ssr/html-006"
-		],
-		"note": "The Strings of `90-formal-render` are text and character references; those of `90-formal-ssr` contain elements, and these tests also mount on the client and compare the DOM. The model keeps the markup opaque and the canonical form parses it."
+			"90-formal-pkg-10-template-tags-13/siblings",
+			"90-formal-pkg-10-template-tags-13/scripts",
+			"90-formal-pkg-10-template-tags-13/async"
+		]
 	},
 	"html-tag.nullish": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rNode",
-			"SvelteRender.mNode",
-			"SvelteRender.uNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg10TemplateTags13.inserted_nodes",
+			"SvelteSSR.Pkg10TemplateTags13.sole_nodes",
+			"SvelteSSR.Pkg10TemplateTags13.htmlText_cases"
 		],
+		"note": "The conjunct `J.nullish v = true -> P c s = []` of inserted_nodes and sole_nodes: for undefined and null no node is inserted, at mount and after any updates. The HTML parser and the evaluation of expressions are oracles (`Parser`, `Env`); `Laws` says that the parser gives no node for the empty String and that a value strictly equal to '' has the String ''; `Stable` that strictly equal values have the same String (both satisfiable, see Examples). ",
 		"tests": [
-			"90-formal-render/html-007",
-			"90-formal-render/html-011",
-			"90-formal-render/html-020",
-			"90-formal-render/html-025"
-		],
-		"note": "Only `null` is tested, not `undefined`. `mount_view` and `update_view` give the DOM of `render`, whose definition contains the rule; no theorem states the rule itself."
+			"90-formal-pkg-10-template-tags-13/values"
+		]
 	},
 	"html-tag.server": {
-		"kind": "executable",
-		"defs": [
-			"SvelteSSR.sNode",
-			"SvelteSSR.sRender"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg10TemplateTags13.server_tag",
+			"SvelteSSR.Pkg10TemplateTags13.server_sole",
+			"SvelteSSR.Pkg10TemplateTags13.active_out"
 		],
+		"note": "server_tag, server_sole: in the output text of any template, an instantiated tag at any depth has, between its two markers, exactly ToString of the value, and nothing for undefined and null; texts are escaped by the same model. ToString of a Symbol is an exception in the model (implementation-defined). Void elements have no children.",
 		"tests": [
-			"90-formal-ssr/html-001",
-			"90-formal-ssr/html-003",
-			"90-formal-ssr/html-004",
-			"90-formal-ssr/html-005",
-			"90-formal-ssr/html-006",
-			"90-formal-ssr/html-007"
-		],
-		"note": "Strings with elements are included."
+			"90-formal-pkg-10-template-tags-13/siblings",
+			"90-formal-pkg-10-template-tags-13/values",
+			"90-formal-pkg-10-template-tags-13/strictly-equal",
+			"90-formal-pkg-10-template-tags-13/other-code"
+		]
 	},
 	"html-tag.siblings": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rNode",
-			"SvelteRender.mNode",
-			"SvelteRender.uNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg10TemplateTags13.inserted_nodes",
+			"SvelteSSR.Pkg10TemplateTags13.runTag_eq",
+			"SvelteSSR.Pkg10TemplateTags13.lower_tag"
 		],
+		"note": "inserted_nodes: the nodes of `pre`, of the tag and of `post` are neighbours in the children of one parent (`Below (A ++ P c s ++ B)`), with no element around those of the tag, for any siblings and any nesting. runTag_eq: the same on the concrete child list with node identities, for any nodes before and after the anchor. lower_tag: the lowering puts the tag between the lowered siblings. The HTML parser and the evaluation of expressions are oracles (`Parser`, `Env`); `Laws` says that the parser gives no node for the empty String and that a value strictly equal to '' has the String ''; `Stable` that strictly equal values have the same String (both satisfiable, see Examples). Templates have texts, elements with static attributes, `svelte:element`, if blocks and components without props; for a tag in another construct, `runTag_eq` holds for any children of the parent before and after the tag. ",
 		"tests": [
-			"90-formal-render/html-001",
-			"90-formal-render/html-009",
-			"90-formal-render/html-016",
-			"90-formal-render/html-021"
-		],
-		"note": "The tag stands between text nodes of a `div`."
+			"90-formal-pkg-10-template-tags-13/siblings",
+			"90-formal-pkg-10-template-tags-13/context"
+		]
 	},
 	"html-tag.tostring": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rNode",
-			"SvelteRender.mNode",
-			"SvelteRender.uNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg10TemplateTags13.inserted_nodes",
+			"SvelteSSR.Pkg10TemplateTags13.sole_nodes",
+			"SvelteSSR.Pkg10TemplateTags13.htmlText_cases"
 		],
+		"note": "The conjunct `J.nullish v = false -> J.toStr v = .ok s` of inserted_nodes and sole_nodes: the parsed String is ToString of the value. ToString of a Symbol is an exception, so the theorems say nothing about it (hypothesis Evals). Tested with numbers, NaN, Booleans and objects with toString. The HTML parser and the evaluation of expressions are oracles (`Parser`, `Env`); `Laws` says that the parser gives no node for the empty String and that a value strictly equal to '' has the String ''; `Stable` that strictly equal values have the same String (both satisfiable, see Examples). ",
 		"tests": [
-			"90-formal-render/html-009",
-			"90-formal-render/html-010",
-			"90-formal-render/html-017",
-			"90-formal-render/html-018"
-		],
-		"note": "Only numbers are tested, not an object with a `toString` method. `mount_view` and `update_view` give the DOM of `render`, whose definition contains the rule; no theorem states the rule itself."
+			"90-formal-pkg-10-template-tags-13/values",
+			"90-formal-pkg-10-template-tags-13/strictly-equal"
+		]
 	},
 	"html-tag.update": {
-		"kind": "executable",
-		"defs": [
-			"SvelteRender.rNode",
-			"SvelteRender.mNode",
-			"SvelteRender.uNode"
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg10TemplateTags13.update_any",
+			"SvelteSSR.Pkg10TemplateTags13.updateL_ok",
+			"SvelteSSR.Pkg10TemplateTags13.runTag_eq",
+			"SvelteSSR.Pkg10TemplateTags13.runTag_sole",
+			"SvelteSSR.Pkg10TemplateTags13.dom_view"
 		],
+		"note": "update_any: after a mount and any operations, an update relates the instances by RelL: for every HTML tag at any depth (TagRel), a strictly equal value changes nothing (same nodes and state; no law about ToString is needed, so also for an object whose String changed), and any other value puts new nodes, the parse of the new String, in the place of the old ones. runTag_eq: exactly the previous nodes are removed from the child list. The view theorem (dom_view) needs Stable. The model runs the effect of every tag at each update; an implementation runs only those whose dependencies changed, which differs only for NaN. The HTML parser and the evaluation of expressions are oracles (`Parser`, `Env`); `Laws` says that the parser gives no node for the empty String and that a value strictly equal to '' has the String ''; `Stable` that strictly equal values have the same String (both satisfiable, see Examples). ",
 		"tests": [
-			"90-formal-render/html-001",
-			"90-formal-render/html-005",
-			"90-formal-render/html-006",
-			"90-formal-render/html-008",
-			"90-formal-render/html-012",
-			"90-formal-render/html-015",
-			"90-formal-render/html-019",
-			"90-formal-render/html-023",
-			"90-formal-render/html-024",
-			"90-formal-render/html-026",
-			"90-formal-render/html-028",
-			"90-formal-ssr-renderer-ext/update-000",
-			"90-formal-ssr-renderer-ext/update-001",
-			"90-formal-ssr-renderer-ext/update-002",
-			"90-formal-ssr-renderer-ext/update-003",
-			"90-formal-ssr-renderer-ext/update-004",
-			"90-formal-ssr-renderer-ext/update-005",
-			"90-formal-ssr-renderer-ext/update-006",
-			"90-formal-ssr-renderer-ext/update-007"
-		],
-		"note": "The tests compare the DOM after each step and, in `90-formal-render`, the identity of the inserted text nodes. `html_change_new` with `reach_fresh` proves that another value gives new nodes, and `reach_view` the DOM after an update. `html_same_keeps` proves only that a strictly equal value keeps the identity of the tag's node: its conclusion is `∃ s, x' = .raw id v s`, so it leaves the markup `s` open and does not state that the DOM is unchanged. `SvelteSSR.html_update_keeps` states it only for a tag whose nodes the hydration state records."
+			"90-formal-pkg-10-template-tags-13/siblings",
+			"90-formal-pkg-10-template-tags-13/values",
+			"90-formal-pkg-10-template-tags-13/strictly-equal",
+			"90-formal-pkg-10-template-tags-13/other-code",
+			"90-formal-pkg-10-template-tags-13/hydrate-dev"
+		]
 	},
 	"render.args-reactive": {
 		"kind": "proved",
@@ -2053,5 +2020,141 @@
 			"10-template-tags/decl-await-destroyed"
 		],
 		"note": "For every fragment with declaration tags (initializers are arbitrary codes that read state, bindings and contexts and await), and every state after any events in any order (Reach), whatever happens after the destruction, the fulfillment of the awaited promise included: no initializer of a declarator after the one that was being evaluated starts, and no derived of such a declarator is created. A declarator is a tag of its own in the machine, and a const tag is a declarator with $derived; whether the remaining declarators of the suspended tag are evaluated is implementation-defined, and the machine does not evaluate them. The suspended initializer itself goes on to its end, as an async function does. The tests have one declarator in each tag."
+	},
+	"html-tag.namespace": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg10TemplateTags13.fragment_namespace",
+			"SvelteSSR.Pkg10TemplateTags13.sole_dom",
+			"SvelteSSR.Pkg10TemplateTags13.root_content",
+			"SvelteSSR.Pkg10TemplateTags13.namespace_elements",
+			"SvelteSSR.Pkg10TemplateTags13.lower_tag",
+			"SvelteSSR.Pkg10TemplateTags13.lower_element",
+			"SvelteSSR.Pkg10TemplateTags13.svg_content",
+			"SvelteSSR.Pkg10TemplateTags13.mathml_content",
+			"SvelteSSR.Pkg10TemplateTags13.block_content",
+			"SvelteSSR.Pkg10TemplateTags13.inserted_nodes"
+		],
+		"note": "lower_tag: in any fragment the container is that of the namespace of the fragment (`Unify.fragNs`, InferFragmentNamespace), an svg element for SVG and a math element for MathML; svg_content, mathml_content, block_content: the content of SVG and MathML elements, and blocks in it, have this namespace. root_content: so has the root of a component with the namespace option. fragment_namespace, sole_dom: in the DOM after a mount and any updates, for a tag of the abstract syntax in any instantiated fragment or as the sole child of an element, with the rule of the HTML standard for foreign content (`Foreign`, satisfiable), the inserted elements have the namespace. The hypotheses exclude the exceptions of sec-html-tag-foreign-content: tags that leave foreign content (`breakout`, such as div; also `font` without the attributes color, face and size, which the clause does not except), and a sole tag whose parent is an integration point (`integration`: desc, title, mi and others), where the parser gives HTML elements. block_content assumes that the elements directly in the branch have the namespace, as InferFragmentNamespace does.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-13/namespace-svg",
+			"90-formal-pkg-10-template-tags-13/namespace-mathml",
+			"90-formal-pkg-10-template-tags-13/scripts"
+		]
+	},
+	"html-tag.only-child": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg10TemplateTags13.sole_dom",
+			"SvelteSSR.Pkg10TemplateTags13.fragment_dom",
+			"SvelteSSR.Pkg10TemplateTags13.lower_element",
+			"SvelteSSR.Pkg10TemplateTags13.async_iff",
+			"SvelteSSR.Pkg10TemplateTags13.sole_nodes",
+			"SvelteSSR.Pkg10TemplateTags13.update_any",
+			"SvelteSSR.Pkg10TemplateTags13.runTag_sole",
+			"SvelteSSR.Pkg10TemplateTags13.lower_tag"
+		],
+		"note": "lower_element: a regular element has a sole tag exactly if CleanFragmentNodes (`Unify.cleanN`) leaves the tag as its only node and the expression is not asynchronous (async_iff), and then the context is the element; otherwise lower_tag gives the container. sole_dom, fragment_dom: from the abstract syntax to the DOM after a mount and any updates, the children of the parent are the parse with the parent as the context, or the nodes are those of the container. runTag_sole and update_any: for any children of the parent, also those of an `edit` by other code, a value that is not strictly equal replaces all of them by the parse with the parent as the context. The answers of the async analysis (suspending awaits, references, asynchronous bindings: sec-issuspendingawait, sec-async-script-steps) are arguments (`Facts`). A tag in the async case is modelled with the settled value, at the mount and after each update; the test also has a const tag with an await.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-13/context",
+			"90-formal-pkg-10-template-tags-13/other-code",
+			"90-formal-pkg-10-template-tags-13/async"
+		]
+	},
+	"html-tag.scripts": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg10TemplateTags13.no_script_runs",
+			"SvelteSSR.Pkg10TemplateTags13.runTag_ran",
+			"SvelteSSR.Pkg10TemplateTags13.mountL_ran",
+			"SvelteSSR.Pkg10TemplateTags13.updateL_ran",
+			"SvelteSSR.Pkg10TemplateTags13.createL_runs"
+		],
+		"note": "The DOM model runs every script element without the 'already started' flag when it is inserted; innerHTML creates the elements with the flag set (HTML standard: the parser sets it for a fragment). runTag_ran: no run of the effect of a tag runs a script, for any markup, state and children; mountL_ran, updateL_ran: only script elements of the template itself run; no_script_runs: none at all without them, after any operations. The test mounts the component into the document of a jsdom window that runs scripts, after checking there that a script element without the flag runs, so it fails for an implementation that creates the script elements itself.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-13/scripts"
+		]
+	},
+	"html-tag.hydrate.warning": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteSSR.Pkg10TemplateTags13.hydrate_ok",
+			"SvelteSSR.Pkg10TemplateTags13.hydrateL_ok",
+			"SvelteSSR.Pkg10TemplateTags13.warning_emitted",
+			"SvelteSSR.Pkg10TemplateTags13.warning_ignored",
+			"SvelteSSR.Pkg10TemplateTags13.both_pairs",
+			"SvelteSSR.Pkg10TemplateTags13.covered_iff",
+			"SvelteSSR.Pkg10TemplateTags13.lower_tag",
+			"SvelteSSR.Pkg10TemplateTags13.lower_element"
+		],
+		"note": "hydrateL_ok: hydration over the server output of any template, with any values on both sides, emits exactly one warning for each hydrated tag for which mustWarn holds (both sides in development mode, not covered by a comment, client String not empty, Strings different). warning_emitted: the requirement for one tag at any place; warning_ignored: the exception; tested in runes and in legacy mode, which read the codes of a comment differently. covered_iff: the coverage is that of sec-svelte-ignore-scope, by a comment before the tag or before an enclosing node (lower_element). The model compares a digest in the marker; the theorems assume that it distinguishes values (`hH`, `hne`, satisfied by the digest of the command: digest_ok). An empty client value with a non-empty server value is implementation-defined and gives no warning in the model.",
+		"tests": [
+			"90-formal-pkg-10-template-tags-13/hydrate-dev",
+			"90-formal-pkg-10-template-tags-13/hydrate-prod",
+			"90-formal-pkg-10-template-tags-13/hydrate-ignore-runes",
+			"90-formal-pkg-10-template-tags-13/hydrate-ignore-legacy"
+		]
+	},
+	"debug.log": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg10TemplateTags14.mount_logs",
+			"SvelteReactivity.Pkg10TemplateTags14.mount_once",
+			"SvelteReactivity.Pkg10TemplateTags14.build_names",
+			"SvelteReactivity.Pkg10TemplateTags14.build_keys",
+			"SvelteReactivity.Pkg10TemplateTags14.copy_taken"
+		],
+		"note": "For every environment, every list of arguments, every state and both modes: an instantiation that does not throw appends exactly one entry to the console; its object is the one that assigns the copies of the values of the arguments, read in order, to properties named after them (build_names: for distinct names the properties are exactly the arguments, in order; without arguments the object is empty), and each copy is a completed snapshot in the sense of package 04-state-11 (copy_taken), so its theorems about copies apply. mount_once: the flush after it, without a change, logs nothing. The hypothesis Reads (the arguments and the functions that they call perform no Set) of mount_once is shown for every program of the executable. An argument named __proto__ is a property of the model; the reference implementation sets the prototype instead (expected failure argument-proto). Generated tests: tests/suite/90-formal-pkg-10-template-tags-14."
+	},
+	"debug.log.uncloneable": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg10TemplateTags14.uncloneable_logged",
+			"SvelteReactivity.Pkg10TemplateTags14.production_silent"
+		],
+		"note": "For every completed instantiation in development mode the warnings are, argument by argument, one state_snapshot_uncloneable if the snapshot met a value that cannot be cloned and none otherwise, and such a value is at its place in the logged object itself, at any depth and in both modes. The hypotheses hold for every input of the executable (MoreExamples.uncloneable_ok). production_silent: no warning in production mode, also when an evaluation throws. Generated tests: tests/suite/90-formal-pkg-10-template-tags-14."
+	},
+	"debug.rerun": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg10TemplateTags14.rerun_iff",
+			"SvelteReactivity.Pkg10TemplateTags14.mount_last",
+			"SvelteReactivity.Pkg10TemplateTags14.flush_last",
+			"SvelteReactivity.Pkg10TemplateTags14.var_rerun",
+			"SvelteReactivity.Pkg10TemplateTags14.derived_rerun",
+			"SvelteReactivity.Pkg10TemplateTags14.deep_dep",
+			"SvelteReactivity.Pkg10TemplateTags14.deep_rerun",
+			"SvelteReactivity.Pkg10TemplateTags14.key_rerun",
+			"SvelteReactivity.Pkg10TemplateTags14.other_silent",
+			"SvelteReactivity.Pkg10TemplateTags14.hole_dep",
+			"SvelteReactivity.Pkg10TemplateTags14.delete_rerun",
+			"SvelteReactivity.Pkg10TemplateTags14.contents_rerun",
+			"SvelteReactivity.Pkg10TemplateTags14.method_rerun",
+			"SvelteReactivity.Pkg10TemplateTags14.index_rerun",
+			"SvelteReactivity.Pkg10TemplateTags14.length_rerun"
+		],
+		"note": "rerun_iff: after any sequence of pieces of code of the program, the next completed flush writes exactly one entry for a debug tag if a signal that its last run read has changed, and otherwise none. var_rerun, derived_rerun, deep_rerun and key_rerun show that these signals include the variables and deriveds that are arguments, and, for every state proxy that the snapshot met at any depth, the source of each property of the copy and the [[Version]], and that an assignment of a different value changes them; so the tag logs once more. other_silent: if every changed signal is one that no argument reaches, there is no new log. mount_last and flush_last give the hypothesis Last after the instantiation and after every flush. delete_rerun is the same for a deleted property, length_rerun for an assignment of the length of an array, index_rerun for an element at a new index or in a hole (hole_dep: the tag depends on the holes too), method_rerun for push, pop, shift, unshift, splice, sort, reverse, fill and copyWithin, and contents_rerun for any code that changes the contents of an array. The hypotheses of each are shown together for a concrete component (Pkg10TemplateTags14MoreExamples.lean). The hypotheses on the functions of the program (Follows, Handlers, Reads) are shown for every program of the executable. Generated tests: tests/suite/90-formal-pkg-10-template-tags-14."
+	},
+	"debug.legacy-rerun": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg10TemplateTags14.legacy_rerun",
+			"SvelteReactivity.Pkg10TemplateTags14.rerun_iff",
+			"SvelteReactivity.Pkg10TemplateTags14.var_dep",
+			"SvelteReactivity.Pkg10TemplateTags14.legacy_mutate_rerun",
+			"SvelteReactivity.Pkg10TemplateTags14.legacy_change_rerun",
+			"SvelteReactivity.Pkg10TemplateTags14.derived_rerun"
+		],
+		"note": "For every debug tag of a legacy component, every argument that is a variable and every sequence of code that contains an assignment or a mutation of it for which SafeEquals finds a difference, the next completed flush writes exactly one entry. legacy_mutate_rerun has the whole mutation x.k = v in its statement, also when v is the current value; legacy_change_rerun is for any code that changes the variable; derived_rerun, for both modes, is for an argument whose value is computed from others. The reference implementation never logs again (sec-annex-f-debug-legacy), so the generated test legacy-rerun is an expected failure. Generated tests: tests/suite/90-formal-pkg-10-template-tags-14."
+	},
+	"debug.server": {
+		"kind": "proved",
+		"theorems": [
+			"SvelteReactivity.Pkg10TemplateTags14.server_calls",
+			"SvelteReactivity.Pkg10TemplateTags14.server_logs",
+			"SvelteReactivity.Pkg10TemplateTags14.server_object",
+			"SvelteReactivity.Pkg10TemplateTags14.server_markup"
+		],
+		"note": "For every template of text, elements, conditionals, each blocks and debug tags: apart from the markup, the render performs, for each debug tag that it reaches, in document order and once for each item of an each block, one call of console.log and then a debugger statement (server_calls; server_logs is the part about the logs). The object has the values of the arguments themselves (server_object), not copies; the markup is the one of the template without the debug tags, up to block comments. The generated test server-debugger observes the debugger statements and their order with node:inspector. Generated tests: tests/suite/90-formal-pkg-10-template-tags-14."
 	}
 }

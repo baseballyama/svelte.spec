@@ -119,16 +119,46 @@ theorem callbacks_run (st : St) (hq : Quiet P st) (ws : List (Nat × List String
   rcases hi with hi | ⟨hi, hne⟩
   · refine ⟨.src x, ?_, hv⟩
     simp only [sigs, hk, ite_true, updateSigs, hc, hi]
-    refine List.mem_append_right _ ?_
-    simp only [Bool.not_true, Bool.false_eq_true, ite_false, List.mem_flatMap, List.mem_range, List.mem_map]
+    refine List.mem_append_right _ (List.mem_append_left _ ?_)
+    simp only [List.mem_flatMap, List.mem_range, List.mem_map]
     exact ⟨j, hj, x, hx, rfl⟩
   · refine ⟨.raw j, ?_, (raw_ver_iff hq hcs j).mpr ⟨⟨x, ?_, hv⟩, hne⟩⟩
     · simp only [sigs, hk, ite_true, updateSigs, hc, hi]
-      refine List.mem_append_right _ ?_
-      simp only [Bool.not_true, Bool.false_eq_true, ite_false, List.mem_map, List.mem_range]
+      refine List.mem_append_right _ (List.mem_append_left _ ?_)
+      simp only [List.mem_map, List.mem_range]
       exact ⟨j, hj, rfl⟩
     · have hp : P.prop j = P.props[j] := by simp [Prog.prop, hj]
       exact List.mem_flatMap.mpr ⟨P.props[j], List.getElem_mem hj, by rw [← hp]; exact hx⟩
+
+/-- **An assignment by the child to its own prop runs its lifecycle callbacks**
+    (sec-legacy-lifecycle-client, legacy.lifecycle.triggers): in a legacy child, immutable or not, if the
+    parent did not bind prop `j` and the child assigns it a value that is not Equal to the one that it has,
+    every `beforeUpdate` and `afterUpdate` entry of the child runs in the next flush, also one that reads no
+    prop. (svelte 5.59.2 runs none, sec-annex-f-lifecycle-own-prop.) -/
+theorem own_write_callbacks (st : St) (hq : Quiet P st) (j : Nat) (hj : j < P.props.length) (w : Val)
+    (hb : (P.prop j).passed.isBind = false) (hl : P.child ≠ .runes)
+    (hne : legacyEquals O P.strict w (st.cells false j).val.1 = false)
+    (i : Nat) (e : Entry) (he : P.entries[i]? = some e) (hc : e.child = true)
+    (hk : e.kind = .pre ∨ e.kind = .user) : Runs P (assignProp P st j w) i e := by
+  have hst1 : assignProp P st j w = override P (refresh P st j) j w := by simp [assignProp, hb]
+  have hc0 : (refresh P st j).cells false j = st.cells false j := by
+    simp [refresh, freshCell, hq.cells false j]
+  have hns : cellStale P (assignProp P st j w) false j = false := by
+    rw [hst1, override_stale]; exact fresh_refresh st j
+  rw [runs_iff P hq (assignProp_last P st j w).1 i e he]
+  refine ⟨.prop j, ?_, ?_⟩
+  · have hown : Sig.prop j ∈ ownSigs P := by
+      simp only [ownSigs, List.mem_map, List.mem_filter, List.mem_range, Bool.not_eq_true']
+      exact ⟨j, ⟨hj, hb⟩, rfl⟩
+    simp only [sigs, hk, ite_true, updateSigs, hc, Bool.not_true, Bool.false_eq_true, ite_false]
+    refine List.mem_append_right _ ?_
+    cases h : P.child with
+    | runes => exact absurd h hl
+    | legacy b => cases b <;> exact List.mem_append_right _ hown
+  · show (freshCell P (assignProp P st j w) false j).val.2 ≠ (st.cells false j).val.2
+    simp only [freshCell, hns, Bool.false_eq_true, ite_false]
+    rw [hst1, override_val, hc0, jsSet_ver_iff]
+    exact hne
 
 /-! ## A mutation anywhere in a handler -/
 
@@ -564,6 +594,12 @@ example : Runs (handlerProg false none (.obj 0)) (steps (handlerProg false none 
     parent. -/
 example : Runs (handlerProg false none (.obj 0)) (writes (handlerProg false none (.obj 0)) (mount (handlerProg false none (.obj 0))) [(0, ["n"], .num 5)]) 2 ⟨true, .user, []⟩ :=
   callbacks_run (mount _) (exec_quiet _ []).1 _ 0 (by decide) ⟨0, by decide, by decide⟩ (.inl rfl) 2 _ rfl rfl
+    (.inr rfl)
+
+/-- `own_write_callbacks`: the same callback runs after an assignment by the child. -/
+example : Runs (handlerProg false none (.obj 0))
+    (assignProp (handlerProg false none (.obj 0)) (mount (handlerProg false none (.obj 0))) 0 (.obj 1)) 2 ⟨true, .user, []⟩ :=
+  own_write_callbacks (mount _) (exec_quiet _ []).1 0 (by decide) _ rfl (by decide) (by decide) 2 _ rfl rfl
     (.inr rfl)
 
 /-- `bound_default_not_restored`: the parent sets the binding, which has the default value 7, to

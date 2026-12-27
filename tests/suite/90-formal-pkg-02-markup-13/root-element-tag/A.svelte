@@ -1,0 +1,1 @@
+<script>let { tag } = $props();</script><g></g><svelte:element this={tag} xmlns="http://www.w3.org/1999/xhtml"></svelte:element>

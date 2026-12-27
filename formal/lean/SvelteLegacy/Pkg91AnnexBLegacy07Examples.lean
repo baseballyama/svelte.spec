@@ -61,9 +61,9 @@ example :
       ¬ Runs exImm st1 2 ⟨true, .user, [(0, [])]⟩ :=
   ⟨⟨0, by decide, by decide⟩,
     immutable_mutation (mount exImm) (exec_quiet exImm []).1 rfl 0 ["n"] (.num 5) 1 _ rfl rfl
-      (by decide) (by decide) (by decide),
+      (by decide) (by decide) (by decide) (by decide),
     immutable_mutation (mount exImm) (exec_quiet exImm []).1 rfl 0 ["n"] (.num 5) 2 _ rfl rfl
-      (by decide) (by decide) (by decide)⟩
+      (by decide) (by decide) (by decide) (by decide)⟩
 
 /-- `immutable_runs_iff`: another object with the same content runs the entry. -/
 example : Runs exImm (writeSrc exImm (mount exImm) 0 [] (.obj 1)) 1 ⟨true, .reactive, [(0, ["n"])]⟩ :=

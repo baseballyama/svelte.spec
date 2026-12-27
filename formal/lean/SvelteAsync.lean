@@ -68,6 +68,9 @@ import SvelteAsync.Pkg10TemplateTags12Axioms
 import SvelteAsync.Pkg16SpecialElements12Exe
 import SvelteAsync.Pkg16SpecialElements12Examples
 import SvelteAsync.Pkg16SpecialElements12Axioms
+import SvelteAsync.Pkg16SpecialElements13Exe
+import SvelteAsync.Pkg16SpecialElements13Examples
+import SvelteAsync.Pkg16SpecialElements13Axioms
 
 /-!
   Annex D.9 (sec-annex-d-async): the library SvelteAsync of the Lean models of the language, for
@@ -93,8 +96,8 @@ namespace SvelteAsync
     (sec-annex-d-async-row08-nest, sec-annex-d-async-row08-destroy), and `async-row08-handle`
     (sec-annex-d-async-row08-handle), and `pkg-08-async-02`, `pkg-08-async-03`,
     `pkg-08-async-04`, `pkg-08-async-05`, `pkg-08-async-06`, `pkg-08-async-07`, `pkg-08-async-08`,
-    `pkg-04-state-12`, `pkg-06-props-12`, `pkg-16-special-elements-12` and `pkg-92-annex-c-diagnostics-06` (the
-    work packages of these names), `declaration-tags-async` (package 10-template-tags-12) and `bindings-focus`
+    `pkg-04-state-12`, `pkg-06-props-12`, `pkg-16-special-elements-12`, `pkg-16-special-elements-13`
+    and `pkg-92-annex-c-diagnostics-06` (the work packages of these names), `declaration-tags-async` (package 10-template-tags-12) and `bindings-focus`
     (package 11-bindings-11). -/
 def commands : List SvelteCore.Command := asyncCommands ++ Full.fullCommands ++ extCommands ++ Full.Conn.intCommands ++
   Full.Row08.row08Commands ++ Full.Row08.row08bCommands ++ Full.Row08.row08HandleCommands ++
@@ -102,7 +105,7 @@ def commands : List SvelteCore.Command := asyncCommands ++ Full.fullCommands ++ 
   Full.Pkg08Async04.pkg08Async04Commands ++ Full.Pkg08Async05.pkg08Async05Commands ++
   Full.Pkg08Async06.pkg08Async06Commands ++ Full.Pkg08Async07.pkg08Async07Commands ++
   Pkg08Async08.pkg08Async08Commands ++ Pkg04State12.pkg04State12Commands ++ Pkg06Props12.pkg06Props12Commands ++
-  Pkg10TemplateTags12.Cmd.commands ++ Full.Pkg11Bindings11.commands ++ [Pkg16SpecialElements12.Exe.command] ++
+  Pkg10TemplateTags12.Cmd.commands ++ Full.Pkg11Bindings11.commands ++ [Pkg16SpecialElements12.Exe.command, Pkg16SpecialElements13.Exe.command] ++
   Pkg92AnnexCDiagnostics06.pkg92AnnexCDiagnostics06Commands
 
 end SvelteAsync

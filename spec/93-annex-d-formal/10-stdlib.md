@@ -1191,3 +1191,37 @@ The generator `tools/lean-packages/20-stdlib-reactivity-09.js` writes 18 tests, 
 ### Generated tests {#sec-annex-d-stdlib-pkg-legacy-motion-tests}
 
 `tools/lean-packages/21-stdlib-motion-11.js` writes 18 tests of one or more programs. After each operation a test compares the result, the value of the store, the values that each subscriber got, the calls of the functions given to `update` and in the options, and the states of all promises. For `tweened` the model runs each program with the creation order and with the reverse order of the callbacks in a frame; where the results differ, a test accepts both. The generator also runs these programs and 60 random ones for each store on the reference in a plain process and compares all Numbers bit for bit. How often a frame of `tweened` gives the subscribers an equal object is not compared, because RunFrameTasks may run twice in a frame (Annex E). Two cases are left out: the one that Annex E leaves to the implementation, and a `set` of `tweened` while two movements are active, because the reference stops only the last one (the note of [[ref:sec-legacy-tweened]]).
+
+## Spring and Tween in the reactivity machine {#sec-annex-d-stdlib-pkg-motion-reactive}
+
+`SvelteStdlib/Pkg21StdlibMotion12*.lean` put the objects of the classes `Spring` and `Tween` into the reactivity machine of `SvelteReactivity/Pkg07Reactivity09Machine.lean`, in which reactions create sources, deriveds and effects while they run and every write passes CheckMutation ([[ref:sec-checkmutation]]). What `set`, a frame and the constructors compute is taken from the models of the two classes. The command `motion-reactive` runs `act` and `srv`, the machines that the theorems are about.
+
+### Definitions {#sec-annex-d-stdlib-pkg-motion-reactive-definitions}
+
+- `SRef` and `TRef` are objects: the cells of [[Current]], [[Target]], [[Stiffness]], [[Damping]] and [[Precision]], which are sources, and one more cell with all other slots, which the code only uses as a plain variable (`peek`, `poke`). `springAt` and `tweenAt` are the states of the classes that the cells hold.
+- `springSet`, `springAssign`, `springGet`, `springFrameP`, `newSpring`, `springOfP` and the same for `Tween` are the methods as programs of the machine ([[ref:sec-spring-set]], [[ref:sec-spring-accessors]], [[ref:sec-springframe]], [[ref:sec-spring-of]], [[ref:sec-tween-set]], [[ref:sec-tween-of]]). `SpringSetDone` and `TweenSetDone` say that a call of `set` has changed the cells as `set` of the class does, and no other cell.
+- `tagFn` is the function of the effect of a template expression over sources, for a mode of [[ref:sec-legacy-template-expressions]], and `textOf` the text that its last run wrote. `Act` and `Reach` are the actions on a page (code outside every reaction, flushes, animation frames, destructions of effects) and the states that they reach.
+- `Expr` is a template expression that may decide from the values that it has read what it reads next; `exprFn` is the function of its effect. `exprEff` is the effect of an expression in the machine of Annex D.1.
+- `LastRun` relates a state to the last complete run of an effect. `Setter` is the effect of `Spring.of` or `Tween.of`, and `SetRun` one run of it.
+- `srv` is a server machine for the same programs: state variables are variables, a derived is evaluated by its first read and keeps its value, effects do not run, and there is no CheckMutation; `stack` records the deriveds that are being evaluated.
+- `ofEff` is the effect of `Spring.of` and `Tween.of` in the machine of Annex D.1.
+
+### Theorems {#sec-annex-d-stdlib-pkg-motion-reactive-theorems}
+
+- `spring_set_unsafe`, `tween_set_unsafe`, `spring_set_inner`, `tween_set_inner`: [[ref:lib.motion.unsafe-mutation]], at any point of the function of any derived. `spring_assign_unsafe`, `tween_assign_unsafe`: [[ref:lib.motion.unsafe-mutation.accessors]]. `spring_set_untracked`, `tween_set_untracked`, `spring_assign_untracked`: inside `untrack` the same writes complete ([[ref:sec-checkmutation]] step 2).
+- `spring_set_server`, `tween_set_server`, `spring_assign_server`, `tween_assign_server`, `spring_instant_server`: [[ref:lib.motion.unsafe-mutation.server]], whatever deriveds are being evaluated. The effect on the slots is the relation of `spring_set_outside` and `tween_set_outside`, the theorems about calls outside every reaction on the client; `spring_assign_outside` is the one for the accessor properties.
+- `last_run`: in every reachable state, what an effect depends on comes from one complete run of its function, unless its last run threw. `changed_reruns`: a changed source runs the effects that read it again. `dead_never_runs`, `kill_under`: a destroyed effect, and every effect below it, never runs again.
+- `spring_get_depends`, `tween_get_depends`, `tag_shows`, `frame_template`, `spring_template`, `tween_template`, `expr_shows`, `expr_template`, `expr_current_derived`: [[ref:lib.motion.spring.reactive]] and [[ref:lib.motion.tween.reactive]].
+- `spring_of_call`, `spring_of_initial`, `tween_of_call`, `tween_of_initial`, `of_last`, `of_current`, `of_current_expr`, `of_reruns`, `of_current_derived`, `of_ends`: [[ref:lib.motion.spring.of]], [[ref:lib.motion.spring.of-options]] and [[ref:lib.motion.tween.of]].
+
+### Simplifications {#sec-annex-d-stdlib-pkg-motion-reactive-simplifications}
+
+- The promise that `set` returns is not a value of a program; its state is in the plain slots. The current time is a plain variable. A reference to an object is not a value that can move.
+- The theorems about calls that complete are for programs without `$inspect` and outside experimental async. Those about the last run of an effect exclude an effect whose last run threw or that a flush ending with an exception dropped.
+- In the machine with the objects, a template expression reads sources; an expression that reads deriveds is covered by `expr_current_derived` and by the generated tests. The first call of `fn` by `Spring.of` happens in the run of the active effect; the machine has no effect whose function is untracked, so a component is an effect that creates its own state.
+- `of_current_derived` and `expr_current_derived` are about the machine of Annex D.1, which has every acyclic graph of deriveds but no objects: `set` is there the Set of [[Target]].
+- The order of the frame tasks in a frame is a parameter, since Annex E leaves it to the implementation. On the server no frame is modelled.
+
+### Generated tests {#sec-annex-d-stdlib-pkg-motion-reactive-tests}
+
+`tools/lean-packages/21-stdlib-motion-12.js` writes 6 tests: template expressions over all properties of both classes in runes mode and in an unmarked legacy component, after assignments and frames, one of which reads `current` only while a condition holds; deriveds, expressions with a call and effects that read each property, with the runs of the effects; every write from a derived, to an object from outside (caught by the derived or by its reader) to an object that another evaluation in progress has created, inside `untrack`, and to an object of the evaluation; the same writes on the server inside nested deriveds; and `Spring.of` and `Tween.of` with options, a state, a derived, frames, the destruction of the active effect and an active effect that runs again. The expected texts, values and exceptions are those of the model.

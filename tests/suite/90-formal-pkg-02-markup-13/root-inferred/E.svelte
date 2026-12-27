@@ -1,0 +1,1 @@
+<script>let { on } = $props();</script><rect></rect><mi></mi>

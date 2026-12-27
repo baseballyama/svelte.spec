@@ -115,6 +115,6 @@ The compiler nevertheless rejects the declaration forms of three runes in a lega
 
 Code that is not compiled by Svelte (a plain `.js` module, for example) cannot use runes. In development mode, the client runtime of the reference implementation defines accessor properties on the global object for some base rune names so that such use is reported with a code.
 
-- [[req:state.rune.outside-svelte]] In development mode on the client, once the `svelte` module has been loaded, reading the global variable `$state`, `$derived`, `$effect`, `$inspect`, `$props` or `$bindable` from code that is not compiled by Svelte MUST throw a runtime error with code `rune_outside_svelte`, unless a value has been assigned to that global variable.
+- [[req:state.rune.outside-svelte]] In development mode on the client, once the `svelte` module has been loaded, reading the global variable `$state`, `$derived`, `$effect`, `$inspect`, `$props` or `$bindable` from code that is not compiled by Svelte MUST throw a runtime error with code `rune_outside_svelte`, unless a value other than `undefined` has been assigned to that global variable. An assignment of `undefined` restores this behavior.
 
 > NOTE: In production mode and on the server, the read is an ordinary reference to an undeclared global and throws a `ReferenceError`.

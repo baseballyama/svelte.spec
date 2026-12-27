@@ -131,7 +131,7 @@ inductive SOne : FCtx → Ns → EScope V → Node → List (Tok V) → Prop whe
   | dyn (f : FCtx) (fns : Ns) (sc : EScope V) (e : Element) (v : V) (t : String) (items : List (String × V))
       (a : List (Tok V)) : e.form = .special .element → dynTag cfg sc e.attributes = .ok v →
       cfg.C.truthy v = true → cfg.C.string? v = some t →
-      (f.encl = false → f.seNs = f.optNs) → (∀ n, W.ns = some n → f.optNs = n) →
+      (f.encl = none → f.seNs = f.optNs) → (∀ n, W.ns = some n → f.optNs = n) →
       itemsOf cfg f.seNs sc (e.attributes.filter notThis) = .ok items →
       SFrag ⟨.br 0, f.resetC f.seNs, .fixed f.seNs, sc, e.children⟩ a →
       SOne f fns sc (.element e) (.open_ (qn f.seNs t.toList) items :: (a ++ [.close]))
@@ -317,7 +317,7 @@ theorem lift_clean {q : Part V} {sc : EScope V} {es : List (Tok V)}
 /-- A context of a component whose resolved options are as known: outside regular elements the static
     namespace of a `svelte:element` is that of the option (sec-svelteelementnamespace). -/
 def Good (f : FCtx) : Prop :=
-  (f.encl = false → f.seNs = f.optNs) ∧ (∀ n, W.ns = some n → f.optNs = n) ∧ (W.pw = true → f.preserve = true)
+  (f.encl = none → f.seNs = f.optNs) ∧ (∀ n, W.ns = some n → f.optNs = n) ∧ (W.pw = true → f.preserve = true)
 
 /-- A binding whose snippets have good contexts. -/
 inductive GB : EBind V → Prop where

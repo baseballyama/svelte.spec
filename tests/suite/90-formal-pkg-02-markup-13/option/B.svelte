@@ -1,0 +1,1 @@
+<svelte:options namespace="html" /><script>let { v } = $props();</script>{v} {v}

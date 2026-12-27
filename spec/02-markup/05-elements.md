@@ -233,7 +233,7 @@ Steps 7 and 8 apply `bind:this` after the content and before the transition dire
 
 ## Runtime semantics: server {#sec-elements-server}
 
-- [[req:markup.element.server]] Server rendering MUST output a regular element as its start tag (the tag name, ASCII-lowercased in the HTML namespace, followed by the serialized attributes, [[ref:sec-attribute-runtime-server]]), its content and its end tag. A void element has no end tag. The content of `noscript` MUST be rendered.
-- [[req:markup.element.server-raw]] The content of a nested raw text element MUST be output verbatim (not escaped).
+- [[req:markup.element.server]] Server rendering MUST output a regular element as its start tag (the tag name, ASCII-lowercased in the HTML namespace, followed by the serialized attributes, [[ref:sec-attribute-runtime-server]]), its content and its end tag. A void element has no end tag. The content of `noscript` MUST be rendered. How an element that has content and whose name is a void element name only after conversion to lower case (`<bR>x</bR>`, [[ref:markup.void.case-sensitive]]) is output is implementation-defined (Annex E), because HTML cannot express it.
+- [[req:markup.element.server-raw]] The content of a nested raw text element in the HTML namespace MUST be output verbatim (not escaped). In the SVG and MathML namespaces, in which the HTML parser does not treat `script` and `style` as raw text, the content MUST be output so that the element that the HTML parser creates has the raw text as its text ([[ref:markup.raw-text.content]]), for example with `&` and `<` escaped.
 
 > NOTE: How a `!doctype` element inside a component is rendered is implementation-defined (Annex E). Browsers ignore a document type declaration that is not at the start of a document.

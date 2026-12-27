@@ -580,13 +580,19 @@ inductive WSt where
   | ns (n : Ns)
   deriving DecidableEq, Repr
 
+/-- ECMAScript WhiteSpace and LineTerminator code points, which `String.prototype.trim` removes. -/
+def isEsWs (c : Char) : Bool :=
+  c == '\t' || c == '\n' || c.toNat == 0x0B || c.toNat == 0x0C || c == '\r' || c == ' ' || c.toNat == 0xA0 ||
+  c.toNat == 0x1680 || (0x2000 ≤ c.toNat && c.toNat ≤ 0x200A) || c.toNat == 0x2028 || c.toNat == 0x2029 ||
+  c.toNat == 0x202F || c.toNat == 0x205F || c.toNat == 0x3000 || c.toNat == 0xFEFF
+
 /-- One step of the walk of step 2.b on a leaf. -/
 def walkLeaf : WSt → Leaf → WSt
   | .ns .html, _ => .ns .html
   | _, .elem .html => .ns .html
   | s, .elem .svg => if s == .keep then .ns .svg else s
   | s, .elem .mathml => if s == .keep then .ns .mathml else s
-  | s, .text t => if t.any (fun c => !isWs c) then .maybeHtml else s
+  | s, .text t => if t.any (fun c => !isEsWs c) then .maybeHtml else s
   | s, .other => s
 
 /-- The leaves that the walk reaches for a node of the fragment. -/
@@ -621,11 +627,11 @@ def inferNs (inh : Ns) (parent : Parent) (nodes : List NNode) : Ns :=
   | .block => inferTop inh none nodes
 
 /-- ElementNamespace (sec-elementnamespace): `encl` says whether the element has an enclosing
-    regular element in its component. -/
-def elementNs (name : String) (fragNs : Ns) (encl : Bool) : Ns :=
+    regular element in its component, `anno` whether the nearest one is an `annotation-xml` element. -/
+def elementNs (name : String) (fragNs : Ns) (encl : Bool) (anno : Bool := false) : Ns :=
   if fragNs == .html || !encl then
     (if name == "svg" then .svg else if name == "math" then .mathml else fragNs)
-  else fragNs
+  else if name == "svg" && anno then .svg else fragNs
 
 theorem walkLeaf_html (l : Leaf) : walkLeaf (.ns .html) l = .ns .html := by
   cases l <;> rfl
@@ -658,7 +664,7 @@ theorem infer_html (inh : Ns) (nodes : List NNode) (name : String) (h : .elem na
 /-- The leaves of an SVG fragment: SVG elements, white space and other nodes. -/
 def SvgLeaf : Leaf → Prop
   | .elem c => c = .svg
-  | .text s => s.all isWs = true
+  | .text s => s.all isEsWs = true
   | .other => True
 
 theorem foldl_svg_keep (ls : List Leaf) (h : ∀ l ∈ ls, SvgLeaf l) :
@@ -683,7 +689,7 @@ theorem foldl_svg_keep (ls : List Leaf) (h : ∀ l ∈ ls, SvgLeaf l) :
         exact ⟨this.1, fun _ => this.2.1 rfl, fun _ => this.2.1 rfl⟩
       | text t =>
         simp only [SvgLeaf] at hl1
-        have hnot : t.any (fun c => !isWs c) = false := by
+        have hnot : t.any (fun c => !isEsWs c) = false := by
           simp only [List.all_eq_true] at hl1
           simp only [List.any_eq_false, Bool.not_eq_eq_eq_not, Bool.not_true, Bool.not_eq_false]
           intro c hc; exact hl1 c hc
@@ -743,7 +749,7 @@ theorem infer_svg (inh : Ns) (nodes : List NNode)
           | elem c => simp only [SvgLeaf] at hl1; subst hl1; rfl
           | text t =>
             simp only [SvgLeaf, List.all_eq_true] at hl1
-            have hnot : t.any (fun c => !isWs c) = false := by
+            have hnot : t.any (fun c => !isEsWs c) = false := by
               simp only [List.any_eq_false, Bool.not_eq_eq_eq_not, Bool.not_true, Bool.not_eq_false]
               intro c hc; exact hl1 c hc
             simp [walkLeaf, hnot]
@@ -792,16 +798,18 @@ theorem infer_inherited (inh : Ns) (nodes : List NNode)
     (ns.svg-root-element): when the namespace of the fragment is HTML, or the element has no
     enclosing regular element in its component, an `svg` element is in the SVG namespace and a
     `math` element in the MathML namespace. -/
-theorem ns_svg_root_element (fragNs : Ns) (encl : Bool) (h : fragNs = .html ∨ encl = false) :
-    elementNs "svg" fragNs encl = .svg ∧ elementNs "math" fragNs encl = .mathml := by
+theorem ns_svg_root_element (fragNs : Ns) (encl anno : Bool) (h : fragNs = .html ∨ encl = false) :
+    elementNs "svg" fragNs encl anno = .svg ∧ elementNs "math" fragNs encl anno = .mathml := by
   rcases h with h | h <;> subst h <;> simp [elementNs]
 
 /-- **Nested foreign elements take the namespace of their fragment** (ns.nested-foreign): inside
     the content of an SVG (MathML) element, a `math` (`svg`) element is created in the SVG
-    (MathML) namespace. -/
+    (MathML) namespace, but an `svg` element directly in an `annotation-xml` element in the SVG
+    namespace. -/
 theorem ns_nested_foreign :
     elementNs "math" (inferNs .html (.regular "g" .svg) []) true = .svg ∧
-      elementNs "svg" (inferNs .html (.regular "mrow" .mathml) []) true = .mathml := by
+      elementNs "svg" (inferNs .html (.regular "mrow" .mathml) []) true = .mathml ∧
+      elementNs "svg" (inferNs .html (.regular "annotation-xml" .mathml) []) true true = .svg := by
   decide
 
 /-- **The content of `foreignObject` is HTML** (ns.foreign-object), and the content of another SVG

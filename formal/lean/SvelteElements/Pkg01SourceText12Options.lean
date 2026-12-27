@@ -535,7 +535,7 @@ theorem regular_unaffected (co co' : CompileRun) (src : List Node) (sc : EScope 
 
 /-- **`svg` and `math` elements are not affected by the option** (options.namespace): without an enclosing
     regular element they are the roots of their namespaces, in every fragment. -/
-theorem svg_math_unaffected (f : FCtx) (fns : Ns) (e : Element) (hf : f.encl = false) :
+theorem svg_math_unaffected (f : FCtx) (fns : Ns) (e : Element) (hf : f.encl = none) :
     (e.name = "svg" → regNs f fns e = .svg) ∧ (e.name = "math" → regNs f fns e = .mathml) := by
   constructor <;> intro h <;> simp [regNs, elemNs, Markup.elementNs, h, hf, ofM]
 
