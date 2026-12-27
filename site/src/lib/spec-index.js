@@ -55,8 +55,8 @@ import { parse as parse_yaml } from 'yaml';
  * @property {string[]} warnings
  */
 
-/** repository root; the site is always built from the repository root */
-export const ROOT = path.resolve(process.env.SPEC_ROOT ?? process.cwd());
+/** repository root, which holds spec/; the site is built from site/, the tools run from the root */
+export const ROOT = path.resolve(process.env.SPEC_ROOT ?? (fs.existsSync('spec') ? '.' : '..'));
 export const SPEC_DIR = path.join(ROOT, 'spec');
 
 const CHAPTER_DIR = /^(\d+)-(.+)$/;
@@ -384,9 +384,7 @@ function build_index() {
 				for (const name of g.productions) {
 					const existing = index.nonterminals[name];
 					if (existing) {
-						index.warnings.push(
-							`nonterminal ${name} defined twice (${rel} and ${path.relative(ROOT, existing.file)})`
-						);
+						index.warnings.push(`nonterminal ${name} defined twice (${rel} and ${path.relative(ROOT, existing.file)})`);
 						continue;
 					}
 					index.nonterminals[name] = { chapter: slug, anchor: `prod-${name}`, file };

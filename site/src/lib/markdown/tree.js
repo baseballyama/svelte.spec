@@ -60,7 +60,5 @@ export function become(view, tree) {
  * @returns {string}
  */
 export function text_of(trees) {
-	return trees
-		.map((t) => (typeof t === 'string' ? t : 'code' in t ? t.code : text_of(t.children ?? [])))
-		.join('');
+	return trees.map((t) => (typeof t === 'string' ? t : 'code' in t ? t.code : text_of(t.children ?? []))).join('');
 }

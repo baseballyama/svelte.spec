@@ -12,7 +12,10 @@
 
 <svelte:head>
 	<title>Svelte 5 Language Specification</title>
-	<meta name="description" content="Unofficial draft specification of the Svelte 5 language: syntax, static semantics and runtime semantics, with a conformance test suite." />
+	<meta
+		name="description"
+		content="Unofficial draft specification of the Svelte 5 language: syntax, static semantics and runtime semantics, with a conformance test suite."
+	/>
 </svelte:head>
 
 <main class="page front">
@@ -30,10 +33,14 @@
 			<dd><a href={data.repo}>{data.repo.replace('https://', '')}</a></dd>
 		</dl>
 		<p class="abstract">
-			<strong>This is an unofficial, community-written draft. It is not published or endorsed by the Svelte team.</strong> Where it disagrees with Svelte, the <a href="https://svelte.dev/docs">Svelte documentation</a> and the released <code>svelte</code> package are authoritative.
+			<strong>This is an unofficial, community-written draft. It is not published or endorsed by the Svelte team.</strong> Where it
+			disagrees with Svelte, the <a href="https://svelte.dev/docs">Svelte documentation</a> and the released <code>svelte</code> package are
+			authoritative.
 		</p>
 		<p class="abstract">
-			This document specifies the Svelte 5 component language: the syntax of component source text, the static semantics a compiler enforces, and the observable runtime behavior of compiled components on the client and the server. It is accompanied by a conformance test suite that an independent compiler and runtime can run to check that they implement this specification.
+			This document specifies the Svelte 5 component language: the syntax of component source text, the static semantics a compiler
+			enforces, and the observable runtime behavior of compiled components on the client and the server. It is accompanied by a conformance
+			test suite that an independent compiler and runtime can run to check that they implement this specification.
 		</p>
 	</div>
 

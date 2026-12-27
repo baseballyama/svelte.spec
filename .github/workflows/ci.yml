@@ -64,6 +64,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: pnpm test:model
 
+      - name: Format, lint and types of the site (rsvelte)
+        if: ${{ !cancelled() }}
+        run: pnpm check:site
+
       - name: Build site
         if: ${{ !cancelled() }}
         run: pnpm build

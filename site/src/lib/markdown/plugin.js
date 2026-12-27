@@ -106,9 +106,7 @@ const parse_plugin = /** @type {any} */ ({
 
 			const ordinal = (ctx.scratch.headings = (ctx.scratch.headings ?? 0) + 1) - 1;
 			const clause = rctx.clause;
-			const entry = clause
-				? (id ? clause.headings.find((x) => x.id === id) : undefined) ?? clause.headings[ordinal]
-				: undefined;
+			const entry = clause ? ((id ? clause.headings.find((x) => x.id === id) : undefined) ?? clause.headings[ordinal]) : undefined;
 
 			if (!id) rctx.warn('missing_heading_id', `heading "${node.text_content.trim()}" has no {#id}`);
 
@@ -139,7 +137,9 @@ const parse_plugin = /** @type {any} */ ({
 	code_fence: {
 		/** @param {any} node @param {any} ctx */
 		parse(node, ctx) {
-			const lang = String(node.info ?? '').trim().split(/\s+/)[0];
+			const lang = String(node.info ?? '')
+				.trim()
+				.split(/\s+/)[0];
 			if (lang !== 'grammar' && lang !== 'algorithm') return;
 			const rctx = render_context(ctx);
 			const code = node.text_content;
@@ -166,12 +166,7 @@ const parse_plugin = /** @type {any} */ ({
 
 		// NOTE / EXAMPLE label at the start of the first paragraph of a block quote
 		const para = run.parent;
-		if (
-			para?.type === 'paragraph' &&
-			para.parent?.type === 'block_quote' &&
-			para.prev === null &&
-			para.text_content.startsWith(text)
-		) {
+		if (para?.type === 'paragraph' && para.parent?.type === 'block_quote' && para.prev === null && para.text_content.startsWith(text)) {
 			const m = NOTE.exec(text);
 			if (m) {
 				const label = m[1] === 'NOTE' ? 'Note' : 'Example';
@@ -198,4 +193,3 @@ const parse_plugin = /** @type {any} */ ({
 export function spec_markdown() {
 	return { name: 'spec', parse: parse_plugin, fences: ['grammar', 'algorithm'] };
 }
-

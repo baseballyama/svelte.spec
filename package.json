@@ -9,9 +9,10 @@
 		"#harness": "./tests/harness/api.js"
 	},
 	"scripts": {
-		"dev": "vite dev",
-		"build": "vite build",
-		"preview": "vite preview",
+		"dev": "pnpm --dir site dev",
+		"build": "pnpm --dir site build",
+		"preview": "pnpm --dir site preview",
+		"check:site": "pnpm --dir site check",
 		"test": "node tests/harness/run.js",
 		"test:grammar": "node grammar/check.js",
 		"test:model": "node formal/model/fuzz.js --runs 2000 --seed 1",
@@ -24,10 +25,6 @@
 		"check": "pnpm coverage && pnpm test:grammar && pnpm test"
 	},
 	"devDependencies": {
-		"@sveltejs/adapter-static": "4.0.1",
-		"@sveltejs/kit": "3.4.1",
-		"@sveltejs/vite-plugin-svelte": "7.3.2",
-		"mdsvex": "1.1.0",
 		"svelte": "5.59.2",
 		"vite": "8.4.0",
 		"jsdom": "31.0.1",

@@ -26,10 +26,10 @@
 	}
 </script>
 
-<ol class="toc-list" class:root={depth === 0}>
+<ol class={['toc-list', { root: depth === 0 }]}>
 	{#each nodes as node (node.id)}
-		{@const open = is_open(node)}
-		<li class:active={node.id === active} class:has-children={node.children.length > 0}>
+		{const open = $derived(is_open(node))}
+		<li class={{ active: node.id === active, 'has-children': node.children.length > 0 }}>
 			<div class="toc-row">
 				{#if collapsible && node.children.length > 0}
 					<button
@@ -38,7 +38,9 @@
 						aria-label={open ? `Collapse ${node.number}` : `Expand ${node.number}`}
 						onclick={() => (toggled[node.id] = !open)}
 					>
-						<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M3 1.5 7 5 3 8.5" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>
+						<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true">
+							<path d="M3 1.5 7 5 3 8.5" fill="none" stroke="currentColor" stroke-width="1.6" />
+						</svg>
 					</button>
 				{:else if collapsible}
 					<span class="toc-toggle-spacer"></span>

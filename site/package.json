@@ -1,0 +1,27 @@
+{
+	"name": "svelte-spec-site",
+	"version": "0.0.0",
+	"private": true,
+	"description": "The site of the specification, compiled and checked by rsvelte",
+	"type": "module",
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"preview": "vite preview",
+		"check": "svelte-kit sync && rsvelte format --check && rsvelte lint --deny-warnings && rsvelte typecheck",
+		"format": "rsvelte format"
+	},
+	"devDependencies": {
+		"@rsvelte/rsvelte": "0.10.0",
+		"@sveltejs/adapter-static": "4.0.1",
+		"@sveltejs/kit": "3.4.1",
+		"@sveltejs/vite-plugin-svelte": "7.4.0",
+		"@types/node": "26.6.12",
+		"mdsvex": "1.1.0",
+		"svelte": "5.62.0",
+		"tsrs": "7.1.0",
+		"typescript": "^6.0.3",
+		"vite": "8.4.0",
+		"yaml": "2.8.1"
+	}
+}

@@ -22,7 +22,7 @@
  * id checks and from coverage.
  *
  * Exit code: 1 if there is any error-level problem, or any problem at all with --strict.
- * Always writes src/lib/generated/coverage.json for the site.
+ * Always writes site/src/lib/generated/coverage.json for the site.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -34,7 +34,7 @@ import YAML from 'yaml';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SPEC_ROOT = path.join(ROOT, 'spec');
 const SUITE_ROOT = path.join(ROOT, 'tests', 'suite');
-const OUT_FILE = path.join(ROOT, 'src', 'lib', 'generated', 'coverage.json');
+const OUT_FILE = path.join(ROOT, 'site', 'src', 'lib', 'generated', 'coverage.json');
 
 const { values: args } = parseArgs({
 	options: {

@@ -50,7 +50,7 @@ export function find_chapter(predicate) {
  * @returns {unknown}
  */
 export function read_coverage() {
-	const file = path.join(ROOT, 'src/lib/generated/coverage.json');
+	const file = path.join(ROOT, 'site/src/lib/generated/coverage.json');
 	if (!fs.existsSync(file)) return null;
 	try {
 		return JSON.parse(fs.readFileSync(file, 'utf8'));

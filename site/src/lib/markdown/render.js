@@ -92,7 +92,7 @@ export function inline(text, ctx, self) {
 // grammar blocks
 
 const GRAMMAR_TOKEN =
-	/(i?"(?:[^"\\]|\\.)*")|(\[(?:[^\]\\]|\\.)*\])|(@[A-Za-z][A-Za-z0-9]*)|([A-Za-z_][A-Za-z0-9_]*)|(::=|[\/()?*+&!.])|(\s+)|(.)/gy;
+	/(i?"(?:[^"\\]|\\.)*")|(\[(?:[^\]\\]|\\.)*\])|(@[A-Za-z][A-Za-z0-9]*)|([A-Za-z_][A-Za-z0-9_]*)|(::=|[/()?*+&!.])|(\s+)|(.)/gy;
 
 /**
  * @param {string} name
@@ -171,9 +171,7 @@ export function render_grammar(code, ctx) {
 		children.push(
 			h('div', { class: 'production', id }, [
 				h('span', { class: 'lhs' }, [
-					defines_here
-						? h('a', { class: 'nt', href: `#prod-${p.name}` }, [h('var', {}, [p.name])])
-						: nonterminal(p.name, ctx)
+					defines_here ? h('a', { class: 'nt', href: `#prod-${p.name}` }, [h('var', {}, [p.name])]) : nonterminal(p.name, ctx)
 				]),
 				' ',
 				h('span', { class: 'geq' }, ['::=']),

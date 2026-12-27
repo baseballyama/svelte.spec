@@ -29,7 +29,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # Writes src/lib/generated/coverage.json for the /coverage page. The CI workflow is
+      # Writes site/src/lib/generated/coverage.json for the /coverage page. The CI workflow is
       # the gate for coverage failures; here a failing report must not block publishing.
       - name: Coverage report
         run: pnpm coverage
@@ -40,13 +40,13 @@ jobs:
         env:
           BASE_PATH: /svelte.spec
 
-      - run: touch build/.nojekyll
+      - run: touch site/build/.nojekyll
 
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: build
+          path: site/build
 
   deploy:
     needs: build

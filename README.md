@@ -17,10 +17,11 @@ Requires Node 26 and pnpm 10.
 ```sh
 pnpm install
 pnpm dev             # site at http://localhost:5173
-pnpm build           # static site in build/ (BASE_PATH=/svelte.spec for GitHub Pages)
+pnpm build           # static site in site/build/ (BASE_PATH=/svelte.spec for GitHub Pages)
+pnpm check:site      # format, lint and types of the site
 pnpm test            # conformance suite against the reference implementation
 pnpm test:grammar    # grammar well-formedness and differential test
-pnpm coverage        # requirement coverage, writes src/lib/generated/coverage.json
+pnpm coverage        # requirement coverage, writes site/src/lib/generated/coverage.json
 ```
 
 ## Layout
@@ -31,7 +32,9 @@ grammar/         grammar extraction, checks and PEG interpreter
 formal/          Lean models and an executable reference model
 tests/           conformance harness, adapters and the suite
 tools/           coverage checker
-src/             the SvelteKit site that renders spec/
+site/            the SvelteKit site that renders spec/
 ```
+
+The site is compiled, formatted, linted and type checked by [rsvelte](https://github.com/baseballyama/rsvelte). It is a package of its own, because each rsvelte release needs one version of svelte, while the root package pins the reference version that the specification and the tests are about.
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md) for how to write spec text and tests.

@@ -24,9 +24,7 @@
 
 	$effect(() => {
 		if (!article) return;
-		const targets = /** @type {HTMLElement[]} */ ([
-			...article.querySelectorAll('section.clause[id], .sec-heading[id]')
-		]);
+		const targets = /** @type {HTMLElement[]} */ ([...article.querySelectorAll('section.clause[id], .sec-heading[id]')]);
 		let frame = 0;
 		const update = () => {
 			frame = 0;
@@ -60,7 +58,7 @@
 	const href = (id) => `#${id}`;
 </script>
 
-<div class="chapter-layout" class:drawer-open={drawer}>
+<div class={['chapter-layout', { 'drawer-open': drawer }]}>
 	<button class="toc-fab" onclick={() => (drawer = !drawer)} aria-expanded={drawer} aria-controls="sidebar">
 		{drawer ? 'Close' : 'Contents'}
 	</button>
@@ -69,7 +67,7 @@
 		<nav>
 			<ol class="sidebar-chapters">
 				{#each toc as c (c.slug)}
-					<li class:current={c.slug === chapter.slug}>
+					<li class={{ current: c.slug === chapter.slug }}>
 						<a href={resolve('/[chapter]', { chapter: c.slug })} aria-current={c.slug === chapter.slug ? 'page' : undefined}>
 							<span class="toc-num">{chapter_label(c)}</span>
 							<span class="toc-title"><Title text={c.title} /></span>
@@ -95,7 +93,7 @@
 		</section>
 
 		{#each chapter.clauses as clause, i (clause.key)}
-			{@const Content = components[i]}
+			{const Content = $derived(components[i])}
 			{#if clause.index}
 				<div class="clause-body index-body">
 					<Content />

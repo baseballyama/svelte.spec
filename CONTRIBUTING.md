@@ -40,7 +40,7 @@ tests/harness/                conformance harness (runner, adapter interface, DO
 tests/adapters/reference.js   adapter for the reference implementation (svelte@pinned)
 tests/suite/<area>/<test>/    conformance tests
 tools/                        coverage checker and other tooling
-src/                          the SvelteKit site that renders spec/ to GitHub Pages
+site/                         the SvelteKit site that renders spec/ to GitHub Pages
 ```
 
 ## 4. Writing spec text
